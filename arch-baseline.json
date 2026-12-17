@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1721, "lines": 262014 },
+  "sources": { "files": 1725, "lines": 262143 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -342,7 +342,7 @@
       "apps/api/src/month-close/month-close.service.ts": 511,
       "apps/mcp/src/tools/import-writes.ts": 562,
       "apps/mcp/src/tools/transaction-writes.ts": 557,
-      "apps/web/src/components/payslips/PayslipSheet.tsx": 445,
+      "apps/web/src/components/payslips/PayslipSheet.tsx": 424,
       "apps/api/src/auth/keys/user-keys.service.ts": 585,
       "apps/api/src/recurring/detect.rules.ts": 492,
       "packages/ui/src/components/chart/chart-container.tsx": 538,
@@ -362,9 +362,9 @@
       "apps/web/src/components/crypto/HoldingEditor.tsx": 502,
       "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts": 556,
       "apps/web/src/components/crypto/HoldingsPanel.tsx": 552,
-      "apps/web/src/components/year-review/YearReviewPage.tsx": 561,
-      "apps/web/src/components/net-worth/NetWorthPage.tsx": 549,
-      "apps/web/src/components/positions/LinesCard.tsx": 528,
+      "apps/web/src/components/year-review/YearReviewPage.tsx": 544,
+      "apps/web/src/components/net-worth/NetWorthPage.tsx": 547,
+      "apps/web/src/components/positions/LinesCard.tsx": 521,
       "apps/api/src/auth/second-factor/second-factor.service.ts": 545,
       "apps/api/src/payslips/dto/payslip.dto.ts": 546,
       "apps/api/src/integrity/integrity.service.ts": 542,
@@ -390,9 +390,9 @@
       "apps/api/src/imports/history/history-csv.parser.ts": 470,
       "apps/api/src/auth/invitations/invitations.service.ts": 468,
       "apps/web/src/components/import/ProfileMappingForm.tsx": 465,
-      "apps/web/src/components/payslips/SalaryPage.tsx": 453,
+      "apps/web/src/components/payslips/SalaryPage.tsx": 442,
       "apps/mcp/src/http/server.ts": 463,
-      "apps/web/src/components/import/PreviewRows.tsx": 463,
+      "apps/web/src/components/import/PreviewRows.tsx": 462,
       "apps/api/src/imports/profiles/parse-with-profile.ts": 460,
       "apps/web/src/components/transactions/edit-draft.ts": 417,
       "apps/web/src/components/crypto/PendingCard.tsx": 447,
@@ -412,7 +412,7 @@
       "apps/web/src/components/subscriptions/AddPrepaidSheet.tsx": 423,
       "apps/api/src/auth/auth.controller.ts": 422,
       "apps/api/src/common/labels/label.ts": 422,
-      "apps/web/src/components/month-close/MonthReport.tsx": 419,
+      "apps/web/src/components/month-close/MonthReport.tsx": 413,
       "apps/api/src/accounts/dto/account.dto.ts": 407,
       "apps/web/src/components/second-factor/SecondStepCard.tsx": 413,
       "apps/web/src/components/dates/DayStrip.tsx": 412,
@@ -662,7 +662,7 @@
       }
     },
     "manyParams": {
-      "count": 173,
+      "count": 171,
       "items": {
         "apps/api/src/accounts/balance-history.ts balanceHistory": [4],
         "apps/api/src/auth/admin-audit.ts recordAdminAction": [4],
@@ -972,13 +972,7 @@
         "packages/ui/src/components/chart/cartesian.tsx referenceLabelSide": [
           4
         ],
-        "packages/ui/src/components/chart/line-chart.tsx selectionElements": [
-          5
-        ],
-        "packages/ui/src/components/chart/progress-meter.tsx getProgressMeterState": [
-          4
-        ],
-        "packages/ui/src/components/chart/progress-meter.tsx getStatusText": [4]
+        "packages/ui/src/components/chart/line-chart.tsx selectionElements": [5]
       }
     },
     "complex": {
@@ -2709,5 +2703,5 @@
     }
   },
   "updatedOn": "2026-12-17",
-  "updatedAt": "7118b3f2"
+  "updatedAt": "4b0de14b"
 }

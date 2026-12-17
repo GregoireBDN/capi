@@ -1,4 +1,4 @@
-import { formatMonthLong, formatMonthShort } from '@capi/ui'
+import { formatMonthLong, formatMonthShort, Meter } from '@capi/ui'
 import type { BudgetHistoryCellDto } from '#/api/types.gen'
 import { formatCents, formatWholeEuros } from '#/lib/money'
 
@@ -37,18 +37,12 @@ function Bar({
   className?: string
 }) {
   return (
-    <span
-      aria-hidden
-      className={`bg-muted block overflow-hidden rounded-full ${className}`}
-    >
-      <span
-        className="block h-full rounded-full"
-        style={{
-          width: `${used(cell) * 100}%`,
-          background: cell.status === 'over' ? 'var(--chart-over)' : color,
-        }}
-      />
-    </span>
+    <Meter
+      value={used(cell)}
+      max={1}
+      color={cell.status === 'over' ? 'var(--chart-over)' : color}
+      className={className}
+    />
   )
 }
 

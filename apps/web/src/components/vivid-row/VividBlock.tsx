@@ -1,4 +1,4 @@
-import { CategoryIcon } from '@capi/ui'
+import { CategoryIcon, Meter } from '@capi/ui'
 import type { ReactNode } from 'react'
 
 /** Colour of a row without one. */
@@ -86,15 +86,7 @@ export function VividBlock({
             className="mt-1.5 block"
           >
             {bar ?? (
-              <span className="bg-muted block h-1.5 overflow-hidden rounded-full">
-                <span
-                  className="block h-full rounded-full transition-[width] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-                  style={{
-                    width: `${Math.min(Math.max(share, 0), 1) * 100}%`,
-                    background: fill ?? color ?? NO_COLOR,
-                  }}
-                />
-              </span>
+              <Meter value={share} max={1} color={fill ?? color ?? NO_COLOR} />
             )}
           </span>
         </span>

@@ -12,7 +12,11 @@ import {
   EmptyState,
   Skeleton,
   ItemRow,
+  Legend,
+  Meter,
+  SplitBar,
 } from '@capi/ui'
+import { monthsLegend } from './legend'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
@@ -186,24 +190,36 @@ function SavedAnswer({ data }: { data: YearReviewDto }) {
       )}
       {income > 0 && (
         <div className="space-y-1.5">
-          <div
-            role="img"
-            aria-label={`Reçu ${formatWholeEuros(income)} : dépensé ${formatWholeEuros(spent)}, économisé ${formatWholeEuros(Math.max(0, saved))}`}
-            className="bg-chart-expense flex h-2.5 justify-end overflow-hidden rounded-full"
-          >
-            <div
-              className="bg-chart-income h-full"
-              style={{ width: `${keptShare * 100}%` }}
-            />
-          </div>
-          <p className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-xs">
-            <Legend className="bg-chart-expense">
-              Dépensé {formatWholeEuros(spent)}
-            </Legend>
-            <Legend className="bg-chart-income">
-              Reçu {formatWholeEuros(income)}
-            </Legend>
-          </p>
+          <SplitBar
+            label={`Reçu ${formatWholeEuros(income)} : dépensé ${formatWholeEuros(spent)}, économisé ${formatWholeEuros(Math.max(0, saved))}`}
+            className="h-2.5"
+            gap={false}
+            parts={[
+              {
+                key: 'spent',
+                value: 1 - keptShare,
+                color: 'var(--chart-expense)',
+              },
+              { key: 'kept', value: keptShare, color: 'var(--chart-income)' },
+            ]}
+          />
+          <Legend
+            className="gap-x-4"
+            items={[
+              {
+                label: 'Dépensé',
+                color: 'var(--chart-expense)',
+                marker: 'square',
+                amount: formatWholeEuros(spent),
+              },
+              {
+                label: 'Reçu',
+                color: 'var(--chart-income)',
+                marker: 'square',
+                amount: formatWholeEuros(income),
+              },
+            ]}
+          />
         </div>
       )}
       {diff !== null && (
@@ -215,21 +231,6 @@ function SavedAnswer({ data }: { data: YearReviewDto }) {
         </p>
       )}
     </AnswerFigure>
-  )
-}
-
-function Legend({
-  className,
-  children,
-}: {
-  className: string
-  children: ReactNode
-}) {
-  return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-      <span aria-hidden className={cn('size-2.5 rounded-[3px]', className)} />
-      {children}
-    </span>
   )
 }
 
@@ -273,15 +274,7 @@ function MonthBars({ data }: { data: YearReviewDto }) {
           />
         ))}
       </ol>
-      <p className="text-muted-foreground mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-        <Legend className="bg-chart-income">Revenus</Legend>
-        <Legend className="bg-chart-expense">Dépenses</Legend>
-        {partial && (
-          <Legend className={cn('bg-muted-foreground/60', PARTIAL)}>
-            Mois en cours
-          </Legend>
-        )}
-      </p>
+      <Legend className="mt-3 gap-x-4" items={monthsLegend(partial)} />
     </Section>
   )
 }
@@ -409,17 +402,7 @@ function CategoryLine({
         leading={<SpendingCategoryIcon item={category} />}
         title={category.name ?? 'Sans catégorie'}
         amount={formatWholeEuros(category.spentCents)}
-        meter={
-          <span aria-hidden className="bg-muted block h-1.5 rounded-full">
-            <span
-              className="block h-full rounded-full"
-              style={{
-                width: `${(category.spentCents / max) * 100}%`,
-                backgroundColor: color,
-              }}
-            />
-          </span>
-        }
+        meter={<Meter value={category.spentCents} max={max} color={color} />}
       />
     </li>
   )

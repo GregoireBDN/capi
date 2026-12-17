@@ -1,4 +1,4 @@
-import { Button, Card, CardContent, Skeleton } from '@capi/ui'
+import { Button, Card, CardContent, Meter, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
@@ -218,18 +218,14 @@ function CushionCard({
             {Array.from({ length: span.aimed }, (_, i) => {
               const fill = Math.min(Math.max(span.covered - i, 0), 1)
               return (
-                <span
+                <Meter
                   key={i}
-                  className="bg-muted h-2.5 flex-1 overflow-hidden rounded-full"
-                >
-                  <span
-                    className="block h-full rounded-full"
-                    style={{
-                      width: `${fill * 100}%`,
-                      background: envelopeColor(cushion),
-                    }}
-                  />
-                </span>
+                  value={fill}
+                  max={1}
+                  size="lg"
+                  color={envelopeColor(cushion)}
+                  className="flex-1"
+                />
               )
             })}
           </span>

@@ -1,12 +1,10 @@
-import { maskAmount } from '@capi/ui/lib/discreet'
-import { cn } from '@capi/ui'
+import { Amount as AmountText } from '@capi/ui'
 import { ArrowLeftRightIcon } from 'lucide-react'
-import { formatCents } from '#/lib/money'
 
 /**
- * Signed amount in euros (#266): money in green with « + », money out in the
- * text colour (red is kept for what is wrong, such as an overspent budget),
- * an internal transfer muted after ⇄, since it is neither income nor expense.
+ * Signed amount of an operation (#266), drawn by `@capi/ui`'s `Amount`
+ * (#1102): money in green with « + », money out in the text colour, an
+ * internal transfer muted after ⇄, since it is neither income nor expense.
  */
 export function Amount({
   cents,
@@ -24,23 +22,21 @@ export function Amount({
   icon?: boolean
   className?: string
 }) {
+  if (!transfer || !icon)
+    return (
+      <AmountText
+        cents={cents}
+        tone={transfer ? 'muted' : 'auto'}
+        className={className}
+      />
+    )
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1 font-medium whitespace-nowrap tabular-nums',
-        transfer
-          ? 'text-muted-foreground'
-          : cents > 0 && 'text-chart-delta-good',
-        className,
-      )}
-    >
-      {transfer && icon && (
-        <ArrowLeftRightIcon
-          className="size-[0.7rem] shrink-0"
-          aria-label="Virement interne"
-        />
-      )}
-      {maskAmount(cents > 0 ? `+${formatCents(cents)}` : formatCents(cents))}
+    <span className="text-muted-foreground inline-flex items-center gap-1 whitespace-nowrap">
+      <ArrowLeftRightIcon
+        className="size-[0.7rem] shrink-0"
+        aria-label="Virement interne"
+      />
+      <AmountText cents={cents} tone="muted" className={className} />
     </span>
   )
 }

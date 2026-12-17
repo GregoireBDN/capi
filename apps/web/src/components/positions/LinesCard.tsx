@@ -11,6 +11,8 @@ import {
   FactList,
   IconDisc,
   ItemRow,
+  Legend,
+  SplitBar,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -219,7 +221,7 @@ function PositionLine({
 }
 
 /** The value as one bar of its lines and its cash, with a legend. */
-function SplitBar({ data }: { data: PositionsDto }) {
+function LinesSplit({ data }: { data: PositionsDto }) {
   const priced = data.lines.filter((line) => line.valueCents !== null)
   const total = data.totals.pricedValueCents
   if (total <= 0) return null
@@ -243,36 +245,27 @@ function SplitBar({ data }: { data: PositionsDto }) {
   ]
   return (
     <div className="space-y-2">
-      <div
-        role="img"
-        aria-label={`Répartition : ${parts
+      <SplitBar
+        label={`Répartition : ${parts
           .map((part) => `${part.label} ${lineShare(part.cents, total)}`)
           .join(', ')}`}
-        className="flex h-2.5 gap-0.5 overflow-hidden rounded-full"
-      >
-        {parts.map((part) => (
-          <span
-            key={part.key}
-            className="h-full"
-            style={{
-              width: `${(part.cents / total) * 100}%`,
-              background: part.color,
-            }}
-          />
-        ))}
-      </div>
-      <ul aria-hidden className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
-        {parts.map((part) => (
-          <li key={part.key} className="flex min-w-0 items-center gap-1.5">
-            <span
-              className="size-2 shrink-0 rounded-full"
-              style={{ background: part.color }}
-            />
-            <span className="text-muted-foreground truncate">{part.label}</span>
-            <span className="tabular-nums">{lineShare(part.cents, total)}</span>
-          </li>
-        ))}
-      </ul>
+        className="h-2.5"
+        track="none"
+        parts={parts.map((part) => ({
+          key: part.key,
+          value: part.cents,
+          color: part.color,
+        }))}
+      />
+      <Legend
+        aria-hidden
+        items={parts.map((part) => ({
+          key: part.key,
+          label: part.label,
+          color: part.color,
+          amount: lineShare(part.cents, total),
+        }))}
+      />
     </div>
   )
 }
@@ -436,7 +429,7 @@ export function LinesCard({
           />
         ) : (
           <>
-            <SplitBar data={data} />
+            <LinesSplit data={data} />
             <ul aria-label="Lignes" className="space-y-0.5">
               {data.lines.map((line, index) => (
                 <PositionLine

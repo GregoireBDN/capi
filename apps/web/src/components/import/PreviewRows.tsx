@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Button, Card, CardContent, FieldError, cn } from '@capi/ui'
+import { Amount, Button, Card, CardContent, FieldError, cn } from '@capi/ui'
 import { ChevronDownIcon, CircleAlertIcon, CopyCheckIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -29,7 +29,6 @@ import {
 import { LineFixForm } from './LineFixForm'
 import type { LineValues } from './LineFixForm'
 import {
-  Amount,
   CategorySelect,
   ConflictChoice,
   ConflictCompare,

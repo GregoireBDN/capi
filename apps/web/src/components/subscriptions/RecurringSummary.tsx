@@ -1,4 +1,4 @@
-import { AnswerFigure, IconDisc } from '@capi/ui'
+import { AnswerFigure, IconDisc, SplitBar } from '@capi/ui'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { formatCents } from '#/lib/money'
 import type { RecurringGroups } from './format'
@@ -77,21 +77,13 @@ export function RecurringSummary({
     <AnswerFigure label="Chaque mois" value={formatCents(monthlyCents)}>
       {parts.length > 1 && (
         // The three parts in their colours (#767), like the sections below.
-        <div
-          aria-hidden="true"
-          className="flex h-2 gap-0.5 overflow-hidden rounded-full"
-        >
-          {parts.map((part) => (
-            <span
-              key={part.key}
-              className="h-full"
-              style={{
-                width: `${(part.monthlyCents / Math.max(monthlyCents, 1)) * 100}%`,
-                backgroundColor: SECTION_COLORS[PART_SECTIONS[part.key]],
-              }}
-            />
-          ))}
-        </div>
+        <SplitBar
+          parts={parts.map((part) => ({
+            key: part.key,
+            value: part.monthlyCents,
+            color: SECTION_COLORS[PART_SECTIONS[part.key]],
+          }))}
+        />
       )}
       {upcoming.length > 0 && (
         // Scrolls inside the card, never the page (320px). `relative` keeps

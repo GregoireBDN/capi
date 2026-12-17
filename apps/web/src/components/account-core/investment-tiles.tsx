@@ -1,5 +1,11 @@
 import { maskAmount } from '@capi/ui/lib/discreet'
-import { Button, cn, formatSignedPercent, formatWholeEuros } from '@capi/ui'
+import {
+  Button,
+  cn,
+  formatSignedPercent,
+  formatWholeEuros,
+  SplitBar,
+} from '@capi/ui'
 import { PencilIcon } from 'lucide-react'
 import { formatCents } from '#/lib/money'
 
@@ -91,10 +97,7 @@ export function InvestedBar({
   onEdit?: () => void
 }) {
   const gain = valueCents - investedCents
-  const total = Math.max(valueCents, investedCents)
   const base = Math.min(valueCents, investedCents)
-  const share = (cents: number) =>
-    total > 0 ? `${(cents / total) * 100}%` : '0%'
   return (
     <div className="bg-muted/50 space-y-2 rounded-lg px-3 py-2.5">
       <div className="flex items-center gap-3">
@@ -118,29 +121,30 @@ export function InvestedBar({
           </Button>
         )}
       </div>
-      <div
-        role="img"
-        aria-label={
+      <SplitBar
+        label={
           gain >= 0
             ? `Valeur : ${formatCents(investedCents)} investis et ${formatCents(gain)} de résultat`
             : `Valeur : ${formatCents(investedCents)} investis, dont ${formatCents(-gain)} perdus`
         }
-        className="bg-background flex h-2.5 overflow-hidden rounded-full"
-      >
-        <span
-          className="bg-muted-foreground/40 h-full"
-          style={{ width: share(base) }}
-        />
-        {gain !== 0 && (
-          <span
-            className={cn(
-              'border-background h-full border-l-2',
-              gain > 0 ? 'bg-chart-delta-good' : 'bg-chart-delta-bad/60',
-            )}
-            style={{ width: share(Math.abs(gain)) }}
-          />
-        )}
-      </div>
+        className="bg-background h-2.5"
+        parts={[
+          {
+            key: 'base',
+            value: base,
+            color:
+              'color-mix(in oklab, var(--muted-foreground) 40%, transparent)',
+          },
+          {
+            key: 'gain',
+            value: Math.abs(gain),
+            color:
+              gain > 0
+                ? 'var(--chart-delta-good)'
+                : 'color-mix(in oklab, var(--chart-delta-bad) 60%, transparent)',
+          },
+        ]}
+      />
     </div>
   )
 }

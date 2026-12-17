@@ -1,6 +1,6 @@
 import { maskAmount } from '@capi/ui/lib/discreet'
 import { useRegisterPageAction } from '#/components/app-shell'
-import { Button, CategoryIcon, cn, Skeleton, EmptyState } from '@capi/ui'
+import { Button, CategoryIcon, cn, Skeleton, EmptyState, Meter } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { PlusIcon, ReceiptEuroIcon, WalletCardsIcon } from 'lucide-react'
@@ -12,9 +12,6 @@ import { formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { ElementTitle } from './layout/element-card'
 import { SharedBudgetsGlanceIfOn } from '#/components/shared-budget'
-
-/** Same warning level as the budget page (80 % of the target). */
-const WARNING_THRESHOLD = 0.8
 
 /**
  * « Budgets suivis » (#262, #321, compact since #405; « Enveloppes » until #430): the current month's
@@ -210,13 +207,9 @@ function EnvelopeRow({
     item.targetCents > 0
       ? Math.max(item.remainingCents, 0) / item.targetCents
       : 0
-  const ratio = item.targetCents > 0 ? item.spentCents / item.targetCents : 0
   const ahead = !over && item.aheadOfPace
-  const barColor = over
-    ? 'var(--chart-over)'
-    : ratio >= WARNING_THRESHOLD
-      ? 'var(--chart-warning)'
-      : (item.color ?? 'var(--primary)')
+  // Amber only once over, never before (the owner, 2026-12-15).
+  const barColor = over ? 'var(--chart-over)' : (item.color ?? 'var(--primary)')
   return (
     <li data-ahead={item.aheadOfPace || undefined} className="min-w-0">
       <button
@@ -225,25 +218,17 @@ function EnvelopeRow({
         onClick={onAdd}
         className="glass-card focus-visible:ring-ring/50 relative isolate flex min-h-11 w-full min-w-0 items-center gap-2 rounded-2xl py-3 pr-3.5 pl-2 text-left outline-none focus-visible:ring-[3px] transition-transform duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
       >
-        <span
-          role="meter"
-          aria-label={item.name}
-          aria-valuemin={0}
+        <Meter
+          variant="backdrop"
+          label={item.name}
+          valueText={`${formatBudgetAmount(item.spentCents)} sur ${formatBudgetAmount(item.targetCents)}, ${over ? `dépassé de ${formatBudgetAmount(-item.remainingCents)}` : `reste ${formatBudgetAmount(item.remainingCents)}`}${live ? `, rythme du mois : ${formatBudgetAmount(item.paceCents)}` : ''}${ahead ? ', en avance sur le rythme' : ''}`}
+          // The fill is what is left; screen readers hear what was spent.
+          value={over ? 1 : left}
+          max={1}
           aria-valuemax={item.targetCents}
           aria-valuenow={item.spentCents}
-          aria-valuetext={`${formatBudgetAmount(item.spentCents)} sur ${formatBudgetAmount(item.targetCents)}, ${over ? `dépassé de ${formatBudgetAmount(-item.remainingCents)}` : `reste ${formatBudgetAmount(item.remainingCents)}`}${live ? `, rythme du mois : ${formatBudgetAmount(item.paceCents)}` : ''}${ahead ? ', en avance sur le rythme' : ''}`}
-          className="absolute inset-0 overflow-hidden rounded-2xl"
-        >
-          <span
-            className="vivid-fill absolute inset-y-0 left-0 block rounded-2xl transition-[width] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-            style={{
-              // At least the icon's width, so a nearly spent budget still
-              // shows a round end.
-              width: `max(${(over ? 1 : left) * 100}%, 2.6rem)`,
-              ['--fill' as string]: barColor,
-            }}
-          />
-        </span>
+          color={barColor}
+        />
         {/* On the tint, the icon sits on a white disc of its own. */}
         <span className="bg-card relative grid size-[32px] shrink-0 place-items-center rounded-full">
           <CategoryIcon

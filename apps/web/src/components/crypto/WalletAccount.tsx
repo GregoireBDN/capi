@@ -68,7 +68,7 @@ import { CryptoHistory } from './CryptoHistory'
 import { WalletHoldings } from './WalletHoldings'
 import { sheetClass, WalletKeySheet } from './WalletKeySheet'
 
-export { SplitBar } from './WalletHoldings'
+export { HoldingsSplit } from './WalletHoldings'
 
 /**
  * « Actualiser » of a wallet account (#269): reads the chains (when the

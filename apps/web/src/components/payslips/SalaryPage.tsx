@@ -4,6 +4,7 @@ import {
   AlertTitle,
   Button,
   cn,
+  Legend,
   SegmentedControl,
   SegmentedControlItem,
   Skeleton,
@@ -263,12 +264,19 @@ function Months({
   return (
     <section className="space-y-2" aria-label="Mois par mois">
       {data.payslips.length > 0 && (
-        <p className="flex flex-wrap gap-x-4 gap-y-1 px-1 text-xs">
-          <Legend colour={PAY_COLOURS.paid}>Net</Legend>
-          <Legend colour={PAY_COLOURS.contributions}>Cotisations</Legend>
-          <Legend colour={PAY_COLOURS.resto}>Resto</Legend>
-          <Legend colour={PAY_COLOURS.tax}>Impôt</Legend>
-        </p>
+        <Legend
+          className="gap-x-4 px-1"
+          items={[
+            { label: 'Net', color: PAY_COLOURS.paid, marker: 'square' },
+            {
+              label: 'Cotisations',
+              color: PAY_COLOURS.contributions,
+              marker: 'square',
+            },
+            { label: 'Resto', color: PAY_COLOURS.resto, marker: 'square' },
+            { label: 'Impôt', color: PAY_COLOURS.tax, marker: 'square' },
+          ]}
+        />
       )}
       <ol className="space-y-2">
         {data.months.map((month) => {
@@ -293,25 +301,6 @@ function Months({
         })}
       </ol>
     </section>
-  )
-}
-
-function Legend({
-  colour,
-  children,
-}: {
-  colour: string
-  children: React.ReactNode
-}) {
-  return (
-    <span className="text-muted-foreground inline-flex items-center gap-1.5 whitespace-nowrap">
-      <span
-        aria-hidden
-        className="size-2.5 rounded-[3px]"
-        style={{ background: colour }}
-      />
-      {children}
-    </span>
   )
 }
 

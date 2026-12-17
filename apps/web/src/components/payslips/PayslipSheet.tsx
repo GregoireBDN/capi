@@ -1,4 +1,5 @@
 import {
+  Amount,
   Button,
   cn,
   Sheet,
@@ -6,6 +7,7 @@ import {
   useIsMobile,
   IconDisc,
   ItemRow,
+  Meter,
 } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
@@ -247,7 +249,12 @@ function Step({
   children?: ReactNode
 }) {
   const share = Math.min(1, Math.max(0, Math.abs(cents) / Math.max(1, gross)))
-  const amount = `${takes && cents > 0 ? '− ' : ''}${formatWholeEuros(cents)}`
+  const amount = {
+    cents: takes ? -cents : cents,
+    sign: 'negative',
+    whole: true,
+    tone: strong ? 'good' : 'plain',
+  } as const
   const head = (
     <>
       <IconDisc color={colour} size="lg">
@@ -256,9 +263,7 @@ function Step({
       <span className="cap-trim-truncate min-w-0 flex-1 font-medium">
         {name}
       </span>
-      <Amount strong={strong} className="@max-[300px]:hidden">
-        {amount}
-      </Amount>
+      <Amount {...amount} className="font-semibold @max-[300px]:hidden" />
       {open !== undefined && (
         <ChevronDownIcon
           aria-hidden
@@ -286,43 +291,17 @@ function Step({
       )}
       {/* A narrow card puts the amount after the bar (#842, 320px). */}
       <div className="ml-[calc(40px+0.75rem)] flex items-center gap-2.5">
-        <div
-          aria-hidden
-          className="bg-muted/60 h-2 min-w-0 flex-1 overflow-hidden rounded-full"
-        >
-          <div
-            className="h-full rounded-full"
-            style={{ width: `${share * 100}%`, background: colour }}
-          />
-        </div>
-        <Amount strong={strong} className="@min-[300px]:hidden">
-          {amount}
-        </Amount>
+        <Meter
+          value={share}
+          max={1}
+          color={colour}
+          size="md"
+          className="flex-1"
+        />
+        <Amount {...amount} className="font-semibold @min-[300px]:hidden" />
       </div>
       {open && children}
     </div>
-  )
-}
-
-function Amount({
-  strong,
-  className,
-  children,
-}: {
-  strong?: boolean
-  className?: string
-  children: ReactNode
-}) {
-  return (
-    <span
-      className={cn(
-        'font-semibold whitespace-nowrap tabular-nums',
-        strong && 'text-chart-delta-good',
-        className,
-      )}
-    >
-      {children}
-    </span>
   )
 }
 

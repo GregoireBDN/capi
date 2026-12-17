@@ -15,7 +15,7 @@ import { staleShown } from './live-refresh'
 import { formatPriceAge } from './format'
 import { deltaTone } from './portfolio-view'
 import { splitParts } from './wallet-assets'
-import { SplitBar, StatusLine } from './WalletAccount'
+import { HoldingsSplit, StatusLine } from './WalletAccount'
 
 function SignedCents({ cents }: { cents: number }) {
   return (
@@ -207,7 +207,7 @@ export function PortfolioSummary({
           now={now}
         />
         {parts.length > 1 && splitTotal > 0 && (
-          <SplitBar parts={parts} totalCents={splitTotal} />
+          <HoldingsSplit parts={parts} totalCents={splitTotal} />
         )}
       </CardContent>
     </Card>

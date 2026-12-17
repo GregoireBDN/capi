@@ -242,18 +242,16 @@ describe('SubscriptionsPage', () => {
     const row = await screen.findByRole('button', {
       name: 'Modifier Streamflix',
     })
-    const bar = row.querySelector<HTMLElement>('[data-slot="recurring-bar"]')!
-    expect(bar.style.width).toBe('100%')
+    const fill = (button: HTMLElement) =>
+      button.querySelector<HTMLElement>(
+        '[data-slot="recurring-bar"] [data-slot="meter-fill"]',
+      )!
+    expect(fill(row).style.width).toBe('100%')
     const yearly = screen.getByRole('button', {
       name: 'Modifier Cotisation carte',
     })
     // 4,00 € of 12,99 € a month.
-    expect(
-      Number.parseFloat(
-        yearly.querySelector<HTMLElement>('[data-slot="recurring-bar"]')!.style
-          .width,
-      ),
-    ).toBeCloseTo(30.8, 0)
+    expect(Number.parseFloat(fill(yearly).style.width)).toBeCloseTo(30.8, 0)
   })
 
   it('lists confirmed items with price change, cadence and inactive badges', async () => {

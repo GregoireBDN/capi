@@ -4,6 +4,7 @@ import {
   Field,
   FieldError,
   FieldLabel,
+  Meter,
   Sheet,
   SheetBar,
   SheetBarAction,
@@ -112,16 +113,13 @@ export function PeaFacts({
               {formatWholeEuros(investedCents)}
             </span>
           </p>
-          <div
-            role="img"
-            aria-label={`Investi : ${Math.round(share * 100)} % du plafond`}
-            className="bg-muted h-2 overflow-hidden rounded-full"
-          >
-            <span
-              className="bg-primary block h-full rounded-full"
-              style={{ width: `${share * 100}%` }}
-            />
-          </div>
+          <Meter
+            value={share}
+            max={1}
+            size="md"
+            label="Investi sur le plafond"
+            valueText={`${Math.round(share * 100)} % du plafond`}
+          />
           <p className="text-muted-foreground text-xs tabular-nums">
             {investedCents >= PEA_CEILING_CENTS
               ? 'Plafond atteint'
@@ -156,15 +154,7 @@ export function PeaFacts({
         </span>
         {mark && (
           <>
-            <span
-              aria-hidden
-              className="bg-muted block h-2 overflow-hidden rounded-full"
-            >
-              <span
-                className="bg-primary block h-full rounded-full"
-                style={{ width: `${elapsed * 100}%` }}
-              />
-            </span>
+            <Meter value={elapsed} max={1} size="md" />
             <span className="text-muted-foreground block text-xs tabular-nums">
               {remaining}
             </span>

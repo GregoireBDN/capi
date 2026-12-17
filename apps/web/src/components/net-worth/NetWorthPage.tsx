@@ -14,6 +14,7 @@ import {
   formatPercent,
   formatWholeEuros,
   LineChart,
+  Meter,
   SegmentedControl,
   SegmentedControlItem,
   Skeleton,
@@ -250,15 +251,12 @@ function Breakdown({
                     <TypeTotal type={type} share={share} />
                   </div>
                 )}
-                <div
-                  aria-hidden
-                  className="bg-muted mt-1.5 h-1.5 overflow-hidden rounded-full"
-                >
-                  <div
-                    className="bg-chart-savings h-full rounded-full"
-                    style={{ width: `${share * 100}%` }}
-                  />
-                </div>
+                <Meter
+                  value={share}
+                  max={1}
+                  color="var(--chart-savings)"
+                  className="mt-1.5"
+                />
                 {!only && (
                   <ul className={cn('mt-1', DIVIDED_LIST)}>
                     {type.accounts.map((item) => (
