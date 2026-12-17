@@ -1,11 +1,10 @@
-import { AnswerFigure, cn } from '@capi/ui'
-import { ArrowDownLeftIcon, ArrowUpRightIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { AnswerFigure } from '@capi/ui'
 import type { DashboardOverviewDto } from '#/api/types.gen'
-import { formatSignedWholeEuros, formatWholeEuros } from '#/lib/money'
+import { formatSignedWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { ElementTitle } from './element-card'
 import { ElementCard, Quiet } from './elements'
+import { FlowBar } from './flow-bar'
 
 /**
  * « Le mois » (#495 « B. Grand chiffre »; the owner's « B · Barre »,
@@ -48,78 +47,14 @@ export function MonthFlowsElement({
             value={formatSignedWholeEuros(saved)}
           />
         </dd>
-        <FlowBar income={income} expense={expense} />
+        <FlowBar
+          testId="month-bar"
+          inCents={income}
+          outCents={expense}
+          inLabel="Revenus"
+          outLabel="Dépenses"
+        />
       </dl>
     </section>
-  )
-}
-
-/**
- * One thick bar where money in and money out pull against each other (the
- * owner, 2026-12-12: « les 2 dans la même barre, qui se combattent »): green
- * from the left, orange from the right, each part as wide as its share of
- * in + out but never narrower than its amount, which is written in it with
- * its arrow (« C · Barre parlante », 2026-12-14).
- */
-function FlowBar({ income, expense }: { income: number; expense: number }) {
-  const total = income + expense
-  if (total === 0) return null
-  return (
-    <div
-      data-testid="month-bar"
-      className="mt-3 flex h-11 gap-1 text-sm font-bold [&_svg]:size-4 [&_svg]:shrink-0"
-    >
-      {income > 0 && (
-        <FlowPart
-          label="Revenus"
-          cents={income}
-          share={income / total}
-          fill="var(--chart-income)"
-          icon={<ArrowDownLeftIcon aria-hidden />}
-        />
-      )}
-      {expense > 0 && (
-        <FlowPart
-          label="Dépenses"
-          cents={expense}
-          share={expense / total}
-          fill="var(--chart-expense)"
-          icon={<ArrowUpRightIcon aria-hidden />}
-          end
-        />
-      )}
-    </div>
-  )
-}
-
-function FlowPart({
-  label,
-  cents,
-  share,
-  fill,
-  icon,
-  end = false,
-}: {
-  label: string
-  cents: number
-  share: number
-  fill: string
-  icon: ReactNode
-  /** Money out: from the right, its amount before its arrow. */
-  end?: boolean
-}) {
-  return (
-    <div
-      className={cn(
-        // Dark ink on both vivid colours, in light and dark.
-        'text-card-foreground dark:text-background flex min-w-max items-center gap-1 rounded-full px-3 whitespace-nowrap tabular-nums',
-        end && 'flex-row-reverse',
-      )}
-      style={{ flex: `${share} 1 0%`, backgroundColor: fill }}
-    >
-      {icon}
-      <dt className="sr-only">{label}</dt>
-      <dd>{formatWholeEuros(cents)}</dd>
-    </div>
   )
 }

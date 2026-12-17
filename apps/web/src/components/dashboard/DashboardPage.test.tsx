@@ -476,6 +476,68 @@ describe('DashboardPage', () => {
     localStorage.clear()
   })
 
+  it('reads a month end off the net worth curve, then today again (#1177)', async () => {
+    api.dashboardControllerHistory.mockImplementation(() =>
+      ok({
+        months: Array.from({ length: 30 }, (_, i) => ({
+          month: `20${String(24 + Math.floor((i + 5) / 12))}-${String(((i + 5) % 12) + 1).padStart(2, '0')}`,
+          incomeCents: 0,
+          expenseCents: 0,
+          netCents: 0,
+          netWorthCents: 1_000_000 + i * 1_000_000,
+          accounts: [],
+        })),
+      }),
+    )
+    renderPage()
+    const curve = await screen.findByRole('slider', {
+      name: 'Patrimoine en fin de mois',
+    })
+    // The periods sit under the curve's card, not in it.
+    expect(
+      curve.closest('[data-slot="card"]')?.querySelector('[role="radiogroup"]'),
+    ).toBeNull()
+    curve.focus()
+    await userEvent.keyboard('{ArrowLeft}')
+    // The last month end (October 2026) in the big figure, its date in
+    // place of the gain.
+    expect(screen.getByTestId('net-worth')).toHaveTextContent(euros(29_000_000))
+    expect(screen.getByTestId('net-worth-date')).toHaveTextContent(
+      'Fin oct. 2026',
+    )
+    // The gain beside it, up to that month end: 180 000 € → 290 000 €.
+    expect(screen.getByTestId('net-worth-gain')).toHaveTextContent(
+      `+${euros(11_000_000)}`,
+    )
+    await userEvent.keyboard('{Escape}')
+    expect(screen.getByTestId('net-worth')).toHaveTextContent(euros(1_623_456))
+    expect(screen.getByTestId('net-worth-date')).toHaveTextContent(
+      'Aujourd’hui',
+    )
+  })
+
+  it('draws « Argent dû » like « Le mois »: the balance, the bar, the people (#1177)', async () => {
+    api.dashboardLayoutControllerGet.mockImplementation(() =>
+      ok({ custom: true, widgets: [widget('owed')] }),
+    )
+    renderPage()
+    const figure = await screen.findByTestId('owed-figure')
+    // Owed 40 €, owing 15 €: +25 € in green.
+    expect(figure).toHaveTextContent(`+${euros(2_500)}`)
+    const [toMe, iOwe] = Array.from(
+      screen.getByTestId('owed-bar').children,
+    ) as HTMLElement[]
+    expect(toMe).toHaveTextContent(euros(4_000))
+    expect(toMe.style.backgroundColor).toBe('var(--chart-income)')
+    expect(iOwe).toHaveTextContent(euros(1_500))
+    expect(iOwe.style.backgroundColor).toBe('var(--chart-expense)')
+    // One card per person, with what is left between us.
+    expect(screen.getByRole('link', { name: /Alex test/ })).toBeInTheDocument()
+    expect(screen.getByTestId('owed-person-balance')).toHaveTextContent(
+      `+${euros(2_500)}`,
+    )
+  })
+
   it('stays calm: no task nor warning, even when the data is old (#949)', async () => {
     api.coverageControllerCoverage.mockImplementation(() =>
       ok({ ...coverage, dataUntil: '2026-11-11' }),
@@ -553,10 +615,11 @@ describe('DashboardPage', () => {
     ).closest('[data-element]') as HTMLElement
     expect(within(balances).getByText('Compte test')).toBeInTheDocument()
     expect(within(balances).queryByText('PEA test')).not.toBeInTheDocument()
-    // One row per person, both sides on it.
+    // One card per person, both sides under the name.
     expect(await screen.findByText('Alex test')).toBeInTheDocument()
-    expect(screen.getByText(`+${euros(4_000)}`)).toBeInTheDocument()
-    expect(screen.getByText(`−${euros(1_500)}`)).toBeInTheDocument()
+    expect(
+      screen.getByText(`+${euros(4_000)} · −${euros(1_500)}`),
+    ).toBeInTheDocument()
     // On chosen accounts, never passed off as the whole net worth.
     expect(
       await screen.findByRole('link', { name: /^Patrimoine\s*1 compte$/ }),
