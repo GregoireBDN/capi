@@ -1,5 +1,22 @@
+import { drawHero, HERO_HEIGHT } from './recap-hero'
+import type { HeroLook } from './recap-hero'
+import { drawTile, loadIcons } from './recap-icons'
 import { pages, pictureBlocks } from './recap-layout'
 import type { PictureBlock, PictureLine, RecapFit } from './recap-layout'
+import {
+  fit,
+  GREEN,
+  INK,
+  MUTED,
+  ORANGE,
+  PAD,
+  plainFont,
+  SANS,
+  SCALE,
+  signed,
+  WIDTH,
+} from './recap-paint'
+import type { Ctx } from './recap-paint'
 import type { TransferRecap } from './transfer-recap'
 
 /*
@@ -11,32 +28,14 @@ import type { TransferRecap } from './transfer-recap'
  * sends it: « Camille → moi ».
  */
 
-const WIDTH = 390
-const SCALE = 3
-const PAD = 20
-const ROW = 40
-const HEAD = 46
+const ROW = 42
+const HEAD = 48
 const GAP = 12
-const HERO = 196
-const INK = '#14161c'
-const MUTED = '#6b7080'
-const GREEN = '#047857'
-const ORANGE = '#c2410c'
+const TOP_BAR = 40
 const CARD = '#f1f3f6'
-const ME = '#2f63e0'
-const THEM = '#d4a017'
-const SANS = "'Instrument Sans', ui-sans-serif, system-ui, sans-serif"
 const LOGO = '/brand/capi-nom.svg'
 /** The logo's viewBox, width over height. */
 const LOGO_RATIO = 1090 / 513
-
-const euros = new Intl.NumberFormat('fr-FR', {
-  style: 'currency',
-  currency: 'EUR',
-})
-const plain = (cents: number) => euros.format(cents / 100)
-const signed = (cents: number) =>
-  `${cents < 0 ? '−' : '+'}${plain(Math.abs(cents))}`
 
 export interface RecapPicture {
   recap: TransferRecap
@@ -46,6 +45,8 @@ export interface RecapPicture {
   period: string
   /** How a long recap fits (default: grouped, one picture). */
   fit?: RecapFit
+  /** The transfer's look at the top (default: the ticket). */
+  hero?: HeroLook
 }
 
 interface Page {
@@ -54,50 +55,17 @@ interface Page {
   /** « 1 / 2 », null on a single picture. */
   index: string | null
   logo: HTMLImageElement | null
+  icons: ReadonlyMap<string, HTMLImageElement>
 }
 
-interface Disc {
-  x: number
-  y: number
-  r: number
-  color: string
-  letter: string
-  tint: boolean
-}
-
-function disc(ctx: CanvasRenderingContext2D, d: Disc) {
-  const { x, y, r, color, letter, tint } = d
-  ctx.beginPath()
-  ctx.arc(x, y, r, 0, Math.PI * 2)
-  ctx.globalAlpha = tint ? 0.16 : 1
-  ctx.fillStyle = color
-  ctx.fill()
-  ctx.globalAlpha = 1
-  ctx.fillStyle = tint ? color : '#fff'
-  ctx.font = `600 ${Math.round(r * 0.9)}px ${SANS}`
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillText(letter.slice(0, 1).toUpperCase(), x, y + 1)
-}
-
-/** Cut a name to fit, with « … ». */
-function fit(ctx: CanvasRenderingContext2D, text: string, max: number) {
-  if (ctx.measureText(text).width <= max) return text
-  let cut = text
-  while (cut.length > 1 && ctx.measureText(`${cut}…`).width > max) {
-    cut = cut.slice(0, -1)
-  }
-  return `${cut}…`
-}
-
-function card(ctx: CanvasRenderingContext2D, top: number, height: number) {
+function card(ctx: Ctx, top: number, height: number) {
   ctx.beginPath()
   ctx.roundRect(PAD, top, WIDTH - PAD * 2, height, 18)
   ctx.fill()
 }
 
 /** The logo on the left, the month (and « 1 / 2 ») on the right. */
-function drawTop(ctx: CanvasRenderingContext2D, page: Page) {
+function drawTop(ctx: Ctx, page: Page) {
   const height = 24
   if (page.logo) {
     ctx.drawImage(page.logo, PAD, PAD, height * LOGO_RATIO, height)
@@ -105,132 +73,79 @@ function drawTop(ctx: CanvasRenderingContext2D, page: Page) {
   ctx.textAlign = 'right'
   ctx.textBaseline = 'middle'
   ctx.fillStyle = MUTED
-  ctx.font = `500 13px ${SANS}`
+  plainFont(ctx, `500 13px ${SANS}`)
   const period = page.index
     ? `${page.picture.period} · ${page.index}`
     : page.picture.period
   ctx.fillText(period, WIDTH - PAD, PAD + height / 2)
 }
 
-interface Person {
-  x: number
-  y: number
-  color: string
-  label: string
+interface Row {
+  line: PictureLine
+  mid: number
+  icons: ReadonlyMap<string, HTMLImageElement>
 }
 
-function person(ctx: CanvasRenderingContext2D, who: Person) {
-  const { x, y, color, label } = who
-  disc(ctx, { x, y, r: 24, color, letter: label, tint: false })
-  ctx.fillStyle = INK
-  ctx.font = `500 13px ${SANS}`
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'alphabetic'
-  ctx.fillText(fit(ctx, label, 110), x, y + 44)
-}
-
-function arrow(ctx: CanvasRenderingContext2D, y: number, color: string) {
-  const mid = WIDTH / 2
-  ctx.strokeStyle = color
-  ctx.lineWidth = 4
-  ctx.lineCap = 'round'
-  ctx.lineJoin = 'round'
-  ctx.beginPath()
-  ctx.moveTo(mid - 62, y)
-  ctx.lineTo(mid + 62, y)
-  ctx.moveTo(mid + 52, y - 9)
-  ctx.lineTo(mid + 62, y)
-  ctx.lineTo(mid + 52, y + 9)
-  ctx.stroke()
-}
-
-/** The transfer: who to whom on a tinted card, the figure under them. */
-function drawHero(ctx: CanvasRenderingContext2D, page: Page, top: number) {
-  const { recap, name } = page.picture
-  const theyPay = recap.netCents >= 0
-  const color = theyPay ? GREEN : ORANGE
-  ctx.fillStyle = theyPay ? '#e9f6ef' : '#fdf0e8'
-  card(ctx, top, HERO - GAP)
-  const y = top + 50
-  const them = { color: THEM, label: name }
-  const me = { color: ME, label: 'Moi' }
-  const [from, to] = theyPay ? [them, me] : [me, them]
-  person(ctx, { x: WIDTH / 2 - 100, y, ...from })
-  person(ctx, { x: WIDTH / 2 + 100, y, ...to })
-  arrow(ctx, y, color)
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'alphabetic'
-  ctx.fillStyle = color
-  ctx.font = `700 40px ${SANS}`
-  ctx.fillText(plain(Math.abs(recap.netCents)), WIDTH / 2, top + 150)
-  ctx.fillStyle = MUTED
-  ctx.font = `500 13px ${SANS}`
-  ctx.fillText('Virement à faire', WIDTH / 2, top + 172)
-}
-
-function drawLine(
-  ctx: CanvasRenderingContext2D,
-  line: PictureLine,
-  mid: number,
-) {
+/** A line: the category's tile, name and date, the amount on the right. */
+function drawLine(ctx: Ctx, row: Row) {
+  const { line, mid } = row
   const left = PAD + 14
   const right = WIDTH - PAD - 14
   if (!line.rest) {
-    disc(ctx, {
-      x: left + 13,
-      y: mid,
-      r: 13,
-      color: line.color ?? '#7c8597',
-      letter: line.name,
-      tint: true,
-    })
+    drawTile(ctx, { x: left, y: mid - 14, size: 28, line, icons: row.icons })
   }
   ctx.textBaseline = 'middle'
   ctx.textAlign = 'right'
-  ctx.font = `500 14px ${SANS}`
+  plainFont(ctx, `500 14px ${SANS}`)
   ctx.fillStyle = line.rest ? MUTED : INK
   const amount = signed(line.cents)
   ctx.fillText(amount, right, mid)
-  const room = right - left - 36 - ctx.measureText(amount).width - 12
+  const room = right - left - 40 - ctx.measureText(amount).width - 12
   ctx.textAlign = 'left'
   const label = line.count > 1 ? `${line.name} ×${line.count}` : line.name
-  ctx.fillText(fit(ctx, label, room), left + 36, mid - 8)
-  ctx.font = `400 12px ${SANS}`
+  ctx.fillText(fit(ctx, label, room), left + 40, mid - 8)
+  plainFont(ctx, `400 12px ${SANS}`)
   ctx.fillStyle = MUTED
-  ctx.fillText(line.when, left + 36, mid + 9)
+  ctx.fillText(line.when, left + 40, mid + 9)
 }
 
 const blockHeight = (block: PictureBlock) => HEAD + block.lines.length * ROW + 8
 
 /** A block on its own grey card: title and sum, then its lines. */
 function drawBlock(
-  ctx: CanvasRenderingContext2D,
-  block: PictureBlock,
-  top: number,
-): number {
+  ctx: Ctx,
+  at: { page: Page; block: PictureBlock; top: number },
+) {
+  const { page, block, top } = at
   ctx.fillStyle = CARD
   card(ctx, top, blockHeight(block))
   ctx.textBaseline = 'middle'
-  ctx.font = `600 14px ${SANS}`
+  plainFont(ctx, `600 14px ${SANS}`)
   ctx.fillStyle = INK
   ctx.textAlign = 'left'
   ctx.fillText(block.title, PAD + 14, top + HEAD / 2 + 2)
   ctx.textAlign = 'right'
-  ctx.font = `700 15px ${SANS}`
+  plainFont(ctx, `700 15px ${SANS}`)
   ctx.fillStyle = block.cents < 0 ? ORANGE : GREEN
   ctx.fillText(signed(block.cents), WIDTH - PAD - 14, top + HEAD / 2 + 2)
   block.lines.forEach((line, i) =>
-    drawLine(ctx, line, top + HEAD + i * ROW + ROW / 2 - 2),
+    drawLine(ctx, {
+      line,
+      mid: top + HEAD + i * ROW + ROW / 2 - 2,
+      icons: page.icons,
+    }),
   )
   return top + blockHeight(block) + GAP
 }
 
 const isFirst = (page: Page) =>
   page.index === null || page.index.startsWith('1 ')
+const lookOf = (page: Page) => page.picture.hero ?? 'ticket'
 
 function heightOf(page: Page): number {
   const blocks = page.blocks.reduce((sum, b) => sum + blockHeight(b) + GAP, 0)
-  return PAD + 40 + (isFirst(page) ? HERO : 0) + blocks + PAD
+  const hero = isFirst(page) ? HERO_HEIGHT[lookOf(page)] + GAP * 2 : 0
+  return PAD + TOP_BAR + hero + blocks + PAD - GAP
 }
 
 function drawPage(page: Page): Promise<Blob> {
@@ -244,12 +159,14 @@ function drawPage(page: Page): Promise<Blob> {
   ctx.fillStyle = '#ffffff'
   ctx.fillRect(0, 0, WIDTH, height)
   drawTop(ctx, page)
-  let top = PAD + 40
+  let top = PAD + TOP_BAR
   if (isFirst(page)) {
-    drawHero(ctx, page, top)
-    top += HERO
+    const { name, recap } = page.picture
+    top +=
+      drawHero(ctx, lookOf(page), { top, name, netCents: recap.netCents }) +
+      GAP * 2
   }
-  for (const block of page.blocks) top = drawBlock(ctx, block, top)
+  for (const block of page.blocks) top = drawBlock(ctx, { page, block, top })
   return new Promise((resolve, reject) =>
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error('Image vide'))),
@@ -269,7 +186,10 @@ function loadLogo(): Promise<HTMLImageElement | null> {
 
 /** One picture, or several when `fit` is `pages` and it runs long. */
 export async function drawRecap(picture: RecapPicture): Promise<Blob[]> {
-  await document.fonts.ready
+  await Promise.all([
+    document.fonts.load(`640 60px 'Instrument Sans Figure'`),
+    document.fonts.ready,
+  ])
   const logo = await loadLogo()
   const blocks = pictureBlocks(
     picture.recap,
@@ -277,6 +197,7 @@ export async function drawRecap(picture: RecapPicture): Promise<Blob[]> {
     picture.fit ?? 'group',
   )
   const split = picture.fit === 'pages' ? pages(blocks) : [blocks]
+  const icons = await loadIcons(blocks.flatMap((block) => block.lines))
   return Promise.all(
     split.map((part, i) =>
       drawPage({
@@ -284,6 +205,7 @@ export async function drawRecap(picture: RecapPicture): Promise<Blob[]> {
         blocks: part,
         index: split.length > 1 ? `${i + 1} / ${split.length}` : null,
         logo,
+        icons,
       }),
     ),
   )

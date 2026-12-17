@@ -1,4 +1,4 @@
-import { cn, IconDisc } from '@capi/ui'
+import { CategoryIcon, cn } from '@capi/ui'
 import { CheckIcon, ChevronDownIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
@@ -221,13 +221,9 @@ function LineBody({
 }) {
   return (
     <>
-      <IconDisc
-        color={line.color}
-        monogram={line.name}
-        size="sm"
-        tone="tint"
-        className={cn(dim && 'opacity-45')}
-      />
+      <span className={cn('shrink-0', dim && 'opacity-45')}>
+        <CategoryIcon icon={line.icon} color={line.color} />
+      </span>
       <span className={cn('min-w-0 flex-1 leading-tight', dim && 'opacity-45')}>
         <span className="block truncate text-sm">{line.name}</span>
         <span className="text-muted-foreground block text-xs">

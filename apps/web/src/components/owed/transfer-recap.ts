@@ -15,6 +15,8 @@ export interface RecapLine {
   /** Repaid or let go already, shown beside (« sur 70,11 € »). */
   ofCents: number | null
   color: string | null
+  /** The category's icon name (`CATEGORY_ICONS`), null for none. */
+  icon: string | null
 }
 
 /** A charge to come: a line the owner ticks to settle it ahead. */
@@ -66,6 +68,7 @@ function itemLine(item: ReceivableDto): RecapLine {
     cents,
     ofCents: cents < item.amountCents ? item.amountCents : null,
     color: item.category?.color ?? null,
+    icon: item.category?.icon ?? null,
   }
 }
 
@@ -86,6 +89,7 @@ function paymentLines(items: readonly ReceivableDto[]): RecapLine[] {
           cents: payment.amountCents,
           ofCents: null,
           color: null,
+          icon: 'landmark',
         })
       }
     }
@@ -106,6 +110,7 @@ export function comingLines(
       cents: chargeLeft(charge),
       ofCents: charge.receivedCents > 0 ? charge.expectedCents : null,
       color: charge.categoryColor,
+      icon: charge.categoryIcon,
       charge,
     }))
     .sort(byDate)

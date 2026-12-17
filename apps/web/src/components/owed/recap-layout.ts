@@ -18,6 +18,7 @@ export interface PictureLine {
   /** Signed for the owner, integer cents. */
   cents: number
   color: string | null
+  icon: string | null
   /** How many lines it stands for (« ×4 »). */
   count: number
   /** « + 3 autres »: the lines left out. */
@@ -88,6 +89,7 @@ function single(line: RecapLine, sign: number): PictureLine {
     when: day.format(at(line.date)),
     cents: sign * line.cents,
     color: line.color,
+    icon: line.icon,
     count: 1,
   }
 }
@@ -114,6 +116,7 @@ function grouped(lines: readonly RecapLine[], sign: number): PictureLine[] {
       when: span(first.date, last.date),
       cents: sign * same.reduce((sum, line) => sum + line.cents, 0),
       color: first.color,
+      icon: first.icon,
       count: same.length,
     }
   })
@@ -134,6 +137,7 @@ function cut(lines: PictureLine[]): PictureLine[] {
       when: `${left.reduce((n, line) => n + line.count, 0)} lignes`,
       cents: left.reduce((sum, line) => sum + line.cents, 0),
       color: null,
+      icon: null,
       count: 1,
       rest: true,
     },
