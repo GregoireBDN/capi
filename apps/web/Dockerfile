@@ -18,7 +18,11 @@ FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d
 # Trivy scan (#101) and are never used here.
 # Alpine fixes published after the base image's digest (busybox, openssl…)
 # are taken at build time instead of waiting for a new digest (#687).
-RUN apk upgrade --no-cache && rm -rf /usr/local/lib/node_modules /opt/yarn-* \
+# The build cache keeps the upgraded layer as long as this line is unchanged,
+# so a fix published since (busybox CVE-2026-38754) is only taken when
+# ALPINE_FIXES changes: set it to the day of a Trivy refusal (#1165).
+ARG ALPINE_FIXES=2026-12-17
+RUN echo "Alpine fixes of $ALPINE_FIXES" && apk upgrade --no-cache && rm -rf /usr/local/lib/node_modules /opt/yarn-* \
   /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 WORKDIR /app
 ENV NODE_ENV=production

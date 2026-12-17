@@ -53,10 +53,12 @@ describe('MonthFlowsElement', () => {
     expect(parts()[0].style.flexGrow).toMatch(/^0\.457\d*$/)
   })
 
-  it('is all green when nothing went out', () => {
+  it('keeps « 0 € » on the side with nothing, the rest all green', () => {
     render(<MonthFlowsElement overview={overview(12_000, 0)} />)
-    expect(parts()).toHaveLength(1)
-    expect(parts()[0].style.flexGrow).toBe('1')
+    const [income, expense] = parts()
+    expect(income.style.flexGrow).toBe('1')
+    expect(expense.style.flexGrow).toBe('0')
+    expect(expense).toHaveTextContent(/s0\s€$/)
   })
 
   it('says so while the month is empty', () => {

@@ -1,10 +1,8 @@
 'use client'
 
-import { XIcon } from 'lucide-react'
 import { Dialog as SheetPrimitive } from 'radix-ui'
 import * as React from 'react'
 
-import { Button } from './button'
 import {
   FREE_ABOVE_KEYBOARD_SHARE,
   isKeyboardOpen,
@@ -17,7 +15,8 @@ import {
 } from './sheet-keyboard'
 import { cn } from '../lib/utils'
 import { usePageLock } from './page-lock'
-import { PANEL_CLOSE, PANEL_CLOSE_CORNER, PanelBarContext } from './panel-close'
+import { PanelBarContext, SheetGrabbedContext } from './panel-close'
+import { SheetCornerClose, SheetGrabber } from './sheet-grabber'
 import {
   SheetBar,
   SheetBarAction,
@@ -298,6 +297,8 @@ function SheetContent({
 }: SheetContentProps) {
   const [node, setNode] = React.useState<HTMLDivElement | null>(null)
   const [hasBar, setHasBar] = React.useState(false)
+  // A bottom sheet closes by its grabber, never a ✕ (#1165).
+  const grabbed = side === 'bottom' && showCloseButton
   useKeyboardInset(
     node,
     side === 'bottom' ? 'sheet' : side === 'screen' ? 'screen' : null,
@@ -326,6 +327,7 @@ function SheetContent({
         ref={setRefs}
         data-slot="sheet-content"
         data-side={side}
+        data-grabbed={grabbed || undefined}
         className={cn(
           [
             // Positioning
@@ -444,6 +446,8 @@ function SheetContent({
             'data-open:animate-in',
             'data-open:fade-in-0',
             'data-[side=bottom]:data-open:slide-in-from-bottom-10',
+            // Slid down by the finger: already off screen (#1165).
+            'data-dragged-out:animate-none',
             'data-[side=screen]:data-open:slide-in-from-bottom-10',
             'data-[side=center]:data-open:zoom-in-95',
             'data-[side=left]:data-open:slide-in-from-left-10',
@@ -478,31 +482,12 @@ function SheetContent({
         }}
       >
         <PanelBarContext.Provider value={setHasBar}>
-          {children}
+          <SheetGrabbedContext.Provider value={grabbed}>
+            {children}
+          </SheetGrabbedContext.Provider>
         </PanelBarContext.Provider>
-        {showCloseButton && !hasBar && (
-          <SheetPrimitive.Close data-slot="sheet-close" asChild>
-            <Button
-              type="button"
-              variant="secondary"
-              iconOnly
-              aria-label="Fermer"
-              className={cn(
-                PANEL_CLOSE,
-                PANEL_CLOSE_CORNER,
-                // A panel with a `SheetBar` has its ✕ there (#385).
-                '[[data-slot=sheet-content]:has([data-slot=sheet-bar])_&]:hidden',
-                // Stay clear of the notch / status bar on edge-to-edge sides
-                'group-data-[side=left]/sheet:top-[calc(--spacing(2)+env(safe-area-inset-top))]',
-                'group-data-[side=right]/sheet:top-[calc(--spacing(2)+env(safe-area-inset-top))]',
-                'group-data-[side=right]/sheet:right-[calc(--spacing(3)+env(safe-area-inset-right))]',
-                'group-data-[side=bottom]/sheet:right-[calc(--spacing(3)+env(safe-area-inset-right))]',
-              )}
-            >
-              <XIcon aria-hidden />
-            </Button>
-          </SheetPrimitive.Close>
-        )}
+        {grabbed && <SheetGrabber />}
+        {showCloseButton && !hasBar && !grabbed && <SheetCornerClose />}
       </SheetPrimitive.Content>
     </SheetPortal>
   )
@@ -521,8 +506,8 @@ function SheetHeader({ className, ...props }: SheetHeaderProps) {
           // Layout
           'flex flex-col gap-0.5',
 
-          // Spacing
-          'p-4',
+          // Spacing; under a bottom sheet's grabber, 18px of air (#1165)
+          'p-4 group-data-grabbed/sheet:pt-[33px]',
         ].join(' '),
         className,
       )}

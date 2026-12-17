@@ -1,18 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Button,
-  PANEL_CLOSE,
   Card,
   CardContent,
   ConfirmDialog,
   Sheet,
-  SheetClose,
   SheetContent,
   SheetHeader,
   SheetTitle,
   Skeleton,
 } from '@capi/ui'
-import { FileCheckIcon, HourglassIcon, Trash2Icon, XIcon } from 'lucide-react'
+import { FileCheckIcon, HourglassIcon, Trash2Icon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { importsControllerFindOne, importsControllerRemove } from '#/api'
@@ -262,27 +260,16 @@ export function ImportHistory({
       >
         <SheetContent
           side="bottom"
-          showCloseButton={false}
           className="mx-auto max-h-[90svh] w-full max-w-2xl rounded-t-xl"
         >
           {opened && (
             <>
-              <SheetHeader className="bg-glass-chrome shadow-glass-chrome relative z-10 shrink-0 flex-row items-center gap-3 rounded-t-xl pr-3 pb-3">
+              <SheetHeader className="bg-glass-chrome shadow-glass-chrome relative z-10 shrink-0 touch-none flex-row items-center gap-3 rounded-t-xl pb-3 select-none">
                 <AccountIcon type={opened.type} />
                 <div className="min-w-0 flex-1">
                   <SheetTitle className="truncate">{opened.name}</SheetTitle>
                   <LastImport group={opened} today={today} />
                 </div>
-                <SheetClose asChild>
-                  <Button
-                    iconOnly
-                    variant="secondary"
-                    aria-label="Fermer"
-                    className={PANEL_CLOSE}
-                  >
-                    <XIcon />
-                  </Button>
-                </SheetClose>
               </SheetHeader>
               <div className="-mt-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-6">
                 <ImportsBody
