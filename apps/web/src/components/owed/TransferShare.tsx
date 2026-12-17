@@ -1,9 +1,8 @@
 import { Button, cn } from '@capi/ui'
-import { ArrowRightIcon, CheckIcon, ShareIcon, UserIcon } from 'lucide-react'
+import { CheckIcon, ShareIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { formatCents } from '#/lib/money'
-import { ContactAvatar } from './ContactAvatar'
 import { OWE_TONE, OWED_TONE } from './DebtArrows'
 import { drawRecap, shareFile } from './recap-image'
 import type { RecapPicture } from './recap-image'
@@ -19,8 +18,9 @@ export function periodOf(now: Date = new Date()): string {
 }
 
 /**
- * Who transfers to whom, and the figure (#1178): them → the owner in
- * green, the owner → them in orange, « ✓ » when nothing is left.
+ * The sum of the blocks (#1178): who transfers to whom and the figure, in
+ * the blocks' right-hand column, green when they pay, orange when the
+ * owner does, « ✓ » when nothing is left.
  */
 export function TransferFigure({
   name,
@@ -29,50 +29,32 @@ export function TransferFigure({
   name: string
   netCents: number
 }) {
-  const theyPay = netCents >= 0
-  const me = (
-    <span className="bg-primary text-primary-foreground inline-flex size-9 items-center justify-center rounded-full">
-      <UserIcon aria-hidden className="size-4.5" />
-    </span>
-  )
-  const them = <ContactAvatar name={name} className="size-9 text-xs" />
+  const tone =
+    netCents === 0
+      ? 'text-muted-foreground'
+      : netCents > 0
+        ? OWED_TONE
+        : OWE_TONE
   return (
-    <div className="flex flex-col items-center gap-2 py-1">
-      <span className="sr-only">
+    <div className="flex min-h-16 items-center gap-2 px-3">
+      <span className="flex w-[28px] shrink-0 justify-center">
+        {netCents === 0 && <CheckIcon aria-hidden className="size-4" />}
+      </span>
+      <span className="min-w-0 flex-1 text-sm leading-tight font-semibold">
         {netCents === 0
           ? 'Rien à virer'
-          : theyPay
-            ? `${name} vous vire ${formatCents(netCents)}`
-            : `Vous virez ${formatCents(-netCents)} à ${name}`}
+          : netCents > 0
+            ? `${name} vous vire`
+            : `Vous virez à ${name}`}
       </span>
-      <div aria-hidden className="flex items-center gap-3">
-        {theyPay ? them : me}
-        <ArrowRightIcon
-          className={cn(
-            'size-6',
-            netCents === 0
-              ? 'text-muted-foreground'
-              : theyPay
-                ? OWED_TONE
-                : OWE_TONE,
-          )}
-        />
-        {theyPay ? me : them}
-      </div>
-      <p
-        aria-hidden
+      <span
         className={cn(
-          'font-figure text-[2.4rem] leading-none whitespace-nowrap',
-          netCents === 0
-            ? 'text-muted-foreground'
-            : theyPay
-              ? OWED_TONE
-              : OWE_TONE,
+          'font-figure text-[1.8rem] leading-none whitespace-nowrap',
+          tone,
         )}
       >
-        {netCents === 0 && <CheckIcon className="mr-1 inline size-7" />}
         {formatCents(Math.abs(netCents))}
-      </p>
+      </span>
     </div>
   )
 }

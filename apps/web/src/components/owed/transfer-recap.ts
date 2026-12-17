@@ -31,11 +31,17 @@ export interface ComingLine extends RecapLine {
 export interface TransferRecap {
   theirs: RecapLine[]
   mine: RecapLine[]
+  /** What they already sent on their open items, one line per transfer. */
+  theirPayments: RecapLine[]
+  /** What the owner already sent on his open items. */
+  myPayments: RecapLine[]
   coming: ComingLine[]
   /** The ticked charges to come. */
   ticked: ComingLine[]
   theirsCents: number
   mineCents: number
+  theirPaymentsCents: number
+  myPaymentsCents: number
   tickedCents: number
   netCents: number
 }
@@ -50,15 +56,41 @@ export const chargeLeft = (charge: ExpectedRepaymentDto) =>
 const byDate = <T extends { date: string }>(a: T, b: T) =>
   a.date.localeCompare(b.date)
 
+/** An open item at its share (what was let go left out). */
 function itemLine(item: ReceivableDto): RecapLine {
+  const cents = item.leftCents + item.repaidCents
   return {
     key: item.id,
     name: item.label,
     date: item.bookingDate,
-    cents: item.leftCents,
-    ofCents: item.leftCents < item.amountCents ? item.amountCents : null,
+    cents,
+    ofCents: cents < item.amountCents ? item.amountCents : null,
     color: item.category?.color ?? null,
   }
+}
+
+/** What was already paid on these items, one line per transfer. */
+function paymentLines(items: readonly ReceivableDto[]): RecapLine[] {
+  const byTransfer = new Map<string, RecapLine>()
+  for (const item of items) {
+    for (const payment of item.payments) {
+      const key = payment.transactionId ?? payment.id
+      const line = byTransfer.get(key)
+      if (line) {
+        line.cents += payment.amountCents
+      } else {
+        byTransfer.set(key, {
+          key,
+          name: payment.label ?? 'Virement',
+          date: payment.paidOn,
+          cents: payment.amountCents,
+          ofCents: null,
+          color: null,
+        })
+      }
+    }
+  }
+  return [...byTransfer.values()].sort(byDate)
 }
 
 /** Charges still to settle, soonest first (none already fully paid ahead). */
@@ -98,27 +130,35 @@ export function transferRecap(
   charges: readonly ExpectedRepaymentDto[],
   ticks: ReadonlySet<string>,
 ): TransferRecap {
-  const theirs = data.owedToMe.open
-    .filter((item) => item.leftCents > 0)
-    .map(itemLine)
-    .sort(byDate)
-  const mine = data.iOwe.open
-    .filter((item) => item.leftCents > 0)
-    .map(itemLine)
-    .sort(byDate)
+  const theirOpen = data.owedToMe.open.filter((item) => item.leftCents > 0)
+  const myOpen = data.iOwe.open.filter((item) => item.leftCents > 0)
+  const theirs = theirOpen.map(itemLine).sort(byDate)
+  const mine = myOpen.map(itemLine).sort(byDate)
+  const theirPayments = paymentLines(theirOpen)
+  const myPayments = paymentLines(myOpen)
   const coming = comingLines(charges)
   const ticked = coming.filter((line) => ticks.has(line.key))
   const theirsCents = total(theirs)
   const mineCents = total(mine)
+  const theirPaymentsCents = total(theirPayments)
+  const myPaymentsCents = total(myPayments)
   const tickedCents = total(ticked)
   return {
     theirs,
     mine,
+    theirPayments,
+    myPayments,
     coming,
     ticked,
     theirsCents,
     mineCents,
+    theirPaymentsCents,
+    myPaymentsCents,
     tickedCents,
-    netCents: theirsCents - mineCents + tickedCents,
+    netCents:
+      theirsCents -
+      theirPaymentsCents -
+      (mineCents - myPaymentsCents) +
+      tickedCents,
   }
 }

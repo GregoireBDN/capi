@@ -137,7 +137,6 @@ function TransferForm({
   }
   return (
     <div className="space-y-4">
-      <TransferFigure name={name} netCents={recap.netCents} />
       <TransferLines
         recap={recap}
         name={name}
@@ -150,6 +149,7 @@ function TransferForm({
           })
         }
       />
+      <TransferFigure name={name} netCents={recap.netCents} />
       <ShareRecapButton picture={{ recap, name, period }} />
       {options.moneyIn.length > 0 && recap.ticked.length > 0 && (
         <div>

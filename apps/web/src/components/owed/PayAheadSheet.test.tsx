@@ -81,6 +81,19 @@ const item = (
     bookingDate: date,
     amountCents,
     leftCents,
+    repaidCents: amountCents - leftCents,
+    payments:
+      amountCents > leftCents
+        ? [
+            {
+              id: `${id}-p`,
+              transactionId: TRANSFER,
+              amountCents: amountCents - leftCents,
+              paidOn: '2026-12-09',
+              label: 'VIR CAMILLE FICTIVE',
+            },
+          ]
+        : [],
     category: null,
   }) as ReceivableDto
 /** She owes 60 € (loyer share, 10 € already repaid); I owe her 15 €. */
@@ -180,14 +193,16 @@ describe('PayAheadSheet (#1070, #1178)', () => {
       />,
     )
     // 60 − 15 + 15 (Fibre in December, ticked by default) = 60 €.
+    expect(await screen.findByText('Camille vous vire')).toBeInTheDocument()
+    expect(screen.getByText(/^60,00\s€$/)).toBeInTheDocument()
     expect(
-      await screen.findByText(/^Camille vous vire 60,00\s€$/),
+      screen.getByRole('button', { name: /Déjà viré.*−10,00/ }),
     ).toBeInTheDocument()
     const [december, january] = screen.getAllByRole('checkbox')
     expect(december).toHaveAttribute('aria-checked', 'true')
     expect(january).toHaveAttribute('aria-checked', 'false')
     await user.click(december)
-    expect(screen.getByText(/^Camille vous vire 45,00\s€$/)).toBeInTheDocument()
+    expect(screen.getByText(/^45,00\s€$/)).toBeInTheDocument()
     const share = await vi.waitFor(() => {
       const button = screen.getByRole('button', { name: /Envoyer en image/ })
       expect(button).toBeEnabled()

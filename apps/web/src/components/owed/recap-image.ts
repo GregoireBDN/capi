@@ -12,6 +12,10 @@ const WIDTH = 390
 const SCALE = 3
 const PAD = 20
 const ROW = 40
+const CARD_HEAD = 44
+const GAP = 14
+const CARD = '#f1f3f6'
+const INSET = 12
 const INK = '#14161c'
 const MUTED = '#6b7080'
 const GREEN = '#047857'
@@ -56,10 +60,22 @@ function sections({ recap, name }: RecapPicture): Section[] {
       totalCents: recap.theirsCents,
     },
     {
+      title: 'Déjà viré',
+      lines: recap.theirPayments,
+      sign: -1 as const,
+      totalCents: -recap.theirPaymentsCents,
+    },
+    {
       title: `Je dois à ${name}`,
       lines: recap.mine,
       sign: -1 as const,
       totalCents: -recap.mineCents,
+    },
+    {
+      title: 'Déjà payé',
+      lines: recap.myPayments,
+      sign: 1 as const,
+      totalCents: recap.myPaymentsCents,
     },
     {
       title: 'À venir, réglé d’avance',
@@ -74,7 +90,10 @@ function heightOf(parts: Section[]): number {
   return (
     PAD +
     150 +
-    parts.reduce((sum, s) => sum + 34 + s.lines.length * ROW, 0) +
+    parts.reduce(
+      (sum, s) => sum + CARD_HEAD + s.lines.length * ROW + 6 + GAP,
+      0,
+    ) +
     40 +
     PAD
   )
@@ -149,49 +168,57 @@ function drawHead(ctx: CanvasRenderingContext2D, picture: RecapPicture) {
   ctx.fillText(plain(Math.abs(recap.netCents)), mid, y + 56)
 }
 
+/** A block on its own grey card: title and sum, then its lines. */
 function drawSection(
   ctx: CanvasRenderingContext2D,
   section: Section,
   top: number,
 ): number {
-  ctx.textBaseline = 'alphabetic'
-  ctx.font = `600 12px ${SANS}`
-  ctx.fillStyle = MUTED
+  const height = CARD_HEAD + section.lines.length * ROW + 6
+  ctx.fillStyle = CARD
+  ctx.beginPath()
+  ctx.roundRect(PAD, top, WIDTH - PAD * 2, height, 16)
+  ctx.fill()
+  const left = PAD + INSET
+  const right = WIDTH - PAD - INSET
+  ctx.textBaseline = 'middle'
+  ctx.font = `600 14px ${SANS}`
+  ctx.fillStyle = INK
   ctx.textAlign = 'left'
-  ctx.fillText(section.title, PAD, top + 22)
+  ctx.fillText(section.title, left, top + CARD_HEAD / 2)
   ctx.textAlign = 'right'
-  ctx.fillText(signed(section.totalCents), WIDTH - PAD, top + 22)
-  let y = top + 34
+  ctx.font = `700 15px ${SANS}`
+  ctx.fillStyle = section.totalCents < 0 ? ORANGE : GREEN
+  ctx.fillText(signed(section.totalCents), right, top + CARD_HEAD / 2)
+  let y = top + CARD_HEAD - 4
   for (const line of section.lines) {
     const mid = y + ROW / 2
     disc(ctx, {
-      x: PAD + 14,
+      x: left + 13,
       y: mid,
-      r: 14,
+      r: 13,
       color: line.color ?? '#7c8597',
       letter: line.name,
       tint: true,
     })
-    ctx.textBaseline = 'middle'
     ctx.textAlign = 'right'
-    ctx.font = `600 14px ${SANS}`
-    ctx.fillStyle = section.sign > 0 ? GREEN : ORANGE
+    ctx.font = `400 14px ${SANS}`
+    ctx.fillStyle = INK
     const amount = signed(section.sign * line.cents)
-    ctx.fillText(amount, WIDTH - PAD, mid)
+    ctx.fillText(amount, right, mid)
     const amountWidth = ctx.measureText(amount).width
     ctx.textAlign = 'left'
     ctx.font = `500 14px ${SANS}`
-    ctx.fillStyle = INK
-    const room = WIDTH - PAD * 2 - 38 - amountWidth - 70
+    const room = right - left - 34 - amountWidth - 66
     const name = fit(ctx, line.name, room)
-    ctx.fillText(name, PAD + 38, mid)
+    ctx.fillText(name, left + 34, mid)
     const nameWidth = ctx.measureText(name).width
     ctx.font = `400 12px ${SANS}`
     ctx.fillStyle = MUTED
-    ctx.fillText(shortDay(line.date), PAD + 44 + nameWidth, mid + 1)
+    ctx.fillText(shortDay(line.date), left + 40 + nameWidth, mid + 1)
     y += ROW
   }
-  return y
+  return top + height + GAP
 }
 
 export async function drawRecap(picture: RecapPicture): Promise<Blob> {
@@ -213,7 +240,7 @@ export async function drawRecap(picture: RecapPicture): Promise<Blob> {
   ctx.textBaseline = 'alphabetic'
   ctx.fillStyle = MUTED
   ctx.font = `400 11px ${SANS}`
-  ctx.fillText('Capi', WIDTH / 2, top + 28)
+  ctx.fillText('Capi', WIDTH / 2, top + 14)
   return new Promise((resolve, reject) =>
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error('Image vide'))),

@@ -19,6 +19,19 @@ const item = (id: string, date: string, amount: number, left: number) =>
     bookingDate: date,
     amountCents: amount,
     leftCents: left,
+    repaidCents: amount - left,
+    payments:
+      amount > left
+        ? [
+            {
+              id: `${id}-p`,
+              transactionId: 'vir',
+              amountCents: amount - left,
+              paidOn: '2026-12-09',
+              label: null,
+            },
+          ]
+        : [],
     category: null,
   }) as ReceivableDto
 const charge = (
@@ -67,11 +80,14 @@ describe('transfer recap (#1178)', () => {
     const ticks = defaultTicks(comingLines(charges))
     const recap = transferRecap(data, charges, ticks)
     expect(recap.theirs.map((l) => l.key)).toEqual(['a', 'b'])
-    expect(recap.theirs[1]).toMatchObject({ cents: 45000, ofCents: 90000 })
-    expect(recap.theirsCents).toBe(50912)
+    expect(recap.theirs[1]).toMatchObject({ cents: 90000, ofCents: null })
+    expect(recap.theirsCents).toBe(95912)
+    expect(recap.theirPayments).toEqual([
+      expect.objectContaining({ name: 'Virement', cents: 45000 }),
+    ])
     expect(recap.mineCents).toBe(1500)
     expect(recap.tickedCents).toBe(2500)
-    expect(recap.netCents).toBe(50912 - 1500 + 2500)
+    expect(recap.netCents).toBe(95912 - 45000 - 1500 + 2500)
   })
 
   it('goes the other way when I owe more', () => {
