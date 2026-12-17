@@ -1,4 +1,4 @@
-import { AnswerFigure, cn } from '@capi/ui'
+import { AnswerFigure, cn, Meter } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { CheckIcon } from 'lucide-react'
@@ -219,20 +219,13 @@ function EnvelopeRow({ envelope }: { envelope: EnvelopeSummaryDto }) {
         className="glass-card focus-visible:ring-ring/50 relative isolate flex min-h-11 w-full min-w-0 items-center gap-2 overflow-hidden rounded-2xl py-3 pr-3 pl-2 text-sm outline-none focus-visible:ring-[3px]"
       >
         {share !== null && (
-          <span
-            role="meter"
-            aria-label={envelope.name}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={share}
-            aria-valuetext={`${share} %`}
-            className="vivid-fill absolute inset-y-0 left-0 block rounded-2xl"
-            style={{
-              // At least the icon's width, so a nearly empty one still shows
-              // a round end.
-              width: `max(${share}%, 2.6rem)`,
-              ['--fill' as string]: color,
-            }}
+          <Meter
+            variant="backdrop"
+            label={envelope.name}
+            valueText={`${share} %`}
+            value={share}
+            max={100}
+            color={color}
           />
         )}
         <span className="bg-card relative grid size-[32px] shrink-0 place-items-center rounded-full">

@@ -1,4 +1,11 @@
-import { Badge, Fact, FactList, formatSignedPercent, ItemRow } from '@capi/ui'
+import {
+  Badge,
+  Fact,
+  FactList,
+  formatSignedPercent,
+  ItemRow,
+  Meter,
+} from '@capi/ui'
 import { Link } from '@tanstack/react-router'
 import { useId, useState } from 'react'
 import type { PortfolioAssetDto } from '#/api/types.gen'
@@ -132,18 +139,7 @@ function PlaceLine({
         amount={place.valueCents === null ? '—' : formatCents(place.valueCents)}
         meter={
           share !== null && (
-            <span
-              aria-hidden
-              className="bg-muted block h-1.5 overflow-hidden rounded-full"
-            >
-              <span
-                className="block h-full rounded-full"
-                style={{
-                  width: `${Math.max(2, Math.round(share * 100))}%`,
-                  background: barColor,
-                }}
-              />
-            </span>
+            <Meter value={Math.max(0.02, share)} max={1} color={barColor} />
           )
         }
         subtitle={

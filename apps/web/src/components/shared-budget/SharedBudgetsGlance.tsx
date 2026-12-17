@@ -1,8 +1,7 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { UsersIcon } from 'lucide-react'
-import { Card, cn } from '@capi/ui'
-import type { CSSProperties } from 'react'
+import { Card, cn, Meter } from '@capi/ui'
 import { withModule } from '#/lib/modules'
 import { currentMonth } from '#/lib/calendar'
 import { formatWholeEuros } from '#/lib/money'
@@ -115,17 +114,12 @@ function VividRow({
       search={search}
       className="glass-card focus-visible:ring-ring/50 relative isolate flex min-h-11 items-center gap-2 overflow-hidden rounded-2xl py-3 pr-3 pl-2 text-sm outline-none focus-visible:ring-[3px] transition-transform duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
     >
-      <span
-        aria-hidden
-        className="vivid-fill absolute inset-y-0 left-0 -z-10 block rounded-2xl"
-        style={
-          {
-            // At least the icon's width, so a nearly spent one still shows
-            // a round end.
-            width: `max(${(over ? 1 : left) * 100}%, 2.6rem)`,
-            '--fill': over ? 'var(--chart-over)' : 'var(--chart-7)',
-          } as CSSProperties
-        }
+      <Meter
+        variant="backdrop"
+        className="-z-10"
+        value={over ? 1 : left}
+        max={1}
+        color={over ? 'var(--chart-over)' : 'var(--chart-7)'}
       />
       <span className="bg-card text-chart-7 grid size-[32px] shrink-0 place-items-center rounded-full">
         <UsersIcon aria-hidden className="size-4" />

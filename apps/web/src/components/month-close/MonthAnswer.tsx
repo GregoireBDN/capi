@@ -6,6 +6,7 @@ import {
   formatPercent,
   formatWholeEuros,
   ItemRow,
+  Meter,
 } from '@capi/ui'
 import {
   ArrowDownIcon,
@@ -89,8 +90,6 @@ function Bar({
   /** A notch on the bar (planned income). */
   mark?: number | null
 }) {
-  const share = (value: number) =>
-    `${max <= 0 ? 0 : Math.min(100, (value / max) * 100)}%`
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-sm">
@@ -102,18 +101,14 @@ function Bar({
           </span>
         </span>
       </div>
-      <div aria-hidden className="bg-glass-fill relative h-3 rounded-full">
-        <div
-          className="h-full rounded-full"
-          style={{ width: share(cents), backgroundColor: color }}
-        />
-        {mark != null && (
-          <div
-            className="bg-foreground absolute -inset-y-0.5 w-[2px] rounded-full"
-            style={{ left: share(mark) }}
-          />
-        )}
-      </div>
+      <Meter
+        value={cents}
+        max={max}
+        color={color}
+        track="glass"
+        className="h-3"
+        mark={mark != null && max > 0 ? mark / max : undefined}
+      />
     </div>
   )
 }
@@ -203,19 +198,18 @@ export function MonthAnswer({
             aria-label="Budget"
             className="text-muted-foreground size-[0.9rem] shrink-0"
           />
-          <div aria-hidden className="bg-glass-fill h-2 flex-1 rounded-full">
-            <div
-              className={cn(
-                'h-full rounded-full',
-                budget.spentCents > budget.targetCents
-                  ? 'bg-chart-delta-bad'
-                  : 'bg-primary',
-              )}
-              style={{
-                width: `${Math.min(100, (budget.spentCents / Math.max(budget.targetCents, 1)) * 100)}%`,
-              }}
-            />
-          </div>
+          <Meter
+            value={budget.spentCents}
+            max={Math.max(budget.targetCents, 1)}
+            size="md"
+            track="glass"
+            color={
+              budget.spentCents > budget.targetCents
+                ? 'var(--chart-delta-bad)'
+                : 'var(--primary)'
+            }
+            className="flex-1"
+          />
           <span className="text-muted-foreground text-xs whitespace-nowrap tabular-nums">
             {formatWholeEuros(budget.spentCents)} /{' '}
             {formatWholeEuros(budget.targetCents)}

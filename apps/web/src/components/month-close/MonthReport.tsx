@@ -14,6 +14,7 @@ import {
   formatPercent,
   formatWholeEuros,
   ItemRow,
+  Meter,
 } from '@capi/ui'
 import { CircleHelpIcon, DownloadIcon, TriangleAlertIcon } from 'lucide-react'
 import type {
@@ -358,18 +359,11 @@ function SpendingBars({ expenses }: { expenses: ReportCategoryDto[] }) {
                 )}
               </span>
             </div>
-            <div
-              aria-hidden
-              className="bg-muted h-1.5 overflow-hidden rounded-full"
-            >
-              <div
-                className="h-full rounded-full"
-                style={{
-                  width: `${(c.amountCents / max) * 100}%`,
-                  backgroundColor: c.color ?? 'var(--chart-other)',
-                }}
-              />
-            </div>
+            <Meter
+              value={c.amountCents}
+              max={max}
+              color={c.color ?? 'var(--chart-other)'}
+            />
           </li>
         ))}
       </ul>

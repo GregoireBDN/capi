@@ -1,3 +1,4 @@
+import { SplitBar } from '@capi/ui'
 import { CheckIcon, PiggyBankIcon } from 'lucide-react'
 import type { EnvelopeDetailDto, EnvelopeEstimateDto } from '#/api/types.gen'
 import { formatWholeEuros } from '#/lib/money'
@@ -74,21 +75,22 @@ export function EstimateProgress({
 }) {
   const { paid, held } = estimateProgress(envelope, estimate)
   const target = Math.max(1, envelope.targetCents ?? estimate.totalCents)
-  const width = (cents: number) =>
-    `${Math.min(Math.max(cents / target, 0), 1) * 100}%`
   const pale = `color-mix(in srgb, ${color} 55%, transparent)`
   return (
     <>
-      <div
-        aria-hidden
-        className="flex h-2.5 w-full overflow-hidden rounded-full"
+      <SplitBar
+        className="h-2.5"
+        gap={false}
+        total={target}
+        track="none"
         style={{
           background: `color-mix(in srgb, ${color} 18%, transparent)`,
         }}
-      >
-        <span style={{ width: width(paid), background: color }} />
-        <span style={{ width: width(held), background: pale }} />
-      </div>
+        parts={[
+          { key: 'paid', value: paid, color },
+          { key: 'held', value: held, color: pale },
+        ]}
+      />
       <div className="flex flex-wrap gap-2">
         <Chip
           color={color}

@@ -141,7 +141,9 @@ describe('ForecastPage', () => {
     expect(within(items).getByText('Loyer test')).toBeInTheDocument()
     expect(within(items).getByText(`+${euros(250_000)}`)).toBeInTheDocument()
     expect(screen.getByText('estimation')).toBeInTheDocument()
-    expect(screen.getByText(`~ ${euros(-3_000)}`)).toBeInTheDocument()
+    expect(
+      screen.getByText(`~ ${euros(-3_000).replace('-', '−')}`),
+    ).toBeInTheDocument()
     // The chart's data table: one row per day, after the header.
     const table = screen.getByRole('table', {
       name: /Solde prévu par jour/,
@@ -265,7 +267,9 @@ describe('ForecastPage', () => {
     expect(
       await screen.findByText('Prévu le jeu. 26 nov., pas encore importé'),
     ).toBeInTheDocument()
-    expect(screen.getByText(`~ ${euros(-6_000)}`)).toBeInTheDocument()
+    expect(
+      screen.getByText(`~ ${euros(-6_000).replace('-', '−')}`),
+    ).toBeInTheDocument()
   })
 
   it('invites to confirm subscriptions without recurring items', async () => {

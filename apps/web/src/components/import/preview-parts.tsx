@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Badge, cn } from '@capi/ui'
+import { Amount, Badge, cn } from '@capi/ui'
 import {
   ArrowDownIcon,
   ArrowRightIcon,
@@ -16,7 +16,6 @@ import type {
   ExistingTransactionDto,
   ImportPreviewRowDto,
 } from '#/api'
-import { formatCents } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { CategoryField } from '#/components/categories'
 import { formatDate, monthOf } from './format'
@@ -77,30 +76,6 @@ export function FixedBadge() {
     <Badge variant="secondary" outline>
       Corrigée
     </Badge>
-  )
-}
-
-/** Signed amount, red for debits and green for credits. */
-export function Amount({
-  cents,
-  className,
-}: {
-  cents: number
-  className?: string
-}) {
-  return (
-    <span
-      className={cn(
-        'font-medium whitespace-nowrap tabular-nums',
-        cents < 0
-          ? 'text-destructive'
-          : 'text-success-foreground dark:text-success',
-        className,
-      )}
-    >
-      {cents > 0 ? '+' : ''}
-      {formatCents(cents)}
-    </span>
   )
 }
 

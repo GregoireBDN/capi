@@ -6,6 +6,7 @@ import { Card, CardContent } from './card'
 import { Fact, FactList } from './fact-list'
 import { IconDisc } from './icon-disc'
 import { ItemRow } from './item-row'
+import { Meter } from './meter'
 
 const meta = {
   title: 'Display/ItemRow',
@@ -29,12 +30,7 @@ type Story = StoryObj<typeof meta>
 /* Synthetic data only. */
 
 const bar = (share: number, color: string) => (
-  <span aria-hidden className="bg-muted block h-1.5 rounded-full">
-    <span
-      className="block h-full rounded-full"
-      style={{ width: `${share * 100}%`, background: color }}
-    />
-  </span>
+  <Meter value={share} max={1} color={color} />
 )
 
 export const InACard: Story = {

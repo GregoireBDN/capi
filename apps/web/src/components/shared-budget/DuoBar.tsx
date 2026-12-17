@@ -1,4 +1,4 @@
-import { cn } from '@capi/ui'
+import { cn, SplitBar } from '@capi/ui'
 
 /** Colours of the two members (#562): the user blue, the other violet. */
 export const MEMBER_COLOR = {
@@ -26,42 +26,22 @@ export function DuoBar({
 }) {
   const me = Math.max(0, meCents)
   const partner = Math.max(0, partnerCents)
-  const scale = Math.max(targetCents, me + partner, 1)
-  const at = (cents: number) => `${(cents / scale) * 100}%`
   return (
-    <div
-      aria-hidden
+    <SplitBar
       data-slot="duo-bar"
-      className={cn(
-        'bg-muted relative flex h-2.5 overflow-hidden rounded-full',
-        className,
-      )}
-    >
-      <span style={{ width: at(me), background: MEMBER_COLOR.me }} />
-      <span style={{ width: at(partner), background: MEMBER_COLOR.partner }} />
-      {me + partner > targetCents && (
-        <span
-          className="bg-chart-over absolute inset-y-0 w-0.5"
-          style={{ left: at(targetCents) }}
-        />
-      )}
-      {paceCents !== null && (
-        <span
-          className="bg-foreground/60 absolute inset-y-0 w-0.5"
-          style={{ left: at(paceCents) }}
-        />
-      )}
-    </div>
-  )
-}
-
-/** A member's colour dot, for legends. */
-export function MemberDot({ member }: { member: 'me' | 'partner' }) {
-  return (
-    <span
-      aria-hidden
-      className="inline-block size-2.5 shrink-0 rounded-full"
-      style={{ background: MEMBER_COLOR[member] }}
+      className={cn('h-2.5', className)}
+      gap={false}
+      total={Math.max(targetCents, me + partner, 1)}
+      parts={[
+        { key: 'me', value: me, color: MEMBER_COLOR.me },
+        { key: 'partner', value: partner, color: MEMBER_COLOR.partner },
+      ]}
+      marks={[
+        ...(me + partner > targetCents
+          ? [{ key: 'target', value: targetCents, color: 'var(--chart-over)' }]
+          : []),
+        ...(paceCents !== null ? [{ key: 'pace', value: paceCents }] : []),
+      ]}
     />
   )
 }

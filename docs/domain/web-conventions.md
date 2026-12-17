@@ -35,3 +35,7 @@ The owner checks alignment to the pixel (#563): a count, an icon or a label in a
 ## List rows, discs and facts (#1101)
 
 A list row is `ItemRow` of `@capi/ui` (disc, name on one line, one short line, amount, chevron; `meter` for a bar, `open` to fold out, `density="compact"` for a report's lines, `variant="card"` for a row that is its own card). A round badge is `IconDisc` (a monogram or an icon on a colour, its tint or the muted surface; `CategoryIcon`, `CategoryAvatar`, `SettingsIcon`, `StateDisc` draw on it). Label and value pairs are `FactList` (`rows` in a sheet, `tiles` for figures, `inline` in a row's short line). Never draw a local row, disc or fact again.
+
+## Bars, legends and amounts (#1102)
+
+A bar is `Meter` of `@capi/ui` (a value against its max in one colour, `coming` hatched, `mark` for a landmark such as a budget's 80 %, `variant="backdrop"` for a fill behind a whole row); a bar cut into parts is `SplitBar` (parts, `total` for an empty rest, `marks`); its names and figures are `Legend` (a dot, a square, an arrow in or out, hatched). An amount on its own is `Amount` (sign, colour, tabular figures, discreet mode; `formatAmount` for the same text inside a sentence). A budget's bar keeps its colour until it is over, then `chart-over` amber: no amber at 80 % (the owner, 2026-12-15). Never set a bar's width inline in `apps/web` again.

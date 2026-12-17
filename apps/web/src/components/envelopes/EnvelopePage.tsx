@@ -23,7 +23,7 @@ import { formatShortMonth } from '#/lib/calendar'
 import { formatCents, formatWholeEuros } from '#/lib/money'
 import { categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
-import { EnvelopeAvatar, SplitBar } from './EnvelopeAvatar'
+import { EnvelopeAvatar, EnvelopeBar } from './EnvelopeAvatar'
 import { EnvelopeEditor } from './EnvelopeEditor'
 import { EstimateCard } from './EstimateCard'
 import { EstimateLineSheet, EstimateMarginSheet } from './EstimateLineSheet'
@@ -187,7 +187,7 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
               <CardTitle>Par compte</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <SplitBar
+              <EnvelopeBar
                 segments={envelope.accounts.map((a) => ({
                   id: a.accountId,
                   label: a.accountName,

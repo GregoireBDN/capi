@@ -1,4 +1,5 @@
 import {
+  Amount as AmountText,
   Card,
   CardContent,
   CardHeader,
@@ -8,6 +9,7 @@ import {
   ItemListGroup,
   ItemListRow,
   cn,
+  formatAmount,
 } from '@capi/ui'
 import {
   ArrowLeftRightIcon,
@@ -37,9 +39,9 @@ import { isNewForMe } from './LinkedClaim'
 /** Rows without chevron: the amounts keep the room on a phone. */
 const ROW = 'rounded-2xl [&>svg:last-child]:hidden'
 
-/** « +12,50 € », « −56,00 € »: the sign always written. */
+/** « +12,50 € », « −56 € »: the sign always written. */
 function signedCents(cents: number): string {
-  return `${cents < 0 ? '−' : '+'}${shortCents(Math.abs(cents))}`
+  return formatAmount(cents, { whole: 'auto' })
 }
 
 /**
@@ -130,14 +132,15 @@ export function LedgerCard({
 
 function Amount({ cents, pale }: { cents: number; pale?: boolean }) {
   return (
-    <span
+    <AmountText
+      cents={cents}
+      whole="auto"
+      tone={pale ? 'muted' : 'plain'}
       className={cn(
         'font-semibold',
-        pale ? 'text-muted-foreground' : cents < 0 ? OWE_TONE : OWED_TONE,
+        !pale && (cents < 0 ? OWE_TONE : OWED_TONE),
       )}
-    >
-      {signedCents(cents)}
-    </span>
+    />
   )
 }
 

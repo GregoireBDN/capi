@@ -1,4 +1,4 @@
-import { cn } from '@capi/ui'
+import { cn, Meter } from '@capi/ui'
 import {
   BanIcon,
   RefreshCwIcon,
@@ -242,20 +242,13 @@ export function RecurringList({
                       <RowAmount item={item} credit={credit} />
                     </span>
                   </span>
-                  <span
-                    aria-hidden="true"
-                    className="bg-muted block h-1.5 overflow-hidden rounded-full"
-                  >
-                    <span
-                      data-slot="recurring-bar"
-                      className="block h-full min-w-1.5 rounded-full"
-                      style={{
-                        width: `${(monthlyShare(item) / max) * 100}%`,
-                        backgroundColor:
-                          item.categoryColor ?? 'var(--muted-foreground)',
-                      }}
-                    />
-                  </span>
+                  <Meter
+                    data-slot="recurring-bar"
+                    value={monthlyShare(item)}
+                    max={max}
+                    color={item.categoryColor ?? 'var(--muted-foreground)'}
+                    minFill="0.375rem"
+                  />
                   <span className="text-muted-foreground flex items-center gap-2 text-xs">
                     <span className="min-w-0 truncate">
                       <NextDate item={item} today={today} />
