@@ -1,26 +1,34 @@
-import type { RecapLine, TransferRecap } from './transfer-recap'
+import { pages, pictureBlocks } from './recap-layout'
+import type { PictureBlock, PictureLine, RecapFit } from './recap-layout'
+import type { TransferRecap } from './transfer-recap'
 
 /*
- * The recap as a picture the owner sends to the person (#1178): drawn on a
+ * The recap as pictures the owner sends to the person (#1178): drawn on a
  * canvas in the browser, light, 390 CSS px wide at 3×, then handed to the
  * phone's share sheet (or downloaded). Nothing leaves Capi but through his
- * own share sheet. Amounts are shown in full, whatever « Mode discret » says:
- * he shares them on purpose.
+ * own share sheet. Amounts are shown in full, whatever « Mode discret »
+ * says: he shares them on purpose. Written in the first person, as he
+ * sends it: « Camille → moi ».
  */
 
 const WIDTH = 390
 const SCALE = 3
 const PAD = 20
 const ROW = 40
-const CARD_HEAD = 44
-const GAP = 14
-const CARD = '#f1f3f6'
-const INSET = 12
+const HEAD = 46
+const GAP = 12
+const HERO = 196
 const INK = '#14161c'
 const MUTED = '#6b7080'
 const GREEN = '#047857'
 const ORANGE = '#c2410c'
+const CARD = '#f1f3f6'
+const ME = '#2f63e0'
+const THEM = '#d4a017'
 const SANS = "'Instrument Sans', ui-sans-serif, system-ui, sans-serif"
+const LOGO = '/brand/capi-nom.svg'
+/** The logo's viewBox, width over height. */
+const LOGO_RATIO = 1090 / 513
 
 const euros = new Intl.NumberFormat('fr-FR', {
   style: 'currency',
@@ -29,19 +37,6 @@ const euros = new Intl.NumberFormat('fr-FR', {
 const plain = (cents: number) => euros.format(cents / 100)
 const signed = (cents: number) =>
   `${cents < 0 ? '−' : '+'}${plain(Math.abs(cents))}`
-const day = new Intl.DateTimeFormat('fr-FR', {
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'UTC',
-})
-const shortDay = (date: string) => day.format(new Date(`${date}T00:00:00Z`))
-
-interface Section {
-  title: string
-  lines: RecapLine[]
-  sign: 1 | -1
-  totalCents: number
-}
 
 export interface RecapPicture {
   recap: TransferRecap
@@ -49,64 +44,16 @@ export interface RecapPicture {
   name: string
   /** « Décembre 2026 ». */
   period: string
+  /** How a long recap fits (default: grouped, one picture). */
+  fit?: RecapFit
 }
 
-function sections({ recap, name }: RecapPicture): Section[] {
-  return [
-    {
-      title: `${name} me doit`,
-      lines: recap.theirs,
-      sign: 1 as const,
-      totalCents: recap.theirsCents,
-    },
-    {
-      title: 'Déjà viré',
-      lines: recap.theirPayments,
-      sign: -1 as const,
-      totalCents: -recap.theirPaymentsCents,
-    },
-    {
-      title: `Je dois à ${name}`,
-      lines: recap.mine,
-      sign: -1 as const,
-      totalCents: -recap.mineCents,
-    },
-    {
-      title: 'Déjà payé',
-      lines: recap.myPayments,
-      sign: 1 as const,
-      totalCents: recap.myPaymentsCents,
-    },
-    {
-      title: 'À venir, réglé d’avance',
-      lines: recap.ticked,
-      sign: 1 as const,
-      totalCents: recap.tickedCents,
-    },
-  ].filter((section) => section.lines.length > 0)
-}
-
-function heightOf(parts: Section[]): number {
-  return (
-    PAD +
-    150 +
-    parts.reduce(
-      (sum, s) => sum + CARD_HEAD + s.lines.length * ROW + 6 + GAP,
-      0,
-    ) +
-    40 +
-    PAD
-  )
-}
-
-/** Cut a name to fit, with « … ». */
-function fit(ctx: CanvasRenderingContext2D, text: string, max: number) {
-  if (ctx.measureText(text).width <= max) return text
-  let cut = text
-  while (cut.length > 1 && ctx.measureText(`${cut}…`).width > max) {
-    cut = cut.slice(0, -1)
-  }
-  return `${cut}…`
+interface Page {
+  picture: RecapPicture
+  blocks: PictureBlock[]
+  /** « 1 / 2 », null on a single picture. */
+  index: string | null
+  logo: HTMLImageElement | null
 }
 
 interface Disc {
@@ -133,66 +80,102 @@ function disc(ctx: CanvasRenderingContext2D, d: Disc) {
   ctx.fillText(letter.slice(0, 1).toUpperCase(), x, y + 1)
 }
 
-function drawHead(ctx: CanvasRenderingContext2D, picture: RecapPicture) {
-  const { recap, name, period } = picture
-  const theyPay = recap.netCents >= 0
-  ctx.textAlign = 'left'
-  ctx.textBaseline = 'alphabetic'
-  ctx.fillStyle = MUTED
-  ctx.font = `400 13px ${SANS}`
-  ctx.fillText(period, PAD, PAD + 14)
-  ctx.fillStyle = INK
-  ctx.font = `600 20px ${SANS}`
-  ctx.fillText(theyPay ? `${name} → moi` : `Moi → ${name}`, PAD, PAD + 40)
-  const mid = WIDTH / 2
-  const y = PAD + 78
-  const color = theyPay ? GREEN : ORANGE
-  const them = { color: '#d4a017', letter: name }
-  const me = { color: '#3b5bdb', letter: 'M' }
-  const [left, right] = theyPay ? [them, me] : [me, them]
-  disc(ctx, { x: mid - 60, y, r: 15, tint: false, ...left })
-  disc(ctx, { x: mid + 60, y, r: 15, tint: false, ...right })
-  ctx.strokeStyle = color
-  ctx.lineWidth = 3
-  ctx.lineCap = 'round'
-  ctx.beginPath()
-  ctx.moveTo(mid - 36, y)
-  ctx.lineTo(mid + 36, y)
-  ctx.moveTo(mid + 28, y - 6)
-  ctx.lineTo(mid + 36, y)
-  ctx.lineTo(mid + 28, y + 6)
-  ctx.stroke()
-  ctx.fillStyle = color
-  ctx.font = `700 34px ${SANS}`
-  ctx.textAlign = 'center'
-  ctx.fillText(plain(Math.abs(recap.netCents)), mid, y + 56)
+/** Cut a name to fit, with « … ». */
+function fit(ctx: CanvasRenderingContext2D, text: string, max: number) {
+  if (ctx.measureText(text).width <= max) return text
+  let cut = text
+  while (cut.length > 1 && ctx.measureText(`${cut}…`).width > max) {
+    cut = cut.slice(0, -1)
+  }
+  return `${cut}…`
 }
 
-/** A block on its own grey card: title and sum, then its lines. */
-function drawSection(
-  ctx: CanvasRenderingContext2D,
-  section: Section,
-  top: number,
-): number {
-  const height = CARD_HEAD + section.lines.length * ROW + 6
-  ctx.fillStyle = CARD
+function card(ctx: CanvasRenderingContext2D, top: number, height: number) {
   ctx.beginPath()
-  ctx.roundRect(PAD, top, WIDTH - PAD * 2, height, 16)
+  ctx.roundRect(PAD, top, WIDTH - PAD * 2, height, 18)
   ctx.fill()
-  const left = PAD + INSET
-  const right = WIDTH - PAD - INSET
-  ctx.textBaseline = 'middle'
-  ctx.font = `600 14px ${SANS}`
-  ctx.fillStyle = INK
-  ctx.textAlign = 'left'
-  ctx.fillText(section.title, left, top + CARD_HEAD / 2)
+}
+
+/** The logo on the left, the month (and « 1 / 2 ») on the right. */
+function drawTop(ctx: CanvasRenderingContext2D, page: Page) {
+  const height = 24
+  if (page.logo) {
+    ctx.drawImage(page.logo, PAD, PAD, height * LOGO_RATIO, height)
+  }
   ctx.textAlign = 'right'
-  ctx.font = `700 15px ${SANS}`
-  ctx.fillStyle = section.totalCents < 0 ? ORANGE : GREEN
-  ctx.fillText(signed(section.totalCents), right, top + CARD_HEAD / 2)
-  let y = top + CARD_HEAD - 4
-  for (const line of section.lines) {
-    const mid = y + ROW / 2
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = MUTED
+  ctx.font = `500 13px ${SANS}`
+  const period = page.index
+    ? `${page.picture.period} · ${page.index}`
+    : page.picture.period
+  ctx.fillText(period, WIDTH - PAD, PAD + height / 2)
+}
+
+interface Person {
+  x: number
+  y: number
+  color: string
+  label: string
+}
+
+function person(ctx: CanvasRenderingContext2D, who: Person) {
+  const { x, y, color, label } = who
+  disc(ctx, { x, y, r: 24, color, letter: label, tint: false })
+  ctx.fillStyle = INK
+  ctx.font = `500 13px ${SANS}`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'alphabetic'
+  ctx.fillText(fit(ctx, label, 110), x, y + 44)
+}
+
+function arrow(ctx: CanvasRenderingContext2D, y: number, color: string) {
+  const mid = WIDTH / 2
+  ctx.strokeStyle = color
+  ctx.lineWidth = 4
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  ctx.beginPath()
+  ctx.moveTo(mid - 62, y)
+  ctx.lineTo(mid + 62, y)
+  ctx.moveTo(mid + 52, y - 9)
+  ctx.lineTo(mid + 62, y)
+  ctx.lineTo(mid + 52, y + 9)
+  ctx.stroke()
+}
+
+/** The transfer: who to whom on a tinted card, the figure under them. */
+function drawHero(ctx: CanvasRenderingContext2D, page: Page, top: number) {
+  const { recap, name } = page.picture
+  const theyPay = recap.netCents >= 0
+  const color = theyPay ? GREEN : ORANGE
+  ctx.fillStyle = theyPay ? '#e9f6ef' : '#fdf0e8'
+  card(ctx, top, HERO - GAP)
+  const y = top + 50
+  const them = { color: THEM, label: name }
+  const me = { color: ME, label: 'Moi' }
+  const [from, to] = theyPay ? [them, me] : [me, them]
+  person(ctx, { x: WIDTH / 2 - 100, y, ...from })
+  person(ctx, { x: WIDTH / 2 + 100, y, ...to })
+  arrow(ctx, y, color)
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'alphabetic'
+  ctx.fillStyle = color
+  ctx.font = `700 40px ${SANS}`
+  ctx.fillText(plain(Math.abs(recap.netCents)), WIDTH / 2, top + 150)
+  ctx.fillStyle = MUTED
+  ctx.font = `500 13px ${SANS}`
+  ctx.fillText('Virement à faire', WIDTH / 2, top + 172)
+}
+
+function drawLine(
+  ctx: CanvasRenderingContext2D,
+  line: PictureLine,
+  mid: number,
+) {
+  const left = PAD + 14
+  const right = WIDTH - PAD - 14
+  if (!line.rest) {
     disc(ctx, {
       x: left + 13,
       y: mid,
@@ -201,30 +184,57 @@ function drawSection(
       letter: line.name,
       tint: true,
     })
-    ctx.textAlign = 'right'
-    ctx.font = `400 14px ${SANS}`
-    ctx.fillStyle = INK
-    const amount = signed(section.sign * line.cents)
-    ctx.fillText(amount, right, mid)
-    const amountWidth = ctx.measureText(amount).width
-    ctx.textAlign = 'left'
-    ctx.font = `500 14px ${SANS}`
-    const room = right - left - 34 - amountWidth - 66
-    const name = fit(ctx, line.name, room)
-    ctx.fillText(name, left + 34, mid)
-    const nameWidth = ctx.measureText(name).width
-    ctx.font = `400 12px ${SANS}`
-    ctx.fillStyle = MUTED
-    ctx.fillText(shortDay(line.date), left + 40 + nameWidth, mid + 1)
-    y += ROW
   }
-  return top + height + GAP
+  ctx.textBaseline = 'middle'
+  ctx.textAlign = 'right'
+  ctx.font = `500 14px ${SANS}`
+  ctx.fillStyle = line.rest ? MUTED : INK
+  const amount = signed(line.cents)
+  ctx.fillText(amount, right, mid)
+  const room = right - left - 36 - ctx.measureText(amount).width - 12
+  ctx.textAlign = 'left'
+  const label = line.count > 1 ? `${line.name} ×${line.count}` : line.name
+  ctx.fillText(fit(ctx, label, room), left + 36, mid - 8)
+  ctx.font = `400 12px ${SANS}`
+  ctx.fillStyle = MUTED
+  ctx.fillText(line.when, left + 36, mid + 9)
 }
 
-export async function drawRecap(picture: RecapPicture): Promise<Blob> {
-  await document.fonts.ready
-  const parts = sections(picture)
-  const height = heightOf(parts)
+const blockHeight = (block: PictureBlock) => HEAD + block.lines.length * ROW + 8
+
+/** A block on its own grey card: title and sum, then its lines. */
+function drawBlock(
+  ctx: CanvasRenderingContext2D,
+  block: PictureBlock,
+  top: number,
+): number {
+  ctx.fillStyle = CARD
+  card(ctx, top, blockHeight(block))
+  ctx.textBaseline = 'middle'
+  ctx.font = `600 14px ${SANS}`
+  ctx.fillStyle = INK
+  ctx.textAlign = 'left'
+  ctx.fillText(block.title, PAD + 14, top + HEAD / 2 + 2)
+  ctx.textAlign = 'right'
+  ctx.font = `700 15px ${SANS}`
+  ctx.fillStyle = block.cents < 0 ? ORANGE : GREEN
+  ctx.fillText(signed(block.cents), WIDTH - PAD - 14, top + HEAD / 2 + 2)
+  block.lines.forEach((line, i) =>
+    drawLine(ctx, line, top + HEAD + i * ROW + ROW / 2 - 2),
+  )
+  return top + blockHeight(block) + GAP
+}
+
+const isFirst = (page: Page) =>
+  page.index === null || page.index.startsWith('1 ')
+
+function heightOf(page: Page): number {
+  const blocks = page.blocks.reduce((sum, b) => sum + blockHeight(b) + GAP, 0)
+  return PAD + 40 + (isFirst(page) ? HERO : 0) + blocks + PAD
+}
+
+function drawPage(page: Page): Promise<Blob> {
+  const height = heightOf(page)
   const canvas = document.createElement('canvas')
   canvas.width = WIDTH * SCALE
   canvas.height = height * SCALE
@@ -233,14 +243,13 @@ export async function drawRecap(picture: RecapPicture): Promise<Blob> {
   ctx.scale(SCALE, SCALE)
   ctx.fillStyle = '#ffffff'
   ctx.fillRect(0, 0, WIDTH, height)
-  drawHead(ctx, picture)
-  let top = PAD + 150
-  for (const section of parts) top = drawSection(ctx, section, top)
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'alphabetic'
-  ctx.fillStyle = MUTED
-  ctx.font = `400 11px ${SANS}`
-  ctx.fillText('Capi', WIDTH / 2, top + 14)
+  drawTop(ctx, page)
+  let top = PAD + 40
+  if (isFirst(page)) {
+    drawHero(ctx, page, top)
+    top += HERO
+  }
+  for (const block of page.blocks) top = drawBlock(ctx, block, top)
   return new Promise((resolve, reject) =>
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error('Image vide'))),
@@ -249,24 +258,57 @@ export async function drawRecap(picture: RecapPicture): Promise<Blob> {
   )
 }
 
+function loadLogo(): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const image = new Image()
+    image.onload = () => resolve(image)
+    image.onerror = () => resolve(null)
+    image.src = LOGO
+  })
+}
+
+/** One picture, or several when `fit` is `pages` and it runs long. */
+export async function drawRecap(picture: RecapPicture): Promise<Blob[]> {
+  await document.fonts.ready
+  const logo = await loadLogo()
+  const blocks = pictureBlocks(
+    picture.recap,
+    picture.name,
+    picture.fit ?? 'group',
+  )
+  const split = picture.fit === 'pages' ? pages(blocks) : [blocks]
+  return Promise.all(
+    split.map((part, i) =>
+      drawPage({
+        picture,
+        blocks: part,
+        index: split.length > 1 ? `${i + 1} / ${split.length}` : null,
+        logo,
+      }),
+    ),
+  )
+}
+
 /**
- * The phone's share sheet with the picture, or a download where it cannot
+ * The phone's share sheet with the pictures, or a download where it cannot
  * share files. Closing the share sheet is not an error.
  */
-export async function shareFile(file: File): Promise<void> {
-  if ('canShare' in navigator && navigator.canShare({ files: [file] })) {
+export async function shareFiles(files: File[]): Promise<void> {
+  if ('canShare' in navigator && navigator.canShare({ files })) {
     try {
-      await navigator.share({ files: [file] })
+      await navigator.share({ files })
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return
       throw error
     }
     return
   }
-  const url = URL.createObjectURL(file)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = file.name
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  for (const file of files) {
+    const url = URL.createObjectURL(file)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = file.name
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  }
 }

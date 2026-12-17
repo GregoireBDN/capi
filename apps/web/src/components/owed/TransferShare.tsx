@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { formatCents } from '#/lib/money'
 import { OWE_TONE, OWED_TONE } from './DebtArrows'
-import { drawRecap, shareFile } from './recap-image'
+import { drawRecap, shareFiles } from './recap-image'
 import type { RecapPicture } from './recap-image'
 
 /** « Décembre 2026 » for today in Paris. */
@@ -65,34 +65,34 @@ export function TransferFigure({
  * tap).
  */
 export function ShareRecapButton({ picture }: { picture: RecapPicture }) {
-  const [file, setFile] = useState<File | null>(null)
-  const { recap, name, period } = picture
+  const [files, setFiles] = useState<File[] | null>(null)
+  const { recap, name, period, fit } = picture
   useEffect(() => {
     let live = true
-    setFile(null)
+    setFiles(null)
     const timer = setTimeout(() => {
-      drawRecap({ recap, name, period })
-        .then((blob) => {
-          if (live) setFile(imageFile(blob, name))
+      drawRecap({ recap, name, period, ...(fit ? { fit } : {}) })
+        .then((blobs) => {
+          if (live) setFiles(imageFiles(blobs, name))
         })
         .catch(() => {
-          if (live) setFile(null)
+          if (live) setFiles(null)
         })
     }, 150)
     return () => {
       live = false
       clearTimeout(timer)
     }
-  }, [recap, name, period])
+  }, [recap, name, period, fit])
   return (
     <Button
       type="button"
       className="w-full"
       iconStart={<ShareIcon />}
-      loading={file === null}
+      loading={files === null}
       onClick={() => {
-        if (file) {
-          shareFile(file).catch(() =>
+        if (files) {
+          shareFiles(files).catch(() =>
             toast.error('L’image n’a pas pu être partagée'),
           )
         }
@@ -103,7 +103,14 @@ export function ShareRecapButton({ picture }: { picture: RecapPicture }) {
   )
 }
 
-function imageFile(blob: Blob, name: string): File {
+function imageFiles(blobs: Blob[], name: string): File[] {
   const safe = name.normalize('NFKD').replace(/[^\w-]+/g, '-')
-  return new File([blob], `virement-${safe}.png`, { type: 'image/png' })
+  return blobs.map(
+    (blob, i) =>
+      new File(
+        [blob],
+        `virement-${safe}${blobs.length > 1 ? `-${i + 1}` : ''}.png`,
+        { type: 'image/png' },
+      ),
+  )
 }

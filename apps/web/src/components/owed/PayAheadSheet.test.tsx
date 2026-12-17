@@ -22,8 +22,8 @@ const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 vi.mock('sonner', () => ({ toast }))
 
 const image = vi.hoisted(() => ({
-  drawRecap: vi.fn(() => Promise.resolve(new Blob(['png']))),
-  shareFile: vi.fn(() => Promise.resolve()),
+  drawRecap: vi.fn(() => Promise.resolve([new Blob(['png'])])),
+  shareFiles: vi.fn(() => Promise.resolve()),
 }))
 vi.mock('./recap-image', () => image)
 
@@ -209,6 +209,6 @@ describe('PayAheadSheet (#1070, #1178)', () => {
       return button
     })
     await user.click(share)
-    expect(image.shareFile).toHaveBeenCalledWith(expect.any(File))
+    expect(image.shareFiles).toHaveBeenCalledWith([expect.any(File)])
   })
 })
