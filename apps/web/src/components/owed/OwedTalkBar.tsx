@@ -14,8 +14,9 @@ export type Coming = { cents: number; date: string } | null
  * Grand chiffre + barre », like Budget's and the dashboard's talk bars).
  * Each way is one rounded piece: what they owe today in solid green from
  * the left, what will be owed later this month in light green joined to it
- * (the owner, 2026-12-17: « le même arrondi », no white line between them,
- * « +21,74 € » and a clock written in it, no day); then, mirrored at the right end, what he will owe later in
+ * (the owner, 2026-12-17: « le même arrondi », no line between them, a
+ * sliver as wide as its share; « +22 € » and a clock written under today's
+ * amount); then, mirrored at the right end, what he will owe later in
  * light orange joined to what he owes today in solid orange. Each part as
  * wide as its share, never narrower than its words. What is to come is
  * never counted as owed today (#1028). Under it, which way each side goes.
@@ -33,15 +34,15 @@ export function OwedTalkBar({
   comingIn: Coming
   comingOut: Coming
 }) {
+  const fit = useFitLevel(
+    3,
+    [owedToMeCents, iOweCents, comingIn?.cents, comingOut?.cents].join(),
+  )
   const inCents = owedToMeCents + (comingIn?.cents ?? 0)
   const outCents = iOweCents + (comingOut?.cents ?? 0)
   const total = inCents + outCents
   if (total === 0) return null
   const flex = (cents: number, of = total) => ({ flex: `${cents / of} 1 0%` })
-  const fit = useFitLevel(
-    3,
-    [owedToMeCents, iOweCents, comingIn?.cents, comingOut?.cents].join(),
-  )
   return (
     <div data-slot="owed-talk-bar" className="@container space-y-1.5">
       <p className="sr-only">
@@ -50,21 +51,22 @@ export function OwedTalkBar({
       <div
         ref={fit.ref}
         aria-hidden
-        className="bg-card flex h-11 gap-0.5 overflow-hidden rounded-2xl text-sm font-bold whitespace-nowrap tabular-nums shadow-[var(--glass-edge),var(--glass-shadow-md)]"
+        className="bg-card flex h-12 gap-0.5 overflow-hidden rounded-2xl text-sm font-bold whitespace-nowrap tabular-nums shadow-[var(--glass-edge),var(--glass-shadow-md)]"
       >
         {inCents > 0 && (
           <Way style={flex(inCents)}>
-            <Part
+            <Today
               fit={fit.level}
               cents={owedToMeCents}
+              coming={comingIn?.cents ?? 0}
               share={flex(owedToMeCents, inCents)}
               className="bg-emerald-600 text-white dark:bg-emerald-500 dark:text-emerald-950"
             />
-            <Part
+            <Later
               fit={fit.level}
               cents={comingIn?.cents ?? 0}
+              alone={owedToMeCents === 0}
               share={flex(comingIn?.cents ?? 0, inCents)}
-              later
               className={cn(
                 'bg-emerald-500/25 dark:bg-emerald-400/25',
                 OWED_TONE,
@@ -74,32 +76,29 @@ export function OwedTalkBar({
         )}
         {outCents > 0 && (
           <Way style={flex(outCents)} end>
-            <Part
+            <Later
               fit={fit.level}
               cents={comingOut?.cents ?? 0}
+              alone={iOweCents === 0}
               share={flex(comingOut?.cents ?? 0, outCents)}
-              later
               className={cn('bg-orange-500/25 dark:bg-orange-400/25', OWE_TONE)}
             />
-            <Part
+            <Today
               fit={fit.level}
               cents={iOweCents}
+              coming={comingOut?.cents ?? 0}
               share={flex(iOweCents, outCents)}
               className="bg-orange-600 text-white dark:bg-orange-500 dark:text-orange-950"
             />
           </Way>
         )}
       </div>
-      <Legend
-        name={name}
-        inbound={inCents > 0}
-        outbound={outCents > 0}
-      />
+      <Legend name={name} inbound={inCents > 0} outbound={outCents > 0} />
     </div>
   )
 }
 
-/** One way, its parts joined under the same rounded ends. */
+/** One way, its parts joined under the same rounded ends, no line between. */
 function Way({
   style,
   end = false,
@@ -122,50 +121,91 @@ function Way({
   )
 }
 
-/**
- * Today's part (solid, its amount) or what comes later (light, « +21,74 € »
- * with a clock beside the amount); nothing when it is 0. When the bar is
- * too narrow (`fit`): whole euros, then the light parts lose their clock,
- * then their amount (a clock alone).
- */
-function Part({
-  fit,
-  cents,
-  share,
-  later = false,
-  className,
-}: {
+type PartProps = {
+  /** How much the words are shortened to fit (`useFitLevel`). */
   fit: number
   cents: number
   share: CSSProperties
-  later?: boolean
   className: string
+}
+
+const amountAt = (fit: number, cents: number) =>
+  fit > 0 ? formatWholeEuros(cents) : shortCents(cents)
+
+/**
+ * What is owed today, solid, its amount; right under it, small, what comes
+ * later that way, « +22 € » and a clock (the owner, 2026-12-17). Too
+ * narrow: whole euros, then no clock, then no second line.
+ */
+function Today({
+  fit,
+  cents,
+  coming,
+  share,
+  className,
+}: PartProps & {
+  coming: number
 }) {
   if (cents === 0) return null
-  const amount = fit > 0 ? formatWholeEuros(cents) : shortCents(cents)
   return (
     <span
-      data-slot={later ? 'coming' : undefined}
       className={cn(
-        'flex items-center justify-center',
-        'min-w-max',
-        later
-          ? 'gap-0.5 px-2 text-xs @[330px]:gap-1 @[330px]:px-2.5 @[330px]:text-sm'
-          : 'px-2.5 @[330px]:px-3',
+        'flex min-w-max flex-col items-center justify-center px-2.5 leading-tight @[330px]:px-3',
         className,
       )}
       style={share}
     >
-      {later ? (
-        <>
-          {fit < 3 && `+${amount}`}
-          {fit !== 2 && (
-            <ClockIcon className="size-3.5 shrink-0" strokeWidth={2.5} />
-          )}
-        </>
-      ) : (
-        amount
+      {amountAt(fit, cents)}
+      {coming > 0 && fit < 3 && (
+        <ComingAmount fit={fit} cents={coming} className="opacity-85" />
       )}
+    </span>
+  )
+}
+
+/**
+ * What comes later, light, joined to today's part: as wide as its share
+ * but never thinner than a sliver, and empty; it carries « +22 € » and the
+ * clock only when nothing is owed today that way.
+ */
+function Later({
+  fit,
+  cents,
+  alone,
+  share,
+  className,
+}: PartProps & {
+  alone: boolean
+}) {
+  if (cents === 0) return null
+  return (
+    <span
+      data-slot="coming"
+      className={cn(
+        'flex items-center justify-center',
+        alone ? 'min-w-max px-2.5 @[330px]:px-3' : 'min-w-3',
+        className,
+      )}
+      style={share}
+    >
+      {alone && <ComingAmount fit={fit} cents={cents} />}
+    </span>
+  )
+}
+
+function ComingAmount({
+  fit,
+  cents,
+  className,
+}: {
+  fit: number
+  cents: number
+  className?: string
+}) {
+  return (
+    <span className={cn('inline-flex items-center gap-0.5 text-xs', className)}>
+      +{amountAt(fit, cents)}
+      {fit < 2 && <ClockIcon className="size-3 shrink-0" strokeWidth={2.5} />}
     </span>
   )
 }
