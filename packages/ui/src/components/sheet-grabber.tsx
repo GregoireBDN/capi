@@ -13,6 +13,9 @@ import {
   DRAG_SLOP_PX,
   dragOffset,
   SHEET_SPRING,
+  SHEET_SPRING_MS,
+  SLIDE_OUT_EASE,
+  slideOutMs,
 } from './sheet-drag'
 
 /**
@@ -46,18 +49,24 @@ function sheetMover(sheet: HTMLElement) {
   const mover = {
     offset: 0,
     still,
-    place(y: number, animate: boolean) {
+    /**
+     * `transition` is the motion to get there: none while the finger
+     * holds the sheet (it must follow it exactly, not ease after it).
+     */
+    place(y: number, transition: string | null) {
       mover.offset = y
-      const transition = animate && !still ? SHEET_SPRING : 'none'
-      sheet.style.transition = `transform ${transition}`
+      const motion = transition && !still ? `transform ${transition}` : 'none'
+      sheet.style.transition = motion
+      sheet.style.willChange = 'transform'
       sheet.style.transform = y === 0 ? '' : `translate3d(0, ${y}px, 0)`
       if (!overlay) return
-      overlay.style.transition = `opacity ${transition}`
+      overlay.style.transition = motion.replace('transform', 'opacity')
       const faded = 1 - Math.max(0, y) / Math.max(1, sheet.offsetHeight)
       overlay.style.opacity = y > 0 ? String(faded) : ''
     },
     rest() {
       sheet.style.transition = ''
+      sheet.style.willChange = ''
       if (overlay) overlay.style.transition = ''
     },
   }
@@ -66,13 +75,42 @@ function sheetMover(sheet: HTMLElement) {
 
 type Mover = ReturnType<typeof sheetMover>
 
+/** Runs `then` once the sheet's transform transition ends (or `ms` later). */
+function afterMotion(sheet: HTMLElement, ms: number, then: () => void) {
+  let done = false
+  const finish = (event?: TransitionEvent) => {
+    if (event && (event.target !== sheet || event.propertyName !== 'transform'))
+      return
+    if (done) return
+    done = true
+    sheet.removeEventListener('transitionend', finish)
+    then()
+  }
+  sheet.addEventListener('transitionend', finish)
+  window.setTimeout(finish, ms + 60)
+}
+
+/** Springs the sheet back to where it rests. */
+function springBack(sheet: HTMLElement, mover: Mover) {
+  mover.place(0, SHEET_SPRING)
+  afterMotion(sheet, SHEET_SPRING_MS, () => {
+    if (mover.offset === 0) mover.rest()
+  })
+}
+
 /**
- * Slides the sheet out, then closes it through the grabber (Radix `Close`,
- * so `onOpenChange` runs as for a tap). A sheet its owner keeps open comes
- * back.
+ * Slides the sheet out at the finger's speed, then closes it through the
+ * grabber (Radix `Close`, so `onOpenChange` runs as for a tap) once it is
+ * off screen. A sheet its owner keeps open comes back.
  */
-function slideOut(sheet: HTMLElement, grabber: HTMLElement, mover: Mover) {
-  mover.place(sheet.offsetHeight + 24, true)
+function slideOut(
+  { sheet, grabber }: { sheet: HTMLElement; grabber: HTMLElement },
+  mover: Mover,
+  velocity: number,
+) {
+  const target = sheet.offsetHeight + 24
+  const ms = slideOutMs(target - mover.offset, velocity)
+  mover.place(target, `${ms}ms ${SLIDE_OUT_EASE}`)
   const done = () => {
     // Off screen already: no exit animation from where it was.
     sheet.toggleAttribute('data-dragged-out', true)
@@ -80,11 +118,11 @@ function slideOut(sheet: HTMLElement, grabber: HTMLElement, mover: Mover) {
     requestAnimationFrame(() => {
       if (!sheet.isConnected || sheet.dataset.state !== 'open') return
       sheet.toggleAttribute('data-dragged-out', false)
-      mover.place(0, true)
+      springBack(sheet, mover)
     })
   }
   if (mover.still) done()
-  else window.setTimeout(done, 260)
+  else afterMotion(sheet, ms, done)
 }
 
 /** Whether a pointer down starts a drag: in the zone, not on a control. */
@@ -103,7 +141,7 @@ function dragHandlers(sheet: HTMLElement, grabber: HTMLElement) {
     if (!startsDrag(event)) return
     // Caught mid-spring: from where it is drawn now.
     const now = currentOffset(getComputedStyle(sheet).transform)
-    mover.place(now, false)
+    mover.place(now, null)
     drag = {
       pointer: event.pointerId,
       start: event.clientY - now,
@@ -119,16 +157,20 @@ function dragHandlers(sheet: HTMLElement, grabber: HTMLElement) {
     if (!drag.moved && Math.abs(delta) < DRAG_SLOP_PX) return
     if (!drag.moved) {
       drag.moved = true
+      // From here, not from the touch: no jump of the slop.
+      drag.start += Math.sign(delta) * DRAG_SLOP_PX
       // Held by the sheet: the click that follows is no tap on the grabber.
       sheet.setPointerCapture?.(event.pointerId)
     }
     const elapsed = event.timeStamp - drag.lastT
     if (elapsed > 0) {
-      drag.velocity = (event.clientY - drag.lastY) / elapsed
+      // Smoothed: one jittery event does not make or break a flick.
+      const instant = (event.clientY - drag.lastY) / elapsed
+      drag.velocity = 0.7 * instant + 0.3 * drag.velocity
       drag.lastY = event.clientY
       drag.lastT = event.timeStamp
     }
-    mover.place(dragOffset(delta), false)
+    mover.place(dragOffset(event.clientY - drag.start), null)
   }
   const up = (event: PointerEvent) => {
     if (!drag || event.pointerId !== drag.pointer) return
@@ -139,9 +181,9 @@ function dragHandlers(sheet: HTMLElement, grabber: HTMLElement) {
     const fresh = event.timeStamp - lastT < 80 ? velocity : 0
     const height = sheet.offsetHeight
     if (closesOnRelease({ offset: mover.offset, height, velocity: fresh })) {
-      slideOut(sheet, grabber, mover)
+      slideOut({ sheet, grabber }, mover, fresh)
     } else {
-      mover.place(0, true)
+      springBack(sheet, mover)
     }
   }
   return { down, move, up }

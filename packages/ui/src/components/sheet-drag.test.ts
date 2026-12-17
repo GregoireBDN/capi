@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { closesOnRelease, currentOffset, dragOffset } from './sheet-drag'
+import {
+  closesOnRelease,
+  currentOffset,
+  dragOffset,
+  slideOutMs,
+} from './sheet-drag'
 
 describe('dragOffset', () => {
   it('follows the finger 1:1 downwards', () => {
@@ -57,5 +62,13 @@ describe('currentOffset', () => {
         'matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 60, 0, 1)',
       ),
     ).toBe(60)
+  })
+})
+
+describe('slideOutMs', () => {
+  it('is quicker after a fast flick, within bounds', () => {
+    expect(slideOutMs(400, 3)).toBeLessThan(slideOutMs(400, 0.2))
+    expect(slideOutMs(10, 5)).toBe(160)
+    expect(slideOutMs(800, 0)).toBe(320)
   })
 })

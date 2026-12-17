@@ -3,8 +3,23 @@
  * gesture, kept apart from the DOM so it can be tested.
  */
 
-/** The curve a sheet springs back or slides out with (iOS sheets'). */
-export const SHEET_SPRING = '420ms cubic-bezier(0.32, 0.72, 0, 1)'
+/** How long a sheet takes to spring back (ms). */
+export const SHEET_SPRING_MS = 420
+
+/** The curve a sheet springs back with (iOS sheets'). */
+export const SHEET_SPRING = `${SHEET_SPRING_MS}ms cubic-bezier(0.32, 0.72, 0, 1)`
+
+/** A slide out starts at the finger's speed and slows down. */
+export const SLIDE_OUT_EASE = 'cubic-bezier(0.2, 0.6, 0.35, 1)'
+
+/**
+ * How long the slide out lasts: about as long as the finger's speed would
+ * take to cover the rest, never under 160ms nor over 320ms.
+ */
+export function slideOutMs(distance: number, velocity: number): number {
+  const speed = Math.max(velocity, 1.2)
+  return Math.round(Math.min(320, Math.max(160, (distance / speed) * 1.6)))
+}
 
 /** A finger moving less than this is a tap, not a drag (px). */
 export const DRAG_SLOP_PX = 4
