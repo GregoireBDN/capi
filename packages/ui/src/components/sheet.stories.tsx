@@ -94,6 +94,14 @@ export const Left: Story = {
 }
 
 export const Bottom: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'A bottom sheet has a grabber, never a ✕ (#1165, « B · Aérée »): slide it down from the grabber or the bar to close it (past 30 % of its height or a flick; a short drag springs back). The grabber is its « Fermer » button; Escape and a tap outside close it too.',
+      },
+    },
+  },
   render: () => (
     <Sheet>
       <SheetTrigger asChild>
@@ -101,16 +109,32 @@ export const Bottom: Story = {
           Bottom Sheet
         </Button>
       </SheetTrigger>
-      <SheetContent side="bottom">
-        <SheetHeader>
-          <SheetTitle>Bottom Sheet</SheetTitle>
-          <SheetDescription>
-            Content slides up from the bottom.
-          </SheetDescription>
-        </SheetHeader>
+      <SheetContent side="bottom" className="pb-8">
+        <SheetBar
+          title="Courses"
+          action={<SheetBarAction label="Enregistrer" />}
+        />
+        <SheetDescription className="px-4">
+          Slide me down from the top.
+        </SheetDescription>
       </SheetContent>
     </Sheet>
   ),
+  play: async ({ canvasElement, userEvent, step }) => {
+    const canvas = within(canvasElement)
+    await step('Open the sheet', async () => {
+      await userEvent.click(
+        canvas.getByRole('button', { name: /bottom sheet/i }),
+      )
+      await expect(await screen.findByText(/slide me down/i)).toBeVisible()
+    })
+    await step('One « Fermer », the grabber, which closes it', async () => {
+      const close = screen.getByRole('button', { name: 'Fermer' })
+      await expect(close).toHaveAttribute('data-slot', 'sheet-grabber')
+      await userEvent.click(close)
+      await expect(screen.queryByText(/slide me down/i)).toBeNull()
+    })
+  },
 }
 
 export const BottomWithWideContent: Story = {
