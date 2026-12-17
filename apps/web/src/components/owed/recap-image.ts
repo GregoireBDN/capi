@@ -1,5 +1,4 @@
 import { drawHero, HERO_HEIGHT } from './recap-hero'
-import type { HeroLook } from './recap-hero'
 import { drawTile, loadIcons } from './recap-icons'
 import { pages, pictureBlocks } from './recap-layout'
 import type { PictureBlock, PictureLine, RecapFit } from './recap-layout'
@@ -45,8 +44,6 @@ export interface RecapPicture {
   period: string
   /** How a long recap fits (default: grouped, one picture). */
   fit?: RecapFit
-  /** The transfer's look at the top (default: the ticket). */
-  hero?: HeroLook
 }
 
 interface Page {
@@ -140,11 +137,10 @@ function drawBlock(
 
 const isFirst = (page: Page) =>
   page.index === null || page.index.startsWith('1 ')
-const lookOf = (page: Page) => page.picture.hero ?? 'ticket'
 
 function heightOf(page: Page): number {
   const blocks = page.blocks.reduce((sum, b) => sum + blockHeight(b) + GAP, 0)
-  const hero = isFirst(page) ? HERO_HEIGHT[lookOf(page)] + GAP * 2 : 0
+  const hero = isFirst(page) ? HERO_HEIGHT + GAP * 2 : 0
   return PAD + TOP_BAR + hero + blocks + PAD - GAP
 }
 
@@ -162,9 +158,7 @@ function drawPage(page: Page): Promise<Blob> {
   let top = PAD + TOP_BAR
   if (isFirst(page)) {
     const { name, recap } = page.picture
-    top +=
-      drawHero(ctx, lookOf(page), { top, name, netCents: recap.netCents }) +
-      GAP * 2
+    top += drawHero(ctx, { top, name, netCents: recap.netCents }) + GAP * 2
   }
   for (const block of page.blocks) top = drawBlock(ctx, { page, block, top })
   return new Promise((resolve, reject) =>
