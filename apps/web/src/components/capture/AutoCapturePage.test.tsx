@@ -100,7 +100,7 @@ describe('AutoCapturePage (#1018)', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Apple Pay/ }))
     const dialog = screen.getByRole('dialog', { name: 'Apple Pay' })
     expect(within(dialog).getAllByRole('listitem')).toHaveLength(4)
-    expect(dialog).toHaveTextContent('Immédiatement')
+    expect(dialog).toHaveTextContent('Exécuter immédiatement')
     expect(
       within(dialog).getByRole('link', { name: 'Ouvrir Raccourcis' }),
     ).toHaveAttribute('href', 'shortcuts://')

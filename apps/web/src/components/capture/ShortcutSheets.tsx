@@ -18,7 +18,17 @@ import { StepDialog } from '#/components/access'
  * Raccourcis as blue chips.
  */
 
-type Step = { icon: ReactNode; color: string; say: string; chips: string[] }
+/** A gesture: a verb, then the word to tap in Raccourcis. */
+type Do = { verb: string; tap: string }
+
+type Step = {
+  icon: ReactNode
+  color: string
+  say: string
+  does: Do[]
+  /** The lines to type in a Texte action, each one a variable. */
+  lines?: string[]
+}
 
 /** A word to find and tap in Raccourcis. */
 const Chip = ({ children }: { children: ReactNode }) => (
@@ -27,28 +37,49 @@ const Chip = ({ children }: { children: ReactNode }) => (
   </span>
 )
 
+/** The Texte action's box: one variable per line, numbered. */
+function TextLines({ lines }: { lines: string[] }) {
+  return (
+    <div className="bg-card space-y-1.5 rounded-2xl p-3 shadow-sm">
+      {lines.map((line, i) => (
+        <p key={line} className="flex items-center gap-2.5">
+          <span className="text-muted-foreground w-3 text-xs font-semibold tabular-nums">
+            {i + 1}
+          </span>
+          <Chip>{line}</Chip>
+        </p>
+      ))}
+    </div>
+  )
+}
+
 /** The steps as a line linking coloured discs, all on one screen. */
 function Frieze({ steps }: { steps: Step[] }) {
   return (
-    <ol className="space-y-[20px]">
+    <ol className="space-y-[22px]">
       {steps.map((step, i) => (
         <li key={step.say} className="relative flex items-start gap-3.5">
           {i < steps.length - 1 && (
             <span
               aria-hidden
-              className="bg-border absolute top-[56px] -bottom-[20px] left-[27px] w-0.5"
+              className="bg-border absolute top-[56px] -bottom-[22px] left-[27px] w-0.5"
             />
           )}
           <IconDisc color={step.color} size="xl" className="shrink-0">
             {step.icon}
           </IconDisc>
-          <div className="min-w-0 space-y-1.5 pt-2">
+          <div className="min-w-0 flex-1 space-y-2 pt-2">
             <p className="text-base font-semibold">{step.say}</p>
-            <div className="flex flex-wrap gap-1.5">
-              {step.chips.map((chip) => (
-                <Chip key={chip}>{chip}</Chip>
-              ))}
-            </div>
+            {step.does.map((d) => (
+              <p
+                key={d.tap}
+                className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"
+              >
+                <span className="text-muted-foreground">{d.verb}</span>
+                <Chip>{d.tap}</Chip>
+              </p>
+            ))}
+            {step.lines && <TextLines lines={step.lines} />}
           </div>
         </li>
       ))}
@@ -95,26 +126,34 @@ const APPLE_PAY_STEPS: Step[] = [
   {
     icon: <ZapIcon />,
     color: 'var(--chart-1)',
-    say: 'Automatisation',
-    chips: ['+'],
+    say: 'Nouvelle automatisation',
+    does: [{ verb: 'Touchez', tap: '+' }],
   },
   {
     icon: <CreditCardIcon />,
     color: 'var(--chart-2)',
-    say: 'Transaction',
-    chips: ['Vos cartes', 'Immédiatement'],
+    say: 'Quand je paie',
+    does: [
+      { verb: 'Choisissez', tap: 'Transaction' },
+      { verb: 'Cochez', tap: 'Vos cartes' },
+      { verb: 'Sans rien demander :', tap: 'Exécuter immédiatement' },
+    ],
   },
   {
     icon: <TypeIcon />,
     color: 'var(--chart-3)',
-    say: 'Action Texte',
-    chips: ['Montant', 'Marchand', 'Carte'],
+    say: 'Le paiement en texte',
+    does: [{ verb: 'Ajoutez l’action', tap: 'Texte' }],
+    lines: ['Montant', 'Marchand', 'Carte ou pass'],
   },
   {
     icon: <PlayIcon />,
     color: 'var(--chart-4)',
-    say: 'Exécuter le raccourci',
-    chips: ['Capi'],
+    say: 'L’envoyer à Capi',
+    does: [
+      { verb: 'Ajoutez l’action', tap: 'Exécuter le raccourci' },
+      { verb: 'Choisissez', tap: 'Capi' },
+    ],
   },
 ]
 
@@ -122,14 +161,20 @@ const SIRI_STEPS: Step[] = [
   {
     icon: <MicIcon />,
     color: 'var(--chart-1)',
-    say: '«\u00a0Dis Siri, Capi\u00a0»',
-    chips: ['8 € café'],
+    say: 'Siri',
+    does: [
+      { verb: 'Dites', tap: '«\u00a0Dis Siri, Capi\u00a0»' },
+      { verb: 'Puis', tap: '8 € café' },
+    ],
   },
   {
     icon: <SmartphoneIcon />,
     color: 'var(--chart-4)',
     say: 'Bouton Action',
-    chips: ['Raccourci', 'Capi'],
+    does: [
+      { verb: 'Dans Réglages :', tap: 'Raccourci' },
+      { verb: 'Choisissez', tap: 'Capi' },
+    ],
   },
 ]
 
