@@ -329,7 +329,12 @@ function VaultOpen({
   // owner, 2026-12-18).
   const vaultBar = (
     <>
-      <Button iconStart={<PlusIcon />} onClick={() => adding.pick()}>
+      <Button
+        size="lg"
+        className="flex-1"
+        iconStart={<PlusIcon />}
+        onClick={() => adding.pick()}
+      >
         Ajouter un PDF
       </Button>
       {drive.available && (
