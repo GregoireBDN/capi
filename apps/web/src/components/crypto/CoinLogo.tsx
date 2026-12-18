@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { cn } from '@capi/ui/lib/utils'
 import { assetColor, isHexColor, textOn } from './asset-colors'
+import { coinLogoUrl } from './coin-logo-url'
 
 /** Ethereum's diamond, drawn in a 24-unit disc. */
 function EthGlyph() {
@@ -42,7 +43,8 @@ const SIGNS: Record<string, string> = { BTC: '₿', EUR: '€', '€': '€' }
  * owner, #1095: « intègre mieux l'image BTC, c'est trop petit »): ₿ for
  * Bitcoin, Ethereum's diamond, € for the euros waiting, else the ticker.
  * A ring of the card's colour and a soft glow of the coin's colour lift it
- * off a filled row or the ring. Real logos: #1204. Size it with `className`.
+ * off a filled row or the ring. A coin the app has a logo for shows that
+ * logo instead (#1204), served by the app itself. Size it with `className`.
  */
 export function CoinLogo({
   symbol,
@@ -58,6 +60,24 @@ export function CoinLogo({
 }) {
   const ticker = symbol.trim().toUpperCase()
   const fill = color ?? assetColor(ticker) ?? 'var(--chart-other)'
+  const frame = cn(
+    'ring-card shrink-0 rounded-full ring-[3px]',
+    'shadow-[0_4px_10px_-4px_var(--coin)]',
+    className,
+  )
+  const logo = coinLogoUrl(ticker)
+  if (logo !== undefined) {
+    return (
+      <img
+        src={logo}
+        alt=""
+        aria-hidden
+        decoding="async"
+        className={frame}
+        style={{ ...style, ['--coin' as string]: assetColor(ticker) ?? fill }}
+      />
+    )
+  }
   const sign = ticker === 'ETH' ? undefined : SIGNS[ticker]
   // A sign is drawn white, as on the coins' own logos (it is decoration, the
   // name sits beside it); a ticker takes the readable ink.
@@ -69,11 +89,7 @@ export function CoinLogo({
     <svg
       aria-hidden
       viewBox="0 0 24 24"
-      className={cn(
-        'ring-card shrink-0 rounded-full ring-[3px]',
-        'shadow-[0_4px_10px_-4px_var(--coin)]',
-        className,
-      )}
+      className={frame}
       style={{ ...style, color: ink, ['--coin' as string]: fill }}
     >
       <circle cx="12" cy="12" r="12" fill={fill} />

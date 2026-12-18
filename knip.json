@@ -37,6 +37,7 @@
       "ignoreDependencies": [
         "class-variance-authority",
         "clsx",
+        "cryptocurrency-icons",
         "input-otp",
         "react-is",
         "react-resizable-panels",
