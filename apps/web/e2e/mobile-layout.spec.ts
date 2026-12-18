@@ -199,7 +199,13 @@ const SCENARIOS: Array<Scenario> = [
     name: 'transactions-editor-details',
     path: '/transactions?month=all',
     step: async (page) => {
-      await clickFirst(/^Modifier /)(page)
+      // The four newest rows are the demo's payments captured on the
+      // phone (#1017, `demo-capture.ts`), still without a category: their
+      // editor opens on it, « Détails » shut. The fifth is a bank row.
+      await page
+        .getByRole('button', { name: /^Modifier / })
+        .nth(4)
+        .click()
       await page.getByRole('dialog').waitFor()
       await page.getByRole('button', { name: /^3\. Détails/ }).click()
     },

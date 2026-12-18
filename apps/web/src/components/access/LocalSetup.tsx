@@ -12,6 +12,8 @@ import { KeyRoundIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { CopyBlock } from './CopyBlock'
 import {
+  captureExample,
+  captureUrl,
   claudeCodeCommand,
   desktopConfig,
   geminiCommand,
@@ -56,12 +58,27 @@ export function Setup({
       <Alert variant="warning">
         <KeyRoundIcon />
         <AlertDescription>
-          La clé n’est affichée qu’une fois&nbsp;: copiez-la maintenant. Elle
-          donne accès à vos finances, gardez-la hors de tout dépôt.
+          {target === 'phone'
+            ? 'La clé n’est affichée qu’une fois\u00a0: copiez-la maintenant. Elle ne lit rien, elle note des paiements «\u00a0à confirmer\u00a0».'
+            : 'La clé n’est affichée qu’une fois\u00a0: copiez-la maintenant. Elle donne accès à vos finances, gardez-la hors de tout dépôt.'}
         </AlertDescription>
       </Alert>
 
-      {target === 'script' ? (
+      {target === 'phone' ? (
+        <>
+          <CopyBlock
+            label="Clé de capture"
+            text={token}
+            copiedMessage="Clé copiée"
+          />
+          <CopyBlock
+            label="Adresse"
+            text={captureUrl(apiUrl)}
+            copiedMessage="Adresse copiée"
+          />
+          <CopyBlock label="Essai" text={captureExample(setup)} />
+        </>
+      ) : target === 'script' ? (
         <>
           <CopyBlock
             label="Clé d’accès"

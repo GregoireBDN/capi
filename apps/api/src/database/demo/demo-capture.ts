@@ -1,0 +1,113 @@
+import { and, asc, eq } from 'drizzle-orm'
+import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
+import { addDays, parisToday } from '#/common/calendar'
+import { setOwner } from '#/database/owner-scope'
+import type * as schema from '#/database/schema'
+import {
+  accountsTable,
+  categoriesTable,
+  transactionsTable,
+} from '#/database/schema'
+import type { CaptureSource } from '#/database/schema'
+
+type DemoDb = PostgresJsDatabase<typeof schema>
+
+interface DemoCapture {
+  daysAgo: number
+  amountCents: number
+  merchant: string
+  source: CaptureSource
+  card?: string
+  /** What a rule would have filed it in. */
+  slug?: string
+  /** A foreign capture: kept as typed, 0 € until confirmed. */
+  foreign?: { amount: string; currency: string }
+}
+
+const CAPTURES: DemoCapture[] = [
+  {
+    daysAgo: 3,
+    amountCents: -2_385,
+    merchant: 'Monoprix',
+    source: 'apple_pay',
+    card: 'Carte Démo',
+    slug: 'groceries',
+  },
+  {
+    daysAgo: 2,
+    amountCents: -420,
+    merchant: 'Café du Coin',
+    source: 'apple_pay',
+    card: 'Carte Démo',
+  },
+  {
+    daysAgo: 1,
+    amountCents: -1_240,
+    merchant: 'Boulangerie Démo',
+    source: 'dictation',
+  },
+  {
+    daysAgo: 1,
+    amountCents: 0,
+    merchant: 'Appli Démo',
+    source: 'screenshot',
+    foreign: { amount: '-18.990', currency: 'USD' },
+  },
+]
+
+/**
+ * Payments captured on the phone (#1017), waiting in « À confirmer »: Apple
+ * Pay groceries a rule already filed, a coffee, a dictated bakery and a
+ * screenshot in dollars, as `POST /api/capture` writes them.
+ */
+export async function seedDemoCaptures(
+  db: DemoDb,
+  userId: string,
+  today: string = parisToday(),
+): Promise<void> {
+  await setOwner(db, userId)
+  const category = async (slug: string | undefined) => {
+    if (!slug) return null
+    const [row] = await db
+      .select({ id: categoriesTable.id })
+      .from(categoriesTable)
+      .where(
+        and(eq(categoriesTable.userId, userId), eq(categoriesTable.slug, slug)),
+      )
+    return row?.id ?? null
+  }
+  // The default account of a capture: the oldest checking.
+  const [account] = await db
+    .select({ id: accountsTable.id })
+    .from(accountsTable)
+    .where(
+      and(eq(accountsTable.userId, userId), eq(accountsTable.type, 'checking')),
+    )
+    .orderBy(asc(accountsTable.createdAt))
+    .limit(1)
+  if (!account) return
+  const rows = []
+  for (const capture of CAPTURES) {
+    const categoryId = await category(capture.slug)
+    const key = `demo-capture-${capture.daysAgo}-${capture.merchant.length}`
+    rows.push({
+      accountId: account.id,
+      bookingDate: addDays(today, -capture.daysAgo),
+      amountCents: capture.amountCents,
+      rawLabel: capture.merchant,
+      merchant: capture.merchant,
+      kind: 'expense' as const,
+      categoryId,
+      needsReview: categoryId === null,
+      manual: true,
+      dedupeHash: `manual:${key}`,
+      captureSource: capture.source,
+      toConfirm: true,
+      captureKey: key,
+      captureCard: capture.card ?? null,
+      capturedAmount: capture.foreign?.amount ?? null,
+      capturedCurrency: capture.foreign?.currency ?? null,
+    })
+  }
+  await db.insert(transactionsTable).values(rows)
+}

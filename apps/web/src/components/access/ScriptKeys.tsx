@@ -1,6 +1,6 @@
 import { Button, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
-import { PlusIcon } from 'lucide-react'
+import { PlusIcon, SmartphoneIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import {
   accessTokenErrorMessage,
@@ -10,16 +10,18 @@ import { AccessDetailSheet } from './AccessDetailSheet'
 import { AccessRow } from './AccessRows'
 import { mergeAccesses } from './accesses'
 import { ConnectSheet } from './ConnectSheet'
+import type { TokenTarget } from './ConnectSheet'
 
 /**
  * The personal access keys, in Réglages › Sécurité (#1053): a script
  * reads Capi with one whatever « Assistant IA » says, so they live here,
  * not on the assistants' page. Each key opens its detail; « Nouvelle clé »
- * makes a script's.
+ * makes a script's, « Clé de capture » the phone's (#1017: it only notes
+ * payments « à confirmer »).
  */
 export function ScriptKeys({ email }: { email: string }) {
   const tokens = useQuery(accessTokensQuery)
-  const [creating, setCreating] = useState(false)
+  const [creating, setCreating] = useState<TokenTarget | null>(null)
   const [openKey, setOpenKey] = useState<string | null>(null)
   const keys = useMemo(
     () => mergeAccesses(tokens.data ?? [], null, new Date()),
@@ -57,13 +59,23 @@ export function ScriptKeys({ email }: { email: string }) {
         outline
         className="w-full"
         iconStart={<PlusIcon />}
-        onClick={() => setCreating(true)}
+        onClick={() => setCreating('script')}
       >
         Nouvelle clé
       </Button>
+      <Button
+        type="button"
+        variant="secondary"
+        outline
+        className="w-full"
+        iconStart={<SmartphoneIcon />}
+        onClick={() => setCreating('phone')}
+      >
+        Clé de capture
+      </Button>
       <ConnectSheet
-        target={creating ? 'script' : null}
-        onClose={() => setCreating(false)}
+        target={creating}
+        onClose={() => setCreating(null)}
         email={email}
         takenNames={(tokens.data ?? []).map((token) => token.name)}
       />

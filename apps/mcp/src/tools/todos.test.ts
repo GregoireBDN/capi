@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import type { TodosDto } from '../api/types.js'
 import { connect } from '../test/mock-api.js'
+import { todoLine } from './todos.js'
 
 const data: TodosDto = {
   today: '2026-11-21',
@@ -52,5 +53,11 @@ describe('todo_list', () => {
     })
     const { text } = await call('todo_list')
     expect(text).toBe('Rien à faire au 21/11/2026 : tout est à jour.')
+  })
+
+  it('names the payments captured on the phone (#1017)', () => {
+    expect(todoLine({ kind: 'capture', count: 2 })).toBe(
+      '2 paiements notés sur le téléphone à confirmer. App : À faire, « À confirmer ».',
+    )
   })
 })

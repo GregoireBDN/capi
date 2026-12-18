@@ -1,0 +1,42 @@
+import type {
+  CaptureInboxLineDto,
+  CaptureSource,
+  TransactionKind,
+} from '#/api/types.gen'
+
+/** How a line was captured, said in one word (its disc carries the icon). */
+export const SOURCE_LABELS: Record<CaptureSource, string> = {
+  apple_pay: 'Apple Pay',
+  dictation: 'Dictée',
+  screenshot: 'Capture d’écran',
+  photo: 'Photo',
+  claude: 'Claude',
+}
+
+/** Money back (a leading `-` when captured) is income; the rest an expense. */
+export function captureKind(line: CaptureInboxLineDto): TransactionKind {
+  const sign =
+    line.amountCents !== 0
+      ? Math.sign(line.amountCents)
+      : line.capturedAmount?.startsWith('-')
+        ? -1
+        : 1
+  return sign > 0 ? 'income' : 'expense'
+}
+
+/** The whole part only: an integer, never a float. */
+const wholePart = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })
+
+/**
+ * A foreign capture's amount as typed (#1019 converts it later), signed
+ * like the euro amounts: `-12.400` USD → « −12,40 USD ». Display only:
+ * never summed.
+ */
+export function foreignAmount(line: CaptureInboxLineDto): string | null {
+  if (line.capturedAmount === null || line.capturedCurrency === null)
+    return null
+  const [whole, fraction = ''] = line.capturedAmount.replace('-', '').split('.')
+  const digits = fraction.replace(/0+$/, '').padEnd(2, '0')
+  const sign = line.capturedAmount.startsWith('-') ? '\u2212' : '+'
+  return `${sign}${wholePart.format(BigInt(whole))},${digits}\u00a0${line.capturedCurrency}`
+}
