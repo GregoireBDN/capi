@@ -52,7 +52,8 @@ export function AssetItem({
     .filter(Boolean)
     .join(', ')
   return (
-    <li>
+    // One white card per asset (owner, 2026-12-18), sized on itself.
+    <li className="glass-card @container rounded-2xl p-1">
       <ItemRow
         aria-label={label}
         aria-controls={detailsId}

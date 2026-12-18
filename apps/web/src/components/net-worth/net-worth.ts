@@ -151,17 +151,51 @@ export function breakdownByType(
   })
 }
 
+export interface BreakdownSection {
+  id: 'cash' | 'investments' | 'crypto'
+  title: string
+  totalCents: number
+  /** One row per account, its type kept for its picture. */
+  accounts: (BreakdownAccount & { type: AccountType })[]
+}
+
+const SECTION_OF: Record<AccountType, BreakdownSection['id']> = {
+  checking: 'cash',
+  savings: 'cash',
+  meal_voucher: 'cash',
+  gift_card: 'cash',
+  brokerage: 'investments',
+  securities: 'investments',
+  life_insurance: 'investments',
+  employee_savings: 'investments',
+  crypto: 'crypto',
+}
+
+const SECTION_TITLES: Record<BreakdownSection['id'], string> = {
+  cash: 'Liquidités',
+  investments: 'Placements',
+  crypto: 'Crypto',
+}
+
 /**
- * Share of each type in the positive total (a negative type, e.g. an
- * overdrawn checking account, gets 0), between 0 and 1.
+ * The breakdown as the dashboard's « Soldes » reads (#1095, the owner's
+ * « un élément par compte »): Liquidités, Placements, Crypto, each with its
+ * accounts one by one (in the types' order) and its total. An empty section
+ * is left out.
  */
-export function typeShare(
-  breakdown: TypeBreakdown[],
-  type: TypeBreakdown,
-): number {
-  const positive = breakdown.reduce(
-    (sum, item) => sum + Math.max(0, item.totalCents),
-    0,
-  )
-  return positive > 0 ? Math.max(0, type.totalCents) / positive : 0
+export function breakdownSections(types: TypeBreakdown[]): BreakdownSection[] {
+  return (['cash', 'investments', 'crypto'] as const).flatMap((id) => {
+    const inside = types.filter((type) => SECTION_OF[type.type] === id)
+    if (inside.length === 0) return []
+    return [
+      {
+        id,
+        title: SECTION_TITLES[id],
+        totalCents: inside.reduce((sum, type) => sum + type.totalCents, 0),
+        accounts: inside.flatMap((type) =>
+          type.accounts.map((account) => ({ ...account, type: type.type })),
+        ),
+      },
+    ]
+  })
 }

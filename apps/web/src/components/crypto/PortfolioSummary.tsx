@@ -1,11 +1,8 @@
 import { AnswerFigure, cn, formatSignedPercent, RingFigure } from '@capi/ui'
 import {
-  CheckIcon,
-  LoaderCircleIcon,
-  PencilLineIcon,
+  CircleDashedIcon,
   TrendingDownIcon,
   TrendingUpIcon,
-  TriangleAlertIcon,
 } from 'lucide-react'
 import { useId } from 'react'
 import type { CryptoPortfolioDto } from '#/api/types.gen'
@@ -15,12 +12,10 @@ import {
   formatSignedWholeEuros,
   formatWholeEuros,
 } from '#/lib/money'
-import { withoutCostText } from './pending-text'
-import { staleShown } from './live-refresh'
-import { formatPriceAge } from './format'
+import { PortfolioChips, StatusChip } from './PortfolioChips'
 import { deltaTone } from './portfolio-view'
 import { splitParts } from './wallet-assets'
-import { HoldingsSplit, StatusLine } from './WalletAccount'
+import { HoldingsSplit } from './WalletAccount'
 
 function SignedCents({ cents }: { cents: number }) {
   return (
@@ -28,80 +23,6 @@ function SignedCents({ cents }: { cents: number }) {
       {cents > 0 ? '+' : ''}
       {formatCents(cents)}
     </span>
-  )
-}
-
-/**
- * How fresh the portfolio is, in one line, then one line per thing that went
- * wrong: a wallet not read, prices not refreshed, an asset without a price.
- */
-export function PortfolioStatus({
-  data,
-  refreshing,
-  live,
-  now,
-}: {
-  data: CryptoPortfolioDto
-  /** « Actualiser » is running. */
-  refreshing: boolean
-  /** The live step after the stored values is running (#381). */
-  live: boolean
-  now: Date
-}) {
-  const failedWallets = data.accounts.filter(
-    (account) => account.source === 'wallet' && account.sync?.failedAt,
-  )
-  const syncing = data.accounts.some((account) => account.sync?.syncing)
-  const { totals } = data
-  const busy = refreshing || live || syncing
-  return (
-    <div className="space-y-0.5">
-      {busy ? (
-        // In place of the freshness line: the same height, nothing jumps.
-        <StatusLine icon={<LoaderCircleIcon className="animate-spin" />}>
-          {refreshing &&
-          data.walletSyncEnabled &&
-          data.accounts.some((account) => account.source === 'wallet')
-            ? 'Lecture des wallets et des cours…'
-            : syncing && !live && !refreshing
-              ? 'Lecture des wallets…'
-              : 'Actualisation des cours…'}
-        </StatusLine>
-      ) : !data.priceApiEnabled ? (
-        <StatusLine icon={<PencilLineIcon />}>
-          Cours saisis à la main
-        </StatusLine>
-      ) : data.pricesAt ? (
-        <StatusLine
-          icon={
-            <CheckIcon className="text-success-foreground dark:text-success" />
-          }
-        >
-          {`Cours ${formatPriceAge(data.pricesAt, now)}`}
-        </StatusLine>
-      ) : null}
-      {failedWallets.map((account) => (
-        <StatusLine
-          key={account.accountId}
-          icon={<TriangleAlertIcon />}
-          warning
-        >
-          {`${account.name} non lu : soldes de la lecture précédente.`}
-        </StatusLine>
-      ))}
-      {staleShown(data, busy) && (
-        <StatusLine icon={<TriangleAlertIcon />} warning>
-          Cours non actualisés : les derniers connus sont utilisés.
-        </StatusLine>
-      )}
-      {totals.missingPriceCount > 0 && (
-        <StatusLine icon={<TriangleAlertIcon />} warning>
-          {totals.missingPriceCount === 1
-            ? 'Un actif sans cours connu : il ne compte pas dans le total.'
-            : `${totals.missingPriceCount} actifs sans cours connu : ils ne comptent pas dans le total.`}
-        </StatusLine>
-      )}
-    </div>
   )
 }
 
@@ -167,9 +88,9 @@ function ValueFigure({
 }
 
 /**
- * What the coins cost and what was sold this year, in one muted line (no
- * grey tiles, E #1095), the coins whose cost is unknown under it; else why
- * the result is missing.
+ * What the coins cost and what was sold this year, side by side as two
+ * small figures (no grey tiles, no sentence: #1095); else why the result is
+ * missing, in a pill.
  */
 function PaidIn({
   data,
@@ -183,44 +104,38 @@ function PaidIn({
   const { totals } = data
   if (invested === null) {
     return data.assets.some((asset) => asset.valueCents !== null) ? (
-      <p className="text-muted-foreground text-sm">
-        Le prix de revient de vos cryptos n’est pas encore connu : précisez d’où
-        elles viennent sur la page de chaque compte.
-      </p>
+      <StatusChip
+        icon={<CircleDashedIcon />}
+        short="Prix de revient inconnu"
+        sentence="Le prix de revient de vos cryptos n’est pas encore connu : précisez d’où elles viennent sur la page de chaque compte."
+      />
     ) : null
   }
-  const without = withoutCostText(totals.unknown)
   const year = todayInParis(now).slice(0, 4)
   return (
-    <div className="text-muted-foreground space-y-0.5 text-sm">
-      <p className="flex flex-wrap gap-x-3 tabular-nums">
-        <span className="whitespace-nowrap">
-          Investi{' '}
-          <span className="text-foreground font-semibold">
-            {formatWholeEuros(invested)}
-          </span>
-        </span>
-        {totals.realised.count > 0 && (
-          <span className="whitespace-nowrap">
-            Réalisé en {year}{' '}
-            <span
-              className={cn(
-                'font-semibold',
-                deltaTone(totals.realised.yearCents),
-              )}
-            >
-              {formatSignedWholeEuros(totals.realised.yearCents)}
-            </span>
-          </span>
-        )}
-      </p>
-      {without && (
-        <p className="text-xs">
-          {without[0].toUpperCase() + without.slice(1)} : à préciser sur la page
-          du compte.
-        </p>
+    <dl className="grid grid-cols-2 gap-2">
+      <div className="min-w-0">
+        <dt className="text-muted-foreground text-[0.75rem]">Investi</dt>
+        <dd className="text-sm font-semibold whitespace-nowrap tabular-nums">
+          {formatWholeEuros(invested)}
+        </dd>
+      </div>
+      {totals.realised.count > 0 && (
+        <div className="min-w-0">
+          <dt className="text-muted-foreground text-[0.75rem]">
+            Réalisé en {year}
+          </dt>
+          <dd
+            className={cn(
+              'text-sm font-semibold whitespace-nowrap tabular-nums',
+              deltaTone(totals.realised.yearCents),
+            )}
+          >
+            {formatSignedWholeEuros(totals.realised.yearCents)}
+          </dd>
+        </div>
       )}
-    </div>
+    </dl>
   )
 }
 
@@ -276,7 +191,7 @@ export function PortfolioSummary({
         <HoldingsSplit parts={parts} totalCents={splitTotal} />
       )}
       <PaidIn data={data} invested={invested} now={now} />
-      <PortfolioStatus
+      <PortfolioChips
         data={data}
         refreshing={refreshing}
         live={live}

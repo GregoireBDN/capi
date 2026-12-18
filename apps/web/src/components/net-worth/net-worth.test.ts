@@ -4,7 +4,7 @@ import {
   breakdownByType,
   netWorthDeltas,
   netWorthSeries,
-  typeShare,
+  breakdownSections,
 } from './net-worth'
 
 /** Synthetic data only. */
@@ -167,15 +167,6 @@ describe('breakdownByType', () => {
     ])
   })
 
-  it('shares the positive total between the types', () => {
-    const types = breakdownByType(point, accounts)
-    const shares = types.map((type) => typeShare(types, type))
-    // The overdrawn checking account gets no share.
-    expect(shares[0]).toBe(0)
-    expect(shares.reduce((sum, share) => sum + share, 0)).toBeCloseTo(1)
-    expect(shares[2]).toBeCloseTo(800_000 / 1_254_567)
-  })
-
   it('puts a compte-titres next to the PEA (#414)', () => {
     const types = breakdownByType(
       month('2026-10', 1_050_000, [
@@ -189,6 +180,46 @@ describe('breakdownByType', () => {
       ['brokerage', 'PEA'],
       ['securities', 'Compte-titres'],
       ['crypto', 'Crypto'],
+    ])
+  })
+})
+
+describe('breakdownSections', () => {
+  it('groups the types in Liquidités, Placements and Crypto, empty ones left out', () => {
+    const row = (accountId: string, balanceCents: number) => ({
+      accountId,
+      account: null,
+      balanceCents,
+    })
+    const sections = breakdownSections([
+      {
+        type: 'checking',
+        label: 'Compte courant',
+        totalCents: 100,
+        accounts: [row('a', 100)],
+      },
+      {
+        type: 'savings',
+        label: 'Livret',
+        totalCents: 300,
+        accounts: [row('b', 200), row('c', 100)],
+      },
+      {
+        type: 'crypto',
+        label: 'Crypto',
+        totalCents: 50,
+        accounts: [row('d', 50)],
+      },
+    ])
+    expect(
+      sections.map((s) => [
+        s.id,
+        s.totalCents,
+        s.accounts.map((a) => `${a.accountId}:${a.type}`),
+      ]),
+    ).toEqual([
+      ['cash', 400, ['a:checking', 'b:savings', 'c:savings']],
+      ['crypto', 50, ['d:crypto']],
     ])
   })
 })

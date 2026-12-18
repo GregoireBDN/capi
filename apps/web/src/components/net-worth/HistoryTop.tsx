@@ -7,12 +7,16 @@ import {
   formatMonthLong,
   formatWholeEuros,
   LineChart,
-  SegmentedControl,
-  SegmentedControlItem,
 } from '@capi/ui'
 import type { ChartConfig } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
-import { ChevronLeftIcon, ChevronRightIcon, LineChartIcon } from 'lucide-react'
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  LineChartIcon,
+  TrendingDownIcon,
+  TrendingUpIcon,
+} from 'lucide-react'
 import type { HistoryMonthDto, MonthPeriodDto } from '#/api/types.gen'
 import { PeriodLabelNote } from '#/components/month'
 import { currentMonth } from '#/lib/calendar'
@@ -43,12 +47,6 @@ function formatShortMonth(month: string): string {
   return shortMonthYear.format(new Date(Date.UTC(year, monthNumber - 1, 1)))
 }
 
-const DELTA_LABELS: Record<NetWorthDelta['key'], string> = {
-  month: 'Sur 1 mois',
-  year: 'Sur 12 mois',
-  yearStart: 'Depuis janv.',
-}
-
 /**
  * What the selected point is: today's figure for the month in progress
  * ("Aujourd’hui"), else the month end ("Fin octobre 2026").
@@ -58,45 +56,70 @@ export function pointTitle(month: string, isCurrent: boolean): string {
 }
 
 /**
- * The three changes, side by side on the page under the figure: a word and
- * the change, the month it is measured from for screen readers.
+ * One change under the figure (the owner, 2026-12-18: three were too much
+ * to read): since the month end before, in its colour with its arrow; the
+ * month it is measured from for screen readers.
  */
-function Deltas({ deltas }: { deltas: NetWorthDelta[] }) {
+function MonthChange({ delta }: { delta: NetWorthDelta | undefined }) {
+  if (!delta || delta.cents === null) return null
+  const Trend = delta.cents < 0 ? TrendingDownIcon : TrendingUpIcon
   return (
-    // Sized on the row: three changes fit a 320px phone.
-    <div className="@container">
-      <dl className="grid grid-cols-3 gap-2">
-        {deltas.map((delta) => (
-          <div key={delta.key} className="min-w-0">
-            <dt className="text-muted-foreground text-[0.75rem] leading-snug">
-              {DELTA_LABELS[delta.key]}
-              <span className="sr-only">
-                , depuis fin {formatShortMonth(delta.since)}
-              </span>
-            </dt>
-            <dd
-              className={cn(
-                'text-[min(0.875rem,6.2cqi)] font-semibold whitespace-nowrap tabular-nums',
-                delta.cents !== null &&
-                  delta.cents > 0 &&
-                  'text-chart-delta-good',
-                delta.cents !== null &&
-                  delta.cents < 0 &&
-                  'text-chart-delta-bad',
-              )}
-            >
-              {delta.cents === null ? (
-                <span className="text-muted-foreground font-normal">
-                  <span aria-hidden>—</span>
-                  <span className="sr-only">Pas de donnée</span>
-                </span>
-              ) : (
-                formatSignedWhole(delta.cents)
-              )}
-            </dd>
-          </div>
-        ))}
-      </dl>
+    <p className="-mt-2 flex items-center gap-1.5 text-sm whitespace-nowrap">
+      <span
+        className={cn(
+          'inline-flex items-center gap-1 font-semibold tabular-nums',
+          delta.cents > 0 && 'text-chart-delta-good',
+          delta.cents < 0 && 'text-chart-delta-bad',
+        )}
+      >
+        <Trend aria-hidden className="size-[1.1em]" />
+        {formatSignedWhole(delta.cents)}
+      </span>
+      <span className="text-muted-foreground">
+        sur 1 mois
+        <span className="sr-only">
+          , depuis fin {formatShortMonth(delta.since)}
+        </span>
+      </span>
+    </p>
+  )
+}
+
+/**
+ * The chart's periods as the dashboard's « Patrimoine » (the owner's
+ * « C · Pastille bleue »): centred under the curve, the chosen one a blue
+ * pill.
+ */
+function PeriodPills({
+  value,
+  onChange,
+}: {
+  value: NetWorthPeriod
+  onChange: (period: NetWorthPeriod) => void
+}) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label="Période du graphique"
+      className="flex justify-center gap-1.5 text-sm font-semibold"
+    >
+      {NET_WORTH_PERIODS.map((period) => (
+        <button
+          key={period}
+          type="button"
+          role="radio"
+          aria-checked={value === period}
+          onClick={() => onChange(period)}
+          className={cn(
+            'focus-visible:ring-ring relative rounded-full px-3.5 py-1.5 whitespace-nowrap outline-none focus-visible:ring-2 pointer-coarse:touch-hitbox',
+            value === period
+              ? 'bg-primary text-primary-foreground'
+              : 'text-muted-foreground hover:text-foreground',
+          )}
+        >
+          {NET_WORTH_PERIOD_LABELS[period]}
+        </button>
+      ))}
     </div>
   )
 }
@@ -184,7 +207,11 @@ export function HistoryTop({
           />
         }
       >
-        <Deltas deltas={netWorthDeltas(months, selected.month)} />
+        <MonthChange
+          delta={netWorthDeltas(months, selected.month).find(
+            (delta) => delta.key === 'month',
+          )}
+        />
       </AnswerFigure>
       {series.length < 2 ? (
         <EmptyState
@@ -215,25 +242,7 @@ export function HistoryTop({
               onSelectIndex={onSelect}
             />
           </Card>
-          {/* Three labels on a 320px phone: sized on the row's width. */}
-          <div className="@container px-1">
-            <SegmentedControl
-              fullWidth
-              aria-label="Période du graphique"
-              value={period}
-              onValueChange={onPeriodChange}
-            >
-              {NET_WORTH_PERIODS.map((item) => (
-                <SegmentedControlItem
-                  key={item}
-                  value={item}
-                  className="px-1.5 text-[min(0.875rem,7cqi)]"
-                >
-                  {NET_WORTH_PERIOD_LABELS[item]}
-                </SegmentedControlItem>
-              ))}
-            </SegmentedControl>
-          </div>
+          <PeriodPills value={period} onChange={onPeriodChange} />
         </>
       )}
     </div>

@@ -1,5 +1,5 @@
 import { useInShell } from '#/components/app-shell'
-import { Button, Card, IconDisc, ItemRow } from '@capi/ui'
+import { Button, IconDisc, ItemRow } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
 import {
   Building2Icon,
@@ -41,7 +41,8 @@ function AccountLine({
 }) {
   const freshness = accountFreshness(account, now)
   return (
-    <li>
+    // One white card per account, as the assets (#1095).
+    <li className="glass-card @container rounded-2xl p-1">
       <ItemRow
         asChild
         className="gap-2 @min-[400px]:gap-3"
@@ -107,8 +108,8 @@ export function AccountsCard({
     // E (#1095): the title on the page, above its card.
     <section aria-labelledby="crypto-accounts" className="min-w-0 space-y-1.5">
       <SectionTitle id="crypto-accounts" title="Où sont mes cryptos" />
-      <Card className="@container gap-3 p-3">
-        <ul aria-label="Comptes crypto" className="space-y-0.5">
+      <div className="space-y-3">
+        <ul aria-label="Comptes crypto" className="space-y-2">
           {data.accounts.map((account) => (
             <AccountLine key={account.accountId} account={account} now={now} />
           ))}
@@ -126,7 +127,7 @@ export function AccountsCard({
             Ajouter une plateforme ou un wallet
           </Button>
         )}
-      </Card>
+      </div>
     </section>
   )
 }

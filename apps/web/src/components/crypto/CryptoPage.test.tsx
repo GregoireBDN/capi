@@ -269,10 +269,10 @@ describe('CryptoPage', () => {
     // Like an account (#373, the owner's « A. Comme un compte »): what the
     // coins cost (the euros waiting left out), the result and what sales
     // realised; ETH's cost is unknown, named apart.
-    expect(text(summary.textContent)).toContain('Investi 3 120 €')
+    expect(text(summary.textContent)).toContain('Investi3 120 €')
     expect(text(summary.textContent)).toContain('Résultat : +86,1 %')
     expect(text(summary.textContent)).toContain('Résultat +2 686 €')
-    expect(text(summary.textContent)).toContain('Réalisé en 2026 +2 000 €')
+    expect(text(summary.textContent)).toContain('Réalisé en 2026+2 000 €')
     expect(text(summary.textContent)).toContain(
       'Hors 0,3 ETH sans coût connu : à préciser sur la page du compte.',
     )

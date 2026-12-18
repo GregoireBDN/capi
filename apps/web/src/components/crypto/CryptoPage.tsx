@@ -65,9 +65,9 @@ function AssetsCard({
           </span>
         }
       />
-      <Card className="@container gap-4 p-3">
+      <div className="space-y-4">
         {priced.length > 0 && (
-          <ul aria-label="Actifs" className="space-y-0.5">
+          <ul aria-label="Actifs" className="space-y-2">
             {priced.map((asset) => (
               <AssetItem
                 key={asset.assetId}
@@ -81,10 +81,10 @@ function AssetsCard({
         )}
         {unpriced.length > 0 && (
           <div className="space-y-1">
-            <h3 className="text-muted-foreground px-2 text-sm font-medium">
+            <h3 className="text-muted-foreground px-1 text-xs font-medium">
               Sans cours
             </h3>
-            <ul aria-label="Actifs sans cours" className="space-y-0.5">
+            <ul aria-label="Actifs sans cours" className="space-y-2">
               {unpriced.map((asset) => (
                 <AssetItem
                   key={asset.assetId}
@@ -96,7 +96,7 @@ function AssetsCard({
             </ul>
           </div>
         )}
-      </Card>
+      </div>
     </section>
   )
 }
