@@ -232,7 +232,7 @@ beforeEach(() => {
 })
 
 describe('MonthClosePage', () => {
-  it('answers first: saved, income, expenses against the month before, the budget', async () => {
+  it('answers first: saved, income, expenses, then the budget', async () => {
     renderPage()
 
     const answer = await screen.findByRole('region', {
@@ -246,8 +246,10 @@ describe('MonthClosePage', () => {
     expect(answer).toHaveTextContent('84 % des revenus')
     expect(answer).toHaveTextContent(text('objectif 600 €'))
     expect(answer).toHaveTextContent(text('Revenus2 500 €'))
-    expect(answer).toHaveTextContent(text('en hausse de 100 €400 €'))
-    expect(answer).toHaveTextContent(text('400 € / 350 €'))
+    expect(answer).toHaveTextContent(text('Dépenses400 €'))
+
+    const budget = screen.getByRole('region', { name: 'Budget' })
+    expect(budget).toHaveTextContent(text('400 € / 350 €'))
 
     const top = screen.getByRole('region', { name: 'Catégories' })
     expect(top).toHaveTextContent(text('Courses testen hausse de 100 €400 €'))

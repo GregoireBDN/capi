@@ -14,7 +14,6 @@ import {
   CircleHelpIcon,
   LockIcon,
   TargetIcon,
-  WalletIcon,
 } from 'lucide-react'
 import type {
   MonthPeriodDto,
@@ -23,7 +22,7 @@ import type {
 } from '#/api/types.gen'
 import { Link } from '@tanstack/react-router'
 import { PeriodPill } from '#/components/month'
-import { SectionTitle } from '#/components/shared'
+import { FlowBar, SectionTitle } from '#/components/shared'
 import { ROUTES } from '#/lib/routes'
 
 /** Categories listed under the answer. */
@@ -77,45 +76,6 @@ function Delta({ cents, good }: { cents: number; good: boolean }) {
   )
 }
 
-function Bar({
-  label,
-  cents,
-  max,
-  color,
-  extra,
-  mark,
-}: {
-  label: string
-  cents: number
-  max: number
-  color: string
-  extra?: React.ReactNode
-  /** A notch on the bar (planned income). */
-  mark?: number | null
-}) {
-  return (
-    <div className="space-y-1">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-sm">
-        <span className="text-muted-foreground">{label}</span>
-        <span className="ml-auto flex items-center gap-2">
-          {extra}
-          <span className="font-semibold whitespace-nowrap tabular-nums">
-            {formatWholeEuros(cents)}
-          </span>
-        </span>
-      </div>
-      <Meter
-        value={cents}
-        max={max}
-        color={color}
-        track="glass"
-        className="h-3"
-        mark={mark != null && max > 0 ? mark / max : undefined}
-      />
-    </div>
-  )
-}
-
 /**
  * The month's answer (#541): what was saved, income against expenses (the
  * expenses against the month before), the budget. Read from the report, so
@@ -133,9 +93,6 @@ export function MonthAnswer({
 }) {
   const { flow } = report
   const expenseCents = -flow.expenseCents
-  const { previousExpenseCents, budget, plannedIncomeCents } =
-    answerFigures(report)
-  const max = Math.max(flow.incomeCents, expenseCents, plannedIncomeCents ?? 0)
   const saved = flow.netCents
   const target = report.savingsTargetCents
   return (
@@ -175,51 +132,53 @@ export function MonthAnswer({
         </p>
       )}
 
-      <Bar
-        label="Revenus"
-        cents={flow.incomeCents}
-        max={max}
-        color="var(--chart-income)"
-        mark={plannedIncomeCents}
-      />
-      <Bar
-        label="Dépenses"
-        cents={expenseCents}
-        max={max}
-        color="var(--chart-expense)"
-        extra={
-          <Delta
-            cents={expenseCents - previousExpenseCents}
-            good={expenseCents <= previousExpenseCents}
-          />
+      {/* « A · Barre parlante » (owner, 2026-12-18): the dashboard's
+          « Le mois » bar, money in against money out. */}
+      <dl>
+        <FlowBar
+          inCents={flow.incomeCents}
+          outCents={expenseCents}
+          inLabel="Revenus"
+          outLabel="Dépenses"
+        />
+      </dl>
+    </AnswerFigure>
+  )
+}
+
+/** The budgeted categories' spending against their targets, titled. */
+export function MonthBudget({ report }: { report: MonthReportDto }) {
+  const { budget } = answerFigures(report)
+  if (!budget) return null
+  return (
+    <section aria-labelledby="month-budget-title" className="space-y-1.5">
+      <SectionTitle
+        id="month-budget-title"
+        title="Budget"
+        end={
+          <span className="text-sm font-semibold whitespace-nowrap tabular-nums">
+            {formatWholeEuros(budget.spentCents)}{' '}
+            <span className="text-muted-foreground font-normal">
+              / {formatWholeEuros(budget.targetCents)}
+            </span>
+          </span>
         }
       />
-
-      {budget && (
-        <div className="flex items-center gap-3">
-          <WalletIcon
-            aria-label="Budget"
-            className="text-muted-foreground size-[0.9rem] shrink-0"
-          />
-          <Meter
-            value={budget.spentCents}
-            max={Math.max(budget.targetCents, 1)}
-            size="md"
-            track="glass"
-            color={
-              budget.spentCents > budget.targetCents
-                ? 'var(--chart-delta-bad)'
-                : 'var(--primary)'
-            }
-            className="flex-1"
-          />
-          <span className="text-muted-foreground text-xs whitespace-nowrap tabular-nums">
-            {formatWholeEuros(budget.spentCents)} /{' '}
-            {formatWholeEuros(budget.targetCents)}
-          </span>
-        </div>
-      )}
-    </AnswerFigure>
+      <div className="glass-card rounded-card p-4">
+        <Meter
+          label="Budget dépensé"
+          value={budget.spentCents}
+          max={Math.max(budget.targetCents, 1)}
+          size="md"
+          track="glass"
+          color={
+            budget.spentCents > budget.targetCents
+              ? 'var(--chart-delta-bad)'
+              : 'var(--primary)'
+          }
+        />
+      </div>
+    </section>
   )
 }
 

@@ -10,7 +10,6 @@ import {
   ItemRow,
   Legend,
   Meter,
-  SplitBar,
 } from '@capi/ui'
 import { monthsLegend } from './legend'
 import { useQuery } from '@tanstack/react-query'
@@ -22,9 +21,10 @@ import { PageHeader } from '#/components/app-shell'
 import { SpendingCategoryIcon, OTHER_COLOR } from '#/components/spending'
 import { formatSignedWholeEuros, formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
+import { currentMonth, shiftMonth } from '#/lib/calendar'
 import { ROUTES } from '#/lib/routes'
 import { YearNavigator } from '#/components/month'
-import { SectionTitle } from '#/components/shared'
+import { FlowBar, SectionTitle } from '#/components/shared'
 import { yearReviewQuery } from './queries'
 import { Increase, sameDays, Tiles } from './YearCards'
 
@@ -58,6 +58,14 @@ function nameOf(month: string): string {
 const PARTIAL =
   'bg-[repeating-linear-gradient(135deg,rgb(255_255_255/0.55)_0_3px,transparent_3px_6px)]'
 
+/** The month the « ‹ » goes back to: last month this year, December before. */
+function monthOf(year: number): { month?: string } {
+  const fallback = shiftMonth(currentMonth(), -1)
+  const fallbackYear = Number(fallback.slice(0, 4))
+  if (year === fallbackYear) return {}
+  return { month: year < fallbackYear ? `${year}-12` : currentMonth() }
+}
+
 export interface YearReviewPageProps {
   /** The year asked for; the API's default year when absent. */
   year?: number
@@ -88,8 +96,14 @@ export function YearReviewPage({ year, onYearChange }: YearReviewPageProps) {
         onYearChange={onYearChange}
       />
       <PageHeader
-        // One « Bilans » page, « Mois · Année » on its toolbar (#712).
-        title="Bilans"
+        // « B · Bouton année » (owner, 2026-12-18): the month's « 2026 › »
+        // opens it, « ‹ » goes back to the month.
+        title="Bilan de l’année"
+        back={{
+          label: 'Bilan du mois',
+          to: ROUTES.monthReview,
+          search: monthOf(shown),
+        }}
         description={data ? describe(data) : 'L’année d’un coup d’œil'}
       />
       {query.isError && !data ? (
@@ -152,7 +166,6 @@ function SavedAnswer({ data }: { data: YearReviewDto }) {
   const saved = totals.savedCents
   const spent = -totals.expenseCents
   const income = totals.incomeCents
-  const keptShare = income > 0 ? Math.max(0, Math.min(1, saved / income)) : 0
   const partial = period.status === 'partial'
   const diff = previous ? saved - previous.savedCents : null
 
@@ -168,44 +181,19 @@ function SavedAnswer({ data }: { data: YearReviewDto }) {
       value={formatSignedWholeEuros(saved)}
     >
       {totals.savingsRate !== null && saved > 0 && (
-        <p className="bg-chart-delta-good/12 text-chart-delta-good inline-flex rounded-full px-2.5 py-0.5 text-sm font-semibold">
+        <p className="text-muted-foreground -mt-2 text-sm">
           {Math.round(totals.savingsRate * 100)} % des revenus
         </p>
       )}
-      {income > 0 && (
-        <div className="space-y-1.5">
-          <SplitBar
-            label={`Reçu ${formatWholeEuros(income)} : dépensé ${formatWholeEuros(spent)}, économisé ${formatWholeEuros(Math.max(0, saved))}`}
-            className="h-2.5"
-            gap={false}
-            parts={[
-              {
-                key: 'spent',
-                value: 1 - keptShare,
-                color: 'var(--chart-expense)',
-              },
-              { key: 'kept', value: keptShare, color: 'var(--chart-income)' },
-            ]}
-          />
-          <Legend
-            className="gap-x-4"
-            items={[
-              {
-                label: 'Dépensé',
-                color: 'var(--chart-expense)',
-                marker: 'square',
-                amount: formatWholeEuros(spent),
-              },
-              {
-                label: 'Reçu',
-                color: 'var(--chart-income)',
-                marker: 'square',
-                amount: formatWholeEuros(income),
-              },
-            ]}
-          />
-        </div>
-      )}
+      {/* « A · Barre parlante » (owner, 2026-12-18), as on the month. */}
+      <dl>
+        <FlowBar
+          inCents={income}
+          outCents={spent}
+          inLabel="Reçu"
+          outLabel="Dépensé"
+        />
+      </dl>
       {diff !== null && (
         <p className="text-muted-foreground text-sm" data-slot="year-compared">
           {diff === 0

@@ -5,8 +5,7 @@ import type { MoneyFlowDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
 import { MonthNavigator, MonthToolbar } from '#/components/month'
 import { ROUTES } from '#/lib/routes'
-import { BLOCK_LOOKS, partName, SOURCE_LOOKS } from './blocks'
-import { FlowChart } from './FlowChart'
+import { MonthFlowCards } from './FlowCards'
 import { moneyFlowQuery } from './queries'
 
 interface MonthPageProps {
@@ -31,7 +30,7 @@ export function MoneyFlowPage({ month, onMonthChange }: MonthPageProps) {
         period={data?.period}
       />
       <FlowState query={flow}>
-        {data && data.sources.length > 0 && <MonthFlow data={data} />}
+        {data && data.sources.length > 0 && <MonthFlowCards data={data} />}
       </FlowState>
     </div>
   )
@@ -60,31 +59,4 @@ export function FlowState({
     return <EmptyState icon={<WaypointsIcon />} title="Rien ce mois-ci" />
   }
   return children
-}
-
-function MonthFlow({ data }: { data: MoneyFlowDto }) {
-  return (
-    // E: the flow sits on the page (the screen's top is never a card); only
-    // its labels are white, the cards that open.
-    <section className="py-1">
-      <FlowChart
-        label="Où va l'argent du mois"
-        month={data.month}
-        sources={data.sources.map((s) => ({ ...s, look: SOURCE_LOOKS[s.key] }))}
-        targets={data.blocks.map((b) => {
-          const look = BLOCK_LOOKS[b.key]
-          return {
-            ...b,
-            look,
-            parts: b.parts.map((part) => ({
-              key: part.key,
-              amountCents: part.amountCents,
-              look,
-              name: partName(part),
-            })),
-          }
-        })}
-      />
-    </section>
-  )
 }

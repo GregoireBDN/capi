@@ -1,7 +1,4 @@
 import {
-  AnswerFigure,
-  cn,
-  Legend,
   Alert,
   AlertDescription,
   AlertTitle,
@@ -29,14 +26,10 @@ import { PageHeader, PageTitleEnd } from '#/components/app-shell'
 import { ManualTransactionSheet } from '#/components/expenses'
 import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 import { formatShortDay } from '#/components/subscriptions'
-import {
-  formatCents,
-  formatSignedWholeEuros,
-  formatWholeEuros,
-} from '#/lib/money'
+import { formatCents } from '#/lib/money'
 import { accountsQuery, isImportedAccount } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
-import { ForecastChart } from './ForecastChart'
+import { ForecastCurve } from './ForecastCurve'
 import { ForecastItems } from './ForecastItems'
 import { ForecastSettings } from './ForecastSettings'
 import { forecastQuery } from './queries'
@@ -94,7 +87,7 @@ export function StaleForecastNotice({ forecast }: { forecast: ForecastDto }) {
       <div className="grid grid-cols-2 gap-2">
         <Button asChild>
           <Link to={ROUTES.import} aria-label="Importer un relevé">
-            <FileUpIcon aria-hidden />
+            <FileUpIcon aria-hidden className="max-[359px]:hidden" />
             Importer
           </Link>
         </Button>
@@ -103,74 +96,12 @@ export function StaleForecastNotice({ forecast }: { forecast: ForecastDto }) {
           aria-label="Ajouter une dépense"
           onClick={() => setAddOpen(true)}
         >
-          <PlusIcon aria-hidden />
+          <PlusIcon aria-hidden className="max-[359px]:hidden" />
           Dépense
         </Button>
       </div>
       <ManualTransactionSheet open={addOpen} onOpenChange={setAddOpen} />
     </section>
-  )
-}
-
-/**
- * The answer (E): the month-end balance as the page's one figure, what it
- * moves from today beside it, then the low point and what is still to pay
- * and to receive, on the page (no tiles).
- */
-function ForecastAnswer({ forecast }: { forecast: ForecastDto }) {
-  const charges =
-    forecast.expectedDebitsCents + (forecast.estimate?.totalCents ?? 0)
-  const delta = forecast.endBalanceCents - forecast.startingBalanceCents
-  return (
-    <AnswerFigure
-      aria-label="Chiffres clés"
-      label="Solde prévu fin de mois"
-      value={formatWholeEuros(forecast.endBalanceCents)}
-      tone={forecast.endBalanceCents < 0 ? 'bad' : 'neutral'}
-      aside={
-        delta !== 0 && (
-          <span
-            className={cn(
-              'text-sm font-semibold whitespace-nowrap tabular-nums',
-              delta > 0 ? 'text-chart-delta-good' : 'text-chart-delta-bad',
-            )}
-          >
-            <span className="sr-only">par rapport au solde actuel : </span>
-            {formatSignedWholeEuros(delta)}
-          </span>
-        )
-      }
-      className="space-y-3"
-    >
-      <p className="text-muted-foreground text-sm">
-        Aujourd’hui{' '}
-        <span className="text-foreground font-semibold tabular-nums">
-          {formatWholeEuros(forecast.startingBalanceCents)}
-        </span>
-        {' · '}Point bas{' '}
-        <span className="text-foreground font-semibold tabular-nums">
-          {formatWholeEuros(forecast.lowest.balanceCents)}
-        </span>{' '}
-        le {formatShortDay(forecast.lowest.date)}
-      </p>
-      <Legend
-        className="gap-x-4"
-        items={[
-          {
-            label: 'À payer',
-            color: 'var(--chart-expense)',
-            marker: 'square',
-            amount: formatWholeEuros(-charges),
-          },
-          {
-            label: 'À recevoir',
-            color: 'var(--chart-income)',
-            marker: 'square',
-            amount: formatWholeEuros(forecast.expectedCreditsCents),
-          },
-        ]}
-      />
-    </AnswerFigure>
   )
 }
 
@@ -297,8 +228,7 @@ export function ForecastPage() {
         <>
           <StaleForecastNotice forecast={data} />
           <BelowThresholdAlert forecast={data} />
-          <ForecastAnswer forecast={data} />
-          <ForecastChart forecast={data} />
+          <ForecastCurve forecast={data} />
           {data.recurringItemCount === 0 && <NoRecurringItems />}
           {(data.recurringItemCount > 0 || data.estimate) && (
             <ForecastItems forecast={data} />

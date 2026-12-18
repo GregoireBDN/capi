@@ -13,7 +13,10 @@ import {
   useIsMobile,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import {
+  CalendarRangeIcon,
+  ChevronRightIcon,
   LockIcon,
   LockOpenIcon,
   PencilLineIcon,
@@ -33,7 +36,8 @@ import { MonthNavigator, MonthToolbar } from '#/components/month'
 import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 import { MoneyFlowLink } from '#/components/money-flow'
 import { formatMonth } from '#/lib/calendar'
-import { MonthAnswer, TopCategories } from './MonthAnswer'
+import { ROUTES } from '#/lib/routes'
+import { MonthAnswer, MonthBudget, TopCategories } from './MonthAnswer'
 import { useFixesLeft, MonthFixes } from './MonthFixes'
 import { Changes, MonthReport } from './MonthReport'
 import {
@@ -144,11 +148,14 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
 
   return (
     <div className="@container mx-auto max-w-2xl space-y-4 pb-4">
-      {/* One « Bilans » page, « Mois · Année » on its toolbar (#712). */}
-      <PageHeader title="Bilans" />
-      {/* « ✳ Demander » the month's review to the assistant (#1059). */}
+      <PageHeader title="Bilan" />
+      {/* « 2026 › » opens the year (« B · Bouton année », owner 2026-12-18,
+          no more « Mois · Année » tabs), then « ✳ Demander » (#1059). */}
       <PageTitleEnd>
-        <AskButton phrase="month-review" context={{ month }} />
+        <span className="flex items-center gap-2">
+          <YearLink year={Number(month.slice(0, 4))} />
+          <AskButton phrase="month-review" context={{ month }} />
+        </span>
       </PageTitleEnd>
 
       <MonthToolbar
@@ -178,6 +185,7 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
             closed={data.status === 'closed'}
             period={data.period}
           />
+          <MonthBudget report={report} />
 
           {data.status === 'open' ? (
             <MonthFixes
@@ -309,6 +317,22 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
         </>
       )}
     </div>
+  )
+}
+
+/** « 📅 2026 › »: the month's year, a tap away. */
+function YearLink({ year }: { year: number }) {
+  return (
+    <Link
+      to={ROUTES.yearReview}
+      search={{ year }}
+      aria-label={`Bilan de l’année ${year}`}
+      className="bg-glass-fill hover:bg-muted focus-visible:ring-ring/50 pointer-coarse:touch-hitbox relative inline-flex h-9 shrink-0 items-center gap-1 rounded-full pr-2 pl-3 text-sm font-semibold tabular-nums outline-none focus-visible:ring-[3px] [&_svg]:size-4"
+    >
+      <CalendarRangeIcon aria-hidden />
+      {year}
+      <ChevronRightIcon aria-hidden />
+    </Link>
   )
 }
 

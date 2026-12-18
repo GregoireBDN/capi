@@ -3,8 +3,8 @@ import type { MoneyFlowBlockKey } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
 import { MonthNavigator, MonthToolbar } from '#/components/month'
 import { ROUTES } from '#/lib/routes'
-import { BLOCK_LOOKS, partName } from './blocks'
-import { FlowChart } from './FlowChart'
+import { BLOCK_LOOKS } from './blocks'
+import { BlockFlowCards } from './FlowCards'
 import { FlowState } from './MoneyFlowPage'
 import { moneyFlowQuery } from './queries'
 
@@ -44,26 +44,7 @@ export function MoneyFlowBlockPage({
         period={data?.period}
       />
       <FlowState query={flow}>
-        {found && (
-          <section className="py-1">
-            <FlowChart
-              label={look.name}
-              sources={[
-                {
-                  key: block,
-                  amountCents: found.amountCents,
-                  look,
-                },
-              ]}
-              targets={found.parts.map((part) => ({
-                key: part.key,
-                amountCents: part.amountCents,
-                look,
-                name: partName(part),
-              }))}
-            />
-          </section>
-        )}
+        {found && <BlockFlowCards block={found} />}
       </FlowState>
     </div>
   )

@@ -12,7 +12,11 @@ import {
   vi,
 } from 'vitest'
 import type { AccountDto } from '#/api/types.gen'
-import { formatCents, formatWholeEuros } from '#/lib/money'
+import {
+  formatCents,
+  formatSignedWholeEuros,
+  formatWholeEuros,
+} from '#/lib/money'
 import { ForecastPage } from './ForecastPage'
 import { forecast, FORECAST_CHECKING_ID, forecastItem } from './test-fixtures'
 import { THRESHOLD_STORAGE_KEY } from './threshold'
@@ -125,11 +129,17 @@ describe('ForecastPage', () => {
     const flat = (value: string | null) => (value ?? '').replace(/\s/g, ' ')
     const said = flat(answer.textContent)
     expect(said).toContain(flat(formatWholeEuros(267_000)))
-    expect(said).toContain(
-      flat(`Point bas ${formatWholeEuros(18_000)} le dim. 29 nov.`),
+    expect(said).toContain(flat(`point bas ${formatWholeEuros(18_000)}`))
+    // To pay and to receive under the list's title.
+    const list = flat(
+      screen
+        .getByRole('heading', { name: /D’ici la fin du mois/ })
+        .closest('section')!.textContent,
     )
-    expect(said).toContain(flat(`À payer${formatWholeEuros(83_000)}`))
-    expect(said).toContain(flat(`À recevoir${formatWholeEuros(250_000)}`))
+    expect(list).toContain(flat(`À payer ${formatSignedWholeEuros(-83_000)}`))
+    expect(list).toContain(
+      flat(`À recevoir ${formatSignedWholeEuros(250_000)}`),
+    )
     // It says from which date it projects (#215).
     expect(
       screen.getByText(
