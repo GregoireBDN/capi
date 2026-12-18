@@ -22,15 +22,15 @@ import { MONTH_PATTERN } from '#/common/calendar'
  * `income` (by category) or `savings` (« Mis de côté »: the transfers to the
  * savings accounts and investments, by account, never income or expense).
  */
-export const SPENDING_KINDS = ['expense', 'income', 'savings'] as const
+const SPENDING_KINDS = ['expense', 'income', 'savings'] as const
 export type SpendingKind = (typeof SPENDING_KINDS)[number]
 
 /** Full months before the selected one that the averages cover by default. */
 export const AVERAGE_MONTHS_DEFAULT = 6
-export const AVERAGE_MONTHS_MAX = 24
+const AVERAGE_MONTHS_MAX = 24
 /** Months shown by the trend by default (the selected month included). */
 export const TREND_MONTHS_DEFAULT = 12
-export const TREND_MONTHS_MAX = 36
+const TREND_MONTHS_MAX = 36
 /** Categories drawn on their own in the trend; the rest folds into "other". */
 export const TREND_TOP_CATEGORIES = 5
 /** Categories named for each month of the trend (its largest ones). */
@@ -332,7 +332,7 @@ export class SpendingByCategoryDto {
   categories!: CategorySpendingDto[]
 }
 
-export const TREND_SERIES_TYPES = [
+const TREND_SERIES_TYPES = [
   'category',
   'uncategorized',
   'account',

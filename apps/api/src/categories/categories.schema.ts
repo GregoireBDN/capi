@@ -15,7 +15,7 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core'
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod'
+import { createInsertSchema } from 'drizzle-zod'
 import { accountsTable } from '#/accounts/accounts.schema'
 import { coreColumns } from '#/database/schema/core.schema'
 import { userText } from '#/database/schema/encrypted'
@@ -23,7 +23,7 @@ import type { CategoryIcon } from './category-icons'
 export type { CategoryIcon }
 
 export const transactionKindEnum = pgEnum('transaction_kind', TRANSACTION_KINDS)
-export const ruleMatchTypeEnum = pgEnum('rule_match_type', RULE_MATCH_TYPES)
+const ruleMatchTypeEnum = pgEnum('rule_match_type', RULE_MATCH_TYPES)
 
 export const categoriesTable = pgTable(
   'categories',
@@ -114,20 +114,6 @@ export const insertCategorySchema = createInsertSchema(categoriesTable).omit({
   createdAt: true,
   updatedAt: true,
 })
-export const selectCategorySchema = createSelectSchema(categoriesTable)
-
-export const insertCategorizationRuleSchema = createInsertSchema(
-  categorizationRulesTable,
-).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-})
-export const selectCategorizationRuleSchema = createSelectSchema(
-  categorizationRulesTable,
-)
-
-export type InsertCategory = typeof categoriesTable.$inferInsert
 /**
  * A category as the rules and pickers use it; its owner (ADR 0009) is not
  * part of it, so fixtures and in-memory previews need none.

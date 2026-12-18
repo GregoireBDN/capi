@@ -59,7 +59,7 @@ import {
   writeChanges,
 } from './rule-store'
 
-export { APPLY_CHUNK_SIZE, matchWindowStart, type RuleSet } from './rule-store'
+export { APPLY_CHUNK_SIZE, type RuleSet } from './rule-store'
 
 /** A rule with its 0-based place in the evaluation order. */
 export type RankedRule = SelectCategorizationRule & { rank: number }

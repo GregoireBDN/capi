@@ -42,7 +42,7 @@ export const CADENCE_SHORT_LABELS: Record<RecurringCadence, string> = {
 export const HIGH_CONFIDENCE = 0.8
 
 /** Days of the upcoming debits timeline. */
-export const UPCOMING_DAYS = 30
+const UPCOMING_DAYS = 30
 
 const parisDate = new Intl.DateTimeFormat('en-CA', {
   timeZone: APP_TIME_ZONE,
@@ -88,7 +88,7 @@ export function addMonths(date: string, months: number): string {
 }
 
 /** The date one period after `date`. */
-export function nextPeriod(date: string, cadence: RecurringCadence): string {
+function nextPeriod(date: string, cadence: RecurringCadence): string {
   switch (cadence) {
     case 'weekly':
       return addDays(date, 7)
@@ -105,7 +105,7 @@ export function nextPeriod(date: string, cadence: RecurringCadence): string {
  * The date one period after `date` for `item`: its prepaid term (#314) when
  * it has one, else its cadence.
  */
-export function periodAfter(
+function periodAfter(
   item: Pick<RecurringItemDto, 'cadence' | 'termMonths'>,
   date: string,
 ): string {
@@ -256,12 +256,6 @@ export function formatAmountPerPeriod(
   return `${approx}${formatCents(item.typicalAmountCents)} / ${CADENCE_UNITS[item.cadence]}`
 }
 
-export function confidenceLabel(confidence: number): string {
-  if (confidence >= HIGH_CONFIDENCE) return 'Fiabilité élevée'
-  if (confidence >= 0.5) return 'Fiabilité moyenne'
-  return 'Fiabilité faible'
-}
-
 export interface UpcomingDebit {
   /** `${itemId}:${date}`. */
   key: string
@@ -387,7 +381,7 @@ const weekday = new Intl.DateTimeFormat('fr-FR', {
 })
 
 /** "août", "septembre 2025" when it is not the year of `today`. */
-export function formatMonth(date: string, today: string): string {
+function formatMonth(date: string, today: string): string {
   const month = longMonth.format(new Date(toUtc(date)))
   return date.slice(0, 4) === today.slice(0, 4)
     ? month

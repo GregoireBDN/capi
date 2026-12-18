@@ -21,7 +21,7 @@ import type { CryptoMovementKind } from '#/database/schema/domain-enums'
  */
 
 /** How far apart the two legs of one operation may be. */
-export const SHIFTED_LEG_MS = 2_000
+const SHIFTED_LEG_MS = 2_000
 
 const LEG_KINDS: ReadonlySet<CryptoMovementKind> = new Set([
   'convert',

@@ -21,12 +21,12 @@ import {
 import { DAY_PATTERN } from '#/common/calendar'
 
 /** Highest amount entered by hand: 1 000 000 €. */
-export const MANUAL_AMOUNT_MAX_CENTS = 100_000_000
-export const MANUAL_LABEL_MAX = 255
-export const MANUAL_NOTE_MAX = 2000
+const MANUAL_AMOUNT_MAX_CENTS = 100_000_000
+const MANUAL_LABEL_MAX = 255
+const MANUAL_NOTE_MAX = 2000
 
 /** Direction of the money: `out` of the account (negative) or `in`. */
-export const MONEY_DIRECTIONS = ['out', 'in'] as const
+const MONEY_DIRECTIONS = ['out', 'in'] as const
 export type MoneyDirection = (typeof MONEY_DIRECTIONS)[number]
 
 /** Trims; an empty text is no text (null). */

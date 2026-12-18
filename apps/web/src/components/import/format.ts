@@ -159,7 +159,7 @@ const ISSUE_FIELDS: [RegExp, string[]][] = [
  * The fields a parse issue blames ("Invalid balance; Missing label" →
  * balance, label): their cells are shown in red (#433).
  */
-export function issueFields(message: string): Set<string> {
+function issueFields(message: string): Set<string> {
   const fields = new Set<string>()
   for (const part of message.split(';').map((p) => p.trim())) {
     const match = ISSUE_FIELDS.find(([pattern]) => pattern.test(part))

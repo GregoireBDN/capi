@@ -23,7 +23,7 @@ import {
  * « A · Dans la liste »): « envoyé » until they answer, then « vu » or
  * « contesté »; on the side that owes, « Nouveau » until answered.
  */
-export function SharedState({
+function SharedState({
   shared,
   className,
 }: {

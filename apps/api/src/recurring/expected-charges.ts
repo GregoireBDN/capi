@@ -12,7 +12,7 @@ import { addDays, dayOfMonth, isLastDayOfMonth } from '#/common/calendar'
  */
 
 /** Cadences whose charges are created ahead (prepaid ones keep their reminder). */
-export const EXPECTED_CADENCES: ReadonlySet<RecurringCadence> = new Set([
+const EXPECTED_CADENCES: ReadonlySet<RecurringCadence> = new Set([
   'weekly',
   'monthly',
 ])

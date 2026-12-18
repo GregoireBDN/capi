@@ -11,7 +11,7 @@ import { usersTable } from '#/database/schema'
 import { FuelService } from './fuel.service'
 
 /** The run starts this many minutes after midnight, Europe/Paris. */
-export const FUEL_MONTHS_MINUTES_AFTER_MIDNIGHT = 30
+const FUEL_MONTHS_MINUTES_AFTER_MIDNIGHT = 30
 /** The first run starts this long after the server. */
 const BOOT_DELAY_MS = 25_000
 

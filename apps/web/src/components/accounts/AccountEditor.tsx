@@ -74,8 +74,6 @@ import {
 } from './AccountEditorParts'
 import { GiftCardFields } from './GiftCardFields'
 
-export { ACCOUNT_TYPE_OPTIONS } from './account-form'
-
 interface AccountEditorProps {
   open: boolean
   onOpenChange: (open: boolean) => void

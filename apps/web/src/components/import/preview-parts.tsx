@@ -79,20 +79,6 @@ export function FixedBadge() {
   )
 }
 
-export function RowLabel({ row }: { row: ImportPreviewRowDto }) {
-  return (
-    <div className="min-w-0">
-      <p className="truncate font-medium" title={row.rawLabel}>
-        {row.rawLabel}
-      </p>
-      {row.merchant && (
-        <p className="text-muted-foreground truncate text-xs">{row.merchant}</p>
-      )}
-      <ManualMatchNote row={row} />
-    </div>
-  )
-}
-
 /** "Remplace « Ciné » du 08/11/2026" under a row matching a manual expense. */
 export function ManualMatchNote({ row }: { row: ImportPreviewRowDto }) {
   const match = row.manualMatch

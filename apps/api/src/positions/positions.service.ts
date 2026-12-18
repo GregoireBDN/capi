@@ -5,7 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common'
-import { and, asc, eq} from 'drizzle-orm'
+import { and, asc, eq } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { AccountsService } from '#/accounts/accounts.service'
 import { normalizeDecimal, valueInCents } from '#/common/decimal'
@@ -70,7 +70,7 @@ import {
 
 type Db = PostgresJsDatabase<typeof schema>
 
-export const POSITIONS_ONLY_MESSAGE =
+const POSITIONS_ONLY_MESSAGE =
   'Only a PEA or a compte-titres holds security positions'
 
 /** Whether an account of this type holds positions (ADR 0006). */
@@ -499,7 +499,7 @@ export class PositionsService {
 }
 
 /** Builds the DTO (exported for the specs). */
-export function toPositionsDto(
+function toPositionsDto(
   accountId: string,
   statements: readonly StoredStatement[],
   current: StoredStatement | null,

@@ -21,12 +21,12 @@ import { CONTACT_NAME_MAX } from '../contacts.schema'
 import { SHARED_TITLE_MAX } from './linked.schema'
 
 /** Longest word sent with « Contester ». */
-export const DISPUTE_NOTE_MAX = 300
+const DISPUTE_NOTE_MAX = 300
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value
 
-export const CONTACT_LINK_STATES = ['asked', 'linked'] as const
+const CONTACT_LINK_STATES = ['asked', 'linked'] as const
 export type ContactLinkState = (typeof CONTACT_LINK_STATES)[number]
 
 /** A contact's link to a Capi user (#561), as its owner sees it. */

@@ -48,7 +48,7 @@ export function monthBounds(month: string): { start: string; next: string } {
  * `ILIKE '%…%'` did before the labels were encrypted (#747): `%` and `_`
  * are plain characters.
  */
-export function labelContains(text: string | null, needle: string): boolean {
+function labelContains(text: string | null, needle: string): boolean {
   return text !== null && text.toLowerCase().includes(needle)
 }
 
@@ -152,7 +152,7 @@ export async function filters(
  * API and searched there. A request of a moved user without the key
  * cannot search (423), rather than find nothing.
  */
-export async function searchLabels(
+async function searchLabels(
   query: TransactionFiltersQueryDto,
   executor: Executor,
 ): Promise<string[]> {

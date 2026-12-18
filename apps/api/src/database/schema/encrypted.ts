@@ -68,20 +68,6 @@ export function encryptedText(
   })(column)
 }
 
-/** A `text` column holding an encrypted JSON list of strings. */
-export function encryptedStringList(table: string, column: string) {
-  register({ table, column, json: true })
-  const aad = encryptedColumnName(table, column)
-  return customType<{ data: string[]; driverData: string }>({
-    dataType: () => 'text',
-    toDriver: (value) => encryptField(aad, JSON.stringify(value)),
-    fromDriver: (value) => {
-      const list: unknown = JSON.parse(decryptField(aad, value))
-      return Array.isArray(list) ? list.map(String) : []
-    },
-  })(column)
-}
-
 /* Text under the user's own key (ADR 0011 B2, #746) ------------------------ */
 
 export interface UserTextColumn {

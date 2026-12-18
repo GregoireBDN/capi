@@ -26,7 +26,7 @@ const HOUR_MS = 3_600_000
  * two hours after it, and the current price a few minutes after it when the
  * close runs right after midnight.
  */
-export const CLOSE_PRICE_WINDOW_MS = 3 * HOUR_MS
+const CLOSE_PRICE_WINDOW_MS = 3 * HOUR_MS
 
 /** The instant a Europe/Paris calendar day ends (the next one starts). */
 export function parisDayEnd(day: string): Date {

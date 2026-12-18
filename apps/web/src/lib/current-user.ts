@@ -26,7 +26,7 @@ export const CURRENT_USER_CACHE_MS = 10_000
 
 /** Wait before the one automatic retry of a 429 / 5xx (`Retry-After` capped). */
 export const CURRENT_USER_RETRY_BASE_MS = 500
-export const CURRENT_USER_RETRY_MAX_MS = 3_000
+const CURRENT_USER_RETRY_MAX_MS = 3_000
 
 /** What the generated client returns for `GET /api/auth/me` with `throwOnError: false`. */
 export interface MeResult {

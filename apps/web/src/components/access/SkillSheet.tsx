@@ -6,7 +6,7 @@ import type { SkillState } from './assistants'
 import { StepDialog } from './StepDialog'
 
 /** Built from `skills/capi/` by `scripts/build-skill-zip.mjs` (#497). */
-export const SKILL_ZIP_URL = '/capi-skill.zip'
+const SKILL_ZIP_URL = '/capi-skill.zip'
 
 /** Whether claude.ai holds Capi's methods (#1057), above the steps. */
 function SkillStatus({ skill }: { skill: SkillState }) {

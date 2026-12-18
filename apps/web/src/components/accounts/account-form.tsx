@@ -82,7 +82,7 @@ export const ACCOUNT_TYPE_OPTIONS: readonly {
 ]
 
 /** How a checking or savings account is followed (#775). */
-export type Follow = 'imports' | 'balance'
+type Follow = 'imports' | 'balance'
 
 export const FOLLOW_OPTIONS = [
   { value: 'imports', label: 'Relevés', icon: <FileTextIcon /> },
@@ -147,7 +147,7 @@ export function isGiftCardType(type: AccountType): boolean {
 }
 
 /** A gift card's errors: its amount when created, its last day. */
-export function giftCardErrors(
+function giftCardErrors(
   values: FormValues,
   today: string,
   creating: boolean,
@@ -164,7 +164,7 @@ export function giftCardErrors(
 }
 
 /** What a gift card sends: its amount when created, its last day. */
-export function giftCardBody(values: FormValues, creating: boolean) {
+function giftCardBody(values: FormValues, creating: boolean) {
   return {
     ...(creating && { balanceCents: parseAmountToCents(values.value)! }),
     expiresOn: values.expiresOn === '' ? null : values.expiresOn,

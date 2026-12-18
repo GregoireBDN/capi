@@ -10,17 +10,15 @@ export const INK = '#14161c'
 export const MUTED = '#6b7080'
 export const GREEN = '#047857'
 export const ORANGE = '#c2410c'
-export const ME = '#2f63e0'
-export const THEM = '#d4a017'
 export const SANS = "'Instrument Sans', ui-sans-serif, system-ui, sans-serif"
 /** The big figure's face (#1162), drawn narrow where the canvas can. */
-export const FIGURE = `'Instrument Sans Figure', ${SANS}`
+const FIGURE = `'Instrument Sans Figure', ${SANS}`
 
 const euros = new Intl.NumberFormat('fr-FR', {
   style: 'currency',
   currency: 'EUR',
 })
-export const plain = (cents: number) => euros.format(cents / 100)
+const plain = (cents: number) => euros.format(cents / 100)
 export const signed = (cents: number) =>
   `${cents < 0 ? '−' : '+'}${plain(Math.abs(cents))}`
 

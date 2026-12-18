@@ -39,7 +39,7 @@ export type OwnedTable = PgTable & { id: PgColumn; userId: PgColumn }
  * an ISIN with its price day) and parts of a row named by its parent (a
  * month, a snapshot's date, a statement's day, a line of an import).
  */
-export const NOT_ROW_IDS = new Set([
+const NOT_ROW_IDS = new Set([
   'assetId',
   'isin',
   'day',

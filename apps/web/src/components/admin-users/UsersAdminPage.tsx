@@ -110,7 +110,7 @@ export function UsersAdminPage() {
 }
 
 /** What a row says under the name, as icons and a figure or a date. */
-export function UserFacts({ user, now }: { user: AdminUserDto; now: Date }) {
+function UserFacts({ user, now }: { user: AdminUserDto; now: Date }) {
   if (user.state === 'invited') {
     const expired =
       user.invitationExpiresAt !== null &&

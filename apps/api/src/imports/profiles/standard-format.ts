@@ -15,7 +15,7 @@ import type {
  */
 
 /** Accepted header names per field, normalized with `headerKey`. */
-export const STANDARD_CASH_COLUMNS: Record<
+const STANDARD_CASH_COLUMNS: Record<
   Exclude<CashField, 'debit' | 'credit'>,
   readonly string[]
 > = {
@@ -26,20 +26,18 @@ export const STANDARD_CASH_COLUMNS: Record<
   balance: ['balance', 'solde'],
 }
 
-export const STANDARD_INVESTMENT_COLUMNS: Record<
-  InvestmentField,
-  readonly string[]
-> = {
-  date: ['date'],
-  kind: ['kind'],
-  isin: ['isin'],
-  asset: ['asset', 'actif'],
-  quantity: ['quantity', 'quantite'],
-  price: ['price', 'prix'],
-  fees: ['fees', 'frais'],
-  amount: ['amount', 'montant'],
-  label: ['label', 'libelle'],
-}
+const STANDARD_INVESTMENT_COLUMNS: Record<InvestmentField, readonly string[]> =
+  {
+    date: ['date'],
+    kind: ['kind'],
+    isin: ['isin'],
+    asset: ['asset', 'actif'],
+    quantity: ['quantity', 'quantite'],
+    price: ['price', 'prix'],
+    fees: ['fees', 'frais'],
+    amount: ['amount', 'montant'],
+    label: ['label', 'libelle'],
+  }
 
 const REQUIRED_CASH: readonly CashField[] = ['date', 'label', 'amount']
 const REQUIRED_INVESTMENT: readonly InvestmentField[] = [

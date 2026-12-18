@@ -19,7 +19,7 @@ export interface JournalAccess {
 }
 
 /** The oldest entry kept (#1058): twelve months back from `now`. */
-export function journalCutoff(now: Date): Date {
+function journalCutoff(now: Date): Date {
   const cutoff = new Date(now)
   cutoff.setUTCMonth(cutoff.getUTCMonth() - ASSISTANT_ACTION_RETENTION_MONTHS)
   return cutoff

@@ -65,9 +65,6 @@ import { ExpectedService } from './expected.service'
 import { leftCents } from '#/common/receivable-state.rules'
 import { clearRecurringShare, ShareWrites } from './share-writes'
 
-export { OFFSET_PAYMENT_MESSAGE } from './offsets.service'
-export { SUGGESTION_DAYS } from './repayments.service'
-
 /**
  * Money owed between the owner and the people around him (#359): contacts,
  * what they owe him on the expenses he advanced (`owed_to_me`), what he owes

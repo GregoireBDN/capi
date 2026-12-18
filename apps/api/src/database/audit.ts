@@ -8,7 +8,7 @@ import { APP_ROLE } from './app-role'
  * (`pgaudit.log_statement` and `pgaudit.log_parameter` are off server-wide,
  * docker-compose.prod.yml).
  */
-export const AUDITED_CLASSES = 'read, write, ddl, role'
+const AUDITED_CLASSES = 'read, write, ddl, role'
 
 /** Whether `pgaudit` is in a `shared_preload_libraries` value. */
 export function preloadsPgaudit(sharedPreloadLibraries: string): boolean {

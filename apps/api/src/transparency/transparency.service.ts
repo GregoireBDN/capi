@@ -8,7 +8,7 @@ import {
 import type { DatabaseAccessesDto } from './transparency.dto'
 
 /** How far back users see the accesses; the table keeps 13 months. */
-export const DATABASE_ACCESS_MONTHS = 12
+const DATABASE_ACCESS_MONTHS = 12
 
 /** At most this many lines: past it, the operator has a lot to explain. */
 const MAX_LINES = 200

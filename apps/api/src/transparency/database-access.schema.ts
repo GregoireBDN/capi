@@ -11,14 +11,9 @@ import { coreColumns } from '#/database/schema/core.schema'
  *
  * The API's own connections (`capi_app`) are never recorded.
  */
-export const DATABASE_ACCESS_KINDS = [
-  'direct',
-  'dump',
-  'deploy',
-  'backup',
-] as const
+const DATABASE_ACCESS_KINDS = ['direct', 'dump', 'deploy', 'backup'] as const
 export type DatabaseAccessKind = (typeof DATABASE_ACCESS_KINDS)[number]
-export const databaseAccessKindEnum = pgEnum(
+const databaseAccessKindEnum = pgEnum(
   'database_access_kind',
   DATABASE_ACCESS_KINDS,
 )
@@ -47,5 +42,3 @@ export const databaseAccessesTable = pgTable(
   },
   (table) => [index('database_accesses_created_at_idx').on(table.createdAt)],
 )
-
-export type DatabaseAccessRow = typeof databaseAccessesTable.$inferSelect

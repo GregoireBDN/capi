@@ -35,7 +35,7 @@ const MAX_LABEL_LENGTH = 500
 const MAX_ASSET_LENGTH = 200
 
 /** Sign of each kind's cash effect on the account. */
-export const INVESTMENT_KIND_SIGN: Record<InvestmentMovementKind, 1 | -1> = {
+const INVESTMENT_KIND_SIGN: Record<InvestmentMovementKind, 1 | -1> = {
   buy: -1,
   sell: 1,
   deposit: 1,
@@ -70,7 +70,7 @@ const FRENCH_KINDS: Record<string, InvestmentMovementKind> = {
 }
 
 /** One investment movement of the standard investment format. */
-export interface ParsedMovement {
+interface ParsedMovement {
   lineNumber: number
   /** `YYYY-MM-DD`. */
   date: string
@@ -347,7 +347,7 @@ function debitCredit(
 type Movement = Omit<ParsedMovement, 'lineNumber'>
 
 /** The standard kind of a cell: standard name, French name or profile value. */
-export function movementKind(
+function movementKind(
   text: string,
   kindValues: CsvProfile['kindValues'],
 ): InvestmentMovementKind | null {

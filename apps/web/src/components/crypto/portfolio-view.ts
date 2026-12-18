@@ -34,7 +34,7 @@ export function ageText(iso: string, now: Date): string {
 }
 
 /** An exchange whose last export is older than this asks for a new one. */
-export const EXPORT_STALE_DAYS = 31
+const EXPORT_STALE_DAYS = 31
 
 export interface AccountFreshness {
   /** Second line of the row: the kind and how fresh it is. */

@@ -26,7 +26,7 @@ export const OIDC_FETCH = Symbol('OIDC_FETCH')
 export type OidcFetch = typeof fetch
 
 /** Google's endpoints (its discovery document, kept here: no call to find them). */
-export function googleProvider(
+function googleProvider(
   clientId: string,
   clientSecret: string,
 ): OidcProviderConfig {

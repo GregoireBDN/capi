@@ -8,17 +8,17 @@ import type { SessionTokens } from '#/auth/refresh-tokens'
 import { env } from '#/config/env'
 
 /** Unprefixed names: every cookie before #217, and the names outside production. */
-export const UNPREFIXED_ACCESS_COOKIE = 'token'
-export const UNPREFIXED_REFRESH_COOKIE = 'refresh_token'
+const UNPREFIXED_ACCESS_COOKIE = 'token'
+const UNPREFIXED_REFRESH_COOKIE = 'refresh_token'
 /** The secret that opens the session's copy of the data key (#745). */
-export const UNPREFIXED_KEY_COOKIE = 'data_key'
+const UNPREFIXED_KEY_COOKIE = 'data_key'
 /**
  * `__Host-` (ASVS 3.4.4, #217): the browser only accepts such a cookie with
  * `Secure`, `Path=/` and no `Domain`, so a sibling subdomain can't set one for
  * the app (cookie tossing) the way it can set a plain `token` on the parent
  * domain.
  */
-export const HOST_COOKIE_PREFIX = '__Host-'
+const HOST_COOKIE_PREFIX = '__Host-'
 
 /**
  * Path the refresh cookie used before it moved to `/`. A leftover cookie there
@@ -26,7 +26,7 @@ export const HOST_COOKIE_PREFIX = '__Host-'
  * path is sent first) and present a revoked token, so it is cleared whenever
  * the session cookies are set or cleared.
  */
-export const LEGACY_REFRESH_COOKIE_PATH = '/api/auth'
+const LEGACY_REFRESH_COOKIE_PATH = '/api/auth'
 
 /** Names and attributes of the session cookies, for one deployment. */
 export interface SessionCookieConfig {

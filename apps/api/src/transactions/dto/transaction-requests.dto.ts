@@ -37,7 +37,7 @@ import {
 } from './transaction-docs'
 
 /** Orders of `GET /transactions`; ties are always broken by id. */
-export const TRANSACTION_SORTS = [
+const TRANSACTION_SORTS = [
   'date_desc',
   'date_asc',
   'amount_asc',
@@ -46,7 +46,7 @@ export const TRANSACTION_SORTS = [
 export type TransactionSort = (typeof TRANSACTION_SORTS)[number]
 
 /** Most ids one `ids` filter may list (one page of the list). */
-export const TRANSACTION_IDS_FILTER_MAX = TRANSACTIONS_PAGE_LIMIT_MAX
+const TRANSACTION_IDS_FILTER_MAX = TRANSACTIONS_PAGE_LIMIT_MAX
 
 /** Filters shared by the list and the summary. */
 export class TransactionFiltersQueryDto {
@@ -347,7 +347,7 @@ export class BulkUpdateTransactionsDto extends TransactionChangesDto {
 }
 
 /** Most parts of one split. */
-export const SPLIT_MAX_PARTS = 20
+const SPLIT_MAX_PARTS = 20
 
 export class SplitPartDto {
   @ApiProperty({ type: String, format: 'uuid' })

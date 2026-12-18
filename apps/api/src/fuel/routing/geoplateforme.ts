@@ -11,10 +11,10 @@ import { z } from 'zod'
 
 export const DEFAULT_ROUTING_API_URL = 'https://data.geopf.fr'
 /** Requests are abandoned after this long. */
-export const ROUTING_API_TIMEOUT_MS = 6_000
+const ROUTING_API_TIMEOUT_MS = 6_000
 const MAX_BODY_LENGTH = 2_000_000
 /** Suggestions asked for one text. */
-export const PLACES_LIMIT = 5
+const PLACES_LIMIT = 5
 
 export type RoutingFailure = 'unavailable' | 'malformed' | 'no_route'
 
@@ -151,7 +151,7 @@ export class GeoplateformeProvider implements RoutingProvider {
 }
 
 /** A point on Earth. */
-export function isPoint({ lon, lat }: Point): boolean {
+function isPoint({ lon, lat }: Point): boolean {
   return (
     Number.isFinite(lon) &&
     Number.isFinite(lat) &&

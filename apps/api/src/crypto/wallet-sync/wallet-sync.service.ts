@@ -35,7 +35,6 @@ import {
 } from './sync-lines'
 import { TrackedTokens } from './tracked-tokens'
 
-export { MAX_INLINE_WAIT_MS, PASS_MAX_AGE_MS } from './bitcoin-reader'
 export { mergeLines, type SyncFailure } from './sync-lines'
 
 /** Nest token of the `WalletSyncOptions` object. */
@@ -57,15 +56,15 @@ export interface WalletSyncOptions {
   backgroundWaitMs?: number
 }
 
-export const DEFAULT_GAP_LIMIT = 20
+const DEFAULT_GAP_LIMIT = 20
 /** "Synchroniser" asks the chains again at most this often per wallet. */
-export const FORCE_SYNC_MIN_INTERVAL_MS = 30_000
+const FORCE_SYNC_MIN_INTERVAL_MS = 30_000
 /**
  * Page loads wait at most this long for the syncs they start; a longer one
  * (a Bitcoin scan paced at one request per second) goes on in the
  * background and its lines show on the next load.
  */
-export const BACKGROUND_SYNC_WAIT_MS = 5_000
+const BACKGROUND_SYNC_WAIT_MS = 5_000
 
 const k = cryptoWalletKeysTable
 const a = accountsTable

@@ -12,7 +12,7 @@ import fc from 'fast-check'
  */
 
 /** Runs per property: 60 in CI, `FUZZ_RUNS` in the weekly run. */
-export const FUZZ_RUNS = positive(process.env.FUZZ_RUNS) ?? 60
+const FUZZ_RUNS = positive(process.env.FUZZ_RUNS) ?? 60
 
 /** Runs of the properties that spawn a process per case (pdf.js). */
 export const FUZZ_SLOW_RUNS = Math.max(3, Math.round(FUZZ_RUNS / 30))
@@ -23,9 +23,7 @@ const TIME_LIMIT_MS = positive(process.env.FUZZ_TIME_LIMIT_MS) ?? 20_000
 /** vitest timeout of a fuzz test: the property's time limit and some slack. */
 export const FUZZ_TEST_TIMEOUT_MS = TIME_LIMIT_MS + 30_000
 
-export function fuzzParameters(
-  runs: number = FUZZ_RUNS,
-): fc.Parameters<unknown> {
+function fuzzParameters(runs: number = FUZZ_RUNS): fc.Parameters<unknown> {
   const seed = positive(process.env.FUZZ_SEED)
   return {
     numRuns: runs,

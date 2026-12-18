@@ -27,7 +27,7 @@ import {
  * put aside) on a gauge in its colour; it opens to what it paid per category
  * and what is left.
  */
-export function EnvelopeMonthLines({ month }: { month: string }) {
+function EnvelopeMonthLines({ month }: { month: string }) {
   const data = useQuery(envelopeMonthQuery(month))
   const [open, setOpen] = useState<EnvelopeMonthItemDto | null>(null)
   const items = data.data?.envelopes ?? []

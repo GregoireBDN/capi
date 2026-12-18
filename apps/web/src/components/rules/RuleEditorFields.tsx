@@ -22,14 +22,14 @@ import { describeAmount } from './describe'
 import type { FormErrors, RuleForm } from './rule-form'
 
 /** Largest amount a rule's condition takes (1 000 000 000 €). */
-export const RULE_MAX_AMOUNT_CENTS = 100_000_000_000
-export const MERCHANT_MAX = 255
+const RULE_MAX_AMOUNT_CENTS = 100_000_000_000
+const MERCHANT_MAX = 255
 /** Bounds of `priority` (API). */
-export const PRIORITY_MIN = -1000
+const PRIORITY_MIN = -1000
 export const PRIORITY_MAX = 1000
 
 /** A folded « Avancé » section, its summary beside the title when closed. */
-export function Advanced({
+function Advanced({
   id,
   summary,
   children,

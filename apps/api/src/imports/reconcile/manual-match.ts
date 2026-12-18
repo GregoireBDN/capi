@@ -35,7 +35,7 @@ export interface ManualExpense {
   expected?: ExpectedLink | null
 }
 
-export interface ExpectedLink {
+interface ExpectedLink {
   recurringItemId: string
   /** The occurrence's day (`expected_on`). */
   on: string

@@ -43,7 +43,7 @@ export function parisClock(now: Date): ParisClock {
  * The instant `date` at `minute`, Europe/Paris. In the hour skipped by the
  * spring change, the first instant after it.
  */
-export function parisInstant(date: string, minute: number): Date {
+function parisInstant(date: string, minute: number): Date {
   const wall = Date.parse(`${date}T00:00:00Z`) + minute * 60_000
   for (const hours of [1, 2]) {
     const candidate = new Date(wall - hours * 3_600_000)
@@ -55,7 +55,7 @@ export function parisInstant(date: string, minute: number): Date {
 }
 
 /** The next time the Paris clock shows `minute`: now if it shows it now. */
-export function nextOccurrence(now: Date, minute: number): Date {
+function nextOccurrence(now: Date, minute: number): Date {
   const clock = parisClock(now)
   if (clock.minute === minute) return now
   const today = parisInstant(clock.date, minute)
@@ -64,7 +64,7 @@ export function nextOccurrence(now: Date, minute: number): Date {
 }
 
 /** Whether `minute` falls in the quiet hours from `start` to `end`. */
-export function inQuietHours(minute: number, start: number, end: number) {
+function inQuietHours(minute: number, start: number, end: number) {
   return start < end
     ? minute >= start && minute < end
     : minute >= start || minute < end

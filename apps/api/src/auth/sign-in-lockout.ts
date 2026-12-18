@@ -23,15 +23,15 @@ import type { DatabaseService } from '#/database/database.service'
  */
 
 /** Attempts that never wait. */
-export const FREE_ATTEMPTS = 4
+const FREE_ATTEMPTS = 4
 /** From this attempt on, the account is locked after each one. */
 export const LOCK_AT_ATTEMPT = 10
 /** The lock's length. */
-export const LOCK_MS = 15 * 60_000
+const LOCK_MS = 15 * 60_000
 /** First wait, doubled at each attempt until the lock. */
 const FIRST_WAIT_MS = 15_000
 /** The counter starts again after this long without an attempt. */
-export const ATTEMPTS_WINDOW_MS = 24 * 60 * 60_000
+const ATTEMPTS_WINDOW_MS = 24 * 60 * 60_000
 
 /** How long to wait after attempt `n` (1-based) before the next one. */
 export function waitAfterAttempt(n: number): number {

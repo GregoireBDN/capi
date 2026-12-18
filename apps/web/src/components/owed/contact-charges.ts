@@ -11,7 +11,7 @@ import { unwrap } from '#/lib/queries'
  * Charges a contact pays every month (#1027): « Quelqu’un a payé pour moi »
  * « Chaque mois », its debt written by Capi on that day each month.
  */
-export const createContactCharge = (body: CreateContactChargeDto) =>
+const createContactCharge = (body: CreateContactChargeDto) =>
   unwrap(contactChargesControllerCreate({ body, throwOnError: false }))
 export const stopContactCharge = (id: string) =>
   unwrap(contactChargesControllerStop({ path: { id }, throwOnError: false }))

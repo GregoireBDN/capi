@@ -41,7 +41,7 @@ import {
 } from './rules/categorize'
 
 export type Db = PostgresJsDatabase<typeof schema>
-export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
+type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 /** The database or an open transaction. */
 export type Executor = Db | Tx
 

@@ -14,7 +14,7 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core'
 import { sql } from 'drizzle-orm'
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod'
+import {} from 'drizzle-zod'
 import { accountsTable } from '#/accounts/accounts.schema'
 import {
   categoriesTable,
@@ -29,11 +29,7 @@ import { contactChargesTable } from '#/owed/contact-charges.schema'
 import { userJson, userText, userTextOf } from '#/database/schema/encrypted'
 import { captureColumns, captureRules } from './capture-columns'
 
-export {
-  CAPTURE_SOURCES,
-  type CaptureSource,
-  captureSourceEnum,
-} from './capture-columns'
+export { CAPTURE_SOURCES, type CaptureSource } from './capture-columns'
 
 /** Columns tying a row to a subscription (#661, #938). */
 interface RecurringLinkColumns {
@@ -441,16 +437,5 @@ export const bankAmountCents = transactionsTable.bankAmountCents
 
 /** Booking date as the bank gave it: the original of a corrected row. */
 export const bankBookingDate = transactionsTable.bankBookingDate
-
-export const insertTransactionSchema = createInsertSchema(
-  transactionsTable,
-).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-})
-export const selectTransactionSchema = createSelectSchema(transactionsTable)
-
-export type SelectTransactionSplit = typeof transactionSplitsTable.$inferSelect
 export type InsertTransaction = typeof transactionsTable.$inferInsert
 export type SelectTransaction = typeof transactionsTable.$inferSelect

@@ -6,12 +6,12 @@ import * as crypto from 'node:crypto'
  * `otpauth://` link. Written here rather than pulled from a package: it is
  * thirty lines over `node:crypto`, checked against the RFC's test vectors.
  */
-export const TOTP_STEP_SECONDS = 30
-export const TOTP_DIGITS = 6
+const TOTP_STEP_SECONDS = 30
+const TOTP_DIGITS = 6
 /** One step either side of now: a clock a little early or late still works. */
-export const TOTP_WINDOW = 1
+const TOTP_WINDOW = 1
 /** 20 random bytes (160 bits), the size RFC 4226 recommends for SHA-1. */
-export const TOTP_SECRET_BYTES = 20
+const TOTP_SECRET_BYTES = 20
 
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
 

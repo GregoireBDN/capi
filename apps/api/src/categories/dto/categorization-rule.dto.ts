@@ -30,11 +30,8 @@ import {
 } from './categorization-rule-docs'
 
 export {
-  LABEL_PATTERN_MAX,
   PREVIEW_SAMPLE_SIZE,
   MATCH_WINDOW_MONTHS,
-  CentsValidators,
-  MATCH_TYPE_DOC,
 } from './categorization-rule-docs'
 export * from './categorization-rule-preview.dto'
 

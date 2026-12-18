@@ -12,7 +12,7 @@ import { RecurringService } from './recurring.service'
 import { parisToday } from '#/common/calendar'
 
 /** The run starts this many minutes after midnight, Europe/Paris. */
-export const EXPECTED_CHARGES_MINUTES_AFTER_MIDNIGHT = 10
+const EXPECTED_CHARGES_MINUTES_AFTER_MIDNIGHT = 10
 /** The first run starts this long after the server. */
 const BOOT_DELAY_MS = 15_000
 

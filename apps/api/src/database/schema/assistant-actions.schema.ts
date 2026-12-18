@@ -58,11 +58,11 @@ export const ASSISTANT_ACTION_MAX_IDS = 500
 /** An entry is kept twelve months (#1058), then pruned. */
 export const ASSISTANT_ACTION_RETENTION_MONTHS = 12
 
-export const assistantActionSubjectEnum = pgEnum(
+const assistantActionSubjectEnum = pgEnum(
   'assistant_action_subject',
   ASSISTANT_ACTION_SUBJECTS,
 )
-export const assistantActionVerbEnum = pgEnum(
+const assistantActionVerbEnum = pgEnum(
   'assistant_action_verb',
   ASSISTANT_ACTION_VERBS,
 )
@@ -121,5 +121,3 @@ export const assistantActionsTable = pgTable(
     ),
   ],
 )
-
-export type AssistantAction = typeof assistantActionsTable.$inferSelect

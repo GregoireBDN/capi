@@ -44,7 +44,7 @@ import { todayInParis } from '#/components/dates'
 import { BalanceCard, BalanceChart, signed } from './CashBalanceCard'
 
 /** Latest transactions listed on the page. */
-export const LATEST_TRANSACTIONS = 8
+const LATEST_TRANSACTIONS = 8
 /** Latest imports listed on the page. */
 const LATEST_IMPORTS = 3
 

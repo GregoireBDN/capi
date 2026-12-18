@@ -9,7 +9,7 @@ import { env } from './env'
 
 /** Swagger UI and the live OpenAPI document (development only, #180). */
 export const SWAGGER_UI_PATH = 'api/docs'
-export const SWAGGER_JSON_PATH = 'api/docs-json'
+const SWAGGER_JSON_PATH = 'api/docs-json'
 
 /**
  * The OpenAPI document of the API. `generate-spec.ts` writes it to

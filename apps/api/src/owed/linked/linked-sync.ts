@@ -40,7 +40,7 @@ type ClaimChanges = Partial<typeof sharedClaimsTable.$inferInsert>
 export const TITLE = encryptedColumnName('shared_claims', 'title')
 
 /** Default title of a claim, when its expense has no category. */
-export const DEFAULT_TITLE = 'Dépense'
+const DEFAULT_TITLE = 'Dépense'
 
 /** One accepted link, seen from the user's side. */
 interface Side {

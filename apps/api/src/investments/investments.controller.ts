@@ -38,7 +38,7 @@ import { MovementsService } from './movements.service'
 import { parisToday, shiftMonth } from '#/common/calendar'
 
 /** Months `GET /investments/flows` covers by default. */
-export const INVESTMENT_FLOWS_MONTHS_DEFAULT = 12
+const INVESTMENT_FLOWS_MONTHS_DEFAULT = 12
 
 @ApiTags('Investments')
 @ApiCookieAuth('token')

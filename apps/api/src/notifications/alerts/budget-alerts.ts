@@ -118,7 +118,7 @@ export function almostMessage(
  * The day the current month's spending is read to (the dashboard's
  * `readDay`): its last known day while partial, none while empty.
  */
-export function readDay(
+function readDay(
   period: {
     status: 'complete' | 'partial' | 'empty'
     throughDay: number | null

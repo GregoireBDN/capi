@@ -86,7 +86,7 @@ export const PROXY_BODY_MAX_BYTES = 5 * 1024 * 1024 + 16 * 1024
  */
 export const API_BODY_LIMIT_BYTES = 1024 * 1024
 
-export const TOO_LARGE = Symbol('too-large')
+const TOO_LARGE = Symbol('too-large')
 
 /** Only multipart uploads (`@fastify/multipart`) go past the API's bodyLimit. */
 export function bodyLimitFor(contentType: string | null): number {
@@ -122,7 +122,7 @@ function payloadTooLarge(limit: number): Response {
  * over the cap is refused without reading anything; a chunked body is read
  * until it goes over the cap, then the stream is cancelled.
  */
-export async function readCappedBody(
+async function readCappedBody(
   request: Request,
   max = PROXY_BODY_MAX_BYTES,
 ): Promise<ArrayBuffer | typeof TOO_LARGE> {
@@ -203,7 +203,7 @@ const SAME_ORIGIN_FETCH_SITES = new Set(['same-origin', 'none'])
  * proxied like any other write, headers included, and the API decides: it
  * knows `APP_URL` and the admin host, the web server doesn't.
  */
-export function isPlainSameOriginRefresh(request: Request): boolean {
+function isPlainSameOriginRefresh(request: Request): boolean {
   const fetchSite = request.headers.get('sec-fetch-site')
   if (fetchSite !== null)
     return SAME_ORIGIN_FETCH_SITES.has(fetchSite.toLowerCase())

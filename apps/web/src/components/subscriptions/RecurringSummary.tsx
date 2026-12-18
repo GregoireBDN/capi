@@ -40,7 +40,7 @@ export function countedItems(items: readonly RecurringItemDto[]) {
  * section header's, so they add up to the total shown above them. Empty
  * parts are left out.
  */
-export function recurringParts(groups: RecurringGroups): RecurringPart[] {
+function recurringParts(groups: RecurringGroups): RecurringPart[] {
   return (['subscriptions', 'fixed', 'variable'] as const)
     .map((key) => {
       const items = countedItems(groups[key])

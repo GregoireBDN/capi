@@ -22,7 +22,7 @@ const aliases = cryptoAssetAliasesTable
 const h = cryptoHoldingsTable
 
 /** Unknown tickers looked up with the asset search per preview, at most. */
-export const MAX_ASSET_SEARCHES = 10
+const MAX_ASSET_SEARCHES = 10
 const CHUNK_SIZE = 500
 
 /** The account's `buy` movements, for a purchase history (#904). */

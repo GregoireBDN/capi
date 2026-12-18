@@ -23,7 +23,7 @@ import { defineTool, ToolInputError } from './tool.js'
 import { confirmSchema, PREVIEW_FOOTER, PREVIEW_HEADER } from './write.js'
 
 /** Most items one call may review. */
-export const MAX_REVIEWED_ITEMS = 30
+const MAX_REVIEWED_ITEMS = 30
 
 type Action = 'confirm' | 'dismiss'
 

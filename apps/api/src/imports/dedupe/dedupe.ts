@@ -107,7 +107,7 @@ export function normalizeLabelForHash(rawLabel: string): string {
  *
  * @throws {RangeError} on an invalid date or a non-integer amount.
  */
-export function dedupeGroupKey(row: DedupeInput): string {
+function dedupeGroupKey(row: DedupeInput): string {
   toEpochDay(row.bookingDate) // validates the date
   if (!Number.isSafeInteger(row.amountCents)) {
     throw new RangeError('Expected an integer amount in cents')
@@ -123,7 +123,7 @@ export function dedupeGroupKey(row: DedupeInput): string {
  * The hash of the `occurrence`-th row of a group: SHA-256 hex (`dedupe:v1`)
  * without a key, `k:` + keyed HMAC (`dedupe:v2`, #747) with one.
  */
-export function dedupeHashOf(
+function dedupeHashOf(
   groupKey: string,
   occurrence: number,
   key: Buffer | null = null,
@@ -247,7 +247,7 @@ export type ClassifyRow = DedupeInput & {
 export const DEFAULT_DATE_TOLERANCE_DAYS = 0
 
 /** Minimum `significantTokens` of a probable duplicate. */
-export const LABEL_SIMILARITY_THRESHOLD = 0.6
+const LABEL_SIMILARITY_THRESHOLD = 0.6
 
 /**
  * Status of every incoming row, in input order: `duplicate` when its hash is

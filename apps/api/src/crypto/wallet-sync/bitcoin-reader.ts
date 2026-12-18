@@ -32,10 +32,10 @@ import { type Line, seconds } from './sync-lines'
  * `DEFAULT_RATE_LIMIT_PAUSE_MS`. A second one, or a longer wait, fails the
  * chain and starts the backoff.
  */
-export const MAX_INLINE_WAIT_MS = 60_000
+const MAX_INLINE_WAIT_MS = 60_000
 const DEFAULT_RATE_LIMIT_PAUSE_MS = 10_000
 /** An unfinished Bitcoin pass older than this starts over. */
-export const PASS_MAX_AGE_MS = 6 * 60 * 60_000
+const PASS_MAX_AGE_MS = 6 * 60 * 60_000
 
 /** State of the Bitcoin read of one sync. */
 export interface BitcoinRead {
@@ -89,7 +89,7 @@ interface BranchJob {
 }
 
 /** Start of the pass to continue, or `now` for a new one. */
-export function passStart(scan: ScanState, now: Date): Date {
+function passStart(scan: ScanState, now: Date): Date {
   const started = scan.passStartedAt
   if (
     started === null ||

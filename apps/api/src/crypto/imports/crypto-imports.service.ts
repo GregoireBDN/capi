@@ -64,9 +64,6 @@ import {
   WALLET_FORMATS,
 } from './import-records'
 
-export { MAX_ASSET_SEARCHES } from './import-store'
-export { PENDING_CRYPTO_PREVIEW_TTL_MS } from './import-records'
-
 const m = cryptoMovementsTable
 const ci = cryptoImportsTable
 

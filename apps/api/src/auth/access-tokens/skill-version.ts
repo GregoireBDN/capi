@@ -30,7 +30,7 @@ import type { RequestUser } from '#/auth/request-user'
 import { DatabaseService } from '#/database/database.service'
 
 /** `2026-12-13.1a2b3c4`: the day the Skill changed and a short hash (#1057). */
-export const SKILL_VERSION_PATTERN = /^\d{4}-\d{2}-\d{2}\.[0-9a-f]{7}$/
+const SKILL_VERSION_PATTERN = /^\d{4}-\d{2}-\d{2}\.[0-9a-f]{7}$/
 
 export class SkillVersionDto {
   @ApiProperty({
@@ -43,7 +43,7 @@ export class SkillVersionDto {
   version!: string
 }
 
-export const SKILL_VERSION_ERRORS = {
+const SKILL_VERSION_ERRORS = {
   NOT_A_TOKEN: 'Only an access token or a connected app reports a Skill.',
 } as const
 

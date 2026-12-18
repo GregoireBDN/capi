@@ -41,7 +41,7 @@ export interface DriveFile {
 }
 
 /** A picked file's own type: a PDF or photo by its bytes, else plain text (a CSV). */
-export function driveMediaType(content: Buffer): string | null {
+function driveMediaType(content: Buffer): string | null {
   const sniffed = sniffMediaType(content)
   if (sniffed) return sniffed
   // A CSV: text without NUL bytes (Windows-1252 or UTF-8, the import decodes it).
@@ -159,10 +159,7 @@ export class DriveService {
 }
 
 /** The body, refused past `max` bytes without reading the rest. */
-export async function readCapped(
-  response: Response,
-  max: number,
-): Promise<Buffer> {
+async function readCapped(response: Response, max: number): Promise<Buffer> {
   const reader = response.body?.getReader()
   if (!reader) return Buffer.alloc(0)
   const chunks: Uint8Array[] = []

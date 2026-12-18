@@ -21,12 +21,6 @@ import { usersTable } from '#/user/user.schema'
 export const ACCESS_TOKEN_SCOPES = ['read', 'write', 'capture'] as const
 export type AccessTokenScope = (typeof ACCESS_TOKEN_SCOPES)[number]
 
-/** What an assistant connected over OAuth may ask for: never a capture key. */
-export const OAUTH_SCOPES = [
-  'read',
-  'write',
-] as const satisfies readonly AccessTokenScope[]
-
 export const accessTokenScopeEnum = pgEnum(
   'access_token_scope',
   ACCESS_TOKEN_SCOPES,
@@ -100,4 +94,3 @@ export const accessTokenAuditTable = pgTable(
 )
 
 export type PersonalAccessToken = typeof personalAccessTokensTable.$inferSelect
-export type AccessTokenAuditEntry = typeof accessTokenAuditTable.$inferSelect

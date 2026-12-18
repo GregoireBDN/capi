@@ -3,7 +3,7 @@ import { type CsvRecord, headerKey, readCsv } from '#/common/files/read-csv'
 import type { ParseIssue } from '#/common/files/parse-issue'
 
 /** Longest ticker kept (`crypto_movements.asset`). */
-export const MAX_TICKER_LENGTH = 20
+const MAX_TICKER_LENGTH = 20
 const MAX_OPERATION_LENGTH = 100
 const MAX_WALLET_LENGTH = 50
 const MAX_REF_LENGTH = 100
@@ -11,7 +11,7 @@ const MAX_REF_LENGTH = 100
 export const HEADER_SEARCH_LINES = 15
 
 /** Collapsed, trimmed operation type (`Transaction  Buy ` → `Transaction Buy`). */
-export function cleanText(text: string, max: number): string {
+function cleanText(text: string, max: number): string {
   return text.replace(/\s+/g, ' ').trim().slice(0, max)
 }
 

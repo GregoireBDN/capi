@@ -13,7 +13,7 @@ import { usersTable } from '#/database/schema'
 import { adminAuditTable } from './admin-audit.schema'
 
 /** The run starts this many minutes after midnight, Europe/Paris. */
-export const EXPIRED_INVITATIONS_MINUTES_AFTER_MIDNIGHT = 20
+const EXPIRED_INVITATIONS_MINUTES_AFTER_MIDNIGHT = 20
 /** The first run starts this long after the server. */
 const BOOT_DELAY_MS = 30_000
 const DAY_MS = 24 * 60 * 60 * 1000

@@ -12,7 +12,7 @@ import { usersTable } from '#/database/schema'
 import { closeExpiredGiftCards } from './gift-cards'
 
 /** The run starts this many minutes after midnight, Europe/Paris. */
-export const GIFT_CARDS_MINUTES_AFTER_MIDNIGHT = 5
+const GIFT_CARDS_MINUTES_AFTER_MIDNIGHT = 5
 /** The first run starts this long after the server. */
 const BOOT_DELAY_MS = 30_000
 

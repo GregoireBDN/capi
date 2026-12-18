@@ -13,7 +13,7 @@ import type { AppEnvironment } from '#/lib/app-environment'
  * page (manual tests on a preview or a local server); never in the installed
  * app.
  */
-export const INSTALL_PROMPT_ATTRIBUTE = 'data-install-prompt'
+const INSTALL_PROMPT_ATTRIBUTE = 'data-install-prompt'
 
 export function parseInstallPrompt(value: string | null | undefined): boolean {
   return value?.trim().toLowerCase() !== 'off'

@@ -7,7 +7,7 @@ import { SettingsIcon } from '#/components/settings'
 import type { SettingsTone } from '#/components/settings'
 import { unwrap } from '#/lib/queries'
 
-export const databaseAccessesQuery = queryOptions({
+const databaseAccessesQuery = queryOptions({
   queryKey: ['transparency', 'database-accesses'],
   queryFn: () =>
     unwrap(transparencyControllerDatabaseAccesses({ throwOnError: false })),
@@ -16,7 +16,7 @@ export const databaseAccessesQuery = queryOptions({
 
 type Access = DatabaseAccessesDto['accesses'][number]
 
-export const ACCESS_KINDS: Record<
+const ACCESS_KINDS: Record<
   Access['kind'],
   { label: string; icon: LucideIcon; tone: SettingsTone }
 > = {

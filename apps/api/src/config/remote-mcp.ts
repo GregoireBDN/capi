@@ -13,7 +13,7 @@
  * path chosen by Google, so those two end with `/*` (production host only,
  * never Google's sandbox or test hosts).
  */
-export const ASSISTANT_CALLBACKS: Readonly<Record<string, string>> = {
+const ASSISTANT_CALLBACKS: Readonly<Record<string, string>> = {
   'https://claude.ai/api/mcp/auth_callback': 'Claude',
   'https://claude.com/api/mcp/auth_callback': 'Claude',
   'https://chatgpt.com/connector_platform_oauth_redirect': 'ChatGPT',
@@ -81,10 +81,10 @@ export function assistantOfCallbacks(
 }
 
 /** Dev default: the MCP adapter (`apps/mcp --http`) on its default port. */
-export const DEV_REMOTE_MCP_PUBLIC_URL = 'http://localhost:4100'
+const DEV_REMOTE_MCP_PUBLIC_URL = 'http://localhost:4100'
 
 /** Path of the MCP endpoint on the adapter's public origin. */
-export const MCP_ENDPOINT_PATH = '/mcp'
+const MCP_ENDPOINT_PATH = '/mcp'
 
 export interface RemoteMcpConfig {
   /** `REMOTE_MCP_ENABLED=true`. Off: no OAuth route is mounted and OAuth tokens are refused. */

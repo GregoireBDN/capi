@@ -29,7 +29,7 @@ import { addMonths } from '#/components/subscriptions'
 import { formatCalendarDate, formatWholeEuros } from '#/lib/money'
 
 /** What can be paid into a PEA (its ceiling); the app says « Investi ». */
-export const PEA_CEILING_CENTS = 15_000_000
+const PEA_CEILING_CENTS = 15_000_000
 
 /** The day a PEA is 5 years old: from then on, withdrawals keep it open. */
 export function fiveYearsOn(openedOn: string): string {

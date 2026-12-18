@@ -26,15 +26,10 @@ import { MONTH_PATTERN } from '#/common/calendar'
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value
 
-export const SHARED_BUDGET_STATES = [
-  'invited',
-  'waiting',
-  'joined',
-  'alone',
-] as const
+const SHARED_BUDGET_STATES = ['invited', 'waiting', 'joined', 'alone'] as const
 export type SharedBudgetState = (typeof SHARED_BUDGET_STATES)[number]
 
-export const SHARED_LINE_STATUSES = ['under', 'warning', 'over'] as const
+const SHARED_LINE_STATUSES = ['under', 'warning', 'over'] as const
 
 const STATE_DOC =
   '`invited`: the other created it, the user has not joined yet; `waiting`: the user created it, the other has not joined yet; `joined`: both are in it; `alone`: the other left, the history stays.'

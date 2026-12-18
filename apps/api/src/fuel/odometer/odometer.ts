@@ -26,7 +26,7 @@ export interface ReadSpan {
 }
 
 /** A car's readings, oldest first (same day: lowest km first). */
-export function sortReadings(readings: readonly Reading[]): Reading[] {
+function sortReadings(readings: readonly Reading[]): Reading[] {
   return [...readings].sort(
     (a, b) => a.readOn.localeCompare(b.readOn) || a.km - b.km,
   )

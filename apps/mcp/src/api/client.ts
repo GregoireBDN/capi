@@ -8,7 +8,7 @@
 
 import { createHash } from 'node:crypto'
 
-export type QueryValue = string | number | boolean | null | undefined
+type QueryValue = string | number | boolean | null | undefined
 export type Query = Record<string, QueryValue>
 export type WriteMethod = 'POST' | 'PATCH' | 'PUT'
 

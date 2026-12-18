@@ -155,7 +155,7 @@ export function buildPreview(input: BuildPreviewInput): {
   }
 }
 
-export function countRows(rows: PreviewRow[], issues: number): PreviewCounts {
+function countRows(rows: PreviewRow[], issues: number): PreviewCounts {
   const counts: PreviewCounts = {
     rows: rows.length,
     new: 0,

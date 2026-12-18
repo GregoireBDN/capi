@@ -1,41 +1,6 @@
-import { AnswerFigure, Button, cn } from '@capi/ui'
+import { cn } from '@capi/ui'
 import type { TransactionSummaryDto } from '#/api/types.gen'
 import { formatCents } from '#/lib/money'
-import { plural } from '#/lib/plural'
-
-/**
- * Opérations' big figure (#434, the owner's « A. Le chiffre réponse »):
- * the transactions left to review over every date, and the button that
- * opens them. Shown while some wait and no filter narrows the list; the
- * title's « À revoir » takes over otherwise.
- */
-export function ReviewAnswer({
-  count,
-  onReview,
-}: {
-  count: number
-  onReview: () => void
-}) {
-  return (
-    <AnswerFigure
-      data-slot="review-answer"
-      label="À revoir"
-      value={
-        <>
-          <span aria-hidden>{count}</span>
-          <span className="sr-only">
-            {plural(count, 'opération à revoir', 'opérations à revoir')}
-          </span>
-        </>
-      }
-      tone="warning"
-    >
-      <Button className="w-full" onClick={onReview}>
-        Revoir
-      </Button>
-    </AnswerFigure>
-  )
-}
 
 /**
  * The sum of what a search or a filter lists (#434): income minus

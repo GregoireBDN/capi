@@ -29,7 +29,7 @@ type How = 'half' | 'amount'
  * booked from this month on gets their share (unless it has its own);
  * changing the share changes later charges only. Applied at once.
  */
-export function RecurringShareSection({ item }: { item: RecurringItemDto }) {
+function RecurringShareSection({ item }: { item: RecurringItemDto }) {
   const queryClient = useQueryClient()
   const contacts = useQuery(contactsQuery())
   const share = item.share

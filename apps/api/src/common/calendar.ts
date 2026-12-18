@@ -11,14 +11,6 @@
  */
 
 export const APP_TIME_ZONE = 'Europe/Paris'
-
-/**
- * The years a date or a month sent to the API may name (#861), one rule for
- * every route: Postgres has no year 0 (a 500 before), and nothing Capi
- * follows predates 1900 or outlives 2100.
- */
-export const FIRST_YEAR = 1900
-export const LAST_YEAR = 2100
 const YEAR = '(?:19\\d{2}|20\\d{2}|2100)'
 
 /** `YYYY-MM` with a real month, in FIRST_YEAR–LAST_YEAR. */

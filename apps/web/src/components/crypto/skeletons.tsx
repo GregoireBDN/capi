@@ -9,7 +9,7 @@ import { DashboardCardHeader } from '#/components/shared'
  */
 
 /** A list row: a 32px badge, two lines, a value at the end. */
-export function RowSkeleton() {
+function RowSkeleton() {
   return (
     <div className="flex min-h-11 items-center gap-3 px-2 py-2">
       <Skeleton className="hidden size-[32px] shrink-0 rounded-full @[12rem]:block" />

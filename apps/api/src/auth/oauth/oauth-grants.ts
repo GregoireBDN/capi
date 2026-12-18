@@ -72,7 +72,7 @@ const unknownResource = (): never => {
  * user's data key, from the code or the spent refresh token; each new
  * token keeps a copy wrapped by itself.
  */
-export async function issueTokens(
+async function issueTokens(
   tx: Tx,
   grant: TokenGrant,
   { now, dataKey }: { now: Date; dataKey: Buffer | null },

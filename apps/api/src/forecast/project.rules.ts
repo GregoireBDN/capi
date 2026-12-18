@@ -248,7 +248,7 @@ export function spreadEstimate(
   return { byDate, coveredCents: used }
 }
 
-export interface ProjectionPoint {
+interface ProjectionPoint {
   date: string
   /** Projected balance at the end of the day. */
   balanceCents: number

@@ -6,7 +6,7 @@
 export const APP_SCROLL_ID = 'app-scroll'
 
 /** The shell's scrolling area, or null outside the shell. */
-export function appScroller(): HTMLElement | null {
+function appScroller(): HTMLElement | null {
   if (typeof document === 'undefined') return null
   return document.getElementById(APP_SCROLL_ID)
 }

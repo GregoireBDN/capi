@@ -27,7 +27,7 @@ interface DragState {
 }
 
 /** `ids` with the one at `from` moved to `to`. */
-export function moveId(ids: readonly string[], from: number, to: number) {
+function moveId(ids: readonly string[], from: number, to: number) {
   const next = [...ids]
   const [moved] = next.splice(from, 1)
   next.splice(Math.max(0, Math.min(to, next.length)), 0, moved)

@@ -27,11 +27,11 @@ import { unwrap, UnwrapError, wrap } from '#/common/encryption/user-keys'
  * a file or a title copied to another row never opens. Nothing here logs.
  */
 
-export const FILE_KEY_BYTES = 32
+const FILE_KEY_BYTES = 32
 const IV_BYTES = 12
 const TAG_BYTES = 16
 /** The first bytes of an encrypted file on disk. */
-export const FILE_MAGIC = Buffer.from('CAPIDOC1', 'ascii')
+const FILE_MAGIC = Buffer.from('CAPIDOC1', 'ascii')
 export const SEALED_PREFIX = 'pk:v1:'
 const TITLE_PREFIX = 'dt:v1:'
 /** DER prefix of an X25519 SubjectPublicKeyInfo, before the raw 32 bytes. */

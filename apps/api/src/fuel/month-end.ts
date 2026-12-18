@@ -263,7 +263,7 @@ export async function computeMonth(
  * the data covers whole (`dataUntil` on or after its last day: a partial
  * or empty month waits), not written yet.
  */
-export function dueMonths(
+function dueMonths(
   startsOn: string,
   {
     today,

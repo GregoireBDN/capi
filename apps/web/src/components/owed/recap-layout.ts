@@ -32,9 +32,9 @@ export interface PictureBlock {
 }
 
 /** At most this many lines per block once grouped (`group`). */
-export const MAX_LINES = 6
+const MAX_LINES = 6
 /** At most this many rows (titles count as one and a half) per picture. */
-export const PAGE_ROWS = 16
+const PAGE_ROWS = 16
 
 const day = new Intl.DateTimeFormat('fr-FR', {
   day: 'numeric',

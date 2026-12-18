@@ -18,7 +18,7 @@ import {
   journalTitle,
 } from './journal'
 
-export const assistantJournalQuery = queryOptions({
+const assistantJournalQuery = queryOptions({
   queryKey: ['assistant-journal'] as const,
   queryFn: () =>
     unwrap(

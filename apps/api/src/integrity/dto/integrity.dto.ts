@@ -6,19 +6,14 @@ import { MONTH_PATTERN } from '#/common/calendar'
  * The checks (#427). `envelopes` (envelopes vs balances) comes with M13,
  * once envelopes exist.
  */
-export const INTEGRITY_CHECKS = [
-  'balances',
-  'crypto',
-  'owed',
-  'totals',
-] as const
+const INTEGRITY_CHECKS = ['balances', 'crypto', 'owed', 'totals'] as const
 export type IntegrityCheck = (typeof INTEGRITY_CHECKS)[number]
 
-export const INTEGRITY_CHECK_STATUSES = ['ok', 'findings', 'failed'] as const
+const INTEGRITY_CHECK_STATUSES = ['ok', 'findings', 'failed'] as const
 export type IntegrityCheckStatus = (typeof INTEGRITY_CHECK_STATUSES)[number]
 
 /** What a finding says; the app and the MCP word each one. */
-export const INTEGRITY_FINDING_CODES = [
+const INTEGRITY_FINDING_CODES = [
   'balance_gap',
   'statement_gap',
   'manual_not_reconciled',

@@ -35,7 +35,7 @@ import { reorder, useSortable } from './sortable'
 import { ElementSettings, IconToggle } from './ElementSettings'
 
 /** An element's badge: its icon on its tone. */
-export function ElementBadge({ type }: { type: DashboardWidgetType }) {
+function ElementBadge({ type }: { type: DashboardWidgetType }) {
   const { icon: Icon, tone } = ELEMENTS[type]
   return (
     <span

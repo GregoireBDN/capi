@@ -53,7 +53,7 @@ export interface IncomeRow {
 }
 
 /** `-coalesce(sum(amount) [filter (where ...)], 0)` as a JS number of cents. */
-export function spentSum(condition?: SQL) {
+function spentSum(condition?: SQL) {
   const amount = transactionLinesView.amountCents
   const sum = condition
     ? sql`sum(${amount}) filter (where ${condition})`

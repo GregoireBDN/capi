@@ -38,7 +38,7 @@ type Executor = Db | Tx
  */
 
 /** Months (the one split and those before) a car's cost is measured on. */
-export const COST_WINDOW_MONTHS = 3
+const COST_WINDOW_MONTHS = 3
 
 /** A fill as the cost reads it. */
 export interface WindowFill {
@@ -47,7 +47,7 @@ export interface WindowFill {
   carId: string | null
 }
 
-export interface MonthExceptionRows {
+interface MonthExceptionRows {
   extras: { id: string; habitId: string; carId: string | null }[]
   away: { id: string; driver: FuelDriver }[]
 }
@@ -74,7 +74,7 @@ export async function shareHabits(
 }
 
 /** The exceptions of the given months (first days), by month. */
-export async function monthExceptions(
+async function monthExceptions(
   executor: Executor,
   shareId: string,
   months: readonly string[],
@@ -140,7 +140,7 @@ function sumKm(into: Map<string, number>, km: KmByCar) {
 }
 
 /** A car's cost: measured from the fills, read at the odometer, or typed. */
-export interface CarCost {
+interface CarCost {
   value: number | null
   measured: boolean
   /** Read at the odometer (#965, « Vérifier au compteur »). */

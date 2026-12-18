@@ -21,7 +21,7 @@ type ParsedCryptoExport = ReturnType<typeof parseCryptoExport>
 const ci = cryptoImportsTable
 
 /** Pending previews older than this are discarded when the next one is made. */
-export const PENDING_CRYPTO_PREVIEW_TTL_MS = 24 * 60 * 60 * 1000
+const PENDING_CRYPTO_PREVIEW_TTL_MS = 24 * 60 * 60 * 1000
 const FILE_NAME_MAX = 255
 
 /** Which formats each exchange account accepts. */

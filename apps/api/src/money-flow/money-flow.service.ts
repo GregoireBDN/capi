@@ -26,7 +26,7 @@ import {
 } from './flow'
 
 /** Part key of the lines without a category. */
-export const UNCATEGORIZED = 'uncategorized'
+const UNCATEGORIZED = 'uncategorized'
 
 /** An income or expense line of the month, on one of the user's accounts. */
 interface FlowLine {
@@ -190,7 +190,7 @@ function partDto(
  * linked to (prepaid payment, expected charge, row joined by hand), else the
  * item of its account and `seriesMerchantKey`.
  */
-export function sortLines(lines: FlowLine[], items: Item[]) {
+function sortLines(lines: FlowLine[], items: Item[]) {
   const byId = new Map(items.map((item) => [item.id, item]))
   const byKey = new Map(
     items.map((item) => [`${item.accountId}|${item.merchantKey}`, item]),

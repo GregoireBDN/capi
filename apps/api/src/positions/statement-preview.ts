@@ -9,7 +9,7 @@ import {
 } from './valuation'
 
 /** The securities sent on a statement, by ISIN. */
-export type KnownSecurities = ReadonlyMap<string, schema.SelectSecurity>
+type KnownSecurities = ReadonlyMap<string, schema.SelectSecurity>
 
 type InputLine = Pick<
   StatementLineInputDto,

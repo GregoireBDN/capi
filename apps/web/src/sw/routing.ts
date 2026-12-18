@@ -29,13 +29,13 @@ export interface PrecacheManifest {
 export const OFFLINE_URL = '/offline.html'
 
 /** Prefix of the precache name; the suffix is the build's content hash. */
-export const CACHE_PREFIX = 'capi-shell-'
+const CACHE_PREFIX = 'capi-shell-'
 
 export function shellCacheName(version: string): string {
   return `${CACHE_PREFIX}${version}`
 }
 
-export function isApiPath(pathname: string): boolean {
+function isApiPath(pathname: string): boolean {
   return pathname === '/api' || pathname.startsWith('/api/')
 }
 

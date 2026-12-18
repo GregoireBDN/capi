@@ -24,7 +24,7 @@ import type {
 import { monthEnd, parisToday, shiftMonth } from '#/common/calendar'
 
 /** Months shown by the balance history, the last one included. */
-export const BALANCE_HISTORY_MONTHS = 12
+const BALANCE_HISTORY_MONTHS = 12
 
 /** Sums come back from Postgres as `numeric` strings. */
 function toCents(value: string | number | null): number {

@@ -3,8 +3,8 @@ import { z } from 'zod'
 const emailField = z.email('Email invalide')
 
 /** Same rules as the API (`NewPasswordField`). */
-export const PASSWORD_MIN_LENGTH = 12
-export const PASSWORD_MAX_BYTES = 72
+const PASSWORD_MIN_LENGTH = 12
+const PASSWORD_MAX_BYTES = 72
 
 /**
  * A password being set (sign-up, reset, change): at least 12 characters, and

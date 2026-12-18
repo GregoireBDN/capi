@@ -57,10 +57,10 @@ import {
   payslipEmployerHash,
 } from './payslip-checks'
 
-export { linesAddUp, payslipEmployerHash } from './payslip-checks'
+export { payslipEmployerHash } from './payslip-checks'
 
 /** Start of the 400 message for a PDF no payslip reader knows (#792). */
-export const UNRECOGNISED_PAYSLIP_MESSAGE = 'Unrecognised payslip format'
+const UNRECOGNISED_PAYSLIP_MESSAGE = 'Unrecognised payslip format'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]

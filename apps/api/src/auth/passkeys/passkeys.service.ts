@@ -75,7 +75,7 @@ const userHandleBytes = (userId: string) =>
  * The challenge a browser response answers, read from its client data. Any
  * malformed input yields null (the caller refuses it as an invalid challenge).
  */
-export function readChallenge(response: unknown): string | null {
+function readChallenge(response: unknown): string | null {
   try {
     const clientDataJSON = (
       response as { response?: { clientDataJSON?: unknown } }

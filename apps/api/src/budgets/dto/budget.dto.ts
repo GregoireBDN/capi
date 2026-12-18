@@ -20,7 +20,7 @@ export const UNBUDGETED_TOP_COUNT = 5
  * Share of the target used: `ok` below 80 %, `warning` from 80 % to 100 %
  * included, `over` above 100 %.
  */
-export const BUDGET_STATUSES = ['ok', 'warning', 'over'] as const
+const BUDGET_STATUSES = ['ok', 'warning', 'over'] as const
 export type BudgetStatus = (typeof BUDGET_STATUSES)[number]
 
 /**

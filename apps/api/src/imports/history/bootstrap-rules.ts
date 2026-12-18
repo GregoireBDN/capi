@@ -55,8 +55,8 @@ export interface ProposeRulesResult {
   skippedTooBroad: number
 }
 
-export const DEFAULT_MIN_OCCURRENCES = 3
-export const DEFAULT_MIN_SHARE = 0.9
+const DEFAULT_MIN_OCCURRENCES = 3
+const DEFAULT_MIN_SHARE = 0.9
 /** Shorter keys make `contains` patterns that match far too much. */
 const MIN_PATTERN_LENGTH = 3
 

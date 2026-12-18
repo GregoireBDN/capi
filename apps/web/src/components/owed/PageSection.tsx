@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 /** The white block of a list on the page, like Opérations' days (E). */
-export const LIST_BLOCK = 'glass-card rounded-card space-y-0.5 px-1 py-1'
+const LIST_BLOCK = 'glass-card rounded-card space-y-0.5 px-1 py-1'
 
 /**
  * One month of a list (« Les comptes »): its name and sum in small muted

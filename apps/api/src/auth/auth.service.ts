@@ -56,7 +56,7 @@ import type {
 } from './dto/auth.dto'
 import type { Edge } from '#/common/http/edge'
 
-export type { SessionSignInMethod, SessionTokens } from './refresh-tokens'
+export type { SessionTokens } from './refresh-tokens'
 
 /** What a sign-in records about its session (#217). */
 export interface SessionSignIn {

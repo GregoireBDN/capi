@@ -31,9 +31,9 @@ import { plural } from '#/lib/plural'
 import { CategoryBadge } from './CategoryBadge'
 
 /** Delay between the last keystroke and the preview request. */
-export const RULE_PREVIEW_DEBOUNCE_MS = 300
+const RULE_PREVIEW_DEBOUNCE_MS = 300
 
-export interface RuleCreatedResult {
+interface RuleCreatedResult {
   /** Transactions the rules re-categorized once the new rule was applied. */
   updated: number
 }

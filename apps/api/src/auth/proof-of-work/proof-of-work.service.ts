@@ -29,7 +29,7 @@ export const PROOF_OF_WORK_TTL_MS = 10 * 60 * 1000
  * sign-in solves one synchronously and the full cost made the auth specs
  * time out on a shared CI runner. Never in a running app.
  */
-export const PROOF_OF_WORK_MAX_NUMBER = process.env['VITEST'] ? 2_000 : 150_000
+const PROOF_OF_WORK_MAX_NUMBER = process.env['VITEST'] ? 2_000 : 150_000
 /** At most this many spent challenges remembered (they expire anyway). */
 const SPENT_LIMIT = 50_000
 
@@ -48,7 +48,7 @@ interface ProofOfWorkSolution {
   signature: string
 }
 
-export const sha256Hex = (text: string) =>
+const sha256Hex = (text: string) =>
   createHash('sha256').update(text).digest('hex')
 
 @Injectable()

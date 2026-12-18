@@ -7,7 +7,7 @@
  * Below this inset the visual viewport is only shrunk by browser chrome
  * (Safari's toolbars collapsing), not by a keyboard.
  */
-export const KEYBOARD_OPEN_MIN_PX = 120
+const KEYBOARD_OPEN_MIN_PX = 120
 
 /**
  * Room kept under a bottom sheet's content while the keyboard is open. Since
@@ -15,13 +15,13 @@ export const KEYBOARD_OPEN_MIN_PX = 120
  * keyboard and is not part of the visual viewport, and in a Safari tab the
  * address pill floats above it too: about 46 + 32 px together.
  */
-export const KEYBOARD_ACCESSORY_ALLOWANCE_PX = 84
+const KEYBOARD_ACCESSORY_ALLOWANCE_PX = 84
 
 /**
  * The same room in the installed app (home screen PWA): no address pill,
  * only the accessory bar (keeping 84px there left an empty band, #205).
  */
-export const KEYBOARD_ACCESSORY_ALLOWANCE_STANDALONE_PX = 50
+const KEYBOARD_ACCESSORY_ALLOWANCE_STANDALONE_PX = 50
 
 /** Room to keep for what floats over the page above the keyboard. */
 export function keyboardAccessoryAllowance(standalone: boolean): number {

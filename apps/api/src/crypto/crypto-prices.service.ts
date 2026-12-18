@@ -28,7 +28,7 @@ import type { Quote } from './valuation'
 export type RefreshMode = 'none' | 'auto' | 'force'
 
 /** A forced refresh asks again for the same asset at most this often. */
-export const FORCE_MIN_INTERVAL_MS = 15_000
+const FORCE_MIN_INTERVAL_MS = 15_000
 const PRICE_SCALE = 12
 const PRICE_INTEGER_DIGITS = 26
 /** `numeric(12, 4)`: the change over 24 hours, in percent. */

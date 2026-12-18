@@ -15,7 +15,7 @@ import { OffsetsService } from './offsets.service'
 import { writeOwed } from './owed-store'
 
 /** The run starts this many minutes after midnight, Europe/Paris. */
-export const CONTACT_CHARGES_MINUTES_AFTER_MIDNIGHT = 15
+const CONTACT_CHARGES_MINUTES_AFTER_MIDNIGHT = 15
 /** The first run starts this long after the server. */
 const BOOT_DELAY_MS = 20_000
 

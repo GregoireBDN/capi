@@ -17,7 +17,7 @@ import { TodosService } from './todos.service'
  */
 
 /** Pages the taps open (the dashboard's « À faire » links). */
-export const TODO_REMINDER_URLS = {
+const TODO_REMINDER_URLS = {
   import: '/import',
   budget: '/budget',
   review: '/transactions?review=true&month=all',

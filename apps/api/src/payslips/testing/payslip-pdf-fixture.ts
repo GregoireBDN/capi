@@ -39,7 +39,7 @@ export interface PayslipFixture {
   extraPages?: 'solde' | 'second payslip'
 }
 
-export const PAYSLIP_FIXTURE: PayslipFixture = {
+const PAYSLIP_FIXTURE: PayslipFixture = {
   month: '03-2026',
   period: 'Mars 2026',
   employer: 'ACME CONSEIL',

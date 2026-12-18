@@ -111,9 +111,7 @@ const BALANCE_SECTIONS: readonly {
 ]
 
 /** « Soldes »' sections, in their order, an empty one left out. */
-export function balanceSections<T extends { type: AccountType }>(
-  accounts: T[],
-) {
+function balanceSections<T extends { type: AccountType }>(accounts: T[]) {
   return BALANCE_SECTIONS.map((section) => ({
     ...section,
     accounts: accounts.filter((account) =>

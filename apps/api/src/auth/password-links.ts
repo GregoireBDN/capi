@@ -20,7 +20,7 @@ import { hashToken } from './refresh-tokens'
 type Db = DatabaseService['db']
 
 /** Marks every unused reset link of the user as used. */
-export async function spendResetTokens(
+async function spendResetTokens(
   db: Db,
   userId: string,
   now: Date,
