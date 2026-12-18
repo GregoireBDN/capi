@@ -203,17 +203,18 @@ function Hero({
         />
       </dl>
       <PayTalkBar payslip={latest} />
-      <Button className="h-12 w-full" onClick={() => onOpen(latest.id)}>
-        {/* The words centred in the button, the payslip icon hung to
-            their left (the owner, 2026-12-18: text centred, a neutral
-            icon, no « PDF »). */}
-        <span className="relative">
-          <ReceiptTextIcon
-            aria-hidden
-            className="absolute top-1/2 right-full mr-2 size-5! -translate-y-1/2"
-          />
+      {/* The app's usual icon button (the owner, 2026-12-18): the icon
+          centred on its ink, the words on their capitals (`cap-trim`,
+          DESIGN.md « Centred to the pixel »), the pair centred together. */}
+      <Button
+        className="h-12 w-full gap-2 [&_svg]:size-5"
+        onClick={() => onOpen(latest.id)}
+      >
+        {/* Its side bearing pulled in, so the pair's ink is centred. */}
+        <ReceiptTextIcon aria-hidden className="-ml-0.5" />
+        <span className="cap-trim block">
           Voir la fiche
-          {/* Under 360px the month goes, so the icon stays inside. */}
+          {/* Under 360px the month goes, so the words stay on one line. */}
           <span className="max-[360px]:sr-only"> de {month.toLowerCase()}</span>
         </span>
       </Button>
