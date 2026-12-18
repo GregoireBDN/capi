@@ -75,16 +75,7 @@ function ModuleRow({
   )
 }
 
-// PROTO #1097 colours (not to merge): ?c=A|B|C.
-function useTileProto(): string {
-  const [c, setC] = useState('A')
-  useEffect(() => {
-    setC(new URLSearchParams(window.location.search).get('c') ?? 'A')
-  }, [])
-  return c
-}
-
-/** A sub-module as a tile: its picture, its name, a check when on. */
+/** A sub-module as a full-width tile: its picture, its name, a check. */
 function ChildTile({
   id,
   on,
@@ -98,25 +89,18 @@ function ChildTile({
   highlighted: boolean
   onSwitch: (on: boolean) => void
 }) {
-  const c = useTileProto()
+  // The owner's « A · Section » (#1097, 2026-12-18): when on, the tile
+  // takes its section's tint and the check its colour, the badge sits on
+  // white so it stands out; off, a flat grey tile, a grey badge, an empty
+  // ring. The check's tick is a deep shade of the colour, readable on it.
   const colour = colourOf(id)
-  // A · Section: the section's colour as the tile's tint and the check.
-  // B · Bleu plein: a solid primary tile, white text and check.
-  // C · Neutre: a flat grey tile either way; the badge and check carry it.
-  const tile =
-    c === 'B'
-      ? on
-        ? { background: 'var(--primary)', color: 'var(--primary-foreground)' }
-        : undefined
-      : c === 'A' && on
-        ? { background: `color-mix(in oklab, ${colour} 18%, var(--card))` }
-        : undefined
-  const check =
-    c === 'B'
-      ? { background: 'var(--card)', color: 'var(--primary)' }
-      : c === 'A'
-        ? { background: colour, color: 'var(--card)' }
-        : { background: 'var(--primary)', color: 'var(--primary-foreground)' }
+  const tile = on
+    ? { background: `color-mix(in oklab, ${colour} 18%, var(--card))` }
+    : undefined
+  const check = {
+    background: colour,
+    color: `color-mix(in oklab, ${colour} 30%, black)`,
+  }
   return (
     <button
       id={`module-${id}`}
