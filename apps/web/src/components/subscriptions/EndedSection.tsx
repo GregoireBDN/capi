@@ -23,20 +23,26 @@ import { RowAmount } from './RecurringRow'
  */
 export function EndedSection({
   items,
+  dismissed,
   today,
   onEdit,
 }: {
   items: RecurringItemDto[]
+  /** « Ignorés »: suggestions the owner said are not recurring. */
+  dismissed: RecurringItemDto[]
   today: string
   onEdit: (item: RecurringItemDto) => void
 }) {
-  if (items.length === 0) return null
+  const count = items.length + dismissed.length
+  if (count === 0) return null
   const charged = items.some((item) => item.chargedAfterEnd !== null)
+  // One folded line at the bottom of the page (« C · Calme et clair »,
+  // 2026-12-18): what no longer counts, cancelled then ignored.
   return (
     <CollapsedSection
-      title="Résiliés"
-      count={items.length}
-      countLabel="abonnements résiliés"
+      title="Résiliés et ignorés"
+      count={count}
+      countLabel="éléments résiliés ou ignorés"
       open={charged}
     >
       <ul className={ROW_LIST}>
@@ -95,6 +101,26 @@ export function EndedSection({
             </li>
           )
         })}
+        {dismissed.map((item) => (
+          <li key={item.id}>
+            <button
+              type="button"
+              aria-label={`Modifier ${item.name}`}
+              className={cn(
+                ROW_BUTTON,
+                'flex min-w-0 items-center gap-3 px-3 py-2',
+              )}
+              onClick={() => onEdit(item)}
+            >
+              <span className="opacity-60 grayscale">
+                <RecurringAvatar item={item} today={today} />
+              </span>
+              <span className="text-muted-foreground min-w-0 flex-1 truncate">
+                {item.name}
+              </span>
+            </button>
+          </li>
+        ))}
       </ul>
     </CollapsedSection>
   )
@@ -104,7 +130,7 @@ export function EndedSection({
  * A section folded under its heading line: chevron, title and count (#784). Shared by
  * « Résiliés » and « Ignorés ».
  */
-export function CollapsedSection({
+function CollapsedSection({
   title,
   count,
   countLabel,

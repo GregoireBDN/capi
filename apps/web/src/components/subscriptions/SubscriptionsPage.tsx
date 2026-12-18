@@ -6,7 +6,6 @@ import {
   EmptyState,
   Skeleton,
   Spinner,
-  cn,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -25,7 +24,6 @@ import { PageHeader, PageTile } from '#/components/app-shell'
 import { plural } from '#/lib/plural'
 import { categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
-import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
 import { groupItems, todayInParis } from './format'
 import {
   afterRecurringChanged,
@@ -35,18 +33,14 @@ import {
 } from './queries'
 import { AddPrepaidSheet } from './AddPrepaidSheet'
 import { AddSubscriptionSheet } from './AddSubscriptionSheet'
-import { CollapsedSection, EndedSection } from './EndedSection'
-import { RecurringAvatar } from './RecurringAvatar'
 import { EndRecurringSheet } from './EndRecurringSheet'
 import { RecurringEditor } from './RecurringEditor'
-import { byMonthlyShare, monthlyShare, RecurringList } from './RecurringList'
+import { monthlyShare, RecurringList } from './RecurringList'
+import { EndedSection } from './EndedSection'
 import { NextChargeCard } from './NextChargeCard'
-import { walletColors } from './wallet'
-import { RenewalReminders } from './RenewalReminders'
+import { TodoPills } from './TodoPills'
 import { SECTION_COLORS } from './SectionTiles'
 import { countedItems, RecurringSummary } from './RecurringSummary'
-import { UnfollowedSection } from './UnfollowedSection'
-import { SuggestionsSection } from './SuggestionsSection'
 
 function PageSkeleton() {
   return (
@@ -206,29 +200,23 @@ export function SubscriptionsPage() {
 
       {groups && !empty && (
         <>
-          <RecurringSummary groups={groups} />
+          <div className="space-y-4">
+            <RecurringSummary groups={groups} />
+            <TodoPills
+              items={list.data ?? []}
+              suggestions={groups.suggestions}
+              today={today}
+              onEdit={setEditing}
+              onEnd={setEnding}
+              startOpen={confirmedCount === 0}
+            />
+          </div>
 
           <NextChargeCard
             items={list.data ?? []}
             today={today}
-            colors={walletColors(byMonthlyShare(groups.subscriptions))}
             onOpen={setEditing}
           />
-
-          <RenewalReminders
-            items={list.data ?? []}
-            today={today}
-            onEnd={setEnding}
-          />
-
-          {groups.suggestions.length > 0 && (
-            <SuggestionsSection
-              suggestions={groups.suggestions}
-              onEdit={setEditing}
-            />
-          )}
-
-          <UnfollowedSection today={today} />
 
           {confirmedCount > 0 && (
             <section aria-label="Opérations récurrentes" className="space-y-5">
@@ -257,6 +245,7 @@ export function SubscriptionsPage() {
                 today={today}
                 onEdit={setEditing}
                 maxMonthlyCents={maxMonthlyCents}
+                look="mosaic"
               />
               <RecurringList
                 title="Revenus récurrents"
@@ -269,40 +258,10 @@ export function SubscriptionsPage() {
 
           <EndedSection
             items={groups.ended}
+            dismissed={groups.dismissed}
             today={today}
             onEdit={setEditing}
           />
-
-          {groups.dismissed.length > 0 && (
-            <CollapsedSection
-              title="Ignorés"
-              count={groups.dismissed.length}
-              countLabel="éléments ignorés"
-            >
-              <ul className={ROW_LIST}>
-                {groups.dismissed.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      aria-label={`Modifier ${item.name}`}
-                      className={cn(
-                        ROW_BUTTON,
-                        'flex min-w-0 items-center gap-3 px-3 py-2',
-                      )}
-                      onClick={() => setEditing(item)}
-                    >
-                      <span className="opacity-60 grayscale">
-                        <RecurringAvatar item={item} today={today} />
-                      </span>
-                      <span className="text-muted-foreground min-w-0 flex-1 truncate">
-                        {item.name}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </CollapsedSection>
-          )}
         </>
       )}
 

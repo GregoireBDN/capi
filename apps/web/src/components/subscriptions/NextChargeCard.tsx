@@ -1,7 +1,8 @@
 import type { RecurringItemDto } from '#/api/types.gen'
 import { formatCents } from '#/lib/money'
 import { formatRelativeDay, formatShortDay, upcomingDebits } from './format'
-import { OUTSIDE_WALLET_COLOR, walletFill } from './wallet'
+import { SECTION_COLORS, sectionOf } from './SectionTiles'
+import { walletFill } from './wallet'
 import { WalletMonogram } from './WalletMonogram'
 
 /**
@@ -13,19 +14,17 @@ import { WalletMonogram } from './WalletMonogram'
 export function NextChargeCard({
   items,
   today,
-  colors,
   onOpen,
 }: {
   items: readonly RecurringItemDto[]
   today: string
-  /** The wallet's colours, so a subscription keeps its card's colour. */
-  colors: ReadonlyMap<string, string>
   onOpen: (item: RecurringItemDto) => void
 }) {
   const next = upcomingDebits(items, today).at(0)
   if (next === undefined) return null
   const { item, date, last } = next
-  const color = colors.get(item.id) ?? OUTSIDE_WALLET_COLOR
+  // Its section's colour, like its card further down.
+  const color = SECTION_COLORS[sectionOf(item)]
   const variable = item.amountType === 'variable'
   const amount = `${variable ? '~ ' : ''}${formatCents(item.typicalAmountCents)}`
   const when = formatRelativeDay(date, today)

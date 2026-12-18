@@ -43,6 +43,7 @@ describe('row lists of Abonnements (#291)', () => {
           endedOn: '2026-10-01',
           ended: true,
         }))}
+        dismissed={[]}
         today="2026-11-19"
         onEdit={vi.fn()}
       />,

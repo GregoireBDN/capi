@@ -1,39 +1,30 @@
 /**
- * The vivid colours of the subscriptions' wallet cards (« B ·
- * Portefeuille »): the chart palette, without its yellow and pink, on
- * which white text does not read.
+ * Lighter and darker steps of one colour, in turn (« C · Calme et clair »,
+ * 2026-12-18): a section's cards all keep its colour (violet subscriptions,
+ * blue fixed costs, amber variable costs), and two side by side still look
+ * apart. The owner found one colour per item too many.
  */
-const WALLET_COLORS = [
-  'var(--chart-7)',
-  'var(--chart-1)',
-  'var(--chart-2)',
-  'var(--chart-3)',
-  'var(--chart-8)',
-  'var(--chart-6)',
+const SHADES = [
+  (color: string) => color,
+  (color: string) => `color-mix(in oklab, ${color} 84%, white)`,
+  (color: string) => `color-mix(in oklab, ${color} 82%, black)`,
+  (color: string) => `color-mix(in oklab, ${color} 72%, white)`,
+  (color: string) => `color-mix(in oklab, ${color} 70%, black)`,
 ] as const
 
-/**
- * Each card's colour, by its place in the wallet (`items` in the order
- * shown): the palette in turn, so two cards side by side never share one,
- * even when all are of one category (all violet).
- */
+/** Each card's colour, by its place in its section (`items` as shown). */
 export function walletColors(
   items: readonly { id: string }[],
+  base: string,
 ): Map<string, string> {
   return new Map(
-    items.map((item, index) => [
-      item.id,
-      WALLET_COLORS[index % WALLET_COLORS.length],
-    ]),
+    items.map((item, index) => [item.id, SHADES[index % SHADES.length](base)]),
   )
 }
 
-/** The colour of an item outside the wallet (a fixed cost's next debit). */
-export const OUTSIDE_WALLET_COLOR = 'var(--primary)'
-
 /**
- * A wallet card's fill: the colour, darker towards the bottom right, so
- * the white text keeps its contrast on the lighter colours.
+ * A card's fill: the colour, darker towards the bottom right, so the white
+ * text keeps its contrast on the lighter steps.
  */
 export function walletFill(color: string): string {
   return `linear-gradient(135deg, color-mix(in oklab, ${color} 92%, black), color-mix(in oklab, ${color} 68%, black))`

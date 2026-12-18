@@ -30,6 +30,11 @@ import { RecurringAvatar } from './RecurringAvatar'
  * (the toast offers « Annuler »); « Résilier » opens the cancellation, set
  * to the renewal date.
  */
+/** Prepaid plans whose renewal asks to keep or cancel them. */
+export function dueRenewals(items: readonly RecurringItemDto[]) {
+  return items.filter((item) => item.renewalReminder && item.renewalDate)
+}
+
 export function RenewalReminders({
   items,
   today,
@@ -69,7 +74,7 @@ export function RenewalReminders({
   })
 
   const [open, setOpen] = useState<RecurringItemDto | null>(null)
-  const due = items.filter((item) => item.renewalReminder && item.renewalDate)
+  const due = dueRenewals(items)
   if (due.length === 0) return null
   return (
     <section aria-labelledby="renewals-title" className="space-y-1">

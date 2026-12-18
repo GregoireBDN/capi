@@ -333,6 +333,8 @@ describe('SubscriptionsPage', () => {
       '0.98',
     )
 
+    // Under the total, a pill unfolds the renewals (« C · Calme et clair »).
+    await user.click(screen.getByRole('button', { name: '1 à renouveler' }))
     const reminders = screen.getByRole('region', { name: 'À renouveler' })
     expect(text(reminders.textContent)).toContain(
       'Hébergeur Exemple se renouvelle dans 14 jours',
@@ -372,6 +374,7 @@ describe('SubscriptionsPage', () => {
   it('confirms or dismisses a suggestion', async () => {
     const user = userEvent.setup()
     renderPage()
+    await user.click(await screen.findByRole('button', { name: /à trier$/ }))
     await user.click(
       await screen.findByRole('button', { name: 'Confirmer Assureur Exemple' }),
     )
@@ -425,6 +428,7 @@ describe('SubscriptionsPage', () => {
     )
     const user = userEvent.setup()
     renderPage()
+    await user.click(await screen.findByRole('button', { name: /à trier$/ }))
     const card = (await screen.findByText('Pas suivis')).closest('section')!
     expect(text(card.textContent)).toContain('7,99 € · 12 oct.')
     expect(card.textContent).toContain('Musicly ?')
@@ -479,6 +483,7 @@ describe('SubscriptionsPage', () => {
   it('confirms the high-confidence suggestions at once', async () => {
     const user = userEvent.setup()
     renderPage()
+    await user.click(await screen.findByRole('button', { name: /à trier$/ }))
     await user.click(
       await screen.findByRole('button', { name: 'Tout confirmer (1)' }),
     )
@@ -685,7 +690,9 @@ describe('SubscriptionsPage', () => {
       vault.unlinkDocument.mockResolvedValue(undefined)
       const user = userEvent.setup()
       renderPage()
-      const section = (await screen.findByText('Résiliés')).closest('details')!
+      const section = (await screen.findByText('Résiliés et ignorés')).closest(
+        'details',
+      )!
       expect(section.textContent).not.toContain('Preuve de résiliation')
       await user.click(section.querySelector('summary')!)
       await user.click(
@@ -739,7 +746,9 @@ describe('SubscriptionsPage', () => {
         ),
       )
       renderPage()
-      const section = (await screen.findByText('Résiliés')).closest('details')!
+      const section = (await screen.findByText('Résiliés et ignorés')).closest(
+        'details',
+      )!
       expect(section.textContent).toContain('Preuve de résiliation')
     })
 
@@ -759,10 +768,14 @@ describe('SubscriptionsPage', () => {
       )
       const user = userEvent.setup()
       renderPage()
-      const section = (await screen.findByText('Résiliés')).closest('details')!
+      const section = (await screen.findByText('Résiliés et ignorés')).closest(
+        'details',
+      )!
       // Open by itself: a cancellation did not go through.
       expect(section).toHaveAttribute('open')
-      expect(text(section.textContent)).toContain('1, abonnements résiliés')
+      expect(text(section.textContent)).toContain(
+        '1, éléments résiliés ou ignorés',
+      )
       expect(text(section.textContent)).toContain('Résilié · fin le 13 oct.')
       expect(text(section.textContent)).toContain(
         'Prélevé après la résiliation (4 nov.)',

@@ -25,7 +25,7 @@ interface RecurringListProps {
 }
 
 /** A section's items in the order shown: the biggest monthly cost first. */
-export function byMonthlyShare(items: readonly RecurringItemDto[]) {
+function byMonthlyShare(items: readonly RecurringItemDto[]) {
   return [...items].sort(
     (a, b) =>
       monthlyShare(b) - monthlyShare(a) || a.name.localeCompare(b.name, 'fr'),
@@ -63,7 +63,8 @@ export function RecurringList({
     // The owner's part of an item shared with a contact (#359).
     .reduce((sum, item) => sum + item.ownYearlyCostCents, 0)
   const sorted = byMonthlyShare(items)
-  const colors = look === 'rows' ? null : walletColors(sorted)
+  const colors =
+    look === 'rows' ? null : walletColors(sorted, color ?? 'var(--primary)')
   const max = Math.max(maxMonthlyCents ?? 0, ...sorted.map(monthlyShare), 1)
   return (
     <section aria-labelledby={headingId} className="space-y-1">

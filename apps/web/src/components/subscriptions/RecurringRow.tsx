@@ -19,7 +19,6 @@ import {
   formatRelativeDay,
   shareText,
 } from './format'
-import { WalletAvatar } from './RecurringAvatar'
 import { walletFill } from './wallet'
 
 /**
