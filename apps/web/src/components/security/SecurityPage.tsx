@@ -11,7 +11,7 @@ import {
   ShieldCheckIcon,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { PageHeader } from '#/components/app-shell'
 import { FaceIdIcon, GoogleIcon } from '#/components/auth'
 import { GoogleCard, identitiesQuery } from '#/components/oidc'
@@ -253,19 +253,87 @@ const HERO = {
   },
 } as const
 
-/**
- * The answer first: all good, or the one thing to do and its button. Flat
- * on the page like the top of every screen in direction E (#1097): only
- * the rows under it, which are tapped, are cards.
- */
+// PROTO #1097 (not to merge): ?v=A|B|C and ?hs=ok|key|locked pick a look.
+function useProto(): { v: string; hs: string | null } {
+  const [p, setP] = useState({ v: 'A', hs: null as string | null })
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search)
+    setP({ v: q.get('v') ?? 'A', hs: q.get('hs') })
+  }, [])
+  return p
+}
+
+const SOLID = {
+  ok: 'bg-success text-success-foreground',
+  locked: 'bg-warning text-warning-foreground',
+  key: 'bg-warning text-warning-foreground',
+} as const
+
 function Hero({
-  state,
+  state: realState,
   onAct,
 }: {
   state: keyof typeof HERO
   onAct: () => void
 }) {
+  const proto = useProto()
+  const state = (proto.hs as keyof typeof HERO | null) ?? realState
   const hero = HERO[state]
+  const button = hero.action && (
+    <Button size="lg" fullWidth onClick={onAct}>
+      {hero.action.icon}
+      {hero.action.label}
+    </Button>
+  )
+  if (proto.v === 'B')
+    return (
+      <section
+        aria-label="État"
+        className="mx-auto w-full max-w-md space-y-4 px-1 pb-2"
+      >
+        <div className="flex items-center gap-4">
+          <span
+            aria-hidden
+            className={cn(
+              'grid size-14 shrink-0 place-items-center rounded-full [&_svg]:size-7',
+              SOLID[state],
+            )}
+          >
+            {hero.icon}
+          </span>
+          <p className="min-w-0 text-[1.3rem] leading-tight font-semibold text-balance">
+            {hero.title}
+          </p>
+        </div>
+        {button}
+      </section>
+    )
+  if (proto.v === 'C')
+    return (
+      <section
+        aria-label="État"
+        className="mx-auto w-full max-w-md space-y-3 px-1 pb-2"
+      >
+        <div className="flex items-end gap-3">
+          <p className="font-figure text-[52px] leading-none">
+            {state === 'ok' ? '5 sur 5' : '4 sur 5'}
+          </p>
+          <span
+            aria-hidden
+            className={cn(
+              'mb-1 grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-5',
+              SOLID[state],
+            )}
+          >
+            {hero.icon}
+          </span>
+        </div>
+        <p className="text-muted-foreground text-base font-medium">
+          {state === 'ok' ? 'Tout est en ordre' : hero.title}
+        </p>
+        {button}
+      </section>
+    )
   return (
     <section
       aria-label="État"
@@ -274,19 +342,14 @@ function Hero({
       <span
         aria-hidden
         className={cn(
-          'grid size-16 place-items-center rounded-full [&_svg]:size-8',
-          hero.tone,
+          'relative grid size-20 place-items-center rounded-full shadow-glass-md [&_svg]:size-10',
+          SOLID[state],
         )}
       >
         {hero.icon}
       </span>
-      <p className="text-lg font-semibold">{hero.title}</p>
-      {hero.action && (
-        <Button size="lg" fullWidth onClick={onAct}>
-          {hero.action.icon}
-          {hero.action.label}
-        </Button>
-      )}
+      <p className="text-[1.3rem] font-semibold">{hero.title}</p>
+      {button}
     </section>
   )
 }

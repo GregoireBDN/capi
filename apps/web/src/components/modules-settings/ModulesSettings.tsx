@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { Switch } from '@capi/ui'
+import { CheckIcon } from 'lucide-react'
 import { cn } from '@capi/ui/lib/utils'
 import {
   MODULES,
@@ -87,6 +88,160 @@ function ModuleRow({
   )
 }
 
+function ChildTile({
+  id,
+  on,
+  locked,
+  onSwitch,
+}: {
+  id: ModuleId
+  on: boolean
+  locked: boolean
+  onSwitch: (on: boolean) => void
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      disabled={locked}
+      onClick={() => onSwitch(!on)}
+      className={cn(
+        'relative flex min-w-0 flex-col items-start gap-1.5 rounded-2xl p-2.5 text-left text-sm transition-colors',
+        on
+          ? 'bg-primary/12 font-medium'
+          : 'bg-glass-fill text-muted-foreground',
+        locked && 'opacity-45',
+      )}
+    >
+      <ModulePicture
+        id={id}
+        className={cn('h-[26px] w-[38px] shrink-0', !on && 'grayscale')}
+      />
+      <span className="line-clamp-2 block w-full leading-tight break-normal hyphens-none">
+        {MODULES[id].label}
+      </span>
+      <span
+        aria-hidden
+        className={cn(
+          'absolute top-2.5 right-2.5 flex size-[20px] items-center justify-center rounded-full',
+          on
+            ? 'bg-primary text-primary-foreground'
+            : 'border-muted-foreground/40 border-[1.5px]',
+        )}
+      >
+        {on && <CheckIcon strokeWidth={3} className="size-[12px]" />}
+      </span>
+    </button>
+  )
+}
+
+function ModuleItem({
+  id,
+  v,
+  states,
+  highlight,
+  onSwitch,
+}: {
+  id: ModuleId
+  v: string
+  states: ModuleStates
+  highlight?: ModuleId
+  onSwitch: (id: ModuleId, on: boolean) => void
+}) {
+  const kids = childrenOf(id)
+  const ring = (m: ModuleId) => highlight === m && 'ring-primary/60 ring-2'
+  const parentRow = (
+    <ModuleRow id={id} on={states[id]} onSwitch={(on) => onSwitch(id, on)} />
+  )
+  const childRow = (child: ModuleId) => (
+    <ModuleRow
+      id={child}
+      child
+      on={states[child]}
+      locked={!states[id]}
+      onSwitch={(on) => onSwitch(child, on)}
+    />
+  )
+  if (v === 'C' && kids.length > 0)
+    return (
+      <li id={`module-${id}`} className="scroll-mt-24 space-y-2">
+        <div
+          className={cn('glass-card rounded-card overflow-hidden', ring(id))}
+        >
+          {parentRow}
+        </div>
+        {kids.map((child) => (
+          <div
+            key={child}
+            id={`module-${child}`}
+            className={cn(
+              'glass-card rounded-card ml-8 overflow-hidden max-[359px]:ml-5',
+              ring(child),
+            )}
+          >
+            {childRow(child)}
+          </div>
+        ))}
+      </li>
+    )
+  return (
+    <li
+      id={`module-${id}`}
+      className={cn(
+        'glass-card rounded-card scroll-mt-24 overflow-hidden',
+        ring(id),
+      )}
+    >
+      {parentRow}
+      {v === 'D' && kids.length > 0 && (
+        <div className="grid grid-cols-2 gap-2 px-3 pb-3">
+          {kids.map((child) => (
+            <ChildTile
+              key={child}
+              id={child}
+              on={states[child]}
+              locked={!states[id]}
+              onSwitch={(on) => onSwitch(child, on)}
+            />
+          ))}
+        </div>
+      )}
+      {v === 'B' && kids.length > 0 && (
+        <div className="relative pb-1">
+          <span
+            aria-hidden
+            className="bg-foreground/15 absolute top-0 bottom-[2.1rem] left-[2.2rem] w-[2px] rounded-full max-[359px]:left-[1.6rem]"
+          />
+          {kids.map((child) => (
+            <div
+              key={child}
+              id={`module-${child}`}
+              className={cn('relative pl-12 max-[359px]:pl-9', ring(child))}
+            >
+              <span
+                aria-hidden
+                className="bg-foreground/15 absolute top-1/2 left-[2.2rem] h-[2px] w-[0.55rem] rounded-full max-[359px]:left-[1.6rem]"
+              />
+              {childRow(child)}
+            </div>
+          ))}
+        </div>
+      )}
+      {(v === 'A' || v === 'C') &&
+        kids.map((child) => (
+          <div
+            key={child}
+            id={`module-${child}`}
+            className={cn('pr-1 pl-9 max-[359px]:pl-6', ring(child))}
+          >
+            {childRow(child)}
+          </div>
+        ))}
+    </li>
+  )
+}
+
 /**
  * Réglages › Modules (#981, the owner's « B · Vignette »): one card per
  * module, a module that depends on another nested under it. A switch hides
@@ -99,6 +254,11 @@ export function ModulesSettings({ highlight }: { highlight?: ModuleId }) {
   const router = useRouter()
   const [states, setStates] = useState(() => loaded && statesOf(loaded))
   const [asking, setAsking] = useState<ModuleId | null>(null)
+  // PROTO #1097 (not to merge): ?v=A|B|C|D picks how children show.
+  const [v, setV] = useState('A')
+  useEffect(() => {
+    setV(new URLSearchParams(window.location.search).get('v') ?? 'A')
+  }, [])
 
   // The layout reads the modules again on each navigation.
   useEffect(() => {
@@ -166,43 +326,14 @@ export function ModulesSettings({ highlight }: { highlight?: ModuleId }) {
             </h2>
             <ul className="space-y-3">
               {group.modules.map((id) => (
-                <li
+                <ModuleItem
                   key={id}
-                  id={`module-${id}`}
-                  className={cn(
-                    'glass-card rounded-card scroll-mt-24 overflow-hidden',
-                    highlight === id && 'ring-primary/60 ring-2',
-                  )}
-                >
-                  <ModuleRow
-                    id={id}
-                    on={states[id]}
-                    onSwitch={(on) => onSwitch(id, on)}
-                  />
-                  {childrenOf(id).map((child) => (
-                    <div
-                      key={child}
-                      id={`module-${child}`}
-                      className="pr-1 pl-9 max-[359px]:pl-6"
-                    >
-                      {/* Indented under its parent, no grey well (direction E, #1097). */}
-                      <div
-                        className={cn(
-                          'rounded-[14px]',
-                          highlight === child && 'ring-primary/60 ring-2',
-                        )}
-                      >
-                        <ModuleRow
-                          id={child}
-                          child
-                          on={states[child]}
-                          locked={!states[id]}
-                          onSwitch={(on) => onSwitch(child, on)}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </li>
+                  id={id}
+                  v={v}
+                  states={states}
+                  highlight={highlight}
+                  onSwitch={onSwitch}
+                />
               ))}
             </ul>
           </section>
