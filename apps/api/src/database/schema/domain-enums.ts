@@ -129,12 +129,26 @@ export type CryptoPriceSource = (typeof CRYPTO_PRICE_SOURCES)[number]
 
 /**
  * Where a value snapshot comes from (#366): `typed` (a statement, a value
- * entered by hand or through the MCP) or `computed` (a crypto account's daily
+ * entered by hand or through the MCP), `computed` (a crypto account's daily
  * close, holdings × that day's price, or a PEA's value from its priced lines,
- * ADR 0006), which is never edited by hand.
+ * ADR 0006), which is never edited by hand, or `estimated` (#939: a month
+ * end with no statement, from the last known value; never a statement,
+ * replaced by any real value of that day or later).
  */
-export const SNAPSHOT_SOURCES = ['typed', 'computed'] as const
+export const SNAPSHOT_SOURCES = ['typed', 'computed', 'estimated'] as const
 export type SnapshotSource = (typeof SNAPSHOT_SOURCES)[number]
+
+/**
+ * Account types whose month-end value is estimated when no statement came
+ * (#939): a life insurance and employee savings grow at their own pace, a
+ * PEA and a compte-titres keep their lines' last value.
+ */
+export const ESTIMATED_ACCOUNT_TYPES = [
+  'brokerage',
+  'securities',
+  'life_insurance',
+  'employee_savings',
+] as const satisfies readonly AccountType[]
 
 /**
  * Account types that hold security positions (ADR 0006, #413): their lines
@@ -270,9 +284,6 @@ export const CRYPTO_MOVEMENT_KINDS = [
 ] as const
 export type CryptoMovementKind = (typeof CRYPTO_MOVEMENT_KINDS)[number]
 
-/** The kinds a wallet or a manual crypto account records (#373). */
-export const OBSERVED_MOVEMENT_KINDS = ['observed_in', 'observed_out'] as const
-
 /**
  * How the owner answered a movement the app could not explain (#373, « À
  * préciser »): coins that arrived were `bought` elsewhere (their cost typed)
@@ -290,7 +301,6 @@ export type CryptoMovementResolution =
 
 /** Who linked the two sides of a crypto transfer (#373). */
 export const CRYPTO_TRANSFER_MATCHES = ['auto', 'manual'] as const
-export type CryptoTransferMatch = (typeof CRYPTO_TRANSFER_MATCHES)[number]
 
 /**
  * Crypto exports that can be imported: an exchange's transactions (#128)
@@ -373,7 +383,6 @@ export type SharedClaimState = (typeof SHARED_CLAIM_STATES)[number]
  * answers it.
  */
 export const SHARED_CLAIM_NOTERS = ['creditor', 'debtor'] as const
-export type SharedClaimNoter = (typeof SHARED_CLAIM_NOTERS)[number]
 
 /**
  * Where a notification goes (#721): the user's devices (Web Push), their

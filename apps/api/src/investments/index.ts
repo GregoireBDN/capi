@@ -7,5 +7,6 @@ export {
 export {
   BALANCE_ONLY_STALE_AFTER_DAYS,
   STALE_AFTER_DAYS,
-  takesInvestedBase,
+  
 } from './performance'
+export { InvestmentEstimatesJob } from './estimates.job'

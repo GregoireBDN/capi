@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1741, "lines": 263388 },
+  "sources": { "files": 1751, "lines": 264127 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -327,7 +327,7 @@
       "apps/api/src/envelopes/dto/envelope.dto.ts": 527,
       "apps/api/src/crypto/dto/crypto.dto.ts": 557,
       "apps/web/src/components/accounts/AccountEditor.tsx": 519,
-      "apps/api/src/investments/investments.service.ts": 599,
+      "apps/api/src/investments/investments.service.ts": 568,
       "apps/api/src/crypto/cost-basis.ts": 565,
       "apps/api/src/transactions/dto/transaction.dto.ts": 408,
       "apps/web/src/components/rules/RuleEditorSheet.tsx": 512,
@@ -337,7 +337,7 @@
       "apps/api/src/positions/positions.service.ts": 571,
       "apps/web/src/components/owed/PaidForMeSheet.tsx": 466,
       "apps/web/src/components/accounts/AccountDetailPage.tsx": 577,
-      "apps/api/src/accounts/accounts.service.ts": 541,
+      "apps/api/src/accounts/accounts.service.ts": 540,
       "apps/web/src/components/owed/ReceivableSheet.tsx": 543,
       "apps/api/src/month-close/month-close.service.ts": 511,
       "apps/mcp/src/tools/import-writes.ts": 558,
@@ -346,7 +346,7 @@
       "apps/api/src/auth/keys/user-keys.service.ts": 585,
       "apps/api/src/recurring/detect.rules.ts": 487,
       "packages/ui/src/components/chart/chart-container.tsx": 538,
-      "apps/api/src/month-close/dto/month-close.dto.ts": 574,
+      "apps/api/src/month-close/dto/month-close.dto.ts": 565,
       "packages/ui/src/components/chart/cartesian.tsx": 458,
       "apps/api/src/transactions/manual-transactions.service.ts": 481,
       "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx": 595,
@@ -395,7 +395,6 @@
       "apps/api/src/imports/profiles/parse-with-profile.ts": 416,
       "apps/web/src/components/transactions/edit-draft.ts": 417,
       "apps/web/src/components/crypto/PendingCard.tsx": 447,
-      "apps/web/src/components/transactions/TransactionRow.tsx": 402,
       "packages/ui/src/components/field.tsx": 454,
       "apps/api/src/config/env.ts": 436,
       "apps/api/src/notifications/notifications.dto.ts": 447,
@@ -407,7 +406,7 @@
       "apps/web/src/components/accounts/AddInvestmentSheet.tsx": 409,
       "apps/web/src/components/transactions/use-transaction-actions.ts": 422,
       "packages/ui/src/components/button.tsx": 436,
-      "apps/mcp/src/tools/investments.ts": 428,
+      "apps/mcp/src/tools/investments.ts": 427,
       "apps/web/src/components/subscriptions/AddPrepaidSheet.tsx": 423,
       "apps/api/src/auth/auth.controller.ts": 422,
       "apps/api/src/common/labels/label.ts": 422,
@@ -424,7 +423,7 @@
       "count": 114,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
-          176
+          174
         ],
         "apps/api/src/auth/invitations/invitations.service.ts InvitationsService.accept": [
           95
@@ -501,7 +500,7 @@
         ],
         "apps/api/src/main.ts bootstrap": [145],
         "apps/api/src/month-close/month-close.service.ts MonthCloseService.get": [
-          193
+          192
         ],
         "apps/api/src/month-close/month-close.service.ts MonthCloseService.report": [
           104
@@ -643,7 +642,7 @@
         ],
         "apps/web/src/components/todos/TodoList.tsx view": [95],
         "apps/web/src/components/transactions/TransactionRow.tsx TransactionRow": [
-          311
+          307
         ],
         "apps/web/src/components/transactions/edit-draft.ts editBody": [104],
         "apps/web/src/components/transactions/edit-draft.ts undoBody": [96],
@@ -1124,7 +1123,7 @@
           16
         ],
         "apps/web/src/components/accounts/SnapshotEditor.tsx SnapshotEditor": [
-          27
+          24
         ],
         "apps/web/src/components/admin-users/UserSheet.tsx UserDetail": [16],
         "apps/web/src/components/app-shell/PageHeader.tsx PageHeader": [16],
@@ -1187,7 +1186,7 @@
         ],
         "apps/web/src/components/import/errors.ts uploadErrorMessage": [29],
         "apps/web/src/components/month-close/MonthClosePage.tsx MonthClosePage": [
-          21
+          20
         ],
         "apps/web/src/components/owed/PaidForMeSheet.tsx PaidForMeForm": [41],
         "apps/web/src/components/owed/ReceivableSheet.tsx ForgiveForm": [17],
@@ -1447,31 +1446,11 @@
   "unused": {
     "files": { "count": 0, "list": [] },
     "exports": {
-      "count": 31,
+      "count": 11,
       "list": [
         "apps/api/src/database/demo/demo-gift-card.ts: seedDemoGiftCard",
-        "apps/api/src/database/schema/domain-enums.ts: OBSERVED_MOVEMENT_KINDS",
-        "apps/api/src/investments/dto/snapshot.dto.ts: BULK_SNAPSHOTS_MAX",
-        "apps/api/src/investments/index.ts: takesInvestedBase",
-        "apps/api/src/investments/investments.service.ts: COMPUTED_VALUE_MESSAGE",
-        "apps/api/src/investments/investments.service.ts: LINES_VALUE_MESSAGE",
-        "apps/api/src/month-close/month-close.service.ts: reportChanges",
-        "apps/mcp/src/tools/investments.ts: POSITION_TYPES",
-        "apps/mcp/src/tools/investments.ts: dividendLines",
-        "apps/mcp/src/tools/investments.ts: holdingLines",
-        "apps/mcp/src/tools/investments.ts: pendingLines",
-        "apps/mcp/src/tools/investments.ts: positionLines",
-        "apps/mcp/src/tools/month-close.ts: repaymentSuggestionLine",
-        "apps/mcp/src/tools/savings.ts: cryptoMovementLines",
-        "apps/mcp/src/tools/savings.ts: investmentFlowLines",
-        "apps/mcp/src/tools/savings.ts: offerLines",
         "apps/mcp/src/tools/todos.ts: todoLine",
         "apps/web/src/components/access/access-labels.ts: formatDayTime",
-        "apps/web/src/components/accounts/AccountList.tsx: AccountListRow",
-        "apps/web/src/components/accounts/AccountList.tsx: nameSaysType",
-        "apps/web/src/components/accounts/AccountList.tsx: valueDateText",
-        "apps/web/src/components/subscriptions/PrepaidSuggestionButton.tsx: PrepaidSuggestionButton",
-        "apps/web/src/components/subscriptions/index.ts: PrepaidSuggestionButton",
         "apps/web/src/components/todos/TodoList.tsx: formatMonthName",
         "deploy/preview-panel/server.mjs: clientAddress",
         "deploy/preview-panel/server.mjs: fixLink",
@@ -1482,15 +1461,7 @@
         "deploy/preview-panel/server.mjs: renderTestPage"
       ]
     },
-    "types": {
-      "count": 4,
-      "list": [
-        "apps/api/src/database/schema/domain-enums.ts: CryptoTransferMatch",
-        "apps/api/src/database/schema/domain-enums.ts: SharedClaimNoter",
-        "apps/api/src/investments/performance.ts: ContributionsSource",
-        "apps/api/src/investments/performance.ts: ValueChange"
-      ]
-    },
+    "types": { "count": 0, "list": [] },
     "enumMembers": { "count": 0, "list": [] },
     "dependencies": { "count": 0, "list": [] },
     "devDependencies": { "count": 0, "list": [] },
@@ -2054,5 +2025,5 @@
     }
   },
   "updatedOn": "2026-12-18",
-  "updatedAt": "e8174c4"
+  "updatedAt": "5acd5b9"
 }

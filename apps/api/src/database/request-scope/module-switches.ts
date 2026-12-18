@@ -1,9 +1,12 @@
 import { and, eq, type SQL, sql } from 'drizzle-orm'
 import {
+  MODULE_IDS,
   MODULES,
   moduleOfAccountType,
   moduleOfNotificationKind,
+  moduleStates,
   type ModuleId,
+  type ModuleStates,
 } from '@capi/shared/modules'
 import type { DatabaseTransaction } from '#/database/database.service'
 import { usersTable } from '#/user/user.schema'
@@ -56,6 +59,36 @@ export async function notificationKindIsOn(
  */
 export function ownModuleIsOn(db: Db, module: ModuleId): Promise<boolean> {
   return moduleIsOn(db, sql`current_setting('app.user_id', true)::uuid`, module)
+}
+
+/**
+ * Every module's state for the owner of the transaction (`app.user_id`), in
+ * one read: an edge that leaves out what a switched-off module lists (« À
+ * faire », #984). An admin account has none on.
+ */
+export async function ownModuleStates(db: Db): Promise<ModuleStates> {
+  const owner = sql`current_setting('app.user_id', true)::uuid`
+  const rows = await db
+    .select({
+      role: usersTable.role,
+      module: userModulesTable.module,
+      enabled: userModulesTable.enabled,
+    })
+    .from(usersTable)
+    .leftJoin(userModulesTable, eq(userModulesTable.userId, usersTable.id))
+    .where(eq(usersTable.id, owner))
+  if (rows.length === 0 || rows[0].role === 'admin') {
+    return moduleStates(Object.fromEntries(MODULE_IDS.map((id) => [id, false])))
+  }
+  return moduleStates(
+    Object.fromEntries(
+      rows.flatMap((row) =>
+        row.module === null || row.enabled === null
+          ? []
+          : [[row.module, row.enabled]],
+      ),
+    ),
+  )
 }
 
 /**

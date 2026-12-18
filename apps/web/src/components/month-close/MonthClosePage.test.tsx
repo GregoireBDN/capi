@@ -5,10 +5,12 @@ import type { ReactNode } from 'react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type {
   IntegrityDto,
+  ModuleStateDto,
   MonthCloseDto,
   MonthReportDto,
 } from '#/api/types.gen'
 import { centsToCsv, reportToCsv } from './csv'
+import { ModulesProvider } from '#/lib/modules'
 import { MonthClosePage } from './MonthClosePage'
 
 const api = vi.hoisted(() => ({
@@ -170,6 +172,7 @@ function review(overrides: Partial<MonthCloseDto> = {}): MonthCloseDto {
           balanceOnly: false,
         },
       ],
+      estimated: [],
     },
     report: report(),
     closedReport: null,
@@ -201,13 +204,15 @@ function integrity(overrides: Partial<IntegrityDto> = {}): IntegrityDto {
 /** A fix's round icon, by its accessible name. */
 const fix = (name: RegExp) => screen.getByRole('button', { name })
 
-function renderPage(month = '2026-10') {
+function renderPage(month = '2026-10', modules: ModuleStateDto[] = []) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
   return render(
     <QueryClientProvider client={queryClient}>
-      <MonthClosePage month={month} onMonthChange={vi.fn()} />
+      <ModulesProvider value={modules}>
+        <MonthClosePage month={month} onMonthChange={vi.fn()} />
+      </ModulesProvider>
     </QueryClientProvider>,
   )
 }
@@ -312,6 +317,34 @@ describe('MonthClosePage', () => {
     expect(
       screen.getByRole('link', { name: 'Abonnements et prélèvements : 2' }),
     ).toHaveAttribute('href', '/subscriptions')
+  })
+
+  it('has no subscriptions step while that module is off (#984)', async () => {
+    api.monthCloseControllerGet.mockImplementation(() =>
+      ok(
+        review({
+          steps: review().steps.map((s) =>
+            s.key === 'review_queue' || s.key === 'recurring'
+              ? { ...s, done: false }
+              : s,
+          ),
+          reviewQueue: { count: 3 },
+          recurring: {
+            suggestedCount: 2,
+            priceChanges: [],
+            chargedAfterEnd: [],
+          },
+        }),
+      ),
+    )
+    renderPage('2026-10', [{ id: 'subscriptions', enabled: false }])
+
+    expect(
+      await screen.findByRole('link', { name: 'Opérations à revoir : 3' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('link', { name: /Abonnements et prélèvements/ }),
+    ).not.toBeInTheDocument()
   })
 
   it('lists the integrity findings with their account and day (#427)', async () => {
@@ -553,6 +586,37 @@ describe('MonthClosePage', () => {
     expect(api.monthCloseControllerClose).toHaveBeenCalledWith(
       expect.objectContaining({ body: { notes: null } }),
     )
+  })
+
+  it('names the estimated values without waiting for a statement (#939)', async () => {
+    api.monthCloseControllerGet.mockImplementation(() =>
+      ok(
+        review({
+          steps: review().steps.map((s) => ({
+            ...s,
+            done: s.key !== 'close',
+          })),
+          investments: {
+            accounts: [],
+            estimated: [
+              {
+                id: PEA_ID,
+                name: 'Assurance vie test',
+                type: 'life_insurance',
+                valueCents: 1_234_500,
+              },
+            ],
+          },
+        }),
+      ),
+    )
+    renderPage()
+
+    expect(await screen.findByText('Tout est en ordre')).toBeInTheDocument()
+    expect(screen.getByText(/Valeur estimée/)).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'Assurance vie test' }),
+    ).toBeInTheDocument()
   })
 
   it('keeps the figures of the close, flags what changed and reopens', async () => {

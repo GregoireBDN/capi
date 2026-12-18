@@ -12,11 +12,29 @@ import {
 } from './queries'
 
 /** « Prépayé 12 mois ? », the question the row asks (#439). */
-export function prepaidSuggestionText(item: TransactionDto): string | null {
+function prepaidSuggestionText(item: TransactionDto): string | null {
   const suggestion = item.prepaidSuggestion
   if (!suggestion) return null
   return `Prépayé ${suggestion.termMonths} mois ?`
 }
+
+/**
+ * The question as a pill beside the amount (#439): on a phone the calendar
+ * key says it (its label and title), line 2 holding the amount there (#684).
+ */
+function PrepaidSuggestionPill({ item }: { item: TransactionDto }) {
+  return (
+    <span className="text-foreground bg-glass-fill rounded-full px-1.5 text-[0.62rem] font-medium whitespace-nowrap @max-[360px]:hidden">
+      {prepaidSuggestionText(item)}
+    </span>
+  )
+}
+
+/** `PrepaidSuggestionPill` while the subscriptions module is on (#984). */
+export const PrepaidSuggestionPillIfOn = withModule(
+  'subscriptions',
+  PrepaidSuggestionPill,
+)
 
 /** Why the row asks it. */
 function prepaidSuggestionReason(item: TransactionDto): string {
@@ -31,7 +49,7 @@ function prepaidSuggestionReason(item: TransactionDto): string {
  * (#439): one tap declares it prepaid for the suggested term (#314), the
  * toast offers « Annuler ». « Valider » keeps it an ordinary expense.
  */
-export function PrepaidSuggestionButton({
+function PrepaidSuggestionButton({
   item,
   name,
   className,

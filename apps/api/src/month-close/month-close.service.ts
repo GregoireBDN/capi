@@ -35,6 +35,7 @@ import {
   reviewCount,
   suggestedCount,
 } from './month-close-queries'
+import { closeInvestments } from './close-investments'
 import { categoryKey, reportChanges } from './report-changes'
 import {
   daysBetween,
@@ -43,7 +44,7 @@ import {
   shiftMonth,
 } from '#/common/calendar'
 
-export { reportChanges } from './report-changes'
+
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -103,6 +104,7 @@ export class MonthCloseService {
       confirmed,
       target,
       envelopes,
+      atEnd,
     ] = await Promise.all([
       this.find(month, executor),
       this.dashboard.review(month, { now, executor }),
@@ -113,6 +115,7 @@ export class MonthCloseService {
       this.recurring.list('confirmed'),
       this.savings.readTarget(executor),
       this.envelopes.list({}, { now, executor }),
+      this.accounts.list({ asOf: end }, executor),
     ])
 
     // Imported accounts only: a meal-voucher card is entered by hand (#298).
@@ -199,10 +202,7 @@ export class MonthCloseService {
       row?.acknowledged.includes(step),
     )
     const ack = new Set<string>(acknowledged)
-    // Values typed by hand: investments and « Solde seul » balances (#775).
-    const investments = review.missing.filter(
-      (account) => account.group === 'investments' || account.balanceOnly,
-    )
+    const investments = closeInvestments(review.missing, atEnd, end)
     const closed = row?.closedAt != null && row.report !== null
     const done: Record<MonthCloseStepDto['key'], boolean> = {
       imports: importAccounts.every((a) => a.upToDate) && gaps.length === 0,
@@ -215,7 +215,7 @@ export class MonthCloseService {
       // kept and ignored.
       budget: true,
       savings: true,
-      investments: investments.length === 0,
+      investments: investments.accounts.length === 0,
       close: closed,
     }
 
@@ -274,7 +274,7 @@ export class MonthCloseService {
           dueDate: envelope.dueDate,
         })),
       },
-      investments: { accounts: investments },
+      investments,
       report,
       closedReport,
       changes: closedReport ? reportChanges(closedReport, report) : [],

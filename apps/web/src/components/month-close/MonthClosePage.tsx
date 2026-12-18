@@ -34,7 +34,7 @@ import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 import { MoneyFlowLink } from '#/components/money-flow'
 import { formatMonth } from '#/lib/calendar'
 import { MonthAnswer, TopCategories } from './MonthAnswer'
-import { fixesLeft, MonthFixes } from './MonthFixes'
+import { useFixesLeft, MonthFixes } from './MonthFixes'
 import { Changes, MonthReport } from './MonthReport'
 import {
   closeMonth,
@@ -138,7 +138,7 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
     isError: integrity.isError,
     refetch: () => void integrity.refetch(),
   }
-  const fixes = data ? fixesLeft(data, integrityState) : []
+  const fixes = useFixesLeft(data, integrityState)
   const left = fixes.length
   const report = data ? (data.closedReport ?? data.report) : null
 

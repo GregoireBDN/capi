@@ -9,7 +9,11 @@ import { Link } from '@tanstack/react-router'
 import { LandmarkIcon, TrendingUpIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { AccountType } from '#/api/types.gen'
-import { ACCOUNT_TYPE_LABELS, ACCOUNT_TYPE_ICONS } from '#/components/shared'
+import {
+  ACCOUNT_TYPE_ICONS,
+  ACCOUNT_TYPE_LABELS,
+  EstimatedCents,
+} from '#/components/shared'
 import { formatCents } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { accountLinkSearch } from '#/components/account-core'
@@ -27,6 +31,8 @@ export interface AccountListItem {
   valueCents: number | null
   /** Date the value is known at; null without any. */
   valueDate: string | null
+  /** The value is an estimated month end (#939). */
+  valueEstimated?: boolean
   /** Investments: value - contributions, null when contributions are unknown. */
   gainCents?: number | null
   returnRate?: number | null
@@ -80,7 +86,7 @@ function normalize(text: string): string {
 }
 
 /** True when the account's name already says its type (« Livret A »). */
-export function nameSaysType(name: string, type: AccountType): boolean {
+function nameSaysType(name: string, type: AccountType): boolean {
   const words = ` ${normalize(name).replace(/[^a-z0-9-]+/g, ' ')} `
   return TYPE_WORDS[type].some((word) => words.includes(` ${word} `))
 }
@@ -98,7 +104,7 @@ const longDate = new Intl.DateTimeFormat('fr-FR', {
 })
 
 /** `au 31 oct.` this year (Europe/Paris), `au 31 oct. 2025` before. */
-export function valueDateText(date: string, today = todayInParis()): string {
+function valueDateText(date: string, today = todayInParis()): string {
   const [year, month, day] = date.split('-').map(Number)
   const utc = new Date(Date.UTC(year, month - 1, day))
   const format = date.slice(0, 4) === today.slice(0, 4) ? shortDate : longDate
@@ -176,7 +182,7 @@ function compactDetail(account: AccountListItem): ReactNode {
  * the stale value's date (#344, « D. Nom puis chiffres »). The whole row is
  * the link; no other control sits on it.
  */
-export function AccountListRow({
+function AccountListRow({
   account,
   impliedTypes = [],
   from,
@@ -196,7 +202,9 @@ export function AccountListRow({
     account.institution,
     account.valueDate === null
       ? 'aucune valeur'
-      : valueDateText(account.valueDate),
+      : account.valueEstimated
+        ? `estimé ${valueDateText(account.valueDate)}`
+        : valueDateText(account.valueDate),
   ].filter((part): part is string => Boolean(part))
   // One string: the row cuts it with … at its end when it doesn't fit.
   const subtitle = parts.join(' · ')
@@ -205,7 +213,15 @@ export function AccountListRow({
     iconClassName,
     title: account.name,
     subtitle,
-    value: account.valueCents === null ? '—' : formatCents(account.valueCents),
+    value:
+      account.valueCents === null ? (
+        '—'
+      ) : (
+        <EstimatedCents
+          cents={account.valueCents}
+          estimated={account.valueEstimated === true}
+        />
+      ),
     detail: rowDetail(account),
     compactDetail: compactDetail(account),
   }

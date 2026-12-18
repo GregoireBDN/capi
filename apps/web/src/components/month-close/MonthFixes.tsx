@@ -14,6 +14,7 @@ import type { ReactNode } from 'react'
 import type { MonthCloseDto, MonthCloseStep } from '#/api/types.gen'
 import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 import {
+  EstimatedValues,
   ImportsStep,
   InvestmentsStep,
   RecurringStep,
@@ -22,6 +23,7 @@ import {
 import type { FixProps } from './FixDetails'
 import { INTEGRITY_TITLE, IntegrityStep, integrityDone } from './IntegrityStep'
 import type { IntegrityState } from './IntegrityStep'
+import { useModuleOn } from '#/lib/modules'
 import { ROUTES } from '#/lib/routes'
 
 type FixKey = Exclude<MonthCloseStep, 'budget' | 'savings' | 'close'>
@@ -42,11 +44,27 @@ interface Fix {
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
 
 /**
+ * `fixesLeft` as the owner sees them: none while the review has not answered,
+ * and no « Abonnements » step while that module is off (ADR 0013 § 4, #984).
+ */
+export function useFixesLeft(
+  review: MonthCloseDto | undefined,
+  integrity: IntegrityState,
+): Fix[] {
+  const subscriptionsOn = useModuleOn('subscriptions')
+  if (!review) return []
+  const fixes = fixesLeft(review, integrity)
+  return subscriptionsOn
+    ? fixes
+    : fixes.filter((fix) => fix.key !== 'recurring')
+}
+
+/**
  * The steps left (#541), in the order of the routine: none for a step done
  * (budget and savings are read on the answer, never ticked), « Cohérence
  * des chiffres » once its checks have answered with a finding or failed.
  */
-export function fixesLeft(
+function fixesLeft(
   review: MonthCloseDto,
   integrity: IntegrityState,
 ): Fix[] {
@@ -131,7 +149,10 @@ export function MonthFixes({
         <span className="bg-chart-delta-good grid size-10 shrink-0 place-items-center rounded-full text-white">
           <CheckIcon aria-hidden className="size-[0.95rem]" strokeWidth={3} />
         </span>
-        <p className="text-sm font-semibold">Tout est en ordre</p>
+        <div className="min-w-0 space-y-0.5">
+          <p className="text-sm font-semibold">Tout est en ordre</p>
+          <EstimatedValues review={props.review} />
+        </div>
       </section>
     )
   }
@@ -155,6 +176,7 @@ export function MonthFixes({
           </li>
         ))}
       </ul>
+      <EstimatedValues review={props.review} />
 
       <Sheet
         open={current !== undefined}

@@ -23,6 +23,7 @@ import {
   ACCOUNT_TYPES,
   INVESTMENT_ACCOUNT_TYPES,
 } from '#/database/schema/domain-enums'
+import { TODO_KINDS } from '#/dashboard/todos/todos'
 import { acceptedTerms, usersTable } from '#/user/user.schema'
 import {
   accountTypeIsOn,
@@ -83,9 +84,18 @@ describe('the module registry (@capi/shared/modules)', () => {
       'notificationKinds',
       'mcpTools',
       'accountTypes',
+      'todoKinds',
     ] as const) {
       const all = MODULE_IDS.flatMap((id) => MODULES[id][key])
       expect(new Set(all).size, key).toBe(all.length)
+    }
+  })
+
+  it('names only kinds of « À faire » that exist (#984)', () => {
+    for (const id of MODULE_IDS) {
+      for (const kind of MODULES[id].todoKinds) {
+        expect(TODO_KINDS, `${id} ${kind}`).toContain(kind)
+      }
     }
   })
 

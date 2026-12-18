@@ -98,6 +98,7 @@ const summary: InvestmentsSummaryDto = {
       institution: null,
       valueCents: 200_000,
       valueDate: '2026-09-30',
+      valueEstimated: false,
       contributionsCents: null,
       contributionsDate: null,
       contributionsSource: null,
@@ -119,6 +120,7 @@ const summary: InvestmentsSummaryDto = {
       institution: 'Assureur test',
       valueCents: 110_000,
       valueDate: '2026-10-31',
+      valueEstimated: true,
       contributionsCents: 83_000,
       contributionsDate: '2026-10-31',
       contributionsSource: 'typed',
@@ -202,7 +204,13 @@ describe('AccountsPage', () => {
     // Gain over contributions on the right.
     expect(
       screen.getByRole('link', { name: /Contrat test/ }),
-    ).toHaveTextContent(text('Assurance vie · Assureur test · au 31 oct.'))
+    ).toHaveTextContent(
+      text('Assurance vie · Assureur test · estimé au 31 oct.'),
+    )
+    // A month end with no statement (#939): ≈, in italics, said « estimé ».
+    expect(
+      screen.getByRole('link', { name: /Contrat test/ }),
+    ).toHaveTextContent(text('≈ 1 100,00 € (estimé)'))
     expect(
       screen.getByRole('link', { name: /Contrat test/ }),
     ).toHaveTextContent(text('+270,00 € · +33 %'))
@@ -217,7 +225,7 @@ describe('AccountsPage', () => {
     expect(peaRow).toHaveTextContent('À mettre à jour, valeur 30 sept.')
     expect(
       screen.getByRole('link', { name: /Contrat test/ }),
-    ).toHaveTextContent(/€\+33 %/)
+    ).toHaveTextContent(/€ \(estimé\)\+33 %/)
     for (const item of document.querySelectorAll(
       '[data-slot="item-list-row"]',
     )) {

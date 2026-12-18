@@ -20,12 +20,12 @@ import {
 } from '#/database/schema/domain-enums'
 import { RealisedGainsDto, UnknownCostDto } from '#/crypto'
 import { CalendarDate } from '#/common/calendar-date'
-import { Cents, InvestedBaseDto } from './invested-base.dto'
+import { Cents, InvestedBaseDto, ValueEstimateDto } from './invested-base.dto'
 
 export * from './invested-base.dto'
 
 /** Most snapshots one bulk upsert may write. */
-export const BULK_SNAPSHOTS_MAX = 500
+const BULK_SNAPSHOTS_MAX = 500
 const NOTE_MAX = 500
 
 /** Trims, and turns an empty string into `null` ("no note"). */
@@ -193,7 +193,7 @@ export class ContributionPointDto {
 }
 
 /** Performance figures shared by the account detail and the summary rows. */
-class PerformanceFiguresDto {
+class PerformanceFiguresDto extends ValueEstimateDto {
   @ApiProperty({
     type: 'integer',
     nullable: true,

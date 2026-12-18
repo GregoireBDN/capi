@@ -1,6 +1,7 @@
 import {
   type AccountType,
   INVESTED_BASE_ACCOUNT_TYPES,
+  type SnapshotSource,
 } from '#/database/schema/domain-enums'
 import { daysBetween, oneYearBefore } from '#/common/calendar'
 
@@ -9,6 +10,8 @@ export interface SnapshotPoint {
   date: string
   valueCents: number
   contributionsCents: number | null
+  /** Where the value comes from; `estimated` for a month end with no statement (#939). */
+  source?: SnapshotSource
 }
 
 /**
@@ -84,7 +87,7 @@ export function investedBaseOf(account: {
  * a PEA's lines at their PRU plus its cash, when nothing else is known (ADR
  * 0006 § 6).
  */
-export type ContributionsSource = 'links' | 'typed' | 'base' | 'coins' | 'lines'
+type ContributionsSource = 'links' | 'typed' | 'base' | 'coins' | 'lines'
 
 /** What an account had invested at the end of a day. */
 export interface InvestedAt {
@@ -147,7 +150,7 @@ export function investedAt(
   }
 }
 
-export interface ValueChange {
+interface ValueChange {
   /** Date of the snapshot the latest value is compared with. */
   fromDate: string
   fromValueCents: number
@@ -165,6 +168,8 @@ export interface ValueChange {
 export interface Performance {
   valueCents: number | null
   valueDate: string | null
+  /** The latest value is an estimated month end (#939). */
+  valueEstimated: boolean
   /** What was invested as of the latest value (`investedAt`). */
   contributionsCents: number | null
   /**
@@ -301,6 +306,7 @@ export function computePerformance(
     return {
       valueCents: null,
       valueDate: null,
+      valueEstimated: false,
       ...common,
       contributionsCents: null,
       linkedAfterValueCents: 0,
@@ -329,6 +335,7 @@ export function computePerformance(
   return {
     valueCents: latest.valueCents,
     valueDate: latest.date,
+    valueEstimated: latest.source === 'estimated',
     ...common,
     linkedAfterValueCents,
     gainCents,
