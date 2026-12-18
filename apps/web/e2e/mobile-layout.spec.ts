@@ -239,8 +239,16 @@ const SCENARIOS: Array<Scenario> = [
     name: 'budget-add-expense',
     path: '/budget',
     step: async (page) => {
-      await clickFirst(/, actions$/)(page)
-      await clickFirst(/^Ajouter une dépense /)(page)
+      const row = page.getByRole('button', { name: /, actions$/ }).first()
+      const add = page
+        .getByRole('button', { name: /^Ajouter une dépense / })
+        .first()
+      // A tap before hydration does nothing (the server's row): tap again.
+      await expect(async () => {
+        if (!(await add.isVisible())) await row.click()
+        await add.waitFor({ timeout: 2_000 })
+      }).toPass({ timeout: 20_000 })
+      await add.click()
       await page.getByRole('dialog').waitFor()
     },
   },
