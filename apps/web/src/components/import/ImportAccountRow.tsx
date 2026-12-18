@@ -56,7 +56,7 @@ export function ImportAccountCard({
         }
         onClick={onOpen}
       />
-      <MonthStrip months={months} type={group.type} />
+      <MonthStrip months={months} />
     </Card>
   )
 }
