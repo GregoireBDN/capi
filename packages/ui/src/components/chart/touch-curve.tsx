@@ -11,6 +11,7 @@ import {
 } from './chart-container'
 import {
   calendarToTime,
+  formatWholeEuros,
   type IndexFormatter,
   type ValueFormatter,
 } from './format'
@@ -30,7 +31,10 @@ type TouchCurveProps = {
   indexScale?: 'category' | 'time'
   /** Series drawn as dots only (sparse values, e.g. statement balances). */
   dotSeries?: ReadonlyArray<string>
+  /** Formats the screen-reader table's values. */
   valueFormatter: ValueFormatter
+  /** Formats the figures above and under the curve (default whole euros). */
+  figureFormatter?: ValueFormatter
   /** Formats the touched row's date (« 30 nov. 2026 »). */
   indexFormatter: IndexFormatter
   /** Header of the index column of the screen-reader table. */
@@ -170,8 +174,9 @@ function SeriesMark({ color, dot }: { color: string; dot: boolean }) {
 }
 
 /**
- * Like the dashboard's Patrimoine (#1177): what the figure is, the figure,
- * and beside it what it gained since the curve's start, the date under it.
+ * Its own layout for a phone (the owner, 2026-12-18): the name and the date
+ * on one muted line, then the figure and its gain since the start side by
+ * side, in whole euros, so both fit on one line down to 320px.
  */
 function TouchHead({
   name,
@@ -188,32 +193,24 @@ function TouchHead({
     <div
       data-slot="touch-curve-head"
       aria-live="polite"
-      className="mb-2 flex flex-wrap items-end justify-between gap-x-3 tabular-nums"
+      className="mb-2 min-w-0 tabular-nums"
     >
-      <span className="shrink-0">
-        <span className="text-muted-foreground block text-xs font-medium">
-          {name}
-        </span>
-        <span className="block text-lg leading-tight font-semibold whitespace-nowrap">
-          {figure}
-        </span>
+      <span className="text-muted-foreground block truncate text-xs font-medium">
+        {name} · {date}
       </span>
-      {/* The date may wrap; the figure and the gain never do. */}
-      <span className="ml-auto min-w-0 text-right">
+      <span className="flex items-baseline gap-2 whitespace-nowrap">
+        <span className="text-lg leading-tight font-semibold">{figure}</span>
         {gain && (
           <span
             data-slot="touch-curve-gain"
             className={cn(
-              'block text-sm font-semibold whitespace-nowrap',
+              'text-sm font-semibold',
               gain.good ? 'text-chart-delta-good' : 'text-chart-delta-bad',
             )}
           >
             {gain.text}
           </span>
         )}
-        <span className="text-muted-foreground block text-xs font-medium first-letter:uppercase">
-          {date}
-        </span>
       </span>
     </div>
   )
@@ -457,6 +454,7 @@ function TouchCurve(props: TouchCurveProps) {
     indexScale = 'category',
     dotSeries = [],
     valueFormatter,
+    figureFormatter = formatWholeEuros,
     indexFormatter,
     label,
     height = 112,
@@ -478,7 +476,8 @@ function TouchCurve(props: TouchCurveProps) {
   const geo = geometry({ rows, keys, index, indexScale, height })
   const shown = marked ?? last
   const values = valuesAt(rows, keys, shown)
-  const figure = isNumber(values[main]) ? valueFormatter(values[main]) : '—'
+  // Whole euros above and under the curve, cents only in the table.
+  const figure = isNumber(values[main]) ? figureFormatter(values[main]) : '—'
   const date = indexFormatter(String(rows[shown][index]))
   const start = firstValue(rows, main)
   const gain =
@@ -500,7 +499,7 @@ function TouchCurve(props: TouchCurveProps) {
           gain={
             gain === null
               ? null
-              : { text: signed(gain, valueFormatter), good: gain >= 0 }
+              : { text: signed(gain, figureFormatter), good: gain >= 0 }
           }
         />
       )}
@@ -566,7 +565,7 @@ function TouchCurve(props: TouchCurveProps) {
             label: resolved[key].label,
             color: resolved[key].color,
             dot: dotSeries.includes(key),
-            figure: valueFormatter(values[key]!),
+            figure: figureFormatter(values[key]!),
           }))}
       />
       <TouchTable
