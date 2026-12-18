@@ -52,14 +52,6 @@ declare module '@tanstack/react-router' {
      * (#401).
      */
     monthBar?: boolean
-    /**
-     * One of a page's two tabs, on the month's toolbar: Bilans'
-     * « Mois · Année » (#712); Mouvements' « Résumé · Opérations » (#498)
-     * until the Résumé left (2026-12-12),
-     * Patrimoine's « Comptes · Épargne » (#713) until Réserves (#996). Budget's « Budget ·
-     * Abonnements » (#711) went in #942: Abonnements is a Menu tile.
-     */
-    pageTabs?: { page: 'reviews'; tab: 'month' | 'year' }
   }
   interface Register {
     router: ReturnType<typeof getRouter>

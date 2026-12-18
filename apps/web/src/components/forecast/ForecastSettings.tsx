@@ -1,7 +1,4 @@
 import {
-  Card,
-  CardContent,
-  Checkbox,
   Field,
   FieldDescription,
   FieldError,
@@ -73,90 +70,95 @@ export function ForecastSettings({
   }
 
   return (
-    <Card size="sm">
-      <CardContent className="grid gap-4 @2xl:grid-cols-3">
-        {accounts.length > 1 && (
-          <fieldset className="space-y-2">
-            <legend className="mb-2 text-sm font-medium">Comptes</legend>
+    // In the « Réglages » sheet behind the title's gear (owner, 2026-12-18):
+    // a few words per setting, the details left out.
+    <div className="space-y-5">
+      {accounts.length > 1 && (
+        <fieldset className="space-y-1">
+          <legend className="mb-1 px-1 text-sm font-semibold">Comptes</legend>
+          <div className="glass-card rounded-card px-1 py-1">
             {accounts.map((account) => {
               const checked = selectedIds.includes(account.id)
               return (
-                <div key={account.id} className="flex items-center gap-2">
-                  <Checkbox
+                <div
+                  key={account.id}
+                  className="flex min-h-11 items-center gap-3 px-3"
+                >
+                  <Label
+                    htmlFor={`${id}-${account.id}`}
+                    className="min-w-0 flex-1 truncate font-normal"
+                  >
+                    {account.name}
+                  </Label>
+                  <Switch
                     id={`${id}-${account.id}`}
                     checked={checked}
                     // At least one account stays selected.
                     disabled={checked && selectedIds.length === 1}
-                    onCheckedChange={(value) =>
-                      toggle(account.id, value === true)
-                    }
+                    onCheckedChange={(value) => toggle(account.id, value)}
                   />
-                  <Label
-                    htmlFor={`${id}-${account.id}`}
-                    className="min-w-0 truncate font-normal"
-                  >
-                    {account.name}
-                  </Label>
                 </div>
               )
             })}
-          </fieldset>
-        )}
-
-        <form
-          onSubmit={(event) => {
-            event.preventDefault()
-            commit()
-          }}
-        >
-          <Field data-invalid={error !== null}>
-            <FieldLabel htmlFor={`${id}-threshold`}>Seuil d’alerte</FieldLabel>
-            <AmountField
-              id={`${id}-threshold`}
-              maxCents={THRESHOLD_LIMIT}
-              value={text}
-              onValueChange={(typed, typedSign) => {
-                setText(typed)
-                if (typedSign) setSign(typedSign)
-              }}
-              sign={sign}
-              onSignChange={(next) => {
-                setSign(next)
-                // Saved at once, unless the amount is not one yet.
-                if (parseThreshold(text, next) !== null) commit(next)
-              }}
-              aria-invalid={error !== null}
-              aria-describedby={`${id}-threshold-help`}
-              onBlur={() => commit()}
-            />
-            {error ? (
-              <FieldError>{error}</FieldError>
-            ) : (
-              <FieldDescription id={`${id}-threshold-help`}>
-                Alerte si le solde prévu passe en dessous. « − » pour un seuil
-                sous 0 € (découvert). Enregistré sur cet appareil.
-              </FieldDescription>
-            )}
-          </Field>
-        </form>
-
-        <div className="flex items-start gap-3">
-          <Switch
-            id={`${id}-variable`}
-            checked={includeVariable}
-            onCheckedChange={onIncludeVariableChange}
-          />
-          <div className="space-y-0.5">
-            <Label htmlFor={`${id}-variable`} className="font-normal">
-              Inclure les dépenses courantes estimées
-            </Label>
-            <p className="text-muted-foreground text-xs">
-              Moyenne quotidienne des 3 derniers mois, hors abonnements,
-              virements et dépenses exceptionnelles.
-            </p>
           </div>
-        </div>
-      </CardContent>
-    </Card>
+        </fieldset>
+      )}
+
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          commit()
+        }}
+      >
+        <Field data-invalid={error !== null}>
+          <FieldLabel htmlFor={`${id}-threshold`} className="px-1">
+            Seuil d’alerte
+          </FieldLabel>
+          <AmountField
+            id={`${id}-threshold`}
+            maxCents={THRESHOLD_LIMIT}
+            value={text}
+            onValueChange={(typed, typedSign) => {
+              setText(typed)
+              if (typedSign) setSign(typedSign)
+            }}
+            sign={sign}
+            onSignChange={(next) => {
+              setSign(next)
+              // Saved at once, unless the amount is not one yet.
+              if (parseThreshold(text, next) !== null) commit(next)
+            }}
+            aria-invalid={error !== null}
+            aria-describedby={`${id}-threshold-help`}
+            onBlur={() => commit()}
+          />
+          {error ? (
+            <FieldError>{error}</FieldError>
+          ) : (
+            <FieldDescription id={`${id}-threshold-help`} className="px-1">
+              « − » pour un découvert
+            </FieldDescription>
+          )}
+        </Field>
+      </form>
+
+      <div className="glass-card rounded-card flex min-h-14 items-center gap-3 px-4 py-2">
+        <Label
+          htmlFor={`${id}-variable`}
+          className="flex-1 flex-col items-start gap-0 font-normal"
+        >
+          <span>Dépenses du quotidien</span>
+          <span className="text-muted-foreground text-xs">
+            Moyenne de 3 mois
+          </span>
+        </Label>
+        <Switch
+          id={`${id}-variable`}
+          aria-label="Inclure les dépenses courantes estimées"
+          checked={includeVariable}
+          onCheckedChange={onIncludeVariableChange}
+        />
+      </div>
+    </div>
   )
 }

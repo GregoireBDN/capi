@@ -7,12 +7,11 @@ import {
 } from '#/components/money-flow'
 
 export const Route = createFileRoute('/_app/money-flow/$block')({
-  staticData: { monthBar: true },
   validateSearch: validateFlowSearch,
   beforeLoad: ({ params }) => {
     if (!isBlockKey(params.block)) throw notFound()
   },
-  head: () => ({ meta: [{ title: "Où va l'argent · Capi" }] }),
+  head: () => ({ meta: [{ title: 'Répartition · Capi' }] }),
   component: MoneyFlowBlockRoute,
 })
 

@@ -7,7 +7,7 @@ import { owedSummaryQuery } from '#/components/owed'
 import { formatSignedWholeEuros, formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { ElementCard, ElementTitle, Loading } from './element-card'
-import { FlowBar } from './flow-bar'
+import { FlowBar } from '#/components/shared'
 
 const OWED_TONE = {
   toMe: {

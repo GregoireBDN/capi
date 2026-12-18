@@ -4,7 +4,7 @@ import { formatSignedWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { ElementTitle } from './element-card'
 import { ElementCard, Quiet } from './elements'
-import { FlowBar } from './flow-bar'
+import { FlowBar } from '#/components/shared'
 
 /**
  * « Le mois » (#495 « B. Grand chiffre »; the owner's « B · Barre »,

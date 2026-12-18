@@ -48,7 +48,8 @@ interface PageHeaderProps {
   /**
    * A picture before the title, centred on the title and its subtitle like
    * « ‹ » (the dashboard's calendar page, the owner's « D1 · Calendrier »).
-   * Not with `back`.
+   * With `back`, the picture becomes the way back (an account's logo with
+   * its « ‹ »).
    */
   leading?: ReactNode
   /**
@@ -69,6 +70,37 @@ function titleWrap(back: boolean, trailing: boolean): string {
   return trailing
     ? 'whitespace-nowrap max-[360px]:text-[1.05rem]'
     : 'break-words'
+}
+
+/** « ‹ », then the page's picture (an account's logo), or either alone. */
+function pageLead(back: PageBackLink | undefined, leading: ReactNode) {
+  if (!back) return leading
+  // With a picture (an account's logo), the picture is the way back: one
+  // key instead of two (the owner, 2026-12-18).
+  return <PageBack back={back} tile={leading} />
+}
+
+function titleClass({
+  back,
+  leading,
+  trailing,
+  compactTitle,
+}: Pick<
+  PageHeaderProps,
+  'back' | 'leading' | 'trailing' | 'compactTitle'
+>): string {
+  return cn(
+    titleWrap(Boolean(back), Boolean(trailing)),
+    compactTitle ? !back && 'line-clamp-2' : 'md:text-2xl',
+    // Beside a logo that goes back (an account), two lines on the
+    // narrowest phones rather than « Compte co… ».
+    back &&
+      leading &&
+      'line-clamp-2 [overflow-wrap:anywhere] whitespace-normal',
+    // A tile that goes back beside ‹ › (Répartition): a step smaller on
+    // the narrowest phones so the title keeps one line.
+    back && leading && trailing && 'max-[360px]:text-[0.95rem]',
+  )
 }
 
 /**
@@ -102,7 +134,7 @@ export function PageHeader({
       all.findIndex((other) => other.label === action.label) === index,
   )
 
-  const lead = back ? <PageBack back={back} /> : leading
+  const lead = pageLead(back, leading)
   return (
     <header>
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
@@ -130,8 +162,7 @@ export function PageHeader({
                   'min-w-0 text-xl font-semibold tracking-tight',
                   // Beside the « ‹ »: one line, cut with … (the full name
                   // is in the page's settings), the subtitle right under.
-                  titleWrap(Boolean(back), Boolean(trailing)),
-                  compactTitle ? !back && 'line-clamp-2' : 'md:text-2xl',
+                  titleClass({ back, leading, trailing, compactTitle }),
                 )}
               >
                 {title}
