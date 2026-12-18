@@ -1,12 +1,5 @@
-import {
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@capi/ui'
-import { ChevronDownIcon } from 'lucide-react'
+import { Button, CategoryIcon, cn } from '@capi/ui'
+import { ArrowUpDownIcon, CheckIcon, ChevronDownIcon } from 'lucide-react'
 import { useState } from 'react'
 import type {
   CategorizationRuleConflictDto,
@@ -30,9 +23,10 @@ interface RuleConflictsProps {
 }
 
 /**
- * Rules that catch the same transactions but file them differently (#299):
- * the first in the order (the most specific) wins them; « Faire gagner … »
- * turns it around in one tap, then the rules are applied (with « Annuler »).
+ * Rules that catch the same transactions but file them differently (#299),
+ * one card each (#1187): the winning keyword with a ✓, the other under it,
+ * how many transactions they share, and « Faire gagner … » to turn it
+ * around in one tap (then the rules are applied, with « Annuler »).
  */
 export function RuleConflicts({
   conflicts,
@@ -50,65 +44,99 @@ export function RuleConflicts({
   const shown = all ? known : known.slice(0, SHOWN)
 
   return (
-    <Card className="min-w-0">
-      <CardHeader>
-        <CardTitle>Règles qui se recouvrent</CardTitle>
-        <CardDescription>
-          La plus précise l’emporte ; changez-le d’un geste si besoin.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <ul aria-label="Règles qui se recouvrent" className="space-y-1">
-          {shown.map((conflict) => {
-            const winner = byId.get(conflict.winnerRuleId)!
-            const loser = byId.get(conflict.loserRuleId)!
-            return (
-              <li
-                key={`${conflict.winnerRuleId}:${conflict.loserRuleId}`}
-                className="space-y-2 py-3 first:pt-0 last:pb-0"
+    <section aria-labelledby="rule-conflicts" className="min-w-0">
+      <h2
+        id="rule-conflicts"
+        className="flex min-h-11 items-center px-1 leading-tight font-bold tracking-tight"
+      >
+        Se recouvrent
+      </h2>
+      <ul aria-label="Règles qui se recouvrent" className="space-y-2">
+        {shown.map((conflict) => {
+          const winner = byId.get(conflict.winnerRuleId)!
+          const loser = byId.get(conflict.loserRuleId)!
+          return (
+            <li
+              key={`${conflict.winnerRuleId}:${conflict.loserRuleId}`}
+              className="glass-card rounded-card space-y-2 p-3"
+            >
+              <p className="sr-only">
+                {plural(
+                  conflict.count,
+                  'opération correspond',
+                  'opérations correspondent',
+                )}{' '}
+                aussi à la règle {ruleName(loser, categories)} :{' '}
+                {ruleName(winner, categories)} l’emporte.
+              </p>
+              <div aria-hidden className="flex items-center gap-3">
+                <div className="min-w-0 flex-1">
+                  <ConflictLine rule={winner} categories={categories} wins />
+                  <ConflictLine rule={loser} categories={categories} />
+                </div>
+                <span className="text-muted-foreground shrink-0 text-right text-xs tabular-nums">
+                  <span className="text-foreground block text-base font-semibold">
+                    {conflict.count}
+                  </span>
+                  op.
+                </span>
+              </div>
+              <Button
+                variant="secondary"
+                outline
+                size="sm"
+                className="w-full"
+                iconStart={<ArrowUpDownIcon />}
+                loading={pendingRuleId === loser.id}
+                disabled={pendingRuleId !== null}
+                onClick={() => onPrefer(loser, winner)}
               >
-                <p className="text-sm">
-                  {plural(
-                    conflict.count,
-                    'opération correspond',
-                    'opérations correspondent',
-                  )}{' '}
-                  aussi à la règle{' '}
-                  <span className="font-medium">
-                    {ruleName(loser, categories)}
-                  </span>{' '}
-                  :{' '}
-                  <span className="font-medium">
-                    {ruleName(winner, categories)}
-                  </span>{' '}
-                  l’emporte.
-                </p>
-                <Button
-                  variant="secondary"
-                  outline
-                  className="w-full"
-                  loading={pendingRuleId === loser.id}
-                  disabled={pendingRuleId !== null}
-                  onClick={() => onPrefer(loser, winner)}
-                >
-                  Faire gagner {quoted(loser.labelPattern)}
-                </Button>
-              </li>
-            )
-          })}
-        </ul>
-        {known.length > SHOWN && !all && (
-          <Button
-            ghost
-            variant="secondary"
-            className="mt-2 w-full"
-            onClick={() => setAll(true)}
-          >
-            <ChevronDownIcon aria-hidden />
-            Voir les {known.length - SHOWN} autres
-          </Button>
-        )}
-      </CardContent>
-    </Card>
+                Faire gagner {quoted(loser.labelPattern)}
+              </Button>
+            </li>
+          )
+        })}
+      </ul>
+      {known.length > SHOWN && !all && (
+        <Button
+          ghost
+          variant="secondary"
+          className="mt-2 w-full"
+          onClick={() => setAll(true)}
+        >
+          <ChevronDownIcon aria-hidden />
+          Voir les {known.length - SHOWN} autres
+        </Button>
+      )}
+    </section>
+  )
+}
+
+/** A rule of a conflict: its category's icon and its keyword, ✓ if it wins. */
+function ConflictLine({
+  rule,
+  categories,
+  wins = false,
+}: {
+  rule: CategorizationRuleDto
+  categories: readonly CategoryDto[]
+  wins?: boolean
+}) {
+  const category = categories.find((c) => c.id === rule.categoryId)
+  return (
+    <span
+      className={cn(
+        'flex min-h-9 items-center gap-2.5',
+        !wins && 'text-muted-foreground',
+      )}
+    >
+      {category && (
+        <CategoryIcon icon={category.icon} color={category.color} size="sm" />
+      )}
+      <span className={cn('min-w-0 truncate', wins && 'font-semibold')}>
+        {rule.labelPattern}
+      </span>
+      {wins && <CheckIcon className="text-success size-[0.8rem] shrink-0" />}
+    </span>
   )
 }

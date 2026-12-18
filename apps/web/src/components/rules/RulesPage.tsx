@@ -1,7 +1,6 @@
 import {
   Badge,
   Button,
-  Card,
   CategoryIcon,
   ConfirmDialog,
   EmptyState,
@@ -109,9 +108,6 @@ export function RulesPage() {
       usage.matchCount,
     ]),
   )
-  const unused = insights.data
-    ? list.filter((rule) => counts.get(rule.id) === 0).length
-    : 0
 
   const apply = useMutation({
     mutationFn: applyRules,
@@ -187,24 +183,16 @@ export function RulesPage() {
             />
           )}
 
-          {unused > 0 && (
-            <p role="status" className="text-muted-foreground text-sm">
-              {plural(unused, 'règle ne reconnaît', 'règles ne reconnaissent')}{' '}
-              aucune opération des 12 derniers mois : modifiez-la ou
-              supprimez-la si elle ne sert plus.
-            </p>
-          )}
-
-          {/* One card per category, its name above it on the page (direction E, #1097). */}
-          <ul aria-label="Règles par catégorie" className="space-y-5">
+          {/* One card per category, its name above it (#1187, « B · Lignes nettes », each its own card). */}
+          <ul aria-label="Règles par catégorie" className="space-y-4">
             {groupRules(list, allCategories).map((group) => (
               <li key={group.categoryId}>
-                <h2 className="flex min-h-11 items-center gap-2 px-3 pb-1 text-sm font-medium">
+                <h2 className="flex min-h-11 items-center gap-2 px-1 leading-tight font-bold tracking-tight">
                   {group.category ? (
                     <CategoryIcon
                       icon={group.category.icon}
                       color={group.category.color}
-                      size="md"
+                      size="sm"
                     />
                   ) : null}
                   <span className="min-w-0 flex-1 break-words">
@@ -214,25 +202,23 @@ export function RulesPage() {
                     <Badge variant="warning">archivée</Badge>
                   )}
                 </h2>
-                <Card className="min-w-0 gap-0 py-1">
-                  <ul
-                    aria-label={`Règles vers ${group.category?.name ?? 'une catégorie inconnue'}`}
-                    className="space-y-1"
-                  >
-                    {group.rules.map((rule) => (
-                      <RuleRow
-                        key={rule.id}
-                        rule={rule}
-                        categories={allCategories}
-                        accounts={allAccounts}
-                        matchCount={
-                          insights.data ? (counts.get(rule.id) ?? 0) : undefined
-                        }
-                        onEdit={(target) => setEditing({ rule: target })}
-                      />
-                    ))}
-                  </ul>
-                </Card>
+                <ul
+                  aria-label={`Règles vers ${group.category?.name ?? 'une catégorie inconnue'}`}
+                  className="min-w-0 space-y-2"
+                >
+                  {group.rules.map((rule) => (
+                    <RuleRow
+                      key={rule.id}
+                      rule={rule}
+                      categories={allCategories}
+                      accounts={allAccounts}
+                      matchCount={
+                        insights.data ? (counts.get(rule.id) ?? 0) : undefined
+                      }
+                      onEdit={(target) => setEditing({ rule: target })}
+                    />
+                  ))}
+                </ul>
               </li>
             ))}
           </ul>
