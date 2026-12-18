@@ -1,8 +1,9 @@
-import { Button } from '@capi/ui'
+import { Button, cn } from '@capi/ui'
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import { useEffect, useRef } from 'react'
+import { useTrailingUnder } from '#/components/app-shell'
 import { isMonthKey } from './month-keys'
-import { TITLE_KEY } from './MonthTitle'
+import { SMALL_KEY, TITLE_KEY } from './MonthTitle'
 
 /**
  * ‹ › at the end of « Bilan de l'année »'s title row, like the month's
@@ -22,6 +23,7 @@ export function YearTitleKeys({
   max: number
   onYearChange: (year: number) => void
 }) {
+  const key = useTrailingUnder() ? cn(TITLE_KEY, SMALL_KEY) : TITLE_KEY
   const latest = useRef({ year, min, max, onYearChange })
   latest.current = { year, min, max, onYearChange }
   useEffect(() => {
@@ -48,7 +50,7 @@ export function YearTitleKeys({
         aria-label="Année précédente"
         aria-keyshortcuts="ArrowLeft"
         disabled={year <= min}
-        className={TITLE_KEY}
+        className={key}
         onClick={() => onYearChange(year - 1)}
       >
         <ChevronLeftIcon />
@@ -58,7 +60,7 @@ export function YearTitleKeys({
         aria-label="Année suivante"
         aria-keyshortcuts="ArrowRight"
         disabled={year >= max}
-        className={TITLE_KEY}
+        className={key}
         onClick={() => onYearChange(year + 1)}
       >
         <ChevronRightIcon />
