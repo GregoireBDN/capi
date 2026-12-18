@@ -7,13 +7,7 @@ import { formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { EnvelopeAvatar } from './EnvelopeAvatar'
 import { EnvelopeEditor } from './EnvelopeEditor'
-import {
-  AccountsSection,
-  EvolutionCard,
-  MoveButtons,
-  PaysForCard,
-  TargetLine,
-} from './EnvelopeSections'
+import { AccountsSection, MoveButtons, TargetLine } from './EnvelopeSections'
 import { EstimateCard } from './EstimateCard'
 import { EstimateLineSheet, EstimateMarginSheet } from './EstimateLineSheet'
 import { EnvelopeProgress, heroCents } from './EstimateProgress'
@@ -24,21 +18,11 @@ import { envelopeErrorMessage, envelopeQuery } from './queries'
 
 const BACK = { label: 'Réserves', to: ROUTES.reserves } as const
 
-/** Account colours, in the order the envelope lists them. */
-const ACCOUNT_COLORS = [
-  'var(--chart-1)',
-  'var(--chart-3)',
-  'var(--chart-7)',
-  'var(--chart-4)',
-  'var(--chart-2)',
-  'var(--chart-6)',
-]
-
 /**
  * An envelope's page (#428; « A · Barre parlante », #1095): the total over
  * its target with a talk bar in its colour and what it takes per month, « Ajouter », « Retirer » and
- * « Modifier »; then « Par compte », « Évolution » and « Paie pour », each
- * titled on the page above its card, in one column (E, #1095).
+ * « Modifier »; then « Où est l’argent », one card per account, in one
+ * column (E, #1095).
  */
 export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
   const detail = useQuery(envelopeQuery(envelopeId))
@@ -68,12 +52,6 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
   }
   const envelope = detail.data
   const color = envelopeColor(envelope)
-  const accountColor = new Map(
-    envelope.accounts.map((a, i) => [
-      a.accountId,
-      ACCOUNT_COLORS[i % ACCOUNT_COLORS.length],
-    ]),
-  )
   const plan = pagePlanText(envelope)
 
   return (
@@ -116,7 +94,11 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
         >
           <TargetLine envelope={envelope} />
           <EnvelopeProgress envelope={envelope} color={color} />
-          {plan && <p className="text-sm font-medium">{plan}</p>}
+          {plan && (
+            <p className="bg-muted w-fit rounded-full px-3 py-1 text-sm font-medium">
+              {plan}
+            </p>
+          )}
           {!envelope.archived && (
             <MoveButtons
               color={color}
@@ -134,19 +116,11 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
           />
         )}
 
-        {/* One account: « Sur Livret A » under the figure (#430). */}
-        {envelope.accounts.length > 1 && (
-          <AccountsSection envelope={envelope} colors={accountColor} />
+        {/* « Où est l'argent », even for one account; « Paie pour » is in
+            « Modifier » and the month history is gone (#1095). */}
+        {envelope.accounts.length > 0 && (
+          <AccountsSection envelope={envelope} />
         )}
-
-        {envelope.history.some((m) => m.totalCents !== 0) && (
-          <EvolutionCard
-            envelope={envelope}
-            colors={accountColor}
-            color={color}
-          />
-        )}
-        <PaysForCard envelope={envelope} />
       </div>
 
       <AddWithdrawSheet

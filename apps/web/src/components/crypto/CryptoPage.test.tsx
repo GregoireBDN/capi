@@ -259,64 +259,52 @@ describe('CryptoPage', () => {
     expect(dialog.getByText('D’où viennent ces cryptos ?')).toBeInTheDocument()
   })
 
-  it('shows the total, its change, the cost and the split by asset', async () => {
+  it('shows the total and one gain, then each asset with its share', async () => {
+    const user = userEvent.setup()
     renderPage()
     const summary = await screen.findByRole('region', {
       name: 'Valeur de vos cryptos',
     })
-    expect(text(summary.textContent)).toContain('7 691 €')
-    expect(text(summary.textContent)).toContain('+143,30 € sur 24 h')
-    // Like an account (#373, the owner's « A. Comme un compte »): what the
-    // coins cost (the euros waiting left out), the result and what sales
-    // realised; ETH's cost is unknown, named apart.
-    expect(text(summary.textContent)).toContain('Investi3 120 €')
-    expect(text(summary.textContent)).toContain('Résultat : +86,1 %')
-    expect(text(summary.textContent)).toContain('Résultat +2 686 €')
-    expect(text(summary.textContent)).toContain('Réalisé en 2026+2 000 €')
-    expect(text(summary.textContent)).toContain(
-      'Hors 0,3 ETH sans coût connu : à préciser sur la page du compte.',
+    // « C · Les actifs d'abord » (#1095): the value and what it gained
+    // since it was bought, nothing else.
+    expect(text(summary.textContent)).toBe(
+      'Valeur de vos cryptos7 691 €+2 686 € depuis l’achat',
     )
-    // The euros waiting are a part of the split, not a line of their own.
+    const assets = screen.getByRole('list', { name: 'Actifs' })
+    const rows = within(assets).getAllByRole('listitem')
+    // Each priced asset by value, the euros waiting, the unpriced last.
     expect(
-      within(summary).getByRole('img', { name: /Euros 12 %$/ }),
-    ).toBeInTheDocument()
-    expect(text(summary.textContent)).not.toContain('Dont 1 000')
-    expect(text(summary.textContent)).toContain('Cours il y a 3 min')
-    expect(
-      within(summary).getByRole('img', { name: /^Répartition : BTC 78 %/ }),
-    ).toBeInTheDocument()
-  })
-
-  it('lists each asset once across accounts, the unpriced token last', async () => {
-    const user = userEvent.setup()
-    renderPage()
-    const assets = await screen.findByRole('list', { name: 'Actifs' })
-    const rows = within(assets).getAllByRole('button')
-    expect(rows.map((row) => text(row.getAttribute('aria-label')))).toEqual([
-      'Bitcoin, 6 806,25 €, 0,0825 BTC · 2 comptes, +2,4 % sur 24 h',
-      'Ethereum, 885,00 €, 0,3 ETH · Binance test, -1,8 % sur 24 h',
+      within(assets)
+        .getAllByRole('button')
+        .map((row) => text(row.getAttribute('aria-label'))),
+    ).toEqual([
+      'Bitcoin, 6 806,25 €, 78 % du total, +2,4 % sur 24 h',
+      'Ethereum, 885,00 €, 10 % du total, -1,8 % sur 24 h',
+      'Demo Token, sans cours',
     ])
-    const unpriced = screen.getByRole('list', { name: 'Actifs sans cours' })
-    expect(text(unpriced.textContent)).toContain('Demo Token')
+    expect(text(rows[2].textContent)).toContain('Euros1 000 €12 %')
+    const region = screen.getByRole('region', { name: 'Actifs' })
+    expect(text(region.textContent)).toContain('Cours il y a 3 min')
 
-    // Where BTC is, each place opening its account.
-    await user.click(rows[0])
+    // Unfolded: how many and where, each place opening its account.
+    const btcRow = within(assets).getAllByRole('button')[0]
+    await user.click(btcRow)
+    const btc = btcRow.closest('li')!
+    expect(text(btc.textContent)).toContain('0,0825 BTC · 2 comptes')
     const places = screen.getByRole('list', { name: 'Où est BTC' })
     const links = within(places).getAllByRole('link')
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       `/accounts/${LEDGER_ID}`,
       `/accounts/${EXCHANGE_ID}`,
     ])
-    // Each place with its share of the asset.
     expect(text(links[0].textContent)).toBe(
       'Ledger test4 950,00 €0,06 BTC73 % de vos BTC',
     )
-    const btc = rows[0].closest('li')!
     expect(text(btc.textContent)).toContain('Investi4 120,00 €')
     expect(text(btc.textContent)).toContain('Résultat+2 686,25 €')
     expect(text(btc.textContent)).toContain('Cours82 500,00 €il y a 3 min')
 
-    await user.click(rows[1])
+    await user.click(within(assets).getAllByRole('button')[1])
     expect(
       screen.getByText('Coût inconnu : à préciser sur la page du compte.'),
     ).toBeInTheDocument()
@@ -470,9 +458,10 @@ describe('CryptoPage', () => {
       expect(api.cryptoControllerRefreshPortfolio.mock.calls[0][0]).toEqual(
         expect.objectContaining({ query: { mode: 'auto' } }),
       )
-      expect(text(summary.textContent)).toContain('Actualisation des cours…')
+      const assets = screen.getByRole('region', { name: 'Actifs' })
+      expect(text(assets.textContent)).toContain('Actualisation des cours…')
       // Stale prices are not news while they are being asked.
-      expect(summary.textContent).not.toContain('Cours non actualisés')
+      expect(assets.textContent).not.toContain('Cours anciens')
       expect(screen.queryByText('Non à jour')).not.toBeInTheDocument()
       expect(screen.queryByRole('status', { name: /Chargement/ })).toBeNull()
 
@@ -489,8 +478,8 @@ describe('CryptoPage', () => {
       expect(
         screen.getByRole('region', { name: 'Valeur de vos cryptos' }),
       ).toBe(summary)
-      expect(text(summary.textContent)).toContain('Cours il y a 3 min')
-      expect(summary.textContent).not.toContain('Actualisation des cours…')
+      expect(text(assets.textContent)).toContain('Cours il y a 3 min')
+      expect(assets.textContent).not.toContain('Actualisation des cours…')
       expect(toast.success).not.toHaveBeenCalled()
     })
 
@@ -513,7 +502,9 @@ describe('CryptoPage', () => {
         name: 'Valeur de vos cryptos',
       })
       await waitFor(() =>
-        expect(text(summary.textContent)).toContain(
+        expect(
+          text(screen.getByRole('region', { name: 'Actifs' }).textContent),
+        ).toContain(
           'Cours non actualisés : les derniers connus sont utilisés.',
         ),
       )
@@ -547,7 +538,10 @@ describe('CryptoPage', () => {
       const summary = await screen.findByRole('region', {
         name: 'Valeur de vos cryptos',
       })
-      expect(text(summary.textContent)).toContain('Lecture des wallets…')
+      expect(summary).toBeInTheDocument()
+      expect(
+        text(screen.getByRole('region', { name: 'Actifs' }).textContent),
+      ).toContain('Lecture des wallets…')
       const accounts = screen.getByRole('list', { name: 'Comptes crypto' })
       expect(text(accounts.textContent)).toContain('Wallet · lecture en cours…')
     })

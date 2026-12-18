@@ -43,7 +43,7 @@ function outOf(offer: EnvelopeOfferDto, amount: number): Map<string, number> {
 }
 
 /** « 28 nov. »: the calendar day, never shifted. */
-const DAY_MONTH = new Intl.DateTimeFormat('fr-FR', {
+export const DAY_MONTH = new Intl.DateTimeFormat('fr-FR', {
   day: 'numeric',
   month: 'short',
   timeZone: 'UTC',
@@ -73,11 +73,14 @@ export function OfferItem({
   offer,
   where,
   envelopes,
+  bare = false,
 }: {
   kind: OfferKind
   offer: EnvelopeOfferDto
   where: string
   envelopes: readonly OfferEnvelope[]
+  /** In its sheet (#1095): the sheet's title says the amount and date. */
+  bare?: boolean
 }) {
   const queryClient = useQueryClient()
   const t = offer.transaction
@@ -172,7 +175,12 @@ export function OfferItem({
   const segments = [...parts].filter(([, c]) => c > 0)
   return (
     <li className="space-y-3">
-      <p className="flex flex-wrap items-baseline gap-x-2">
+      <p
+        className={cn(
+          'flex flex-wrap items-baseline gap-x-2',
+          bare && 'sr-only',
+        )}
+      >
         <span className="text-xl font-bold whitespace-nowrap tabular-nums">
           {incoming ? '+' : '−'}
           {formatWholeEuros(amount)}

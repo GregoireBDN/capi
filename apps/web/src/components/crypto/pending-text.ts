@@ -5,7 +5,6 @@ import type {
   AssetCostDto,
   CryptoPendingCandidateDto,
 } from '#/api/types.gen'
-import { plural } from '#/lib/plural'
 
 import { maskAmount } from '@capi/ui/lib/discreet'
 import { todayInParis } from '#/components/dates'
@@ -108,16 +107,6 @@ export function costLines(cost: AssetCostDto): string[] {
         ]
       : []),
   ]
-}
-
-/** « hors 0,1 BTC sans coût connu » (#373), or the number of assets. */
-export function withoutCostText(
-  unknown: readonly { symbol: string; quantity: string }[],
-): string | null {
-  if (unknown.length === 0) return null
-  return unknown.length <= 2
-    ? `hors ${unknown.map(coins).join(' et ')} sans coût connu`
-    : `hors ${plural(unknown.length, 'actif')} au coût inconnu`
 }
 
 /** What was answered, as the toast says it. */

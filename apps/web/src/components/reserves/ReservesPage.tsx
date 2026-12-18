@@ -25,7 +25,6 @@ import { SectionTitle } from '#/components/shared'
 import { formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { cushionMonths, cushionSpan } from './format'
-import { HistoryCard } from './HistoryCard'
 import { PlanHead } from './PlanHead'
 import { ReservesEmpty } from './ReservesEmpty'
 import { ShareSheet } from './ShareSheet'
@@ -40,7 +39,7 @@ import { reservesQuery } from './queries'
  * côté », #1095): the savings plan, out of Patrimoine. « Chaque mois » is
  * the big figure, « De côté » in the reserves' ring beside it, the month's
  * talk bar under them; then one card per reserve in his order and
- * « Nouvelle réserve », the cushion's row, « À ranger », the history last.
+ * « Nouvelle réserve », the cushion's row, « À ranger » last (no history: the owner, 2026-12-18).
  */
 export function ReservesPage() {
   const plan = useQuery(reservesQuery)
@@ -126,7 +125,6 @@ export function ReservesPage() {
 
       <OffersCard />
 
-      {data && data.reserves.length > 0 && <HistoryCard plan={data} />}
 
       <CreateEnvelopeSheet open={creating} onOpenChange={setCreating} />
       {data && (

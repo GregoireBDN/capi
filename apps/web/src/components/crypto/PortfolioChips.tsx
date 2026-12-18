@@ -1,16 +1,9 @@
 import { cn, Popover, PopoverContent, PopoverTrigger } from '@capi/ui'
-import {
-  CheckIcon,
-  CircleDashedIcon,
-  LoaderCircleIcon,
-  PencilLineIcon,
-  TriangleAlertIcon,
-} from 'lucide-react'
+import { LoaderCircleIcon, TriangleAlertIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { CryptoPortfolioDto } from '#/api/types.gen'
 import { formatPriceAge } from './format'
 import { staleShown } from './live-refresh'
-import { withoutCostText } from './pending-text'
 
 const CHIP =
   'relative inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap [&_svg]:size-3.5 [&_svg]:shrink-0'
@@ -88,8 +81,8 @@ function busyText(
     : 'Actualisation des cours…'
 }
 
-/** How fresh the prices are: running, typed by hand, or their age. */
-function FreshChip({
+/** How fresh the prices are, in a few quiet words: running, typed by hand, or their age. */
+function freshText({
   data,
   busy,
   refreshing,
@@ -101,36 +94,16 @@ function FreshChip({
   refreshing: boolean
   live: boolean
   now: Date
-}) {
-  if (busy) {
-    return (
-      <StatusChip
-        icon={<LoaderCircleIcon className="animate-spin" />}
-        short={busyText(data, refreshing, live)}
-      />
-    )
-  }
-  if (!data.priceApiEnabled) {
-    return (
-      <StatusChip
-        icon={<PencilLineIcon />}
-        short="Cours manuels"
-        sentence="Cours saisis à la main"
-      />
-    )
-  }
-  return data.pricesAt ? (
-    <StatusChip
-      icon={<CheckIcon />}
-      short={`Cours ${formatPriceAge(data.pricesAt, now)}`}
-    />
-  ) : null
+}): string | null {
+  if (busy) return busyText(data, refreshing, live)
+  if (!data.priceApiEnabled) return 'Cours saisis à la main'
+  return data.pricesAt ? `Cours ${formatPriceAge(data.pricesAt, now)}` : null
 }
 
 /**
- * How fresh the portfolio is and what went wrong, as pills in one row
- * (#1095): the prices' age, a wallet not read, prices not refreshed, assets
- * without a price, coins whose cost is unknown.
+ * Under the assets (#1095, « C · Les actifs d'abord »): how fresh the
+ * prices are as one quiet line, and a pill only when something is wrong
+ * (a wallet not read, prices not refreshed, assets without a price).
  */
 export function PortfolioChips({
   data,
@@ -151,51 +124,55 @@ export function PortfolioChips({
   const syncing = data.accounts.some((account) => account.sync?.syncing)
   const busy = refreshing || live || syncing
   const missing = data.totals.missingPriceCount
-  const without = withoutCostText(data.totals.unknown)
+  const fresh = freshText({ data, busy, refreshing, live, now })
+  const stale = staleShown(data, busy)
+  const warned = failedWallets.length > 0 || stale || missing > 0
+  if (!fresh && !warned) return null
   return (
-    <div className="flex flex-wrap gap-x-1.5 gap-y-3">
-      <FreshChip
-        data={data}
-        busy={busy}
-        refreshing={refreshing}
-        live={live}
-        now={now}
-      />
-      {failedWallets.map((account) => (
-        <StatusChip
-          key={account.accountId}
-          icon={<TriangleAlertIcon />}
-          short={`${account.name} non lu`}
-          sentence={`${account.name} non lu : soldes de la lecture précédente.`}
-          warning
-        />
-      ))}
-      {staleShown(data, busy) && (
-        <StatusChip
-          icon={<TriangleAlertIcon />}
-          short="Cours anciens"
-          sentence="Cours non actualisés : les derniers connus sont utilisés."
-          warning
-        />
+    <div className="flex flex-col items-center gap-3">
+      {warned && (
+        <div className="flex flex-wrap justify-center gap-x-1.5 gap-y-3">
+          {failedWallets.map((account) => (
+            <StatusChip
+              key={account.accountId}
+              icon={<TriangleAlertIcon />}
+              short={`${account.name} non lu`}
+              sentence={`${account.name} non lu : soldes de la lecture précédente.`}
+              warning
+            />
+          ))}
+          {stale && (
+            <StatusChip
+              icon={<TriangleAlertIcon />}
+              short="Cours anciens"
+              sentence="Cours non actualisés : les derniers connus sont utilisés."
+              warning
+            />
+          )}
+          {missing > 0 && (
+            <StatusChip
+              icon={<TriangleAlertIcon />}
+              short={missing === 1 ? '1 sans cours' : `${missing} sans cours`}
+              sentence={
+                missing === 1
+                  ? 'Un actif sans cours connu : il ne compte pas dans le total.'
+                  : `${missing} actifs sans cours connu : ils ne comptent pas dans le total.`
+              }
+              warning
+            />
+          )}
+        </div>
       )}
-      {missing > 0 && (
-        <StatusChip
-          icon={<TriangleAlertIcon />}
-          short={missing === 1 ? '1 sans cours' : `${missing} sans cours`}
-          sentence={
-            missing === 1
-              ? 'Un actif sans cours connu : il ne compte pas dans le total.'
-              : `${missing} actifs sans cours connu : ils ne comptent pas dans le total.`
-          }
-          warning
-        />
-      )}
-      {without && (
-        <StatusChip
-          icon={<CircleDashedIcon />}
-          short="Coût inconnu"
-          sentence={`${without[0].toUpperCase() + without.slice(1)} : à préciser sur la page du compte.`}
-        />
+      {fresh && (
+        <p
+          role="status"
+          className="text-muted-foreground inline-flex items-center gap-1.5 text-xs"
+        >
+          {busy && (
+            <LoaderCircleIcon aria-hidden className="size-3.5 animate-spin" />
+          )}
+          {fresh}
+        </p>
       )}
     </div>
   )
