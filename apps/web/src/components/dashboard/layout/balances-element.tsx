@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { leftShare } from '#/components/accounts'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
+import { useAccountTypeShown } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
 import type {
   AccountType,
@@ -43,7 +44,11 @@ export function BalancesElement({
       .filter((account) => account.type === 'gift_card')
       .map((account) => [account.id, leftShare(account)]),
   )
-  const picked = pickAccounts(overview.accounts, widget.accountIds)
+  // An account of a switched-off kind leaves the card (#983).
+  const shown = useAccountTypeShown()
+  const picked = pickAccounts(overview.accounts, widget.accountIds).filter(
+    (account) => shown(account.type),
+  )
   // « Décroissant » / « Croissant »: by balance, an unknown one last.
   const accounts =
     widget.settings.balancesSort === 'desc' ||

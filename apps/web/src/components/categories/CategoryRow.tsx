@@ -178,7 +178,7 @@ export function CategoryRow({ category, onDelete }: CategoryRowProps) {
           onClick={startRename}
           disabled={archived}
           aria-label={`Renommer ${category.name}`}
-          className="focus-visible:ring-ring hover:bg-muted min-h-8 min-w-0 flex-1 rounded-md px-1 text-left text-sm break-words hyphens-auto focus-visible:ring-2 focus-visible:outline-none disabled:cursor-default disabled:hover:bg-transparent"
+          className="focus-visible:ring-ring hover:bg-glass-fill min-h-8 min-w-0 flex-1 rounded-md px-1 text-left text-sm break-words hyphens-auto focus-visible:ring-2 focus-visible:outline-none disabled:cursor-default disabled:hover:bg-transparent"
         >
           {category.name}
         </button>

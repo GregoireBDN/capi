@@ -17,7 +17,7 @@ import type {
 import { formatCents, formatWholeEuros } from '#/lib/money'
 import { VividBlock } from '#/components/vivid-row'
 import { BudgetLineSheet } from './BudgetLineSheet'
-import { AddPill, SectionTitle } from './SectionTitle'
+import { AddPill, SectionTitle } from '#/components/shared'
 
 interface IncomePlanCardProps {
   month: string

@@ -22,6 +22,7 @@ import {
 } from '#/components/data-key'
 import { PasskeySheet, passkeysQuery } from '#/components/passkeys'
 import { PasskeysCard } from './PasskeysCard'
+import { securityScore } from './security-score'
 import { ScriptsRow } from './ScriptsRow'
 import { SecurityRow } from './SecurityRow'
 import { ChangePasswordCard } from '#/components/profile'
@@ -73,8 +74,8 @@ const SHEETS: Record<Sheet, { title: string; description: string }> = {
 }
 
 /**
- * Réglages › Sécurité, « B · La réponse d'abord » (2026-12-06): one card
- * on top says whether anything needs doing, with its one button (data
+ * Réglages › Sécurité, « B · La réponse d'abord » (2026-12-06): the top
+ * (flat on the page since #1097, « 4 sur 5 ») says whether anything needs doing, with its one button (data
  * closed on this device, recovery key not kept), then one line per topic
  * with its state as a disc; everything else is in the sheet a tap opens.
  */
@@ -117,6 +118,7 @@ export function SecurityPage({
       {dataKey && (
         <Hero
           state={locked ? 'locked' : keyToKeep ? 'key' : 'ok'}
+          score={securityScore(dataKey)}
           onAct={() => (locked ? show('unlock') : setKeySheet(true))}
         />
       )}
@@ -235,48 +237,67 @@ export function SecurityPage({
 const HERO = {
   ok: {
     icon: <ShieldCheckIcon />,
-    tone: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
     title: 'Tout est en ordre',
     action: null,
   },
   locked: {
     icon: <LockKeyholeIcon />,
-    tone: 'bg-warning/15 text-warning',
     title: 'Données fermées ici',
     action: { icon: <LockKeyholeOpenIcon />, label: 'Ouvrir' },
   },
   key: {
     icon: <KeyRoundIcon />,
-    tone: 'bg-warning/15 text-warning',
     title: 'Clé de secours à ranger',
     action: { icon: <KeyRoundIcon />, label: 'Ranger ma clé' },
   },
 } as const
 
-/** The answer first: all good, or the one thing to do and its button. */
+/** The state's badge, a solid colour so it reads on the page. */
+const SOLID = {
+  ok: 'bg-success text-success-foreground',
+  locked: 'bg-warning text-warning-foreground',
+  key: 'bg-warning text-warning-foreground',
+} as const
+
+/**
+ * The answer first, flat on the page like the top of every screen in
+ * direction E, the owner's « C · Grand chiffre » (#1097, 2026-12-18): how
+ * many safeguards are in place as the big figure (« 4 sur 5 ») with the
+ * state's badge beside it, the words under it, then the one button when
+ * something is to do; only the rows below are cards.
+ */
 function Hero({
   state,
+  score,
   onAct,
 }: {
   state: keyof typeof HERO
+  score: { done: number; total: number }
   onAct: () => void
 }) {
   const hero = HERO[state]
   return (
     <section
       aria-label="État"
-      className="glass-card rounded-card flex flex-col items-center gap-3 px-4 py-6 text-center"
+      className="mx-auto w-full max-w-md space-y-3 px-1 pb-2"
     >
-      <span
-        aria-hidden
-        className={cn(
-          'grid size-16 place-items-center rounded-full [&_svg]:size-8',
-          hero.tone,
-        )}
-      >
-        {hero.icon}
-      </span>
-      <p className="text-lg font-semibold">{hero.title}</p>
+      <div className="flex items-end gap-3">
+        <p className="font-figure text-[52px] leading-none whitespace-nowrap">
+          {score.done} sur {score.total}
+        </p>
+        <span
+          aria-hidden
+          className={cn(
+            'mb-1 grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-5',
+            SOLID[state],
+          )}
+        >
+          {hero.icon}
+        </span>
+      </div>
+      <p className="text-muted-foreground text-base font-medium">
+        {hero.title}
+      </p>
       {hero.action && (
         <Button size="lg" fullWidth onClick={onAct}>
           {hero.action.icon}

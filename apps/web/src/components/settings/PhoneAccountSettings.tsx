@@ -38,7 +38,7 @@ export function PhoneSignOut() {
         onClick={() => setConfirming(true)}
         className={cn(
           'flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left text-sm font-medium',
-          'hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px] focus-visible:ring-inset',
+          'hover:bg-glass-fill focus-visible:bg-glass-fill focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px] focus-visible:ring-inset',
           'transition-colors disabled:opacity-60',
         )}
       >

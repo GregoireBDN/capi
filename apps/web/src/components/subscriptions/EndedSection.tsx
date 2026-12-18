@@ -128,7 +128,9 @@ export function CollapsedSection({
           aria-hidden="true"
           className="text-muted-foreground hidden size-4 shrink-0 group-open:block"
         />
-        <h3 className="min-w-0 flex-1 truncate font-semibold">{title}</h3>
+        <h3 className="min-w-0 flex-1 truncate leading-tight font-bold tracking-tight">
+          {title}
+        </h3>
         <CountPill value={count} label={countLabel} />
       </summary>
       {children}

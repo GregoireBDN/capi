@@ -22,6 +22,9 @@ export interface PersonLine {
   newCount: number
   /** What they owe the owner minus what he owes them, now. */
   netCents: number
+  /** Each way on its own, for the two-way bar. */
+  owedToMeCents: number
+  iOweCents: number
   /** Shared charges of the month not booked nor paid ahead yet. */
   toComeCents: number
   /** The day the first of them is expected. */
@@ -43,10 +46,14 @@ export function personLines(
       linked: row.linked,
       newCount: 0,
       netCents: 0,
+      owedToMeCents: 0,
+      iOweCents: 0,
       toComeCents: 0,
       toComeDate: null,
     }
     person.newCount = Math.max(person.newCount, row.newCount)
+    if (sign > 0) person.owedToMeCents += row.owedCents
+    else person.iOweCents += row.owedCents
     // What they owe (their notes waiting included) minus what he owes them.
     person.netCents += sign * row.owedCents
     people.set(row.contactId, person)
@@ -65,6 +72,8 @@ export function personLines(
       linked: false,
       newCount: 0,
       netCents: 0,
+      owedToMeCents: 0,
+      iOweCents: 0,
       toComeCents: 0,
       toComeDate: null,
     }
@@ -111,22 +120,22 @@ function NetFigure({ cents }: { cents: number }) {
 }
 
 /**
- * A person's row: avatar, name, under it « 📅 46,82 € le 31 déc. » when
- * charges are to come, the signed figure, a chevron to their page.
+ * A person's row, a link to their page: avatar, name, under it « 📅 46,82 €
+ * le 31 déc. » when charges are to come, the signed figure, a chevron.
  */
-export function PersonRow({ person }: { person: PersonLine }) {
+export function PersonLink({ person }: { person: PersonLine }) {
   const settled = person.netCents === 0 && person.toComeCents === 0
   return (
-    <li>
-      <Link
-        to={ROUTES.owedContact}
-        params={{ contactId: person.contactId }}
-        data-settled={settled}
-        className={cn(
-          ROW_BUTTON,
-          'flex min-h-14 min-w-0 items-center gap-2.5 px-3 py-2 data-[settled=true]:opacity-60',
-        )}
-      >
+    <Link
+      to={ROUTES.owedContact}
+      params={{ contactId: person.contactId }}
+      data-settled={settled}
+      className={cn(
+        ROW_BUTTON,
+        'block min-w-0 space-y-2 px-3 py-2 data-[settled=true]:opacity-60',
+      )}
+    >
+      <span className="flex min-h-10 min-w-0 items-center gap-2.5">
         <ContactAvatar name={person.name} linked={person.linked} />
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 items-center gap-2">
@@ -161,7 +170,7 @@ export function PersonRow({ person }: { person: PersonLine }) {
           // Left out on a narrow phone: the name keeps the room.
           className="text-muted-foreground hidden size-4 shrink-0 @[340px]:block"
         />
-      </Link>
-    </li>
+      </span>
+    </Link>
   )
 }

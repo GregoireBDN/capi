@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { Switch } from '@capi/ui'
+import { CheckIcon } from 'lucide-react'
 import { cn } from '@capi/ui/lib/utils'
 import {
   MODULES,
@@ -17,7 +18,7 @@ import { modulesControllerSwitch } from '#/api'
 import type { ModuleStateDto } from '#/api/types.gen'
 import { useModuleStates } from '#/lib/modules'
 import { ModuleOffDialog } from './ModuleOffDialog'
-import { ModulePicture } from './ModulePicture'
+import { ModulePicture, colourOf } from './ModulePicture'
 
 const SAVE_ERROR = 'Le module n’a pas pu être changé. Réessayez.'
 
@@ -37,37 +38,25 @@ function statesOf(modules: readonly ModuleStateDto[]): ModuleStates {
 
 /**
  * One module: its picture, its name, its few words and its switch, saved
- * at once. A child sits in a hollow under its parent, greyed and locked
- * while the parent is off (ADR 0013 § 4).
+ * at once. A sub-module is a `ChildTile` under it (ADR 0013 § 4).
  */
 function ModuleRow({
   id,
   on,
-  locked,
-  child,
   onSwitch,
 }: {
   id: ModuleId
   on: boolean
-  locked?: boolean
-  child?: boolean
   onSwitch: (on: boolean) => void
 }) {
   const labelId = useId()
   const { label, explainer } = MODULES[id]
   return (
-    <div
-      className={cn(
-        'flex items-center gap-3 p-3 text-sm transition-opacity max-[359px]:gap-2',
-        locked && 'opacity-45',
-      )}
-    >
+    <div className="flex items-center gap-3 p-3 text-sm max-[359px]:gap-2">
       <ModulePicture
         id={id}
         className={cn(
-          child
-            ? 'h-[30px] w-[44px] max-[359px]:hidden'
-            : 'h-[36px] w-[52px] max-[359px]:h-[28px] max-[359px]:w-[40px]',
+          'h-[36px] w-[52px] max-[359px]:h-[28px] max-[359px]:w-[40px]',
           !on && 'grayscale-[60%]',
         )}
       />
@@ -80,10 +69,120 @@ function ModuleRow({
       <Switch
         aria-labelledby={labelId}
         checked={on}
-        disabled={locked}
         onCheckedChange={onSwitch}
       />
     </div>
+  )
+}
+
+/** A sub-module as a full-width tile: its picture, its name, a check. */
+function ChildTile({
+  id,
+  on,
+  locked,
+  highlighted,
+  onSwitch,
+}: {
+  id: ModuleId
+  on: boolean
+  locked: boolean
+  highlighted: boolean
+  onSwitch: (on: boolean) => void
+}) {
+  // The owner's « A · Section » (#1097, 2026-12-18): when on, the tile
+  // takes its section's tint and the check its colour, the badge sits on
+  // white so it stands out; off, a flat grey tile, a grey badge, an empty
+  // ring. The check's tick is a deep shade of the colour, readable on it.
+  const colour = colourOf(id)
+  const tile = on
+    ? { background: `color-mix(in oklab, ${colour} 18%, var(--card))` }
+    : undefined
+  const check = {
+    background: colour,
+    color: `color-mix(in oklab, ${colour} 30%, black)`,
+  }
+  return (
+    <button
+      id={`module-${id}`}
+      type="button"
+      role="switch"
+      aria-checked={on}
+      disabled={locked}
+      onClick={() => onSwitch(!on)}
+      style={tile}
+      className={cn(
+        'flex min-h-12 w-full min-w-0 items-center gap-3 rounded-2xl px-3 text-left text-sm transition-colors',
+        on ? 'font-medium' : 'text-muted-foreground',
+        !tile && 'bg-glass-fill',
+        locked && 'opacity-45',
+        highlighted && 'ring-primary/60 ring-2',
+      )}
+    >
+      <ModulePicture
+        id={id}
+        plate={on ? 'var(--card)' : undefined}
+        className={cn(
+          'h-[26px] w-[38px] shrink-0 max-[359px]:hidden',
+          on ? 'shadow-glass-sm' : 'opacity-70 grayscale',
+        )}
+      />
+      <span className="min-w-0 flex-1 truncate">{MODULES[id].label}</span>
+      <span
+        aria-hidden
+        style={on ? check : undefined}
+        className={cn(
+          'flex size-[24px] shrink-0 items-center justify-center rounded-full',
+          !on && 'border-muted-foreground/40 border-2',
+        )}
+      >
+        {on && <CheckIcon strokeWidth={3.5} className="size-[13px]" />}
+      </span>
+    </button>
+  )
+}
+
+/**
+ * A module's card: its row, then its sub-modules as full-width tiles, one
+ * per line, name only (the owner's « D · Tuiles » in one column, #1097,
+ * 2026-12-18), greyed and locked while the
+ * parent is off.
+ */
+function ModuleItem({
+  id,
+  states,
+  highlight,
+  onSwitch,
+}: {
+  id: ModuleId
+  states: ModuleStates
+  highlight?: ModuleId
+  onSwitch: (id: ModuleId, on: boolean) => void
+}) {
+  const kids = childrenOf(id)
+  return (
+    <li
+      id={`module-${id}`}
+      className={cn(
+        'glass-card rounded-card scroll-mt-24 overflow-hidden',
+        highlight === id && 'ring-primary/60 ring-2',
+      )}
+    >
+      <ModuleRow id={id} on={states[id]} onSwitch={(on) => onSwitch(id, on)} />
+      {kids.length > 0 && (
+        <div className="space-y-2 px-3 pb-3">
+          {kids.map((child) => (
+            <ChildTile
+              key={child}
+              id={child}
+              on={states[child]}
+              locked={!states[id]}
+              highlighted={highlight === child}
+              onSwitch={(on) => onSwitch(child, on)}
+            />
+          ))}
+        </div>
+      )}
+    </li>
   )
 }
 
@@ -166,42 +265,13 @@ export function ModulesSettings({ highlight }: { highlight?: ModuleId }) {
             </h2>
             <ul className="space-y-3">
               {group.modules.map((id) => (
-                <li
+                <ModuleItem
                   key={id}
-                  id={`module-${id}`}
-                  className={cn(
-                    'glass-card rounded-card scroll-mt-24 overflow-hidden',
-                    highlight === id && 'ring-primary/60 ring-2',
-                  )}
-                >
-                  <ModuleRow
-                    id={id}
-                    on={states[id]}
-                    onSwitch={(on) => onSwitch(id, on)}
-                  />
-                  {childrenOf(id).map((child) => (
-                    <div
-                      key={child}
-                      id={`module-${child}`}
-                      className="px-3 pb-3"
-                    >
-                      <div
-                        className={cn(
-                          'glass-bar rounded-[14px]',
-                          highlight === child && 'ring-primary/60 ring-2',
-                        )}
-                      >
-                        <ModuleRow
-                          id={child}
-                          child
-                          on={states[child]}
-                          locked={!states[id]}
-                          onSwitch={(on) => onSwitch(child, on)}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </li>
+                  id={id}
+                  states={states}
+                  highlight={highlight}
+                  onSwitch={onSwitch}
+                />
               ))}
             </ul>
           </section>
