@@ -1,5 +1,9 @@
 import { Button, cn, Popover, PopoverContent, PopoverTrigger } from '@capi/ui'
-import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
+import {
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useTrailingUnder } from '#/components/app-shell'
 import {
@@ -9,6 +13,7 @@ import {
   shiftMonth,
 } from '#/lib/calendar'
 import { MonthPickerPanel, useMonthKeys } from './MonthNavigator'
+import type { WholeYearEntry } from './MonthNavigator'
 
 interface MonthTitleProps {
   /** Month shown (`YYYY-MM`). */
@@ -23,6 +28,8 @@ interface MonthTitleLabelProps extends MonthTitleProps {
   label?: string
   /** « Toutes les dates » in the picker, `onSelect` when it is picked. */
   allDates?: { selected: boolean; onSelect: () => void }
+  /** « Toute l’année » in the picker (Bilan): `onSelect` with the year. */
+  wholeYear?: WholeYearEntry
 }
 
 /** « Déc. 2026 »: the short month, capitalised, for the narrowest phones. */
@@ -43,12 +50,14 @@ export function MonthTitleLabel({
   max: maxProp,
   label,
   allDates,
+  wholeYear,
 }: MonthTitleLabelProps) {
   const max = maxProp ?? currentMonth()
   const [open, setOpen] = useState(false)
   const select = (target: string) => {
     setOpen(false)
-    if (target !== month) onMonthChange(target)
+    // On a year (Bilan), every month leaves it, its January too.
+    if (target !== month || wholeYear?.selected) onMonthChange(target)
   }
   const name = label ?? formatMonth(month)
   return (
@@ -57,13 +66,20 @@ export function MonthTitleLabel({
         <button
           type="button"
           data-slot="month-title"
-          aria-label={`${name}, choisir un mois`}
+          aria-label={`${name}, ${wholeYear ? 'choisir un mois ou l’année' : 'choisir un mois'}`}
           className="text-primary focus-visible:ring-ring/50 pointer-coarse:touch-hitbox relative -mx-1 rounded-md px-1 text-sm font-semibold whitespace-nowrap capitalize outline-none focus-visible:ring-[3px] md:text-base"
         >
           <span className="@max-[330px]:hidden">{name}</span>
           <span aria-hidden className="hidden @max-[330px]:inline">
             {label ?? shortName(month)}
           </span>
+          {/* The year is in the picker too: a hint that it opens. */}
+          {wholeYear && (
+            <ChevronDownIcon
+              aria-hidden
+              className="ml-0.5 inline size-[1em] align-[-0.15em]"
+            />
+          )}
         </button>
       </PopoverTrigger>
       <PopoverContent
@@ -82,6 +98,15 @@ export function MonthTitleLabel({
               onSelect: () => {
                 setOpen(false)
                 allDates.onSelect()
+              },
+            }
+          }
+          wholeYear={
+            wholeYear && {
+              selected: wholeYear.selected,
+              onSelect: (year) => {
+                setOpen(false)
+                wholeYear.onSelect(year)
               },
             }
           }

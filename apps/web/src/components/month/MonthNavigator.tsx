@@ -85,25 +85,28 @@ export function monthShortcuts({
 }
 
 interface MonthGridProps {
-  month: string
+  /** The month filled; none when the whole year is shown (Bilan). */
+  selected: string | undefined
   max: string
   monthsWithData: ReadonlySet<string>
   firstYear: number
+  /** The year shown, browsed with its ‹ › (`MonthPickerPanel` keeps it). */
+  year: number
+  onYearChange: (year: number) => void
   onSelect: (month: string) => void
 }
 
 /** One year of months, the selected one filled, those with data marked. */
 function MonthGrid({
-  month,
+  selected: selectedMonth,
   max,
   monthsWithData,
   firstYear,
+  year,
+  onYearChange: setYear,
   onSelect,
 }: MonthGridProps) {
   const maxYear = Number(max.slice(0, 4))
-  const [year, setYear] = useState(() =>
-    Math.min(Number(month.slice(0, 4)), maxYear),
-  )
   const minYear = Math.min(firstYear, year)
 
   return (
@@ -140,7 +143,7 @@ function MonthGrid({
       >
         {Array.from({ length: 12 }, (_, index) => {
           const value = `${year}-${String(index + 1).padStart(2, '0')}`
-          const selected = value === month
+          const selected = value === selectedMonth
           const hasData = monthsWithData.has(value)
           const future = value > max
           return (
@@ -217,47 +220,87 @@ export function useMonthKeys({
   }, [enabled])
 }
 
-/**
- * What the month picker shows (`MonthNavigator`, `MonthTitle`): a year of
- * months, those with data marked, the shortcuts, « Toutes les dates » when
- * the page offers it, and the legend.
- */
-export function MonthPickerPanel({
-  month,
-  max,
-  open,
-  onSelect,
-  allDates,
-}: {
+/** « Toute l’année » in the picker: the year shown in the grid, chosen. */
+export interface WholeYearEntry {
+  /** The page shows a whole year now (Bilan's year). */
+  selected: boolean
+  onSelect: (year: number) => void
+}
+
+interface MonthPickerPanelProps {
   month: string
   max: string
   /** Reopening starts again from the month shown. */
   open: boolean
   onSelect: (month: string) => void
   allDates?: { selected: boolean; onSelect: () => void }
-}) {
+  /**
+   * « Toute l’année 2026 » under the months (Bilan, the owner's « A · Dans
+   * le choix du mois », 2026-12-18): the page's one way to its year.
+   */
+  wholeYear?: WholeYearEntry
+}
+
+/**
+ * What the month picker shows (`MonthNavigator`, `MonthTitle`): a year of
+ * months, those with data marked, « Toute l’année » when the page has a
+ * year, the shortcuts, « Toutes les dates » when the page offers it, and
+ * the legend.
+ */
+export function MonthPickerPanel(props: MonthPickerPanelProps) {
+  // Reopening starts again from the month shown (the grid's year too).
+  return <PickerBody key={String(props.open)} {...props} />
+}
+
+function PickerBody({
+  month,
+  max,
+  onSelect,
+  allDates,
+  wholeYear,
+}: MonthPickerPanelProps) {
   const coverage = useQuery(coverageQuery)
   const monthsWithData = new Set(coverage.data?.months ?? [])
   const firstData = coverage.data?.months[0]
+  const maxYear = Number(max.slice(0, 4))
+  const [year, setYear] = useState(() =>
+    Math.min(Number(month.slice(0, 4)), maxYear),
+  )
   const firstYear = firstData
     ? Number(firstData.slice(0, 4))
-    : Number(max.slice(0, 4)) - YEARS_BACK
+    : maxYear - YEARS_BACK
   const shortcuts = monthShortcuts({
     max,
     current: currentMonth(),
     defaultMonth: coverage.data?.defaultMonth,
   })
+  const yearChosen =
+    wholeYear?.selected === true && year === Number(month.slice(0, 4))
   return (
     <>
       <MonthGrid
-        key={String(open)}
-        month={month}
+        selected={wholeYear?.selected ? undefined : month}
         max={max}
         monthsWithData={monthsWithData}
         firstYear={firstYear}
+        year={year}
+        onYearChange={setYear}
         onSelect={onSelect}
       />
       <div className="grid gap-1.5 pt-2.5">
+        {wholeYear && (
+          <Button
+            outline
+            variant="secondary"
+            iconStart={<CalendarRangeIcon />}
+            aria-pressed={yearChosen}
+            data-slot="whole-year"
+            className={PRESSED}
+            onClick={() => wholeYear.onSelect(year)}
+          >
+            Toute l’année {year}
+          </Button>
+        )}
         {shortcuts.map((shortcut) => (
           <Button
             key={shortcut.label}
@@ -275,7 +318,7 @@ export function MonthPickerPanel({
             variant="secondary"
             iconStart={<CalendarRangeIcon />}
             aria-pressed={allDates.selected}
-            className="aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary"
+            className={PRESSED}
             onClick={allDates.onSelect}
           >
             Toutes les dates
@@ -291,6 +334,10 @@ export function MonthPickerPanel({
     </>
   )
 }
+
+/** A picker entry that is the page's period now. */
+const PRESSED =
+  'aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary'
 
 export interface MonthNavigatorProps {
   /** Month shown (`YYYY-MM`). */

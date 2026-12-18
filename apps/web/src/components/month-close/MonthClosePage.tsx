@@ -16,6 +16,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   LockIcon,
   LockOpenIcon,
+  NotebookPenIcon,
   PencilLineIcon,
   TriangleAlertIcon,
 } from 'lucide-react'
@@ -27,10 +28,9 @@ import type {
   UpdateMonthCloseDto,
 } from '#/api/types.gen'
 import { AskCard } from '#/components/access'
-import { YearCard } from '#/components/year-review'
-import { ReviewModeTile } from '#/components/shared'
+import { useNavigate } from '@tanstack/react-router'
 import { ROUTES } from '#/lib/routes'
-import { PageHeader } from '#/components/app-shell'
+import { menuPageLead, PageHeader } from '#/components/app-shell'
 import { MonthTitleKeys, MonthTitleLabel } from '#/components/month'
 import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 import { MoneyFlowLink } from '#/components/money-flow'
@@ -145,25 +145,23 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
   const fixes = useFixesLeft(data, integrityState)
   const left = fixes.length
   const report = data ? (data.closedReport ?? data.report) : null
+  const yearEntry = useYearEntry()
 
   return (
     <div className="@container mx-auto max-w-2xl space-y-4 pb-4">
       {/* The same head as Budget and Opérations (the owner, 2026-12-18):
-          the menu's icon on a blue tile, the month under the title,
-          ‹ › at the end; no month bar. */}
+          the menu's icon on a blue tile with its « ‹ » back to the menu,
+          the month under the title, ‹ › at the end. The year is in the
+          month's picker, « Toute l’année » (owner's « A », 2026-12-18). */}
       <PageHeader
         title="Bilan"
-        leading={
-          <ReviewModeTile
-            mode="month"
-            link={{
-              to: ROUTES.yearReview,
-              search: { year: Number(month.slice(0, 4)) },
-            }}
-          />
-        }
+        {...menuPageLead(<NotebookPenIcon />)}
         description={
-          <MonthTitleLabel month={month} onMonthChange={onMonthChange} />
+          <MonthTitleLabel
+            month={month}
+            onMonthChange={onMonthChange}
+            wholeYear={yearEntry}
+          />
         }
         trailing={
           <MonthTitleKeys month={month} onMonthChange={onMonthChange} />
@@ -190,9 +188,8 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
             closed={data.status === 'closed'}
             period={data.period}
           />
-          {/* The year and the assistant, one wide card each (owner's
-              « C · Pleine largeur », 2026-12-18), under the answer. */}
-          <YearCardIfOn year={Number(month.slice(0, 4))} />
+          {/* The assistant, one wide card (owner's « C · Pleine
+              largeur », 2026-12-18), under the answer. */}
           <AskCard phrase="month-review" context={{ month }} />
           <MonthBudget report={report} />
 
@@ -329,8 +326,14 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
   )
 }
 
-/** The period note, until the pill under the month's figure says it. */
-function YearCardIfOn({ year }: { year: number }) {
+/** « Toute l’année » in the month's picker, while the year's page is on. */
+function useYearEntry() {
   const isOn = useModules()
-  return isOn('year-review') ? <YearCard year={year} /> : null
+  const navigate = useNavigate()
+  if (!isOn('year-review')) return undefined
+  return {
+    selected: false,
+    onSelect: (year: number) =>
+      void navigate({ to: ROUTES.yearReview, search: { year } }),
+  }
 }

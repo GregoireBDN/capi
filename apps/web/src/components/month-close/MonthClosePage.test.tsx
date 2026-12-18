@@ -19,6 +19,7 @@ const api = vi.hoisted(() => ({
   monthCloseControllerUpdate: vi.fn(),
   monthCloseControllerClose: vi.fn(),
   monthCloseControllerReopen: vi.fn(),
+  coverageControllerCoverage: vi.fn(),
 }))
 const toast = vi.hoisted(() =>
   Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
@@ -26,7 +27,9 @@ const toast = vi.hoisted(() =>
 
 vi.mock('#/api', () => api)
 vi.mock('sonner', () => ({ toast }))
+const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }))
 vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => navigate,
   Link: ({
     to,
     params,
@@ -765,5 +768,45 @@ describe('report CSV', () => {
     expect(lines).toContain(
       'Exceptionnel;"2026-10-18 =HYPERLINK(""https://exemple.test"")";-600,00;;',
     )
+  })
+
+  it('opens the year from the month picker, its one way there', async () => {
+    api.coverageControllerCoverage.mockImplementation(() =>
+      ok({ months: ['2026-10'], defaultMonth: '2026-10' }),
+    )
+    const user = userEvent.setup()
+    renderPage()
+
+    // No « L’année » card nor « ⇄ Année » label any more (owner's « A »,
+    // 2026-12-18); the tile goes back to the menu.
+    expect(
+      await screen.findByRole('link', { name: 'Retour à Menu' }),
+    ).toHaveAttribute('href', '/menu')
+    expect(screen.queryByRole('link', { name: /année/i })).toBeNull()
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Octobre 2026, choisir un mois ou l’année',
+      }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Toute l’année 2026' }))
+    expect(navigate).toHaveBeenCalledWith({
+      to: '/year-review',
+      search: { year: 2026 },
+    })
+  })
+
+  it('has no year in the picker while the year module is off', async () => {
+    api.coverageControllerCoverage.mockImplementation(() =>
+      ok({ months: [], defaultMonth: '2026-10' }),
+    )
+    const user = userEvent.setup()
+    renderPage('2026-10', [{ id: 'year-review', enabled: false }])
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Octobre 2026, choisir un mois',
+      }),
+    )
+    expect(screen.queryByRole('button', { name: /Toute l’année/ })).toBeNull()
   })
 })
