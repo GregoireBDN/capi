@@ -37,6 +37,7 @@ export type Todo =
   | { kind: 'close'; month: string; missing: number }
   | { kind: 'budget'; month: string }
   | { kind: 'review'; count: number }
+  | { kind: 'capture'; count: number }
   | {
       kind: 'repayment'
       count: number

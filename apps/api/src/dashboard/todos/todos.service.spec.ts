@@ -129,4 +129,38 @@ describe.skipIf(!process.env.DATABASE_URL)('TodosService (database)', () => {
       expect(list[2]).toEqual({ kind: 'review', count: 1 })
     })
   })
+
+  it('counts the payments captured on the phone (#1017)', async () => {
+    await inRollback(async ({ tx, accounts, todos }) => {
+      const checking = await accounts.create({
+        name: 'Compte test',
+        type: 'checking',
+      })
+      const captured = (key: string, toConfirm: boolean) => ({
+        accountId: checking.id,
+        bookingDate: '2026-11-20',
+        amountCents: -1_240,
+        rawLabel: 'Boulangerie test',
+        kind: 'expense' as const,
+        manual: true,
+        dedupeHash: `todos-capture-${key}`,
+        captureSource: 'apple_pay' as const,
+        captureKey: `todos-capture-${key}`,
+        toConfirm,
+      })
+      await tx
+        .insert(transactionsTable)
+        .values(
+          await bankRows(tx, [
+            captured('a', true),
+            captured('b', true),
+            captured('c', false),
+          ]),
+        )
+      expect((await todos.todos(NOW)).todos).toContainEqual({
+        kind: 'capture',
+        count: 2,
+      })
+    })
+  })
 })

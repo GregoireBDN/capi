@@ -13,7 +13,8 @@ import { getMovedItem } from '#/lib/legacy-storage'
  * What gets a token: Claude on this Mac (local MCP), Gemini CLI on this Mac
  * (the same local server, #1056), or a script.
  */
-export type TokenTarget = 'mac' | 'gemini' | 'script'
+/** `phone`: the capture key of « À confirmer » (#1017), scope `capture`. */
+export type TokenTarget = 'mac' | 'gemini' | 'script' | 'phone'
 
 export interface McpSetup {
   /** The app origin: the web server proxies `/api/*` with the bearer token. */
@@ -85,6 +86,37 @@ export function scriptExample({
   return [
     `curl -H ${shellQuote(`Authorization: Bearer ${token}`)}`,
     `  ${shellQuote(`${apiUrl}/api/accounts`)}`,
+  ].join(' \\\n')
+}
+
+/** Where a capture key sends payments (#1017). */
+export function captureUrl(apiUrl: string): string {
+  return `${apiUrl}/api/capture`
+}
+
+/**
+ * One payment sent with a capture key (#1017), as a Shortcut will (#1018):
+ * the amount as typed, the merchant, the source and a key of its own.
+ */
+export function captureExample({
+  apiUrl,
+  token,
+}: Pick<McpSetup, 'apiUrl' | 'token'>): string {
+  const body = JSON.stringify({
+    lines: [
+      {
+        amount: '12,40',
+        merchant: 'Boulangerie',
+        source: 'apple_pay',
+        key: 'essai-0001',
+      },
+    ],
+  })
+  return [
+    `curl -X POST -H ${shellQuote(`Authorization: Bearer ${token}`)}`,
+    `  -H 'Content-Type: application/json'`,
+    `  -d ${shellQuote(body)}`,
+    `  ${shellQuote(captureUrl(apiUrl))}`,
   ].join(' \\\n')
 }
 

@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1725, "lines": 262143 },
+  "sources": { "files": 1746, "lines": 264851 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -198,24 +198,25 @@
     ]
   },
   "web": {
-    "domains": 59,
+    "domains": 60,
     "mutualPairs": [],
     "kernelPairs": [],
     "fan": {
-      "access": { "in": 4, "out": 7 },
-      "access-tokens": { "in": 3, "out": 0 },
+      "access": { "in": 5, "out": 7 },
+      "access-tokens": { "in": 4, "out": 0 },
       "account-core": { "in": 7, "out": 5 },
       "accounts": { "in": 3, "out": 16 },
       "admin-users": { "in": 0, "out": 4 },
       "amount": { "in": 17, "out": 0 },
       "app-nav": { "in": 0, "out": 8 },
-      "app-shell": { "in": 28, "out": 0 },
+      "app-shell": { "in": 29, "out": 0 },
       "auth": { "in": 14, "out": 4 },
       "brand": { "in": 2, "out": 0 },
       "budget": { "in": 5, "out": 10 },
-      "categories": { "in": 11, "out": 3 },
+      "capture": { "in": 0, "out": 6 },
+      "categories": { "in": 12, "out": 3 },
       "crypto": { "in": 3, "out": 8 },
-      "dashboard": { "in": 2, "out": 13 },
+      "dashboard": { "in": 2, "out": 14 },
       "data-export": { "in": 0, "out": 2 },
       "data-key": { "in": 2, "out": 2 },
       "dates": { "in": 6, "out": 0 },
@@ -251,14 +252,14 @@
       "security": { "in": 0, "out": 12 },
       "sessions": { "in": 1, "out": 1 },
       "settings": { "in": 6, "out": 1 },
-      "shared": { "in": 23, "out": 0 },
+      "shared": { "in": 24, "out": 0 },
       "shared-budget": { "in": 3, "out": 6 },
       "sheets": { "in": 23, "out": 0 },
       "spending": { "in": 1, "out": 0 },
       "subscriptions": { "in": 6, "out": 7 },
       "todos": { "in": 1, "out": 3 },
-      "transactions": { "in": 5, "out": 9 },
-      "vivid-row": { "in": 2, "out": 0 },
+      "transactions": { "in": 6, "out": 9 },
+      "vivid-row": { "in": 3, "out": 0 },
       "welcome": { "in": 0, "out": 1 },
       "year-review": { "in": 0, "out": 3 }
     },
@@ -423,7 +424,7 @@
   },
   "functions": {
     "long": {
-      "count": 114,
+      "count": 113,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           176
@@ -643,7 +644,6 @@
         "apps/web/src/components/subscriptions/RecurringEditor.tsx RecurringEditor": [
           506
         ],
-        "apps/web/src/components/todos/TodoList.tsx view": [95],
         "apps/web/src/components/transactions/TransactionRow.tsx TransactionRow": [
           311
         ],
@@ -976,7 +976,7 @@
       }
     },
     "complex": {
-      "count": 144,
+      "count": 143,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1102,7 +1102,6 @@
         "apps/mcp/src/tools/split-writes.ts run": [16],
         "apps/mcp/src/tools/subscription-writes.ts run": [32],
         "apps/mcp/src/tools/subscription-writes.ts shareChange": [25],
-        "apps/mcp/src/tools/todos.ts todoLine": [18],
         "apps/mcp/src/tools/transaction-writes.ts editManualTransaction": [40],
         "apps/mcp/src/tools/transaction-writes.ts run": [31, 28],
         "apps/mcp/src/tools/transactions.ts run": [25],
@@ -2702,6 +2701,6 @@
       "packages/ui/src/components/tab-bar.tsx": 1
     }
   },
-  "updatedOn": "2026-12-17",
-  "updatedAt": "4b0de14b"
+  "updatedOn": "2026-12-18",
+  "updatedAt": "d4d2143"
 }
