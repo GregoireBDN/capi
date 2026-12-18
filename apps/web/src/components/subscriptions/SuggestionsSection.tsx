@@ -15,7 +15,7 @@ import {
 } from './queries'
 import { NO_CATEGORY } from '#/components/categories'
 import { SectionTitle } from '#/components/shared'
-import { RowAmount } from './RecurringList'
+import { RowAmount } from './RecurringRow'
 
 /** Suggestions shown before « + N autres ». */
 const FIRST_SHOWN = 4

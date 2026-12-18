@@ -10,7 +10,7 @@ import type { RecurringItemDto } from '#/api/types.gen'
 import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
 import { formatChargedAfterEnd, formatDayMonth, formatEnd } from './format'
 import { RecurringAvatar } from './RecurringAvatar'
-import { RowAmount } from './RecurringList'
+import { RowAmount } from './RecurringRow'
 
 /**
  * « Résiliés » (#270, made calmer by #784): confirmed items cancelled as of

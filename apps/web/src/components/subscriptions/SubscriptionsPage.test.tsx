@@ -264,10 +264,13 @@ describe('SubscriptionsPage', () => {
     // One short line; the price change is an arrow, named for screen
     // readers, and in words in the editor (#545).
     expect(text(row.textContent)).toContain('dans 5 jours')
-    // Its initial on its category's colour heads the row (#545).
-    const monogram = row.querySelector<HTMLElement>('[data-slot="icon-disc"]')!
-    expect(monogram).toHaveTextContent('S')
-    expect(monogram.style.backgroundColor).toBe('rgb(124, 58, 237)')
+    // A subscription is a card of its own colour (« B · Portefeuille »),
+    // its initial on a frosted square; the first takes the palette's first.
+    expect(row).toHaveAttribute('data-look', 'wallet')
+    expect(row.style.background).toContain('var(--chart-7)')
+    expect(
+      row.querySelector('[data-slot="wallet-monogram"]'),
+    ).toHaveTextContent('S')
 
     const yearly = screen.getByRole('button', {
       name: 'Modifier Cotisation carte',
@@ -280,15 +283,20 @@ describe('SubscriptionsPage', () => {
     expect(inactive.textContent).toContain('Inactif')
   })
 
-  it('shows the debits of the next 30 days', async () => {
+  it('shows the next debit as a card that opens it', async () => {
+    const user = userEvent.setup()
     renderPage()
-    const timeline = await screen.findByRole('list', {
-      name: 'Prochains prélèvements',
+    const next = await screen.findByRole('region', {
+      name: 'Prochain prélèvement',
     })
-    expect(text(timeline.textContent)).toContain('11 nov.Streamflix')
-    // Yearly (March) and inactive items are not expected in the window.
-    expect(timeline).not.toHaveTextContent('Cotisation carte')
-    expect(timeline).not.toHaveTextContent('Vidéo Exemple')
+    // Its name, its day, its amount and how soon, in its card's colour.
+    const card = within(next).getByRole('button', {
+      name: /^Prochain prélèvement : Streamflix, 12,99\s€, dans 5 jours$/,
+    })
+    expect(text(card.textContent)).toContain('Mer. 11 nov.')
+    expect(card.style.background).toContain('var(--chart-7)')
+    await user.click(card)
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Streamflix')
   })
 
   it('shows a prepaid plan monthly, and its renewal to keep or cancel (#314)', async () => {
@@ -324,11 +332,6 @@ describe('SubscriptionsPage', () => {
       'data-progress',
       '0.98',
     )
-    // The renewal is among the upcoming debits.
-    const timeline = screen.getByRole('list', {
-      name: 'Prochains prélèvements',
-    })
-    expect(timeline).toHaveTextContent('Hébergeur Exemple')
 
     const reminders = screen.getByRole('region', { name: 'À renouveler' })
     expect(text(reminders.textContent)).toContain(
@@ -658,10 +661,10 @@ describe('SubscriptionsPage', () => {
       })
       expect(text(row.textContent)).toContain('Résilié · fin le 12 nov.')
       expect(text(row.textContent)).toContain('dans 5 jours')
-      const timeline = screen.getByRole('list', {
-        name: 'Prochains prélèvements',
+      const next = screen.getByRole('region', {
+        name: 'Prochain prélèvement',
       })
-      expect(timeline).toHaveTextContent('Streamflix · dernière échéance')
+      expect(next).toHaveTextContent('dernière échéance')
       expect(screen.queryByText('Résiliés')).toBeNull()
     })
 
@@ -769,7 +772,7 @@ describe('SubscriptionsPage', () => {
         screen.getAllByRole('button', { name: 'Modifier Streamflix' }),
       ).toHaveLength(1)
       expect(
-        screen.queryByRole('list', { name: 'Prochains prélèvements' }),
+        screen.queryByRole('region', { name: 'Prochain prélèvement' }),
       ).toBeNull()
 
       await user.click(

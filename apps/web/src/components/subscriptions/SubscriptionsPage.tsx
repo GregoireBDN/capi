@@ -39,7 +39,9 @@ import { CollapsedSection, EndedSection } from './EndedSection'
 import { RecurringAvatar } from './RecurringAvatar'
 import { EndRecurringSheet } from './EndRecurringSheet'
 import { RecurringEditor } from './RecurringEditor'
-import { monthlyShare, RecurringList } from './RecurringList'
+import { byMonthlyShare, monthlyShare, RecurringList } from './RecurringList'
+import { NextChargeCard } from './NextChargeCard'
+import { walletColors } from './wallet'
 import { RenewalReminders } from './RenewalReminders'
 import { SECTION_COLORS } from './SectionTiles'
 import { countedItems, RecurringSummary } from './RecurringSummary'
@@ -204,10 +206,13 @@ export function SubscriptionsPage() {
 
       {groups && !empty && (
         <>
-          <RecurringSummary
-            groups={groups}
+          <RecurringSummary groups={groups} />
+
+          <NextChargeCard
             items={list.data ?? []}
             today={today}
+            colors={walletColors(byMonthlyShare(groups.subscriptions))}
+            onOpen={setEditing}
           />
 
           <RenewalReminders
@@ -234,6 +239,7 @@ export function SubscriptionsPage() {
                 today={today}
                 onEdit={setEditing}
                 maxMonthlyCents={maxMonthlyCents}
+                look="wallet"
               />
               <RecurringList
                 title="Autres charges fixes"
@@ -242,6 +248,7 @@ export function SubscriptionsPage() {
                 today={today}
                 onEdit={setEditing}
                 maxMonthlyCents={maxMonthlyCents}
+                look="tickets"
               />
               <RecurringList
                 title="Charges variables"

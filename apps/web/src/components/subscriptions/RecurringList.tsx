@@ -1,27 +1,11 @@
-import { cn, Meter } from '@capi/ui'
-import {
-  BanIcon,
-  RefreshCwIcon,
-  TrendingDownIcon,
-  TrendingUpIcon,
-  TriangleAlertIcon,
-  UsersIcon,
-} from 'lucide-react'
+import { cn } from '@capi/ui'
 import type { RecurringItemDto } from '#/api/types.gen'
-import { RecurringAvatar } from './RecurringAvatar'
+import { RecurringAvatar, WalletAvatar } from './RecurringAvatar'
+import { walletColors, walletFill } from './wallet'
+import { RowBody, TicketRow } from './RecurringRow'
 import { formatCents } from '#/lib/money'
 import { SectionTitle } from '#/components/shared'
 import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
-import {
-  CADENCE_UNITS,
-  daysBetween,
-  formatChargedAfterEnd,
-  formatDayMonth,
-  formatEnd,
-  formatPriceChange,
-  formatRelativeDay,
-  shareText,
-} from './format'
 
 interface RecurringListProps {
   title: string
@@ -32,133 +16,19 @@ interface RecurringListProps {
   maxMonthlyCents?: number
   today: string
   onEdit: (item: RecurringItemDto) => void
+  /**
+   * `wallet` (« B · Portefeuille »): each item a card in its own vivid
+   * colour, white text and bar; `tickets`: each item a bill with a stub in
+   * its colour; `rows` (default): rows in one white card.
+   */
+  look?: 'rows' | 'wallet' | 'tickets'
 }
 
-/**
- * A row's one line under its bar (#545: the details are in the editor): when
- * the next charge comes, a prepaid plan's renewal date, an end that comes
- * first, or when an inactive series was last seen.
- */
-function NextDate({ item, today }: { item: RecurringItemDto; today: string }) {
-  if (!item.active)
-    return <>Inactif · {formatRelativeDay(item.lastSeenDate, today)}</>
-  const next = item.nextExpectedDate
-  const { endedOn } = item
-  if (endedOn !== null && (next === null || next >= endedOn)) {
-    return (
-      <span className="inline-flex items-center gap-1">
-        <BanIcon aria-hidden="true" className="size-3.5" />
-        fin le {formatDayMonth(endedOn, today)}
-      </span>
-    )
-  }
-  if (!next) return null
-  if (item.termMonths) {
-    return (
-      <span className="inline-flex items-center gap-1">
-        <RefreshCwIcon aria-hidden="true" className="size-3.5" />
-        <span className="sr-only">Renouvellement </span>
-        {Math.abs(daysBetween(today, next)) <= 30
-          ? formatRelativeDay(next, today)
-          : formatDayMonth(next, today)}
-      </span>
-    )
-  }
-  return <>{formatRelativeDay(next, today)}</>
-}
-
-/**
- * What changed, as icons at the end of a row's line (#545), each named for
- * screen readers; the editor says it in words.
- */
-function RowSignals({
-  item,
-  today,
-  credit,
-}: {
-  item: RecurringItemDto
-  today: string
-  credit: boolean
-}) {
-  const priceChange = formatPriceChange(item, today)
-  const end = formatEnd(item, today)
-  const showsEnd =
-    end !== null &&
-    item.active &&
-    item.nextExpectedDate !== null &&
-    item.nextExpectedDate < item.endedOn!
-  const charged = formatChargedAfterEnd(item, today)
-  if (!priceChange && !showsEnd && !charged && !item.share) return null
-  const up = (item.priceChangeCents ?? 0) > 0
-  return (
-    <span className="ml-auto flex shrink-0 items-center gap-1.5 [&_svg]:size-3.5">
-      {priceChange && (
-        <span
-          className={cn(
-            'flex items-center',
-            up === !credit
-              ? 'text-warning-foreground dark:text-warning'
-              : 'text-success-foreground dark:text-success',
-          )}
-        >
-          {up ? (
-            <TrendingUpIcon aria-hidden="true" />
-          ) : (
-            <TrendingDownIcon aria-hidden="true" />
-          )}
-          <span className="sr-only">{priceChange}</span>
-        </span>
-      )}
-      {item.share && (
-        <span className="text-muted-foreground flex items-center">
-          <UsersIcon aria-hidden="true" />
-          <span className="sr-only">{shareText(item)}</span>
-        </span>
-      )}
-      {showsEnd && (
-        <span className="text-foreground flex items-center">
-          <BanIcon aria-hidden="true" />
-          <span className="sr-only">{end}</span>
-        </span>
-      )}
-      {charged && (
-        <span className="text-warning-foreground dark:text-warning flex items-center">
-          <TriangleAlertIcon aria-hidden="true" />
-          <span className="sr-only">{charged}</span>
-        </span>
-      )}
-    </span>
-  )
-}
-
-/**
- * A row's amount: a month's when the item is monthly or prepaid (its
- * monthly equivalent), otherwise its period's with the period after it
- * (« 48,00 € / an »); « ~ » for a variable amount.
- */
-export function RowAmount({
-  item,
-  credit,
-}: {
-  item: RecurringItemDto
-  credit: boolean
-}) {
-  const monthly = item.termMonths !== null || item.cadence === 'monthly'
-  const cents = item.termMonths
-    ? item.monthlyEquivalentCents
-    : item.typicalAmountCents
-  return (
-    <>
-      {item.amountType === 'variable' && !item.termMonths ? '~ ' : ''}
-      {credit ? '+' : ''}
-      {formatCents(cents)}
-      {!monthly && (
-        <span className="text-muted-foreground text-xs font-normal">
-          {' '}
-          / {CADENCE_UNITS[item.cadence]}
-        </span>
-      )}
-    </>
+/** A section's items in the order shown: the biggest monthly cost first. */
+export function byMonthlyShare(items: readonly RecurringItemDto[]) {
+  return [...items].sort(
+    (a, b) =>
+      monthlyShare(b) - monthlyShare(a) || a.name.localeCompare(b.name, 'fr'),
   )
 }
 
@@ -182,7 +52,9 @@ export function RecurringList({
   today,
   onEdit,
   maxMonthlyCents,
+  look = 'rows',
 }: RecurringListProps) {
+  const wallet = look === 'wallet'
   if (items.length === 0) return null
   const headingId = `recurring-${title.replace(/\W+/g, '-').toLowerCase()}`
   const credit = items[0].direction === 'credit'
@@ -190,10 +62,8 @@ export function RecurringList({
     .filter((item) => item.active && !item.ended)
     // The owner's part of an item shared with a contact (#359).
     .reduce((sum, item) => sum + item.ownYearlyCostCents, 0)
-  const sorted = [...items].sort(
-    (a, b) =>
-      monthlyShare(b) - monthlyShare(a) || a.name.localeCompare(b.name, 'fr'),
-  )
+  const sorted = byMonthlyShare(items)
+  const colors = look === 'rows' ? null : walletColors(sorted)
   const max = Math.max(maxMonthlyCents ?? 0, ...sorted.map(monthlyShare), 1)
   return (
     <section aria-labelledby={headingId} className="space-y-1">
@@ -223,8 +93,29 @@ export function RecurringList({
           </span>
         }
       />
-      <ul className={ROW_LIST}>
+      <ul className={look === 'rows' ? ROW_LIST : 'space-y-2'}>
         {sorted.map((item) => {
+          const own = colors?.get(item.id)
+          if (look === 'tickets' && own) {
+            return (
+              <li key={item.id}>
+                <TicketRow
+                  item={item}
+                  today={today}
+                  color={own}
+                  onOpen={() => onEdit(item)}
+                >
+                  <RowBody
+                    item={item}
+                    today={today}
+                    credit={credit}
+                    max={max}
+                    tint={own}
+                  />
+                </TicketRow>
+              </li>
+            )
+          }
           return (
             <li key={item.id}>
               <button
@@ -232,37 +123,30 @@ export function RecurringList({
                 onClick={() => onEdit(item)}
                 aria-label={`Modifier ${item.name}`}
                 data-active={item.active}
+                data-look={look}
+                style={own ? { background: walletFill(own) } : undefined}
                 className={cn(
-                  ROW_BUTTON,
+                  wallet
+                    ? // A card of its own colour: white text, its signals
+                      // and the « / an » after the amount white too.
+                      'focus-visible:ring-ring/50 relative w-full overflow-hidden rounded-[1.125rem] text-left text-white shadow-[0_10px_20px_-14px_rgb(0_0_0/0.6)] outline-none focus-visible:ring-[3px] active:scale-[0.99] data-[active=false]:grayscale motion-safe:transition-transform [&_span]:text-inherit!'
+                    : ROW_BUTTON,
                   'flex min-w-0 items-center gap-3 px-3 py-2 data-[active=false]:opacity-60',
+                  wallet && 'py-2.5',
                 )}
               >
-                <RecurringAvatar item={item} today={today} />
-                <span className="min-w-0 flex-1 space-y-1">
-                  {/* The amount stays beside the name, which is cut
-                      first (the editor shows it whole). */}
-                  <span className="flex items-baseline gap-x-2">
-                    <span className="min-w-0 flex-1 truncate font-medium">
-                      {item.name}
-                    </span>
-                    <span className="shrink-0 text-right font-semibold whitespace-nowrap tabular-nums">
-                      <RowAmount item={item} credit={credit} />
-                    </span>
-                  </span>
-                  <Meter
-                    data-slot="recurring-bar"
-                    value={monthlyShare(item)}
-                    max={max}
-                    color={item.categoryColor ?? 'var(--muted-foreground)'}
-                    minFill="0.375rem"
-                  />
-                  <span className="text-muted-foreground flex items-center gap-2 text-xs">
-                    <span className="min-w-0 truncate">
-                      <NextDate item={item} today={today} />
-                    </span>
-                    <RowSignals item={item} today={today} credit={credit} />
-                  </span>
-                </span>
+                {wallet ? (
+                  <WalletAvatar item={item} today={today} />
+                ) : (
+                  <RecurringAvatar item={item} today={today} />
+                )}
+                <RowBody
+                  item={item}
+                  today={today}
+                  credit={credit}
+                  max={max}
+                  onColor={wallet}
+                />
               </button>
             </li>
           )

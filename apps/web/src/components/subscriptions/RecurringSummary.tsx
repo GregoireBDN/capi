@@ -1,10 +1,7 @@
-import { AnswerFigure, IconDisc, Legend, SplitBar } from '@capi/ui'
+import { AnswerFigure } from '@capi/ui'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { formatCents, formatWholeEuros } from '#/lib/money'
 import type { RecurringGroups } from './format'
-import { formatDayMonth, upcomingDebits } from './format'
-import { NO_CATEGORY } from '#/components/categories'
-import { SECTION_COLORS } from './SectionTiles'
 
 export interface RecurringPart {
   key: 'subscriptions' | 'fixed' | 'variable'
@@ -13,20 +10,6 @@ export interface RecurringPart {
   /** Yearly / 12, rounded: what the section header shows. */
   monthlyCents: number
 }
-
-/** The section of each part of the total (#767). */
-const PART_SECTIONS = {
-  subscriptions: 'subscription',
-  fixed: 'fixed',
-  variable: 'variable',
-} as const
-
-/** Each part's name in the bar's legend: the sections' titles, short. */
-const PART_LABELS = {
-  subscriptions: 'Abonnements',
-  fixed: 'Fixes',
-  variable: 'Variables',
-} as const
 
 /** Items still counted: active and not cancelled as of today. */
 export function countedItems(items: readonly RecurringItemDto[]) {
@@ -60,83 +43,25 @@ function recurringParts(groups: RecurringGroups): RecurringPart[] {
 }
 
 /**
- * The page's answer (#545, the owner's « A · Barres »): what the recurring
- * debits cost each month, the sum of its sections' headers, then the debits
- * expected over the next 30 days as a strip of monograms and dates (a
- * cancelled item stops before its end date). Recurring incomes have their
- * own section. Hidden while no debit is counted (no block of 0,00 €).
+ * The page's answer (#545; « B · Portefeuille »): what the recurring debits
+ * cost each month, the sum of its sections' headers, and what that makes
+ * in a year. Each section's colour and amount are on its own title, and the
+ * next debit has its own card (`NextChargeCard`). Recurring incomes have
+ * their own section. Hidden while no debit is counted (no block of 0,00 €).
  */
-export function RecurringSummary({
-  groups,
-  items,
-  today,
-}: {
-  groups: RecurringGroups
-  items: readonly RecurringItemDto[]
-  today: string
-}) {
+export function RecurringSummary({ groups }: { groups: RecurringGroups }) {
   const parts = recurringParts(groups)
   if (parts.length === 0) return null
   const monthlyCents = parts.reduce((sum, part) => sum + part.monthlyCents, 0)
-  const upcoming = upcomingDebits(items, today)
-
+  const yearlyCents = parts.reduce((sum, part) => sum + part.yearlyCents, 0)
   return (
     <AnswerFigure label="Chaque mois" value={formatCents(monthlyCents)}>
-      {parts.length > 1 && (
-        // The three parts in their colours (#767), like the sections below,
-        // named under the bar (E: every bar has its legend, #1096).
-        <div className="space-y-2">
-          <SplitBar
-            parts={parts.map((part) => ({
-              key: part.key,
-              value: part.monthlyCents,
-              color: SECTION_COLORS[PART_SECTIONS[part.key]],
-            }))}
-          />
-          <Legend
-            className="gap-x-4"
-            items={parts.map((part) => ({
-              key: part.key,
-              label: PART_LABELS[part.key],
-              color: SECTION_COLORS[PART_SECTIONS[part.key]],
-              amount: formatWholeEuros(part.monthlyCents),
-            }))}
-          />
-        </div>
-      )}
-      {upcoming.length > 0 && (
-        // Scrolls inside the card, never the page (320px). `relative` keeps
-        // each item's `sr-only` text inside the scroller: positioned against
-        // the card, it widened the page (586px at 320px, #684).
-        <ol
-          aria-label="Prochains prélèvements"
-          className="relative -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1"
-        >
-          {upcoming.map(({ key, date, item, last }) => (
-            <li
-              key={key}
-              // A white chip on the page (E: no grey wells, #1096).
-              className="card-surface flex shrink-0 flex-col items-center gap-1 rounded-xl px-2 py-1.5"
-            >
-              <IconDisc
-                color={item.categoryColor ?? NO_CATEGORY}
-                monogram={item.name}
-                size="sm"
-              />
-              <span className="text-muted-foreground text-xs whitespace-nowrap tabular-nums">
-                {/* The year is never needed within 30 days. */}
-                {formatDayMonth(date, date)}
-              </span>
-              <span className="sr-only">
-                {item.name}
-                {last ? ' · dernière échéance' : ''} ·{' '}
-                {item.amountType === 'variable' ? 'environ ' : ''}
-                {formatCents(item.typicalAmountCents)}
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
+      <p className="text-muted-foreground text-[0.75rem]">
+        <span className="text-foreground font-semibold tabular-nums">
+          {formatWholeEuros(yearlyCents)}
+        </span>{' '}
+        par an
+      </p>
     </AnswerFigure>
   )
 }
