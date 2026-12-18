@@ -36,11 +36,11 @@ import {
   FixedBadge,
   KindIcon,
   LINE_KIND,
-  ManualMatchNote,
 } from './preview-parts'
+import { RowMatchNote, type UnlinkChoice } from './manual-match'
 import type { LineKind } from './preview-parts'
 
-interface PreviewRowsProps {
+interface PreviewRowsProps extends UnlinkChoice {
   detail: ImportDetailDto
   categories: CategoryDto[]
   choices: PreviewChoices
@@ -298,7 +298,7 @@ function NewRow(props: LineProps & { row: ImportPreviewRowDto }) {
             <span className="tabular-nums">{formatDate(row.bookingDate)}</span>
             {row.merchant && ` · ${row.merchant}`}
           </p>
-          <ManualMatchNote row={row} />
+          <RowMatchNote {...props} />
         </div>
         {row.fixedFrom && <FixedBadge />}
         <div className="flex w-full items-center gap-3 sm:ml-auto sm:w-auto">

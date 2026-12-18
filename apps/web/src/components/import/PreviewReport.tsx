@@ -28,6 +28,9 @@ import {
   plural,
   sourceLabel,
 } from './format'
+import { EMPTY_CHOICES, isUnlinked } from './commit-payload'
+import type { PreviewChoices } from './commit-payload'
+import { formatForeign } from './manual-match'
 import { LINE_KIND } from './preview-parts'
 import type { LineKind } from './preview-parts'
 
@@ -238,18 +241,28 @@ export function IgnoredColumnsPanel({ columns }: { columns: string[] }) {
 
 /**
  * Expenses noted by hand during the month: how many the file replaces, and
- * the ones it should have replaced but did not (flagged for review).
+ * the ones it should have replaced but did not (flagged for review), with
+ * the ones whose match the owner undid (#1019). A payment captured on the
+ * phone missing from the statement was maybe declined or cancelled.
  */
 export function ManualExpensesPanel({
   preview,
+  choices = EMPTY_CHOICES,
 }: {
   preview: ImportPreviewDto
+  choices?: PreviewChoices
 }) {
   // Expected charges (#661) have their own panel.
-  const matched = preview.rows.filter(
+  const matches = preview.rows.filter(
     (row) => row.manualMatch && !row.manualMatch.expected,
-  ).length
-  const unmatched = preview.unmatchedManual
+  )
+  const matched = matches.filter((row) => !isUnlinked(row, choices)).length
+  const unmatched = [
+    ...preview.unmatchedManual,
+    ...matches
+      .filter((row) => isUnlinked(row, choices))
+      .map((row) => row.manualMatch!),
+  ]
   if (matched === 0 && unmatched.length === 0) return null
   return (
     <Alert variant={unmatched.length > 0 ? 'warning' : 'default'}>
@@ -270,8 +283,11 @@ export function ManualExpensesPanel({
                 <li key={expense.id}>
                   {formatDate(expense.bookingDate)} · {expense.rawLabel} ·{' '}
                   <span className="whitespace-nowrap tabular-nums">
-                    {formatCents(-expense.amountCents)}
+                    {expense.foreign
+                      ? formatForeign(expense.foreign)
+                      : formatCents(-expense.amountCents)}
                   </span>
+                  {expense.captured && ' · refusé ou annulé ?'}
                 </li>
               ))}
             </ul>

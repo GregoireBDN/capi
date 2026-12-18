@@ -217,7 +217,7 @@ export function ImportPreview({
               }))
             }
           />
-          <ManualExpensesPanel preview={detail.preview} />
+          <ManualExpensesPanel preview={detail.preview} choices={choices} />
           <PreviewRows
             detail={detail}
             categories={categories.data ?? []}
@@ -232,6 +232,12 @@ export function ImportPreview({
               setChoices((prev) => ({
                 ...prev,
                 categories: { ...prev.categories, [lineNumber]: categoryId },
+              }))
+            }
+            onUnlinkChange={(lineNumber, unlinked) =>
+              setChoices((prev) => ({
+                ...prev,
+                unlinked: { ...prev.unlinked, [lineNumber]: unlinked },
               }))
             }
             onDetail={setDetail}
