@@ -19,7 +19,7 @@ import { CAPTURE_SOURCES, type CaptureSource } from '#/database/schema'
 
 /** Lines one call may send (a Shortcut sends one, a photo of a bill a few). */
 const CAPTURE_LINES_MAX = 20
-const CAPTURE_MERCHANT_MAX = 255
+export const CAPTURE_MERCHANT_MAX = 255
 const CAPTURE_CARD_MAX = 100
 /** Same characters as the database rule `transactions_capture_key_form`. */
 const CAPTURE_KEY_PATTERN = /^[A-Za-z0-9_.:-]{8,100}$/

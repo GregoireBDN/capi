@@ -21,7 +21,7 @@ import { ENVELOPE_MOVEMENT_REASONS } from '#/database/schema/domain-enums'
 import { transactionsTable } from '#/transactions/transactions.schema'
 import { userText } from '#/database/schema/encrypted'
 
-const envelopeMovementReasonEnum = pgEnum(
+export const envelopeMovementReasonEnum = pgEnum(
   'envelope_movement_reason',
   ENVELOPE_MOVEMENT_REASONS,
 )

@@ -20,7 +20,7 @@ import {
 } from '#/database/schema/domain-enums'
 import { envelopesTable } from '#/envelopes/envelopes.schema'
 
-const dashboardWidgetTypeEnum = pgEnum(
+export const dashboardWidgetTypeEnum = pgEnum(
   'dashboard_widget_type',
   DASHBOARD_WIDGET_TYPES,
 )

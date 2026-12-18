@@ -24,16 +24,20 @@ import { toast } from 'sonner'
 import type {
   AcknowledgeableStep,
   MonthCloseDto,
-  MonthPeriodDto,
   UpdateMonthCloseDto,
 } from '#/api/types.gen'
-import { AskButton } from '#/components/access'
-import { PageHeader, PageTitleEnd } from '#/components/app-shell'
-import { MonthNavigator, MonthToolbar } from '#/components/month'
+import { AskCard } from '#/components/access'
+import { YearCard } from '#/components/year-review'
+import { ReviewModeTile } from '#/components/shared'
+import { ROUTES } from '#/lib/routes'
+import { PageHeader } from '#/components/app-shell'
+import { MonthTitleKeys, MonthTitleLabel } from '#/components/month'
 import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 import { MoneyFlowLink } from '#/components/money-flow'
 import { formatMonth } from '#/lib/calendar'
-import { MonthAnswer, TopCategories } from './MonthAnswer'
+import { useModules } from '#/lib/modules'
+import { MonthBudget, TopCategories } from './MonthAnswer'
+import { SavingsGap } from './SavingsGap'
 import { useFixesLeft, MonthFixes } from './MonthFixes'
 import { Changes, MonthReport } from './MonthReport'
 import {
@@ -144,18 +148,26 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
 
   return (
     <div className="@container mx-auto max-w-2xl space-y-4 pb-4">
-      {/* One « Bilans » page, « Mois · Année » on its toolbar (#712). */}
-      <PageHeader title="Bilans" />
-      {/* « ✳ Demander » the month's review to the assistant (#1059). */}
-      <PageTitleEnd>
-        <AskButton phrase="month-review" context={{ month }} />
-      </PageTitleEnd>
-
-      <MonthToolbar
-        navigator={
-          <MonthNavigator month={month} onMonthChange={onMonthChange} />
+      {/* The same head as Budget and Opérations (the owner, 2026-12-18):
+          the menu's icon on a blue tile, the month under the title,
+          ‹ › at the end; no month bar. */}
+      <PageHeader
+        title="Bilan"
+        leading={
+          <ReviewModeTile
+            mode="month"
+            link={{
+              to: ROUTES.yearReview,
+              search: { year: Number(month.slice(0, 4)) },
+            }}
+          />
         }
-        period={toolbarPeriod(data, report)}
+        description={
+          <MonthTitleLabel month={month} onMonthChange={onMonthChange} />
+        }
+        trailing={
+          <MonthTitleKeys month={month} onMonthChange={onMonthChange} />
+        }
       />
 
       {review.isPending && <PageSkeleton />}
@@ -173,11 +185,16 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
 
       {data && report && (
         <>
-          <MonthAnswer
+          <SavingsGap
             report={report}
             closed={data.status === 'closed'}
             period={data.period}
           />
+          {/* The year and the assistant, one wide card each (owner's
+              « C · Pleine largeur », 2026-12-18), under the answer. */}
+          <YearCardIfOn year={Number(month.slice(0, 4))} />
+          <AskCard phrase="month-review" context={{ month }} />
+          <MonthBudget report={report} />
 
           {data.status === 'open' ? (
             <MonthFixes
@@ -201,7 +218,11 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
             )
           )}
 
-          <TopCategories report={report} onShowAll={() => setSheet('report')} />
+          <TopCategories
+            report={report}
+            month={month}
+            onShowAll={() => setSheet('report')}
+          />
           <MoneyFlowLink month={month} />
           <SharedBudgetsCardIfOn month={month} />
 
@@ -309,9 +330,7 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
 }
 
 /** The period note, until the pill under the month's figure says it. */
-function toolbarPeriod(
-  data: { period: MonthPeriodDto } | undefined,
-  report: unknown,
-): MonthPeriodDto | undefined {
-  return report ? undefined : data?.period
+function YearCardIfOn({ year }: { year: number }) {
+  const isOn = useModules()
+  return isOn('year-review') ? <YearCard year={year} /> : null
 }

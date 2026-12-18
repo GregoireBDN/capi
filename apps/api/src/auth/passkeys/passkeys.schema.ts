@@ -49,7 +49,7 @@ const WEBAUTHN_CHALLENGE_PURPOSES = ['registration', 'authentication'] as const
 export type WebauthnChallengePurpose =
   (typeof WEBAUTHN_CHALLENGE_PURPOSES)[number]
 
-const webauthnChallengePurposeEnum = pgEnum(
+export const webauthnChallengePurposeEnum = pgEnum(
   'webauthn_challenge_purpose',
   WEBAUTHN_CHALLENGE_PURPOSES,
 )

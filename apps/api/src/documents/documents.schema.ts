@@ -23,7 +23,7 @@ export const DOCUMENT_KINDS = [
 ] as const
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number]
 
-const documentKindEnum = pgEnum('document_kind', DOCUMENT_KINDS)
+export const documentKindEnum = pgEnum('document_kind', DOCUMENT_KINDS)
 
 /** What a document's file is: a PDF, or a photo for a receipt (#889) or a cancellation proof (#948). */
 export const DOCUMENT_MEDIA_TYPES = [

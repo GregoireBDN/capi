@@ -29661,7 +29661,9 @@
         "type": "string",
         "enum": [
           "apple_pay",
-          "dictation"
+          "dictation",
+          "screenshot",
+          "photo"
         ]
       },
       "PhoneCaptureDto": {
@@ -29670,9 +29672,9 @@
           "text": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 500,
+            "maxLength": 4000,
             "example": "8 € café",
-            "description": "Dictation: a phrase, one amount and the merchant (« 8 € café », « café 8 »). Apple Pay: the amount, the merchant and the card, one per line."
+            "description": "Dictation: a phrase, one amount and the merchant (« 8 € café », « café 8 »). Apple Pay: the amount, the merchant and the card, one per line. Both at most 500 characters. Screenshot or photo: the text iOS read from the image (never the image), a bank app screen or a receipt."
           },
           "source": {
             "allOf": [
@@ -29692,17 +29694,32 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "nullable": true,
+            "description": "The first line noted; null when an image held nothing new."
           },
           "noted": {
             "type": "string",
             "example": "8,00 € · Café",
             "description": "What was noted, in French, for the phone to show."
+          },
+          "skipped": {
+            "type": "number",
+            "description": "Payments of an image already in Capi (captured or imported), not noted again."
+          },
+          "unreadable": {
+            "description": "Lines of an image that gave no payment, to show the owner; never stored.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
           "id",
-          "noted"
+          "noted",
+          "skipped",
+          "unreadable"
         ]
       },
       "CaptureCardDto": {

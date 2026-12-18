@@ -28,17 +28,20 @@ import {
 } from '#/database/schema/domain-enums'
 import { encryptedText, userText } from '#/database/schema/encrypted'
 
-const cryptoPriceSourceEnum = pgEnum(
+export const cryptoPriceSourceEnum = pgEnum(
   'crypto_price_source',
   CRYPTO_PRICE_SOURCES,
 )
-const cryptoHoldingOriginEnum = pgEnum(
+export const cryptoHoldingOriginEnum = pgEnum(
   'crypto_holding_origin',
   CRYPTO_HOLDING_ORIGINS,
 )
-const cryptoKeyFamilyEnum = pgEnum('crypto_key_family', CRYPTO_KEY_FAMILIES)
-const cryptoChainEnum = pgEnum('crypto_chain', CRYPTO_CHAINS)
-const bitcoinAddressTypeEnum = pgEnum(
+export const cryptoKeyFamilyEnum = pgEnum(
+  'crypto_key_family',
+  CRYPTO_KEY_FAMILIES,
+)
+export const cryptoChainEnum = pgEnum('crypto_chain', CRYPTO_CHAINS)
+export const bitcoinAddressTypeEnum = pgEnum(
   'bitcoin_address_type',
   BITCOIN_ADDRESS_TYPES,
 )

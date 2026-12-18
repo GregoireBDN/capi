@@ -70,7 +70,7 @@ interface FoundAmount {
  * The phrase's amount: the first number with a currency, else the first
  * number. Null when the text has no number.
  */
-function findAmount(text: string): FoundAmount | null {
+export function findAmount(text: string): FoundAmount | null {
   let first: FoundAmount | null = null
   for (const match of text.matchAll(AMOUNT)) {
     const groups = match.groups ?? {}

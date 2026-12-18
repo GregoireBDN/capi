@@ -1,50 +1,48 @@
-import {
-  Amount,
-  Badge,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@capi/ui'
+import { Amount, IconDisc, ItemRow } from '@capi/ui'
+import { ShoppingCartIcon } from 'lucide-react'
 import type { ForecastDto, ForecastItemDto } from '#/api/types.gen'
+import { SectionTitle } from '#/components/shared'
 import {
   formatRelativeDay,
   formatShortDay,
   RecurringCategoryIcon,
 } from '#/components/subscriptions'
-import { formatCents } from '#/lib/money'
-import { plural } from '#/lib/plural'
+import { formatWholeEuros } from '#/lib/money'
 
-function ItemRow({ item }: { item: ForecastItemDto }) {
+function ItemCard({ item }: { item: ForecastItemDto }) {
   const late = item.expectedDate !== item.date
   return (
-    <li className="flex items-start gap-2 text-sm">
-      <span className="mt-px flex">
-        <RecurringCategoryIcon item={item} size="sm" />
-      </span>
-      {/* Name and amount on one line; the "not imported yet" note under both
-          so a long name keeps the width it needs. */}
-      <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
-        <span className="min-w-0 flex-1 break-words">{item.name}</span>
-        <Amount
-          cents={item.amountCents}
-          approximate={item.amountType === 'variable'}
-          className="ml-auto shrink-0 font-normal"
-        />
-        {late && (
-          <span className="text-muted-foreground basis-full text-xs">
-            Prévu le {formatShortDay(item.expectedDate)}, pas encore importé
+    <li>
+      <ItemRow
+        variant="card"
+        // The disc gives its room to the name on the narrowest phones.
+        leading={
+          <span className="flex max-[360px]:hidden">
+            <RecurringCategoryIcon item={item} />
           </span>
-        )}
-      </span>
+        }
+        title={item.name}
+        // Its date has passed: still awaited, not imported yet (the date says it).
+        subtitle={
+          late ? `Prévu le ${formatShortDay(item.expectedDate)}` : undefined
+        }
+        amount={
+          <Amount
+            cents={item.amountCents}
+            whole
+            approximate={item.amountType === 'variable'}
+          />
+        }
+      />
     </li>
   )
 }
 
 /**
  * The expected recurring items until month end, by day (typical amounts,
- * `~` for variable ones), then the day-to-day spending estimate.
+ * `~` for variable ones), then the day-to-day spending estimate. E: the
+ * title on the page, each day's date above its items, one card per item
+ * (no timeline line).
  */
 export function ForecastItems({ forecast }: { forecast: ForecastDto }) {
   const { items, estimate, today } = forecast
@@ -54,71 +52,52 @@ export function ForecastItems({ forecast }: { forecast: ForecastDto }) {
   }
 
   return (
-    <Card size="sm" className="min-w-0">
-      <CardHeader>
-        <CardTitle>D’ici la fin du mois</CardTitle>
-        <CardDescription>
-          {items.length === 0
-            ? 'Aucune opération récurrente attendue.'
-            : `${plural(items.length, 'opération récurrente attendue', 'opérations récurrentes attendues')}.`}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {items.length > 0 && (
-          <ol aria-label="Opérations attendues" className="space-y-3">
-            {[...days].map(([date, entries]) => (
-              <li key={date} className="relative border-l-2 pl-3">
-                <span
-                  aria-hidden="true"
-                  className="bg-background border-primary absolute top-1 -left-[7px] size-3 rounded-full border-2"
-                />
-                <p className="text-sm font-medium first-letter:uppercase">
-                  {formatShortDay(date)}
-                  <span className="text-muted-foreground font-normal">
-                    {' '}
-                    · {formatRelativeDay(date, today)}
-                  </span>
-                </p>
-                <ul className="mt-1 space-y-1">
-                  {entries.map((item) => (
-                    <ItemRow
-                      key={`${item.recurringItemId}-${item.expectedDate}`}
-                      item={item}
-                    />
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ol>
-        )}
-        {estimate && estimate.days > 0 && (
-          <div className="flex flex-wrap items-start gap-x-2 gap-y-1 pt-3 text-sm">
-            {/* At 320px the amount goes under the label rather than squeeze
-                « Dépenses courantes » and its badge out of their box. */}
-            <span className="min-w-[7rem] flex-1 space-y-0.5">
-              <span className="flex flex-wrap items-center gap-2">
-                Dépenses courantes
-                <Badge variant="info" outline>
-                  estimation
-                </Badge>
-              </span>
-              <span className="text-muted-foreground block text-xs">
-                {formatCents(estimate.dailyCents)} par jour sur{' '}
-                {plural(estimate.days, 'jour')}, d’après vos dépenses du{' '}
-                {formatShortDay(estimate.basedOnFrom)} au{' '}
-                {formatShortDay(estimate.basedOnTo)}
-              </span>
+    <section aria-labelledby="forecast-items-title" className="space-y-1.5">
+      <SectionTitle id="forecast-items-title" title="D’ici la fin du mois" />
+      {items.length > 0 && (
+        <ol aria-label="Opérations attendues" className="space-y-3">
+          {[...days].map(([date, entries]) => (
+            <li key={date} className="space-y-1.5">
+              <h3 className="px-1 text-sm font-semibold first-letter:uppercase">
+                {formatShortDay(date)}
+                <span className="text-muted-foreground font-normal">
+                  {' '}
+                  · {formatRelativeDay(date, today)}
+                </span>
+              </h3>
+              <ul className="space-y-2">
+                {entries.map((item) => (
+                  <ItemCard
+                    key={`${item.recurringItemId}-${item.expectedDate}`}
+                    item={item}
+                  />
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ol>
+      )}
+      {estimate && estimate.days > 0 && (
+        <ItemRow
+          variant="card"
+          className={items.length > 0 ? 'mt-3' : undefined}
+          leading={
+            <IconDisc size="md" className="max-[360px]:hidden">
+              <ShoppingCartIcon />
+            </IconDisc>
+          }
+          title="Au quotidien"
+          // The estimate's base in a few words; the dates for readers.
+          subtitle={
+            <span
+              title={`D’après vos dépenses du ${formatShortDay(estimate.basedOnFrom)} au ${formatShortDay(estimate.basedOnTo)}`}
+            >
+              ~ {formatWholeEuros(estimate.dailyCents)} par jour
             </span>
-            <span className="ml-auto">
-              <Amount
-                cents={estimate.totalCents}
-                approximate
-                className="font-normal"
-              />
-            </span>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+          }
+          amount={<Amount cents={estimate.totalCents} whole approximate />}
+        />
+      )}
+    </section>
   )
 }

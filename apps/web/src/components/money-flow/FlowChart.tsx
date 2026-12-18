@@ -7,7 +7,7 @@ import type { FlowLook } from './blocks'
 import { labelY, layoutDeep, layoutFlow, ribbonPath } from './layout'
 import type { PlacedNode, Ribbon } from './layout'
 
-interface FlowItem {
+export interface FlowItem {
   key: string
   amountCents: number
   look: FlowLook
@@ -23,6 +23,8 @@ interface FlowChartProps {
   /** With a month, each target opens its block's page. */
   month?: string
   label: string
+  /** Always landscape: the parts' column at any width (the preview). */
+  wide?: boolean
 }
 
 /** A node's bar, in px. */
@@ -40,6 +42,7 @@ export function FlowChart(props: FlowChartProps) {
   if (!props.targets.some((t) => t.parts?.length)) {
     return <TwoColumns {...props} />
   }
+  if (props.wide) return <ThreeColumns {...props} />
   return (
     <>
       <div className="lg:hidden">
@@ -213,7 +216,7 @@ function Bar({
 }
 
 const PILL =
-  'glass-well absolute flex -translate-y-1/2 items-center gap-1 rounded-full px-2.5 py-1 leading-tight whitespace-nowrap tabular-nums'
+  'glass-card absolute flex -translate-y-1/2 items-center gap-1 rounded-full px-2.5 py-1 leading-tight whitespace-nowrap tabular-nums'
 
 function PillText({ item, bold }: { item: FlowItem; bold?: boolean }) {
   return (

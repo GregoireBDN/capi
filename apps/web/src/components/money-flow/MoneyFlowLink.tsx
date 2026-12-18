@@ -17,7 +17,7 @@ export function MoneyFlowLink({ month }: { month: string }) {
       >
         <WaypointsIcon className="size-5" />
       </span>
-      <span className="flex-1 font-semibold">Où va l&apos;argent</span>
+      <span className="flex-1 font-semibold">Répartition</span>
       <ChevronRightIcon aria-hidden className="text-muted-foreground size-5" />
     </Link>
   )

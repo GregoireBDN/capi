@@ -1,8 +1,5 @@
-import { cn } from '@capi/ui'
 import { useMatches } from '@tanstack/react-router'
 import { useSetPageMonthSlot } from '#/components/app-shell'
-import { ReviewTabs } from '#/components/month-close'
-import { useModules } from '#/lib/modules'
 
 /**
  * Where a month page's month goes (#401, the owner's « B. Barre du mois »,
@@ -11,46 +8,22 @@ import { useModules } from '#/lib/modules'
  * #505). `MonthNavigator` renders into it through a portal. A month
  * page's route declares `staticData.monthBar`, so the bar's room is kept
  * from the first render until its month is in (`data-month-placeholder`,
- * hidden by `globals.css` then): nothing moves on load. A page with two
- * tabs (`staticData.pageTabs`: Bilans « Mois · Année », #712) has them first: before the month
- * in the same bar on a computer, a bar of their own above it on a phone
- * (#505); alone on a tab without a month (Comptes).
+ * hidden by `globals.css` then): nothing moves on load. Bilans' « Mois ·
+ * Année » tabs went (owner, 2026-12-18): a « 2026 › » button by the title.
  */
 export function MonthBarSlot() {
   const setMonthSlot = useSetPageMonthSlot()
   const monthPage = useMatches({
     select: (matches) => matches.some((match) => match.staticData.monthBar),
   })
-  // The page's two tabs above its month (#498, #711), with the month in
-  // the URL.
-  const found = useMatches({
-    select: (matches) => {
-      const match = matches.find((m) => m.staticData.pageTabs)
-      if (!match?.staticData.pageTabs) return null
-      const search = match.search as { month?: unknown; year?: unknown }
-      return {
-        ...match.staticData.pageTabs,
-        month: typeof search.month === 'string' ? search.month : undefined,
-        // Bilans' year (#712), carried to the month and back.
-        year: typeof search.year === 'number' ? search.year : undefined,
-      }
-    },
-  })
-  // Bilans' « Mois · Année » only while both modules are on (#982): one
-  // tab alone is no choice.
-  const isOn = useModules()
-  const tabs =
-    found?.page === 'reviews' && !(isOn('month-close') && isOn('year-review'))
-      ? null
-      : found
   return (
     <div
       data-month-bar={monthPage || undefined}
       // Shown on a month page only: once its month is in, or keeping its
-      // room until then; and on a page with tabs (#711). Not part of the header (the owner, #505): the
-      // toolbar's bars are the top of the page, above its title, and
-      // scroll with it.
-      className="relative z-10 hidden shrink-0 has-[[data-month-placeholder]]:block has-[[data-page-month]:not(:empty)]:block has-[[data-slot=page-tabs]]:block"
+      // room until then. Not part of the header (the owner, #505): the
+      // toolbar's bar is the top of the page, above its title, and
+      // scrolls with it.
+      className="relative z-10 hidden shrink-0 has-[[data-month-placeholder]]:block has-[[data-page-month]:not(:empty)]:block"
     >
       {/* The month's toolbar (#505, the owner's « barre d'outils + état »,
           flat in E, #1088), as wide as the page's content: the page's tabs
@@ -66,22 +39,7 @@ export function MonthBarSlot() {
           // beside the sidebar (844px, #684).
           className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:gap-3"
         >
-          {tabs && (
-            <div className={cn(TRACK, 'md:w-[15rem] md:shrink-0')}>
-              <ReviewTabs
-                current={tabs.tab}
-                month={tabs.month}
-                year={tabs.year}
-              />
-            </div>
-          )}
-          <div
-            className={cn(
-              'md:min-w-[12rem] md:flex-1',
-              // No empty bar beside a tab without a month (Comptes, #711).
-              'has-[[data-page-month]:empty]:not-has-[[data-month-placeholder]]:hidden',
-            )}
-          >
+          <div className="has-[[data-page-month]:empty]:not-has-[[data-month-placeholder]]:hidden md:min-w-[12rem] md:flex-1">
             <div
               ref={setMonthSlot}
               data-page-month
@@ -100,8 +58,3 @@ export function MonthBarSlot() {
     </div>
   )
 }
-
-/** The page tabs' track (E, #1088): the faint fill of a segmented control
- * (`glass-bar`), the current tab a white thumb on it. The month has none:
- * its ‹ › discs and its name sit on the page. */
-const TRACK = 'glass-bar rounded-full p-[3px]'

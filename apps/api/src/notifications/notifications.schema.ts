@@ -21,7 +21,7 @@ import { ownerColumn } from '#/database/schema/owner'
 import { encryptedText } from '#/database/schema/encrypted'
 import { NOTIFICATION_TEXT_UNSAFE } from './notification-text'
 
-const notificationChannelEnum = pgEnum(
+export const notificationChannelEnum = pgEnum(
   'notification_channel',
   NOTIFICATION_CHANNELS,
 )

@@ -18,7 +18,7 @@ import type { ImportPreviewData } from '#/imports/preview/preview.types'
 import { importProfilesTable } from '#/imports/profiles/import-profiles.schema'
 import { userJson } from '#/database/schema/encrypted'
 
-const importSourceEnum = pgEnum('import_source', IMPORT_SOURCES)
+export const importSourceEnum = pgEnum('import_source', IMPORT_SOURCES)
 
 /**
  * One uploaded file. Created when the file is previewed; `committedAt` is set
