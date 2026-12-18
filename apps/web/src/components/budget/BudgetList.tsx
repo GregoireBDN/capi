@@ -155,7 +155,7 @@ function shortAmount(cents: number) {
 
 /**
  * « reste 22 € / 50 € », what is left on the target (the owner, 2026-12-12:
- * not « restants » alone; a tiny « reste » above it since #1090). Once over,
+ * not « restants » alone; « reste » for screen readers only, #1090). Once over,
  * `OverPill` says it.
  */
 function LeftToSpend({ item }: { item: BudgetLineDto }) {

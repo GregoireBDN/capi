@@ -129,7 +129,7 @@ function VividRow({
       </span>
       <span className="min-w-0 flex-1 truncate font-semibold">{name}</span>
       <span className="shrink-0 font-bold whitespace-nowrap tabular-nums">
-        {/* A tiny « reste » above the amount (#1090); over, the amber
+        {/* « reste » for screen readers only (#1090); over, the amber
             pill of Budget. */}
         {over ? (
           <OverPill amount={formatWholeEuros(-remainingCents)} />

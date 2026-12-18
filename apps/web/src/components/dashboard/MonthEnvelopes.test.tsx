@@ -290,8 +290,8 @@ describe('MonthEnvelopes', () => {
     // What's left, in the warning tone while ahead of the pace (#405: one
     // line per envelope).
     expect(row).toHaveTextContent(text('reste 60 €'))
-    // A tiny « reste » above each amount (#1090, « C »).
-    expect(within(row).getByText('reste')).toBeInTheDocument()
+    // « reste » for screen readers only, never on screen (#1090).
+    expect(within(row).getByText('reste')).toHaveClass('sr-only')
     // A tick where 80 % is spent (#1090).
     expect(row.querySelector('[data-slot="meter-mark"]')).toBeInTheDocument()
     expect(

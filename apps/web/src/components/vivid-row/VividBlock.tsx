@@ -107,18 +107,13 @@ export function VividBlock({
 }
 
 /**
- * A budget's amount with a tiny grey « reste » set just above it (the
- * owner's « C · Mini mot au-dessus », #1090): the amount says what it is
- * without taking width from the name.
+ * A budget's amount: what is left, the word « reste » said to screen
+ * readers only (the owner, 2026-12-18, #1090: never shown on screen).
  */
 export function LeftAmount({ children }: { children: ReactNode }) {
   return (
-    // The word floats over the amount, in the row's top padding: the row
-    // keeps its height and the name its line.
-    <span className="relative inline-block">
-      <span className="text-muted-foreground absolute right-0 bottom-full text-[0.625rem] leading-none font-normal">
-        reste<span className="sr-only"> </span>
-      </span>
+    <span>
+      <span className="sr-only">reste </span>
       {children}
     </span>
   )
