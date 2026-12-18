@@ -1,17 +1,9 @@
 import { useRegisterPageAction, PageHeader } from '#/components/app-shell'
-import {
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  Skeleton,
-  cn,
-} from '@capi/ui'
+import { Button, Card, CardContent, Skeleton, cn } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { PlusIcon, TagIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
+import type { ReactNode } from 'react'
 import type { CategoryDto, TransactionKind } from '#/api/types.gen'
 import { KIND_GROUP_LABELS, TRANSACTION_KINDS } from '#/components/shared'
 import { categoriesQuery } from '#/lib/queries'
@@ -42,6 +34,37 @@ function CategoryList({
   )
 }
 
+/**
+ * A titled group of categories: its name and count above, on the page,
+ * and the list in a card (direction E, #1097: titles above cards).
+ */
+function CategorySection({
+  title,
+  count,
+  note,
+  children,
+}: {
+  title: string
+  count: number
+  note?: string
+  children: ReactNode
+}) {
+  const id = useId()
+  return (
+    <section aria-labelledby={id} className="space-y-2">
+      <div className="space-y-0.5 px-3">
+        <h2 id={id} className="text-muted-foreground text-sm font-medium">
+          {title} <span className="font-normal">({count})</span>
+        </h2>
+        {note && <p className="text-muted-foreground text-xs">{note}</p>}
+      </div>
+      <Card className="py-0">
+        <CardContent className="py-3">{children}</CardContent>
+      </Card>
+    </section>
+  )
+}
+
 /** The active categories of one kind (expenses, income or transfers). */
 function KindCard({
   kind,
@@ -53,27 +76,17 @@ function KindCard({
   onDelete: (category: CategoryDto) => void
 }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          {KIND_GROUP_LABELS[kind]}{' '}
-          <span className="text-muted-foreground font-normal">
-            ({categories.length})
-          </span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        {categories.length > 0 ? (
-          <CategoryList
-            label={KIND_GROUP_LABELS[kind]}
-            categories={categories}
-            onDelete={onDelete}
-          />
-        ) : (
-          <p className="text-muted-foreground text-sm">Aucune catégorie.</p>
-        )}
-      </CardContent>
-    </Card>
+    <CategorySection title={KIND_GROUP_LABELS[kind]} count={categories.length}>
+      {categories.length > 0 ? (
+        <CategoryList
+          label={KIND_GROUP_LABELS[kind]}
+          categories={categories}
+          onDelete={onDelete}
+        />
+      ) : (
+        <p className="text-muted-foreground text-sm">Aucune catégorie.</p>
+      )}
+    </CategorySection>
   )
 }
 
@@ -85,27 +98,17 @@ function ArchivedCard({
   onDelete: (category: CategoryDto) => void
 }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          Archivées{' '}
-          <span className="text-muted-foreground font-normal">
-            ({categories.length})
-          </span>
-        </CardTitle>
-        <CardDescription>
-          Absentes des listes de choix ; leurs opérations, budgets et
-          statistiques restent visibles.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <CategoryList
-          label="Catégories archivées"
-          categories={categories}
-          onDelete={onDelete}
-        />
-      </CardContent>
-    </Card>
+    <CategorySection
+      title="Archivées"
+      count={categories.length}
+      note="Absentes des listes de choix ; leurs opérations, budgets et statistiques restent visibles."
+    >
+      <CategoryList
+        label="Catégories archivées"
+        categories={categories}
+        onDelete={onDelete}
+      />
+    </CategorySection>
   )
 }
 

@@ -11,28 +11,56 @@ const THEMES: readonly { value: ThemeMode; label: string }[] = [
 ]
 
 /**
- * The two looks a preview draws. An illustration of each theme, so its
- * colours stay the same whatever the current theme.
+ * The two looks a preview draws, in direction E (#1097): a grey-blue page
+ * under white cards (light), graphite under a lighter graphite (dark), the
+ * same royal blue. An illustration of each theme, so its colours stay the
+ * same whatever the current theme.
  */
 const LOOKS = {
-  light: { page: '#eef1f8', card: '#ffffff', line: '#d5dae6', key: '#2f6fe0' },
-  dark: { page: '#141633', card: '#23264a', line: '#41466f', key: '#4cc3e6' },
+  light: {
+    page: '#eef1f6',
+    card: '#ffffff',
+    shadow: '#0f172a14',
+    ink: '#14161c',
+    line: '#d6dbe6',
+    key: '#2f63e1',
+    track: '#14161c14',
+  },
+  dark: {
+    page: '#0b0d14',
+    card: '#171a26',
+    shadow: '#00000099',
+    ink: '#eef0f5',
+    line: '#343a4f',
+    key: '#5b8cff',
+    track: '#eef0f51f',
+  },
 } as const
 
-/** A tiny phone screen: a title, two cards and a key. */
+/**
+ * A tiny phone screen in E: the big figure and its bar flat on the page,
+ * two white cards with their soft shadow, the tab bar floating at the
+ * bottom with the blue +.
+ */
 function Screen({ look }: { look: keyof typeof LOOKS }) {
   const c = LOOKS[look]
   return (
     <>
       <rect width="60" height="80" fill={c.page} />
-      <rect x="8" y="9" width="24" height="5" rx="2.5" fill={c.line} />
-      <rect x="8" y="20" width="44" height="18" rx="5" fill={c.card} />
-      <rect x="13" y="26" width="20" height="3" rx="1.5" fill={c.line} />
-      <rect x="13" y="31" width="12" height="3" rx="1.5" fill={c.key} />
-      <rect x="8" y="42" width="44" height="18" rx="5" fill={c.card} />
-      <rect x="13" y="48" width="26" height="3" rx="1.5" fill={c.line} />
-      <rect x="13" y="53" width="16" height="3" rx="1.5" fill={c.line} />
-      <circle cx="30" cy="70" r="4.5" fill={c.key} />
+      <rect x="8" y="8" width="26" height="7" rx="2" fill={c.ink} />
+      <rect x="8" y="19" width="44" height="3" rx="1.5" fill={c.track} />
+      <rect x="8" y="19" width="28" height="3" rx="1.5" fill={c.key} />
+      <rect x="8" y="28.8" width="44" height="13" rx="4" fill={c.shadow} />
+      <rect x="8" y="28" width="44" height="13" rx="4" fill={c.card} />
+      <rect x="13" y="33" width="18" height="3" rx="1.5" fill={c.line} />
+      <rect x="40" y="33" width="8" height="3" rx="1.5" fill={c.ink} />
+      <rect x="8" y="45.8" width="44" height="13" rx="4" fill={c.shadow} />
+      <rect x="8" y="45" width="44" height="13" rx="4" fill={c.card} />
+      <rect x="13" y="50" width="22" height="3" rx="1.5" fill={c.line} />
+      <rect x="40" y="50" width="8" height="3" rx="1.5" fill={c.ink} />
+      <rect x="12" y="66.8" width="36" height="9" rx="4.5" fill={c.shadow} />
+      <rect x="12" y="66" width="36" height="9" rx="4.5" fill={c.card} />
+      <circle cx="30" cy="70.5" r="3.2" fill={c.key} />
     </>
   )
 }
@@ -98,8 +126,8 @@ export function ThemeTiles({ labelledBy }: { labelledBy: string }) {
         >
           <span
             className={cn(
-              'block w-full max-w-28 overflow-hidden rounded-xl shadow-sm transition-shadow',
-              'ring-2 ring-transparent ring-offset-2 ring-offset-transparent',
+              'shadow-glass-md block w-full max-w-28 overflow-hidden rounded-xl transition-shadow',
+              'ring-2 ring-transparent ring-offset-2 ring-offset-transparent dark:ring-white/10 dark:ring-offset-0',
               'group-data-[state=on]/theme:ring-primary',
             )}
           >

@@ -183,11 +183,12 @@ export function ModulesSettings({ highlight }: { highlight?: ModuleId }) {
                     <div
                       key={child}
                       id={`module-${child}`}
-                      className="px-3 pb-3"
+                      className="pr-1 pl-9 max-[359px]:pl-6"
                     >
+                      {/* Indented under its parent, no grey well (direction E, #1097). */}
                       <div
                         className={cn(
-                          'glass-bar rounded-[14px]',
+                          'rounded-[14px]',
                           highlight === child && 'ring-primary/60 ring-2',
                         )}
                       >

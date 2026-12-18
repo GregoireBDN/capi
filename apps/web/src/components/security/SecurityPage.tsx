@@ -235,7 +235,7 @@ export function SecurityPage({
 const HERO = {
   ok: {
     icon: <ShieldCheckIcon />,
-    tone: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+    tone: 'bg-success/15 text-success',
     title: 'Tout est en ordre',
     action: null,
   },
@@ -253,7 +253,11 @@ const HERO = {
   },
 } as const
 
-/** The answer first: all good, or the one thing to do and its button. */
+/**
+ * The answer first: all good, or the one thing to do and its button. Flat
+ * on the page like the top of every screen in direction E (#1097): only
+ * the rows under it, which are tapped, are cards.
+ */
 function Hero({
   state,
   onAct,
@@ -265,7 +269,7 @@ function Hero({
   return (
     <section
       aria-label="État"
-      className="glass-card rounded-card flex flex-col items-center gap-3 px-4 py-6 text-center"
+      className="mx-auto flex w-full max-w-md flex-col items-center gap-3 px-4 pt-2 pb-4 text-center"
     >
       <span
         aria-hidden
