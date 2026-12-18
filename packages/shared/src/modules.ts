@@ -70,6 +70,11 @@ export interface ModuleManifest {
    * their pages closed while it is off; their values keep counting.
    */
   readonly accountTypes: readonly string[]
+  /**
+   * Its kinds of « À faire » (`TodoKind`, #984): not listed, not counted and
+   * not reminded while it is off; what they point to stays.
+   */
+  readonly todoKinds: readonly string[]
 }
 
 /** A manifest, checked against `ModuleManifest`. */
@@ -96,6 +101,7 @@ const assistant = defineModule({
   notificationKinds: [],
   mcpTools: [],
   accountTypes: [],
+  todoKinds: [],
 })
 
 const subscriptions = defineModule({
@@ -116,6 +122,7 @@ const subscriptions = defineModule({
   ],
   mcpTools: ['subscriptions', 'review_subscriptions', 'cancel_subscription'],
   accountTypes: [],
+  todoKinds: ['renewal', 'subscriptions'],
 })
 
 const sharedExpenses = defineModule({
@@ -141,6 +148,7 @@ const sharedExpenses = defineModule({
     'forgive_debt',
   ],
   accountTypes: [],
+  todoKinds: ['repayment'],
 })
 
 const sharedBudget = defineModule({
@@ -155,6 +163,7 @@ const sharedBudget = defineModule({
   notificationKinds: [],
   mcpTools: [],
   accountTypes: [],
+  todoKinds: [],
 })
 
 /**
@@ -174,6 +183,7 @@ const fuel = defineModule({
   notificationKinds: [],
   mcpTools: ['fuel_month', 'note_fuel_trip'],
   accountTypes: [],
+  todoKinds: [],
 })
 
 const envelopes = defineModule({
@@ -188,6 +198,7 @@ const envelopes = defineModule({
   notificationKinds: ['envelope_filled', 'envelope_due'],
   mcpTools: ['create_envelope', 'add_to_envelope'],
   accountTypes: [],
+  todoKinds: [],
 })
 
 const investments = defineModule({
@@ -208,6 +219,7 @@ const investments = defineModule({
     'sync_security_positions',
   ],
   accountTypes: ['employee_savings'],
+  todoKinds: ['values'],
 })
 
 /**
@@ -228,6 +240,7 @@ const pea = defineModule({
   notificationKinds: [],
   mcpTools: [],
   accountTypes: ['brokerage'],
+  todoKinds: [],
 })
 
 const lifeInsurance = defineModule({
@@ -242,6 +255,7 @@ const lifeInsurance = defineModule({
   notificationKinds: [],
   mcpTools: [],
   accountTypes: ['life_insurance'],
+  todoKinds: [],
 })
 
 const securities = defineModule({
@@ -256,6 +270,7 @@ const securities = defineModule({
   notificationKinds: [],
   mcpTools: [],
   accountTypes: ['securities'],
+  todoKinds: [],
 })
 
 const crypto = defineModule({
@@ -270,6 +285,7 @@ const crypto = defineModule({
   notificationKinds: [],
   mcpTools: ['sync_crypto_holdings'],
   accountTypes: ['crypto'],
+  todoKinds: [],
 })
 
 const documents = defineModule({
@@ -284,6 +300,7 @@ const documents = defineModule({
   notificationKinds: [],
   mcpTools: ['file_document'],
   accountTypes: [],
+  todoKinds: [],
 })
 
 const salary = defineModule({
@@ -298,6 +315,7 @@ const salary = defineModule({
   notificationKinds: [],
   mcpTools: ['add_payslip'],
   accountTypes: [],
+  todoKinds: [],
 })
 
 const forecast = defineModule({
@@ -312,6 +330,7 @@ const forecast = defineModule({
   notificationKinds: ['month_end_below_threshold'],
   mcpTools: ['month_end_forecast'],
   accountTypes: [],
+  todoKinds: [],
 })
 
 const monthClose = defineModule({
@@ -326,6 +345,7 @@ const monthClose = defineModule({
   notificationKinds: ['close_month'],
   mcpTools: ['month_close_status', 'close_months', 'update_month_review'],
   accountTypes: [],
+  todoKinds: ['close'],
 })
 
 const yearReview = defineModule({
@@ -340,6 +360,7 @@ const yearReview = defineModule({
   notificationKinds: [],
   mcpTools: ['year_review'],
   accountTypes: [],
+  todoKinds: [],
 })
 
 /** Every module's manifest, by id. */
@@ -467,6 +488,11 @@ export function moduleOfNotificationKind(kind: string): ModuleId | undefined {
 /** The module a kind of account (`AccountType`) belongs to, if any (#983). */
 export function moduleOfAccountType(type: string): ModuleId | undefined {
   return MODULE_IDS.find((id) => MODULES[id].accountTypes.includes(type))
+}
+
+/** The module a kind of « À faire » (`TodoKind`) belongs to, if any (#984). */
+export function moduleOfTodoKind(kind: string): ModuleId | undefined {
+  return MODULE_IDS.find((id) => MODULES[id].todoKinds.includes(kind))
 }
 
 /** The module an MCP tool belongs to, if any. */

@@ -18,6 +18,24 @@ export function prepaidSuggestionText(item: TransactionDto): string | null {
   return `Prépayé ${suggestion.termMonths} mois ?`
 }
 
+/**
+ * The question as a pill beside the amount (#439): on a phone the calendar
+ * key says it (its label and title), line 2 holding the amount there (#684).
+ */
+function PrepaidSuggestionPill({ item }: { item: TransactionDto }) {
+  return (
+    <span className="text-foreground bg-glass-fill rounded-full px-1.5 text-[0.62rem] font-medium whitespace-nowrap @max-[360px]:hidden">
+      {prepaidSuggestionText(item)}
+    </span>
+  )
+}
+
+/** `PrepaidSuggestionPill` while the subscriptions module is on (#984). */
+export const PrepaidSuggestionPillIfOn = withModule(
+  'subscriptions',
+  PrepaidSuggestionPill,
+)
+
 /** Why the row asks it. */
 function prepaidSuggestionReason(item: TransactionDto): string {
   const suggestion = item.prepaidSuggestion!

@@ -117,4 +117,4 @@ A **shared object** (a linked contact, a shared budget) needs the module on for 
 - The registry becomes the single list of features: the menu, the dashboard, the MCP, the notifications and the onboarding read it; adding a module touches its folder and its manifest only (open/closed).
 - `docs/gdpr/register.md` gains `user_modules` (a preference, kept with the account) in #980; the export catalog test covers it.
 - The Capi Skill (`skills/capi/`) says that a tool may answer « module éteint » and what to tell the user (#982, capi-mcp-outil).
-- Subscriptions and shared expenses stay the hardest (#984): their columns on `transactions` and their rule in `transaction_lines` stay where they are; only their screens, jobs and tools move behind the switch.
+- Subscriptions and shared expenses stay the hardest (#984): their columns on `transactions` and their rule in `transaction_lines` stay where they are; only their screens, to-dos and tools move behind the switch. Their jobs keep running (#984): the detection, the expected charges and a contact's monthly charges write rows that count, so stopping them would change figures (rule 1 wins over § 5).
