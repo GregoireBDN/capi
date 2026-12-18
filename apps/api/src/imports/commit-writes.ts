@@ -17,13 +17,16 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import { isKeyedDedupeHash } from '#/imports/dedupe/dedupe'
+import type { RuleSet } from '#/categories'
+import { ruleChoice } from '#/imports/preview/build-preview'
 import {
+  type ImportPreviewData,
   PREVIEW_VERSION,
   type PreviewRow,
 } from '#/imports/preview/preview.types'
 import {
-  matchManualExpenses,
   missingExpected,
+  reconcileManualExpenses,
   unmatchedInPeriod,
 } from '#/imports/reconcile/manual-match'
 import {
@@ -131,13 +134,84 @@ export function rowsToWrite(rows: PreviewRow[], dto: CommitImportDto) {
 }
 
 /**
+ * The rows the owner kept apart from their manual match in the preview
+ * (#1019), and the manual transactions they were matched with.
+ */
+export function unlinked(rows: PreviewRow[], dto: CommitImportDto) {
+  const indexes = new Set(dto.unlinkedRows ?? [])
+  const manualIds = new Set<string>()
+  for (const index of indexes) {
+    const row = rows[index]
+    if (!row) {
+      throw new BadRequestException(`unlinkedRows: row ${index} does not exist`)
+    }
+    if (row.manualMatch) manualIds.add(row.manualMatch.id)
+  }
+  return { indexes, manualIds }
+}
+
+/**
+ * The rows kept apart lose what their match gave them: the ordered rules
+ * file them again (`ruleChoice`), as if no manual transaction had been there.
+ */
+export function refileUnlinked(
+  rows: PreviewRow[],
+  apart: ReturnType<typeof unlinked>,
+  { accountId, ruleSet }: { accountId: string; ruleSet: RuleSet },
+): PreviewRow[] {
+  return rows.map((row) =>
+    apart.indexes.has(row.index) && row.manualMatch
+      ? {
+          ...row,
+          ...ruleChoice(accountId, row, ruleSet),
+          manualMatch: null,
+        }
+      : row,
+  )
+}
+
+/**
+ * The rows to write (`rowsToWrite`), the ones the owner kept apart from
+ * their manual match filed again by the rules (#1019), and the manual
+ * transactions they replace (`reconcileManual`).
+ */
+export async function rowsForCommit(
+  tx: Tx,
+  {
+    record,
+    preview,
+    dto,
+  }: { record: SelectImport; preview: ImportPreviewData; dto: CommitImportDto },
+  rules: { loadRuleSet(): Promise<RuleSet> },
+) {
+  const written = rowsToWrite(preview.rows, dto)
+  const apart = unlinked(preview.rows, dto)
+  const toInsert =
+    apart.indexes.size === 0
+      ? written.toInsert
+      : refileUnlinked(written.toInsert, apart, {
+          accountId: record.accountId,
+          ruleSet: await rules.loadRuleSet(),
+        })
+  const reconciled = await reconcileManual(tx, record, {
+    toInsert,
+    unlinked: apart,
+  })
+  return { ...written, toInsert, ...reconciled }
+}
+
+/**
  * The manual expenses of the period, locked, and the ones a `new` row
- * replaces (matched again against their current state).
+ * replaces (matched again against their current state), apart from the
+ * matches the owner undid.
  */
 export async function reconcileManual(
   tx: Tx,
   record: SelectImport,
-  toInsert: PreviewRow[],
+  {
+    toInsert,
+    unlinked: apart,
+  }: { toInsert: PreviewRow[]; unlinked: ReturnType<typeof unlinked> },
 ) {
   const manual =
     record.periodStart && record.periodEnd
@@ -150,9 +224,9 @@ export async function reconcileManual(
         )
       : []
   const manualById = new Map(manual.map((m) => [m.id, m]))
-  const matches = matchManualExpenses(
+  const matches = reconcileManualExpenses(
     toInsert.map((row) =>
-      row.status === 'new'
+      row.status === 'new' && !apart.indexes.has(row.index)
         ? {
             ...row,
             // The key of its recurring series (#773).
@@ -161,11 +235,12 @@ export async function reconcileManual(
         : null,
     ),
     manual,
+    { excluded: apart.manualIds },
   )
   const replaced: Replaced = new Map()
   toInsert.forEach((row, k) => {
-    const id = matches[k]
-    if (id !== null) replaced.set(row.index, manualById.get(id)!)
+    const match = matches[k]
+    if (match) replaced.set(row.index, manualById.get(match.id)!)
   })
   return { manual, replaced }
 }

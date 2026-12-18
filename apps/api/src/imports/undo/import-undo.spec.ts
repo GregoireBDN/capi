@@ -27,6 +27,7 @@ import { RecurringService } from '#/recurring/recurring.service'
 import { ManualTransactionsService } from '#/transactions/manual-transactions.service'
 import { TransactionsService } from '#/transactions/transactions.service'
 import { restoredManual } from './import-undo'
+import { manualDedupeHash } from '#/transactions'
 import { legacyCorrect } from '#/transactions/testing/legacy-correction'
 
 /**
@@ -346,6 +347,146 @@ describe.skipIf(!process.env.DATABASE_URL)('Import undo (database)', () => {
           categoryId: outings,
           isOneOff: true,
           absorbedManual: { bookingDate: '2026-10-03', rawLabel: 'Ciné' },
+        })
+      },
+    )
+  })
+
+  it('reconciles captured payments by merchant and puts them back as captured (#1019)', async () => {
+    await withFixture(
+      async ({ tx, imports, importRows, stored, accountId }) => {
+        const captured = {
+          accountId,
+          kind: 'expense' as const,
+          manual: true,
+          captureSource: 'apple_pay' as const,
+        }
+        await tx.insert(transactionsTable).values([
+          // A tip: 17 € paid, 20 € on the statement.
+          {
+            ...captured,
+            bookingDate: '2026-10-27',
+            amountCents: -1_700,
+            rawLabel: 'Bar imaginaire',
+            toConfirm: true,
+            captureCard: 'Carte test',
+            dedupeHash: manualDedupeHash(),
+          },
+          // Paid in dollars: 0 € until the statement.
+          {
+            ...captured,
+            bookingDate: '2026-10-03',
+            amountCents: 0,
+            rawLabel: 'Cinema fictif',
+            toConfirm: true,
+            capturedAmount: '-14.990',
+            capturedCurrency: 'USD',
+            dedupeHash: manualDedupeHash(),
+          },
+          // Declined: never on the statement.
+          {
+            ...captured,
+            bookingDate: '2026-10-10',
+            amountCents: -900,
+            rawLabel: 'Librairie test',
+            dedupeHash: manualDedupeHash(),
+          },
+        ])
+        const id = await importRows(OCTOBER)
+        const rows = await stored()
+        expect(rows.find((row) => row.rawLabel === BAR)).toMatchObject({
+          manual: false,
+          amountCents: -2_000,
+          captureSource: null,
+          absorbedManual: {
+            bookingDate: '2026-10-27',
+            rawLabel: 'Bar imaginaire',
+            capture: {
+              source: 'apple_pay',
+              card: 'Carte test',
+              toConfirm: true,
+              amountCents: -1_700,
+            },
+          },
+        })
+        expect(rows.find((row) => row.rawLabel === CINEMA)).toMatchObject({
+          amountCents: -1_250,
+          absorbedManual: {
+            capture: {
+              amountCents: 0,
+              foreignAmount: '-14.990',
+              foreignCurrency: 'USD',
+            },
+          },
+        })
+        // The declined one stays, in review.
+        expect(
+          rows
+            .filter((row) => row.manual)
+            .map((r) => [r.rawLabel, r.needsReview]),
+        ).toEqual([['Librairie test', true]])
+
+        expect(await imports.remove(id)).toMatchObject({ restoredManual: 2 })
+        const back = (await stored()).filter(
+          (row) => row.rawLabel !== 'Librairie test',
+        )
+        expect(back).toMatchObject([
+          {
+            bookingDate: '2026-10-03',
+            rawLabel: 'Cinema fictif',
+            amountCents: 0,
+            manual: true,
+            captureSource: 'apple_pay',
+            toConfirm: true,
+            capturedAmount: '-14.990',
+            capturedCurrency: 'USD',
+          },
+          {
+            bookingDate: '2026-10-27',
+            rawLabel: 'Bar imaginaire',
+            amountCents: -1_700,
+            manual: true,
+            captureSource: 'apple_pay',
+            captureCard: 'Carte test',
+            toConfirm: true,
+            capturedAmount: null,
+          },
+        ])
+      },
+    )
+  })
+
+  it('imports a row the owner kept apart on its own (#1019)', async () => {
+    await withFixture(
+      async ({ imports, manual, stored, accountId, outings }) => {
+        await manual.create(
+          {
+            amountCents: 1_250,
+            categoryId: outings,
+            bookingDate: '2026-10-03',
+            label: 'Ciné',
+          },
+          NOW,
+        )
+        const previewed = await imports.preview({
+          accountId,
+          fileName: 'export.csv',
+          buffer: cicCsv(withBalances(10_000, OCTOBER)),
+        })
+        const row = previewed.preview!.rows.find((r) => r.rawLabel === CINEMA)!
+        expect(row.manualMatch).toMatchObject({
+          rawLabel: 'Ciné',
+          reason: 'exact',
+        })
+        await imports.commit(previewed.id, { unlinkedRows: [row.index] })
+        const rows = await stored()
+        expect(rows.find((r) => r.rawLabel === CINEMA)).toMatchObject({
+          absorbedManual: null,
+          categoryId: null,
+        })
+        expect(rows.find((r) => r.manual)).toMatchObject({
+          rawLabel: 'Ciné',
+          needsReview: true,
         })
       },
     )
