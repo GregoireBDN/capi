@@ -16,6 +16,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   LockIcon,
   LockOpenIcon,
+  NotebookPenIcon,
   PencilLineIcon,
   TriangleAlertIcon,
 } from 'lucide-react'
@@ -24,13 +25,12 @@ import { toast } from 'sonner'
 import type {
   AcknowledgeableStep,
   MonthCloseDto,
-  MonthPeriodDto,
   UpdateMonthCloseDto,
 } from '#/api/types.gen'
 import { AskCard } from '#/components/access'
 import { YearCard } from '#/components/year-review'
-import { PageHeader } from '#/components/app-shell'
-import { MonthNavigator, MonthToolbar } from '#/components/month'
+import { PageHeader, PageTile } from '#/components/app-shell'
+import { MonthTitleKeys, MonthTitleLabel } from '#/components/month'
 import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 import { MoneyFlowLink } from '#/components/money-flow'
 import { formatMonth } from '#/lib/calendar'
@@ -147,13 +147,18 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
 
   return (
     <div className="@container mx-auto max-w-2xl space-y-4 pb-4">
-      <PageHeader title="Bilan" />
-
-      <MonthToolbar
-        navigator={
-          <MonthNavigator month={month} onMonthChange={onMonthChange} />
+      {/* The same head as Budget and Opérations (the owner, 2026-12-18):
+          the menu's icon on a blue tile, the month under the title,
+          ‹ › at the end; no month bar. */}
+      <PageHeader
+        title="Bilan"
+        leading={<PageTile icon={<NotebookPenIcon />} />}
+        description={
+          <MonthTitleLabel month={month} onMonthChange={onMonthChange} />
         }
-        period={toolbarPeriod(data, report)}
+        trailing={
+          <MonthTitleKeys month={month} onMonthChange={onMonthChange} />
+        }
       />
 
       {review.isPending && <PageSkeleton />}
@@ -316,13 +321,6 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
 }
 
 /** The period note, until the pill under the month's figure says it. */
-function toolbarPeriod(
-  data: { period: MonthPeriodDto } | undefined,
-  report: unknown,
-): MonthPeriodDto | undefined {
-  return report ? undefined : data?.period
-}
-
 function YearCardIfOn({ year, month }: { year: number; month: string }) {
   const isOn = useModules()
   return isOn('year-review') ? <YearCard year={year} month={month} /> : null
