@@ -27,6 +27,7 @@ export type Todo =
   | { kind: 'close'; month: string; missing: number }
   | { kind: 'budget'; month: string }
   | { kind: 'review'; count: number }
+  | { kind: 'capture'; count: number }
   | {
       kind: 'repayment'
       count: number
@@ -45,6 +46,7 @@ export const TODO_KINDS: readonly TodoKind[] = [
   'close',
   'budget',
   'review',
+  'capture',
   'repayment',
   'renewal',
   'subscriptions',
@@ -71,6 +73,8 @@ export interface TodoInput {
     nextMonthBudgeted: boolean
   } | null
   reviewCount: number
+  /** Payments captured on the phone, waiting in « À confirmer » (#1017). */
+  toConfirm: number
   /** Recent transfers that look like a repayment (« À revoir »). */
   repayments: Array<{ contactName: string; amountCents: number }>
   /** Prepaid plans renewing soon, not decided yet. */
@@ -90,7 +94,8 @@ export interface TodoInput {
  * The things to do, most pressing first: typed balances due (« Mes
  * soldes », #775) and a stale import (every figure
  * below depends on it), last month to close, then the current month's
- * budget once it is, the review queue, repayments to link, prepaid renewals,
+ * budget once it is, the review queue, the payments captured on the phone
+ * (« À confirmer »), repayments to link, prepaid renewals,
  * detected subscriptions to check and investment values to update. Empty
  * when all is done.
  */
@@ -123,6 +128,9 @@ export function buildTodos(input: TodoInput): Todo[] {
   }
   if (input.reviewCount > 0) {
     todos.push({ kind: 'review', count: input.reviewCount })
+  }
+  if (input.toConfirm > 0) {
+    todos.push({ kind: 'capture', count: input.toConfirm })
   }
   if (input.repayments.length > 0) {
     const [first] = input.repayments

@@ -18,6 +18,7 @@ const quiet: TodoInput = {
     nextMonthBudgeted: true,
   },
   reviewCount: 0,
+  toConfirm: 0,
   repayments: [],
   renewals: [],
   suggestedSubscriptions: 0,
@@ -50,6 +51,7 @@ describe('buildTodos', () => {
         nextMonthBudgeted: false,
       },
       reviewCount: 7,
+      toConfirm: 3,
       repayments: [
         { contactName: 'Camille', amountCents: 2_400 },
         { contactName: 'Sam', amountCents: 1_000 },
@@ -65,6 +67,7 @@ describe('buildTodos', () => {
       'import',
       'close',
       'review',
+      'capture',
       'repayment',
       'renewal',
       'renewal',
@@ -77,14 +80,15 @@ describe('buildTodos', () => {
       ageDays: 10,
     })
     expect(todos[1]).toEqual({ kind: 'close', month: '2026-10', missing: 2 })
-    expect(todos[3]).toEqual({
+    expect(todos[3]).toEqual({ kind: 'capture', count: 3 })
+    expect(todos[4]).toEqual({
       kind: 'repayment',
       count: 2,
       contactName: 'Camille',
       amountCents: 2_400,
     })
     // The nearest renewal first.
-    expect(todos[4]).toMatchObject({ kind: 'renewal', id: 'a' })
+    expect(todos[5]).toMatchObject({ kind: 'renewal', id: 'a' })
   })
 
   it('asks for the « Solde seul » balances first, even without an import (#775)', () => {

@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
+  captureExample,
+  captureUrl,
   claudeCodeCommand,
   desktopConfig,
   loadServerPath,
@@ -104,5 +106,20 @@ describe('loadServerPath', () => {
     localStorage.setItem('capi.mcp-server-path', '/new/index.js')
     localStorage.setItem('finances.mcp-server-path', '/old/index.js')
     expect(loadServerPath()).toBe('/new/index.js')
+  })
+})
+
+describe('captureExample (#1017)', () => {
+  it('posts one payment to /api/capture with the key', () => {
+    const text = captureExample({
+      apiUrl: 'https://capi.example.test',
+      token: 'capi_pat_test',
+    })
+    expect(text).toContain("'Authorization: Bearer capi_pat_test'")
+    expect(text).toMatch(/ https:\/\/capi.example.test\/api\/capture$/)
+    expect(text).toContain('"source":"apple_pay"')
+    expect(captureUrl('https://capi.example.test')).toBe(
+      'https://capi.example.test/api/capture',
+    )
   })
 })

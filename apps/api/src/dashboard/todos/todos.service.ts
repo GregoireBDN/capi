@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common'
+import { count, eq } from 'drizzle-orm'
 import { isImportedAccount } from '#/accounts'
 import { coverageSummary } from '#/coverage'
 import { DatabaseService } from '#/database/database.service'
 import { ownModuleStates } from '#/database/request-scope/module-switches'
+import { transactionsTable } from '#/database/schema'
 import { OwedService } from '#/owed/owed.service'
 import { RecurringService } from '#/recurring'
 import { DashboardService } from '../dashboard.service'
@@ -37,7 +39,7 @@ export class TodosService {
     const today = parisToday(now)
     const previousMonth = shiftMonth(parisMonth(now), -1)
     const modules = await ownModuleStates(this.database.db)
-    const [overview, previous, coverage, repayments, recurring] =
+    const [overview, previous, coverage, repayments, recurring, toConfirm] =
       await Promise.all([
         this.dashboard.overview(undefined, { now }),
         this.dashboard.review(previousMonth, { now }),
@@ -48,6 +50,7 @@ export class TodosService {
         modules.subscriptions
           ? this.recurring.list(undefined, today)
           : Promise.resolve([]),
+        this.toConfirmCount(),
       ])
     const todos = buildTodos({
       today,
@@ -63,6 +66,7 @@ export class TodosService {
           }
         : null,
       reviewCount: overview.reviewCount,
+      toConfirm,
       repayments: repayments.map((suggestion) => ({
         contactName: suggestion.contactName,
         amountCents: suggestion.amountCents,
@@ -85,5 +89,14 @@ export class TodosService {
       ).length,
     })
     return { today, todos: todosShown(todos, modules) }
+  }
+
+  /** Payments captured on the phone, waiting in « À confirmer » (#1017). */
+  private async toConfirmCount(): Promise<number> {
+    const [{ value }] = await this.database.db
+      .select({ value: count() })
+      .from(transactionsTable)
+      .where(eq(transactionsTable.toConfirm, true))
+    return value
   }
 }

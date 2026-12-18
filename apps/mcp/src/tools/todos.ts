@@ -4,12 +4,28 @@ import { defineTool } from './tool.js'
 
 const s = (count: number) => (count > 1 ? 's' : '')
 
+/** The items that are a count, one sentence each. */
+const COUNTED: Partial<Record<TodoDto['kind'], (count: number) => string>> = {
+  review: (count) =>
+    `${count} opération${s(count)} à revoir. Outil : review_queue · app : Mouvements, « À revoir ».`,
+  capture: (count) =>
+    `${count} paiement${s(count)} noté${s(count)} sur le téléphone à confirmer. App : À faire, « À confirmer ».`,
+  subscriptions: (count) =>
+    `${count} abonnement${s(count)} détecté${s(count)} à confirmer ou écarter. Outil : review_subscriptions · app : Abonnements.`,
+  values: (count) =>
+    `${count} placement${s(count)} à mettre à jour (valeur ancienne). Outils : list_investment_accounts puis add_investment_snapshots · app : Comptes.`,
+  balances: (count) =>
+    `${count} solde${s(count)} à mettre à jour (comptes « Solde seul », sans import). App : Patrimoine, « Mes soldes ».`,
+}
+
 /**
  * One line per thing to do (#532), in French, with the tool that handles it
  * and the app page where it is done.
  */
 export function todoLine(todo: TodoDto): string {
   const count = todo.count ?? 0
+  const counted = COUNTED[todo.kind]
+  if (counted) return counted(count)
   switch (todo.kind) {
     case 'import':
       return todo.dataUntil
@@ -25,18 +41,13 @@ export function todoLine(todo: TodoDto): string {
     }
     case 'budget':
       return `Préparer le budget de ${frenchMonth(todo.month ?? '')}. Outils : budget_suggestions puis set_budget_targets · app : Budget.`
-    case 'review':
-      return `${count} opération${s(count)} à revoir. Outil : review_queue · app : Mouvements, « À revoir ».`
     case 'repayment':
       return `${count} remboursement${s(count)} à lier (${count > 1 ? 'dont ' : ''}${thirdParty(todo.contactName)}, ${euros(todo.amountCents ?? 0)}). Outils : review_queue puis link_repayment · app : Mouvements, « À revoir ».`
     case 'renewal':
       return `${thirdParty(todo.name)} se renouvelle le ${frenchDate(todo.renewalDate)} : renouveler ou résilier. Outil : subscriptions · app : Abonnements.`
-    case 'subscriptions':
-      return `${count} abonnement${s(count)} détecté${s(count)} à confirmer ou écarter. Outil : review_subscriptions · app : Abonnements.`
-    case 'values':
-      return `${count} placement${s(count)} à mettre à jour (valeur ancienne). Outils : list_investment_accounts puis add_investment_snapshots · app : Comptes.`
-    case 'balances':
-      return `${count} solde${s(count)} à mettre à jour (comptes « Solde seul », sans import). App : Patrimoine, « Mes soldes ».`
+    default:
+      // Every counted kind is in `COUNTED`.
+      return `${count} élément${s(count)} à traiter (${todo.kind}).`
   }
 }
 
@@ -44,7 +55,7 @@ export const todoListTool = defineTool({
   name: 'todo_list',
   title: 'À faire',
   description:
-    'The dashboard’s « À faire », most pressing first (import, month close or budget, review, repayments, renewals, subscriptions, investments, balances), each with its tool.',
+    'The dashboard’s « À faire », most pressing first (import, month close or budget, review, payments captured on the phone, repayments, renewals, subscriptions, investments, balances), each with its tool.',
   inputSchema: {},
   async run({ api }) {
     const data = await api.get<TodosDto>('/api/dashboard/todos')

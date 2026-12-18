@@ -11,6 +11,7 @@ import {
   PencilLineIcon,
   RefreshCwIcon,
   RepeatIcon,
+  SmartphoneIcon,
   TargetIcon,
 } from 'lucide-react'
 import { cloneElement } from 'react'
@@ -55,7 +56,54 @@ interface TodoView {
   link: ReactNode
 }
 
+/** The tasks that are a count of items: the same card, one table. */
+type CountedKind =
+  | 'review'
+  | 'capture'
+  | 'subscriptions'
+  | 'balances'
+  | 'values'
+type CountedTodo = Extract<Todo, { kind: CountedKind }>
+const COUNTED: Record<CountedKind, Omit<TodoView, 'key' | 'count'>> = {
+  review: {
+    icon: <InboxIcon />,
+    tone: 'primary',
+    title: 'Opérations à revoir',
+    link: <Link to={ROUTES.transactions} search={REVIEW_SEARCH} />,
+  },
+  // Payments captured on the phone (#1017), waiting to be confirmed.
+  capture: {
+    icon: <SmartphoneIcon />,
+    tone: 'primary',
+    title: 'À confirmer',
+    link: <Link to={ROUTES.toConfirm} />,
+  },
+  subscriptions: {
+    icon: <RepeatIcon />,
+    tone: 'info',
+    title: 'Abonnements détectés',
+    link: <Link to={ROUTES.subscriptions} />,
+  },
+  // « Solde seul » accounts (#775): « Mes soldes », all at once.
+  balances: {
+    icon: <PencilLineIcon />,
+    tone: 'warning',
+    title: 'Mes soldes',
+    link: <Link to={ROUTES.accounts} search={{ soldes: true }} />,
+  },
+  values: {
+    icon: <LineChartIcon />,
+    tone: 'info',
+    title: 'Valeur des placements',
+    link: <Link to={ROUTES.accounts} />,
+  },
+}
+
+const isCounted = (todo: Todo): todo is CountedTodo => todo.kind in COUNTED
+
 function view(todo: Todo, today: string): TodoView {
+  if (isCounted(todo))
+    return { key: todo.kind, count: todo.count, ...COUNTED[todo.kind] }
   const year = today.slice(0, 4)
   switch (todo.kind) {
     case 'import':
@@ -87,15 +135,6 @@ function view(todo: Todo, today: string): TodoView {
         title: `Budget de ${formatMonthName(todo.month)}`,
         link: <Link to={ROUTES.budget} />,
       }
-    case 'review':
-      return {
-        key: 'review',
-        icon: <InboxIcon />,
-        tone: 'primary',
-        title: 'Opérations à revoir',
-        count: todo.count,
-        link: <Link to={ROUTES.transactions} search={REVIEW_SEARCH} />,
-      }
     case 'repayment':
       return {
         key: 'repayment',
@@ -119,34 +158,6 @@ function view(todo: Todo, today: string): TodoView {
         // The day it renews.
         aside: formatShortDay(todo.renewalDate, year),
         link: <Link to={ROUTES.subscriptions} />,
-      }
-    case 'subscriptions':
-      return {
-        key: 'subscriptions',
-        icon: <RepeatIcon />,
-        tone: 'info',
-        title: 'Abonnements détectés',
-        count: todo.count,
-        link: <Link to={ROUTES.subscriptions} />,
-      }
-    case 'balances':
-      // « Solde seul » accounts (#775): « Mes soldes », all at once.
-      return {
-        key: 'balances',
-        icon: <PencilLineIcon />,
-        tone: 'warning',
-        title: 'Mes soldes',
-        count: todo.count,
-        link: <Link to={ROUTES.accounts} search={{ soldes: true }} />,
-      }
-    case 'values':
-      return {
-        key: 'values',
-        icon: <LineChartIcon />,
-        tone: 'info',
-        title: 'Valeur des placements',
-        count: todo.count,
-        link: <Link to={ROUTES.accounts} />,
       }
   }
 }
