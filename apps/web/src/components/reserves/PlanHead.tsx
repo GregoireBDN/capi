@@ -1,16 +1,21 @@
+import { AnswerFigure } from '@capi/ui'
 import type { ReservesDto } from '#/api/types.gen'
 import { envelopeColor } from '#/components/envelopes'
-import { SectionTitle } from '#/components/shared'
 import { formatWholeEuros } from '#/lib/money'
-import { ChevronRightIcon } from 'lucide-react'
+
+/** The ring's radius in a 36-unit box, so its length is about 100. */
+const RADIUS = 15.9
+const LENGTH = 2 * Math.PI * RADIUS
+/** The gap between two reserves on the ring, in the same units. */
+const GAP = 1.4
 
 /**
- * The head of the plan (#1075, the owner's « A · Lignes »), in E (#1095):
- * « Chaque mois » as the section's title on the page and « 600 € › » at its
- * end, which opens the amount's sheet (no pencil, no badge: his ask). The
- * page's one big figure is « De côté », above.
+ * The top of Réserves (the owner's « B · Anneau de côté », #1095): « Chaque
+ * mois 600 € » is the page's big figure, a tap opens its sheet; beside it
+ * « De côté » in the middle of a ring made of the reserves, each as long as
+ * what it holds, in its colour. Under them the month's talk bar.
  */
-export function PlanTitle({
+export function PlanHead({
   plan,
   onMonthly,
 }: {
@@ -19,36 +24,80 @@ export function PlanTitle({
 }) {
   const monthly = plan.monthlyCents !== null && plan.monthlyCents > 0
   return (
-    <SectionTitle
-      id="reserves-plan"
-      title="Chaque mois"
-      end={
-        <button
-          type="button"
-          onClick={onMonthly}
-          aria-label={
-            monthly
-              ? `Chaque mois ${formatWholeEuros(plan.monthlyCents!)}, régler`
-              : 'Choisir le montant par mois'
-          }
-          className="focus-visible:ring-ring/50 pointer-coarse:touch-hitbox relative -mr-1 flex items-center gap-0.5 rounded-full py-1 pl-2 font-bold whitespace-nowrap tabular-nums outline-none focus-visible:ring-[3px]"
-        >
-          {monthly ? formatWholeEuros(plan.monthlyCents!) : '—'}
-          <ChevronRightIcon
-            aria-hidden
-            className="text-muted-foreground size-5 shrink-0"
-          />
-        </button>
+    <AnswerFigure
+      className="@container space-y-4 px-1"
+      label="Chaque mois"
+      value={monthly ? formatWholeEuros(plan.monthlyCents!) : '—'}
+      onOpen={onMonthly}
+      openLabel={
+        monthly
+          ? `Chaque mois ${formatWholeEuros(plan.monthlyCents!)}, régler`
+          : 'Choisir le montant par mois'
       }
-    />
+      aside={<SetAsideRing plan={plan} />}
+    >
+      <PlanBar plan={plan} />
+    </AnswerFigure>
+  )
+}
+
+/** « De côté » (#1075): what all the reserves hold, inside their ring. */
+function SetAsideRing({ plan }: { plan: ReservesDto }) {
+  const total = plan.reserves.reduce(
+    (sum, r) => sum + Math.max(r.totalCents, 0),
+    0,
+  )
+  const held = plan.reserves.filter((r) => r.totalCents > 0)
+  const gap = held.length > 1 ? GAP : 0
+  let start = 0
+  return (
+    <div className="relative size-[min(6rem,40cqi)] shrink-0">
+      <svg
+        aria-hidden
+        viewBox="0 0 36 36"
+        className="size-full -rotate-90"
+        fill="none"
+        strokeWidth={3.4}
+      >
+        <circle cx="18" cy="18" r={RADIUS} className="stroke-muted" />
+        {total > 0 &&
+          held.map((r) => {
+            const length = (r.totalCents / total) * LENGTH
+            const dash = Math.max(length - gap, 0.4)
+            const offset = -start
+            start += length
+            return (
+              <circle
+                key={r.envelopeId}
+                cx="18"
+                cy="18"
+                r={RADIUS}
+                stroke={envelopeColor(r)}
+                strokeDasharray={`${dash} ${LENGTH}`}
+                strokeDashoffset={offset}
+              />
+            )
+          })}
+      </svg>
+      <p className="absolute inset-0 grid place-content-center text-center">
+        <span className="text-muted-foreground text-[0.6rem] leading-tight">
+          de côté
+        </span>
+        <span className="text-[min(0.82rem,5.4cqi)] leading-tight font-bold whitespace-nowrap tabular-nums">
+          {formatWholeEuros(total)}
+        </span>
+      </p>
+    </div>
   )
 }
 
 /**
- * One bar split in each reserve's colour by what it gets next month, at
- * the top of the plan's card. Nothing without a monthly amount.
+ * The month's talk bar (« Barre parlante », like the budget's): one thick
+ * bar split in each reserve's colour by what it gets, its amount written
+ * in its part, never narrower than its words. Nothing without a monthly
+ * amount.
  */
-export function PlanBar({ plan }: { plan: ReservesDto }) {
+function PlanBar({ plan }: { plan: ReservesDto }) {
   const monthly = plan.monthlyCents !== null && plan.monthlyCents > 0
   if (!monthly) return null
   const parts = plan.reserves.filter((r) => r.plannedCents > 0)
@@ -56,22 +105,38 @@ export function PlanBar({ plan }: { plan: ReservesDto }) {
   const rest = Math.max(plan.monthlyCents! - given, 0)
   return (
     <div
-      aria-hidden="true"
-      className="bg-muted flex h-3 w-full shrink-0 gap-0.5 overflow-hidden rounded-full"
+      role="img"
+      aria-label={[
+        ...parts.map(
+          (r) => `${r.name} ${formatWholeEuros(r.plannedCents)} par mois`,
+        ),
+        rest > 0 ? `${formatWholeEuros(rest)} à répartir` : null,
+      ]
+        .filter(Boolean)
+        .join(', ')}
+      className="flex h-11 gap-1 text-sm font-bold whitespace-nowrap tabular-nums"
     >
       {parts.map((r) => (
         <span
           key={r.envelopeId}
-          className="h-full first:rounded-l-full last:rounded-r-full"
+          aria-hidden
+          className="flex min-w-max items-center rounded-2xl px-3 text-white"
           style={{
-            flexGrow: r.plannedCents,
-            flexBasis: 0,
+            flex: `${r.plannedCents} 1 0%`,
             background: envelopeColor(r),
           }}
-        />
+        >
+          {formatWholeEuros(r.plannedCents)}
+        </span>
       ))}
       {rest > 0 && (
-        <span style={{ flexGrow: rest, flexBasis: 0 }} className="h-full" />
+        <span
+          aria-hidden
+          className="bg-card text-muted-foreground flex min-w-max items-center justify-end rounded-2xl px-3 font-semibold shadow-[var(--glass-edge),var(--glass-shadow-md)]"
+          style={{ flex: `${rest} 1 0%` }}
+        >
+          {formatWholeEuros(rest)}
+        </span>
       )}
     </div>
   )

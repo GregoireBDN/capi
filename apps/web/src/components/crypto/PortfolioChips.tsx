@@ -153,7 +153,7 @@ export function PortfolioChips({
   const missing = data.totals.missingPriceCount
   const without = withoutCostText(data.totals.unknown)
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap gap-x-1.5 gap-y-3">
       <FreshChip
         data={data}
         busy={busy}

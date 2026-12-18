@@ -1,6 +1,6 @@
 import { AnswerFigure, Badge, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
-import { ListPlusIcon, MinusIcon, PencilIcon, PlusIcon } from 'lucide-react'
+import { ListPlusIcon, PencilIcon } from 'lucide-react'
 import { useState } from 'react'
 import { PageHeader } from '#/components/app-shell'
 import { formatWholeEuros } from '#/lib/money'
@@ -10,13 +10,14 @@ import { EnvelopeEditor } from './EnvelopeEditor'
 import {
   AccountsSection,
   EvolutionCard,
+  MoveButtons,
   PaysForCard,
   TargetLine,
 } from './EnvelopeSections'
 import { EstimateCard } from './EstimateCard'
 import { EstimateLineSheet, EstimateMarginSheet } from './EstimateLineSheet'
 import { EnvelopeProgress, heroCents } from './EstimateProgress'
-import { dueText, envelopeColor, planText } from './format'
+import { dueText, envelopeColor, pagePlanText } from './format'
 import { AddWithdrawSheet } from './AddWithdrawSheet'
 import type { AddOrWithdraw } from './AddWithdrawSheet'
 import { envelopeErrorMessage, envelopeQuery } from './queries'
@@ -34,8 +35,8 @@ const ACCOUNT_COLORS = [
 ]
 
 /**
- * An envelope's page (#428, « A. Jauge »): the total over its target with
- * a gauge in its colour and what it takes per month, « Ajouter », « Retirer » and
+ * An envelope's page (#428; « A · Barre parlante », #1095): the total over
+ * its target with a talk bar in its colour and what it takes per month, « Ajouter », « Retirer » and
  * « Modifier »; then « Par compte », « Évolution » and « Paie pour », each
  * titled on the page above its card, in one column (E, #1095).
  */
@@ -73,7 +74,7 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
       ACCOUNT_COLORS[i % ACCOUNT_COLORS.length],
     ]),
   )
-  const plan = planText(envelope)
+  const plan = pagePlanText(envelope)
 
   return (
     <div className="@container space-y-6">
@@ -117,37 +118,11 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
           <EnvelopeProgress envelope={envelope} color={color} />
           {plan && <p className="text-sm font-medium">{plan}</p>}
           {!envelope.archived && (
-            <div className="flex justify-center gap-10 pt-1">
-              {/* The owner's « A. Ronds » (#430): + filled, − light. */}
-              {(
-                [
-                  ['add', 'Ajouter', <PlusIcon key="i" />],
-                  ['withdraw', 'Retirer', <MinusIcon key="i" />],
-                ] as const
-              ).map(([mode, label, icon]) => (
-                <button
-                  key={mode}
-                  type="button"
-                  disabled={mode === 'withdraw' && envelope.totalCents <= 0}
-                  onClick={() => setMoving(mode)}
-                  className="focus-visible:ring-ring flex flex-col items-center gap-1.5 rounded-xl text-xs font-medium outline-none focus-visible:ring-2 disabled:opacity-40"
-                >
-                  <span
-                    className="grid size-14 place-items-center rounded-full [&_svg]:size-6"
-                    style={{
-                      background:
-                        mode === 'add'
-                          ? color
-                          : `color-mix(in srgb, ${color} 14%, transparent)`,
-                      color: mode === 'add' ? 'white' : color,
-                    }}
-                  >
-                    {icon}
-                  </span>
-                  {label}
-                </button>
-              ))}
-            </div>
+            <MoveButtons
+              color={color}
+              canWithdraw={envelope.totalCents > 0}
+              onMove={setMoving}
+            />
           )}
         </AnswerFigure>
 

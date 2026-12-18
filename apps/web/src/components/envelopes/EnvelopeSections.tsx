@@ -1,12 +1,13 @@
 import { Card } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
-import { LandmarkIcon } from 'lucide-react'
+import { LandmarkIcon, MinusIcon, PlusIcon } from 'lucide-react'
 import type { EnvelopeDetailDto } from '#/api/types.gen'
 import { CategoryAvatar } from '#/components/categories'
 import { SectionTitle } from '#/components/shared'
 import { formatShortMonth } from '#/lib/calendar'
 import { formatCents, formatWholeEuros } from '#/lib/money'
 import { categoriesQuery } from '#/lib/queries'
+import type { AddOrWithdraw } from './AddWithdrawSheet'
 import { EnvelopeBar } from './EnvelopeAvatar'
 
 /**
@@ -90,7 +91,15 @@ export function EvolutionCard({
   const max = Math.max(1, ...months.map((m) => m.totalCents))
   return (
     <section aria-labelledby="envelope-history" className="space-y-1.5">
-      <SectionTitle id="envelope-history" title="Évolution" />
+      <SectionTitle
+        id="envelope-history"
+        title="Évolution"
+        end={
+          <span className="text-muted-foreground text-sm font-semibold tabular-nums">
+            {formatWholeEuros(envelope.totalCents)}
+          </span>
+        }
+      />
       <Card className="gap-0 p-4">
         <div
           role="img"
@@ -168,5 +177,54 @@ export function PaysForCard({ envelope }: { envelope: EnvelopeDetailDto }) {
         )}
       </Card>
     </section>
+  )
+}
+
+/**
+ * « Ajouter » and « Retirer » as two wide pills (the owner, #1095: « il
+ * manque un peu de peps »): add solid in the envelope's colour, withdraw
+ * in its tint.
+ */
+export function MoveButtons({
+  color,
+  canWithdraw,
+  onMove,
+}: {
+  color: string
+  canWithdraw: boolean
+  onMove: (mode: AddOrWithdraw) => void
+}) {
+  return (
+    <div className="flex gap-2.5 pt-1">
+      {(
+        [
+          ['add', 'Ajouter', <PlusIcon key="i" />],
+          ['withdraw', 'Retirer', <MinusIcon key="i" />],
+        ] as const
+      ).map(([mode, label, icon]) => (
+        <button
+          key={mode}
+          type="button"
+          disabled={mode === 'withdraw' && !canWithdraw}
+          onClick={() => onMove(mode)}
+          className="focus-visible:ring-ring flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl font-bold outline-none transition-transform duration-150 ease-out focus-visible:ring-2 active:scale-[0.97] disabled:opacity-40 motion-reduce:transition-none [&_svg]:size-5"
+          style={
+            mode === 'add'
+              ? {
+                  background: color,
+                  color: 'white',
+                  boxShadow: `0 10px 22px -14px ${color}`,
+                }
+              : {
+                  background: `color-mix(in srgb, ${color} 14%, transparent)`,
+                  color,
+                }
+          }
+        >
+          {icon}
+          {label}
+        </button>
+      ))}
+    </div>
   )
 }

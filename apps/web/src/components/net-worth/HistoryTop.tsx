@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import type { HistoryMonthDto, MonthPeriodDto } from '#/api/types.gen'
 import { PeriodLabelNote } from '#/components/month'
+import { PillChoice } from '#/components/shared'
 import { currentMonth } from '#/lib/calendar'
 import { formatSignedWholeEuros as formatSignedWhole } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
@@ -98,29 +99,16 @@ function PeriodPills({
   onChange: (period: NetWorthPeriod) => void
 }) {
   return (
-    <div
-      role="radiogroup"
-      aria-label="Période du graphique"
-      className="flex justify-center gap-1.5 text-sm font-semibold"
-    >
-      {NET_WORTH_PERIODS.map((period) => (
-        <button
-          key={period}
-          type="button"
-          role="radio"
-          aria-checked={value === period}
-          onClick={() => onChange(period)}
-          className={cn(
-            'focus-visible:ring-ring relative rounded-full px-3.5 py-1.5 whitespace-nowrap outline-none focus-visible:ring-2 pointer-coarse:touch-hitbox',
-            value === period
-              ? 'bg-primary text-primary-foreground'
-              : 'text-muted-foreground hover:text-foreground',
-          )}
-        >
-          {NET_WORTH_PERIOD_LABELS[period]}
-        </button>
-      ))}
-    </div>
+    <PillChoice
+      label="Période du graphique"
+      className="justify-center"
+      value={value}
+      options={NET_WORTH_PERIODS.map((period) => ({
+        value: period,
+        label: NET_WORTH_PERIOD_LABELS[period],
+      }))}
+      onChange={onChange}
+    />
   )
 }
 

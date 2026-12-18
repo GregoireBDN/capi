@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1767, "lines": 267485 },
+  "sources": { "files": 1772, "lines": 267857 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -233,7 +233,7 @@
       "money-flow": { "in": 1, "out": 3 },
       "month": { "in": 7, "out": 2 },
       "month-close": { "in": 1, "out": 10 },
-      "net-worth": { "in": 0, "out": 5 },
+      "net-worth": { "in": 0, "out": 6 },
       "notifications": { "in": 0, "out": 4 },
       "oauth": { "in": 1, "out": 1 },
       "oidc": { "in": 1, "out": 1 },
@@ -258,7 +258,7 @@
       "spending": { "in": 1, "out": 0 },
       "subscriptions": { "in": 6, "out": 7 },
       "todos": { "in": 1, "out": 3 },
-      "transactions": { "in": 6, "out": 9 },
+      "transactions": { "in": 7, "out": 9 },
       "vivid-row": { "in": 3, "out": 0 },
       "welcome": { "in": 0, "out": 1 },
       "year-review": { "in": 0, "out": 3 }
@@ -390,7 +390,6 @@
       "apps/api/src/imports/history/history-csv.parser.ts": 470,
       "apps/api/src/auth/invitations/invitations.service.ts": 468,
       "apps/web/src/components/import/ProfileMappingForm.tsx": 465,
-      "apps/web/src/components/payslips/SalaryPage.tsx": 421,
       "apps/mcp/src/http/server.ts": 463,
       "apps/web/src/components/import/PreviewRows.tsx": 462,
       "apps/api/src/imports/profiles/parse-with-profile.ts": 460,
@@ -2695,5 +2694,5 @@
     }
   },
   "updatedOn": "2026-12-18",
-  "updatedAt": "78d1ed0"
+  "updatedAt": "86c653b"
 }

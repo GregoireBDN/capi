@@ -1,11 +1,4 @@
-import {
-  AnswerFigure,
-  Button,
-  Card,
-  CardContent,
-  Meter,
-  Skeleton,
-} from '@capi/ui'
+import { Button, Card, CardContent, Meter, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
@@ -28,11 +21,12 @@ import {
   OffersCard,
   envelopeColor,
 } from '#/components/envelopes'
+import { SectionTitle } from '#/components/shared'
 import { formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { cushionMonths, cushionSpan } from './format'
 import { HistoryCard } from './HistoryCard'
-import { PlanBar, PlanTitle } from './PlanHead'
+import { PlanHead } from './PlanHead'
 import { ReservesEmpty } from './ReservesEmpty'
 import { ShareSheet } from './ShareSheet'
 import { CushionSheet } from './CushionSheet'
@@ -42,12 +36,11 @@ import { OrderSheet } from './OrderSheet'
 import { reservesQuery } from './queries'
 
 /**
- * Réserves (#996, the owner's « B · Réserves »; #1075 « B · Tout dans les
- * tubes »): the savings plan, out of Patrimoine. One card: what is put
- * aside each month, then the tubes in his order, each with what it holds
- * and its part of the month, then « Nouvelle réserve ». « De côté » (what is
- * set aside in all) comes first, the cushion's row after the plan, « À
- * ranger », the history last (his order, #1075).
+ * Réserves (#996, the owner's « B · Réserves »; #1075; « B · Anneau de
+ * côté », #1095): the savings plan, out of Patrimoine. « Chaque mois » is
+ * the big figure, « De côté » in the reserves' ring beside it, the month's
+ * talk bar under them; then one card per reserve in his order and
+ * « Nouvelle réserve », the cushion's row, « À ranger », the history last.
  */
 export function ReservesPage() {
   const plan = useQuery(reservesQuery)
@@ -117,18 +110,15 @@ export function ReservesPage() {
 
       {data && data.reserves.length > 0 && (
         <>
-          <SetAside plan={data} />
-          <section aria-labelledby="reserves-plan" className="space-y-1.5">
-            <PlanTitle plan={data} onMonthly={() => setMonthly(true)} />
-            <Card className="gap-4 p-4">
-              <PlanBar plan={data} />
-              <Tubes
-                reserves={data.reserves}
-                currentMonth={data.currentMonth}
-                onShare={setSharing}
-                onCreate={() => setCreating(true)}
-              />
-            </Card>
+          <PlanHead plan={data} onMonthly={() => setMonthly(true)} />
+          <section aria-labelledby="reserves-list" className="space-y-1.5">
+            <SectionTitle id="reserves-list" title="Réserves" />
+            <Tubes
+              reserves={data.reserves}
+              currentMonth={data.currentMonth}
+              onShare={setSharing}
+              onCreate={() => setCreating(true)}
+            />
           </section>
           <CushionCard plan={data} onOpen={() => setCushion(true)} />
         </>
@@ -164,21 +154,6 @@ export function ReservesPage() {
 }
 
 /**
- * « De côté » (#1075): what all the reserves hold, the page's one big
- * figure, on the page (E, #1095).
- */
-function SetAside({ plan }: { plan: ReservesDto }) {
-  const total = plan.reserves.reduce((sum, r) => sum + r.totalCents, 0)
-  return (
-    <AnswerFigure
-      className="px-1"
-      label="De côté"
-      value={formatWholeEuros(total)}
-    />
-  )
-}
-
-/**
  * « Matelas » (#996, block 6): how many months of expenses it covers, one
  * segment a month up to what it aims at, « 1,4 · mois sur 3 ».
  */
@@ -205,7 +180,7 @@ function CushionCard({
         >
           <ShieldIcon />
         </span>
-        <span className="min-w-0 flex-1 font-semibold">Matelas</span>
+        <span className="min-w-0 flex-1 truncate font-semibold">Matelas</span>
         <span className="text-primary text-sm font-semibold">Choisir</span>
         <ChevronRightIcon
           aria-hidden

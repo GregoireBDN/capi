@@ -7,13 +7,13 @@ import { cn } from '@capi/ui/lib/utils'
 import { fillRatio, fullText } from './format'
 
 /**
- * The reserves (#1075, the owner's « A · Lignes »): one row per reserve in
- * the plan's order: its avatar, its name, a thin bar in its colour as far
+ * The reserves (#1075, the owner's « A · Lignes »; one card each, #1095):
+ * one row per reserve in the plan's order: its avatar, its name, a thin bar in its colour as far
  * as it holds, « held / target » under it; its part of the month
  * « +102 € » right of the name (the head says « Chaque mois ») and the
  * month it will be full right of the amounts (late in `chart-over`); « — »
  * when it gets nothing, a check when full; a chevron.
- * A tap on the row sets its part. Then « Nouvelle réserve ».
+ * A tap on the row sets its part. Then « Nouvelle réserve », a bare button.
  */
 export function Tubes({
   reserves,
@@ -28,7 +28,7 @@ export function Tubes({
 }) {
   return (
     <div className="space-y-3">
-      <ol className="space-y-1" aria-label="Réserves">
+      <ol className="space-y-2" aria-label="Réserves">
         {reserves.map((reserve) => (
           <li key={reserve.envelopeId}>
             <ReserveRow
@@ -42,7 +42,7 @@ export function Tubes({
       <button
         type="button"
         onClick={onCreate}
-        className="bg-primary/10 text-primary focus-visible:ring-ring flex h-[2.2rem] w-full items-center justify-center gap-1.5 rounded-2xl px-2.5 text-sm font-semibold outline-none focus-visible:ring-2 [&_svg]:size-4"
+        className="text-primary focus-visible:ring-ring -ml-1 flex min-h-11 items-center gap-1.5 rounded-2xl px-2 font-semibold outline-none focus-visible:ring-2 [&_svg]:size-5"
       >
         <PlusIcon aria-hidden />
         Nouvelle réserve
@@ -74,7 +74,7 @@ function ReserveRow({
       type="button"
       onClick={onClick}
       aria-label={`${label}. Régler`}
-      className="focus-visible:ring-ring hover:bg-muted/40 flex w-full items-center gap-2.5 rounded-2xl py-2 text-left outline-none focus-visible:ring-2"
+      className="glass-card focus-visible:ring-ring flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left outline-none focus-visible:ring-2"
     >
       <EnvelopeAvatar envelope={reserve} className="max-[352px]:hidden" />
       <span aria-hidden="true" className="min-w-0 flex-1 space-y-1">
@@ -106,9 +106,10 @@ function ReserveRow({
           )}
         </span>
       </span>
+      {/* The whole card is the button: no chevron on a narrow phone. */}
       <ChevronRightIcon
         aria-hidden
-        className="text-muted-foreground size-5 shrink-0"
+        className="text-muted-foreground size-5 shrink-0 max-[360px]:hidden"
       />
     </button>
   )

@@ -1,4 +1,3 @@
-import { Card } from '@capi/ui'
 import { SectionTitle } from '#/components/shared'
 import type { ReservesDto } from '#/api/types.gen'
 import { formatWholeEuros } from '#/lib/money'
@@ -29,7 +28,7 @@ export function HistoryCard({ plan }: { plan: ReservesDto }) {
   const y = (cents: number) => HEIGHT - (Math.max(cents, 0) / top) * HEIGHT
 
   return (
-    // E (#1095): the title and « 10 / 11 » on the page, above the card.
+    // E (#1095): the title, « 10 / 11 » and the bars on the page, no card.
     <section aria-labelledby="reserves-history" className="space-y-1.5">
       <SectionTitle
         id="reserves-history"
@@ -43,7 +42,7 @@ export function HistoryCard({ plan }: { plan: ReservesDto }) {
           )
         }
       />
-      <Card className="gap-3 p-4">
+      <div className="space-y-3 px-1 pt-2">
         <svg
           role="img"
           aria-label={months
@@ -103,7 +102,7 @@ export function HistoryCard({ plan }: { plan: ReservesDto }) {
             )}
           </p>
         )}
-      </Card>
+      </div>
     </section>
   )
 }

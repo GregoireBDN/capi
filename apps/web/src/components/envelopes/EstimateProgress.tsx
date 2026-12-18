@@ -1,8 +1,6 @@
-import { SplitBar } from '@capi/ui'
-import { CheckIcon, PiggyBankIcon } from 'lucide-react'
 import type { EnvelopeDetailDto, EnvelopeEstimateDto } from '#/api/types.gen'
 import { formatWholeEuros } from '#/lib/money'
-import { Gauge } from './EnvelopeAvatar'
+import { EnvelopeTalkBar } from './EnvelopeTalkBar'
 
 /** What an itemised envelope already counts: paid (any way) + held. */
 export function estimateProgress(
@@ -22,7 +20,7 @@ export function heroCents(envelope: EnvelopeDetailDto): number {
 
 /**
  * Under the big figure: the paid / set aside bar and chips when itemised,
- * else the gauge over the target and « A payé ».
+ * else the talk bar over the target (#1095) and « A payé ».
  */
 export function EnvelopeProgress({
   envelope,
@@ -43,9 +41,9 @@ export function EnvelopeProgress({
   return (
     <>
       {envelope.targetCents !== null && (
-        <Gauge
-          value={envelope.totalCents}
-          max={envelope.targetCents}
+        <EnvelopeTalkBar
+          heldCents={envelope.totalCents}
+          targetCents={envelope.targetCents}
           color={color}
         />
       )}
@@ -59,10 +57,9 @@ export function EnvelopeProgress({
 }
 
 /**
- * The top of an itemised envelope's page (the owner's « B · Cartes
- * teintées »): one bar, what is paid in its colour then what is set aside
- * paler, over a tint; under it two chips, ✓ what is paid and a piggy bank
- * for what is set aside (the words only on hover and for screen readers).
+ * The top of an itemised envelope's page (« B · Cartes teintées », then
+ * « A · Barre parlante », #1095): one talk bar, ✓ what is paid in its
+ * colour, then what is set aside paler, then « reste » in the track.
  */
 export function EstimateProgress({
   envelope,
@@ -74,72 +71,12 @@ export function EstimateProgress({
   color: string
 }) {
   const { paid, held } = estimateProgress(envelope, estimate)
-  const target = Math.max(1, envelope.targetCents ?? estimate.totalCents)
-  const pale = `color-mix(in srgb, ${color} 55%, transparent)`
   return (
-    <>
-      <SplitBar
-        className="h-2.5"
-        gap={false}
-        total={target}
-        track="none"
-        style={{
-          background: `color-mix(in srgb, ${color} 18%, transparent)`,
-        }}
-        parts={[
-          { key: 'paid', value: paid, color },
-          { key: 'held', value: held, color: pale },
-        ]}
-      />
-      <div className="flex flex-wrap gap-2">
-        <Chip
-          color={color}
-          disc={color}
-          icon={<CheckIcon strokeWidth={3} />}
-          label={formatWholeEuros(paid)}
-          title="Payé"
-        />
-        <Chip
-          color={color}
-          disc={pale}
-          icon={<PiggyBankIcon />}
-          label={formatWholeEuros(held)}
-          title="De côté"
-        />
-      </div>
-    </>
-  )
-}
-
-function Chip({
-  color,
-  disc,
-  icon,
-  label,
-  title,
-}: {
-  color: string
-  disc: string
-  icon: React.ReactNode
-  label: string
-  /** Said by screen readers and on hover; the icon says it on screen. */
-  title: string
-}) {
-  return (
-    <span
-      title={title}
-      aria-label={`${title} ${label}`}
-      className="flex items-center gap-1.5 rounded-full py-1 pr-3 pl-1 text-sm font-semibold whitespace-nowrap tabular-nums"
-      style={{ background: `color-mix(in srgb, ${color} 12%, transparent)` }}
-    >
-      <span
-        aria-hidden
-        className="grid size-6 place-items-center rounded-full text-white [&_svg]:size-3.5"
-        style={{ background: disc }}
-      >
-        {icon}
-      </span>
-      {label}
-    </span>
+    <EnvelopeTalkBar
+      paidCents={paid}
+      heldCents={held}
+      targetCents={envelope.targetCents ?? estimate.totalCents}
+      color={color}
+    />
   )
 }
