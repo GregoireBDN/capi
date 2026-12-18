@@ -1,5 +1,4 @@
 import { Legend } from '@capi/ui'
-import type { ReactNode } from 'react'
 import type { PayslipDto, PayslipYearDto } from '#/api/types.gen'
 import { formatWholeEuros } from '#/lib/money'
 import { barOf } from './payslip-cascade'
@@ -9,36 +8,30 @@ const BAR =
   'flex h-11 gap-0.5 overflow-hidden rounded-2xl text-sm font-bold whitespace-nowrap tabular-nums [&>span]:flex [&>span]:items-center'
 
 /**
- * Under the latest payslip's net (the owner, 2026-12-18: « plus visuel »):
- * its gross as one thick bar, net green with « 77 % » written in it, then
- * contributions, meal vouchers and tax in their colours, then the gross
- * line and the legend.
+ * The latest gross as one thick bar (« B · Vrai bouton bleu », 2026-12-18):
+ * « 2 985 € net » written in the green, the contributions' amount in the
+ * blue when it fits, meal vouchers and tax in their colours with their
+ * amounts in the legend under it.
  */
-export function PayTalkBar({
-  payslip,
-  children,
-}: {
-  payslip: PayslipDto
-  /** Between the bar and its legend: « brut 3 900 € · ✓ 27 nov. ». */
-  children?: ReactNode
-}) {
+export function PayTalkBar({ payslip }: { payslip: PayslipDto }) {
   const gross = Math.max(payslip.grossCents, 1)
   const { paid, contributions, resto, tax } = barOf(payslip)
-  const share = Math.round((paid / gross) * 100)
-  const rest = [
+  const parts = [
     {
       key: 'contributions',
       cents: contributions,
       color: PAY_COLOURS.contributions,
+      // Written in the bar only when it is wide enough.
+      words: contributions / gross >= 0.14,
     },
-    { key: 'resto', cents: resto, color: PAY_COLOURS.resto },
-    { key: 'tax', cents: tax, color: PAY_COLOURS.tax },
+    { key: 'resto', cents: resto, color: PAY_COLOURS.resto, words: false },
+    { key: 'tax', cents: tax, color: PAY_COLOURS.tax, words: false },
   ].filter((p) => p.cents > 0)
   return (
     <div className="space-y-2">
       <div
         role="img"
-        aria-label={`Brut ${formatWholeEuros(payslip.grossCents)} : net payé ${share} %, cotisations ${formatWholeEuros(contributions)}, titres-restaurant ${formatWholeEuros(resto)}, impôt ${formatWholeEuros(tax)}`}
+        aria-label={`Brut ${formatWholeEuros(payslip.grossCents)} : net payé ${formatWholeEuros(paid)}, cotisations ${formatWholeEuros(contributions)}, titres-restaurant ${formatWholeEuros(resto)}, impôt ${formatWholeEuros(tax)}`}
         className={BAR}
       >
         <span
@@ -47,29 +40,49 @@ export function PayTalkBar({
           className="text-card-foreground dark:text-background min-w-max px-3"
           style={{ flex: `${paid} 1 0%`, background: PAY_COLOURS.paid }}
         >
-          {share} %
+          {formatWholeEuros(paid)} net
         </span>
-        {rest.map((part) => (
+        {parts.map((part) => (
           <span
             key={part.key}
             aria-hidden
-            className="min-w-1.5"
+            className={
+              part.words
+                ? 'min-w-max justify-center px-2 text-white'
+                : 'min-w-1.5'
+            }
             style={{ flex: `${part.cents} 1 0%`, background: part.color }}
-          />
+          >
+            {part.words && formatWholeEuros(part.cents)}
+          </span>
         ))}
       </div>
-      {children}
       <Legend
         className="gap-x-4 px-1"
         items={[
-          { label: 'Net', color: PAY_COLOURS.paid, marker: 'square' },
           {
             label: 'Cotisations',
             color: PAY_COLOURS.contributions,
             marker: 'square',
           },
-          { label: 'Resto', color: PAY_COLOURS.resto, marker: 'square' },
-          { label: 'Impôt', color: PAY_COLOURS.tax, marker: 'square' },
+          ...(resto > 0
+            ? [
+                {
+                  label: `Resto ${formatWholeEuros(resto)}`,
+                  color: PAY_COLOURS.resto,
+                  marker: 'square' as const,
+                },
+              ]
+            : []),
+          ...(tax > 0
+            ? [
+                {
+                  label: `Impôt ${formatWholeEuros(tax)}`,
+                  color: PAY_COLOURS.tax,
+                  marker: 'square' as const,
+                },
+              ]
+            : []),
         ]}
       />
     </div>

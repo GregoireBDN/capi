@@ -1,13 +1,6 @@
 import { Button, cn } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import {
-  CheckIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ClockIcon,
-  PlusIcon,
-  TriangleAlertIcon,
-} from 'lucide-react'
+import { CheckIcon, ClockIcon, PlusIcon, TriangleAlertIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import type {
   PayslipDto,
@@ -47,48 +40,6 @@ export function nameOf(month: string): string {
 function shortOf(month: string): string {
   const text = shortMonth.format(dateOf(month))
   return text.charAt(0).toUpperCase() + text.slice(1)
-}
-
-/**
- * ‹ 2026 › over the calendar (the owner's « C · Calendrier », #1095): one
- * year back or forward among the years with a payslip.
- */
-export function YearSteps({
-  data,
-  onYearChange,
-}: {
-  data: PayslipYearDto
-  onYearChange: (year: number) => void
-}) {
-  const years = [...data.years].sort((a, b) => a - b)
-  const year = data.year ?? years.at(-1) ?? new Date().getFullYear()
-  const index = years.indexOf(year)
-  const older = index > 0 ? years[index - 1] : undefined
-  const newer =
-    index >= 0 && index < years.length - 1 ? years[index + 1] : undefined
-  return (
-    <div className="flex items-center justify-between px-1 pt-2">
-      <Button
-        variant="secondary"
-        iconOnly
-        aria-label={older ? `Année ${older}` : 'Année précédente'}
-        disabled={older === undefined}
-        onClick={() => older && onYearChange(older)}
-      >
-        <ChevronLeftIcon />
-      </Button>
-      <h2 className="text-lg font-bold tabular-nums">{year}</h2>
-      <Button
-        variant="secondary"
-        iconOnly
-        aria-label={newer ? `Année ${newer}` : 'Année suivante'}
-        disabled={newer === undefined}
-        onClick={() => newer && onYearChange(newer)}
-      >
-        <ChevronRightIcon />
-      </Button>
-    </div>
-  )
 }
 
 /**

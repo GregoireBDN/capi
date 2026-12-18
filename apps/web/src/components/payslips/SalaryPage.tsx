@@ -1,4 +1,12 @@
-import { Alert, AnswerFigure, AlertTitle, Button, Skeleton } from '@capi/ui'
+import {
+  Alert,
+  AnswerFigure,
+  AlertTitle,
+  Button,
+  cn,
+  Skeleton,
+  wholeEuros,
+} from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import {
   BanknoteIcon,
@@ -9,9 +17,10 @@ import {
 import { useState } from 'react'
 import type { PayslipDto, PayslipYearDto } from '#/api/types.gen'
 import { PageHeader, PageTile } from '#/components/app-shell'
+import { PillChoice } from '#/components/shared'
 import { formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
-import { nameOf, SalaryCalendar, YearSteps } from './SalaryCalendar'
+import { nameOf, SalaryCalendar } from './SalaryCalendar'
 import { PayTalkBar, YearBar } from './SalaryBars'
 import { PayslipEditor } from './PayslipEditor'
 import { PayslipSheet } from './PayslipSheet'
@@ -86,7 +95,17 @@ export function SalaryPage({
             onOpen={(id) => setOpenId(id)}
             onEditSalary={() => setEditing({ kind: 'salary' })}
           />
-          <YearSteps data={data} onYearChange={onYearChange} />
+          {data.years.length > 1 && (
+            <PillChoice
+              label="Année"
+              className="pt-3"
+              value={data.year ?? data.years[0]}
+              options={data.years
+                .slice(0, 4)
+                .map((y) => ({ value: y, label: String(y) }))}
+              onChange={onYearChange}
+            />
+          )}
           <YearBar data={data} />
           <SalaryCalendar
             data={data}
@@ -152,29 +171,69 @@ function Hero({
       </AnswerFigure>
     )
   }
+  const month = nameOf(latest.payMonth)
   return (
-    <AnswerFigure
-      label={`${nameOf(latest.payMonth)} · net payé`}
-      value={formatWholeEuros(latest.netPaidCents)}
-      tone="good"
-      onOpen={() => onOpen(latest.id)}
-      openLabel={`${nameOf(latest.payMonth)} : net payé ${formatWholeEuros(latest.netPaidCents)}, ouvrir la fiche`}
-    >
-      <PayTalkBar payslip={latest}>
-        <p className="text-muted-foreground text-sm whitespace-nowrap">
-          brut {formatWholeEuros(latest.grossCents)}
-          {latest.transaction && (
-            <>
-              {' · '}
-              <CheckIcon
-                aria-hidden
-                className="inline size-3.5 align-[-0.1em]"
-              />{' '}
-              {formatShortDay(latest.transaction.bookingDate)}
-            </>
-          )}
-        </p>
-      </PayTalkBar>
-    </AnswerFigure>
+    // « B · Vrai bouton bleu » (2026-12-18): net and gross as two big
+    // figures on the page, the bar that says where the gross went, and a
+    // real button to open the payslip (the chevron did not read as one).
+    <section className="@container space-y-3 px-1" aria-label={month}>
+      <p className="text-muted-foreground text-[0.75rem]">
+        {month}
+        {latest.transaction && (
+          <span className="text-chart-delta-good">
+            {' · '}
+            <CheckIcon
+              aria-hidden
+              className="inline size-3.5 align-[-0.1em]"
+            />{' '}
+            arrivé le {formatShortDay(latest.transaction.bookingDate)}
+          </span>
+        )}
+      </p>
+      <dl className="flex items-end gap-x-6">
+        <BigFigure
+          label="Net payé"
+          value={formatWholeEuros(latest.netPaidCents)}
+          className="text-chart-delta-good"
+        />
+        <BigFigure
+          label="Brut"
+          value={formatWholeEuros(latest.grossCents)}
+          className="text-muted-foreground"
+        />
+      </dl>
+      <PayTalkBar payslip={latest} />
+      <Button className="w-full" onClick={() => onOpen(latest.id)}>
+        Voir la fiche de {month.toLowerCase()}
+      </Button>
+    </section>
+  )
+}
+
+/**
+ * One of the two big figures: the narrow face, sized on the page, its
+ * thousands gap one the face has (`wholeEuros`).
+ */
+function BigFigure({
+  label,
+  value,
+  className,
+}: {
+  label: string
+  value: string
+  className: string
+}) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-muted-foreground text-[0.75rem]">{label}</dt>
+      <dd
+        className={cn(
+          'font-figure text-[min(56px,16cqi)] leading-none whitespace-nowrap',
+          className,
+        )}
+      >
+        {wholeEuros(value)}
+      </dd>
+    </div>
   )
 }
