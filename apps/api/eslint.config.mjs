@@ -28,8 +28,11 @@ export default tseslint.config(
       'src/modules/**',
       'src/database/**',
       'src/data-export/**',
-      // An edge too (#982): a kind of a switched-off module is not sent.
+      // Edges too: a kind of a switched-off module is not sent (#982), its
+      // kind of account not opened, its wallets not synced away (#983).
       'src/notifications/notifications.service.ts',
+      'src/accounts/accounts.controller.ts',
+      'src/crypto/wallet-sync/wallet-sync.service.ts',
       'src/**/*.spec.ts',
     ],
     rules: {

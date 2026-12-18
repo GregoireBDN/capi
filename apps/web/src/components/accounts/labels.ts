@@ -1,6 +1,7 @@
 import type { AccountDto, AccountType } from '#/api/types.gen'
 import { ACCOUNT_TYPE_LABELS } from '#/components/shared'
 import { formatCalendarDate } from '#/lib/money'
+import { useAccountTypeShown } from '#/lib/modules'
 
 /**
  * Checking and savings accounts are fed by imports, the meal-voucher card by
@@ -66,6 +67,12 @@ export const INVESTMENT_TYPES = [
 ] as const
 
 export type InvestmentType = (typeof INVESTMENT_TYPES)[number]['type']
+
+/** The investment types offered: those of a module off leave (#983). */
+export function useInvestmentTypes() {
+  const shown = useAccountTypeShown()
+  return INVESTMENT_TYPES.filter(({ type }) => shown(type))
+}
 
 export function defaultNameOf(type: InvestmentType): string {
   return INVESTMENT_TYPES.find((option) => option.type === type)!.defaultName

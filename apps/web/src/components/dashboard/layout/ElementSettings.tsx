@@ -18,6 +18,7 @@ import { AccountTypeBadge } from '#/components/transactions'
 import { envelopesQuery } from '#/components/envelopes'
 import { envelopesQuery as budgetLinesQuery } from '#/components/budget'
 import { CategoryAvatar } from '#/components/categories'
+import { useAccountTypeShown } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
 import { ELEMENTS } from './catalogue'
 import { NoBudgetYet } from './NoBudgetYet'
@@ -264,10 +265,13 @@ function AccountChoice({
   onChange: (value: string[] | null) => void
 }) {
   const { data } = useQuery(accountsQuery)
-  // An archived account is not offered, unless it is still chosen.
+  const shown = useAccountTypeShown()
+  // An archived account, or one of a kind switched off (#983), is not
+  // offered, unless it is still chosen.
   const accounts = (data ?? []).filter(
     (account) =>
       types.includes(account.type) &&
+      shown(account.type) &&
       (account.archivedAt === null || value?.includes(account.id)),
   )
   return (

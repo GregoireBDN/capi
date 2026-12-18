@@ -5,13 +5,18 @@ import {
   FieldDescription,
   FieldError,
   FieldLabel,
+  NativeSelectOption,
 } from '@capi/ui'
 import type { useSignedText } from '#/components/amount'
 import { AmountField, LARGE_AMOUNT_CENTS } from '#/components/amount'
 import type { AccountDto } from '#/api/types.gen'
 import { CRYPTO_SOURCE_LABELS } from '#/components/crypto'
-
-import { startsWithBalance, startsWithValue } from './account-form'
+import { useAccountTypeShown } from '#/lib/modules'
+import {
+  ACCOUNT_TYPE_OPTIONS,
+  startsWithBalance,
+  startsWithValue,
+} from './account-form'
 import type { FormErrors, FormValues } from './account-form'
 
 type SignedTextField = ReturnType<typeof useSignedText>
@@ -200,5 +205,17 @@ export function CryptoSourceInfo({ account }: { account: AccountDto }) {
         un nouveau compte.
       </p>
     </div>
+  )
+}
+
+/** The type picker's options: the kinds of a module off leave (#983). */
+export function AccountTypeOptions() {
+  const shown = useAccountTypeShown()
+  return ACCOUNT_TYPE_OPTIONS.filter(({ type }) => shown(type)).map(
+    ({ type, label }) => (
+      <NativeSelectOption key={type} value={type}>
+        {label}
+      </NativeSelectOption>
+    ),
   )
 }

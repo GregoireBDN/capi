@@ -35,6 +35,7 @@ import type {
 import { PageHeader } from '#/components/app-shell'
 import { SpendingCategoryIcon, OTHER_COLOR } from '#/components/spending'
 import { formatSignedWholeEuros, formatWholeEuros } from '#/lib/money'
+import { useModuleOn } from '#/lib/modules'
 import { formatShortDay } from '#/lib/period'
 import { ROUTES } from '#/lib/routes'
 import { YearNavigator } from '#/components/month'
@@ -521,7 +522,7 @@ function Tiles({ data }: { data: YearReviewDto }) {
       />,
     )
   }
-  if (envelopes && envelopes.withTargetCount > 0) {
+  if (useModuleOn('envelopes') && envelopes && envelopes.withTargetCount > 0) {
     tiles.push(
       <Tile
         key="envelopes"
@@ -534,8 +535,7 @@ function Tiles({ data }: { data: YearReviewDto }) {
     )
   }
   if (tiles.length === 0) return null
-  // The net worth across the row, the others two by two (three would not
-  // fit their amounts on a phone).
+  // Net worth across the row, the others two by two (three won't fit).
   return (
     <div className="grid grid-cols-1 items-start gap-2.5 @min-[340px]:grid-cols-2 @min-[340px]:[&>:first-child:nth-last-child(odd)]:col-span-2">
       {tiles}

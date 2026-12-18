@@ -42,7 +42,7 @@ import {
   saveSnapshot,
 } from '#/components/account-core'
 import { PasteHistoryForm } from './PasteHistorySheet'
-import { defaultNameOf, INVESTMENT_TYPES } from './labels'
+import { defaultNameOf, useInvestmentTypes } from './labels'
 import type { InvestmentType } from './labels'
 
 const NAME_MAX = 100
@@ -91,10 +91,10 @@ export function validateInvestment(
   return errors
 }
 
-function initialValues(today: string): InvestmentValues {
+function initialValues(today: string, type: InvestmentType): InvestmentValues {
   return {
-    type: 'brokerage',
-    name: defaultNameOf('brokerage'),
+    type,
+    name: defaultNameOf(type),
     institution: '',
     value: '',
     date: today,
@@ -109,10 +109,8 @@ interface AddInvestmentSheetProps {
 
 /**
  * "Ajouter un placement": a PEA, a compte-titres (#414), a life insurance or
- * employee savings account with its current value in one step, then, if the owner wants, its
- * past month-end values pasted or typed in a second one, so the net worth
- * history is right from day one. A bottom sheet on phones, a side sheet
- * otherwise; the owner stays on the page they came from.
+ * employee savings (the kinds switched on, #983) with its value, then its
+ * past month-end values if the owner wants. A bottom sheet on phones.
  */
 export function AddInvestmentSheet({
   open,
@@ -122,8 +120,9 @@ export function AddInvestmentSheet({
   const queryClient = useQueryClient()
   const id = useId()
   const today = todayInParis()
-
-  const [values, setValues] = useState(() => initialValues(today))
+  const types = useInvestmentTypes()
+  const first = types[0]?.type ?? 'employee_savings'
+  const [values, setValues] = useState(() => initialValues(today, first))
   const [nameTouched, setNameTouched] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   /** The account created by the first step: the sheet shows the second. */
@@ -132,11 +131,11 @@ export function AddInvestmentSheet({
   // Fresh form on every opening.
   useEffect(() => {
     if (!open) return
-    setValues(initialValues(todayInParis()))
+    setValues(initialValues(todayInParis(), first))
     setNameTouched(false)
     setSubmitted(false)
     setCreated(null)
-  }, [open])
+  }, [open, first])
 
   const set = (patch: Partial<InvestmentValues>) =>
     setValues((current) => ({ ...current, ...patch }))
@@ -259,7 +258,7 @@ export function AddInvestmentSheet({
                     aria-labelledby={`${id}-type-legend`}
                     // Two short lines on a phone keep the value field in view.
                     columns={2}
-                    options={INVESTMENT_TYPES.map(({ type, label }) => ({
+                    options={types.map(({ type, label }) => ({
                       value: type,
                       label,
                     }))}
