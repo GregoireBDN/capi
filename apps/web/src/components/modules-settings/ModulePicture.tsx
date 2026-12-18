@@ -326,9 +326,12 @@ const DRAWINGS: { readonly [Id in ModuleId]: Drawing } = {
 export function ModulePicture({
   id,
   className,
+  plate,
 }: {
   id: ModuleId
   className?: string
+  /** Its background instead of the pale tint (a tile already tinted). */
+  plate?: string
 }) {
   const colour = colourOf(id)
   const pale = `color-mix(in oklab, ${colour} 30%, var(--card))`
@@ -338,7 +341,9 @@ export function ModulePicture({
       aria-hidden
       data-testid={`module-picture-${id}`}
       className={cn('shrink-0 rounded-[10px]', className)}
-      style={{ background: `color-mix(in oklab, ${colour} 14%, var(--card))` }}
+      style={{
+        background: plate ?? `color-mix(in oklab, ${colour} 14%, var(--card))`,
+      }}
     >
       {DRAWINGS[id](colour, pale)}
     </svg>

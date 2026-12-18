@@ -7,6 +7,7 @@ import { formatCents } from '#/lib/money'
 import { formatDayMonth } from './format'
 import { unfollowedQuery } from './queries'
 import { NO_CATEGORY } from '#/components/categories'
+import { SectionTitle } from '#/components/shared'
 import { SECTION_COLORS } from './SectionTiles'
 import { lookAlikeTint } from './look-alike'
 import { UnfollowedSheet } from './UnfollowedSheet'
@@ -26,24 +27,12 @@ export function UnfollowedSection({ today }: { today: string }) {
   if (expenses.length === 0 && open === null) return null
   const color = SECTION_COLORS.subscription
   return (
-    <section aria-labelledby="unfollowed-title">
+    <section aria-labelledby="unfollowed-title" className="space-y-1">
+      {/* The title on the page, above its card (E, #1096). */}
+      {/* « Catégorie Abonnements, pas suivis » before E: one line now. */}
+      <SectionTitle id="unfollowed-title" title="Pas suivis" />
       <Card size="sm">
         <CardContent className="space-y-2">
-          <div className="flex min-h-11 items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold text-white"
-              style={{ backgroundColor: color }}
-            >
-              ?
-            </span>
-            <h2
-              id="unfollowed-title"
-              className="min-w-0 flex-1 font-medium text-balance"
-            >
-              Catégorie Abonnements, pas suivis
-            </h2>
-          </div>
           <ul aria-label="Pas suivis" className="space-y-1">
             {expenses.map((expense) => (
               <li key={expense.transactionId}>

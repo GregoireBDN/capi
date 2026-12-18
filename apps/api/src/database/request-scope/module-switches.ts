@@ -1,6 +1,7 @@
 import { and, eq, type SQL, sql } from 'drizzle-orm'
 import {
   MODULES,
+  moduleOfAccountType,
   moduleOfNotificationKind,
   type ModuleId,
 } from '@capi/shared/modules'
@@ -46,8 +47,25 @@ export async function notificationKindIsOn(
   kind: string,
 ): Promise<boolean> {
   const module = moduleOfNotificationKind(kind)
-  if (!module) return true
+  return !module || ownModuleIsOn(db, module)
+}
+
+/**
+ * Whether the owner of the transaction (`app.user_id`) has `module` on: an
+ * edge that stops a module's per-user job (ADR 0013 § 5, #983).
+ */
+export function ownModuleIsOn(db: Db, module: ModuleId): Promise<boolean> {
   return moduleIsOn(db, sql`current_setting('app.user_id', true)::uuid`, module)
+}
+
+/**
+ * Whether the owner of the transaction may open an account of `type`: a
+ * kind of a module they switched off is not offered (#983). An edge: its
+ * accounts already there keep counting.
+ */
+export async function accountTypeIsOn(db: Db, type: string): Promise<boolean> {
+  const module = moduleOfAccountType(type)
+  return !module || ownModuleIsOn(db, module)
 }
 
 /**

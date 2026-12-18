@@ -34,7 +34,10 @@ export function formatMonthName(month: string): string {
   return monthName.format(new Date(Date.UTC(year, monthNumber - 1, 1)))
 }
 
-/** The icon badges' tones: what blocks the figures in amber, the rest calm. */
+/**
+ * The icon badges' tones: what blocks the figures in amber, the rest calm.
+ * A fixed 40px disc (E, #1096), so the title keeps its room on a 320px phone.
+ */
 const TONES = {
   warning: 'bg-warning/20 text-warning-foreground dark:text-warning',
   primary: 'bg-primary/10 text-primary',
@@ -189,20 +192,20 @@ export function TodoList({
             }>,
             {
               className:
-                'glass-card rounded-card focus-visible:ring-ring/50 flex min-h-16 items-center gap-3 p-3 no-underline outline-none focus-visible:ring-3',
+                'glass-card rounded-card focus-visible:ring-ring/50 flex min-h-16 items-center gap-3 p-3 no-underline max-[359px]:gap-2.5 outline-none focus-visible:ring-3',
             },
             <>
               <span
                 aria-hidden
                 className={cn(
-                  'grid size-10 shrink-0 place-items-center rounded-full [&_svg]:size-5',
+                  'grid size-[40px] shrink-0 place-items-center rounded-full [&_svg]:size-[22px]',
                   TONES[row.tone],
                 )}
               >
                 {row.icon}
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="text-foreground leading-tight font-semibold hyphens-auto [overflow-wrap:normal]">
+                <span className="text-foreground leading-tight font-semibold hyphens-auto [overflow-wrap:normal] max-[359px]:text-[0.875rem]">
                   {row.title}
                 </span>
                 {row.aside && (
@@ -216,7 +219,7 @@ export function TodoList({
               )}
               <ChevronRightIcon
                 aria-hidden
-                className="text-muted-foreground size-5 shrink-0"
+                className="text-muted-foreground size-4 shrink-0"
               />
             </>,
           )}

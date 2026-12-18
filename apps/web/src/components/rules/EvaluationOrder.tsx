@@ -45,7 +45,7 @@ export function EvaluationOrder({
   return (
     <Card size="sm" className="min-w-0 gap-0 py-0">
       <details className="group">
-        <summary className="hover:bg-muted/60 focus-visible:ring-ring/50 flex min-h-11 cursor-pointer list-none items-center gap-3 px-4 py-2 outline-none focus-visible:ring-[3px] focus-visible:ring-inset [&::-webkit-details-marker]:hidden">
+        <summary className="hover:bg-glass-fill focus-visible:ring-ring/50 flex min-h-11 cursor-pointer list-none items-center gap-3 px-4 py-2 outline-none focus-visible:ring-[3px] focus-visible:ring-inset [&::-webkit-details-marker]:hidden">
           <span className="min-w-0 flex-1">
             <h2 className="font-semibold">Ordre d’évaluation</h2>
             <span className="text-muted-foreground block text-xs">
@@ -95,11 +95,11 @@ export function EvaluationOrder({
                     type="button"
                     onClick={() => onEdit(rule)}
                     aria-label={`${rule.rank + 1}. ${MATCH_TYPE_LABELS[rule.matchType]} « ${rule.labelPattern} » → ${category?.name ?? 'catégorie inconnue'}`}
-                    className="hover:bg-muted/60 focus-visible:ring-ring/50 flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2 pr-4 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
+                    className="hover:bg-glass-fill focus-visible:ring-ring/50 flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2 pr-4 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
                   >
                     <span
                       aria-hidden
-                      className="bg-muted text-muted-foreground inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full px-1.5 text-xs font-medium tabular-nums"
+                      className="bg-glass-fill text-muted-foreground inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full px-1.5 text-xs font-medium tabular-nums"
                     >
                       {rule.rank + 1}
                     </span>

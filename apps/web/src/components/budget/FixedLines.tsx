@@ -6,7 +6,7 @@ import type {
 } from '#/api/types.gen'
 import { OverPill } from '#/components/vivid-row'
 import { formatWholeEuros } from '#/lib/money'
-import { SectionTitle } from './SectionTitle'
+import { SectionTitle } from '#/components/shared'
 
 /**
  * A budget is fixed when its subscriptions and fixed charges make at least

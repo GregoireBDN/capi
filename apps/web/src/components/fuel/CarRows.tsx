@@ -30,7 +30,8 @@ function Driver({ car, name }: { car: CarDto; name: string }) {
 
 /**
  * The cars of Réglages › Voitures (#963) as cards (the owner's « B ·
- * Cartes », #965): name and driver, then in a hollow pill the km between
+ * Cartes », #965): name and driver, then on one line (no grey pill since
+ * direction E, #1097) the km between
  * the last two odometer readings and the cost per km (read there, else the
  * one « Au km » uses).
  */
@@ -56,7 +57,7 @@ export function CarRows({
             <span className="min-w-0 flex-1 truncate">{car.name}</span>
             <Driver car={car} name={name} />
           </span>
-          <span className="glass-bar flex min-h-11 items-center justify-between gap-3 rounded-full px-4 text-sm tabular-nums">
+          <span className="flex min-h-9 items-center justify-between gap-3 px-1.5 text-sm tabular-nums">
             <span className="flex items-center gap-1.5 whitespace-nowrap">
               <GaugeIcon
                 aria-hidden

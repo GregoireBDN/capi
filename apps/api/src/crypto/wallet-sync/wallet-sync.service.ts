@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common'
 import { and, eq, getTableColumns, inArray, isNull, sql } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
+import { ownModuleIsOn } from '#/database/request-scope/module-switches'
 import {
   accountsTable,
   cryptoWalletKeysTable,
@@ -41,10 +42,7 @@ export { mergeLines, type SyncFailure } from './sync-lines'
 export const WALLET_SYNC_OPTIONS = Symbol('WALLET_SYNC_OPTIONS')
 
 export interface WalletSyncOptions {
-  /**
-   * Chain endpoints; both null when `WALLET_SYNC_ENABLED` is off, so nothing
-   * is ever sent anywhere.
-   */
+  /** Chain endpoints; both null when `WALLET_SYNC_ENABLED` is off. */
   bitcoin: BitcoinChainProvider | null
   evm: EvmChainProvider | null
   /** Token contracts lookup (the price provider); null when prices are off. */
@@ -223,13 +221,13 @@ export class WalletSyncService {
 
   /**
    * The sync while the owner is away (#749), run by the nightly crypto
-   * close as the owner (`asOwner`), without their data key: only the open
-   * wallet accounts whose every key has the owner's « adresse au niveau 1 »
-   * copy (`sync_key`, under the server's key) and that are due. The others
-   * sync only while the owner is signed in. Returns how many were synced.
+   * close as the owner (`asOwner`), without their data key: the open wallet
+   * accounts whose every key has the owner's « adresse au niveau 1 » copy
+   * (`sync_key`) and that are due; none while Crypto is off (#983). Returns
+   * how many were synced.
    */
   async syncAway(now: Date): Promise<number> {
-    if (!this.enabled) return 0
+    if (!this.enabled || !(await ownModuleIsOn(this.db, 'crypto'))) return 0
     const rows = await this.db
       .select({
         accountId: k.accountId,

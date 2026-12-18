@@ -22,7 +22,7 @@ import {
 import { useState } from 'react'
 import type { AccountDto, InvestmentAccountSummaryDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
-import { useModuleQuery } from '#/lib/modules'
+import { useAccountTypeShown, useModuleOn, useModuleQuery } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
 import { AccountEditor } from './AccountEditor'
@@ -67,6 +67,14 @@ function balanceDue(account: AccountDto): boolean {
   )
 }
 
+/** The accounts shown: one of a module off leaves, its value counts (#983). */
+function shownAccounts(
+  rows: AccountDto[] | undefined,
+  shown: (type: string) => boolean,
+): AccountDto[] {
+  return (rows ?? []).filter((account) => shown(account.type))
+}
+
 /**
  * Every open account, cash apart from investments, with its value and how
  * recent it is; each opens its detail page.
@@ -82,9 +90,11 @@ export function AccountsPage({
   const accounts = useQuery(accountsQuery)
   const summary = useModuleQuery('investments', investmentsSummaryQuery)
   const archived = useQuery(archivedAccountsQuery)
+  const investmentsOn = useModuleOn('investments')
+  const shown = useAccountTypeShown()
   const [adding, setAdding] = useState<'investment' | 'account' | null>(null)
 
-  const list = accounts.data ?? []
+  const list = shownAccounts(accounts.data, shown)
   const cash = list.filter((account) => !isInvestmentType(account.type))
   const investments = list.filter((account) => isInvestmentType(account.type))
   const byId = new Map(summary.data?.accounts.map((row) => [row.id, row]))
@@ -99,6 +109,7 @@ export function AccountsPage({
     ...investmentRows.filter((row) => row.type !== 'crypto'),
     ...(crypto ? [crypto] : []),
   ]
+  const archivedShown = shownAccounts(archived.data, shown)
   const typedBalances = balanceOnlyAccounts(list)
   const sum = (items: AccountDto[]) =>
     items.reduce((total, account) => total + (account.balanceCents ?? 0), 0)
@@ -116,11 +127,15 @@ export function AccountsPage({
             primary: true,
             onSelect: () => setAdding('account'),
           },
-          {
-            label: 'Ajouter un placement',
-            icon: <TrendingUpIcon />,
-            onSelect: () => setAdding('investment'),
-          },
+          ...(investmentsOn
+            ? [
+                {
+                  label: 'Ajouter un placement',
+                  icon: <TrendingUpIcon />,
+                  onSelect: () => setAdding('investment'),
+                },
+              ]
+            : []),
           // « Solde seul » accounts' balances at once (#775).
           ...(typedBalances.length > 0 && onBalancesOpenChange
             ? [
@@ -167,7 +182,7 @@ export function AccountsPage({
         </Alert>
       )}
 
-      {accounts.isSuccess && list.length === 0 && (
+      {accounts.isSuccess && accounts.data.length === 0 && (
         <EmptyState
           icon={<LandmarkIcon />}
           title="Pas encore de compte"
@@ -222,7 +237,7 @@ export function AccountsPage({
           </Card>
         )}
       </div>
-      {archived.data && archived.data.length > 0 && (
+      {archivedShown.length > 0 && (
         <Card className="min-w-0">
           <CardHeader>
             <CardTitle>Comptes archivés</CardTitle>
@@ -237,7 +252,7 @@ export function AccountsPage({
               groups={[
                 {
                   id: 'archived',
-                  accounts: archived.data.map((account) => listItem(account)),
+                  accounts: archivedShown.map((account) => listItem(account)),
                 },
               ]}
             />

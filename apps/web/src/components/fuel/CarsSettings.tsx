@@ -76,8 +76,9 @@ function ShareSettings({ share }: { share: FuelShareDto }) {
 
   return (
     <div className="space-y-4">
-      <div className="glass-card rounded-card space-y-3 p-4">
-        <div className="flex items-center justify-between gap-3">
+      {/* The top flat on the page (direction E, #1097): cards only for what is tapped. */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between gap-3 px-1">
           <span className="flex -space-x-2">
             <span className="bg-primary text-primary-foreground ring-card flex size-8 items-center justify-center rounded-full ring-2">
               <UserIcon aria-hidden className="size-[0.7rem]" />
@@ -137,7 +138,7 @@ function ShareSettings({ share }: { share: FuelShareDto }) {
           <Link
             to={ROUTES.owedContact}
             params={{ contactId: share.contactId }}
-            className="hover:bg-muted/60 flex min-h-12 items-center gap-3 rounded-2xl px-2"
+            className="hover:bg-glass-fill flex min-h-12 items-center gap-3 rounded-2xl px-2"
           >
             <ContactAvatar name={name} />
             <span className="flex-1 truncate">{name}</span>
@@ -201,7 +202,7 @@ function CategoriesRow({
   return (
     <button
       type="button"
-      className="hover:bg-muted/60 flex min-h-12 w-full items-center gap-3 rounded-2xl px-2 text-left"
+      className="hover:bg-glass-fill flex min-h-12 w-full items-center gap-3 rounded-2xl px-2 text-left"
       onClick={onOpen}
     >
       <span className="flex size-8 items-center justify-center rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-400">

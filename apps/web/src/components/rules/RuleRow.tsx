@@ -50,7 +50,7 @@ export function RuleRow({
         type="button"
         onClick={() => onEdit(rule)}
         aria-label={`${sentence} → ${category?.name ?? 'catégorie inconnue'}`}
-        className="hover:bg-muted/60 focus-visible:ring-ring/50 flex min-h-11 w-full items-center gap-3 px-4 py-2 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
+        className="hover:bg-glass-fill focus-visible:ring-ring/50 flex min-h-11 w-full items-center gap-3 px-4 py-2 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
       >
         <span className="min-w-0 flex-1 space-y-0.5">
           <span
