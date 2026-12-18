@@ -10,8 +10,6 @@ import type { AssistantId } from './assistants'
  */
 export type AskPhraseId =
   | 'month-review'
-  | 'month-save'
-  | 'month-change'
   | 'import'
   | 'import-pdf'
   | 'spending'
@@ -43,25 +41,6 @@ const PHRASES: Record<AskPhraseId, AskPhrase> = {
       month && isMonth(month)
         ? `Fais le bilan de ${formatMonth(month).toLowerCase()} avec Capi.`
         : 'Fais le bilan du mois dernier avec Capi.',
-  },
-  // Bilan's ready questions (owner's « C · Pleine largeur », 2026-12-18).
-  'month-save': {
-    id: 'month-save',
-    label: 'Où économiser\u00a0?',
-    module: 'month-close',
-    text: ({ month }) =>
-      month && isMonth(month)
-        ? `Où puis-je économiser d’après mes dépenses de ${formatMonth(month).toLowerCase()} dans Capi\u00a0?`
-        : 'Où puis-je économiser d’après mes dépenses du mois dernier dans Capi\u00a0?',
-  },
-  'month-change': {
-    id: 'month-change',
-    label: 'Qu’est-ce qui a changé\u00a0?',
-    module: 'month-close',
-    text: ({ month }) =>
-      month && isMonth(month)
-        ? `Qu’est-ce qui a changé en ${formatMonth(month).toLowerCase()} par rapport au mois d’avant\u00a0? Regarde dans Capi.`
-        : 'Qu’est-ce qui a changé le mois dernier par rapport au mois d’avant\u00a0? Regarde dans Capi.',
   },
   import: {
     id: 'import',

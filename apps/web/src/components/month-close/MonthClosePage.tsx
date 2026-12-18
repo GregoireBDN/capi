@@ -179,21 +179,7 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
           {/* The year and the assistant, one wide card each (owner's
               « C · Pleine largeur », 2026-12-18), under the answer. */}
           <YearCardIfOn year={Number(month.slice(0, 4))} month={month} />
-          <AskCard
-            phrase="month-review"
-            context={{ month }}
-            more={[
-              { phrase: 'month-save', label: 'Où économiser\u00a0?' },
-              {
-                phrase: 'month-review',
-                label: `Résume ${formatMonth(month).split(' ')[0].toLowerCase()}`,
-              },
-              {
-                phrase: 'month-change',
-                label: 'Qu’est-ce qui a changé\u00a0?',
-              },
-            ]}
-          />
+          <AskCard phrase="month-review" context={{ month }} />
           <MonthBudget report={report} />
 
           {data.status === 'open' ? (

@@ -1,4 +1,3 @@
-import { cn, formatWholeEuros } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ChevronRightIcon } from 'lucide-react'
@@ -8,8 +7,9 @@ import { yearReviewQuery } from './queries'
 
 /**
  * « Toute l’année » on Bilan (owner's « C · Pleine largeur », 2026-12-18):
- * a wide white card opening the year's review, the year and what it kept,
- * its twelve months as small bars (kept up, spent more down), `month` in
+ * a wide white card opening the year's review: the year, then its twelve
+ * months as bars across the card (no total: the owner, it took the bars'
+ * room) (kept up, spent more down), `month` in
  * full colour. Read from `GET /year-review`, nothing computed here.
  */
 export function YearCard({ year, month }: { year: number; month: string }) {
@@ -17,7 +17,6 @@ export function YearCard({ year, month }: { year: number; month: string }) {
     ...yearReviewQuery(year),
     placeholderData: undefined,
   })
-  const totals = review.data?.totals
   return (
     <Link
       to={ROUTES.yearReview}
@@ -25,23 +24,10 @@ export function YearCard({ year, month }: { year: number; month: string }) {
       aria-label={`Bilan de l’année ${year}`}
       className="glass-card rounded-card focus-visible:ring-ring/50 flex items-center gap-3 px-4 py-3 outline-none focus-visible:ring-[3px]"
     >
-      <span className="min-w-0 flex-1 whitespace-nowrap">
+      <span className="shrink-0">
+        <span className="text-muted-foreground block text-xs">Année</span>
         <span className="block text-lg leading-tight font-bold tabular-nums">
           {year}
-        </span>
-        <span
-          className={cn(
-            'block text-xs tabular-nums',
-            !totals || totals.savedCents === 0
-              ? 'text-muted-foreground'
-              : totals.savedCents > 0
-                ? 'text-chart-delta-good font-semibold'
-                : 'text-chart-delta-bad font-semibold',
-          )}
-        >
-          {totals && totals.savedCents !== 0
-            ? `${totals.savedCents > 0 ? '+' : ''}${formatWholeEuros(totals.savedCents)} sur l’année`
-            : 'Toute l’année'}
         </span>
       </span>
       {review.data && <MonthBars months={review.data.months} month={month} />}
@@ -69,9 +55,8 @@ function MonthBars({
     <svg
       aria-hidden
       viewBox={`0 0 120 ${H}`}
-      width={100}
-      height={H}
-      className="shrink-0 overflow-visible max-[359px]:hidden"
+      preserveAspectRatio="none"
+      className="h-10 min-w-0 flex-1 overflow-visible"
     >
       {months.map((m, i) => {
         const x = i * 10 + 1.5
