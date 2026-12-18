@@ -181,7 +181,12 @@ export function PageHeader({
               <p
                 className={cn(
                   'text-muted-foreground text-xs md:text-sm',
-                  back && 'truncate leading-snug',
+                  // A text is cut; a control (the month and its ‹ ›) keeps
+                  // its 44px touch area past the line.
+                  back &&
+                    (typeof description === 'string'
+                      ? 'truncate leading-snug'
+                      : 'leading-snug'),
                 )}
               >
                 {description}

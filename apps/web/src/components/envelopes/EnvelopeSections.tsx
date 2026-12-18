@@ -10,13 +10,65 @@ import { formatWholeEuros } from '#/lib/money'
 import { plural } from '#/lib/plural'
 import type { AddOrWithdraw } from './AddWithdrawSheet'
 
-/** Its target on one short line under the big figure (E, #1095). */
-export function TargetLine({ envelope }: { envelope: EnvelopeDetailDto }) {
-  if (envelope.targetCents === null) return null
+const RING_RADIUS = 15.9
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS
+
+/**
+ * The goal beside the big figure (the owner, #1095: the tile moved the
+ * icon away and left « un gros espace vide »; « le sur 600, il faut le
+ * mettre à droite… que ça prenne plus de place »): a ring in the
+ * envelope's colour filled as far as the figure goes, « sur » and the
+ * target inside. Nothing without a target.
+ */
+export function TargetRing({
+  envelope,
+  cents,
+  color,
+}: {
+  envelope: EnvelopeDetailDto
+  /** The big figure's amount. */
+  cents: number
+  color: string
+}) {
+  const target = envelope.targetCents
+  if (target === null || target <= 0) return null
+  const share = Math.min(Math.max(cents / target, 0), 1)
   return (
-    <p className="text-muted-foreground -mt-2 text-sm whitespace-nowrap">
-      sur {formatWholeEuros(envelope.targetCents)}
-    </p>
+    <div className="@container/ring relative size-[min(6.2rem,34cqi)] shrink-0">
+      <svg
+        aria-hidden
+        viewBox="0 0 36 36"
+        className="size-full -rotate-90"
+        fill="none"
+        strokeWidth={3.4}
+        strokeLinecap="round"
+      >
+        <circle
+          cx="18"
+          cy="18"
+          r={RING_RADIUS}
+          stroke={color}
+          strokeOpacity={0.16}
+        />
+        {share > 0 && (
+          <circle
+            cx="18"
+            cy="18"
+            r={RING_RADIUS}
+            stroke={color}
+            strokeDasharray={`${share * RING_LENGTH} ${RING_LENGTH}`}
+          />
+        )}
+      </svg>
+      <p className="absolute inset-0 grid place-content-center text-center leading-tight tabular-nums">
+        <span className="text-muted-foreground text-[min(0.6rem,14cqi)]">
+          sur
+        </span>
+        <span className="text-[min(0.8rem,19cqi)] font-bold whitespace-nowrap">
+          {formatWholeEuros(target)}
+        </span>
+      </p>
+    </div>
   )
 }
 

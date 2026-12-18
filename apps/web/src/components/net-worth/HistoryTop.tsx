@@ -10,13 +10,7 @@ import {
 } from '@capi/ui'
 import type { ChartConfig } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
-import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  LineChartIcon,
-  TrendingDownIcon,
-  TrendingUpIcon,
-} from 'lucide-react'
+import { LineChartIcon, TrendingDownIcon, TrendingUpIcon } from 'lucide-react'
 import type { HistoryMonthDto, MonthPeriodDto } from '#/api/types.gen'
 import { PeriodLabelNote } from '#/components/month'
 import { PillChoice } from '#/components/shared'
@@ -112,44 +106,11 @@ function PeriodPills({
   )
 }
 
-/** ‹ › beside the figure: one month end back or forward. */
-function MonthSteps({
-  position,
-  count,
-  onStep,
-}: {
-  position: number
-  count: number
-  onStep: (offset: -1 | 1) => void
-}) {
-  return (
-    <span className="flex gap-2">
-      <Button
-        variant="secondary"
-        iconOnly
-        aria-label="Mois précédent"
-        disabled={position <= 0}
-        onClick={() => onStep(-1)}
-      >
-        <ChevronLeftIcon />
-      </Button>
-      <Button
-        variant="secondary"
-        iconOnly
-        aria-label="Mois suivant"
-        disabled={position >= count - 1}
-        onClick={() => onStep(1)}
-      >
-        <ChevronRightIcon />
-      </Button>
-    </span>
-  )
-}
-
 /**
  * The top of the page in E (#1095): the selected month end's net worth as
  * the page's big figure, on the page (today's for the month in progress,
- * with how far the data goes), ‹ › beside it, its three changes under it;
+ * with how far the data goes), its change over a month under it (the
+ * month itself and its ‹ › are in the page title, like Bilan);
  * then only the curve in a card (tap a month to select it) and the period
  * switch under it, on the page, as on the dashboard's « Patrimoine ».
  */
@@ -170,7 +131,6 @@ export function HistoryTop({
   onPeriodChange: (period: NetWorthPeriod) => void
   coverage: MonthPeriodDto
 }) {
-  const position = series.findIndex((point) => point.month === selected.month)
   const isCurrent = selected.month === currentMonth()
   const first = series[0].month
   const last = series[series.length - 1].month
@@ -187,13 +147,6 @@ export function HistoryTop({
           </>
         }
         value={formatWholeEuros(selected.netWorthCents)}
-        aside={
-          <MonthSteps
-            position={position}
-            count={series.length}
-            onStep={(offset) => onSelect(series[position + offset].month)}
-          />
-        }
       >
         <MonthChange
           delta={netWorthDeltas(months, selected.month).find(

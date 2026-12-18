@@ -11,7 +11,7 @@ import {
   AccountsSection,
   MonthlyEffort,
   MoveButtons,
-  TargetLine,
+  TargetRing,
 } from './EnvelopeSections'
 import { EstimateCard } from './EstimateCard'
 import { EstimateLineSheet, EstimateMarginSheet } from './EstimateLineSheet'
@@ -108,8 +108,14 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
           className="space-y-4 px-1"
           label={envelope.estimate ? 'Payé et de côté' : 'De côté'}
           value={formatWholeEuros(heroCents(envelope))}
+          aside={
+            <TargetRing
+              envelope={envelope}
+              cents={heroCents(envelope)}
+              color={color}
+            />
+          }
         >
-          <TargetLine envelope={envelope} />
           <EnvelopeProgress envelope={envelope} color={color} />
           <MonthlyEffort envelope={envelope} color={color} />
           {plan && !hasMonthly && (

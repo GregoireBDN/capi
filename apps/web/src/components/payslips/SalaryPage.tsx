@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import type { PayslipDto, PayslipYearDto } from '#/api/types.gen'
-import { PageHeader, PageTile } from '#/components/app-shell'
+import { menuPageLead, PageHeader } from '#/components/app-shell'
 import { PillChoice } from '#/components/shared'
 import { formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
@@ -59,7 +59,8 @@ export function SalaryPage({
     <div className="@container space-y-6">
       <PageHeader
         title="Salaire"
-        leading={<PageTile icon={<BanknoteIcon />} />}
+        // Opened from the menu: its tile goes back there (the owner, #1095).
+        {...menuPageLead(<BanknoteIcon />)}
         description="Mes fiches de paie, du brut au virement."
         actions={[
           {

@@ -12,7 +12,7 @@ import { useState } from 'react'
 import type { ReserveDto, ReservesDto } from '#/api/types.gen'
 import {
   PageHeader,
-  PageTile,
+  menuPageLead,
   useRegisterPageAction,
 } from '#/components/app-shell'
 import {
@@ -60,7 +60,8 @@ export function ReservesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Réserves"
-        leading={<PageTile icon={<PiggyBankIcon />} />}
+        // Opened from the menu: its tile goes back there (the owner, #1095).
+        {...menuPageLead(<PiggyBankIcon />)}
         actions={
           data && data.reserves.length > 0
             ? [
@@ -124,7 +125,6 @@ export function ReservesPage() {
       )}
 
       <OffersCard />
-
 
       <CreateEnvelopeSheet open={creating} onOpenChange={setCreating} />
       {data && (
