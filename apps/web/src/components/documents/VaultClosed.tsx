@@ -16,6 +16,7 @@ import {
   VaultDoor,
 } from './VaultDoor'
 import type { VaultPhase } from './VaultDoor'
+import { diveIn } from './vault-dive'
 import { accountsQuery } from '#/lib/queries'
 import {
   afterVaultChanged,
@@ -66,8 +67,11 @@ export function VaultClosed({
         setPhase('entering')
         await wait(VAULT_ENTER_MS)
       }
-      await queryClient.invalidateQueries({ queryKey: dataKeyKeys.all })
-      await afterVaultChanged(queryClient)
+      const swap = async () => {
+        await queryClient.invalidateQueries({ queryKey: dataKeyKeys.all })
+        await afterVaultChanged(queryClient)
+      }
+      await (reducedMotion() ? swap() : diveIn(swap))
     },
     onError: (error) => {
       setPhase('closed')
@@ -89,6 +93,7 @@ export function VaultClosed({
       <section
         aria-label="Coffre"
         data-phase={phase}
+        style={{ viewTransitionName: 'vault' }}
         className="group/vault flex flex-col items-center gap-5 overflow-x-clip pt-4 text-center"
       >
         <VaultDoor phase={phase} />

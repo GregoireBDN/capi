@@ -361,7 +361,7 @@ function VaultOpen({
   )
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" style={{ viewTransitionName: 'vault' }}>
       <div className="flex items-center gap-2">{vaultBar}</div>
       {headerSlot ? createPortal(timerPill, headerSlot) : timerPill}
 

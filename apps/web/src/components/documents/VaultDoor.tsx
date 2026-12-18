@@ -14,8 +14,8 @@ export const VAULT_SCAN_MIN_MS = 1200
 export const VAULT_OK_MS = 350
 /** The wheel, the bolts and the door, then the documents show. */
 export const VAULT_OPENING_MS = 1600
-/** The view diving into the open vault before its folders show. */
-export const VAULT_ENTER_MS = 520
+/** The words and the button fading before the view dives in. */
+export const VAULT_ENTER_MS = 160
 
 const METAL = 'fill-[#9aa7bb] dark:fill-[#5b6478]'
 /** The door's thickness, in slices behind its front. */
@@ -45,7 +45,7 @@ export function VaultDoor({ phase }: { phase: VaultPhase }) {
       aria-hidden
       data-testid="vault-door"
       data-phase={phase}
-      className="relative mx-auto size-[240px] [transition:transform_520ms_cubic-bezier(0.55,0,0.85,0.35),opacity_220ms_linear_300ms] data-[phase=entering]:scale-[6] data-[phase=entering]:opacity-0"
+      className="relative mx-auto size-[240px]"
     >
       {/* The door stays open while the view dives in. */}
       <div

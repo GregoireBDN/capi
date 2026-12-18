@@ -188,3 +188,31 @@ html[data-discreet]:not([data-discreet-ready]) [data-app-shell] {
     opacity: 1;
   }
 }
+
+/* Documents: diving into the opened vault (vault-dive.ts). The open door,
+   frozen, zooms into its lit inside and fades; the folders come in after. */
+::view-transition-group(vault) {
+  animation: none;
+}
+::view-transition-old(vault) {
+  transform-origin: 50% 142px;
+  animation: vault-dive-out 600ms cubic-bezier(0.5, 0, 0.75, 0) both;
+}
+::view-transition-new(vault) {
+  animation: vault-dive-in 420ms cubic-bezier(0.22, 1, 0.36, 1) 360ms both;
+}
+@keyframes vault-dive-out {
+  60% {
+    opacity: 1;
+  }
+  to {
+    transform: scale(3.4);
+    opacity: 0;
+  }
+}
+@keyframes vault-dive-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
