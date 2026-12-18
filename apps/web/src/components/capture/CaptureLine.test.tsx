@@ -28,11 +28,12 @@ function setup(line = LINE) {
 }
 
 describe('CaptureLine (#1017)', () => {
-  it('shows the source, merchant, day, card, amount', () => {
+  it('shows the source, merchant, day and amount', () => {
     setup()
     const row = screen.getByRole('button')
     expect(row).toHaveTextContent('Épicerie test')
-    expect(row).toHaveTextContent('15 déc. · Carte test')
+    expect(row).toHaveTextContent('15 déc.')
+    expect(row).not.toHaveTextContent('Carte test')
     expect(row.textContent.replace(/\s/g, ' ')).toContain('23,85 €')
     expect(screen.getByRole('img', { name: 'Apple Pay' })).toBeTruthy()
   })

@@ -26,7 +26,7 @@ import {
 /**
  * « À confirmer » (#1017): the payments captured on the phone (Apple Pay,
  * dictation, a screenshot, Claude), waiting to be filed, oldest first. One
- * plain row each; a tap opens the payment's panel (`CaptureSheet`): its
+ * card each; a tap opens the payment's panel (`CaptureSheet`): its
  * category, « Toujours » for a rule, « Valider » or delete. The bank row
  * replaces a filed line when the statement is imported. Reached from
  * « À faire », whose count the Menu tab carries.
@@ -96,10 +96,7 @@ export function CapturePage() {
       ) : lines.length === 0 ? (
         <EmptyInbox hasKey={hasKey} onKey={() => setKeyOpen(true)} />
       ) : (
-        <ul
-          aria-label="Paiements à confirmer"
-          className="glass-card rounded-card p-1.5"
-        >
+        <ul aria-label="Paiements à confirmer" className="space-y-2.5">
           {lines.map((line) => (
             <CaptureLine
               key={line.id}
