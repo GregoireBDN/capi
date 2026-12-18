@@ -475,7 +475,6 @@ function ChartLegendContent({
       data-slot="chart-legend"
       aria-label="Légende"
       className={cn(
-        // The look of `Legend` (#1102), so every chart's legend reads alike.
         'flex flex-wrap items-center gap-x-3 gap-y-1 text-xs',
         className,
       )}

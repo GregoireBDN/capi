@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1725, "lines": 262143 },
+  "sources": { "files": 1741, "lines": 264864 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -215,7 +215,7 @@
       "budget": { "in": 5, "out": 10 },
       "categories": { "in": 11, "out": 3 },
       "crypto": { "in": 3, "out": 8 },
-      "dashboard": { "in": 2, "out": 13 },
+      "dashboard": { "in": 2, "out": 14 },
       "data-export": { "in": 0, "out": 2 },
       "data-key": { "in": 2, "out": 2 },
       "dates": { "in": 6, "out": 0 },
@@ -258,7 +258,7 @@
       "subscriptions": { "in": 6, "out": 7 },
       "todos": { "in": 1, "out": 3 },
       "transactions": { "in": 5, "out": 9 },
-      "vivid-row": { "in": 2, "out": 0 },
+      "vivid-row": { "in": 3, "out": 0 },
       "welcome": { "in": 0, "out": 1 },
       "year-review": { "in": 0, "out": 3 }
     },
@@ -379,7 +379,7 @@
       "apps/api/src/payslips/pdf/payslip-pdf.parser.ts": 505,
       "apps/web/src/components/crypto/ExchangeImportSheet.tsx": 465,
       "apps/api/src/auth/oidc/oidc.service.ts": 497,
-      "packages/ui/src/components/chart/line-chart.tsx": 497,
+      "packages/ui/src/components/chart/line-chart.tsx": 424,
       "apps/web/src/components/transactions/edit-options.tsx": 423,
       "apps/api/src/owed/repayments.service.ts": 419,
       "apps/api/src/spending/dto/spending.dto.ts": 493,
@@ -662,7 +662,7 @@
       }
     },
     "manyParams": {
-      "count": 171,
+      "count": 170,
       "items": {
         "apps/api/src/accounts/balance-history.ts balanceHistory": [4],
         "apps/api/src/auth/admin-audit.ts recordAdminAction": [4],
@@ -969,10 +969,7 @@
           4
         ],
         "packages/ui/src/components/chart/cartesian.tsx niceTicks": [4],
-        "packages/ui/src/components/chart/cartesian.tsx referenceLabelSide": [
-          4
-        ],
-        "packages/ui/src/components/chart/line-chart.tsx selectionElements": [5]
+        "packages/ui/src/components/chart/cartesian.tsx referenceLabelSide": [4]
       }
     },
     "complex": {
@@ -2702,6 +2699,6 @@
       "packages/ui/src/components/tab-bar.tsx": 1
     }
   },
-  "updatedOn": "2026-12-17",
-  "updatedAt": "4b0de14b"
+  "updatedOn": "2026-12-18",
+  "updatedAt": "67d3b0a"
 }

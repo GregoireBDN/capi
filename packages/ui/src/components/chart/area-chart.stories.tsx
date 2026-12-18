@@ -78,6 +78,8 @@ export const Dark: Story = { globals: DARK }
 
 export const Mobile: Story = {
   globals: MOBILE,
+  // The Recharts form at phone width; the app draws a TouchCurve there.
+  args: { touchOnPhone: false },
   parameters: { layout: 'padded' },
   render: (args) => (
     <ChartFrame title="Épargne et placements" className="w-full">
@@ -133,6 +135,8 @@ export const TimeScaleDark: Story = { ...TimeScale, globals: DARK }
 export const TimeScaleMobile: Story = {
   ...TimeScale,
   globals: MOBILE,
+  // The Recharts form at phone width; the app draws a TouchCurve there.
+  args: { ...TimeScale.args, touchOnPhone: false },
   parameters: { layout: 'padded' },
   render: (args) => (
     <ChartFrame title="Historique" className="w-full">

@@ -52,6 +52,14 @@ type TimeSeriesChartProps = {
    * by the discreet mode like every amount. Default `true`.
    */
   legendFigures?: boolean
+  /**
+   * On a phone, draws a `TouchCurve` instead (#1091): no scale, no legend,
+   * no data table on screen, the figures shown where the finger is. Default
+   * `true`.
+   */
+  touchOnPhone?: boolean
+  /** Formats the touched date on a phone (default `tooltipIndexFormatter`). */
+  touchIndexFormatter?: IndexFormatter
 }
 
 /** Props shared by the ready-made cartesian charts (bar, line, area). */
