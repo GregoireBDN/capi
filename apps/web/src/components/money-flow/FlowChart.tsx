@@ -23,6 +23,8 @@ interface FlowChartProps {
   /** With a month, each target opens its block's page. */
   month?: string
   label: string
+  /** Always landscape: the parts' column at any width (the preview). */
+  wide?: boolean
 }
 
 /** A node's bar, in px. */
@@ -40,6 +42,7 @@ export function FlowChart(props: FlowChartProps) {
   if (!props.targets.some((t) => t.parts?.length)) {
     return <TwoColumns {...props} />
   }
+  if (props.wide) return <ThreeColumns {...props} />
   return (
     <>
       <div className="lg:hidden">

@@ -1,28 +1,13 @@
-import {
-  AnswerFigure,
-  CategoryIcon,
-  cn,
-  formatPercent,
-  formatWholeEuros,
-  ItemRow,
-  Meter,
-} from '@capi/ui'
+import { CategoryIcon, cn, formatWholeEuros, ItemRow, Meter } from '@capi/ui'
 import {
   ArrowDownIcon,
   ArrowUpIcon,
   ChevronRightIcon,
   CircleHelpIcon,
-  LockIcon,
-  TargetIcon,
 } from 'lucide-react'
-import type {
-  MonthPeriodDto,
-  MonthReportDto,
-  ReportCategoryDto,
-} from '#/api/types.gen'
+import type { MonthReportDto, ReportCategoryDto } from '#/api/types.gen'
 import { Link } from '@tanstack/react-router'
-import { PeriodPill } from '#/components/month'
-import { FlowBar, SectionTitle } from '#/components/shared'
+import { SectionTitle } from '#/components/shared'
 import { ROUTES } from '#/lib/routes'
 
 /** Categories listed under the answer. */
@@ -73,76 +58,6 @@ function Delta({ cents, good }: { cents: number; good: boolean }) {
       </span>
       {formatWholeEuros(Math.abs(cents))}
     </span>
-  )
-}
-
-/**
- * The month's answer (#541): what was saved, income against expenses (the
- * expenses against the month before), the budget. Read from the report, so
- * a closed month shows its frozen figures.
- */
-export function MonthAnswer({
-  report,
-  closed,
-  period,
-}: {
-  report: MonthReportDto
-  closed: boolean
-  /** How far the month goes: the pill under the figure (#1089). */
-  period?: MonthPeriodDto
-}) {
-  const { flow } = report
-  const expenseCents = -flow.expenseCents
-  const saved = flow.netCents
-  const target = report.savingsTargetCents
-  return (
-    <AnswerFigure
-      aria-label="Le mois en bref"
-      label={saved >= 0 ? 'Épargné' : 'Dépensé en plus'}
-      value={`${saved > 0 ? '+' : ''}${formatWholeEuros(saved)}`}
-      tone={saved >= 0 ? 'good' : 'bad'}
-      pill={<PeriodPill period={period} className="md:hidden" />}
-      aside={
-        closed && (
-          <span className="bg-primary/10 text-primary inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold">
-            <LockIcon aria-hidden className="size-[0.65rem]" />
-            Clôturé
-          </span>
-        )
-      }
-      className="space-y-4"
-    >
-      {((flow.savingsRate !== null && saved > 0) || target !== null) && (
-        <p className="text-muted-foreground -mt-2 flex flex-wrap items-center gap-x-2 text-sm">
-          {flow.savingsRate !== null && saved > 0 && (
-            <span>{formatPercent(flow.savingsRate)} des revenus</span>
-          )}
-          {target !== null && (
-            <span
-              className={cn(
-                'inline-flex items-center gap-1 whitespace-nowrap',
-                saved >= target && 'text-chart-delta-good',
-              )}
-            >
-              <TargetIcon aria-hidden className="size-[0.75rem]" />
-              <span className="sr-only">objectif </span>
-              {formatWholeEuros(target)}
-            </span>
-          )}
-        </p>
-      )}
-
-      {/* « A · Barre parlante » (owner, 2026-12-18): the dashboard's
-          « Le mois » bar, money in against money out. */}
-      <dl>
-        <FlowBar
-          inCents={flow.incomeCents}
-          outCents={expenseCents}
-          inLabel="Revenus"
-          outLabel="Dépenses"
-        />
-      </dl>
-    </AnswerFigure>
   )
 }
 

@@ -7,7 +7,7 @@ import {
   formatShortDay,
   RecurringCategoryIcon,
 } from '#/components/subscriptions'
-import { formatSignedWholeEuros, formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '#/lib/money'
 
 function ItemCard({ item }: { item: ForecastItemDto }) {
   const late = item.expectedDate !== item.date
@@ -38,20 +38,6 @@ function ItemCard({ item }: { item: ForecastItemDto }) {
   )
 }
 
-function Totals({ forecast }: { forecast: ForecastDto }) {
-  const charges =
-    forecast.expectedDebitsCents + (forecast.estimate?.totalCents ?? 0)
-  return (
-    <p className="text-muted-foreground px-1 text-sm font-semibold tabular-nums">
-      <span className="sr-only">À payer </span>
-      {formatSignedWholeEuros(charges)}
-      {' · '}
-      <span className="sr-only">À recevoir </span>
-      {formatSignedWholeEuros(forecast.expectedCreditsCents)}
-    </p>
-  )
-}
-
 /**
  * The expected recurring items until month end, by day (typical amounts,
  * `~` for variable ones), then the day-to-day spending estimate. E: the
@@ -68,9 +54,6 @@ export function ForecastItems({ forecast }: { forecast: ForecastDto }) {
   return (
     <section aria-labelledby="forecast-items-title" className="space-y-1.5">
       <SectionTitle id="forecast-items-title" title="D’ici la fin du mois" />
-      {/* What is still to pay and to receive, under the title so it never
-          cuts it at 320px. */}
-      <Totals forecast={forecast} />
       {items.length > 0 && (
         <ol aria-label="Opérations attendues" className="space-y-3">
           {[...days].map(([date, entries]) => (

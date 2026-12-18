@@ -21,6 +21,7 @@ import type {
   MoneyFlowBlockKey,
   MoneyFlowDto,
 } from '#/api/types.gen'
+import { FlowPreview } from './FlowPreview'
 import { BLOCK_LOOKS, partName, SOURCE_LOOKS } from './blocks'
 
 /*
@@ -62,16 +63,8 @@ export function MonthFlowCards({ data }: { data: MoneyFlowDto }) {
               .join(' · ')}
           </p>
         )}
-        <SplitBar
-          label="Où va l'argent du mois"
-          size="lg"
-          parts={data.blocks.map((b) => ({
-            key: b.key,
-            value: b.amountCents,
-            color: BLOCK_LOOKS[b.key].color,
-          }))}
-        />
       </AnswerFigure>
+      <FlowPreview data={data} />
       <ul className="space-y-2">
         {data.blocks.map((block) => (
           <li key={block.key}>

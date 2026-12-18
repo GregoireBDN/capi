@@ -37,7 +37,8 @@ import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 import { MoneyFlowLink } from '#/components/money-flow'
 import { formatMonth } from '#/lib/calendar'
 import { ROUTES } from '#/lib/routes'
-import { MonthAnswer, MonthBudget, TopCategories } from './MonthAnswer'
+import { MonthBudget, TopCategories } from './MonthAnswer'
+import { SavingsRing } from './SavingsRing'
 import { useFixesLeft, MonthFixes } from './MonthFixes'
 import { Changes, MonthReport } from './MonthReport'
 import {
@@ -149,12 +150,13 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
   return (
     <div className="@container mx-auto max-w-2xl space-y-4 pb-4">
       <PageHeader title="Bilan" />
-      {/* « 2026 › » opens the year (« B · Bouton année », owner 2026-12-18,
-          no more « Mois · Année » tabs), then « ✳ Demander » (#1059). */}
+      {/* « 2026 › » opens the year (owner 2026-12-18: a year button, no
+          more « Mois · Année » tabs, level with the title), then « ✳ » asks
+          an assistant (#1059), both small so the row never wraps. */}
       <PageTitleEnd>
         <span className="flex items-center gap-2">
           <YearLink year={Number(month.slice(0, 4))} />
-          <AskButton phrase="month-review" context={{ month }} />
+          <AskButton phrase="month-review" context={{ month }} compact />
         </span>
       </PageTitleEnd>
 
@@ -180,7 +182,7 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
 
       {data && report && (
         <>
-          <MonthAnswer
+          <SavingsRing
             report={report}
             closed={data.status === 'closed'}
             period={data.period}

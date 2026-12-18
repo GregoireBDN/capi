@@ -243,7 +243,6 @@ describe('MonthClosePage', () => {
     )
     expect(answer).toHaveTextContent(text('+2 100 €'))
     expect(answer).toHaveTextContent('Épargné')
-    expect(answer).toHaveTextContent('84 % des revenus')
     expect(answer).toHaveTextContent(text('objectif 600 €'))
     expect(answer).toHaveTextContent(text('Revenus2 500 €'))
     expect(answer).toHaveTextContent(text('Dépenses400 €'))
