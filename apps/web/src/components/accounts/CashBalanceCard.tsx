@@ -207,7 +207,7 @@ function BalanceAside({
         <span
           data-testid="balance-gain"
           className={cn(
-            'block text-sm font-semibold',
+            'block text-sm font-semibold max-[360px]:text-xs',
             gain >= 0 ? 'text-chart-delta-good' : 'text-chart-delta-bad',
           )}
         >
