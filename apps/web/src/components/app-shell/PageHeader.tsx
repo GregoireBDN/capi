@@ -48,7 +48,8 @@ interface PageHeaderProps {
   /**
    * A picture before the title, centred on the title and its subtitle like
    * « ‹ » (the dashboard's calendar page, the owner's « D1 · Calendrier »).
-   * After « ‹ » with `back` (an account's logo).
+   * With `back`, the picture becomes the way back (an account's logo with
+   * its « ‹ »).
    */
   leading?: ReactNode
   /**
@@ -74,12 +75,9 @@ function titleWrap(back: boolean, trailing: boolean): string {
 /** « ‹ », then the page's picture (an account's logo), or either alone. */
 function pageLead(back: PageBackLink | undefined, leading: ReactNode) {
   if (!back) return leading
-  return (
-    <>
-      <PageBack back={back} />
-      {leading}
-    </>
-  )
+  // With a picture (an account's logo), the picture is the way back: one
+  // key instead of two (the owner, 2026-12-18).
+  return <PageBack back={back} tile={leading} />
 }
 
 function titleClass({
@@ -94,8 +92,8 @@ function titleClass({
   return cn(
     titleWrap(Boolean(back), Boolean(trailing)),
     compactTitle ? !back && 'line-clamp-2' : 'md:text-2xl',
-    // Beside « ‹ » and a logo (an account), two lines on the narrowest
-    // phones rather than « Compte co… ».
+    // Beside a logo that goes back (an account), two lines on the
+    // narrowest phones rather than « Compte co… ».
     back &&
       leading &&
       'line-clamp-2 [overflow-wrap:anywhere] whitespace-normal',

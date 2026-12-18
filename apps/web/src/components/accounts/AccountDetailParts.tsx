@@ -45,9 +45,9 @@ export function AccountHeader({
     <>
       <PageHeader
         back={back}
-        // Its logo beside its name, like the other pages' tile (the owner,
-        // 2026-12-18: « le badge du compte est mal positionné »).
-        leading={<AccountLogo type={account.type} />}
+        // Its logo beside its name, the way back too (the owner,
+        // 2026-12-18: « intégrer le bouton retour dans le badge »).
+        leading={<AccountLogo type={account.type} back />}
         title={account.name}
         compactTitle
         titleAddon={

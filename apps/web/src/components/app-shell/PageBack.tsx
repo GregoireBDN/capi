@@ -56,11 +56,32 @@ function linkProps(back: PageBackLink) {
  */
 export function PageBack({
   back,
+  tile,
   className,
 }: {
   back: PageBackLink
+  /**
+   * The page's picture as the key, drawn with its own « ‹ » (an account's
+   * logo, `AccountLogo` with `back`): no round key beside it.
+   */
+  tile?: ReactNode
   className?: string
 }) {
+  if (tile) {
+    return (
+      <Link
+        {...linkProps(back)}
+        aria-label={`Retour à ${back.label}`}
+        title={back.label}
+        className={cn(
+          'focus-visible:ring-ring/50 shrink-0 rounded-2xl no-underline outline-none focus-visible:ring-[3px] active:scale-[0.97]',
+          className,
+        )}
+      >
+        {tile}
+      </Link>
+    )
+  }
   return (
     <Link
       {...linkProps(back)}

@@ -2,7 +2,6 @@ import { maskAmount } from '@capi/ui/lib/discreet'
 import { AnswerFigure, Button, cn, EmptyState, Skeleton } from '@capi/ui'
 import {
   ArrowLeftRightIcon,
-  CircleCheckIcon,
   FileUpIcon,
   PlusIcon,
   TriangleAlertIcon,
@@ -13,10 +12,11 @@ import type {
   BalanceHistoryDto,
 } from '#/api/types.gen'
 import { FlowBar } from '#/components/shared'
+import type { CurvePoint } from '#/components/shared'
 import { useState } from 'react'
 import { BalanceCurve, monthEndPoints } from './BalanceCurve'
 import { formatMonth } from '#/lib/calendar'
-import { formatCents } from '#/lib/money'
+import { formatCents, formatSignedWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { daysBetween, isOutOfDate } from '#/components/dates'
 import { formatAge } from './labels'
@@ -44,7 +44,11 @@ export function BalanceCard({
   const empty = account.balanceDate === null && history?.to === null
   // Touching the curve shows that month end in the big figure.
   const [active, setActive] = useState<number | null>(null)
-  const points = monthEndPoints(history, year)
+  // The last point is the day the bank data goes to, not a later row.
+  const upTo = upToLabel(account, history, year)
+  const points = monthEndPoints(history, year).map((point, i, all) =>
+    i === all.length - 1 && upTo !== null ? { ...point, label: upTo } : point,
+  )
   const touched = active === null ? undefined : points[active]
 
   // On the page, never in a card (E, « Sans cartes en haut », #1093).
@@ -84,12 +88,16 @@ export function BalanceCard({
               it (the owner, 2026-12-18: « le graphe plus collé aux gros
               chiffres », « le 8 décembre pas assez mis en avant »). */}
           <AnswerFigure
-            label={touched ? touched.label : 'Solde'}
+            label="Solde"
             aside={
               loading ? (
-                <Skeleton className="h-8 w-24 rounded-full" />
+                <Skeleton className="h-9 w-20" />
               ) : (
-                <UpToPill account={account} history={history} today={today} />
+                <BalanceAside
+                  points={points}
+                  shown={active ?? points.length - 1}
+                  fallback={upTo}
+                />
               )
             }
             value={
@@ -175,47 +183,59 @@ function OutOfDate({
 }
 
 /**
- * « ✓ 8 déc. », beside the figure: the last day the balance is known (the
- * bank data, or the statement period end when later). Not when out of
- * date: the warning under the figure says it.
+ * Beside the figure, as on the dashboard's « Patrimoine » (the owner,
+ * 2026-12-18: « regarde comment c'est fait dans le tableau de bord »):
+ * what the balance gained since the curve's first month end, and the day
+ * shown under it, « Au 8 déc. » or the touched month end.
  */
-function UpToPill({
-  account,
-  history,
-  today,
+function BalanceAside({
+  points,
+  shown,
+  fallback,
 }: {
-  account: AccountDto
-  history: BalanceHistoryDto | undefined
-  today: string
+  points: CurvePoint[]
+  shown: number
+  fallback: string | null
 }) {
-  const year = today.slice(0, 4)
-  const dataUntil = history?.dataUntil ?? null
+  const point = points.at(shown)
+  const gain = point && points.length > 1 ? point.cents - points[0].cents : null
+  const label = point?.label ?? fallback
+  if (label === null) return null
+  return (
+    <span className="block text-right whitespace-nowrap tabular-nums">
+      {gain !== null && (
+        <span
+          data-testid="balance-gain"
+          className={cn(
+            'block text-sm font-semibold',
+            gain >= 0 ? 'text-chart-delta-good' : 'text-chart-delta-bad',
+          )}
+        >
+          {formatSignedWholeEuros(gain)}
+        </span>
+      )}
+      <span
+        data-testid="balance-date"
+        className="text-muted-foreground block text-xs font-medium"
+      >
+        {label}
+      </span>
+    </span>
+  )
+}
+
+/** « Au 8 déc. »: the bank data's last day, or the statement period end. */
+function upToLabel(
+  account: AccountDto,
+  history: BalanceHistoryDto | undefined,
+  year: string,
+): string | null {
   const upTo =
-    [account.balanceDate, dataUntil]
+    [account.balanceDate, history?.dataUntil ?? null]
       .filter((day): day is string => day !== null)
       .sort()
       .at(-1) ?? null
-  if (upTo === null || isOutOfDate(dataUntil, today)) return null
-  const imported =
-    history?.lastImportOn != null
-      ? `importé ${formatAge(daysBetween(history.lastImportOn, today))}`
-      : null
-  const sentence = [`À jour au ${formatShortDay(upTo, year)}`, imported]
-    .filter(Boolean)
-    .join(' · ')
-  return (
-    <span
-      title={sentence}
-      className="bg-chart-delta-good/12 text-foreground inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold whitespace-nowrap max-[360px]:gap-1 max-[360px]:px-2.5 max-[360px]:py-1 max-[360px]:text-xs"
-    >
-      <CircleCheckIcon
-        aria-hidden
-        className="text-chart-delta-good size-4 max-[360px]:size-3.5"
-      />
-      <span className="sr-only">{sentence}</span>
-      <span aria-hidden>{formatShortDay(upTo, year)}</span>
-    </span>
-  )
+  return upTo === null ? null : `Au ${formatShortDay(upTo, year)}`
 }
 
 /**

@@ -1069,8 +1069,8 @@ describe('AccountDetailPage', () => {
       const balance = screen.getByRole('region', { name: 'Solde' })
       expect(text(balance.textContent)).toContain('1 543 €')
       expect(
-        text((await within(balance).findByText(/^À jour au/)).textContent),
-      ).toBe('À jour au 4 nov. · importé il y a 2 jours')
+        text((await within(balance).findByTestId('balance-date')).textContent),
+      ).toBe('Au 4 nov.')
       const month = within(balance).getByRole('region', {
         name: 'Mouvements de novembre 2026',
       })
