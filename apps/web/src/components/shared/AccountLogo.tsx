@@ -1,7 +1,7 @@
 import { cn } from '@capi/ui'
-import { ChevronLeftIcon } from 'lucide-react'
 import type { AccountType } from '#/api/types.gen'
 import { ACCOUNT_TYPE_ICONS } from './account-types'
+import { TileBackBadge } from './TileBackBadge'
 
 /**
  * An account's picture in its page header, like the other pages' tile:
@@ -27,13 +27,7 @@ export function AccountLogo({
       )}
     >
       <Icon />
-      {/* A small round « ‹ » on the tile's bottom-left corner (the owner,
-          2026-12-18: « une petite pastille de la petite pastille »). */}
-      {back && (
-        <span className="bg-card text-primary shadow-glass-sm absolute -bottom-1.5 -left-1.5 grid size-6 place-items-center rounded-full">
-          <ChevronLeftIcon className="size-4" />
-        </span>
-      )}
+      {back && <TileBackBadge />}
     </span>
   )
 }
