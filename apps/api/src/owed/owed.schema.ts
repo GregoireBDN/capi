@@ -25,11 +25,14 @@ import {
 import { contactsTable } from './contacts.schema'
 import { userText } from '#/database/schema/encrypted'
 
-const receivableDirectionEnum = pgEnum(
+export const receivableDirectionEnum = pgEnum(
   'receivable_direction',
   RECEIVABLE_DIRECTIONS,
 )
-const receivableOriginEnum = pgEnum('receivable_origin', RECEIVABLE_ORIGINS)
+export const receivableOriginEnum = pgEnum(
+  'receivable_origin',
+  RECEIVABLE_ORIGINS,
+)
 
 /**
  * What a contact owes the owner on an expense he paid (`owed_to_me`), or

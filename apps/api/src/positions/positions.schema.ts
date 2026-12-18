@@ -20,11 +20,11 @@ import {
   SECURITY_PRICE_SOURCES,
 } from '#/database/schema/domain-enums'
 
-const securityPriceSourceEnum = pgEnum(
+export const securityPriceSourceEnum = pgEnum(
   'security_price_source',
   SECURITY_PRICE_SOURCES,
 )
-const positionStatementSourceEnum = pgEnum(
+export const positionStatementSourceEnum = pgEnum(
   'position_statement_source',
   POSITION_STATEMENT_SOURCES,
 )

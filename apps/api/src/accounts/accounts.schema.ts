@@ -26,13 +26,13 @@ import {} from 'drizzle-zod'
 import { coreColumns } from '#/database/schema/core.schema'
 import { userText } from '#/database/schema/encrypted'
 
-const accountTypeEnum = pgEnum('account_type', ACCOUNT_TYPES)
-const snapshotSourceEnum = pgEnum('snapshot_source', SNAPSHOT_SOURCES)
-const cryptoAccountSourceEnum = pgEnum(
+export const accountTypeEnum = pgEnum('account_type', ACCOUNT_TYPES)
+export const snapshotSourceEnum = pgEnum('snapshot_source', SNAPSHOT_SOURCES)
+export const cryptoAccountSourceEnum = pgEnum(
   'crypto_account_source',
   CRYPTO_ACCOUNT_SOURCES,
 )
-const cryptoExchangeProviderEnum = pgEnum(
+export const cryptoExchangeProviderEnum = pgEnum(
   'crypto_exchange_provider',
   CRYPTO_EXCHANGE_PROVIDERS,
 )

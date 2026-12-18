@@ -20,7 +20,7 @@ export const themeEnum = pgEnum('theme', ['light', 'dark', 'auto'])
  * none (#704, database rule): the owner's money is on a regular account.
  */
 const USER_ROLES = ['admin', 'user'] as const
-const userRoleEnum = pgEnum('user_role', USER_ROLES)
+export const userRoleEnum = pgEnum('user_role', USER_ROLES)
 
 /**
  * The admin account's address (#704): the owner's with `+admin` before the
@@ -38,7 +38,7 @@ export function adminAddress(email: string): string {
  * the invitation is accepted on the sign-up page.
  */
 const USER_STATUSES = ['invited', 'active'] as const
-const userStatusEnum = pgEnum('user_status', USER_STATUSES)
+export const userStatusEnum = pgEnum('user_status', USER_STATUSES)
 
 export const usersTable = pgTable(
   'users',

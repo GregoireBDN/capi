@@ -23,7 +23,7 @@ import type { CategoryIcon } from './category-icons'
 export type { CategoryIcon }
 
 export const transactionKindEnum = pgEnum('transaction_kind', TRANSACTION_KINDS)
-const ruleMatchTypeEnum = pgEnum('rule_match_type', RULE_MATCH_TYPES)
+export const ruleMatchTypeEnum = pgEnum('rule_match_type', RULE_MATCH_TYPES)
 
 export const categoriesTable = pgTable(
   'categories',

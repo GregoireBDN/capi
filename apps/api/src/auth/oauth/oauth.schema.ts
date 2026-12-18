@@ -114,7 +114,7 @@ export const oauthAuthorizationCodesTable = pgTable(
 )
 
 const OAUTH_TOKEN_KINDS = ['access', 'refresh'] as const
-const oauthTokenKindEnum = pgEnum('oauth_token_kind', OAUTH_TOKEN_KINDS)
+export const oauthTokenKindEnum = pgEnum('oauth_token_kind', OAUTH_TOKEN_KINDS)
 
 /**
  * Access and refresh tokens of a grant, as SHA-256 hashes. A refresh token is

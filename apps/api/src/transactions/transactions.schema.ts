@@ -33,7 +33,11 @@ import {
   captureRules,
 } from './capture-columns'
 
-export { CAPTURE_SOURCES, type CaptureSource } from './capture-columns'
+export {
+  CAPTURE_SOURCES,
+  type CaptureSource,
+  captureSourceEnum,
+} from './capture-columns'
 
 /** Columns tying a row to a subscription (#661, #938). */
 interface RecurringLinkColumns {

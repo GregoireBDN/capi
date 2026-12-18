@@ -58,11 +58,11 @@ export const ASSISTANT_ACTION_MAX_IDS = 500
 /** An entry is kept twelve months (#1058), then pruned. */
 export const ASSISTANT_ACTION_RETENTION_MONTHS = 12
 
-const assistantActionSubjectEnum = pgEnum(
+export const assistantActionSubjectEnum = pgEnum(
   'assistant_action_subject',
   ASSISTANT_ACTION_SUBJECTS,
 )
-const assistantActionVerbEnum = pgEnum(
+export const assistantActionVerbEnum = pgEnum(
   'assistant_action_verb',
   ASSISTANT_ACTION_VERBS,
 )
