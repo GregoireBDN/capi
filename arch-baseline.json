@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1762, "lines": 266545 },
+  "sources": { "files": 1764, "lines": 266701 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -393,7 +393,6 @@
       "apps/web/src/components/import/ProfileMappingForm.tsx": 465,
       "apps/web/src/components/payslips/SalaryPage.tsx": 442,
       "apps/mcp/src/http/server.ts": 463,
-      "apps/web/src/components/import/PreviewRows.tsx": 462,
       "apps/api/src/imports/profiles/parse-with-profile.ts": 460,
       "apps/web/src/components/transactions/edit-draft.ts": 417,
       "apps/web/src/components/crypto/PendingCard.tsx": 447,
@@ -2699,5 +2698,5 @@
     }
   },
   "updatedOn": "2026-12-18",
-  "updatedAt": "1a2c044"
+  "updatedAt": "f3f19e3"
 }

@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Amount, Button, Card, CardContent, FieldError, cn } from '@capi/ui'
 import { ChevronDownIcon, CircleAlertIcon, CopyCheckIcon } from 'lucide-react'
 import { useId, useState } from 'react'
-import type { ReactNode } from 'react'
 import { importsControllerUnfixLine } from '#/api'
 import type {
   CategoryDto,
@@ -35,10 +34,16 @@ import {
   ExistingMatch,
   FixedBadge,
   KindIcon,
-  LINE_KIND,
 } from './preview-parts'
-import { RowMatchNote, type UnlinkChoice } from './manual-match'
-import type { LineKind } from './preview-parts'
+import type { UnlinkChoice } from './manual-match'
+import {
+  FoundPayments,
+  MissingPayments,
+  NewOperationRow,
+  PreviewSection,
+  RowsCard,
+  isFoundPayment,
+} from './PreviewSections'
 
 interface PreviewRowsProps extends UnlinkChoice {
   detail: ImportDetailDto
@@ -62,10 +67,11 @@ const byLine = <T extends { lineNumber: number }>(a: T, b: T) =>
   a.lineNumber - b.lineNumber
 
 /**
- * The lines of the file, what needs the owner first (#433, direction « À
- * faire d'abord »): numbered steps to type the unreadable lines, answer the
- * probable duplicates and check the new transactions, then the lines already
- * imported folded into one row. Nothing is written before « Valider ».
+ * The lines of the file (#1019, direction « A · Sections »): one titled
+ * card per kind, what needs the owner first (the unreadable lines, the
+ * probable duplicates), then the payments found, the new operations, the
+ * payments noted by hand missing from the file, and the lines already
+ * imported folded into one row. Nothing is written before « Importer ».
  */
 export function PreviewRows(props: PreviewRowsProps) {
   const preview = props.detail.preview!
@@ -74,65 +80,62 @@ export function PreviewRows(props: PreviewRowsProps) {
   const issues = [...preview.issues].sort(byLine)
   const rows = [...preview.rows].sort(byLine)
   const conflicts = rows.filter((row) => row.status === 'conflict')
-  const news = rows.filter((row) => row.status === 'new')
+  const found = rows.filter(isFoundPayment)
+  const news = rows.filter(
+    (row) => row.status === 'new' && !isFoundPayment(row),
+  )
   const duplicates = rows.filter((row) => row.status === 'duplicate')
-
-  const steps: { kind: LineKind; title: string; body: ReactNode }[] = []
-  if (issues.length > 0) {
-    steps.push({
-      kind: 'invalid',
-      title: `Corriger ${plural(issues.length, 'ligne illisible', 'lignes illisibles')}`,
-      body: (
-        <ul className="space-y-3">
-          {issues.map((issue) => (
-            <IssueCard key={issue.lineNumber} {...lineProps} issue={issue} />
-          ))}
-        </ul>
-      ),
-    })
-  }
-  if (conflicts.length > 0) {
-    steps.push({
-      kind: 'conflict',
-      title: `Confirmer ${plural(conflicts.length, 'doublon probable', 'doublons probables')}`,
-      body: (
-        <ul className="space-y-3">
-          {conflicts.map((row) => (
-            <ConflictCard key={row.lineNumber} {...lineProps} row={row} />
-          ))}
-        </ul>
-      ),
-    })
-  }
-  if (news.length > 0) {
-    steps.push({
-      kind: 'new',
-      title: `Vérifier ${plural(news.length, 'nouvelle opération', 'nouvelles opérations')}`,
-      body: (
-        <Card size="sm" className="py-0">
-          <ul className="space-y-1">
-            {news.map((row) => (
-              <NewRow key={row.lineNumber} {...lineProps} row={row} />
-            ))}
-          </ul>
-        </Card>
-      ),
-    })
-  }
+  const empty =
+    issues.length + conflicts.length + found.length + news.length === 0
 
   return (
-    <section aria-label="Opérations du fichier" className="space-y-5">
-      {steps.length === 0 && (
+    <section aria-label="Opérations du fichier" className="space-y-6">
+      {empty && (
         <Card size="sm">
           <CardContent className="text-muted-foreground text-center text-sm">
-            Aucune nouvelle opération : toutes les lignes sont déjà
-            enregistrées.
+            Rien de nouveau : tout est déjà enregistré.
           </CardContent>
         </Card>
       )}
-      {steps.map((step, index) => (
-        <Step key={step.kind} number={index + 1} {...step} />
-      ))}
+      {issues.length > 0 && (
+        <PreviewSection title="À corriger" count={issues.length}>
+          <ul className="space-y-3">
+            {issues.map((issue) => (
+              <IssueCard key={issue.lineNumber} {...lineProps} issue={issue} />
+            ))}
+          </ul>
+        </PreviewSection>
+      )}
+      {conflicts.length > 0 && (
+        <PreviewSection title="Doublons probables" count={conflicts.length}>
+          <ul className="space-y-3">
+            {conflicts.map((row) => (
+              <ConflictCard key={row.lineNumber} {...lineProps} row={row} />
+            ))}
+          </ul>
+        </PreviewSection>
+      )}
+      <FoundPayments
+        rows={found}
+        choices={props.choices}
+        onUnlinkChange={props.onUnlinkChange}
+      />
+      {news.length > 0 && (
+        <PreviewSection title="Nouvelles" count={news.length}>
+          <RowsCard>
+            {news.map((row) => (
+              <NewOperationRow key={row.lineNumber} {...lineProps} row={row}>
+                {row.fixedFrom && (
+                  <div className="px-3 pb-2">
+                    <FixedActions {...lineProps} row={row} />
+                  </div>
+                )}
+              </NewOperationRow>
+            ))}
+          </RowsCard>
+        </PreviewSection>
+      )}
+      <MissingPayments preview={preview} choices={props.choices} />
       {duplicates.length > 0 && (
         <AlreadyStored {...lineProps} rows={duplicates} />
       )}
@@ -140,38 +143,7 @@ export function PreviewRows(props: PreviewRowsProps) {
   )
 }
 
-function Step({
-  number,
-  kind,
-  title,
-  body,
-}: {
-  number: number
-  kind: LineKind
-  title: string
-  body: ReactNode
-}) {
-  const id = useId()
-  return (
-    <section aria-labelledby={id} className="space-y-2">
-      <h3 id={id} className="flex items-center gap-2 font-semibold">
-        <span
-          aria-hidden
-          className={cn(
-            'grid size-6 shrink-0 place-items-center rounded-full text-xs tabular-nums',
-            LINE_KIND[kind].solid,
-          )}
-        >
-          {number}
-        </span>
-        {title}
-      </h3>
-      {body}
-    </section>
-  )
-}
-
-/** Step 1: an unreadable line, said in one sentence, and its form, always open. */
+/** An unreadable line, said in one sentence, and its form, always open. */
 function IssueCard({
   issue,
   detail,
@@ -242,7 +214,7 @@ function RowCategory({
   )
 }
 
-/** Step 2: a probable duplicate, side by side with the stored one. */
+/** A probable duplicate, side by side with the stored one. */
 function ConflictCard(props: LineProps & { row: ImportPreviewRowDto }) {
   const { row, choices, onConflictChange } = props
   const action = conflictAction(row, choices)
@@ -276,42 +248,6 @@ function ConflictCard(props: LineProps & { row: ImportPreviewRowDto }) {
           {row.fixedFrom && <FixedActions {...props} />}
         </CardContent>
       </Card>
-    </li>
-  )
-}
-
-/** Step 3: a new transaction, with its category. */
-function NewRow(props: LineProps & { row: ImportPreviewRowDto }) {
-  const { row } = props
-  return (
-    <li
-      data-testid={`line-${row.lineNumber}`}
-      className="space-y-2 px-3 py-2.5"
-    >
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <KindIcon kind="new" />
-        <div className="min-w-[7rem] flex-1">
-          <p className="truncate text-sm font-medium" title={row.rawLabel}>
-            {row.rawLabel}
-          </p>
-          <p className="text-muted-foreground truncate text-xs">
-            <span className="tabular-nums">{formatDate(row.bookingDate)}</span>
-            {row.merchant && ` · ${row.merchant}`}
-          </p>
-          <RowMatchNote {...props} />
-        </div>
-        {row.fixedFrom && <FixedBadge />}
-        <div className="flex w-full items-center gap-3 sm:ml-auto sm:w-auto">
-          <div className="min-w-0 flex-1 sm:w-[9rem] sm:flex-none">
-            <RowCategory {...props} />
-          </div>
-          <Amount
-            cents={row.amountCents}
-            className="text-right sm:min-w-[5rem]"
-          />
-        </div>
-      </div>
-      {row.fixedFrom && <FixedActions {...props} />}
     </li>
   )
 }

@@ -612,37 +612,24 @@ describe('ImportPage — preview', () => {
     const rows = await uploadPreview(user)
 
     const summary = screen.getByRole('region', { name: 'Résumé' })
-    expect(
-      within(summary)
-        .getAllByRole('listitem')
-        .map((tile) => tile.textContent),
-    ).toEqual([
-      '1À corrigerillisibles',
-      '1À confirmerdoublons',
-      '2Nouvellesà importer',
-      '1Déjà làignorées',
-    ])
-    expect(summary).toHaveTextContent('du 02/03/2026 au 05/03/2026')
+    expect(summary).toHaveTextContent(
+      '1 à corriger · 1 doublon ? · 2 nouvelles · 1 déjà là',
+    )
+    expect(summary).toHaveTextContent(/2 → 5 mars/)
 
     expect(
       screen.getByText('Des opérations semblent manquer'),
     ).toBeInTheDocument()
-    expect(
-      screen.getByText(/Entre le 03\/03\/2026 et le 04\/03\/2026 \(ligne 4\)/),
-    ).toBeInTheDocument()
+    expect(screen.getByText(/^3 → 4 mars · écart/)).toBeInTheDocument()
     expect(screen.queryByText('Fichier déjà importé')).not.toBeInTheDocument()
 
-    // What needs action first, in numbered steps; the line already
+    // What needs action first, one titled section each; the line already
     // imported is folded.
     expect(
       within(rows)
         .getAllByRole('heading')
         .map((heading) => heading.textContent),
-    ).toEqual([
-      '1Corriger 1 ligne illisible',
-      '2Confirmer 1 doublon probable',
-      '3Vérifier 2 nouvelles opérations',
-    ])
+    ).toEqual(['À corriger', 'Doublons probables', 'Nouvelles'])
     expect(
       within(rows)
         .getAllByTestId(/^line-/)
@@ -735,7 +722,7 @@ describe('ImportPage — preview', () => {
     const { user } = setup()
     await uploadPreview(user)
     expect(
-      screen.getByText('1 ligne illisible restera de côté.'),
+      screen.getByText('1 ligne illisible restera de côté'),
     ).toBeInTheDocument()
 
     const form = screen.getByRole('form', { name: 'Corriger la ligne 7' })
@@ -762,17 +749,19 @@ describe('ImportPage — preview', () => {
       }),
     )
     // Now a new transaction, in step 3.
-    expect(await within(lineEl(7)).findByText('Corrigée')).toBeInTheDocument()
     expect(
-      within(screen.getByRole('region', { name: /^Vérifier/ })).getByTestId(
+      await within(lineEl(7)).findByText(/saisie à la main/),
+    ).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('region', { name: 'Nouvelles' })).getByTestId(
         'line-7',
       ),
     ).toBeInTheDocument()
     expect(
-      screen.queryByRole('region', { name: /Corriger/ }),
+      screen.queryByRole('region', { name: 'À corriger' }),
     ).not.toBeInTheDocument()
     expect(
-      screen.getByText('3 opérations seront importées.'),
+      screen.getByRole('button', { name: 'Importer 3' }),
     ).toBeInTheDocument()
     expect(screen.queryByText(/restera de côté/)).not.toBeInTheDocument()
     // Nothing is written before « Valider ».
@@ -816,7 +805,7 @@ describe('ImportPage — preview', () => {
       screen.queryByLabelText('Catégorie de « CB FAKE CINEMA »'),
     ).not.toBeInTheDocument()
     expect(
-      screen.getByText('2 opérations seront importées.'),
+      screen.getByRole('button', { name: 'Importer 2' }),
     ).toBeInTheDocument()
   })
 
@@ -865,11 +854,11 @@ describe('ImportPage — preview', () => {
       'Loisirs',
     )
     expect(
-      screen.getByText('3 opérations seront importées.'),
+      screen.getByRole('button', { name: 'Importer 3' }),
     ).toBeInTheDocument()
 
     const historyCalls = api.importsControllerList.mock.calls.length
-    await user.click(screen.getByRole('button', { name: 'Valider l’import' }))
+    await user.click(screen.getByRole('button', { name: 'Importer 3' }))
 
     await waitFor(() =>
       expect(api.importsControllerCommit).toHaveBeenCalledWith({

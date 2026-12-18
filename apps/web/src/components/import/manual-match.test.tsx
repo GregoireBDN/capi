@@ -7,7 +7,7 @@ import type {
 } from '#/api'
 import { buildCommitPayload, EMPTY_CHOICES } from './commit-payload'
 import { formatForeign, ManualMatchNote } from './manual-match'
-import { ManualExpensesPanel } from './PreviewReport'
+import { FoundPayments, MissingPayments } from './PreviewSections'
 import { pendingDetail, previewRows } from './test-fixtures'
 
 // Synthetic data only (#1019).
@@ -61,7 +61,7 @@ describe('ManualMatchNote (#1019)', () => {
         )}
       />,
     )
-    expect(screen.getByText(/payé 14,99 USD/)).toBeInTheDocument()
+    expect(screen.getByText(/14,99 USD payé/)).toBeInTheDocument()
     // Without a handler, no button.
     expect(screen.queryByRole('button')).toBeNull()
   })
@@ -125,15 +125,43 @@ describe('undone matches (#1019)', () => {
       unmatchedManual: [captured({ id: 'c2', rawLabel: 'Librairiefake' })],
     }
     render(
-      <ManualExpensesPanel
+      <MissingPayments
         preview={preview}
         choices={{ ...EMPTY_CHOICES, unlinked: { [row.lineNumber]: true } }}
       />,
     )
-    expect(screen.getByText(/Librairiefake/)).toHaveTextContent(
-      'refusé ou annulé ?',
+    const section = screen.getByRole('region', { name: 'Pas dans le relevé' })
+    expect(section).toHaveTextContent('Librairiefake')
+    expect(section).toHaveTextContent('Refusé ?')
+    expect(section).toHaveTextContent('Cafefake')
+  })
+
+  it('shows a found payment with its reason and a key to undo it', () => {
+    const onUnlinkChange = vi.fn()
+    const close = matchedRow(captured({ reason: 'close' }))
+    const { rerender } = render(
+      <FoundPayments
+        rows={[close]}
+        choices={EMPTY_CHOICES}
+        onUnlinkChange={onUnlinkChange}
+      />,
     )
-    expect(screen.getByText(/Cafefake/)).toBeInTheDocument()
-    expect(screen.queryByText(/remplacée/)).toBeNull()
+    const section = screen.getByRole('region', { name: 'Paiements retrouvés' })
+    expect(section).toHaveTextContent('20,00 € payé')
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Défaire : « Cafefake »' }),
+    )
+    expect(onUnlinkChange).toHaveBeenCalledWith(close.lineNumber, true)
+    rerender(
+      <FoundPayments
+        rows={[close]}
+        choices={{ ...EMPTY_CHOICES, unlinked: { [close.lineNumber]: true } }}
+        onUnlinkChange={onUnlinkChange}
+      />,
+    )
+    expect(section).toHaveTextContent('Importée seule')
+    expect(
+      screen.getByRole('button', { name: 'Rétablir : « Cafefake »' }),
+    ).toBeInTheDocument()
   })
 })

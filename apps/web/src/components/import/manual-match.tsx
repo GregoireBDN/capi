@@ -31,7 +31,7 @@ export function matchReasonFr(match: Match): string | null {
     return `${formatCents(-match.amountCents)} payé`
   }
   if (match.reason === 'foreign' && match.foreign) {
-    return `payé ${formatForeign(match.foreign)}`
+    return `${formatForeign(match.foreign)} payé`
   }
   return null
 }

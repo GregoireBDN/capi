@@ -34,7 +34,6 @@ import {
   AlreadyImportedBanner,
   ContinuityPanel,
   IgnoredColumnsPanel,
-  ManualExpensesPanel,
   PreviewSummary,
 } from './PreviewReport'
 import { PreviewRows } from './PreviewRows'
@@ -80,7 +79,9 @@ export function ImportPreview({
     file !== undefined &&
     detail.source === 'csv_profile' &&
     profile !== undefined
-  const toImport = rows.filter((row) => willImport(row, choices)).length
+  const imported = rows.filter((row) => willImport(row, choices))
+  const toImport = imported.length
+  const netCents = imported.reduce((sum, row) => sum + row.amountCents, 0)
   const unreadable = detail.preview?.issues.length ?? 0
 
   const refreshAfterWrite = () =>
@@ -183,14 +184,14 @@ export function ImportPreview({
   }
 
   return (
-    <div className="space-y-4">
-      <PreviewSummary detail={detail} />
+    <div className="space-y-6">
+      <PreviewSummary detail={detail} netCents={netCents} />
       {canRemap && (
         <div className="space-y-1">
           <Button
             size="sm"
             variant="secondary"
-            outline
+            ghost
             loading={inspect.isPending}
             disabled={busy}
             onClick={() => inspect.mutate(file)}
@@ -217,7 +218,6 @@ export function ImportPreview({
               }))
             }
           />
-          <ManualExpensesPanel preview={detail.preview} choices={choices} />
           <PreviewRows
             detail={detail}
             categories={categories.data ?? []}
@@ -245,52 +245,38 @@ export function ImportPreview({
         </>
       )}
 
-      <Card
-        size="sm"
-        className="bg-background/95 sticky bottom-[var(--page-safe-bottom,env(safe-area-inset-bottom))] z-10 backdrop-blur"
-      >
-        <CardContent className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="text-sm">
-            <p>
-              {toImport > 0
-                ? `${plural(toImport, 'opération sera importée', 'opérations seront importées')}.`
-                : 'Aucune opération à importer.'}
-            </p>
-            {unreadable > 0 && (
-              <p className="text-muted-foreground text-xs">
-                {plural(
-                  unreadable,
-                  'ligne illisible restera de côté',
-                  'lignes illisibles resteront de côté',
-                )}
-                .
-              </p>
+      <div className="glass-chrome sticky bottom-[var(--page-safe-bottom,env(safe-area-inset-bottom))] z-10 -mx-4 space-y-2 px-4 py-3 sm:mx-0 sm:rounded-card">
+        {unreadable > 0 && (
+          <p className="text-muted-foreground text-center text-sm">
+            {plural(
+              unreadable,
+              'ligne illisible restera de côté',
+              'lignes illisibles resteront de côté',
             )}
-          </div>
-          <div className="grid grid-cols-2 gap-2 sm:flex">
-            <Button
-              variant="secondary"
-              outline
-              className="min-w-0"
-              disabled={busy}
-              loading={discard.isPending}
-              onClick={() => discard.mutate()}
-            >
-              Annuler
-            </Button>
-            <Button
-              className="min-w-0"
-              disabled={busy}
-              loading={commit.isPending}
-              aria-label="Valider l’import"
-              onClick={() => commit.mutate()}
-            >
-              <span className="sm:hidden">Valider</span>
-              <span className="hidden sm:inline">Valider l’import</span>
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+          </p>
+        )}
+        <div className="flex gap-3">
+          <Button
+            variant="secondary"
+            size="lg"
+            className="min-w-0 flex-1"
+            disabled={busy}
+            loading={discard.isPending}
+            onClick={() => discard.mutate()}
+          >
+            Annuler
+          </Button>
+          <Button
+            size="lg"
+            className="min-w-0 flex-[2]"
+            disabled={busy}
+            loading={commit.isPending}
+            onClick={() => commit.mutate()}
+          >
+            {toImport > 0 ? `Importer ${toImport}` : 'Valider'}
+          </Button>
+        </div>
+      </div>
     </div>
   )
 }
