@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1764, "lines": 266103 },
+  "sources": { "files": 1768, "lines": 266398 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -355,7 +355,7 @@
       "packages/ui/src/components/dropdown-menu.tsx": 517,
       "apps/api/src/payslips/payslips.service.ts": 592,
       "apps/api/src/imports/history/history-import.ts": 544,
-      "apps/web/src/components/import/ImportHistory.tsx": 455,
+      "apps/web/src/components/import/ImportHistory.tsx": 416,
       "apps/api/src/investments/dto/snapshot.dto.ts": 517,
       "apps/api/src/crypto/cost-basis.service.ts": 592,
       "apps/web/src/components/transactions/TransactionsPage.tsx": 479,
@@ -392,7 +392,6 @@
       "apps/web/src/components/import/ProfileMappingForm.tsx": 465,
       "apps/web/src/components/payslips/SalaryPage.tsx": 442,
       "apps/mcp/src/http/server.ts": 463,
-      "apps/web/src/components/import/PreviewRows.tsx": 462,
       "apps/api/src/imports/profiles/parse-with-profile.ts": 416,
       "apps/web/src/components/transactions/edit-draft.ts": 417,
       "apps/web/src/components/crypto/PendingCard.tsx": 447,
@@ -970,7 +969,7 @@
       }
     },
     "complex": {
-      "count": 139,
+      "count": 138,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1176,7 +1175,6 @@
         ],
         "apps/web/src/components/import/FileDropzone.tsx FileDropzone": [19],
         "apps/web/src/components/import/ImportPage.tsx ImportPage": [19],
-        "apps/web/src/components/import/ImportPreview.tsx ImportPreview": [16],
         "apps/web/src/components/import/ProfileMappingForm.tsx ProfileMappingForm": [
           31
         ],
@@ -1444,7 +1442,7 @@
   "unused": {
     "files": { "count": 0, "list": [] },
     "exports": {
-      "count": 18,
+      "count": 23,
       "list": [
         "apps/api/src/database/demo/demo-gift-card.ts: seedDemoGiftCard",
         "apps/api/src/imports/commit-writes.ts: reconcileManual",
@@ -1456,6 +1454,11 @@
         "apps/api/src/imports/reconcile/manual-match.ts: amountFit",
         "apps/web/src/components/access/access-labels.ts: formatDayTime",
         "apps/web/src/components/capture/queries.ts: captureKeys",
+        "apps/web/src/components/import/format.ts: sourceLabel",
+        "apps/web/src/components/import/manual-match.tsx: RowMatchNote",
+        "apps/web/src/components/import/manual-match.tsx: matchReasonFr",
+        "apps/web/src/components/import/preview-parts.tsx: LINE_KIND",
+        "apps/web/src/components/import/preview-parts.tsx: RowLabel",
         "apps/web/src/components/todos/TodoList.tsx: formatMonthName",
         "deploy/preview-panel/server.mjs: clientAddress",
         "deploy/preview-panel/server.mjs: fixLink",
@@ -2035,5 +2038,5 @@
     }
   },
   "updatedOn": "2026-12-18",
-  "updatedAt": "1d90f22"
+  "updatedAt": "00adacd"
 }
