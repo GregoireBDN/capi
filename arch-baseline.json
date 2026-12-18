@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1784, "lines": 267944 },
+  "sources": { "files": 1784, "lines": 267980 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -968,7 +968,7 @@
       }
     },
     "complex": {
-      "count": 135,
+      "count": 134,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1114,7 +1114,6 @@
           24
         ],
         "apps/web/src/components/admin-users/UserSheet.tsx UserDetail": [16],
-        "apps/web/src/components/app-shell/PageHeader.tsx PageHeader": [16],
         "apps/web/src/components/budget/BudgetEditor.tsx BudgetEditor": [23],
         "apps/web/src/components/budget/BudgetPage.tsx BudgetPage": [23],
         "apps/web/src/components/categories/CategoryPicker.tsx CategoryPicker": [
@@ -2028,5 +2027,5 @@
     }
   },
   "updatedOn": "2026-12-18",
-  "updatedAt": "8256723"
+  "updatedAt": "8132e96"
 }

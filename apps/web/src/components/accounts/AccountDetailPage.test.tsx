@@ -1076,7 +1076,7 @@ describe('AccountDetailPage', () => {
       })
       // The month, its change, then in and out as the talking bar (E).
       expect(text(month.textContent)).toBe(
-        'Novembre 2026 · au 4 nov.Variation +543,21 €Entrées2 500 €Sorties1 957 €',
+        'Novembre 2026Variation +543,21 €Entrées2 500 €Sorties1 957 €',
       )
 
       const latest = screen.getByRole('region', {

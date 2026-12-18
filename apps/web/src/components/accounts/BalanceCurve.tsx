@@ -48,7 +48,7 @@ export function BalanceCurve({
 }) {
   if (points.length === 0) return null
   return (
-    <Card className="min-w-0 px-3 pt-4 pb-3">
+    <Card className="min-w-0 px-3 pt-3 pb-3">
       <TouchCurve
         label="Solde en fin de mois"
         testId="balance"

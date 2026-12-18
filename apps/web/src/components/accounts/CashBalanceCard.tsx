@@ -12,7 +12,7 @@ import type {
   AccountMonthFlowsDto,
   BalanceHistoryDto,
 } from '#/api/types.gen'
-import { AccountLogo, FlowBar } from '#/components/shared'
+import { FlowBar } from '#/components/shared'
 import { useState } from 'react'
 import { BalanceCurve, monthEndPoints } from './BalanceCurve'
 import { formatMonth } from '#/lib/calendar'
@@ -80,9 +80,18 @@ export function BalanceCard({
         />
       ) : (
         <>
+          {/* The day it is up to beside the figure, the curve right under
+              it (the owner, 2026-12-18: « le graphe plus collé aux gros
+              chiffres », « le 8 décembre pas assez mis en avant »). */}
           <AnswerFigure
             label={touched ? touched.label : 'Solde'}
-            aside={<AccountLogo type={account.type} />}
+            aside={
+              loading ? (
+                <Skeleton className="h-8 w-24 rounded-full" />
+              ) : (
+                <UpToPill account={account} history={history} today={today} />
+              )
+            }
             value={
               touched
                 ? formatCents(touched.cents)
@@ -91,40 +100,36 @@ export function BalanceCard({
                   : formatCents(account.balanceCents)
             }
           >
-            {loading ? (
-              <Skeleton className="h-4 w-48" />
-            ) : (
-              <Freshness
-                account={account}
+            {!loading && (
+              <OutOfDate
                 history={history}
                 today={today}
                 writable={writable}
                 onImport={onImport}
               />
             )}
+            <BalanceCurve
+              points={points}
+              active={active}
+              onActive={setActive}
+            />
           </AnswerFigure>
           {flows && flows.period.status !== 'empty' && (
-            <MonthFlows flows={flows} year={year} />
+            <MonthFlows flows={flows} />
           )}
-          <BalanceCurve points={points} active={active} onActive={setActive} />
         </>
       )}
     </section>
   )
 }
 
-/**
- * « À jour au 9 nov. · importé il y a 3 jours », or a warning when the bank
- * data stops before the end of the previous month.
- */
-function Freshness({
-  account,
+/** A warning when the bank data stops before the previous month's end. */
+function OutOfDate({
   history,
   today,
   writable,
   onImport,
 }: {
-  account: AccountDto
   history: BalanceHistoryDto | undefined
   today: string
   writable: boolean
@@ -132,62 +137,81 @@ function Freshness({
 }) {
   const year = today.slice(0, 4)
   const dataUntil = history?.dataUntil ?? null
-  // The bank data, or the statement period end when later than its last row.
+  if (!isOutOfDate(dataUntil, today)) return null
+  const imported =
+    history?.lastImportOn != null
+      ? formatAge(daysBetween(history.lastImportOn, today))
+      : null
+  return (
+    <div
+      role="status"
+      className="bg-warning/10 space-y-2 rounded-lg p-3 text-sm"
+    >
+      <p className="text-warning-foreground dark:text-warning flex items-start gap-2 font-medium">
+        <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+        <span>
+          {dataUntil === null
+            ? 'Aucun relevé importé'
+            : `Relevé à importer : les opérations s’arrêtent au ${formatShortDay(dataUntil, year)}`}
+        </span>
+      </p>
+      {imported && (
+        <p className="text-muted-foreground text-xs">
+          Dernier import {imported}.
+        </p>
+      )}
+      {writable && (
+        <Button
+          size="sm"
+          className="w-full"
+          iconStart={<FileUpIcon />}
+          onClick={onImport}
+        >
+          Importer un relevé
+        </Button>
+      )}
+    </div>
+  )
+}
+
+/**
+ * « ✓ 8 déc. », beside the figure: the last day the balance is known (the
+ * bank data, or the statement period end when later). Not when out of
+ * date: the warning under the figure says it.
+ */
+function UpToPill({
+  account,
+  history,
+  today,
+}: {
+  account: AccountDto
+  history: BalanceHistoryDto | undefined
+  today: string
+}) {
+  const year = today.slice(0, 4)
+  const dataUntil = history?.dataUntil ?? null
   const upTo =
     [account.balanceDate, dataUntil]
       .filter((day): day is string => day !== null)
       .sort()
       .at(-1) ?? null
+  if (upTo === null || isOutOfDate(dataUntil, today)) return null
   const imported =
     history?.lastImportOn != null
       ? `importé ${formatAge(daysBetween(history.lastImportOn, today))}`
       : null
-
-  if (isOutOfDate(dataUntil, today)) {
-    return (
-      <div
-        role="status"
-        className="bg-warning/10 space-y-2 rounded-lg p-3 text-sm"
-      >
-        <p className="text-warning-foreground dark:text-warning flex items-start gap-2 font-medium">
-          <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
-          <span>
-            {dataUntil === null
-              ? 'Aucun relevé importé'
-              : `Relevé à importer : les opérations s’arrêtent au ${formatShortDay(dataUntil, year)}`}
-          </span>
-        </p>
-        {imported && (
-          <p className="text-muted-foreground text-xs">
-            Dernier import {imported.replace(/^importé /, '')}.
-          </p>
-        )}
-        {writable && (
-          <Button
-            size="sm"
-            className="w-full"
-            iconStart={<FileUpIcon />}
-            onClick={onImport}
-          >
-            Importer un relevé
-          </Button>
-        )}
-      </div>
-    )
-  }
-
-  if (upTo === null) return null
-  // A pill, not a sentence (the owner, 2026-12-18: « de l'information sans
-  // visuel »): the import's age is on « Plus d'informations › Imports ».
   const sentence = [`À jour au ${formatShortDay(upTo, year)}`, imported]
     .filter(Boolean)
     .join(' · ')
   return (
     <span
       title={sentence}
-      className="bg-glass-fill text-muted-foreground inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap"
+      className="bg-chart-delta-good/12 text-foreground inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold whitespace-nowrap max-[360px]:gap-1 max-[360px]:px-2.5 max-[360px]:py-1 max-[360px]:text-xs"
     >
-      <CircleCheckIcon aria-hidden className="text-chart-delta-good size-3.5" />
+      <CircleCheckIcon
+        aria-hidden
+        className="text-chart-delta-good size-4 max-[360px]:size-3.5"
+      />
       <span className="sr-only">{sentence}</span>
       <span aria-hidden>{formatShortDay(upTo, year)}</span>
     </span>
@@ -199,23 +223,13 @@ function Freshness({
  * talking bar (the owner, 2026-12-18: « sans visuel, c'est dur à lire »):
  * the month and its change above it.
  */
-function MonthFlows({
-  flows,
-  year,
-}: {
-  flows: AccountMonthFlowsDto
-  year: string
-}) {
+function MonthFlows({ flows }: { flows: AccountMonthFlowsDto }) {
   const { period } = flows
   const month = formatMonth(period.month)
-  const heading =
-    period.status === 'partial' && period.dataUntil
-      ? `${month} · au ${formatShortDay(period.dataUntil, year)}`
-      : month
   return (
     <section aria-label={`Mouvements de ${month.toLowerCase()}`}>
       <h3 className="text-muted-foreground flex items-baseline justify-between gap-3 px-1 text-xs font-medium">
-        {heading}
+        {month}
         {flows.count > 0 && (
           <span
             className={cn(

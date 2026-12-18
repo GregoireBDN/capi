@@ -19,6 +19,7 @@ import type {
   AccountPerformanceDto,
 } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
+import { AccountLogo } from '#/components/shared'
 import type { PageBackLink, PageAction } from '#/components/app-shell'
 import { cryptoSourceDetail } from '#/components/crypto'
 import { useMovementsDetail, AccountDetails } from '#/components/account-core'
@@ -44,6 +45,9 @@ export function AccountHeader({
     <>
       <PageHeader
         back={back}
+        // Its logo beside its name, like the other pages' tile (the owner,
+        // 2026-12-18: « le badge du compte est mal positionné »).
+        leading={<AccountLogo type={account.type} />}
         title={account.name}
         compactTitle
         titleAddon={

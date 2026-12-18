@@ -5,7 +5,6 @@ import type { ReactNode } from 'react'
 import type { AccountDto, AccountPerformanceDto } from '#/api/types.gen'
 import { formatCents, formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
-import { AccountLogo } from '#/components/shared'
 import { investedSourceText, takesInvestedBase } from './invested'
 import { InvestedBar, signedCents, Tile, tone } from './investment-tiles'
 
@@ -112,20 +111,15 @@ export function InvestmentSummary({
     // The value on the page, what it is made of in the card under it (E,
     // « Sans cartes en haut », #1093).
     <section aria-labelledby={id} className="@container min-w-0 space-y-4">
-      <div className="flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <ValueHeading
-            id={id}
-            label={label}
-            asOf={asOf}
-            valueCents={valueCents}
-            caption={caption}
-            status={status}
-            performance={performance}
-          />
-        </div>
-        <AccountLogo type={account.type} />
-      </div>
+      <ValueHeading
+        id={id}
+        label={label}
+        asOf={asOf}
+        valueCents={valueCents}
+        caption={caption}
+        status={status}
+        performance={performance}
+      />
       <Card className="min-w-0 py-4">
         <CardContent className="@container space-y-4 px-4">
           <div className="space-y-2">

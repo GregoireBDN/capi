@@ -22,7 +22,6 @@ import { CategoryAvatar } from '#/components/categories'
 import { ManualTransactionSheet } from '#/components/expenses'
 import { Amount, transactionListQuery } from '#/components/transactions'
 import {
-  AccountLogo,
   ActionPill,
   ALL_MONTHS,
   displayLabel,
@@ -114,7 +113,6 @@ export function MealVoucherAccount({
       <AnswerFigure
         aria-label="Solde"
         label="Solde"
-        aside={<AccountLogo type={account.type} />}
         value={
           account.balanceCents === null
             ? '—'

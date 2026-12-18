@@ -4,7 +4,6 @@ import { cn } from '@capi/ui/lib/utils'
 import { ClockAlertIcon, PencilLineIcon } from 'lucide-react'
 import type { AccountDto, SnapshotDto } from '#/api/types.gen'
 import { AccountEnvelopesCardIfOn } from '#/components/envelopes'
-import { AccountLogo } from '#/components/shared'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { AccountDetails } from '#/components/account-core'
@@ -63,7 +62,6 @@ export function BalanceOnlyAccount({
       >
         <AnswerFigure
           label="Solde"
-          aside={<AccountLogo type={account.type} />}
           value={
             account.balanceCents === null
               ? '—'
