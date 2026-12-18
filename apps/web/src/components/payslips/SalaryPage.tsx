@@ -203,44 +203,21 @@ function Hero({
         />
       </dl>
       <PayTalkBar payslip={latest} />
-      <Button className="h-12 w-full gap-2.5" onClick={() => onOpen(latest.id)}>
-        <PdfMark />
-        Voir la fiche de {month.toLowerCase()}
+      <Button className="h-12 w-full" onClick={() => onOpen(latest.id)}>
+        {/* The words centred in the button, the payslip icon hung to
+            their left (the owner, 2026-12-18: text centred, a neutral
+            icon, no « PDF »). */}
+        <span className="relative">
+          <ReceiptTextIcon
+            aria-hidden
+            className="absolute top-1/2 right-full mr-2 size-5! -translate-y-1/2"
+          />
+          Voir la fiche
+          {/* Under 360px the month goes, so the icon stays inside. */}
+          <span className="max-[360px]:sr-only"> de {month.toLowerCase()}</span>
+        </span>
       </Button>
     </section>
-  )
-}
-
-/**
- * A small PDF page on the payslip's button (the owner, 2026-12-18: « que
- * le bouton ressemble à un PDF »): a white sheet, its corner folded, a
- * red « PDF » band.
- */
-function PdfMark() {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 24 30"
-      className="size-[1.6rem]! shrink-0 drop-shadow-sm"
-    >
-      <path
-        d="M2 2.5A2.5 2.5 0 0 1 4.5 0H16l8 8v19.5a2.5 2.5 0 0 1-2.5 2.5h-17A2.5 2.5 0 0 1 2 27.5z"
-        fill="white"
-      />
-      <path d="M16 0v5.5A2.5 2.5 0 0 0 18.5 8H24z" fill="#d7dbe4" />
-      <rect x="0" y="15" width="20" height="9" rx="2" fill="#e5383b" />
-      <text
-        x="10"
-        y="21.9"
-        textAnchor="middle"
-        fontSize="7"
-        fontWeight="800"
-        fill="white"
-        fontFamily="system-ui, sans-serif"
-      >
-        PDF
-      </text>
-    </svg>
   )
 }
 
