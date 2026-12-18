@@ -56,7 +56,8 @@ function investmentLine(a: InvestmentAccountSummaryDto): string {
     a.linkedAfterValueCents === 0
       ? ''
       : `, ${signedEuros(a.linkedAfterValueCents)} versés depuis cette valeur`
-  return `- ${a.name} (${ACCOUNT_TYPE_LABELS[a.type]}) : ${eurosOrUnknown(a.valueCents)} au ${frenchDate(a.valueDate)}, investi ${eurosOrUnknown(a.contributionsCents)}${source}${gain}${later}${stale}`
+  const estimated = a.valueEstimated ? ' (estimé)' : ''
+  return `- ${a.name} (${ACCOUNT_TYPE_LABELS[a.type]}) : ${eurosOrUnknown(a.valueCents)}${estimated} au ${frenchDate(a.valueDate)}, investi ${eurosOrUnknown(a.contributionsCents)}${source}${gain}${later}${stale}`
 }
 
 /**

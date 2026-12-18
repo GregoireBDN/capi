@@ -14,6 +14,7 @@ import type { ReactNode } from 'react'
 import type { MonthCloseDto, MonthCloseStep } from '#/api/types.gen'
 import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 import {
+  EstimatedValues,
   ImportsStep,
   InvestmentsStep,
   RecurringStep,
@@ -131,7 +132,10 @@ export function MonthFixes({
         <span className="bg-chart-delta-good grid size-10 shrink-0 place-items-center rounded-full text-white">
           <CheckIcon aria-hidden className="size-[0.95rem]" strokeWidth={3} />
         </span>
-        <p className="text-sm font-semibold">Tout est en ordre</p>
+        <div className="min-w-0 space-y-0.5">
+          <p className="text-sm font-semibold">Tout est en ordre</p>
+          <EstimatedValues review={props.review} />
+        </div>
       </section>
     )
   }
@@ -155,6 +159,7 @@ export function MonthFixes({
           </li>
         ))}
       </ul>
+      <EstimatedValues review={props.review} />
 
       <Sheet
         open={current !== undefined}

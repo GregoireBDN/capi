@@ -13,8 +13,9 @@ import {
 } from './demo-positions'
 
 /**
- * Investment values: one snapshot per month end with contributions, a
- * « Solde seul » savings account, the PEA's and compte-titres' lines.
+ * Investment values: one snapshot per month end with contributions (the
+ * life insurance's last two estimated, #939), a « Solde seul » savings
+ * account, the PEA's and compte-titres' lines.
  */
 
 interface Investment {
@@ -28,6 +29,11 @@ interface Investment {
    * contributions are typed once, on a statement before the first one.
    */
   linked?: boolean
+  /**
+   * Its last month ends have no statement (#939): the API's daily job
+   * estimates them from the values before (the dice are drawn all the same).
+   */
+  unstatedMonths?: number
 }
 
 interface InvestmentCounts {
@@ -114,6 +120,7 @@ async function seedMonthlyValues(
       contributions: 750_000,
       monthly: 0,
       drift: [0.001, 0.003],
+      unstatedMonths: 2,
     },
     {
       account: accounts.employeeSavings,
@@ -163,6 +170,10 @@ function investmentSnapshots(
       contributionsCents: contributions,
     })
   }
+  const lastStated = ctx.monthList
+    .map(lastDayOf)
+    .filter((day) => day <= ctx.dataUntil)
+    .at(-1 - (investment.unstatedMonths ?? 0))
   for (const month of ctx.monthList) {
     const date = lastDayOf(month)
     if (date > ctx.dataUntil) break
@@ -175,6 +186,7 @@ function investmentSnapshots(
       if (date === statementDays[0]) peaValue = value
       continue
     }
+    if (lastStated === undefined || date > lastStated) continue
     snapshots.push({
       accountId: investment.account.id,
       date,

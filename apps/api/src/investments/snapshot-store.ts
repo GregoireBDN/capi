@@ -70,6 +70,10 @@ export const COMPUTED_VALUE_MESSAGE =
 export const LINES_VALUE_MESSAGE =
   'This value is computed from the account’s lines: type a value of that day to replace it'
 
+/** An estimated month end (#939) is replaced by a value typed that day. */
+export const ESTIMATED_VALUE_MESSAGE =
+  'This value is estimated: type the value of that day to replace it'
+
 /**
  * The bank transfers linked to each non-crypto account (#296), oldest
  * first: money paid into it (positive) or taken out of it (negative).

@@ -21443,6 +21443,10 @@
       "AccountDto": {
         "type": "object",
         "properties": {
+          "balanceEstimated": {
+            "type": "boolean",
+            "description": "True when the balance is an estimated month end (#939: no statement came, grown from the last known value); absent otherwise."
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -32313,6 +32317,10 @@
       "InvestmentAccountSummaryDto": {
         "type": "object",
         "properties": {
+          "valueEstimated": {
+            "type": "boolean",
+            "description": "The latest value is an estimated month end (#939: no statement came, grown from the last known value), shown « estimé »."
+          },
           "valueCents": {
             "type": "integer",
             "nullable": true,
@@ -32415,6 +32423,7 @@
           }
         },
         "required": [
+          "valueEstimated",
           "valueCents",
           "valueDate",
           "contributionsCents",
@@ -32601,7 +32610,8 @@
         "type": "string",
         "enum": [
           "typed",
-          "computed"
+          "computed",
+          "estimated"
         ],
         "description": "`typed` (a statement, a value typed by hand or through the MCP) or `computed` (a crypto account’s daily close, #366: read only)."
       },
@@ -32823,6 +32833,10 @@
       "AccountPerformanceDto": {
         "type": "object",
         "properties": {
+          "valueEstimated": {
+            "type": "boolean",
+            "description": "The latest value is an estimated month end (#939: no statement came, grown from the last known value), shown « estimé »."
+          },
           "valueCents": {
             "type": "integer",
             "nullable": true,
@@ -32972,6 +32986,7 @@
           }
         },
         "required": [
+          "valueEstimated",
           "valueCents",
           "valueDate",
           "contributionsCents",
@@ -37808,6 +37823,35 @@
           "envelopes"
         ]
       },
+      "CloseEstimatedValueDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountType"
+              }
+            ]
+          },
+          "valueCents": {
+            "type": "integer",
+            "description": "The estimate, in cents."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "valueCents"
+        ]
+      },
       "CloseInvestmentsDto": {
         "type": "object",
         "properties": {
@@ -37817,10 +37861,18 @@
             "items": {
               "$ref": "#/components/schemas/ReviewMissingAccountDto"
             }
+          },
+          "estimated": {
+            "description": "Investment accounts whose month-end value is estimated (#939: no statement came): they do not block the step, the app shows them as « Valeur estimée ».",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CloseEstimatedValueDto"
+            }
           }
         },
         "required": [
-          "accounts"
+          "accounts",
+          "estimated"
         ]
       },
       "ReportCategoryKind": {

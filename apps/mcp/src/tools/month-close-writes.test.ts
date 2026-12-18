@@ -53,6 +53,7 @@ function closeDto(
             },
           ]
         : [],
+      estimated: [],
     },
   } as unknown as MonthCloseDto
 }

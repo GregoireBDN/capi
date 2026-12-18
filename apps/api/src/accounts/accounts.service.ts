@@ -53,6 +53,7 @@ import {
   isTransactionalAccount,
 } from './account-types'
 import { cryptoSetup, sourceSetup } from './crypto-setup'
+import { type EstimatedFlag, snapshotBalance } from './snapshot-balance'
 import { checkOpening, insertOpening } from './account-opening'
 import { expiryChange, withGiftCardCredits } from './gift-cards'
 
@@ -63,7 +64,7 @@ type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 /** The database or an open transaction. */
 type Executor = Db | Tx
 
-export interface AccountBalance {
+export interface AccountBalance extends EstimatedFlag {
   balanceCents: number | null
   balanceDate: string | null
   /** A gift card's credits (#941); absent or null for other accounts. */
@@ -392,6 +393,7 @@ export class AccountsService {
               accountId: s.accountId,
               date: s.date,
               valueCents: s.valueCents,
+              source: s.source,
             })
             .from(s)
             .where(and(inArray(s.accountId, accountIds), snapshotUntil))
@@ -531,10 +533,7 @@ export class AccountsService {
     // transactions yet: the latest snapshot as is.
     for (const snapshot of latestSnapshots) {
       if (balances.has(snapshot.accountId)) continue
-      balances.set(snapshot.accountId, {
-        balanceCents: snapshot.valueCents,
-        balanceDate: snapshot.date,
-      })
+      balances.set(snapshot.accountId, snapshotBalance(snapshot))
     }
     return withGiftCardCredits(executor, accounts, balances)
   }

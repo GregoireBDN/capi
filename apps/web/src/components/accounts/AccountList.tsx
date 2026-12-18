@@ -9,7 +9,11 @@ import { Link } from '@tanstack/react-router'
 import { LandmarkIcon, TrendingUpIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { AccountType } from '#/api/types.gen'
-import { ACCOUNT_TYPE_LABELS, ACCOUNT_TYPE_ICONS } from '#/components/shared'
+import {
+  ACCOUNT_TYPE_ICONS,
+  ACCOUNT_TYPE_LABELS,
+  EstimatedCents,
+} from '#/components/shared'
 import { formatCents } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { accountLinkSearch } from '#/components/account-core'
@@ -26,6 +30,8 @@ export interface AccountListItem {
   valueCents: number | null
   /** Date the value is known at; null without any. */
   valueDate: string | null
+  /** The value is an estimated month end (#939). */
+  valueEstimated?: boolean
   /** Investments: value - contributions, null when contributions are unknown. */
   gainCents?: number | null
   returnRate?: number | null
@@ -195,7 +201,9 @@ export function AccountListRow({
     account.institution,
     account.valueDate === null
       ? 'aucune valeur'
-      : valueDateText(account.valueDate),
+      : account.valueEstimated
+        ? `estimé ${valueDateText(account.valueDate)}`
+        : valueDateText(account.valueDate),
   ].filter((part): part is string => Boolean(part))
   // One string: the row cuts it with … at its end when it doesn't fit.
   const subtitle = parts.join(' · ')
@@ -204,7 +212,15 @@ export function AccountListRow({
     iconClassName,
     title: account.name,
     subtitle,
-    value: account.valueCents === null ? '—' : formatCents(account.valueCents),
+    value:
+      account.valueCents === null ? (
+        '—'
+      ) : (
+        <EstimatedCents
+          cents={account.valueCents}
+          estimated={account.valueEstimated === true}
+        />
+      ),
     detail: rowDetail(account),
     compactDetail: compactDetail(account),
   }
