@@ -15,9 +15,7 @@
         "k6",
         "lint-staged"
       ],
-      "ignoreBinaries": [
-        "eslint"
-      ]
+      "ignoreBinaries": ["eslint"]
     },
     "apps/api": {
       "entry": [
@@ -28,15 +26,22 @@
         "src/incident/revoke-all.ts"
       ],
       "drizzle": false,
-      "ignoreDependencies": [
-        "pino-pretty"
-      ]
+      "ignoreDependencies": ["pino-pretty"]
     },
     "apps/web": {
       "entry": [
         "src/sw/worker/service-worker.ts",
         "plugins/*.ts",
         "scripts/*.mjs"
+      ],
+      "ignoreDependencies": [
+        "class-variance-authority",
+        "clsx",
+        "input-otp",
+        "react-is",
+        "react-resizable-panels",
+        "recharts",
+        "tailwind-merge"
       ]
     }
   }
