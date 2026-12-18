@@ -16,6 +16,7 @@ import {
   isFullScreenPanel,
   SheetStepNav,
   SheetStepRail,
+  stepSummary,
 } from './sheet-step-nav'
 type SheetTitleProps = React.ComponentProps<typeof SheetPrimitive.Title>
 type SheetDescriptionProps = React.ComponentProps<
@@ -191,7 +192,9 @@ function SheetBar({
         )}
       </div>
       {inPill ? (
-        steps
+        // The steps sit in the bottom dock (#1212): here, what the earlier
+        // ones chose, in a short line under the title.
+        <StepSummary steps={steps} />
       ) : (
         <SheetStepRail
           steps={steps}
@@ -220,6 +223,17 @@ function SheetBar({
         />
       )}
     </div>
+  )
+}
+
+/** « − 12,50 € · Restaurants », under the title of a docked editor. */
+function StepSummary({ steps }: { steps: React.ReactNode }) {
+  const summary = stepSummary(steps)
+  if (!summary) return null
+  return (
+    <p className="text-muted-foreground -mt-3 truncate px-4 pb-2 text-[13px] leading-tight">
+      {summary}
+    </p>
   )
 }
 
