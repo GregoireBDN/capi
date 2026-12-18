@@ -2,6 +2,8 @@ import { queryOptions } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import {
   captureControllerConfirm,
+  categorizationRulesControllerApply,
+  categorizationRulesControllerCreate,
   captureControllerInbox,
   transactionsControllerRemoveManual,
 } from '#/api'
@@ -29,6 +31,21 @@ export function confirmCapture(id: string, categoryId?: string) {
       throwOnError: false,
     }),
   )
+}
+
+/**
+ * « Toujours »: a rule files this merchant in this category from now on
+ * (case and accents ignored, `contains`), applied at once to the rows
+ * waiting for review.
+ */
+export async function fileAlways(merchant: string, categoryId: string) {
+  await unwrap(
+    categorizationRulesControllerCreate({
+      body: { labelPattern: merchant, matchType: 'contains', categoryId },
+      throwOnError: false,
+    }),
+  )
+  await unwrap(categorizationRulesControllerApply({ throwOnError: false }))
 }
 
 /** A wrong line: deleted like any transaction entered by hand. */

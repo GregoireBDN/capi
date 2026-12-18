@@ -1,12 +1,8 @@
 import type {
   CaptureInboxLineDto,
   CaptureSource,
-  CategoryDto,
   TransactionKind,
 } from '#/api/types.gen'
-
-/** Discs under a captured line: its rule's category, then the most used. */
-export const DISCS_MAX = 4
 
 /** How a line was captured, said in one word (its disc carries the icon). */
 export const SOURCE_LABELS: Record<CaptureSource, string> = {
@@ -26,33 +22,6 @@ export function captureKind(line: CaptureInboxLineDto): TransactionKind {
         ? -1
         : 1
   return sign > 0 ? 'income' : 'expense'
-}
-
-/**
- * The categories offered in one tap: the one a rule already gave the line
- * first, then the kind's most used (`GET /api/transactions/manual/suggestions`),
- * open ones only, at most `DISCS_MAX`.
- */
-export function discCategories(
-  line: CaptureInboxLineDto,
-  mostUsedIds: readonly string[],
-  categories: readonly CategoryDto[],
-): CategoryDto[] {
-  const kind = captureKind(line)
-  const byId = new Map(categories.map((category) => [category.id, category]))
-  const ids = [
-    ...(line.categoryId ? [line.categoryId] : []),
-    ...mostUsedIds.filter((id) => id !== line.categoryId),
-  ]
-  return ids
-    .map((id) => byId.get(id))
-    .filter(
-      (category): category is CategoryDto =>
-        category !== undefined &&
-        category.archivedAt === null &&
-        (category.kind === kind || category.id === line.categoryId),
-    )
-    .slice(0, DISCS_MAX)
 }
 
 /** The whole part only: an integer, never a float. */
