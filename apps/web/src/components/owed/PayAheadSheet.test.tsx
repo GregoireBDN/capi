@@ -108,8 +108,14 @@ const detail = {
   },
 } as unknown as ContactOwedDto
 
+/** The big figure, as read (its cents are drawn smaller apart). */
+const figure = () =>
+  document.querySelector('[data-slot="answer-figure-value"]')?.textContent
+
 describe('PayAheadSheet (#1070, #1178)', () => {
   beforeAll(() => {
+    // jsdom draws nothing: the start row scrolls itself into view.
+    Element.prototype.scrollIntoView = vi.fn()
     // Radix checkboxes and radios measure themselves.
     globalThis.ResizeObserver = class {
       observe() {}
@@ -167,6 +173,7 @@ describe('PayAheadSheet (#1070, #1178)', () => {
       />,
     )
     await user.click(await screen.findByRole('button', { name: 'Déjà viré ?' }))
+    await user.click(screen.getByRole('button', { name: /^À venir/ }))
     await user.click(screen.getAllByRole('checkbox')[1])
     expect(
       screen.getByRole('button', {
@@ -193,16 +200,19 @@ describe('PayAheadSheet (#1070, #1178)', () => {
       />,
     )
     // 60 − 15 + 15 (Fibre in December, ticked by default) = 60 €.
-    expect(await screen.findByText('Camille vous vire')).toBeInTheDocument()
-    expect(screen.getByText(/^60,00\s€$/)).toBeInTheDocument()
+    expect(await screen.findByText('Camille vous doit')).toBeInTheDocument()
+    expect(figure()).toMatch(/^60\s€$/)
     expect(
-      screen.getByRole('button', { name: /Déjà viré.*−10,00/ }),
+      screen.getByRole('button', { name: /Déjà remboursé.*−10\s€/ }),
     ).toBeInTheDocument()
+    // Folded until opened (#1213).
+    expect(screen.queryAllByRole('checkbox')).toEqual([])
+    await user.click(screen.getByRole('button', { name: /^À venir/ }))
     const [december, january] = screen.getAllByRole('checkbox')
     expect(december).toHaveAttribute('aria-checked', 'true')
     expect(january).toHaveAttribute('aria-checked', 'false')
     await user.click(december)
-    expect(screen.getByText(/^45,00\s€$/)).toBeInTheDocument()
+    expect(figure()).toMatch(/^45\s€$/)
     const share = await vi.waitFor(() => {
       const button = screen.getByRole('button', { name: /Envoyer en image/ })
       expect(button).toBeEnabled()
@@ -210,5 +220,28 @@ describe('PayAheadSheet (#1070, #1178)', () => {
     })
     await user.click(share)
     expect(image.shareFiles).toHaveBeenCalledWith([expect.any(File)])
+  })
+
+  it('starts where the owner taps, the older ones as « Reste d’avant » (#1213)', async () => {
+    const user = userEvent.setup()
+    renderWithClient(
+      <PayAheadSheet
+        contactId={CAMILLE}
+        name="Camille"
+        open
+        onOpenChange={vi.fn()}
+      />,
+    )
+    await user.click(
+      await screen.findByRole('button', { name: /Compter à partir du/ }),
+    )
+    expect(screen.getByText('À partir de quand ?')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Loyer/ }))
+    // Back on the refund: from 8 déc., the gym (1 déc.) is before.
+    expect(
+      screen.getByRole('button', { name: /Compter à partir du\s*8 décembre/ }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Reste d’avant')).toBeInTheDocument()
+    expect(figure()).toMatch(/^60\s€$/)
   })
 })

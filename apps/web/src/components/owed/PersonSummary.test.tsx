@@ -69,7 +69,7 @@ describe('PersonSummary (#1179, #1175)', () => {
     expect(comingTotal([])).toBeNull()
   })
 
-  it('shows today’s figure, the month-end total and « Le virement »', async () => {
+  it('shows today’s figure, the month-end total and « Voir le remboursement »', async () => {
     const onPayAhead = vi.fn()
     renderWithClient(
       <PersonSummary
@@ -89,7 +89,7 @@ describe('PersonSummary (#1179, #1175)', () => {
       screen.getByText(/Maelis vous doit 17,50.*29,32.*de plus le 31/),
     ).toBeInTheDocument()
     expect(screen.queryByText('Compenser')).not.toBeInTheDocument()
-    await userEvent.setup().click(screen.getByText('Le virement'))
+    await userEvent.setup().click(screen.getByText('Voir le remboursement'))
     expect(onPayAhead).toHaveBeenCalled()
   })
 
@@ -105,7 +105,7 @@ describe('PersonSummary (#1179, #1175)', () => {
     ).toBe('74 €')
     expect(screen.getByText('Compenser')).toBeInTheDocument()
     // The transfer sheet nets both ways, so it is there too (#1178).
-    expect(screen.getByText('Le virement')).toBeInTheDocument()
+    expect(screen.getByText('Voir le remboursement')).toBeInTheDocument()
     expect(screen.queryByText(/au /)).not.toBeInTheDocument()
   })
 

@@ -75,6 +75,26 @@ function blocksOf(recap: TransferRecap, name: string) {
       cents: recap.myPaymentsCents,
     },
     {
+      // Open from before the start day (#1213): one sum, no lines.
+      title: 'Reste d’avant',
+      sign: Math.sign(recap.beforeCents) || 1,
+      lines:
+        recap.beforeCents === 0 || recap.from === null
+          ? []
+          : [
+              {
+                key: 'before',
+                name: 'Avant',
+                date: recap.from,
+                cents: Math.abs(recap.beforeCents),
+                ofCents: null,
+                color: null,
+                icon: null,
+              },
+            ],
+      cents: recap.beforeCents,
+    },
+    {
       title: 'À venir, réglé d’avance',
       sign: 1,
       lines: recap.ticked,

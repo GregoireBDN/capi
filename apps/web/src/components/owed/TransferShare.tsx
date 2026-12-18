@@ -1,14 +1,21 @@
-import { Button, cn } from '@capi/ui'
-import { CheckIcon, ShareIcon } from 'lucide-react'
+import { AnswerFigure, Button } from '@capi/ui'
+import { ClockIcon, ShareIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { formatCents } from '#/lib/money'
-import { OWE_TONE, OWED_TONE } from './DebtArrows'
+import { shortDay } from './format'
 import { drawRecap, shareFiles } from './recap-image'
 import type { RecapPicture } from './recap-image'
 
-/** « Décembre 2026 » for today in Paris. */
-export function periodOf(now: Date = new Date()): string {
+/**
+ * The picture's corner: « Depuis le 2 déc. » when the refund starts at a
+ * day (#1213), else « Décembre 2026 » for today in Paris.
+ */
+export function periodOf(
+  from: string | null = null,
+  now: Date = new Date(),
+): string {
+  if (from !== null) return `Depuis le ${shortDay(from)}`
   const text = new Intl.DateTimeFormat('fr-FR', {
     month: 'long',
     year: 'numeric',
@@ -18,44 +25,44 @@ export function periodOf(now: Date = new Date()): string {
 }
 
 /**
- * The sum of the blocks (#1178): who transfers to whom and the figure, in
- * the blocks' right-hand column, green when they pay, orange when the
- * owner does, « ✓ » when nothing is left.
+ * The refund's figure (#1213, the owner's « B2 · La phrase »): who owes
+ * whom as the big figure, with the ticked charges to come under it.
  */
-export function TransferFigure({
+export function RefundFigure({
   name,
   netCents,
+  tickedCents,
+  dueOn,
 }: {
   name: string
   netCents: number
+  tickedCents: number
+  /** The last ticked charge's day, `YYYY-MM-DD`. */
+  dueOn: string | null
 }) {
-  const tone =
-    netCents === 0
-      ? 'text-muted-foreground'
-      : netCents > 0
-        ? OWED_TONE
-        : OWE_TONE
   return (
-    <div className="flex min-h-16 items-center gap-2 px-3">
-      <span className="flex w-[28px] shrink-0 justify-center">
-        {netCents === 0 && <CheckIcon aria-hidden className="size-4" />}
-      </span>
-      <span className="min-w-0 flex-1 text-sm leading-tight font-semibold">
-        {netCents === 0
-          ? 'Rien à virer'
+    <AnswerFigure
+      label={
+        netCents === 0
+          ? 'Rien à rembourser'
           : netCents > 0
-            ? `${name} vous vire`
-            : `Vous virez à ${name}`}
-      </span>
-      <span
-        className={cn(
-          'font-figure text-[1.8rem] leading-none whitespace-nowrap',
-          tone,
-        )}
-      >
-        {formatCents(Math.abs(netCents))}
-      </span>
-    </div>
+            ? `${name} vous doit`
+            : `Vous devez à ${name}`
+      }
+      value={formatCents(Math.abs(netCents))}
+      tone={netCents > 0 ? 'good' : 'neutral'}
+    >
+      {tickedCents > 0 && dueOn && (
+        <p className="text-muted-foreground -mt-2 flex items-center gap-1.5 text-sm">
+          <ClockIcon aria-hidden className="size-4 shrink-0" />
+          <span>
+            dont{' '}
+            <span className="tabular-nums">{formatCents(tickedCents)}</span>{' '}
+            prévus le {shortDay(dueOn)}
+          </span>
+        </p>
+      )}
+    </AnswerFigure>
   )
 }
 

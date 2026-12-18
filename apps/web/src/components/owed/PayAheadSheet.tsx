@@ -31,9 +31,16 @@ import {
   owedKeys,
   UNDO_TOAST_MS,
 } from './queries'
+import { StartPicker, StartRow } from './RefundStart'
 import { TransferLines } from './TransferLines'
-import { periodOf, ShareRecapButton, TransferFigure } from './TransferShare'
-import { comingLines, defaultTicks, transferRecap } from './transfer-recap'
+import { periodOf, RefundFigure, ShareRecapButton } from './TransferShare'
+import {
+  comingLines,
+  defaultFrom,
+  defaultTicks,
+  startChoices,
+  transferRecap,
+} from './transfer-recap'
 import type { ComingLine } from './transfer-recap'
 
 /** « Réglé autrement »: no transfer (cash, another app). */
@@ -53,13 +60,14 @@ function payAheadQuery(contactId: string) {
 }
 
 /**
- * « Le virement » from a person's page (#1178, the owner's « A · La liste »,
- * after #1070): the transfer to ask for, what it is made of (what each
- * paid for the other), and their charges to come, this month's ticked so
- * one transfer covers the month (« régler d'avance par défaut »); the owner
- * unticks what waits. « Envoyer en image » hands the recap to the share
- * sheet. Once they paid, « Déjà viré ? » links their transfer to the
- * ticked charges (one tap, undone from its toast).
+ * « Voir le remboursement » from a person's page (#1178, reworked #1213,
+ * the owner's « B2 · La phrase »): where it starts (« Compter à partir du »,
+ * any shared expense), who owes whom as the big figure, then folded panels:
+ * what each paid for the other since then, what was already repaid, what
+ * was left from before, and their charges to come, this month's ticked so
+ * one transfer covers the month. « Envoyer en image » hands the recap to
+ * the share sheet. Once they paid, « Déjà viré ? » links their transfer to
+ * the ticked charges (one tap, undone from its toast).
  */
 export function PayAheadSheet({
   contactId,
@@ -76,22 +84,56 @@ export function PayAheadSheet({
   const detail = useQuery({ ...contactOwedQuery(contactId), enabled: open })
   const options = useQuery({ ...payAheadQuery(contactId), enabled: open })
   const error = detail.error ?? options.error
+  // The start day picked (#1213); by default the oldest expense still
+  // open, else the last one.
+  const [picked, setPicked] = useState<string | undefined>(undefined)
+  const [picking, setPicking] = useState(false)
+  const from =
+    picked ??
+    (detail.data
+      ? (defaultFrom(detail.data) ??
+        startChoices(detail.data).at(0)?.bookingDate ??
+        null)
+      : null)
+  const change = (next: boolean) => {
+    if (!next) {
+      setPicking(false)
+      setPicked(undefined)
+    }
+    onOpenChange(next)
+  }
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={change}>
       <SheetContent
         side={editorSide(isMobile)}
         className={isMobile ? FORM_SHEET_SCREEN : FORM_SHEET_SIDE}
       >
-        <SheetBar title="Le virement" />
+        <SheetBar
+          title={picking ? 'À partir de quand ?' : 'Le remboursement'}
+          {...(picking ? { onBack: () => setPicking(false) } : {})}
+        />
         <FormSheetBody>
           {detail.data && options.data ? (
-            <TransferForm
-              key={options.dataUpdatedAt}
-              name={name}
-              detail={detail.data}
-              options={options.data}
-              onDone={() => onOpenChange(false)}
-            />
+            picking ? (
+              <StartPicker
+                from={from}
+                choices={startChoices(detail.data)}
+                onChoose={(date) => {
+                  setPicked(date)
+                  setPicking(false)
+                }}
+              />
+            ) : (
+              <TransferForm
+                key={options.dataUpdatedAt}
+                name={name}
+                detail={detail.data}
+                options={options.data}
+                from={from}
+                onPick={() => setPicking(true)}
+                onDone={() => change(false)}
+              />
+            )
           ) : error ? (
             <p className="text-destructive text-sm">
               {owedErrorMessage(error)}
@@ -109,24 +151,27 @@ function TransferForm({
   name,
   detail,
   options,
+  from,
+  onPick,
   onDone,
 }: {
   name: string
   detail: ContactOwedDto
   options: PayAheadOptionsDto
+  from: string | null
+  onPick: () => void
   onDone: () => void
 }) {
   const [ticks, setTicks] = useState<Set<string>>(() =>
     defaultTicks(comingLines(options.charges)),
   )
   const recap = useMemo(
-    () => transferRecap(detail, options.charges, ticks),
-    [detail, options.charges, ticks],
+    () => transferRecap(detail, options.charges, { ticks, from }),
+    [detail, options.charges, ticks, from],
   )
-  const period = useMemo(() => periodOf(), [])
+  const choices = useMemo(() => startChoices(detail), [detail])
   const [paid, setPaid] = useState(false)
-  const nothing =
-    recap.theirs.length + recap.mine.length + recap.coming.length === 0
+  const nothing = choices.length === 0 && recap.coming.length === 0
   if (nothing) {
     return (
       <p className="text-muted-foreground flex items-center gap-2 text-sm">
@@ -135,8 +180,26 @@ function TransferForm({
       </p>
     )
   }
+  const dueOn =
+    recap.ticked
+      .map((line) => line.date)
+      .sort()
+      .at(-1) ?? null
   return (
     <div className="space-y-4">
+      {choices.length > 0 && (
+        <StartRow
+          from={from ?? choices[0].bookingDate}
+          choices={choices}
+          onPick={onPick}
+        />
+      )}
+      <RefundFigure
+        name={name}
+        netCents={recap.netCents}
+        tickedCents={recap.tickedCents}
+        dueOn={dueOn}
+      />
       <TransferLines
         recap={recap}
         name={name}
@@ -149,8 +212,9 @@ function TransferForm({
           })
         }
       />
-      <TransferFigure name={name} netCents={recap.netCents} />
-      <ShareRecapButton picture={{ recap, name, period }} />
+      <ShareRecapButton
+        picture={{ recap, name, period: periodOf(recap.from) }}
+      />
       {options.moneyIn.length > 0 && recap.ticked.length > 0 && (
         <div>
           <Button

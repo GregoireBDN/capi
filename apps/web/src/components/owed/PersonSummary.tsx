@@ -98,7 +98,7 @@ function AtMonthEnd({ date, cents }: { date: string; cents: number }) {
 }
 
 /**
- * « Compenser » when it goes both ways, then « Le virement » whenever
+ * « Compenser » when it goes both ways, then « Voir le remboursement » (#1213) whenever
  * anything is open or to come (#1178: its sheet picks the charges to settle
  * ahead and nets both ways): side by side where they fit, the first one
  * primary.
@@ -135,7 +135,7 @@ function Actions({
           iconStart={<HandCoinsIcon />}
           onClick={onPayAhead}
         >
-          Le virement
+          Voir le remboursement
         </Button>
       }
     </div>
