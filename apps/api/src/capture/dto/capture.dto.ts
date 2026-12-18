@@ -144,6 +144,16 @@ export class ConfirmCaptureDto {
   @IsOptional()
   @IsUUID()
   categoryId?: string
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    description:
+      'The account the payment came from (#1018). With a card, the card is placed there: its other waiting lines move too, and its next payments land there.',
+  })
+  @IsOptional()
+  @IsUUID()
+  accountId?: string
 }
 
 /** A line waiting in « À confirmer ». */
@@ -185,6 +195,13 @@ export class CaptureInboxLineDto {
 
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   accountId!: string | null
+
+  @ApiProperty({
+    type: Boolean,
+    description:
+      'A card never placed on an account (#1018): the owner is asked which account it pays from.',
+  })
+  newCard!: boolean
 }
 
 export class CaptureInboxDto {
