@@ -2,23 +2,23 @@ import { Button, EmptyState, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { CheckIcon, ReceiptTextIcon, UsersRoundIcon } from 'lucide-react'
 import { useState } from 'react'
-import type { ReactNode } from 'react'
 import type { OffsetProposalDto, OwedSummaryDto } from '#/api/types.gen'
 import { PageHeader, PageTile } from '#/components/app-shell'
 import { SectionTitle } from '#/components/shared'
 import { ROW_LIST } from '#/lib/row-list'
 import { LinkRequestCard } from './LinkSheets'
-import { OffsetOfferCard } from './OffsetOffer'
+import { PersonCard } from './PersonCard'
 import { PaidForMeSheet } from './PaidForMeSheet'
 import { personLines, PersonRow } from './PersonRow'
 import { owedErrorMessage, owedSummaryQuery } from './queries'
 
 /**
  * « Dépenses partagées » (#359; the owner's « A · Balance », #1070, without
- * its totals card, 2026-12-13): no tabs, no subtitle, one row per person
- * with where they stand both ways as one signed figure and their shared charges to come
- * beside it, the people all settled below. Under them, « Compenser avec
- * Camille ? » for each person owed both ways (#484). Outside the net worth.
+ * its totals card, 2026-12-13): no tabs, no subtitle, one block per person
+ * with where they stand both ways as one signed figure and their shared
+ * charges to come beside it and, for a person owed both ways, the offset
+ * inside their block (#484; the owner, 2026-12-18), the people all settled
+ * below. Outside the net worth.
  */
 export function OwedPage() {
   const summary = useQuery(owedSummaryQuery)
@@ -55,22 +55,12 @@ export function OwedPage() {
           {owedErrorMessage(summary.error)}
         </p>
       ) : (
-        <People summary={summary.data} onAdd={() => setAdding(true)}>
-          {offers.length > 0 && (
-            <section aria-labelledby="owed-offers" className="space-y-2">
-              <SectionTitle id="owed-offers" title="À compenser" />
-              {offers.map((offer) => (
-                <OffsetOfferCard
-                  key={offer.contactId}
-                  offer={offer}
-                  onIgnore={() =>
-                    setIgnored((keys) => [...keys, offerKey(offer)])
-                  }
-                />
-              ))}
-            </section>
-          )}
-        </People>
+        <People
+          summary={summary.data}
+          offers={offers}
+          onIgnore={(offer) => setIgnored((keys) => [...keys, offerKey(offer)])}
+          onAdd={() => setAdding(true)}
+        />
       )}
 
       <PaidForMeSheet open={adding} onOpenChange={setAdding} />
@@ -83,15 +73,20 @@ function offerKey(offer: OffsetProposalDto): string {
   return `${offer.contactId}:${offer.owedToMeCents}:${offer.iOweCents}`
 }
 
-/** One row per person, then the offers (`children`). */
+/**
+ * One block per person with something open (the owner, 2026-12-18), its
+ * offset inside it; then the people all settled in one block.
+ */
 function People({
   summary,
+  offers,
+  onIgnore,
   onAdd,
-  children,
 }: {
   summary: OwedSummaryDto
+  offers: OffsetProposalDto[]
+  onIgnore: (offer: OffsetProposalDto) => void
   onAdd: () => void
-  children: ReactNode
 }) {
   const { open, settled } = personLines(summary)
   if (open.length + settled.length === 0) {
@@ -110,10 +105,18 @@ function People({
   return (
     <>
       {open.length > 0 && (
-        <ul className={ROW_LIST} aria-label="Par personne">
-          {open.map((person) => (
-            <PersonRow key={person.contactId} person={person} />
-          ))}
+        <ul className="space-y-2" aria-label="Par personne">
+          {open.map((person) => {
+            const offer = offers.find((o) => o.contactId === person.contactId)
+            return (
+              <PersonCard
+                key={person.contactId}
+                person={person}
+                offer={offer}
+                onIgnore={() => offer && onIgnore(offer)}
+              />
+            )
+          })}
         </ul>
       )}
       {settled.length > 0 && (
@@ -127,7 +130,6 @@ function People({
           </ul>
         </section>
       )}
-      {children}
     </>
   )
 }

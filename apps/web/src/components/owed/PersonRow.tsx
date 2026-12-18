@@ -22,6 +22,9 @@ export interface PersonLine {
   newCount: number
   /** What they owe the owner minus what he owes them, now. */
   netCents: number
+  /** Each way on its own, for the two-way bar. */
+  owedToMeCents: number
+  iOweCents: number
   /** Shared charges of the month not booked nor paid ahead yet. */
   toComeCents: number
   /** The day the first of them is expected. */
@@ -43,10 +46,14 @@ export function personLines(
       linked: row.linked,
       newCount: 0,
       netCents: 0,
+      owedToMeCents: 0,
+      iOweCents: 0,
       toComeCents: 0,
       toComeDate: null,
     }
     person.newCount = Math.max(person.newCount, row.newCount)
+    if (sign > 0) person.owedToMeCents += row.owedCents
+    else person.iOweCents += row.owedCents
     // What they owe (their notes waiting included) minus what he owes them.
     person.netCents += sign * row.owedCents
     people.set(row.contactId, person)
@@ -65,6 +72,8 @@ export function personLines(
       linked: false,
       newCount: 0,
       netCents: 0,
+      owedToMeCents: 0,
+      iOweCents: 0,
       toComeCents: 0,
       toComeDate: null,
     }
@@ -115,53 +124,60 @@ function NetFigure({ cents }: { cents: number }) {
  * charges are to come, the signed figure, a chevron to their page.
  */
 export function PersonRow({ person }: { person: PersonLine }) {
-  const settled = person.netCents === 0 && person.toComeCents === 0
   return (
     <li>
-      <Link
-        to={ROUTES.owedContact}
-        params={{ contactId: person.contactId }}
-        data-settled={settled}
-        className={cn(
-          ROW_BUTTON,
-          'flex min-h-14 min-w-0 items-center gap-2.5 px-3 py-2 data-[settled=true]:opacity-60',
-        )}
-      >
-        <ContactAvatar name={person.name} linked={person.linked} />
-        <span className="min-w-0 flex-1">
-          <span className="flex min-w-0 items-center gap-2">
-            <span className="truncate font-medium">{person.name}</span>
-            {person.newCount > 0 && (
-              // A dot, not a word: the amount keeps its room at 320px.
-              <span className="bg-primary size-2 shrink-0 rounded-full">
-                <span className="sr-only">
-                  {person.newCount > 1
-                    ? `${person.newCount} nouveaux`
-                    : 'Nouveau'}
-                </span>
-              </span>
-            )}
-          </span>
-          {person.toComeDate && (
-            <span className="text-muted-foreground flex items-center gap-1 text-xs whitespace-nowrap [&_svg]:size-3.5 [&_svg]:shrink-0">
-              <CalendarClockIcon aria-hidden="true" />
-              <span className="sr-only">À venir : </span>
-              <span>
-                <span className="tabular-nums">
-                  {formatCents(person.toComeCents)}
-                </span>
-                {` le ${shortDay(person.toComeDate)}`}
+      <PersonLink person={person} />
+    </li>
+  )
+}
+
+/** The row itself, a link to their page (also the top of `PersonCard`). */
+export function PersonLink({ person }: { person: PersonLine }) {
+  const settled = person.netCents === 0 && person.toComeCents === 0
+  return (
+    <Link
+      to={ROUTES.owedContact}
+      params={{ contactId: person.contactId }}
+      data-settled={settled}
+      className={cn(
+        ROW_BUTTON,
+        'flex min-h-14 min-w-0 items-center gap-2.5 px-3 py-2 data-[settled=true]:opacity-60',
+      )}
+    >
+      <ContactAvatar name={person.name} linked={person.linked} />
+      <span className="min-w-0 flex-1">
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="truncate font-medium">{person.name}</span>
+          {person.newCount > 0 && (
+            // A dot, not a word: the amount keeps its room at 320px.
+            <span className="bg-primary size-2 shrink-0 rounded-full">
+              <span className="sr-only">
+                {person.newCount > 1
+                  ? `${person.newCount} nouveaux`
+                  : 'Nouveau'}
               </span>
             </span>
           )}
         </span>
-        <NetFigure cents={person.netCents} />
-        <ChevronRightIcon
-          aria-hidden="true"
-          // Left out on a narrow phone: the name keeps the room.
-          className="text-muted-foreground hidden size-4 shrink-0 @[340px]:block"
-        />
-      </Link>
-    </li>
+        {person.toComeDate && (
+          <span className="text-muted-foreground flex items-center gap-1 text-xs whitespace-nowrap [&_svg]:size-3.5 [&_svg]:shrink-0">
+            <CalendarClockIcon aria-hidden="true" />
+            <span className="sr-only">À venir : </span>
+            <span>
+              <span className="tabular-nums">
+                {formatCents(person.toComeCents)}
+              </span>
+              {` le ${shortDay(person.toComeDate)}`}
+            </span>
+          </span>
+        )}
+      </span>
+      <NetFigure cents={person.netCents} />
+      <ChevronRightIcon
+        aria-hidden="true"
+        // Left out on a narrow phone: the name keeps the room.
+        className="text-muted-foreground hidden size-4 shrink-0 @[340px]:block"
+      />
+    </Link>
   )
 }
