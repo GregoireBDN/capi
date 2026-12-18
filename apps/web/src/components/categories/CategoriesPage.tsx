@@ -1,5 +1,5 @@
 import { useRegisterPageAction, PageHeader } from '#/components/app-shell'
-import { Button, Card, CardContent, Skeleton, cn } from '@capi/ui'
+import { Button, Skeleton, cn } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { PlusIcon, TagIcon } from 'lucide-react'
 import { useId, useState } from 'react'
@@ -22,7 +22,11 @@ function CategoryList({
   onDelete: (category: CategoryDto) => void
 }) {
   return (
-    <ul aria-label={label} className="divide-border -mx-3 space-y-1">
+    // One card per category (the owner, 2026-12-18), like Réglages' rows.
+    <ul
+      aria-label={label}
+      className="[&>li]:glass-card [&>li]:rounded-card space-y-2 [&>li]:min-h-14 [&>li]:px-3"
+    >
       {categories.map((category) => (
         <CategoryRow
           key={category.id}
@@ -36,7 +40,7 @@ function CategoryList({
 
 /**
  * A titled group of categories: its name and count above, on the page,
- * and the list in a card (direction E, #1097: titles above cards).
+ * then one card per category (direction E, #1097: titles above cards).
  */
 function CategorySection({
   title,
@@ -58,9 +62,7 @@ function CategorySection({
         </h2>
         {note && <p className="text-muted-foreground text-xs">{note}</p>}
       </div>
-      <Card className="py-0">
-        <CardContent className="py-3">{children}</CardContent>
-      </Card>
+      {children}
     </section>
   )
 }
@@ -153,10 +155,9 @@ export function CategoriesPage() {
         </p>
       )}
 
-      {/* Wide screens: the long expense list on the left, income,
-          transfers and archived categories stacked on the right. */}
+      {/* One column on every screen (the owner's rule, #540). */}
       {categories.isSuccess && (
-        <div className="grid items-start gap-6 @4xl:grid-cols-2">
+        <div className="grid items-start gap-6">
           {[TRANSACTION_KINDS.slice(0, 1), TRANSACTION_KINDS.slice(1)].map(
             (kinds, column) => (
               <div key={column} className="min-w-0 space-y-6">

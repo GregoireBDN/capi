@@ -94,7 +94,7 @@ function Preview({ mode }: { mode: ThemeMode }) {
 
 /**
  * The theme as three pictures (« Apparence », 2026-12-05): a little screen
- * in each look, the system one half and half, its name and a round check
+ * in each look on a white card (#1097), the system one half and half, its name and a round check
  * under it. Applied at once and saved on the account. Radio semantics: an
  * arrow key moves to the next one and chooses it.
  */
@@ -120,15 +120,16 @@ export function ThemeTiles({ labelledBy }: { labelledBy: string }) {
           aria-checked={mode === value}
           aria-label={label}
           className={cn(
-            'group/theme flex min-w-0 flex-col items-center gap-2 rounded-2xl px-0 py-1 outline-none',
+            // Each choice a white card (direction E: what is tapped is a
+            // card), so the light picture never melts into the page.
+            'group/theme glass-card rounded-card flex min-w-0 flex-col items-center gap-2 p-2 pb-3 outline-none',
+            'ring-2 ring-transparent transition-shadow data-[state=on]:ring-primary',
             'focus-visible:ring-ring/50 focus-visible:ring-[3px]',
           )}
         >
           <span
             className={cn(
-              'shadow-glass-md block w-full max-w-28 overflow-hidden rounded-xl transition-shadow',
-              'ring-2 ring-transparent ring-offset-2 ring-offset-transparent dark:ring-white/10 dark:ring-offset-0',
-              'group-data-[state=on]/theme:ring-primary',
+              'shadow-glass-sm block w-full max-w-28 overflow-hidden rounded-[10px]',
             )}
           >
             <Preview mode={value} />
