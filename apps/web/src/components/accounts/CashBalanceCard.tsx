@@ -91,7 +91,7 @@ export function BalanceCard({
             label="Solde"
             aside={
               loading ? (
-                <Skeleton className="h-9 w-20" />
+                <Skeleton className="h-9 w-[64px]" />
               ) : (
                 <BalanceAside
                   points={points}
