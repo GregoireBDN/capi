@@ -8,7 +8,6 @@ import {
   CardContent,
   EmptyState,
   ItemRow,
-  Meter,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CoinsIcon, PlusIcon, RefreshCwIcon } from 'lucide-react'
@@ -29,7 +28,8 @@ import {
 } from './queries'
 import { PortfolioSkeleton } from './skeletons'
 import { splitParts } from './wallet-assets'
-import { AssetBadge } from './AssetBadge'
+import { CoinLogo } from './CoinLogo'
+import { VividCard } from '#/components/shared'
 import { PortfolioBusy } from './PortfolioBusy'
 import { AccountsCard } from './CryptoAccountsCard'
 import { PortfolioSummary } from './PortfolioSummary'
@@ -93,28 +93,27 @@ function AssetsCard({
 /** The euros waiting on the exchanges, a card like a coin's. */
 function FiatItem({ cents, share }: { cents: number; share: number | null }) {
   return (
-    <li className="glass-card @container relative isolate rounded-2xl p-1">
-      {share !== null && (
-        <Meter
-          variant="backdrop"
-          value={share}
-          max={1}
-          color="var(--chart-other)"
-          label="Part des euros"
+    <li className="@container">
+      <VividCard
+        value={share}
+        color="var(--chart-other)"
+        label="Part des euros"
+        className="p-1"
+      >
+        <ItemRow
+          className="relative gap-2 @min-[400px]:gap-3"
+          leading={
+            <CoinLogo
+              symbol="€"
+              color="var(--chart-other)"
+              className="hidden size-[38px] @[12rem]:block @min-[330px]:size-[44px]"
+            />
+          }
+          title="Euros"
+          subtitle="en attente"
+          amount={formatWholeEuros(cents)}
         />
-      )}
-      <ItemRow
-        className="relative gap-2 @min-[400px]:gap-3"
-        leading={
-          // On the fill, the badge sits on a white disc (like a budget's icon).
-          <span className="bg-card hidden rounded-full p-[3px] @[12rem]:grid">
-            <AssetBadge symbol="€" color="var(--chart-other)" />
-          </span>
-        }
-        title="Euros"
-        subtitle="en attente"
-        amount={formatWholeEuros(cents)}
-      />
+      </VividCard>
     </li>
   )
 }

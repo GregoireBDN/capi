@@ -16,7 +16,8 @@ import {
   formatWholeEuros,
 } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
-import { AssetBadge } from './AssetBadge'
+import { VividCard } from '#/components/shared'
+import { CoinLogo } from './CoinLogo'
 import { assetColor } from './asset-colors'
 import { formatPrice, formatPriceAge, formatQuantity } from './format'
 import { coins } from './pending-text'
@@ -54,19 +55,16 @@ export function AssetItem({
   return (
     // One card per asset: name over how many, value over what it gained
     // since bought; no share or 24 h percentages written (of what?).
-    <li className="glass-card @container rounded-2xl">
+    <li className="@container">
       {/* « H · Rangées vives » (the owner, #1095): the row filled with its
-          coin's colour as far as its share, like the dashboard's budgets. */}
-      <div className="relative isolate rounded-2xl p-1">
-        {share !== null && (
-          <Meter
-            variant="backdrop"
-            value={share}
-            max={1}
-            color={barColor}
-            label={`Part de ${asset.name}`}
-          />
-        )}
+          coin's colour as far as its share, like the dashboard's budgets;
+          unfolded, its details open under the card. */}
+      <VividCard
+        value={share}
+        color={barColor}
+        label={`Part de ${asset.name}`}
+        className="p-1"
+      >
         <ItemRow
           aria-label={label}
           aria-controls={detailsId}
@@ -74,10 +72,12 @@ export function AssetItem({
           onClick={() => setOpen(!open)}
           className="relative gap-2 @min-[400px]:gap-3"
           leading={
-            // On the fill, the badge sits on a white disc (like a budget's icon).
-            <span className="bg-card hidden rounded-full p-[3px] @[12rem]:grid">
-              <AssetBadge symbol={asset.symbol} color={color} />
-            </span>
+            // The coin large, ringed in the card's colour on the fill.
+            <CoinLogo
+              symbol={asset.symbol}
+              color={color}
+              className="hidden size-[38px] @[12rem]:block @min-[330px]:size-[44px]"
+            />
           }
           title={asset.name}
           subtitle={
@@ -102,13 +102,13 @@ export function AssetItem({
             )
           }
         />
-      </div>
+      </VividCard>
       {/* Unfolded: where it is, each account as a bar of its share of the
           asset, then the price, what was invested and the result. */}
       <div
         id={detailsId}
         hidden={!open}
-        className="mb-3 space-y-3 px-2 pt-1 text-xs @[12rem]:pl-[52px]"
+        className="mb-3 space-y-3 px-2 pt-3 text-xs @[12rem]:pl-[60px]"
       >
         <ul aria-label={`Où est ${asset.symbol}`} className="space-y-1">
           {asset.places.map((place) => (

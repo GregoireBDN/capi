@@ -1,4 +1,4 @@
-import { AnswerFigure, Card, cn } from '@capi/ui'
+import { AnswerFigure } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { CryptoPortfolioDto, DashboardHistoryDto } from '#/api/types.gen'
@@ -7,8 +7,7 @@ import { PillChoice, TouchCurve } from '#/components/shared'
 import type { CurvePoint } from '#/components/shared'
 import { formatShortMonth } from '#/lib/calendar'
 import { formatSignedWholeEuros, formatWholeEuros } from '#/lib/money'
-import { CryptoRing } from './CryptoRing'
-import { deltaTone } from './portfolio-view'
+import { CryptoHero, SinceBoughtChip } from './CryptoHero'
 
 const PERIODS = [
   { value: 6, label: '6 mois' },
@@ -39,14 +38,12 @@ function cryptoMonthEnds(months: DashboardHistoryDto['months']): CurvePoint[] {
  */
 function WorthLine({ gain, label }: { gain: number | null; label: string }) {
   return (
-    <span className="whitespace-nowrap tabular-nums">
+    <span className="tabular-nums">
       {label}
       {gain !== null && (
         <>
           {' · '}
-          <span className={cn('font-semibold', deltaTone(gain))}>
-            {formatSignedWholeEuros(gain)}
-          </span>
+          <span className="font-semibold">{formatSignedWholeEuros(gain)}</span>
         </>
       )}
     </span>
@@ -54,14 +51,14 @@ function WorthLine({ gain, label }: { gain: number | null; label: string }) {
 }
 
 /**
- * Top of the page (#295), the split as a ring left of the big figure (the
- * owner's ring, #1095, like Réserves), then like the dashboard's « Patrimoine » (the owner,
- * #1095: « plusieurs chiffres qui se chevauchent »): the value as the big
- * figure, what the period gained and the date beside it, then the month
- * ends as a curve in a card that moves the big figure when touched, its
- * periods as blue pills under it. One figure, one gain, no head on the
- * curve. The crypto accounts' month-end balances come from the dashboard's
- * history, today's value closes the curve: nothing recomputed.
+ * Top of the page (#295): a card in the largest coin's colours (the
+ * owner's « L · Carte orange », #1095) with the value as the big figure,
+ * what the coins gained since bought, their logos, the split and the month
+ * ends as a curve across its foot; touched, the curve moves the big figure
+ * and the label says the date and the period's gain (like the dashboard's
+ * « Patrimoine »). The periods are blue pills under the card. The crypto
+ * accounts' month-end balances come from the dashboard's history, today's
+ * value closes the curve: nothing recomputed.
  */
 export function PortfolioSummary({
   data,
@@ -95,25 +92,28 @@ export function PortfolioSummary({
       aria-busy={refreshing || live}
       className="min-w-0 space-y-1.5"
     >
-      <div className="px-1 pb-1.5">
-        {/* The ring left (the owner, like Réserves), the figure right,
-            the period's gain and the date under it. */}
-        <AnswerFigure
-          className="space-y-1 [&>div:first-child]:flex-row-reverse [&>div:first-child]:items-center [&>div:first-child]:justify-end [&>div:first-child]:gap-4"
-          label={
-            active === null ? (
-              'Valeur'
-            ) : (
-              <WorthLine gain={gain} label={shown.label} />
-            )
-          }
-          value={formatWholeEuros(shown.cents)}
-          aside={<CryptoRing data={data} />}
-        ></AnswerFigure>
-      </div>
-      {points.length > 2 && (
-        <>
-          <Card className="min-w-0 px-3 pt-4 pb-3">
+      <CryptoHero
+        data={data}
+        figure={
+          <AnswerFigure
+            className="[&_[data-slot=answer-figure-value]]:text-[min(56px,28cqi)]"
+            label={
+              active === null ? (
+                'Valeur'
+              ) : (
+                <WorthLine gain={gain} label={shown.label} />
+              )
+            }
+            value={formatWholeEuros(shown.cents)}
+          />
+        }
+        chip={
+          // While the curve is touched the label carries the period's gain:
+          // one gain at a time.
+          active === null && <SinceBoughtChip totals={data.totals} />
+        }
+        curve={
+          points.length > 2 && (
             <TouchCurve
               testId="crypto"
               points={points}
@@ -121,20 +121,20 @@ export function PortfolioSummary({
               onActive={setActive}
               label="Valeur de vos cryptos en fin de mois"
             />
-          </Card>
-          {periods.length > 1 && (
-            <PillChoice
-              label="Période du graphique"
-              value={period}
-              options={periods}
-              onChange={(next) => {
-                setPicked(next)
-                setActive(null)
-              }}
-              className="justify-center px-1 pt-1.5"
-            />
-          )}
-        </>
+          )
+        }
+      />
+      {points.length > 2 && periods.length > 1 && (
+        <PillChoice
+          label="Période du graphique"
+          value={period}
+          options={periods}
+          onChange={(next) => {
+            setPicked(next)
+            setActive(null)
+          }}
+          className="justify-center px-1 pt-1.5"
+        />
       )}
     </section>
   )

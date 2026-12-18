@@ -286,8 +286,9 @@ describe('CryptoPage', () => {
     // period gained since the first month end shown, the date; the curve
     // has no figure of its own.
     await waitFor(() =>
+      // Then the coins' logos (₿, €), the gain and the split's shares.
       expect(text(summary.textContent)).toBe(
-        'Valeur7 691 €Depuis l’achat : +2 686 €+86,1 %',
+        'Valeur7 691 €₿€Depuis l’achat : +2 686 €· +86,1 %BTC 78 %ETH 10 %€ 12 %',
       ),
     )
     expect(
