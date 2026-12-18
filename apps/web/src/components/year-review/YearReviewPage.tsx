@@ -13,7 +13,8 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
   CalendarRangeIcon,
-  ChevronLeftIcon,
+  CalendarDaysIcon,
+  ChevronRightIcon,
   NotebookPenIcon,
 } from 'lucide-react'
 import type { YearMonthDto, YearReviewDto } from '#/api/types.gen'
@@ -78,9 +79,6 @@ export function YearReviewPage({ year, onYearChange }: YearReviewPageProps) {
 
   return (
     <div className="@container space-y-6">
-      {/* The way back to the month, above the head (owner, 2026-12-18:
-          « il faut le retour »). */}
-      <BackToMonth year={shown} />
       {/* The same head as « Bilan » (owner, 2026-12-18): the menu's icon
           on a blue tile, the year under the title, ‹ › at the end. */}
       <PageHeader
@@ -133,6 +131,10 @@ export function YearReviewPage({ year, onYearChange }: YearReviewPageProps) {
       ) : (
         <div className="space-y-4">
           <SavedAnswer data={data} />
+          {/* The way back to the month, the mirror of Bilan's « L’année »
+              card (owner, 2026-12-18: the pill above the head was « trop
+              collé au header »). */}
+          <MonthCard year={shown} />
           <MonthBars data={data} />
           <Categories data={data} />
           {data.biggestIncrease && (
@@ -189,18 +191,27 @@ function SavedAnswer({ data }: { data: YearReviewDto }) {
   )
 }
 
-/** « ‹ Novembre 2026 »: back to the month the year was opened from. */
-function BackToMonth({ year }: { year: number }) {
+/** « Novembre 2026 › »: back to the month the year was opened from. */
+function MonthCard({ year }: { year: number }) {
   const search = monthOf(year)
   const month = search.month ?? shiftMonth(currentMonth(), -1)
   return (
     <Link
       to={ROUTES.monthReview}
       search={search}
-      className="glass-card text-foreground focus-visible:ring-ring/50 pointer-coarse:touch-hitbox relative -mb-2 inline-flex items-center gap-1 rounded-full py-1.5 ps-2 pe-3.5 text-sm font-semibold capitalize outline-none focus-visible:ring-[3px]"
+      aria-label={`Bilan de ${formatMonth(month)}`}
+      className="glass-card rounded-card focus-visible:ring-ring/50 flex min-h-11 items-center gap-3 p-4 outline-none focus-visible:ring-[3px]"
     >
-      <ChevronLeftIcon aria-hidden className="size-4" />
-      {formatMonth(month)}
+      <span className="bg-primary text-primary-foreground grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-[1.1rem]">
+        <CalendarDaysIcon aria-hidden />
+      </span>
+      <span className="flex-1 font-semibold capitalize">
+        {formatMonth(month)}
+      </span>
+      <ChevronRightIcon
+        aria-hidden
+        className="text-muted-foreground size-5 shrink-0"
+      />
     </Link>
   )
 }
