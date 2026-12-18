@@ -1,6 +1,6 @@
-import { Button, EmptyState, Spinner } from '@capi/ui'
+import { Button, Spinner } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { LockIcon, ScanFaceIcon } from 'lucide-react'
+import { ScanFaceIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { VaultStatusDto } from '#/api/types.gen'
@@ -8,6 +8,7 @@ import { ReauthSheet } from '#/components/auth'
 import { dataKeyKeys } from '#/components/data-key'
 import { needsReauth } from '#/lib/reauth'
 import { formatSize } from './document-groups'
+import { VAULT_OPENING_MS, VaultDoor } from './VaultDoor'
 import {
   afterVaultChanged,
   documentErrorMessage,
@@ -30,10 +31,16 @@ export function VaultClosed({
 }) {
   const queryClient = useQueryClient()
   const [ask, setAsk] = useState<'reauth' | 'password' | null>(null)
+  // The door opens once the vault said yes, never before (#1093).
+  const [opening, setOpening] = useState(false)
   const unlock = useMutation({
     mutationFn: unlockVault,
     onSuccess: async () => {
       setAsk(null)
+      if (!reducedMotion()) {
+        setOpening(true)
+        await new Promise((done) => setTimeout(done, VAULT_OPENING_MS))
+      }
       await queryClient.invalidateQueries({ queryKey: dataKeyKeys.all })
       await afterVaultChanged(queryClient)
     },
@@ -52,28 +59,34 @@ export function VaultClosed({
 
   return (
     <>
-      <EmptyState
-        variant="page"
-        icon={<LockIcon />}
-        tone="var(--chart-1)"
-        title="Coffre fermé"
-        note={
-          status.count > 0
-            ? `${status.count} document${status.count > 1 ? 's' : ''} · ${formatSize(status.usedBytes)}`
-            : undefined
-        }
-        actions={
-          <Button
-            iconStart={unlock.isPending ? <Spinner /> : <ScanFaceIcon />}
-            disabled={unlock.isPending}
-            onClick={() =>
-              status.keyUnlocked ? unlock.mutate() : setAsk('password')
-            }
-          >
-            Ouvrir
-          </Button>
-        }
-      />
+      {/* On the page, no card (the owner, 2026-12-18). */}
+      <section
+        aria-label="Coffre"
+        className="flex flex-col items-center gap-5 pt-4 text-center"
+      >
+        <VaultDoor opening={opening} />
+        <div className="space-y-1">
+          <h2 className="text-lg font-semibold tracking-tight">
+            {opening ? 'Ouverture…' : 'Coffre fermé'}
+          </h2>
+          {status.count > 0 && (
+            <p className="text-muted-foreground text-sm">
+              {`${status.count} document${status.count > 1 ? 's' : ''} · ${formatSize(status.usedBytes)}`}
+            </p>
+          )}
+        </div>
+        <Button
+          iconStart={
+            unlock.isPending && !opening ? <Spinner /> : <ScanFaceIcon />
+          }
+          disabled={unlock.isPending || opening}
+          onClick={() =>
+            status.keyUnlocked ? unlock.mutate() : setAsk('password')
+          }
+        >
+          Ouvrir
+        </Button>
+      </section>
       <ReauthSheet
         open={ask !== null}
         onOpenChange={(next) => {
@@ -92,4 +105,8 @@ export function VaultClosed({
       />
     </>
   )
+}
+
+function reducedMotion(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
