@@ -91,7 +91,7 @@ export function MonthTitleLabel({
 }
 
 /** A round primary key, 44px, faded when off (it keeps its shape). */
-const KEY = cn(
+export const TITLE_KEY = cn(
   'bg-primary text-primary-foreground hover:bg-primary/90 size-[2rem] min-h-0 min-w-0 shrink-0 rounded-full [&_svg]:size-[1.2rem]',
   // 38px on the narrowest phones, the touch area stays 44px (DESIGN.md).
   'max-[360px]:size-[1.75rem] max-[360px]:[&_svg]:size-[1.05rem]',
@@ -129,7 +129,7 @@ export function MonthTitleKeys({
         aria-label="Mois précédent"
         aria-keyshortcuts="ArrowLeft"
         disabled={off}
-        className={KEY}
+        className={TITLE_KEY}
         onClick={() => onMonthChange(shiftMonth(month, -1))}
       >
         <ChevronLeftIcon />
@@ -139,7 +139,7 @@ export function MonthTitleKeys({
         aria-label="Mois suivant"
         aria-keyshortcuts="ArrowRight"
         disabled={off || month >= max}
-        className={KEY}
+        className={TITLE_KEY}
         onClick={() => onMonthChange(shiftMonth(month, 1))}
       >
         <ChevronRightIcon />

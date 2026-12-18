@@ -2,56 +2,45 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
-  AnswerFigure,
   Button,
   cn,
   EmptyState,
   Skeleton,
   ItemRow,
-  Legend,
   Meter,
 } from '@capi/ui'
-import { monthsLegend } from './legend'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { CalendarRangeIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import {
+  CalendarRangeIcon,
+  ChevronLeftIcon,
+  NotebookPenIcon,
+} from 'lucide-react'
 import type { YearMonthDto, YearReviewDto } from '#/api/types.gen'
-import { PageHeader } from '#/components/app-shell'
+import { PageHeader, PageTile } from '#/components/app-shell'
 import { SpendingCategoryIcon, OTHER_COLOR } from '#/components/spending'
-import { formatSignedWholeEuros, formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
-import { currentMonth, shiftMonth } from '#/lib/calendar'
+import { currentMonth, formatMonth, shiftMonth } from '#/lib/calendar'
 import { ROUTES } from '#/lib/routes'
-import { YearNavigator } from '#/components/month'
-import { FlowBar, SectionTitle } from '#/components/shared'
+import { YearTitleKeys } from '#/components/month'
+import { GapBars, SectionTitle } from '#/components/shared'
 import { yearReviewQuery } from './queries'
-import { Increase, sameDays, Tiles } from './YearCards'
-
-const MONTH_INITIALS = [
-  'J',
-  'F',
-  'M',
-  'A',
-  'M',
-  'J',
-  'J',
-  'A',
-  'S',
-  'O',
-  'N',
-  'D',
-]
+import { Increase, Tiles } from './YearCards'
 
 const monthName = new Intl.DateTimeFormat('fr-FR', {
   month: 'long',
   timeZone: 'UTC',
 })
 
+function monthDate(month: string): Date {
+  const [year, number] = month.split('-').map(Number)
+  return new Date(Date.UTC(year, number - 1, 1))
+}
+
 /** `2026-11` → "novembre". */
 function nameOf(month: string): string {
-  const [year, number] = month.split('-').map(Number)
-  return monthName.format(new Date(Date.UTC(year, number - 1, 1)))
+  return monthName.format(monthDate(month))
 }
 
 /** Hatching of a month (or year) only partly known. */
@@ -89,22 +78,27 @@ export function YearReviewPage({ year, onYearChange }: YearReviewPageProps) {
 
   return (
     <div className="@container space-y-6">
-      <YearNavigator
-        year={shown}
-        max={Math.max(currentYear, shown)}
-        years={data?.years ?? []}
-        onYearChange={onYearChange}
-      />
+      {/* The way back to the month, above the head (owner, 2026-12-18:
+          « il faut le retour »). */}
+      <BackToMonth year={shown} />
+      {/* The same head as « Bilan » (owner, 2026-12-18): the menu's icon
+          on a blue tile, the year under the title, ‹ › at the end. */}
       <PageHeader
-        // « B · Bouton année » (owner, 2026-12-18): the month's « 2026 › »
-        // opens it, « ‹ » goes back to the month.
-        title="Bilan de l’année"
-        back={{
-          label: 'Bilan du mois',
-          to: ROUTES.monthReview,
-          search: monthOf(shown),
-        }}
-        description={data ? describe(data) : 'L’année d’un coup d’œil'}
+        title="Bilan"
+        leading={<PageTile icon={<NotebookPenIcon />} />}
+        description={
+          <span className="text-primary text-sm font-semibold md:text-base">
+            Année {shown}
+          </span>
+        }
+        trailing={
+          <YearTitleKeys
+            year={shown}
+            min={Math.min(data?.years[0] ?? shown, shown)}
+            max={Math.max(currentYear, shown)}
+            onYearChange={onYearChange}
+          />
+        }
       />
       {query.isError && !data ? (
         <Alert variant="destructive">
@@ -161,159 +155,124 @@ function describe(data: YearReviewDto): string {
   return 'L’année d’un coup d’œil'
 }
 
+/**
+ * The year's answer like the month's (owner, 2026-12-18): money in and out
+ * as two bars, the saved block at the end (`GapBars`), how far the data
+ * goes and the year before in one muted line under them. No big figure.
+ */
 function SavedAnswer({ data }: { data: YearReviewDto }) {
   const { totals, previous, period } = data
-  const saved = totals.savedCents
-  const spent = -totals.expenseCents
-  const income = totals.incomeCents
-  const partial = period.status === 'partial'
-  const diff = previous ? saved - previous.savedCents : null
-
+  const diff = previous ? totals.savedCents - previous.savedCents : null
   return (
-    <AnswerFigure
+    <section
+      aria-label="L’année en bref"
       data-slot="year-saved"
-      label={
-        saved >= 0
-          ? `Économisé en ${period.year}${partial ? ' à ce jour' : ''}`
-          : `Dépensé de plus que reçu en ${period.year}`
-      }
-      tone={saved >= 0 ? 'good' : 'bad'}
-      value={formatSignedWholeEuros(saved)}
+      className="space-y-2"
     >
-      {totals.savingsRate !== null && saved > 0 && (
-        <p className="text-muted-foreground -mt-2 text-sm">
-          {Math.round(totals.savingsRate * 100)} % des revenus
-        </p>
-      )}
-      {/* « A · Barre parlante » (owner, 2026-12-18), as on the month. */}
-      <dl>
-        <FlowBar
-          inCents={income}
-          outCents={spent}
-          inLabel="Reçu"
-          outLabel="Dépensé"
-        />
-      </dl>
-      {diff !== null && (
-        <p className="text-muted-foreground text-sm" data-slot="year-compared">
-          {diff === 0
-            ? `Autant qu’en ${period.previousYear}`
-            : `${formatWholeEuros(Math.abs(diff))} de ${diff > 0 ? 'plus' : 'moins'} qu’en ${period.previousYear}`}
-          {sameDays(data)}
-        </p>
-      )}
-    </AnswerFigure>
-  )
-}
-
-/** E: the title on the page, the content in the card under it. */
-function Section({
-  title,
-  after,
-  children,
-}: {
-  title: string
-  /** Under the card (a chart's legend). */
-  after?: ReactNode
-  children: ReactNode
-}) {
-  return (
-    <section className="min-w-0 space-y-1.5">
-      <SectionTitle title={title} />
-      <div className="glass-card rounded-card p-4">{children}</div>
-      {after}
+      <GapBars
+        incomeCents={Math.max(totals.incomeCents, 0)}
+        expenseCents={Math.max(-totals.expenseCents, 0)}
+      />
+      <p
+        className="text-muted-foreground px-1 text-sm"
+        data-slot="year-compared"
+      >
+        {describe(data)}
+        {diff !== null &&
+          ` · ${
+            diff === 0
+              ? `autant qu’en ${period.previousYear}`
+              : `${diff > 0 ? '+' : '−'}${formatWholeEuros(Math.abs(diff))} vs ${period.previousYear}`
+          }`}
+      </p>
     </section>
   )
 }
 
-const BAR_HEIGHT = 128
-
-function MonthBars({ data }: { data: YearReviewDto }) {
-  const max = Math.max(
-    1,
-    ...data.months.flatMap((m) => [m.incomeCents, -m.expenseCents]),
-  )
-  const partial = data.months.some((m) => m.status === 'partial')
+/** « ‹ Novembre 2026 »: back to the month the year was opened from. */
+function BackToMonth({ year }: { year: number }) {
+  const search = monthOf(year)
+  const month = search.month ?? shiftMonth(currentMonth(), -1)
   return (
-    <Section
-      title="Mois par mois"
-      // Under the card, never in it (owner, 2026-12-18).
-      after={<Legend className="gap-x-4 px-1" items={monthsLegend(partial)} />}
+    <Link
+      to={ROUTES.monthReview}
+      search={search}
+      className="glass-card text-foreground focus-visible:ring-ring/50 pointer-coarse:touch-hitbox relative -mb-2 inline-flex items-center gap-1 rounded-full py-1.5 ps-2 pe-3.5 text-sm font-semibold capitalize outline-none focus-visible:ring-[3px]"
     >
-      <ol className="flex gap-0.5" aria-label="Revenus et dépenses par mois">
-        {data.months.map((month, index) => (
-          <MonthColumn
-            key={month.month}
-            month={month}
-            initial={MONTH_INITIALS[index]}
-            max={max}
-          />
-        ))}
-      </ol>
-    </Section>
+      <ChevronLeftIcon aria-hidden className="size-4" />
+      {formatMonth(month)}
+    </Link>
   )
 }
 
-function MonthColumn({
-  month,
-  initial,
-  max,
-}: {
-  month: YearMonthDto
-  initial: string
-  max: number
-}) {
+/**
+ * « Mois par mois » as one row a month (owner, 2026-12-18: the twelve
+ * pairs of bars « pas très lisible »): its name and what it kept, a bar
+ * under them (blue, red when more went out than came in), each
+ * opening its « Bilan du mois ». Bars share one scale; an empty month is a
+ * dash, the month still running hatched.
+ */
+function MonthBars({ data }: { data: YearReviewDto }) {
+  const max = Math.max(1, ...data.months.map((m) => Math.abs(m.savedCents)))
+  return (
+    <section className="min-w-0 space-y-1.5">
+      <SectionTitle title="Mois par mois" />
+      <ol
+        aria-label="Économisé par mois"
+        className="glass-card rounded-card px-2 py-2"
+      >
+        {data.months.map((month) => (
+          <MonthRow key={month.month} month={month} max={max} />
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+function MonthRow({ month, max }: { month: YearMonthDto; max: number }) {
   const name = nameOf(month.month)
   const empty = month.status === 'empty'
   const partial = month.status === 'partial'
+  const saved = month.savedCents
   const label = empty
     ? `${name} : pas encore de données`
-    : `${name}${partial ? `, jusqu’au ${month.throughDay}` : ''} : reçu ${formatWholeEuros(month.incomeCents)}, dépensé ${formatWholeEuros(-month.expenseCents)}`
-  const bar = (value: number, color: string) => (
-    <span
-      className={cn(
-        'w-[min(0.6rem,40%)] rounded-t-[4px] rounded-b-[2px]',
-        color,
-        partial && PARTIAL,
-      )}
-      style={{ height: `${Math.max(2, (value / max) * BAR_HEIGHT)}px` }}
-    />
-  )
+    : `${name}${partial ? `, jusqu’au ${month.throughDay}` : ''} : ${saved >= 0 ? 'économisé' : 'dépensé en plus'} ${formatWholeEuros(Math.abs(saved))}`
   const body = (
     <>
-      <span
-        aria-hidden
-        className="flex w-full items-end justify-center gap-0.5"
-        style={{ height: BAR_HEIGHT }}
-      >
-        {empty ? (
-          <span className="bg-muted h-1.5 w-3/5 rounded-full" />
-        ) : (
-          <>
-            {bar(month.incomeCents, 'bg-chart-income')}
-            {bar(Math.max(0, -month.expenseCents), 'bg-chart-expense')}
-          </>
-        )}
+      <span className="flex items-baseline justify-between gap-3">
+        <span className="text-sm capitalize">{name}</span>
+        <span
+          className={cn(
+            'text-sm font-semibold tabular-nums',
+            empty && 'text-muted-foreground font-normal',
+            saved < 0 && 'text-destructive',
+          )}
+        >
+          {empty
+            ? '—'
+            : `${saved >= 0 ? '+' : '−'}${formatWholeEuros(Math.abs(saved))}`}
+        </span>
       </span>
-      <span
-        aria-hidden
-        className={cn(
-          'text-xs',
-          partial ? 'text-foreground font-semibold' : 'text-muted-foreground',
+      <span className="bg-muted/70 flex h-2 w-full overflow-hidden rounded-full">
+        {!empty && (
+          <span
+            className={cn(
+              'h-full rounded-full',
+              saved >= 0 ? 'bg-chart-savings' : 'bg-destructive',
+              partial && PARTIAL,
+            )}
+            style={{ width: `${Math.max(2, (Math.abs(saved) / max) * 100)}%` }}
+          />
         )}
-      >
-        {initial}
       </span>
     </>
   )
+  const row =
+    'flex min-h-11 flex-col justify-center gap-1.5 rounded-lg px-2 py-2 outline-none'
   return (
-    <li className="min-w-0 flex-1">
+    <li>
       {empty ? (
-        <span
-          aria-label={label}
-          role="img"
-          className="flex flex-col items-center gap-1.5"
-        >
+        <span aria-label={label} role="img" className={row}>
           {body}
         </span>
       ) : (
@@ -321,7 +280,10 @@ function MonthColumn({
           to={ROUTES.monthReview}
           search={{ month: month.month }}
           aria-label={label}
-          className="hover:bg-muted/60 focus-visible:ring-ring/50 flex flex-col items-center gap-1.5 rounded-md outline-none focus-visible:ring-[3px]"
+          className={cn(
+            row,
+            'hover:bg-muted/60 focus-visible:ring-ring/50 focus-visible:ring-[3px]',
+          )}
         >
           {body}
         </Link>

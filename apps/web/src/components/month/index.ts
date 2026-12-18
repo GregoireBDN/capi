@@ -9,3 +9,4 @@ export { FiltersSheet, MonthToolbar } from './MonthToolbar'
 
 export { PeriodLabelNote, PeriodPill } from './PeriodPill'
 export { YearNavigator } from './YearNavigator'
+export { YearTitleKeys } from './YearTitle'

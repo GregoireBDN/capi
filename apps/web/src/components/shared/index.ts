@@ -20,3 +20,4 @@ export {
 export { ALL_MONTHS, REVIEW_SEARCH } from './transaction-search'
 export { AddPill, SectionTitle } from './SectionTitle'
 export { FlowBar } from './FlowBar'
+export { GapBars } from './GapBars'

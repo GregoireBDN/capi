@@ -145,15 +145,19 @@ describe('YearReviewPage', () => {
     })
     renderPage()
 
-    expect(
-      await screen.findByText('Économisé en 2026 à ce jour'),
-    ).toBeInTheDocument()
-    expect(text(screen.getByText(/^\+5 500/).textContent)).toBe('+5 500 €')
-    expect(screen.getByText('20 % des revenus')).toBeInTheDocument()
+    // In and out as two bars, the saved block at the end (like the month).
+    const answer = await screen.findByRole('region', {
+      name: 'L’année en bref',
+    })
+    expect(text(answer.textContent)).toContain('Revenus 27 500 €')
+    expect(text(answer.textContent)).toContain('Épargné +5 500 €')
     // Like for like with the same days of 2025.
     expect(
       text(document.querySelector('[data-slot="year-compared"]')!.textContent),
-    ).toBe('1 000 € de plus qu’en 2025, au 28 nov.')
+    ).toBe('Données jusqu’au 28 nov. · +1 000 € vs 2025')
+    expect(
+      screen.getByRole('button', { name: 'Année suivante' }),
+    ).toBeInTheDocument()
 
     // Twelve months, the partial one said so, the empty one not a link.
     expect(

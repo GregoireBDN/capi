@@ -64,6 +64,7 @@ export function ForecastCurve({ forecast }: { forecast: ForecastDto }) {
         <SectionTitle title="Jour par jour" />
         <div className="glass-card rounded-card px-4 pt-4 pb-3">
           <Curve forecast={forecast} active={active} onActive={setActive} />
+          <DayEnds forecast={forecast} />
         </div>
       </div>
       <DayTable forecast={forecast} />
@@ -168,6 +169,66 @@ function Curve({
         />
       )}
       {active !== null && dot(active, 'bg-chart-savings')}
+      {active === null && (
+        <>
+          {dot(0, 'bg-chart-savings')}
+          {dot(last, 'bg-chart-savings')}
+          <EndLabel
+            side="start"
+            top={(y(values[0]) / H) * 100}
+            value={values[0]}
+          />
+          <EndLabel
+            side="end"
+            top={(y(values[last]) / H) * 100}
+            value={values[last]}
+          />
+        </>
+      )}
+    </div>
+  )
+}
+
+/**
+ * The balance written at each end of the curve (owner, 2026-12-18: the
+ * curve « sans aucun chiffre, c'est un peu bizarre »): above its point,
+ * under it when the point is near the top. Hidden while a day is shown.
+ */
+function EndLabel({
+  side,
+  top,
+  value,
+}: {
+  side: 'start' | 'end'
+  top: number
+  value: number
+}) {
+  const below = top < 30
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'pointer-events-none absolute text-xs font-semibold whitespace-nowrap tabular-nums',
+        side === 'start' ? 'left-0' : 'right-0',
+        below ? 'translate-y-2.5' : '-translate-y-[calc(100%+0.5rem)]',
+      )}
+      style={{ top: `${top}%` }}
+    >
+      {formatWholeEuros(value)}
+    </span>
+  )
+}
+
+/** The first and last day under the curve. */
+function DayEnds({ forecast }: { forecast: ForecastDto }) {
+  const { points } = forecast
+  return (
+    <div
+      aria-hidden
+      className="text-muted-foreground mt-2 flex justify-between text-xs"
+    >
+      <span>{formatShortDay(points[0].date)}</span>
+      <span>{formatShortDay(points[points.length - 1].date)}</span>
     </div>
   )
 }

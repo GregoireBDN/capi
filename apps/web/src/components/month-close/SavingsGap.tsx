@@ -1,16 +1,7 @@
-import { cn, formatWholeEuros } from '@capi/ui'
-import {
-  ArrowDownLeftIcon,
-  ArrowUpRightIcon,
-  LockIcon,
-  PiggyBankIcon,
-} from 'lucide-react'
-import type { ReactNode } from 'react'
+import { LockIcon } from 'lucide-react'
 import type { MonthPeriodDto, MonthReportDto } from '#/api/types.gen'
 import { PeriodPill } from '#/components/month'
-
-const BAR =
-  'flex h-11 min-w-max items-center gap-1.5 rounded-xl px-3 font-bold text-white tabular-nums [&_svg]:size-4'
+import { GapBars } from '#/components/shared'
 
 /**
  * The month's answer (owner's « A · L'écart », 2026-12-18): money in and
@@ -32,7 +23,6 @@ export function SavingsGap({
 }) {
   const income = Math.max(report.flow.incomeCents, 0)
   const expense = Math.max(-report.flow.expenseCents, 0)
-  const gap = income - expense
   return (
     <section aria-label="Le mois en bref" className="space-y-1.5">
       {(period || closed) && (
@@ -46,68 +36,7 @@ export function SavingsGap({
           )}
         </div>
       )}
-      <Row
-        bar={
-          <span className={cn(BAR, 'bg-chart-income')}>
-            <ArrowDownLeftIcon aria-hidden />
-            <span className="sr-only">Revenus </span>
-            {formatWholeEuros(income)}
-          </span>
-        }
-        size={income}
-        gap={gap < 0 ? -gap : 0}
-        good={false}
-      />
-      <Row
-        bar={
-          <span className={cn(BAR, 'bg-chart-expense')}>
-            <ArrowUpRightIcon aria-hidden />
-            <span className="sr-only">Dépenses </span>
-            {formatWholeEuros(expense)}
-          </span>
-        }
-        size={expense}
-        gap={gap > 0 ? gap : 0}
-        good
-      />
+      <GapBars incomeCents={income} expenseCents={expense} />
     </section>
-  )
-}
-
-/** A bar, then the dashed gap that brings it level with the other. */
-function Row({
-  bar,
-  size,
-  gap,
-  good,
-}: {
-  bar: ReactNode
-  size: number
-  gap: number
-  good: boolean
-}) {
-  return (
-    <div className="flex gap-1">
-      <div className="flex" style={{ flex: `${Math.max(size, 1)} 1 0` }}>
-        <div className="flex w-full [&>span]:w-full">{bar}</div>
-      </div>
-      {gap > 0 && (
-        <span
-          className={cn(
-            BAR,
-            'justify-center gap-1',
-            good ? 'bg-chart-savings' : 'bg-destructive',
-          )}
-          style={{ flex: `${gap} 1 0` }}
-        >
-          <PiggyBankIcon aria-hidden />
-          <span className="sr-only">
-            {good ? 'Épargné ' : 'Pris sur l’épargne '}
-          </span>
-          {good ? '+' : '−'}
-          {formatWholeEuros(gap)}
-        </span>
-      )}
-    </div>
   )
 }
