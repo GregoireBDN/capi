@@ -106,6 +106,11 @@ export const monthCloseStatusTool = defineTool({
         (a) =>
           `  - ${a.name} (${ACCOUNT_TYPE_LABELS[a.type]}) : pas de valeur à la fin du mois (dernière ${a.lastDate ? `au ${frenchDate(a.lastDate)}` : 'jamais'}), à mettre à jour dans l'application.`,
       ),
+      // An estimate never blocks the step (#939).
+      ...close.investments.estimated.map(
+        (a) =>
+          `  - ${a.name} (${ACCOUNT_TYPE_LABELS[a.type]}) : valeur estimée ${euros(a.valueCents)} (aucun relevé ce mois-ci ; un relevé la remplace).`,
+      ),
       mark('close'),
     )
     if (close.acknowledged.length > 0) {

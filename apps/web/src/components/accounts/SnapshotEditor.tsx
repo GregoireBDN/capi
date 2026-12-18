@@ -76,6 +76,27 @@ const DESCRIPTION =
 const BALANCE_DESCRIPTION =
   'Le solde du compte, tel que votre banque l’affiche.'
 
+/**
+ * What the sheet says under its title. A PEA's value from its lines (#413)
+ * and an estimated month end (#939) are replaced by typing the day's value,
+ * never deleted.
+ */
+const REPLACED_DESCRIPTIONS: Partial<Record<SnapshotDto['source'], string>> = {
+  computed:
+    'Calculée d’après vos lignes : en saisir une autre la remplace pour ce jour.',
+  estimated:
+    'Estimée d’après la dernière valeur : saisir celle du relevé la remplace.',
+}
+
+function sheetDescription(
+  source: SnapshotDto['source'] | undefined,
+  balance: boolean,
+): string {
+  const replaced = source && REPLACED_DESCRIPTIONS[source]
+  if (replaced) return replaced
+  return balance ? BALANCE_DESCRIPTION : DESCRIPTION
+}
+
 function validate(
   date: string,
   value: string,
@@ -197,9 +218,8 @@ export function SnapshotEditor({
   }
 
   const shown = submitted ? errors : {}
-  // A PEA's value from its lines (#413): typing one replaces it for the day,
-  // it is never deleted.
-  const computed = snapshot?.source === 'computed'
+  // Only a typed value is deleted (#413, #939).
+  const deletable = snapshot?.source === 'typed'
   const word = balance ? 'Solde' : 'Valeur'
   const title = snapshot
     ? `${word} du ${formatCalendarDate(snapshot.date)}`
@@ -226,13 +246,7 @@ export function SnapshotEditor({
         >
           <SheetBar
             title={title}
-            description={
-              computed
-                ? 'Calculée d’après vos lignes : en saisir une autre la remplace pour ce jour.'
-                : balance
-                  ? BALANCE_DESCRIPTION
-                  : DESCRIPTION
-            }
+            description={sheetDescription(snapshot?.source, balance)}
             action={
               <SheetBarAction
                 type="submit"
@@ -339,7 +353,7 @@ export function SnapshotEditor({
                   </FieldDescription>
                 </Field>
               )}
-              {snapshot && !computed && (
+              {deletable && (
                 <FormSheetMoreActions>
                   <Button
                     type="button"

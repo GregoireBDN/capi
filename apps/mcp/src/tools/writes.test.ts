@@ -1061,6 +1061,14 @@ describe('month-end review', () => {
             lastDate: '2026-09-30',
           },
         ],
+        estimated: [
+          {
+            id: livret.id,
+            name: 'Assurance vie',
+            type: 'life_insurance',
+            valueCents: 1_234_500,
+          },
+        ],
       },
       report: {},
       closedReport: null,
@@ -1079,6 +1087,8 @@ describe('month-end review', () => {
     expect(text).toContain(
       'PEA (PEA) : pas de valeur à la fin du mois (dernière au 30/09/2026)',
     )
+    // An estimate never blocks the step (#939).
+    expect(text).toContain('Assurance vie (assurance vie) : valeur estimée')
   })
 
   it('review_queue lists transactions with their ids', async () => {

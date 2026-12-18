@@ -6,8 +6,8 @@ import {
 import { MonthPeriodDto } from '#/coverage/dto/period.dto'
 import { MonthFlowDto } from '#/dashboard/dto/dashboard.dto'
 import {
+  CloseInvestmentsDto,
   ReviewBudgetDto,
-  ReviewMissingAccountDto,
 } from '#/dashboard/dto/review.dto'
 import { ACCOUNT_TYPES, type AccountType } from '#/database/schema/domain-enums'
 import {
@@ -461,15 +461,6 @@ export class CloseIncomeDto {
       'Planned income lines that did not come in as planned (`missing` or `short`).',
   })
   shortfalls!: CloseIncomeLineDto[]
-}
-
-export class CloseInvestmentsDto {
-  @ApiProperty({
-    type: [ReviewMissingAccountDto],
-    description:
-      'Investment accounts without a value on or after the month end.',
-  })
-  accounts!: ReviewMissingAccountDto[]
 }
 
 export class MonthCloseDto {

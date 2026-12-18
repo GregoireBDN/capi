@@ -2,7 +2,6 @@ import {
   BadRequestException,
   Inject,
   Injectable,
-  NotFoundException,
   Optional,
 } from '@nestjs/common'
 import { and, asc, eq, gte, inArray, isNull, lte, ne } from 'drizzle-orm'
@@ -55,14 +54,14 @@ import {
   withInvested,
 } from './performance'
 import { parisToday } from '#/common/calendar'
+import { refreshEstimates } from './estimates'
+import { deleteTypedValue, writeTypedValue } from './typed-values'
 import { InvestedBases } from './invested-base'
 import {
   assertNotFuture,
-  COMPUTED_VALUE_MESSAGE,
   type Db,
   typedAccount,
   upsertStatementRows,
-  LINES_VALUE_MESSAGE,
   linkedFlows,
   s,
   SNAPSHOT_COLUMNS,
@@ -71,7 +70,11 @@ import {
   writableAccount,
 } from './snapshot-store'
 
-export { COMPUTED_VALUE_MESSAGE, LINES_VALUE_MESSAGE } from './snapshot-store'
+export {
+  COMPUTED_VALUE_MESSAGE,
+  ESTIMATED_VALUE_MESSAGE,
+  LINES_VALUE_MESSAGE,
+} from './snapshot-store'
 
 /**
  * Dated value snapshots of an account (statements of investment accounts,
@@ -123,22 +126,9 @@ export class InvestmentsService {
       throw new BadRequestException('A value is never below zero')
     }
     assertNotFuture([date], now)
-    const values = {
-      valueCents: dto.valueCents,
-      contributionsCents: dto.contributionsCents ?? null,
-      note: dto.note ?? null,
-    }
-    const [snapshot] = await this.db
-      .insert(s)
-      .values({ accountId, date, ...values })
-      .onConflictDoUpdate({
-        target: [s.accountId, s.date],
-        // A typed value wins its day over a PEA's computed one (ADR 0006);
-        // crypto accounts were refused above.
-        set: { ...values, source: 'typed', updatedAt: now },
-      })
-      .returning(SNAPSHOT_COLUMNS)
-    return toDto(snapshot)
+    return this.db.transaction((tx) =>
+      writeTypedValue(tx, { accountId, date, dto, now }),
+    )
   }
 
   async remove(
@@ -147,32 +137,13 @@ export class InvestmentsService {
     now: Date = new Date(),
   ): Promise<void> {
     const account = await writableAccount(this.accounts, accountId, this.db)
-    const [existing] = await this.db
-      .select({ source: s.source })
-      .from(s)
-      .where(and(eq(s.accountId, accountId), eq(s.date, date)))
-    if (!existing) throw new NotFoundException('No snapshot on that date')
-    if (existing.source === 'computed') {
-      throw new BadRequestException(
-        account.type === 'crypto'
-          ? COMPUTED_VALUE_MESSAGE
-          : LINES_VALUE_MESSAGE,
-      )
-    }
-    await this.db.transaction(async (tx) => {
-      await tx
-        .delete(s)
-        .where(
-          and(
-            eq(s.accountId, accountId),
-            eq(s.date, date),
-            eq(s.source, 'typed'),
-          ),
-        )
+    await deleteTypedValue(this.db, account, {
+      date,
+      now,
       // The lines value the day again once the typed value is gone.
-      if (takesPositions(account)) {
-        await revalue(tx, accountId, date, parisToday(now))
-      }
+      revalue: takesPositions(account)
+        ? (tx) => revalue(tx, accountId, date, parisToday(now))
+        : undefined,
     })
   }
 
@@ -195,7 +166,9 @@ export class InvestmentsService {
 
     return this.db.transaction(async (tx) => {
       await typedAccount(this.accounts, accountId, tx)
-      return upsertStatementRows(tx, accountId, { rows, now })
+      const result = await upsertStatementRows(tx, accountId, { rows, now })
+      await refreshEstimates(tx, parisToday(now), [accountId])
+      return result
     })
   }
 

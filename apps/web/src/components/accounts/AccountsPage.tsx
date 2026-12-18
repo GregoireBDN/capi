@@ -52,6 +52,9 @@ function listItem(
     institution: account.institution,
     valueCents: summary ? summary.valueCents : account.balanceCents,
     valueDate: summary ? summary.valueDate : account.balanceDate,
+    valueEstimated: summary
+      ? summary.valueEstimated
+      : account.balanceEstimated === true,
     gainCents: summary?.gainCents ?? null,
     returnRate: summary?.returnRate ?? null,
     stale: summary?.stale ?? (account.balanceOnly && balanceDue(account)),

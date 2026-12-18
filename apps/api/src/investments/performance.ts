@@ -1,6 +1,7 @@
 import {
   type AccountType,
   INVESTED_BASE_ACCOUNT_TYPES,
+  type SnapshotSource,
 } from '#/database/schema/domain-enums'
 import { daysBetween, oneYearBefore } from '#/common/calendar'
 
@@ -9,6 +10,8 @@ export interface SnapshotPoint {
   date: string
   valueCents: number
   contributionsCents: number | null
+  /** Where the value comes from; `estimated` for a month end with no statement (#939). */
+  source?: SnapshotSource
 }
 
 /**
@@ -165,6 +168,8 @@ export interface ValueChange {
 export interface Performance {
   valueCents: number | null
   valueDate: string | null
+  /** The latest value is an estimated month end (#939). */
+  valueEstimated: boolean
   /** What was invested as of the latest value (`investedAt`). */
   contributionsCents: number | null
   /**
@@ -301,6 +306,7 @@ export function computePerformance(
     return {
       valueCents: null,
       valueDate: null,
+      valueEstimated: false,
       ...common,
       contributionsCents: null,
       linkedAfterValueCents: 0,
@@ -329,6 +335,7 @@ export function computePerformance(
   return {
     valueCents: latest.valueCents,
     valueDate: latest.date,
+    valueEstimated: latest.source === 'estimated',
     ...common,
     linkedAfterValueCents,
     gainCents,

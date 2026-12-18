@@ -101,3 +101,13 @@ export class InvestedBasePreviewDto {
   })
   next!: InvestedFiguresDto
 }
+
+/** Whether an account's latest value is an estimated month end (#939). */
+export class ValueEstimateDto {
+  @ApiProperty({
+    type: Boolean,
+    description:
+      'The latest value is an estimated month end (#939: no statement came, grown from the last known value), shown « estimé ».',
+  })
+  valueEstimated!: boolean
+}

@@ -255,6 +255,34 @@ export function RecurringStep(props: FixProps) {
   )
 }
 
+/**
+ * The placements whose month end is estimated (#939): no statement came,
+ * so the step does not wait for one; named once, never as a statement.
+ */
+export function EstimatedValues({ review }: { review: MonthCloseDto }) {
+  const { estimated } = review.investments
+  if (estimated.length === 0) return null
+  return (
+    <p className="text-muted-foreground text-xs italic">
+      <span aria-hidden>≈ </span>
+      {estimated.length === 1 ? 'Valeur estimée' : 'Valeurs estimées'} :{' '}
+      {estimated.map((account, index) => (
+        <span key={account.id}>
+          {index > 0 && ', '}
+          <Link
+            to={ROUTES.account}
+            params={{ accountId: account.id }}
+            search={accountLinkSearch('month-review')}
+            className="touch-hitbox relative inline-block hover:underline"
+          >
+            {account.name}
+          </Link>
+        </span>
+      ))}
+    </p>
+  )
+}
+
 export function InvestmentsStep({ review }: { review: MonthCloseDto }) {
   const { accounts } = review.investments
   if (accounts.length === 0) {

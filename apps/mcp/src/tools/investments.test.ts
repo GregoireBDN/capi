@@ -271,6 +271,7 @@ function ctoRow(): InvestmentsSummaryDto['accounts'][number] {
     institution: 'Banque Test',
     valueCents: 500_000,
     valueDate: '2026-10-31',
+    valueEstimated: false,
     contributionsCents: 400_000,
     contributionsDate: '2026-10-31',
     contributionsSource: 'typed',
@@ -304,6 +305,34 @@ const emptyPositions = (accountId: string): PositionsDto => ({
 })
 
 describe('list_investment_accounts', () => {
+  it('says a month end with no statement is estimated (#939)', async () => {
+    const summary: InvestmentsSummaryDto = {
+      totals: {
+        valueCents: 500_000,
+        contributionsCents: 400_000,
+        gainCents: 100_000,
+        returnRate: 0.25,
+        withoutContributionsCount: 0,
+        withoutValueCount: 0,
+        staleCount: 0,
+      },
+      accounts: [
+        { ...ctoRow(), valueDate: '2026-11-30', valueEstimated: true },
+      ],
+    }
+    const { call } = await connect({
+      '/api/investments/summary': summary,
+      '/api/accounts': accounts,
+      [`/api/accounts/${cto.id}/positions`]: emptyPositions(cto.id),
+      [`GET /api/accounts/${cto.id}/dividends`]: ctoDividends,
+    })
+    const { text, isError } = await call('list_investment_accounts')
+    expect(isError).toBe(false)
+    expect(text).toContain('valeur estimée')
+    expect(text).toContain('aucun relevé depuis')
+    expect(text).not.toContain('dernière valeur 5')
+  })
+
   it('lists investment accounts with their last value and the stale ones', async () => {
     const summary: InvestmentsSummaryDto = {
       totals: {
@@ -323,6 +352,7 @@ describe('list_investment_accounts', () => {
           institution: 'Banque Test',
           valueCents: 2500000,
           valueDate: '2026-09-30',
+          valueEstimated: false,
           contributionsCents: 2000000,
           contributionsDate: '2026-09-30',
           contributionsSource: 'typed',
@@ -344,6 +374,7 @@ describe('list_investment_accounts', () => {
           institution: null,
           valueCents: null,
           valueDate: null,
+          valueEstimated: false,
           contributionsCents: null,
           contributionsDate: null,
           contributionsSource: null,
@@ -365,6 +396,7 @@ describe('list_investment_accounts', () => {
           institution: null,
           valueCents: 300000,
           valueDate: '2026-11-14',
+          valueEstimated: false,
           contributionsCents: 500000,
           contributionsDate: '2026-11-14',
           contributionsSource: 'coins',
