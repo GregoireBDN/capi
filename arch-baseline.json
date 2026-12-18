@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1760, "lines": 266118 },
+  "sources": { "files": 1762, "lines": 266545 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -303,7 +303,7 @@
       "apps/api/src/recurring/recurring.service.ts": 429,
       "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 586,
       "packages/ui/src/components/sidebar.tsx": 590,
-      "apps/api/src/imports/imports.service.ts": 569,
+      "apps/api/src/imports/imports.service.ts": 568,
       "apps/api/src/owed/linked/linked.service.ts": 600,
       "apps/api/src/envelopes/envelopes.service.ts": 546,
       "apps/web/src/components/crypto/AddCryptoSheet.tsx": 587,
@@ -332,7 +332,7 @@
       "apps/api/src/crypto/cost-basis.ts": 569,
       "apps/api/src/transactions/dto/transaction.dto.ts": 409,
       "apps/web/src/components/rules/RuleEditorSheet.tsx": 512,
-      "apps/api/src/imports/dto/import.dto.ts": 482,
+      "apps/api/src/imports/dto/import.dto.ts": 443,
       "apps/web/src/components/accounts/CashAccount.tsx": 460,
       "apps/api/src/spending/spending.service.ts": 583,
       "apps/api/src/positions/positions.service.ts": 571,
@@ -341,7 +341,7 @@
       "apps/api/src/accounts/accounts.service.ts": 540,
       "apps/web/src/components/owed/ReceivableSheet.tsx": 543,
       "apps/api/src/month-close/month-close.service.ts": 511,
-      "apps/mcp/src/tools/import-writes.ts": 562,
+      "apps/mcp/src/tools/import-writes.ts": 547,
       "apps/mcp/src/tools/transaction-writes.ts": 557,
       "apps/web/src/components/payslips/PayslipSheet.tsx": 424,
       "apps/api/src/auth/keys/user-keys.service.ts": 585,
@@ -484,7 +484,7 @@
         "apps/api/src/imports/parsers/cic-pdf.parser.ts parseCicPdfStatements": [
           139
         ],
-        "apps/api/src/imports/preview/build-preview.ts buildPreview": [104],
+        "apps/api/src/imports/preview/build-preview.ts buildPreview": [91],
         "apps/api/src/imports/profiles/parse-with-profile.ts movement": [90],
         "apps/api/src/integrity/integrity.service.ts IntegrityService.balances": [
           110
@@ -567,7 +567,7 @@
         "apps/mcp/src/tools/budget-writes.ts run": [226],
         "apps/mcp/src/tools/document-writes.ts run": [102],
         "apps/mcp/src/tools/envelope-writes.ts attach": [86],
-        "apps/mcp/src/tools/import-writes.ts describePreview": [140],
+        "apps/mcp/src/tools/import-writes.ts describePreview": [124],
         "apps/mcp/src/tools/investment-writes.ts run": [210, 119],
         "apps/mcp/src/tools/investments.ts run": [107],
         "apps/mcp/src/tools/month-close-writes.ts run": [132, 104],
@@ -1091,7 +1091,7 @@
         "apps/mcp/src/tools/document-writes.ts run": [31],
         "apps/mcp/src/tools/envelope-writes.ts attach": [28],
         "apps/mcp/src/tools/envelope-writes.ts run": [25],
-        "apps/mcp/src/tools/import-writes.ts describePreview": [26],
+        "apps/mcp/src/tools/import-writes.ts describePreview": [23],
         "apps/mcp/src/tools/integrity.ts findingLine": [16],
         "apps/mcp/src/tools/investment-writes.ts run": [32],
         "apps/mcp/src/tools/month-close-writes.ts run": [33, 29],
@@ -2699,5 +2699,5 @@
     }
   },
   "updatedOn": "2026-12-18",
-  "updatedAt": "d9ce59a"
+  "updatedAt": "1a2c044"
 }

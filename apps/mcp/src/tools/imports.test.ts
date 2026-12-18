@@ -9,6 +9,7 @@ import type {
   ImportDetailDto,
   ImportPreviewRowDto,
   ImportSummaryDto,
+  ManualExpenseMatchDto,
   TransactionDto,
   TransactionListDto,
 } from '../api/types.js'
@@ -287,6 +288,49 @@ describe('preview_bank_import', () => {
     expect(result.text).toContain('ressemble à : 02/10/2026 · -4,20 €')
     expect(result.text).toContain('ligne 9 : Invalid date')
     expect(result.text).toContain('includeConflicts: true')
+  })
+
+  it('says why a row replaces a captured payment, and which ones are missing (#1019)', async () => {
+    const captured = (overrides: Partial<ManualExpenseMatchDto>) => ({
+      id: transaction.id,
+      bookingDate: '2026-10-03',
+      amountCents: -2000,
+      rawLabel: 'Bar fictif',
+      categoryId: null,
+      expected: null,
+      reason: null,
+      captured: true,
+      foreign: null,
+      ...overrides,
+    })
+    const detail = pendingDetail([
+      row(0, {
+        amountCents: -2300,
+        manualMatch: captured({ reason: 'close' }),
+      }),
+      row(1, {
+        amountCents: -1712,
+        manualMatch: captured({
+          reason: 'foreign',
+          amountCents: 0,
+          foreign: { amount: '-14.990', currency: 'USD' },
+        }),
+      }),
+    ])
+    detail.preview!.unmatchedManual = [captured({})]
+    const { call } = await connect(routes(detail))
+    const result = await call('preview_bank_import', {
+      account: 'Compte courant',
+      filePath: FIXTURE,
+    })
+
+    expect(result.text).toContain('(montant proche : -20,00 € capturé)')
+    expect(result.text).toContain(
+      '(payé en USD, le montant en euros du relevé fait foi)',
+    )
+    expect(result.text).toContain(
+      '1 paiement(s) capturé(s) au téléphone absent(s) du relevé',
+    )
   })
 
   it('says when there is nothing new (re-imported file)', async () => {

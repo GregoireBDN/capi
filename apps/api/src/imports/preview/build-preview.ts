@@ -9,8 +9,9 @@ import {
 import { normalizeLabel } from '#/common/labels/label'
 import type { ParsedRow } from '#/imports/parsers/parsed-row'
 import {
-  matchManualExpenses,
+  type MatchReason,
   missingExpected,
+  reconcileManualExpenses,
   unmatchedInPeriod,
 } from '#/imports/reconcile/manual-match'
 import type { StoredManualExpense } from '#/imports/reconcile/manual-match.repository'
@@ -73,7 +74,7 @@ export function buildPreview(input: BuildPreviewInput): {
   const existingById = new Map(existing.map((tx) => [tx.id, tx]))
   const manual = input.manual ?? []
   const manualById = new Map(manual.map((m) => [m.id, m]))
-  const matches = matchManualExpenses(
+  const matches = reconcileManualExpenses(
     rows.map((row, i) =>
       statuses[i].status === 'new'
         ? { ...row, merchantKey: normalized[i].merchantKey }
@@ -84,20 +85,10 @@ export function buildPreview(input: BuildPreviewInput): {
 
   const previewRows = rows.map((row, i): PreviewRow => {
     const status = statuses[i]
-    const merchant = normalized[i].merchant
-    const match = categorize(
-      {
-        accountId,
-        rawLabel: row.rawLabel,
-        merchant,
-        amountCents: row.amountCents,
-      },
-      ruleSet.rules,
-      ruleSet.categoriesById,
-    )
+    const { merchant, ...ruled } = ruleChoice(accountId, row, ruleSet)
     const existingTx =
       status.status === 'new' ? undefined : existingById.get(status.existingId)
-    const matched = matches[i] === null ? undefined : manualById.get(matches[i])
+    const matched = matches[i] && manualById.get(matches[i].id)
     const categorized = matched
       ? {
           categoryId: matched.categoryId,
@@ -105,12 +96,7 @@ export function buildPreview(input: BuildPreviewInput): {
           kind: matched.kind,
           needsReview: matched.categoryId === null,
         }
-      : {
-          categoryId: match?.categoryId ?? null,
-          ruleId: match?.ruleId ?? null,
-          kind: match?.kind ?? defaultKind(row.amountCents),
-          needsReview: match === null,
-        }
+      : ruled
     return {
       index: i,
       lineNumber: row.lineNumber,
@@ -119,17 +105,19 @@ export function buildPreview(input: BuildPreviewInput): {
       amountCents: row.amountCents,
       balanceAfterCents: row.balanceAfterCents,
       rawLabel: row.rawLabel,
-      merchant: match ? match.merchant : merchant,
+      merchant,
       dedupeHash: hashes[i],
       status: status.status,
       conflictReason: status.status === 'conflict' ? status.reason : null,
       existing: existingTx ? summarize(existingTx) : null,
       ...categorized,
-      manualMatch: matched ? summarizeManual(matched) : null,
+      manualMatch: matched
+        ? summarizeManual(matched, matches[i]!.reason)
+        : null,
     }
   })
   const { periodStart, periodEnd } = periodOf(rows)
-  const matchedIds = new Set(matches.filter((id) => id !== null))
+  const matchedIds = new Set(matches.flatMap((m) => (m ? [m.id] : [])))
 
   return {
     preview: {
@@ -141,17 +129,46 @@ export function buildPreview(input: BuildPreviewInput): {
       unmatchedManual:
         periodStart && periodEnd
           ? unmatchedInPeriod(manual, matchedIds, periodStart, periodEnd).map(
-              summarizeManual,
+              (m) => summarizeManual(m),
             )
           : [],
       missingExpected:
         periodStart && periodEnd
           ? missingExpected(manual, matchedIds, periodStart, periodEnd).map(
-              summarizeManual,
+              (m) => summarizeManual(m),
             )
           : [],
     },
     counts: countRows(previewRows, input.issues.length),
+  }
+}
+
+/** What the ordered rules propose for a row, and its merchant. */
+export function ruleChoice(
+  accountId: string,
+  row: Pick<ParsedRow, 'rawLabel' | 'amountCents'>,
+  ruleSet: RuleSet,
+): Pick<
+  PreviewRow,
+  'merchant' | 'categoryId' | 'ruleId' | 'kind' | 'needsReview'
+> {
+  const merchant = normalizeLabel(row.rawLabel, row.amountCents).merchant
+  const match = categorize(
+    {
+      accountId,
+      rawLabel: row.rawLabel,
+      merchant,
+      amountCents: row.amountCents,
+    },
+    ruleSet.rules,
+    ruleSet.categoriesById,
+  )
+  return {
+    merchant: match ? match.merchant : merchant,
+    categoryId: match?.categoryId ?? null,
+    ruleId: match?.ruleId ?? null,
+    kind: match?.kind ?? defaultKind(row.amountCents),
+    needsReview: match === null,
   }
 }
 
@@ -187,8 +204,19 @@ export function periodOf(rows: Pick<ParsedRow, 'bookingDate'>[]): {
   return { periodStart, periodEnd }
 }
 
-function summarizeManual(m: StoredManualExpense): ManualExpenseSummary {
+function summarizeManual(
+  m: StoredManualExpense,
+  reason?: MatchReason,
+): ManualExpenseSummary {
   return {
+    ...(reason ? { reason } : {}),
+    captured: !!m.captured,
+    foreign: m.captured?.foreignAmount
+      ? {
+          amount: m.captured.foreignAmount,
+          currency: m.captured.foreignCurrency!,
+        }
+      : null,
     id: m.id,
     bookingDate: m.bookingDate,
     amountCents: m.amountCents,

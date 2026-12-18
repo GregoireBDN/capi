@@ -52,8 +52,7 @@ import {
   insertRows,
   learnStatementNumber,
   lockPending,
-  reconcileManual,
-  rowsToWrite,
+  rowsForCommit,
   settleManualExpenses,
 } from './commit-writes'
 import { identifyStatements } from './identify-statements'
@@ -190,8 +189,8 @@ export class ImportsService {
   async commit(id: string, dto: CommitImportDto): Promise<ImportDetailDto> {
     const detail = await this.db.transaction(async (tx) => {
       const { record, preview } = await lockPending(tx, id)
-      const { toInsert, skipped, overrides } = rowsToWrite(preview.rows, dto)
-      const { manual, replaced } = await reconcileManual(tx, record, toInsert)
+      const { toInsert, skipped, overrides, manual, replaced } =
+        await rowsForCommit(tx, { record, preview, dto }, this.rulesService)
       const values = await transactionValues(tx, record, {
         rows: toInsert,
         overrides,

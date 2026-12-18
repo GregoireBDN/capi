@@ -20,7 +20,27 @@ import { MANUAL_MATCH_TOLERANCE_DAYS } from '#/common/match-tolerance'
  * similarity, then file order, then the manual expense booked first (id as
  * last tie-break). So two identical expenses noted the same day pair with two
  * identical bank rows, and a third identical row stays unmatched.
+ *
+ * A payment captured on the phone (#1017, #1019) may also match a row of
+ * another amount when the merchant agrees (`sameMerchant`): a close amount
+ * (a tip, a fuel pump's final amount: within `CLOSE_AMOUNT_MIN_CENTS` or
+ * `CLOSE_AMOUNT_SHARE`), or any amount of its sign for a capture in another
+ * currency (it holds 0 €; the bank's euros win, no exchange rate is looked
+ * up). Typed manual entries keep the exact rule.
  */
+
+/** A close amount may differ by this much in any case: 3 €. */
+export const CLOSE_AMOUNT_MIN_CENTS = 300
+/** …or by this share of the captured amount: 20 % (a tip). */
+export const CLOSE_AMOUNT_SHARE = 0.2
+
+/** Why a row replaces a manual transaction, shown in the preview. */
+export type MatchReason = 'exact' | 'close' | 'foreign' | 'expected'
+
+export interface ManualMatch {
+  id: string
+  reason: MatchReason
+}
 
 export interface ManualExpense {
   id: string
@@ -33,6 +53,15 @@ export interface ManualExpense {
    * subscription's merchant key. It matches by merchant, not by amount.
    */
   expected?: ExpectedLink | null
+  /** A payment captured on the phone (#1017): it may match by merchant. */
+  capture?: CaptureLink | null
+}
+
+export interface CaptureLink {
+  /** `normalizeLabel` key of the merchant captured. */
+  merchantKey: string | null
+  /** Captured in another currency (the row holds 0 €): its sign. */
+  foreignSign?: -1 | 1 | null
 }
 
 export interface ExpectedLink {
@@ -65,6 +94,15 @@ interface Candidate {
   /** The bank row is booked before the expense was noted. */
   early: boolean
   similarity: number
+  /** Cents between the two amounts (0 for a foreign capture). */
+  amountDiff: number
+  reason: MatchReason
+}
+
+export interface MatchOptions {
+  toleranceDays?: number
+  /** Manual transactions the owner kept apart in the preview: never matched. */
+  excluded?: ReadonlySet<string>
 }
 
 /**
@@ -76,10 +114,29 @@ export function matchManualExpenses(
   manual: readonly ManualExpense[],
   toleranceDays: number = MANUAL_MATCH_TOLERANCE_DAYS,
 ): (string | null)[] {
+  return reconcileManualExpenses(rows, manual, { toleranceDays }).map(
+    (match) => match?.id ?? null,
+  )
+}
+
+/**
+ * The manual expense each row replaces and why, or null; in row order. Rows
+ * passed as null (exact duplicates, conflicts, rows the owner kept apart) are
+ * never matched.
+ */
+export function reconcileManualExpenses(
+  rows: readonly (MatchableRow | null)[],
+  allManual: readonly ManualExpense[],
+  {
+    toleranceDays = MANUAL_MATCH_TOLERANCE_DAYS,
+    excluded = new Set(),
+  }: MatchOptions = {},
+): (ManualMatch | null)[] {
   if (!Number.isInteger(toleranceDays) || toleranceDays < 0) {
     throw new RangeError('toleranceDays must be a non-negative integer')
   }
-  const result: (string | null)[] = rows.map(() => null)
+  const manual = allManual.filter((m) => !excluded.has(m.id))
+  const result: (ManualMatch | null)[] = rows.map(() => null)
   const used = new Set<number>()
   // Expected charges first (#661), by their subscription's merchant.
   matchExpected(rows, manual, toleranceDays, result, used)
@@ -94,7 +151,8 @@ export function matchManualExpenses(
     const rowTokens = significantTokens(row.rawLabel)
     manual.forEach((m, j) => {
       if (m.expected || used.has(j)) return
-      if (m.amountCents !== row.amountCents) return
+      const fit = amountFit(row, m)
+      if (fit === null) return
       const delta = rowDay - manualDays[j]
       const dayDiff = Math.abs(delta)
       if (dayDiff > toleranceDays) return
@@ -104,6 +162,7 @@ export function matchManualExpenses(
         dayDiff,
         early: delta < 0,
         similarity: tokenOverlap(rowTokens, manualTokens[j]),
+        ...fit,
       })
     })
   })
@@ -111,6 +170,7 @@ export function matchManualExpenses(
   candidates.sort(
     (a, b) =>
       a.dayDiff - b.dayDiff ||
+      a.amountDiff - b.amountDiff ||
       Number(a.early) - Number(b.early) ||
       b.similarity - a.similarity ||
       a.i - b.i ||
@@ -120,9 +180,55 @@ export function matchManualExpenses(
   for (const c of candidates) {
     if (result[c.i] !== null || used.has(c.j)) continue
     used.add(c.j)
-    result[c.i] = manual[c.j].id
+    result[c.i] = { id: manual[c.j].id, reason: c.reason }
   }
   return result
+}
+
+/**
+ * Whether `row` may replace `m` on its amount, and how far apart they are:
+ * the same amount, or for a captured payment of the same merchant a close
+ * amount of the same sign, or any amount of its sign when it was captured in
+ * another currency. Null when it may not.
+ */
+export function amountFit(
+  row: MatchableRow,
+  m: ManualExpense,
+): Pick<Candidate, 'amountDiff' | 'reason'> | null {
+  const capture = m.capture
+  if (m.amountCents === row.amountCents && !capture?.foreignSign) {
+    return { amountDiff: 0, reason: 'exact' }
+  }
+  if (!capture) return null
+  const rowKey = row.merchantKey ?? null
+  if (!sameMerchant(capture.merchantKey, rowKey)) return null
+  if (capture.foreignSign) {
+    return Math.sign(row.amountCents) === capture.foreignSign
+      ? { amountDiff: 0, reason: 'foreign' }
+      : null
+  }
+  if (Math.sign(row.amountCents) !== Math.sign(m.amountCents)) return null
+  const amountDiff = Math.abs(row.amountCents - m.amountCents)
+  return amountDiff <= closeAmountTolerance(m.amountCents)
+    ? { amountDiff, reason: 'close' }
+    : null
+}
+
+/** How far a bank amount may be from a captured one: 3 € or 20 %. */
+export function closeAmountTolerance(capturedCents: number): number {
+  return Math.max(
+    CLOSE_AMOUNT_MIN_CENTS,
+    Math.floor(Math.abs(capturedCents) * CLOSE_AMOUNT_SHARE),
+  )
+}
+
+/**
+ * Two merchant keys name the same merchant: equal, or one is the other's
+ * first words (`TOTAL` and `TOTAL ACCESS`). A missing key never matches.
+ */
+export function sameMerchant(a: string | null, b: string | null): boolean {
+  if (!a || !b) return false
+  return a === b || a.startsWith(`${b} `) || b.startsWith(`${a} `)
 }
 
 /**
@@ -138,10 +244,12 @@ function matchExpected(
   rows: readonly (MatchableRow | null)[],
   manual: readonly ManualExpense[],
   toleranceDays: number,
-  result: (string | null)[],
+  result: (ManualMatch | null)[],
   used: Set<number>,
 ): void {
-  const candidates: (Candidate & { sameAmount: boolean })[] = []
+  const candidates: (Omit<Candidate, 'amountDiff' | 'reason'> & {
+    sameAmount: boolean
+  })[] = []
   rows.forEach((row, i) => {
     if (!row) return
     const rowDay = toEpochDay(row.bookingDate)
@@ -176,7 +284,7 @@ function matchExpected(
   for (const c of candidates) {
     if (result[c.i] !== null || used.has(c.j)) continue
     used.add(c.j)
-    result[c.i] = manual[c.j].id
+    result[c.i] = { id: manual[c.j].id, reason: 'expected' }
   }
 }
 

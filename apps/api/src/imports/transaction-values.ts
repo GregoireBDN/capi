@@ -59,7 +59,8 @@ async function loadRefs(
 }
 
 /** What a replaced manual expense leaves on its bank row. */
-function absorbedFields(manual: StoredManualExpense) {
+function absorbedFields(manual: StoredManualExpense, row: PreviewRow) {
+  const captured = manual.captured
   return {
     note: noteFromManual(manual),
     isOneOff: manual.isOneOff,
@@ -73,6 +74,16 @@ function absorbedFields(manual: StoredManualExpense) {
               recurringItemId: manual.expected.recurringItemId,
               on: manual.expected.on,
               amountCents: manual.amountCents,
+            },
+          }
+        : {}),
+      ...(captured
+        ? {
+            capture: {
+              ...captured,
+              ...(manual.amountCents !== row.amountCents
+                ? { amountCents: manual.amountCents }
+                : {}),
             },
           }
         : {}),
@@ -95,7 +106,7 @@ function baseOf(
     rawLabel: row.rawLabel,
     merchant: row.merchant,
     dedupeHash: row.dedupeHash,
-    ...(manual ? absorbedFields(manual) : {}),
+    ...(manual ? absorbedFields(manual, row) : {}),
   }
 }
 
