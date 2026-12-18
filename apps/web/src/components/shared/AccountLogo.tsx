@@ -5,8 +5,8 @@ import { ACCOUNT_TYPE_ICONS } from './account-types'
 
 /**
  * An account's picture in its page header, like the other pages' tile:
- * its type's icon on a tile of its colour. With `back` it carries the
- * « ‹ » and is the way back itself (the owner, 2026-12-18: « intégrer le
+ * its type's icon on a tile of its colour. With `back` a small « ‹ » sits on
+ * its corner and the tile is the way back (the owner, 2026-12-18: « intégrer le
  * bouton retour dans le badge »).
  */
 export function AccountLogo({
@@ -22,15 +22,18 @@ export function AccountLogo({
       aria-hidden
       data-testid="account-logo"
       className={cn(
-        'mr-1 flex h-12 shrink-0 items-center justify-center rounded-2xl max-[360px]:mr-0 max-[360px]:h-10 max-[360px]:rounded-xl [&_svg]:size-6',
-        back
-          ? 'gap-0.5 pr-2.5 pl-1.5 max-[360px]:pr-2 max-[360px]:pl-1'
-          : 'w-12 max-[360px]:w-10',
+        'relative mr-1 grid size-12 shrink-0 place-items-center rounded-2xl max-[360px]:mr-0 max-[360px]:size-10 max-[360px]:rounded-xl [&>svg]:size-6',
         className,
       )}
     >
-      {back && <ChevronLeftIcon className="!size-5" />}
       <Icon />
+      {/* A small round « ‹ » on the tile's bottom-left corner (the owner,
+          2026-12-18: « une petite pastille de la petite pastille »). */}
+      {back && (
+        <span className="bg-card text-primary shadow-glass-sm absolute -bottom-1.5 -left-1.5 grid size-6 place-items-center rounded-full">
+          <ChevronLeftIcon className="size-4" />
+        </span>
+      )}
     </span>
   )
 }
