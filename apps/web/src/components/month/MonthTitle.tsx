@@ -1,4 +1,16 @@
-import { Button, cn, Popover, PopoverContent, PopoverTrigger } from '@capi/ui'
+import {
+  Button,
+  cn,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+  SheetTrigger,
+  useIsMobile,
+} from '@capi/ui'
 import {
   ChevronDownIcon,
   ChevronLeftIcon,
@@ -12,8 +24,9 @@ import {
   formatShortMonth,
   shiftMonth,
 } from '#/lib/calendar'
-import { MonthPickerPanel, useMonthKeys } from './MonthNavigator'
-import type { WholeYearEntry } from './MonthNavigator'
+import { useMonthKeys } from './MonthNavigator'
+import { MonthPickerPanel } from './MonthPicker'
+import type { WholeYearEntry } from './MonthPicker'
 
 interface MonthTitleProps {
   /** Month shown (`YYYY-MM`). */
@@ -60,57 +73,85 @@ export function MonthTitleLabel({
     if (target !== month || wholeYear?.selected) onMonthChange(target)
   }
   const name = label ?? formatMonth(month)
+  const isMobile = useIsMobile()
+  const trigger = (
+    <button
+      type="button"
+      data-slot="month-title"
+      aria-label={`${name}, ${wholeYear ? 'choisir un mois ou l’année' : 'choisir un mois'}`}
+      className="text-primary focus-visible:ring-ring/50 pointer-coarse:touch-hitbox relative -mx-1 rounded-md px-1 text-sm font-semibold whitespace-nowrap capitalize outline-none focus-visible:ring-[3px] md:text-base"
+    >
+      <span className="@max-[330px]:hidden">{name}</span>
+      <span aria-hidden className="hidden @max-[330px]:inline">
+        {label ?? shortName(month)}
+      </span>
+      {/* It opens: a ⌄ on every month under a title (owner, 2026-12-18). */}
+      <ChevronDownIcon
+        aria-hidden
+        className="ml-0.5 inline size-[1em] align-[-0.15em]"
+      />
+    </button>
+  )
+  const panel = (
+    <MonthPickerPanel
+      month={month}
+      max={max}
+      open={open}
+      large={isMobile}
+      onSelect={select}
+      allDates={
+        allDates && {
+          selected: allDates.selected,
+          onSelect: () => {
+            setOpen(false)
+            allDates.onSelect()
+          },
+        }
+      }
+      wholeYear={
+        wholeYear && {
+          selected: wholeYear.selected,
+          onSelect: (year) => {
+            setOpen(false)
+            wholeYear.onSelect(year)
+          },
+        }
+      }
+    />
+  )
+
+  // On a phone, a bottom sheet with its grabber, like the date fields
+  // (owner's « A · Grille et deux touches », 2026-12-18); a popover on a
+  // computer.
+  if (isMobile) {
+    return (
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetTrigger asChild>{trigger}</SheetTrigger>
+        <SheetContent
+          side="bottom"
+          className="gap-0 data-[side=bottom]:pt-[1.5rem] data-[side=bottom]:px-[max(1rem,env(safe-area-inset-left))] data-[side=bottom]:pb-[calc(1rem+env(safe-area-inset-bottom))]"
+        >
+          <SheetTitle className="sr-only">
+            {wholeYear ? 'Choisir un mois ou l’année' : 'Choisir un mois'}
+          </SheetTitle>
+          <SheetDescription className="sr-only">
+            Les mois avec des opérations portent un point.
+          </SheetDescription>
+          <div className="mx-auto w-full max-w-sm">{panel}</div>
+        </SheetContent>
+      </Sheet>
+    )
+  }
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          data-slot="month-title"
-          aria-label={`${name}, ${wholeYear ? 'choisir un mois ou l’année' : 'choisir un mois'}`}
-          className="text-primary focus-visible:ring-ring/50 pointer-coarse:touch-hitbox relative -mx-1 rounded-md px-1 text-sm font-semibold whitespace-nowrap capitalize outline-none focus-visible:ring-[3px] md:text-base"
-        >
-          <span className="@max-[330px]:hidden">{name}</span>
-          <span aria-hidden className="hidden @max-[330px]:inline">
-            {label ?? shortName(month)}
-          </span>
-          {/* The year is in the picker too: a hint that it opens. */}
-          {wholeYear && (
-            <ChevronDownIcon
-              aria-hidden
-              className="ml-0.5 inline size-[1em] align-[-0.15em]"
-            />
-          )}
-        </button>
-      </PopoverTrigger>
+      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
         align="start"
         className="w-[min(15rem,calc(100vw-2rem))]"
         aria-label="Choisir un mois"
       >
-        <MonthPickerPanel
-          month={month}
-          max={max}
-          open={open}
-          onSelect={select}
-          allDates={
-            allDates && {
-              selected: allDates.selected,
-              onSelect: () => {
-                setOpen(false)
-                allDates.onSelect()
-              },
-            }
-          }
-          wholeYear={
-            wholeYear && {
-              selected: wholeYear.selected,
-              onSelect: (year) => {
-                setOpen(false)
-                wholeYear.onSelect(year)
-              },
-            }
-          }
-        />
+        {panel}
       </PopoverContent>
     </Popover>
   )
