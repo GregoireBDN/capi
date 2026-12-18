@@ -1,6 +1,7 @@
 import { cn } from '@capi/ui'
 import { PencilIcon } from 'lucide-react'
 import type { SnapshotDto } from '#/api/types.gen'
+import { EstimatedCents } from '#/components/shared'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { DIVIDED_LIST, ROW_BUTTON } from '#/lib/row-list'
 
@@ -54,10 +55,17 @@ function SnapshotDetails({
         {snapshot.source === 'computed' && (
           <p className="text-muted-foreground text-xs">D’après vos lignes</p>
         )}
+        {/* A month end with no statement (#939). */}
+        {snapshot.source === 'estimated' && (
+          <p className="text-muted-foreground text-xs italic">Estimée</p>
+        )}
       </div>
       <div className="ml-auto text-right whitespace-nowrap">
         <p className="font-medium tabular-nums">
-          {formatCents(snapshot.valueCents)}
+          <EstimatedCents
+            cents={snapshot.valueCents}
+            estimated={snapshot.source === 'estimated'}
+          />
         </p>
         {investedLine && (
           <p className="text-muted-foreground text-xs tabular-nums">

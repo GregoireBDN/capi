@@ -24,6 +24,7 @@ import {
   signedEuros,
 } from '../format.js'
 import { frenchQuantity, isZeroQuantity } from '../quantity.js'
+import { valueText } from './investment-value.js'
 import { ACCOUNT_TYPE_LABELS } from './labels.js'
 import { listAccounts, normalize, pickAccount } from './lookup.js'
 import { defineTool, ToolInputError } from './tool.js'
@@ -132,12 +133,10 @@ function accountLine(
         ? `, montant investi inconnu${unknownCosts}`
         : ', montant investi inconnu (set_invested_amount)'
       : `, investi ${euros(row.contributionsCents)}${gain}${unknownCosts}`
-  const age =
-    row.daysSinceLatest === null ? '' : ` (il y a ${row.daysSinceLatest} j)`
   const stale = row.stale
     ? ` — PAS À JOUR (relevé attendu tous les ${row.staleAfterDays} j)`
     : ''
-  return `- ${row.name} (${details}) : dernière valeur ${euros(row.valueCents)} au ${frenchDate(row.valueDate)}${age}${contributions}${realised}${stale}`
+  return `- ${row.name} (${details}) : ${valueText({ ...row, valueCents: row.valueCents, valueDate: row.valueDate })}${contributions}${realised}${stale}`
 }
 
 /** A PEA's or a compte-titres' lines as of today, one per security, then its cash. */

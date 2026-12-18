@@ -4,6 +4,7 @@ import { useId } from 'react'
 import type { ReactNode } from 'react'
 import type { AccountDto, AccountPerformanceDto } from '#/api/types.gen'
 import { formatCents } from '#/lib/money'
+import { EstimatedCents } from '#/components/shared'
 import { formatShortDay } from '#/lib/period'
 import { investedSourceText, takesInvestedBase } from './invested'
 import { InvestedBar, signedCents, Tile, tone } from './investment-tiles'
@@ -172,14 +173,21 @@ function ValueHeading({
 }) {
   const { sincePrevious } = performance
   const year = (performance.valueDate ?? '').slice(0, 4)
+  const estimated =
+    performance.valueEstimated && valueCents === performance.valueCents
   return (
     <div className="space-y-1">
       <h2 className="text-muted-foreground text-sm">
-        <span id={id}>{label}</span>
+        {/* A month end with no statement (#939): never read as one. */}
+        <span id={id}>{estimated ? `${label} estimée` : label}</span>
         {asOf && ` ${asOf}`}
       </h2>
       <p className="text-[clamp(1.5rem,12cqi,2.25rem)] leading-tight font-semibold whitespace-nowrap tabular-nums">
-        {valueCents === null ? '—' : formatCents(valueCents)}
+        {valueCents === null ? (
+          '—'
+        ) : (
+          <EstimatedCents cents={valueCents} estimated={estimated} />
+        )}
       </p>
       {caption && <p className="text-muted-foreground text-sm">{caption}</p>}
       {sincePrevious && (
