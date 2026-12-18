@@ -202,7 +202,10 @@ const SCENARIOS: Array<Scenario> = [
       // The newest rows are the demo's payments captured on the phone
       // (#1017), still without a category: their editor opens on it, with
       // « Détails » shut. An older bank row has its category.
-      await page.getByRole('button', { name: /^Modifier / }).last().click()
+      await page
+        .getByRole('button', { name: /^Modifier / })
+        .last()
+        .click()
       await page.getByRole('dialog').waitFor()
       await page.getByRole('button', { name: /^3\. Détails/ }).click()
     },
