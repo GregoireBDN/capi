@@ -144,9 +144,8 @@ describe('undone matches (#1019)', () => {
     const section = screen.getByRole('region', { name: 'À fusionner' })
     expect(section).toHaveTextContent('Dans Capi')
     expect(section).toHaveTextContent('Relevé')
-    const merge = screen.getByRole('button', { name: 'Fusionner' })
-    expect(merge).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(screen.getByRole('button', { name: 'Séparer' }))
+    expect(screen.getByRole('radio', { name: 'Fusionner' })).toBeChecked()
+    fireEvent.click(screen.getByRole('radio', { name: 'Séparer' }))
     expect(onUnlinkChange).toHaveBeenCalledWith(close.lineNumber, true)
     rerender(
       <MergePayments
@@ -155,9 +154,6 @@ describe('undone matches (#1019)', () => {
         onUnlinkChange={onUnlinkChange}
       />,
     )
-    expect(screen.getByRole('button', { name: 'Séparer' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
+    expect(screen.getByRole('radio', { name: 'Séparer' })).toBeChecked()
   })
 })

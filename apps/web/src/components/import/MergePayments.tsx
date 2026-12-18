@@ -1,4 +1,11 @@
-import { Amount, Button, Card, IconDisc, ItemRow } from '@capi/ui'
+import {
+  Amount,
+  Card,
+  IconDisc,
+  ItemRow,
+  SegmentedControl,
+  SegmentedControlItem,
+} from '@capi/ui'
 import { LandmarkIcon, NotebookPenIcon, SmartphoneIcon } from 'lucide-react'
 import type { ImportPreviewRowDto } from '#/api'
 import { isUnlinked } from './commit-payload'
@@ -15,8 +22,8 @@ interface MergeCardProps {
 
 /**
  * A payment noted in Capi above its line in the statement, joined by a
- * line (#1019, « F · Une carte », 2026-12-18), then « Fusionner » (one
- * operation, the note's category kept) or « Séparer » (both kept).
+ * line (#1019, « F · Une carte », 2026-12-18), then a switch « Fusionner » (one
+ * operation, the note's category kept) / « Séparer » (both kept).
  */
 function MergeCard({ row, choices, onUnlinkChange }: MergeCardProps) {
   const match = row.manualMatch!
@@ -62,29 +69,20 @@ function MergeCard({ row, choices, onUnlinkChange }: MergeCardProps) {
           />
         </div>
         {onUnlinkChange && (
-          <div
-            role="group"
-            aria-label={`Que faire de « ${match.rawLabel} »`}
-            className="grid grid-cols-2 gap-2 px-3"
-          >
-            <Button
-              type="button"
-              variant={apart ? 'secondary' : 'primary'}
-              aria-pressed={!apart}
-              className="min-w-0 px-1 whitespace-nowrap"
-              onClick={() => onUnlinkChange(row.lineNumber, false)}
+          <div className="px-3">
+            <SegmentedControl
+              aria-label={`Que faire de « ${match.rawLabel} »`}
+              value={apart ? 'apart' : 'merge'}
+              onValueChange={(next) =>
+                onUnlinkChange(row.lineNumber, next === 'apart')
+              }
+              fullWidth
             >
-              Fusionner
-            </Button>
-            <Button
-              type="button"
-              variant={apart ? 'primary' : 'secondary'}
-              aria-pressed={apart}
-              className="min-w-0 px-1 whitespace-nowrap"
-              onClick={() => onUnlinkChange(row.lineNumber, true)}
-            >
-              Séparer
-            </Button>
+              <SegmentedControlItem value="merge">
+                Fusionner
+              </SegmentedControlItem>
+              <SegmentedControlItem value="apart">Séparer</SegmentedControlItem>
+            </SegmentedControl>
           </div>
         )}
       </Card>
