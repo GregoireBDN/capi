@@ -1,5 +1,10 @@
 import { cn, formatWholeEuros } from '@capi/ui'
-import { ArrowDownLeftIcon, ArrowUpRightIcon, LockIcon } from 'lucide-react'
+import {
+  ArrowDownLeftIcon,
+  ArrowUpRightIcon,
+  LockIcon,
+  PiggyBankIcon,
+} from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { MonthPeriodDto, MonthReportDto } from '#/api/types.gen'
 import { PeriodPill } from '#/components/month'
@@ -10,8 +15,9 @@ const BAR =
 /**
  * The month's answer (owner's « A · L'écart », 2026-12-18): money in and
  * money out as two bars on one scale; what the shorter bar misses is the
- * month's result, written in a dashed box at its end (green when saved,
- * red when more went out). No big figure. Read from the report, so a
+ * month's result, a block at its end with a piggy bank (owner, 14:04):
+ * blue after the expenses when money was saved, red after the income when
+ * more went out than came in (taken from savings). No big figure. Read from the report, so a
  * closed month shows its frozen figures.
  */
 export function SavingsGap({
@@ -64,14 +70,6 @@ export function SavingsGap({
         gap={gap > 0 ? gap : 0}
         good
       />
-      <p
-        className={cn(
-          'px-1 text-right text-sm',
-          gap >= 0 ? 'text-chart-delta-good' : 'text-chart-delta-bad',
-        )}
-      >
-        {gap >= 0 ? 'Épargné' : 'Dépensé en plus'}
-      </p>
     </section>
   )
 }
@@ -96,13 +94,16 @@ function Row({
       {gap > 0 && (
         <span
           className={cn(
-            'flex h-11 min-w-max items-center justify-center rounded-xl border-2 border-dashed px-2 text-sm font-extrabold tabular-nums',
-            good
-              ? 'border-chart-income text-chart-delta-good'
-              : 'border-chart-delta-bad text-chart-delta-bad',
+            BAR,
+            'justify-center gap-1',
+            good ? 'bg-chart-savings' : 'bg-destructive',
           )}
           style={{ flex: `${gap} 1 0` }}
         >
+          <PiggyBankIcon aria-hidden />
+          <span className="sr-only">
+            {good ? 'Épargné ' : 'Pris sur l’épargne '}
+          </span>
           {good ? '+' : '−'}
           {formatWholeEuros(gap)}
         </span>
