@@ -12,15 +12,22 @@ import {
   dependentsOf,
   MODULE_IDS,
   MODULES,
+  moduleOfAccountType,
   moduleStates,
   switchModule,
 } from '@capi/shared/modules'
 import type { DatabaseService } from '#/database/database.service'
 import { setOwner } from '#/database/owner-scope'
 import * as schema from '#/database/schema'
+import {
+  ACCOUNT_TYPES,
+  INVESTMENT_ACCOUNT_TYPES,
+} from '#/database/schema/domain-enums'
 import { acceptedTerms, usersTable } from '#/user/user.schema'
 import {
+  accountTypeIsOn,
   moduleIsOn,
+  ownModuleIsOn,
   switchEveryModuleOn,
 } from '#/database/request-scope/module-switches'
 import { ModulesService } from './modules.service'
@@ -75,9 +82,21 @@ describe('the module registry (@capi/shared/modules)', () => {
       'dashboardCards',
       'notificationKinds',
       'mcpTools',
+      'accountTypes',
     ] as const) {
       const all = MODULE_IDS.flatMap((id) => MODULES[id][key])
       expect(new Set(all).size, key).toBe(all.length)
+    }
+  })
+
+  it('gives every investment kind of account a module, and only those (#983)', () => {
+    for (const type of ACCOUNT_TYPES) {
+      const module = moduleOfAccountType(type)
+      if ((INVESTMENT_ACCOUNT_TYPES as readonly string[]).includes(type)) {
+        expect(module, type).toBeDefined()
+      } else {
+        expect(module, type).toBeUndefined()
+      }
     }
   })
 
@@ -201,6 +220,19 @@ describe.skipIf(!process.env.DATABASE_URL)('ModulesService (#980)', () => {
     })
   })
 
+  it('offers a kind of account only while its module is on (#983)', async () => {
+    await inRollback(async (modules, tx, owner) => {
+      // A new user: Placements and its kinds off, cash accounts always.
+      expect(await accountTypeIsOn(tx, 'checking')).toBe(true)
+      expect(await accountTypeIsOn(tx, 'brokerage')).toBe(false)
+      expect(await ownModuleIsOn(tx, 'crypto')).toBe(false)
+      await modules.switch(owner, 'pea', true)
+      expect(await accountTypeIsOn(tx, 'brokerage')).toBe(true)
+      expect(await accountTypeIsOn(tx, 'employee_savings')).toBe(true)
+      expect(await accountTypeIsOn(tx, 'life_insurance')).toBe(false)
+    })
+  })
+
   it('switches on the chosen modules only, with what they need (#985)', async () => {
     await inRollback(async (modules, tx, owner) => {
       const chosen = await modules.choose(owner, ['crypto', 'envelopes'])
@@ -243,9 +275,7 @@ describe.skipIf(!process.env.DATABASE_URL)('ModulesService (#980)', () => {
   it('refuses an unknown module', async () => {
     await inRollback(async (_modules, tx) => {
       await refused(tx, (n) =>
-        n
-          .insert(userModulesTable)
-          .values({ module: 'tolls', enabled: false }),
+        n.insert(userModulesTable).values({ module: 'tolls', enabled: false }),
       )
     })
   })

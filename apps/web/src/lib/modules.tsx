@@ -6,6 +6,7 @@ import type {
   UseQueryOptions,
   UseQueryResult,
 } from '@tanstack/react-query'
+import { moduleOfAccountType } from '@capi/shared/modules'
 import type { ModuleId } from '@capi/shared/modules'
 import type { ModuleStateDto } from '#/api/types.gen'
 
@@ -50,6 +51,20 @@ export function useModuleStates(): readonly ModuleStateDto[] | null {
 /** Whether `id` is on for the signed-in user (see `useModules`). */
 export function useModuleOn(id: ModuleId): boolean {
   return isModuleOn(useContext(ModulesContext), id)
+}
+
+/**
+ * Whether a kind of account (`AccountType`) is shown (#983): one of a
+ * switched-off module (PEA, Assurance vie, Compte-titres, Crypto, Épargne
+ * salariale under Placements) is not offered, its accounts leave the lists
+ * and their pages close; their values keep counting.
+ */
+export function useAccountTypeShown(): (type: string) => boolean {
+  const isOn = useModules()
+  return (type) => {
+    const module = moduleOfAccountType(type)
+    return module === undefined || isOn(module)
+  }
 }
 
 /**

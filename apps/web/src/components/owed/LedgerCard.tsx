@@ -29,7 +29,8 @@ import { ledgerEntries, ledgerMonths, ledgerTotal, sinceEven } from './ledger'
 import type { LedgerEntry } from './ledger'
 import { shortDay } from './format'
 import { isNewForMe } from './LinkedClaim'
-import { MonthBlock, SectionHeading } from './PageSection'
+import { SectionTitle } from '#/components/shared'
+import { MonthBlock } from './PageSection'
 
 /** Rows without chevron: the amounts keep the room on a phone. */
 const ROW = 'rounded-2xl [&>svg:last-child]:hidden'
@@ -75,7 +76,7 @@ export function LedgerCard({
       aria-labelledby="ledger-title"
       className="space-y-3"
     >
-      <SectionHeading
+      <SectionTitle
         id="ledger-title"
         title="Les comptes"
         end={

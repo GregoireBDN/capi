@@ -1,7 +1,7 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { ChevronRightIcon, FileUpIcon, LandmarkIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { Button } from '@capi/ui'
+import { Button, IconDisc } from '@capi/ui'
 import { useState } from 'react'
 import { ModulesChoice } from '#/components/welcome'
 import { useAuth } from '#/lib/auth-context'
@@ -79,12 +79,9 @@ function Step({
         to={to}
         className="hover:bg-muted/50 flex min-h-16 items-center gap-3 px-3 py-2"
       >
-        <span
-          aria-hidden
-          className="bg-primary/12 text-primary grid size-10 shrink-0 place-items-center rounded-full [&_svg]:size-5"
-        >
+        <IconDisc color="var(--primary)" tone="tint" size="lg">
           <Icon />
-        </span>
+        </IconDisc>
         <span className="min-w-0 flex-1">
           <span className="block font-medium">{title}</span>
           <span className="text-muted-foreground block text-sm">{hint}</span>
