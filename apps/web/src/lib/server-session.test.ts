@@ -307,9 +307,11 @@ describe('resolveServerSession and the client IP (#668)', () => {
       clientIp: '203.0.113.7',
     })
 
-    const sent = vi.mocked(api.fetch).mock.calls.map(([, init]) =>
-      new Headers(init?.headers).get('x-forwarded-for'),
-    )
+    const sent = vi
+      .mocked(api.fetch)
+      .mock.calls.map(([, init]) =>
+        new Headers(init?.headers).get('x-forwarded-for'),
+      )
     expect(sent).toHaveLength(3)
     expect(sent).toEqual(['203.0.113.7', '203.0.113.7', '203.0.113.7'])
   })

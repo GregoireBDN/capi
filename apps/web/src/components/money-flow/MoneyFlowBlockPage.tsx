@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import type { MoneyFlowBlockKey } from '#/api/types.gen'
-import { PageHeader } from '#/components/app-shell'
-import { MonthNavigator, MonthToolbar } from '#/components/month'
+import { PageHeader, PageTile } from '#/components/app-shell'
+import { MonthTitleUnder } from '#/components/month'
 import { ROUTES } from '#/lib/routes'
-import { BLOCK_LOOKS, partName } from './blocks'
-import { FlowChart } from './FlowChart'
+import { BLOCK_LOOKS } from './blocks'
+import { BLOCK_ICONS, BlockFlowCards } from './FlowCards'
 import { FlowState } from './MoneyFlowPage'
 import { moneyFlowQuery } from './queries'
 
@@ -25,45 +25,23 @@ export function MoneyFlowBlockPage({
 }: BlockPageProps) {
   const flow = useQuery(moneyFlowQuery(month))
   const look = BLOCK_LOOKS[block]
+  const Icon = BLOCK_ICONS[block]
   const data = flow.data
   const found = data?.blocks.find((b) => b.key === block)
   return (
-    <div className="mx-auto max-w-2xl space-y-4 pb-4">
+    <div className="@container mx-auto max-w-2xl space-y-4 pb-4">
       <PageHeader
         title={look.name}
-        back={{
-          label: "Où va l'argent",
-          to: ROUTES.moneyFlow,
-          search: { month },
-        }}
-      />
-      <MonthToolbar
-        navigator={
-          <MonthNavigator month={month} onMonthChange={onMonthChange} />
+        back={{ label: 'Répartition', to: ROUTES.moneyFlow, search: { month } }}
+        leading={<PageTile icon={<Icon />} back />}
+        // The block's whole name keeps one line: small keys beside the
+        // month, under it (the owner's « B », 2026-12-18).
+        description={
+          <MonthTitleUnder month={month} onMonthChange={onMonthChange} />
         }
-        period={data?.period}
       />
       <FlowState query={flow}>
-        {found && (
-          <section className="glass-card rounded-card p-3">
-            <FlowChart
-              label={look.name}
-              sources={[
-                {
-                  key: block,
-                  amountCents: found.amountCents,
-                  look,
-                },
-              ]}
-              targets={found.parts.map((part) => ({
-                key: part.key,
-                amountCents: part.amountCents,
-                look,
-                name: partName(part),
-              }))}
-            />
-          </section>
-        )}
+        {found && <BlockFlowCards block={found} />}
       </FlowState>
     </div>
   )

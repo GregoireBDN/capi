@@ -91,7 +91,11 @@ export function MonthTitleLabel({
 }
 
 /** A round primary key, 44px, faded when off (it keeps its shape). */
-const KEY = cn(
+/** 26px keys, the touch area stays 44px (the owner's « B », 2026-12-18). */
+const SMALL_KEY =
+  'size-[1.2rem] max-[360px]:size-[1.2rem] [&_svg]:size-[0.85rem] max-[360px]:[&_svg]:size-[0.85rem]'
+
+export const TITLE_KEY = cn(
   'bg-primary text-primary-foreground hover:bg-primary/90 size-[2rem] min-h-0 min-w-0 shrink-0 rounded-full [&_svg]:size-[1.2rem]',
   // 38px on the narrowest phones, the touch area stays 44px (DESIGN.md).
   'max-[360px]:size-[1.75rem] max-[360px]:[&_svg]:size-[1.05rem]',
@@ -107,10 +111,14 @@ export function MonthTitleKeys({
   onMonthChange,
   max: maxProp,
   off = false,
+  small = false,
 }: MonthTitleProps & {
   /** Both keys off (Opérations over « Toutes les dates »). */
   off?: boolean
+  /** Small keys beside the month, under a long title (Répartition's blocks). */
+  small?: boolean
 }) {
+  const key = small ? cn(TITLE_KEY, SMALL_KEY) : TITLE_KEY
   const max = maxProp ?? currentMonth()
   useMonthKeys({
     month,
@@ -122,14 +130,17 @@ export function MonthTitleKeys({
       role="group"
       aria-label="Mois"
       data-slot="month-title-keys"
-      className="flex shrink-0 items-center gap-2 max-[360px]:gap-1"
+      className={cn(
+        'flex shrink-0 items-center gap-2 max-[360px]:gap-1',
+        small && 'gap-1.5 max-[360px]:gap-1.5',
+      )}
     >
       <Button
         iconOnly
         aria-label="Mois précédent"
         aria-keyshortcuts="ArrowLeft"
         disabled={off}
-        className={KEY}
+        className={key}
         onClick={() => onMonthChange(shiftMonth(month, -1))}
       >
         <ChevronLeftIcon />
@@ -139,11 +150,34 @@ export function MonthTitleKeys({
         aria-label="Mois suivant"
         aria-keyshortcuts="ArrowRight"
         disabled={off || month >= max}
-        className={KEY}
+        className={key}
         onClick={() => onMonthChange(shiftMonth(month, 1))}
       >
         <ChevronRightIcon />
       </Button>
     </div>
+  )
+}
+
+/**
+ * The month with small ‹ › keys beside it, for under a title that can be
+ * long (the owner's « flèches sous le titre », 2026-12-18): give it as the
+ * `PageHeader` description and no `trailing`, so the title keeps the row.
+ */
+export function MonthTitleUnder({
+  month,
+  onMonthChange,
+  max,
+}: MonthTitleProps) {
+  return (
+    <span className="flex items-center gap-2.5">
+      <MonthTitleLabel month={month} onMonthChange={onMonthChange} max={max} />
+      <MonthTitleKeys
+        month={month}
+        onMonthChange={onMonthChange}
+        max={max}
+        small
+      />
+    </span>
   )
 }

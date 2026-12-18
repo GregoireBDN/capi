@@ -12,7 +12,7 @@ import {
   vi,
 } from 'vitest'
 import type { AccountDto } from '#/api/types.gen'
-import { formatCents } from '#/lib/money'
+import { formatCents, formatWholeEuros } from '#/lib/money'
 import { ForecastPage } from './ForecastPage'
 import { forecast, FORECAST_CHECKING_ID, forecastItem } from './test-fixtures'
 import { THRESHOLD_STORAGE_KEY } from './threshold'
@@ -111,26 +111,25 @@ afterEach(() => {
   window.localStorage.clear()
 })
 
+/** The settings are behind the title's gear, in a sheet (#1094). */
+async function openSettings(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole('button', { name: 'Réglages' }))
+}
+
 describe('ForecastPage', () => {
   it('shows the projection, the expected items and the estimate', async () => {
     renderPage()
 
-    const tiles = await screen.findByRole('region', { name: 'Chiffres clés' })
-    const tile = (label: string) =>
-      within(tiles).getByText(label).closest('[data-slot="stat-card"]')
-    expect(tile('Solde prévu fin de mois')).toHaveTextContent(euros(267_000))
-    expect(tile('Point bas')).toHaveTextContent('180 €')
-    expect(
-      within(tiles).getByText(/Point bas le dim\. 29 nov\./),
-    ).toBeInTheDocument()
+    // E: the month-end balance as the page's figure, the rest under it.
+    const answer = await screen.findByRole('region', { name: 'Chiffres clés' })
+    const flat = (value: string | null) => (value ?? '').replace(/\s/g, ' ')
+    const said = flat(answer.textContent)
+    expect(said).toContain(flat(formatWholeEuros(267_000)))
+    expect(said).not.toContain('point bas')
     // It says from which date it projects (#215).
-    expect(
-      within(tiles).getByText(
-        /solde connu au ven\. 27 nov\., prévision à partir du sam\. 28 nov\./,
-      ),
-    ).toBeInTheDocument()
-    expect(tile('À payer')).toHaveTextContent('830 €')
-    expect(tile('À recevoir')).toHaveTextContent('2 500 €')
+    expect(screen.getByRole('slider')).toHaveAccessibleDescription(
+      /solde connu au ven\. 27 nov\., prévision à partir du sam\. 28 nov\./,
+    )
     expect(lastQuery()).toEqual({
       accountIds: undefined,
       threshold: 0,
@@ -139,11 +138,9 @@ describe('ForecastPage', () => {
 
     const items = screen.getByRole('list', { name: 'Opérations attendues' })
     expect(within(items).getByText('Loyer test')).toBeInTheDocument()
-    expect(within(items).getByText(`+${euros(250_000)}`)).toBeInTheDocument()
-    expect(screen.getByText('estimation')).toBeInTheDocument()
-    expect(
-      screen.getByText(`~ ${euros(-3_000).replace('-', '−')}`),
-    ).toBeInTheDocument()
+    expect(within(items).getByText(/^\+2\s500\s€$/)).toBeInTheDocument()
+    expect(screen.getByText('Au quotidien')).toBeInTheDocument()
+    expect(screen.getByText(/^~\s−30\s€$/)).toBeInTheDocument()
     // The chart's data table: one row per day, after the header.
     const table = screen.getByRole('table', {
       name: /Solde prévu par jour/,
@@ -181,9 +178,7 @@ describe('ForecastPage', () => {
     )
     renderPage()
     expect(await screen.findByText('Prévision indicative')).toBeInTheDocument()
-    expect(
-      screen.getByText(/Vos relevés s’arrêtent au sam\. 31 oct\./),
-    ).toBeInTheDocument()
+    expect(screen.getByText(/Relevés au sam\. 31 oct\./)).toBeInTheDocument()
     expect(
       screen.getByRole('link', { name: 'Importer un relevé' }),
     ).toHaveAttribute('href', '/import')
@@ -196,6 +191,7 @@ describe('ForecastPage', () => {
   it('saves the threshold on this device and sends it in cents', async () => {
     const user = userEvent.setup()
     renderPage()
+    await openSettings(user)
     const input = await screen.findByLabelText('Seuil d’alerte')
 
     await user.clear(input)
@@ -217,6 +213,7 @@ describe('ForecastPage', () => {
   it('reads the saved threshold', async () => {
     window.localStorage.setItem(THRESHOLD_STORAGE_KEY, '20000')
     renderPage()
+    await openSettings(userEvent.setup())
     expect(await screen.findByLabelText('Seuil d’alerte')).toHaveValue('200')
     expect(lastQuery().threshold).toBe(20_000)
   })
@@ -224,6 +221,7 @@ describe('ForecastPage', () => {
   it('toggles the estimate and chooses the accounts', async () => {
     const user = userEvent.setup()
     renderPage()
+    await openSettings(user)
 
     await user.click(
       await screen.findByRole('switch', {
@@ -233,13 +231,13 @@ describe('ForecastPage', () => {
     await waitFor(() => expect(lastQuery().includeVariable).toBe(false))
 
     // Investment accounts are not offered; the last account stays selected.
-    const checking = screen.getByRole('checkbox', { name: 'Compte test' })
+    const checking = screen.getByRole('switch', { name: 'Compte test' })
     expect(checking).toBeChecked()
     expect(checking).toBeDisabled()
     expect(
-      screen.queryByRole('checkbox', { name: 'PEA test' }),
+      screen.queryByRole('switch', { name: 'PEA test' }),
     ).not.toBeInTheDocument()
-    await user.click(screen.getByRole('checkbox', { name: 'Livret test' }))
+    await user.click(screen.getByRole('switch', { name: 'Livret test' }))
     await waitFor(() =>
       expect(lastQuery().accountIds).toBe(
         `${FORECAST_CHECKING_ID},${SAVINGS_ID}`,
@@ -264,12 +262,8 @@ describe('ForecastPage', () => {
       ),
     )
     renderPage()
-    expect(
-      await screen.findByText('Prévu le jeu. 26 nov., pas encore importé'),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText(`~ ${euros(-6_000).replace('-', '−')}`),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('Prévu le jeu. 26 nov.')).toBeInTheDocument()
+    expect(screen.getByText(/^~\s−60\s€$/)).toBeInTheDocument()
   })
 
   it('invites to confirm subscriptions without recurring items', async () => {

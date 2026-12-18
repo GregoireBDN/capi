@@ -1,12 +1,11 @@
-import { Alert, AlertTitle, Button, EmptyState } from '@capi/ui'
+import { Alert, AlertTitle, Button, EmptyState, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { WaypointsIcon } from 'lucide-react'
 import type { MoneyFlowDto } from '#/api/types.gen'
-import { PageHeader } from '#/components/app-shell'
-import { MonthNavigator, MonthToolbar } from '#/components/month'
+import { PageHeader, PageTile } from '#/components/app-shell'
+import { MonthTitleKeys, MonthTitleLabel } from '#/components/month'
 import { ROUTES } from '#/lib/routes'
-import { BLOCK_LOOKS, partName, SOURCE_LOOKS } from './blocks'
-import { FlowChart } from './FlowChart'
+import { MonthFlowCards } from './FlowCards'
 import { moneyFlowQuery } from './queries'
 
 interface MonthPageProps {
@@ -19,19 +18,23 @@ export function MoneyFlowPage({ month, onMonthChange }: MonthPageProps) {
   const flow = useQuery(moneyFlowQuery(month))
   const data = flow.data
   return (
-    <div className="mx-auto max-w-2xl space-y-4 pb-4">
+    <div className="@container mx-auto max-w-2xl space-y-4 pb-4">
+      {/* The same head as « Bilan » (owner, 2026-12-18), the tile also the
+          way back to it. */}
       <PageHeader
-        title="Où va l'argent"
-        back={{ label: 'Bilans', to: ROUTES.monthReview, search: { month } }}
-      />
-      <MonthToolbar
-        navigator={
-          <MonthNavigator month={month} onMonthChange={onMonthChange} />
+        // « Répartition » fits one line beside ‹ › (the owner, 2026-12-18).
+        title="Répartition"
+        back={{ label: 'Bilan', to: ROUTES.monthReview, search: { month } }}
+        leading={<PageTile icon={<WaypointsIcon />} back />}
+        description={
+          <MonthTitleLabel month={month} onMonthChange={onMonthChange} />
         }
-        period={data?.period}
+        trailing={
+          <MonthTitleKeys month={month} onMonthChange={onMonthChange} />
+        }
       />
       <FlowState query={flow}>
-        {data && data.sources.length > 0 && <MonthFlow data={data} />}
+        {data && data.sources.length > 0 && <MonthFlowCards data={data} />}
       </FlowState>
     </div>
   )
@@ -55,34 +58,9 @@ export function FlowState({
       </Alert>
     )
   }
-  if (!query.data) return <div className="glass-card rounded-card h-96" />
+  if (!query.data) return <Skeleton className="rounded-card h-96" />
   if (query.data.sources.length === 0) {
     return <EmptyState icon={<WaypointsIcon />} title="Rien ce mois-ci" />
   }
   return children
-}
-
-function MonthFlow({ data }: { data: MoneyFlowDto }) {
-  return (
-    <section className="glass-card rounded-card p-3">
-      <FlowChart
-        label="Où va l'argent du mois"
-        month={data.month}
-        sources={data.sources.map((s) => ({ ...s, look: SOURCE_LOOKS[s.key] }))}
-        targets={data.blocks.map((b) => {
-          const look = BLOCK_LOOKS[b.key]
-          return {
-            ...b,
-            look,
-            parts: b.parts.map((part) => ({
-              key: part.key,
-              amountCents: part.amountCents,
-              look,
-              name: partName(part),
-            })),
-          }
-        })}
-      />
-    </section>
-  )
 }

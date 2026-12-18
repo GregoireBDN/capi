@@ -23,6 +23,7 @@
       "entry": [
         "src/main.ts",
         "drizzle.config.ts",
+        "src/database/schema/index.ts",
         "src/database/{migrate,seed,seed-demo,encrypt}.ts",
         "src/incident/revoke-all.ts"
       ],

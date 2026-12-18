@@ -22,7 +22,7 @@ import {
   DECIMAL_SEPARATORS,
 } from './profile.types'
 
-const importProfileTargetEnum = pgEnum(
+export const importProfileTargetEnum = pgEnum(
   'import_profile_target',
   IMPORT_PROFILE_TARGETS,
 )

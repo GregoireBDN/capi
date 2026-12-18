@@ -24,7 +24,7 @@ export const CAPTURE_SOURCES = [
 ] as const
 export type CaptureSource = (typeof CAPTURE_SOURCES)[number]
 
-const captureSourceEnum = pgEnum('capture_source', CAPTURE_SOURCES)
+export const captureSourceEnum = pgEnum('capture_source', CAPTURE_SOURCES)
 
 /**
  * Columns of a payment captured on the phone (#1017, « À confirmer »): a

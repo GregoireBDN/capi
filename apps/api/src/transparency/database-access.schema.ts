@@ -13,7 +13,7 @@ import { coreColumns } from '#/database/schema/core.schema'
  */
 const DATABASE_ACCESS_KINDS = ['direct', 'dump', 'deploy', 'backup'] as const
 export type DatabaseAccessKind = (typeof DATABASE_ACCESS_KINDS)[number]
-const databaseAccessKindEnum = pgEnum(
+export const databaseAccessKindEnum = pgEnum(
   'database_access_kind',
   DATABASE_ACCESS_KINDS,
 )

@@ -15,6 +15,17 @@ The tools describe their own arguments; this file says when to use which, and wh
 - The preview shows transactions already there on the same day with the same amount: one blocks the entry until the owner confirms it is a different one.
 - When the statement is imported, the bank's line replaces the entered one and keeps its category and note.
 - Exceptional (left out of averages): `mark_one_off` once it is entered.
+
+### A receipt photo
+
+The owner sends a photo of a receipt the phone could not read (crumpled, faded, a foreign one): you read it, Capi never sees the image.
+
+1. Read the merchant (the name at the top, not the street or the till), the day printed on it and the amount actually paid (« Net à payer », « À payer », else « Total » TTC; never « Sous-total », « Total HT » or a VAT line). Copy the amount digit for digit as text.
+2. Anything you cannot read for sure (a blurred total, two possible days, no total at all): ask, never guess. No day printed: today. A day in the future or more than a year back: ask.
+3. Account: ask which card paid if the owner has several, else the checking account. A foreign currency: say the amount in its currency and ask what the statement debited, or leave it to the statement import.
+4. `add_transaction` with the category the merchant suggests (or none: it goes to « À revoir »), preview, then `confirm: true` after their yes. A preview that shows the same amount on the same day is very likely the same payment already captured from the phone or imported: say so before confirming.
+5. Never copy the receipt's other lines (card number, address, cashier's name) anywhere, and do not keep the photo: `file_document` takes PDFs only and the owner did not ask for it.
+
 - « En fait c'était 14,50 € » on a transaction entered by hand: `add_transaction` with its `id` and only what changes (amount, date, label, account); the preview shows before → after. An imported line never changes (the bank's values).
 
 ## Filing

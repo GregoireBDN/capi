@@ -101,6 +101,12 @@ export function captureUrl(apiUrl: string): string {
 export const SHORTCUT_URL = '/shortcuts/Capi.shortcut'
 
 /**
+ * « Capi · capture », in the share sheet: the text of a screenshot or a
+ * receipt photo, read on the iPhone (#1020). Same key and address.
+ */
+export const IMAGE_SHORTCUT_URL = '/shortcuts/Capi-capture.shortcut'
+
+/**
  * One payment sent with a capture key, as the shortcut does when Siri
  * hears « 8 € café » (#1018).
  */

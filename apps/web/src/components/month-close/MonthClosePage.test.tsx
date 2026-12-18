@@ -232,7 +232,7 @@ beforeEach(() => {
 })
 
 describe('MonthClosePage', () => {
-  it('answers first: saved, income, expenses against the month before, the budget', async () => {
+  it('answers first: saved, income, expenses, then the budget', async () => {
     renderPage()
 
     const answer = await screen.findByRole('region', {
@@ -243,14 +243,14 @@ describe('MonthClosePage', () => {
     )
     expect(answer).toHaveTextContent(text('+2 100 €'))
     expect(answer).toHaveTextContent('Épargné')
-    expect(answer).toHaveTextContent('84 % des revenus')
-    expect(answer).toHaveTextContent(text('objectif 600 €'))
-    expect(answer).toHaveTextContent(text('Revenus2 500 €'))
-    expect(answer).toHaveTextContent(text('en hausse de 100 €400 €'))
-    expect(answer).toHaveTextContent(text('400 € / 350 €'))
+    expect(answer).toHaveTextContent(text('Revenus 2 500 €'))
+    expect(answer).toHaveTextContent(text('Dépenses 400 €'))
 
-    const top = screen.getByRole('region', { name: 'Plus grosses dépenses' })
-    expect(top).toHaveTextContent(text('Courses test400 €'))
+    const budget = screen.getByRole('region', { name: 'Budget' })
+    expect(budget).toHaveTextContent(text('400 € / 350 €'))
+
+    const top = screen.getByRole('region', { name: 'Catégories' })
+    expect(top).toHaveTextContent(text('Courses testen hausse de 100 €400 €'))
   })
 
   it('shows only the steps left, never budget or savings', async () => {
@@ -615,7 +615,7 @@ describe('MonthClosePage', () => {
     expect(await screen.findByText('Tout est en ordre')).toBeInTheDocument()
     expect(screen.getByText(/Valeur estimée/)).toBeInTheDocument()
     expect(
-      screen.getByRole('link', { name: 'Assurance vie test' }),
+      screen.getByRole('link', { name: /Valeur estimée.*Assurance vie test/ }),
     ).toBeInTheDocument()
   })
 

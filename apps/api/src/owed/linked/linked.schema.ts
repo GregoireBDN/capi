@@ -22,9 +22,15 @@ import { sharedText } from '#/database/schema/encrypted'
 /** Longest title of a shared claim, what the other person reads. */
 export const SHARED_TITLE_MAX = 80
 
-const sharedClaimStateEnum = pgEnum('shared_claim_state', SHARED_CLAIM_STATES)
+export const sharedClaimStateEnum = pgEnum(
+  'shared_claim_state',
+  SHARED_CLAIM_STATES,
+)
 
-const sharedClaimNoterEnum = pgEnum('shared_claim_noter', SHARED_CLAIM_NOTERS)
+export const sharedClaimNoterEnum = pgEnum(
+  'shared_claim_noter',
+  SHARED_CLAIM_NOTERS,
+)
 
 /**
  * A contact linked to a Capi user (#561, ADR 0009 § 5): a **shared** table,

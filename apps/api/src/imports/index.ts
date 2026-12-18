@@ -4,6 +4,8 @@ export {
   computeDedupeHashes,
   KEYED_HASH_PREFIX,
   rekeyDedupeHashes,
+  significantTokens,
+  tokenOverlap,
 } from './dedupe/dedupe'
 export {
   assertReportPathAllowed,

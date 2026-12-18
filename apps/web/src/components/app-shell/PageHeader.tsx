@@ -97,6 +97,9 @@ function titleClass({
     back &&
       leading &&
       'line-clamp-2 [overflow-wrap:anywhere] whitespace-normal',
+    // A tile that goes back beside ‹ › (Répartition): a step smaller on
+    // the narrowest phones so the title keeps one line.
+    back && leading && trailing && 'max-[360px]:text-[0.95rem]',
   )
 }
 

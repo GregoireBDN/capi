@@ -1,6 +1,4 @@
-import {
-  oidcControllerPassword,
-} from '#/api'
+import { oidcControllerPassword } from '#/api'
 import type { OidcProvider } from '#/api/types.gen'
 import { isProofOfWorkRequired, newProof } from '#/lib/proof-of-work'
 
