@@ -36,6 +36,7 @@ import { MonthNavigator, MonthToolbar } from '#/components/month'
 import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 import { MoneyFlowLink } from '#/components/money-flow'
 import { formatMonth } from '#/lib/calendar'
+import { useModules } from '#/lib/modules'
 import { ROUTES } from '#/lib/routes'
 import { MonthBudget, TopCategories } from './MonthAnswer'
 import { SavingsGap } from './SavingsGap'
@@ -324,6 +325,8 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
 
 /** « 📅 2026 › »: the month's year, a tap away. */
 function YearLink({ year }: { year: number }) {
+  const isOn = useModules()
+  if (!isOn('year-review')) return null
   return (
     <Link
       to={ROUTES.yearReview}
