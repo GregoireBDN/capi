@@ -52,6 +52,10 @@ export function assistantOfHost(host: string): AssistantId | undefined {
 export interface AssistantState {
   assistant: Assistant
   connected: boolean
+  /** Connected through a key on a computer (« Claude sur Mac », Gemini CLI). */
+  byKey: boolean
+  /** Connected through its connector (its site, then its phone app). */
+  byConnector: boolean
   /** The latest use of any of its accesses, else when the first was made. */
   lastSeen: string | null
 }
@@ -88,6 +92,8 @@ export function assistantStates(
     return {
       assistant,
       connected: all.length > 0,
+      byKey: keys.length > 0,
+      byConnector: apps.length > 0,
       lastSeen: latest(all.map((one) => one.lastUsedAt ?? one.createdAt)),
     }
   })

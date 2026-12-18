@@ -1,19 +1,19 @@
+import { Button, ItemRow, useIsMobile } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { useState } from 'react'
 import {
   BookOpenIcon,
-  CheckIcon,
-  GemIcon,
   GlobeIcon,
   LaptopIcon,
-  MessageCircleIcon,
   SmartphoneIcon,
-  SparklesIcon,
   TerminalIcon,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { formatAge } from './access-labels'
+import { isMac } from './ask-phrases'
+import { AssistantLogo } from './AssistantLogo'
 import type { AssistantId, AssistantState, SkillState } from './assistants'
+import { StepDialog } from './StepDialog'
 
 /** How Claude connects: this Mac, the phone and claude.ai, the Skill. */
 type ClaudeWay = 'mac' | 'connector' | 'skill'
@@ -24,62 +24,13 @@ type GeminiWay = 'gemini-cli' | 'gemini-app'
 /** A way in: Claude's, ChatGPT's connector on chatgpt.com (#1055), Gemini's. */
 export type ConnectWay = ClaudeWay | 'chatgpt' | GeminiWay
 
-/** Each assistant's mark: an icon on its own colour, never its logo. */
-const MARKS: Record<AssistantId, { icon: LucideIcon; colour: string }> = {
-  claude: { icon: SparklesIcon, colour: 'var(--warning)' },
-  chatgpt: { icon: MessageCircleIcon, colour: 'var(--success)' },
-  gemini: { icon: GemIcon, colour: 'var(--info)' },
-}
+/** The device this page is open on, to offer its way in first. */
+type Device = 'mac' | 'phone' | 'other'
 
-/** An assistant's round mark, greyed while it can't connect yet. */
-export function AssistantMark({
-  id,
-  muted,
-  size = 40,
-  connected,
-}: {
-  id: AssistantId
-  muted?: boolean
-  size?: 40 | 56
-  connected?: boolean
-}) {
-  const { icon: Icon, colour } = MARKS[id]
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        'relative grid shrink-0 place-items-center rounded-full',
-        size === 56
-          ? 'size-[56px] [&>svg]:size-[26px]'
-          : 'size-[40px] [&>svg]:size-[20px]',
-        muted && 'bg-muted text-muted-foreground/70',
-      )}
-      style={
-        muted
-          ? undefined
-          : {
-              color: colour,
-              background: `color-mix(in oklab, ${colour} 16%, var(--card))`,
-            }
-      }
-    >
-      <Icon />
-      {connected && (
-        <span className="bg-success text-success-foreground ring-card absolute -right-0.5 -bottom-0.5 grid size-[18px] place-items-center rounded-full ring-2 [&>svg]:size-[12px]">
-          <CheckIcon strokeWidth={3} />
-        </span>
-      )}
-    </span>
-  )
-}
-
-/** « Connecté · il y a 2 h », « Pas connecté » or « Bientôt ». */
-function stateLabel(state: AssistantState, now: Date): string {
-  if (!state.assistant.available) return 'Bientôt'
-  if (!state.connected) return 'Pas connecté'
-  return state.lastSeen
-    ? `Connecté · ${formatAge(state.lastSeen, now)}`
-    : 'Connecté'
+function useDevice(): Device {
+  const isMobile = useIsMobile()
+  if (isMac()) return 'mac'
+  return isMobile ? 'phone' : 'other'
 }
 
 interface Way {
@@ -88,45 +39,30 @@ interface Way {
   label: string
   /** Its full name, for screen readers. */
   name: string
-  /** A short limit shown under its label (« Pas en France »). */
+  /** Where it works, in a few words. */
+  where: string
+  /** The device it suits best: offered first there, « Cet appareil ». */
+  device?: Device
+  /** A limit said in place of `where` (« Pas en France »). */
   note?: string
-  /** Its note's colour: a state to act on, or done. */
-  tone?: 'warning' | 'success'
-}
-
-/** The Skill tile's note (#1057): whether claude.ai holds Capi's methods. */
-const SKILL_NOTES: Record<
-  SkillState,
-  { note: string; name: string; tone?: Way['tone'] }
-> = {
-  current: { note: 'À jour', name: 'à jour', tone: 'success' },
-  old: { note: 'À mettre à jour', name: 'à mettre à jour', tone: 'warning' },
-  none: { note: 'Pas installé', name: 'pas encore signalé par Claude' },
-}
-
-/** The Skill's way in, with its state under its label. */
-function withSkillState(ways: readonly Way[], skill: SkillState): Way[] {
-  const { note, name, tone } = SKILL_NOTES[skill]
-  return ways.map((way) =>
-    way.way === 'skill'
-      ? { ...way, note, tone, name: `${way.name}, ${name}` }
-      : way,
-  )
 }
 
 const CLAUDE_WAYS: readonly Way[] = [
-  { way: 'mac', icon: LaptopIcon, label: 'Sur Mac', name: 'Claude sur ce Mac' },
+  {
+    way: 'mac',
+    icon: LaptopIcon,
+    label: 'Sur Mac',
+    name: 'Claude sur ce Mac',
+    where: 'L’app Claude',
+    device: 'mac',
+  },
   {
     way: 'connector',
     icon: SmartphoneIcon,
     label: 'Sur mobile',
     name: 'Claude sur le téléphone et claude.ai',
-  },
-  {
-    way: 'skill',
-    icon: BookOpenIcon,
-    label: 'Le Skill',
-    name: 'Le Skill Capi',
+    where: 'Et sur claude.ai',
+    device: 'phone',
   },
 ]
 
@@ -136,6 +72,7 @@ const CHATGPT_WAYS: readonly Way[] = [
     icon: GlobeIcon,
     label: 'Sur chatgpt.com',
     name: 'ChatGPT sur chatgpt.com',
+    where: 'Puis l’app ChatGPT',
   },
 ]
 
@@ -145,13 +82,17 @@ const GEMINI_WAYS: readonly Way[] = [
     icon: TerminalIcon,
     label: 'Gemini CLI',
     name: 'Gemini CLI sur ce Mac',
+    where: 'Le terminal',
+    device: 'mac',
   },
   {
     way: 'gemini-app',
     icon: GlobeIcon,
     label: 'Appli Gemini',
     name: 'L’appli Gemini, pas encore disponible en France',
-    note: 'Pas en France',
+    where: 'Le site et l’app',
+    note: 'Pas encore en France',
+    device: 'phone',
   },
 ]
 
@@ -173,129 +114,204 @@ function waysOf(id: AssistantId, remoteOn: boolean): readonly Way[] {
   return WAYS[id].filter(({ way }) => remoteOn || !REMOTE_WAYS.has(way))
 }
 
-/** An assistant's ways in, as tall keys side by side. */
-function Ways({
-  ways,
-  onConnect,
-}: {
-  ways: readonly Way[]
-  onConnect: (way: ConnectWay) => void
-}) {
-  return (
-    <div className="flex gap-2">
-      {ways.map(({ way, icon: Icon, label, name, note, tone }) => (
-        <button
-          key={way}
-          type="button"
-          aria-label={name}
-          onClick={() => onConnect(way)}
-          className="track-surface text-foreground focus-visible:ring-ring/50 flex min-h-[76px] flex-1 flex-col items-center justify-center gap-1.5 rounded-[14px] px-1 text-[15px] font-semibold whitespace-nowrap outline-none focus-visible:ring-3"
-        >
-          <Icon aria-hidden className="text-primary size-[24px]" />
-          {label}
-          {note && (
-            <span
-              className={cn(
-                '-mt-1 text-[12px] font-normal',
-                tone === 'warning'
-                  ? 'text-warning-foreground dark:text-warning font-semibold'
-                  : tone === 'success'
-                    ? 'text-success'
-                    : 'text-muted-foreground',
-              )}
-            >
-              {note}
-            </span>
-          )}
-        </button>
-      ))}
-    </div>
+/** This device's way first, the others after. */
+function byDevice(ways: readonly Way[], device: Device): Way[] {
+  return [...ways].sort(
+    (a, b) => Number(b.device === device) - Number(a.device === device),
   )
 }
 
-/** One assistant's mark, name and state: a button that shows its ways in. */
-function AssistantTile({
-  state,
-  now,
-  muted,
-  selected,
-  onSelect,
-}: {
-  state: AssistantState
-  now: Date
-  /** Greyed and not selectable: it has no way in on this server. */
-  muted: boolean
-  selected: boolean
-  onSelect: () => void
-}) {
-  const { assistant } = state
+/** The Skill's words (#1057): whether claude.ai holds Capi's methods. */
+const SKILL_STATES: Record<
+  SkillState,
+  { note: string; name: string; warn?: boolean }
+> = {
+  current: { note: 'À jour', name: 'à jour' },
+  old: { note: 'À mettre à jour', name: 'à mettre à jour', warn: true },
+  none: { note: 'Pas installé', name: 'pas encore signalé par Claude' },
+}
+
+/** « Connecté · il y a 2 h » with where (a laptop, a phone), or « Pas connecté ». */
+function StateLine({ state, now }: { state: AssistantState; now: Date }) {
+  if (!state.connected) return <>Pas connecté</>
   return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      disabled={muted}
-      onClick={onSelect}
-      className="focus-visible:ring-ring/50 flex w-full flex-col items-center gap-1 rounded-[14px] py-1 text-center outline-none focus-visible:ring-3"
-    >
-      <span
-        className={cn(
-          'rounded-full p-[3px] ring-2 ring-transparent transition-shadow',
-          selected && 'ring-primary',
-        )}
-      >
-        <AssistantMark
-          id={assistant.id}
-          size={56}
-          muted={muted}
-          connected={state.connected}
+    <span className="inline-flex items-center gap-1.5">
+      {state.byKey && (
+        <LaptopIcon aria-label="sur l’ordinateur" className="size-4" />
+      )}
+      {state.byConnector && (
+        <SmartphoneIcon
+          aria-label="sur le téléphone et le site"
+          className="size-4"
         />
-      </span>
-      <span
-        className={cn(
-          'text-[15px] font-semibold whitespace-nowrap',
-          muted && 'text-muted-foreground',
-        )}
-      >
-        {assistant.name}
-      </span>
-      <span
-        className={cn(
-          'text-[13px] leading-tight text-balance',
-          state.connected ? 'text-success' : 'text-muted-foreground',
-        )}
-      >
-        {stateLabel(state, now).replace(/^Connecté · /, '')}
-      </span>
-    </button>
+      )}
+      {state.lastSeen
+        ? `Connecté · ${formatAge(state.lastSeen, now)}`
+        : 'Connecté'}
+    </span>
   )
 }
 
-/** « Connecter X » and its ways in. */
-function ConnectBlock({
-  name,
-  ways,
+/** One way in, as a row of the assistant's sheet. */
+function WayRow({
+  way,
+  here,
   onConnect,
 }: {
-  name: string
-  ways: readonly Way[]
+  way: Way
+  here: boolean
   onConnect: (way: ConnectWay) => void
 }) {
-  if (ways.length === 0) return null
+  const Icon = way.icon
   return (
-    <div className="space-y-2">
-      <p className="text-muted-foreground px-1 text-sm font-medium">
-        Connecter {name}
-      </p>
-      <Ways ways={ways} onConnect={onConnect} />
-    </div>
+    <ItemRow
+      aria-label={`${way.name}${here ? ', cet appareil' : ''}`}
+      leading={
+        <span
+          aria-hidden
+          className="track-surface text-primary grid size-[40px] shrink-0 place-items-center rounded-[12px] [&>svg]:size-[20px]"
+        >
+          <Icon />
+        </span>
+      }
+      title={way.label}
+      subtitle={
+        <span
+          className={cn(
+            way.note && 'text-warning-foreground dark:text-warning font-medium',
+          )}
+        >
+          {way.note ?? way.where}
+        </span>
+      }
+      trailing={
+        here ? (
+          <span className="bg-primary/12 text-primary shrink-0 rounded-full px-2.5 py-0.5 text-[13px] font-semibold">
+            Cet appareil
+          </span>
+        ) : undefined
+      }
+      onClick={() => onConnect(way.way)}
+    />
   )
 }
 
 /**
- * The assistants (#1054, the owner's « B · Trois pastilles »): one card,
- * each assistant's mark side by side, a ✓ on the connected ones, its name
- * and its last use (or « Bientôt »); touching a mark shows that
- * assistant’s ways in below (#1055, « Pastilles-onglets »).
+ * « Le Skill » in Claude's sheet (#497, #1057): what it is in one line (the
+ * connection gives the access, the Skill the methods) and its state.
+ */
+function SkillBlock({
+  skill,
+  onOpen,
+}: {
+  skill: SkillState
+  onOpen: () => void
+}) {
+  const { note, name, warn } = SKILL_STATES[skill]
+  return (
+    <section aria-label="Le Skill" className="space-y-1">
+      <h3 className="text-muted-foreground text-[13px] font-semibold">
+        En plus
+      </h3>
+      <div className="-mx-3">
+        <ItemRow
+          aria-label={`Le Skill Capi, ${name}`}
+          leading={
+            <span
+              aria-hidden
+              className="track-surface text-primary grid size-[40px] shrink-0 place-items-center rounded-[12px] [&>svg]:size-[20px]"
+            >
+              <BookOpenIcon />
+            </span>
+          }
+          title="Le Skill Capi"
+          subtitle="Ses méthodes pour Capi"
+          trailing={
+            <span
+              className={cn(
+                'shrink-0 rounded-full px-2.5 py-0.5 text-[13px] font-semibold',
+                warn
+                  ? 'bg-warning/20 text-warning-foreground dark:text-warning'
+                  : 'bg-muted text-muted-foreground',
+              )}
+            >
+              {note}
+            </span>
+          }
+          onClick={onOpen}
+        />
+      </div>
+      <p className="text-muted-foreground px-1 text-[13px] leading-snug">
+        La connexion donne l’accès à vos comptes ; le Skill apprend à Claude
+        comment s’en servir.
+      </p>
+    </section>
+  )
+}
+
+/** One assistant's sheet: its ways in, this device's first, then the Skill. */
+function AssistantSheet({
+  state,
+  remoteOn,
+  skill,
+  onClose,
+  onConnect,
+}: {
+  state: AssistantState | null
+  remoteOn: boolean
+  skill: SkillState
+  onClose: () => void
+  onConnect: (way: ConnectWay) => void
+}) {
+  const device = useDevice()
+  const name = state?.assistant.name ?? ''
+  const ways = state
+    ? byDevice(
+        waysOf(state.assistant.id, remoteOn).filter(
+          (way) => way.way !== 'skill',
+        ),
+        device,
+      )
+    : []
+  const connect = (way: ConnectWay) => {
+    onClose()
+    onConnect(way)
+  }
+  return (
+    <StepDialog
+      open={state !== null}
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
+      label={`Connecter ${name}`}
+      description={state?.connected ? 'Connecté' : 'Choisissez où'}
+      title={name}
+    >
+      <div className="space-y-4">
+        <section aria-label={`Connecter ${name}`} className="-mx-3">
+          {ways.map((way) => (
+            <WayRow
+              key={way.way}
+              way={way}
+              here={way.device === device}
+              onConnect={connect}
+            />
+          ))}
+        </section>
+        {state?.assistant.id === 'claude' && (
+          <SkillBlock skill={skill} onOpen={() => connect('skill')} />
+        )}
+      </div>
+    </StepDialog>
+  )
+}
+
+/**
+ * The assistants (#1054, redone 2026-12-18, the owner's « B · Une ligne par
+ * IA »): one row each, its own logo, its name, connected or not with where
+ * (a laptop, a phone) and its last use; « Connecter » on the ones not yet
+ * connected. A tap opens its sheet: its ways in, this device's first, and
+ * for Claude the Skill.
  */
 export function AssistantsCard({
   states,
@@ -305,36 +321,60 @@ export function AssistantsCard({
 }: {
   states: readonly AssistantState[]
   remoteOn: boolean
-  /** The Skill Claude holds (#1057), told under « Le Skill ». */
+  /** The Skill Claude holds (#1057), told in Claude's sheet. */
   skill: SkillState
   onConnect: (way: ConnectWay) => void
 }) {
   const now = new Date()
-  const [chosen, setChosen] = useState<AssistantId>('claude')
-  const shown = states.filter((state) => state.assistant.id === chosen)
+  const [chosen, setChosen] = useState<AssistantId | null>(null)
+  const opened = states.find((state) => state.assistant.id === chosen) ?? null
   return (
-    <div className="card-surface rounded-card space-y-4 p-3">
-      <ul aria-label="Assistants" className="grid grid-cols-3 gap-2">
-        {states.map((state) => (
-          <li key={state.assistant.id}>
-            <AssistantTile
-              state={state}
-              now={now}
-              muted={waysOf(state.assistant.id, remoteOn).length === 0}
-              selected={state.assistant.id === chosen}
-              onSelect={() => setChosen(state.assistant.id)}
-            />
-          </li>
-        ))}
+    <>
+      <ul aria-label="Assistants" className="card-surface rounded-card py-1">
+        {states.map((state) => {
+          const { assistant } = state
+          const muted = waysOf(assistant.id, remoteOn).length === 0
+          return (
+            <li key={assistant.id}>
+              <ItemRow
+                aria-label={`${assistant.name}, ${state.connected ? 'connecté' : 'pas connecté'}`}
+                disabled={muted}
+                leading={
+                  <AssistantLogo
+                    id={assistant.id}
+                    size="md"
+                    muted={muted}
+                    connected={state.connected}
+                  />
+                }
+                title={<span className="text-[17px]">{assistant.name}</span>}
+                subtitle={<StateLine state={state} now={now} />}
+                trailing={
+                  state.connected || muted ? undefined : (
+                    <Button
+                      asChild
+                      variant="primary"
+                      size="sm"
+                      className="pointer-events-none rounded-full px-3.5"
+                    >
+                      <span>Connecter</span>
+                    </Button>
+                  )
+                }
+                chevron={state.connected ? 'right' : 'none'}
+                onClick={() => setChosen(assistant.id)}
+              />
+            </li>
+          )
+        })}
       </ul>
-      {shown.map(({ assistant }) => (
-        <ConnectBlock
-          key={assistant.id}
-          name={assistant.name}
-          ways={withSkillState(waysOf(assistant.id, remoteOn), skill)}
-          onConnect={onConnect}
-        />
-      ))}
-    </div>
+      <AssistantSheet
+        state={opened}
+        remoteOn={remoteOn}
+        skill={skill}
+        onClose={() => setChosen(null)}
+        onConnect={onConnect}
+      />
+    </>
   )
 }

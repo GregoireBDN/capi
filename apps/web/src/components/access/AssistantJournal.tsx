@@ -1,12 +1,13 @@
-import { cn } from '@capi/ui/lib/utils'
+import { IconDisc, ItemRow } from '@capi/ui'
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ChevronDownIcon, ChevronRightIcon } from 'lucide-react'
-import { useId, useMemo, useState } from 'react'
+import { ChevronRightIcon, HistoryIcon } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { assistantJournalControllerList } from '#/api'
 import { unwrap } from '#/lib/queries'
 import { JournalTransactions } from './JournalTransactions'
+import { StepDialog } from './StepDialog'
 import type { JournalEntry } from './journal'
 import {
   JOURNAL_SUBJECTS,
@@ -142,82 +143,52 @@ function Days({
   )
 }
 
-/** « Journal », folded: its title and how many this week, open on a tap. */
-function Folded({
-  entries,
-  onOpen,
-  now,
-}: {
-  entries: readonly JournalEntry[]
-  onOpen: (entry: JournalEntry) => void
-  now: Date
-}) {
-  const [open, setOpen] = useState(false)
-  const panel = useId()
+/** « 5 actions cette semaine », « Rien cette semaine ». */
+function weekLine(entries: readonly JournalEntry[], now: Date): string {
   const week = entries.filter(
     (entry) => now.getTime() - Date.parse(entry.createdAt) < 7 * DAY_MS,
   ).length
-  return (
-    <div className="card-surface rounded-card overflow-hidden">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={panel}
-        onClick={() => setOpen(!open)}
-        className={cn(ROW, 'min-h-16 px-4')}
-      >
-        <span className="block min-w-0 flex-1">
-          <span className="block text-[15px] font-semibold">Journal</span>
-          <span className="text-muted-foreground block truncate text-[13px]">
-            {week === 0
-              ? 'Rien cette semaine'
-              : `${week} ${week > 1 ? 'actions' : 'action'} cette semaine`}
-          </span>
-        </span>
-        {/* The latest kinds, where a phone of 320px still has room. */}
-        <span className="hidden shrink-0 -space-x-1.5 @[340px]:flex">
-          {entries.slice(0, 3).map((entry) => (
-            <span key={entry.id} className="ring-card rounded-[10px] ring-2">
-              <SubjectTile entry={entry} />
-            </span>
-          ))}
-        </span>
-        <ChevronDownIcon
-          aria-hidden
-          className={cn(
-            'text-muted-foreground size-5 shrink-0 transition-transform',
-            open && 'rotate-180',
-          )}
-        />
-      </button>
-      {open ? (
-        <div id={panel} className="pt-1 pb-2">
-          <Days entries={entries} onOpen={onOpen} now={now} />
-        </div>
-      ) : null}
-    </div>
-  )
+  if (week === 0) return 'Rien cette semaine'
+  return `${week} ${week > 1 ? 'actions' : 'action'} cette semaine`
 }
 
 /**
- * « Journal » (#1058, the owner's choice « B · Replié »): one folded panel,
- * « 5 actions cette semaine » and the latest kinds as icons; open, the days,
- * newest first. A tap opens the rows touched (the transactions in a sheet,
- * else their page). Nothing shows while no assistant ever wrote.
+ * « Journal » (#1058), a row of the page's « En détail » card: how many
+ * actions this week; a tap opens the days, newest first, in a sheet, and a
+ * row there the rows it touched (the transactions in a sheet, else their
+ * page). Nothing shows while no assistant ever wrote.
  */
 export function AssistantJournal() {
   const journal = useQuery(assistantJournalQuery)
+  const [open, setOpen] = useState(false)
   const [opened, setOpened] = useState<JournalEntry | null>(null)
   const now = useMemo(() => new Date(), [journal.data])
   const entries = journal.data ?? []
   if (entries.length === 0) return null
   return (
-    <section className="space-y-2" aria-labelledby="assistant-journal">
-      <h2 id="assistant-journal" className="sr-only">
-        Journal
-      </h2>
-      <Folded entries={entries} onOpen={setOpened} now={now} />
+    <>
+      <ItemRow
+        leading={
+          <IconDisc color="var(--chart-7)" tone="tint" shape="tile" size="lg">
+            <HistoryIcon />
+          </IconDisc>
+        }
+        title="Journal"
+        subtitle={weekLine(entries, now)}
+        onClick={() => setOpen(true)}
+      />
+      <StepDialog
+        open={open}
+        onOpenChange={setOpen}
+        label="Journal des assistants"
+        description={weekLine(entries, now)}
+        title="Journal"
+      >
+        <div className="-mx-3">
+          <Days entries={entries} onOpen={setOpened} now={now} />
+        </div>
+      </StepDialog>
       <JournalTransactions entry={opened} onClose={() => setOpened(null)} />
-    </section>
+    </>
   )
 }
