@@ -14,6 +14,7 @@ import { LineChartIcon, TrendingDownIcon, TrendingUpIcon } from 'lucide-react'
 import type { HistoryMonthDto, MonthPeriodDto } from '#/api/types.gen'
 import { PeriodLabelNote } from '#/components/month'
 import { PillChoice } from '#/components/shared'
+import { TypeSquares } from './TypeSquares'
 import { currentMonth } from '#/lib/calendar'
 import { formatSignedWholeEuros as formatSignedWhole } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
@@ -110,7 +111,8 @@ function PeriodPills({
  * The top of the page in E (#1095): the selected month end's net worth as
  * the page's big figure, on the page (today's for the month in progress,
  * with how far the data goes), its change over a month under it (the
- * month itself and its ‹ › are in the page title, like Bilan);
+ * month itself and its ‹ › are in the page title, like Bilan), what it is
+ * made of as squares (« H · Les carrés »);
  * then only the curve in a card (tap a month to select it) and the period
  * switch under it, on the page, as on the dashboard's « Patrimoine ».
  */
@@ -154,6 +156,7 @@ export function HistoryTop({
           )}
         />
       </AnswerFigure>
+      <TypeSquares month={selected} />
       {series.length < 2 ? (
         <EmptyState
           variant="inline"
