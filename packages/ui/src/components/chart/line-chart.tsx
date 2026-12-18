@@ -246,8 +246,9 @@ function LineChart<TDatum extends ChartDatum>(props: LineChartProps<TDatum>) {
     className,
     selectedIndex,
     onSelectIndex,
+    legendFigures = true,
   } = props
-  const defaults = useCartesianDefaults(props, 'Courbe')
+  const defaults = useCartesianDefaults(props, 'Courbe', legendFigures)
   const { keys } = defaults
   const indexAxis = useIndexAxis({
     data,
@@ -276,6 +277,8 @@ function LineChart<TDatum extends ChartDatum>(props: LineChartProps<TDatum>) {
       footer={
         <CartesianFooter
           showLegend={defaults.showLegend}
+          figures={defaults.figures}
+          selected={selectedIndex}
           marker="line"
           dataTable={defaults.dataTable}
           data={data}
@@ -378,10 +381,12 @@ function AreaChart<TDatum extends ChartDatum>(props: AreaChartProps<TDatum>) {
     emptyMessage,
     indexLabel,
     className,
+    legendFigures = true,
   } = props
   const defaults = useCartesianDefaults(
     props,
     stacked ? 'Graphique en aires empilées' : 'Graphique en aires',
+    legendFigures,
   )
   const { keys } = defaults
   const indexAxis = useIndexAxis({
@@ -409,6 +414,7 @@ function AreaChart<TDatum extends ChartDatum>(props: AreaChartProps<TDatum>) {
       footer={
         <CartesianFooter
           showLegend={defaults.showLegend}
+          figures={defaults.figures}
           marker="square"
           dataTable={defaults.dataTable}
           data={data}

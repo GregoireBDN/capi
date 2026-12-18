@@ -45,6 +45,13 @@ type TimeSeriesChartProps = {
   indexScale?: ChartIndexScale
   /** Vertical reference lines at index values (e.g. today). */
   indexReferenceLines?: ReadonlyArray<ChartIndexReferenceLine>
+  /**
+   * Writes each series' figure in the legend, which is then always shown,
+   * even for one series (DESIGN.md: every chart has its legend and its
+   * figures, #1091): the selected row's value, else the latest one. Hidden
+   * by the discreet mode like every amount. Default `true`.
+   */
+  legendFigures?: boolean
 }
 
 /** Props shared by the ready-made cartesian charts (bar, line, area). */

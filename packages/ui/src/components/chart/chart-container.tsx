@@ -393,7 +393,7 @@ function ChartTooltipContent({
                   'shrink-0',
                   indicator === 'line'
                     ? 'h-0.5 w-3 rounded-full'
-                    : 'size-2.5 rounded-[3px]',
+                    : 'size-2 rounded-[2px]',
                 )}
                 style={{ backgroundColor: color }}
               />
@@ -475,7 +475,8 @@ function ChartLegendContent({
       data-slot="chart-legend"
       aria-label="Légende"
       className={cn(
-        'flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs',
+        // The look of `Legend` (#1102), so every chart's legend reads alike.
+        'flex flex-wrap items-center gap-x-3 gap-y-1 text-xs',
         className,
       )}
     >
@@ -491,14 +492,14 @@ function ChartLegendContent({
                   'shrink-0',
                   marker === 'line'
                     ? 'h-0.5 w-3 rounded-full'
-                    : 'size-2.5 rounded-[3px]',
+                    : 'size-2 rounded-[2px]',
                 )}
                 style={{ backgroundColor: series.color }}
               />
             )}
             <span className="text-muted-foreground">{series.label}</span>
             {values?.[key] !== undefined ? (
-              <span className="font-medium text-foreground tabular-nums">
+              <span className="text-foreground font-semibold whitespace-nowrap tabular-nums">
                 {values[key]}
               </span>
             ) : null}
