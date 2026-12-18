@@ -20,6 +20,7 @@ import {
   EMPTY_CHOICES,
   buildCommitPayload,
   countForReview,
+  isUnlinked,
   willImport,
 } from './commit-payload'
 import type { PreviewChoices } from './commit-payload'
@@ -37,6 +38,7 @@ import {
   PreviewSummary,
 } from './PreviewReport'
 import { PreviewRows } from './PreviewRows'
+import { isFoundPayment } from './PreviewSections'
 import { ProfileMappingForm } from './ProfileMappingForm'
 
 export interface CommitOutcome {
@@ -57,6 +59,15 @@ interface ImportPreviewProps {
   onClosed: () => void
   /** The file was read again with its changed format (#433). */
   onReplaced: (detail: ImportDetailDto) => void
+}
+
+/** « Ajouter 2 opérations », « Fusionner 3 opérations », or both. */
+function commitLabel(added: number, merged: number): string {
+  if (added > 0 && merged > 0) return `Ajouter ${added}, fusionner ${merged}`
+  if (merged > 0)
+    return `Fusionner ${plural(merged, 'opération', 'opérations')}`
+  if (added > 0) return `Ajouter ${plural(added, 'opération', 'opérations')}`
+  return 'Terminer'
 }
 
 export function ImportPreview({
@@ -80,7 +91,11 @@ export function ImportPreview({
     detail.source === 'csv_profile' &&
     profile !== undefined
   const imported = rows.filter((row) => willImport(row, choices))
-  const toImport = imported.length
+  // Rows replacing a payment noted by hand are merged, not added (#1019).
+  const merged = imported.filter(
+    (row) => isFoundPayment(row) && !isUnlinked(row, choices),
+  ).length
+  const added = imported.length - merged
   const netCents = imported.reduce((sum, row) => sum + row.amountCents, 0)
   const unreadable = detail.preview?.issues.length ?? 0
 
@@ -185,7 +200,7 @@ export function ImportPreview({
 
   return (
     <div className="space-y-6">
-      <PreviewSummary detail={detail} netCents={netCents} />
+      <PreviewSummary detail={detail} netCents={netCents} replacing={merged} />
       {canRemap && (
         <div className="space-y-1">
           <Button
@@ -263,9 +278,7 @@ export function ImportPreview({
             loading={commit.isPending}
             onClick={() => commit.mutate()}
           >
-            {toImport > 0
-              ? `Ajouter ${plural(toImport, 'opération', 'opérations')}`
-              : 'Terminer'}
+            {commitLabel(added, merged)}
           </Button>
           <Button
             variant="secondary"

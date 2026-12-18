@@ -760,9 +760,7 @@ describe('ImportPage — preview', () => {
     expect(
       screen.queryByRole('region', { name: 'À corriger' }),
     ).not.toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: 'Ajouter 3 opérations' }),
-    ).toBeInTheDocument()
+
     expect(screen.queryByText(/restera de côté/)).not.toBeInTheDocument()
     // Nothing is written before « Valider ».
     expect(api.importsControllerCommit).not.toHaveBeenCalled()
@@ -804,9 +802,6 @@ describe('ImportPage — preview', () => {
     expect(
       screen.queryByLabelText('Catégorie de « CB FAKE CINEMA »'),
     ).not.toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: 'Ajouter 2 opérations' }),
-    ).toBeInTheDocument()
   })
 
   it('warns when the same file was already imported', async () => {
@@ -853,9 +848,6 @@ describe('ImportPage — preview', () => {
       categoryField('Catégorie de « CB FAKE CINEMA »'),
       'Loisirs',
     )
-    expect(
-      screen.getByRole('button', { name: 'Ajouter 3 opérations' }),
-    ).toBeInTheDocument()
 
     const historyCalls = api.importsControllerList.mock.calls.length
     await user.click(

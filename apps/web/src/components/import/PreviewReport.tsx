@@ -14,11 +14,16 @@ import {
 } from './format'
 
 /** « 3 nouvelles · 12 déjà là »: what the file holds, in a few words. */
-function countsText(counts: ImportDetailDto['counts']): string {
+function countsText(
+  counts: ImportDetailDto['counts'],
+  replacing: number,
+): string {
   return [
     counts.issues > 0 && plural(counts.issues, 'à corriger', 'à corriger'),
     counts.conflicts > 0 && plural(counts.conflicts, 'doublon ?', 'doublons ?'),
-    plural(counts.new, 'nouvelle', 'nouvelles'),
+    replacing > 0 && plural(replacing, 'à fusionner', 'à fusionner'),
+    (counts.new > replacing || replacing === 0) &&
+      plural(counts.new - replacing, 'nouvelle', 'nouvelles'),
     counts.duplicates > 0 && `${counts.duplicates} déjà là`,
   ]
     .filter(Boolean)
@@ -33,10 +38,13 @@ function countsText(counts: ImportDetailDto['counts']): string {
 export function PreviewSummary({
   detail,
   netCents,
+  replacing = 0,
 }: {
   detail: ImportDetailDto
   /** The rows that will be imported, added up. */
   netCents: number
+  /** New rows replacing a payment noted by hand (#1019): not added. */
+  replacing?: number
 }) {
   return (
     <section aria-label="Résumé" title={detail.fileName}>
@@ -45,7 +53,7 @@ export function PreviewSummary({
         value={formatSignedWholeEuros(netCents)}
         pill={
           <span className="bg-month-band text-muted-foreground inline-flex w-fit max-w-full rounded-full px-2.5 py-1 text-[0.7rem] whitespace-nowrap">
-            {countsText(detail.counts)}
+            {countsText(detail.counts, replacing)}
           </span>
         }
       />

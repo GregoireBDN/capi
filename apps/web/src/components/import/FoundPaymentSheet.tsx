@@ -98,7 +98,7 @@ export function FoundPaymentSheet({
             <p className="text-muted-foreground text-center text-sm text-balance">
               {unlinked
                 ? 'Importé à part : ta note reste, à revoir.'
-                : 'La ligne de la banque remplace ta note, catégorie gardée.'}
+                : 'Ta note et la ligne de la banque deviennent une seule opération, catégorie gardée.'}
             </p>
           </div>
         )}

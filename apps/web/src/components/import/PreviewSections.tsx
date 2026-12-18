@@ -90,7 +90,7 @@ export function FoundPayments({ rows, choices, onUnlinkChange }: FoundProps) {
     <PreviewSection
       title={phone ? 'Notés sur ton téléphone' : 'Déjà notés'}
       count={rows.length}
-      hint="Déjà dans Capi : la ligne de la banque remplace ta note."
+      hint="Déjà dans Capi : fusionnés avec la ligne de la banque."
     >
       <RowsList>
         {rows.map((row) => {
