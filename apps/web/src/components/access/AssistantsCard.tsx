@@ -223,7 +223,7 @@ function SkillBlock({
             </span>
           }
           title="Le Skill Capi"
-          subtitle="Ses méthodes pour Capi"
+          subtitle="Méthodes de Capi"
           trailing={
             <span
               className={cn(
