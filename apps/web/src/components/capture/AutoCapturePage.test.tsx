@@ -106,6 +106,18 @@ describe('AutoCapturePage (#1018)', () => {
     ).toHaveAttribute('href', 'shortcuts://')
   })
 
+  it('shows how to share a screenshot or a receipt (#1020)', async () => {
+    setup()
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Capture d’écran ou ticket/ }),
+    )
+    const dialog = screen.getByRole('dialog', {
+      name: 'Capture d’écran ou ticket',
+    })
+    expect(within(dialog).getAllByRole('listitem')).toHaveLength(4)
+    expect(dialog).toHaveTextContent('Capi · capture')
+  })
+
   it('moves a card to another account a card draws on', async () => {
     setup()
     fireEvent.click(await screen.findByRole('button', { name: /Visa test/ }))

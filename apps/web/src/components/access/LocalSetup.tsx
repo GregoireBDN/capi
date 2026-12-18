@@ -23,6 +23,7 @@ import {
   scriptExample,
   SERVER_PATH_PLACEHOLDER,
   SHORTCUT_URL,
+  IMAGE_SHORTCUT_URL,
 } from './mcp-setup'
 import type { McpSetup, TokenTarget } from './mcp-setup'
 
@@ -83,6 +84,17 @@ export function Setup({
             <a href={SHORTCUT_URL}>
               <DownloadIcon aria-hidden />
               Installer le raccourci «&nbsp;Capi&nbsp;»
+            </a>
+          </Button>
+          {/* Same key and address, for a screenshot or a receipt (#1020). */}
+          <Button
+            asChild
+            variant="secondary"
+            className="min-h-11 w-full font-medium"
+          >
+            <a href={IMAGE_SHORTCUT_URL}>
+              <DownloadIcon aria-hidden />
+              Installer «&nbsp;Capi · capture&nbsp;»
             </a>
           </Button>
           <CopyBlock label="Essai" text={captureExample(setup)} />
