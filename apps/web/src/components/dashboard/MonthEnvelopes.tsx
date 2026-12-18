@@ -10,6 +10,7 @@ import { formatBudgetAmount, envelopesQuery } from '#/components/budget'
 import { ManualTransactionSheet } from '#/components/expenses'
 import { formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
+import { LeftCaption, OverPill } from '#/components/vivid-row'
 import { ElementTitle } from './layout/element-card'
 import { SharedBudgetsGlanceIfOn } from '#/components/shared-budget'
 
@@ -70,6 +71,7 @@ export function MonthEnvelopes({
           title="Budgets suivis"
           to={ROUTES.budget}
         />
+        {data && data.items.length > 0 && <LeftCaption />}
         {data ? (
           <EnvelopeList
             data={data}
@@ -186,9 +188,9 @@ function EnvelopeList({
  * into the grey page): a white card filled from the left with a franker tint
  * of its category's colour (`vivid-fill`) as far as what's left (full and
  * amber once over), a small tick at its foot where 80 % is spent (#1090);
- * on it the category icon on a white disc, the name on one line, « reste
- * 182 € » (« dépassé de 12 € » once over, in the warning tone when ahead of
- * the pace). The whole row is the button that notes an
+ * on it the category icon on a white disc, the name on one line, what's
+ * left (« reste » said once above the list, #1090; the amber « ↑ 12 € »
+ * pill once over; in the warning tone when ahead of the pace). The whole row is the button that notes an
  * expense in it (owner's « Appuyer = ajouter », #495): no « + » since
  * 2026-12-14 (« D · Sans +, ligne animée »), the row sinks a little under
  * the finger and its fill glides to its new level after an expense.
@@ -251,18 +253,21 @@ function EnvelopeRow({
             <span
               className={cn(
                 'relative shrink-0 font-bold whitespace-nowrap tabular-nums',
-                over && 'text-chart-delta-bad',
                 ahead && 'text-amber-700 dark:text-amber-300',
               )}
             >
-              {/* What the amount is, in small grey words (#1090: a bare
-                  « 182 € » did not say left or spent). */}
-              <span className="text-muted-foreground text-xs font-normal">
-                {over ? 'dépassé de ' : 'reste '}
-              </span>
-              {over
-                ? maskAmount(formatWholeEuros(-item.remainingCents))
-                : formatWholeEuros(item.remainingCents)}
+              {/* « reste » is said once above the list (`LeftCaption`,
+                  #1090); over, the amber pill of Budget. */}
+              {over ? (
+                <OverPill
+                  amount={maskAmount(formatWholeEuros(-item.remainingCents))}
+                />
+              ) : (
+                <>
+                  <span className="sr-only">reste </span>
+                  {formatWholeEuros(item.remainingCents)}
+                </>
+              )}
             </span>
           </span>
         </span>

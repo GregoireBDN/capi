@@ -107,6 +107,22 @@ export function VividBlock({
 }
 
 /**
+ * « reste », said once in small grey above a list of budgets, right
+ * over their amounts (the owner's « B · Dit une fois », #1090): the rows
+ * keep their room; screen readers hear « reste » on each amount instead.
+ */
+export function LeftCaption() {
+  return (
+    <p
+      aria-hidden
+      className="text-muted-foreground pr-3.5 text-right text-[0.6875rem] leading-none"
+    >
+      reste
+    </p>
+  )
+}
+
+/**
  * « ↑ 3 € » in a small amber pill: a block over its target (the owner's
  * « A · Rangée vide, pastille », 2026-12-15: the block stays white, no
  * big fill that alarms; #959, amber, never red).

@@ -8,7 +8,7 @@ import type {
   BudgetHistoryCellDto,
   BudgetLineDto,
 } from '#/api/types.gen'
-import { OverPill, VividBlock } from '#/components/vivid-row'
+import { LeftCaption, OverPill, VividBlock } from '#/components/vivid-row'
 import { formatCents, formatWholeEuros } from '#/lib/money'
 import { formatBudgetAmount } from './amount'
 import { BudgetLineSheet } from './BudgetLineSheet'
@@ -58,6 +58,7 @@ export function BudgetList({
   const fixedLines = items.filter(isFixed)
   return (
     <>
+      {variable.length > 0 && <LeftCaption />}
       {variable.length > 0 && (
         <ul className="space-y-3" aria-label="Budgets par catégorie">
           {variable.map((item) => (
@@ -155,14 +156,14 @@ function shortAmount(cents: number) {
 
 /**
  * « reste 22 € / 50 € », what is left on the target (the owner, 2026-12-12:
- * not « restants » alone; « reste » written since #1090). Once over,
+ * not « restants » alone; « reste » said once above the list since #1090). Once over,
  * `OverPill` says it.
  */
 function LeftToSpend({ item }: { item: BudgetLineDto }) {
   return (
     <>
-      {/* « reste », in small grey (#1090): the amount says what it is. */}
-      <span className="text-muted-foreground text-xs">reste </span>
+      {/* « reste » is said once above the list (`LeftCaption`, #1090). */}
+      <span className="sr-only">reste </span>
       <b className="font-bold">{shortAmount(item.remainingCents)}</b>
       <span className="sr-only"> sur</span>
       <span className="text-muted-foreground text-xs max-[360px]:sr-only">
