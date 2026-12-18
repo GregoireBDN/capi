@@ -106,6 +106,8 @@ export const Dark: Story = {
 
 export const Mobile: Story = {
   globals: MOBILE,
+  // The Recharts form at phone width; the app draws a TouchCurve there.
+  args: { touchOnPhone: false },
   parameters: { layout: 'padded' },
   render: (args) => (
     <ChartFrame title="Patrimoine net" className="w-full">
@@ -177,6 +179,8 @@ export const TodayMarkerDark: Story = {
 export const TodayMarkerMobile: Story = {
   ...TodayMarker,
   globals: MOBILE,
+  // The Recharts form at phone width; the app draws a TouchCurve there.
+  args: { ...TodayMarker.args, touchOnPhone: false },
   parameters: { layout: 'padded' },
   render: (args) => (
     <ChartFrame title="Projection jour par jour" className="w-full">
@@ -248,5 +252,7 @@ export const Selectable: Story = {
 export const SelectableMobile: Story = {
   ...Selectable,
   globals: MOBILE,
+  // The Recharts form at phone width; the app draws a TouchCurve there.
+  args: { ...Selectable.args, touchOnPhone: false },
   parameters: { layout: 'padded' },
 }
