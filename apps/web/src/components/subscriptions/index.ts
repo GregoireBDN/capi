@@ -10,6 +10,7 @@ export {
 export {
   PrepaidSuggestionButton,
   PrepaidSuggestionButtonIfOn,
+  PrepaidSuggestionPillIfOn,
   prepaidSuggestionText,
 } from './PrepaidSuggestionButton'
 export {

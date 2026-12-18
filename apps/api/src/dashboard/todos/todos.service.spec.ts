@@ -1,6 +1,8 @@
 import { asSpecOwner } from '#/database/testing/spec-owner'
+import { switchEveryModuleOn } from '#/database/request-scope/module-switches'
 import '#/load-env'
 import { drizzle, PostgresJsDatabase } from 'drizzle-orm/postgres-js'
+import { sql } from 'drizzle-orm'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { AccountsService } from '#/accounts/accounts.service'
@@ -51,6 +53,7 @@ describe.skipIf(!process.env.DATABASE_URL)('TodosService (database)', () => {
     await db
       .transaction(async (tx) => {
         await asSpecOwner(tx)
+        await switchEveryModuleOn(tx)
         const database = { db: tx } as never
         const accounts = new AccountsService(database)
         const transactions = new TransactionsService(database)
@@ -127,6 +130,34 @@ describe.skipIf(!process.env.DATABASE_URL)('TodosService (database)', () => {
       })
       expect(list[1]).toMatchObject({ kind: 'close', month: '2026-10' })
       expect(list[2]).toEqual({ kind: 'review', count: 1 })
+    })
+  })
+
+  it('leaves out the to-dos of a switched-off module (#984)', async () => {
+    await inRollback(async ({ tx, accounts, todos }) => {
+      const checking = await accounts.create({
+        name: 'Compte test',
+        type: 'checking',
+      })
+      await tx.insert(transactionsTable).values(
+        await bankRows(tx, [
+          {
+            accountId: checking.id,
+            bookingDate: '2026-10-20',
+            amountCents: -1_000,
+            rawLabel: 'PAIEMENT CB FAUX MAGASIN',
+            kind: 'expense',
+            dedupeHash: 'todos-off-1',
+          },
+        ]),
+      )
+      await tx.execute(sql`
+        update user_modules set enabled = false
+         where module in ('month-close', 'subscriptions', 'shared-expenses',
+                          'shared-budget', 'fuel')`)
+      const kinds = (await todos.todos(NOW)).todos.map((todo) => todo.kind)
+      expect(kinds).toContain('import')
+      expect(kinds).not.toContain('close')
     })
   })
 })
