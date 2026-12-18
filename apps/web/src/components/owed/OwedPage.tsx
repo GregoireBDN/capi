@@ -2,10 +2,9 @@ import { Button, EmptyState, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { CheckIcon, ReceiptTextIcon, UsersRoundIcon } from 'lucide-react'
 import { useState } from 'react'
-import type { OffsetProposalDto, OwedSummaryDto } from '#/api/types.gen'
+import type { OwedSummaryDto } from '#/api/types.gen'
 import { PageHeader, PageTile } from '#/components/app-shell'
 import { SectionTitle } from '#/components/shared'
-import { ROW_LIST } from '#/lib/row-list'
 import { LinkRequestCard } from './LinkSheets'
 import { PersonCard } from './PersonCard'
 import { PaidForMeSheet } from './PaidForMeSheet'
@@ -23,11 +22,6 @@ import { owedErrorMessage, owedSummaryQuery } from './queries'
 export function OwedPage() {
   const summary = useQuery(owedSummaryQuery)
   const [adding, setAdding] = useState(false)
-  // Offers left for later, until the figures change.
-  const [ignored, setIgnored] = useState<string[]>([])
-  const offers = (summary.data?.offers ?? []).filter(
-    (offer) => !ignored.includes(offerKey(offer)),
-  )
 
   return (
     <div className="@container space-y-6">
@@ -55,12 +49,7 @@ export function OwedPage() {
           {owedErrorMessage(summary.error)}
         </p>
       ) : (
-        <People
-          summary={summary.data}
-          offers={offers}
-          onIgnore={(offer) => setIgnored((keys) => [...keys, offerKey(offer)])}
-          onAdd={() => setAdding(true)}
-        />
+        <People summary={summary.data} onAdd={() => setAdding(true)} />
       )}
 
       <PaidForMeSheet open={adding} onOpenChange={setAdding} />
@@ -68,24 +57,15 @@ export function OwedPage() {
   )
 }
 
-/** An offer is left for later until its figures change. */
-function offerKey(offer: OffsetProposalDto): string {
-  return `${offer.contactId}:${offer.owedToMeCents}:${offer.iOweCents}`
-}
-
 /**
- * One block per person with something open (the owner, 2026-12-18), its
- * offset inside it; then the people all settled in one block.
+ * One row per person with something open, flat on the page (the owner,
+ * 2026-12-18: no cards), then the people all settled under their title.
  */
 function People({
   summary,
-  offers,
-  onIgnore,
   onAdd,
 }: {
   summary: OwedSummaryDto
-  offers: OffsetProposalDto[]
-  onIgnore: (offer: OffsetProposalDto) => void
   onAdd: () => void
 }) {
   const { open, settled } = personLines(summary)
@@ -105,25 +85,17 @@ function People({
   return (
     <>
       {open.length > 0 && (
-        <ul className="space-y-2" aria-label="Par personne">
-          {open.map((person) => {
-            const offer = offers.find((o) => o.contactId === person.contactId)
-            return (
-              <PersonCard
-                key={person.contactId}
-                person={person}
-                offer={offer}
-                onIgnore={() => offer && onIgnore(offer)}
-              />
-            )
-          })}
+        <ul className="space-y-1" aria-label="Par personne">
+          {open.map((person) => (
+            <PersonCard key={person.contactId} person={person} />
+          ))}
         </ul>
       )}
       {settled.length > 0 && (
         // Its title on the page, above its block (E, #1096).
         <section aria-labelledby="owed-settled" className="space-y-1">
           <SectionTitle id="owed-settled" title="Tout réglé" />
-          <ul className={ROW_LIST}>
+          <ul className="space-y-1">
             {settled.map((person) => (
               <PersonRow key={person.contactId} person={person} />
             ))}

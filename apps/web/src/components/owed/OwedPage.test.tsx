@@ -1,5 +1,4 @@
 import { screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { OwedSummaryDto } from '#/api/types.gen'
@@ -175,29 +174,18 @@ describe('OwedPage (#359, « A · Balance » #1070)', () => {
     ).toBeInTheDocument()
   })
 
-  it('proposes the offset: « Compenser » settles it, « Ignorer » leaves it (#484)', async () => {
-    const user = userEvent.setup()
-    api.contactsControllerCreateOffset.mockResolvedValue(
-      ok({
-        id: 'a0000000-0000-4000-8000-000000000070',
-        contactId: SAM,
-        amountCents: 3000,
-        offsetOn: '2026-11-20',
-        automatic: false,
-      }),
-    )
-    const { unmount } = renderWithClient(<OwedPage />)
-    expect(
-      await screen.findByText(/^Après compensation : .*Sam/),
-    ).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Compenser' }))
-    expect(api.contactsControllerCreateOffset).toHaveBeenCalledWith(
-      expect.objectContaining({ path: { id: SAM }, body: {} }),
-    )
-
-    unmount()
+  it('shows both ways for a person owed both ways, offsetting left to their page (2026-12-18)', async () => {
     renderWithClient(<OwedPage />)
-    await user.click(await screen.findByRole('button', { name: 'Ignorer' }))
-    expect(screen.queryByText(/^Après compensation/)).not.toBeInTheDocument()
+    expect(
+      await screen.findByText(/^Sam vous doit .*vous lui devez/),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Compenser' }),
+    ).not.toBeInTheDocument()
+    // The bar is inside the row's link to their page.
+    expect(screen.getByText(/^Sam vous doit/).closest('a')).toHaveAttribute(
+      'href',
+      '/owed/$contactId',
+    )
   })
 })
