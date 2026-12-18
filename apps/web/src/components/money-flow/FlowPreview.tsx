@@ -128,7 +128,7 @@ function FullChart({ data }: { data: MoneyFlowDto }) {
           className="absolute top-1/2 left-1/2"
           style={{
             width,
-            transform: `translate(-50%, -50%) ${upright ? 'rotate(90deg)' : ''} scale(${scale})`,
+            transform: `translate(-50%, -50%) ${upright ? 'rotate(-90deg)' : ''} scale(${scale})`,
           }}
         >
           <ChartOf data={data} />
