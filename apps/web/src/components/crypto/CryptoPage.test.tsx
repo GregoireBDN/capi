@@ -287,7 +287,7 @@ describe('CryptoPage', () => {
     // has no figure of its own.
     await waitFor(() =>
       expect(text(summary.textContent)).toBe(
-        'Valeur de vos cryptos7 691 €+2 691 €Aujourd’hui',
+        'Valeur7 691 €Depuis l’achat : +2 686 €+86,1 %',
       ),
     )
     expect(

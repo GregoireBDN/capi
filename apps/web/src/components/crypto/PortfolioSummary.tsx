@@ -1,6 +1,6 @@
 import { AnswerFigure, Card, cn } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import type { CryptoPortfolioDto, DashboardHistoryDto } from '#/api/types.gen'
 import { dashboardHistoryQuery } from '#/components/dashboard'
 import { PillChoice, pointLabel, WorthCurve } from '#/components/shared'
@@ -32,18 +32,23 @@ function cryptoMonthEnds(months: DashboardHistoryDto['months']): WorthPoint[] {
   })
 }
 
-/** Under the figure: what the period gained up to the point shown, and its date. */
+/**
+ * In place of « Valeur » while the curve is touched: the date shown and
+ * what the period gained up to it (nothing moves on the page).
+ */
 function WorthLine({ gain, label }: { gain: number | null; label: string }) {
   return (
-    // Lined up under the figure, past the ring (its size and gap).
-    <p className="-mt-3 flex flex-wrap items-baseline gap-x-1.5 pl-[calc(min(6rem,40cqi)+1rem)] text-sm tabular-nums [&>span]:whitespace-nowrap">
+    <span className="whitespace-nowrap tabular-nums">
+      {label}
       {gain !== null && (
-        <span className={cn('font-semibold', deltaTone(gain))}>
-          {formatSignedWholeEuros(gain)}
-        </span>
+        <>
+          {' · '}
+          <span className={cn('font-semibold', deltaTone(gain))}>
+            {formatSignedWholeEuros(gain)}
+          </span>
+        </>
       )}
-      <span className="text-muted-foreground text-xs font-medium">{label}</span>
-    </p>
+    </span>
   )
 }
 
@@ -66,7 +71,6 @@ export function PortfolioSummary({
   refreshing: boolean
   live: boolean
 }) {
-  const id = useId()
   const [picked, setPicked] = useState<Period>(12)
   const [active, setActive] = useState<number | null>(null)
   const history = useQuery(dashboardHistoryQuery(25))
@@ -86,7 +90,7 @@ export function PortfolioSummary({
   const gain = points.length > 1 ? shown.cents - points[0].cents : null
   return (
     <section
-      aria-labelledby={id}
+      aria-label="Valeur de vos cryptos"
       aria-busy={refreshing || live}
       className="min-w-0 space-y-1.5"
     >
@@ -95,12 +99,16 @@ export function PortfolioSummary({
             the period's gain and the date under it. */}
         <AnswerFigure
           className="space-y-1 [&>div:first-child]:flex-row-reverse [&>div:first-child]:items-center [&>div:first-child]:justify-end [&>div:first-child]:gap-4"
-          label={<span id={id}>Valeur de vos cryptos</span>}
+          label={
+            active === null ? (
+              'Valeur'
+            ) : (
+              <WorthLine gain={gain} label={pointLabel(shown)} />
+            )
+          }
           value={formatWholeEuros(shown.cents)}
           aside={<CryptoRing data={data} />}
-        >
-          <WorthLine gain={gain} label={pointLabel(shown)} />
-        </AnswerFigure>
+        ></AnswerFigure>
       </div>
       {points.length > 2 && (
         <>
