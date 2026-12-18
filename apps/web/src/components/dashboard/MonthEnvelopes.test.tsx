@@ -290,22 +290,22 @@ describe('MonthEnvelopes', () => {
     // What's left, in the warning tone while ahead of the pace (#405: one
     // line per envelope).
     expect(row).toHaveTextContent(text('reste 60 €'))
-    // « reste » said once above the list, not on each row (#1090, « B »).
-    expect(within(card).getAllByText('reste', { selector: 'p' })).toHaveLength(
-      1,
-    )
+    // A tiny « reste » above each amount (#1090, « C »).
+    expect(within(row).getByText('reste')).toBeInTheDocument()
     // A tick where 80 % is spent (#1090).
     expect(row.querySelector('[data-slot="meter-mark"]')).toBeInTheDocument()
-    expect(within(row).getByText(text('60 €'))).toHaveClass('text-amber-700')
+    expect(
+      within(row).getByText(text('60 €')).closest('.text-amber-700'),
+    ).not.toBeNull()
     // What was noted by hand isn't repeated in the row (owner: too much room).
     expect(row).not.toHaveTextContent('noté à la main')
     const shopping = within(card).getByRole('button', {
       name: 'Ajouter une dépense Shopping',
     })
     expect(shopping).toHaveTextContent(text('80 €'))
-    expect(within(shopping).getByText(text('80 €'))).not.toHaveClass(
-      'text-amber-700',
-    )
+    expect(
+      within(shopping).getByText(text('80 €')).closest('.text-amber-700'),
+    ).toBeNull()
     // No link to the transactions from the rows any more.
     expect(
       within(card).queryByRole('link', { name: /Opérations/ }),

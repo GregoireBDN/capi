@@ -2,7 +2,7 @@ import { useQueries, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { UsersIcon } from 'lucide-react'
 import { Card, cn, Meter } from '@capi/ui'
-import { OverPill } from '#/components/vivid-row'
+import { LeftAmount, OverPill } from '#/components/vivid-row'
 import { withModule } from '#/lib/modules'
 import { currentMonth } from '#/lib/calendar'
 import { formatWholeEuros } from '#/lib/money'
@@ -129,15 +129,12 @@ function VividRow({
       </span>
       <span className="min-w-0 flex-1 truncate font-semibold">{name}</span>
       <span className="shrink-0 font-bold whitespace-nowrap tabular-nums">
-        {/* « reste » is said once above the list (#1090); over, the amber
+        {/* A tiny « reste » above the amount (#1090); over, the amber
             pill of Budget. */}
         {over ? (
           <OverPill amount={formatWholeEuros(-remainingCents)} />
         ) : (
-          <>
-            <span className="sr-only">reste </span>
-            {formatWholeEuros(remainingCents)}
-          </>
+          <LeftAmount>{formatWholeEuros(remainingCents)}</LeftAmount>
         )}
       </span>
     </Link>

@@ -107,18 +107,20 @@ export function VividBlock({
 }
 
 /**
- * « reste », said once in small grey above a list of budgets, right
- * over their amounts (the owner's « B · Dit une fois », #1090): the rows
- * keep their room; screen readers hear « reste » on each amount instead.
+ * A budget's amount with a tiny grey « reste » set just above it (the
+ * owner's « C · Mini mot au-dessus », #1090): the amount says what it is
+ * without taking width from the name.
  */
-export function LeftCaption() {
+export function LeftAmount({ children }: { children: ReactNode }) {
   return (
-    <p
-      aria-hidden
-      className="text-muted-foreground pr-3.5 text-right text-[0.6875rem] leading-none"
-    >
-      reste
-    </p>
+    // The word floats over the amount, in the row's top padding: the row
+    // keeps its height and the name its line.
+    <span className="relative inline-block">
+      <span className="text-muted-foreground absolute right-0 bottom-full text-[0.625rem] leading-none font-normal">
+        reste<span className="sr-only"> </span>
+      </span>
+      {children}
+    </span>
   )
 }
 

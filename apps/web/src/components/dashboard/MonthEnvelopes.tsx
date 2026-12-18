@@ -10,7 +10,7 @@ import { formatBudgetAmount, envelopesQuery } from '#/components/budget'
 import { ManualTransactionSheet } from '#/components/expenses'
 import { formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
-import { LeftCaption, OverPill } from '#/components/vivid-row'
+import { LeftAmount, OverPill } from '#/components/vivid-row'
 import { ElementTitle } from './layout/element-card'
 import { SharedBudgetsGlanceIfOn } from '#/components/shared-budget'
 
@@ -71,7 +71,6 @@ export function MonthEnvelopes({
           title="Budgets suivis"
           to={ROUTES.budget}
         />
-        {data && data.items.length > 0 && <LeftCaption />}
         {data ? (
           <EnvelopeList
             data={data}
@@ -189,7 +188,7 @@ function EnvelopeList({
  * of its category's colour (`vivid-fill`) as far as what's left (full and
  * amber once over), a small tick at its foot where 80 % is spent (#1090);
  * on it the category icon on a white disc, the name on one line, what's
- * left (« reste » said once above the list, #1090; the amber « ↑ 12 € »
+ * left (a tiny « reste » above it, #1090; the amber « ↑ 12 € »
  * pill once over; in the warning tone when ahead of the pace). The whole row is the button that notes an
  * expense in it (owner's « Appuyer = ajouter », #495): no « + » since
  * 2026-12-14 (« D · Sans +, ligne animée »), the row sinks a little under
@@ -256,17 +255,14 @@ function EnvelopeRow({
                 ahead && 'text-amber-700 dark:text-amber-300',
               )}
             >
-              {/* « reste » is said once above the list (`LeftCaption`,
-                  #1090); over, the amber pill of Budget. */}
+              {/* A tiny « reste » above the amount (#1090); over, the
+                  amber pill of Budget. */}
               {over ? (
                 <OverPill
                   amount={maskAmount(formatWholeEuros(-item.remainingCents))}
                 />
               ) : (
-                <>
-                  <span className="sr-only">reste </span>
-                  {formatWholeEuros(item.remainingCents)}
-                </>
+                <LeftAmount>{formatWholeEuros(item.remainingCents)}</LeftAmount>
               )}
             </span>
           </span>

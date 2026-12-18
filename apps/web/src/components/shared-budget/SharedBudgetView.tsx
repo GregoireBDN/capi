@@ -6,7 +6,7 @@ import type {
   SharedMemberMonthDto,
 } from '#/api/types.gen'
 import { formatWholeEuros } from '#/lib/money'
-import { LeftCaption, OverPill, VividBlock } from '#/components/vivid-row'
+import { LeftAmount, OverPill, VividBlock } from '#/components/vivid-row'
 import { DuoBar, MEMBER_COLOR } from './DuoBar'
 
 const dayOf = (date: string) => Number(date.slice(8, 10))
@@ -108,9 +108,9 @@ export function SharedLineRow({
           <OverPill amount={short(line.remainingCents)} />
         ) : (
           <>
-            {/* « reste » is said once above the list (#1090). */}
-            <span className="sr-only">reste </span>
-            <b className="font-bold">{short(line.remainingCents)}</b>
+            <LeftAmount>
+              <b className="font-bold">{short(line.remainingCents)}</b>
+            </LeftAmount>
             <span className="text-muted-foreground text-xs max-[360px]:sr-only">
               <span aria-hidden> / </span>
               {short(line.targetCents)}
@@ -192,7 +192,6 @@ export function SharedBudgetView({
         <MembersLegend members={data.members} />
       </AnswerFigure>
       <section aria-label="Lignes du budget commun" className="space-y-3">
-        {data.lines.length > 0 && <LeftCaption />}
         <ul className="space-y-2">
           {data.lines.map((line) => (
             <SharedLineRow

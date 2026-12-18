@@ -29,7 +29,6 @@ import {
 } from '#/components/sheets'
 import { categoriesQuery } from '#/lib/queries'
 import { MemberPair } from './DuoBar'
-import { LeftCaption } from '#/components/vivid-row'
 import { SharedBudgetView, SharedLineRow } from './SharedBudgetView'
 import { SharedLineEditor, SharedLineSheet } from './SharedLineSheet'
 import {
@@ -219,19 +218,16 @@ export function SharedBudgetSection({
       )}
       {data.isSuccess &&
         (data.data.lines.length > 0 ? (
-          <>
-            <LeftCaption />
-            <ul className="space-y-2">
-              {data.data.lines.map((l) => (
-                <SharedLineRow
-                  key={l.id}
-                  line={l}
-                  partnerName={budget.partnerName}
-                  onOpen={() => setLineId(l.id)}
-                />
-              ))}
-            </ul>
-          </>
+          <ul className="space-y-2">
+            {data.data.lines.map((l) => (
+              <SharedLineRow
+                key={l.id}
+                line={l}
+                partnerName={budget.partnerName}
+                onOpen={() => setLineId(l.id)}
+              />
+            ))}
+          </ul>
         ) : (
           <Button
             outline
