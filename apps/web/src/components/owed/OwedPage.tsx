@@ -8,7 +8,7 @@ import { SectionTitle } from '#/components/shared'
 import { LinkRequestCard } from './LinkSheets'
 import { PersonCard } from './PersonCard'
 import { PaidForMeSheet } from './PaidForMeSheet'
-import { personLines, PersonRow } from './PersonRow'
+import { personLines } from './PersonRow'
 import { owedErrorMessage, owedSummaryQuery } from './queries'
 
 /**
@@ -58,8 +58,8 @@ export function OwedPage() {
 }
 
 /**
- * One row per person with something open, flat on the page (the owner,
- * 2026-12-18: no cards), then the people all settled under their title.
+ * One card per person with something open, then those all settled under
+ * their title.
  */
 function People({
   summary,
@@ -85,7 +85,7 @@ function People({
   return (
     <>
       {open.length > 0 && (
-        <ul className="space-y-1" aria-label="Par personne">
+        <ul className="space-y-2" aria-label="Par personne">
           {open.map((person) => (
             <PersonCard key={person.contactId} person={person} />
           ))}
@@ -95,9 +95,9 @@ function People({
         // Its title on the page, above its block (E, #1096).
         <section aria-labelledby="owed-settled" className="space-y-1">
           <SectionTitle id="owed-settled" title="Tout réglé" />
-          <ul className="space-y-1">
+          <ul className="space-y-2">
             {settled.map((person) => (
-              <PersonRow key={person.contactId} person={person} />
+              <PersonCard key={person.contactId} person={person} />
             ))}
           </ul>
         </section>

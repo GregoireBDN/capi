@@ -121,24 +121,16 @@ function NetFigure({ cents }: { cents: number }) {
 }
 
 /**
- * A person's row: avatar, name, under it « 📅 46,82 € le 31 déc. » when
- * charges are to come, the signed figure, a chevron to their page.
+ * A person's row, a link to their page: avatar, name, under it « 📅 46,82 €
+ * le 31 déc. » when charges are to come, the signed figure, a chevron;
+ * `below` across it (`PersonCard`'s two-way bar).
  */
-export function PersonRow({ person }: { person: PersonLine }) {
-  return (
-    <li>
-      <PersonLink person={person} />
-    </li>
-  )
-}
-
-/** The row itself, a link to their page (also the top of `PersonCard`). */
 export function PersonLink({
   person,
   below,
 }: {
   person: PersonLine
-  /** Under the row, inside the same link (`PersonCard`'s two-way bar). */
+  /** Under the row, across it, inside the link (`PersonCard`'s bar). */
   below?: ReactNode
 }) {
   const settled = person.netCents === 0 && person.toComeCents === 0
