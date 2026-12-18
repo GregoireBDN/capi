@@ -22,9 +22,9 @@ interface AccountCardProps {
 }
 
 /**
- * One account of the list (#540; « C · Frise de l'année », 2026-12-18):
- * icon, name, the months missing in red or ✓ and the day of the last
- * import (an hourglass while one waits), its 12 months as one bar; the
+ * One account of the list (#540; « A · Mois écrits », 2026-12-18):
+ * icon, name, the months missing or ✓ and the day of the last
+ * import (an hourglass while one waits), its 12 months as a calendar; the
  * row opens its imports.
  */
 export function ImportAccountCard({
@@ -37,7 +37,7 @@ export function ImportAccountCard({
   const months = coverageMonths(group.imports, today)
   const missing = missingMonths(months)
   return (
-    <Card className="gap-2 px-3 py-3">
+    <Card className="gap-3 px-3 py-3">
       <ItemRow
         className="px-0"
         aria-label={group.name}
@@ -49,16 +49,14 @@ export function ImportAccountCard({
         title={group.name}
         subtitle={
           missing.length > 0 ? (
-            <span className="text-destructive font-medium">
-              Manque {missing.join(', ')}
-            </span>
+            `Manque ${missing.join(', ')}`
           ) : (
             <ImportStatus group={group} today={today} activeId={activeId} />
           )
         }
         onClick={onOpen}
       />
-      <MonthStrip months={months} />
+      <MonthStrip months={months} type={group.type} />
     </Card>
   )
 }

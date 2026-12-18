@@ -21,8 +21,7 @@ import { currentDay } from '#/lib/calendar'
 import { importKeys, importsQuery, unwrap } from './api'
 import { genericErrorMessage } from './errors'
 import { formatShortPeriod, plural, undoDescription } from './format'
-import { coverageMonths } from './import-coverage'
-import { MonthStrip } from './MonthStrip'
+import { AccountMonths } from './MonthStrip'
 
 import {
   AccountHeader,
@@ -321,7 +320,7 @@ function ImportsBody({
   const hidden = committed.length - shown.length
   return (
     <div className="space-y-4">
-      {months && <MonthStrip months={coverageMonths(group.imports, today)} />}
+      {months && <AccountMonths group={group} today={today} />}
 
       {pending.map((item) => (
         <div

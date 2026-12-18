@@ -1,13 +1,9 @@
 import { cn } from '@capi/ui'
+import type { CSSProperties } from 'react'
+import type { AccountType, ImportSummaryDto } from '#/api'
+import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
+import { coverageMonths } from './import-coverage'
 import type { CoverageMonth, MonthCoverage } from './import-coverage'
-
-const BAR: Record<MonthCoverage, string> = {
-  full: 'bg-success',
-  partial: 'bg-success/40',
-  gap: 'bg-destructive',
-  before: 'bg-muted',
-  current: 'bg-muted',
-}
 
 const SPOKEN: Record<MonthCoverage, string> = {
   full: 'importé',
@@ -44,44 +40,79 @@ export function missingMonths(months: readonly CoverageMonth[]): string[] {
     )
 }
 
+/** A month's chip: filled in the account's colour when imported (#540). */
+function chipStyle(coverage: MonthCoverage, color: string): CSSProperties {
+  if (coverage === 'full') {
+    return {
+      background: `color-mix(in oklch, ${color} 16%, transparent)`,
+      color,
+    }
+  }
+  if (coverage === 'partial') {
+    return {
+      boxShadow: `inset 0 0 0 1px color-mix(in oklch, ${color} 45%, transparent)`,
+      color,
+    }
+  }
+  if (coverage === 'gap') {
+    return { boxShadow: 'inset 0 0 0 2px var(--chart-warning)' }
+  }
+  return {}
+}
+
 /**
- * An account's last months as one bar (#540, owner's « C · Frise de
- * l'année », 2026-12-18): green imported, light green in part, red
- * missing, grey before the first import or not yet; four month names under
- * it, every month spoken.
+ * An account's last months as a calendar (#540, owner's « A · Mois
+ * écrits » in the account's colour, 2026-12-18): three rows of four
+ * months written out, filled in the account's colour when imported,
+ * outlined when in part, ringed amber when missing, plain before the first
+ * import or not yet.
  */
-export function MonthStrip({ months }: { months: readonly CoverageMonth[] }) {
+export function MonthStrip({
+  months,
+  type,
+}: {
+  months: readonly CoverageMonth[]
+  type: AccountType
+}) {
+  const color = ACCOUNT_TYPE_ICONS[type].color
   return (
-    <div className="space-y-1">
-      <ol
-        aria-label="Mois importés"
-        className="flex h-3 overflow-hidden rounded-full"
-      >
-        {months.map(({ month, coverage }) => (
-          <li
-            key={month}
-            data-coverage={coverage}
-            className={cn('h-full flex-1', BAR[coverage])}
-          >
-            <span className="sr-only">
-              {monthName.format(date(month))} : {SPOKEN[coverage]}
-            </span>
-          </li>
-        ))}
-      </ol>
-      <div
-        aria-hidden
-        className="text-muted-foreground grid text-xs"
-        style={{
-          gridTemplateColumns: `repeat(${months.length}, minmax(0, 1fr))`,
-        }}
-      >
-        {months.map(({ month }, index) => (
-          <span key={month} className="whitespace-nowrap">
-            {index % 3 === 0 ? shortMonth.format(date(month)) : ''}
+    <ol aria-label="Mois importés" className="grid grid-cols-4 gap-1.5">
+      {months.map(({ month, coverage }) => (
+        <li
+          key={month}
+          data-coverage={coverage}
+          style={chipStyle(coverage, color)}
+          className={cn(
+            'flex h-9 items-center justify-center rounded-xl text-sm whitespace-nowrap',
+            coverage === 'full' || coverage === 'partial'
+              ? 'font-medium'
+              : coverage === 'gap'
+                ? 'font-semibold'
+                : 'text-muted-foreground',
+          )}
+        >
+          <span aria-hidden>{shortMonth.format(date(month))}</span>
+          <span className="sr-only">
+            {monthName.format(date(month))} : {SPOKEN[coverage]}
           </span>
-        ))}
-      </div>
-    </div>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/** An account's months up to `today`, from its imports. */
+export function AccountMonths({
+  group,
+  today,
+}: {
+  group: { imports: readonly ImportSummaryDto[]; type: AccountType }
+  today: string
+}) {
+  return (
+    <MonthStrip
+      months={coverageMonths(group.imports, today)}
+      type={group.type}
+    />
   )
 }
