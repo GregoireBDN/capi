@@ -12,6 +12,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
   CalendarClockIcon,
+  CalendarSyncIcon,
   FileUpIcon,
   PlusIcon,
   RepeatIcon,
@@ -20,7 +21,7 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { RecurringItemDto } from '#/api/types.gen'
-import { PageHeader } from '#/components/app-shell'
+import { PageHeader, PageTile } from '#/components/app-shell'
 import { plural } from '#/lib/plural'
 import { categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
@@ -141,9 +142,10 @@ export function SubscriptionsPage() {
   return (
     <div className="@container mx-auto max-w-2xl space-y-6">
       <PageHeader
-        // A page of its own, a Menu tile (#942).
+        // A page of its own, a Menu tile (#942); in E (#1096) its icon on a
+        // primary tile, like Budget, and no subtitle.
         title="Abonnements"
-        description="Ce qui revient."
+        leading={<PageTile icon={<CalendarSyncIcon />} />}
         actions={[
           {
             label: 'Ajouter un abonnement',

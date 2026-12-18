@@ -1,9 +1,10 @@
+import { cn } from '@capi/ui'
 import { PlusIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 /**
- * A Budget section's title on the page, above its card (E, like the
- * dashboard's sections, 2026-12-15): bold, a step under the page title,
+ * A section's title on the page, above its card (E: Budget, the dashboard,
+ * Dépenses partagées, Abonnements; 2026-12-15): bold, a step under the page title,
  * with what goes at its end (a total, « + Ajouter ») level with it.
  */
 export function SectionTitle({
@@ -11,19 +12,25 @@ export function SectionTitle({
   title,
   end,
   level = 2,
+  wrap = false,
 }: {
   id?: string
   title: ReactNode
   end?: ReactNode
   /** A title inside a section (« Fixes ») is an h3, drawn the same. */
   level?: 2 | 3
+  /** Wraps on a narrow phone instead of being cut with … (a long title). */
+  wrap?: boolean
 }) {
   const Heading = level === 3 ? 'h3' : 'h2'
   return (
     <div className="flex min-h-11 items-center justify-between gap-3 px-1">
       <Heading
         id={id}
-        className="truncate leading-tight font-bold tracking-tight"
+        className={cn(
+          'leading-tight font-bold tracking-tight',
+          wrap ? 'min-w-0 text-balance' : 'truncate',
+        )}
       >
         {title}
       </Heading>

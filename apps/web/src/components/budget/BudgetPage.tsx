@@ -29,7 +29,7 @@ import {
 import { IncomePlanCard } from './IncomePlanCard'
 import { IncomeSuggestionsSheet } from './IncomeSuggestionsSheet'
 import { SuggestionsSheet } from './SuggestionsSheet'
-import { AddPill, SectionTitle } from './SectionTitle'
+import { AddPill, SectionTitle } from '#/components/shared'
 import { UnbudgetedCard } from './UnbudgetedCard'
 import {
   SharedBudgetSection,
