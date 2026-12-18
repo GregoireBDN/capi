@@ -9,9 +9,9 @@ const BAR =
 
 /**
  * The latest gross as one thick bar (« B · Vrai bouton bleu », 2026-12-18):
- * « 2 985 € net » written in the green, the contributions' amount in the
+ * « 2 985 € versés » written in the green, the contributions' amount in the
  * blue when it fits, meal vouchers and tax in their colours with their
- * amounts in the legend under it.
+ * amounts in the legend under it, which names every colour.
  */
 export function PayTalkBar({ payslip }: { payslip: PayslipDto }) {
   const gross = Math.max(payslip.grossCents, 1)
@@ -40,7 +40,7 @@ export function PayTalkBar({ payslip }: { payslip: PayslipDto }) {
           className="text-card-foreground dark:text-background min-w-max px-3"
           style={{ flex: `${paid} 1 0%`, background: PAY_COLOURS.paid }}
         >
-          {formatWholeEuros(paid)} net
+          {formatWholeEuros(paid)} versés
         </span>
         {parts.map((part) => (
           <span
@@ -60,6 +60,8 @@ export function PayTalkBar({ payslip }: { payslip: PayslipDto }) {
       <Legend
         className="gap-x-4 px-1"
         items={[
+          // Every colour of the bar, green too (the owner, 2026-12-18).
+          { label: 'Net versé', color: PAY_COLOURS.paid, marker: 'square' },
           {
             label: 'Cotisations',
             color: PAY_COLOURS.contributions,
