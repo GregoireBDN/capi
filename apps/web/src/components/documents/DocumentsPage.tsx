@@ -37,7 +37,7 @@ import { DocumentDisc, KIND_LOOK } from './DocumentDisc'
 import type { DocumentSheetTarget } from './DocumentSheet'
 import { DocumentSheet } from './DocumentSheet'
 import { VaultClosed } from './VaultClosed'
-import { useFolderPick, VaultEmpty } from './VaultEmpty'
+import { rise, useFolderPick, VaultEmpty } from './VaultEmpty'
 import {
   afterVaultChanged,
   documentKeys,
@@ -100,10 +100,10 @@ function FolderList({
 }) {
   return (
     <div className="space-y-3">
-      {sections.map((section) => {
+      {sections.map((section, index) => {
         const isOpen = section.key === openKey
         return (
-          <div key={section.key}>
+          <div key={section.key} {...rise(index)}>
             <div className={ROW_LIST}>
               <button
                 type="button"
