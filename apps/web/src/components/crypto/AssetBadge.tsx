@@ -1,11 +1,12 @@
 import { IconDisc } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { assetColor, isHexColor, textOn } from './asset-colors'
+import { coinLogoUrl } from './coin-logo-url'
 
 /**
  * The ticker in a round badge, in the coin's own colour (BTC orange, ETH
  * blue…, `asset-colors.ts`), else the colour of its part in the split, else
- * muted. 32px whatever the root size (the app's rem is 22px); left out on
+ * muted; the coin's own logo when the app has one (#1204). 32px whatever the root size (the app's rem is 22px); left out on
  * the narrowest cards (320px phones), where the name comes first: put it in
  * an `@container`.
  */
@@ -22,6 +23,22 @@ export function AssetBadge({
   size?: 'sm' | 'md'
   className?: string
 }) {
+  const logo = coinLogoUrl(symbol)
+  if (logo !== undefined) {
+    return (
+      <img
+        src={logo}
+        alt=""
+        aria-hidden
+        decoding="async"
+        className={cn(
+          'shrink-0 rounded-full',
+          size === 'md' ? 'hidden size-[32px] @[12rem]:block' : 'size-[24px]',
+          className,
+        )}
+      />
+    )
+  }
   const shown = color ?? assetColor(symbol)
   const text = symbol.slice(0, 4)
   return (

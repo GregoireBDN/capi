@@ -288,7 +288,7 @@ describe('CryptoPage', () => {
     await waitFor(() =>
       // Then the coins' logos (₿, €), the gain and the split's shares.
       expect(text(summary.textContent)).toBe(
-        'Valeur7 691 €₿€Depuis l’achat : +2 686 €· +86,1 %BTC 78 %ETH 10 %€ 12 %',
+        'Valeur7 691 €€Depuis l’achat : +2 686 €· +86,1 %BTC 78 %ETH 10 %€ 12 %',
       ),
     )
     expect(
