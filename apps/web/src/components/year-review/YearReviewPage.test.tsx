@@ -1,13 +1,19 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { YearMonthDto, YearReviewDto } from '#/api/types.gen'
 import { YearReviewPage } from './YearReviewPage'
 
-const api = vi.hoisted(() => ({ yearReviewControllerReview: vi.fn() }))
+const api = vi.hoisted(() => ({
+  yearReviewControllerReview: vi.fn(),
+  coverageControllerCoverage: vi.fn(),
+}))
 vi.mock('#/api', () => api)
+const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }))
 vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => navigate,
   Link: ({
     to,
     search,
@@ -122,13 +128,13 @@ const review: YearReviewDto = {
   envelopes: { reachedCount: 2, withTargetCount: 3 },
 }
 
-function renderPage() {
+function renderPage(onYearChange = vi.fn()) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
   return render(
     <QueryClientProvider client={client}>
-      <YearReviewPage onYearChange={vi.fn()} />
+      <YearReviewPage onYearChange={onYearChange} />
     </QueryClientProvider>,
   )
 }
@@ -177,6 +183,53 @@ describe('YearReviewPage', () => {
     expect(
       text(screen.getByText(/depuis janv\./).parentElement!.textContent),
     ).toBe('+8 300 € depuis janv.')
+  })
+
+  it('switches to a month or another year from the year under the title', async () => {
+    api.yearReviewControllerReview.mockResolvedValue({
+      data: review,
+      response: new Response(null, { status: 200 }),
+    })
+    api.coverageControllerCoverage.mockResolvedValue({
+      data: { months: ['2025-06', '2026-03'], defaultMonth: '2026-11' },
+      response: new Response(null, { status: 200 }),
+    })
+    navigate.mockReset()
+    const onYearChange = vi.fn()
+    const user = userEvent.setup()
+    renderPage(onYearChange)
+
+    // No card nor label leads to the month any more: the year's picker does
+    // (owner's « A · Dans le choix du mois », 2026-12-18).
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Année 2026, choisir un mois ou l’année',
+      }),
+    )
+    expect(
+      screen.getByRole('button', { name: 'Toute l’année 2026' }),
+    ).toHaveAttribute('aria-pressed', 'true')
+    // January leaves the year too, though the picker starts from it.
+    await user.click(screen.getByRole('button', { name: 'Janvier 2026' }))
+    expect(navigate).toHaveBeenCalledWith({
+      to: '/month-review',
+      search: { month: '2026-01' },
+    })
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Année 2026, choisir un mois ou l’année',
+      }),
+    )
+    // The picker's own ‹ (the title's ‹ › keys have the same name).
+    const picker = screen.getByRole('dialog')
+    await user.click(
+      within(picker).getByRole('button', { name: 'Année précédente' }),
+    )
+    await user.click(
+      within(picker).getByRole('button', { name: 'Toute l’année 2025' }),
+    )
+    expect(onYearChange).toHaveBeenCalledWith(2025)
   })
 
   it('says when the year has no data', async () => {
