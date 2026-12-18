@@ -11,7 +11,7 @@ import {
   ShieldCheckIcon,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { PageHeader } from '#/components/app-shell'
 import { FaceIdIcon, GoogleIcon } from '#/components/auth'
 import { GoogleCard, identitiesQuery } from '#/components/oidc'
@@ -22,6 +22,7 @@ import {
 } from '#/components/data-key'
 import { PasskeySheet, passkeysQuery } from '#/components/passkeys'
 import { PasskeysCard } from './PasskeysCard'
+import { securityScore } from './security-score'
 import { ScriptsRow } from './ScriptsRow'
 import { SecurityRow } from './SecurityRow'
 import { ChangePasswordCard } from '#/components/profile'
@@ -73,8 +74,8 @@ const SHEETS: Record<Sheet, { title: string; description: string }> = {
 }
 
 /**
- * Réglages › Sécurité, « B · La réponse d'abord » (2026-12-06): one card
- * on top says whether anything needs doing, with its one button (data
+ * Réglages › Sécurité, « B · La réponse d'abord » (2026-12-06): the top
+ * (flat on the page since #1097, « 4 sur 5 ») says whether anything needs doing, with its one button (data
  * closed on this device, recovery key not kept), then one line per topic
  * with its state as a disc; everything else is in the sheet a tap opens.
  */
@@ -117,6 +118,7 @@ export function SecurityPage({
       {dataKey && (
         <Hero
           state={locked ? 'locked' : keyToKeep ? 'key' : 'ok'}
+          score={securityScore(dataKey)}
           onAct={() => (locked ? show('unlock') : setKeySheet(true))}
         />
       )}
@@ -235,121 +237,73 @@ export function SecurityPage({
 const HERO = {
   ok: {
     icon: <ShieldCheckIcon />,
-    tone: 'bg-success/15 text-success',
     title: 'Tout est en ordre',
     action: null,
   },
   locked: {
     icon: <LockKeyholeIcon />,
-    tone: 'bg-warning/15 text-warning',
     title: 'Données fermées ici',
     action: { icon: <LockKeyholeOpenIcon />, label: 'Ouvrir' },
   },
   key: {
     icon: <KeyRoundIcon />,
-    tone: 'bg-warning/15 text-warning',
     title: 'Clé de secours à ranger',
     action: { icon: <KeyRoundIcon />, label: 'Ranger ma clé' },
   },
 } as const
 
-// PROTO #1097 (not to merge): ?v=A|B|C and ?hs=ok|key|locked pick a look.
-function useProto(): { v: string; hs: string | null } {
-  const [p, setP] = useState({ v: 'A', hs: null as string | null })
-  useEffect(() => {
-    const q = new URLSearchParams(window.location.search)
-    setP({ v: q.get('v') ?? 'A', hs: q.get('hs') })
-  }, [])
-  return p
-}
-
+/** The state's badge, a solid colour so it reads on the page. */
 const SOLID = {
   ok: 'bg-success text-success-foreground',
   locked: 'bg-warning text-warning-foreground',
   key: 'bg-warning text-warning-foreground',
 } as const
 
+/**
+ * The answer first, flat on the page like the top of every screen in
+ * direction E, the owner's « C · Grand chiffre » (#1097, 2026-12-18): how
+ * many safeguards are in place as the big figure (« 4 sur 5 ») with the
+ * state's badge beside it, the words under it, then the one button when
+ * something is to do; only the rows below are cards.
+ */
 function Hero({
-  state: realState,
+  state,
+  score,
   onAct,
 }: {
   state: keyof typeof HERO
+  score: { done: number; total: number }
   onAct: () => void
 }) {
-  const proto = useProto()
-  const state = (proto.hs as keyof typeof HERO | null) ?? realState
   const hero = HERO[state]
-  const button = hero.action && (
-    <Button size="lg" fullWidth onClick={onAct}>
-      {hero.action.icon}
-      {hero.action.label}
-    </Button>
-  )
-  if (proto.v === 'B')
-    return (
-      <section
-        aria-label="État"
-        className="mx-auto w-full max-w-md space-y-4 px-1 pb-2"
-      >
-        <div className="flex items-center gap-4">
-          <span
-            aria-hidden
-            className={cn(
-              'grid size-14 shrink-0 place-items-center rounded-full [&_svg]:size-7',
-              SOLID[state],
-            )}
-          >
-            {hero.icon}
-          </span>
-          <p className="min-w-0 text-[1.3rem] leading-tight font-semibold text-balance">
-            {hero.title}
-          </p>
-        </div>
-        {button}
-      </section>
-    )
-  if (proto.v === 'C')
-    return (
-      <section
-        aria-label="État"
-        className="mx-auto w-full max-w-md space-y-3 px-1 pb-2"
-      >
-        <div className="flex items-end gap-3">
-          <p className="font-figure text-[52px] leading-none">
-            {state === 'ok' ? '5 sur 5' : '4 sur 5'}
-          </p>
-          <span
-            aria-hidden
-            className={cn(
-              'mb-1 grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-5',
-              SOLID[state],
-            )}
-          >
-            {hero.icon}
-          </span>
-        </div>
-        <p className="text-muted-foreground text-base font-medium">
-          {state === 'ok' ? 'Tout est en ordre' : hero.title}
-        </p>
-        {button}
-      </section>
-    )
   return (
     <section
       aria-label="État"
-      className="mx-auto flex w-full max-w-md flex-col items-center gap-3 px-4 pt-2 pb-4 text-center"
+      className="mx-auto w-full max-w-md space-y-3 px-1 pb-2"
     >
-      <span
-        aria-hidden
-        className={cn(
-          'relative grid size-20 place-items-center rounded-full shadow-glass-md [&_svg]:size-10',
-          SOLID[state],
-        )}
-      >
-        {hero.icon}
-      </span>
-      <p className="text-[1.3rem] font-semibold">{hero.title}</p>
-      {button}
+      <div className="flex items-end gap-3">
+        <p className="font-figure text-[52px] leading-none whitespace-nowrap">
+          {score.done} sur {score.total}
+        </p>
+        <span
+          aria-hidden
+          className={cn(
+            'mb-1 grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-5',
+            SOLID[state],
+          )}
+        >
+          {hero.icon}
+        </span>
+      </div>
+      <p className="text-muted-foreground text-base font-medium">
+        {hero.title}
+      </p>
+      {hero.action && (
+        <Button size="lg" fullWidth onClick={onAct}>
+          {hero.action.icon}
+          {hero.action.label}
+        </Button>
+      )}
     </section>
   )
 }

@@ -38,37 +38,25 @@ function statesOf(modules: readonly ModuleStateDto[]): ModuleStates {
 
 /**
  * One module: its picture, its name, its few words and its switch, saved
- * at once. A child sits in a hollow under its parent, greyed and locked
- * while the parent is off (ADR 0013 § 4).
+ * at once. A sub-module is a `ChildTile` under it (ADR 0013 § 4).
  */
 function ModuleRow({
   id,
   on,
-  locked,
-  child,
   onSwitch,
 }: {
   id: ModuleId
   on: boolean
-  locked?: boolean
-  child?: boolean
   onSwitch: (on: boolean) => void
 }) {
   const labelId = useId()
   const { label, explainer } = MODULES[id]
   return (
-    <div
-      className={cn(
-        'flex items-center gap-3 p-3 text-sm transition-opacity max-[359px]:gap-2',
-        locked && 'opacity-45',
-      )}
-    >
+    <div className="flex items-center gap-3 p-3 text-sm max-[359px]:gap-2">
       <ModulePicture
         id={id}
         className={cn(
-          child
-            ? 'h-[30px] w-[44px] max-[359px]:hidden'
-            : 'h-[36px] w-[52px] max-[359px]:h-[28px] max-[359px]:w-[40px]',
+          'h-[36px] w-[52px] max-[359px]:h-[28px] max-[359px]:w-[40px]',
           !on && 'grayscale-[60%]',
         )}
       />
@@ -81,50 +69,56 @@ function ModuleRow({
       <Switch
         aria-labelledby={labelId}
         checked={on}
-        disabled={locked}
         onCheckedChange={onSwitch}
       />
     </div>
   )
 }
 
+/** A sub-module as a tile: its picture, its name, a check when on. */
 function ChildTile({
   id,
   on,
   locked,
+  highlighted,
   onSwitch,
 }: {
   id: ModuleId
   on: boolean
   locked: boolean
+  highlighted: boolean
   onSwitch: (on: boolean) => void
 }) {
   return (
     <button
+      id={`module-${id}`}
       type="button"
       role="switch"
       aria-checked={on}
       disabled={locked}
       onClick={() => onSwitch(!on)}
       className={cn(
-        'relative flex min-w-0 flex-col items-start gap-1.5 rounded-2xl p-2.5 text-left text-sm transition-colors',
+        'flex min-h-12 w-full min-w-0 items-center gap-3 rounded-2xl px-3 text-left text-sm transition-colors',
         on
           ? 'bg-primary/12 font-medium'
           : 'bg-glass-fill text-muted-foreground',
         locked && 'opacity-45',
+        highlighted && 'ring-primary/60 ring-2',
+        highlighted && 'ring-primary/60 ring-2',
       )}
     >
       <ModulePicture
         id={id}
-        className={cn('h-[26px] w-[38px] shrink-0', !on && 'grayscale')}
+        className={cn(
+          'h-[26px] w-[38px] shrink-0 max-[359px]:hidden',
+          !on && 'grayscale',
+        )}
       />
-      <span className="line-clamp-2 block w-full leading-tight break-normal hyphens-none">
-        {MODULES[id].label}
-      </span>
+      <span className="min-w-0 flex-1 truncate">{MODULES[id].label}</span>
       <span
         aria-hidden
         className={cn(
-          'absolute top-2.5 right-2.5 flex size-[20px] items-center justify-center rounded-full',
+          'flex size-[22px] shrink-0 items-center justify-center rounded-full',
           on
             ? 'bg-primary text-primary-foreground'
             : 'border-muted-foreground/40 border-[1.5px]',
@@ -136,108 +130,47 @@ function ChildTile({
   )
 }
 
+/**
+ * A module's card: its row, then its sub-modules as full-width tiles, one
+ * per line, name only (the owner's « D · Tuiles » in one column, #1097,
+ * 2026-12-18), greyed and locked while the
+ * parent is off.
+ */
 function ModuleItem({
   id,
-  v,
   states,
   highlight,
   onSwitch,
 }: {
   id: ModuleId
-  v: string
   states: ModuleStates
   highlight?: ModuleId
   onSwitch: (id: ModuleId, on: boolean) => void
 }) {
   const kids = childrenOf(id)
-  const ring = (m: ModuleId) => highlight === m && 'ring-primary/60 ring-2'
-  const parentRow = (
-    <ModuleRow id={id} on={states[id]} onSwitch={(on) => onSwitch(id, on)} />
-  )
-  const childRow = (child: ModuleId) => (
-    <ModuleRow
-      id={child}
-      child
-      on={states[child]}
-      locked={!states[id]}
-      onSwitch={(on) => onSwitch(child, on)}
-    />
-  )
-  if (v === 'C' && kids.length > 0)
-    return (
-      <li id={`module-${id}`} className="scroll-mt-24 space-y-2">
-        <div
-          className={cn('glass-card rounded-card overflow-hidden', ring(id))}
-        >
-          {parentRow}
-        </div>
-        {kids.map((child) => (
-          <div
-            key={child}
-            id={`module-${child}`}
-            className={cn(
-              'glass-card rounded-card ml-8 overflow-hidden max-[359px]:ml-5',
-              ring(child),
-            )}
-          >
-            {childRow(child)}
-          </div>
-        ))}
-      </li>
-    )
   return (
     <li
       id={`module-${id}`}
       className={cn(
         'glass-card rounded-card scroll-mt-24 overflow-hidden',
-        ring(id),
+        highlight === id && 'ring-primary/60 ring-2',
       )}
     >
-      {parentRow}
-      {v === 'D' && kids.length > 0 && (
-        <div className="grid grid-cols-2 gap-2 px-3 pb-3">
+      <ModuleRow id={id} on={states[id]} onSwitch={(on) => onSwitch(id, on)} />
+      {kids.length > 0 && (
+        <div className="space-y-2 px-3 pb-3">
           {kids.map((child) => (
             <ChildTile
               key={child}
               id={child}
               on={states[child]}
               locked={!states[id]}
+              highlighted={highlight === child}
               onSwitch={(on) => onSwitch(child, on)}
             />
           ))}
         </div>
       )}
-      {v === 'B' && kids.length > 0 && (
-        <div className="relative pb-1">
-          <span
-            aria-hidden
-            className="bg-foreground/15 absolute top-0 bottom-[2.1rem] left-[2.2rem] w-[2px] rounded-full max-[359px]:left-[1.6rem]"
-          />
-          {kids.map((child) => (
-            <div
-              key={child}
-              id={`module-${child}`}
-              className={cn('relative pl-12 max-[359px]:pl-9', ring(child))}
-            >
-              <span
-                aria-hidden
-                className="bg-foreground/15 absolute top-1/2 left-[2.2rem] h-[2px] w-[0.55rem] rounded-full max-[359px]:left-[1.6rem]"
-              />
-              {childRow(child)}
-            </div>
-          ))}
-        </div>
-      )}
-      {(v === 'A' || v === 'C') &&
-        kids.map((child) => (
-          <div
-            key={child}
-            id={`module-${child}`}
-            className={cn('pr-1 pl-9 max-[359px]:pl-6', ring(child))}
-          >
-            {childRow(child)}
-          </div>
-        ))}
     </li>
   )
 }
@@ -254,11 +187,6 @@ export function ModulesSettings({ highlight }: { highlight?: ModuleId }) {
   const router = useRouter()
   const [states, setStates] = useState(() => loaded && statesOf(loaded))
   const [asking, setAsking] = useState<ModuleId | null>(null)
-  // PROTO #1097 (not to merge): ?v=A|B|C|D picks how children show.
-  const [v, setV] = useState('A')
-  useEffect(() => {
-    setV(new URLSearchParams(window.location.search).get('v') ?? 'A')
-  }, [])
 
   // The layout reads the modules again on each navigation.
   useEffect(() => {
@@ -329,7 +257,6 @@ export function ModulesSettings({ highlight }: { highlight?: ModuleId }) {
                 <ModuleItem
                   key={id}
                   id={id}
-                  v={v}
                   states={states}
                   highlight={highlight}
                   onSwitch={onSwitch}
