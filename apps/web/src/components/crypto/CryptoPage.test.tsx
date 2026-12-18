@@ -14,6 +14,7 @@ const api = vi.hoisted(() => ({
   cryptoControllerPortfolio: vi.fn(),
   cryptoControllerRefreshPortfolio: vi.fn(),
   cryptoControllerSettings: vi.fn(),
+  dashboardControllerHistory: vi.fn(),
 }))
 const toast = vi.hoisted(() =>
   Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
@@ -229,6 +230,22 @@ describe('CryptoPage', () => {
     api.cryptoControllerSettings.mockImplementation(() =>
       ok({ priceApiEnabled: true, walletSyncEnabled: true }),
     )
+    // Two past month ends of crypto, then the current month.
+    api.dashboardControllerHistory.mockImplementation(() =>
+      ok({
+        months: ['2026-09', '2026-10', '2026-11'].map((month, i) => ({
+          month,
+          incomeCents: 0,
+          expenseCents: 0,
+          netCents: 0,
+          netWorthCents: null,
+          accounts: [
+            { accountId: 'a', type: 'crypto', balanceCents: 500_000 + i },
+            { accountId: 'b', type: 'checking', balanceCents: 99_900 },
+          ],
+        })),
+      }),
+    )
   })
 
   afterEach(() => {
@@ -265,11 +282,19 @@ describe('CryptoPage', () => {
     const summary = await screen.findByRole('region', {
       name: 'Valeur de vos cryptos',
     })
-    // « C · Les actifs d'abord » (#1095): the value and what it gained
-    // since it was bought, nothing else.
-    expect(text(summary.textContent)).toBe(
-      'Valeur de vos cryptos7 691 €+2 686 € depuis l’achat',
+    // Like the dashboard's « Patrimoine » (#1095): the value, what the
+    // period gained since the first month end shown, the date; the curve
+    // has no figure of its own.
+    await waitFor(() =>
+      expect(text(summary.textContent)).toBe(
+        'Valeur de vos cryptos7 691 €+2 691 €Aujourd’hui',
+      ),
     )
+    expect(
+      within(summary).getByRole('slider', {
+        name: 'Valeur de vos cryptos en fin de mois',
+      }),
+    ).toBeInTheDocument()
     const assets = screen.getByRole('list', { name: 'Actifs' })
     const rows = within(assets).getAllByRole('listitem')
     // Each priced asset by value, the euros waiting, the unpriced last.

@@ -20,3 +20,9 @@ export {
 export { ALL_MONTHS, REVIEW_SEARCH } from './transaction-search'
 export { AddPill, SectionTitle } from './SectionTitle'
 export { PillChoice } from './PillChoice'
+export {
+  pointLabel,
+  WorthAside,
+  WorthCurve,
+  type WorthPoint,
+} from './WorthCurve'

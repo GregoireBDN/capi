@@ -31,7 +31,6 @@ import { splitParts } from './wallet-assets'
 import { AssetBadge } from './AssetBadge'
 import { PortfolioBusy } from './PortfolioBusy'
 import { AccountsCard } from './CryptoAccountsCard'
-import { CryptoCurve } from './CryptoCurve'
 import { PortfolioSummary } from './PortfolioSummary'
 
 /**
@@ -213,7 +212,6 @@ export function CryptoPage() {
                 refreshing={refresh.isPending}
                 live={live}
               />
-              <CryptoCurve />
               <AssetsCard
                 data={data}
                 settling={pricesSettling(data, live || refresh.isPending)}
