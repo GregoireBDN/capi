@@ -2,8 +2,11 @@ import { cn } from '@capi/ui'
 import { useId } from 'react'
 import { VaultScan } from './VaultScan'
 
-/** What the vault is doing: shut, scanning a face, said yes, opening. */
-export type VaultPhase = 'closed' | 'scanning' | 'ok' | 'opening'
+/**
+ * What the vault is doing: shut, scanning a face, said yes, opening, then
+ * the view going in.
+ */
+export type VaultPhase = 'closed' | 'scanning' | 'ok' | 'opening' | 'entering'
 
 /** The scan shows at least this long, even when the vault answers at once. */
 export const VAULT_SCAN_MIN_MS = 1200
@@ -11,6 +14,8 @@ export const VAULT_SCAN_MIN_MS = 1200
 export const VAULT_OK_MS = 350
 /** The wheel, the bolts and the door, then the documents show. */
 export const VAULT_OPENING_MS = 1600
+/** The view diving into the open vault before its folders show. */
+export const VAULT_ENTER_MS = 520
 
 const METAL = 'fill-[#9aa7bb] dark:fill-[#5b6478]'
 /** The door's thickness, in slices behind its front. */
@@ -30,7 +35,8 @@ const RIVETS = [
  * Porte blindée » (2026-12-18). Pressing « Ouvrir » scans the face on the
  * door while Face ID checks (`scanning`), its corners go green (`ok`), then
  * the wheel turns half a round, the bolts slide in and the thick steel
- * door swings open on its hinges onto lit shelves (`opening`). With
+ * door swings open on its hinges onto lit shelves (`opening`), and the view
+ * dives in (`entering`: « qu'on rentre dans le coffre », the owner). With
  * « Réduire les animations » the caller opens at once.
  */
 export function VaultDoor({ phase }: { phase: VaultPhase }) {
@@ -39,24 +45,30 @@ export function VaultDoor({ phase }: { phase: VaultPhase }) {
       aria-hidden
       data-testid="vault-door"
       data-phase={phase}
-      className="group relative mx-auto size-[240px] [perspective:1000px] [transform-style:preserve-3d]"
+      className="relative mx-auto size-[240px] [transition:transform_520ms_cubic-bezier(0.55,0,0.85,0.35),opacity_220ms_linear_300ms] data-[phase=entering]:scale-[6] data-[phase=entering]:opacity-0"
     >
-      <VaultInside />
-      {/* The door, turning on its hinges (left edge). */}
-      <div className="absolute inset-0 origin-[10px_50%] transition-transform duration-[750ms] ease-[cubic-bezier(0.32,0.72,0,1)] [transform-style:preserve-3d] group-data-[phase=opening]:delay-[850ms] group-data-[phase=opening]:[transform:rotateY(-112deg)]">
-        <div className="absolute inset-[10px] rounded-[44px] bg-[#c3ccda] [backface-visibility:hidden] [transform:translateZ(-26px)_rotateY(180deg)] dark:bg-[#262d3c]">
-          <div className="absolute inset-x-[40px] top-1/2 h-[12px] -translate-y-1/2 rounded-full bg-[#9aa7bb] dark:bg-[#5b6478]" />
-        </div>
-        {SLICES.map((depth) => (
-          <div
-            key={depth}
-            className="absolute inset-[10px] rounded-[44px] bg-[linear-gradient(90deg,#b9c3d2,#8e9bb0)] dark:bg-[linear-gradient(90deg,#2f3647,#1a1f2b)]"
-            style={{ transform: `translateZ(-${depth}px)` }}
-          />
-        ))}
-        <div className="absolute inset-0 drop-shadow-[0_16px_20px_rgba(15,23,42,0.25)] [backface-visibility:hidden]">
-          <DoorFront />
-          <VaultScan />
+      {/* The door stays open while the view dives in. */}
+      <div
+        data-phase={phase === 'entering' ? 'opening' : phase}
+        className="group absolute inset-0 [perspective:1000px] [transform-style:preserve-3d]"
+      >
+        <VaultInside />
+        {/* The door, turning on its hinges (left edge). */}
+        <div className="absolute inset-0 origin-[10px_50%] transition-transform duration-[750ms] ease-[cubic-bezier(0.32,0.72,0,1)] [transform-style:preserve-3d] group-data-[phase=opening]:delay-[850ms] group-data-[phase=opening]:[transform:rotateY(-112deg)]">
+          <div className="absolute inset-[10px] rounded-[44px] bg-[#c3ccda] [backface-visibility:hidden] [transform:translateZ(-26px)_rotateY(180deg)] dark:bg-[#262d3c]">
+            <div className="absolute inset-x-[40px] top-1/2 h-[12px] -translate-y-1/2 rounded-full bg-[#9aa7bb] dark:bg-[#5b6478]" />
+          </div>
+          {SLICES.map((depth) => (
+            <div
+              key={depth}
+              className="absolute inset-[10px] rounded-[44px] bg-[linear-gradient(90deg,#b9c3d2,#8e9bb0)] dark:bg-[linear-gradient(90deg,#2f3647,#1a1f2b)]"
+              style={{ transform: `translateZ(-${depth}px)` }}
+            />
+          ))}
+          <div className="absolute inset-0 drop-shadow-[0_16px_20px_rgba(15,23,42,0.25)] [backface-visibility:hidden]">
+            <DoorFront />
+            <VaultScan />
+          </div>
         </div>
       </div>
     </div>

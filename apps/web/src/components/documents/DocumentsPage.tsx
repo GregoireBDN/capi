@@ -6,28 +6,20 @@ import {
   LockOpenIcon,
   PlusIcon,
   ScanFaceIcon,
-  FolderLockIcon,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { toast } from 'sonner'
 import type { AccountDto, DocumentDto, VaultStatusDto } from '#/api/types.gen'
 import { filedDay, SHORT_MONTHS } from './filed-day'
-import {
-  usePageActionsSlot,
-  usePageTitleEndSlot,
-  PageHeader,
-  menuPageLead,
-} from '#/components/app-shell'
+import { usePageActionsSlot } from '#/components/app-shell'
 import { DriveLogo, useDrivePicker } from '#/components/drive'
 import { dataKeyKeys, dataKeyQuery } from '#/components/data-key'
 import { passkeysSupported, protectDataWithPasskey } from '#/lib/passkeys'
 import { accountsQuery } from '#/lib/queries'
 import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
-import { YearNavigator } from '#/components/month'
 import {
   documentMonth,
-  documentYears,
   formatSize,
   MONTH_NAMES,
   yearSections,
@@ -36,6 +28,7 @@ import type { DocumentSection } from './document-groups'
 import { DocumentDisc, KIND_LOOK } from './DocumentDisc'
 import type { DocumentSheetTarget } from './DocumentSheet'
 import { DocumentSheet } from './DocumentSheet'
+import { DocumentsHead, shownYear } from './DocumentsHead'
 import { VaultClosed } from './VaultClosed'
 import { rise, useFolderPick, VaultEmpty } from './VaultEmpty'
 import {
@@ -265,11 +258,16 @@ function FaceIdNextTime() {
  * below as folders (an account, the payslips, the receipts), a folder
  * opening on its months; the space used.
  */
-function VaultOpen({ status }: { status: VaultStatusDto }) {
+function VaultOpen({
+  status,
+  year,
+}: {
+  status: VaultStatusDto
+  year: number | null
+}) {
   const queryClient = useQueryClient()
   const documents = useQuery(documentsQuery)
   const accounts = useQuery(accountsQuery)
-  const [year, setYear] = useState<number | null>(null)
   const [folderKey, setFolderKey] = useState<string | null>(null)
   const [target, setTarget] = useState<DocumentSheetTarget | null>(null)
   const { input, ...adding } = useFolderPick()
@@ -304,23 +302,12 @@ function VaultOpen({ status }: { status: VaultStatusDto }) {
   })
 
   const docs = documents.data ?? []
-  const years = documentYears(docs)
-  const currentYear = Number(
-    new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Europe/Paris',
-      year: 'numeric',
-    }).format(new Date()),
-  )
-  // The latest year with documents until one is chosen.
-  const shown = year ?? years.at(0) ?? currentYear
+  const shown = shownYear(docs, year)
   const sections = yearSections(docs, shown, accounts.data ?? [])
   // The folder opened, kept from one year to the next while it has documents.
   const folder = sections.find((section) => section.key === folderKey)
   const open = (doc: DocumentDto) => setTarget({ mode: 'edit', document: doc })
 
-  // The lock with its countdown and « Ajouter », beside the page's title
-  // (the owner, 2026-12-09); in place outside the shell.
-  const titleEnd = usePageTitleEndSlot()
   // The time the vault stays open is the page's, not « Ajouter »'s (the
   // owner, 2026-12-09): a pill of its own in the app's header, a tap
   // closing the vault; only a round + beside the title.
@@ -338,8 +325,13 @@ function VaultOpen({ status }: { status: VaultStatusDto }) {
       )}
     </Button>
   )
+  // « Ajouter » under the head, the year's ‹ › at the title's end (the
+  // owner, 2026-12-18).
   const vaultBar = (
     <>
+      <Button iconStart={<PlusIcon />} onClick={() => adding.pick()}>
+        Ajouter un PDF
+      </Button>
       {drive.available && (
         <Button
           variant="secondary"
@@ -352,14 +344,6 @@ function VaultOpen({ status }: { status: VaultStatusDto }) {
           <DriveLogo />
         </Button>
       )}
-      <Button
-        iconOnly
-        aria-label="Ajouter un document"
-        onClick={() => adding.pick()}
-        className="pointer-coarse:touch-hitbox relative size-[40px] min-h-0 rounded-full p-0 [&_svg]:size-[18px]"
-      >
-        <PlusIcon />
-      </Button>
       <input
         ref={input}
         type="file"
@@ -378,15 +362,7 @@ function VaultOpen({ status }: { status: VaultStatusDto }) {
 
   return (
     <div className="space-y-4">
-      {docs.length > 0 && (
-        <YearNavigator
-          year={shown}
-          max={Math.max(currentYear, years.at(0) ?? currentYear)}
-          years={[...years].reverse()}
-          onYearChange={setYear}
-        />
-      )}
-      {titleEnd ? createPortal(vaultBar, titleEnd) : vaultBar}
+      <div className="flex items-center gap-2">{vaultBar}</div>
       {headerSlot ? createPortal(timerPill, headerSlot) : timerPill}
 
       <FaceIdNextTime />
@@ -447,9 +423,14 @@ function VaultOpen({ status }: { status: VaultStatusDto }) {
  */
 export function DocumentsPage({ email }: { email: string }) {
   const vault = useQuery(vaultQuery)
+  const [year, setYear] = useState<number | null>(null)
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <PageHeader title="Documents" {...menuPageLead(<FolderLockIcon />)} />
+      <DocumentsHead
+        open={vault.data?.open === true}
+        year={year}
+        onYearChange={setYear}
+      />
       {vault.isPending && (
         <div className="flex justify-center py-10">
           <Spinner />
@@ -457,7 +438,7 @@ export function DocumentsPage({ email }: { email: string }) {
       )}
       {vault.data &&
         (vault.data.open ? (
-          <VaultOpen status={vault.data} />
+          <VaultOpen status={vault.data} year={year} />
         ) : (
           <VaultClosed status={vault.data} email={email} />
         ))}

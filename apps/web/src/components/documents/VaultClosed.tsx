@@ -10,14 +10,17 @@ import { needsReauth } from '#/lib/reauth'
 import { formatSize } from './document-groups'
 import {
   VAULT_OK_MS,
+  VAULT_ENTER_MS,
   VAULT_OPENING_MS,
   VAULT_SCAN_MIN_MS,
   VaultDoor,
 } from './VaultDoor'
 import type { VaultPhase } from './VaultDoor'
+import { accountsQuery } from '#/lib/queries'
 import {
   afterVaultChanged,
   documentErrorMessage,
+  documentsQuery,
   unlockVault,
   vaultLockedReason,
 } from './queries'
@@ -54,7 +57,14 @@ export function VaultClosed({
         setPhase('ok')
         await wait(VAULT_OK_MS)
         setPhase('opening')
-        await wait(VAULT_OPENING_MS)
+        // The list loads while the door swings: no spinner after it.
+        await Promise.all([
+          wait(VAULT_OPENING_MS),
+          queryClient.prefetchQuery(documentsQuery),
+          queryClient.prefetchQuery(accountsQuery),
+        ])
+        setPhase('entering')
+        await wait(VAULT_ENTER_MS)
       }
       await queryClient.invalidateQueries({ queryKey: dataKeyKeys.all })
       await afterVaultChanged(queryClient)
@@ -78,10 +88,11 @@ export function VaultClosed({
       {/* On the page, no card (the owner, 2026-12-18). */}
       <section
         aria-label="Coffre"
-        className="flex flex-col items-center gap-5 pt-4 text-center"
+        data-phase={phase}
+        className="group/vault flex flex-col items-center gap-5 overflow-x-clip pt-4 text-center"
       >
         <VaultDoor phase={phase} />
-        <div className="space-y-1">
+        <div className="space-y-1 transition-opacity duration-150 group-data-[phase=entering]/vault:opacity-0">
           <h2 className="text-lg font-semibold tracking-tight">
             {PHASE_TITLES[phase]}
           </h2>
@@ -100,6 +111,7 @@ export function VaultClosed({
             )
           }
           disabled={unlock.isPending || phase !== 'closed'}
+          className="transition-opacity duration-150 group-data-[phase=entering]/vault:opacity-0!"
           onClick={() => {
             if (!status.keyUnlocked) return setAsk('password')
             scan()
@@ -142,6 +154,7 @@ const PHASE_TITLES: Record<VaultPhase, string> = {
   scanning: 'Vérification…',
   ok: 'C’est vous',
   opening: 'Ouverture…',
+  entering: 'Ouverture…',
 }
 
 function wait(ms: number): Promise<void> {

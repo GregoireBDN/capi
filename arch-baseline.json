@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1803, "lines": 270152 },
+  "sources": { "files": 1804, "lines": 270228 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -374,7 +374,7 @@
       "apps/web/src/components/categories/CategoryPicker.tsx": 515,
       "apps/web/src/components/crypto/CryptoSourceFields.tsx": 484,
       "apps/mcp/src/tools/envelope-writes.ts": 487,
-      "apps/web/src/components/documents/DocumentsPage.tsx": 466,
+      "apps/web/src/components/documents/DocumentsPage.tsx": 447,
       "apps/api/src/payslips/pdf/payslip-pdf.parser.ts": 505,
       "apps/web/src/components/crypto/ExchangeImportSheet.tsx": 465,
       "apps/api/src/auth/oidc/oidc.service.ts": 497,
@@ -967,7 +967,7 @@
       }
     },
     "complex": {
-      "count": 134,
+      "count": 133,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1140,7 +1140,6 @@
         "apps/web/src/components/documents/DocumentSheet.tsx DocumentSheet": [
           23
         ],
-        "apps/web/src/components/documents/DocumentsPage.tsx VaultOpen": [18],
         "apps/web/src/components/documents/Receipt.tsx ReceiptViewer": [17],
         "apps/web/src/components/envelopes/AddWithdrawSheet.tsx AddWithdrawSheet": [
           16
@@ -2026,5 +2025,5 @@
     }
   },
   "updatedOn": "2026-12-18",
-  "updatedAt": "5adabf2"
+  "updatedAt": "a3aab1a"
 }

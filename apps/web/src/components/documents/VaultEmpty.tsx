@@ -65,7 +65,7 @@ export function useFolderPick() {
 export function rise(index: number) {
   return {
     className:
-      'animate-in fade-in slide-in-from-bottom-3 zoom-in-95 duration-500 ease-out [animation-fill-mode:both] motion-reduce:animate-none',
+      'animate-in fade-in zoom-in-90 slide-in-from-bottom-2 duration-500 ease-out [animation-fill-mode:both] motion-reduce:animate-none',
     style: { animationDelay: `${index * 70}ms` },
   }
 }
