@@ -1,4 +1,4 @@
-import { cn } from '@capi/ui'
+import { Button, cn } from '@capi/ui'
 import { PlusIcon } from 'lucide-react'
 import { useRef } from 'react'
 import type { DocumentKind } from '#/api/types.gen'
@@ -68,4 +68,18 @@ export function rise(index: number) {
       'animate-in fade-in zoom-in-90 slide-in-from-bottom-2 duration-500 ease-out [animation-fill-mode:both] motion-reduce:animate-none',
     style: { animationDelay: `${index * 70}ms` },
   }
+}
+
+/** « + Ajouter un PDF », the whole width under the head (the owner). */
+export function AddPdfButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button
+      size="lg"
+      className="flex-1"
+      iconStart={<PlusIcon />}
+      onClick={onClick}
+    >
+      Ajouter un PDF
+    </Button>
+  )
 }

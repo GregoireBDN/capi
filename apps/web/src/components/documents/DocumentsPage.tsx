@@ -4,7 +4,6 @@ import {
   ChevronRightIcon,
   FolderOpenIcon,
   LockOpenIcon,
-  PlusIcon,
   ScanFaceIcon,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -30,7 +29,7 @@ import type { DocumentSheetTarget } from './DocumentSheet'
 import { DocumentSheet } from './DocumentSheet'
 import { DocumentsHead, shownYear } from './DocumentsHead'
 import { VaultClosed } from './VaultClosed'
-import { rise, useFolderPick, VaultEmpty } from './VaultEmpty'
+import { AddPdfButton, rise, useFolderPick, VaultEmpty } from './VaultEmpty'
 import {
   afterVaultChanged,
   documentKeys,
@@ -329,14 +328,7 @@ function VaultOpen({
   // owner, 2026-12-18).
   const vaultBar = (
     <>
-      <Button
-        size="lg"
-        className="flex-1"
-        iconStart={<PlusIcon />}
-        onClick={() => adding.pick()}
-      >
-        Ajouter un PDF
-      </Button>
+      <AddPdfButton onClick={() => adding.pick()} />
       {drive.available && (
         <Button
           variant="secondary"
