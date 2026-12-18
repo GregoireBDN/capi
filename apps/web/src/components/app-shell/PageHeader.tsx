@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom'
 import { useId } from 'react'
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 import {
   Button,
   CountPill,
@@ -23,6 +23,7 @@ import {
   useSetPageTitleEndSlot,
 } from './page-actions'
 import type { PageAction } from './page-actions'
+import { TrailingUnderProvider, useTrailingFit } from './trailing-fit'
 
 interface PageHeaderProps {
   title: string
@@ -55,6 +56,8 @@ interface PageHeaderProps {
   /**
    * At the end of the title's row, centred like `leading` (Budget's month
    * keys, the owner's « C · Titre et mois ensemble »), with `leading`.
+   * When the title would no longer keep one line beside it, it goes under
+   * the title, after the description, drawn small (#1206).
    */
   trailing?: ReactNode
 }
@@ -104,6 +107,61 @@ function titleClass({
 }
 
 /**
+ * The title on one line, unseen: how wide it wants to be beside the keys
+ * (`useTrailingFit`).
+ */
+function TitleMeasure({
+  ref,
+  children,
+}: {
+  ref: Ref<HTMLSpanElement>
+  children: ReactNode
+}) {
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none invisible absolute inset-x-0 top-0 h-0 overflow-hidden"
+    >
+      <span
+        ref={ref}
+        className="block w-max max-w-none text-xl font-semibold tracking-tight whitespace-nowrap [&>span]:block [&>span]:w-max [&>span]:whitespace-nowrap"
+      >
+        {children}
+      </span>
+    </div>
+  )
+}
+
+/** The subtitle, then the keys when they went under the title (#1206). */
+function HeaderDescription({
+  description,
+  under,
+  truncate,
+}: {
+  description: ReactNode
+  under: ReactNode
+  truncate: boolean
+}) {
+  if (!description && !under) return null
+  return (
+    <div className={cn(under && 'flex items-center gap-2.5')}>
+      {description && (
+        <p
+          className={cn(
+            'text-muted-foreground text-xs md:text-sm',
+            truncate && 'truncate leading-snug',
+            under && 'min-w-0',
+          )}
+        >
+          {description}
+        </p>
+      )}
+      {under && <TrailingUnderProvider value>{under}</TrailingUnderProvider>}
+    </div>
+  )
+}
+
+/**
  * Title block shared by every page of the authenticated app. On phones the
  * title stays on one line (`text-xl` fits « Prévision fin de mois » at
  * 320px: keep new titles that short) and the description goes below in a
@@ -135,6 +193,8 @@ export function PageHeader({
   )
 
   const lead = pageLead(back, leading)
+  const fit = useTrailingFit(Boolean(trailing), title)
+  const beside = fit.under ? undefined : trailing
   return (
     <header>
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
@@ -147,10 +207,28 @@ export function PageHeader({
           {/* « ‹ » before the title, centred on the title and its subtitle
               together (#957, the owner's « D · Pastille »). */}
           {lead}
-          <div className={cn(lead && 'min-w-0 flex-1')}>
+          <div
+            ref={fit.column}
+            className={cn('relative', lead && 'min-w-0 flex-1')}
+          >
+            {trailing && (
+              <TitleMeasure ref={fit.measure}>
+                <span
+                  className={titleClass({
+                    back,
+                    leading,
+                    trailing,
+                    compactTitle,
+                  })}
+                >
+                  {title}
+                </span>
+              </TitleMeasure>
+            )}
             {/* 44px high, so what a section puts at its end (#401) moves
                 nothing when it arrives. */}
             <div
+              ref={fit.row}
               className={cn(
                 'flex items-center gap-x-2 gap-y-1',
                 back ? 'flex-nowrap' : 'min-h-8 flex-wrap',
@@ -162,7 +240,12 @@ export function PageHeader({
                   'min-w-0 text-xl font-semibold tracking-tight',
                   // Beside the « ‹ »: one line, cut with … (the full name
                   // is in the page's settings), the subtitle right under.
-                  titleClass({ back, leading, trailing, compactTitle }),
+                  titleClass({
+                    back,
+                    leading,
+                    trailing: beside,
+                    compactTitle,
+                  }),
                 )}
               >
                 {title}
@@ -177,18 +260,17 @@ export function PageHeader({
                 className="ml-auto flex shrink-0 items-center gap-2 empty:hidden"
               />
             </div>
-            {description && (
-              <p
-                className={cn(
-                  'text-muted-foreground text-xs md:text-sm',
-                  back && 'truncate leading-snug',
-                )}
-              >
-                {description}
-              </p>
-            )}
+            <HeaderDescription
+              description={description}
+              under={fit.under ? trailing : undefined}
+              truncate={Boolean(back)}
+            />
           </div>
-          {trailing}
+          {beside && (
+            <div ref={fit.keys} className="flex shrink-0">
+              {beside}
+            </div>
+          )}
         </div>
         {inShell
           ? // They need JavaScript anyway: the menu appears once the header
