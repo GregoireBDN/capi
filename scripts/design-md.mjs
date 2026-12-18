@@ -376,7 +376,7 @@ function frontMatter() {
     '# apps/web/src/globals.css: never edit by hand, run `node scripts/design-md.mjs --write`.',
     'version: alpha',
     'name: Capi',
-    'description: « Net chiffré » (direction E): flat white cards with one soft shadow on a grey-blue page (light) or graphite (dark), one serif italic figure per screen, one royal blue for action, glass only for what floats, phone first.',
+    'description: « Net chiffré » (direction E): flat white cards with one soft shadow on a grey-blue page (light) or graphite (dark), one big narrow figure per screen, one royal blue for action, glass only for what floats, phone first.',
     'colors:',
   ]
   for (const mode of ['light', 'dark']) {

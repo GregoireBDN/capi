@@ -39,7 +39,7 @@ export function MenuPage({ user }: { user: UserDto }) {
 
       <Link
         to={ROUTES.settings}
-        className="glass-card rounded-card flex min-h-16 items-center gap-3 p-3 no-underline focus-visible:ring-ring/50 outline-none focus-visible:ring-3"
+        className="card-surface rounded-card flex min-h-16 items-center gap-3 p-3 no-underline focus-visible:ring-ring/50 outline-none focus-visible:ring-3"
       >
         <Avatar name={user.name} size="sm" />
         <span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -61,7 +61,7 @@ export function MenuPage({ user }: { user: UserDto }) {
       {todos.length > 0 && (
         <Link
           to={ROUTES.todo}
-          className="glass-card rounded-card flex min-h-16 items-center gap-3 p-3 no-underline focus-visible:ring-ring/50 outline-none focus-visible:ring-3"
+          className="card-surface rounded-card flex min-h-16 items-center gap-3 p-3 no-underline focus-visible:ring-ring/50 outline-none focus-visible:ring-3"
         >
           <span
             aria-hidden

@@ -332,7 +332,7 @@ function ElementRow({
       style={sortable.style}
       className={cn(
         // One tile per element, so each line stands apart (#495).
-        'glass-card rounded-control flex min-h-[3.2rem] items-center gap-0.5 px-1 transition-shadow',
+        'card-surface rounded-control flex min-h-[3.2rem] items-center gap-0.5 px-1 transition-shadow',
         sortable.dragging && 'shadow-glass-lg ring-primary/50 ring-2',
       )}
     >

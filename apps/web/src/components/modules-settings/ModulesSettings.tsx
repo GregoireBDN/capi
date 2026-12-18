@@ -163,7 +163,7 @@ function ModuleItem({
     <li
       id={`module-${id}`}
       className={cn(
-        'glass-card rounded-card scroll-mt-24 overflow-hidden',
+        'card-surface rounded-card scroll-mt-24 overflow-hidden',
         highlight === id && 'ring-primary/60 ring-2',
       )}
     >

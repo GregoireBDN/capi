@@ -22,7 +22,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'The tiles of the phone’s Menu screen (#709): an opaque glass card per page, its icon in a square tinted with one chart hue (like `CategoryIcon`), its name, at most one short fact under it. Two a row on a phone, three from `sm` up. Pass a router `Link` with `asChild`.',
+          'The tiles of the phone’s Menu screen (#709): an opaque card per page (`card-surface`), its icon in a square tinted with one chart hue (like `CategoryIcon`), its name, at most one short fact under it. Two a row on a phone, three from `sm` up. Pass a router `Link` with `asChild`.',
       },
     },
   },

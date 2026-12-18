@@ -58,7 +58,7 @@ export function VividBlock({
   return (
     <li
       data-status={status}
-      className="glass-card min-w-0 overflow-hidden rounded-2xl"
+      className="card-surface min-w-0 overflow-hidden rounded-2xl"
     >
       <button
         type="button"

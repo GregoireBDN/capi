@@ -41,7 +41,7 @@ export function ScriptKeys({ email }: { email: string }) {
         keys.length > 0 && (
           <ul
             aria-label="Clés d’accès"
-            className="glass-card rounded-card overflow-hidden py-1"
+            className="card-surface rounded-card overflow-hidden py-1"
           >
             {keys.map((key) => (
               <AccessRow

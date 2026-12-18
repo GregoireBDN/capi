@@ -170,7 +170,7 @@ function CushionCard({
       <button
         type="button"
         onClick={onOpen}
-        className="glass-card focus-visible:ring-ring flex w-full items-center gap-3 rounded-2xl p-4 text-left outline-none focus-visible:ring-2"
+        className="card-surface focus-visible:ring-ring flex w-full items-center gap-3 rounded-2xl p-4 text-left outline-none focus-visible:ring-2"
       >
         <span
           aria-hidden="true"
@@ -197,7 +197,7 @@ function CushionCard({
     <Link
       to={ROUTES.envelope}
       params={{ envelopeId: cushion.envelopeId }}
-      className="glass-card focus-visible:ring-ring flex items-center gap-3 rounded-2xl p-4 outline-none focus-visible:ring-2"
+      className="card-surface focus-visible:ring-ring flex items-center gap-3 rounded-2xl p-4 outline-none focus-visible:ring-2"
     >
       <EnvelopeAvatar envelope={cushion} />
       <span className="min-w-0 flex-1 space-y-1.5">

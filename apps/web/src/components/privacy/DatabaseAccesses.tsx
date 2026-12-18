@@ -50,7 +50,7 @@ export function DatabaseAccessesView({ data }: { data: DatabaseAccessesDto }) {
       </h2>
       <ul
         aria-labelledby="transparency-title"
-        className="glass-card rounded-card overflow-hidden py-1"
+        className="card-surface rounded-card overflow-hidden py-1"
       >
         {data.accesses.length === 0 ? (
           <li className="flex items-center gap-3 px-3 py-2.5">

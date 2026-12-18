@@ -215,7 +215,7 @@ function Hero({
       {payslip ? (
         <PayCheque payslip={payslip} onOpen={() => onOpen(payslip.id)} />
       ) : (
-        <div className="glass-card space-y-3 rounded-[22px] px-4 py-5 text-center">
+        <div className="card-surface space-y-3 rounded-[22px] px-4 py-5 text-center">
           <p className="text-muted-foreground text-sm">
             Pas de fiche de paie en {name}.
           </p>

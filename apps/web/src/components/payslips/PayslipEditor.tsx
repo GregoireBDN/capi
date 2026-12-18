@@ -316,7 +316,7 @@ export function PayslipEditor({
           <Notice>Les lignes ne retombent pas sur le net.</Notice>
         )}
         {proposed ? (
-          <Label className="glass-well rounded-card flex min-h-11 items-center gap-3 p-3 font-normal">
+          <Label className="raised-surface rounded-card flex min-h-11 items-center gap-3 p-3 font-normal">
             <span className="bg-chart-income/15 text-chart-income grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-4">
               <CheckIcon />
             </span>
@@ -335,7 +335,7 @@ export function PayslipEditor({
           </p>
         )}
         {offersSalary && (
-          <Label className="glass-well rounded-card flex min-h-11 items-center gap-3 p-3 font-normal">
+          <Label className="raised-surface rounded-card flex min-h-11 items-center gap-3 p-3 font-normal">
             <span className="bg-chart-income/15 text-chart-income grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-4">
               <WalletIcon />
             </span>

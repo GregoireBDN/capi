@@ -76,7 +76,7 @@ export function ForecastSettings({
       {accounts.length > 1 && (
         <fieldset className="space-y-1">
           <legend className="mb-1 px-1 text-sm font-semibold">Comptes</legend>
-          <div className="glass-card rounded-card px-1 py-1">
+          <div className="card-surface rounded-card px-1 py-1">
             {accounts.map((account) => {
               const checked = selectedIds.includes(account.id)
               return (
@@ -142,7 +142,7 @@ export function ForecastSettings({
         </Field>
       </form>
 
-      <div className="glass-card rounded-card flex min-h-14 items-center gap-3 px-4 py-2">
+      <div className="card-surface rounded-card flex min-h-14 items-center gap-3 px-4 py-2">
         <Label
           htmlFor={`${id}-variable`}
           className="flex-1 flex-col items-start gap-0 font-normal"

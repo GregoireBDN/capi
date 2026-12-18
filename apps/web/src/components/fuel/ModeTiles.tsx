@@ -5,8 +5,8 @@ import type { FuelShareMode } from '#/api/types.gen'
 /**
  * The fuel share's mode as tiles (#963, 2026-12-13: « Moitié » folded
  * into the % tile, half is 50 %; then simple icons; then no ring: depth and
- * a check). The other tile sits hollow (`glass-bar`), the chosen one rises
- * (`glass-card`) on a pale primary tint, its icon on a primary disc and a
+ * a check). The other tile sits hollow (`track-surface`), the chosen one rises
+ * (`card-surface`) on a pale primary tint, its icon on a primary disc and a
  * check on that disc; one colour for all (the owner, no colour per choice).
  * « Au km » (#964) is the third. A tap picks.
  */
@@ -57,8 +57,8 @@ export function ModeTiles({
             className={cn(
               'flex min-w-0 flex-1 flex-col items-center gap-1.5 rounded-2xl px-0.5 py-3 text-xs transition-shadow',
               on
-                ? 'glass-card bg-primary/12 text-foreground font-medium'
-                : 'glass-bar text-muted-foreground',
+                ? 'card-surface bg-primary/12 text-foreground font-medium'
+                : 'track-surface text-muted-foreground',
             )}
           >
             <span

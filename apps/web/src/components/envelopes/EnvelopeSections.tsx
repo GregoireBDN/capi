@@ -85,7 +85,7 @@ export function AccountsSection({ envelope }: { envelope: EnvelopeDetailDto }) {
         {envelope.accounts.map((a) => (
           <li
             key={a.accountId}
-            className="glass-card flex items-center gap-2.5 rounded-2xl px-3 py-2.5"
+            className="card-surface flex items-center gap-2.5 rounded-2xl px-3 py-2.5"
           >
             <span
               aria-hidden
@@ -178,7 +178,7 @@ export function MonthlyEffort({
   )
     return null
   return (
-    <div className="glass-card flex items-center gap-3 rounded-2xl px-3 py-2.5">
+    <div className="card-surface flex items-center gap-3 rounded-2xl px-3 py-2.5">
       <span
         aria-hidden
         className="grid size-9 shrink-0 place-items-center rounded-full"

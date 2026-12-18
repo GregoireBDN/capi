@@ -30,16 +30,17 @@ import { Switch } from '../components/switch'
 import { Textarea } from '../components/textarea'
 
 /**
- * The fields in glass (#507, the owner's « B · Creusé »): a faint hollow with
- * no border (`glass-field`), the card's colour with a primary edge and a soft
- * glow on focus (`glass-field-focus`), the same in red when invalid, beside
- * an icon (`glass-field-invalid`). Shared as `fieldSurface` /
+ * The fields (#507, the owner's « B · Creusé », flat since E): a faint fill
+ * with no border (`field-fill`), the card's colour once filled
+ * (`field-filled`), the card's colour with a primary edge and a soft
+ * glow on focus (`field-focus`), the same in red when invalid, beside
+ * an icon (`field-invalid`). Shared as `fieldSurface` /
  * `fieldGroupSurface` with the pickers of `apps/web`. One phone on the page
  * (the Opérations toolbar) and in a sheet (a form); switch light / dark in
  * the toolbar.
  */
 const meta: Meta = {
-  title: 'Foundations/Champs en verre',
+  title: 'Foundations/Champs',
   parameters: { layout: 'fullscreen' },
   tags: ['!autodocs'],
 }
@@ -205,7 +206,7 @@ export const Champs: Story = {
         data-glass-frame
         className="bg-background text-foreground relative w-[390px] overflow-hidden rounded-[1.6rem] shadow-[0_0_0_1px_rgb(0_0_0/8%)]"
       >
-        <div className="glass-chrome flex h-12 items-center px-4 text-[17px] font-semibold">
+        <div className="bg-glass-chrome shadow-glass-chrome flex h-12 backdrop-blur-(--glass-blur) items-center px-4 text-[17px] font-semibold">
           Opérations
         </div>
         <Toolbar />

@@ -154,7 +154,7 @@ export const Outline: Story = {
     docs: {
       description: {
         story:
-          'Outline visual style, in glass (#506): no border, a faint fill of the intent’s colour (secondary: the glass fill).',
+          'Outline visual style, since #506: no border, a faint fill of the intent’s colour (secondary: the glass fill).',
       },
     },
   },
@@ -239,7 +239,7 @@ const INTENTS = [
 const STYLES = ['solid', 'outline', 'ghost', 'link'] as const
 
 /** Every intent × style, on the page and on a card (#506). */
-function GlassMatrix() {
+function IntentMatrix() {
   const grid = (
     <div className="grid grid-cols-[auto_repeat(4,auto)] items-center gap-2">
       <span />
@@ -282,26 +282,27 @@ function GlassMatrix() {
   return (
     <div className="bg-background flex flex-wrap gap-6 p-4">
       {grid}
-      <div className="glass-card rounded-card p-4">{grid}</div>
+      <div className="card-surface rounded-card p-4">{grid}</div>
     </div>
   )
 }
 
 /**
- * In glass (#506, « Voile »): solid buttons get a sheen and a soft shadow in
- * their colour; secondary and outline buttons are a faint fill with no
- * border; icon-only buttons are round. On the page and on a card.
+ * Every intent (#506, « Voile », flat since E): solid buttons get a soft
+ * shadow in their colour (`key-shadow`), no sheen; secondary and outline
+ * buttons are a faint fill with no border; icon-only buttons are round. On
+ * the page and on a card.
  */
-export const Glass: Story = {
+export const Intents: Story = {
   parameters: { layout: 'fullscreen' },
-  render: () => <GlassMatrix />,
+  render: () => <IntentMatrix />,
 }
 
-export const GlassDark: Story = {
-  name: 'Glass (dark)',
+export const IntentsDark: Story = {
+  name: 'Intents (dark)',
   parameters: { layout: 'fullscreen' },
   globals: { theme: 'dark' },
-  render: () => <GlassMatrix />,
+  render: () => <IntentMatrix />,
 }
 
 export const Sizes: Story = {

@@ -67,7 +67,7 @@ export function EnvelopeTalkBar({
         left > 0 ? `reste ${formatWholeEuros(left)}` : 'objectif atteint',
       ].join(', ')}
       data-slot="envelope-talk-bar"
-      className="@container/talk bg-card flex h-11 overflow-hidden rounded-2xl text-sm font-bold whitespace-nowrap tabular-nums shadow-[var(--glass-edge),var(--glass-shadow-md)] [&_svg]:size-4 [&_svg]:shrink-0"
+      className="@container/talk bg-card flex h-11 overflow-hidden rounded-2xl text-sm font-bold whitespace-nowrap tabular-nums shadow-[var(--glass-shadow-md)] [&_svg]:size-4 [&_svg]:shrink-0"
     >
       {parts.map((part, i) => (
         <span

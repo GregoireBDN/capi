@@ -189,7 +189,7 @@ function Ways({
           type="button"
           aria-label={name}
           onClick={() => onConnect(way)}
-          className="glass-bar text-foreground focus-visible:ring-ring/50 flex min-h-[76px] flex-1 flex-col items-center justify-center gap-1.5 rounded-[14px] px-1 text-[15px] font-semibold whitespace-nowrap outline-none focus-visible:ring-3"
+          className="track-surface text-foreground focus-visible:ring-ring/50 flex min-h-[76px] flex-1 flex-col items-center justify-center gap-1.5 rounded-[14px] px-1 text-[15px] font-semibold whitespace-nowrap outline-none focus-visible:ring-3"
         >
           <Icon aria-hidden className="text-primary size-[24px]" />
           {label}
@@ -313,7 +313,7 @@ export function AssistantsCard({
   const [chosen, setChosen] = useState<AssistantId>('claude')
   const shown = states.filter((state) => state.assistant.id === chosen)
   return (
-    <div className="glass-card rounded-card space-y-4 p-3">
+    <div className="card-surface rounded-card space-y-4 p-3">
       <ul aria-label="Assistants" className="grid grid-cols-3 gap-2">
         {states.map((state) => (
           <li key={state.assistant.id}>

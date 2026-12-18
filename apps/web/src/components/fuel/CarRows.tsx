@@ -50,7 +50,7 @@ export function CarRows({
           key={car.id}
           type="button"
           onClick={() => onOpen(car)}
-          className="glass-card block w-full space-y-2 rounded-2xl p-2.5 text-left"
+          className="card-surface block w-full space-y-2 rounded-2xl p-2.5 text-left"
         >
           <span className="flex min-h-11 items-center gap-3 px-1.5">
             <CarBadge car={car} contactName={name} />
@@ -118,8 +118,8 @@ export function OdometerCheck({ share }: { share: FuelShareDto }) {
       className={cn(
         'flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 text-left text-sm transition-shadow',
         on
-          ? 'glass-card bg-primary/12 text-foreground font-medium'
-          : 'glass-bar text-muted-foreground',
+          ? 'card-surface bg-primary/12 text-foreground font-medium'
+          : 'track-surface text-muted-foreground',
       )}
     >
       <span

@@ -119,7 +119,7 @@ function AccountEnvelopesCard({
               <Link
                 to={ROUTES.envelope}
                 params={{ envelopeId: e.envelopeId }}
-                className="glass-card focus-visible:ring-ring/50 flex min-h-16 items-center gap-3 rounded-2xl px-3 py-2.5 outline-none focus-visible:ring-[3px]"
+                className="card-surface focus-visible:ring-ring/50 flex min-h-16 items-center gap-3 rounded-2xl px-3 py-2.5 outline-none focus-visible:ring-[3px]"
               >
                 {/* No disc on the narrowest phones: the name keeps its room. */}
                 <EnvelopeAvatar envelope={e} className="max-[360px]:hidden" />
@@ -132,7 +132,7 @@ function AccountEnvelopesCard({
               </Link>
             </li>
           ))}
-          <li className="glass-card flex min-h-16 items-center gap-3 rounded-2xl px-3 py-2.5">
+          <li className="card-surface flex min-h-16 items-center gap-3 rounded-2xl px-3 py-2.5">
             <span
               aria-hidden
               className="size-9 shrink-0 rounded-full border max-[360px]:hidden"
@@ -278,7 +278,7 @@ function KeyRow({
   basisPoints: number
 }) {
   return (
-    <li className="glass-card flex min-h-14 items-center gap-3 rounded-2xl px-3 py-2">
+    <li className="card-surface flex min-h-14 items-center gap-3 rounded-2xl px-3 py-2">
       {avatar}
       <span className="min-w-0 flex-1 truncate font-medium">{name}</span>
       <span className="font-semibold tabular-nums">

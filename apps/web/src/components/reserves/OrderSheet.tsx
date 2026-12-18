@@ -64,7 +64,7 @@ export function OrderSheet({
         {order.map((reserve, index) => (
           <li
             key={reserve.envelopeId}
-            className="glass-card flex items-center gap-3 rounded-2xl p-2 pl-3"
+            className="card-surface flex items-center gap-3 rounded-2xl p-2 pl-3"
           >
             <span className="text-muted-foreground w-4 text-center text-sm font-semibold tabular-nums">
               {index + 1}

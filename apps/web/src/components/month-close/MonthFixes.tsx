@@ -151,7 +151,7 @@ export function MonthFixes({
   if (fixes.length === 0) {
     return (
       <section className="space-y-2">
-        <div className="glass-card rounded-card flex min-h-14 items-center gap-3 px-3 py-2.5">
+        <div className="card-surface rounded-card flex min-h-14 items-center gap-3 px-3 py-2.5">
           <span className="bg-chart-delta-good grid size-10 shrink-0 place-items-center rounded-full text-white">
             <CheckIcon aria-hidden className="size-[0.95rem]" strokeWidth={3} />
           </span>

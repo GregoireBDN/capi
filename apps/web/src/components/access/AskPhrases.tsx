@@ -55,7 +55,7 @@ export function AskPhrases({
       >
         Demander à l’IA
       </h2>
-      <ul className="glass-card rounded-card overflow-hidden py-1">
+      <ul className="card-surface rounded-card overflow-hidden py-1">
         {phrases.map((id) => {
           const { icon: Icon, tone } = LOOKS[id]!
           return (

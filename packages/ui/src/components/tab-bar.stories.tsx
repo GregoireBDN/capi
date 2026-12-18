@@ -32,10 +32,10 @@ function Bar({ count = 3 }: { count?: number }) {
   return (
     <div className="bg-background relative flex h-[420px] flex-col">
       <div className="flex-1 space-y-3 p-4">
-        <div className="glass-card rounded-card h-24" />
-        <div className="glass-card rounded-card h-24" />
+        <div className="card-surface rounded-card h-24" />
+        <div className="card-surface rounded-card h-24" />
         {/* Something to show through the glass, blurred. */}
-        <div className="glass-card rounded-card flex h-24 items-end justify-between p-4 text-xl font-semibold">
+        <div className="card-surface rounded-card flex h-24 items-end justify-between p-4 text-xl font-semibold">
           <span>Ledger</span>
           <span>4 576 €</span>
         </div>

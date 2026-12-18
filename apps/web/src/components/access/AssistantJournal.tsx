@@ -158,7 +158,7 @@ function Folded({
     (entry) => now.getTime() - Date.parse(entry.createdAt) < 7 * DAY_MS,
   ).length
   return (
-    <div className="glass-card rounded-card overflow-hidden">
+    <div className="card-surface rounded-card overflow-hidden">
       <button
         type="button"
         aria-expanded={open}

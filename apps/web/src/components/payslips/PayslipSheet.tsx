@@ -123,7 +123,7 @@ function Body({ payslip }: { payslip: PayslipDto }) {
       <PayslipPdf payslip={payslip} detailed={c.detailed} />
       <section
         aria-label="Du brut au net payé"
-        className="glass-card rounded-card @container space-y-4 p-3"
+        className="card-surface rounded-card @container space-y-4 p-3"
       >
         <Step
           icon={<WalletIcon />}
@@ -194,7 +194,7 @@ function Body({ payslip }: { payslip: PayslipDto }) {
       {c.employer !== null && (
         <section
           aria-label="Part de l’employeur"
-          className="glass-card rounded-card space-y-3 p-3"
+          className="card-surface rounded-card space-y-3 p-3"
         >
           <ItemRow
             density="compact"

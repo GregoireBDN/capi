@@ -153,7 +153,7 @@ function usePreview(file: File | null): string | null {
 }
 
 export const PILL =
-  'glass-bar focus-within:ring-ring/50 relative flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm focus-within:ring-[3px] active:scale-[0.98]'
+  'track-surface focus-within:ring-ring/50 relative flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm focus-within:ring-[3px] active:scale-[0.98]'
 
 /**
  * « Justificatif » of the transaction editor (#889, « B · Sous le montant »):

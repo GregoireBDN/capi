@@ -149,7 +149,7 @@ function discOf(month: SalaryMonthDto, payslip: PayslipDto) {
 }
 
 const TILE =
-  'glass-card focus-visible:ring-ring/50 flex w-full flex-col gap-1.5 rounded-2xl px-2.5 py-2 text-left max-[360px]:px-2 outline-none focus-visible:ring-[3px] active:scale-[0.97] transition-transform duration-150 ease-out motion-reduce:transition-none'
+  'card-surface focus-visible:ring-ring/50 flex w-full flex-col gap-1.5 rounded-2xl px-2.5 py-2 text-left max-[360px]:px-2 outline-none focus-visible:ring-[3px] active:scale-[0.97] transition-transform duration-150 ease-out motion-reduce:transition-none'
 
 function PayTile({
   month,

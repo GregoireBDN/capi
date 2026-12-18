@@ -12,7 +12,7 @@ const ITEMS = [
 
 /** A glass list: rows separated by space, never by a line (#291, #510). */
 function expectGlassRows(list: HTMLElement) {
-  expect(list).toHaveClass('glass-card', 'space-y-0.5')
+  expect(list).toHaveClass('card-surface', 'space-y-0.5')
   expect(list.className).not.toMatch(/\b(border|divide-y)\b/)
   const buttons = within(list).getAllByRole('button')
   expect(buttons).toHaveLength(ITEMS.length)

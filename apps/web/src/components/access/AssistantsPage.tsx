@@ -104,7 +104,7 @@ export function AssistantsPage({ email }: { email: string }) {
         ) : (
           <ul
             aria-label="Accès actifs"
-            className="glass-card rounded-card overflow-hidden py-1"
+            className="card-surface rounded-card overflow-hidden py-1"
           >
             {accesses.map((access) => (
               <AccessRow

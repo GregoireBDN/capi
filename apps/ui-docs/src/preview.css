@@ -7,7 +7,7 @@
 /* Prototypes use classes the library doesn't. */
 @source './prototypes';
 
-/* Foundations/Verre draws phone frames and Foundations/Alignement measures
+/* Foundations/Surfaces draws phone frames and Foundations/Alignement measures
  * the primitives as on the phone: the app's 22px root. */
 :root:has([data-glass-frame]),
 :root:has([data-app-root]) {

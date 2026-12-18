@@ -234,7 +234,7 @@ function TabBarLink({
  * The place in the middle that acts instead of navigating (the « + »,
  * #709): a round solid key in the primary colour inside the capsule, 40px
  * drawn and 44px to the touch (`touch-hitbox`; 48px until the owner's
- * « B · Compact », #1176), its shadow of its own colour (`glass-solid`),
+ * « B · Compact », #1176), its shadow of its own colour (`key-shadow`),
  * named for screen readers only. Its icon turns a quarter on a spring into a ✕ while what it opens
  * is open (`aria-expanded`).
  */
@@ -252,7 +252,7 @@ function TabBarAction({
       aria-label={label}
       title={label}
       className={cn(
-        'bg-primary text-primary-foreground glass-solid touch-hitbox relative flex size-[40px] shrink-0 items-center justify-center rounded-full select-none [&_svg]:size-[21px] [&_svg]:[stroke-width:2.4]',
+        'bg-primary text-primary-foreground key-shadow touch-hitbox relative flex size-[40px] shrink-0 items-center justify-center rounded-full select-none [&_svg]:size-[21px] [&_svg]:[stroke-width:2.4]',
         '[&_svg]:transition-transform [&_svg]:duration-[320ms] [&_svg]:ease-[cubic-bezier(0.34,1.4,0.64,1)] aria-expanded:[&_svg]:rotate-45 motion-reduce:[&_svg]:transition-none',
         'hover:bg-primary/90 transition-transform active:scale-95',
         'focus-visible:ring-ring/50 outline-none focus-visible:ring-3',

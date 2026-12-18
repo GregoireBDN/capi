@@ -114,7 +114,7 @@ function VividRow({
     <Link
       to={ROUTES.budget}
       search={search}
-      className="glass-card focus-visible:ring-ring/50 relative isolate flex min-h-11 items-center gap-2 overflow-hidden rounded-2xl py-3 pr-3 pl-2 text-sm outline-none focus-visible:ring-[3px] transition-transform duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
+      className="card-surface focus-visible:ring-ring/50 relative isolate flex min-h-11 items-center gap-2 overflow-hidden rounded-2xl py-3 pr-3 pl-2 text-sm outline-none focus-visible:ring-[3px] transition-transform duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
     >
       <Meter
         variant="backdrop"

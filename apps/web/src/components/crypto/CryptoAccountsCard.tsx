@@ -42,7 +42,7 @@ function AccountLine({
   const freshness = accountFreshness(account, now)
   return (
     // One white card per account, as the assets (#1095).
-    <li className="glass-card @container rounded-2xl p-1">
+    <li className="card-surface @container rounded-2xl p-1">
       <ItemRow
         asChild
         className="gap-2 @min-[400px]:gap-3"

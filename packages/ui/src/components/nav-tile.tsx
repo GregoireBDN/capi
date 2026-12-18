@@ -118,7 +118,7 @@ function NavTile({
     <Comp
       data-slot="nav-tile"
       className={cn(
-        'glass-card rounded-card flex min-h-[104px] w-full flex-col items-center justify-center gap-2 px-2 py-3 text-center no-underline select-none',
+        'card-surface rounded-card flex min-h-[104px] w-full flex-col items-center justify-center gap-2 px-2 py-3 text-center no-underline select-none',
         'hover:bg-accent/40 active:translate-y-px',
         'focus-visible:ring-ring/50 outline-none focus-visible:ring-3',
         className,

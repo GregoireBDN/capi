@@ -32,7 +32,7 @@ export function DelayChoice({
   const row =
     'focus-visible:ring-ring/50 flex min-h-11 w-full items-center gap-3 pr-3 pl-4 text-left text-sm outline-none focus-visible:ring-[3px]'
   return (
-    <div className="glass-card rounded-card py-1">
+    <div className="card-surface rounded-card py-1">
       <button
         type="button"
         aria-expanded={open}

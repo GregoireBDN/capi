@@ -8,7 +8,7 @@ export function MoneyFlowLink({ month }: { month: string }) {
     <Link
       to={ROUTES.moneyFlow}
       search={{ month }}
-      className="glass-card rounded-card flex min-h-14 items-center gap-3 px-4 py-3 active:brightness-95"
+      className="card-surface rounded-card flex min-h-14 items-center gap-3 px-4 py-3 active:brightness-95"
     >
       <span
         aria-hidden

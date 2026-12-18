@@ -324,7 +324,7 @@ function LineContent({
             const expandable = !row.hidden
             const expanded = open === row.member
             return (
-              <li key={row.member} className="glass-card rounded-card">
+              <li key={row.member} className="card-surface rounded-card">
                 <ItemRow
                   disabled={!expandable}
                   open={expandable ? expanded : undefined}
@@ -371,7 +371,7 @@ function LineContent({
             {mine.map((category) => (
               <span
                 key={category.id}
-                className="glass-card inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm"
+                className="card-surface inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm"
               >
                 <CategoryIcon
                   icon={category.icon}

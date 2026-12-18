@@ -32,7 +32,7 @@ export function BudgetTalkBar({
       aria-valuetext={`${formatBudgetAmount(spentCents)} payés sur ${formatBudgetAmount(targetCents)}`}
       data-slot="budget-talk-bar"
       data-tone={tone}
-      className="bg-card flex h-11 overflow-hidden rounded-2xl text-sm font-bold whitespace-nowrap tabular-nums shadow-[var(--glass-edge),var(--glass-shadow-md)]"
+      className="bg-card flex h-11 overflow-hidden rounded-2xl text-sm font-bold whitespace-nowrap tabular-nums shadow-[var(--glass-shadow-md)]"
     >
       <span
         aria-hidden

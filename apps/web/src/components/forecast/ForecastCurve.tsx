@@ -49,7 +49,7 @@ export function ForecastCurve({
       />
       <div className="space-y-1.5">
         <SectionTitle title="Jour par jour" />
-        <div className="glass-card rounded-card px-4 pt-4 pb-3">
+        <div className="card-surface rounded-card px-4 pt-4 pb-3">
           <Curve forecast={forecast} active={active} onActive={setActive} />
           <DayEnds forecast={forecast} />
         </div>

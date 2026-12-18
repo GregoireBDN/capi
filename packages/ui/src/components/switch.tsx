@@ -62,9 +62,9 @@ function Switch({ className, size = 'default', ...props }: SwitchProps) {
           'data-[state=checked]:bg-primary',
           'data-[state=checked]:not-focus-visible:not-aria-invalid:shadow-glass-primary',
 
-          // Unchecked State: a hollow
+          // Unchecked State: a flat track (E)
           'data-[state=unchecked]:bg-foreground/14',
-          'data-[state=unchecked]:not-focus-visible:not-aria-invalid:shadow-(--glass-field-inset)',
+          'data-[state=unchecked]:not-focus-visible:not-aria-invalid:shadow-none',
 
           // Disabled State
           'data-[disabled]:cursor-not-allowed',

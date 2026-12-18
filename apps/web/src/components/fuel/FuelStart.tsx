@@ -42,7 +42,7 @@ export function FuelStart() {
   })
   return (
     <div className="space-y-5">
-      <div className="glass-card rounded-card p-3">
+      <div className="card-surface rounded-card p-3">
         <PeoplePicker
           label="Avec qui ?"
           single
@@ -51,7 +51,7 @@ export function FuelStart() {
           onPick={setPerson}
         />
       </div>
-      <div className="glass-card rounded-card p-3">
+      <div className="card-surface rounded-card p-3">
         <CategoryChoice
           chosen={picked}
           onToggle={(id) =>

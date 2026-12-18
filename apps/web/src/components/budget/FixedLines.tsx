@@ -57,7 +57,7 @@ export function FixedLines({
       />
       <ul
         aria-label="Budgets fixes"
-        className="glass-card overflow-hidden rounded-2xl py-1"
+        className="card-surface overflow-hidden rounded-2xl py-1"
       >
         {items.map((item) => (
           <FixedRow

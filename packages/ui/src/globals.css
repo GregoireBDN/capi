@@ -158,77 +158,27 @@
   white-space: nowrap;
 }
 
-/**
- * Environment banner (#454)
- * Paints a bar in the staging yellow (`--env-banner`) and maps the tokens its
- * content reads (text, muted text, hovers, borders, the header's backdrop)
- * onto the dark `--env-banner-foreground`, so icons, the breadcrumb and ghost
- * buttons stay readable (≥ 4.5:1) in light and dark. Its glass is opaque
- * yellow (`--glass-chrome`), the chrome's shadow stays. Portalled menus opened
- * from it keep the page's colours.
- * Usage: env-banner (the app header and the phone sheet's top on staging)
- */
-@utility env-banner {
-  --foreground: var(--env-banner-foreground);
-  --muted-foreground: var(--env-banner-muted-foreground);
-  --secondary: oklch(from var(--env-banner-foreground) l c h / 10%);
-  --secondary-foreground: var(--env-banner-foreground);
-  --sidebar-foreground: var(--env-banner-foreground);
-  --border: oklch(from var(--env-banner-foreground) l c h / 18%);
-  --sidebar-border: var(--border);
-  --glass-chrome: var(--env-banner);
-  --glass-muted-foreground: var(--env-banner-muted-foreground);
-  --glass-fill: oklch(from var(--env-banner-foreground) l c h / 6%);
-  --month-band: color-mix(in oklab, white 45%, var(--env-banner));
-  background-color: var(--env-banner);
-  color: var(--env-banner-foreground);
-}
-
-/*
- * Local's banner (#581, the owner's « C · Chantier »): `env-banner` in violet,
- * hatched like a building site, so a dev server is never taken for staging or
- * production. Goes with `env-banner` on the same element.
- * Usage: env-banner env-banner-local (header and the phone sheet's top, local)
- */
-@utility env-banner-local {
-  --env-banner: var(--env-banner-local);
-  --env-banner-foreground: var(--env-banner-local-foreground);
-  --env-banner-muted-foreground: var(--env-banner-local-muted-foreground);
-  background-image: repeating-linear-gradient(
-    135deg,
-    oklch(1 0 0 / 22%) 0 8px,
-    transparent 8px 16px
-  );
-}
-
 /* =============================================================================
- * GLASS (« verre », #503 recipe A · Givré, #504), FLAT SINCE DIRECTION E (#1087)
+ * SURFACES, DIRECTION E « NET CHIFFRÉ » (#1086, #1087, clean-up #1098)
  * =============================================================================
- * Direction E « Net chiffré » (#1086, #1087): only what floats is glass, the
- * phone's tab bar (`glass-lens`) and the panels (sheets, dialogs, popovers,
- * menus: `glass-panel`, the only sheen left, `--glass-panel-edge`); the app
- * chrome keeps its blur where it is translucent. Everything on the page is
- * flat: white cards with one soft shadow (`--glass-shadow-md`), no sheen
- * (`--glass-edge` draws nothing now), no hollow wells, tracks and quiet keys
- * in `--glass-fill`, one action colour (`--primary`). The utilities keep
- * their names until the clean-up issue renames them. No
- * lines between or around surfaces: depth comes from the shadow. Without
- * `backdrop-filter`, or with `prefers-reduced-transparency`, the chrome and
- * the panels turn opaque (same colours, see the end of the themes).
- * Solid buttons: `glass-solid` (#506).
- * Tokens: `--glass-*` in the themes; Tailwind also gets `bg-glass-fill`,
- * `text-glass-muted-foreground`, `shadow-glass-{chrome,lg,primary}`,
- * `rounded-card`, `rounded-sheet`, `rounded-control`.
+ * Only what floats is glass (blur): the phone's tab bar (`glass-lens`), the
+ * panels (sheets, dialogs, popovers, menus: `glass-panel`, the only sheen
+ * left, `--glass-panel-edge`), the veil behind them (`glass-overlay`) and the
+ * app chrome where it is translucent (`bg-glass-chrome`). Everything on the page
+ * is flat and named for what it is: a card (`card-surface`, one soft shadow),
+ * a raised thumb (`raised-surface`), a track (`track-surface`), the action
+ * key (`key-primary`), fields (`field-fill`, `-filled`, `-focus`,
+ * `-invalid`), a solid button's shadow (`key-shadow`, #506), colour tints
+ * (`flat-fill`, `vivid-fill`). Never add a sheen, a gradient, a hollow or a
+ * blur to something on the page. No lines between or around surfaces: depth
+ * comes from the shadow. Without `backdrop-filter`, or with
+ * `prefers-reduced-transparency`, the chrome and the panels turn opaque (same
+ * colours, see the end of the themes).
+ * Tokens: `--glass-*` in the themes (the names of #503, kept); Tailwind also
+ * gets `bg-glass-fill`, `text-glass-muted-foreground`,
+ * `shadow-glass-{chrome,sm,md,lg,primary}`, `rounded-card`, `rounded-sheet`,
+ * `rounded-control`. Every utility here is used (`scripts/check-utilities.mjs`).
  */
-
-/* The app chrome: header, month bar, sidebar. No sheen (two chrome blocks
-   meet without a line, #434); the shadow below ends the block. */
-@utility glass-chrome {
-  background-color: var(--glass-chrome);
-  -webkit-backdrop-filter: blur(var(--glass-blur));
-  backdrop-filter: blur(var(--glass-blur));
-  box-shadow: var(--glass-shadow-chrome);
-}
 
 /* A floating panel: sheet, dialog, popover, menu, toast. Nothing inside it
    blurs again. */
@@ -252,14 +202,14 @@
 /* A card on the page (E): opaque, one soft shadow, no sheen, no blur, no
    ring. Only what is tapped is a card (#1086, « Sans cartes en haut »): the
    top of a screen (big figure, its bar, its legend) sits on the page. */
-@utility glass-card {
+@utility card-surface {
   background-color: var(--card);
   box-shadow: var(--glass-shadow-md);
 }
 
 /* A raised thumb: the segmented control's current choice, on a
    `bg-glass-fill` track. */
-@utility glass-well {
+@utility raised-surface {
   background-color: var(--card);
   box-shadow: var(--glass-shadow-sm);
 }
@@ -267,12 +217,12 @@
 /* A track (E): the month toolbar's bars (#505), the bars' and budgets'
    tracks. Flat `--glass-fill`, no hollow, no border (it was a white hollow
    bar before E). */
-@utility glass-bar {
+@utility track-surface {
   background-color: var(--glass-fill);
 }
 /* A key (E): the one action colour, flat, with its own text colour (white
    in light, the page's ink in dark); no sheen, no coloured shadow. */
-@utility glass-key {
+@utility key-primary {
   background-color: var(--primary);
   color: var(--primary-foreground);
   &:hover:not(:disabled) {
@@ -283,19 +233,9 @@
   }
 }
 
-/* A pill filled with a colour (the owner's « C · Pilule », 2026-12-05):
-   flat since E, the same pale tint of `--fill` (set inline) as `flat-fill`,
-   no dome, no sheen, no shadow. */
-@utility glass-pill {
-  background-color: color-mix(in oklab, var(--fill) 22%, var(--card));
-  @variant dark {
-    background-color: color-mix(in oklab, var(--fill) 28%, var(--card));
-  }
-}
-
 /* A flat tint of `--fill` (set inline): the dashboard's tracked budgets
    since the owner's « B · Teinte plate » (2026-12-11, « plus flat »), one
-   pale colour, no sheen, inside a white `glass-card` row. */
+   pale colour, no sheen, inside a white `card-surface` row. */
 @utility flat-fill {
   background-color: color-mix(in oklab, var(--fill) 22%, var(--card));
   @variant dark {
@@ -313,58 +253,38 @@
   }
 }
 
-/* A vivid bar of `--fill` (set inline): the dashboard's « Le mois » bars
-   (the owner's « B · Barre », 2026-12-12, « un peu terne » before). The full
-   colour, flat since E (no gradient, no sheen); it sits in a `glass-bar`
-   track. With motion allowed it grows from its start once. */
-@utility vivid-pill {
-  background-color: var(--fill);
-  transform-origin: left;
-  @media (prefers-reduced-motion: no-preference) {
-    animation: vivid-pill-grow 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-}
-
-@keyframes vivid-pill-grow {
-  from {
-    transform: scaleX(0);
-  }
-}
-
 /* A field (#507, the owner's « B · Creusé », flat since E): a faint fill
-   (`--glass-fill`), no hollow (`--glass-field-inset` draws nothing), no border. On
+   (`--glass-fill`), no hollow, no border. On
    focus it turns the card's colour with a 1.5px primary edge (≥ 3:1) and a
    soft glow; invalid, a red tint, a 2px destructive edge and glow (beside an
    icon or a message, never colour alone). Box shadows only: nothing moves. */
-@utility glass-field {
+@utility field-fill {
   background-color: var(--glass-fill);
-  box-shadow: var(--glass-field-inset);
+  box-shadow: 0 0 #0000;
 }
 /* A filled field rises out of its fill: the card's colour and a soft
    shadow, so what has been typed in stands out from what has not (the
    owner, #507). */
-@utility glass-field-filled {
+@utility field-filled {
   background-color: var(--card);
   box-shadow: var(--glass-shadow-sm);
 }
-@utility glass-field-focus {
+@utility field-focus {
   background-color: var(--card);
   box-shadow: var(--glass-focus);
 }
-@utility glass-field-invalid {
+@utility field-invalid {
   background-color: color-mix(in srgb, var(--destructive) 10%, var(--card));
   box-shadow: var(--glass-invalid);
 }
 
-/* A solid button (#506): no sheen since E (`--glass-solid-edge` draws
-   nothing), a soft shadow in its own colour
+/* A solid button (#506): no sheen since E, a soft shadow in its own colour
    (`--glass-tint`, the primary colour unless the button sets another).
    Written as Tailwind's shadow, so a focus ring and `shadow-none` (pressed)
    compose with it. */
-@utility glass-solid {
-  --tw-shadow:
-    var(--glass-solid-edge),
-    0 6px 14px -8px oklch(from var(--glass-tint, var(--primary)) l c h / 70%);
+@utility key-shadow {
+  --tw-shadow: 0 6px 14px -8px
+    oklch(from var(--glass-tint, var(--primary)) l c h / 70%);
   box-shadow:
     var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
     var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
@@ -626,10 +546,8 @@
   --glass-lens: oklch(from var(--popover) l c h / var(--glass-lens-alpha));
   --glass-lens-edge:
     inset 0 1px 0 rgb(255 255 255 / 90%), inset 0 0 0 1px rgb(255 255 255 / 50%);
-  /* No sheen on the page since E: only panels keep theirs. */
-  --glass-edge: 0 0 #0000;
+  /* Only panels keep a sheen since E. */
   --glass-panel-edge: inset 0 1px 0 rgb(255 255 255 / 70%);
-  --glass-solid-edge: 0 0 #0000;
   --glass-shadow: rgb(15 23 42 / 35%);
   --glass-shadow-chrome: 0 10px 24px -14px var(--glass-shadow);
   /* E's one card shadow (#1086, « ombre douce »); `-sm` for a thumb or a
@@ -644,7 +562,6 @@
   --glass-shadow-lg: 0 16px 40px -12px rgb(15 23 42 / 30%);
   --glass-shadow-primary: 0 6px 14px -8px oklch(from var(--primary) l c h / 70%);
   --glass-fill: #14161c0d; /* ink at 5 %: tracks, quiet keys, empty fields */
-  --glass-field-inset: 0 0 #0000;
   --glass-focus:
     0 0 0 1.5px var(--ring), 0 0 0 5px oklch(from var(--ring) l c h / 16%);
   --glass-invalid:
@@ -776,7 +693,6 @@
   --chrome-inset-shadow: inset 2px 2px 9px rgb(0 0 0 / 55%);
   --glass-shadow-lg:
     0 0 0 1px rgb(255 255 255 / 8%), 0 16px 40px -12px rgb(0 0 0 / 70%);
-  --glass-field-inset: 0 0 #0000;
   --glass-overlay: rgb(0 0 0 / 40%);
 
   /* Staging's header: a deeper yellow, dark text 9.7:1, muted 6:1 */
@@ -882,7 +798,6 @@
     --chrome-inset-shadow: inset 2px 2px 9px rgb(0 0 0 / 55%);
     --glass-shadow-lg:
       0 0 0 1px rgb(255 255 255 / 8%), 0 16px 40px -12px rgb(0 0 0 / 70%);
-    --glass-field-inset: 0 0 #0000;
     --glass-overlay: rgb(0 0 0 / 40%);
 
     /* Staging's header: a deeper yellow, dark text 9.7:1, muted 6:1 */

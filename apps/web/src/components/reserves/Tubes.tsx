@@ -77,7 +77,7 @@ function ReserveRow({
       type="button"
       onClick={onClick}
       aria-label={`${label}. Régler`}
-      className="glass-card focus-visible:ring-ring block w-full space-y-2 rounded-2xl px-3 pt-2.5 pb-3 text-left outline-none focus-visible:ring-2"
+      className="card-surface focus-visible:ring-ring block w-full space-y-2 rounded-2xl px-3 pt-2.5 pb-3 text-left outline-none focus-visible:ring-2"
     >
       <span aria-hidden="true" className="flex items-baseline gap-2">
         <span className="min-w-0 flex-1 truncate text-sm font-semibold">

@@ -227,7 +227,7 @@ export function ConflictChoice({ row, value, onChange }: ConflictChoiceProps) {
               'focus-visible:ring-ring/50 outline-none focus-visible:ring-3',
               selected
                 ? cn(tint, ring)
-                : 'glass-well border-transparent hover:bg-muted/50',
+                : 'raised-surface border-transparent hover:bg-muted/50',
             )}
             onClick={() => onChange(action)}
           >

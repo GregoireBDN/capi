@@ -30,7 +30,7 @@ export function ChartFrame({
   return (
     <div
       className={cn(
-        'w-[min(calc(100vw-2rem),42rem)] rounded-card glass-card p-4 text-card-foreground',
+        'w-[min(calc(100vw-2rem),42rem)] rounded-card card-surface p-4 text-card-foreground',
         className,
       )}
     >

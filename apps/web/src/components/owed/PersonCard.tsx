@@ -8,7 +8,7 @@ import { PersonLink } from './PersonRow'
  */
 export function PersonCard({ person }: { person: PersonLine }) {
   return (
-    <li className="glass-card rounded-card p-1">
+    <li className="card-surface rounded-card p-1">
       <PersonLink person={person} />
     </li>
   )

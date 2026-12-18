@@ -146,7 +146,7 @@ export function AccountCard({
       <Link
         to={ROUTES.account}
         params={{ accountId: account.id }}
-        className="glass-card focus-visible:ring-ring/50 flex min-h-11 items-center gap-x-3 rounded-2xl px-3 py-2.5 text-sm outline-none focus-visible:ring-[3px]"
+        className="card-surface focus-visible:ring-ring/50 flex min-h-11 items-center gap-x-3 rounded-2xl px-3 py-2.5 text-sm outline-none focus-visible:ring-[3px]"
       >
         <AccountTypeBadge type={account.type} />
         <span className="min-w-0 flex-1">

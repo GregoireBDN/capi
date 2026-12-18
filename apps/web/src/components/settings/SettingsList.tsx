@@ -26,7 +26,10 @@ export function SettingsGroup({
   return (
     <ul
       aria-label={label}
-      className={cn('glass-card rounded-card overflow-hidden py-1', className)}
+      className={cn(
+        'card-surface rounded-card overflow-hidden py-1',
+        className,
+      )}
     >
       {children}
     </ul>
@@ -58,7 +61,7 @@ export function SettingsSection({
           {title}
         </h2>
       )}
-      <ul className="[&>li]:glass-card [&>li]:rounded-card space-y-2 [&>li]:overflow-hidden">
+      <ul className="[&>li]:card-surface [&>li]:rounded-card space-y-2 [&>li]:overflow-hidden">
         {children}
       </ul>
     </section>

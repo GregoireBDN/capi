@@ -182,7 +182,7 @@ export function ImportHistory({
             <li
               key={group.id}
               aria-label={group.name}
-              className="glass-card rounded-card space-y-4 px-5 py-4"
+              className="card-surface rounded-card space-y-4 px-5 py-4"
             >
               <AccountHeader group={group} today={today} activeId={activeId} />
               <ImportsBody
@@ -367,7 +367,7 @@ function ImportsBody({
             <li
               key={item.id}
               aria-label={`Import ${item.fileName}`}
-              className="glass-card rounded-control flex items-center gap-2.5 py-1.5 pr-1 pl-2"
+              className="card-surface rounded-control flex items-center gap-2.5 py-1.5 pr-1 pl-2"
             >
               <span
                 aria-hidden

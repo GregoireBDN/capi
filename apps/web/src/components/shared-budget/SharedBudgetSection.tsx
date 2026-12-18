@@ -74,7 +74,7 @@ export function SharedInvitations({
       {invitations.map((invitation) => (
         <li
           key={invitation.id}
-          className="glass-card rounded-card flex items-center gap-3 p-3"
+          className="card-surface rounded-card flex items-center gap-3 p-3"
         >
           <IconDisc color="var(--primary)" size="xl">
             <UsersIcon aria-hidden />

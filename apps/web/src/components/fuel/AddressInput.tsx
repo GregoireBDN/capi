@@ -104,7 +104,7 @@ export function AddressInput({
       <button
         type="button"
         aria-label={`${ariaLabel ?? placeholder} : ${value.label}`}
-        className="glass-field-filled rounded-control flex min-h-9 w-full min-w-0 flex-1 items-center px-3 py-2"
+        className="field-filled rounded-control flex min-h-9 w-full min-w-0 flex-1 items-center px-3 py-2"
         onClick={() => {
           setEditing(true)
           requestAnimationFrame(() => input.current?.select())
@@ -160,7 +160,7 @@ export function AddressInput({
         <ul
           id={listId}
           role="listbox"
-          className="glass-card absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-2xl py-1"
+          className="card-surface absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-2xl py-1"
         >
           {places.map((place) => (
             <li

@@ -4,7 +4,7 @@
  * never by a line. The card is padded so a row's rounded hover / press
  * background stays inside its corners.
  */
-export const ROW_LIST = 'glass-card rounded-card space-y-0.5 p-1'
+export const ROW_LIST = 'card-surface rounded-card space-y-0.5 p-1'
 
 /**
  * A list inside a card whose rows are targets: it is widened by its rows'

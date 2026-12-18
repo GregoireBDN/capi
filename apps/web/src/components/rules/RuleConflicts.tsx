@@ -58,7 +58,7 @@ export function RuleConflicts({
           return (
             <li
               key={`${conflict.winnerRuleId}:${conflict.loserRuleId}`}
-              className="glass-card rounded-card space-y-2 p-3"
+              className="card-surface rounded-card space-y-2 p-3"
             >
               <p className="sr-only">
                 {plural(

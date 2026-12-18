@@ -61,7 +61,7 @@ export function ChannelChoice({
     <div
       role="radiogroup"
       aria-label="Où"
-      className="glass-card rounded-card p-1.5"
+      className="card-surface rounded-card p-1.5"
     >
       {CHANNELS.map(({ value: option, label, icon }) => {
         const on = value === option

@@ -192,7 +192,7 @@ export function TodoList({
             }>,
             {
               className:
-                'glass-card rounded-card focus-visible:ring-ring/50 flex min-h-16 items-center gap-3 p-3 no-underline max-[359px]:gap-2.5 outline-none focus-visible:ring-3',
+                'card-surface rounded-card focus-visible:ring-ring/50 flex min-h-16 items-center gap-3 p-3 no-underline max-[359px]:gap-2.5 outline-none focus-visible:ring-3',
             },
             <>
               <span

@@ -179,7 +179,7 @@ function OfferRow({
       type="button"
       onClick={onOpen}
       aria-label={`${look.label} ${signed(item)}, ${dayOf(item)}, ${where} : ranger`}
-      className="glass-card focus-visible:ring-ring flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left outline-none focus-visible:ring-2"
+      className="card-surface focus-visible:ring-ring flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left outline-none focus-visible:ring-2"
     >
       <span
         aria-hidden

@@ -125,7 +125,7 @@ const buttonBase = cva(
 // Solid: a sheen on top and a soft shadow in the button's own colour (#506)
 const solidStyles: Record<SemanticVariant, string> = {
   primary: [
-    'bg-primary text-primary-foreground glass-solid [--glass-tint:var(--primary)]',
+    'bg-primary text-primary-foreground key-shadow [--glass-tint:var(--primary)]',
     'hover:bg-primary/90',
     'aria-expanded:bg-primary/90',
   ].join(' '),
@@ -139,25 +139,25 @@ const solidStyles: Record<SemanticVariant, string> = {
   ].join(' '),
 
   success: [
-    'bg-success text-success-foreground glass-solid [--glass-tint:var(--success)]',
+    'bg-success text-success-foreground key-shadow [--glass-tint:var(--success)]',
     'hover:bg-success/90',
     'aria-expanded:bg-success/90',
   ].join(' '),
 
   warning: [
-    'bg-warning text-warning-foreground glass-solid [--glass-tint:var(--warning)]',
+    'bg-warning text-warning-foreground key-shadow [--glass-tint:var(--warning)]',
     'hover:bg-warning/90',
     'aria-expanded:bg-warning/90',
   ].join(' '),
 
   danger: [
-    'bg-destructive text-destructive-foreground glass-solid [--glass-tint:var(--destructive)]',
+    'bg-destructive text-destructive-foreground key-shadow [--glass-tint:var(--destructive)]',
     'hover:bg-destructive/90',
     'aria-expanded:bg-destructive/90',
   ].join(' '),
 
   info: [
-    'bg-info text-info-foreground glass-solid [--glass-tint:var(--info)]',
+    'bg-info text-info-foreground key-shadow [--glass-tint:var(--info)]',
     'hover:bg-info/90',
     'aria-expanded:bg-info/90',
   ].join(' '),

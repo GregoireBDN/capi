@@ -62,7 +62,7 @@ function EmptyState({
       data-variant={variant}
       className={cn(
         'rounded-card flex w-full min-w-0 flex-1 flex-col items-center justify-center text-center text-balance',
-        inline ? 'gap-3 p-3' : 'glass-card gap-4 p-6',
+        inline ? 'gap-3 p-3' : 'card-surface gap-4 p-6',
         className,
       )}
       {...props}

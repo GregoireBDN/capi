@@ -64,7 +64,7 @@ function Screen() {
         <button
           key={name}
           type="button"
-          className="glass-card rounded-card relative flex min-h-[64px] w-full items-center gap-3 overflow-hidden px-4 text-left text-[19px]"
+          className="card-surface rounded-card relative flex min-h-[64px] w-full items-center gap-3 overflow-hidden px-4 text-left text-[19px]"
         >
           <span
             aria-hidden
@@ -79,12 +79,12 @@ function Screen() {
           <ChevronRightIcon className="text-muted-foreground relative size-5" />
         </button>
       ))}
-      <div className="glass-card rounded-card space-y-1 p-4">
+      <div className="card-surface rounded-card space-y-1 p-4">
         <p className="text-muted-foreground text-[16.5px]">Patrimoine</p>
         <Figure euros="24 310" size={50} />
       </div>
       <div className="flex justify-center">
-        <span className="glass-key grid size-[50px] place-items-center rounded-full text-2xl">
+        <span className="key-primary grid size-[50px] place-items-center rounded-full text-2xl">
           +
         </span>
       </div>

@@ -38,12 +38,12 @@ function Card({ className, size = 'default', ...props }: CardProps) {
           'gap-4 py-4',
           'data-[size=sm]:gap-3 data-[size=sm]:py-3',
 
-          // Styling: a glass card (#503 « A · Givré », #508), opaque with
-          // the sheen and a soft shadow, no ring or border.
-          // `glass-card` spelled out, so a page can still tint the card
+          // Styling: an opaque card (#508, flat since E), one soft shadow, no
+          // sheen, ring or border.
+          // `card-surface` spelled out, so a page can still tint the card
           // with a `bg-*` class (tailwind-merge drops `bg-card`).
           'rounded-card bg-card text-sm text-card-foreground',
-          'shadow-[var(--glass-edge),var(--glass-shadow-md)]',
+          'shadow-[var(--glass-shadow-md)]',
 
           // Footer spacing adjustment
           'has-data-[slot=card-footer]:pb-0',

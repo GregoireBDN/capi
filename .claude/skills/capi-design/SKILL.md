@@ -10,13 +10,13 @@ The owner judges every screen on his phone, at a glance. He chooses the directio
 ## Read first
 
 1. [`DESIGN.md`](../../../DESIGN.md) at the repository root (tokens and do's and don'ts, #693).
-2. [`docs/domain/web-conventions.md`](../../../docs/domain/web-conventions.md) and the file it points to for the part you touch: [`web-glass.md`](../../../docs/domain/web-glass.md) (the « verre » look and its utilities), [`web-shell.md`](../../../docs/domain/web-shell.md) (shell, page header, actions, settings), [`web-mobile-layout.md`](../../../docs/domain/web-mobile-layout.md) (amounts, dates, pickers, sheets, empty states, phone rules).
+2. [`docs/domain/web-conventions.md`](../../../docs/domain/web-conventions.md) and the file it points to for the part you touch: [`web-surfaces.md`](../../../docs/domain/web-surfaces.md) (the E look, its surfaces and utilities), [`web-shell.md`](../../../docs/domain/web-shell.md) (shell, page header, actions, settings), [`web-mobile-layout.md`](../../../docs/domain/web-mobile-layout.md) (amounts, dates, pickers, sheets, empty states, phone rules).
 3. The existing component in `packages/ui/src/components/` or `apps/web/src/components/` before writing a new one.
 
 ## The owner's taste, in short
 
 - Few words. Icons, colours and one figure say it; a sentence goes in the detail sheet a tap away. Text-heavy cards are rejected.
-- No dividers or border lines: space, sheen and soft shadows (`glass-*` utilities).
+- No dividers or border lines: space and soft shadows (`*-surface` utilities). Glass (blur) only for what floats: the tab bar, sheets, menus.
 - One column on every screen, never two columns of cards or accounts on a computer.
 - A phone row: name, amount, a bar, at most one short line. No « N mois manquants » sentences, no ⋯ menus: show the state graphically, the action inline.
 - Production shows only « Capi »: no environment marker there.
@@ -25,7 +25,7 @@ The owner judges every screen on his phone, at a glance. He chooses the directio
 ## Method
 
 1. **Propose before building.** For a new screen or a visible change, make 2 or 3 distinct directions with the real components and demo data, screenshot each on a phone (390px) and a computer (1280px), save them under `/mnt/project-files/issue-<n>/propositions/`, and ask with one decision card (labels « A · Nom court », one line each, your pick recommended). Keep building the recommended one while he decides. A pure bug fix or a change inside a chosen direction needs no card.
-2. **Build in the library.** A primitive or variant goes in `packages/ui` with its story in `apps/ui-docs`; an app-specific composite in `apps/web/src/components/`. Reuse the glass utilities and tokens of `packages/ui/src/globals.css`; never a hand-set colour, border or ad hoc shadow.
+2. **Build in the library.** A primitive or variant goes in `packages/ui` with its story in `apps/ui-docs`; an app-specific composite in `apps/web/src/components/`. Reuse the surface utilities and tokens of `packages/ui/src/globals.css` (`card-surface`, `field-fill`, `key-primary`…; `glass-panel` / `glass-lens` only for what floats); never a hand-set colour, border or ad hoc shadow.
 3. **Phone rules** (the 22px root: `rem` ≈ 1.4× the usual, breakpoints in 16px units): touch targets ≥ 44px (`touch-hitbox`), no horizontal scroll at 320px, amounts never break, form fonts ≥ 16px, cards in a row keep their own height.
 4. **Centre to the pixel** (#563): a label in a control uses `cap-trim`, a count or an icon is centred on its ink, a count disc uses `useWholePixel`. He sees 0.5px; check Storybook « Foundations / Alignement ».
 5. **Light and dark**, both checked.

@@ -68,7 +68,7 @@ function OptionGroup({
  * Option Row
  * One choice of a list, the whole row a rounded tile at least 52px high:
  * what leads it, its label (and a line under it), a check once chosen. The
- * chosen row is a solid raised tile of the primary colour (`glass-key`, like
+ * chosen row is a solid raised tile of the primary colour (`key-primary`, like
  * the header's buttons), seen at a glance in both themes (#544: a tint was
  * hardly visible). A radio (`role="radio"`) by default, in a
  * `role="radiogroup"` around the list.
@@ -99,7 +99,9 @@ function OptionRow({
           'focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:ring-inset',
           'disabled:pointer-events-none disabled:opacity-50',
         ].join(' '),
-        selected ? 'glass-key' : 'hover:bg-muted/50 focus-visible:bg-muted/60',
+        selected
+          ? 'key-primary'
+          : 'hover:bg-muted/50 focus-visible:bg-muted/60',
         className,
       )}
       {...props}

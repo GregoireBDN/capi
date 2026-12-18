@@ -102,7 +102,7 @@ function ChoicePill({
       onClick={() => onFlip(!on)}
       className={cn(
         'flex min-h-14 w-full items-center gap-3 rounded-full py-2 pr-4 pl-4 text-left text-sm font-medium transition',
-        on ? 'glass-card' : 'glass-bar text-muted-foreground',
+        on ? 'card-surface' : 'track-surface text-muted-foreground',
       )}
     >
       <CategoryIcon icon={null} color={COLOUR} fallback={icon} />

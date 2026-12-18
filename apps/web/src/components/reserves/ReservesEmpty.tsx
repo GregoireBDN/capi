@@ -67,7 +67,7 @@ function GhostTube({
 }) {
   return (
     <div
-      className="glass-card flex h-[2.2rem] items-center gap-1.5 rounded-2xl px-2.5"
+      className="card-surface flex h-[2.2rem] items-center gap-1.5 rounded-2xl px-2.5"
       style={{ backgroundImage: HATCHED }}
     >
       <Icon className="size-4 shrink-0" style={{ color }} />

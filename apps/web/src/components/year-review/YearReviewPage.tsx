@@ -185,7 +185,7 @@ function MonthCard({ year }: { year: number }) {
       to={ROUTES.monthReview}
       search={search}
       aria-label={`Bilan de ${formatMonth(month)}`}
-      className="glass-card rounded-card focus-visible:ring-ring/50 flex min-h-11 items-center gap-3 p-4 outline-none focus-visible:ring-[3px]"
+      className="card-surface rounded-card focus-visible:ring-ring/50 flex min-h-11 items-center gap-3 p-4 outline-none focus-visible:ring-[3px]"
     >
       <span className="bg-primary text-primary-foreground grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-[1.1rem]">
         <CalendarDaysIcon aria-hidden />

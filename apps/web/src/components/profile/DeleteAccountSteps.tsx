@@ -131,7 +131,7 @@ export function DeleteAccountSteps({
   return (
     <div className="space-y-6">
       <SheetSteps steps={STEPS} current={step} />
-      <div className="glass-card rounded-card px-5 py-8">
+      <div className="card-surface rounded-card px-5 py-8">
         {step === 'what' && (
           <div className="space-y-6 text-center">
             <StepIcon icon={Trash2Icon} tone="danger" />

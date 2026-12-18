@@ -8,7 +8,7 @@ The design system in short (tokens generated from `globals.css`, the look, the D
 | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | [`web-shell.md`](web-shell.md)                 | The authenticated layout, the header, the sidebar and navigation, page headers and actions, settings pages                         |
 | [`web-mobile-layout.md`](web-mobile-layout.md) | Month pages, amounts, dates, single choices, the category picker, one-hand use, full-screen panels, empty states, the mobile audit |
-| [`web-glass.md`](web-glass.md)                 | The glass look: utilities, fields, radii, buttons, chrome, cards and lists, fallbacks, contrast                                    |
+| [`web-surfaces.md`](web-surfaces.md)           | The E look: utilities, fields, radii, buttons, chrome, cards and lists, fallbacks, contrast                                        |
 
 ## Authenticated layout and app shell
 
@@ -22,9 +22,9 @@ Moved to [`web-mobile-layout.md`](web-mobile-layout.md#mobile-layout-conventions
 
 A page whose month (or year) sits under its title has its ‹ › as `PageHeader`'s `trailing` (`MonthTitleKeys`, `YearTitleKeys`), the month as its `description` (`MonthTitleLabel`). The rule is the width's, not the page's (the owner, 2026-12-18): the keys stay big at the end of the title's row while the title keeps one line beside them, and go under the title, small (26px, touch area 44px) beside the month, as soon as both don't fit. `PageHeader` decides it (`app-shell/trailing-fit.tsx`: the title measured on one line against the room beside the keys); a page never picks the version itself, and there is no second component for it.
 
-## Verre (glass)
+## Surfaces (formerly « Verre »)
 
-Moved to [`web-glass.md`](web-glass.md#verre-glass).
+Moved to [`web-surfaces.md`](web-surfaces.md#utilities).
 
 ## Centring to the pixel
 

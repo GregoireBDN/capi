@@ -95,7 +95,7 @@ export const Backdrop: Story = {
       {[0.62, 0.05, 1].map((share, index) => (
         <div
           key={share}
-          className="glass-card relative isolate flex min-h-11 items-center gap-2 rounded-2xl px-3 py-3 text-sm"
+          className="card-surface relative isolate flex min-h-11 items-center gap-2 rounded-2xl px-3 py-3 text-sm"
         >
           <Meter
             variant="backdrop"
@@ -124,7 +124,7 @@ export const BackdropMark: Story = {
       {[0.7, 0.25, 0.1].map((left) => (
         <div
           key={left}
-          className="glass-card relative isolate flex min-h-11 items-center gap-2 rounded-2xl px-3 py-3 text-sm"
+          className="card-surface relative isolate flex min-h-11 items-center gap-2 rounded-2xl px-3 py-3 text-sm"
         >
           <Meter
             variant="backdrop"

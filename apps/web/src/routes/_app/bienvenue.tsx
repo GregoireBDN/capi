@@ -39,7 +39,7 @@ function WelcomePage() {
         <ModulesChoice onDone={() => setStep('start')} />
       ) : (
         <>
-          <ul className="glass-card rounded-card overflow-hidden py-1">
+          <ul className="card-surface rounded-card overflow-hidden py-1">
             <Step
               to={ROUTES.accounts}
               icon={LandmarkIcon}

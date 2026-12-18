@@ -92,8 +92,8 @@ function InputOTPSlot({ index, className, ...props }: InputOTPSlotProps) {
           'relative flex size-8 items-center justify-center',
 
           // The glass hollow (#507)
-          'glass-field rounded-control',
-          char ? 'glass-field-filled' : '',
+          'field-fill rounded-control',
+          char ? 'field-filled' : '',
 
           // Typography
           'text-sm',
@@ -103,8 +103,8 @@ function InputOTPSlot({ index, className, ...props }: InputOTPSlotProps) {
 
           // Active, then invalid (wins)
           'data-[active=true]:z-10',
-          'data-[active=true]:glass-field-focus',
-          'aria-invalid:glass-field-invalid',
+          'data-[active=true]:field-focus',
+          'aria-invalid:field-invalid',
         ].join(' '),
         className,
       )}
