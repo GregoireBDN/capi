@@ -153,7 +153,7 @@ export function SettingsLinkRow({
         to={to}
         className={cn(
           ROW,
-          'hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px] focus-visible:ring-inset',
+          'hover:bg-glass-fill focus-visible:bg-glass-fill focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px] focus-visible:ring-inset',
           'transition-colors',
         )}
       >
@@ -265,7 +265,7 @@ export function SettingsButtonRow({
         onClick={onClick}
         className={cn(
           ROW,
-          'hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px] focus-visible:ring-inset',
+          'hover:bg-glass-fill focus-visible:bg-glass-fill focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px] focus-visible:ring-inset',
           'transition-colors disabled:opacity-60',
         )}
       >

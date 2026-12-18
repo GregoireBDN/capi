@@ -1,37 +1,34 @@
 import { Button, EmptyState, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
-import { CheckIcon, ReceiptTextIcon } from 'lucide-react'
+import { CheckIcon, ReceiptTextIcon, UsersRoundIcon } from 'lucide-react'
 import { useState } from 'react'
-import type { ReactNode } from 'react'
-import type { OffsetProposalDto, OwedSummaryDto } from '#/api/types.gen'
-import { PageHeader } from '#/components/app-shell'
-import { ROW_LIST } from '#/lib/row-list'
+import type { OwedSummaryDto } from '#/api/types.gen'
+import { PageHeader, PageTile } from '#/components/app-shell'
+import { SectionTitle } from '#/components/shared'
 import { LinkRequestCard } from './LinkSheets'
-import { OffsetOfferCard } from './OffsetOffer'
+import { PersonCard } from './PersonCard'
 import { PaidForMeSheet } from './PaidForMeSheet'
-import { personLines, PersonRow } from './PersonRow'
+import { personLines } from './PersonRow'
 import { owedErrorMessage, owedSummaryQuery } from './queries'
 
 /**
  * « Dépenses partagées » (#359; the owner's « A · Balance », #1070, without
- * its totals card, 2026-12-13): no tabs, no subtitle, one row per person
- * with where they stand both ways as one signed figure and their shared charges to come
- * beside it, the people all settled below. Under them, « Compenser avec
- * Camille ? » for each person owed both ways (#484). Outside the net worth.
+ * its totals card, 2026-12-13): no tabs, no subtitle, one card per person
+ * (the owner, 2026-12-18: « chacun sa carte », no bar, no « Compenser »)
+ * with where they stand both ways as one signed figure and their shared
+ * charges to come beside it; offsetting (#484) is done on their page. The
+ * people all settled below. Outside the net worth.
  */
 export function OwedPage() {
   const summary = useQuery(owedSummaryQuery)
   const [adding, setAdding] = useState(false)
-  // Offers left for later, until the figures change.
-  const [ignored, setIgnored] = useState<string[]>([])
-  const offers = (summary.data?.offers ?? []).filter(
-    (offer) => !ignored.includes(offerKey(offer)),
-  )
 
   return (
     <div className="@container space-y-6">
       <PageHeader
         title="Dépenses partagées"
+        // E (#1096): the Menu tile's icon on a primary tile, like Budget.
+        leading={<PageTile icon={<UsersRoundIcon />} />}
         actions={[
           {
             label: 'Quelqu’un a payé pour moi',
@@ -52,21 +49,7 @@ export function OwedPage() {
           {owedErrorMessage(summary.error)}
         </p>
       ) : (
-        <People summary={summary.data} onAdd={() => setAdding(true)}>
-          {offers.length > 0 && (
-            <div className="space-y-2">
-              {offers.map((offer) => (
-                <OffsetOfferCard
-                  key={offer.contactId}
-                  offer={offer}
-                  onIgnore={() =>
-                    setIgnored((keys) => [...keys, offerKey(offer)])
-                  }
-                />
-              ))}
-            </div>
-          )}
-        </People>
+        <People summary={summary.data} onAdd={() => setAdding(true)} />
       )}
 
       <PaidForMeSheet open={adding} onOpenChange={setAdding} />
@@ -74,20 +57,16 @@ export function OwedPage() {
   )
 }
 
-/** An offer is left for later until its figures change. */
-function offerKey(offer: OffsetProposalDto): string {
-  return `${offer.contactId}:${offer.owedToMeCents}:${offer.iOweCents}`
-}
-
-/** One row per person, then the offers (`children`). */
+/**
+ * One card per person with something open, then those all settled under
+ * their title.
+ */
 function People({
   summary,
   onAdd,
-  children,
 }: {
   summary: OwedSummaryDto
   onAdd: () => void
-  children: ReactNode
 }) {
   const { open, settled } = personLines(summary)
   if (open.length + settled.length === 0) {
@@ -106,20 +85,23 @@ function People({
   return (
     <>
       {open.length > 0 && (
-        <ul className={ROW_LIST} aria-label="Par personne">
+        <ul className="space-y-2" aria-label="Par personne">
           {open.map((person) => (
-            <PersonRow key={person.contactId} person={person} />
+            <PersonCard key={person.contactId} person={person} />
           ))}
         </ul>
       )}
       {settled.length > 0 && (
-        <ul className={ROW_LIST} aria-label="Tout réglé">
-          {settled.map((person) => (
-            <PersonRow key={person.contactId} person={person} />
-          ))}
-        </ul>
+        // Its title on the page, above its block (E, #1096).
+        <section aria-labelledby="owed-settled" className="space-y-1">
+          <SectionTitle id="owed-settled" title="Tout réglé" />
+          <ul className="space-y-2">
+            {settled.map((person) => (
+              <PersonCard key={person.contactId} person={person} />
+            ))}
+          </ul>
+        </section>
       )}
-      {children}
     </>
   )
 }

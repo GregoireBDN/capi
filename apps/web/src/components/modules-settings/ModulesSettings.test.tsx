@@ -117,7 +117,7 @@ describe('ModulesSettings (#981)', () => {
 
   it('marks the module whose page sent the user here', () => {
     renderPage(['crypto'], 'crypto')
-    expect(document.querySelector('#module-crypto > div')).toHaveClass('ring-2')
+    expect(document.querySelector('#module-crypto')).toHaveClass('ring-2')
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
   })
 })

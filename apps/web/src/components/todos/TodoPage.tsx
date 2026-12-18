@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { CircleCheckIcon } from 'lucide-react'
+import { CircleCheckIcon, ListChecksIcon } from 'lucide-react'
 import { EmptyState, Skeleton } from '@capi/ui'
-import { PageHeader } from '#/components/app-shell'
+import { PageHeader, PageTile } from '#/components/app-shell'
 import { dashboardTodosQuery } from '#/components/dashboard'
 import { currentDay } from '#/lib/calendar'
 import type { Todo } from '#/components/dashboard'
@@ -18,7 +18,11 @@ export function TodoPage() {
   const todos: Todo[] = query.data ?? []
   return (
     <div className="@container space-y-4">
-      <PageHeader title="À faire" />
+      {/* E (#1096): Menu's « À faire » icon on a primary tile, like Budget. */}
+      <PageHeader
+        title="À faire"
+        leading={<PageTile icon={<ListChecksIcon />} />}
+      />
       {query.isPending ? (
         <Skeleton
           className="h-48 rounded-xl"

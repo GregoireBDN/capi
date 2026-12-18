@@ -18,7 +18,7 @@ import { ROUTES } from '#/lib/routes'
 import { monthDayLabel, stopContactCharge } from './contact-charges'
 import { OWE_TONE, OWED_TONE, shortCents } from './DebtArrows'
 import { shortDay } from './format'
-import { SectionHeading } from './PageSection'
+import { SectionTitle } from '#/components/shared'
 import { afterOwedChanged, owedErrorMessage } from './queries'
 
 /**
@@ -58,7 +58,7 @@ export function SharedMonthlyCard({
       aria-labelledby="shared-monthly-title"
       className="space-y-3"
     >
-      <SectionHeading
+      <SectionTitle
         id="shared-monthly-title"
         title="Chaque mois"
         end={

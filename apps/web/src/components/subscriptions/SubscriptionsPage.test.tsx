@@ -330,14 +330,16 @@ describe('SubscriptionsPage', () => {
     })
     expect(timeline).toHaveTextContent('Hébergeur Exemple')
 
-    const reminders = screen.getByRole('region', {
-      name: 'Renouvellements à décider',
-    })
+    const reminders = screen.getByRole('region', { name: 'À renouveler' })
     expect(text(reminders.textContent)).toContain(
       'Hébergeur Exemple se renouvelle dans 14 jours',
     )
     expect(text(reminders.textContent)).toContain('180,00 € pour 24 mois')
-    await user.click(within(reminders).getByRole('button', { name: 'Garder' }))
+    // One row: a tap opens « Garder » and « Résilier ».
+    await user.click(
+      within(reminders).getByRole('button', { name: /Hébergeur Exemple/ }),
+    )
+    await user.click(await screen.findByRole('button', { name: 'Garder' }))
     await waitFor(() =>
       expect(api.recurringControllerUpdate).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -353,8 +355,9 @@ describe('SubscriptionsPage', () => {
 
     // « Résilier » opens the cancellation, set to the renewal date.
     await user.click(
-      within(reminders).getByRole('button', { name: 'Résilier' }),
+      within(reminders).getByRole('button', { name: /Hébergeur Exemple/ }),
     )
+    await user.click(await screen.findByRole('button', { name: 'Résilier' }))
     expect(
       await screen.findByRole('heading', {
         name: 'Résilier Hébergeur Exemple',
@@ -419,9 +422,7 @@ describe('SubscriptionsPage', () => {
     )
     const user = userEvent.setup()
     renderPage()
-    const card = (
-      await screen.findByText('Catégorie Abonnements, pas suivis')
-    ).closest('section')!
+    const card = (await screen.findByText('Pas suivis')).closest('section')!
     expect(text(card.textContent)).toContain('7,99 € · 12 oct.')
     expect(card.textContent).toContain('Musicly ?')
     // No ✓ / ✕ on the row any more: it opens its sheet.
