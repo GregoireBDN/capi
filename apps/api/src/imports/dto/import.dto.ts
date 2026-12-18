@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger'
+import { ManualExpenseMatchDto } from './manual-match.dto'
 import {
   IMPORT_SOURCES,
   type ImportSource,
@@ -249,46 +250,6 @@ export class ExistingTransactionDto {
 
   @ApiProperty({ type: String })
   rawLabel!: string
-}
-
-export class ExpectedChargeLinkDto {
-  @ApiProperty({ type: String, format: 'uuid' })
-  recurringItemId!: string
-
-  @ApiProperty({ type: String, description: 'The subscription’s name.' })
-  name!: string
-
-  @ApiProperty({
-    type: String,
-    format: 'date',
-    description: 'The occurrence’s day.',
-  })
-  on!: string
-}
-
-export class ManualExpenseMatchDto {
-  @ApiProperty({ type: String, format: 'uuid' })
-  id!: string
-
-  @ApiProperty({ type: String, format: 'date' })
-  bookingDate!: string
-
-  @ApiProperty({ type: 'integer', description: 'Signed cents.' })
-  amountCents!: number
-
-  @ApiProperty({ type: String })
-  rawLabel!: string
-
-  @ApiProperty({ type: String, format: 'uuid', nullable: true })
-  categoryId!: string | null
-
-  @ApiProperty({
-    type: ExpectedChargeLinkDto,
-    nullable: true,
-    description:
-      'An expected charge (#661): its subscription and occurrence. `amountCents` is the expected amount; a matched row carries the bank’s.',
-  })
-  expected!: ExpectedChargeLinkDto | null
 }
 
 export class ImportPreviewRowDto {

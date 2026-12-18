@@ -27636,6 +27636,33 @@
           "on"
         ]
       },
+      "ManualMatchReason": {
+        "type": "string",
+        "enum": [
+          "exact",
+          "close",
+          "foreign",
+          "expected"
+        ],
+        "description": "Why the row replaces it (#1019), on a row’s `manualMatch` only: `exact` (same amount), `close` (a captured payment of the same merchant, close amount: a tip), `foreign` (captured in another currency, same merchant: the bank’s euros win), `expected` (an expected charge). Null elsewhere and on older previews."
+      },
+      "ForeignAmountDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string",
+            "description": "The amount as typed, signed, exact decimal (`-18.990`)."
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 code, never EUR."
+          }
+        },
+        "required": [
+          "amount",
+          "currency"
+        ]
+      },
       "ManualExpenseMatchDto": {
         "type": "object",
         "properties": {
@@ -27666,6 +27693,29 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/ExpectedChargeLinkDto"
+              }
+            ]
+          },
+          "reason": {
+            "nullable": true,
+            "description": "Why the row replaces it (#1019), on a row’s `manualMatch` only: `exact` (same amount), `close` (a captured payment of the same merchant, close amount: a tip), `foreign` (captured in another currency, same merchant: the bank’s euros win), `expected` (an expected charge). Null elsewhere and on older previews.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ManualMatchReason"
+              }
+            ]
+          },
+          "captured": {
+            "type": "boolean",
+            "description": "Captured on the phone (#1017)."
+          },
+          "foreign": {
+            "nullable": true,
+            "description": "Captured in another currency: the amount as typed (`amountCents` is then 0).",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ForeignAmountDto"
               }
             ]
           }
@@ -28198,6 +28248,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ExpectedDecisionDto"
+            }
+          },
+          "unlinkedRows": {
+            "description": "Rows whose match with a manual transaction (`manualMatch`) the owner undid in the preview (#1019): the row is imported on its own, and that manual transaction is matched with no other row (it stays, flagged for review when the file covers its day).",
+            "type": "array",
+            "items": {
+              "type": "integer"
             }
           }
         }

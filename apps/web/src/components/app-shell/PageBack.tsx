@@ -68,11 +68,11 @@ export function PageBack({
       title={back.label}
       className={cn(
         CHROME_DISC,
-        'text-primary touch-hitbox relative flex size-9 shrink-0 items-center justify-center rounded-full no-underline',
+        'text-primary flex shrink-0 items-center justify-center rounded-full no-underline',
         className,
       )}
     >
-      <ChevronLeftIcon aria-hidden className="size-6" />
+      <ChevronLeftIcon aria-hidden className="size-[22px]" />
     </Link>
   )
 }

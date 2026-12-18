@@ -8,9 +8,13 @@ import {
   importsTable,
   type SelectImport,
 } from '#/database/schema'
-import type { ImportPreviewData } from '#/imports/preview/preview.types'
+import type {
+  ImportPreviewData,
+  ManualExpenseSummary,
+} from '#/imports/preview/preview.types'
 import { undoImpact } from '#/imports/undo/import-undo'
 import type { ImportDetailDto, ImportSummaryDto } from './dto/import.dto'
+import type { ManualExpenseMatchDto } from './dto/manual-match.dto'
 
 export type Db = PostgresJsDatabase<typeof schema>
 export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -106,19 +110,23 @@ function previewDto(preview: ImportPreviewData): ImportDetailDto['preview'] {
     ignoredColumns: preview.ignoredColumns ?? [],
     rows: preview.rows.map(({ dedupeHash: _hash, ...row }) => ({
       ...row,
-      manualMatch: row.manualMatch
-        ? { ...row.manualMatch, expected: row.manualMatch.expected ?? null }
-        : null,
+      manualMatch: row.manualMatch ? manualDto(row.manualMatch) : null,
       fixedFrom: row.fixedFrom ? issueDto(row.fixedFrom) : null,
     })),
-    unmatchedManual: (preview.unmatchedManual ?? []).map((m) => ({
-      ...m,
-      expected: m.expected ?? null,
-    })),
-    missingExpected: (preview.missingExpected ?? []).map((m) => ({
-      ...m,
-      expected: m.expected ?? null,
-    })),
+    unmatchedManual: (preview.unmatchedManual ?? []).map(manualDto),
+    missingExpected: (preview.missingExpected ?? []).map(manualDto),
+  }
+}
+
+/** A manual transaction of the preview, fields added later defaulted. */
+function manualDto(m: ManualExpenseSummary): ManualExpenseMatchDto {
+  return {
+    ...m,
+    expected: m.expected ?? null,
+    // A match before #1019 was always of the same amount.
+    reason: m.reason ?? null,
+    captured: m.captured ?? false,
+    foreign: m.foreign ?? null,
   }
 }
 
