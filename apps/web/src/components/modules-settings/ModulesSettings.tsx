@@ -18,7 +18,7 @@ import { modulesControllerSwitch } from '#/api'
 import type { ModuleStateDto } from '#/api/types.gen'
 import { useModuleStates } from '#/lib/modules'
 import { ModuleOffDialog } from './ModuleOffDialog'
-import { ModulePicture } from './ModulePicture'
+import { ModulePicture, colourOf } from './ModulePicture'
 
 const SAVE_ERROR = 'Le module n’a pas pu être changé. Réessayez.'
 
@@ -75,6 +75,15 @@ function ModuleRow({
   )
 }
 
+// PROTO #1097 colours (not to merge): ?c=A|B|C.
+function useTileProto(): string {
+  const [c, setC] = useState('A')
+  useEffect(() => {
+    setC(new URLSearchParams(window.location.search).get('c') ?? 'A')
+  }, [])
+  return c
+}
+
 /** A sub-module as a tile: its picture, its name, a check when on. */
 function ChildTile({
   id,
@@ -89,6 +98,25 @@ function ChildTile({
   highlighted: boolean
   onSwitch: (on: boolean) => void
 }) {
+  const c = useTileProto()
+  const colour = colourOf(id)
+  // A · Section: the section's colour as the tile's tint and the check.
+  // B · Bleu plein: a solid primary tile, white text and check.
+  // C · Neutre: a flat grey tile either way; the badge and check carry it.
+  const tile =
+    c === 'B'
+      ? on
+        ? { background: 'var(--primary)', color: 'var(--primary-foreground)' }
+        : undefined
+      : c === 'A' && on
+        ? { background: `color-mix(in oklab, ${colour} 18%, var(--card))` }
+        : undefined
+  const check =
+    c === 'B'
+      ? { background: 'var(--card)', color: 'var(--primary)' }
+      : c === 'A'
+        ? { background: colour, color: 'var(--card)' }
+        : { background: 'var(--primary)', color: 'var(--primary-foreground)' }
   return (
     <button
       id={`module-${id}`}
@@ -97,34 +125,33 @@ function ChildTile({
       aria-checked={on}
       disabled={locked}
       onClick={() => onSwitch(!on)}
+      style={tile}
       className={cn(
         'flex min-h-12 w-full min-w-0 items-center gap-3 rounded-2xl px-3 text-left text-sm transition-colors',
-        on
-          ? 'bg-primary/12 font-medium'
-          : 'bg-glass-fill text-muted-foreground',
+        on ? 'font-medium' : 'text-muted-foreground',
+        !tile && 'bg-glass-fill',
         locked && 'opacity-45',
-        highlighted && 'ring-primary/60 ring-2',
         highlighted && 'ring-primary/60 ring-2',
       )}
     >
       <ModulePicture
         id={id}
+        plate={on ? 'var(--card)' : undefined}
         className={cn(
           'h-[26px] w-[38px] shrink-0 max-[359px]:hidden',
-          !on && 'grayscale',
+          on ? 'shadow-glass-sm' : 'opacity-70 grayscale',
         )}
       />
       <span className="min-w-0 flex-1 truncate">{MODULES[id].label}</span>
       <span
         aria-hidden
+        style={on ? check : undefined}
         className={cn(
-          'flex size-[22px] shrink-0 items-center justify-center rounded-full',
-          on
-            ? 'bg-primary text-primary-foreground'
-            : 'border-muted-foreground/40 border-[1.5px]',
+          'flex size-[24px] shrink-0 items-center justify-center rounded-full',
+          !on && 'border-muted-foreground/40 border-2',
         )}
       >
-        {on && <CheckIcon strokeWidth={3} className="size-[12px]" />}
+        {on && <CheckIcon strokeWidth={3.5} className="size-[13px]" />}
       </span>
     </button>
   )
