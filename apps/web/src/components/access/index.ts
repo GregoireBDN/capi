@@ -3,4 +3,4 @@
 export { AssistantsPage } from './AssistantsPage'
 export { ConnectSheet } from './ConnectSheet'
 export { ScriptKeys } from './ScriptKeys'
-export { AskButton } from './AskButton'
+export { AskButton, TITLE_PILL } from './AskButton'

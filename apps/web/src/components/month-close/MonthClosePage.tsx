@@ -15,7 +15,6 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
-  CalendarRangeIcon,
   ChevronRightIcon,
   LockIcon,
   LockOpenIcon,
@@ -30,7 +29,7 @@ import type {
   MonthPeriodDto,
   UpdateMonthCloseDto,
 } from '#/api/types.gen'
-import { AskButton } from '#/components/access'
+import { AskButton, TITLE_PILL } from '#/components/access'
 import { PageHeader, PageTitleEnd } from '#/components/app-shell'
 import { MonthNavigator, MonthToolbar } from '#/components/month'
 import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
@@ -152,12 +151,12 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
     <div className="@container mx-auto max-w-2xl space-y-4 pb-4">
       <PageHeader title="Bilan" />
       {/* « 2026 › » opens the year (owner 2026-12-18: a year button, no
-          more « Mois · Année » tabs, level with the title), then « ✳ » asks
-          an assistant (#1059), both small so the row never wraps. */}
+          more « Mois · Année » tabs, level with the title), then « Demander
+          à l’IA › » (#1059), both the dashboard's « Voir › » pill. */}
       <PageTitleEnd>
         <span className="flex items-center gap-2">
           <YearLink year={Number(month.slice(0, 4))} />
-          <AskButton phrase="month-review" context={{ month }} compact />
+          <AskButton phrase="month-review" context={{ month }} pill />
         </span>
       </PageTitleEnd>
 
@@ -332,11 +331,10 @@ function YearLink({ year }: { year: number }) {
       to={ROUTES.yearReview}
       search={{ year }}
       aria-label={`Bilan de l’année ${year}`}
-      className="glass-card focus-visible:ring-ring/50 pointer-coarse:touch-hitbox relative inline-flex h-9 shrink-0 items-center gap-1 rounded-full pr-2 pl-3 text-sm font-semibold tabular-nums outline-none focus-visible:ring-[3px] [&_svg]:size-4"
+      className={TITLE_PILL}
     >
-      <CalendarRangeIcon aria-hidden />
       {year}
-      <ChevronRightIcon aria-hidden />
+      <ChevronRightIcon aria-hidden className="size-3.5" />
     </Link>
   )
 }
