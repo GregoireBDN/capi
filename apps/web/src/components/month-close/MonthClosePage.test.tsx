@@ -170,6 +170,7 @@ function review(overrides: Partial<MonthCloseDto> = {}): MonthCloseDto {
           balanceOnly: false,
         },
       ],
+      estimated: [],
     },
     report: report(),
     closedReport: null,
@@ -553,6 +554,37 @@ describe('MonthClosePage', () => {
     expect(api.monthCloseControllerClose).toHaveBeenCalledWith(
       expect.objectContaining({ body: { notes: null } }),
     )
+  })
+
+  it('names the estimated values without waiting for a statement (#939)', async () => {
+    api.monthCloseControllerGet.mockImplementation(() =>
+      ok(
+        review({
+          steps: review().steps.map((s) => ({
+            ...s,
+            done: s.key !== 'close',
+          })),
+          investments: {
+            accounts: [],
+            estimated: [
+              {
+                id: PEA_ID,
+                name: 'Assurance vie test',
+                type: 'life_insurance',
+                valueCents: 1_234_500,
+              },
+            ],
+          },
+        }),
+      ),
+    )
+    renderPage()
+
+    expect(await screen.findByText('Tout est en ordre')).toBeInTheDocument()
+    expect(screen.getByText(/Valeur estimée/)).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'Assurance vie test' }),
+    ).toBeInTheDocument()
   })
 
   it('keeps the figures of the close, flags what changed and reopens', async () => {

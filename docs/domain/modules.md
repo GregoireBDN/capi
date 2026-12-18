@@ -35,7 +35,7 @@ The core everyone has and the modules each user switches on (decision: [ADR 0013
 
 ## Jobs
 
-A module's per-user job stops while it is off (ADR 0013 § 5): the nightly wallet sync while away skips an owner with Crypto off (`ownModuleIsOn` in `WalletSyncService.syncAway`, #983); the crypto daily close still values the holdings already there (a figure, never recomputed by a switch). Outside `modules/`, `database/` and `data-export/`, the lint lets only these edges read a switch: the notifications' sender, the accounts controller and the wallet sync (`apps/api/eslint.config.mjs`).
+A module's per-user job stops while it is off (ADR 0013 § 5): the nightly wallet sync while away skips an owner with Crypto off (`ownModuleIsOn` in `WalletSyncService.syncAway`, #983); the crypto daily close still values the holdings already there, and the estimated month ends of placements are still written (#939; figures, never recomputed by a switch). Outside `modules/`, `database/` and `data-export/`, the lint lets only these edges read a switch: the notifications' sender, the accounts controller and the wallet sync (`apps/api/eslint.config.mjs`).
 
 ## MCP
 

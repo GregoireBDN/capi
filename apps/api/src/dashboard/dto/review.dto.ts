@@ -254,3 +254,33 @@ export class MonthReviewDto {
   })
   missing!: ReviewMissingAccountDto[]
 }
+
+export class CloseEstimatedValueDto {
+  @ApiProperty({ type: String, format: 'uuid' })
+  id!: string
+
+  @ApiProperty({ type: String })
+  name!: string
+
+  @ApiProperty({ enum: ACCOUNT_TYPES, enumName: 'AccountType' })
+  type!: AccountType
+
+  @ApiProperty({ type: 'integer', description: 'The estimate, in cents.' })
+  valueCents!: number
+}
+
+export class CloseInvestmentsDto {
+  @ApiProperty({
+    type: [ReviewMissingAccountDto],
+    description:
+      'Investment accounts without a value on or after the month end.',
+  })
+  accounts!: ReviewMissingAccountDto[]
+
+  @ApiProperty({
+    type: [CloseEstimatedValueDto],
+    description:
+      'Investment accounts whose month-end value is estimated (#939: no statement came): they do not block the step, the app shows them as « Valeur estimée ».',
+  })
+  estimated!: CloseEstimatedValueDto[]
+}

@@ -9,3 +9,4 @@ export {
   STALE_AFTER_DAYS,
   takesInvestedBase,
 } from './performance'
+export { InvestmentEstimatesJob } from './estimates.job'
