@@ -183,7 +183,7 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
           />
           {/* The year and the assistant, one wide card each (owner's
               « C · Pleine largeur », 2026-12-18), under the answer. */}
-          <YearCardIfOn year={Number(month.slice(0, 4))} month={month} />
+          <YearCardIfOn year={Number(month.slice(0, 4))} />
           <AskCard phrase="month-review" context={{ month }} />
           <MonthBudget report={report} />
 
@@ -321,7 +321,7 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
 }
 
 /** The period note, until the pill under the month's figure says it. */
-function YearCardIfOn({ year, month }: { year: number; month: string }) {
+function YearCardIfOn({ year }: { year: number }) {
   const isOn = useModules()
-  return isOn('year-review') ? <YearCard year={year} month={month} /> : null
+  return isOn('year-review') ? <YearCard year={year} /> : null
 }
