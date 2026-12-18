@@ -16,7 +16,7 @@ import {
 } from '#/components/shared'
 import {
   PrepaidSuggestionButtonIfOn,
-  prepaidSuggestionText,
+  PrepaidSuggestionPillIfOn,
 } from '#/components/subscriptions'
 import type { TransactionEditActions } from './edit-options'
 import { AccountCornerBadge, RowFlags, useAccountTypes } from './row-flags'
@@ -218,11 +218,7 @@ export function TransactionRow({
           )}
           {/* What the action beside « Valider » answers (#439). */}
           {item.needsReview && onValidate && item.prepaidSuggestion && (
-            // On a phone the calendar key says it (its label and title):
-            // line 2 holds the amount there (#684).
-            <span className="text-foreground bg-glass-fill rounded-full px-1.5 text-[0.62rem] font-medium whitespace-nowrap @max-[360px]:hidden">
-              {prepaidSuggestionText(item)}
-            </span>
+            <PrepaidSuggestionPillIfOn item={item} />
           )}
           {onValidate && (
             <Amount
