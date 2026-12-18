@@ -19,6 +19,10 @@ The « Capi » iPhone shortcut sends what the owner pays with Apple Pay, or says
 - **Nothing guessed silently**: the lines that gave no payment (an amount without label, a day that cannot be one, a section whose labels and amounts don't pair) come back in `unreadable` and in the message the phone shows (« 2 paiements notés · Illisible : « … » »). The lines read wait in « À confirmer » like any capture.
 - **No duplicates** (`capture-already.ts`, `CaptureService.captureNew`): a payment already in Capi on the same account (captured another way, typed, or imported from the statement), same amount, at most 5 days apart, whose label holds every word of the shorter name (`significantTokens`: « Café du Coin » is not « Boulangerie du Coin »), is skipped, one row for one payment. So sharing the same screenshot twice, or a screenshot after the Apple Pay capture or the import, adds nothing, while two identical coffees of one screen stay two. Labels are compared after reading, never in SQL.
 
+## A receipt only Claude can read (#1021)
+
+A receipt the phone cannot read (crumpled, faded, handwritten) is sent by the user to **their own Claude app**, with the Capi connector: Claude reads it and enters the payment with `add_transaction` (preview, then the user's yes), following the « A receipt photo » method of the Capi Skill (`skills/capi/references/operations.md`). Capi never receives the image and never calls an AI API itself: **no Anthropic key on the server, ever** (owner's rule, 2026-12-18), so Anthropic is a processor of the user's own Claude account, not of Capi. The share-sheet shortcut stays on-device only.
+
 ## Limits
 
 - Apple Pay only: not the physical card, not direct debits. The automation can time out, and it also fires on a declined payment (Apple FB14035016): the statement import shows the line that found no bank row (#1019).

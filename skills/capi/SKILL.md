@@ -13,7 +13,7 @@ The app is in French: its screens and labels are quoted here as they appear (« 
 
 If no Capi tool is available in this conversation, or a tool answers that the connection or the token was refused (expired, revoked, disconnected), say so and stop there: the owner reconnects the Capi connector (claude.ai) or updates the token (Claude Desktop, Claude Code) from « Menu › Assistants » in the app. Never answer a question about their money without the tools.
 
-This Skill's version is `2026-12-18.c94c072`. On your first Capi call of a conversation, call `accounts_overview` with `skill` set to it (as is): the app then tells the owner when this copy is out of date. Pass it once; no other tool takes it.
+This Skill's version is `2026-12-18.c5f6cf6`. On your first Capi call of a conversation, call `accounts_overview` with `skill` set to it (as is): the app then tells the owner when this copy is out of date. Pass it once; no other tool takes it.
 
 Other answers from a tool: too many requests (429), wait the time it gives, then go on, never a loop of retries; a conflict (409) or an expired import preview, nothing was changed, read the current state again and make a new preview; a write that timed out may or may not be applied, calling it again with the same arguments is safe.
 
@@ -78,14 +78,14 @@ Answer in a few lines: the figure, its period and how far the data goes, and the
 
 Read the task's file before starting:
 
-| Task                                                                                                                                             | File                                                         |
-| ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
-| Month-end review (« Bilan du mois »: guided review, then closing the month)                                                                      | [references/bilan-du-mois.md](references/bilan-du-mois.md)   |
-| Importing a bank statement (CIC CSV, another bank, a PDF, a pasted table)                                                                        | [references/import-releve.md](references/import-releve.md)   |
-| Updating investments (PEA, compte-titres, life insurance, employee savings, crypto)                                                              | [references/placements.md](references/placements.md)         |
-| Entering, filing, splitting a transaction; rules; shared expenses, repayments, letting a debt go; sharing, changing or cancelling a subscription | [references/operations.md](references/operations.md)         |
-| A full review and plan (« point sur mes finances »), emergency fund, investor profile                                                            | [references/point-finances.md](references/point-finances.md) |
-| Budgeting a project (a trip, a purchase), then its envelope                                                                                      | [references/projet.md](references/projet.md)                 |
-| Guiding a bank export (« je suis chez … »), before an import                                                                                     | [references/export-banque.md](references/export-banque.md)   |
-| Bringing in all the crypto (exchanges, a Ledger) so quantities and gains match                                                                   | [references/crypto.md](references/crypto.md)                 |
-| A PDF the owner gives you (statement, payslip, other paper): its values, then keeping it in the vault                                            | [references/document.md](references/document.md)             |
+| Task                                                                                                                                                                         | File                                                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Month-end review (« Bilan du mois »: guided review, then closing the month)                                                                                                  | [references/bilan-du-mois.md](references/bilan-du-mois.md)   |
+| Importing a bank statement (CIC CSV, another bank, a PDF, a pasted table)                                                                                                    | [references/import-releve.md](references/import-releve.md)   |
+| Updating investments (PEA, compte-titres, life insurance, employee savings, crypto)                                                                                          | [references/placements.md](references/placements.md)         |
+| Entering (also from a receipt photo), filing, splitting a transaction; rules; shared expenses, repayments, letting a debt go; sharing, changing or cancelling a subscription | [references/operations.md](references/operations.md)         |
+| A full review and plan (« point sur mes finances »), emergency fund, investor profile                                                                                        | [references/point-finances.md](references/point-finances.md) |
+| Budgeting a project (a trip, a purchase), then its envelope                                                                                                                  | [references/projet.md](references/projet.md)                 |
+| Guiding a bank export (« je suis chez … »), before an import                                                                                                                 | [references/export-banque.md](references/export-banque.md)   |
+| Bringing in all the crypto (exchanges, a Ledger) so quantities and gains match                                                                                               | [references/crypto.md](references/crypto.md)                 |
+| A PDF the owner gives you (statement, payslip, other paper): its values, then keeping it in the vault                                                                        | [references/document.md](references/document.md)             |
