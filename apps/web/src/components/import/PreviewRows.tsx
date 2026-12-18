@@ -41,7 +41,7 @@ import {
   MissingPayments,
   NewOperationRow,
   PreviewSection,
-  RowsCard,
+  RowsList,
   isFoundPayment,
 } from './PreviewSections'
 
@@ -122,7 +122,7 @@ export function PreviewRows(props: PreviewRowsProps) {
       />
       {news.length > 0 && (
         <PreviewSection title="Nouvelles" count={news.length}>
-          <RowsCard>
+          <RowsList>
             {news.map((row) => (
               <NewOperationRow key={row.lineNumber} {...lineProps} row={row}>
                 {row.fixedFrom && (
@@ -132,7 +132,7 @@ export function PreviewRows(props: PreviewRowsProps) {
                 )}
               </NewOperationRow>
             ))}
-          </RowsCard>
+          </RowsList>
         </PreviewSection>
       )}
       <MissingPayments preview={preview} choices={props.choices} />

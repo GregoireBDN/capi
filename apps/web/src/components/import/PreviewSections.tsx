@@ -1,4 +1,4 @@
-import { Amount, Card, CategoryIcon, IconDisc, ItemRow } from '@capi/ui'
+import { Amount, CategoryIcon, IconDisc, ItemRow } from '@capi/ui'
 import { CircleHelpIcon, NotebookPenIcon, SmartphoneIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -53,13 +53,9 @@ export function PreviewSection({
   )
 }
 
-/** The white card holding a section's lines. */
-export function RowsCard({ children }: { children: ReactNode }) {
-  return (
-    <Card className="gap-0 py-1">
-      <ul>{children}</ul>
-    </Card>
-  )
+/** A section's lines, each its own white card (owner, 2026-12-18). */
+export function RowsList({ children }: { children: ReactNode }) {
+  return <ul className="space-y-2">{children}</ul>
 }
 
 /** A payment noted by hand (a phone capture or a typed one), as a disc. */
@@ -94,14 +90,15 @@ export function FoundPayments({ rows, choices, onUnlinkChange }: FoundProps) {
     <PreviewSection
       title={phone ? 'Notés sur ton téléphone' : 'Déjà notés'}
       count={rows.length}
-      hint="La banque les confirme, pas de doublon."
+      hint="Déjà dans Capi : la ligne de la banque remplace ta note."
     >
-      <RowsCard>
+      <RowsList>
         {rows.map((row) => {
           const match = row.manualMatch!
           return (
             <li key={row.lineNumber} data-testid={`line-${row.lineNumber}`}>
               <ItemRow
+                variant="card"
                 leading={<ManualDisc captured={!!match.captured} />}
                 title={row.merchant ?? row.rawLabel}
                 subtitle={
@@ -117,7 +114,7 @@ export function FoundPayments({ rows, choices, onUnlinkChange }: FoundProps) {
             </li>
           )
         })}
-      </RowsCard>
+      </RowsList>
       <FoundPaymentSheet
         row={opened}
         unlinked={opened !== null && isUnlinked(opened, choices)}
@@ -155,6 +152,7 @@ export function NewOperationRow({
   return (
     <li data-testid={`line-${row.lineNumber}`}>
       <ItemRow
+        variant="card"
         leading={
           <CategoryIcon
             icon={category?.icon ?? null}
@@ -218,10 +216,11 @@ export function MissingPayments({
   const year = preview.rows[0]?.bookingDate.slice(0, 4)
   return (
     <PreviewSection title="Pas dans le relevé" count={missing.length}>
-      <RowsCard>
+      <RowsList>
         {missing.map((expense) => (
           <li key={expense.id}>
             <ItemRow
+              variant="card"
               leading={
                 <IconDisc color="var(--chart-warning)" tone="tint" size="lg">
                   <CircleHelpIcon />
@@ -248,7 +247,7 @@ export function MissingPayments({
             />
           </li>
         ))}
-      </RowsCard>
+      </RowsList>
     </PreviewSection>
   )
 }

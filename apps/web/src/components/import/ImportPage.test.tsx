@@ -761,7 +761,7 @@ describe('ImportPage — preview', () => {
       screen.queryByRole('region', { name: 'À corriger' }),
     ).not.toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'Importer 3' }),
+      screen.getByRole('button', { name: 'Ajouter 3 opérations' }),
     ).toBeInTheDocument()
     expect(screen.queryByText(/restera de côté/)).not.toBeInTheDocument()
     // Nothing is written before « Valider ».
@@ -805,7 +805,7 @@ describe('ImportPage — preview', () => {
       screen.queryByLabelText('Catégorie de « CB FAKE CINEMA »'),
     ).not.toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'Importer 2' }),
+      screen.getByRole('button', { name: 'Ajouter 2 opérations' }),
     ).toBeInTheDocument()
   })
 
@@ -854,11 +854,13 @@ describe('ImportPage — preview', () => {
       'Loisirs',
     )
     expect(
-      screen.getByRole('button', { name: 'Importer 3' }),
+      screen.getByRole('button', { name: 'Ajouter 3 opérations' }),
     ).toBeInTheDocument()
 
     const historyCalls = api.importsControllerList.mock.calls.length
-    await user.click(screen.getByRole('button', { name: 'Importer 3' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Ajouter 3 opérations' }),
+    )
 
     await waitFor(() =>
       expect(api.importsControllerCommit).toHaveBeenCalledWith({
@@ -906,7 +908,7 @@ describe('ImportPage — preview', () => {
     const { user } = setup()
     await uploadPreview(user)
 
-    await user.click(screen.getByRole('button', { name: 'Annuler' }))
+    await user.click(screen.getByRole('button', { name: 'Ne rien importer' }))
 
     await waitFor(() =>
       expect(api.importsControllerRemove).toHaveBeenCalledWith({

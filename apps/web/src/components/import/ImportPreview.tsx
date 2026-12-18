@@ -245,7 +245,7 @@ export function ImportPreview({
         </>
       )}
 
-      <div className="bg-background sticky bottom-[var(--page-safe-bottom,env(safe-area-inset-bottom))] z-10 space-y-2 py-3">
+      <div className="space-y-2 pt-2">
         {unreadable > 0 && (
           <p className="text-muted-foreground text-center text-sm">
             {plural(
@@ -255,25 +255,28 @@ export function ImportPreview({
             )}
           </p>
         )}
-        <div className="flex gap-3">
-          <Button
-            variant="secondary"
-            size="lg"
-            className="min-w-0 flex-1"
-            disabled={busy}
-            loading={discard.isPending}
-            onClick={() => discard.mutate()}
-          >
-            Annuler
-          </Button>
+        <div className="flex flex-col gap-2">
           <Button
             size="lg"
-            className="min-w-0 flex-1"
+            fullWidth
             disabled={busy}
             loading={commit.isPending}
             onClick={() => commit.mutate()}
           >
-            {toImport > 0 ? `Importer ${toImport}` : 'Valider'}
+            {toImport > 0
+              ? `Ajouter ${plural(toImport, 'opération', 'opérations')}`
+              : 'Terminer'}
+          </Button>
+          <Button
+            variant="secondary"
+            ghost
+            size="lg"
+            fullWidth
+            disabled={busy}
+            loading={discard.isPending}
+            onClick={() => discard.mutate()}
+          >
+            Ne rien importer
           </Button>
         </div>
       </div>
