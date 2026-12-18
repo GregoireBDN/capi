@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1772, "lines": 267857 },
+  "sources": { "files": 1776, "lines": 268270 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -239,7 +239,7 @@
       "oidc": { "in": 1, "out": 1 },
       "owed": { "in": 6, "out": 6 },
       "passkeys": { "in": 3, "out": 1 },
-      "payslips": { "in": 1, "out": 7 },
+      "payslips": { "in": 1, "out": 8 },
       "positions": { "in": 1, "out": 7 },
       "privacy": { "in": 3, "out": 1 },
       "profile": { "in": 1, "out": 3 },
@@ -252,7 +252,7 @@
       "security": { "in": 0, "out": 12 },
       "sessions": { "in": 1, "out": 1 },
       "settings": { "in": 6, "out": 1 },
-      "shared": { "in": 25, "out": 0 },
+      "shared": { "in": 26, "out": 0 },
       "shared-budget": { "in": 3, "out": 6 },
       "sheets": { "in": 24, "out": 0 },
       "spending": { "in": 1, "out": 0 },
@@ -355,7 +355,7 @@
       "packages/ui/src/components/dropdown-menu.tsx": 517,
       "apps/api/src/payslips/payslips.service.ts": 592,
       "apps/api/src/imports/history/history-import.ts": 544,
-      "apps/web/src/components/import/ImportHistory.tsx": 455,
+      "apps/web/src/components/import/ImportHistory.tsx": 416,
       "apps/api/src/investments/dto/snapshot.dto.ts": 517,
       "apps/api/src/crypto/cost-basis.service.ts": 592,
       "apps/web/src/components/transactions/TransactionsPage.tsx": 479,
@@ -391,7 +391,6 @@
       "apps/api/src/auth/invitations/invitations.service.ts": 468,
       "apps/web/src/components/import/ProfileMappingForm.tsx": 465,
       "apps/mcp/src/http/server.ts": 463,
-      "apps/web/src/components/import/PreviewRows.tsx": 462,
       "apps/api/src/imports/profiles/parse-with-profile.ts": 460,
       "apps/web/src/components/transactions/edit-draft.ts": 417,
       "apps/web/src/components/crypto/PendingCard.tsx": 447,
@@ -970,7 +969,7 @@
       }
     },
     "complex": {
-      "count": 141,
+      "count": 140,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1178,7 +1177,6 @@
         ],
         "apps/web/src/components/import/FileDropzone.tsx FileDropzone": [19],
         "apps/web/src/components/import/ImportPage.tsx ImportPage": [19],
-        "apps/web/src/components/import/ImportPreview.tsx ImportPreview": [16],
         "apps/web/src/components/import/ProfileMappingForm.tsx ProfileMappingForm": [
           31
         ],
@@ -2694,5 +2692,5 @@
     }
   },
   "updatedOn": "2026-12-18",
-  "updatedAt": "86c653b"
+  "updatedAt": "62a0fa9"
 }

@@ -19,6 +19,7 @@ import type {
 import { ROUTES } from '#/lib/routes'
 import { CategoryField } from '#/components/categories'
 import { formatDate, monthOf } from './format'
+import { ManualMatchNote } from './manual-match'
 
 /** The four kinds of lines of a preview (#433), each with its colours. */
 export type LineKind = 'invalid' | 'conflict' | 'new' | 'duplicate'
@@ -90,21 +91,6 @@ export function RowLabel({ row }: { row: ImportPreviewRowDto }) {
       )}
       <ManualMatchNote row={row} />
     </div>
-  )
-}
-
-/** "Remplace « Ciné » du 08/11/2026" under a row matching a manual expense. */
-export function ManualMatchNote({ row }: { row: ImportPreviewRowDto }) {
-  const match = row.manualMatch
-  if (!match) return null
-  return (
-    <p
-      data-slot="manual-match"
-      className="line-clamp-2 text-xs break-words whitespace-normal text-violet-800 dark:text-violet-300"
-      title={`Dépense notée à la main le ${formatDate(match.bookingDate)} : ${match.rawLabel}`}
-    >
-      Remplace « {match.rawLabel} » du {formatDate(match.bookingDate)}
-    </p>
   )
 }
 

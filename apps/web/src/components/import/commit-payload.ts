@@ -19,12 +19,18 @@ export interface PreviewChoices {
    * its transaction id; kept (and flagged for review) without a choice.
    */
   expected?: Record<string, ExpectedDecision | undefined>
+  /**
+   * Rows whose match with a manual transaction the owner undid (#1019): the
+   * row is imported on its own, the manual one stays.
+   */
+  unlinked?: Record<number, boolean | undefined>
 }
 
 export const EMPTY_CHOICES: PreviewChoices = {
   conflicts: {},
   categories: {},
   expected: {},
+  unlinked: {},
 }
 
 export function conflictAction(
@@ -43,12 +49,25 @@ export function willImport(
   return row.status === 'conflict' && conflictAction(row, choices) === 'import'
 }
 
-/** The category the row will be stored with (null: uncategorized). */
+/** The owner undid the row's match with a manual transaction (#1019). */
+export function isUnlinked(
+  row: ImportPreviewRowDto,
+  choices: PreviewChoices,
+): boolean {
+  return !!row.manualMatch && !!choices.unlinked?.[row.lineNumber]
+}
+
+/**
+ * The category the row will be stored with (null: uncategorized, or left
+ * to the rules once its match is undone).
+ */
 export function effectiveCategoryId(
   row: ImportPreviewRowDto,
   choices: PreviewChoices,
 ): string | null {
-  return choices.categories[row.lineNumber] ?? row.categoryId
+  const picked = choices.categories[row.lineNumber]
+  if (picked) return picked
+  return isUnlinked(row, choices) ? null : row.categoryId
 }
 
 /**
@@ -67,7 +86,8 @@ export function buildCommitPayload(
     }))
   const categoryOverrides = rows.flatMap((row) => {
     const categoryId = choices.categories[row.lineNumber]
-    if (!categoryId || categoryId === row.categoryId) return []
+    if (!categoryId) return []
+    if (categoryId === row.categoryId && !isUnlinked(row, choices)) return []
     if (!willImport(row, choices)) return []
     return [{ rowIndex: row.index, categoryId }]
   })
@@ -75,10 +95,14 @@ export function buildCommitPayload(
     ([transactionId, action]) =>
       action && action !== 'keep' ? [{ transactionId, action }] : [],
   )
+  const unlinkedRows = rows
+    .filter((row) => willImport(row, choices) && isUnlinked(row, choices))
+    .map((row) => row.index)
   return {
     conflictResolutions,
     categoryOverrides,
     ...(expectedDecisions.length > 0 && { expectedDecisions }),
+    ...(unlinkedRows.length > 0 && { unlinkedRows }),
   }
 }
 
