@@ -159,8 +159,8 @@ describe('AssistantsPage', () => {
     const [claude, chatgpt, gemini] =
       within(assistants).getAllByRole('listitem')
     await waitFor(() => expect(claude).toHaveTextContent(/Claude.*il y a/))
-    expect(chatgpt).toHaveTextContent('ChatGPTPas connecté')
-    expect(gemini).toHaveTextContent('GeminiPas connecté')
+    expect(chatgpt).toHaveTextContent('ChatGPTConnecter')
+    expect(gemini).toHaveTextContent('GeminiConnecter')
     expect(within(gemini).getByRole('button')).toBeEnabled()
   })
 

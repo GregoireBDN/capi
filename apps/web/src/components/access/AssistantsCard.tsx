@@ -1,4 +1,4 @@
-import { Button, ItemRow, useIsMobile } from '@capi/ui'
+import { ItemRow, useIsMobile } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { useState } from 'react'
 import {
@@ -131,9 +131,9 @@ const SKILL_STATES: Record<
   none: { note: 'Pas installé', name: 'pas encore signalé par Claude' },
 }
 
-/** « Connecté · il y a 2 h » with where (a laptop, a phone), or « Pas connecté ». */
+/** Where it is connected (a laptop, a phone) and « il y a 2 h »; nothing when not (its « Connecter » says it). */
 function StateLine({ state, now }: { state: AssistantState; now: Date }) {
-  if (!state.connected) return <>Pas connecté</>
+  if (!state.connected) return null
   return (
     <span className="inline-flex items-center gap-1.5">
       {state.byKey && (
@@ -145,9 +145,7 @@ function StateLine({ state, now }: { state: AssistantState; now: Date }) {
           className="size-4"
         />
       )}
-      {state.lastSeen
-        ? `Connecté · ${formatAge(state.lastSeen, now)}`
-        : 'Connecté'}
+      {state.lastSeen ? formatAge(state.lastSeen, now) : 'Connecté'}
     </span>
   )
 }
@@ -342,23 +340,18 @@ export function AssistantsCard({
                 leading={
                   <AssistantLogo
                     id={assistant.id}
-                    size="md"
+                    size="sm"
                     muted={muted}
                     connected={state.connected}
                   />
                 }
-                title={<span className="text-[17px]">{assistant.name}</span>}
+                title={assistant.name}
                 subtitle={<StateLine state={state} now={now} />}
                 trailing={
                   state.connected || muted ? undefined : (
-                    <Button
-                      asChild
-                      variant="primary"
-                      size="sm"
-                      className="pointer-events-none rounded-full px-3.5"
-                    >
-                      <span>Connecter</span>
-                    </Button>
+                    <span className="bg-primary text-primary-foreground shrink-0 rounded-full px-2.5 py-1.5 text-[13px] font-semibold @[340px]:px-3 @[340px]:text-[14px]">
+                      Connecter
+                    </span>
                   )
                 }
                 chevron={state.connected ? 'right' : 'none'}
