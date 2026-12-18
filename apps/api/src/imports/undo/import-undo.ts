@@ -128,6 +128,7 @@ export function restoredManual(
   itemExists = false,
 ): InsertTransaction {
   const absorbed = row.absorbedManual
+  const capture = absorbed.capture
   const labelAsNote =
     absorbed.note === null && row.note === absorbed.rawLabel.trim()
   return {
@@ -135,11 +136,9 @@ export function restoredManual(
     importId: null,
     bookingDate:
       row.originalBookingDate !== null ? row.bookingDate : absorbed.bookingDate,
-    // An expected charge billed at another price (#661) gets its own back.
-    amountCents:
-      absorbed.expected && absorbed.expected.amountCents !== row.amountCents
-        ? absorbed.expected.amountCents
-        : row.amountCents,
+    // An expected charge billed at another price (#661), or a capture of
+    // another amount (#1019), gets its own back.
+    amountCents: ownAmount(row) ?? row.amountCents,
     rawLabel: absorbed.rawLabel,
     kind: row.kind,
     categoryId: row.categoryId,
@@ -151,6 +150,16 @@ export function restoredManual(
     prepaidItemId: row.prepaidItemId,
     manual: true,
     dedupeHash: manualDedupeHash(),
+    // Captured on the phone (#1017): as it was captured.
+    ...(capture
+      ? {
+          captureSource: capture.source,
+          captureCard: capture.card,
+          toConfirm: capture.toConfirm,
+          capturedAmount: capture.foreignAmount,
+          capturedCurrency: capture.foreignCurrency,
+        }
+      : {}),
     // Still the expected charge of its subscription (#661), when it exists.
     ...(absorbed.expected && itemExists
       ? {
@@ -159,6 +168,22 @@ export function restoredManual(
         }
       : {}),
   }
+}
+
+/**
+ * The amount the absorbed entry had when it differed from the bank's: an
+ * expected charge's (#661) or a captured payment's (#1019). Undefined when
+ * it was the same, so the row's current amount (maybe corrected) stands.
+ */
+function ownAmount(
+  row: Pick<AbsorbingRow, 'amountCents' | 'absorbedManual'>,
+): number | undefined {
+  const { expected, capture } = row.absorbedManual
+  if (capture?.amountCents !== undefined) return capture.amountCents
+  if (expected && expected.amountCents !== row.amountCents) {
+    return expected.amountCents
+  }
+  return undefined
 }
 
 /**
@@ -220,8 +245,8 @@ export async function restoreAbsorbedManual(
         ),
       )
       .returning({ id: t.id })
-    // A split moved with the same amount only (#661).
-    if (!expected || expected.amountCents === row.amountCents) {
+    // A split moved with the same amount only (#661, #1019).
+    if (ownAmount({ ...row, absorbedManual: absorbedManual! }) === undefined) {
       await tx
         .update(transactionSplitsTable)
         .set({ transactionId: restored.id })

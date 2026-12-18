@@ -251,6 +251,20 @@ export class CommitImportDto {
   @ValidateNested({ each: true })
   @Type(() => ExpectedDecisionDto)
   expectedDecisions?: ExpectedDecisionDto[]
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    isArray: true,
+    description:
+      'Rows whose match with a manual transaction (`manualMatch`) the owner undid in the preview (#1019): the row is imported on its own, and that manual transaction is matched with no other row (it stays, flagged for review when the file covers its day).',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_ROW_ENTRIES)
+  @IsInt({ each: true })
+  @Min(0, { each: true })
+  @Max(MAX_ROW_ENTRIES, { each: true })
+  unlinkedRows?: number[]
 }
 
 // --- Fixing an unreadable line (#433) ----------------------------------------

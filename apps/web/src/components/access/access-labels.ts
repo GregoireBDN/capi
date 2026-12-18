@@ -158,6 +158,8 @@ const SENTENCES: Partial<Record<string, Sentence>> = {
   'PUT /api/accounts/:id/snapshots/:date': 'a enregistré une valeur',
   'POST /api/accounts/:id/holdings': 'a ajouté un avoir crypto',
   'PUT /api/accounts/:id/holdings/:holdingId': 'a mis à jour un avoir crypto',
+  'POST /api/capture': (n) =>
+    `a noté ${plural(n, 'un paiement', 'paiements')} à confirmer`,
 }
 
 /** What a call did; `count` identical calls in a row are told as one. */

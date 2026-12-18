@@ -1,6 +1,7 @@
 import type { TransactionKind } from '#/database/schema/domain-enums'
 import type { ContinuityReport } from '#/imports/dedupe/continuity'
 import type { ParseIssue } from '#/common/files/parse-issue'
+import type { MatchReason } from '#/imports/reconcile/manual-match'
 
 /**
  * Shape of `imports.preview` (jsonb): everything the commit needs, so the
@@ -33,6 +34,16 @@ export interface ManualExpenseSummary {
     name: string
     on: string
   } | null
+  /**
+   * Why the row replaces it (#1019): the same amount, a close amount or a
+   * foreign capture of the same merchant, an expected charge. Only on a
+   * row's `manualMatch`; absent before #1019 (then the same amount).
+   */
+  reason?: MatchReason
+  /** Captured on the phone (#1017); absent before #1019. */
+  captured?: boolean
+  /** Captured in another currency: the amount as typed (`-18.990`). */
+  foreign?: { amount: string; currency: string } | null
 }
 
 export interface PreviewRow {

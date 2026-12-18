@@ -220,7 +220,7 @@ function PageActionsMenu({ actions }: { actions: readonly PageAction[] }) {
           title="Actions de la page"
           className={cn(
             CHROME_DISC,
-            'relative rounded-full bg-clip-border [&_svg]:size-[24px]',
+            'rounded-full bg-clip-border [&_svg]:size-[20px]',
           )}
         >
           {busy ? <Spinner /> : <EllipsisVerticalIcon />}

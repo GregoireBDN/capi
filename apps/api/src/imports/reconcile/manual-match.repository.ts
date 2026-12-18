@@ -1,12 +1,18 @@
 import { and, asc, between, eq } from 'drizzle-orm'
+import { normalizeLabel } from '#/common/labels/label'
 import {
+  type CaptureSource,
   categoriesTable,
   recurringItemsTable,
   transactionsTable,
 } from '#/database/schema'
 import type { TransactionKind } from '#/database/schema/domain-enums'
 import type { DedupeExecutor } from '#/imports/dedupe/dedupe.repository'
-import { type ManualExpense, manualLookupRange } from './manual-match'
+import {
+  type CaptureLink,
+  type ManualExpense,
+  manualLookupRange,
+} from './manual-match'
 
 /** A manual expense with what its bank row takes over from it. */
 export interface StoredManualExpense extends ManualExpense {
@@ -16,6 +22,44 @@ export interface StoredManualExpense extends ManualExpense {
   note: string | null
   isOneOff: boolean
   counterpartAccountId: string | null
+  /** A payment captured on the phone (#1017), as it was captured. */
+  captured: CapturedFields | null
+}
+
+/** What a captured payment gets back when an undone import restores it. */
+export interface CapturedFields {
+  source: CaptureSource
+  card: string | null
+  toConfirm: boolean
+  /** A foreign amount as typed (`-18.990`) and its currency. */
+  foreignAmount: string | null
+  foreignCurrency: string | null
+}
+
+const t = transactionsTable
+
+/** What a manual transaction is read with, for matching and absorbing. */
+const MANUAL_FIELDS = {
+  id: t.id,
+  bookingDate: t.bookingDate,
+  amountCents: t.amountCents,
+  rawLabel: t.rawLabel,
+  categoryId: t.categoryId,
+  categoryName: categoriesTable.name,
+  kind: t.kind,
+  note: t.note,
+  isOneOff: t.isOneOff,
+  counterpartAccountId: t.counterpartAccountId,
+  expectedOn: t.expectedOn,
+  expectedItemId: recurringItemsTable.id,
+  expectedMerchantKey: recurringItemsTable.merchantKey,
+  expectedName: recurringItemsTable.name,
+  expectedByAmount: recurringItemsTable.awaitingBankRow,
+  captureSource: t.captureSource,
+  captureCard: t.captureCard,
+  toConfirm: t.toConfirm,
+  capturedAmount: t.capturedAmount,
+  capturedCurrency: t.capturedCurrency,
 }
 
 /**
@@ -30,26 +74,9 @@ export async function loadManualExpenses(
   periodEnd: string,
   { lock = false }: { lock?: boolean } = {},
 ): Promise<StoredManualExpense[]> {
-  const t = transactionsTable
   const { from, to } = manualLookupRange(periodStart, periodEnd)
   const query = executor
-    .select({
-      id: t.id,
-      bookingDate: t.bookingDate,
-      amountCents: t.amountCents,
-      rawLabel: t.rawLabel,
-      categoryId: t.categoryId,
-      categoryName: categoriesTable.name,
-      kind: t.kind,
-      note: t.note,
-      isOneOff: t.isOneOff,
-      counterpartAccountId: t.counterpartAccountId,
-      expectedOn: t.expectedOn,
-      expectedItemId: recurringItemsTable.id,
-      expectedMerchantKey: recurringItemsTable.merchantKey,
-      expectedName: recurringItemsTable.name,
-      expectedByAmount: recurringItemsTable.awaitingBankRow,
-    })
+    .select(MANUAL_FIELDS)
     .from(t)
     .leftJoin(categoriesTable, eq(categoriesTable.id, t.categoryId))
     .leftJoin(
@@ -72,9 +99,21 @@ export async function loadManualExpenses(
       expectedMerchantKey,
       expectedName,
       expectedByAmount,
+      captureSource,
+      captureCard,
+      toConfirm,
+      capturedAmount,
+      capturedCurrency,
       ...row
     }) => ({
       ...row,
+      ...capturedOf(row, {
+        source: captureSource,
+        card: captureCard,
+        toConfirm,
+        foreignAmount: capturedAmount,
+        foreignCurrency: capturedCurrency,
+      }),
       expected:
         expectedItemId !== null &&
         expectedOn !== null &&
@@ -89,6 +128,23 @@ export async function loadManualExpenses(
           : null,
     }),
   )
+}
+
+/** A captured row's match key (#1019) and what an undo gives back. */
+function capturedOf(
+  row: { rawLabel: string; amountCents: number },
+  fields: Omit<CapturedFields, 'source'> & { source: CaptureSource | null },
+): { capture: CaptureLink | null; captured: CapturedFields | null } {
+  const { source } = fields
+  if (source === null) return { capture: null, captured: null }
+  const foreign = fields.foreignAmount
+  return {
+    capture: {
+      merchantKey: normalizeLabel(row.rawLabel, row.amountCents).merchantKey,
+      foreignSign: foreign === null ? null : foreign.startsWith('-') ? -1 : 1,
+    },
+    captured: { ...fields, source },
+  }
 }
 
 /**

@@ -45,6 +45,21 @@ type TimeSeriesChartProps = {
   indexScale?: ChartIndexScale
   /** Vertical reference lines at index values (e.g. today). */
   indexReferenceLines?: ReadonlyArray<ChartIndexReferenceLine>
+  /**
+   * Writes each series' figure in the legend, which is then always shown,
+   * even for one series (DESIGN.md: every chart has its legend and its
+   * figures, #1091): the selected row's value, else the latest one. Hidden
+   * by the discreet mode like every amount. Default `true`.
+   */
+  legendFigures?: boolean
+  /**
+   * On a phone, draws a `TouchCurve` instead (#1091): no scale, no legend,
+   * no data table on screen, the figures shown where the finger is. Default
+   * `true`.
+   */
+  touchOnPhone?: boolean
+  /** Formats the touched date on a phone (default `tooltipIndexFormatter`). */
+  touchIndexFormatter?: IndexFormatter
 }
 
 /** Props shared by the ready-made cartesian charts (bar, line, area). */

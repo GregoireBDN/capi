@@ -36,6 +36,7 @@ import {
   pickAccount,
   UUID_PATTERN,
 } from './lookup.js'
+import { manualLines, matchReason } from './import-manual.js'
 import { defineTool, ToolInputError } from './tool.js'
 import { confirmSchema, transactionRef } from './write.js'
 import {
@@ -166,7 +167,7 @@ function describePreview(
             signedEuros(r.amountCents),
             thirdParty(r.rawLabel),
             r.manualMatch
-              ? `remplace la saisie manuelle ${thirdParty(r.manualMatch.rawLabel)}`
+              ? `remplace la saisie manuelle ${thirdParty(r.manualMatch.rawLabel)}${matchReason(r.manualMatch)}`
               : categoryLabel(r, categories),
           ]),
       ),
@@ -211,23 +212,7 @@ function describePreview(
     )
   }
 
-  if (preview.unmatchedManual.length > 0) {
-    lines.push(
-      '',
-      `${preview.unmatchedManual.length} opération(s) saisie(s) à la main sur la période ne correspondent à aucune ligne du fichier : elles restent et seront marquées à revoir.`,
-    )
-  }
-  const missing = preview.missingExpected ?? []
-  if (missing.length > 0) {
-    lines.push(
-      '',
-      'Prélèvements prévus absents du relevé (résiliés ? à décider dans l’application avant de valider, sinon gardés et marqués à revoir) :',
-      ...missing.map(
-        (m) =>
-          `- ${thirdParty(m.expected?.name ?? m.rawLabel)} : ${euros(-m.amountCents)} prévu le ${frenchDate(m.expected?.on ?? m.bookingDate)}`,
-      ),
-    )
-  }
+  lines.push(...manualLines(preview))
   return lines
 }
 

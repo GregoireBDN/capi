@@ -43,6 +43,7 @@ export function ForecastChart({ forecast }: { forecast: ForecastDto }) {
           height={240}
           indexFormatter={formatDay}
           tooltipIndexFormatter={formatLongDay}
+          touchIndexFormatter={formatDay}
           referenceLines={[{ value: thresholdCents, label: 'Seuil' }]}
           indexReferenceLines={[{ value: today, label: 'Aujourd’hui' }]}
           label={`Solde prévu par jour, du ${formatLongDay(today)} au ${formatLongDay(forecast.monthEnd)}`}

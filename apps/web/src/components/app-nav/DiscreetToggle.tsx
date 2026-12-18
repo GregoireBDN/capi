@@ -24,7 +24,7 @@ export function DiscreetToggle({ className }: { className?: string }) {
       // The same white disc as the page's « ⋮ » (`PageHeader`, E #1088).
       className={cn(
         CHROME_DISC,
-        'relative rounded-full bg-clip-border [&_svg]:size-[24px]',
+        'rounded-full bg-clip-border [&_svg]:size-[20px]',
         className,
       )}
     >

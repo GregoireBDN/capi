@@ -38,6 +38,7 @@ const TODOS: Todo[] = [
   { kind: 'close', month: '2026-10', missing: 1 },
   { kind: 'budget', month: '2026-11' },
   { kind: 'review', count: 7 },
+  { kind: 'capture', count: 3 },
   { kind: 'repayment', count: 1, contactName: 'Camille', amountCents: 2_400 },
   {
     kind: 'renewal',
@@ -59,6 +60,7 @@ describe('TodoList (#949)', () => {
       'Clôturer octobre',
       'Budget de novembre',
       'Opérations à revoir7, Opérations à revoir',
+      'À confirmer3, À confirmer',
       `Remboursement de Camille${euros(2_400)}`,
       'Antivirus test2 déc.',
       'Abonnements détectés1, Abonnements détectés',
@@ -69,6 +71,7 @@ describe('TodoList (#949)', () => {
       '/month-review?month=2026-10',
       '/budget',
       '/transactions?review=true&month=all',
+      '/to-confirm',
       '/transactions?review=true&month=all',
       '/subscriptions',
       '/subscriptions',

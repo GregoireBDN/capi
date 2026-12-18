@@ -25,6 +25,7 @@ export const ROUTES = {
   assistants: '/assistants',
   menu: '/menu',
   todo: '/todo',
+  toConfirm: '/to-confirm',
   settings: '/settings',
   settingsAccount: '/settings/account',
   settingsSecurity: '/settings/security',

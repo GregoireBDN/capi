@@ -27,7 +27,11 @@ import { recurringItemsTable } from '#/recurring/recurring.schema'
 import { contactsTable } from '#/owed/contacts.schema'
 import { contactChargesTable } from '#/owed/contact-charges.schema'
 import { userJson, userText, userTextOf } from '#/database/schema/encrypted'
-import { captureColumns, captureRules } from './capture-columns'
+import {
+  type CaptureSource,
+  captureColumns,
+  captureRules,
+} from './capture-columns'
 
 export { CAPTURE_SOURCES, type CaptureSource } from './capture-columns'
 
@@ -339,6 +343,20 @@ export interface AbsorbedManual {
     recurringItemId: string
     on: string
     amountCents: number
+  }
+  /**
+   * A payment captured on the phone (#1017): how, its card, whether it still
+   * waited in « À confirmer », its own amount when the bank's differed
+   * (#1019: a close amount, or 0 for a foreign one) and the foreign amount
+   * as typed. Its capture key is not kept: it only guards a double send.
+   */
+  capture?: {
+    source: CaptureSource
+    card: string | null
+    toConfirm: boolean
+    amountCents?: number
+    foreignAmount: string | null
+    foreignCurrency: string | null
   }
 }
 

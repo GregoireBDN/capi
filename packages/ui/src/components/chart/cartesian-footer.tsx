@@ -47,10 +47,46 @@ function buildChartSummary({
   return `${kind} : ${series}${range}`
 }
 
+/**
+ * Each series' figure for the legend: its value in the `selected` row, else
+ * its latest value (rows are in index order). A series with no value has none.
+ */
+function legendFigureValues({
+  data,
+  index,
+  keys,
+  valueFormatter,
+  selected,
+}: {
+  data: ReadonlyArray<ChartDatum>
+  index: string
+  keys: readonly string[]
+  valueFormatter: ValueFormatter
+  selected?: string
+}): Record<string, string> {
+  const rows =
+    selected === undefined
+      ? data
+      : data.filter((row) => String(row[index]) === selected)
+  const figures: Record<string, string> = {}
+  for (const key of keys) {
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const value = rows[i]?.[key]
+      if (typeof value === 'number' && Number.isFinite(value)) {
+        figures[key] = valueFormatter(value)
+        break
+      }
+    }
+  }
+  return figures
+}
+
 /** Resolves the formatter defaults shared by every cartesian chart. */
 function useCartesianDefaults<TDatum extends ChartDatum>(
   props: CartesianChartProps<TDatum>,
   kind: string,
+  /** Figures in the legend (the time-series charts, #1091). */
+  figures = false,
 ) {
   const valueFormatter = props.valueFormatter ?? formatEuros
   const axisFormatter = props.axisFormatter ?? formatCompactEuros
@@ -75,7 +111,8 @@ function useCartesianDefaults<TDatum extends ChartDatum>(
     keys,
     label,
     height: props.height ?? 240,
-    showLegend: props.showLegend ?? keys.length > 1,
+    showLegend: props.showLegend ?? (figures || keys.length > 1),
+    figures,
     showGrid: props.showGrid ?? true,
     dataTable: props.dataTable ?? 'sr-only',
     details: props.details,
@@ -85,6 +122,8 @@ function useCartesianDefaults<TDatum extends ChartDatum>(
 /** Legend + data table rendered under a cartesian chart. */
 function CartesianFooter({
   showLegend,
+  figures = false,
+  selected,
   marker,
   dataTable,
   data,
@@ -97,6 +136,10 @@ function CartesianFooter({
   details,
 }: {
   showLegend: boolean
+  /** Writes each series' figure after its name. */
+  figures?: boolean
+  /** The selected row's index: its values are the figures. */
+  selected?: string
   marker: 'square' | 'line'
   dataTable: ChartDataTableMode
   data: ReadonlyArray<ChartDatum>
@@ -112,7 +155,22 @@ function CartesianFooter({
 }) {
   return (
     <>
-      {showLegend ? <ChartLegendContent marker={marker} /> : null}
+      {showLegend ? (
+        <ChartLegendContent
+          marker={marker}
+          values={
+            figures
+              ? legendFigureValues({
+                  data,
+                  index,
+                  keys,
+                  valueFormatter,
+                  selected,
+                })
+              : undefined
+          }
+        />
+      ) : null}
       {dataTable !== 'none' ? (
         <ChartDataTable
           data={data}
@@ -130,4 +188,10 @@ function CartesianFooter({
   )
 }
 
-export { CartesianFooter, buildChartSummary, identity, useCartesianDefaults }
+export {
+  CartesianFooter,
+  buildChartSummary,
+  identity,
+  legendFigureValues,
+  useCartesianDefaults,
+}

@@ -199,7 +199,13 @@ const SCENARIOS: Array<Scenario> = [
     name: 'transactions-editor-details',
     path: '/transactions?month=all',
     step: async (page) => {
-      await clickFirst(/^Modifier /)(page)
+      // The four newest rows are the demo's payments captured on the
+      // phone (#1017, `demo-capture.ts`), still without a category: their
+      // editor opens on it, « Détails » shut. The fifth is a bank row.
+      await page
+        .getByRole('button', { name: /^Modifier / })
+        .nth(4)
+        .click()
       await page.getByRole('dialog').waitFor()
       await page.getByRole('button', { name: /^3\. Détails/ }).click()
     },
@@ -239,8 +245,16 @@ const SCENARIOS: Array<Scenario> = [
     name: 'budget-add-expense',
     path: '/budget',
     step: async (page) => {
-      await clickFirst(/, actions$/)(page)
-      await clickFirst(/^Ajouter une dépense /)(page)
+      const row = page.getByRole('button', { name: /, actions$/ }).first()
+      const add = page
+        .getByRole('button', { name: /^Ajouter une dépense / })
+        .first()
+      // A tap before hydration does nothing (the server's row): tap again.
+      await expect(async () => {
+        if (!(await add.isVisible())) await row.click()
+        await add.waitFor({ timeout: 2_000 })
+      }).toPass({ timeout: 20_000 })
+      await add.click()
       await page.getByRole('dialog').waitFor()
     },
   },
