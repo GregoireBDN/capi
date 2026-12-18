@@ -850,9 +850,7 @@ describe('ImportPage — preview', () => {
     )
 
     const historyCalls = api.importsControllerList.mock.calls.length
-    await user.click(
-      screen.getByRole('button', { name: 'Ajouter 3 opérations' }),
-    )
+    await user.click(screen.getByRole('button', { name: 'Valider le relevé' }))
 
     await waitFor(() =>
       expect(api.importsControllerCommit).toHaveBeenCalledWith({
@@ -900,7 +898,9 @@ describe('ImportPage — preview', () => {
     const { user } = setup()
     await uploadPreview(user)
 
-    await user.click(screen.getByRole('button', { name: 'Ne rien importer' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Abandonner ce relevé' }),
+    )
 
     await waitFor(() =>
       expect(api.importsControllerRemove).toHaveBeenCalledWith({

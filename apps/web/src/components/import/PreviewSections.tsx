@@ -1,20 +1,14 @@
 import { Amount, CategoryIcon, IconDisc, ItemRow } from '@capi/ui'
-import { CircleHelpIcon, NotebookPenIcon, SmartphoneIcon } from 'lucide-react'
+import { CircleHelpIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
-import type {
-  CategoryDto,
-  ImportPreviewDto,
-  ImportPreviewRowDto,
-  ManualExpenseMatchDto,
-} from '#/api'
+import type { CategoryDto, ImportPreviewDto, ImportPreviewRowDto } from '#/api'
 import { CategoryPickerSheet } from '#/components/categories'
 import { SectionTitle } from '#/components/shared'
-import { effectiveCategoryId, isUnlinked } from './commit-payload'
+import { effectiveCategoryId } from './commit-payload'
 import type { PreviewChoices } from './commit-payload'
 import { formatShortDay } from './format'
-import { FoundPaymentSheet } from './FoundPaymentSheet'
-import { formatForeign, matchReasonFr } from './manual-match'
+import { formatForeign } from './manual-match'
 
 /**
  * The sections of an import preview (#1019, direction « A · Sections »,
@@ -58,72 +52,9 @@ export function RowsList({ children }: { children: ReactNode }) {
   return <ul className="space-y-2">{children}</ul>
 }
 
-/** A payment noted by hand (a phone capture or a typed one), as a disc. */
-function ManualDisc({ captured }: { captured: boolean }) {
-  return (
-    <IconDisc color="var(--chart-7)" tone="tint" size="lg">
-      {captured ? <SmartphoneIcon /> : <NotebookPenIcon />}
-    </IconDisc>
-  )
-}
-
 /** Manual and expected matches are told apart (#661 has its own panel). */
 export const isFoundPayment = (row: ImportPreviewRowDto) =>
   row.status === 'new' && !!row.manualMatch && !row.manualMatch.expected
-
-interface FoundProps {
-  rows: ImportPreviewRowDto[]
-  choices: PreviewChoices
-  onUnlinkChange?: (lineNumber: number, unlinked: boolean) => void
-}
-
-/**
- * « Notés sur ton téléphone »: bank rows replacing a payment noted by hand,
- * which keeps its category and note; the amount noted when it differs. A
- * tap opens both amounts and « Pas le même paiement » (#1019).
- */
-export function FoundPayments({ rows, choices, onUnlinkChange }: FoundProps) {
-  const [opened, setOpened] = useState<ImportPreviewRowDto | null>(null)
-  if (rows.length === 0) return null
-  const phone = rows.every((row) => row.manualMatch!.captured)
-  return (
-    <PreviewSection
-      title={phone ? 'Notés sur ton téléphone' : 'Déjà notés'}
-      count={rows.length}
-      hint="Déjà dans Capi : fusionnés avec la ligne de la banque."
-    >
-      <RowsList>
-        {rows.map((row) => {
-          const match = row.manualMatch!
-          return (
-            <li key={row.lineNumber} data-testid={`line-${row.lineNumber}`}>
-              <ItemRow
-                variant="card"
-                leading={<ManualDisc captured={!!match.captured} />}
-                title={row.merchant ?? row.rawLabel}
-                subtitle={
-                  isUnlinked(row, choices)
-                    ? 'Importé à part'
-                    : matchReasonFr(match)
-                }
-                amount={
-                  <Amount cents={row.amountCents} className="font-semibold" />
-                }
-                onClick={() => setOpened(row)}
-              />
-            </li>
-          )
-        })}
-      </RowsList>
-      <FoundPaymentSheet
-        row={opened}
-        unlinked={opened !== null && isUnlinked(opened, choices)}
-        onClose={() => setOpened(null)}
-        onUnlinkChange={onUnlinkChange}
-      />
-    </PreviewSection>
-  )
-}
 
 interface NewRowProps {
   row: ImportPreviewRowDto
@@ -187,31 +118,13 @@ export function NewOperationRow({
   )
 }
 
-/** The payment noted by hand a row stops replacing when undone. */
-const unlinkedManual = (
-  rows: ImportPreviewRowDto[],
-  choices: PreviewChoices,
-): ManualExpenseMatchDto[] =>
-  rows
-    .filter((row) => isFoundPayment(row) && isUnlinked(row, choices))
-    .map((row) => row.manualMatch!)
-
 /**
  * « Pas dans le relevé »: payments noted by hand the file should have
  * replaced and did not, left to review; a phone capture was maybe declined
  * or cancelled (#1019).
  */
-export function MissingPayments({
-  preview,
-  choices,
-}: {
-  preview: ImportPreviewDto
-  choices: PreviewChoices
-}) {
-  const missing = [
-    ...preview.unmatchedManual,
-    ...unlinkedManual(preview.rows, choices),
-  ]
+export function MissingPayments({ preview }: { preview: ImportPreviewDto }) {
+  const missing = preview.unmatchedManual
   if (missing.length === 0) return null
   const year = preview.rows[0]?.bookingDate.slice(0, 4)
   return (

@@ -7,7 +7,8 @@ import type {
 } from '#/api'
 import { buildCommitPayload, EMPTY_CHOICES } from './commit-payload'
 import { formatForeign, ManualMatchNote } from './manual-match'
-import { FoundPayments, MissingPayments } from './PreviewSections'
+import { MergePayments } from './MergePayments'
+import { MissingPayments } from './PreviewSections'
 import { pendingDetail, previewRows } from './test-fixtures'
 
 // Synthetic data only (#1019).
@@ -118,54 +119,42 @@ describe('undone matches (#1019)', () => {
     ).toEqual([{ rowIndex: row.index, categoryId: row.categoryId }])
   })
 
-  it('lists them with the captures missing from the statement', () => {
+  it('lists the captures missing from the statement', () => {
     const preview: ImportPreviewDto = {
       ...pendingDetail.preview!,
       rows: [row],
       unmatchedManual: [captured({ id: 'c2', rawLabel: 'Librairiefake' })],
     }
-    render(
-      <MissingPayments
-        preview={preview}
-        choices={{ ...EMPTY_CHOICES, unlinked: { [row.lineNumber]: true } }}
-      />,
-    )
+    render(<MissingPayments preview={preview} />)
     const section = screen.getByRole('region', { name: 'Pas dans le relevé' })
     expect(section).toHaveTextContent('Librairiefake')
     expect(section).toHaveTextContent('Refusé ?')
-    expect(section).toHaveTextContent('Cafefake')
   })
 
-  it('shows a found payment with its reason and a key to undo it', () => {
+  it('shows both amounts face to face, merged unless kept apart', () => {
     const onUnlinkChange = vi.fn()
     const close = matchedRow(captured({ reason: 'close' }))
     const { rerender } = render(
-      <FoundPayments
+      <MergePayments
         rows={[close]}
         choices={EMPTY_CHOICES}
         onUnlinkChange={onUnlinkChange}
       />,
     )
-    const section = screen.getByRole('region', {
-      name: 'Notés sur ton téléphone',
-    })
-    expect(section).toHaveTextContent('20,00 € noté')
-    fireEvent.click(screen.getByRole('button', { name: /Fake Bakery/ }))
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Pas le même paiement' }),
-    )
+    const section = screen.getByRole('region', { name: 'À fusionner' })
+    expect(section).toHaveTextContent('Dans Capi')
+    expect(section).toHaveTextContent('Relevé')
+    const merge = screen.getByRole('radio', { name: 'Fusionner' })
+    expect(merge).toBeChecked()
+    fireEvent.click(screen.getByRole('radio', { name: 'Garder les deux' }))
     expect(onUnlinkChange).toHaveBeenCalledWith(close.lineNumber, true)
     rerender(
-      <FoundPayments
+      <MergePayments
         rows={[close]}
         choices={{ ...EMPTY_CHOICES, unlinked: { [close.lineNumber]: true } }}
         onUnlinkChange={onUnlinkChange}
       />,
     )
-    expect(section).toHaveTextContent('Importé à part')
-    fireEvent.click(screen.getByRole('button', { name: /Fake Bakery/ }))
-    expect(
-      screen.getByRole('button', { name: 'C’est le même paiement' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Garder les deux' })).toBeChecked()
   })
 })

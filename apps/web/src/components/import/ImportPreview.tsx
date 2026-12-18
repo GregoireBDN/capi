@@ -61,15 +61,6 @@ interface ImportPreviewProps {
   onReplaced: (detail: ImportDetailDto) => void
 }
 
-/** « Ajouter 2 opérations », « Fusionner 3 opérations », or both. */
-function commitLabel(added: number, merged: number): string {
-  if (added > 0 && merged > 0) return `Ajouter ${added}, fusionner ${merged}`
-  if (merged > 0)
-    return `Fusionner ${plural(merged, 'opération', 'opérations')}`
-  if (added > 0) return `Ajouter ${plural(added, 'opération', 'opérations')}`
-  return 'Terminer'
-}
-
 export function ImportPreview({
   detail: initial,
   file,
@@ -95,7 +86,6 @@ export function ImportPreview({
   const merged = imported.filter(
     (row) => isFoundPayment(row) && !isUnlinked(row, choices),
   ).length
-  const added = imported.length - merged
   const netCents = imported.reduce((sum, row) => sum + row.amountCents, 0)
   const unreadable = detail.preview?.issues.length ?? 0
 
@@ -278,7 +268,7 @@ export function ImportPreview({
             loading={commit.isPending}
             onClick={() => commit.mutate()}
           >
-            {commitLabel(added, merged)}
+            Valider le relevé
           </Button>
           <Button
             variant="secondary"
@@ -289,7 +279,7 @@ export function ImportPreview({
             loading={discard.isPending}
             onClick={() => discard.mutate()}
           >
-            Ne rien importer
+            Abandonner ce relevé
           </Button>
         </div>
       </div>

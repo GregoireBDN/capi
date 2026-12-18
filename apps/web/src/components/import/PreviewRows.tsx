@@ -26,6 +26,7 @@ import {
   plural,
 } from './format'
 import { LineFixForm } from './LineFixForm'
+import { MergePayments } from './MergePayments'
 import type { LineValues } from './LineFixForm'
 import {
   CategorySelect,
@@ -37,7 +38,6 @@ import {
 } from './preview-parts'
 import type { UnlinkChoice } from './manual-match'
 import {
-  FoundPayments,
   MissingPayments,
   NewOperationRow,
   PreviewSection,
@@ -115,7 +115,7 @@ export function PreviewRows(props: PreviewRowsProps) {
           </ul>
         </PreviewSection>
       )}
-      <FoundPayments
+      <MergePayments
         rows={found}
         choices={props.choices}
         onUnlinkChange={props.onUnlinkChange}
@@ -135,7 +135,7 @@ export function PreviewRows(props: PreviewRowsProps) {
           </RowsList>
         </PreviewSection>
       )}
-      <MissingPayments preview={preview} choices={props.choices} />
+      <MissingPayments preview={preview} />
       {duplicates.length > 0 && (
         <AlreadyStored {...lineProps} rows={duplicates} />
       )}
