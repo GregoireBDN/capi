@@ -179,14 +179,13 @@ function failure(result: ClientResult<unknown>, fallback: string) {
 }
 
 /**
- * Signs in with a discoverable passkey; on success the API has set the session
- * cookies. With `autofill`, the browser offers the passkey from the field with
- * `autocomplete="… webauthn"` and the promise waits until the user picks one
- * (or the ceremony is cancelled).
- */
+ * Signs in with a discoverable passkey (the API sets the cookies); `autofill`
+ * waits for a pick in the `… webauthn` field; `challenge`: Face ID as a
+ * password's second step (#566), so the password's data key goes on. */
 export async function signInWithPasskey({
   autofill = false,
-}: { autofill?: boolean } = {}): Promise<PasskeyResult> {
+  challenge,
+}: { autofill?: boolean; challenge?: string } = {}): Promise<PasskeyResult> {
   const options = await settled(
     passkeysControllerAuthenticationOptions({ throwOnError: false }),
   )
@@ -216,6 +215,7 @@ export async function signInWithPasskey({
       body: {
         prf: takePrfOutput(response),
         response: response as unknown as Record<string, unknown>,
+        challenge,
       },
       throwOnError: false,
     }),

@@ -6,6 +6,11 @@ import * as bcrypt from 'bcryptjs'
 import { eq, sql } from 'drizzle-orm'
 import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
+import type {
+  PublicKeyCredentialCreationOptionsJSON,
+  PublicKeyCredentialRequestOptionsJSON,
+} from '@simplewebauthn/server'
+import { randomBytes } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { AppModule } from '#/app.module'
 import { createFastifyAdapter } from '#/config/fastify-adapter'
@@ -14,6 +19,7 @@ import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import { EmailService } from '#/email/email.service'
 import { acceptedTerms, usersTable } from '#/user/user.schema'
+import { SoftAuthenticator } from '#/auth/passkeys/testing/soft-authenticator'
 import { secondStepRequired } from './factors'
 import {
   emailSignInCodesTable,
@@ -319,6 +325,96 @@ describe.skipIf(!process.env.DATABASE_URL)('Second factor (HTTP)', () => {
         const status = await call('GET', '/api/auth/keys', { cookie })
         expect(status.statusCode, status.body).toBe(200)
         expect(status.json()).toMatchObject({ unlocked: true })
+      })
+    })
+
+    it('reaches the session when Face ID is the second step, and lets the passkey open it next time', async () => {
+      await asOwner(async () => {
+        // A passkey saved without a PRF output: it cannot open the key alone.
+        const authenticator = new SoftAuthenticator()
+        const fresh = await signIn()
+        const creation = await call(
+          'POST',
+          '/api/auth/passkeys/registration/options',
+          { cookie: fresh },
+        )
+        const saved = await call(
+          'POST',
+          '/api/auth/passkeys/registration/verify',
+          {
+            cookie: fresh,
+            payload: {
+              response: authenticator.register(
+                creation.json<PublicKeyCredentialCreationOptionsJSON>(),
+              ),
+            },
+          },
+        )
+        expect(saved.statusCode, saved.body).toBe(201)
+
+        const faceId = async ({
+          cookie,
+          challenge,
+          prf,
+        }: { cookie?: string; challenge?: string; prf?: string } = {}) => {
+          const options = await call(
+            'POST',
+            '/api/auth/passkeys/authentication/options',
+          )
+          const res = await call(
+            'POST',
+            '/api/auth/passkeys/authentication/verify',
+            {
+              cookie,
+              payload: {
+                response: authenticator.authenticate(
+                  options.json<PublicKeyCredentialRequestOptionsJSON>(),
+                ),
+                ...(challenge ? { challenge } : {}),
+                ...(prf ? { prf } : {}),
+              },
+            },
+          )
+          expect(res.statusCode, res.body).toBe(200)
+          const session = `token=${lastCookie(res, 'token')}; refresh_token=${lastCookie(res, 'refresh_token')}; data_key=${lastCookie(res, 'data_key') ?? ''}`
+          const keys = await call('GET', '/api/auth/keys', { cookie: session })
+          expect(keys.statusCode, keys.body).toBe(200)
+          return keys.json() as { unlocked: boolean; passkeysProtected: number }
+        }
+
+        const passwordThen = async () => {
+          const login = await call('POST', '/api/auth/login', {
+            payload: { email: EMAIL, password: PASSWORD },
+          })
+          const { token } = (login.json() as { secondFactor: Challenge })
+            .secondFactor
+          return { token, secret: lastCookie(login, 'data_key')! }
+        }
+
+        // Without the step's token (before this fix): the key was lost.
+        const before = await passwordThen()
+        expect(
+          await faceId({ cookie: `data_key=${before.secret}` }),
+        ).toMatchObject({ unlocked: false })
+
+        // The token without the cookie's secret opens nothing.
+        const bare = await passwordThen()
+        expect(await faceId({ challenge: bare.token })).toMatchObject({
+          unlocked: false,
+        })
+
+        // The token and its secret: the key goes on, and a PRF output
+        // lets this passkey open it alone from now on.
+        const step = await passwordThen()
+        const prf = randomBytes(32).toString('base64url')
+        expect(
+          await faceId({
+            cookie: `data_key=${step.secret}`,
+            challenge: step.token,
+            prf,
+          }),
+        ).toMatchObject({ unlocked: true, passkeysProtected: 1 })
+        expect(await faceId({ prf })).toMatchObject({ unlocked: true })
       })
     })
   })

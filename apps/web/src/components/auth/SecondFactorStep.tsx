@@ -105,7 +105,7 @@ export function SecondFactorStep({
     setError(null)
     if (next === 'faceid') {
       setPending('faceid')
-      const result = await signInWithPasskey()
+      const result = await signInWithPasskey({ challenge: challenge.token })
       setPending(null)
       if (result.status === 'ok') await onSignedIn()
       else if (result.status === 'error') setError(result.message)
