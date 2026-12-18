@@ -1,11 +1,12 @@
-import { AnswerFigure, cn } from '@capi/ui'
+import { cn } from '@capi/ui'
 import { useState } from 'react'
 import type { PointerEvent } from 'react'
 import type { ForecastDto } from '#/api/types.gen'
 import { formatShortDay } from '#/components/subscriptions'
 import { formatDay as formatLongDay } from '#/lib/calendar'
 import { formatWholeEuros } from '#/lib/money'
-import { FlowBar, SectionTitle } from '#/components/shared'
+import { SectionTitle } from '#/components/shared'
+import { ForecastHero } from './ForecastHero'
 
 const W = 300
 const H = 120
@@ -18,10 +19,9 @@ export function knownBalanceNote(forecast: ForecastDto): string {
 }
 
 /**
- * The top of « Prévision » (owner's « A · Barre parlante », 2026-12-18):
- * the month-end balance as the page's one figure, today's balance under
- * it, the « Le mois » bar of what still comes in against what goes out,
- * then the day-by-day curve alone in a card. Touched, dragged, hovered or
+ * The top of « Prévision »: the blue month-end card (`ForecastHero`, the
+ * owner's « C · Carte bleue fin de mois », 2026-12-18, replacing « A ·
+ * Barre parlante »), then the day-by-day curve alone in a card. Touched, dragged, hovered or
  * moved with ← → the curve marks a day and the big figure shows it. No
  * low point, no note, no day dots (owner, 2026-12-18): the curve alone.
  */
@@ -32,34 +32,13 @@ export function ForecastCurve({ forecast }: { forecast: ForecastDto }) {
   const last = points.length - 1
   const shown = active ?? last
   const point = points[shown]
-  const outCents = Math.abs(
-    forecast.expectedDebitsCents + (forecast.estimate?.totalCents ?? 0),
-  )
   return (
     <section aria-label="Chiffres clés" className="space-y-3">
-      <div className="space-y-2">
-        <AnswerFigure
-          label={shown === last ? 'Fin de mois' : formatShortDay(point.date)}
-          value={formatWholeEuros(point.balanceCents)}
-          tone={point.balanceCents < 0 ? 'bad' : 'neutral'}
-        />
-        <p className="text-muted-foreground text-sm">
-          Aujourd’hui{' '}
-          <span className="text-foreground font-semibold tabular-nums">
-            {formatWholeEuros(forecast.startingBalanceCents)}
-          </span>
-        </p>
-      </div>
-      {(forecast.expectedCreditsCents > 0 || outCents > 0) && (
-        <dl>
-          <FlowBar
-            inCents={forecast.expectedCreditsCents}
-            outCents={outCents}
-            inLabel="À recevoir"
-            outLabel="À payer"
-          />
-        </dl>
-      )}
+      <ForecastHero
+        forecast={forecast}
+        label={shown === last ? 'Fin de mois' : formatShortDay(point.date)}
+        cents={point.balanceCents}
+      />
       <div className="space-y-1.5">
         <SectionTitle title="Jour par jour" />
         <div className="glass-card rounded-card px-4 pt-4 pb-3">

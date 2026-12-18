@@ -32,7 +32,7 @@ import { BLOCK_LOOKS, partName, SOURCE_LOOKS } from './blocks'
  * its categories.
  */
 
-const BLOCK_ICONS: Record<MoneyFlowBlockKey, LucideIcon> = {
+export const BLOCK_ICONS: Record<MoneyFlowBlockKey, LucideIcon> = {
   fixed: HouseIcon,
   subscriptions: RepeatIcon,
   saved: PiggyBankIcon,

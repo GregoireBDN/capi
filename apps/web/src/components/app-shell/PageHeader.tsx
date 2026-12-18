@@ -66,8 +66,10 @@ function titleWrap(back: boolean, trailing: boolean): string {
   if (back) return 'truncate leading-tight'
   // Beside the keys on the narrowest phones, a step smaller: « Opérations »
   // fits at 320px (E, 2026-12-15).
+  // Beside trailing keys: one line when it fits, else two (« Où va
+  // l'argent » at 320px) rather than running under the keys.
   return trailing
-    ? 'whitespace-nowrap max-[360px]:text-[1.05rem]'
+    ? 'text-balance leading-tight max-[360px]:text-[1.05rem]'
     : 'break-words'
 }
 

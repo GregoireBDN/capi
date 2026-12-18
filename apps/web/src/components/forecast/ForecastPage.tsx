@@ -18,11 +18,12 @@ import {
   PlusIcon,
   RepeatIcon,
   SettingsIcon,
+  TrendingUpIcon,
   TriangleAlertIcon,
 } from 'lucide-react'
 import { useState } from 'react'
 import type { ForecastDto } from '#/api/types.gen'
-import { PageHeader, PageTitleEnd } from '#/components/app-shell'
+import { PageHeader, PageTile, PageTitleEnd } from '#/components/app-shell'
 import { ManualTransactionSheet } from '#/components/expenses'
 import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 import { formatShortDay } from '#/components/subscriptions'
@@ -167,7 +168,8 @@ export function ForecastPage() {
     // One column on every screen (E), sections titled on the page.
     <div className="@container mx-auto max-w-2xl space-y-6 pb-4">
       <PageHeader
-        title="Prévision fin de mois"
+        title="Prévision"
+        leading={<PageTile icon={<TrendingUpIcon />} />}
         description={
           data
             ? `Du ${formatShortDay(data.projectedFrom)} au ${formatShortDay(data.monthEnd)}`

@@ -3,7 +3,6 @@ import {
   AlertDescription,
   AlertTitle,
   Button,
-  cn,
   EmptyState,
   Skeleton,
   ItemRow,
@@ -16,7 +15,7 @@ import {
   CalendarDaysIcon,
   ChevronRightIcon,
 } from 'lucide-react'
-import type { YearMonthDto, YearReviewDto } from '#/api/types.gen'
+import type { YearReviewDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
 import { SpendingCategoryIcon, OTHER_COLOR } from '#/components/spending'
 import { formatWholeEuros } from '#/lib/money'
@@ -27,25 +26,7 @@ import { YearTitleKeys } from '#/components/month'
 import { GapBars, ReviewModeTile, SectionTitle } from '#/components/shared'
 import { yearReviewQuery } from './queries'
 import { Increase, Tiles } from './YearCards'
-
-const monthName = new Intl.DateTimeFormat('fr-FR', {
-  month: 'long',
-  timeZone: 'UTC',
-})
-
-function monthDate(month: string): Date {
-  const [year, number] = month.split('-').map(Number)
-  return new Date(Date.UTC(year, number - 1, 1))
-}
-
-/** `2026-11` → "novembre". */
-function nameOf(month: string): string {
-  return monthName.format(monthDate(month))
-}
-
-/** Hatching of a month (or year) only partly known. */
-const PARTIAL =
-  'bg-[repeating-linear-gradient(135deg,rgb(255_255_255/0.55)_0_3px,transparent_3px_6px)]'
+import { MonthGrid } from './MonthGrid'
 
 /** The month the « ‹ » goes back to: last month this year, December before. */
 function monthOf(year: number): { month?: string } {
@@ -220,90 +201,12 @@ function MonthCard({ year }: { year: number }) {
   )
 }
 
-/**
- * « Mois par mois » as one row a month (owner, 2026-12-18: the twelve
- * pairs of bars « pas très lisible »): its name and what it kept, a bar
- * under them (blue, red when more went out than came in), each
- * opening its « Bilan du mois ». Bars share one scale; an empty month is a
- * dash, the month still running hatched.
- */
 function MonthBars({ data }: { data: YearReviewDto }) {
-  const max = Math.max(1, ...data.months.map((m) => Math.abs(m.savedCents)))
   return (
     <section className="min-w-0 space-y-1.5">
       <SectionTitle title="Mois par mois" />
-      <ol
-        aria-label="Économisé par mois"
-        className="glass-card rounded-card px-2 py-2"
-      >
-        {data.months.map((month) => (
-          <MonthRow key={month.month} month={month} max={max} />
-        ))}
-      </ol>
+      <MonthGrid months={data.months} />
     </section>
-  )
-}
-
-function MonthRow({ month, max }: { month: YearMonthDto; max: number }) {
-  const name = nameOf(month.month)
-  const empty = month.status === 'empty'
-  const partial = month.status === 'partial'
-  const saved = month.savedCents
-  const label = empty
-    ? `${name} : pas encore de données`
-    : `${name}${partial ? `, jusqu’au ${month.throughDay}` : ''} : ${saved >= 0 ? 'économisé' : 'dépensé en plus'} ${formatWholeEuros(Math.abs(saved))}`
-  const body = (
-    <>
-      <span className="flex items-baseline justify-between gap-3">
-        <span className="text-sm capitalize">{name}</span>
-        <span
-          className={cn(
-            'text-sm font-semibold tabular-nums',
-            empty && 'text-muted-foreground font-normal',
-            saved < 0 && 'text-destructive',
-          )}
-        >
-          {empty
-            ? '—'
-            : `${saved >= 0 ? '+' : '−'}${formatWholeEuros(Math.abs(saved))}`}
-        </span>
-      </span>
-      <span className="bg-muted/70 flex h-2 w-full overflow-hidden rounded-full">
-        {!empty && (
-          <span
-            className={cn(
-              'h-full rounded-full',
-              saved >= 0 ? 'bg-chart-savings' : 'bg-destructive',
-              partial && PARTIAL,
-            )}
-            style={{ width: `${Math.max(2, (Math.abs(saved) / max) * 100)}%` }}
-          />
-        )}
-      </span>
-    </>
-  )
-  const row =
-    'flex min-h-11 flex-col justify-center gap-1.5 rounded-lg px-2 py-2 outline-none'
-  return (
-    <li>
-      {empty ? (
-        <span aria-label={label} role="img" className={row}>
-          {body}
-        </span>
-      ) : (
-        <Link
-          to={ROUTES.monthReview}
-          search={{ month: month.month }}
-          aria-label={label}
-          className={cn(
-            row,
-            'hover:bg-muted/60 focus-visible:ring-ring/50 focus-visible:ring-[3px]',
-          )}
-        >
-          {body}
-        </Link>
-      )}
-    </li>
   )
 }
 

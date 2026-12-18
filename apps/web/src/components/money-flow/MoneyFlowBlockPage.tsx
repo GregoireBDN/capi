@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import type { MoneyFlowBlockKey } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
-import { MonthNavigator, MonthToolbar } from '#/components/month'
+import { MonthTitleKeys, MonthTitleLabel } from '#/components/month'
+import { TileBack } from '#/components/shared'
 import { ROUTES } from '#/lib/routes'
 import { BLOCK_LOOKS } from './blocks'
-import { BlockFlowCards } from './FlowCards'
+import { BLOCK_ICONS, BlockFlowCards } from './FlowCards'
 import { FlowState } from './MoneyFlowPage'
 import { moneyFlowQuery } from './queries'
 
@@ -25,23 +26,26 @@ export function MoneyFlowBlockPage({
 }: BlockPageProps) {
   const flow = useQuery(moneyFlowQuery(month))
   const look = BLOCK_LOOKS[block]
+  const Icon = BLOCK_ICONS[block]
   const data = flow.data
   const found = data?.blocks.find((b) => b.key === block)
   return (
-    <div className="mx-auto max-w-2xl space-y-4 pb-4">
+    <div className="@container mx-auto max-w-2xl space-y-4 pb-4">
       <PageHeader
         title={look.name}
-        back={{
-          label: "Où va l'argent",
-          to: ROUTES.moneyFlow,
-          search: { month },
-        }}
-      />
-      <MonthToolbar
-        navigator={
-          <MonthNavigator month={month} onMonthChange={onMonthChange} />
+        leading={
+          <TileBack
+            icon={<Icon />}
+            label="Où va l'argent"
+            back={{ to: ROUTES.moneyFlow, search: { month } }}
+          />
         }
-        period={data?.period}
+        description={
+          <MonthTitleLabel month={month} onMonthChange={onMonthChange} />
+        }
+        trailing={
+          <MonthTitleKeys month={month} onMonthChange={onMonthChange} />
+        }
       />
       <FlowState query={flow}>
         {found && <BlockFlowCards block={found} />}

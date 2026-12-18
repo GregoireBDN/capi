@@ -3,7 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { WaypointsIcon } from 'lucide-react'
 import type { MoneyFlowDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
-import { MonthNavigator, MonthToolbar } from '#/components/month'
+import { MonthTitleKeys, MonthTitleLabel } from '#/components/month'
+import { TileBack } from '#/components/shared'
 import { ROUTES } from '#/lib/routes'
 import { MonthFlowCards } from './FlowCards'
 import { moneyFlowQuery } from './queries'
@@ -18,16 +19,24 @@ export function MoneyFlowPage({ month, onMonthChange }: MonthPageProps) {
   const flow = useQuery(moneyFlowQuery(month))
   const data = flow.data
   return (
-    <div className="mx-auto max-w-2xl space-y-4 pb-4">
+    <div className="@container mx-auto max-w-2xl space-y-4 pb-4">
+      {/* The same head as « Bilan » (owner, 2026-12-18), the tile also the
+          way back to it. */}
       <PageHeader
         title="Où va l'argent"
-        back={{ label: 'Bilans', to: ROUTES.monthReview, search: { month } }}
-      />
-      <MonthToolbar
-        navigator={
-          <MonthNavigator month={month} onMonthChange={onMonthChange} />
+        leading={
+          <TileBack
+            icon={<WaypointsIcon />}
+            label="Bilan"
+            back={{ to: ROUTES.monthReview, search: { month } }}
+          />
         }
-        period={data?.period}
+        description={
+          <MonthTitleLabel month={month} onMonthChange={onMonthChange} />
+        }
+        trailing={
+          <MonthTitleKeys month={month} onMonthChange={onMonthChange} />
+        }
       />
       <FlowState query={flow}>
         {data && data.sources.length > 0 && <MonthFlowCards data={data} />}
