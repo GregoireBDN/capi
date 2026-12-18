@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1784, "lines": 268073 },
+  "sources": { "files": 1788, "lines": 268391 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -209,7 +209,7 @@
       "admin-users": { "in": 0, "out": 4 },
       "amount": { "in": 17, "out": 0 },
       "app-nav": { "in": 0, "out": 8 },
-      "app-shell": { "in": 29, "out": 0 },
+      "app-shell": { "in": 29, "out": 1 },
       "auth": { "in": 14, "out": 4 },
       "brand": { "in": 2, "out": 0 },
       "budget": { "in": 5, "out": 10 },
@@ -252,7 +252,7 @@
       "security": { "in": 0, "out": 12 },
       "sessions": { "in": 1, "out": 1 },
       "settings": { "in": 6, "out": 1 },
-      "shared": { "in": 24, "out": 0 },
+      "shared": { "in": 25, "out": 0 },
       "shared-budget": { "in": 3, "out": 6 },
       "sheets": { "in": 24, "out": 0 },
       "spending": { "in": 1, "out": 0 },
@@ -375,7 +375,7 @@
       "apps/web/src/components/categories/CategoryPicker.tsx": 515,
       "apps/web/src/components/crypto/CryptoSourceFields.tsx": 484,
       "apps/mcp/src/tools/envelope-writes.ts": 487,
-      "apps/web/src/components/documents/DocumentsPage.tsx": 479,
+      "apps/web/src/components/documents/DocumentsPage.tsx": 466,
       "apps/api/src/payslips/pdf/payslip-pdf.parser.ts": 505,
       "apps/web/src/components/crypto/ExchangeImportSheet.tsx": 465,
       "apps/api/src/auth/oidc/oidc.service.ts": 497,
@@ -2027,5 +2027,5 @@
     }
   },
   "updatedOn": "2026-12-18",
-  "updatedAt": "f2d3a3a"
+  "updatedAt": "351a0bb"
 }

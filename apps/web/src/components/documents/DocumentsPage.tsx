@@ -2,7 +2,6 @@ import { Button, cn, EmptyState, Spinner } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ChevronRightIcon,
-  FileUpIcon,
   FolderOpenIcon,
   LockOpenIcon,
   PlusIcon,
@@ -38,6 +37,7 @@ import { DocumentDisc, KIND_LOOK } from './DocumentDisc'
 import type { DocumentSheetTarget } from './DocumentSheet'
 import { DocumentSheet } from './DocumentSheet'
 import { VaultClosed } from './VaultClosed'
+import { VaultEmpty } from './VaultEmpty'
 import {
   afterVaultChanged,
   documentKeys,
@@ -399,20 +399,7 @@ function VaultOpen({ status }: { status: VaultStatusDto }) {
       )}
 
       {documents.data && docs.length === 0 && (
-        <EmptyState
-          variant="page"
-          icon={<FileUpIcon />}
-          tone="var(--chart-1)"
-          title="Coffre vide"
-          actions={
-            <Button
-              iconStart={<PlusIcon />}
-              onClick={() => input.current?.click()}
-            >
-              Ajouter un PDF
-            </Button>
-          }
-        />
+        <VaultEmpty onAdd={() => input.current?.click()} />
       )}
 
       {docs.length > 0 && (
