@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { OwedSummaryDto } from '#/api/types.gen'
@@ -174,18 +174,12 @@ describe('OwedPage (#359, « A · Balance » #1070)', () => {
     ).toBeInTheDocument()
   })
 
-  it('shows both ways for a person owed both ways, offsetting left to their page (2026-12-18)', async () => {
+  it('shows one card per person, offsetting left to their page (2026-12-18)', async () => {
     renderWithClient(<OwedPage />)
-    expect(
-      await screen.findByText(/^Sam vous doit .*vous lui devez/),
-    ).toBeInTheDocument()
+    const people = await screen.findByRole('list', { name: 'Par personne' })
+    expect(within(people).getAllByRole('listitem').length).toBeGreaterThan(0)
     expect(
       screen.queryByRole('button', { name: 'Compenser' }),
     ).not.toBeInTheDocument()
-    // The bar is inside the row's link to their page.
-    expect(screen.getByText(/^Sam vous doit/).closest('a')).toHaveAttribute(
-      'href',
-      '/owed/$contactId',
-    )
   })
 })

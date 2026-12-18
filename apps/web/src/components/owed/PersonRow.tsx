@@ -1,7 +1,6 @@
 import { cn } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
 import { CalendarClockIcon, CheckIcon, ChevronRightIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
 import type { OwedContactRowDto, OwedSummaryDto } from '#/api/types.gen'
 import { formatCents } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
@@ -122,17 +121,9 @@ function NetFigure({ cents }: { cents: number }) {
 
 /**
  * A person's row, a link to their page: avatar, name, under it « 📅 46,82 €
- * le 31 déc. » when charges are to come, the signed figure, a chevron;
- * `below` across it (`PersonCard`'s two-way bar).
+ * le 31 déc. » when charges are to come, the signed figure, a chevron.
  */
-export function PersonLink({
-  person,
-  below,
-}: {
-  person: PersonLine
-  /** Under the row, across it, inside the link (`PersonCard`'s bar). */
-  below?: ReactNode
-}) {
+export function PersonLink({ person }: { person: PersonLine }) {
   const settled = person.netCents === 0 && person.toComeCents === 0
   return (
     <Link
@@ -180,7 +171,6 @@ export function PersonLink({
           className="text-muted-foreground hidden size-4 shrink-0 @[340px]:block"
         />
       </span>
-      {below}
     </Link>
   )
 }

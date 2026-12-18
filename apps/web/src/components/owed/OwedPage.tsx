@@ -13,11 +13,11 @@ import { owedErrorMessage, owedSummaryQuery } from './queries'
 
 /**
  * « Dépenses partagées » (#359; the owner's « A · Balance », #1070, without
- * its totals card, 2026-12-13): no tabs, no subtitle, one block per person
+ * its totals card, 2026-12-13): no tabs, no subtitle, one card per person
+ * (the owner, 2026-12-18: « chacun sa carte », no bar, no « Compenser »)
  * with where they stand both ways as one signed figure and their shared
- * charges to come beside it and, for a person owed both ways, the offset
- * inside their block (#484; the owner, 2026-12-18), the people all settled
- * below. Outside the net worth.
+ * charges to come beside it; offsetting (#484) is done on their page. The
+ * people all settled below. Outside the net worth.
  */
 export function OwedPage() {
   const summary = useQuery(owedSummaryQuery)
