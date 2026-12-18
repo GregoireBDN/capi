@@ -1,5 +1,5 @@
-import { Badge, cn } from '@capi/ui'
-import { ChevronRightIcon } from 'lucide-react'
+import { cn, ItemRow } from '@capi/ui'
+import { PenLineIcon } from 'lucide-react'
 import type {
   AccountDto,
   CategorizationRuleDto,
@@ -18,10 +18,10 @@ interface RuleRowProps {
 }
 
 /**
- * One rule as a sentence (#299): « Libellé contient UBER EATS », then how
- * many transactions of the last 12 months it matches (« Aucune opération »
- * stands out) and its rarer conditions. The whole row opens the editor; the
- * category is the group's heading.
+ * One rule as a short row (#1187, « B · Lignes nettes », each its own card): the keyword, its
+ * renaming (✎) or rarer conditions on one line under it, and on the right
+ * how many transactions of the last 12 months it catches (0 in amber). The
+ * whole row opens the editor; the category is the card's title.
  */
 export function RuleRow({
   rule,
@@ -31,69 +31,82 @@ export function RuleRow({
   onEdit,
 }: RuleRowProps) {
   const category = categories.find((c) => c.id === rule.categoryId)
-  const conditions = describeConditions(rule, accounts)
   const destination =
     rule.counterpartAccountId === null
       ? null
       : (accounts.find((a) => a.id === rule.counterpartAccountId)?.name ?? null)
   const details = [
-    conditions,
+    rule.enabled ? null : 'Désactivée',
+    describeConditions(rule, accounts),
     destination ? `vers ${destination}` : null,
-    rule.merchant ? `renommé « ${rule.merchant} »` : null,
-    rule.priority !== 0 ? 'prioritaire' : null,
   ].filter(Boolean)
   const sentence = `${MATCH_TYPE_LABELS[rule.matchType]} « ${rule.labelPattern} »`
 
   return (
     <li>
-      <button
-        type="button"
-        onClick={() => onEdit(rule)}
+      <ItemRow
         aria-label={`${sentence} → ${category?.name ?? 'catégorie inconnue'}`}
-        className="hover:bg-glass-fill focus-visible:ring-ring/50 flex min-h-11 w-full items-center gap-3 px-4 py-2 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
-      >
-        <span className="min-w-0 flex-1 space-y-0.5">
+        onClick={() => onEdit(rule)}
+        variant="card"
+        title={
           <span
             className={cn(
-              'block text-sm break-words',
+              rule.matchType === 'regex' && 'font-mono text-xs',
               !rule.enabled && 'text-muted-foreground',
             )}
           >
-            <span className="text-muted-foreground">
-              {MATCH_TYPE_LABELS[rule.matchType]}{' '}
-            </span>
-            <span
-              className={cn(
-                'font-medium',
-                rule.matchType === 'regex' && 'font-mono text-xs',
-              )}
-            >
-              {rule.labelPattern}
-            </span>
+            {rule.labelPattern}
           </span>
-          <span className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
-            {matchCount === undefined ? null : matchCount === 0 ? (
-              <Badge variant="warning">Aucune opération</Badge>
-            ) : (
-              <span className="whitespace-nowrap">
-                {plural(matchCount, 'opération', 'opérations')}
-              </span>
-            )}
-            {!rule.enabled && (
-              <Badge variant="secondary" outline>
-                Désactivée
-              </Badge>
-            )}
-            {details.length > 0 && (
-              <span className="break-words">{details.join(' · ')}</span>
-            )}
-          </span>
-        </span>
-        <ChevronRightIcon
-          aria-hidden="true"
-          className="text-muted-foreground size-[0.8rem] shrink-0"
-        />
-      </button>
+        }
+        subtitle={<RuleDetails merchant={rule.merchant} details={details} />}
+        amount={<MatchCount count={matchCount} />}
+      />
     </li>
+  )
+}
+
+/** The renaming (✎) then the rarer conditions, on one short line. */
+function RuleDetails({
+  merchant,
+  details,
+}: {
+  merchant: string | null
+  details: readonly (string | null)[]
+}) {
+  if (!merchant && details.length === 0) return null
+  return (
+    <>
+      {merchant && (
+        <span className="inline-flex items-center gap-1">
+          <PenLineIcon aria-hidden className="size-3 shrink-0" />
+          <span className="sr-only">renommé </span>
+          {merchant}
+        </span>
+      )}
+      {merchant && details.length > 0 && ' · '}
+      {details.join(' · ')}
+    </>
+  )
+}
+
+/** Transactions caught over 12 months: a figure, 0 in amber. */
+function MatchCount({ count }: { count: number | undefined }) {
+  if (count === undefined) return null
+  return (
+    <span
+      className={cn(
+        'text-sm',
+        count === 0
+          ? 'text-warning-foreground'
+          : 'text-muted-foreground font-medium',
+      )}
+    >
+      <span aria-hidden>{count}</span>
+      <span className="sr-only">
+        {count === 0
+          ? 'Aucune opération'
+          : plural(count, 'opération', 'opérations')}
+      </span>
+    </span>
   )
 }
