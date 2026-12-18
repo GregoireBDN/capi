@@ -70,7 +70,8 @@ export function useTrailingFit(enabled: boolean, title: string) {
     const observer = new ResizeObserver(check)
     observer.observe(outer)
     observer.observe(row.current ?? outer)
-    void document.fonts.ready.then(check)
+    // jsdom has no font loading.
+    if ('fonts' in document) void document.fonts.ready.then(check)
     return () => observer.disconnect()
   }, [enabled, title])
 
