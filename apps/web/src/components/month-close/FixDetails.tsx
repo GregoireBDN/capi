@@ -273,7 +273,7 @@ export function EstimatedValues({ review }: { review: MonthCloseDto }) {
             to={ROUTES.account}
             params={{ accountId: account.id }}
             search={accountLinkSearch('month-review')}
-            className="hover:underline"
+            className="touch-hitbox relative inline-block hover:underline"
           >
             {account.name}
           </Link>
