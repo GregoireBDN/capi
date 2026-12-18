@@ -22,11 +22,8 @@ import {
 } from './recurring-docs'
 
 export {
-  RECURRING_NAME_MAX,
-  RECURRING_NOTES_MAX,
   RECURRING_OCCURRENCES_SHOWN,
   RECURRING_AMOUNT_RUNS_SHOWN,
-  RECURRING_CONFIRM_MAX_IDS,
 } from './recurring-docs'
 export * from './recurring-requests.dto'
 

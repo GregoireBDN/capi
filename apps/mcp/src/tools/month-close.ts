@@ -129,7 +129,7 @@ export const monthCloseStatusTool = defineTool({
 })
 
 /** « Remboursement de Camille ? » (#526): the transfer and what it would settle. */
-export function repaymentSuggestionLine(s: RepaymentSuggestionDto): string {
+function repaymentSuggestionLine(s: RepaymentSuggestionDto): string {
   const from = s.direction === 'owed_to_me' ? 'de' : 'à'
   const items = s.links
     .map((l) => `${l.receivableId} (${euros(l.amountCents)})`)

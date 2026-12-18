@@ -51,7 +51,7 @@ export function accountKindLabel(
 }
 
 /** The investment types valued by hand, in the order of the picker. */
-export const INVESTMENT_TYPES = [
+const INVESTMENT_TYPES = [
   { type: 'brokerage', label: 'PEA', defaultName: 'PEA' },
   { type: 'securities', label: 'Compte-titres', defaultName: 'Compte-titres' },
   {

@@ -10,6 +10,7 @@ import {
 } from '#/notifications'
 import { CryptoPricesService } from './crypto-prices.service'
 import type { Quote } from './valuation'
+import { DAY_MS } from '#/common/durations'
 
 /**
  * « Placements et crypto » (#726), off by default, checked once a day with
@@ -19,10 +20,9 @@ import type { Quote } from './valuation'
  * account's name.
  */
 
-const DAY_MS = 86_400_000
 /** A price older than this, after a refresh, is late. */
-export const PRICES_LATE_AFTER_MS = 3 * DAY_MS
-export const CRYPTO_URL = '/crypto'
+const PRICES_LATE_AFTER_MS = 3 * DAY_MS
+const CRYPTO_URL = '/crypto'
 
 const weekday = new Intl.DateTimeFormat('fr-FR', {
   weekday: 'long',

@@ -36,7 +36,7 @@ import {
 } from './documents.schema'
 import { locked, type SessionKeys, VAULT_ERRORS } from './vault.service'
 
-export const DOCUMENT_ERRORS = {
+const DOCUMENT_ERRORS = {
   NOT_PDF: 'Not a PDF',
   NOT_RECEIPT_FILE: 'Not a PDF or a photo',
   NOT_CANCELLATION: 'Only a cancellation proof names a subscription',

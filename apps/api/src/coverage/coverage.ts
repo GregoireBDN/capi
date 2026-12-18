@@ -7,7 +7,7 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import { type MonthPeriod, monthPeriod } from './period'
-import { parisToday } from '#/common/calendar'
+import { parisToday, monthOf } from '#/common/calendar'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -128,7 +128,7 @@ export async function resolvePeriod(
 ): Promise<MonthPeriod> {
   const until = await dataUntil(executor, { accountId, now })
   const today = parisToday(now)
-  const probe = monthPeriod(month ?? today.slice(0, 7), until, today)
+  const probe = monthPeriod(month ?? monthOf(today), until, today)
   return month === undefined
     ? monthPeriod(probe.defaultMonth, until, today)
     : probe
@@ -158,12 +158,15 @@ export async function coverageSummary(
   now: Date = new Date(),
 ): Promise<CoverageSummary> {
   const today = parisToday(now)
-  const current = today.slice(0, 7)
+  const current = monthOf(today)
   const t = transactionsTable
-  const monthOf = sql<string>`to_char(${t.bookingDate}, 'YYYY-MM')`
+  const bookingMonth = sql<string>`to_char(${t.bookingDate}, 'YYYY-MM')`
   const [until, rows] = await Promise.all([
     dataUntil(executor, { now }),
-    executor.selectDistinct({ month: monthOf }).from(t).orderBy(monthOf),
+    executor
+      .selectDistinct({ month: bookingMonth })
+      .from(t)
+      .orderBy(bookingMonth),
   ])
   return {
     dataUntil: until,

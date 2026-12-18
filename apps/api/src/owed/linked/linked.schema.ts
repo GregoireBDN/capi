@@ -22,15 +22,9 @@ import { sharedText } from '#/database/schema/encrypted'
 /** Longest title of a shared claim, what the other person reads. */
 export const SHARED_TITLE_MAX = 80
 
-export const sharedClaimStateEnum = pgEnum(
-  'shared_claim_state',
-  SHARED_CLAIM_STATES,
-)
+const sharedClaimStateEnum = pgEnum('shared_claim_state', SHARED_CLAIM_STATES)
 
-export const sharedClaimNoterEnum = pgEnum(
-  'shared_claim_noter',
-  SHARED_CLAIM_NOTERS,
-)
+const sharedClaimNoterEnum = pgEnum('shared_claim_noter', SHARED_CLAIM_NOTERS)
 
 /**
  * A contact linked to a Capi user (#561, ADR 0009 § 5): a **shared** table,
@@ -168,9 +162,6 @@ export const sharedClaimsTable = pgTable(
   ],
 )
 
-export type SelectContactLink = typeof contactLinksTable.$inferSelect
-export type SelectSharedClaim = typeof sharedClaimsTable.$inferSelect
-
 /** Days between two repayment requests to the same person (#580). */
 export const REPAYMENT_REQUEST_EVERY_DAYS = 7
 
@@ -215,5 +206,3 @@ export const repaymentRequestsTable = pgTable(
     ),
   ],
 )
-
-export type SelectRepaymentRequest = typeof repaymentRequestsTable.$inferSelect

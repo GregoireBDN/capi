@@ -28,20 +28,17 @@ import {
 } from '#/database/schema/domain-enums'
 import { encryptedText, userText } from '#/database/schema/encrypted'
 
-export const cryptoPriceSourceEnum = pgEnum(
+const cryptoPriceSourceEnum = pgEnum(
   'crypto_price_source',
   CRYPTO_PRICE_SOURCES,
 )
-export const cryptoHoldingOriginEnum = pgEnum(
+const cryptoHoldingOriginEnum = pgEnum(
   'crypto_holding_origin',
   CRYPTO_HOLDING_ORIGINS,
 )
-export const cryptoKeyFamilyEnum = pgEnum(
-  'crypto_key_family',
-  CRYPTO_KEY_FAMILIES,
-)
-export const cryptoChainEnum = pgEnum('crypto_chain', CRYPTO_CHAINS)
-export const bitcoinAddressTypeEnum = pgEnum(
+const cryptoKeyFamilyEnum = pgEnum('crypto_key_family', CRYPTO_KEY_FAMILIES)
+const cryptoChainEnum = pgEnum('crypto_chain', CRYPTO_CHAINS)
+const bitcoinAddressTypeEnum = pgEnum(
   'bitcoin_address_type',
   BITCOIN_ADDRESS_TYPES,
 )
@@ -340,12 +337,6 @@ export const cryptoPriceHistoryTable = pgTable(
 )
 
 export type SelectCryptoHolding = typeof cryptoHoldingsTable.$inferSelect
-export type InsertCryptoHolding = typeof cryptoHoldingsTable.$inferInsert
 export type SelectCryptoWalletKey = typeof cryptoWalletKeysTable.$inferSelect
 export type SelectCryptoWalletToken =
   typeof cryptoWalletTokensTable.$inferSelect
-export type SelectCryptoBitcoinScan =
-  typeof cryptoBitcoinScansTable.$inferSelect
-export type SelectCryptoPrice = typeof cryptoPricesTable.$inferSelect
-export type SelectCryptoManualPrice =
-  typeof cryptoManualPricesTable.$inferSelect

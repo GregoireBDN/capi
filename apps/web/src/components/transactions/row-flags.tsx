@@ -66,7 +66,7 @@ function useEnvelope(id: string | null) {
  * what the owner owes, « Partagé : ma part 186,50 € (Maëlle 186,50 €) » for
  * an income he shares (#950).
  */
-export function owedLabel(item: TransactionDto): string {
+function owedLabel(item: TransactionDto): string {
   const debt = item.shares.find((s) => s.direction === 'i_owe')
   if (debt && item.accountId !== null) {
     // An income partly someone else's (#950): « Partagé : ma part … ».

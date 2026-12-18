@@ -9,7 +9,7 @@ import { contactsTable } from './contacts.schema'
  */
 
 /** The hash that goes with `name` when it is written under the user's key. */
-export function contactNameIndex(name: string): string | null {
+function contactNameIndex(name: string): string | null {
   return textIndexFor('contacts.name', name.toLowerCase())
 }
 

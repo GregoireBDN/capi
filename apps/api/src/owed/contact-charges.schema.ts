@@ -16,7 +16,7 @@ import { coreColumns } from '#/database/schema/core.schema'
 import { contactsTable } from './contacts.schema'
 
 /** Longest name of a charge paid by a contact. */
-export const CONTACT_CHARGE_NAME_MAX = 255
+const CONTACT_CHARGE_NAME_MAX = 255
 
 /**
  * A charge a contact pays every month from her own account, of which the
@@ -84,5 +84,3 @@ export const contactChargesTable = pgTable(
     ),
   ],
 )
-
-export type SelectContactCharge = typeof contactChargesTable.$inferSelect

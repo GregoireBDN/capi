@@ -1,34 +1,4 @@
-import type { ReceivableDto } from '#/api/types.gen'
-import { formatCalendarDate, formatCents } from '#/lib/money'
-
-/** « Remboursé », « Abandonné »… of a settled item, with its day. */
-export function stateText(item: ReceivableDto): string {
-  if (item.state === 'forgiven') {
-    // Part let go, part repaid (#437): say how much was let go.
-    const what =
-      item.forgivenCents < item.amountCents
-        ? `${formatCents(item.forgivenCents)} abandonnés`
-        : 'Abandonné'
-    return item.forgivenAt
-      ? `${what} le ${formatCalendarDate(item.forgivenAt.slice(0, 10))}`
-      : what
-  }
-  if (item.state === 'repaid') {
-    const last = item.payments.at(-1)
-    return last
-      ? `Remboursé le ${formatCalendarDate(last.paidOn)}`
-      : 'Remboursé'
-  }
-  const settled = [
-    item.repaidCents > 0 ? `${formatCents(item.repaidCents)} reçus` : null,
-    item.forgivenCents > 0
-      ? `${formatCents(item.forgivenCents)} abandonnés`
-      : null,
-  ].filter(Boolean)
-  return settled.length > 0
-    ? `${settled.join(' · ')} sur ${formatCents(item.amountCents)}`
-    : 'À rembourser'
-}
+import { formatCents } from '#/lib/money'
 
 /**
  * The net position with someone owed both ways (#484), after a colon

@@ -7,7 +7,7 @@ import type { FlowLook } from './blocks'
 import { labelY, layoutDeep, layoutFlow, ribbonPath } from './layout'
 import type { PlacedNode, Ribbon } from './layout'
 
-export interface FlowItem {
+interface FlowItem {
   key: string
   amountCents: number
   look: FlowLook

@@ -36,7 +36,7 @@ import {
  */
 
 export const SHARED_TEXT_PREFIX = 'sk:v1:'
-export const SHARED_KEY_PREFIX = 'sw:v1:'
+const SHARED_KEY_PREFIX = 'sw:v1:'
 const OBJECT_KEY_BYTES = 32
 const IV_BYTES = 12
 const TAG_BYTES = 16
@@ -116,14 +116,14 @@ export function encryptSharedText(
 }
 
 /** The object a stored value names, or null when it is not `sk:v1:`. */
-export function objectOf(stored: string): string | null {
+function objectOf(stored: string): string | null {
   if (!isSharedText(stored)) return null
   const id = stored.slice(SHARED_TEXT_PREFIX.length).split(':')[0]
   return UUID.test(id) ? id.toLowerCase() : null
 }
 
 /** The clear text, or null when this key does not open it. */
-export function decryptSharedText(
+function decryptSharedText(
   textKey: Buffer,
   column: string,
   stored: string,

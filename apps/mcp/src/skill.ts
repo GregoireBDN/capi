@@ -33,7 +33,7 @@ export const SKILL_FILES = [
 
 export type SkillFile = (typeof SKILL_FILES)[number]
 
-export function skillDir(): string {
+function skillDir(): string {
   const dir = SKILL_DIRS.find((d) => existsSync(join(d, 'SKILL.md')))
   if (!dir) throw new Error('Capi Skill files not found (skills/capi)')
   return dir

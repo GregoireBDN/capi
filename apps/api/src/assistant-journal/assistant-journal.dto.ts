@@ -8,7 +8,7 @@ import {
   type AssistantActionVerb,
 } from '#/database/schema'
 
-export const JOURNAL_PAGE_MAX = 200
+const JOURNAL_PAGE_MAX = 200
 
 export class AssistantJournalQueryDto {
   @IsOptional()

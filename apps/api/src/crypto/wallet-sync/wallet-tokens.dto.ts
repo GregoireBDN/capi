@@ -13,7 +13,7 @@ import { ASSET_ID_PATTERN } from '../dto/crypto.dto'
 import type { EvmChain } from './chain-provider'
 
 /** EVM chains a token can be added on by its contract. */
-export const TOKEN_CHAINS = CRYPTO_CHAINS.filter(
+const TOKEN_CHAINS = CRYPTO_CHAINS.filter(
   (chain): chain is EvmChain => chain !== 'bitcoin',
 )
 

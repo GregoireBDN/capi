@@ -12,8 +12,14 @@ import {
   DRIVE_PICKER_CONFIG,
   type DrivePickerConfig,
 } from '#/auth'
+import { SECOND_MS } from '#/common/durations'
 import { DOCUMENT_MAX_BYTES } from '#/database/schema'
 import { sniffMediaType } from '#/documents'
+
+/** Google's token revocation gets this long before it is given up. */
+const DRIVE_REVOKE_TIMEOUT_MS = 10 * SECOND_MS
+/** A Drive listing or download gets this long. */
+const DRIVE_FETCH_TIMEOUT_MS = 20 * SECOND_MS
 
 /** Injection token: the `fetch` Drive calls go through (specs swap it). */
 export const DRIVE_FETCH = Symbol('DRIVE_FETCH')
@@ -41,7 +47,7 @@ export interface DriveFile {
 }
 
 /** A picked file's own type: a PDF or photo by its bytes, else plain text (a CSV). */
-export function driveMediaType(content: Buffer): string | null {
+function driveMediaType(content: Buffer): string | null {
   const sniffed = sniffMediaType(content)
   if (sniffed) return sniffed
   // A CSV: text without NUL bytes (Windows-1252 or UTF-8, the import decodes it).
@@ -89,7 +95,7 @@ export class DriveService {
         method: 'POST',
         headers: { 'content-type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({ token: grant.accessToken }).toString(),
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(DRIVE_REVOKE_TIMEOUT_MS),
       })
     } catch {
       this.logger.warn('Drive token revocation failed')
@@ -142,7 +148,7 @@ export class DriveService {
     try {
       response = await this.fetchFn(url, {
         headers: { authorization: `Bearer ${accessToken}` },
-        signal: AbortSignal.timeout(20_000),
+        signal: AbortSignal.timeout(DRIVE_FETCH_TIMEOUT_MS),
       })
     } catch {
       this.logger.warn('Drive unreachable')
@@ -159,10 +165,7 @@ export class DriveService {
 }
 
 /** The body, refused past `max` bytes without reading the rest. */
-export async function readCapped(
-  response: Response,
-  max: number,
-): Promise<Buffer> {
+async function readCapped(response: Response, max: number): Promise<Buffer> {
   const reader = response.body?.getReader()
   if (!reader) return Buffer.alloc(0)
   const chunks: Uint8Array[] = []

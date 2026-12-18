@@ -35,7 +35,7 @@ import type { TransactionsSearch } from './search'
 import { useContainerNarrow } from './use-container-narrow'
 
 /** Delay between the last keystroke and the URL (and list) update. */
-export const SEARCH_DEBOUNCE_MS = 300
+const SEARCH_DEBOUNCE_MS = 300
 
 /** Width of the toolbar (px) from which the filters are a row of controls. */
 const WIDE_TOOLBAR_PX = 672

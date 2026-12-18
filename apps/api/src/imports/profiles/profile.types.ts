@@ -38,30 +38,26 @@ export type DateFormat = (typeof DATE_FORMATS)[number]
  * Fields of a bank row. `amount` (signed, negative = money out) or both
  * `debit` and `credit` (a debit is money out whatever its written sign).
  */
-export const CASH_FIELDS = [
-  'date',
-  'valueDate',
-  'label',
-  'amount',
-  'debit',
-  'credit',
-  'balance',
-] as const
-export type CashField = (typeof CASH_FIELDS)[number]
+export type CashField =
+  | 'date'
+  | 'valueDate'
+  | 'label'
+  | 'amount'
+  | 'debit'
+  | 'credit'
+  | 'balance'
 
 /** Fields of an investment movement (see `docs/domain/import-formats.md`). */
-export const INVESTMENT_FIELDS = [
-  'date',
-  'kind',
-  'isin',
-  'asset',
-  'quantity',
-  'price',
-  'fees',
-  'amount',
-  'label',
-] as const
-export type InvestmentField = (typeof INVESTMENT_FIELDS)[number]
+export type InvestmentField =
+  | 'date'
+  | 'kind'
+  | 'isin'
+  | 'asset'
+  | 'quantity'
+  | 'price'
+  | 'fees'
+  | 'amount'
+  | 'label'
 
 /** Field → header name as written in the file. */
 export type ColumnMapping<F extends string = string> = Partial<

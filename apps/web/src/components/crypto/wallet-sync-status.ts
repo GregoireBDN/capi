@@ -6,7 +6,7 @@ import type {
 import { CRYPTO_CHAIN_LABELS } from './sources'
 
 /** Why a chain could not be read, as the account page says it (#250). */
-export const WALLET_SYNC_FAILURE_LABELS: Record<WalletSyncFailure, string> = {
+const WALLET_SYNC_FAILURE_LABELS: Record<WalletSyncFailure, string> = {
   rate_limited: 'trop de requêtes',
   timeout: 'délai dépassé',
   network: 'service injoignable',
@@ -77,7 +77,7 @@ export function nextAttemptText(
 }
 
 /** Whether some chains were read by the attempt that failed on others. */
-export function partialSync(sync: WalletSyncStatusDto): boolean {
+function partialSync(sync: WalletSyncStatusDto): boolean {
   return (
     sync.failedAt !== null &&
     sync.syncedAt !== null &&

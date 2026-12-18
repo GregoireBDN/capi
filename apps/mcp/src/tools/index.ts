@@ -51,7 +51,7 @@ import { searchTransactionsTool } from './transactions.js'
 import { todoListTool } from './todos.js'
 import { capiMethodsTool } from './methods.js'
 
-export const readTools = [
+const readTools = [
   accountsOverviewTool,
   // #532: the dashboard's « À faire ».
   todoListTool,
@@ -90,7 +90,7 @@ export const readTools = [
  * Write tools (#77): preview first, apply only with `confirm: true`, need a
  * `write` token. None deletes anything.
  */
-export const writeTools = [
+const writeTools = [
   addTransactionTool,
   categorizeTransactionsTool,
   markOneOffTool,

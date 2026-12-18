@@ -22,10 +22,7 @@ export {
   PREPAID_TERM_MIN_MONTHS,
 } from './prepaid'
 export { adoptBankRowKey } from './recurring-text'
-export {
-  type RecurringHooks,
-  RecurringExtensions,
-} from './recurring-extensions'
+export { RecurringExtensions } from './recurring-extensions'
 export { RecurringModule } from './recurring.module'
 export { RecurringService } from './recurring.service'
 export { FIXED_COST_CATEGORY_SLUGS, SUBSCRIPTIONS_SLUG } from './detection'

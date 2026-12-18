@@ -6,6 +6,7 @@ import {
   isLastDayOfMonth,
   monthStart,
   shiftMonth,
+  monthOf,
 } from '#/common/calendar'
 
 /**
@@ -68,7 +69,7 @@ export function expectedDateIn(
   const step = CADENCE_MONTHS[credit.cadence]
   if (step === undefined) return null
   const anchor = credit.nextExpectedDate ?? credit.lastSeenDate
-  const offset = monthIndex(month) - monthIndex(anchor.slice(0, 7))
+  const offset = monthIndex(month) - monthIndex(monthOf(anchor))
   if (((offset % step) + step) % step !== 0) return null
   const day = isLastDayOfMonth(anchor) ? 31 : Number(anchor.slice(8, 10))
   const date = addMonths(monthStart(month), 0, day)

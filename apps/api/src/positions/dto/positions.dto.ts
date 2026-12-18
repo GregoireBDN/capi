@@ -26,7 +26,7 @@ import {
 import { isValidIsin, normalizeIsin } from '../isin'
 
 /** Most lines one statement may hold. */
-export const STATEMENT_LINES_MAX = 100
+const STATEMENT_LINES_MAX = 100
 const NAME_MAX = 200
 
 @ValidatorConstraint({ name: 'isin' })
@@ -40,7 +40,7 @@ class IsinConstraint implements ValidatorConstraintInterface {
 }
 
 /** An ISIN, normalized (upper case, no spaces) then checked. */
-export const Isin = () =>
+const Isin = () =>
   applyDecorators(
     Transform(({ value }: { value: unknown }) =>
       typeof value === 'string' ? normalizeIsin(value) : value,
@@ -331,7 +331,7 @@ export class PositionsDto {
   statements!: StatementSummaryDto[]
 }
 
-export const PREVIEW_LINE_STATUSES = [
+const PREVIEW_LINE_STATUSES = [
   'new',
   'changed',
   'removed',

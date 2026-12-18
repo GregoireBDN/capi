@@ -82,5 +82,3 @@ client.interceptors.response.use(async (response, request) => {
   // Replay with a bypass of these interceptors (raw fetch) to avoid loops.
   return fetch(retry)
 })
-
-export { client }

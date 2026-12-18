@@ -1,9 +1,9 @@
 import { MAX_RETRY_AFTER_MS } from './chain-provider'
 
 /** First wait after a rate limit, doubled on each one in a row. */
-export const BACKOFF_BASE_MS = 60_000
+const BACKOFF_BASE_MS = 60_000
 /** Longest wait, whatever `Retry-After` or the doubling say. */
-export const MAX_BACKOFF_MS = MAX_RETRY_AFTER_MS
+const MAX_BACKOFF_MS = MAX_RETRY_AFTER_MS
 
 interface State {
   /** Epoch ms before which the provider is not asked again. */

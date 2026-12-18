@@ -6,6 +6,7 @@
  */
 
 import { shiftMonth } from './calendar'
+import { monthOf } from '#/lib/calendar'
 import { formatShortDay } from './period'
 
 export type MonthState =
@@ -67,7 +68,7 @@ export function monthState({
     shortText: 'Aucune donnée',
   } as const
   if (dataUntil === null) return empty
-  const lastMonth = dataUntil.slice(0, 7)
+  const lastMonth = monthOf(dataUntil)
   if (month < lastMonth) {
     return monthsWithData.includes(month)
       ? { tone: 'complete', text: 'Mois complet' }

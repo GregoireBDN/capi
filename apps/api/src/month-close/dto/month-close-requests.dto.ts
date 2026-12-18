@@ -32,7 +32,7 @@ export type MonthCloseStep = (typeof MONTH_CLOSE_STEPS)[number]
 export const ACKNOWLEDGEABLE_STEPS = ['recurring', 'budget', 'savings'] as const
 export type AcknowledgeableStep = (typeof ACKNOWLEDGEABLE_STEPS)[number]
 
-export const MONTH_CLOSE_NOTES_MAX = 4000
+const MONTH_CLOSE_NOTES_MAX = 4000
 
 /** One-off transactions listed in the report, largest first. */
 export const REPORT_ONE_OFFS = 5

@@ -16,7 +16,7 @@ import { isTransientStatus, retryDelayMs, sleep } from '#/lib/session-errors'
  * (`SESSION_REFRESH_REUSE_GRACE_MS`).
  */
 
-export const REFRESH_URL = '/api/auth/refresh'
+const REFRESH_URL = '/api/auth/refresh'
 /** Tries of one renewal, the first included. */
 export const REFRESH_ATTEMPTS = 3
 /** Delay before the n-th retry when the API gives no `Retry-After`. */

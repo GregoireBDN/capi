@@ -34,5 +34,3 @@ export const invitationsTable = pgTable(
   },
   (table) => [index('invitations_user_id_idx').on(table.userId)],
 )
-
-export type Invitation = typeof invitationsTable.$inferSelect

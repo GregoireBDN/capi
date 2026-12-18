@@ -21,7 +21,7 @@ export function colorOfContact(name: string): string {
 }
 
 /** Up to two initials. */
-export function initialsOf(name: string): string {
+function initialsOf(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean)
   const letters =
     words.length > 1

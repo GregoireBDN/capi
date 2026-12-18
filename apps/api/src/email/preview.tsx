@@ -20,7 +20,7 @@ import { WelcomeEmail } from './templates/welcome'
 
 const APP = 'https://capi.exemple.test'
 
-export const EMAIL_PREVIEWS = {
+const EMAIL_PREVIEWS = {
   invitation: InvitationEmail({
     signUpUrl: `${APP}/inscription#code=exemple`,
     invitedBy: 'Alex',

@@ -1,6 +1,8 @@
 import { createPublicKey, timingSafeEqual, verify } from 'node:crypto'
 import type { JsonWebKey } from 'node:crypto'
 import type { OidcFetch, OidcProviderConfig } from './providers'
+import { OIDC_FETCH_TIMEOUT_MS } from './providers'
+import { SECOND_MS } from '#/common/durations'
 
 /** What Capi keeps of a checked ID token: the provider's id of the person. */
 export interface IdTokenClaims {
@@ -94,7 +96,7 @@ export class IdTokenVerifier {
       throw new IdTokenError('audience')
     if (audiences.length > 1 && payload['azp'] !== provider.clientId)
       throw new IdTokenError('audience')
-    const seconds = now / 1000
+    const seconds = now / SECOND_MS
     if (
       typeof payload['exp'] !== 'number' ||
       payload['exp'] + LEEWAY_SECONDS < seconds
@@ -145,7 +147,7 @@ export class IdTokenVerifier {
     let body: unknown
     try {
       const response = await this.fetchFn(provider.jwksUri, {
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(OIDC_FETCH_TIMEOUT_MS),
       })
       if (!response.ok) throw new IdTokenError('keys unavailable')
       body = await response.json()

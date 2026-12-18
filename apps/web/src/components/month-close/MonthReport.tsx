@@ -320,11 +320,7 @@ function CategoryLine({
 }
 
 /** A category of the report, a question mark for the uncategorized. */
-export function ReportCategoryIcon({
-  category,
-}: {
-  category: ReportCategoryDto
-}) {
+function ReportCategoryIcon({ category }: { category: ReportCategoryDto }) {
   return (
     <CategoryIcon
       icon={category.icon}

@@ -17,7 +17,7 @@ import { formatShortDay } from '#/lib/period'
  */
 
 /** `0.100000000000000000` → `0,1`: exact text, never a float. */
-export function quantityText(quantity: string): string {
+function quantityText(quantity: string): string {
   const [whole, fraction = ''] = quantity.split('.')
   const trimmed = fraction.replace(/0+$/, '')
   return trimmed === '' ? whole : `${whole},${trimmed}`
@@ -33,7 +33,7 @@ function day(iso: string): string {
 }
 
 /** « 3 févr. », with the year when it is not this one. */
-export function shortDay(iso: string, now: Date = new Date()): string {
+function shortDay(iso: string, now: Date = new Date()): string {
   return formatShortDay(day(iso), todayInParis(now).slice(0, 4))
 }
 

@@ -11,7 +11,7 @@ import {
   receivablesTable,
 } from '#/database/schema'
 import type { ReceivableDirection } from '#/database/schema/domain-enums'
-import { daysBetween, parisToday } from '#/common/calendar'
+import { daysBetween, parisToday, monthOf } from '#/common/calendar'
 import { RecurringService } from '#/recurring/recurring.service'
 import { ContactsService } from './contacts.service'
 import type {
@@ -64,9 +64,6 @@ import { RepaymentsService, SUGGESTION_DAYS } from './repayments.service'
 import { ExpectedService } from './expected.service'
 import { leftCents } from '#/common/receivable-state.rules'
 import { clearRecurringShare, ShareWrites } from './share-writes'
-
-export { OFFSET_PAYMENT_MESSAGE } from './offsets.service'
-export { SUGGESTION_DAYS } from './repayments.service'
 
 /**
  * Money owed between the owner and the people around him (#359): contacts,
@@ -320,7 +317,7 @@ export class OwedService {
   /** « Dépenses partagées »: both lists, per person, and this month's expected. */
   async summary(now: Date = new Date()): Promise<OwedSummaryDto> {
     const today = parisToday(now)
-    const month = today.slice(0, 7)
+    const month = monthOf(today)
     await syncLinked(this.database, this.linked, now)
     const [rows, contacts, expected, links, linkRequests, fresh, pending] =
       await Promise.all([

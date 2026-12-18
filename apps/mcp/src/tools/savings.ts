@@ -64,7 +64,7 @@ function investmentLine(a: InvestmentAccountSummaryDto): string {
  * Coins moved between an exchange and the owner's other crypto accounts
  * (#296): per route, how many and what they cost (average cost).
  */
-export function cryptoMovementLines(
+function cryptoMovementLines(
   movements: InvestmentMovementsDto,
 ): string[] {
   const routes = new Map<
@@ -101,7 +101,7 @@ export function cryptoMovementLines(
 }
 
 /** Where the invested money went (#296): linked transfers per account and month. */
-export function investmentFlowLines(flows: InvestmentFlowsDto): string[] {
+function investmentFlowLines(flows: InvestmentFlowsDto): string[] {
   if (flows.accounts.length === 0) {
     return [
       `Virements liés aux placements du ${frenchDate(flows.from)} au ${frenchDate(flows.to)} : aucun (un virement se lie à son placement dans l'application, « Vers », ou par une règle).`,
@@ -135,7 +135,7 @@ export function investmentFlowLines(flows: InvestmentFlowsDto): string[] {
  * attached without the owner; Claude only shows them, and attaches an
  * expense or a transfer out with add_to_envelope once the owner agrees.
  */
-export function offerLines(
+function offerLines(
   offers: EnvelopeOffersDto,
   accounts: AccountDto[],
 ): string[] {

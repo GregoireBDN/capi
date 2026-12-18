@@ -167,7 +167,7 @@ export class EvmRpcProvider implements EvmChainProvider {
  * `max`; empty when it cannot be read. Spam tokens put anything there, so
  * nothing else is trusted.
  */
-export function abiText(result: string, max: number): string {
+function abiText(result: string, max: number): string {
   if (!ANY_CALL_RESULT.test(result)) return ''
   const bytes = Buffer.from(result.slice(2), 'hex')
   let raw: Buffer

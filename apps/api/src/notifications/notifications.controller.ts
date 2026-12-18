@@ -48,7 +48,7 @@ import {
 import { WebPushService } from './web-push.service'
 
 /** « Envoyer un essai »: what the test push shows. */
-export const TEST_PUSH = {
+const TEST_PUSH = {
   title: 'Essai',
   body: 'Les notifications de Capi arrivent bien.',
   url: '/settings',

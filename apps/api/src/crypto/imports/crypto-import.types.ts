@@ -43,7 +43,7 @@ export interface CryptoParseResult {
   issues: ParseIssue[]
 }
 
-export type CryptoPreviewRowStatus = 'new' | 'duplicate'
+type CryptoPreviewRowStatus = 'new' | 'duplicate'
 
 export interface CryptoPreviewRow extends ParsedMovement {
   /** 0-based position among the parsed rows, in file order. */
@@ -60,7 +60,7 @@ export interface AssetMapping {
   name: string
 }
 
-export type ProjectedHoldingStatus = 'ok' | 'negative' | 'unmapped'
+type ProjectedHoldingStatus = 'ok' | 'negative' | 'unmapped'
 
 /** Holding of one asset once the import is committed. */
 export interface ProjectedHolding {

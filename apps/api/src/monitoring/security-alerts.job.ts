@@ -17,7 +17,7 @@ import {
 const MINUTE_MS = 60_000
 
 /** `kind=count` for every kind counted, for a log line (counts only). */
-export function countsLine(window: Record<SecuritySignalKind, number>): string {
+function countsLine(window: Record<SecuritySignalKind, number>): string {
   return SECURITY_SIGNAL_KINDS.filter((kind) => window[kind] > 0)
     .map((kind) => `${kind}=${window[kind]}`)
     .join(' ')

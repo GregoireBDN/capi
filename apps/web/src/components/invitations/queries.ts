@@ -1,20 +1,11 @@
-import { queryOptions } from '@tanstack/react-query'
 import {
   invitationsControllerCancel,
   invitationsControllerCreate,
-  invitationsControllerList,
   invitationsControllerResend,
 } from '#/api'
 import { ApiRequestError, unwrap } from '#/lib/queries'
 
 export const invitationKeys = { all: ['invitations'] as const }
-
-/** The admin's pending invitations (#546). */
-export const invitationsQuery = queryOptions({
-  queryKey: invitationKeys.all,
-  queryFn: () => unwrap(invitationsControllerList({ throwOnError: false })),
-  staleTime: 0,
-})
 
 export const createInvitation = (body: { name: string; email: string }) =>
   unwrap(invitationsControllerCreate({ body, throwOnError: false }))

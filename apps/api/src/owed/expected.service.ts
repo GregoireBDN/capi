@@ -17,7 +17,7 @@ import {
   type SQL,
   sql,
 } from 'drizzle-orm'
-import { addMonths, parisToday } from '#/common/calendar'
+import { addMonths, parisToday, monthOf } from '#/common/calendar'
 import type { DatabaseService } from '#/database/database.service'
 import {
   contactsTable,
@@ -212,7 +212,7 @@ export class ExpectedService {
     today: string = parisToday(),
     contactId?: string,
   ): Promise<ExpectedRepaymentDto[]> {
-    const month = today.slice(0, 7)
+    const month = monthOf(today)
     const next = addMonths(`${month}-01`, 1).slice(0, 7)
     const [now, later] = await Promise.all([
       this.expected(month, today),
@@ -300,7 +300,7 @@ export class ExpectedService {
         item.expectedCents - item.receivedCents
       const total = charges.reduce((sum, item) => sum + left(item), 0)
       // Exactly this month's, or this month's and next month's.
-      const month = today.slice(0, 7)
+      const month = monthOf(today)
       const thisMonth = charges.filter((item) => item.month === month)
       const thisTotal = thisMonth.reduce((sum, item) => sum + left(item), 0)
       const picked =
@@ -368,7 +368,7 @@ export class ExpectedService {
       throw new BadRequestException('A charge is listed twice')
     }
     const today = parisToday(now)
-    if (dto.items.some((item) => item.month < today.slice(0, 7))) {
+    if (dto.items.some((item) => item.month < monthOf(today))) {
       throw new BadRequestException('A charge of a past month is not ahead')
     }
     return writeOwed(this.database, this.linked, async (tx) => {
@@ -461,7 +461,7 @@ export class ExpectedService {
     expected: ExpectedRepaymentDto[]
     heldAdvances: ChargeAdvanceDto[]
   }> {
-    const month = await this.expected(today.slice(0, 7), today)
+    const month = await this.expected(monthOf(today), today)
     return {
       expected: month.filter((item) => item.contactId === contactId),
       heldAdvances: await this.heldAdvances(contactId, today),
@@ -478,10 +478,7 @@ export class ExpectedService {
   ): Promise<ChargeAdvanceDto[]> {
     const a = receivableAdvancesTable
     return this.withCharges(
-      and(
-        eq(a.contactId, contactId),
-        lt(a.dueMonth, `${today.slice(0, 7)}-01`),
-      ),
+      and(eq(a.contactId, contactId), lt(a.dueMonth, `${monthOf(today)}-01`)),
     )
   }
 
@@ -502,7 +499,7 @@ export class ExpectedService {
       ...toAdvance(advance),
       recurringItemId: advance.recurringItemId,
       name: name ?? '',
-      month: advance.dueMonth.slice(0, 7),
+      month: monthOf(advance.dueMonth),
     }))
   }
 }

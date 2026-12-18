@@ -224,10 +224,6 @@ export async function accountsHolding(
   return rows.map((row) => row.accountId)
 }
 
-/** `sql` fragment: the number of statements of an account. */
-export const statementCount = (accountId: string) =>
-  sql<number>`(select count(*)::int from ${st} where ${st.accountId} = ${accountId})`
-
 /**
  * The id of a new ISIN's security, added with this name when nobody added it
  * yet (#821): the API never changes a security, and an ISIN already known

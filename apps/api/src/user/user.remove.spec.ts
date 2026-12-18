@@ -131,6 +131,13 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
     await tx.execute(sql`
       insert into month_closes (user_id, month, notes) values (${friend}, '2026-10', 'enc:v1:dev:note-fictive');
     `)
+    // A phone card placed on an account (#1018).
+    await tx.execute(sql`
+      insert into capture_cards (user_id, name, account_id)
+      select ${friend}, 'enc:v1:dev:carte-fictive', a.id from accounts a
+      where a.user_id = ${friend} and a.type = 'checking'
+      limit 1
+    `)
     // A user's own crypto price and ticker alias (#821).
     await tx.execute(sql`
       insert into crypto_manual_prices (user_id, asset_id, price_eur, set_at)

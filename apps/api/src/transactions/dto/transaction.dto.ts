@@ -16,7 +16,6 @@ import {
 
 export {
   TRANSACTIONS_PAGE_LIMIT_DEFAULT,
-  TRANSACTIONS_PAGE_LIMIT_MAX,
   BULK_UPDATE_MAX_IDS,
 } from './transaction-docs'
 export * from './transaction-requests.dto'

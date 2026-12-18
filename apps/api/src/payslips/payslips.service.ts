@@ -49,7 +49,7 @@ import {
 import { PayslipPdfFormatError } from './pdf/payslip-pdf.parser'
 import { payslipReader } from './pdf/payslip.reader'
 import { PAYSLIP_EMPLOYER_MAX } from './payslips.schema'
-import { parisMonth } from '#/common/calendar'
+import { parisMonth, monthOf } from '#/common/calendar'
 import { labelColumns, withShownLabel } from '#/transactions/shown-label'
 import {
   employerHashes,
@@ -57,10 +57,10 @@ import {
   payslipEmployerHash,
 } from './payslip-checks'
 
-export { linesAddUp, payslipEmployerHash } from './payslip-checks'
+export { payslipEmployerHash } from './payslip-checks'
 
 /** Start of the 400 message for a PDF no payslip reader knows (#792). */
-export const UNRECOGNISED_PAYSLIP_MESSAGE = 'Unrecognised payslip format'
+const UNRECOGNISED_PAYSLIP_MESSAGE = 'Unrecognised payslip format'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -155,7 +155,7 @@ export class PayslipsService {
     const planFor = (month: string) => {
       let found: { from: string; cents: number | null } | null = null
       for (const plan of plans) {
-        if (plan.from.slice(0, 7) <= month) found = plan
+        if (monthOf(plan.from) <= month) found = plan
       }
       return found
     }
@@ -163,7 +163,7 @@ export class PayslipsService {
     const current: SalaryDto = {
       categoryId: category?.id ?? null,
       currentCents: now?.cents ?? 0,
-      since: now?.cents ? now.from.slice(0, 7) : null,
+      since: now?.cents ? monthOf(now.from) : null,
     }
     const shownYear = year ?? Number(today.slice(0, 4))
     const lastMonth =

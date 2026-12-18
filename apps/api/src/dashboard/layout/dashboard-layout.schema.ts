@@ -20,7 +20,7 @@ import {
 } from '#/database/schema/domain-enums'
 import { envelopesTable } from '#/envelopes/envelopes.schema'
 
-export const dashboardWidgetTypeEnum = pgEnum(
+const dashboardWidgetTypeEnum = pgEnum(
   'dashboard_widget_type',
   DASHBOARD_WIDGET_TYPES,
 )
@@ -155,5 +155,3 @@ export const dashboardWidgetCategoriesTable = pgTable(
     index().on(t.categoryId),
   ],
 )
-
-export type DashboardWidget = typeof dashboardWidgetsTable.$inferSelect

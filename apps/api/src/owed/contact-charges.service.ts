@@ -26,7 +26,7 @@ import { OffsetsService } from './offsets.service'
 import { type Tx, writeOwed } from './owed-store'
 
 /** How far ahead a monthly charge may start (#1036). */
-export const CHARGE_START_MAX_MONTHS = 12
+const CHARGE_START_MAX_MONTHS = 12
 
 /**
  * Charges a contact pays every month (#1027): « Quelqu’un a payé pour moi »

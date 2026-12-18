@@ -1,6 +1,5 @@
 import { addDays, parisToday } from './calendar'
-
-const HOUR_MS = 3_600_000
+import { HOUR_MS, MINUTE_MS } from './durations'
 
 /** The instant a Europe/Paris calendar day starts. */
 export function parisDayStart(day: string): Date {
@@ -21,7 +20,7 @@ export function parisDayStart(day: string): Date {
 /** Milliseconds from `now` to the next daily close, `minutes` after midnight. */
 export function msUntilNextClose(now: Date, minutes: number): number {
   const tomorrow = addDays(parisToday(now), 1)
-  const at = parisDayStart(tomorrow).getTime() + minutes * 60_000
-  const today = parisDayStart(parisToday(now)).getTime() + minutes * 60_000
+  const at = parisDayStart(tomorrow).getTime() + minutes * MINUTE_MS
+  const today = parisDayStart(parisToday(now)).getTime() + minutes * MINUTE_MS
   return (now.getTime() < today ? today : at) - now.getTime()
 }

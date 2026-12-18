@@ -35,8 +35,7 @@ import type {
 import { SecurityEvents } from '#/auth/security-events'
 import { wrapForToken } from '#/common/encryption/user-keys'
 import { DatabaseService } from '#/database/database.service'
-
-const DAY_MS = 24 * 60 * 60 * 1000
+import { DAY_MS } from '#/common/durations'
 
 export const hashAccessToken = (token: string) =>
   crypto.createHash('sha256').update(token).digest('hex')

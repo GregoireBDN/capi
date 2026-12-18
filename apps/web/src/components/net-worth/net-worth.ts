@@ -57,14 +57,11 @@ export function netWorthSeries(
 }
 
 /** Net worth at the end of `month`, or null when unknown or not fetched. */
-export function netWorthAt(
-  months: HistoryMonthDto[],
-  month: string,
-): number | null {
+function netWorthAt(months: HistoryMonthDto[], month: string): number | null {
   return months.find((item) => item.month === month)?.netWorthCents ?? null
 }
 
-export type NetWorthDeltaKey = 'month' | 'year' | 'yearStart'
+type NetWorthDeltaKey = 'month' | 'year' | 'yearStart'
 
 export interface NetWorthDelta {
   key: NetWorthDeltaKey
@@ -103,7 +100,7 @@ export function netWorthDeltas(
   return deltas
 }
 
-export interface BreakdownAccount {
+interface BreakdownAccount {
   accountId: string
   /** From the accounts list; null for an account it does not have. */
   account: DashboardAccountDto | null

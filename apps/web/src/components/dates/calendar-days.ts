@@ -1,4 +1,5 @@
 import { APP_TIME_ZONE } from '#/lib/calendar'
+import { DAY_MS } from '#/lib/durations'
 
 const parisDay = new Intl.DateTimeFormat('en-CA', {
   timeZone: APP_TIME_ZONE,
@@ -15,11 +16,7 @@ export function todayInParis(now: Date = new Date()): string {
 }
 
 /** `YYYY-MM-DD` naming a day that exists, or null. */
-export function calendarDate(
-  year: number,
-  month: number,
-  day: number,
-): string | null {
+function calendarDate(year: number, month: number, day: number): string | null {
   const utc = new Date(Date.UTC(year, month - 1, day))
   if (
     year < 1000 ||
@@ -40,13 +37,6 @@ export function parseFrenchDate(text: string): string | null {
   return calendarDate(Number(match[3]), Number(match[2]), Number(match[1]))
 }
 
-/** `YYYY-MM-DD` → `jj/mm/aaaa`. */
-export function toFrenchDate(date: string): string {
-  const [year, month, day] = date.split('-')
-  return `${day}/${month}/${year}`
-}
-
-const DAY_MS = 86_400_000
 const utcMidnight = (date: string) => {
   const [year, month, day] = date.split('-').map(Number)
   return Date.UTC(year, month - 1, day)
@@ -58,7 +48,7 @@ export function daysBetween(from: string, to: string): number {
 }
 
 /** Last day of the month before `today`'s (`2026-11-19` → `2026-10-31`). */
-export function previousMonthEnd(today: string): string {
+function previousMonthEnd(today: string): string {
   const [year, month] = today.split('-').map(Number)
   return new Date(Date.UTC(year, month - 1, 0)).toISOString().slice(0, 10)
 }

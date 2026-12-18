@@ -2,7 +2,7 @@ import { BadRequestException } from '@nestjs/common'
 import { parseAmountToCents } from '#/imports'
 
 /** Highest captured payment: 1 000 000 € (the same cap as a manual entry). */
-export const CAPTURE_AMOUNT_MAX_CENTS = 100_000_000
+const CAPTURE_AMOUNT_MAX_CENTS = 100_000_000
 
 /** What a captured amount becomes on its transaction row. */
 export interface CapturedAmount {

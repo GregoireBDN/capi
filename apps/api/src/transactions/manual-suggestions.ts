@@ -31,9 +31,9 @@ export interface Suggestion {
 }
 
 /** Share of a label's uses its category needs to be filled in with it. */
-export const DOMINANT_SHARE = 0.7
+const DOMINANT_SHARE = 0.7
 /** Uses an imported merchant needs to be suggested without being typed. */
-export const MERCHANT_MIN_USES = 2
+const MERCHANT_MIN_USES = 2
 const MANUAL_WEIGHT = 2
 
 interface Ranked {

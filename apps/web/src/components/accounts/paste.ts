@@ -4,7 +4,7 @@ import { parseFrenchDate } from '#/components/dates'
 /** Most rows one bulk save may send (same bound as the API). */
 export const PASTE_MAX_ROWS = 500
 
-export interface PastedRow {
+interface PastedRow {
   /** 1-based line number in the pasted text. */
   line: number
   date: string
@@ -12,7 +12,7 @@ export interface PastedRow {
   contributionsCents: number | null
 }
 
-export interface PasteError {
+interface PasteError {
   line: number
   text: string
   message: string

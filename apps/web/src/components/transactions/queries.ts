@@ -13,7 +13,7 @@ import { unwrap } from '#/lib/queries'
 import type { TransactionFilters } from './search'
 
 /** Transactions fetched per page (infinite scroll / "Charger plus"). */
-export const TRANSACTIONS_PAGE_SIZE = 50
+const TRANSACTIONS_PAGE_SIZE = 50
 
 export const transactionKeys = {
   all: ['transactions'] as const,

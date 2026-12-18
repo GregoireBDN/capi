@@ -10,13 +10,18 @@ import {
   cn,
   useIsMobile,
 } from '@capi/ui'
-import { CheckIcon, Trash2Icon } from 'lucide-react'
+import { CheckIcon, CreditCardIcon, Trash2Icon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
-import type { CaptureInboxLineDto, CategoryDto } from '#/api/types.gen'
+import type {
+  AccountDto,
+  CaptureInboxLineDto,
+  CategoryDto,
+} from '#/api/types.gen'
 import { CategoryPicker } from '#/components/categories'
 import { EDITOR_STEADY_HEIGHT, editorSide } from '#/components/sheets'
 import { Amount } from '#/components/transactions'
 import { formatShortDay } from '#/lib/period'
+import { AccountChoice } from './AccountChoice'
 import { captureKind, foreignAmount, SOURCE_LABELS } from './capture-view'
 import { SOURCE_ICONS } from './source-icons'
 
@@ -25,6 +30,8 @@ export interface CaptureFiling {
   line: CaptureInboxLineDto
   category: CategoryDto
   always: boolean
+  /** A new card's account (#1018): the card is placed there for good. */
+  accountId?: string
 }
 
 /**
@@ -33,11 +40,14 @@ export interface CaptureFiling {
  * payment on top (where it came from, merchant, amount, day and card),
  * every category of its kind to pick from (the rule's picked to start
  * with, the most used first), « Toujours » to file the merchant there from
- * now on, then « Valider » or the bin.
+ * now on, then « Valider » or the bin. A card the phone names for the
+ * first time asks which account it pays from (#1018), one tap, the
+ * default account picked to start with.
  */
 export function CaptureSheet({
   line,
   categories,
+  accounts,
   mostUsed,
   year,
   busy,
@@ -48,6 +58,8 @@ export function CaptureSheet({
   /** The line opened; `null` when closed. */
   line: CaptureInboxLineDto | null
   categories: readonly CategoryDto[]
+  /** The accounts a new card can be placed on. */
+  accounts: readonly AccountDto[]
   mostUsed: readonly string[]
   year: string
   busy: boolean
@@ -58,11 +70,14 @@ export function CaptureSheet({
   const isMobile = useIsMobile()
   const [chosenId, setChosenId] = useState<string | null>(null)
   const [always, setAlways] = useState(false)
+  const [accountId, setAccountId] = useState<string | null>(null)
   // A fresh choice on every line opened.
   useEffect(() => {
     setChosenId(line?.categoryId ?? null)
     setAlways(false)
+    setAccountId(line?.accountId ?? null)
   }, [line])
+  const askCard = line !== null && line.newCard && line.card !== null
   const chosen = categories.find((category) => category.id === chosenId)
   // The rule already files this merchant there: no « Toujours ».
   const ruled = chosen !== undefined && chosen.id === line?.categoryId
@@ -80,6 +95,15 @@ export function CaptureSheet({
       >
         <SheetBar title="À confirmer" />
         {line && <Payment line={line} year={year} />}
+        {askCard && (
+          <CardQuestion
+            card={line.card ?? ''}
+            accounts={accounts}
+            value={accountId}
+            onChange={setAccountId}
+            disabled={busy}
+          />
+        )}
         {line && (
           <CategoryPicker
             categories={categories}
@@ -120,7 +144,12 @@ export function CaptureSheet({
               onClick={() =>
                 line &&
                 chosen &&
-                onConfirm({ line, category: chosen, always: always && !ruled })
+                onConfirm({
+                  line,
+                  category: chosen,
+                  always: always && !ruled,
+                  ...(askCard && accountId ? { accountId } : {}),
+                })
               }
             >
               Valider
@@ -129,6 +158,40 @@ export function CaptureSheet({
         </SheetFooter>
       </SheetContent>
     </Sheet>
+  )
+}
+
+/** A card seen for the first time: which account it pays from. */
+function CardQuestion({
+  card,
+  accounts,
+  value,
+  onChange,
+  disabled,
+}: {
+  card: string
+  accounts: readonly AccountDto[]
+  value: string | null
+  onChange: (accountId: string) => void
+  disabled: boolean
+}) {
+  return (
+    <div className="space-y-2 px-4 pb-3">
+      <p className="flex items-center gap-1.5 text-sm font-semibold">
+        <CreditCardIcon aria-hidden className="text-primary size-4 shrink-0" />
+        <span className="min-w-0 truncate">{card}</span>
+        <span className="text-muted-foreground shrink-0 font-normal">
+          paie depuis
+        </span>
+      </p>
+      <AccountChoice
+        label={`Compte de la carte ${card}`}
+        accounts={accounts}
+        value={value}
+        onChange={onChange}
+        disabled={disabled}
+      />
+    </div>
   )
 }
 

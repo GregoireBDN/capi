@@ -30,7 +30,7 @@ export type PushSender = (
   options: webPush.RequestOptions,
 ) => Promise<{ statusCode: number }>
 
-export const PUSH_SENDER = Symbol('PUSH_SENDER')
+const PUSH_SENDER = Symbol('PUSH_SENDER')
 
 interface VapidKeys {
   publicKey: string
@@ -171,7 +171,7 @@ export class WebPushService {
 }
 
 /** Who the push services may contact about Capi's pushes. */
-export function vapidSubject(): string {
+function vapidSubject(): string {
   if (env.VAPID_SUBJECT) return env.VAPID_SUBJECT
   if (env.APP_URL.startsWith('https://')) return new URL(env.APP_URL).origin
   const address = /<([^>]+)>/.exec(env.EMAIL_FROM)?.[1] ?? env.EMAIL_FROM

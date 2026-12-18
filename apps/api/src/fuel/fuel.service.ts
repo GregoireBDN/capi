@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common'
 import { and, asc, desc, eq, inArray } from 'drizzle-orm'
-import { addMonths, parisToday } from '#/common/calendar'
+import { addMonths, parisToday, monthOf } from '#/common/calendar'
 import { dataUntil } from '#/coverage'
 import { DatabaseService } from '#/database/database.service'
 import { expectedNameCopies } from '#/database/name-copies'
@@ -411,7 +411,7 @@ export class FuelService {
         .where(
           and(
             eq(fuelMonthsTable.shareId, shareId),
-            eq(fuelMonthsTable.month, `${dto.tripOn.slice(0, 7)}-01`),
+            eq(fuelMonthsTable.month, `${monthOf(dto.tripOn)}-01`),
           ),
         )
       if (written) {
@@ -443,7 +443,7 @@ export class FuelService {
         .where(
           and(
             eq(fuelMonthsTable.shareId, trip.shareId),
-            eq(fuelMonthsTable.month, `${trip.tripOn.slice(0, 7)}-01`),
+            eq(fuelMonthsTable.month, `${monthOf(trip.tripOn)}-01`),
           ),
         )
       if (written) {
@@ -520,14 +520,14 @@ export class FuelService {
       .where(eq(fuelMonthsTable.shareId, shareId))
       .orderBy(desc(fuelMonthsTable.month))
       .limit(MONTHS_SHOWN)
-    const byMonth = new Map(written.map((row) => [row.month.slice(0, 7), row]))
+    const byMonth = new Map(written.map((row) => [monthOf(row.month), row]))
     const months: FuelMonthDto[] = []
     for (
       let first = `${current}-01`, looked = 0;
       first >= share.startsOn && looked < MONTHS_SHOWN * 2;
       first = addMonths(first, -1), looked += 1
     ) {
-      const month = first.slice(0, 7)
+      const month = monthOf(first)
       const done = byMonth.get(month)
       const mode: FuelShareMode = done?.mode ?? share.mode
       const computed = await computeMonth(

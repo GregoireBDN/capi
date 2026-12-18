@@ -1,3 +1,4 @@
+import { SECOND_MS } from '#/lib/durations'
 /**
  * Telling « signed out » apart from « could not check » (#292).
  *
@@ -37,7 +38,7 @@ export function retryDelayMs(
   let delay = fallbackMs
   if (header) {
     const seconds = Number(header)
-    if (Number.isFinite(seconds) && seconds >= 0) delay = seconds * 1000
+    if (Number.isFinite(seconds) && seconds >= 0) delay = seconds * SECOND_MS
     else {
       const date = Date.parse(header)
       if (!Number.isNaN(date)) delay = Math.max(0, date - now)

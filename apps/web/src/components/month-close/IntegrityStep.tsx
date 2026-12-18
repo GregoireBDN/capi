@@ -37,7 +37,7 @@ const quantity = (value: string | null) =>
   value === null ? '?' : formatQuantity(value)
 
 /** French wording of a finding. */
-export function findingText(finding: IntegrityFindingDto): string {
+function findingText(finding: IntegrityFindingDto): string {
   switch (finding.code) {
     case 'balance_gap':
       return finding.fromDate === null

@@ -49,7 +49,7 @@ import { afterOwedChanged } from './queries'
  * same queries.
  */
 
-export const fuelKeys = {
+const fuelKeys = {
   all: ['fuel'] as const,
   shares: ['fuel', 'shares'] as const,
   months: (shareId: string) => ['fuel', 'months', shareId] as const,
@@ -82,7 +82,7 @@ export function setOdometer(transactionId: string, km: number | null) {
   )
 }
 
-export const fuelSharesQuery = queryOptions({
+const fuelSharesQuery = queryOptions({
   queryKey: fuelKeys.shares,
   queryFn: () => unwrap(fuelControllerList({ throwOnError: false })),
 })

@@ -31,7 +31,7 @@ import type { WalletKeyErrors, WalletKeyValues } from './WalletKeyFields'
 
 const NAME_MAX = 100
 /** Keys typed when a wallet is set up (more can be added from its page). */
-export const WALLET_KEYS_MAX = 20
+const WALLET_KEYS_MAX = 20
 
 /**
  * Where a crypto account's holdings come from: an exchange (its exports), a

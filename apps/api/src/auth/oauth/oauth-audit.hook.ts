@@ -10,7 +10,7 @@ import '#/auth/request-user'
  * token (#78), refused ones included: grant, method, route pattern, status.
  * Failing to record never fails the request.
  */
-export async function recordOAuthUse(
+async function recordOAuthUse(
   oauth: Pick<OAuthService, 'recordUse'>,
   logger: Pick<Logger, 'warn'>,
   request: FastifyRequest,

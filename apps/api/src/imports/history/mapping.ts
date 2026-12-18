@@ -16,7 +16,7 @@ import { normalizeHeader, toSheetSlug } from './history-csv.parser'
 // --- Categories -------------------------------------------------------------
 
 /** Where a sheet category goes. `review` flags a best-effort guess. */
-export interface CategoryTarget {
+interface CategoryTarget {
   /** Seeded category slug, or null for no category. */
   slug: string | null
   review: boolean

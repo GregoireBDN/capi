@@ -15,8 +15,6 @@ import { extraFiles, NOT_EXPORTED } from './account-and-shared'
 import { zip, type ZipEntry } from './zip'
 import { parisToday } from '#/common/calendar'
 
-export { NOT_EXPORTED }
-
 /**
  * Columns left out: `user_id` (the same on every row) and a wallet's public key,
  * which reveals its whole history (the owner keeps it in their wallet app).

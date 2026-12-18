@@ -6,6 +6,7 @@ import { accountsTable, cryptoHoldingsTable } from '#/database/schema'
 import type { CryptoChain } from '#/database/schema/domain-enums'
 import { ChainProviderError } from './chain-provider'
 import { CHAIN_LABELS, type ChainAsset } from './chains'
+import { SECOND_MS } from '#/common/durations'
 
 /**
  * The lines a wallet sync reads and writes, and the small helpers of its
@@ -66,7 +67,7 @@ export async function waitAtMost(
 }
 
 export function seconds(ms: number): number {
-  return Math.ceil(ms / 1000)
+  return Math.ceil(ms / SECOND_MS)
 }
 
 export function failureReason(error: unknown): SyncFailure {

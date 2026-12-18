@@ -6,7 +6,7 @@ import { decimalFromJsonNumber, divideHalfEven } from '#/common/decimal'
  * is ever involved.
  */
 
-export const QUANTITY_SCALE = 18
+const QUANTITY_SCALE = 18
 const UNIT = 10n ** BigInt(QUANTITY_SCALE)
 /** Integer digits a `numeric(38, 18)` holds. */
 const MAX_INTEGER_DIGITS = 38 - QUANTITY_SCALE

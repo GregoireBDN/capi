@@ -23,7 +23,7 @@ function readHeaderInt(
 }
 
 /** Remaining attempts in the current window, or null if the header is absent. */
-export function rateLimitRemaining(response?: Response): number | null {
+function rateLimitRemaining(response?: Response): number | null {
   return readHeaderInt(response, 'x-ratelimit-remaining')
 }
 

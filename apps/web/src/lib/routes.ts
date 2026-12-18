@@ -33,6 +33,7 @@ export const ROUTES = {
   settingsPrivacy: '/settings/privacy',
   settingsAppearance: '/settings/appearance',
   settingsInstall: '/settings/install',
+  settingsCapture: '/settings/capture',
   settingsDanger: '/settings/danger',
   settingsContacts: '/settings/contacts',
   settingsCars: '/settings/cars',

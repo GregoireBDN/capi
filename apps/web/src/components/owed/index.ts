@@ -1,6 +1,6 @@
 // Public surface of components/owed: what the rest of the app uses.
 // Import it through this file only; its other files are internal (#971).
-export { ContactAvatar, colorOfContact, initialsOf } from './ContactAvatar'
+export { ContactAvatar } from './ContactAvatar'
 export { ContactsSettings } from './ContactsSettings'
 export { OWE_TONE, OWED_TONE } from './DebtArrows'
 export { validateOwedSearch } from './format'
@@ -19,20 +19,14 @@ export {
   setRecurringShare,
   useShareContacts,
 } from './queries'
-export {
-  RecurringShareSection,
-  RecurringShareSectionIfOn,
-} from './RecurringShareSection'
+export { RecurringShareSectionIfOn } from './RecurringShareSection'
 export {
   NO_REPAYMENT_CHANGE,
   repaymentBody,
   repaymentUndo,
 } from './repayment-draft'
 export type { RepaymentDraft } from './repayment-draft'
-export {
-  RepaymentSuggestions,
-  RepaymentSuggestionsIfOn,
-} from './RepaymentSuggestions'
+export { RepaymentSuggestionsIfOn } from './RepaymentSuggestions'
 export { myPartCents, othersPartCents } from './shares'
 export {
   draftOf,
@@ -53,7 +47,6 @@ export {
   afterFuelChanged,
   contactPartOf,
   createFuelShare,
-  fuelSharesQuery,
   fuelMonthsQuery,
   odometerQuery,
   removeCar,

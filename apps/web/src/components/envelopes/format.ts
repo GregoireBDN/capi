@@ -3,40 +3,14 @@ import type {
   EnvelopeDetailDto,
   EnvelopeSummaryDto,
 } from '#/api/types.gen'
-import { CATEGORY_PALETTE } from '#/components/categories'
 import { formatCalendarDate, formatWholeEuros } from '#/lib/money'
 import { plural } from '#/lib/plural'
-
-/** Colours offered for an envelope: the categories' (the chart palette). */
-export const ENVELOPE_PALETTE = CATEGORY_PALETTE
 
 /** What an envelope without a colour is drawn in. */
 export const DEFAULT_ENVELOPE_COLOR = 'var(--primary)'
 
 /** « Libre »: hatched, muted. */
 export const FREE_COLOR = 'var(--muted-foreground)'
-
-/** Icons offered for an envelope (category icons, the likely ones first). */
-export const ENVELOPE_ICONS: readonly CategoryIcon[] = [
-  'plane',
-  'baggage-claim',
-  'shopping-bag',
-  'smartphone',
-  'tv',
-  'sofa',
-  'house',
-  'key-round',
-  'car',
-  'bike',
-  'shield',
-  'heart-pulse',
-  'gift',
-  'party-popper',
-  'baby',
-  'paw-print',
-  'graduation-cap',
-  'piggy-bank',
-]
 
 /**
  * « Pour quoi ? », the first screen of the creation (#428, « B. Modèle

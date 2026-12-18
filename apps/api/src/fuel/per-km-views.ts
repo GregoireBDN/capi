@@ -83,7 +83,7 @@ export function perKmView(perKm: PerKmMonth | null): PerKmDto | null {
 }
 
 /** The month before `month` (YYYY-MM). */
-export function previousMonth(month: string): string {
+function previousMonth(month: string): string {
   return addMonths(`${month}-01`, -1).slice(0, 7)
 }
 

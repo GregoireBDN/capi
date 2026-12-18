@@ -14,7 +14,7 @@ import {
 } from '#/user/user.schema'
 
 /** Refused deletion: the admin must stay while others use the instance. */
-export const LAST_ADMIN_ERROR =
+const LAST_ADMIN_ERROR =
   'The last admin cannot delete their account while other users exist'
 
 /** Profile fields the signed-in owner may change on their own account. */

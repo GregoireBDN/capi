@@ -2,4 +2,4 @@
 // Import it through this file only; its other files are internal (#971).
 export { ForecastModule } from './forecast.module'
 export { ForecastService } from './forecast.service'
-export { expectedOccurrences } from './project.rules'
+export { expectedOccurrences, forecastItemOf } from './project.rules'

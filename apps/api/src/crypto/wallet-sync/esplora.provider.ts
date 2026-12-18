@@ -8,7 +8,7 @@ import {
   mapLimited,
 } from './chain-provider'
 
-export const DEFAULT_ESPLORA_URL = 'https://mempool.space/api'
+const DEFAULT_ESPLORA_URL = 'https://mempool.space/api'
 /**
  * Requests in flight at once, and minimum spacing between two starts: about
  * one request per second by default, what mempool.space's public API keeps
@@ -17,7 +17,7 @@ export const DEFAULT_ESPLORA_URL = 'https://mempool.space/api'
  * inline wait per scan, then a backoff), not here.
  */
 const DEFAULT_CONCURRENCY = 2
-export const DEFAULT_ESPLORA_MIN_INTERVAL_MS = 1_000
+const DEFAULT_ESPLORA_MIN_INTERVAL_MS = 1_000
 
 const stats = z.looseObject({
   funded_txo_sum: z.unknown(),

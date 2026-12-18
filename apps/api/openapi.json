@@ -11135,6 +11135,172 @@
         ]
       }
     },
+    "/api/capture/phone": {
+      "post": {
+        "description": "For the iPhone shortcut (#1018): a phrase said to Siri or typed (« 8 € café »), or the Apple Pay automation’s text (amount, merchant, card, one per line). Read without floats, noted as one line « à confirmer »; a known card lands on its account. The answer’s `noted` is French, for the phone to show; so are the 400 messages.",
+        "operationId": "CaptureController_note",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneCaptureDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneCaptureResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No amount or merchant found, or an invalid amount."
+          },
+          "401": {
+            "description": "A revoked or expired key, said in French."
+          },
+          "403": {
+            "description": "A read-only token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Note a payment the « Capi » shortcut sends as text",
+        "tags": [
+          "Capture"
+        ]
+      }
+    },
+    "/api/capture/cards": {
+      "get": {
+        "description": "By name. Never reachable with a capture key.",
+        "operationId": "CaptureController_cards",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptureCardsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Cards the Apple Pay shortcut named, with their account",
+        "tags": [
+          "Capture"
+        ]
+      }
+    },
+    "/api/capture/cards/{id}": {
+      "patch": {
+        "description": "Its lines still in « À confirmer » move with it.",
+        "operationId": "CaptureController_moveCard",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCaptureCardDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Unknown or archived account."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Move a card to another account",
+        "tags": [
+          "Capture"
+        ]
+      },
+      "delete": {
+        "description": "Its next payment asks again which account it pays from.",
+        "operationId": "CaptureController_forgetCard",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Forget a card",
+        "tags": [
+          "Capture"
+        ]
+      }
+    },
     "/api/transactions/{id}/edit": {
       "post": {
         "description": "Fields, kind, flags, note, a transfer’s other account, split, shares, prepaid term, repayments and the bank values of an old correction, each with the rules of its own route, applied in one database transaction: a refusal anywhere leaves the transaction as it was.",
@@ -29442,6 +29608,10 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "newCard": {
+            "type": "boolean",
+            "description": "A card never placed on an account (#1018): the owner is asked which account it pays from."
           }
         },
         "required": [
@@ -29454,7 +29624,8 @@
           "capturedAmount",
           "capturedCurrency",
           "categoryId",
-          "accountId"
+          "accountId",
+          "newCard"
         ]
       },
       "CaptureInboxDto": {
@@ -29478,8 +29649,108 @@
             "type": "string",
             "format": "uuid",
             "description": "Category to file it in (its kind follows). Omitted: the line keeps its category, if any."
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The account the payment came from (#1018). With a card, the card is placed there: its other waiting lines move too, and its next payments land there."
           }
         }
+      },
+      "PhoneCaptureSource": {
+        "type": "string",
+        "enum": [
+          "apple_pay",
+          "dictation"
+        ]
+      },
+      "PhoneCaptureDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "example": "8 € café",
+            "description": "Dictation: a phrase, one amount and the merchant (« 8 € café », « café 8 »). Apple Pay: the amount, the merchant and the card, one per line."
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PhoneCaptureSource"
+              }
+            ]
+          }
+        },
+        "required": [
+          "text",
+          "source"
+        ]
+      },
+      "PhoneCaptureResultDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "noted": {
+            "type": "string",
+            "example": "8,00 € · Café",
+            "description": "What was noted, in French, for the phone to show."
+          }
+        },
+        "required": [
+          "id",
+          "noted"
+        ]
+      },
+      "CaptureCardDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "accountId"
+        ]
+      },
+      "CaptureCardsDto": {
+        "type": "object",
+        "properties": {
+          "cards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CaptureCardDto"
+            }
+          }
+        },
+        "required": [
+          "cards"
+        ]
+      },
+      "UpdateCaptureCardDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "accountId"
+        ]
       },
       "EditEnvelopeDto": {
         "type": "object",

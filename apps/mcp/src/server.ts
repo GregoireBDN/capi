@@ -27,8 +27,8 @@ import {
 
 /** Sent to the client on connection (`serverInfo`); the tool prefix comes from
  * the client's config key, which stays the owner's (#464). */
-export const SERVER_NAME = 'capi'
-export const SERVER_VERSION = '0.0.1'
+const SERVER_NAME = 'capi'
+const SERVER_VERSION = '0.0.1'
 
 const INSTRUCTIONS = `Access to the owner's personal finances (single user, EUR, Europe/Paris).
 Amounts are euros; negative = money out. Internal transfers between the owner's accounts are never income or expenses.
@@ -54,7 +54,7 @@ export function hiddenTools(api: ApiClient): Promise<ReadonlySet<string>> {
 }
 
 /** A tool of a module the owner switched off (#982), or of any while « Assistant IA » is (#1053). */
-export const MODULE_OFF =
+const MODULE_OFF =
   'Cet outil fait partie d’un module coupé dans Capi (Réglages › Modules) : rien n’a été lu ni modifié. Le propriétaire peut le rallumer dans l’application.'
 
 /**
@@ -62,7 +62,7 @@ export const MODULE_OFF =
  * the tool name and the HTTP status go to stderr: never arguments or outputs,
  * which carry amounts, labels and searches.
  */
-export async function runTool<Shape extends z.ZodRawShape>(
+async function runTool<Shape extends z.ZodRawShape>(
   tool: ToolDefinition<Shape>,
   context: ToolContext,
   args: z.infer<z.ZodObject<Shape>>,

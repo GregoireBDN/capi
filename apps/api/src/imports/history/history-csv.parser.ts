@@ -348,13 +348,13 @@ function parseTransactionRecord(
 
 // --- Balances tab -----------------------------------------------------------
 
-export interface HistoryBalanceValue {
+interface HistoryBalanceValue {
   /** Balance column, without its unit (`Compte courant`, `Livret A`). */
   column: string
   valueCents: number
 }
 
-export interface HistoryBalanceRow {
+interface HistoryBalanceRow {
   lineNumber: number
   /** Last day of the month, `YYYY-MM-DD`. */
   date: string

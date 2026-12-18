@@ -16,7 +16,7 @@ export type Check = keyof typeof CHECKS
 /** Name of the attachment carrying a test's `AuditReport`. */
 export const AUDIT_ATTACHMENT = 'mobile-layout'
 
-export type AuditFinding = {
+type AuditFinding = {
   check: Check
   label: string
   /** The controls at fault, e.g. `<button> « 2 autres » 254×36px`. */

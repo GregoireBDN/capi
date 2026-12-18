@@ -83,7 +83,7 @@ type EditorState = { open: false } | { open: true; holding?: ValuedHoldingDto }
  * The age of the oldest price shown (« il y a 3 h »), said once for the
  * whole list rather than on each line (#323, owner's « A. Deux lignes »).
  */
-export function oldestPriceAge(
+function oldestPriceAge(
   holdings: readonly ValuedHoldingDto[],
   now: Date,
 ): string | null {
@@ -226,7 +226,7 @@ function CostList({
 }
 
 /** Prices not refreshed, or holdings without a price. */
-export function PriceAlerts({
+function PriceAlerts({
   refreshFailed,
   refreshDue = false,
   refreshing = false,
@@ -273,7 +273,7 @@ export function PriceAlerts({
  * Holdings with their price and value; each line typed by hand opens its
  * editor when `onEdit` is given. Imported or synced lines are read-only.
  */
-export function HoldingList({
+function HoldingList({
   holdings,
   onEdit,
   onDelete,

@@ -42,7 +42,7 @@ export function syncStatusDto(
   }
 }
 
-export const WALLET_HOLDINGS_MESSAGE = 'Wallet holdings come from the chain'
+const WALLET_HOLDINGS_MESSAGE = 'Wallet holdings come from the chain'
 
 /**
  * A wallet's holdings are read on chain (#269): no line is typed by hand

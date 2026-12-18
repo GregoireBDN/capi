@@ -63,5 +63,3 @@ export const sharedObjectKeysTable = pgTable(
     check('shared_object_keys_wrapped', sql`${t.wrappedKey} like 'sw:v1:%'`),
   ],
 )
-
-export type SelectSharedObjectKey = typeof sharedObjectKeysTable.$inferSelect

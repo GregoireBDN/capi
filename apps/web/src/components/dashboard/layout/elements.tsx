@@ -26,10 +26,10 @@ import { AccountCard } from './balances-element'
  * that page's rules), the card's title opening the page.
  */
 
-export { ElementCard, NoAccountLeft, pickAccounts, Quiet } from './element-card'
+export { ElementCard, Quiet } from './element-card'
 export { NetWorthElement } from './net-worth-element'
 export { OwedElement } from './owed-element'
-export { BalancesElement, balanceSections } from './balances-element'
+export { BalancesElement } from './balances-element'
 
 /* ---------------------------------------------------------------------------
  * Patrimoine, Fin de mois on their own
@@ -39,7 +39,7 @@ export { BalancesElement, balanceSections } from './balances-element'
 const UPCOMING_ROWS = 5
 
 /** `2026-11-26` + 7 → `2026-12-03`, calendar days. */
-export function addDays(day: string, days: number): string {
+function addDays(day: string, days: number): string {
   const [year, month, date] = day.split('-').map(Number)
   return new Date(Date.UTC(year, month - 1, date + days))
     .toISOString()
@@ -56,7 +56,7 @@ const weekdayDay = new Intl.DateTimeFormat('fr-FR', {
  * When a debit falls, in a few letters: « Aujourd’hui », « Demain », else
  * the short weekday and the day (« Sam. 28 », « Mar. 1er »).
  */
-export function debitDay(date: string, today: string): string {
+function debitDay(date: string, today: string): string {
   if (date === today) return 'Aujourd’hui'
   if (date === addDays(today, 1)) return 'Demain'
   const label = weekdayDay

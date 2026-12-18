@@ -56,6 +56,35 @@ export interface ForecastRecurringItem {
   categoryIcon?: CategoryIcon | null
 }
 
+/** A recurring item with its latest booked occurrences, as services hold it. */
+type RecurringSeries = Omit<ForecastRecurringItem, 'bookedDates'> & {
+  occurrences: readonly { date: string }[]
+}
+
+/** What the projection reads of a recurring item (`expectedOccurrences`). */
+export function forecastItemOf(
+  item: Readonly<RecurringSeries>,
+): ForecastRecurringItem {
+  return {
+    id: item.id,
+    accountId: item.accountId,
+    name: item.name,
+    direction: item.direction,
+    cadence: item.cadence,
+    amountType: item.amountType,
+    isFixedCost: item.isFixedCost,
+    typicalAmountCents: item.typicalAmountCents,
+    nextExpectedDate: item.nextExpectedDate,
+    endedOn: item.endedOn,
+    termMonths: item.termMonths,
+    creditCents: item.creditCents,
+    bookedDates: item.occurrences.map((o) => o.date),
+    categoryName: item.categoryName,
+    categoryColor: item.categoryColor,
+    categoryIcon: item.categoryIcon,
+  }
+}
+
 export interface ExpectedItem {
   recurringItemId: string
   accountId: string
@@ -248,7 +277,7 @@ export function spreadEstimate(
   return { byDate, coveredCents: used }
 }
 
-export interface ProjectionPoint {
+interface ProjectionPoint {
   date: string
   /** Projected balance at the end of the day. */
   balanceCents: number

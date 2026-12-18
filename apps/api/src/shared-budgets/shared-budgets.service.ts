@@ -44,7 +44,7 @@ import type {
   SharedOperationDto,
   UpdateSharedLineDto,
 } from './shared-budgets.dto'
-import { monthStart, parisMonth, shiftMonth } from '#/common/calendar'
+import { monthStart, parisMonth, shiftMonth, monthOf } from '#/common/calendar'
 import {
   currentUser,
   type Db,
@@ -362,7 +362,7 @@ export class SharedBudgetsService {
         )
       const months = new Set([
         parisMonth(),
-        ...written.map((w) => w.month.slice(0, 7)),
+        ...written.map((w) => monthOf(w.month)),
       ])
       for (const month of months) await this.sync(tx, side, month)
     })

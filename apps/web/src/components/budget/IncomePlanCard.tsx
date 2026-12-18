@@ -52,7 +52,7 @@ function formatShortDay(date: string): string {
  * One short line under the row's bar (#684, the owner: the row carries the
  * minimum, as Abonnements' rows do); the bar says how much came in.
  */
-export function incomeLineState(line: BudgetIncomeLineDto): {
+function incomeLineState(line: BudgetIncomeLineDto): {
   text: string
   tone: 'good' | 'warning' | 'muted'
 } {

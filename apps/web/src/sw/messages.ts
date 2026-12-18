@@ -9,7 +9,7 @@
  */
 export const SKIP_WAITING = 'SKIP_WAITING'
 export const GET_VERSION = 'GET_VERSION'
-export const VERSION = 'VERSION'
+const VERSION = 'VERSION'
 
 export type WorkerRequest = typeof SKIP_WAITING | typeof GET_VERSION
 

@@ -27,7 +27,7 @@ import {
  * « Ignorer » leaves for later. Money in matching someone's shared
  * charges still to come is offered as « Réglé d'avance » (#1038).
  */
-export function RepaymentSuggestions({
+function RepaymentSuggestions({
   onEdit,
 }: {
   onEdit?: (transactionId: string) => void

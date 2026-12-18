@@ -28,21 +28,11 @@ import { ContactSharedItemDto } from './shared-item.dto'
 
 export type { RecurringShareInfo } from './shared-item.dto'
 export {
-  EXPECTED_REPAYMENT_STATUSES,
   ExpectedRepaymentDto,
   type ExpectedRepaymentStatus,
 } from './expected.dto'
 
-export {
-  LINKS_MAX,
-  MATCH_LABEL_MAX,
-  MATCH_LABELS_MAX,
-  OWED_AMOUNT_MAX_CENTS,
-  OWED_NOTE_MAX,
-  RECEIVABLE_STATES,
-  type ReceivableState,
-  SHARES_MAX,
-} from './owed-docs'
+export { LINKS_MAX, type ReceivableState } from './owed-docs'
 export * from './owed-requests.dto'
 import { LinkItemDto } from './owed-requests.dto'
 import {
@@ -565,9 +555,4 @@ export class LinkRepaymentResultDto {
       'What is left of the transfer in its own category, null without a transfer.',
   })
   restCents!: number | null
-}
-
-export class ReceivableListDto {
-  @ApiProperty({ type: [ReceivableDto] })
-  items!: ReceivableDto[]
 }

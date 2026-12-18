@@ -17,7 +17,7 @@ const TOKEN_PATTERN = /^fin_pat_[A-Za-z0-9_-]{43}$/
  * name with no dot (a Docker service or a tailnet MagicDNS short name, never
  * resolved on the public internet) or the tailnet, which WireGuard encrypts.
  */
-export function isPrivateHttpHost(hostname: string): boolean {
+function isPrivateHttpHost(hostname: string): boolean {
   const host = hostname.toLowerCase().replace(/\.$/, '')
   if (host.startsWith('[')) {
     const ip = host.slice(1, -1)

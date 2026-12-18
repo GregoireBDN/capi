@@ -6,7 +6,7 @@ import { formatWholeEuros } from '#/lib/money'
 import { EnvelopeTalkBar } from './EnvelopeTalkBar'
 
 /** What an itemised envelope already counts: paid (any way) + held. */
-export function estimateProgress(
+function estimateProgress(
   envelope: EnvelopeDetailDto,
   estimate: EnvelopeEstimateDto,
 ) {
@@ -65,7 +65,7 @@ export function EnvelopeProgress({
  * paid in its colour, what is set aside paler, over its tint; under it
  * « ✓ Payé », « De côté » and « Reste » as real figures.
  */
-export function EstimateProgress({
+function EstimateProgress({
   envelope,
   estimate,
   color,

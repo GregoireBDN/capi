@@ -1,3 +1,4 @@
+import { monthOf } from '#/lib/calendar'
 import type {
   ContactOwedDto,
   ExpectedRepaymentDto,
@@ -110,7 +111,7 @@ function lastDayOf(month: string): string {
 function fuelEntries(items: ReceivableDto[]): LedgerEntry[] {
   const byMonth = new Map<string, ReceivableDto[]>()
   for (const item of items) {
-    const month = item.bookingDate.slice(0, 7)
+    const month = monthOf(item.bookingDate)
     byMonth.set(month, [...(byMonth.get(month) ?? []), item])
   }
   return [...byMonth].map(([month, parts]) => {
@@ -264,7 +265,7 @@ export function sinceEven(entries: LedgerEntry[]): LedgerEntry[] {
 export function ledgerMonths(entries: LedgerEntry[]): LedgerMonth[] {
   const months: LedgerMonth[] = []
   for (const entry of entries) {
-    const month = entry.on.slice(0, 7)
+    const month = monthOf(entry.on)
     let last = months.at(-1)
     if (!last || last.month !== month) {
       last = { month, cents: 0, entries: [] }

@@ -11,13 +11,8 @@
  * Days are `YYYY-MM-DD` strings, never shifted through a time zone.
  */
 
-import { PERIOD_STATUSES, type PeriodStatus } from '#/coverage'
+import { type PeriodStatus } from '#/coverage'
 import { monthEnd } from '#/common/calendar'
-
-export { PERIOD_STATUSES }
-
-/** `YYYY`, from 2000 to 2099. */
-export const YEAR_PATTERN = /^20\d{2}$/
 
 export interface YearPeriod {
   year: number

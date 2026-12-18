@@ -13,6 +13,7 @@ import type {
   UpdateCategoryDto,
 } from '#/api/types.gen'
 import { unwrap } from '#/lib/queries'
+import { MINUTE_MS } from '#/lib/durations'
 
 export const createCategory = (body: CreateCategoryDto) =>
   unwrap(categoriesControllerCreate({ body, throwOnError: false }))
@@ -56,5 +57,5 @@ export const manualSuggestionsQuery = (kind: TransactionKind) =>
           throwOnError: false,
         }),
       ),
-    staleTime: 5 * 60_000,
+    staleTime: 5 * MINUTE_MS,
   })

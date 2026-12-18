@@ -1,4 +1,4 @@
-import { expectedOccurrences } from '#/forecast'
+import { expectedOccurrences, forecastItemOf } from '#/forecast'
 import type { RecurringItemDto } from '#/recurring'
 import { monthEnd, monthStart } from '#/common/calendar'
 
@@ -55,23 +55,7 @@ export function expectedByCategory(
     if (item.status !== 'confirmed' || !item.active) continue
     if (item.direction !== direction) continue
     const occurrences = expectedOccurrences(
-      {
-        id: item.id,
-        accountId: item.accountId,
-        name: item.name,
-        direction: item.direction,
-        cadence: item.cadence,
-        amountType: item.amountType,
-        isFixedCost: item.isFixedCost,
-        typicalAmountCents: item.typicalAmountCents,
-        nextExpectedDate: item.nextExpectedDate,
-        endedOn: item.endedOn,
-        termMonths: item.termMonths,
-        creditCents: item.creditCents,
-        bookedDates: item.occurrences.map((o) => o.date),
-        categoryName: item.categoryName,
-        categoryColor: item.categoryColor,
-      },
+      forecastItemOf(item),
       window,
       horizons.get(item.accountId) ?? null,
     )

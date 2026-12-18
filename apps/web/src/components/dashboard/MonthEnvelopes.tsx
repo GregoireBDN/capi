@@ -122,7 +122,7 @@ export function MonthEnvelopes({
 }
 
 /** The chosen categories' lines in the chosen order; one without a budget this month is left out. */
-export function pickLines<T extends { categoryId: string }>(
+function pickLines<T extends { categoryId: string }>(
   items: T[],
   ids: string[],
 ): T[] {
