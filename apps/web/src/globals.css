@@ -190,23 +190,21 @@ html[data-discreet]:not([data-discreet-ready]) [data-app-shell] {
 }
 
 /* Documents: diving into the opened vault (vault-dive.ts). The open door,
-   frozen, zooms into its lit inside and fades; the folders come in after. */
+   frozen, zooms a little and fades while the folders fade in (the owner,
+   2026-12-18: « un petit zoom et en même temps ça disparaît »). */
 ::view-transition-group(vault) {
   animation: none;
 }
 ::view-transition-old(vault) {
   transform-origin: 50% 142px;
-  animation: vault-dive-out 600ms cubic-bezier(0.5, 0, 0.75, 0) both;
+  animation: vault-dive-out 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 ::view-transition-new(vault) {
-  animation: vault-dive-in 420ms cubic-bezier(0.22, 1, 0.36, 1) 360ms both;
+  animation: vault-dive-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes vault-dive-out {
-  60% {
-    opacity: 1;
-  }
   to {
-    transform: scale(3.4);
+    transform: scale(1.15);
     opacity: 0;
   }
 }
