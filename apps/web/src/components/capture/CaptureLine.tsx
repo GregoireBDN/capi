@@ -38,9 +38,6 @@ export function CaptureLine({
         subtitle={formatShortDay(line.day, year)}
         amount={foreignAmount(line) ?? <Amount cents={line.amountCents} />}
         variant="card"
-        // The whole card opens the panel: the chevron's width goes to the
-        // merchant's name, cut short at 320px otherwise.
-        chevron="none"
         onClick={onOpen}
       />
     </li>
