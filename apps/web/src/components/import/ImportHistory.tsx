@@ -1,3 +1,4 @@
+import { SectionTitle } from '#/components/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Button,
@@ -214,7 +215,8 @@ export function ImportHistory({
   const opened = groups.find((g) => g.id === openId)
 
   return (
-    <section aria-label="Imports par compte">
+    <section aria-label="Imports par compte" className="space-y-2">
+      <SectionTitle title="Comptes" />
       {wide ? (
         <ul className="space-y-4">
           {groups.map((group) => (
