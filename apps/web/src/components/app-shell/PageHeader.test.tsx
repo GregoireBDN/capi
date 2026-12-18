@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DefaultPageBack } from './PageBack'
 import { PageHeader } from './PageHeader'
+import { useTrailingUnder } from './trailing-fit'
 import {
   PageActionsSlotProvider,
   useRegisterPageAction,
@@ -330,5 +331,54 @@ describe('PageHeader', () => {
     expect(
       screen.getByRole('button', { name: 'Ajouter un objectif' }),
     ).toBeInTheDocument()
+  })
+})
+
+describe('PageHeader trailing keys (#1206)', () => {
+  /** Lays the header out: the title wants `title` px, its column has `room`. */
+  function layout(title: number, room: number) {
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(
+      function (this: HTMLElement) {
+        if (this.closest('[aria-hidden]') && this.tagName === 'SPAN')
+          return title
+        if (this.dataset['testid'] === 'keys') return 80
+        return 0
+      },
+    )
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(room)
+  }
+
+  function Keys() {
+    const under = useTrailingUnder()
+    return <div data-testid="keys" data-under={under} />
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('keeps the keys at the end of the title’s row when both fit', () => {
+    layout(120, 200)
+    render(<PageHeader title="Reste" description="Mois" trailing={<Keys />} />)
+    const keys = screen.getByTestId('keys')
+    expect(keys.dataset['under']).toBe('false')
+    expect(keys.closest('p, h1')).toBeNull()
+  })
+
+  it('puts them under the title, small, when the title needs the row', () => {
+    layout(260, 200)
+    render(
+      <PageHeader
+        title="Au quotidien"
+        description="Mois"
+        trailing={<Keys />}
+      />,
+    )
+    const keys = screen.getByTestId('keys')
+    expect(keys.dataset['under']).toBe('true')
+    // Beside the month, under the title.
+    expect(keys.parentElement).toBe(
+      screen.getByText('Mois').closest('p')?.parentElement,
+    )
   })
 })
