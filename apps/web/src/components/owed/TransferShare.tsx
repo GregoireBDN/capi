@@ -3,6 +3,7 @@ import { ClockIcon, ShareIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { formatCents } from '#/lib/money'
+import { shortCents } from './DebtArrows'
 import { shortDay } from './format'
 import { drawRecap, shareFiles } from './recap-image'
 import type { RecapPicture } from './recap-image'
@@ -57,7 +58,7 @@ export function RefundFigure({
           <ClockIcon aria-hidden className="size-4 shrink-0" />
           <span>
             dont{' '}
-            <span className="tabular-nums">{formatCents(tickedCents)}</span>{' '}
+            <span className="tabular-nums">{shortCents(tickedCents)}</span>{' '}
             prévus le {shortDay(dueOn)}
           </span>
         </p>
