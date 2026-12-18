@@ -6,7 +6,7 @@ const BAR: Record<MonthCoverage, string> = {
   partial: 'bg-success/40',
   gap: 'bg-destructive',
   before: 'bg-muted',
-  current: 'border-muted-foreground/40 border border-dashed',
+  current: 'bg-muted',
 }
 
 const SPOKEN: Record<MonthCoverage, string> = {
@@ -27,40 +27,61 @@ function date(month: string): Date {
   return new Date(`${month}-01T00:00:00Z`)
 }
 
+const shortMonth = new Intl.DateTimeFormat('fr-FR', {
+  month: 'short',
+  timeZone: 'UTC',
+})
+
+/** « mars », « mars et juin »: the months a statement is missing for. */
+export function missingMonths(months: readonly CoverageMonth[]): string[] {
+  return months
+    .filter(({ coverage }) => coverage === 'gap')
+    .map(({ month }) =>
+      new Intl.DateTimeFormat('fr-FR', {
+        month: 'long',
+        timeZone: 'UTC',
+      }).format(date(month)),
+    )
+}
+
 /**
- * An account's last months as bars (#540): green imported, light green in
- * part, dashed red missing. The month's initial under each bar.
+ * An account's last months as one bar (#540, owner's « C · Frise de
+ * l'année », 2026-12-18): green imported, light green in part, red
+ * missing, grey before the first import or not yet; four month names under
+ * it, every month spoken.
  */
 export function MonthStrip({ months }: { months: readonly CoverageMonth[] }) {
   return (
-    <ol
-      aria-label="Mois importés"
-      className="grid gap-1"
-      style={{
-        gridTemplateColumns: `repeat(${months.length}, minmax(0, 1fr))`,
-      }}
-    >
-      {months.map(({ month, coverage }) => (
-        <li
-          key={month}
-          data-coverage={coverage}
-          className="flex flex-col items-center gap-0.5"
-        >
-          <span
-            aria-hidden
-            className={cn('h-4 w-full rounded-sm', BAR[coverage])}
-          />
-          <span
-            aria-hidden
-            className="text-muted-foreground text-[0.55rem] leading-none uppercase"
+    <div className="space-y-1">
+      <ol
+        aria-label="Mois importés"
+        className="flex h-3 overflow-hidden rounded-full"
+      >
+        {months.map(({ month, coverage }) => (
+          <li
+            key={month}
+            data-coverage={coverage}
+            className={cn('h-full flex-1', BAR[coverage])}
           >
-            {monthName.format(date(month)).charAt(0)}
+            <span className="sr-only">
+              {monthName.format(date(month))} : {SPOKEN[coverage]}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <div
+        aria-hidden
+        className="text-muted-foreground grid text-xs"
+        style={{
+          gridTemplateColumns: `repeat(${months.length}, minmax(0, 1fr))`,
+        }}
+      >
+        {months.map(({ month }, index) => (
+          <span key={month} className="whitespace-nowrap">
+            {index % 3 === 0 ? shortMonth.format(date(month)) : ''}
           </span>
-          <span className="sr-only">
-            {monthName.format(date(month))} : {SPOKEN[coverage]}
-          </span>
-        </li>
-      ))}
-    </ol>
+        ))}
+      </div>
+    </div>
   )
 }

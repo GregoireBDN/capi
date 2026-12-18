@@ -938,8 +938,12 @@ describe('ImportPage — history', () => {
     api.importsControllerList.mockResolvedValue(ok([committedSummary]))
     setup()
     const row = await screen.findByRole('button', { name: 'Compte test' })
+    // March missing, said under the name.
+    expect(row).toHaveTextContent('Manque mars')
     // February imported, March missing, April under way.
-    const months = within(row).getAllByRole('listitem')
+    const months = within(
+      screen.getByRole('list', { name: 'Mois importés' }),
+    ).getAllByRole('listitem')
     expect(months.map((m) => m.dataset.coverage).slice(-3)).toEqual([
       'full',
       'gap',
