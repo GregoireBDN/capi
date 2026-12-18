@@ -368,34 +368,38 @@ function TouchTable({
   indexFormatter: IndexFormatter
 }) {
   return (
-    <table className="sr-only">
-      <caption>{caption}</caption>
-      <thead>
-        <tr>
-          <th scope="col">{indexLabel}</th>
-          {keys.map((key) => (
-            <th key={key} scope="col">
-              {resolved[key].label}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={String(row[index])}>
-            <th scope="row">{indexFormatter(String(row[index]))}</th>
-            {keys.map((key) => {
-              const value = row[key]
-              return (
-                <td key={key}>
-                  {isNumber(value) ? valueFormatter(value) : '—'}
-                </td>
-              )
-            })}
+    // A table never shrinks below its content: the wrapper hides it, or
+    // its width would widen the page (phone audit, #684).
+    <div className="sr-only">
+      <table>
+        <caption>{caption}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{indexLabel}</th>
+            {keys.map((key) => (
+              <th key={key} scope="col">
+                {resolved[key].label}
+              </th>
+            ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={String(row[index])}>
+              <th scope="row">{indexFormatter(String(row[index]))}</th>
+              {keys.map((key) => {
+                const value = row[key]
+                return (
+                  <td key={key}>
+                    {isNumber(value) ? valueFormatter(value) : '—'}
+                  </td>
+                )
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
 
