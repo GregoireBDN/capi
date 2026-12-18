@@ -238,7 +238,7 @@ export const DAY_NAMES = [
   'samedi',
   'dimanche',
 ]
-export const EVERY_DAY = 0b1111111
+const EVERY_DAY = 0b1111111
 
 /**
  * What « Répéter » says of a weekly reminder's days (#908): « Tous les

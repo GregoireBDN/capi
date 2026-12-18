@@ -21,6 +21,7 @@ import {
 } from './oauth.schema'
 import { type Db, OAuthError, registrationSchema } from './oauth-shared'
 import { assistantOfCallbacks, redirectUriAllowed } from '#/config/remote-mcp'
+import { SECOND_MS } from '#/common/durations'
 
 /**
  * Dynamic Client Registration (RFC 7591): what a client may ask, and room
@@ -149,7 +150,7 @@ export async function makeRoomForClient(db: Db, now: Date): Promise<void> {
       'temporarily_unavailable',
       'Too many registered clients, try again later',
       429,
-      Math.ceil(OAUTH_PENDING_CLIENT_GRACE_MS / 1000),
+      Math.ceil(OAUTH_PENDING_CLIENT_GRACE_MS / SECOND_MS),
     )
   }
   await db.delete(oauthClientsTable).where(

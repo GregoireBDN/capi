@@ -1,5 +1,6 @@
 import type { ImportSummaryDto } from '#/api'
-import { shiftMonth } from '#/lib/calendar'
+import { shiftMonth, monthOf } from '#/lib/calendar'
+import { DAY_MS } from '#/lib/durations'
 
 /**
  * One month of an account's strip on Relevés (#540):
@@ -21,8 +22,6 @@ export interface CoverageMonth {
 const EDGE_DAYS = 3
 /** Two statements this close are one stretch (no missing statement). */
 const JOIN_DAYS = 7
-
-const DAY_MS = 86_400_000
 
 /** `YYYY-MM-DD` → days since the epoch, as a calendar day (no time zone). */
 function dayNumber(date: string): number {
@@ -71,7 +70,7 @@ export function coverageMonths(
 ): CoverageMonth[] {
   const covered = stretches(imports)
   const firstDay = covered.at(0)?.[0]
-  const thisMonth = today.slice(0, 7)
+  const thisMonth = monthOf(today)
   const todayNumber = dayNumber(today)
   return Array.from({ length: count }, (_, index) => {
     const month = shiftMonth(thisMonth, index - count + 1)

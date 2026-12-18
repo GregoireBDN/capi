@@ -58,7 +58,7 @@ export async function passkeyAutofillSupported(): Promise<boolean> {
 }
 
 /** This device can create a passkey with Face ID, Touch ID or Windows Hello. */
-export async function platformPasskeyAvailable(): Promise<boolean> {
+async function platformPasskeyAvailable(): Promise<boolean> {
   if (!passkeysSupported()) return false
   return platformAuthenticatorIsAvailable().catch(() => false)
 }
@@ -367,7 +367,7 @@ const INVITATION_MESSAGE =
   'Le compte n’a pas pu être créé. Le lien a peut-être expiré : demandez-en un nouveau.'
 
 /** The owner's passkeys, or null when they could not be loaded. */
-export async function listPasskeys(): Promise<PasskeyDto[] | null> {
+async function listPasskeys(): Promise<PasskeyDto[] | null> {
   const result = await settled(passkeysControllerList({ throwOnError: false }))
   return result.response?.ok && result.data ? result.data : null
 }

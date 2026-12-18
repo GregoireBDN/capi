@@ -11,7 +11,7 @@ import { compileTrustedProxies } from './trusted-proxies'
  * `multipart/form-data` (`imports/upload/multipart.ts`); the remote MCP
  * adapter turns the OAuth clients' form posts into JSON before they get here.
  */
-export const REFUSED_BODY_TYPES = [
+const REFUSED_BODY_TYPES = [
   'application/x-www-form-urlencoded',
   'text/plain',
 ] as const

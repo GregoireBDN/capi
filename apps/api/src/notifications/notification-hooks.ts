@@ -44,7 +44,7 @@ export type ReminderMessage = (
 export type InboxSource = (now: Date) => Promise<void>
 
 /** A claim as a notice shows it: its title (empty when locked), day and state. */
-export interface NoticeClaim {
+interface NoticeClaim {
   title: string
   bookedOn: string
   fullyRepaid: boolean

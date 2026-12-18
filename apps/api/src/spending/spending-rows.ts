@@ -15,7 +15,7 @@ import {
 } from './dto/spending.dto'
 
 import type { CategoryIcon } from '#/categories'
-import { monthStart } from '#/common/calendar'
+import { monthStart, monthOf } from '#/common/calendar'
 
 /** The rows of « Où va l'argent » and what their keys name (`SpendingService`). */
 
@@ -59,9 +59,9 @@ export interface Scope {
  * An account's look in « Épargne » rows (#410): the Épargne page's colours
  * (#407, Livrets emerald, Placements violet) and an icon per type.
  */
-export const SAVINGS_COLOR = '#10b981'
-export const INVESTMENTS_COLOR = '#8b5cf6'
-export const ACCOUNT_ICON: Partial<Record<AccountType, CategoryIcon>> = {
+const SAVINGS_COLOR = '#10b981'
+const INVESTMENTS_COLOR = '#8b5cf6'
+const ACCOUNT_ICON: Partial<Record<AccountType, CategoryIcon>> = {
   savings: 'piggy-bank',
   brokerage: 'trending-up',
   securities: 'trending-up',
@@ -140,7 +140,7 @@ export async function firstMonthOf(
     .select({ first: min(t.bookingDate) })
     .from(t)
     .where(accountId === undefined ? undefined : eq(t.accountId, accountId))
-  return row?.first ? row.first.slice(0, 7) : null
+  return row?.first ? monthOf(row.first) : null
 }
 
 /** What each key names: categories, or accounts for savings. */

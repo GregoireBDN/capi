@@ -28,7 +28,7 @@ import {
 
 const SUBSCRIPTIONS_URL = '/subscriptions'
 /** A price change is told when it is at most this many days old. */
-export const PRICE_CHANGE_RECENT_DAYS = 45
+const PRICE_CHANGE_RECENT_DAYS = 45
 
 type Item = Pick<
   RecurringItemDto,
@@ -46,10 +46,7 @@ type Item = Pick<
 >
 
 /** A confirmed debit whose price changed recently (#725). */
-export function priceChanges(
-  items: readonly Item[],
-  today: string,
-): AlertItem[] {
+function priceChanges(items: readonly Item[], today: string): AlertItem[] {
   return items
     .filter(
       (item) =>
@@ -67,7 +64,7 @@ export function priceChanges(
 }
 
 /** A debit series the detector suggests (#725). */
-export function detected(items: readonly Item[]): AlertItem[] {
+function detected(items: readonly Item[]): AlertItem[] {
   return items
     .filter(
       (item) =>
@@ -79,7 +76,7 @@ export function detected(items: readonly Item[]): AlertItem[] {
 }
 
 /** A prepaid plan whose renewal reminder shows (30 days before, #439). */
-export function renewals(
+function renewals(
   items: readonly Item[],
   today: string,
 ): (AlertItem & { days: number })[] {
@@ -98,7 +95,7 @@ export function renewals(
 }
 
 /** The confirmed debits expected `tomorrow`, not cancelled by then. */
-export function debitsOn(items: readonly Item[], tomorrow: string): Item[] {
+function debitsOn(items: readonly Item[], tomorrow: string): Item[] {
   return items.filter(
     (item) =>
       item.status === 'confirmed' &&

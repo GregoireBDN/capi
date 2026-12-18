@@ -10,7 +10,7 @@ import type { CreateAccessTokenDto } from '#/api/types.gen'
 import { ApiRequestError, unwrap } from '#/lib/queries'
 
 /** Calls shown in an access's detail (#329). */
-export const AUDIT_LIMIT = 50
+const AUDIT_LIMIT = 50
 
 export const accessTokenKeys = {
   all: ['access-tokens'] as const,

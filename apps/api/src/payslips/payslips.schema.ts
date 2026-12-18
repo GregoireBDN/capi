@@ -187,7 +187,5 @@ export const payslipLinesTable = pgTable(
   ],
 )
 
-export type SelectPayslipLine = typeof payslipLinesTable.$inferSelect
-
 export type SelectPayslip = typeof payslipsTable.$inferSelect
 export type InsertPayslip = typeof payslipsTable.$inferInsert

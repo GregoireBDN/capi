@@ -95,7 +95,7 @@ export function holdingBody(
   }
 }
 
-export function investedText(cents: number | null | undefined): string {
+function investedText(cents: number | null | undefined): string {
   return cents === null || cents === undefined
     ? 'investi inconnu'
     : `investi ${euros(cents)}`

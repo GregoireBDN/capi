@@ -10,11 +10,7 @@ const DATE_DOC = {
 const CENTS = (description: string) =>
   ({ type: 'integer', description }) as const
 
-export const EXPECTED_REPAYMENT_STATUSES = [
-  'expected',
-  'partial',
-  'received',
-] as const
+const EXPECTED_REPAYMENT_STATUSES = ['expected', 'partial', 'received'] as const
 export type ExpectedRepaymentStatus =
   (typeof EXPECTED_REPAYMENT_STATUSES)[number]
 

@@ -45,14 +45,11 @@ export const webauthnCredentialsTable = pgTable(
   ],
 )
 
-export const WEBAUTHN_CHALLENGE_PURPOSES = [
-  'registration',
-  'authentication',
-] as const
+const WEBAUTHN_CHALLENGE_PURPOSES = ['registration', 'authentication'] as const
 export type WebauthnChallengePurpose =
   (typeof WEBAUTHN_CHALLENGE_PURPOSES)[number]
 
-export const webauthnChallengePurposeEnum = pgEnum(
+const webauthnChallengePurposeEnum = pgEnum(
   'webauthn_challenge_purpose',
   WEBAUTHN_CHALLENGE_PURPOSES,
 )
@@ -78,4 +75,3 @@ export const webauthnChallengesTable = pgTable(
 )
 
 export type WebauthnCredential = typeof webauthnCredentialsTable.$inferSelect
-export type WebauthnChallenge = typeof webauthnChallengesTable.$inferSelect

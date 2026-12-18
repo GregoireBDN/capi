@@ -46,7 +46,7 @@ interface Errors {
   unitCost?: string
 }
 
-export function lineErrors(
+function lineErrors(
   values: { isin: string; name: string; quantity: string; unitCost: string },
   knownName: string | null,
 ): Errors {

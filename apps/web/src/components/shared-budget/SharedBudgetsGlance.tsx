@@ -145,7 +145,7 @@ function VividRow({
  * The month review's card (#562): the month's shared budgets, one row each;
  * nothing when the user shares none.
  */
-export function SharedBudgetsCard({ month }: { month: string }) {
+function SharedBudgetsCard({ month }: { month: string }) {
   const list = useQuery(sharedBudgetsQuery)
   if (sharedBudgetsShown(list.data).length === 0) return null
   return (

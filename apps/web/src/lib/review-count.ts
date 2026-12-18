@@ -21,7 +21,7 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener)
 }
 
-export function getReviewCount(): number | null {
+function getReviewCount(): number | null {
   return count
 }
 

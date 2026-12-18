@@ -10,7 +10,7 @@ import { DatabaseService } from '#/database/database.service'
 import type { OpenKeys } from './document-crypto'
 
 /** The vault closes after 5 minutes without a use (#789). */
-export const VAULT_IDLE_MS = 5 * 60 * 1000
+const VAULT_IDLE_MS = 5 * 60 * 1000
 
 export const VAULT_ERRORS = {
   /** The vault is closed for this session: unlock it first (423). */

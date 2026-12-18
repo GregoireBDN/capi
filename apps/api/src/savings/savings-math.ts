@@ -1,4 +1,4 @@
-import { monthEnd, shiftMonth } from '#/common/calendar'
+import { monthEnd, shiftMonth, monthOf } from '#/common/calendar'
 /**
  * Pure savings arithmetic: averages over full months and the plan /
  * projection of a goal. Amounts are integer cents, days `YYYY-MM-DD` and
@@ -107,7 +107,7 @@ const monthIndex = (day: string) =>
  */
 export function monthsLeft(today: string, targetDate: string): number {
   if (targetDate < today) return 0
-  const isMonthEnd = targetDate === monthEnd(targetDate.slice(0, 7))
+  const isMonthEnd = targetDate === monthEnd(monthOf(targetDate))
   return Math.max(
     1,
     monthIndex(targetDate) - monthIndex(today) + (isMonthEnd ? 1 : 0),

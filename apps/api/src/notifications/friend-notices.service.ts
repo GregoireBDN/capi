@@ -44,7 +44,7 @@ const SHORT_DATE = new Intl.DateTimeFormat('fr-FR', {
 })
 
 /** A claim as its notification shows it: its title and day, no amount. */
-export interface NoticeClaim {
+interface NoticeClaim {
   title: string
   bookedOn: string
   /** Repaid in full by the one who owed it (`friend_repaid`). */

@@ -19,7 +19,7 @@ export interface HoldingToValue {
   investedCents: number | null
 }
 
-export interface HoldingValue {
+interface HoldingValue {
   holdingId: string
   quote: Quote | null
   /** Fetched price older than the TTL (the last refresh failed or was skipped). */
@@ -28,7 +28,7 @@ export interface HoldingValue {
   gainCents: number | null
 }
 
-export interface ValuationTotals {
+interface ValuationTotals {
   /** Sum over the holdings that have a price. */
   valueCents: number
   /** Sum of the invested amounts, only when every holding has one. */
@@ -55,7 +55,7 @@ function toSafeNumber(cents: bigint): number {
 }
 
 /** Whether a provider price is older than the TTL. Manual prices never are. */
-export function isStale(quote: Quote, now: Date, ttlMs: number): boolean {
+function isStale(quote: Quote, now: Date, ttlMs: number): boolean {
   return (
     quote.source === 'provider' &&
     now.getTime() - quote.fetchedAt.getTime() > ttlMs

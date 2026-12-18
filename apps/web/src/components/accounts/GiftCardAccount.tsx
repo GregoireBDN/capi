@@ -14,12 +14,12 @@ import { formatShortDay } from '#/lib/period'
 /** Rows of the card's purchases shown on its page (a card has a few). */
 const ROWS = 20
 /** From this many days before its last day, the date turns amber. */
-export const GIFT_CARD_SOON_DAYS = 30
+const GIFT_CARD_SOON_DAYS = 30
 
 /**
  * The big figure (#1162): whole euros.
  */
-export function GiftCardFigure({
+function GiftCardFigure({
   cents,
   className,
 }: {
@@ -45,7 +45,7 @@ export function leftShare(account: AccountDto): number {
 
 /** The card's last day as a pill, amber in its last month. */
 /** Its last day as a plain line (no badge, owner 2026-12-14), amber when near. */
-export function ExpiryLine({
+function ExpiryLine({
   expiresOn,
   today,
 }: {

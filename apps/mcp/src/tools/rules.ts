@@ -50,7 +50,7 @@ function namesOf(categories: CategoryDto[], accounts: AccountDto[]): Names {
 }
 
 /** `« UBER » → Transport`: a rule named in a sentence. */
-export function ruleName(
+function ruleName(
   rule: CategorizationRuleDto | undefined,
   names: Names,
 ): string {
@@ -59,10 +59,7 @@ export function ruleName(
 }
 
 /** The rule as a sentence: its conditions, then what it gives. */
-export function ruleSentence(
-  rule: CategorizationRuleDto,
-  names: Names,
-): string {
+function ruleSentence(rule: CategorizationRuleDto, names: Names): string {
   const { minAmountCents: min, maxAmountCents: max } = rule
   const amount =
     min !== null && max !== null

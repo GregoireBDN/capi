@@ -1,22 +1,17 @@
-import {
-  Inject,
-  Injectable,
-  Logger,
-  type OnModuleDestroy,
-} from '@nestjs/common'
+import { Inject, Injectable, Logger } from '@nestjs/common'
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import { INVITATION_REMOVED_AFTER_DAYS } from '#/auth'
 import { invitationsTable } from '#/database/schema'
-import { msUntilNextClose } from '#/crypto'
+import { msUntilDailyRun, TimerJob } from '#/common/jobs/timer-job'
 import { DatabaseService, outsideOwnerScope } from '#/database/database.service'
 import { usersTable } from '#/database/schema'
 import { adminAuditTable } from './admin-audit.schema'
+import { DAY_MS } from '#/common/durations'
 
 /** The run starts this many minutes after midnight, Europe/Paris. */
-export const EXPIRED_INVITATIONS_MINUTES_AFTER_MIDNIGHT = 20
+const EXPIRED_INVITATIONS_MINUTES_AFTER_MIDNIGHT = 20
 /** The first run starts this long after the server. */
 const BOOT_DELAY_MS = 30_000
-const DAY_MS = 24 * 60 * 60 * 1000
 
 /** When an invitation that expires at `expiresAt` is removed (#759). */
 export function invitationRemovedAt(expiresAt: Date): Date {
@@ -33,29 +28,32 @@ export function invitationRemovedAt(expiresAt: Date): Date {
  * specs and scripts never run it. Logs carry a count only.
  */
 @Injectable()
-export class ExpiredInvitationsJob implements OnModuleDestroy {
-  private readonly logger = new Logger(ExpiredInvitationsJob.name)
-  private timer: NodeJS.Timeout | null = null
-  private started = false
+export class ExpiredInvitationsJob extends TimerJob {
+  protected readonly logger = new Logger(ExpiredInvitationsJob.name)
+  protected readonly runName = 'Expired invitations'
 
   constructor(
     @Inject(DatabaseService) private readonly database: DatabaseService,
-  ) {}
-
-  start(): void {
-    if (this.started) return
-    this.started = true
-    this.schedule(BOOT_DELAY_MS)
-  }
-
-  onModuleDestroy(): void {
-    if (this.timer) clearTimeout(this.timer)
-    this.timer = null
-    this.started = false
+  ) {
+    super()
   }
 
   /** One run; returns how many invited users were removed. */
-  run(now: Date = new Date()): Promise<number> {
+  async run(now: Date = new Date()): Promise<number> {
+    const removed = await this.removeStale(now)
+    if (removed > 0) this.logger.log(`Expired invitations removed: ${removed}`)
+    return removed
+  }
+
+  protected firstDelayMs(): number {
+    return BOOT_DELAY_MS
+  }
+
+  protected nextDelayMs(): number {
+    return msUntilDailyRun(EXPIRED_INVITATIONS_MINUTES_AFTER_MIDNIGHT)
+  }
+
+  private removeStale(now: Date): Promise<number> {
     return outsideOwnerScope(() =>
       this.database.db.transaction(async (tx) => {
         const cutoff = new Date(
@@ -91,28 +89,6 @@ export class ExpiredInvitationsJob implements OnModuleDestroy {
         }
         return removed.length
       }),
-    )
-  }
-
-  private schedule(delayMs: number): void {
-    if (this.timer) clearTimeout(this.timer)
-    this.timer = setTimeout(() => void this.tick(), delayMs)
-    this.timer.unref()
-  }
-
-  private async tick(): Promise<void> {
-    try {
-      const removed = await this.run()
-      if (removed > 0)
-        this.logger.log(`Expired invitations removed: ${removed}`)
-    } catch (error) {
-      this.logger.warn(
-        `Expired invitations run failed (${(error as Error).name})`,
-      )
-    }
-    if (!this.started) return
-    this.schedule(
-      msUntilNextClose(new Date(), EXPIRED_INVITATIONS_MINUTES_AFTER_MIDNIGHT),
     )
   }
 }

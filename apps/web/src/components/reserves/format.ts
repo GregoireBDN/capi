@@ -65,11 +65,6 @@ export function monthInitial(month: string): string {
   return monthName(month).charAt(0).toLowerCase()
 }
 
-/** A share as « 18 % ». */
-export function formatRate(rate: number): string {
-  return `${Math.round(rate * 100)} %`
-}
-
 /**
  * The cushion in months (#996 « Matelas »): how many it covers, and how
  * many it aims at (its target in months of expenses, else three).

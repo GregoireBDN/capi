@@ -1,10 +1,4 @@
-import {
-  pgTable,
-  timestamp,
-  unique,
-  uuid,
-  varchar,
-} from 'drizzle-orm/pg-core'
+import { pgTable, timestamp, unique, uuid, varchar } from 'drizzle-orm/pg-core'
 import { sql } from 'drizzle-orm'
 import { check } from 'drizzle-orm/pg-core'
 import { coreColumns } from '#/database/schema/core.schema'
@@ -27,7 +21,9 @@ export const userIdentitiesTable = pgTable(
     userId: uuid('user_id')
       .notNull()
       .references(() => usersTable.id, { onDelete: 'cascade' }),
-    provider: varchar('provider', { length: 16 }).$type<OidcProvider>().notNull(),
+    provider: varchar('provider', { length: 16 })
+      .$type<OidcProvider>()
+      .notNull(),
     /** HMAC-SHA256 of `<provider>:<sub>` under a key derived from `JWT_SECRET`. */
     subjectKey: varchar('subject_key', { length: 64 }).notNull(),
     lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
@@ -54,5 +50,3 @@ export const userIdentitiesTable = pgTable(
     ),
   ],
 )
-
-export type UserIdentity = typeof userIdentitiesTable.$inferSelect

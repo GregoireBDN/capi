@@ -33,7 +33,7 @@ import { forecastQuery } from './queries'
 import { useForecastThreshold } from './threshold'
 
 /** Warning shown when the projection goes under the threshold. */
-export function BelowThresholdAlert({ forecast }: { forecast: ForecastDto }) {
+function BelowThresholdAlert({ forecast }: { forecast: ForecastDto }) {
   const below = forecast.belowThreshold
   if (!below) return null
   return (
@@ -56,7 +56,7 @@ export function BelowThresholdAlert({ forecast }: { forecast: ForecastDto }) {
  * is only indicative and raises no low-balance alert. Importing a statement
  * or noting the expenses since makes it reliable again.
  */
-export function StaleForecastNotice({ forecast }: { forecast: ForecastDto }) {
+function StaleForecastNotice({ forecast }: { forecast: ForecastDto }) {
   const [addOpen, setAddOpen] = useState(false)
   if (!forecast.stale) return null
   return (
@@ -93,7 +93,7 @@ export function StaleForecastNotice({ forecast }: { forecast: ForecastDto }) {
 }
 
 /** "solde connu au …, prévision à partir du …" (#215). */
-export function knownBalanceNote(forecast: ForecastDto): string {
+function knownBalanceNote(forecast: ForecastDto): string {
   const known = forecast.knownUntil ?? forecast.startingBalanceDate
   const from = `prévision à partir du ${formatShortDay(forecast.projectedFrom)}`
   return known ? `solde connu au ${formatShortDay(known)}, ${from}` : from

@@ -126,7 +126,7 @@ export function fieldsOf(item: TransactionDto): EditFields {
 }
 
 /** The cadence the expense's series is followed at (#784), if any. */
-export function followedCadence(item: TransactionDto): FollowCadence | null {
+function followedCadence(item: TransactionDto): FollowCadence | null {
   const cadence = item.recurringItem?.cadence
   return cadence === 'monthly' || cadence === 'weekly' ? cadence : null
 }

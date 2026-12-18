@@ -2,7 +2,7 @@ import { keepPreviousData, queryOptions } from '@tanstack/react-query'
 import { yearReviewControllerReview } from '#/api'
 import { unwrap } from '#/lib/queries'
 
-export const yearReviewKeys = {
+const yearReviewKeys = {
   all: ['year-review'] as const,
   year: (year: number | undefined) =>
     ['year-review', year ?? 'default'] as const,

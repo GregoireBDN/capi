@@ -50,7 +50,7 @@ const KNOWN: Readonly<Record<string, Omit<AssetMapping, 'ticker'>>> = {
 }
 
 /** Old ticker → current one. */
-export const RENAMED_TICKERS: Readonly<Record<string, string>> = {
+const RENAMED_TICKERS: Readonly<Record<string, string>> = {
   RNDR: 'RENDER',
   FTM: 'S',
   AGIX: 'FET',

@@ -284,9 +284,6 @@ export const CRYPTO_MOVEMENT_KINDS = [
 ] as const
 export type CryptoMovementKind = (typeof CRYPTO_MOVEMENT_KINDS)[number]
 
-/** The kinds a wallet or a manual crypto account records (#373). */
-export const OBSERVED_MOVEMENT_KINDS = ['observed_in', 'observed_out'] as const
-
 /**
  * How the owner answered a movement the app could not explain (#373, « À
  * préciser »): coins that arrived were `bought` elsewhere (their cost typed)
@@ -304,7 +301,6 @@ export type CryptoMovementResolution =
 
 /** Who linked the two sides of a crypto transfer (#373). */
 export const CRYPTO_TRANSFER_MATCHES = ['auto', 'manual'] as const
-export type CryptoTransferMatch = (typeof CRYPTO_TRANSFER_MATCHES)[number]
 
 /**
  * Crypto exports that can be imported: an exchange's transactions (#128)
@@ -387,7 +383,6 @@ export type SharedClaimState = (typeof SHARED_CLAIM_STATES)[number]
  * answers it.
  */
 export const SHARED_CLAIM_NOTERS = ['creditor', 'debtor'] as const
-export type SharedClaimNoter = (typeof SHARED_CLAIM_NOTERS)[number]
 
 /**
  * Where a notification goes (#721): the user's devices (Web Push), their

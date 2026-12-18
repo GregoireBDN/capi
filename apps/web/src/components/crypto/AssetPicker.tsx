@@ -11,7 +11,7 @@ const SEARCH_DELAY_MS = 300
 
 export type Asset = Pick<CryptoAssetDto, 'id' | 'symbol' | 'name'>
 
-export function useDebounced(value: string, delay: number) {
+function useDebounced(value: string, delay: number) {
   const [debounced, setDebounced] = useState(value)
   useEffect(() => {
     const timer = setTimeout(() => setDebounced(value), delay)

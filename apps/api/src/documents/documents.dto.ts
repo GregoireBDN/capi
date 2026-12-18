@@ -18,7 +18,7 @@ import {
   type DocumentMediaType,
 } from './documents.schema'
 
-export const DOCUMENT_TITLE_MAX = 120
+const DOCUMENT_TITLE_MAX = 120
 
 export class VaultStatusDto {
   @ApiProperty({

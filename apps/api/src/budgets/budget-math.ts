@@ -86,7 +86,7 @@ export function paceCents(
 }
 
 /** Within this many cents of the pace, the month is « dans le rythme ». */
-export const ON_PACE_CENTS = 1_000
+const ON_PACE_CENTS = 1_000
 
 /**
  * The month's spending against an even pace, read up to `day` (its last

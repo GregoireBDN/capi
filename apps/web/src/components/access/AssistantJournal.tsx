@@ -17,8 +17,9 @@ import {
   journalTime,
   journalTitle,
 } from './journal'
+import { DAY_MS } from '#/lib/durations'
 
-export const assistantJournalQuery = queryOptions({
+const assistantJournalQuery = queryOptions({
   queryKey: ['assistant-journal'] as const,
   queryFn: () =>
     unwrap(
@@ -154,7 +155,7 @@ function Folded({
   const [open, setOpen] = useState(false)
   const panel = useId()
   const week = entries.filter(
-    (entry) => now.getTime() - Date.parse(entry.createdAt) < 7 * 86_400_000,
+    (entry) => now.getTime() - Date.parse(entry.createdAt) < 7 * DAY_MS,
   ).length
   return (
     <div className="glass-card rounded-card overflow-hidden">

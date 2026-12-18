@@ -7,7 +7,7 @@ import type { FastifyInstance } from 'fastify'
  * caches. Set in `onSend` so it also wins over plugins that set their own
  * `Cache-Control` (e.g. the Swagger UI static files) and applies to errors.
  */
-export const NO_STORE_HEADERS = {
+const NO_STORE_HEADERS = {
   'cache-control': 'no-store',
   pragma: 'no-cache',
   expires: '0',

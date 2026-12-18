@@ -43,11 +43,11 @@ const h = cryptoHoldingsTable
  * Days before yesterday a close still fills when they have no point: the
  * days the server was down, or left without a price (retried).
  */
-export const CLOSE_CATCH_UP_DAYS = 31
+const CLOSE_CATCH_UP_DAYS = 31
 /** The close runs this many minutes after midnight, Europe/Paris. */
-export const CLOSE_MINUTES_AFTER_MIDNIGHT = 5
+const CLOSE_MINUTES_AFTER_MIDNIGHT = 5
 /** A close that left days without a price runs again this much later. */
-export const CLOSE_RETRY_MS = 3_600_000
+const CLOSE_RETRY_MS = 3_600_000
 /** The catch-up starts this long after the server. */
 const BOOT_DELAY_MS = 10_000
 const CHUNK = 500

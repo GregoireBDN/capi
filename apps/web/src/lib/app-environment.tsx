@@ -37,7 +37,7 @@ export function parseAppEnvironment(
  * (`routes/__root.tsx`), which the client reads back: no request, so it also
  * holds offline and after `router.invalidate()`.
  */
-export const ENVIRONMENT_ATTRIBUTE = 'data-environment'
+const ENVIRONMENT_ATTRIBUTE = 'data-environment'
 
 export const readAppEnvironment = createIsomorphicFn()
   .server(() =>

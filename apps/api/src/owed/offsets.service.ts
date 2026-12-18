@@ -4,24 +4,21 @@ import {
   NotFoundException,
 } from '@nestjs/common'
 import { eq } from 'drizzle-orm'
-import { DatabaseService } from '#/database/database.service'
 import { receivableOffsetsTable, receivablesTable } from '#/database/schema'
 import type {
   CreateOffsetDto,
   OffsetDto,
   OffsetProposalDto,
 } from './dto/owed.dto'
-import { LinkedService } from './linked/linked.service'
 import { autoOffsetContacts, toOffset, writeOffset } from './auto-offset'
 import { planOffset } from './offset'
 import {
-  type Db,
   receivableRows,
   type ReceivableRow,
   requireContact,
   syncLinked,
   type Tx,
-  writeOwed,
+  OwedStore,
 } from './owed-store'
 import { leftCents } from '#/common/receivable-state.rules'
 
@@ -38,20 +35,7 @@ export const OFFSET_PAYMENT_MESSAGE =
  * by `OwedService` (#814).
  */
 @Injectable()
-export class OffsetsService {
-  constructor(
-    private readonly database: DatabaseService,
-    private readonly linked: LinkedService,
-  ) {}
-
-  private get db(): Db {
-    return this.database.db
-  }
-
-  private write<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
-    return writeOwed(this.database, this.linked, fn)
-  }
-
+export class OffsetsService extends OwedStore {
   // --- Offsets (« Compenser », #484) ----------------------------------------
 
   /**

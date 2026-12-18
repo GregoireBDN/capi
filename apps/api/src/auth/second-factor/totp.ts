@@ -1,4 +1,5 @@
 import * as crypto from 'node:crypto'
+import { SECOND_MS } from '#/common/durations'
 
 /**
  * Time-based one-time passwords (RFC 6238, #566): HMAC-SHA1, 30-second
@@ -6,12 +7,12 @@ import * as crypto from 'node:crypto'
  * `otpauth://` link. Written here rather than pulled from a package: it is
  * thirty lines over `node:crypto`, checked against the RFC's test vectors.
  */
-export const TOTP_STEP_SECONDS = 30
-export const TOTP_DIGITS = 6
+const TOTP_STEP_SECONDS = 30
+const TOTP_DIGITS = 6
 /** One step either side of now: a clock a little early or late still works. */
-export const TOTP_WINDOW = 1
+const TOTP_WINDOW = 1
 /** 20 random bytes (160 bits), the size RFC 4226 recommends for SHA-1. */
-export const TOTP_SECRET_BYTES = 20
+const TOTP_SECRET_BYTES = 20
 
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
 
@@ -57,7 +58,7 @@ export function newTotpSecret(): string {
 
 /** The step a time falls in. */
 export function totpStep(now: Date): number {
-  return Math.floor(now.getTime() / 1000 / TOTP_STEP_SECONDS)
+  return Math.floor(now.getTime() / SECOND_MS / TOTP_STEP_SECONDS)
 }
 
 /** The code of one step (HOTP of the step counter, RFC 4226 § 5.3). */

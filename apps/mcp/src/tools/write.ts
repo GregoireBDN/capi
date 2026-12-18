@@ -13,7 +13,7 @@ import { UUID_PATTERN } from './lookup.js'
 import { ToolInputError } from './tool.js'
 
 /** Most transactions one write tool call may change (one page of the API list). */
-export const MAX_TRANSACTION_IDS = 100
+const MAX_TRANSACTION_IDS = 100
 
 export const confirmSchema = z
   .boolean()

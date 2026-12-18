@@ -19,7 +19,7 @@ import {
 import { MONTH_PATTERN } from '#/common/calendar'
 
 export const SAVINGS_MONTHS_DEFAULT = 12
-export const SAVINGS_MONTHS_MAX = 60
+const SAVINGS_MONTHS_MAX = 60
 /** Full-month windows of the averages. */
 export const AVERAGE_WINDOWS = [3, 6, 12] as const
 /** Window whose average (one-offs excluded) drives the goal projections. */

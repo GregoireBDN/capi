@@ -17,7 +17,7 @@ export interface HttpConfig {
   trustedProxies: string[]
 }
 
-export const DEFAULT_HTTP_PORT = 4100
+const DEFAULT_HTTP_PORT = 4100
 const DEFAULT_TRUSTED_PROXIES = 'loopback'
 
 const isLoopbackHost = (host: string) =>

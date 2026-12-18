@@ -23,7 +23,7 @@ import { GET_VERSION, SKIP_WAITING, readVersionReply } from '#/sw/messages'
 /** Replaced at build time (`plugins/service-worker.ts`). */
 declare const __CAPI_BUILD_ID__: string
 
-export const SERVICE_WORKER_URL = '/sw.js'
+const SERVICE_WORKER_URL = '/sw.js'
 
 /** Only in production builds, on secure contexts (localhost counts). */
 export function shouldRegisterServiceWorker(env: {

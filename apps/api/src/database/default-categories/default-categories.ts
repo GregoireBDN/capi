@@ -258,5 +258,3 @@ export const DEFAULT_CATEGORIES = [
     icon: 'trending-up',
   },
 ] as const satisfies readonly DefaultCategory[]
-
-export type DefaultCategorySlug = (typeof DEFAULT_CATEGORIES)[number]['slug']

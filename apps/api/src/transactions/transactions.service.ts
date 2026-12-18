@@ -4,16 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  inArray,
-  type SQL,
-  sql,
-} from 'drizzle-orm'
+import { and, asc, count, desc, eq, inArray, type SQL, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type { CategoryIcon } from '#/categories/category-icons'
 import { DatabaseService } from '#/database/database.service'
@@ -52,7 +43,7 @@ import { followedItems } from './followed-items'
 import { filters } from './transaction-filters'
 import { selectTransactions } from './transaction-select'
 
-export { labelContains, monthBounds } from './transaction-filters'
+export { monthBounds } from './transaction-filters'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]

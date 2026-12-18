@@ -26,7 +26,7 @@ import { formatQuantity, parseQuantity } from './quantity'
  * its cost left unknown.
  */
 
-export const CARD_PURCHASE_OPERATION = 'buy crypto with fiat'
+const CARD_PURCHASE_OPERATION = 'buy crypto with fiat'
 const BEFORE_MS = 60 * 60 * 1000
 const AFTER_MS = 6 * 60 * 60 * 1000
 
@@ -41,7 +41,7 @@ export interface StoredPurchase {
   eurCents: number | null
 }
 
-export interface PurchaseCostFill {
+interface PurchaseCostFill {
   /** Line of the purchase history. */
   lineNumber: number
   movement: StoredPurchase

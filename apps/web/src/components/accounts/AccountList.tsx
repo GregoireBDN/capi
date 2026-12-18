@@ -86,7 +86,7 @@ function normalize(text: string): string {
 }
 
 /** True when the account's name already says its type (« Livret A »). */
-export function nameSaysType(name: string, type: AccountType): boolean {
+function nameSaysType(name: string, type: AccountType): boolean {
   const words = ` ${normalize(name).replace(/[^a-z0-9-]+/g, ' ')} `
   return TYPE_WORDS[type].some((word) => words.includes(` ${word} `))
 }
@@ -104,7 +104,7 @@ const longDate = new Intl.DateTimeFormat('fr-FR', {
 })
 
 /** `au 31 oct.` this year (Europe/Paris), `au 31 oct. 2025` before. */
-export function valueDateText(date: string, today = todayInParis()): string {
+function valueDateText(date: string, today = todayInParis()): string {
   const [year, month, day] = date.split('-').map(Number)
   const utc = new Date(Date.UTC(year, month - 1, day))
   const format = date.slice(0, 4) === today.slice(0, 4) ? shortDate : longDate
@@ -182,7 +182,7 @@ function compactDetail(account: AccountListItem): ReactNode {
  * the stale value's date (#344, « D. Nom puis chiffres »). The whole row is
  * the link; no other control sits on it.
  */
-export function AccountListRow({
+function AccountListRow({
   account,
   impliedTypes = [],
   from,

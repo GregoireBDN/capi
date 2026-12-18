@@ -28,22 +28,16 @@ import {
 } from '#/database/schema/domain-enums'
 import { userText } from '#/database/schema/encrypted'
 
-export const recurringCadenceEnum = pgEnum(
-  'recurring_cadence',
-  RECURRING_CADENCES,
-)
-export const recurringDirectionEnum = pgEnum(
+const recurringCadenceEnum = pgEnum('recurring_cadence', RECURRING_CADENCES)
+const recurringDirectionEnum = pgEnum(
   'recurring_direction',
   RECURRING_DIRECTIONS,
 )
-export const recurringAmountTypeEnum = pgEnum(
+const recurringAmountTypeEnum = pgEnum(
   'recurring_amount_type',
   RECURRING_AMOUNT_TYPES,
 )
-export const recurringStatusEnum = pgEnum(
-  'recurring_status',
-  RECURRING_STATUSES,
-)
+const recurringStatusEnum = pgEnum('recurring_status', RECURRING_STATUSES)
 
 /**
  * Recurring series (subscriptions, rent, salary, ...) found by the detector

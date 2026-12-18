@@ -18,9 +18,9 @@ import { accountsQuery, unwrap } from '#/lib/queries'
 import type { AccountDetail } from './AccountDetails'
 import { todayInParis } from '#/components/dates'
 
-export const movementsKey = ['investments', 'movements'] as const
+const movementsKey = ['investments', 'movements'] as const
 
-export function movementsQuery(accountId?: string) {
+function movementsQuery(accountId?: string) {
   return queryOptions({
     queryKey: [...movementsKey, accountId ?? 'all'] as const,
     queryFn: () =>
@@ -142,7 +142,7 @@ function MovementRow({
 }
 
 /** The movements as a list, newest first. */
-export function MovementList({
+function MovementList({
   movements,
   editableFrom,
 }: {

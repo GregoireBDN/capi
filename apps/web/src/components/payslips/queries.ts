@@ -19,7 +19,7 @@ import { ApiRequestError, unwrap } from '#/lib/queries'
  * Payslips (#791): information only, never income. Nothing here changes a
  * balance or a statistic.
  */
-export const payslipKeys = {
+const payslipKeys = {
   all: ['payslips'] as const,
   year: (year: number | undefined) =>
     ['payslips', 'year', year ?? 'default'] as const,

@@ -7,7 +7,7 @@ import type { PayslipDto, PayslipLineDto } from '#/api/types.gen'
  * Amounts are cents, positive: a step says itself whether it takes.
  */
 
-export type LineGroup = PayslipLineDto['group']
+type LineGroup = PayslipLineDto['group']
 
 /** The families of contributions, in the order they are shown. */
 const CONTRIBUTIONS: LineGroup[] = [
@@ -19,7 +19,7 @@ const CONTRIBUTIONS: LineGroup[] = [
   'other_contributions',
 ]
 
-export const GROUP_NAMES: Record<LineGroup, string> = {
+const GROUP_NAMES: Record<LineGroup, string> = {
   pay: 'Salaire',
   health: 'Santé',
   mutual: 'Mutuelle',

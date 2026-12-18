@@ -44,7 +44,7 @@ import type { InvitationValues } from './auth.schemas'
  * fragment never reaches a server, so no log holds it. Removed from the
  * address bar at once, so it is not left in the history either.
  */
-export function readInvitationCode(): string | null {
+function readInvitationCode(): string | null {
   if (typeof window === 'undefined') return null
   const code = new URLSearchParams(window.location.hash.slice(1)).get('code')
   if (code) {
@@ -117,7 +117,7 @@ export function InvitationSignUp() {
 }
 
 /** No code, or one that is wrong, used, expired or revoked. */
-export function InvitationOnly({ message }: { message?: string }) {
+function InvitationOnly({ message }: { message?: string }) {
   return (
     <AuthFrame>
       <AuthPanel>

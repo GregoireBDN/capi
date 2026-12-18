@@ -19,7 +19,7 @@ export const TOAST_BAR_GAP = 8
  * A bar whose bottom is above this band at the bottom of the screen (the
  * height a toast takes there) is out of the toasts' way.
  */
-export const TOAST_ZONE_HEIGHT = 160
+const TOAST_ZONE_HEIGHT = 160
 
 interface BarRect {
   top: number

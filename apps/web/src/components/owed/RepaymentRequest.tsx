@@ -25,8 +25,7 @@ import {
   owedErrorMessage,
   repaymentRequestQuery,
 } from './queries'
-
-const DAY_MS = 86_400_000
+import { DAY_MS } from '#/lib/durations'
 
 /** « aujourd’hui », « hier », « il y a 3 j » (Paris days). */
 export function askedWhen(at: string, now: Date = new Date()): string {

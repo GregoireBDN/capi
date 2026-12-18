@@ -10,7 +10,7 @@ import type { TransactionDto, UpdateTransactionDto } from '#/api/types.gen'
  * with its rule, so rules keep managing it; a manual one stays manual. The
  * note is left out: bulk updates cannot carry it.
  */
-export function restoreBody(item: TransactionDto): UpdateTransactionDto {
+function restoreBody(item: TransactionDto): UpdateTransactionDto {
   return {
     categoryId: item.categoryId,
     ...(item.categoryId && item.ruleId ? { ruleId: item.ruleId } : {}),

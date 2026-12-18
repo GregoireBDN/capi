@@ -22,7 +22,7 @@ import type { PdfChildRequest, PdfChildResponse } from './pdf-text.child'
 export const PDF_MAX_PAGES = 60
 
 /** Text pieces read at most, all pages together. */
-export const PDF_MAX_ITEMS = 60_000
+const PDF_MAX_ITEMS = 60_000
 
 /**
  * Bytes a PDF's compressed streams may inflate to, all together: a statement
@@ -34,13 +34,13 @@ export const PDF_MAX_INFLATED_BYTES = 32 * 1024 * 1024
 export const PDF_MAX_STREAMS = 4_000
 
 /** Memory (resident) the child reading a PDF may use before it is killed. */
-export const PDF_CHILD_MEMORY_BYTES = 256 * 1024 * 1024
+const PDF_CHILD_MEMORY_BYTES = 256 * 1024 * 1024
 
 /** Time a PDF may take to be read before its child is killed. */
-export const PDF_READ_TIMEOUT_MS = 15_000
+const PDF_READ_TIMEOUT_MS = 15_000
 
 /** PDFs read at once, in the whole API: the others wait their turn. */
-export const PDF_PARALLEL_READS = 1
+const PDF_PARALLEL_READS = 1
 
 /** PDFs waiting their turn at most: past it, a 429 to try again. */
 export const PDF_MAX_WAITING = 8

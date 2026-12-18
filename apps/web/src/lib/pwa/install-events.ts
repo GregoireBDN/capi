@@ -59,10 +59,6 @@ export function canPromptInstall(): boolean {
   return saved !== null
 }
 
-export function justInstalled(): boolean {
-  return installedNow
-}
-
 /** Replays the browser's install dialog; true when the owner accepted. */
 export async function promptInstall(): Promise<boolean> {
   const event = saved

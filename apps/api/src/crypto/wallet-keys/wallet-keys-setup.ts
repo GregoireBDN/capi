@@ -7,7 +7,7 @@ import {
 } from './wallet-keys.repository'
 
 /** How the accounts domain checks and saves a crypto account's keys (#972). */
-export const walletKeysSetup: WalletKeysSetup<PreparedWalletKey> = {
+const walletKeysSetup: WalletKeysSetup<PreparedWalletKey> = {
   prepare: prepareWalletKeys,
   insert: insertWalletKeys,
 }

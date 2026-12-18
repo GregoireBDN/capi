@@ -52,7 +52,7 @@ export const chargeKey = (charge: ExpectedRepaymentDto) =>
   `${charge.recurringItemId}:${charge.month}`
 
 /** What is left to settle ahead of a charge (net of what was paid ahead). */
-export const chargeLeft = (charge: ExpectedRepaymentDto) =>
+const chargeLeft = (charge: ExpectedRepaymentDto) =>
   Math.max(charge.expectedCents - charge.receivedCents, 0)
 
 const byDate = <T extends { date: string }>(a: T, b: T) =>

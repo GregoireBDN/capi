@@ -24,9 +24,7 @@ import {
 } from './cost-model'
 
 export {
-  FEE_TOLERANCE_PERCENT,
   withinFee,
-  isObserved,
   isOpening,
   toUnits,
   type CostAccountSource,
@@ -34,9 +32,7 @@ export {
   type CostMovement,
   type CostLink,
   type Carried,
-  type PoolState,
   type InvestedStep,
-  type RealisedGain,
   type CostBasis,
 } from './cost-model'
 

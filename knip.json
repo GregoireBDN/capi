@@ -1,10 +1,5 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignore": [
-    "apps/web/src/api/**",
-    "apps/mcp/src/api/generated/**",
-    "apps/web/src/routeTree.gen.ts"
-  ],
   "workspaces": {
     ".": {
       "entry": [
@@ -13,18 +8,28 @@
         ".claude/hooks/*.mjs",
         "docs/security/pentest/**/*.{js,mjs}"
       ],
-      "ignoreDependencies": ["dependency-cruiser", "jscpd", "k6"]
+      "ignoreDependencies": [
+        "@playwright/test",
+        "dependency-cruiser",
+        "jscpd",
+        "k6",
+        "lint-staged"
+      ],
+      "ignoreBinaries": [
+        "eslint"
+      ]
     },
     "apps/api": {
       "entry": [
         "src/main.ts",
         "drizzle.config.ts",
         "src/database/{migrate,seed,seed-demo,encrypt}.ts",
-        "src/incident/revoke-all.ts",
-        "src/monitoring/test-alert.ts",
-        "src/generate-spec.ts"
+        "src/incident/revoke-all.ts"
       ],
-      "drizzle": false
+      "drizzle": false,
+      "ignoreDependencies": [
+        "pino-pretty"
+      ]
     },
     "apps/web": {
       "entry": [

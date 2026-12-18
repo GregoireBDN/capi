@@ -18,7 +18,7 @@ import {
 } from '../notifications.schema'
 
 /** A kind's options, as the user chose them or its defaults (#725). */
-export interface AlertSettings {
+interface AlertSettings {
   thresholdPercent: number | null
   thresholdCents: number | null
   delayDays: number | null

@@ -1,4 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
+import { MINUTE_MS } from '#/lib/durations'
 import {
   userKeysControllerConfirmRecoveryKey,
   userKeysControllerCreateRecoveryKey,
@@ -13,7 +14,7 @@ export const dataKeyKeys = { all: ['data-key'] as const }
 export const dataKeyQuery = queryOptions({
   queryKey: dataKeyKeys.all,
   queryFn: () => unwrap(userKeysControllerStatus({ throwOnError: false })),
-  staleTime: 60_000,
+  staleTime: MINUTE_MS,
 })
 
 /** A new recovery key, shown once (fresh session needed). */

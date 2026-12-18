@@ -8,7 +8,7 @@ import { env } from '#/config/env'
  * does not notice (the browser solves one in the background); a bot trying
  * passwords pays for every attempt. The per-account lockout is #565.
  */
-export const SIGN_IN_FAILURE_WINDOW_MS = 15 * 60 * 1000
+const SIGN_IN_FAILURE_WINDOW_MS = 15 * 60 * 1000
 /** At most this many keys remembered: the oldest go first. */
 const LIMIT = 100_000
 

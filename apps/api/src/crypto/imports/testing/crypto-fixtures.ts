@@ -419,7 +419,7 @@ export const BINANCE_CARD_LEDGER: BinanceLine[] = [
   ],
 ]
 
-export const BINANCE_CARD_HEADER =
+const BINANCE_CARD_HEADER =
   'Durée,Méthode,Montant à dépenser,Montant à recevoir,Frais,Prix,Statut,ID de transaction'
 
 /** time, method, spent, received, status */
@@ -466,7 +466,7 @@ export const BINANCE_CARD_PURCHASES: CardLine[] = [
   ['2025-04-01 09:50:00', 'Card', '200.00 EUR', '0 BTC', 'Failed'],
 ]
 
-export const BINANCE_RECURRING_HEADER =
+const BINANCE_RECURRING_HEADER =
   'Date,Monnaie fiat,Cryptomonnaie,Montant par unité de temps,Montant payé,Montant total de l’achat,Fréquence,Statut,ID de commande'
 
 /** time, crypto, per execution, paid, total, status */

@@ -64,7 +64,7 @@ export interface CaptureLink {
   foreignSign?: -1 | 1 | null
 }
 
-export interface ExpectedLink {
+interface ExpectedLink {
   recurringItemId: string
   /** The occurrence's day (`expected_on`). */
   on: string

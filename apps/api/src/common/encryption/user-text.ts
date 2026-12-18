@@ -93,7 +93,7 @@ export interface TextKeys {
  * expected charge's bank label and merchant. The database refuses a sealed
  * value anywhere else (the columns' checks).
  */
-export const SEALABLE_COLUMNS: ReadonlySet<string> = new Set([
+const SEALABLE_COLUMNS: ReadonlySet<string> = new Set([
   'transactions.raw_label',
   'transactions.merchant',
 ])
@@ -115,11 +115,6 @@ export function withTextKeys<T>(keys: TextKeys, fn: () => T): T {
 /** The keys of the request running, if any. */
 export function currentTextKeys(): TextKeys | undefined {
   return scope.getStore()
-}
-
-/** Runs `fn` outside any request's keys (specs, jobs started by a request). */
-export function withoutTextKeys<T>(fn: () => T): T {
-  return scope.exit(fn)
 }
 
 /** The key the columns use, derived from the data key. */

@@ -1,5 +1,6 @@
 import type { CryptoMovementKind } from '#/database/schema/domain-enums'
 import { withinFee } from './cost-basis'
+import { DAY_MS } from '#/common/durations'
 
 /*
  * Matching the two sides of a crypto transfer (#373), the same idea as the
@@ -9,8 +10,7 @@ import { withinFee } from './cost-basis'
  */
 
 /** Days between a departure and its arrival a match allows. */
-export const TRANSFER_MATCH_DAYS = 3
-const DAY_MS = 86_400_000
+const TRANSFER_MATCH_DAYS = 3
 const WINDOW_MS = TRANSFER_MATCH_DAYS * DAY_MS
 
 export interface MatchCandidate {
@@ -59,10 +59,7 @@ function span(candidate: MatchCandidate): [number, number] {
  * after leaving and at most `TRANSFER_MATCH_DAYS` later, and the account
  * the owner named on either side, when named.
  */
-export function canMatch(
-  departure: MatchCandidate,
-  arrival: MatchCandidate,
-): boolean {
+function canMatch(departure: MatchCandidate, arrival: MatchCandidate): boolean {
   if (!DEPARTURES.includes(departure.kind)) return false
   if (!ARRIVALS.includes(arrival.kind)) return false
   if (departure.accountId === arrival.accountId) return false

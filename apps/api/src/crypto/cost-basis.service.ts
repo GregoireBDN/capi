@@ -35,7 +35,7 @@ const m = cryptoMovementsTable
 const l = cryptoTransferLinksTable
 
 /** A crypto account as the replay and its readers need it. */
-export interface CostBasisAccount extends CostAccount {
+interface CostBasisAccount extends CostAccount {
   name: string
   archived: boolean
 }

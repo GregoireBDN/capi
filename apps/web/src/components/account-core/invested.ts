@@ -42,12 +42,12 @@ function dayText(date: string): string {
 }
 
 /** « 0,1 BTC », exact. */
-export function coinText(coin: Pick<UnknownCostDto, 'quantity' | 'symbol'>) {
+function coinText(coin: Pick<UnknownCostDto, 'quantity' | 'symbol'>) {
   return `${coin.quantity.replace('.', ',')} ${coin.symbol}`
 }
 
 /** « 0,1 BTC et 2 ETH sans coût connu », or null. */
-export function unknownCostText(
+function unknownCostText(
   unknown: readonly Pick<UnknownCostDto, 'quantity' | 'symbol'>[],
 ): string | null {
   if (unknown.length === 0) return null

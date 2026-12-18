@@ -41,10 +41,7 @@ function withVersion(version: number, payload: Uint8Array): Uint8Array {
 }
 
 /** Address of a compressed public key in an address type. */
-export function addressOf(
-  type: DerivableAddressType,
-  publicKey: Uint8Array,
-): string {
+function addressOf(type: DerivableAddressType, publicKey: Uint8Array): string {
   const keyHash = hash160(publicKey)
   if (type === 'legacy') {
     return base58check.encode(withVersion(P2PKH_VERSION, keyHash))

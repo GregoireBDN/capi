@@ -20,11 +20,11 @@ import {
   SECURITY_PRICE_SOURCES,
 } from '#/database/schema/domain-enums'
 
-export const securityPriceSourceEnum = pgEnum(
+const securityPriceSourceEnum = pgEnum(
   'security_price_source',
   SECURITY_PRICE_SOURCES,
 )
-export const positionStatementSourceEnum = pgEnum(
+const positionStatementSourceEnum = pgEnum(
   'position_statement_source',
   POSITION_STATEMENT_SOURCES,
 )
@@ -159,10 +159,6 @@ export const positionLinesTable = pgTable(
 )
 
 export type SelectSecurity = typeof securitiesTable.$inferSelect
-export type SelectSecurityLabel = typeof securityLabelsTable.$inferSelect
-export type SelectPositionStatement =
-  typeof positionStatementsTable.$inferSelect
-export type SelectPositionLine = typeof positionLinesTable.$inferSelect
 
 /**
  * A dividend a compte-titres received (#414), typed by the owner from the
@@ -193,5 +189,3 @@ export const dividendsTable = pgTable(
     check('dividends_amount_positive', sql`${t.amountCents} > 0`),
   ],
 )
-
-export type SelectDividend = typeof dividendsTable.$inferSelect

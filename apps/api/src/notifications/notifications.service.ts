@@ -391,7 +391,7 @@ function asMessage(row: NotificationQueueRow): NotificationMessage {
 }
 
 /** The digest of several notifications: one title, their titles listed. */
-export function digestMessage(
+function digestMessage(
   rows: Pick<NotificationQueueRow, 'title'>[],
 ): NotificationMessage {
   const body = rows.map((row) => row.title).join('\n')

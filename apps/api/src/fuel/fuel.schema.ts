@@ -37,8 +37,8 @@ export const TOLL_CENTS_MAX = 100_000
 /** Highest odometer reading, in km (#965). */
 export const ODOMETER_KM_MAX = 9_999_999
 
-export const fuelShareModeEnum = pgEnum('fuel_share_mode', FUEL_SHARE_MODES)
-export const fuelDriverEnum = pgEnum('fuel_driver', FUEL_DRIVERS)
+const fuelShareModeEnum = pgEnum('fuel_share_mode', FUEL_SHARE_MODES)
+const fuelDriverEnum = pgEnum('fuel_driver', FUEL_DRIVERS)
 
 /**
  * Fuel shared with a contact (#963, epic #962): the owner's expenses in
@@ -364,6 +364,3 @@ export const fuelOdometerReadingsTable = pgTable(
     ),
   ],
 )
-
-export type SelectFuelShare = typeof fuelSharesTable.$inferSelect
-export type SelectCar = typeof carsTable.$inferSelect

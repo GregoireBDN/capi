@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useRouterState } from '@tanstack/react-router'
 
 /** Navigations shorter than this show nothing, so fast ones don't flash. */
-export const NAVIGATION_PROGRESS_DELAY_MS = 200
+const NAVIGATION_PROGRESS_DELAY_MS = 200
 
 /**
  * Thin bar at the top of the screen while a navigation is pending (route
