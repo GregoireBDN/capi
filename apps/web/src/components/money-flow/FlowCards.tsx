@@ -4,7 +4,7 @@ import {
   formatWholeEuros,
   IconDisc,
   ItemRow,
-  SplitBar,
+  Meter,
 } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
 import {
@@ -20,6 +20,7 @@ import type {
   MoneyFlowBlockDto,
   MoneyFlowBlockKey,
   MoneyFlowDto,
+  MoneyFlowPartDto,
 } from '#/api/types.gen'
 import { FlowPreview } from './FlowPreview'
 import { BLOCK_LOOKS, partName, SOURCE_LOOKS } from './blocks'
@@ -109,44 +110,76 @@ function BlockCard({
   )
 }
 
-/** A block's page: its total, then a card per category. */
+/**
+ * A block's page: its total, then a card per category, biggest first, each
+ * filled with its category's colour as far as its share of the biggest
+ * (owner's « B · Rangées vives », 2026-12-18: the bar cut in ten small
+ * pieces read badly), like the dashboard's budget rows.
+ */
 export function BlockFlowCards({ block }: { block: MoneyFlowBlockDto }) {
   const look = BLOCK_LOOKS[block.key]
+  const parts = [...block.parts].sort((a, b) => b.amountCents - a.amountCents)
+  const biggest = parts[0]?.amountCents ?? 0
   return (
     <div className="space-y-4">
       <AnswerFigure
         label={look.name}
         value={formatWholeEuros(block.amountCents)}
-      >
-        <SplitBar
-          label={look.name}
-          size="lg"
-          parts={block.parts.map((part) => ({
-            key: part.key,
-            value: part.amountCents,
-            color: part.color ?? look.color,
-          }))}
-        />
-      </AnswerFigure>
+      />
       <ul className="space-y-2">
-        {block.parts.map((part) => (
+        {parts.map((part) => (
           <li key={part.key}>
-            <ItemRow
-              variant="card"
-              leading={
-                <CategoryIcon
-                  icon={part.icon}
-                  color={part.color ?? look.color}
-                  fallback={part.icon === null ? CircleHelpIcon : undefined}
-                />
-              }
-              title={partName(part)}
-              subtitle={share(part.amountCents, block.amountCents)}
-              amount={formatWholeEuros(part.amountCents)}
+            <VividPartRow
+              part={part}
+              color={part.color ?? look.color}
+              fill={biggest > 0 ? part.amountCents / biggest : 0}
+              share={share(part.amountCents, block.amountCents)}
             />
           </li>
         ))}
       </ul>
+    </div>
+  )
+}
+
+function VividPartRow({
+  part,
+  color,
+  fill,
+  share: shareText,
+}: {
+  part: MoneyFlowPartDto
+  color: string
+  fill: number
+  share: string | undefined
+}) {
+  const name = partName(part)
+  const amount = formatWholeEuros(part.amountCents)
+  return (
+    <div className="glass-card relative isolate flex min-h-11 items-center gap-2 rounded-2xl py-3 pr-3.5 pl-2">
+      <Meter
+        variant="backdrop"
+        label={name}
+        valueText={shareText ? `${amount}, ${shareText}` : amount}
+        value={fill}
+        max={1}
+        color={color}
+      />
+      {/* On the tint, the icon sits on a white disc of its own. */}
+      <span className="bg-card relative grid size-[32px] shrink-0 place-items-center rounded-full">
+        <CategoryIcon
+          icon={part.icon}
+          color={color}
+          fallback={part.icon === null ? CircleHelpIcon : undefined}
+          className="size-[32px] rounded-full [&_svg]:size-[16px]"
+        />
+      </span>
+      <span className="relative min-w-0 flex-1 truncate text-sm font-semibold">
+        {name}
+      </span>
+      <span className="relative shrink-0 text-sm font-bold whitespace-nowrap tabular-nums">
+        {amount}
+      </span>
     </div>
   )
 }
