@@ -10,7 +10,8 @@ import { PageHeader } from '#/components/app-shell'
 import { manualSuggestionsQuery } from '#/components/categories'
 import { useAuth } from '#/lib/auth-context'
 import { currentDay } from '#/lib/calendar'
-import { categoriesQuery } from '#/lib/queries'
+import { accountsQuery, categoriesQuery } from '#/lib/queries'
+import { cardAccounts } from './AccountChoice'
 import { CaptureLine } from './CaptureLine'
 import { CaptureSheet } from './CaptureSheet'
 import type { CaptureFiling } from './CaptureSheet'
@@ -36,6 +37,7 @@ export function CapturePage() {
   const { user } = useAuth()
   const inbox = useQuery(captureInboxQuery)
   const categories = useQuery(categoriesQuery).data ?? []
+  const accounts = cardAccounts(useQuery(accountsQuery).data ?? [])
   const mostUsed: Partial<Record<TransactionKind, string[]>> = {
     expense: useQuery(manualSuggestionsQuery('expense')).data?.categoryIds,
     income: useQuery(manualSuggestionsQuery('income')).data?.categoryIds,
@@ -47,8 +49,8 @@ export function CapturePage() {
   const year = currentDay().slice(0, 4)
 
   const file = useMutation({
-    mutationFn: async ({ line, category, always }: CaptureFiling) => {
-      await confirmCapture(line.id, category.id)
+    mutationFn: async ({ line, category, always, accountId }: CaptureFiling) => {
+      await confirmCapture(line.id, category.id, accountId)
       // The payment is filed even when the rule cannot be made.
       if (always) await fileAlways(line.merchant, category.id).catch(() => {})
     },
@@ -111,6 +113,7 @@ export function CapturePage() {
       <CaptureSheet
         line={opened}
         categories={categories}
+        accounts={accounts}
         mostUsed={(opened && mostUsed[captureKind(opened)]) || []}
         year={year}
         busy={file.isPending || remove.isPending}

@@ -1,7 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import type { CaptureInboxLineDto, CategoryDto } from '#/api/types.gen'
+import type {
+  AccountDto,
+  CaptureInboxLineDto,
+  CategoryDto,
+} from '#/api/types.gen'
 import { CaptureSheet } from './CaptureSheet'
 
 /** Synthetic data only. */
@@ -16,6 +20,7 @@ const LINE: CaptureInboxLineDto = {
   capturedCurrency: null,
   categoryId: null,
   accountId: 'a1',
+  newCard: false,
 }
 
 const category = (id: string, name: string): CategoryDto => ({
@@ -35,6 +40,11 @@ const CATEGORIES = [
   category('shop', 'Courses'),
 ]
 
+const account = (id: string, name: string) =>
+  ({ id, name, type: 'checking', archivedAt: null }) as AccountDto
+
+const ACCOUNTS = [account('a1', 'Courant'), account('a2', 'Joint')]
+
 function setup(line = LINE) {
   const handlers = { onClose: vi.fn(), onConfirm: vi.fn(), onDelete: vi.fn() }
   render(
@@ -42,6 +52,7 @@ function setup(line = LINE) {
       <CaptureSheet
         line={line}
         categories={CATEGORIES}
+        accounts={ACCOUNTS}
         mostUsed={['food']}
         year="2026"
         busy={false}
@@ -82,5 +93,33 @@ describe('CaptureSheet (#1017)', () => {
     const { onDelete } = setup()
     fireEvent.click(screen.getByRole('button', { name: 'Supprimer' }))
     expect(onDelete).toHaveBeenCalledWith(LINE)
+  })
+
+  it('asks a new card’s account in one tap and sends it with the filing', () => {
+    const { onConfirm } = setup({
+      ...LINE,
+      source: 'apple_pay',
+      card: 'Visa test',
+      newCard: true,
+    })
+    const dialog = screen.getByRole('dialog')
+    const choice = within(dialog).getByRole('radiogroup', {
+      name: 'Compte de la carte Visa test',
+    })
+    // The default account is picked to start with.
+    expect(within(choice).getByRole('radio', { name: 'Courant' })).toBeChecked()
+    fireEvent.click(within(choice).getByRole('radio', { name: 'Joint' }))
+    fireEvent.click(within(dialog).getAllByText('Restaurants')[0])
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Valider' }))
+    expect(onConfirm.mock.calls[0][0]).toMatchObject({ accountId: 'a2' })
+  })
+
+  it('does not ask for a card already placed', () => {
+    const { onConfirm } = setup({ ...LINE, card: 'Visa test', categoryId: 'shop' })
+    expect(
+      screen.queryByRole('radiogroup', { name: /Compte de la carte/ }),
+    ).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Valider' }))
+    expect(onConfirm.mock.calls[0][0]).not.toHaveProperty('accountId')
   })
 })

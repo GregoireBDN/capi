@@ -5,6 +5,7 @@ import { setOwner } from '#/database/owner-scope'
 import type * as schema from '#/database/schema'
 import {
   accountsTable,
+  captureCardsTable,
   categoriesTable,
   transactionsTable,
 } from '#/database/schema'
@@ -38,7 +39,8 @@ const CAPTURES: DemoCapture[] = [
     amountCents: -420,
     merchant: 'Café du Coin',
     source: 'apple_pay',
-    card: 'Carte Démo',
+    // A card never seen: « À confirmer » asks its account (#1018).
+    card: 'Visa Voyage',
   },
   {
     daysAgo: 1,
@@ -58,7 +60,9 @@ const CAPTURES: DemoCapture[] = [
 /**
  * Payments captured on the phone (#1017), waiting in « À confirmer »: Apple
  * Pay groceries a rule already filed, a coffee, a dictated bakery and a
- * screenshot in dollars, as `POST /api/capture` writes them.
+ * screenshot in dollars, as `POST /api/capture` writes them. « Carte
+ * Démo » is already placed on the checking account (#1018); « Visa
+ * Voyage » is new, so its line asks which account it pays from.
  */
 export async function seedDemoCaptures(
   db: DemoDb,
@@ -110,4 +114,7 @@ export async function seedDemoCaptures(
     })
   }
   await db.insert(transactionsTable).values(rows)
+  await db
+    .insert(captureCardsTable)
+    .values({ userId, name: 'Carte Démo', accountId: account.id })
 }
