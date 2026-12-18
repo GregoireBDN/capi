@@ -23,8 +23,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import type { ForecastDto } from '#/api/types.gen'
-import { PageHeader } from '#/components/app-shell'
-import { TileBack } from '#/components/shared'
+import { PageHeader, PageTile } from '#/components/app-shell'
 import { ManualTransactionSheet } from '#/components/expenses'
 import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 import { formatShortDay } from '#/components/subscriptions'
@@ -172,13 +171,8 @@ export function ForecastPage() {
         title="Prévision"
         // Under « Accueil » in the menus: its tile goes back there (owner,
         // 2026-12-18), like Où va l'argent's.
-        leading={
-          <TileBack
-            icon={<TrendingUpIcon />}
-            label="Accueil"
-            back={{ to: ROUTES.dashboard }}
-          />
-        }
+        back={{ label: 'Accueil', to: ROUTES.dashboard }}
+        leading={<PageTile icon={<TrendingUpIcon />} back />}
         description={
           data
             ? `Du ${formatShortDay(data.projectedFrom)} au ${formatShortDay(data.monthEnd)}`

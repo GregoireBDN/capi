@@ -8,7 +8,7 @@ import {
 export const Route = createFileRoute('/_app/money-flow/')({
   // Its month is in the app header (#401).
   validateSearch: validateFlowSearch,
-  head: () => ({ meta: [{ title: "Où va l'argent · Capi" }] }),
+  head: () => ({ meta: [{ title: 'Répartition · Capi' }] }),
   component: MoneyFlowRoute,
 })
 

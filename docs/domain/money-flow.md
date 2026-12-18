@@ -9,7 +9,7 @@ A month's money from where it came to where it went, as a proportional flow: the
 - **An expense's block** is the section of the confirmed recurring debit following it (its prepaid item, the item of its expected charge, a row joined by hand, else account + `seriesMerchantKey`): `is_subscription` → Abonnements, `is_fixed_cost` → Charges fixes, else Au quotidien. Without an item, its category's default: `subscriptions` → Abonnements, `FIXED_COST_CATEGORY_SLUGS` → Charges fixes.
 - Lines come from `transaction_lines` (the owner's part, splits in their categories) on the user's accounts; transfers between them are never income or expense; one-offs count. What is set aside is « Mis de côté » as `SavingsService` counts it, net per kind (Épargne, Placements): a kind taken back is a source, never a negative block. Envelopes are never read (ADR 0008).
 - A refund larger than its category's spending leaves the category out.
-- Nothing is compared. The page and a block's page have the head of « Bilan » (the owner, 2026-12-18): the icon on a blue tile with a small white ‹ on its corner, the tile going back (`TileBack`: to Bilan, or to Où va l'argent from a block), the month in blue under the title, ‹ › at the end; no month bar.
+- Nothing is compared. The page and a block's page have the head of « Bilan » (the owner, 2026-12-18): titled « Répartition » (one line beside ‹ ›, the owner's « B »; the Bilan's row says the same), the icon on a blue tile with the small white ‹ on its corner, the tile going back (`PageHeader` `back` + `<PageTile back />`, the one `TileBackBadge`: to Bilan, or to Répartition from a block), the month in blue under the title, ‹ › at the end; no month bar.
 
 ## Screen
 

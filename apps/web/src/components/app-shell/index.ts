@@ -24,5 +24,5 @@ export {
 } from './page-actions'
 export { DefaultPageBack, PageBack, type PageBackLink } from './PageBack'
 export { PageHeader } from './PageHeader'
-export { PageTile } from './PageTile'
+export { menuPageLead, PageTile } from './PageTile'
 export { PageTitleEnd } from './PageTitleEnd'

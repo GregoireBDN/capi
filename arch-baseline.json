@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1768, "lines": 266398 },
+  "sources": { "files": 1788, "lines": 268513 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -208,8 +208,8 @@
       "accounts": { "in": 3, "out": 16 },
       "admin-users": { "in": 0, "out": 4 },
       "amount": { "in": 17, "out": 0 },
-      "app-nav": { "in": 0, "out": 8 },
-      "app-shell": { "in": 29, "out": 0 },
+      "app-nav": { "in": 0, "out": 7 },
+      "app-shell": { "in": 29, "out": 1 },
       "auth": { "in": 14, "out": 4 },
       "brand": { "in": 2, "out": 0 },
       "budget": { "in": 5, "out": 10 },
@@ -232,7 +232,7 @@
       "modules-settings": { "in": 2, "out": 0 },
       "money-flow": { "in": 1, "out": 3 },
       "month": { "in": 6, "out": 2 },
-      "month-close": { "in": 1, "out": 11 },
+      "month-close": { "in": 0, "out": 12 },
       "net-worth": { "in": 0, "out": 4 },
       "notifications": { "in": 0, "out": 4 },
       "oauth": { "in": 1, "out": 1 },
@@ -252,7 +252,7 @@
       "security": { "in": 0, "out": 12 },
       "sessions": { "in": 1, "out": 1 },
       "settings": { "in": 6, "out": 1 },
-      "shared": { "in": 28, "out": 0 },
+      "shared": { "in": 29, "out": 0 },
       "shared-budget": { "in": 3, "out": 7 },
       "sheets": { "in": 25, "out": 0 },
       "spending": { "in": 1, "out": 0 },
@@ -261,7 +261,7 @@
       "transactions": { "in": 6, "out": 9 },
       "vivid-row": { "in": 3, "out": 0 },
       "welcome": { "in": 0, "out": 1 },
-      "year-review": { "in": 0, "out": 4 }
+      "year-review": { "in": 1, "out": 4 }
     },
     "fileCycles": [],
     "facadeBypasses": [
@@ -968,7 +968,7 @@
       }
     },
     "complex": {
-      "count": 138,
+      "count": 137,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1120,7 +1120,6 @@
           24
         ],
         "apps/web/src/components/admin-users/UserSheet.tsx UserDetail": [16],
-        "apps/web/src/components/app-shell/PageHeader.tsx PageHeader": [16],
         "apps/web/src/components/budget/BudgetEditor.tsx BudgetEditor": [23],
         "apps/web/src/components/budget/BudgetPage.tsx BudgetPage": [23],
         "apps/web/src/components/categories/CategoryPicker.tsx CategoryPicker": [
@@ -2037,5 +2036,5 @@
     }
   },
   "updatedOn": "2026-12-18",
-  "updatedAt": "00adacd"
+  "updatedAt": "4f2c919"
 }
