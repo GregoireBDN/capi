@@ -1,27 +1,21 @@
-import {
-  Alert,
-  AnswerFigure,
-  AlertTitle,
-  Button,
-  cn,
-  Skeleton,
-  wholeEuros,
-} from '@capi/ui'
+import { Alert, AnswerFigure, AlertTitle, Button, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import {
   BanknoteIcon,
-  CheckIcon,
   PencilIcon,
+  PlusIcon,
   ReceiptTextIcon,
 } from 'lucide-react'
 import { useState } from 'react'
 import type { PayslipDto, PayslipYearDto } from '#/api/types.gen'
 import { menuPageLead, PageHeader } from '#/components/app-shell'
+import { MonthTitleKeys, MonthTitleLabel } from '#/components/month'
 import { PillChoice } from '#/components/shared'
+import { currentMonth } from '#/lib/calendar'
 import { formatWholeEuros } from '#/lib/money'
-import { formatShortDay } from '#/lib/period'
+import { PayCheque } from './PayCheque'
 import { nameOf, SalaryCalendar } from './SalaryCalendar'
-import { PayTalkBar, YearBar } from './SalaryBars'
+import { YearBar } from './SalaryBars'
 import { PayslipEditor } from './PayslipEditor'
 import { PayslipSheet } from './PayslipSheet'
 import { SalaryEditor } from './SalaryEditor'
@@ -54,6 +48,19 @@ export function SalaryPage({
   const [editing, setEditing] = useState<Editing>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const opened = data?.payslips.find((p) => p.id === openId) ?? null
+  // The cheque's month, in the title like Bilan (the owner, 2026-12-18):
+  // the latest payslip's until a key or the picker moves it; a month of
+  // another year loads that year.
+  const [chosenMonth, setChosenMonth] = useState<string | null>(null)
+  const month = chosenMonth ?? data?.payslips.at(0)?.payMonth ?? null
+  const selectMonth = (target: string) => {
+    setChosenMonth(target)
+    const targetYear = Number(target.slice(0, 4))
+    if (data?.year && targetYear !== data.year) onYearChange(targetYear)
+  }
+  const monthKeys = month
+    ? { month, onMonthChange: selectMonth, max: currentMonth() }
+    : null
 
   return (
     <div className="@container space-y-6">
@@ -61,7 +68,14 @@ export function SalaryPage({
         title="Salaire"
         // Opened from the menu: its tile goes back there (the owner, #1095).
         {...menuPageLead(<BanknoteIcon />)}
-        description="Mes fiches de paie, du brut au virement."
+        description={
+          monthKeys ? (
+            <MonthTitleLabel {...monthKeys} />
+          ) : (
+            'Mes fiches de paie, du brut au virement.'
+          )
+        }
+        trailing={monthKeys && <MonthTitleKeys {...monthKeys} />}
         actions={[
           {
             label: 'Ajouter une fiche de paie',
@@ -93,7 +107,9 @@ export function SalaryPage({
         <div className="space-y-4">
           <Hero
             data={data}
+            month={month}
             onOpen={(id) => setOpenId(id)}
+            onAdd={(target) => setEditing({ kind: 'payslip', month: target })}
             onEditSalary={() => setEditing({ kind: 'salary' })}
           />
           {data.years.length > 1 && (
@@ -111,7 +127,7 @@ export function SalaryPage({
           <SalaryCalendar
             data={data}
             onOpen={(payslip) => setOpenId(payslip.id)}
-            onAdd={(month) => setEditing({ kind: 'payslip', month })}
+            onAdd={(target) => setEditing({ kind: 'payslip', month: target })}
           />
         </div>
       )}
@@ -143,20 +159,24 @@ export function SalaryPage({
 }
 
 /**
- * The latest payslip's net paid, its month, gross and bank day; before any
+ * The chosen month's payslip as a cheque (« C · Bleu Capi ») with its
+ * « Voir la fiche » inside; a month without one, a button to add it; before any
  * payslip, the salary set by hand (« Salaire prévu »).
  */
 function Hero({
   data,
+  month: target,
   onOpen,
+  onAdd,
   onEditSalary,
 }: {
   data: PayslipYearDto
+  month: string | null
   onOpen: (id: string) => void
+  onAdd: (month: string) => void
   onEditSalary: () => void
 }) {
-  const latest = data.payslips.at(0)
-  if (!latest) {
+  if (!target) {
     const { salary } = data
     return (
       <AnswerFigure
@@ -172,81 +192,23 @@ function Hero({
       </AnswerFigure>
     )
   }
-  const month = nameOf(latest.payMonth)
+  const payslip = data.payslips.find((p) => p.payMonth === target)
+  const name = nameOf(target).toLowerCase()
   return (
-    // « B · Vrai bouton bleu » (2026-12-18): net and gross as two big
-    // figures on the page, the bar that says where the gross went, and a
-    // real button to open the payslip (the chevron did not read as one).
-    <section className="@container space-y-3 px-1" aria-label={month}>
-      <p className="text-muted-foreground text-[0.75rem]">
-        {month}
-        {latest.transaction && (
-          <span className="text-chart-delta-good">
-            {' · '}
-            <CheckIcon
-              aria-hidden
-              className="inline size-3.5 align-[-0.1em]"
-            />{' '}
-            arrivé le {formatShortDay(latest.transaction.bookingDate)}
-          </span>
-        )}
-      </p>
-      <dl className="flex items-end gap-x-6">
-        <BigFigure
-          label="Net payé"
-          value={formatWholeEuros(latest.netPaidCents)}
-          className="text-chart-delta-good"
-        />
-        <BigFigure
-          label="Brut"
-          value={formatWholeEuros(latest.grossCents)}
-          className="text-muted-foreground"
-        />
-      </dl>
-      <PayTalkBar payslip={latest} />
-      {/* The app's usual icon button (the owner, 2026-12-18): the icon
-          centred on its ink, the words on their capitals (`cap-trim`,
-          DESIGN.md « Centred to the pixel »), the pair centred together. */}
-      <Button
-        className="h-12 w-full gap-2 [&_svg]:size-5"
-        onClick={() => onOpen(latest.id)}
-      >
-        {/* Its side bearing pulled in, so the pair's ink is centred. */}
-        <ReceiptTextIcon aria-hidden className="-ml-0.5" />
-        <span className="cap-trim block">
-          Voir la fiche
-          {/* Under 360px the month goes, so the words stay on one line. */}
-          <span className="max-[360px]:sr-only"> de {month.toLowerCase()}</span>
-        </span>
-      </Button>
+    <section aria-label={nameOf(target)}>
+      {payslip ? (
+        <PayCheque payslip={payslip} onOpen={() => onOpen(payslip.id)} />
+      ) : (
+        <div className="glass-card space-y-3 rounded-[22px] px-4 py-5 text-center">
+          <p className="text-muted-foreground text-sm">
+            Pas de fiche de paie en {name}.
+          </p>
+          <Button className="h-11 gap-2" onClick={() => onAdd(target)}>
+            <PlusIcon aria-hidden className="-ml-0.5" />
+            <span className="cap-trim block">Ajouter la fiche</span>
+          </Button>
+        </div>
+      )}
     </section>
-  )
-}
-
-/**
- * One of the two big figures: the narrow face, sized on the page, its
- * thousands gap one the face has (`wholeEuros`).
- */
-function BigFigure({
-  label,
-  value,
-  className,
-}: {
-  label: string
-  value: string
-  className: string
-}) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-muted-foreground text-[0.75rem]">{label}</dt>
-      <dd
-        className={cn(
-          'font-figure text-[min(56px,16cqi)] leading-none whitespace-nowrap',
-          className,
-        )}
-      >
-        {wholeEuros(value)}
-      </dd>
-    </div>
   )
 }
