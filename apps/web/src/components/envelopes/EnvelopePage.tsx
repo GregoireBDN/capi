@@ -2,10 +2,10 @@ import { AnswerFigure, Badge, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { ListPlusIcon, PencilIcon } from 'lucide-react'
 import { useState } from 'react'
-import { PageHeader } from '#/components/app-shell'
+import { PageHeader, PageTile } from '#/components/app-shell'
 import { formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
-import { EnvelopeAvatar } from './EnvelopeAvatar'
+import { EnvelopeIcon } from './EnvelopeAvatar'
 import { EnvelopeEditor } from './EnvelopeEditor'
 import {
   AccountsSection,
@@ -69,6 +69,15 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
         title={envelope.name}
         compactTitle
         back={BACK}
+        // Its icon on a tile of its colour, the way back (the owner,
+        // #1095: at the level of the Réserves piggy bank).
+        leading={
+          <PageTile
+            icon={<EnvelopeIcon envelope={envelope} />}
+            color={color}
+            back
+          />
+        }
         titleAddon={
           envelope.archived ? <Badge variant="secondary">Archivée</Badge> : null
         }
@@ -99,7 +108,6 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
           className="space-y-4 px-1"
           label={envelope.estimate ? 'Payé et de côté' : 'De côté'}
           value={formatWholeEuros(heroCents(envelope))}
-          aside={<EnvelopeAvatar envelope={envelope} size="lg" />}
         >
           <TargetLine envelope={envelope} />
           <EnvelopeProgress envelope={envelope} color={color} />

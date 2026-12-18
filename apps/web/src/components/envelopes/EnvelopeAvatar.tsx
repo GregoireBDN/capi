@@ -43,6 +43,16 @@ export function EnvelopeAvatar({
   )
 }
 
+/** An envelope's icon alone (its page's header tile, #1095). */
+export function EnvelopeIcon({
+  envelope,
+}: {
+  envelope: { icon: string | null }
+}) {
+  const Icon = categoryIconComponent(envelope.icon ?? 'piggy-bank')
+  return <Icon />
+}
+
 /** « Libre »'s icon: a wallet, muted. */
 export function FreeAvatar({
   size = 'md',

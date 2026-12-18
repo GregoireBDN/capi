@@ -6,15 +6,10 @@ import type {
   DashboardOverviewDto,
   DashboardWidgetDto,
 } from '#/api/types.gen'
-import { formatWholeEuros } from '#/lib/money'
+import { formatShortMonth } from '#/lib/calendar'
+import { formatSignedWholeEuros, formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
-import {
-  pointLabel,
-  WorthAside,
-  WorthCurve
-  
-} from '#/components/shared'
-import type {WorthPoint} from '#/components/shared';
+import { TouchCurve } from '#/components/shared'
 import { dashboardHistoryQuery } from '../queries'
 import {
   ElementCard,
@@ -82,6 +77,47 @@ function PeriodSwitch({
 }
 
 /** One point of the curve: a month end's value, or today's (`month` null). */
+interface WorthPoint {
+  cents: number
+  month: string | null
+}
+
+/** « Fin oct. 2026 » for a month end, « Aujourd’hui » for today. */
+function pointLabel(point: WorthPoint): string {
+  return point.month === null
+    ? 'Aujourd’hui'
+    : `Fin ${formatShortMonth(point.month)}`
+}
+
+/**
+ * Beside the big figure, always: what the period gained up to the point
+ * shown, and that point's date, « Aujourd’hui » until a month end is
+ * touched (owner, 2026-12-17).
+ */
+function WorthAside({ gain, label }: { gain: number | null; label: string }) {
+  return (
+    <span className="block text-right whitespace-nowrap tabular-nums">
+      {gain !== null && (
+        <span
+          data-testid="net-worth-gain"
+          className={cn(
+            'block text-sm font-semibold',
+            gain >= 0 ? 'text-chart-delta-good' : 'text-chart-delta-bad',
+          )}
+        >
+          {formatSignedWholeEuros(gain)}
+        </span>
+      )}
+      <span
+        data-testid="net-worth-date"
+        className="text-muted-foreground block text-xs font-medium"
+      >
+        {label}
+      </span>
+    </span>
+  )
+}
+
 /** « 1 compte », « 9 comptes ». */
 function countLabel(count: number): string {
   return count === 1 ? '1 compte' : `${count} comptes`
@@ -196,8 +232,13 @@ export function NetWorthElement({
         points.length > 2 && (
           <>
             <Card className="min-w-0 px-3 pt-4 pb-3">
-              <WorthCurve
-                points={points}
+              <TouchCurve
+                label="Patrimoine en fin de mois"
+                testId="net-worth"
+                points={points.map((point) => ({
+                  cents: point.cents,
+                  label: pointLabel(point),
+                }))}
                 active={active}
                 onActive={setActive}
               />

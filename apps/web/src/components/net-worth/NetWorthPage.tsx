@@ -8,9 +8,9 @@ import {
 } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ArrowLeftIcon, LandmarkIcon } from 'lucide-react'
+import { LandmarkIcon } from 'lucide-react'
 import { useState } from 'react'
-import { PageHeader } from '#/components/app-shell'
+import { PageHeader, PageTile } from '#/components/app-shell'
 import {
   dashboardHistoryQuery,
   dashboardOverviewQuery,
@@ -61,19 +61,13 @@ export function NetWorthPage({ period, onPeriodChange }: NetWorthPageProps) {
 
   return (
     <div className="@container space-y-6">
-      <div className="space-y-2">
-        <Link
-          to={ROUTES.dashboard}
-          className="text-muted-foreground hover:text-foreground relative inline-flex items-center gap-1 text-sm pointer-coarse:touch-hitbox"
-        >
-          <ArrowLeftIcon aria-hidden className="size-4" />
-          Tableau de bord
-        </Link>
-        <PageHeader
-          title="Patrimoine net"
-          description="La somme de vos comptes, mois par mois."
-        />
-      </div>
+      <PageHeader
+        title="Patrimoine net"
+        description="La somme de vos comptes, mois par mois."
+        back={{ label: 'Tableau de bord', to: ROUTES.dashboard }}
+        // A tile that goes back (the owner, #1095), no « ← » link above.
+        leading={<PageTile icon={<LandmarkIcon />} back />}
+      />
 
       {failed ? (
         <Alert variant="destructive">

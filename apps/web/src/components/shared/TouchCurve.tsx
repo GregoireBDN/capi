@@ -1,45 +1,35 @@
-import { cn } from '@capi/ui'
 import type { PointerEvent } from 'react'
-import { formatShortMonth } from '#/lib/calendar'
-import { formatSignedWholeEuros, formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '#/lib/money'
 
-/*
- * The dashboard's « Patrimoine » curve (#1177, « B · Le grand chiffre
- * change »), shared with Crypto (#1095): no head of its own, the page's
- * big figure follows the finger and `WorthAside` sits beside it.
- */
-
-/** A point of a value curve: a month end, or today (`month` null). */
-export interface WorthPoint {
+/** One point of the curve: its value and the words for its day. */
+export interface CurvePoint {
   cents: number
-  month: string | null
+  /** « Fin oct. 2026 », « Aujourd’hui ». */
+  label: string
 }
 
 const CURVE_W = 300
 const CURVE_H = 80
 
-/** « Fin oct. 2026 » for a month end, « Aujourd’hui » for today. */
-export function pointLabel(point: WorthPoint): string {
-  return point.month === null
-    ? 'Aujourd’hui'
-    : `Fin ${formatShortMonth(point.month)}`
-}
-
 /**
- * The month ends as a line over a soft area. Touched, dragged, hovered or
+ * The dashboard's curve (#1177), shared with the account pages (#1093):
+ * the month ends as a line over a soft area. Touched, dragged, hovered or
  * moved with the arrow keys, it marks the nearest month end and hands it to
  * `onActive`; let go, `null` (owner, 2026-12-17, #1177 « B · Le grand
  * chiffre change »). Vertical swipes still scroll the page.
  */
-export function WorthCurve({
+export function TouchCurve({
+  label,
+  testId,
   points,
   active,
   onActive,
-  label = 'Patrimoine en fin de mois',
 }: {
-  points: WorthPoint[]
-  /** The slider's accessible name. */
-  label?: string
+  /** What the curve is, for screen readers. */
+  label: string
+  /** `<testId>-curve` and `<testId>-marker`. */
+  testId: string
+  points: CurvePoint[]
   active: number | null
   onActive: (index: number | null) => void
 }) {
@@ -66,8 +56,8 @@ export function WorthCurve({
       aria-valuemin={0}
       aria-valuemax={last}
       aria-valuenow={shown}
-      aria-valuetext={`${pointLabel(points[shown])}, ${formatWholeEuros(points[shown].cents)}`}
-      data-testid="net-worth-curve"
+      aria-valuetext={`${points[shown].label}, ${formatWholeEuros(points[shown].cents)}`}
+      data-testid={`${testId}-curve`}
       className="focus-visible:ring-ring relative h-20 cursor-crosshair touch-pan-y rounded-md outline-none select-none focus-visible:ring-2 focus-visible:ring-offset-4"
       onPointerDown={(event) => onActive(at(event))}
       onPointerMove={(event) => {
@@ -111,7 +101,7 @@ export function WorthCurve({
         // In HTML, so the dot stays round on a stretched curve.
         <span
           aria-hidden
-          data-testid="net-worth-marker"
+          data-testid={`${testId}-marker`}
           className="pointer-events-none absolute inset-y-0 border-l border-dashed border-muted-foreground/60"
           style={{ left: `${(x(active) / CURVE_W) * 100}%` }}
         >
@@ -122,40 +112,5 @@ export function WorthCurve({
         </span>
       )}
     </div>
-  )
-}
-
-/**
- * Beside the big figure, always: what the period gained up to the point
- * shown, and that point's date, « Aujourd’hui » until a month end is
- * touched (owner, 2026-12-17).
- */
-export function WorthAside({
-  gain,
-  label,
-}: {
-  gain: number | null
-  label: string
-}) {
-  return (
-    <span className="block text-right whitespace-nowrap tabular-nums">
-      {gain !== null && (
-        <span
-          data-testid="net-worth-gain"
-          className={cn(
-            'block text-sm font-semibold',
-            gain >= 0 ? 'text-chart-delta-good' : 'text-chart-delta-bad',
-          )}
-        >
-          {formatSignedWholeEuros(gain)}
-        </span>
-      )}
-      <span
-        data-testid="net-worth-date"
-        className="text-muted-foreground block text-xs font-medium"
-      >
-        {label}
-      </span>
-    </span>
   )
 }

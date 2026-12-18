@@ -3,8 +3,9 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { CryptoPortfolioDto, DashboardHistoryDto } from '#/api/types.gen'
 import { dashboardHistoryQuery } from '#/components/dashboard'
-import { PillChoice, pointLabel, WorthCurve } from '#/components/shared'
-import type { WorthPoint } from '#/components/shared'
+import { PillChoice, TouchCurve } from '#/components/shared'
+import type { CurvePoint } from '#/components/shared'
+import { formatShortMonth } from '#/lib/calendar'
 import { formatSignedWholeEuros, formatWholeEuros } from '#/lib/money'
 import { CryptoRing } from './CryptoRing'
 import { deltaTone } from './portfolio-view'
@@ -18,7 +19,7 @@ const PERIODS = [
 type Period = (typeof PERIODS)[number]['value']
 
 /** Each past month end's crypto value, the months without any left out. */
-function cryptoMonthEnds(months: DashboardHistoryDto['months']): WorthPoint[] {
+function cryptoMonthEnds(months: DashboardHistoryDto['months']): CurvePoint[] {
   return months.slice(0, -1).flatMap((month) => {
     const crypto = month.accounts.filter((a) => a.type === 'crypto')
     return crypto.length === 0
@@ -26,7 +27,7 @@ function cryptoMonthEnds(months: DashboardHistoryDto['months']): WorthPoint[] {
       : [
           {
             cents: crypto.reduce((sum, a) => sum + a.balanceCents, 0),
-            month: month.month,
+            label: `Fin ${formatShortMonth(month.month)}`,
           },
         ]
   })
@@ -82,9 +83,9 @@ export function PortfolioSummary({
   const period = periods.some((p) => p.value === picked)
     ? picked
     : periods.at(-1)!.value
-  const points: WorthPoint[] = [
+  const points: CurvePoint[] = [
     ...ends.slice(-period),
-    { cents: data.totals.valueCents, month: null },
+    { cents: data.totals.valueCents, label: 'Aujourd’hui' },
   ]
   const shown = points[active ?? points.length - 1] ?? points.at(-1)!
   const gain = points.length > 1 ? shown.cents - points[0].cents : null
@@ -103,7 +104,7 @@ export function PortfolioSummary({
             active === null ? (
               'Valeur'
             ) : (
-              <WorthLine gain={gain} label={pointLabel(shown)} />
+              <WorthLine gain={gain} label={shown.label} />
             )
           }
           value={formatWholeEuros(shown.cents)}
@@ -113,7 +114,8 @@ export function PortfolioSummary({
       {points.length > 2 && (
         <>
           <Card className="min-w-0 px-3 pt-4 pb-3">
-            <WorthCurve
+            <TouchCurve
+              testId="crypto"
               points={points}
               active={active}
               onActive={setActive}

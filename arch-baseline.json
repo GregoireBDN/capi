@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1785, "lines": 268133 },
+  "sources": { "files": 1787, "lines": 268332 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -215,8 +215,8 @@
       "budget": { "in": 5, "out": 10 },
       "capture": { "in": 0, "out": 7 },
       "categories": { "in": 12, "out": 3 },
-      "crypto": { "in": 3, "out": 8 },
-      "dashboard": { "in": 2, "out": 14 },
+      "crypto": { "in": 3, "out": 9 },
+      "dashboard": { "in": 3, "out": 14 },
       "data-export": { "in": 0, "out": 2 },
       "data-key": { "in": 2, "out": 2 },
       "dates": { "in": 6, "out": 0 },
@@ -967,7 +967,7 @@
       }
     },
     "complex": {
-      "count": 138,
+      "count": 137,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1119,7 +1119,6 @@
           24
         ],
         "apps/web/src/components/admin-users/UserSheet.tsx UserDetail": [16],
-        "apps/web/src/components/app-shell/PageHeader.tsx PageHeader": [16],
         "apps/web/src/components/budget/BudgetEditor.tsx BudgetEditor": [23],
         "apps/web/src/components/budget/BudgetPage.tsx BudgetPage": [23],
         "apps/web/src/components/categories/CategoryPicker.tsx CategoryPicker": [
@@ -2036,5 +2035,5 @@
     }
   },
   "updatedOn": "2026-12-18",
-  "updatedAt": "ad57179"
+  "updatedAt": "b1fa06c"
 }
