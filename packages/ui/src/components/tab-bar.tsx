@@ -50,7 +50,8 @@ const SPRING_EASE = SPRING.replaceAll(',', ', ')
  * Tab Bar
  * The phone's navigation (#709, the owner's « C · Capsule flottante »,
  * refined after the App Store of iOS 26): a clear glass capsule
- * (`glass-lens`) floating near the bottom of the page, which scrolls under
+ * (`glass-lens`, 52px high since the owner's « B · Compact », #1176)
+ * floating near the bottom of the page, which scrolls under
  * it and shows through, blurred; five equal places, the current one on a
  * light blue pill (`--month-band`, E #1088) that slides there on a spring, the home indicator kept clear
  * (`env(safe-area-inset-bottom)`, the capsule sitting over its lower part
@@ -76,7 +77,7 @@ function TabBar({ className, children, ...props }: TabBarProps) {
       <TabBarEdge />
       <ul
         data-sticky-bottom-bar
-        className="glass-lens pointer-events-auto relative mx-auto grid h-[56px] w-[calc(100%-2.75rem)] max-w-[360px] grid-cols-5 items-center rounded-full px-[4px] @max-[22rem]/tab-bar:w-[calc(100%-1rem)] @max-[22rem]/tab-bar:px-[3px]"
+        className="glass-lens pointer-events-auto relative mx-auto grid h-[52px] w-[calc(100%-2.75rem)] max-w-[360px] grid-cols-5 items-center rounded-full px-[4px] @max-[22rem]/tab-bar:w-[calc(100%-1rem)] @max-[22rem]/tab-bar:px-[3px]"
       >
         {current >= 0 && (
           // The pill behind the current place, one fifth wide, moved by its slot.
@@ -163,7 +164,8 @@ function TabBarEdge() {
 
 /**
  * Tab Bar Link
- * One place: its icon alone (26px; the owner's ask, 2026-12-05), its name
+ * One place: its icon alone (24px since « B · Compact », #1176; icons alone
+ * are the owner's ask, 2026-12-05), its name
  * for screen readers only, the whole height of the capsule to the touch.
  * The current one, on the pill, has its icon in primary; the others are in
  * the text colour. Something waiting shows as a count just off the icon's
@@ -185,7 +187,7 @@ function TabBarLink({
     <>
       <span
         data-slot="tab-bar-icon"
-        className="relative flex h-[26px] w-[44px] items-center justify-center [&_svg]:size-[26px] [&_svg]:shrink-0 [&_svg]:[stroke-width:2.1]"
+        className="relative flex h-[24px] w-[44px] items-center justify-center [&_svg]:size-[24px] [&_svg]:shrink-0 [&_svg]:[stroke-width:2]"
       >
         {icon}
         {count !== undefined && count > 0 && (
@@ -230,9 +232,10 @@ function TabBarLink({
 /**
  * Tab Bar Action
  * The place in the middle that acts instead of navigating (the « + »,
- * #709): a round solid key in the primary colour inside the capsule, 48px,
- * its shadow of its own colour (`glass-solid`), named for screen readers
- * only. Its icon turns a quarter on a spring into a ✕ while what it opens
+ * #709): a round solid key in the primary colour inside the capsule, 40px
+ * drawn and 44px to the touch (`touch-hitbox`; 48px until the owner's
+ * « B · Compact », #1176), its shadow of its own colour (`glass-solid`),
+ * named for screen readers only. Its icon turns a quarter on a spring into a ✕ while what it opens
  * is open (`aria-expanded`).
  */
 function TabBarAction({
@@ -249,7 +252,7 @@ function TabBarAction({
       aria-label={label}
       title={label}
       className={cn(
-        'bg-primary text-primary-foreground glass-solid flex size-[48px] shrink-0 items-center justify-center rounded-full select-none [&_svg]:size-[24px] [&_svg]:[stroke-width:2.4]',
+        'bg-primary text-primary-foreground glass-solid touch-hitbox relative flex size-[40px] shrink-0 items-center justify-center rounded-full select-none [&_svg]:size-[21px] [&_svg]:[stroke-width:2.4]',
         '[&_svg]:transition-transform [&_svg]:duration-[320ms] [&_svg]:ease-[cubic-bezier(0.34,1.4,0.64,1)] aria-expanded:[&_svg]:rotate-45 motion-reduce:[&_svg]:transition-none',
         'hover:bg-primary/90 transition-transform active:scale-95',
         'focus-visible:ring-ring/50 outline-none focus-visible:ring-3',

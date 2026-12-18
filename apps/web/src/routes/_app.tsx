@@ -136,7 +136,7 @@ function AppLayout() {
                   <div
                     id="main-content"
                     tabIndex={-1}
-                    className="mx-auto w-full max-w-5xl px-4 pt-5 pb-[calc(2.5rem+var(--page-safe-bottom))] outline-none sm:px-6"
+                    className="mx-auto w-full max-w-5xl px-4 pt-2.5 pb-[calc(2.5rem+var(--page-safe-bottom))] outline-none sm:px-6 md:pt-5"
                   >
                     <Outlet />
                   </div>
