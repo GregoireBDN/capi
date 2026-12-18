@@ -1,8 +1,12 @@
 import { Button, IconDisc } from '@capi/ui'
 import {
   CreditCardIcon,
+  ImageIcon,
+  InboxIcon,
+  KeyRoundIcon,
   MicIcon,
   PlayIcon,
+  ShareIcon,
   SmartphoneIcon,
   TypeIcon,
   ZapIcon,
@@ -177,6 +181,55 @@ const SIRI_STEPS: Step[] = [
     ],
   },
 ]
+
+const IMAGE_STEPS: Step[] = [
+  {
+    icon: <KeyRoundIcon />,
+    color: 'var(--primary)',
+    say: 'Installer',
+    does: [{ verb: 'Avec la clé, installez', tap: 'Capi · capture' }],
+  },
+  {
+    icon: <ImageIcon />,
+    color: 'var(--chart-2)',
+    say: 'Une image',
+    does: [
+      { verb: 'L’app de la banque :', tap: 'Capture d’écran' },
+      { verb: 'Ou le ticket :', tap: 'Photo' },
+    ],
+  },
+  {
+    icon: <ShareIcon />,
+    color: 'var(--chart-3)',
+    say: 'La partager',
+    does: [
+      { verb: 'Touchez', tap: 'Partager' },
+      { verb: 'Choisissez', tap: 'Capi · capture' },
+    ],
+  },
+  {
+    icon: <InboxIcon />,
+    color: 'var(--chart-4)',
+    say: 'Vérifier',
+    does: [{ verb: 'Ils attendent dans', tap: 'À confirmer' }],
+  },
+]
+
+/**
+ * « Capture d’écran ou ticket » (#1020): the share-sheet shortcut reads the
+ * text of a screenshot of the bank app or of a receipt photo on the
+ * iPhone, and sends only that text.
+ */
+export function ImageSheet(props: { open: boolean; onClose: () => void }) {
+  return (
+    <StepsSheet
+      {...props}
+      label="Capture d’écran ou ticket"
+      description="L’image reste sur l’iPhone, seul son texte part."
+      steps={IMAGE_STEPS}
+    />
+  )
+}
 
 /**
  * « Apple Pay » (#1018): the Wallet automation the owner makes once for his

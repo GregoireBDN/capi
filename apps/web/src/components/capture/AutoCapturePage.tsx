@@ -2,6 +2,7 @@ import { Button, IconDisc, ItemRow } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   CreditCardIcon,
+  ImageIcon,
   KeyRoundIcon,
   MicIcon,
   SmartphoneNfcIcon,
@@ -25,15 +26,16 @@ import {
   moveCard,
   refreshAfterCapture,
 } from './queries'
-import { ApplePaySheet, SiriSheet } from './ShortcutSheets'
+import { ApplePaySheet, ImageSheet, SiriSheet } from './ShortcutSheets'
 
-type Opened = 'apple_pay' | 'siri' | null
+type Opened = 'apple_pay' | 'siri' | 'image' | null
 
 /**
  * Réglages › Saisie automatique (#1018, the owner's choice « B · Trois
  * cartes »): whether a capture key is active, in big; one card per thing to
  * install (the « Capi » shortcut with its key, the Apple Pay automation,
- * Siri and the Action button), each opening its few steps; then the cards
+ * Siri and the Action button, the share sheet's « Capi · capture » for a
+ * screenshot or a receipt, #1020), each opening its few steps; then the cards
  * the shortcut has named and the account each pays from.
  */
 export function AutoCapturePage() {
@@ -75,6 +77,13 @@ export function AutoCapturePage() {
             title="Siri et bouton Action"
             subtitle={'«\u00a08 € café\u00a0»'}
             onClick={() => setOpened('siri')}
+          />
+          <InstallRow
+            icon={<ImageIcon />}
+            color="var(--chart-2)"
+            title="Capture d’écran ou ticket"
+            subtitle="Partager l’image à Capi"
+            onClick={() => setOpened('image')}
           />
         </ul>
       </section>
@@ -120,6 +129,7 @@ export function AutoCapturePage() {
         onClose={() => setOpened(null)}
       />
       <SiriSheet open={opened === 'siri'} onClose={() => setOpened(null)} />
+      <ImageSheet open={opened === 'image'} onClose={() => setOpened(null)} />
       <CardSheet
         card={card}
         accounts={cardAccounts(accounts)}

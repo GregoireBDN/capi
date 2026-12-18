@@ -9,14 +9,17 @@ import { DatabaseService } from '#/database/database.service'
 import { captureCardsTable } from '#/database/schema'
 import { CAPTURE_CARD_NAME_MAX } from '#/database/schema'
 import { knownCards, placeCard } from './capture-cards'
-import { readCapturedAmount } from './capture-amount'
+import { parisToday } from '#/common/calendar'
+import { type CapturedAmount, readCapturedAmount } from './capture-amount'
+import { type ImageSource, readImageText } from './capture-image'
 import { readPhrase, readWalletText } from './capture-phrase'
 import { CaptureService } from './capture.service'
 import { CAPTURE_MERCHANT_MAX } from './dto/capture.dto'
-import type {
-  CaptureCardsDto,
-  PhoneCaptureDto,
-  PhoneCaptureResultDto,
+import {
+  type CaptureCardsDto,
+  PHONE_TEXT_MAX,
+  type PhoneCaptureDto,
+  type PhoneCaptureResultDto,
 } from './dto/phone-capture.dto'
 
 /**
@@ -29,12 +32,60 @@ export const PHONE_ERRORS = {
   APPLE_PAY:
     'Capi n’a pas trouvé le montant. Vérifiez l’automatisation : montant, marchand, carte, une par ligne.',
   AMOUNT: 'Ce montant n’est pas valide.',
+  TOO_LONG: 'Ce texte est trop long pour un paiement.',
+  IMAGE: 'Capi n’a trouvé aucun paiement sur cette image.',
 } as const
+
+/** Unreadable lines quoted in the phone's message, at most. */
+const UNREADABLE_SHOWN = 3
 
 const EUROS = new Intl.NumberFormat('fr-FR', {
   style: 'currency',
   currency: 'EUR',
 })
+
+/** An amount as the phone shows it: `8,50 €`, or `18,99 USD` as typed. */
+function shownAmount(amount: CapturedAmount): string {
+  return amount.capturedAmount === null
+    ? EUROS.format(Math.abs(amount.amountCents) / 100)
+    : `${amount.capturedAmount.replace('-', '').replace('.', ',')} ${amount.capturedCurrency}`
+}
+
+const plural = (n: number, one: string, many: string) =>
+  `${n} ${n === 1 ? one : many}`
+
+/**
+ * What the phone shows after an image (#1020): the payment when it was
+ * the only one, else how many; those already there; the lines not read.
+ */
+function imageNoted(
+  {
+    created,
+    skipped,
+    unreadable,
+  }: { created: number; skipped: number; unreadable: readonly string[] },
+  only: () => string,
+): string {
+  const parts = [
+    created === 0
+      ? 'Déjà noté, rien de nouveau'
+      : created === 1 && skipped === 0
+        ? only()
+        : plural(created, 'paiement noté', 'paiements notés'),
+  ]
+  if (created > 0 && skipped > 0) {
+    parts.push(plural(skipped, 'déjà noté', 'déjà notés'))
+  }
+  if (unreadable.length > 0) {
+    const quoted = unreadable
+      .slice(0, UNREADABLE_SHOWN)
+      .map((line) => `«\u00a0${line}\u00a0»`)
+      .join(', ')
+    const more = unreadable.length > UNREADABLE_SHOWN ? '…' : ''
+    parts.push(`Illisible : ${quoted}${more}`)
+  }
+  return parts.join(' · ')
+}
 
 /**
  * The « Capi » shortcut (#1018): a phrase said to Siri or typed, or the
@@ -57,6 +108,12 @@ export class PhoneCaptureService {
     dto: PhoneCaptureDto,
     now: Date = new Date(),
   ): Promise<PhoneCaptureResultDto> {
+    if (dto.source === 'screenshot' || dto.source === 'photo') {
+      return this.noteImage(dto.text, dto.source, now)
+    }
+    if (dto.text.length > PHONE_TEXT_MAX) {
+      throw new BadRequestException(PHONE_ERRORS.TOO_LONG)
+    }
     const read =
       dto.source === 'dictation'
         ? readPhrase(dto.text)
@@ -91,11 +148,53 @@ export class PhoneCaptureService {
       },
       now,
     )
-    const shown =
-      amount.capturedAmount === null
-        ? EUROS.format(Math.abs(amount.amountCents) / 100)
-        : `${amount.capturedAmount.replace('-', '').replace('.', ',')} ${amount.capturedCurrency}`
-    return { id: result.lines[0].id, noted: `${shown} · ${merchant}` }
+    return {
+      id: result.lines[0].id,
+      noted: `${shownAmount(amount)} · ${merchant}`,
+      skipped: 0,
+      unreadable: [],
+    }
+  }
+
+  /**
+   * The text iOS read from a screenshot or a receipt photo (#1020): every
+   * payment it shows, except those already in Capi. The key of each line
+   * is its own; what makes a second share add nothing is the check
+   * against the rows already there.
+   */
+  private async noteImage(
+    text: string,
+    sent: ImageSource,
+    now: Date,
+  ): Promise<PhoneCaptureResultDto> {
+    const reading = readImageText(text, sent, parisToday(now))
+    if (reading.payments.length === 0) {
+      throw new BadRequestException(PHONE_ERRORS.IMAGE)
+    }
+    const lines = reading.payments.map((payment) => ({
+      ...payment,
+      merchant: payment.merchant.slice(0, CAPTURE_MERCHANT_MAX),
+      source: reading.source,
+      key: `image:${randomUUID()}`,
+    }))
+    let amounts: CapturedAmount[]
+    try {
+      amounts = lines.map((line) =>
+        readCapturedAmount(line.amount, line.currency),
+      )
+    } catch {
+      throw new BadRequestException(PHONE_ERRORS.AMOUNT)
+    }
+    const { created, skipped } = await this.capture.captureNew(lines, now)
+    return {
+      id: created[0] ?? null,
+      noted: imageNoted(
+        { created: created.length, skipped, unreadable: reading.unreadable },
+        () => `${shownAmount(amounts[0])} · ${lines[0].merchant}`,
+      ),
+      skipped,
+      unreadable: reading.unreadable,
+    }
   }
 
   /** The cards already placed, by name. */

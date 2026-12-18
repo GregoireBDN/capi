@@ -27,7 +27,9 @@ const REVOKED_KEY = `fin_pat_${'x'.repeat(43)}`
 describe('POST /api/capture/phone (HTTP)', () => {
   let app: NestFastifyApplication
   const phone = {
-    note: vi.fn(() => Promise.resolve({ id: 'line-1', noted: '8,00 € · Café' })),
+    note: vi.fn(() =>
+      Promise.resolve({ id: 'line-1', noted: '8,00 € · Café' }),
+    ),
   }
 
   beforeAll(async () => {
@@ -117,7 +119,10 @@ describe('POST /api/capture/phone (HTTP)', () => {
   })
 
   it('refuses another source than the shortcut’s', async () => {
-    const response = await send(CAPTURE_KEY, { text: '8 € café', source: 'photo' })
+    const response = await send(CAPTURE_KEY, {
+      text: '8 € café',
+      source: 'claude',
+    })
     expect(response.statusCode).toBe(400)
   })
 })

@@ -14,6 +14,7 @@ import { parisToday } from '#/common/calendar'
 import { DatabaseService } from '#/database/database.service'
 import { categoriesTable, transactionsTable } from '#/database/schema'
 import { checkDate, defaultAccount, manualDedupeHash } from '#/transactions'
+import { rowAlreadyThere } from './capture-already'
 import { readCapturedAmount } from './capture-amount'
 import {
   cardKey,
@@ -51,6 +52,18 @@ interface ReadLine {
   capturedCurrency: string | null
 }
 
+/** Every line read and checked before anything is written. */
+function readLines(lines: readonly CaptureLineDto[], now: Date): ReadLine[] {
+  return lines.map((line): ReadLine => {
+    const amount = readCapturedAmount(line.amount, line.currency)
+    return {
+      line,
+      day: checkDate(line.day ?? parisToday(now), now),
+      ...amount,
+    }
+  })
+}
+
 /**
  * Payments captured on the phone (#1017): each line becomes a manual
  * transaction « à confirmer » on the first checking account, filed by the
@@ -77,20 +90,9 @@ export class CaptureService {
     dto: CaptureDto,
     now: Date = new Date(),
   ): Promise<CaptureResultDto> {
-    const read = dto.lines.map((line): ReadLine => {
-      const amount = readCapturedAmount(line.amount, line.currency)
-      return {
-        line,
-        day: checkDate(line.day ?? parisToday(now), now),
-        ...amount,
-      }
-    })
+    const read = readLines(dto.lines, now)
     const lines = await this.db.transaction(async (tx) => {
-      const target: WriteTarget = {
-        accountId: await defaultAccount(tx),
-        cards: await knownCards(tx),
-        ruleSet: await this.rules.loadRuleSet(tx),
-      }
+      const target = await this.targetOf(tx)
       const written: CaptureResultDto['lines'] = []
       for (const entry of read) {
         written.push(await this.write(tx, target, entry))
@@ -100,6 +102,59 @@ export class CaptureService {
     return { lines }
   }
 
+  /**
+   * Payments read from an image (#1020): each one already there (captured
+   * another way, or imported) is skipped, so sharing the same screenshot
+   * twice adds nothing; two identical payments of a screen stay two. All
+   * lines or none, like `capture`.
+   */
+  async captureNew(
+    lines: readonly CaptureLineDto[],
+    now: Date = new Date(),
+  ): Promise<{ created: string[]; skipped: number }> {
+    const read = readLines(lines, now)
+    return this.db.transaction(async (tx) => {
+      const target = await this.targetOf(tx)
+      const taken: string[] = []
+      const created: string[] = []
+      for (const entry of read) {
+        const there = await rowAlreadyThere(
+          tx,
+          {
+            ...entry,
+            accountId: this.accountOf(target, entry.line),
+            merchant: entry.line.merchant,
+          },
+          taken,
+        )
+        if (there) {
+          taken.push(there)
+          continue
+        }
+        const { id } = await this.write(tx, target, entry)
+        taken.push(id)
+        created.push(id)
+      }
+      return { created, skipped: read.length - created.length }
+    })
+  }
+
+  private async targetOf(tx: Tx): Promise<WriteTarget> {
+    return {
+      accountId: await defaultAccount(tx),
+      cards: await knownCards(tx),
+      ruleSet: await this.rules.loadRuleSet(tx),
+    }
+  }
+
+  /** A line's account: its card's when the card is placed, else the default. */
+  private accountOf(target: WriteTarget, line: CaptureLineDto): string {
+    return (
+      (line.card && target.cards.get(cardKey(line.card))?.accountId) ??
+      target.accountId
+    )
+  }
+
   private async write(
     tx: Tx,
     target: WriteTarget,
@@ -107,9 +162,7 @@ export class CaptureService {
   ): Promise<CaptureResultDto['lines'][number]> {
     const { line } = entry
     const { ruleSet } = target
-    const accountId =
-      (line.card && target.cards.get(cardKey(line.card))?.accountId) ??
-      target.accountId
+    const accountId = this.accountOf(target, line)
     const t = transactionsTable
     const [existing] = await tx
       .select({ id: t.id })

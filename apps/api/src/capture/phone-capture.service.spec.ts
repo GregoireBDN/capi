@@ -11,6 +11,7 @@ import * as schema from '#/database/schema'
 import {
   accountsTable,
   captureCardsTable,
+  importsTable,
   transactionsTable,
 } from '#/database/schema'
 import { acceptedTerms, usersTable } from '#/user/user.schema'
@@ -84,6 +85,12 @@ describe.skipIf(!process.env.DATABASE_URL)(
         })
     }
 
+    /** A note's line: an image may note none, a phrase always one. */
+    function idOf(id: string | null): string {
+      if (id === null) throw new Error('No line noted')
+      return id
+    }
+
     async function row(tx: Tx, id: string) {
       const [stored] = await tx
         .select()
@@ -99,7 +106,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
           NOW,
         )
         expect(result.noted).toBe('8,50\u00a0€ · Café')
-        expect(await row(tx, result.id)).toMatchObject({
+        expect(await row(tx, idOf(result.id))).toMatchObject({
           accountId: checking,
           amountCents: -850,
           rawLabel: 'Café',
@@ -121,7 +128,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
           { text: 'café 2', source: 'dictation' },
           NOW,
         )
-        expect(second.id).not.toBe(first.id)
+        expect(idOf(second.id)).not.toBe(idOf(first.id))
       })
     })
 
@@ -132,7 +139,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
           NOW,
         )
         expect(result.noted).toBe('18,99 USD · Diner')
-        expect(await row(tx, result.id)).toMatchObject({
+        expect(await row(tx, idOf(result.id))).toMatchObject({
           amountCents: 0,
           capturedAmount: '-18.990',
           capturedCurrency: 'USD',
@@ -174,25 +181,27 @@ describe.skipIf(!process.env.DATABASE_URL)(
           { text: '3,10 €\nKiosque\nvisa  test', source: 'apple_pay' },
           NOW,
         )
-        expect((await row(tx, first.id)).accountId).toBe(checking)
+        expect((await row(tx, idOf(first.id))).accountId).toBe(checking)
         let inbox = await capture.inbox()
         expect(inbox.lines.map((line) => line.newCard)).toEqual([true, true])
 
-        await capture.confirm(first.id, { accountId: joint })
-        expect(await row(tx, first.id)).toMatchObject({
+        await capture.confirm(idOf(first.id), { accountId: joint })
+        expect(await row(tx, idOf(first.id))).toMatchObject({
           accountId: joint,
           toConfirm: false,
         })
         // The card's other waiting line followed it.
-        expect((await row(tx, second.id)).accountId).toBe(joint)
+        expect((await row(tx, idOf(second.id))).accountId).toBe(joint)
         inbox = await capture.inbox()
-        expect(inbox.lines).toMatchObject([{ id: second.id, newCard: false }])
+        expect(inbox.lines).toMatchObject([
+          { id: idOf(second.id), newCard: false },
+        ])
 
         const third = await phone.note(
           { text: '5 €\nCafé\nVISA TEST', source: 'apple_pay' },
           NOW,
         )
-        expect((await row(tx, third.id)).accountId).toBe(joint)
+        expect((await row(tx, idOf(third.id))).accountId).toBe(joint)
         expect((await phone.cards()).cards).toEqual([
           { id: expect.any(String), name: 'Visa Test', accountId: joint },
         ])
@@ -205,16 +214,16 @@ describe.skipIf(!process.env.DATABASE_URL)(
           { text: '4 €\nCafé\nCarte test', source: 'apple_pay' },
           NOW,
         )
-        await capture.confirm(first.id, { accountId: joint })
+        await capture.confirm(idOf(first.id), { accountId: joint })
         const waiting = await phone.note(
           { text: '6 €\nCafé\nCarte test', source: 'apple_pay' },
           NOW,
         )
         const [card] = (await phone.cards()).cards
         await phone.moveCard(card.id, checking)
-        expect((await row(tx, waiting.id)).accountId).toBe(checking)
+        expect((await row(tx, idOf(waiting.id))).accountId).toBe(checking)
         // A line already confirmed stays where it was filed.
-        expect((await row(tx, first.id)).accountId).toBe(joint)
+        expect((await row(tx, idOf(first.id))).accountId).toBe(joint)
 
         await phone.forgetCard(card.id)
         expect((await phone.cards()).cards).toEqual([])
@@ -236,9 +245,9 @@ describe.skipIf(!process.env.DATABASE_URL)(
           .set({ archivedAt: NOW })
           .where(eq(accountsTable.id, joint))
         await expect(
-          capture.confirm(line.id, { accountId: joint }),
+          capture.confirm(idOf(line.id), { accountId: joint }),
         ).rejects.toBeInstanceOf(BadRequestException)
-        expect((await row(tx, line.id)).toConfirm).toBe(true)
+        expect((await row(tx, idOf(line.id))).toConfirm).toBe(true)
         expect(await tx.select().from(captureCardsTable)).toEqual([])
       })
     })
@@ -265,6 +274,186 @@ describe.skipIf(!process.env.DATABASE_URL)(
         ).rejects.toMatchObject({
           cause: { constraint_name: 'capture_cards_account_id_owner_fk' },
         })
+      })
+    })
+
+    /** A bank app screen as the phone reads it (synthetic). */
+    const SCREEN = [
+      'Solde',
+      '1 234,56 €',
+      "Aujourd'hui",
+      'CAFE DE LA GARE',
+      '-2,10 €',
+      'CAFE DE LA GARE',
+      '-2,10 €',
+      'Mardi 10 novembre',
+      'LIBRAIRIE EXEMPLE -12,90 €',
+      'XQZ',
+    ].join('\n')
+
+    const lines = (tx: Tx) =>
+      tx
+        .select({
+          day: transactionsTable.bookingDate,
+          amountCents: transactionsTable.amountCents,
+          label: transactionsTable.rawLabel,
+          source: transactionsTable.captureSource,
+          toConfirm: transactionsTable.toConfirm,
+        })
+        .from(transactionsTable)
+        .orderBy(transactionsTable.bookingDate)
+
+    it('notes every payment of a bank screen « à confirmer », identical ones too', async () => {
+      await withFixture(async ({ tx, phone }) => {
+        const result = await phone.note(
+          { text: SCREEN, source: 'screenshot' },
+          NOW,
+        )
+        expect(result).toMatchObject({
+          noted: '3 paiements notés',
+          skipped: 0,
+          unreadable: [],
+        })
+        expect(await lines(tx)).toEqual([
+          {
+            day: '2026-11-10',
+            amountCents: -1290,
+            label: 'LIBRAIRIE EXEMPLE',
+            source: 'screenshot',
+            toConfirm: true,
+          },
+          {
+            day: '2026-11-12',
+            amountCents: -210,
+            label: 'CAFE DE LA GARE',
+            source: 'screenshot',
+            toConfirm: true,
+          },
+          {
+            day: '2026-11-12',
+            amountCents: -210,
+            label: 'CAFE DE LA GARE',
+            source: 'screenshot',
+            toConfirm: true,
+          },
+        ])
+      })
+    })
+
+    it('adds nothing when the same screenshot is shared twice', async () => {
+      await withFixture(async ({ tx, phone }) => {
+        await phone.note({ text: SCREEN, source: 'screenshot' }, NOW)
+        const again = await phone.note(
+          { text: SCREEN, source: 'screenshot' },
+          NOW,
+        )
+        expect(again).toEqual({
+          id: null,
+          noted: 'Déjà noté, rien de nouveau',
+          skipped: 3,
+          unreadable: [],
+        })
+        expect(await lines(tx)).toHaveLength(3)
+      })
+    })
+
+    it('skips a payment already imported or captured by Apple Pay, not another one', async () => {
+      await withFixture(async ({ tx, phone, checking }) => {
+        // The statement's row, booked a day after the screen's day.
+        const [statement] = await tx
+          .insert(importsTable)
+          .values({
+            accountId: checking,
+            source: 'cic_csv',
+            fileName: 'releve-fictif.csv',
+            fileHash: 'f'.repeat(64),
+          })
+          .returning({ id: importsTable.id })
+        await tx.insert(transactionsTable).values({
+          importId: statement.id,
+          accountId: checking,
+          bookingDate: '2026-11-11',
+          amountCents: -1290,
+          rawLabel: 'PAIEMENT CB 1011 PARIS LIBRAIRIE EXEMPLE',
+          kind: 'expense',
+          dedupeHash: `test:${crypto.randomUUID()}`,
+        })
+        // One coffee already noted with Apple Pay.
+        await phone.note(
+          { text: '2,10 €\nCafé de la Gare\nCarte test', source: 'apple_pay' },
+          NOW,
+        )
+        // Same amount and day, another café: a payment of its own.
+        await phone.note(
+          { text: '2,10 € café du coin', source: 'dictation' },
+          NOW,
+        )
+        const result = await phone.note(
+          { text: SCREEN, source: 'screenshot' },
+          NOW,
+        )
+        expect(result).toMatchObject({
+          noted: '1 paiement noté · 2 déjà notés',
+          skipped: 2,
+        })
+        expect(
+          (await lines(tx)).filter((line) => line.source === 'screenshot'),
+        ).toHaveLength(1)
+      })
+    })
+
+    it('notes a receipt photo as one line and lists what it could not read', async () => {
+      await withFixture(async ({ tx, phone }) => {
+        const result = await phone.note(
+          {
+            text: 'EPICERIE EXEMPLE\nPAIN 1,20\nTOTAL 1,20 €\nLe 11/11/2026',
+            source: 'photo',
+          },
+          NOW,
+        )
+        expect(result.noted).toBe('1,20\u00a0€ · EPICERIE EXEMPLE')
+        expect(await lines(tx)).toEqual([
+          {
+            day: '2026-11-11',
+            amountCents: -120,
+            label: 'EPICERIE EXEMPLE',
+            source: 'photo',
+            toConfirm: true,
+          },
+        ])
+        await expect(
+          phone.note(
+            { text: 'FROMAGERIE\nCOMTE 8,40\nBRIE 5,10', source: 'photo' },
+            NOW,
+          ),
+        ).rejects.toThrow(PHONE_ERRORS.IMAGE)
+      })
+    })
+
+    it('says which lines it could not read', async () => {
+      await withFixture(async ({ phone }) => {
+        const result = await phone.note(
+          {
+            text: 'Hier\nPRESSING -7,00\n-3,00 €\n-4,00 €\nCORDONNERIE',
+            source: 'screenshot',
+          },
+          NOW,
+        )
+        expect(result.unreadable).toEqual(['CORDONNERIE', '-3,00 €', '-4,00 €'])
+        expect(result.noted).toBe(
+          '7,00\u00a0€ · PRESSING · Illisible : «\u00a0CORDONNERIE\u00a0», «\u00a0-3,00 €\u00a0», «\u00a0-4,00 €\u00a0»',
+        )
+      })
+    })
+
+    it('refuses a phrase longer than a payment', async () => {
+      await withFixture(async ({ phone }) => {
+        await expect(
+          phone.note(
+            { text: `8 € ${'café '.repeat(120)}`, source: 'dictation' },
+            NOW,
+          ),
+        ).rejects.toThrow(PHONE_ERRORS.TOO_LONG)
       })
     })
   },
