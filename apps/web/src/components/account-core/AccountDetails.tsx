@@ -1,12 +1,7 @@
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
   cn,
-  ItemList,
-  ItemListGroup,
-  ItemListRow,
+  IconDisc,
+  ItemRow,
   Sheet,
   SheetContent,
   useIsMobile,
@@ -21,6 +16,7 @@ import {
   FORM_SHEET_SIDE,
   SheetScroll,
 } from '#/components/sheets'
+import { SectionTitle } from '#/components/shared'
 
 /** One panel of an account that is read now and then (#447). */
 export interface AccountDetail {
@@ -62,53 +58,54 @@ export function AccountDetails({
   const current = shown.find((item) => item.id === opened?.id)
 
   return (
-    <Card role="region" aria-label="Plus d’informations" className="min-w-0">
-      <CardHeader>
-        <CardTitle>Plus d’informations</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <ItemList>
-          <ItemListGroup>
-            {shown.map((item) => (
-              <ItemListRow
-                key={item.id}
-                asChild
-                icon={<item.icon />}
-                iconClassName={
-                  item.warning
-                    ? 'bg-warning/15 text-warning-foreground dark:text-warning'
-                    : undefined
-                }
-                // A long name (« Relevés de portefeuille ») wraps between
-                // its words on a phone rather than being cut.
-                title={
-                  <span className="break-normal whitespace-normal">
-                    {item.label}
+    // One card per row (the owner, 2026-12-18: « chaque élément a un
+    // truc »), its title on the page.
+    <section
+      aria-labelledby="account-details-title"
+      className="min-w-0 space-y-1.5"
+    >
+      <SectionTitle id="account-details-title" title="Plus d’informations" />
+      <ul className="space-y-2" aria-label="Plus d’informations">
+        {shown.map((item) => (
+          <li key={item.id}>
+            <ItemRow
+              variant="card"
+              leading={
+                <IconDisc
+                  size="lg"
+                  className={
+                    item.warning
+                      ? 'bg-warning/15 text-warning-foreground dark:text-warning'
+                      : undefined
+                  }
+                >
+                  <item.icon />
+                </IconDisc>
+              }
+              // A long name (« Relevés de portefeuille ») wraps between its
+              // words on a phone rather than being cut.
+              title={
+                <span className="break-normal whitespace-normal">
+                  {item.label}
+                </span>
+              }
+              subtitle={
+                item.summary === undefined ? undefined : (
+                  <span
+                    className={cn(
+                      item.warning &&
+                        'text-warning-foreground dark:text-warning font-medium',
+                    )}
+                  >
+                    {item.summary}
                   </span>
-                }
-                subtitle={
-                  item.summary === undefined ? undefined : (
-                    <span
-                      className={cn(
-                        item.warning &&
-                          'text-warning-foreground dark:text-warning font-medium',
-                      )}
-                    >
-                      {item.summary}
-                    </span>
-                  )
-                }
-              >
-                <button
-                  type="button"
-                  className="w-full text-left"
-                  onClick={() => setOpened({ id: item.id, open: true })}
-                />
-              </ItemListRow>
-            ))}
-          </ItemListGroup>
-        </ItemList>
-      </CardContent>
+                )
+              }
+              onClick={() => setOpened({ id: item.id, open: true })}
+            />
+          </li>
+        ))}
+      </ul>
 
       <Sheet
         open={opened?.open === true && current !== undefined}
@@ -133,6 +130,6 @@ export function AccountDetails({
           )}
         </SheetContent>
       </Sheet>
-    </Card>
+    </section>
   )
 }

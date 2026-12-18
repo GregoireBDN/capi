@@ -196,7 +196,9 @@ export function UploadCard({
 
   return (
     <Card>
-      <CardContent className="space-y-4">
+      {/* No dashed well inside the card (E, #1093): its edge shows only
+          while a file is dragged over it. */}
+      <CardContent className="space-y-4 [&_.border-dashed:not([data-dragging])]:border-transparent">
         {mapping ? (
           <ProfileMappingForm
             file={mapping.file}

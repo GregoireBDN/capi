@@ -48,19 +48,7 @@ export function SalaryPage({
   const [editing, setEditing] = useState<Editing>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const opened = data?.payslips.find((p) => p.id === openId) ?? null
-  // The cheque's month, in the title like Bilan (the owner, 2026-12-18):
-  // the latest payslip's until a key or the picker moves it; a month of
-  // another year loads that year.
-  const [chosenMonth, setChosenMonth] = useState<string | null>(null)
-  const month = chosenMonth ?? data?.payslips.at(0)?.payMonth ?? null
-  const selectMonth = (target: string) => {
-    setChosenMonth(target)
-    const targetYear = Number(target.slice(0, 4))
-    if (data?.year && targetYear !== data.year) onYearChange(targetYear)
-  }
-  const monthKeys = month
-    ? { month, onMonthChange: selectMonth, max: currentMonth() }
-    : null
+  const { month, monthKeys } = useChequeMonth(data, onYearChange)
 
   return (
     <div className="@container space-y-6">
@@ -76,23 +64,7 @@ export function SalaryPage({
           )
         }
         trailing={monthKeys && <MonthTitleKeys {...monthKeys} />}
-        actions={[
-          {
-            label: 'Ajouter une fiche de paie',
-            icon: <ReceiptTextIcon />,
-            onSelect: () => setEditing({ kind: 'payslip' }),
-            primary: true,
-          },
-          ...(data?.salary.categoryId
-            ? [
-                {
-                  label: 'Salaire prévu',
-                  icon: <PencilIcon />,
-                  onSelect: () => setEditing({ kind: 'salary' }),
-                },
-              ]
-            : []),
-        ]}
+        actions={headerActions(data, setEditing)}
       />
       {query.isError && !data ? (
         <Alert variant="destructive">
@@ -156,6 +128,50 @@ export function SalaryPage({
       />
     </div>
   )
+}
+
+/**
+ * The cheque's month, in the title like Bilan (the owner, 2026-12-18): the
+ * latest payslip's until a key or the picker moves it; a month of another
+ * year loads that year.
+ */
+function useChequeMonth(
+  data: PayslipYearDto | undefined,
+  onYearChange: (year: number) => void,
+) {
+  const [chosen, setChosen] = useState<string | null>(null)
+  const month = chosen ?? data?.payslips.at(0)?.payMonth ?? null
+  const onMonthChange = (target: string) => {
+    setChosen(target)
+    const targetYear = Number(target.slice(0, 4))
+    if (data?.year && targetYear !== data.year) onYearChange(targetYear)
+  }
+  const monthKeys = month ? { month, onMonthChange, max: currentMonth() } : null
+  return { month, monthKeys }
+}
+
+/** « Ajouter une fiche de paie », and « Salaire prévu » once it has a category. */
+function headerActions(
+  data: PayslipYearDto | undefined,
+  setEditing: (editing: Editing) => void,
+) {
+  return [
+    {
+      label: 'Ajouter une fiche de paie',
+      icon: <ReceiptTextIcon />,
+      onSelect: () => setEditing({ kind: 'payslip' }),
+      primary: true,
+    },
+    ...(data?.salary.categoryId
+      ? [
+          {
+            label: 'Salaire prévu',
+            icon: <PencilIcon />,
+            onSelect: () => setEditing({ kind: 'salary' }),
+          },
+        ]
+      : []),
+  ]
 }
 
 /**

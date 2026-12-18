@@ -1,17 +1,9 @@
-import {
-  AreaChart,
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  EmptyState,
-} from '@capi/ui'
+import { AreaChart, Button, Card, CardContent, EmptyState } from '@capi/ui'
 import { LineChartIcon, PlusIcon } from 'lucide-react'
 import type { ChartConfig } from '@capi/ui'
 import type { SnapshotDto } from '#/api/types.gen'
 import { formatCalendarDate } from '#/lib/money'
+import { SectionTitle } from '#/components/shared'
 
 const investmentConfig = {
   value: { label: 'Valeur', color: 'var(--chart-1)' },
@@ -50,54 +42,52 @@ export function ValueChart({
   }))
 
   return (
-    <Card className="min-w-0">
-      <CardHeader>
-        <CardTitle>Historique</CardTitle>
-        <CardDescription>
-          {showContributions
-            ? 'Valeur et montant investi à chaque relevé.'
-            : withContributions
-              ? 'Valeur à chaque relevé.'
-              : 'Soldes de relevés enregistrés.'}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        {snapshots.length < 2 ? (
-          <EmptyState
-            variant="inline"
-            icon={<LineChartIcon />}
-            title="Une seule valeur"
-            actions={
-              onAdd && (
-                <Button iconStart={<PlusIcon />} onClick={onAdd}>
-                  Ajouter une valeur
-                </Button>
-              )
-            }
-          />
-        ) : (
-          <AreaChart
-            data={data}
-            index="date"
-            config={
-              showContributions
-                ? investmentConfig
-                : withContributions
-                  ? valueConfig
-                  : cashConfig
-            }
-            indexScale="time"
-            tooltipIndexFormatter={formatCalendarDate}
-            indexLabel="Date"
-            label={
-              showContributions
-                ? 'Valeur et montant investi du compte à chaque relevé'
-                : 'Valeur du compte à chaque relevé'
-            }
-            height={220}
-          />
-        )}
-      </CardContent>
-    </Card>
+    // The title above the card, the curve's legend says what is drawn (E,
+    // #1093).
+    <section
+      aria-labelledby="account-history-title"
+      className="min-w-0 space-y-1.5"
+    >
+      <SectionTitle id="account-history-title" title="Historique" />
+      <Card className="min-w-0 py-4">
+        <CardContent className="px-4">
+          {snapshots.length < 2 ? (
+            <EmptyState
+              variant="inline"
+              icon={<LineChartIcon />}
+              title="Une seule valeur"
+              actions={
+                onAdd && (
+                  <Button iconStart={<PlusIcon />} onClick={onAdd}>
+                    Ajouter une valeur
+                  </Button>
+                )
+              }
+            />
+          ) : (
+            <AreaChart
+              data={data}
+              index="date"
+              config={
+                showContributions
+                  ? investmentConfig
+                  : withContributions
+                    ? valueConfig
+                    : cashConfig
+              }
+              indexScale="time"
+              tooltipIndexFormatter={formatCalendarDate}
+              indexLabel="Date"
+              label={
+                showContributions
+                  ? 'Valeur et montant investi du compte à chaque relevé'
+                  : 'Valeur du compte à chaque relevé'
+              }
+              height={220}
+            />
+          )}
+        </CardContent>
+      </Card>
+    </section>
   )
 }

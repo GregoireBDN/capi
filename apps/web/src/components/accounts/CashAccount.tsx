@@ -1,37 +1,28 @@
-import { Button, Card, CardContent, EmptyState, Skeleton } from '@capi/ui'
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { Button, EmptyState, Skeleton } from '@capi/ui'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
-  ArrowLeftRightIcon,
   ChevronRightIcon,
   FileUpIcon,
   RepeatIcon,
   TriangleAlertIcon,
 } from 'lucide-react'
-import { useState } from 'react'
 import type {
   AccountDto,
   BalanceHistoryDto,
   ImportSummaryDto,
   RecurringItemDto,
 } from '#/api/types.gen'
-import { DashboardCardHeader, SeeLink } from '#/components/shared'
+import { SeeLink } from '#/components/shared'
 import { importsQuery } from '#/components/import'
 import {
   formatAmountPerPeriod,
   useRecurringList,
 } from '#/components/subscriptions'
-import {
-  transactionListQuery,
-  RuleFromCorrectionDialog,
-  RuleOfferBanner,
-  TransactionRow,
-  useTransactionActions,
-} from '#/components/transactions'
 import { formatCents } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { plural } from '#/lib/plural'
-import { categoriesQuery, isBankAccount } from '#/lib/queries'
+import { isBankAccount } from '#/lib/queries'
 import { AccountEnvelopesCardIfOn } from '#/components/envelopes'
 import { ROUTES } from '#/lib/routes'
 import {
@@ -41,10 +32,9 @@ import {
 } from '#/components/account-core'
 import type { AccountDetail } from '#/components/account-core'
 import { todayInParis } from '#/components/dates'
-import { BalanceCard, BalanceChart, signed } from './CashBalanceCard'
+import { BalanceCard, signed } from './CashBalanceCard'
+import { LatestTransactions } from './LatestTransactions'
 
-/** Latest transactions listed on the page. */
-const LATEST_TRANSACTIONS = 8
 /** Latest imports listed on the page. */
 const LATEST_IMPORTS = 3
 
@@ -102,7 +92,6 @@ export function CashAccount({
       {isBankAccount(account) && (
         <AccountEnvelopesCardIfOn accountId={account.id} writable={writable} />
       )}
-      {history.data && <BalanceChart history={history.data} today={today} />}
       <LatestTransactions
         account={account}
         writable={writable}
@@ -116,120 +105,6 @@ export function CashAccount({
 }
 
 /* ------------------------------------------------------------------------ */
-
-/** The latest transactions, as on Opérations, edited in place. */
-function LatestTransactions({
-  account,
-  writable,
-  onImport,
-}: {
-  account: AccountDto
-  writable: boolean
-  onImport: () => void
-}) {
-  const categories = useQuery(categoriesQuery)
-  const list = useInfiniteQuery(
-    transactionListQuery({ accountId: account.id }, 'date_desc'),
-  )
-  const categoryList = categories.data ?? []
-  const actions = useTransactionActions(categoryList)
-  const [ruleDialogOpen, setRuleDialogOpen] = useState(false)
-  const items = (list.data?.pages[0]?.items ?? []).slice(0, LATEST_TRANSACTIONS)
-  const total = list.data?.pages[0]?.total ?? 0
-
-  return (
-    <Card
-      role="region"
-      className="min-w-0"
-      aria-labelledby="account-latest-title"
-    >
-      <DashboardCardHeader
-        id="account-latest-title"
-        title="Dernières opérations"
-        link={
-          total > 0
-            ? {
-                label: 'Tout voir',
-                to: ROUTES.transactions,
-                search: { account: account.id },
-              }
-            : undefined
-        }
-      />
-      <CardContent className="@container">
-        {list.isPending ? (
-          <div className="space-y-2" aria-busy="true">
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-          </div>
-        ) : list.isError ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <p className="text-destructive">
-              Impossible de charger les opérations.
-            </p>
-            <Button
-              size="sm"
-              outline
-              variant="secondary"
-              onClick={() => void list.refetch()}
-            >
-              Réessayer
-            </Button>
-          </div>
-        ) : items.length === 0 ? (
-          <EmptyState
-            variant="inline"
-            icon={<ArrowLeftRightIcon />}
-            title="Pas encore d’opération"
-            actions={
-              writable && (
-                <Button iconStart={<FileUpIcon />} onClick={onImport}>
-                  Importer un relevé
-                </Button>
-              )
-            }
-          />
-        ) : (
-          <div className="space-y-3">
-            {actions.offer && (
-              <RuleOfferBanner
-                offer={actions.offer}
-                onCreateRule={() => setRuleDialogOpen(true)}
-                onDismiss={() => actions.setOffer(null)}
-              />
-            )}
-            <ul className="-mx-3 space-y-1" aria-label="Dernières opérations">
-              {items.map((item) => (
-                <TransactionRow
-                  key={item.id}
-                  item={item}
-                  categories={categoryList}
-                  showDate
-                  showAccount={false}
-                  onChange={(changes) => void actions.update(item, changes)}
-                  onUpdateManual={(changes) =>
-                    actions.updateManual(item, changes)
-                  }
-                  onSave={(edit) => actions.saveEdit(item, edit)}
-                />
-              ))}
-            </ul>
-          </div>
-        )}
-      </CardContent>
-      {actions.offer && (
-        <RuleFromCorrectionDialog
-          open={ruleDialogOpen}
-          onOpenChange={setRuleDialogOpen}
-          transaction={actions.offer.transaction}
-          category={actions.offer.category}
-          onCreated={({ updated }) => actions.onRuleCreated(updated)}
-        />
-      )}
-    </Card>
-  )
-}
 
 /* ------------------------------------------------------------------------ */
 

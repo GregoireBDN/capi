@@ -4,7 +4,6 @@ import {
   Card,
   CardContent,
   cn,
-  ConfirmDialog,
   EmptyState,
   formatSignedPercent,
   Fact,
@@ -14,31 +13,16 @@ import {
   Legend,
   SplitBar,
 } from '@capi/ui'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  BanknoteIcon,
-  FileTextIcon,
-  ListPlusIcon,
-  PencilIcon,
-  TagIcon,
-  Trash2Icon,
-} from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { BanknoteIcon, ListPlusIcon, PencilIcon, TagIcon } from 'lucide-react'
 import { useId, useState } from 'react'
-import { toast } from 'sonner'
 import type { PositionLineDto, PositionsDto } from '#/api/types.gen'
 import { formatPrice, formatQuantity, rowAmount } from '#/components/crypto'
-import { DashboardCardHeader } from '#/components/shared'
-import { formatCalendarDate, formatCents, formatWholeEuros } from '#/lib/money'
+import { SectionTitle } from '#/components/shared'
+import { formatCents, formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
-import type { AccountDetail } from '#/components/account-core'
-import { todayInParis } from '#/components/dates'
-import {
-  afterPositionsChanged,
-  positionsQuery,
-  removeStatement,
-} from './queries'
+import { positionsQuery } from './queries'
 import { lineColor, lineShare, linesStatus, shortName, tickerOf } from './lines'
-import { StatementSource } from './StatementSource'
 
 function tone(cents: number) {
   return cn(
@@ -270,115 +254,6 @@ function LinesSplit({ data }: { data: PositionsDto }) {
   )
 }
 
-/** The statements the lines come from, newest first, each deletable. */
-function StatementsList({
-  accountId,
-  data,
-  writable,
-}: {
-  accountId: string
-  data: PositionsDto
-  writable: boolean
-}) {
-  const queryClient = useQueryClient()
-  const [deleting, setDeleting] = useState<string | null>(null)
-  const remove = useMutation({
-    mutationFn: (asOf: string) => removeStatement(accountId, asOf),
-    onSuccess: async (_data, asOf) => {
-      toast.success(`Relevé du ${formatCalendarDate(asOf)} supprimé`)
-      setDeleting(null)
-      await afterPositionsChanged(queryClient)
-    },
-    onError: () => toast.error('Impossible de supprimer ce relevé.'),
-  })
-  return (
-    <div>
-      <ul className="space-y-1" aria-label="Relevés de portefeuille">
-        {data.statements.map((statement) => (
-          <li
-            key={statement.asOf}
-            className="flex min-h-11 items-center gap-3 py-1.5 text-sm"
-          >
-            <FileTextIcon
-              aria-hidden
-              className="text-muted-foreground size-4 shrink-0"
-            />
-            <span className="min-w-0 flex-1">
-              <span className="block font-medium">
-                {formatCalendarDate(statement.asOf)}
-              </span>
-              <span className="text-muted-foreground block text-xs">
-                {statement.lineCount} ligne{statement.lineCount > 1 ? 's' : ''}
-                {' · '}
-                <StatementSource source={statement.source} />
-              </span>
-            </span>
-            {writable && (
-              <Button
-                ghost
-                size="sm"
-                variant="secondary"
-                iconOnly
-                aria-label={`Supprimer le relevé du ${formatCalendarDate(statement.asOf)}`}
-                onClick={() => setDeleting(statement.asOf)}
-              >
-                <Trash2Icon />
-              </Button>
-            )}
-          </li>
-        ))}
-      </ul>
-      <ConfirmDialog
-        open={deleting !== null}
-        onOpenChange={(next) => !next && setDeleting(null)}
-        title={
-          deleting
-            ? `Supprimer le relevé du ${formatCalendarDate(deleting)} ?`
-            : ''
-        }
-        description="Ses lignes et la valeur qu’elles donnaient seront retirées ; les valeurs saisies restent."
-        confirmLabel="Supprimer"
-        variant="danger"
-        loading={remove.isPending}
-        onConfirm={() => {
-          if (deleting) remove.mutate(deleting)
-        }}
-      />
-    </div>
-  )
-}
-
-/**
- * The statements of a PEA or a compte-titres (#413, #414), the whole account
- * on each day: a row of « Plus
- * d’informations » (#447), absent while there is none.
- */
-export function useStatementsDetail({
-  accountId,
-  writable,
-  enabled,
-}: {
-  accountId: string
-  writable: boolean
-  /** Only a PEA or a compte-titres has statements. */
-  enabled: boolean
-}): AccountDetail | null {
-  const positions = useQuery({ ...positionsQuery(accountId), enabled })
-  const data = positions.data
-  if (!enabled || !data || data.statements.length === 0) return null
-  const latest = data.statements[0].asOf
-  return {
-    id: 'statements',
-    icon: FileTextIcon,
-    label: 'Relevés de portefeuille',
-    summary: `${data.statements.length} · au ${formatShortDay(latest, todayInParis().slice(0, 4))}`,
-    description: 'Ce que contenait le compte à chaque relevé.',
-    content: (
-      <StatementsList accountId={accountId} data={data} writable={writable} />
-    ),
-  }
-}
-
 /**
  * « Lignes » (#413, the owner's « A. Comme le Crypto »): the split of the
  * value, one row per ETF like the Crypto page's « Actifs », the cash last,
@@ -407,115 +282,130 @@ export function LinesCard({
   if (!data) return null
   const total = data.totals.pricedValueCents
   return (
-    <Card role="region" aria-label="Lignes" className="min-w-0">
-      <DashboardCardHeader title="Lignes" status={linesStatus(data)} />
-      <CardContent className="@container space-y-4">
-        {data.lines.length === 0 && data.cashCents === 0 ? (
-          <EmptyState
-            variant="inline"
-            icon={<ListPlusIcon />}
-            title={
-              accountType === 'securities'
-                ? 'Ce que contient votre compte-titres'
-                : 'Ce que contient votre PEA'
-            }
-            actions={
-              writable && (
-                <Button iconStart={<ListPlusIcon />} onClick={onAddLine}>
-                  Ajouter une ligne
-                </Button>
-              )
-            }
-          />
-        ) : (
-          <>
-            <LinesSplit data={data} />
-            <ul aria-label="Lignes" className="space-y-0.5">
-              {data.lines.map((line, index) => (
-                <PositionLine
-                  key={line.isin}
-                  line={line}
-                  index={index}
-                  totalCents={total}
-                  asOf={data.asOf ?? ''}
-                  writable={writable}
-                  onEdit={() => onEditLine(line)}
-                  onPrice={() => onEditPrice(line)}
-                />
-              ))}
-              <li>
-                <button
-                  type="button"
-                  disabled={!writable}
-                  onClick={onEditCash}
-                  aria-label={`Liquidités, ${formatCents(data.cashCents)}`}
-                  className="hover:bg-muted/60 focus-visible:ring-ring flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm outline-none focus-visible:ring-2 disabled:hover:bg-transparent @min-[400px]:gap-3"
-                >
-                  <span
-                    aria-hidden
-                    className="bg-muted text-muted-foreground grid size-8 shrink-0 place-items-center rounded-full @max-[18rem]:hidden"
+    <section
+      aria-labelledby="account-lines-title"
+      className="min-w-0 space-y-1.5"
+    >
+      <SectionTitle
+        id="account-lines-title"
+        title="Lignes"
+        end={
+          <span className="text-muted-foreground text-xs whitespace-nowrap">
+            {linesStatus(data)}
+          </span>
+        }
+      />
+      <Card className="min-w-0 py-4">
+        <CardContent className="@container space-y-4 px-4">
+          {data.lines.length === 0 && data.cashCents === 0 ? (
+            <EmptyState
+              variant="inline"
+              icon={<ListPlusIcon />}
+              title={
+                accountType === 'securities'
+                  ? 'Ce que contient votre compte-titres'
+                  : 'Ce que contient votre PEA'
+              }
+              actions={
+                writable && (
+                  <Button iconStart={<ListPlusIcon />} onClick={onAddLine}>
+                    Ajouter une ligne
+                  </Button>
+                )
+              }
+            />
+          ) : (
+            <>
+              <LinesSplit data={data} />
+              <ul aria-label="Lignes" className="space-y-0.5">
+                {data.lines.map((line, index) => (
+                  <PositionLine
+                    key={line.isin}
+                    line={line}
+                    index={index}
+                    totalCents={total}
+                    asOf={data.asOf ?? ''}
+                    writable={writable}
+                    onEdit={() => onEditLine(line)}
+                    onPrice={() => onEditPrice(line)}
+                  />
+                ))}
+                <li>
+                  <button
+                    type="button"
+                    disabled={!writable}
+                    onClick={onEditCash}
+                    aria-label={`Liquidités, ${formatCents(data.cashCents)}`}
+                    className="hover:bg-muted/60 focus-visible:ring-ring flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm outline-none focus-visible:ring-2 disabled:hover:bg-transparent @min-[400px]:gap-3"
                   >
-                    <BanknoteIcon className="size-4" />
-                  </span>
-                  {/* Two lines like an ETF: the word and the amount, then
-                      its share. */}
-                  {/* The amount goes under the word when both don't fit
-                      (320px, #684). */}
-                  <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5">
-                    <span className="font-medium break-normal">Liquidités</span>
-                    <span className="ml-auto text-right font-medium whitespace-nowrap tabular-nums">
-                      {rowAmount(data.cashCents)}
+                    <span
+                      aria-hidden
+                      className="bg-muted text-muted-foreground grid size-8 shrink-0 place-items-center rounded-full @max-[18rem]:hidden"
+                    >
+                      <BanknoteIcon className="size-4" />
                     </span>
-                    {total > 0 && (
-                      <span className="text-muted-foreground basis-full text-xs tabular-nums">
-                        {lineShare(data.cashCents, total)}
+                    {/* Two lines like an ETF: the word and the amount, then
+                      its share. */}
+                    {/* The amount goes under the word when both don't fit
+                      (320px, #684). */}
+                    <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                      <span className="font-medium break-normal">
+                        Liquidités
+                      </span>
+                      <span className="ml-auto text-right font-medium whitespace-nowrap tabular-nums">
+                        {rowAmount(data.cashCents)}
+                      </span>
+                      {total > 0 && (
+                        <span className="text-muted-foreground basis-full text-xs tabular-nums">
+                          {lineShare(data.cashCents, total)}
+                        </span>
+                      )}
+                    </span>
+                    {writable ? (
+                      <PencilIcon
+                        aria-hidden
+                        className="text-muted-foreground size-4 shrink-0"
+                      />
+                    ) : (
+                      <span aria-hidden className="size-4 shrink-0" />
+                    )}
+                  </button>
+                </li>
+              </ul>
+              {/* What the lines are worth, what they cost and the difference
+                (#413, the owner: « prix de revient » said plainly). */}
+              {data.totals.costCents > 0 && (
+                <div className="grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-0.5 px-2 pt-3 text-sm">
+                  <span className="min-w-0 truncate font-medium">Total</span>
+                  <span className="text-right font-medium whitespace-nowrap tabular-nums">
+                    {formatCents(data.totals.costCents + data.totals.gainCents)}
+                  </span>
+                  <span className="text-muted-foreground min-w-0 text-xs break-normal tabular-nums">
+                    <span className="whitespace-nowrap">
+                      acheté {formatWholeEuros(data.totals.costCents)}
+                    </span>
+                    {data.totals.withoutCostCount > 0 && (
+                      <span className="whitespace-nowrap">
+                        {' '}
+                        · hors {data.totals.withoutCostCount} sans PRU
                       </span>
                     )}
                   </span>
-                  {writable ? (
-                    <PencilIcon
-                      aria-hidden
-                      className="text-muted-foreground size-4 shrink-0"
-                    />
-                  ) : (
-                    <span aria-hidden className="size-4 shrink-0" />
-                  )}
-                </button>
-              </li>
-            </ul>
-            {/* What the lines are worth, what they cost and the difference
-                (#413, the owner: « prix de revient » said plainly). */}
-            {data.totals.costCents > 0 && (
-              <div className="grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-0.5 px-2 pt-3 text-sm">
-                <span className="min-w-0 truncate font-medium">Total</span>
-                <span className="text-right font-medium whitespace-nowrap tabular-nums">
-                  {formatCents(data.totals.costCents + data.totals.gainCents)}
-                </span>
-                <span className="text-muted-foreground min-w-0 text-xs break-normal tabular-nums">
-                  <span className="whitespace-nowrap">
-                    acheté {formatWholeEuros(data.totals.costCents)}
+                  <span
+                    className={cn(
+                      'text-right text-xs whitespace-nowrap tabular-nums',
+                      tone(data.totals.gainCents),
+                    )}
+                  >
+                    {data.totals.gainCents > 0 ? '+' : ''}
+                    {formatWholeEuros(data.totals.gainCents)}
                   </span>
-                  {data.totals.withoutCostCount > 0 && (
-                    <span className="whitespace-nowrap">
-                      {' '}
-                      · hors {data.totals.withoutCostCount} sans PRU
-                    </span>
-                  )}
-                </span>
-                <span
-                  className={cn(
-                    'text-right text-xs whitespace-nowrap tabular-nums',
-                    tone(data.totals.gainCents),
-                  )}
-                >
-                  {data.totals.gainCents > 0 ? '+' : ''}
-                  {formatWholeEuros(data.totals.gainCents)}
-                </span>
-              </div>
-            )}
-          </>
-        )}
-      </CardContent>
-    </Card>
+                </div>
+              )}
+            </>
+          )}
+        </CardContent>
+      </Card>
+    </section>
   )
 }

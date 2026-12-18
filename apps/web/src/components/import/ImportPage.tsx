@@ -8,10 +8,10 @@ import {
   PopoverTrigger,
   Skeleton,
 } from '@capi/ui'
-import { InfoIcon } from 'lucide-react'
+import { FileUpIcon, InfoIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { ImportDetailDto } from '#/api'
-import { PageHeader, scrollAppTo } from '#/components/app-shell'
+import { PageHeader, menuPageLead, scrollAppTo } from '#/components/app-shell'
 import { AccountSetupForm } from './AccountSetupForm'
 import {
   FirstImportNotice,
@@ -157,7 +157,11 @@ export function ImportPage({ accountId }: { accountId?: string } = {}) {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Relevés" titleAddon={<HowItWorks />} />
+      <PageHeader
+        title="Relevés"
+        {...menuPageLead(<FileUpIcon />)}
+        titleAddon={<HowItWorks />}
+      />
       {queue && queue.items.length > 1 && (
         <QueueStrip
           items={queue.items}

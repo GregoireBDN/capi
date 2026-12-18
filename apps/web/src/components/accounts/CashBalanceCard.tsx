@@ -1,16 +1,5 @@
 import { maskAmount } from '@capi/ui/lib/discreet'
-import {
-  AreaChart,
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  EmptyState,
-  Skeleton,
-} from '@capi/ui'
-import type { ChartConfig } from '@capi/ui'
+import { AnswerFigure, Button, cn, EmptyState, Skeleton } from '@capi/ui'
 import {
   ArrowLeftRightIcon,
   FileUpIcon,
@@ -22,9 +11,12 @@ import type {
   AccountMonthFlowsDto,
   BalanceHistoryDto,
 } from '#/api/types.gen'
-import { FigureTile } from '#/components/shared'
+import { FlowBar } from '#/components/shared'
+import type { CurvePoint } from '#/components/shared'
+import { useState } from 'react'
+import { BalanceCurve, monthEndPoints } from './BalanceCurve'
 import { formatMonth } from '#/lib/calendar'
-import { formatCents } from '#/lib/money'
+import { formatCents, formatSignedWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { daysBetween, isOutOfDate } from '#/components/dates'
 import { formatAge } from './labels'
@@ -50,82 +42,102 @@ export function BalanceCard({
 }) {
   const year = today.slice(0, 4)
   const empty = account.balanceDate === null && history?.to === null
+  // Touching the curve shows that month end in the big figure.
+  const [active, setActive] = useState<number | null>(null)
+  // The last point is the day the bank data goes to, not a later row.
+  const upTo = upToLabel(account, history, year)
+  const points = monthEndPoints(history, year).map((point, i, all) =>
+    i === all.length - 1 && upTo !== null ? { ...point, label: upTo } : point,
+  )
+  const touched = active === null ? undefined : points[active]
 
+  // On the page, never in a card (E, « Sans cartes en haut », #1093).
   return (
-    <Card
-      role="region"
-      className="min-w-0"
+    <section
+      className="@container min-w-0 space-y-4"
       aria-labelledby="account-balance-title"
     >
-      <CardHeader>
-        <CardTitle id="account-balance-title">Solde</CardTitle>
-      </CardHeader>
-      <CardContent className="@container space-y-4">
-        {empty ? (
-          <EmptyState
-            variant="inline"
-            icon={<ArrowLeftRightIcon />}
-            title="Pas encore d’opération"
-            actions={
-              writable && (
-                <>
-                  <Button iconStart={<FileUpIcon />} onClick={onImport}>
-                    Importer un relevé
-                  </Button>
-                  <Button
-                    ghost
-                    size="sm"
-                    iconStart={<PlusIcon />}
-                    onClick={onAddTransaction}
-                  >
-                    Ajouter une opération
-                  </Button>
-                </>
+      <h2 id="account-balance-title" className="sr-only">
+        Solde
+      </h2>
+      {empty ? (
+        <EmptyState
+          icon={<ArrowLeftRightIcon />}
+          title="Pas encore d’opération"
+          actions={
+            writable && (
+              <>
+                <Button iconStart={<FileUpIcon />} onClick={onImport}>
+                  Importer un relevé
+                </Button>
+                <Button
+                  ghost
+                  size="sm"
+                  iconStart={<PlusIcon />}
+                  onClick={onAddTransaction}
+                >
+                  Ajouter une opération
+                </Button>
+              </>
+            )
+          }
+        />
+      ) : (
+        <>
+          {/* The day it is up to beside the figure, the curve right under
+              it (the owner, 2026-12-18: « le graphe plus collé aux gros
+              chiffres », « le 8 décembre pas assez mis en avant »). */}
+          <AnswerFigure
+            label="Solde"
+            aside={
+              loading ? (
+                <Skeleton className="h-9 w-[64px]" />
+              ) : (
+                <BalanceAside
+                  points={points}
+                  shown={active ?? points.length - 1}
+                  fallback={upTo}
+                />
               )
             }
-          />
-        ) : (
-          <>
-            <div className="space-y-1">
-              <p className="text-[clamp(1.5rem,12cqi,2.25rem)] leading-tight font-semibold whitespace-nowrap tabular-nums">
-                {account.balanceCents === null
+            value={
+              touched
+                ? formatCents(touched.cents)
+                : account.balanceCents === null
                   ? '—'
-                  : formatCents(account.balanceCents)}
-              </p>
-              {loading ? (
-                <Skeleton className="h-4 w-48" />
-              ) : (
-                <Freshness
-                  account={account}
-                  history={history}
-                  today={today}
-                  writable={writable}
-                  onImport={onImport}
-                />
-              )}
-            </div>
-            {flows && flows.period.status !== 'empty' && (
-              <MonthFlows flows={flows} year={year} />
+                  : formatCents(account.balanceCents)
+            }
+          >
+            {!loading && (
+              <OutOfDate
+                history={history}
+                today={today}
+                writable={writable}
+                onImport={onImport}
+              />
             )}
-          </>
-        )}
-      </CardContent>
-    </Card>
+            <BalanceCurve
+              points={points}
+              active={active}
+              onActive={setActive}
+            />
+          </AnswerFigure>
+          {flows && flows.period.status !== 'empty' && (
+            <MonthFlows flows={flows} />
+          )}
+        </>
+      )}
+    </section>
   )
 }
 
-/**
- * « À jour au 9 nov. · importé il y a 3 jours », or a warning when the bank
- * data stops before the end of the previous month.
- */
-function Freshness({
-  account,
+/** A warning when the bank data stops before the previous month's end. */
+function OutOfDate({
   history,
   today,
   writable,
   onImport,
 }: {
-  account: AccountDto
   history: BalanceHistoryDto | undefined
   today: string
   writable: boolean
@@ -133,113 +145,135 @@ function Freshness({
 }) {
   const year = today.slice(0, 4)
   const dataUntil = history?.dataUntil ?? null
-  // The bank data, or the statement period end when later than its last row.
-  const upTo =
-    [account.balanceDate, dataUntil]
-      .filter((day): day is string => day !== null)
-      .sort()
-      .at(-1) ?? null
+  if (!isOutOfDate(dataUntil, today)) return null
   const imported =
     history?.lastImportOn != null
-      ? `importé ${formatAge(daysBetween(history.lastImportOn, today))}`
+      ? formatAge(daysBetween(history.lastImportOn, today))
       : null
-
-  if (isOutOfDate(dataUntil, today)) {
-    return (
-      <div
-        role="status"
-        className="bg-warning/10 space-y-2 rounded-lg p-3 text-sm"
-      >
-        <p className="text-warning-foreground dark:text-warning flex items-start gap-2 font-medium">
-          <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
-          <span>
-            {dataUntil === null
-              ? 'Aucun relevé importé'
-              : `Relevé à importer : les opérations s’arrêtent au ${formatShortDay(dataUntil, year)}`}
-          </span>
-        </p>
-        {imported && (
-          <p className="text-muted-foreground text-xs">
-            Dernier import {imported.replace(/^importé /, '')}.
-          </p>
-        )}
-        {writable && (
-          <Button
-            size="sm"
-            className="w-full"
-            iconStart={<FileUpIcon />}
-            onClick={onImport}
-          >
-            Importer un relevé
-          </Button>
-        )}
-      </div>
-    )
-  }
-
   return (
-    <p className="text-muted-foreground text-sm">
-      {[upTo && `À jour au ${formatShortDay(upTo, year)}`, imported]
-        .filter(Boolean)
-        .join(' · ')}
-    </p>
+    <div
+      role="status"
+      className="bg-warning/10 space-y-2 rounded-lg p-3 text-sm"
+    >
+      <p className="text-warning-foreground dark:text-warning flex items-start gap-2 font-medium">
+        <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+        <span>
+          {dataUntil === null
+            ? 'Aucun relevé importé'
+            : `Relevé à importer : les opérations s’arrêtent au ${formatShortDay(dataUntil, year)}`}
+        </span>
+      </p>
+      {imported && (
+        <p className="text-muted-foreground text-xs">
+          Dernier import {imported}.
+        </p>
+      )}
+      {writable && (
+        <Button
+          size="sm"
+          className="w-full"
+          iconStart={<FileUpIcon />}
+          onClick={onImport}
+        >
+          Importer un relevé
+        </Button>
+      )}
+    </div>
   )
 }
 
-/** Money in and out of the month, transfers included, then the change. */
-function MonthFlows({
-  flows,
-  year,
+/**
+ * Beside the figure, as on the dashboard's « Patrimoine » (the owner,
+ * 2026-12-18: « regarde comment c'est fait dans le tableau de bord »):
+ * what the balance gained since the curve's first month end, and the day
+ * shown under it, « Au 8 déc. » or the touched month end.
+ */
+function BalanceAside({
+  points,
+  shown,
+  fallback,
 }: {
-  flows: AccountMonthFlowsDto
-  year: string
+  points: CurvePoint[]
+  shown: number
+  fallback: string | null
 }) {
+  const point = points.at(shown)
+  const gain = point && points.length > 1 ? point.cents - points[0].cents : null
+  const label = point?.label ?? fallback
+  if (label === null) return null
+  return (
+    <span className="block text-right whitespace-nowrap tabular-nums">
+      {gain !== null && (
+        <span
+          data-testid="balance-gain"
+          className={cn(
+            'block text-sm font-semibold max-[360px]:text-xs',
+            gain >= 0 ? 'text-chart-delta-good' : 'text-chart-delta-bad',
+          )}
+        >
+          {formatSignedWholeEuros(gain)}
+        </span>
+      )}
+      <span
+        data-testid="balance-date"
+        className="text-muted-foreground block text-xs font-medium"
+      >
+        {label}
+      </span>
+    </span>
+  )
+}
+
+/** « Au 8 déc. »: the bank data's last day, or the statement period end. */
+function upToLabel(
+  account: AccountDto,
+  history: BalanceHistoryDto | undefined,
+  year: string,
+): string | null {
+  const upTo =
+    [account.balanceDate, history?.dataUntil ?? null]
+      .filter((day): day is string => day !== null)
+      .sort()
+      .at(-1) ?? null
+  return upTo === null ? null : `Au ${formatShortDay(upTo, year)}`
+}
+
+/**
+ * Money in and out of the month, transfers included, as the dashboard's
+ * talking bar (the owner, 2026-12-18: « sans visuel, c'est dur à lire »):
+ * the month and its change above it.
+ */
+function MonthFlows({ flows }: { flows: AccountMonthFlowsDto }) {
   const { period } = flows
   const month = formatMonth(period.month)
-  const heading =
-    period.status === 'partial' && period.dataUntil
-      ? `${month} · jusqu’au ${formatShortDay(period.dataUntil, year)}`
-      : month
   return (
     <section aria-label={`Mouvements de ${month.toLowerCase()}`}>
-      <h3 className="text-muted-foreground mb-2 text-xs font-medium">
-        {heading}
+      <h3 className="text-muted-foreground flex items-baseline justify-between gap-3 px-1 text-xs font-medium">
+        {month}
+        {flows.count > 0 && (
+          <span
+            className={cn(
+              'text-sm font-semibold whitespace-nowrap tabular-nums',
+              flows.netCents > 0 && 'text-chart-delta-good',
+              flows.netCents < 0 && 'text-chart-delta-bad',
+            )}
+          >
+            <span className="sr-only">Variation </span>
+            {signed(flows.netCents)}
+          </span>
+        )}
       </h3>
       {flows.count === 0 ? (
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground px-1 text-sm">
           Aucune opération ce mois-ci.
         </p>
       ) : (
-        <dl className="grid grid-cols-1 gap-2 @[36rem]:grid-cols-3">
-          <FigureTile
-            variant="dl"
-            label="Entrées"
-            value={signed(flows.inCents)}
-            notes={[
-              flows.transfersInCents !== 0 &&
-                `dont ${formatCents(flows.transfersInCents)} de virements`,
-            ]}
-          />
-          <FigureTile
-            variant="dl"
-            label="Sorties"
-            value={formatCents(flows.outCents)}
-            notes={[
-              flows.transfersOutCents !== 0 &&
-                `dont ${formatCents(-flows.transfersOutCents)} de virements`,
-            ]}
-          />
-          <FigureTile
-            variant="dl"
-            label="Variation"
-            value={signed(flows.netCents)}
-            tone={
-              flows.netCents > 0
-                ? 'good'
-                : flows.netCents < 0
-                  ? 'bad'
-                  : undefined
-            }
+        <dl>
+          <FlowBar
+            inCents={flows.inCents}
+            outCents={Math.abs(flows.outCents)}
+            inLabel="Entrées"
+            outLabel="Sorties"
           />
         </dl>
       )}
@@ -250,65 +284,3 @@ function MonthFlows({
 export function signed(cents: number): string {
   return maskAmount(cents > 0 ? `+${formatCents(cents)}` : formatCents(cents))
 }
-
-/* ------------------------------------------------------------------------ */
-
-const balanceConfig = {
-  balance: { label: 'Solde', color: 'var(--chart-1)' },
-} satisfies ChartConfig
-
-const balanceWithStatementsConfig = {
-  balance: { label: 'Solde', color: 'var(--chart-1)' },
-  statement: { label: 'Solde de relevé', color: 'var(--chart-4)' },
-} satisfies ChartConfig
-
-/**
- * The end-of-day balance over 12 months (bank values), the statement
- * balances as dots. Hidden until there are two days to draw.
- */
-export function BalanceChart({
-  history,
-  today,
-}: {
-  history: BalanceHistoryDto
-  today: string
-}) {
-  if (history.points.length < 2 || history.from === null) return null
-  const statements = new Map(
-    history.statements.map((s) => [s.date, s.valueCents]),
-  )
-  const withStatements = statements.size > 0
-  const data = history.points.map((point) => ({
-    date: point.date,
-    balance: point.balanceCents,
-    ...(withStatements && { statement: statements.get(point.date) ?? null }),
-  }))
-  const since = formatShortDay(history.from, today.slice(0, 4))
-  return (
-    <Card className="min-w-0">
-      <CardHeader>
-        <CardTitle>Évolution du solde</CardTitle>
-        <CardDescription>
-          Chaque jour depuis le {since}
-          {withStatements && ' · points : soldes de relevés'}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <AreaChart
-          data={data}
-          index="date"
-          config={withStatements ? balanceWithStatementsConfig : balanceConfig}
-          dotSeries={['statement']}
-          indexScale="time"
-          tooltipIndexFormatter={(date) => formatShortDay(date)}
-          indexLabel="Date"
-          label={`Solde du compte chaque jour depuis le ${since}`}
-          dataTable="none"
-          height={220}
-        />
-      </CardContent>
-    </Card>
-  )
-}
-
-/* ------------------------------------------------------------------------ */

@@ -245,14 +245,16 @@ describe('AccountsPage', () => {
     renderPage()
 
     const ring = await screen.findByText(/Résultat :/)
-    const header = ring.closest('[data-slot="card-header"]') as HTMLElement
+    // On the page, out of any card (the owner, 2026-12-18).
+    const header = ring.closest('[data-slot="answer-figure"]') as HTMLElement
     expect(header).toHaveTextContent(text('Résultat : +33 %'))
     expect(header).toHaveTextContent(text('3 100 €'))
     expect(header).toHaveTextContent(text('Résultat +270,00 €'))
     // No sentence: the account left out is a count, its words a tap away.
     expect(header).not.toHaveTextContent('sans montant investi')
+    // The count sits at the end of the section's title (E, #1093).
     await user.click(
-      within(header).getByRole('button', {
+      screen.getByRole('button', {
         name: 'Hors résultat : 1 compte sans montant investi',
       }),
     )

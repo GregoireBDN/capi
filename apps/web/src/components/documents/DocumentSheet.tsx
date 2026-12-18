@@ -43,7 +43,7 @@ import {
 const TITLE_MAX = 120
 
 export type DocumentSheetTarget =
-  | { mode: 'add'; file: File }
+  | { mode: 'add'; file: File; kind?: DocumentKind }
   | { mode: 'edit'; document: DocumentDto }
 
 /** « Relevé novembre.pdf » → « Relevé novembre ». */
@@ -89,7 +89,7 @@ export function DocumentSheet({
     setConfirmDelete(false)
     if (target.mode === 'add') {
       setTitle(titleOf(target.file))
-      setKind('bank_statement')
+      setKind(target.kind ?? 'bank_statement')
       setAccountId(bankAccounts[0]?.id ?? '')
       setMonth(thisMonth())
     } else {

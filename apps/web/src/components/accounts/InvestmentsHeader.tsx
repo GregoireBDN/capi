@@ -1,6 +1,5 @@
 import {
   AnswerFigure,
-  CardTitle,
   cn,
   formatSignedPercent,
   Popover,
@@ -37,20 +36,11 @@ export function InvestmentsHeader({
 }) {
   const gain = totals?.gainCents ?? null
   const rate = totals?.returnRate ?? null
-  const left = totals?.withoutContributionsCount ?? 0
   const tone =
     gain === null || gain === 0 ? 'neutral' : gain > 0 ? 'good' : 'bad'
   const Trend = gain !== null && gain < 0 ? TrendingDownIcon : TrendingUpIcon
   return (
     <>
-      <div className="flex items-center justify-between gap-3">
-        <CardTitle>Investissements</CardTitle>
-        <div className="flex items-center gap-2">
-          {gain !== null && left > 0 && <LeftOut count={left} />}
-          {/* « ✳ Demander » to update the investments (#1059). */}
-          <AskButton phrase="investments" compact />
-        </div>
-      </div>
       <AnswerFigure
         size="card"
         value={formatCents(totalCents)}
@@ -81,6 +71,24 @@ export function InvestmentsHeader({
         )}
       </AnswerFigure>
     </>
+  )
+}
+
+/**
+ * At the end of the Investissements title (E, #1093): the accounts left out
+ * of the result, and « ✳ Demander » to update the investments (#1059).
+ */
+export function InvestmentsTools({
+  totals,
+}: {
+  totals: InvestmentsTotalsDto | undefined
+}) {
+  const left = totals?.withoutContributionsCount ?? 0
+  return (
+    <div className="flex items-center gap-2">
+      {totals?.gainCents != null && left > 0 && <LeftOut count={left} />}
+      <AskButton phrase="investments" compact />
+    </div>
   )
 }
 
