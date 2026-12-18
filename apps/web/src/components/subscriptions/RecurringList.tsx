@@ -2,7 +2,7 @@ import { cn } from '@capi/ui'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { RecurringAvatar, WalletAvatar } from './RecurringAvatar'
 import { walletColors, walletFill } from './wallet'
-import { RowBody, TicketRow } from './RecurringRow'
+import { MosaicTile, RowBody } from './RecurringRow'
 import { formatCents } from '#/lib/money'
 import { SectionTitle } from '#/components/shared'
 import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
@@ -18,10 +18,10 @@ interface RecurringListProps {
   onEdit: (item: RecurringItemDto) => void
   /**
    * `wallet` (« B · Portefeuille »): each item a card in its own vivid
-   * colour, white text and bar; `tickets`: each item a bill with a stub in
-   * its colour; `rows` (default): rows in one white card.
+   * colour, white text and bar; `mosaic`: tiles of their colour two a row,
+   * the biggest across; `rows` (default): rows in one white card.
    */
-  look?: 'rows' | 'wallet' | 'tickets'
+  look?: 'rows' | 'wallet' | 'mosaic'
 }
 
 /** A section's items in the order shown: the biggest monthly cost first. */
@@ -93,26 +93,29 @@ export function RecurringList({
           </span>
         }
       />
-      <ul className={look === 'rows' ? ROW_LIST : 'space-y-2'}>
+      <ul
+        className={cn(
+          look === 'rows' && ROW_LIST,
+          look === 'wallet' && 'space-y-2',
+          // Two tiles a row, the biggest across (« B · Mosaïque »).
+          look === 'mosaic' && 'grid grid-cols-2 gap-2',
+        )}
+      >
         {sorted.map((item) => {
           const own = colors?.get(item.id)
-          if (look === 'tickets' && own) {
+          if (look === 'mosaic' && own) {
+            const lead = item === sorted[0]
             return (
-              <li key={item.id}>
-                <TicketRow
+              <li key={item.id} className={cn(lead && 'col-span-2')}>
+                <MosaicTile
                   item={item}
                   today={today}
+                  credit={credit}
+                  max={max}
                   color={own}
+                  lead={lead}
                   onOpen={() => onEdit(item)}
-                >
-                  <RowBody
-                    item={item}
-                    today={today}
-                    credit={credit}
-                    max={max}
-                    tint={own}
-                  />
-                </TicketRow>
+                />
               </li>
             )
           }

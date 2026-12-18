@@ -248,7 +248,7 @@ export function SubscriptionsPage() {
                 today={today}
                 onEdit={setEditing}
                 maxMonthlyCents={maxMonthlyCents}
-                look="tickets"
+                look="mosaic"
               />
               <RecurringList
                 title="Charges variables"

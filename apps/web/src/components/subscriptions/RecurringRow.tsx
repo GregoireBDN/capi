@@ -7,7 +7,6 @@ import {
   TriangleAlertIcon,
   UsersIcon,
 } from 'lucide-react'
-import type { ReactNode } from 'react'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { formatCents } from '#/lib/money'
 import {
@@ -154,8 +153,7 @@ export function RowAmount({
 /**
  * What a confirmed item's row says (#545): its name and amount, a bar of
  * its monthly cost against the page's biggest (`max`), then its next date
- * and what changed as icons. `onColor`: on a wallet card, all white;
- * `tint`: a ticket's colour, on its amount and bar.
+ * and what changed as icons. `onColor`: on a wallet card, all white.
  */
 export function RowBody({
   item,
@@ -163,14 +161,12 @@ export function RowBody({
   credit,
   max,
   onColor = false,
-  tint,
 }: {
   item: RecurringItemDto
   today: string
   credit: boolean
   max: number
   onColor?: boolean
-  tint?: string
 }) {
   return (
     <span className="min-w-0 flex-1 space-y-1">
@@ -178,15 +174,7 @@ export function RowBody({
           first (the editor shows it whole). */}
       <span className="flex items-baseline gap-x-2">
         <span className="min-w-0 flex-1 truncate font-medium">{item.name}</span>
-        <span
-          className="shrink-0 text-right font-semibold whitespace-nowrap tabular-nums"
-          // A ticket's amount in its colour, darkened to read on white.
-          style={
-            tint
-              ? { color: `color-mix(in oklab, ${tint} 80%, var(--foreground))` }
-              : undefined
-          }
-        >
+        <span className="shrink-0 text-right font-semibold whitespace-nowrap tabular-nums">
           <RowAmount item={item} credit={credit} />
         </span>
       </span>
@@ -195,9 +183,7 @@ export function RowBody({
         value={Math.round(item.ownYearlyCostCents / 12)}
         max={max}
         color={
-          onColor
-            ? 'white'
-            : (tint ?? item.categoryColor ?? 'var(--muted-foreground)')
+          onColor ? 'white' : (item.categoryColor ?? 'var(--muted-foreground)')
         }
         track={onColor ? 'tint' : undefined}
         minFill="0.375rem"
@@ -218,22 +204,27 @@ export function RowBody({
 }
 
 /**
- * An item as a bill (« Tickets », the fixed costs under the wallet): a stub
- * in its colour with its initial (or its prepaid ring), a dashed tear line,
- * then the white body with the row. A tap opens the editor.
+ * An item as a tile of its colour (« B · Mosaïque », the fixed costs under
+ * the wallet): its name, its amount large, a white bar of its monthly cost
+ * against the page's biggest, then its next date and signals. The biggest
+ * (`lead`) spans the grid with a bigger amount. A tap opens the editor.
  */
-export function TicketRow({
+export function MosaicTile({
   item,
   today,
+  credit,
+  max,
   color,
+  lead,
   onOpen,
-  children,
 }: {
   item: RecurringItemDto
   today: string
+  credit: boolean
+  max: number
   color: string
+  lead: boolean
   onOpen: () => void
-  children: ReactNode
 }) {
   return (
     <button
@@ -241,23 +232,52 @@ export function TicketRow({
       onClick={onOpen}
       aria-label={`Modifier ${item.name}`}
       data-active={item.active}
-      data-look="tickets"
-      className="focus-visible:ring-ring/50 rounded-card flex w-full min-w-0 text-left outline-none drop-shadow-[0_6px_8px_rgb(15_23_42/0.10)] focus-visible:ring-[3px] active:scale-[0.99] data-[active=false]:opacity-60 data-[active=false]:grayscale motion-safe:transition-transform"
+      data-look="mosaic"
+      style={{ background: walletFill(color) }}
+      className={cn(
+        'focus-visible:ring-ring/50 relative flex h-full w-full min-w-0 flex-col justify-between gap-2 overflow-hidden rounded-[1.125rem] p-3 text-left text-white shadow-[0_10px_20px_-14px_rgb(0_0_0/0.6)] outline-none focus-visible:ring-[3px] active:scale-[0.99] data-[active=false]:opacity-60 data-[active=false]:grayscale motion-safe:transition-transform [&_span]:text-inherit!',
+        lead && 'min-h-[5.5rem]',
+      )}
     >
-      <span
-        data-slot="ticket-stub"
-        className="grid w-[2.75rem] shrink-0 place-items-center rounded-l-[1rem] rounded-r-[0.25rem]"
-        style={{ background: walletFill(color) }}
-      >
-        <WalletAvatar item={item} today={today} />
+      {lead && (
+        // The lead tile's sheen, like the « Prochain » card.
+        <span
+          aria-hidden="true"
+          className="absolute -top-8 -right-8 size-32 rounded-full bg-white/12"
+        />
+      )}
+      {/* Name only: a prepaid plan says ↻ on its date line, and a ring
+          left too little room for the name at 320px. */}
+      <span className="relative flex items-center gap-2">
+        <span className="min-w-0 flex-1 truncate text-[0.75rem] font-semibold">
+          {item.name}
+        </span>
       </span>
-      {/* The tear line: dashes in the page's colour between stub and body. */}
-      <span
-        aria-hidden="true"
-        className="border-background my-1.5 w-0 shrink-0 border-l-2 border-dashed"
-      />
-      <span className="bg-card flex min-w-0 flex-1 items-center rounded-l-[0.25rem] rounded-r-[1rem] px-3 py-2">
-        {children}
+      <span className="relative block space-y-1">
+        <span
+          className={cn(
+            'block font-bold whitespace-nowrap tabular-nums',
+            lead
+              ? 'font-figure text-[1.75rem] leading-none'
+              : 'text-[0.875rem]',
+          )}
+        >
+          <RowAmount item={item} credit={credit} />
+        </span>
+        <Meter
+          data-slot="recurring-bar"
+          value={Math.round(item.ownYearlyCostCents / 12)}
+          max={max}
+          color="white"
+          track="tint"
+          minFill="0.375rem"
+        />
+        <span className="flex items-center gap-2 text-[0.625rem] text-white/85">
+          <span className="min-w-0 truncate">
+            <NextDate item={item} today={today} />
+          </span>
+          <RowSignals item={item} today={today} credit={credit} />
+        </span>
       </span>
     </button>
   )
