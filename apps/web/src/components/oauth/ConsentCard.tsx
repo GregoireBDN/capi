@@ -160,8 +160,8 @@ export function ConsentCard({
         )}
         <p className="text-muted-foreground text-xs">
           N’autorisez que si vous venez de lancer cette connexion depuis votre
-          assistant (Claude, ChatGPT, Gemini).
-          Vous pourrez la couper à tout moment depuis votre profil.
+          assistant (Claude, ChatGPT, Gemini). Vous pourrez la couper à tout
+          moment depuis votre profil.
         </p>
         {error && (
           <Alert variant="destructive">

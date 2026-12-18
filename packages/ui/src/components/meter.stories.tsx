@@ -113,3 +113,38 @@ export const Backdrop: Story = {
     </div>
   ),
 }
+
+/**
+ * A backdrop with its 80 % landmark: the fill is what is left, so the tick
+ * stands where 20 % is left (Budgets suivis, #1090).
+ */
+export const BackdropMark: Story = {
+  render: () => (
+    <div className="space-y-2">
+      {[0.7, 0.25, 0.1].map((left) => (
+        <div
+          key={left}
+          className="glass-card relative isolate flex min-h-11 items-center gap-2 rounded-2xl px-3 py-3 text-sm"
+        >
+          <Meter
+            variant="backdrop"
+            value={left}
+            max={1}
+            mark={0.2}
+            color="var(--chart-2)"
+            label={`Restaurants, reste ${Math.round(left * 100)} %`}
+          />
+          <span className="relative flex-1 font-semibold">Restaurants</span>
+          <span className="relative tabular-nums">
+            <span className="text-muted-foreground text-xs">reste </span>
+            <b>{Math.round(left * 100)} %</b>
+          </span>
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const marks = canvasElement.querySelectorAll('[data-slot="meter-mark"]')
+    await expect(marks).toHaveLength(3)
+  },
+}

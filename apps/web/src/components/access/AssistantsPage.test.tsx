@@ -417,9 +417,7 @@ describe('AssistantsPage', () => {
     await user.click(
       within(dialog).getByRole('radio', { name: /Lire seulement/ }),
     )
-    await user.click(
-      within(dialog).getByRole('radio', { name: /Sans limite/ }),
-    )
+    await user.click(within(dialog).getByRole('radio', { name: /Sans limite/ }))
 
     await waitFor(() =>
       expect(api.accessTokensControllerCreate).toHaveBeenCalledWith(

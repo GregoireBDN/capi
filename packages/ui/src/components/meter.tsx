@@ -37,8 +37,9 @@ type MeterProps = Omit<React.ComponentProps<'span'>, 'children'> & {
    */
   coming?: number
   /**
-   * A thin landmark across the bar, as a share of `max` (`0.8` for the
-   * 80 % mark of a budget). It never changes the fill's colour.
+   * A thin landmark across the bar, as a share of the bar (`0.8` for the
+   * 80 % mark of a budget). It never changes the fill's colour. On a
+   * `backdrop`, a short tick rising from the row's bottom edge.
    */
   mark?: number
   /** Thickness: `xs`, `sm` (default), `md`, `lg`; a `h-*` class also works. */
@@ -180,6 +181,7 @@ function Meter({
             ['--fill' as string]: fill,
           }}
         />
+        <MeterMark at={at} backdrop />
       </span>
     )
   }
@@ -236,15 +238,35 @@ function Meter({
           />
         ) : null}
       </span>
-      {at === null ? null : (
-        <span
-          aria-hidden
-          data-slot="meter-mark"
-          className="bg-foreground/55 pointer-events-none absolute -inset-y-0.5 w-0.5 -translate-x-1/2 rounded-full"
-          style={{ left: `${at}%` }}
-        />
-      )}
+      <MeterMark at={at} />
     </span>
+  )
+}
+
+/**
+ * The landmark (`mark`): across a bar, or a short tick rising from the
+ * foot of a `backdrop` row (#1090).
+ */
+function MeterMark({
+  at,
+  backdrop,
+}: {
+  at: number | null
+  backdrop?: boolean
+}) {
+  if (at === null) return null
+  return (
+    <span
+      aria-hidden
+      data-slot="meter-mark"
+      className={cn(
+        'pointer-events-none absolute w-0.5 -translate-x-1/2',
+        backdrop
+          ? 'bg-foreground/35 bottom-0 h-1.5 rounded-t-full'
+          : 'bg-foreground/55 -inset-y-0.5 rounded-full',
+      )}
+      style={{ left: `${at}%` }}
+    />
   )
 }
 

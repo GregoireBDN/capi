@@ -8,7 +8,7 @@ import type {
   BudgetHistoryCellDto,
   BudgetLineDto,
 } from '#/api/types.gen'
-import { OverPill, VividBlock } from '#/components/vivid-row'
+import { LeftAmount, OverPill, VividBlock } from '#/components/vivid-row'
 import { formatCents, formatWholeEuros } from '#/lib/money'
 import { formatBudgetAmount } from './amount'
 import { BudgetLineSheet } from './BudgetLineSheet'
@@ -154,14 +154,17 @@ function shortAmount(cents: number) {
 }
 
 /**
- * « 22 € / 50 € », what is left on the target (the owner, 2026-12-12: not
- * « restants » alone). Once over, `OverPill` says it.
+ * « reste 22 € / 50 € », what is left on the target (the owner, 2026-12-12:
+ * not « restants » alone; « reste » for screen readers only, #1090). Once over,
+ * `OverPill` says it.
  */
 function LeftToSpend({ item }: { item: BudgetLineDto }) {
   return (
     <>
-      <b className="font-bold">{shortAmount(item.remainingCents)}</b>
-      <span className="sr-only"> restants sur</span>
+      <LeftAmount>
+        <b className="font-bold">{shortAmount(item.remainingCents)}</b>
+      </LeftAmount>
+      <span className="sr-only"> sur</span>
       <span className="text-muted-foreground text-xs max-[360px]:sr-only">
         <span aria-hidden> / </span>
         {shortAmount(item.targetCents)}
@@ -216,6 +219,8 @@ function BudgetLineRow({
       icon={item.icon}
       color={item.color}
       share={paid}
+      // The bar is what is paid: a tick where 80 % is (#1090).
+      mark={over ? undefined : 0.8}
       fill={over ? 'var(--chart-over)' : undefined}
       end={
         over ? (

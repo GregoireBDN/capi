@@ -10,6 +10,7 @@ import { formatBudgetAmount, envelopesQuery } from '#/components/budget'
 import { ManualTransactionSheet } from '#/components/expenses'
 import { formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
+import { LeftAmount, OverPill } from '#/components/vivid-row'
 import { ElementTitle } from './layout/element-card'
 import { SharedBudgetsGlanceIfOn } from '#/components/shared-budget'
 
@@ -184,14 +185,18 @@ function EnvelopeList({
  * One tracked budget as a card of its own, one a row (owner, 2026-12-05,
  * « C · Remplie »; « B · Teinte vive » since 2026-12-14: the pale tint melted
  * into the grey page): a white card filled from the left with a franker tint
- * of its category's colour (`vivid-fill`) as far as what's left (amber from
- * 80 % spent, full once over); on it the category icon on a white disc, the
- * name on one line, what's left (« −12 € » once over, in the warning tone
- * when ahead of the pace). The whole row is the button that notes an
+ * of its category's colour (`vivid-fill`) as far as what's left (full and
+ * amber once over), a small tick at its foot where 80 % is spent (#1090);
+ * on it the category icon on a white disc, the name on one line, what's
+ * left (« reste » for screen readers only, #1090; the amber « ↑ 12 € »
+ * pill once over; in the warning tone when ahead of the pace). The whole row is the button that notes an
  * expense in it (owner's « Appuyer = ajouter », #495): no « + » since
  * 2026-12-14 (« D · Sans +, ligne animée »), the row sinks a little under
  * the finger and its fill glides to its new level after an expense.
  */
+/** Where a budget's landmark stands: 80 % spent (#1090). */
+const SPENT_MARK = 0.8
+
 function EnvelopeRow({
   item,
   live,
@@ -228,6 +233,8 @@ function EnvelopeRow({
           aria-valuemax={item.targetCents}
           aria-valuenow={item.spentCents}
           color={barColor}
+          // A tick where 80 % is spent: the fill is what is left (#1090).
+          mark={over ? undefined : 1 - SPENT_MARK}
         />
         {/* On the tint, the icon sits on a white disc of its own. */}
         <span className="bg-card relative grid size-[32px] shrink-0 place-items-center rounded-full">
@@ -245,13 +252,18 @@ function EnvelopeRow({
             <span
               className={cn(
                 'relative shrink-0 font-bold whitespace-nowrap tabular-nums',
-                over && 'text-chart-delta-bad',
                 ahead && 'text-amber-700 dark:text-amber-300',
               )}
             >
-              {over
-                ? maskAmount(`−${formatWholeEuros(-item.remainingCents)}`)
-                : formatWholeEuros(item.remainingCents)}
+              {/* « reste » for screen readers only (#1090); over, the
+                  amber pill of Budget. */}
+              {over ? (
+                <OverPill
+                  amount={maskAmount(formatWholeEuros(-item.remainingCents))}
+                />
+              ) : (
+                <LeftAmount>{formatWholeEuros(item.remainingCents)}</LeftAmount>
+              )}
             </span>
           </span>
         </span>

@@ -13,6 +13,8 @@ export interface VividBlockProps {
   color: string | null
   /** How far the bar under the name fills, 0 to 1 (what is paid, received). */
   share: number
+  /** A landmark on the bar, as a share of it (a budget's 80 %, #1090). */
+  mark?: number
   /** The bar's colour; the row's colour by default. */
   fill?: string
   /** In place of the bar: another one (a shared line's two colours). */
@@ -43,6 +45,7 @@ export function VividBlock({
   icon,
   color,
   share,
+  mark,
   fill,
   bar,
   end,
@@ -86,7 +89,12 @@ export function VividBlock({
             className="mt-1.5 block"
           >
             {bar ?? (
-              <Meter value={share} max={1} color={fill ?? color ?? NO_COLOR} />
+              <Meter
+                value={share}
+                max={1}
+                mark={mark}
+                color={fill ?? color ?? NO_COLOR}
+              />
             )}
           </span>
         </span>
@@ -95,6 +103,19 @@ export function VividBlock({
         <div className="space-y-1.5 px-4 pt-0.5 pb-3">{children}</div>
       )}
     </li>
+  )
+}
+
+/**
+ * A budget's amount: what is left, the word « reste » said to screen
+ * readers only (the owner, 2026-12-18, #1090: never shown on screen).
+ */
+export function LeftAmount({ children }: { children: ReactNode }) {
+  return (
+    <span>
+      <span className="sr-only">reste </span>
+      {children}
+    </span>
   )
 }
 

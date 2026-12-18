@@ -2,6 +2,7 @@ import { useQueries, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { UsersIcon } from 'lucide-react'
 import { Card, cn, Meter } from '@capi/ui'
+import { LeftAmount, OverPill } from '#/components/vivid-row'
 import { withModule } from '#/lib/modules'
 import { currentMonth } from '#/lib/calendar'
 import { formatWholeEuros } from '#/lib/money'
@@ -120,19 +121,21 @@ function VividRow({
         value={over ? 1 : left}
         max={1}
         color={over ? 'var(--chart-over)' : 'var(--chart-7)'}
+        // A tick where 80 % is spent: the fill is what is left (#1090).
+        mark={over ? undefined : 0.2}
       />
       <span className="bg-card text-chart-7 grid size-[32px] shrink-0 place-items-center rounded-full">
         <UsersIcon aria-hidden className="size-4" />
       </span>
       <span className="min-w-0 flex-1 truncate font-semibold">{name}</span>
-      <span
-        className={cn(
-          'shrink-0 font-bold whitespace-nowrap tabular-nums',
-          over && 'text-chart-delta-bad',
+      <span className="shrink-0 font-bold whitespace-nowrap tabular-nums">
+        {/* « reste » for screen readers only (#1090); over, the amber
+            pill of Budget. */}
+        {over ? (
+          <OverPill amount={formatWholeEuros(-remainingCents)} />
+        ) : (
+          <LeftAmount>{formatWholeEuros(remainingCents)}</LeftAmount>
         )}
-      >
-        {over ? '−' : ''}
-        {formatWholeEuros(Math.abs(remainingCents))}
       </span>
     </Link>
   )

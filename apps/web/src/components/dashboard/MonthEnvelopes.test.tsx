@@ -289,17 +289,23 @@ describe('MonthEnvelopes', () => {
     ).toContain('lucide-party-popper')
     // What's left, in the warning tone while ahead of the pace (#405: one
     // line per envelope).
-    expect(row).toHaveTextContent(text('60 €'))
-    expect(within(row).getByText(text('60 €'))).toHaveClass('text-amber-700')
+    expect(row).toHaveTextContent(text('reste 60 €'))
+    // « reste » for screen readers only, never on screen (#1090).
+    expect(within(row).getByText('reste')).toHaveClass('sr-only')
+    // A tick where 80 % is spent (#1090).
+    expect(row.querySelector('[data-slot="meter-mark"]')).toBeInTheDocument()
+    expect(
+      within(row).getByText(text('60 €')).closest('.text-amber-700'),
+    ).not.toBeNull()
     // What was noted by hand isn't repeated in the row (owner: too much room).
     expect(row).not.toHaveTextContent('noté à la main')
     const shopping = within(card).getByRole('button', {
       name: 'Ajouter une dépense Shopping',
     })
     expect(shopping).toHaveTextContent(text('80 €'))
-    expect(within(shopping).getByText(text('80 €'))).not.toHaveClass(
-      'text-amber-700',
-    )
+    expect(
+      within(shopping).getByText(text('80 €')).closest('.text-amber-700'),
+    ).toBeNull()
     // No link to the transactions from the rows any more.
     expect(
       within(card).queryByRole('link', { name: /Opérations/ }),
@@ -863,7 +869,9 @@ describe('MonthEnvelopes', () => {
     const row = await screen.findByRole('button', {
       name: 'Ajouter une dépense Sorties',
     })
-    expect(row).toHaveTextContent(text('−12 €'))
+    expect(row).toHaveTextContent(text('12 € dépassés'))
+    // No 80 % tick once over: the whole row is amber.
+    expect(row.querySelector('[data-slot="meter-mark"]')).toBeNull()
     expect(
       text(
         within(row)

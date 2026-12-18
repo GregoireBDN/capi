@@ -6,7 +6,7 @@ import type {
   SharedMemberMonthDto,
 } from '#/api/types.gen'
 import { formatWholeEuros } from '#/lib/money'
-import { OverPill, VividBlock } from '#/components/vivid-row'
+import { LeftAmount, OverPill, VividBlock } from '#/components/vivid-row'
 import { DuoBar, MEMBER_COLOR } from './DuoBar'
 
 const dayOf = (date: string) => Number(date.slice(8, 10))
@@ -90,6 +90,7 @@ export function SharedLineRow({
           meCents={line.meCents}
           partnerCents={line.partnerCents}
           targetCents={line.targetCents}
+          mark80
           className="h-1.5"
         />
       }
@@ -107,7 +108,9 @@ export function SharedLineRow({
           <OverPill amount={short(line.remainingCents)} />
         ) : (
           <>
-            <b className="font-bold">{short(line.remainingCents)}</b>
+            <LeftAmount>
+              <b className="font-bold">{short(line.remainingCents)}</b>
+            </LeftAmount>
             <span className="text-muted-foreground text-xs max-[360px]:sr-only">
               <span aria-hidden> / </span>
               {short(line.targetCents)}
