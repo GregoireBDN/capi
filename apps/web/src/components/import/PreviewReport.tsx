@@ -1,160 +1,62 @@
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-  Card,
-  CardContent,
-  cn,
-} from '@capi/ui'
-import {
-  CircleCheckIcon,
-  Columns3Icon,
-  CopyIcon,
-  InfoIcon,
-  NotebookPenIcon,
-  TriangleAlertIcon,
-} from 'lucide-react'
+import { Alert, AlertDescription, AlertTitle, AnswerFigure } from '@capi/ui'
+import { Columns3Icon, CopyIcon, TriangleAlertIcon } from 'lucide-react'
 import type {
   ContinuityGapDto,
   ContinuityReportDto,
   ImportDetailDto,
-  ImportPreviewDto,
 } from '#/api'
-import { formatCents } from '#/lib/money'
+import { formatCents, formatSignedWholeEuros } from '#/lib/money'
 import {
-  formatDate,
   formatDateTime,
-  formatPeriod,
+  formatShortDay,
+  formatShortPeriod,
   plural,
-  sourceLabel,
 } from './format'
-import { LINE_KIND } from './preview-parts'
-import type { LineKind } from './preview-parts'
 
-const TILES: {
-  kind: LineKind
-  title: string
-  hint: string
-  count: (counts: ImportDetailDto['counts']) => number
-}[] = [
-  {
-    kind: 'invalid',
-    title: 'À corriger',
-    hint: 'illisibles',
-    count: (c) => c.issues,
-  },
-  {
-    kind: 'conflict',
-    title: 'À confirmer',
-    hint: 'doublons',
-    count: (c) => c.conflicts,
-  },
-  {
-    kind: 'new',
-    title: 'Nouvelles',
-    hint: 'à importer',
-    count: (c) => c.new,
-  },
-  {
-    kind: 'duplicate',
-    title: 'Déjà là',
-    hint: 'ignorées',
-    count: (c) => c.duplicates,
-  },
-]
-
-/** One of the four counts of a preview (#433), tinted when it asks for action. */
-function CountTile({
-  kind,
-  title,
-  hint,
-  value,
-}: {
-  kind: LineKind
-  title: string
-  hint: string
-  value: number
-}) {
-  const { icon: Icon, tint, text } = LINE_KIND[kind]
-  // Nothing to correct or confirm: the tile steps back.
-  const idle = value === 0 && kind !== 'new'
-  return (
-    <li
-      className={cn(
-        '@container min-w-0 rounded-xl px-3 py-2',
-        idle ? 'bg-muted/50' : tint,
-      )}
-    >
-      {/* Narrow tiles (phones) stack the title under the count. */}
-      <div className="flex flex-col gap-1 @[180px]:flex-row @[180px]:items-center @[180px]:gap-2">
-        <div className="flex items-center gap-2">
-          <span
-            aria-hidden
-            className={cn(
-              'grid size-10 shrink-0 place-items-center rounded-full',
-              idle
-                ? 'bg-muted text-muted-foreground/70'
-                : cn('bg-background/70', text),
-            )}
-          >
-            <Icon className="size-5" />
-          </span>
-          <p
-            data-slot="count"
-            className={cn(
-              'text-xl leading-none font-semibold tabular-nums',
-              idle && 'text-muted-foreground',
-            )}
-          >
-            {value}
-          </p>
-        </div>
-        <div className="min-w-0 leading-tight">
-          <p
-            className={cn(
-              'truncate text-sm font-medium break-normal',
-              idle ? 'text-muted-foreground' : text,
-            )}
-          >
-            {title}
-          </p>
-          <p className="text-muted-foreground truncate text-xs">{hint}</p>
-        </div>
-      </div>
-    </li>
-  )
+/** « 3 nouvelles · 12 déjà là »: what the file holds, in a few words. */
+function countsText(
+  counts: ImportDetailDto['counts'],
+  replacing: number,
+): string {
+  return [
+    counts.issues > 0 && plural(counts.issues, 'à corriger', 'à corriger'),
+    counts.conflicts > 0 && plural(counts.conflicts, 'doublon ?', 'doublons ?'),
+    replacing > 0 && plural(replacing, 'à fusionner', 'à fusionner'),
+    (counts.new > replacing || replacing === 0) &&
+      plural(counts.new - replacing, 'nouvelle', 'nouvelles'),
+    counts.duplicates > 0 && `${counts.duplicates} déjà là`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 }
 
-export function PreviewSummary({ detail }: { detail: ImportDetailDto }) {
-  const { counts } = detail
+/**
+ * The top of the preview (#1019, direction « A · Sections »): the account
+ * and the days the file covers, then one figure, what the rows to import
+ * add up to, and the counts in a pill.
+ */
+export function PreviewSummary({
+  detail,
+  netCents,
+  replacing = 0,
+}: {
+  detail: ImportDetailDto
+  /** The rows that will be imported, added up. */
+  netCents: number
+  /** New rows replacing a payment noted by hand (#1019): not added. */
+  replacing?: number
+}) {
   return (
-    <section aria-label="Résumé" className="space-y-3">
-      <Card size="sm">
-        <CardContent className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <p
-            className="min-w-0 truncate text-sm font-medium"
-            title={detail.fileName}
-          >
-            {detail.fileName}
-          </p>
-          <p className="text-muted-foreground text-sm">
-            {detail.accountName} · {sourceLabel(detail)} ·{' '}
-            {plural(counts.rows, 'ligne')}{' '}
-            {formatPeriod(detail.periodStart, detail.periodEnd)}
-          </p>
-        </CardContent>
-      </Card>
-      <ul className="grid grid-cols-2 gap-2 md:grid-cols-4">
-        {TILES.map((tile) => (
-          <CountTile
-            key={tile.kind}
-            kind={tile.kind}
-            title={tile.title}
-            hint={tile.hint}
-            value={tile.count(counts)}
-          />
-        ))}
-      </ul>
+    <section aria-label="Résumé" title={detail.fileName}>
+      <AnswerFigure
+        label={`${detail.accountName} · ${formatShortPeriod(detail.periodStart, detail.periodEnd, String(new Date().getFullYear()))}`}
+        value={formatSignedWholeEuros(netCents)}
+        pill={
+          <span className="bg-month-band text-muted-foreground inline-flex w-fit max-w-full rounded-full px-2.5 py-1 text-[0.7rem] whitespace-nowrap">
+            {countsText(detail.counts, replacing)}
+          </span>
+        }
+      />
     </section>
   )
 }
@@ -171,44 +73,34 @@ export function AlreadyImportedBanner({ detail }: { detail: ImportDetailDto }) {
   )
 }
 
+/** « 3 → 4 mars · écart −12,00 € »: where the balances stop following. */
 function gapText(gap: ContinuityGapDto): string {
-  const where = gap.fromDate
-    ? `Entre le ${formatDate(gap.fromDate)} et le ${formatDate(gap.toDate)}`
-    : `Le ${formatDate(gap.toDate)}`
-  const diff = gap.actualCents - gap.expectedCents
-  return `${where} (ligne ${gap.lineNumber}) : solde attendu ${formatCents(gap.expectedCents)}, solde du fichier ${formatCents(gap.actualCents)} (écart ${formatCents(diff)}).`
+  const days = formatShortPeriod(
+    gap.fromDate ?? gap.toDate,
+    gap.toDate,
+    gap.toDate.slice(0, 4),
+  )
+  return `${days} · écart ${formatCents(gap.actualCents - gap.expectedCents)}`
 }
 
+/**
+ * Said only when the balances do not follow: operations seem missing.
+ * Balances that follow, or a file without balances, say nothing.
+ */
 export function ContinuityPanel({ report }: { report: ContinuityReportDto }) {
-  if (!report.checked) {
-    return (
-      <Alert>
-        <InfoIcon />
-        <AlertTitle>Soldes non vérifiés</AlertTitle>
-      </Alert>
-    )
-  }
-  if (report.ok) {
-    return (
-      <Alert variant="success">
-        <CircleCheckIcon />
-        <AlertTitle>Soldes cohérents</AlertTitle>
-      </Alert>
-    )
-  }
+  if (!report.checked || report.ok) return null
   const opening = report.openingMismatch
   return (
     <Alert variant="warning">
       <TriangleAlertIcon />
       <AlertTitle>Des opérations semblent manquer</AlertTitle>
       <AlertDescription>
-        <ul className="mt-1 list-disc space-y-1 pl-4">
+        <ul className="mt-1 space-y-0.5">
           {opening && (
             <li>
-              Le premier solde du fichier ({formatDate(opening.toDate)}) ne suit
-              pas le solde déjà enregistré : attendu{' '}
-              {formatCents(opening.expectedCents)}, trouvé{' '}
-              {formatCents(opening.actualCents)}.
+              Avant le{' '}
+              {formatShortDay(opening.toDate, opening.toDate.slice(0, 4))} ·
+              écart {formatCents(opening.actualCents - opening.expectedCents)}
             </li>
           )}
           {report.gaps.map((gap) => (
@@ -231,52 +123,6 @@ export function IgnoredColumnsPanel({ columns }: { columns: string[] }) {
       </AlertTitle>
       <AlertDescription>
         <p>Non lues : {columns.map((name) => `« ${name} »`).join(', ')}.</p>
-      </AlertDescription>
-    </Alert>
-  )
-}
-
-/**
- * Expenses noted by hand during the month: how many the file replaces, and
- * the ones it should have replaced but did not (flagged for review).
- */
-export function ManualExpensesPanel({
-  preview,
-}: {
-  preview: ImportPreviewDto
-}) {
-  // Expected charges (#661) have their own panel.
-  const matched = preview.rows.filter(
-    (row) => row.manualMatch && !row.manualMatch.expected,
-  ).length
-  const unmatched = preview.unmatchedManual
-  if (matched === 0 && unmatched.length === 0) return null
-  return (
-    <Alert variant={unmatched.length > 0 ? 'warning' : 'default'}>
-      <NotebookPenIcon />
-      <AlertTitle>Dépenses notées à la main</AlertTitle>
-      <AlertDescription>
-        {matched > 0 && (
-          <p>
-            {plural(matched, 'remplacée', 'remplacées')} par la banque,
-            catégorie et note gardées.
-          </p>
-        )}
-        {unmatched.length > 0 && (
-          <>
-            <p>Pas dans le relevé, à revoir :</p>
-            <ul className="mt-1 list-disc space-y-0.5 pl-4">
-              {unmatched.map((expense) => (
-                <li key={expense.id}>
-                  {formatDate(expense.bookingDate)} · {expense.rawLabel} ·{' '}
-                  <span className="whitespace-nowrap tabular-nums">
-                    {formatCents(-expense.amountCents)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
       </AlertDescription>
     </Alert>
   )

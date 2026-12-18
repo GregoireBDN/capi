@@ -1,3 +1,5 @@
+import { SectionTitle } from '#/components/shared'
+import { groupByAccount } from './account-groups'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Button,
@@ -19,8 +21,7 @@ import { currentDay } from '#/lib/calendar'
 import { importKeys, importsQuery, unwrap } from './api'
 import { genericErrorMessage } from './errors'
 import { formatShortPeriod, plural, undoDescription } from './format'
-import { coverageMonths } from './import-coverage'
-import { MonthStrip } from './MonthStrip'
+import { AccountMonths } from './MonthStrip'
 
 import {
   AccountHeader,
@@ -37,47 +38,6 @@ interface ImportHistoryProps {
   onResume: (detail: ImportDetailDto) => void
   /** Id of the import currently previewed, whose actions are hidden. */
   activeId?: string
-}
-
-/**
- * Each bank account's imports, grouped, plus any other account an import
- * went to (an archived one): one card each, newest import first.
- */
-function groupByAccount(
-  accounts: readonly AccountDto[],
-  imports: readonly ImportSummaryDto[],
-): AccountImports[] {
-  const groups = new Map<string, AccountImports>(
-    accounts.map((a) => [
-      a.id,
-      {
-        id: a.id,
-        name: a.name,
-        type: a.type,
-        institution: a.institution,
-        imports: [],
-      },
-    ]),
-  )
-  for (const item of imports) {
-    let group = groups.get(item.accountId)
-    if (!group) {
-      group = {
-        id: item.accountId,
-        name: item.accountName,
-        type: 'checking',
-        institution: null,
-        imports: [],
-      }
-      groups.set(item.accountId, group)
-    }
-    group.imports.push(item)
-  }
-  const at = (item: ImportSummaryDto) => item.committedAt ?? item.createdAt
-  for (const group of groups.values()) {
-    group.imports.sort((a, b) => at(b).localeCompare(at(a)))
-  }
-  return [...groups.values()]
 }
 
 /** Above this width (16px pixels, as Tailwind's `lg`), every account is open. */
@@ -214,7 +174,8 @@ export function ImportHistory({
   const opened = groups.find((g) => g.id === openId)
 
   return (
-    <section aria-label="Imports par compte">
+    <section aria-label="Imports par compte" className="space-y-2">
+      <SectionTitle title="Comptes" />
       {wide ? (
         <ul className="space-y-4">
           {groups.map((group) => (
@@ -359,7 +320,7 @@ function ImportsBody({
   const hidden = committed.length - shown.length
   return (
     <div className="space-y-4">
-      {months && <MonthStrip months={coverageMonths(group.imports, today)} />}
+      {months && <AccountMonths group={group} today={today} />}
 
       {pending.map((item) => (
         <div
