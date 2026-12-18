@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1742, "lines": 264625 },
+  "sources": { "files": 1742, "lines": 264652 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -975,7 +975,7 @@
       }
     },
     "complex": {
-      "count": 143,
+      "count": 142,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1209,7 +1209,6 @@
         "apps/web/src/components/rules/RuleEditorSheet.tsx RuleEditorSheet": [
           47
         ],
-        "apps/web/src/components/rules/RulesPage.tsx RulesPage": [16],
         "apps/web/src/components/rules/rule-form.ts amountFieldsOf": [20],
         "apps/web/src/components/security/SecurityPage.tsx SecurityPage": [30],
         "apps/web/src/components/subscriptions/AddPrepaidSheet.tsx AddPrepaidSheet": [
@@ -2701,5 +2700,5 @@
     }
   },
   "updatedOn": "2026-12-18",
-  "updatedAt": "225f027"
+  "updatedAt": "2c98046"
 }
