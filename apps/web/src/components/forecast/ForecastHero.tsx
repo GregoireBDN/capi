@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { ForecastDto } from '#/api/types.gen'
 import { formatWholeEuros } from '#/lib/money'
 
@@ -14,11 +15,14 @@ export function ForecastHero({
   forecast,
   label,
   cents,
+  action,
 }: {
   forecast: ForecastDto
   /** « Fin de mois », or the day shown. */
   label: string
   cents: number
+  /** At the top right (the settings' gear). */
+  action?: ReactNode
 }) {
   const values = forecast.points.map((p) => p.balanceCents)
   const low = Math.min(...values)
@@ -33,9 +37,10 @@ export function ForecastHero({
   return (
     <div
       data-slot="forecast-hero"
-      className="rounded-card overflow-hidden bg-[linear-gradient(150deg,var(--primary),color-mix(in_oklab,var(--primary)_60%,black))] p-5 text-white shadow-[0_18px_30px_-18px_var(--primary)]"
+      className="rounded-card relative overflow-hidden bg-[linear-gradient(150deg,var(--primary),color-mix(in_oklab,var(--primary)_60%,black))] p-5 text-white shadow-[0_18px_30px_-18px_var(--primary)]"
     >
       <p className="text-sm text-white/75">{label}</p>
+      {action && <div className="absolute top-3 right-3">{action}</div>}
       <p className="font-figure text-[min(3.4rem,15cqi)] leading-tight tabular-nums italic">
         {formatWholeEuros(cents)}
       </p>

@@ -1,6 +1,6 @@
 import { cn } from '@capi/ui'
 import { useState } from 'react'
-import type { PointerEvent } from 'react'
+import type { PointerEvent, ReactNode } from 'react'
 import type { ForecastDto } from '#/api/types.gen'
 import { formatShortDay } from '#/components/subscriptions'
 import { formatDay as formatLongDay } from '#/lib/calendar'
@@ -25,7 +25,14 @@ export function knownBalanceNote(forecast: ForecastDto): string {
  * moved with ← → the curve marks a day and the big figure shows it. No
  * low point, no note, no day dots (owner, 2026-12-18): the curve alone.
  */
-export function ForecastCurve({ forecast }: { forecast: ForecastDto }) {
+export function ForecastCurve({
+  forecast,
+  action,
+}: {
+  forecast: ForecastDto
+  /** At the blue card's top right. */
+  action?: ReactNode
+}) {
   const [active, setActive] = useState<number | null>(null)
   const { points } = forecast
   if (points.length === 0) return null
@@ -38,6 +45,7 @@ export function ForecastCurve({ forecast }: { forecast: ForecastDto }) {
         forecast={forecast}
         label={shown === last ? 'Fin de mois' : formatShortDay(point.date)}
         cents={point.balanceCents}
+        action={action}
       />
       <div className="space-y-1.5">
         <SectionTitle title="Jour par jour" />

@@ -23,7 +23,8 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import type { ForecastDto } from '#/api/types.gen'
-import { PageHeader, PageTile, PageTitleEnd } from '#/components/app-shell'
+import { PageHeader } from '#/components/app-shell'
+import { TileBack } from '#/components/shared'
 import { ManualTransactionSheet } from '#/components/expenses'
 import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 import { formatShortDay } from '#/components/subscriptions'
@@ -169,7 +170,15 @@ export function ForecastPage() {
     <div className="@container mx-auto max-w-2xl space-y-6 pb-4">
       <PageHeader
         title="Prévision"
-        leading={<PageTile icon={<TrendingUpIcon />} />}
+        // Under « Accueil » in the menus: its tile goes back there (owner,
+        // 2026-12-18), like Où va l'argent's.
+        leading={
+          <TileBack
+            icon={<TrendingUpIcon />}
+            label="Accueil"
+            back={{ to: ROUTES.dashboard }}
+          />
+        }
         description={
           data
             ? `Du ${formatShortDay(data.projectedFrom)} au ${formatShortDay(data.monthEnd)}`
@@ -177,18 +186,6 @@ export function ForecastPage() {
         }
       />
 
-      {/* The settings behind a gear, in a sheet (owner, 2026-12-18). */}
-      <PageTitleEnd>
-        <Button
-          variant="secondary"
-          iconOnly
-          className="size-11 rounded-full"
-          aria-label="Réglages"
-          onClick={() => setSettingsOpen(true)}
-        >
-          <SettingsIcon />
-        </Button>
-      </PageTitleEnd>
       <Sheet open={settingsOpen} onOpenChange={setSettingsOpen}>
         <SheetContent side={editorSide(isMobile)} className="gap-0">
           <EditorHeader title="Réglages" />
@@ -230,7 +227,22 @@ export function ForecastPage() {
         <>
           <StaleForecastNotice forecast={data} />
           <BelowThresholdAlert forecast={data} />
-          <ForecastCurve forecast={data} />
+          <ForecastCurve
+            forecast={data}
+            // The settings behind a gear on the blue card, where they act
+            // (owner's « C · Roue sur la carte bleue », 2026-12-18).
+            action={
+              <Button
+                variant="secondary"
+                iconOnly
+                className="size-9 min-h-0 min-w-0 rounded-full bg-white/15 text-white hover:bg-white/25 [&_svg]:size-[1.1rem]"
+                aria-label="Réglages"
+                onClick={() => setSettingsOpen(true)}
+              >
+                <SettingsIcon />
+              </Button>
+            }
+          />
           {data.recurringItemCount === 0 && <NoRecurringItems />}
           {(data.recurringItemCount > 0 || data.estimate) && (
             <ForecastItems forecast={data} />
