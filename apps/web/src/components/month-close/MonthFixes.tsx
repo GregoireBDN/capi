@@ -23,6 +23,7 @@ import {
 import type { FixProps } from './FixDetails'
 import { INTEGRITY_TITLE, IntegrityStep, integrityDone } from './IntegrityStep'
 import type { IntegrityState } from './IntegrityStep'
+import { useModuleOn } from '#/lib/modules'
 import { ROUTES } from '#/lib/routes'
 
 type FixKey = Exclude<MonthCloseStep, 'budget' | 'savings' | 'close'>
@@ -41,6 +42,22 @@ interface Fix {
 }
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
+
+/**
+ * `fixesLeft` as the owner sees them: none while the review has not answered,
+ * and no « Abonnements » step while that module is off (ADR 0013 § 4, #984).
+ */
+export function useFixesLeft(
+  review: MonthCloseDto | undefined,
+  integrity: IntegrityState,
+): Fix[] {
+  const subscriptionsOn = useModuleOn('subscriptions')
+  if (!review) return []
+  const fixes = fixesLeft(review, integrity)
+  return subscriptionsOn
+    ? fixes
+    : fixes.filter((fix) => fix.key !== 'recurring')
+}
 
 /**
  * The steps left (#541), in the order of the routine: none for a step done

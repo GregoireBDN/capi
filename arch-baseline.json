@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1752, "lines": 265970 },
+  "sources": { "files": 1753, "lines": 266084 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -396,7 +396,6 @@
       "apps/api/src/imports/profiles/parse-with-profile.ts": 460,
       "apps/web/src/components/transactions/edit-draft.ts": 417,
       "apps/web/src/components/crypto/PendingCard.tsx": 447,
-      "apps/web/src/components/transactions/TransactionRow.tsx": 402,
       "packages/ui/src/components/field.tsx": 454,
       "apps/api/src/config/env.ts": 436,
       "apps/api/src/notifications/notifications.dto.ts": 447,
@@ -645,7 +644,7 @@
         ],
         "apps/web/src/components/todos/TodoList.tsx view": [95],
         "apps/web/src/components/transactions/TransactionRow.tsx TransactionRow": [
-          311
+          307
         ],
         "apps/web/src/components/transactions/edit-draft.ts editBody": [104],
         "apps/web/src/components/transactions/edit-draft.ts undoBody": [96],
@@ -1188,7 +1187,7 @@
         ],
         "apps/web/src/components/import/errors.ts uploadErrorMessage": [29],
         "apps/web/src/components/month-close/MonthClosePage.tsx MonthClosePage": [
-          21
+          20
         ],
         "apps/web/src/components/owed/PaidForMeSheet.tsx PaidForMeForm": [41],
         "apps/web/src/components/owed/ReceivableSheet.tsx ForgiveForm": [17],
@@ -2698,5 +2697,5 @@
     }
   },
   "updatedOn": "2026-12-18",
-  "updatedAt": "00f66f4"
+  "updatedAt": "14db00e"
 }
