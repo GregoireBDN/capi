@@ -33,14 +33,15 @@ import { CapiWordmark } from '#/components/brand'
  * A month page's month is not in it: it is the bar at the top of the page's
  * column (`MonthBarSlot`, #401), at the top of the page (#505).
  *
- * `h-12` on every width (`--app-header`, `globals.css`), out of the
+ * 52px high on phones (the owner's « B · Compact », #1176: lighter chrome,
+ * the page leads), `h-12` from md up (`--app-header`, `globals.css`), out of the
  * scrolling area (#418): the page scrolls under it in its own area, so a
  * page's sticky elements stick to that area's top (`top-0`).
  *
  * No glass of its own on any width: the page does not scroll under it, and
  * the owner wants the blur on the phone's tab bar only (2026-12-11). On
  * phones it is the page's own colour, opaque and sticky, no blur or shadow,
- * with round glass buttons, which also keeps iOS 26's frosted status bar
+ * with round white buttons (`CHROME_DISC`), which also keeps iOS 26's frosted status bar
  * away from it; from md up the chrome surface behind it and the column
  * (`routes/_app.tsx`, #932).
  *
@@ -67,7 +68,7 @@ export function AppHeader({ user }: { user: UserDto }) {
         // the header's colour instead of a frosted blur over the top of the
         // page (WebKit takes that colour from a fixed or sticky element
         // across the top; on staging the environment strip above it).
-        'group/header sticky top-0 z-20 flex h-12 shrink-0 items-center gap-1 px-2 max-md:bg-background md:gap-2 md:px-3',
+        'group/header sticky top-0 z-20 flex h-[52px] shrink-0 items-center gap-1 px-2 max-md:bg-background md:h-12 md:gap-2 md:px-3',
       )}
     >
       <a
@@ -81,9 +82,10 @@ export function AppHeader({ user }: { user: UserDto }) {
         to={homeFor(user)}
         className="flex h-11 shrink-0 items-center gap-2 rounded-lg px-1 no-underline"
       >
-        {/* 44px like the buttons, moved down by half the « p »'s descender
-            so « Ca » sits on the header's middle line (#434). */}
-        <CapiWordmark className="h-8 translate-y-[9%]" />
+        {/* 30px on phones (« B · Compact », #1176), 44px from md up, moved
+            down by half the « p »'s descender so « Ca » sits on the
+            header's middle line (#434). */}
+        <CapiWordmark className="h-[30px] translate-y-[9%] md:h-8" />
         <EnvironmentBadge environment={environment} />
       </Link>
       <div className="ml-auto flex shrink-0 items-center gap-2">
