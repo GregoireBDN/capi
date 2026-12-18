@@ -8,7 +8,7 @@ import {
   ScanFaceIcon,
   FolderLockIcon,
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { toast } from 'sonner'
 import type { AccountDto, DocumentDto, VaultStatusDto } from '#/api/types.gen'
@@ -37,7 +37,7 @@ import { DocumentDisc, KIND_LOOK } from './DocumentDisc'
 import type { DocumentSheetTarget } from './DocumentSheet'
 import { DocumentSheet } from './DocumentSheet'
 import { VaultClosed } from './VaultClosed'
-import { VaultEmpty } from './VaultEmpty'
+import { useFolderPick, VaultEmpty } from './VaultEmpty'
 import {
   afterVaultChanged,
   documentKeys,
@@ -272,7 +272,7 @@ function VaultOpen({ status }: { status: VaultStatusDto }) {
   const [year, setYear] = useState<number | null>(null)
   const [folderKey, setFolderKey] = useState<string | null>(null)
   const [target, setTarget] = useState<DocumentSheetTarget | null>(null)
-  const input = useRef<HTMLInputElement>(null)
+  const { input, ...adding } = useFolderPick()
   // A PDF from Google Drive too (#898), filed like one from the phone.
   const drive = useDrivePicker({
     driveKey: 'coffre',
@@ -355,7 +355,7 @@ function VaultOpen({ status }: { status: VaultStatusDto }) {
       <Button
         iconOnly
         aria-label="Ajouter un document"
-        onClick={() => input.current?.click()}
+        onClick={() => adding.pick()}
         className="pointer-coarse:touch-hitbox relative size-[40px] min-h-0 rounded-full p-0 [&_svg]:size-[18px]"
       >
         <PlusIcon />
@@ -370,7 +370,7 @@ function VaultOpen({ status }: { status: VaultStatusDto }) {
         onChange={(event) => {
           const file = event.target.files?.[0]
           event.target.value = ''
-          if (file) setTarget({ mode: 'add', file })
+          if (file) setTarget({ mode: 'add', file, kind: adding.kind.current })
         }}
       />
     </>
@@ -399,7 +399,7 @@ function VaultOpen({ status }: { status: VaultStatusDto }) {
       )}
 
       {documents.data && docs.length === 0 && (
-        <VaultEmpty onAdd={() => input.current?.click()} />
+        <VaultEmpty onAdd={adding.pick} />
       )}
 
       {docs.length > 0 && (

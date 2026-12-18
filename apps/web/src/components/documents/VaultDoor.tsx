@@ -33,34 +33,17 @@ const RIVETS = [
  * door swings open on its hinges onto lit shelves (`opening`). With
  * « Réduire les animations » the caller opens at once.
  */
-export function VaultDoor({
-  phase,
-  still = false,
-  empty = false,
-}: {
-  phase: VaultPhase
-  /** Drawn as it ends, nothing moving (the empty vault, left open). */
-  still?: boolean
-  /** No folders on the shelves. */
-  empty?: boolean
-}) {
+export function VaultDoor({ phase }: { phase: VaultPhase }) {
   return (
     <div
       aria-hidden
       data-testid="vault-door"
       data-phase={phase}
-      className={cn(
-        'group relative mx-auto size-[240px] [perspective:1000px] [transform-style:preserve-3d]',
-        still && '[&_*]:!transition-none',
-      )}
+      className="group relative mx-auto size-[240px] [perspective:1000px] [transform-style:preserve-3d]"
     >
-      <VaultInside empty={empty} />
+      <VaultInside />
       {/* The door, turning on its hinges (left edge). */}
-      <div
-        className="absolute inset-0 origin-[10px_50%] transition-transform duration-[750ms] ease-[cubic-bezier(0.32,0.72,0,1)] [transform-style:preserve-3d] group-data-[phase=opening]:delay-[850ms] group-data-[phase=opening]:[transform:rotateY(-112deg)]"
-        // Left ajar on the empty vault, so it stays within the page.
-        style={still ? { transform: 'rotateY(-62deg)' } : undefined}
-      >
+      <div className="absolute inset-0 origin-[10px_50%] transition-transform duration-[750ms] ease-[cubic-bezier(0.32,0.72,0,1)] [transform-style:preserve-3d] group-data-[phase=opening]:delay-[850ms] group-data-[phase=opening]:[transform:rotateY(-112deg)]">
         <div className="absolute inset-[10px] rounded-[44px] bg-[#c3ccda] [backface-visibility:hidden] [transform:translateZ(-26px)_rotateY(180deg)] dark:bg-[#262d3c]">
           <div className="absolute inset-x-[40px] top-1/2 h-[12px] -translate-y-1/2 rounded-full bg-[#9aa7bb] dark:bg-[#5b6478]" />
         </div>
@@ -188,7 +171,7 @@ function DoorFront() {
 }
 
 /** The inside, shown once the door swings: dark shelves, lit from within. */
-function VaultInside({ empty }: { empty: boolean }) {
+function VaultInside() {
   return (
     <div className="absolute inset-[10px] overflow-hidden rounded-[44px] bg-[#0f1424] opacity-0 shadow-[inset_0_12px_30px_rgba(0,0,0,0.7)] transition-opacity duration-150 [transform:translateZ(-30px)] group-data-[phase=opening]:opacity-100 group-data-[phase=opening]:delay-[850ms]">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,color-mix(in_srgb,var(--primary)_60%,transparent),transparent_65%)] opacity-0 transition-opacity duration-500 group-data-[phase=opening]:opacity-100 group-data-[phase=opening]:delay-[900ms]" />
@@ -200,14 +183,10 @@ function VaultInside({ empty }: { empty: boolean }) {
             top,
           )}
         >
-          {!empty && (
-            <>
-              <span className="h-[70%] w-[20px] rounded-t-[3px] bg-white/20" />
-              <span className="h-[88%] w-[24px] rounded-t-[3px] bg-white/30" />
-              <span className="h-[58%] w-[16px] rounded-t-[3px] bg-white/15" />
-              <span className="h-[78%] w-[20px] rounded-t-[3px] bg-white/25" />
-            </>
-          )}
+          <span className="h-[70%] w-[20px] rounded-t-[3px] bg-white/20" />
+          <span className="h-[88%] w-[24px] rounded-t-[3px] bg-white/30" />
+          <span className="h-[58%] w-[16px] rounded-t-[3px] bg-white/15" />
+          <span className="h-[78%] w-[20px] rounded-t-[3px] bg-white/25" />
         </div>
       ))}
     </div>
