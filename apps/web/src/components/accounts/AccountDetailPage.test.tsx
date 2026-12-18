@@ -2002,7 +2002,10 @@ describe('AccountDetailPage', () => {
     expect(
       within(evolution).queryAllByRole('button', { name: /Valeurs|Modifier/ }),
     ).toEqual([])
-    expect(within(evolution).queryByRole('list')).not.toBeInTheDocument()
+    // Its only list is the legend, with the latest value (#1091).
+    expect(within(evolution).getByRole('list').getAttribute('aria-label')).toBe(
+      'Légende',
+    )
 
     // Then the keys and tokens, one tap away (#447), last.
     const regions = screen

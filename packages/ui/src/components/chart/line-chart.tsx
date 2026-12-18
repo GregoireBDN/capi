@@ -6,7 +6,6 @@ import {
   Line,
   AreaChart as RechartsAreaChart,
   LineChart as RechartsLineChart,
-  ReferenceDot,
   ReferenceLine,
   XAxis,
   YAxis,
@@ -14,17 +13,24 @@ import {
 
 import {
   CartesianFooter,
-  REFERENCE_LINE_PROPS,
-  ReferenceLineLabel,
   useCartesianDefaults,
   useIndexAxis,
   valueAxisProps,
   valueExtent,
   ZERO_LINE_PROPS,
   type CartesianChartProps,
-  type ChartIndexReferenceLine,
   type TimeSeriesChartProps,
 } from './cartesian'
+import { useIsMobile } from '../../hooks/use-mobile'
+import {
+  ACTIVE_DOT,
+  chartMargin,
+  hasNegativeValue,
+  indexReferenceLineElements,
+  referenceLineElements,
+  selectionElements,
+} from './line-chart-parts'
+import { TouchCurve } from './touch-curve'
 import {
   ChartContainer,
   ChartEmpty,
@@ -75,12 +81,6 @@ type AreaChartProps<TDatum extends ChartDatum> = CartesianChartProps<TDatum> &
  * ========================================================================= */
 
 const LINE_WIDTH = 2
-/** Active marker: r=4 (8px) with a 2px ring in the surface colour. */
-const ACTIVE_DOT = {
-  r: 4,
-  strokeWidth: 2,
-  stroke: 'var(--chart-surface)',
-} as const
 /** Points of a dots-only series: as large as the active marker. */
 const SERIES_DOT = {
   r: 4,
@@ -90,128 +90,6 @@ const SERIES_DOT = {
 /** Area fills are a wash, never a saturated block. */
 const AREA_FILL_OPACITY = 0.12
 const CURSOR = { stroke: 'var(--border)', strokeWidth: 1 } as const
-/** Selected row: a firmer hairline than the hover crosshair. */
-const SELECTED_LINE = {
-  stroke: 'var(--muted-foreground)',
-  strokeOpacity: 0.6,
-  strokeWidth: 1,
-} as const
-const MARGIN = { top: 8, right: 8, bottom: 0, left: 0 } as const
-/** Extra top room for the labels of vertical reference lines. */
-const MARGIN_WITH_INDEX_LABELS = { ...MARGIN, top: 24 } as const
-
-/* ============================================================================
- * HELPERS
- * ========================================================================= */
-
-function hasNegativeValue(
-  data: ReadonlyArray<ChartDatum>,
-  keys: string[],
-): boolean {
-  return data.some((row) =>
-    keys.some((key) => {
-      const value = row[key]
-      return typeof value === 'number' && value < 0
-    }),
-  )
-}
-
-function referenceLineElements(
-  lines: CartesianChartProps<ChartDatum>['referenceLines'],
-) {
-  return lines?.map((line) => (
-    <ReferenceLine
-      key={`${line.value}-${line.label ?? ''}`}
-      y={line.value}
-      {...REFERENCE_LINE_PROPS}
-      label={line.label ? <ReferenceLineLabel text={line.label} /> : undefined}
-    />
-  ))
-}
-
-/**
- * Label of a vertical reference line: above the plot, reading rightwards
- * from the line, so it clears the value-axis labels on the left.
- */
-function IndexLineLabel({
-  text,
-  viewBox,
-}: {
-  text: string
-  viewBox?: { x?: number; y?: number }
-}) {
-  if (viewBox?.x === undefined || viewBox.y === undefined) return null
-  return (
-    <text
-      x={viewBox.x + 4}
-      y={viewBox.y - 8}
-      textAnchor="start"
-      fontSize={11}
-      fill="var(--muted-foreground)"
-    >
-      {text}
-    </text>
-  )
-}
-
-/** Vertical reference lines (e.g. today), labelled above the plot. */
-function indexReferenceLineElements(
-  lines: ReadonlyArray<ChartIndexReferenceLine> | undefined,
-  position: (value: string) => string | number | undefined,
-) {
-  return lines?.flatMap((line) => {
-    const x = position(line.value)
-    if (x === undefined) return []
-    return [
-      <ReferenceLine
-        key={`index-${line.value}-${line.label ?? ''}`}
-        x={x}
-        {...REFERENCE_LINE_PROPS}
-        label={line.label ? <IndexLineLabel text={line.label} /> : undefined}
-      />,
-    ]
-  })
-}
-
-/** Chart margin, with room above the plot for vertical line labels. */
-function chartMargin(
-  lines: ReadonlyArray<ChartIndexReferenceLine> | undefined,
-) {
-  return lines?.some((line) => line.label) ? MARGIN_WITH_INDEX_LABELS : MARGIN
-}
-
-/** Marker of the selected row: a vertical hairline and a dot per series. */
-function selectionElements(
-  selectedIndex: string | undefined,
-  rows: ReadonlyArray<ChartDatum>,
-  index: string,
-  keys: string[],
-  position: (value: string) => string | number | undefined,
-) {
-  if (selectedIndex === undefined) return null
-  const x = position(selectedIndex)
-  const row = rows.find((item) => String(item[index]) === selectedIndex)
-  if (x === undefined || !row) return null
-  return [
-    <ReferenceLine key="selected-line" x={x} {...SELECTED_LINE} />,
-    ...keys.flatMap((key) => {
-      const value = row[key]
-      if (typeof value !== 'number') return []
-      return [
-        <ReferenceDot
-          key={`selected-${key}`}
-          x={x}
-          y={value}
-          {...ACTIVE_DOT}
-          r={5}
-          fill={chartSeriesColor(key)}
-          data-slot="chart-selected-dot"
-        />,
-      ]
-    }),
-  ]
-}
-
 /* ============================================================================
  * LINE CHART
  * ========================================================================= */
@@ -246,8 +124,11 @@ function LineChart<TDatum extends ChartDatum>(props: LineChartProps<TDatum>) {
     className,
     selectedIndex,
     onSelectIndex,
+    legendFigures = true,
+    touchOnPhone = true,
   } = props
-  const defaults = useCartesianDefaults(props, 'Courbe')
+  const defaults = useCartesianDefaults(props, 'Courbe', legendFigures)
+  const phone = useIsMobile() && touchOnPhone
   const { keys } = defaults
   const indexAxis = useIndexAxis({
     data,
@@ -265,6 +146,26 @@ function LineChart<TDatum extends ChartDatum>(props: LineChartProps<TDatum>) {
     )
   }
 
+  if (phone) {
+    return (
+      <TouchCurve
+        data={data}
+        index={index}
+        config={config}
+        indexScale={indexScale}
+        valueFormatter={defaults.valueFormatter}
+        indexFormatter={
+          props.touchIndexFormatter ?? defaults.tooltipIndexFormatter
+        }
+        indexLabel={indexLabel}
+        label={defaults.label}
+        selectedIndex={selectedIndex}
+        onSelectIndex={onSelectIndex}
+        className={className}
+      />
+    )
+  }
+
   const showZero = zeroBaseline || hasNegativeValue(data, keys)
 
   return (
@@ -276,6 +177,8 @@ function LineChart<TDatum extends ChartDatum>(props: LineChartProps<TDatum>) {
       footer={
         <CartesianFooter
           showLegend={defaults.showLegend}
+          figures={defaults.figures}
+          selected={selectedIndex}
           marker="line"
           dataTable={defaults.dataTable}
           data={data}
@@ -344,13 +247,13 @@ function LineChart<TDatum extends ChartDatum>(props: LineChartProps<TDatum>) {
             connectNulls
           />
         ))}
-        {selectionElements(
+        {selectionElements({
           selectedIndex,
-          indexAxis.rows,
+          rows: indexAxis.rows,
           index,
           keys,
-          indexAxis.position,
-        )}
+          position: indexAxis.position,
+        })}
       </RechartsLineChart>
     </ChartContainer>
   )
@@ -378,10 +281,14 @@ function AreaChart<TDatum extends ChartDatum>(props: AreaChartProps<TDatum>) {
     emptyMessage,
     indexLabel,
     className,
+    legendFigures = true,
+    touchOnPhone = true,
   } = props
+  const phone = useIsMobile() && touchOnPhone
   const defaults = useCartesianDefaults(
     props,
     stacked ? 'Graphique en aires empilées' : 'Graphique en aires',
+    legendFigures,
   )
   const { keys } = defaults
   const indexAxis = useIndexAxis({
@@ -400,6 +307,25 @@ function AreaChart<TDatum extends ChartDatum>(props: AreaChartProps<TDatum>) {
     )
   }
 
+  if (phone) {
+    return (
+      <TouchCurve
+        data={data}
+        index={index}
+        config={config}
+        indexScale={indexScale}
+        dotSeries={dotSeries}
+        valueFormatter={defaults.valueFormatter}
+        indexFormatter={
+          props.touchIndexFormatter ?? defaults.tooltipIndexFormatter
+        }
+        indexLabel={indexLabel}
+        label={defaults.label}
+        className={className}
+      />
+    )
+  }
+
   return (
     <ChartContainer
       config={config}
@@ -409,6 +335,7 @@ function AreaChart<TDatum extends ChartDatum>(props: AreaChartProps<TDatum>) {
       footer={
         <CartesianFooter
           showLegend={defaults.showLegend}
+          figures={defaults.figures}
           marker="square"
           dataTable={defaults.dataTable}
           data={data}
