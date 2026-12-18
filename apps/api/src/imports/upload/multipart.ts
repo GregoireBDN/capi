@@ -37,7 +37,7 @@ export async function registerMultipart(
   await app.register(fastifyMultipart, MULTIPART_OPTIONS)
 }
 
-export interface UploadedFile {
+interface UploadedFile {
   fileName: string
   buffer: Buffer
 }

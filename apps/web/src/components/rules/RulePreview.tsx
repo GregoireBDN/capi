@@ -35,7 +35,7 @@ function Target({
 }
 
 /** Counts in one sentence each, only those that are not zero. */
-export function previewSummary({
+function previewSummary({
   matched,
   leavingReview,
   released,

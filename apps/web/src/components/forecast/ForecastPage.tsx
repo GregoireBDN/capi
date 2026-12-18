@@ -59,7 +59,7 @@ export function BelowThresholdAlert({ forecast }: { forecast: ForecastDto }) {
  * is only indicative and raises no low-balance alert. Importing a statement
  * or noting the expenses since makes it reliable again.
  */
-export function StaleForecastNotice({ forecast }: { forecast: ForecastDto }) {
+function StaleForecastNotice({ forecast }: { forecast: ForecastDto }) {
   const [addOpen, setAddOpen] = useState(false)
   if (!forecast.stale) return null
   // One line and two keys (owner, 2026-12-18: « on a la flemme de lire »):

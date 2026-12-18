@@ -72,7 +72,7 @@ export const logSerializers = {
 }
 
 /** pino hooks (see `safeLogMethod`). */
-export const logHooks = { logMethod: safeLogMethod }
+const logHooks = { logMethod: safeLogMethod }
 
 /**
  * `nestjs-pino` configuration: structured JSON logs with a stable `reqId` on

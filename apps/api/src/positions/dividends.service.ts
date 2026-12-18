@@ -26,7 +26,7 @@ type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 type Executor = Db | Tx
 
-export const DIVIDENDS_ONLY_MESSAGE = 'Only a compte-titres records dividends'
+const DIVIDENDS_ONLY_MESSAGE = 'Only a compte-titres records dividends'
 
 /**
  * A compte-titres' dividends (#414): typed by the owner, shown on its page

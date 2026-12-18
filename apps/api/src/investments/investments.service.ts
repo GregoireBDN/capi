@@ -70,11 +70,7 @@ import {
   writableAccount,
 } from './snapshot-store'
 
-export {
-  COMPUTED_VALUE_MESSAGE,
-  ESTIMATED_VALUE_MESSAGE,
-  LINES_VALUE_MESSAGE,
-} from './snapshot-store'
+
 
 /**
  * Dated value snapshots of an account (statements of investment accounts,

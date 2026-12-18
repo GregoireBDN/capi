@@ -13,6 +13,7 @@ import {
   WandSparklesIcon,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { DAY_MS } from '#/lib/durations'
 import type { AssistantJournalEntryDto } from '#/api/types.gen'
 import { plural } from '#/lib/plural'
 import { ASSISTANTS, assistantOfHost } from './assistants'
@@ -154,7 +155,7 @@ export const journalDayOf = (iso: string) => parisDay(new Date(iso))
 /** « Aujourd’hui », « Hier », « Mercredi 10 décembre ». */
 export function journalDayLabel(day: string, now: Date): string {
   const today = parisDay(now)
-  const yesterday = parisDay(new Date(now.getTime() - 86_400_000))
+  const yesterday = parisDay(new Date(now.getTime() - DAY_MS))
   if (day === today) return 'Aujourd’hui'
   if (day === yesterday) return 'Hier'
   return capitalised(dayFormat.format(new Date(`${day}T12:00:00Z`)))

@@ -38,6 +38,7 @@ import {
   monthsUntil,
   parisToday,
   shiftMonth,
+  monthOf,
 } from '#/common/calendar'
 import { buildHistory } from './budget-history'
 import { budgetLines, lineTotals, unbudgeted } from './budget-month'
@@ -50,7 +51,6 @@ import {
   type IncomeRow,
   ofKind,
   sum,
-  toMonth,
 } from './budget-queries'
 
 /** What envelopes paid per category, largest first (ADR 0008 §5). */
@@ -192,7 +192,7 @@ export class BudgetsService {
     { all = false }: { all?: boolean } = {},
   ): Promise<pages.EnvelopesDto> {
     const today = parisToday(now)
-    const current = today.slice(0, 7)
+    const current = monthOf(today)
     const month = requested ?? current
     const daysInMonth = Number(monthEnd(month).slice(8, 10))
     const dayOfMonth =
@@ -514,7 +514,7 @@ function incomeLines(
         color: category.color,
         icon: category.icon,
         plannedCents,
-        effectiveFrom: toMonth(line.effectiveFrom),
+        effectiveFrom: monthOf(line.effectiveFrom),
         note: line.note,
         receivedCents,
         expectedByNowCents,

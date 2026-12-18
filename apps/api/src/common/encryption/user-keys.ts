@@ -35,10 +35,10 @@ import { argon2idInWorker } from './password-kdf'
  * failed, nothing else.
  */
 
-export const WRAPPED_PREFIX = 'uk:v1:'
+const WRAPPED_PREFIX = 'uk:v1:'
 const IV_BYTES = 12
 const TAG_BYTES = 16
-export const DATA_KEY_BYTES = 32
+const DATA_KEY_BYTES = 32
 const SALT_BYTES = 16
 
 /**
@@ -191,7 +191,7 @@ export function sessionKey(secret: Buffer, salt: string): Buffer {
 }
 
 /** The key that wraps the data key for one token, from the token itself. */
-export function tokenKey(token: string, salt: string): Buffer {
+function tokenKey(token: string, salt: string): Buffer {
   return hkdf(Buffer.from(token, 'utf8'), salt, 'capi token key v1')
 }
 

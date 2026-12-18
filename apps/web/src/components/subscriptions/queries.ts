@@ -28,7 +28,7 @@ import type {
 } from '#/api/types.gen'
 import { ApiRequestError, unwrap } from '#/lib/queries'
 
-export const recurringKeys = {
+const recurringKeys = {
   all: ['recurring'] as const,
   list: ['recurring', 'list'] as const,
   summary: ['recurring', 'summary'] as const,
@@ -138,7 +138,7 @@ export function declarePrepaid(body: DeclarePrepaidDto) {
 }
 
 /** Removes a prepaid item (the undo of a declaration that created it). */
-export function removePrepaidItem(id: string) {
+function removePrepaidItem(id: string) {
   return unwrap(
     recurringControllerRemove({ path: { id }, throwOnError: false }),
   )

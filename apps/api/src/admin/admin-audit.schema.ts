@@ -3,7 +3,7 @@ import { coreColumns } from '#/database/schema/core.schema'
 import { usersTable } from '#/user/user.schema'
 
 /** What an admin did (#560). */
-export const ADMIN_ACTIONS = [
+const ADMIN_ACTIONS = [
   'invite',
   'resend_invitation',
   'cancel_invitation',
@@ -13,7 +13,7 @@ export const ADMIN_ACTIONS = [
   'test_email',
 ] as const
 export type AdminAction = (typeof ADMIN_ACTIONS)[number]
-export const adminActionEnum = pgEnum('admin_action', ADMIN_ACTIONS)
+const adminActionEnum = pgEnum('admin_action', ADMIN_ACTIONS)
 
 /**
  * The admin's journal (#560): who did what to whom, when. Never data: no
@@ -34,5 +34,3 @@ export const adminAuditTable = pgTable(
   },
   (table) => [index('admin_audit_created_at_idx').on(table.createdAt)],
 )
-
-export type AdminAuditRow = typeof adminAuditTable.$inferSelect

@@ -31,7 +31,7 @@ export interface CategorizationResult {
 }
 
 /** Flags for `regex` rules. Validation on save must use the same flags. */
-export const RULE_REGEX_FLAGS = 'i'
+const RULE_REGEX_FLAGS = 'i'
 
 /**
  * Kind given to a transaction that no rule matched: money out is an expense,

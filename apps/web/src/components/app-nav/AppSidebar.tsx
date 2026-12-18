@@ -50,7 +50,7 @@ import type { NavItem } from './nav-items'
  * 44px square buttons centred in the column (`routes/_app.tsx` sets
  * `--rail-button`).
  */
-export const RAIL_BUTTON = cn(
+const RAIL_BUTTON = cn(
   '[&_svg]:size-[1.1rem]',
   // The current page in the light blue of the month's tab (#505, the
   // owner's « A · Bleu clair »), its icon in the primary colour; hover on the

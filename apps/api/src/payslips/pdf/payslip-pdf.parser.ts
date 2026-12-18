@@ -30,7 +30,7 @@ export class PayslipPdfFormatError extends Error {
 }
 
 /** One printed line of the payslip, with what it takes or gives. */
-export interface PayslipLineReading {
+interface PayslipLineReading {
   group: PayslipLineGroup
   label: string
   /** The employee's base (« Base »), or the employer's when only it. */

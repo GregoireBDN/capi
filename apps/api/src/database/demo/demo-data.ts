@@ -88,18 +88,10 @@ export {
   DEMO_ADMIN_EMAIL,
   DEMO_EMAIL,
   DEMO_FRIEND,
-  DEMO_FRIEND_TERMS_VERSION,
   DEMO_INVITATION,
-  DEMO_MONTHS,
-  DEMO_NAME,
   DEMO_PASSWORD,
 } from './demo-constants'
-export type {
-  DemoCounts,
-  DemoDb,
-  DemoOptions,
-  DemoResult,
-} from './demo-context'
+export type { DemoDb, DemoOptions, DemoResult } from './demo-context'
 export { seedDemoInvitation } from './demo-invitation'
 export { hasExistingData, wipeAllData } from './demo-wipe'
 

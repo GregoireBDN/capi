@@ -30,6 +30,7 @@ import {
   buildProjection,
   estimateDays,
   expectedOccurrences,
+  forecastItemOf,
   expectedRepaymentCredits,
   type ProjectionWindow,
   projectionStart,
@@ -41,6 +42,7 @@ import {
   monthEnd,
   parisToday,
   shiftMonth,
+  monthOf,
 } from '#/common/calendar'
 
 type Db = PostgresJsDatabase<typeof schema>
@@ -101,7 +103,7 @@ export class ForecastService {
     now: Date = new Date(),
   ): Promise<ForecastDto> {
     const today = parisToday(now)
-    const month = today.slice(0, 7)
+    const month = monthOf(today)
 
     const accounts = await this.selectAccounts(accountIds)
     const selected = new Set(accounts.map((account) => account.id))
@@ -150,24 +152,7 @@ export class ForecastService {
     const items = active
       .flatMap((item) =>
         expectedOccurrences(
-          {
-            id: item.id,
-            accountId: item.accountId,
-            name: item.name,
-            direction: item.direction,
-            cadence: item.cadence,
-            amountType: item.amountType,
-            isFixedCost: item.isFixedCost,
-            typicalAmountCents: item.typicalAmountCents,
-            nextExpectedDate: item.nextExpectedDate,
-            endedOn: item.endedOn,
-            termMonths: item.termMonths,
-            creditCents: item.creditCents,
-            bookedDates: item.occurrences.map((o) => o.date),
-            categoryName: item.categoryName,
-            categoryColor: item.categoryColor,
-            categoryIcon: item.categoryIcon,
-          },
+          forecastItemOf(item),
           window,
           horizons.get(item.accountId) ?? null,
         ),

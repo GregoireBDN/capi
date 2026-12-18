@@ -87,7 +87,7 @@ export function investedBaseOf(account: {
  * a PEA's lines at their PRU plus its cash, when nothing else is known (ADR
  * 0006 § 6).
  */
-export type ContributionsSource = 'links' | 'typed' | 'base' | 'coins' | 'lines'
+type ContributionsSource = 'links' | 'typed' | 'base' | 'coins' | 'lines'
 
 /** What an account had invested at the end of a day. */
 export interface InvestedAt {
@@ -150,7 +150,7 @@ export function investedAt(
   }
 }
 
-export interface ValueChange {
+interface ValueChange {
   /** Date of the snapshot the latest value is compared with. */
   fromDate: string
   fromValueCents: number

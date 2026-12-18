@@ -1,4 +1,4 @@
-import { expectedOccurrences } from '#/forecast'
+import { expectedOccurrences, forecastItemOf } from '#/forecast'
 import { recurringShareOf } from '#/common/shares'
 import type { RecurringItemDto } from '#/recurring'
 import { monthEnd, monthStart } from '#/common/calendar'
@@ -151,23 +151,7 @@ function toCome(
   horizons: ReadonlyMap<string, string>,
 ): FixedCharge[] {
   const expected = expectedOccurrences(
-    {
-      id: item.id,
-      accountId: item.accountId,
-      name: item.name,
-      direction: item.direction,
-      cadence: item.cadence,
-      amountType: item.amountType,
-      isFixedCost: item.isFixedCost,
-      typicalAmountCents: item.typicalAmountCents,
-      nextExpectedDate: item.nextExpectedDate,
-      endedOn: item.endedOn,
-      termMonths: item.termMonths,
-      creditCents: item.creditCents,
-      bookedDates: item.occurrences.map((o) => o.date),
-      categoryName: item.categoryName,
-      categoryColor: item.categoryColor,
-    },
+    forecastItemOf(item),
     { today: start, start, monthEnd: end },
     horizons.get(item.accountId) ?? null,
   )

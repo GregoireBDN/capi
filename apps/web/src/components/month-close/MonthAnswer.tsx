@@ -17,7 +17,7 @@ const categoryName = (category: { name: string | null }) =>
   category.name ?? 'Sans catégorie'
 
 /** What a month's report says at a glance (#541). */
-export function answerFigures(report: MonthReportDto) {
+function answerFigures(report: MonthReportDto) {
   const expenses = report.categories.filter((c) => c.kind === 'expense')
   const budgeted = expenses.filter((c) => c.targetCents !== null)
   return {

@@ -25,7 +25,7 @@ export function slideOutMs(distance: number, velocity: number): number {
 export const DRAG_SLOP_PX = 4
 
 /** A flick faster than this closes the sheet, however short (px/ms). */
-export const FLICK_PX_PER_MS = 0.5
+const FLICK_PX_PER_MS = 0.5
 
 /**
  * How far the sheet follows a finger: 1:1 downwards; upwards it resists,

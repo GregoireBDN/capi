@@ -11,7 +11,7 @@ import {
  * `owed.dto.ts`).
  */
 /** Highest amount owed on one item: 1 000 000 €. */
-export const OWED_AMOUNT_MAX_CENTS = 100_000_000
+const OWED_AMOUNT_MAX_CENTS = 100_000_000
 export const OWED_NOTE_MAX = 500
 /** Most people one expense is shared with. */
 export const SHARES_MAX = 20
@@ -21,7 +21,7 @@ export const LINKS_MAX = 50
 export const MATCH_LABELS_MAX = 10
 export const MATCH_LABEL_MAX = 60
 
-export { RECEIVABLE_STATES, type ReceivableState }
+export { type ReceivableState }
 
 export const DIRECTION_DOC = {
   enum: RECEIVABLE_DIRECTIONS,

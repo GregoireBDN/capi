@@ -2,7 +2,6 @@ import { keepPreviousData, queryOptions } from '@tanstack/react-query'
 import {
   dashboardControllerHistory,
   dashboardControllerOverview,
-  dashboardControllerReview,
   todosControllerTodos,
 } from '#/api'
 import { dashboardKeys } from '#/components/shared'
@@ -10,7 +9,7 @@ import { unwrap } from '#/lib/queries'
 import type { Todo } from './glance'
 
 /** Months of history shown by the charts and the net worth sparkline. */
-export const HISTORY_MONTHS = 12
+const HISTORY_MONTHS = 12
 
 /**
  * Net worth, accounts and `month`; without it, the month the API picks (the
@@ -41,25 +40,6 @@ export function dashboardHistoryQuery(months = HISTORY_MONTHS) {
         dashboardControllerHistory({ query: { months }, throwOnError: false }),
       ),
     staleTime: 0,
-  })
-}
-
-/**
- * Review of `month`; without it, the current month (decided by the API in
- * Europe/Paris, `defaultMonth`).
- */
-export function dashboardReviewQuery(month?: string) {
-  return queryOptions({
-    queryKey: dashboardKeys.review(month),
-    queryFn: () =>
-      unwrap(
-        dashboardControllerReview({
-          ...(month ? { query: { month } } : {}),
-          throwOnError: false,
-        }),
-      ),
-    staleTime: 0,
-    placeholderData: keepPreviousData,
   })
 }
 

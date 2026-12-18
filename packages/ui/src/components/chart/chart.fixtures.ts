@@ -6,7 +6,7 @@
 import type { ChartConfig } from './chart-container'
 import type { DonutChartSlice } from './donut-chart'
 
-export const MONTHS_2026 = [
+const MONTHS_2026 = [
   '2026-01',
   '2026-02',
   '2026-03',
@@ -109,26 +109,6 @@ export const spendingByCategory: DonutChartSlice[] = [
   { id: 'health', label: 'Santé', value: 4200 },
   { id: 'transport', label: 'Transport', value: 18000 },
 ]
-
-/** Budget lines: actual spend vs monthly target. */
-export const budgets2026 = [
-  { label: 'Courses', value: 32000, target: 40000 },
-  { label: 'Restaurants', value: 13700, target: 15000 },
-  { label: 'Loisirs', value: 16450, target: 12000 },
-  { label: 'Transport', value: 4500, target: 18000 },
-] as const
-
-/** Savings goals (`goal="reach"`): under way, reached, passed, long name. */
-export const savingsGoals = [
-  { label: 'Vacances', value: 142000, target: 150000 },
-  { label: 'Fonds de secours', value: 600000, target: 600000 },
-  { label: 'Vélo', value: 98000, target: 80000 },
-  {
-    label: 'Apport pour un appartement en centre-ville',
-    value: 1250000,
-    target: 4000000,
-  },
-] as const
 
 /** All-zero months (e.g. a fresh install): the value axis must stay clean. */
 export const zeroCashflow2026 = MONTHS_2026.map((month) => ({

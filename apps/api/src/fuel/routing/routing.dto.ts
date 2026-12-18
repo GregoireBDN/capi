@@ -16,9 +16,9 @@ const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value
 
 /** Shortest text worth asking about. */
-export const PLACE_TEXT_MIN = 3
+const PLACE_TEXT_MIN = 3
 /** Longest address text sent. */
-export const PLACE_TEXT_MAX = 200
+const PLACE_TEXT_MAX = 200
 
 export class PlacesInputDto {
   @ApiProperty({

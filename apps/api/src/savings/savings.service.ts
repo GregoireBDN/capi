@@ -37,6 +37,7 @@ import {
   parisMonth,
   parisToday,
   shiftMonth,
+  monthOf,
 } from '#/common/calendar'
 
 type Db = PostgresJsDatabase<typeof schema>
@@ -324,7 +325,7 @@ export class SavingsService {
       .select({ first: sql<string | null>`min(${t.bookingDate})` })
       .from(t)
       .where(inArray(t.kind, ['income', 'expense']))
-    return row?.first ? row.first.slice(0, 7) : null
+    return row?.first ? monthOf(row.first) : null
   }
 
   /* ==========================================================================

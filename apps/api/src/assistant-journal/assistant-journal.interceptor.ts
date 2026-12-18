@@ -11,7 +11,7 @@ import { AssistantJournalService } from './assistant-journal.service'
 import { journalEntryOf } from './journal-routes'
 
 /** `POST /api/transactions/manual`: the method and the route pattern. */
-export function routeKey(request: FastifyRequest): string {
+function routeKey(request: FastifyRequest): string {
   return `${request.method} ${request.routeOptions?.url ?? ''}`
 }
 

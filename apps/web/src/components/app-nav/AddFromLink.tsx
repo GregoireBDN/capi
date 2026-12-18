@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { ManualTransactionSheet } from '#/components/expenses'
 
 /** The search parameter that opens « Ajouter une dépense » on any page. */
-export const ADD_PARAM = 'add'
+const ADD_PARAM = 'add'
 
 /**
  * Opens « Ajouter une dépense » when the address says `?add=expense`, on

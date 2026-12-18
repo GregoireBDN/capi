@@ -11,7 +11,7 @@ export function isAdminAccount(user: Pick<UserDto, 'role'>): boolean {
 }
 
 /** The pages an admin account opens; the first is its home. */
-export const ADMIN_PAGES: readonly string[] = [
+const ADMIN_PAGES: readonly string[] = [
   ROUTES.settingsUsers,
   ROUTES.settings,
   ROUTES.settingsAccount,

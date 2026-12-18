@@ -862,6 +862,13 @@
       "when": 1797578816094,
       "tag": "0122_investment_estimates",
       "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1797592317430,
+      "tag": "0123_capture_cards",
+      "breakpoints": true
     }
   ]
 }

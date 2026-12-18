@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import { accountsControllerList, categoriesControllerList } from '#/api'
 import type { AccountDto } from '#/api'
+import { MINUTE_MS } from '#/lib/durations'
 
 /**
  * TanStack Query plumbing shared by the pages that use it (import,
@@ -65,7 +66,7 @@ export const accountsQuery = queryOptions({
 export const categoriesQuery = queryOptions({
   queryKey: referenceKeys.categories,
   queryFn: () => unwrap(categoriesControllerList({ throwOnError: false })),
-  staleTime: 5 * 60_000,
+  staleTime: 5 * MINUTE_MS,
 })
 
 /**

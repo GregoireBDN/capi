@@ -32,19 +32,19 @@ import {
  * and the key id only.
  */
 
-export const ENCRYPTED_PREFIX = 'enc:v1:'
+const ENCRYPTED_PREFIX = 'enc:v1:'
 const IV_BYTES = 12
 const TAG_BYTES = 16
 const KEY_BYTES = 32
 const KEY_ID = /^[a-z0-9]{1,16}$/
 
 /** Id of the built-in key of dev, specs and demo-only databases. Not secret. */
-export const DEV_KEY_ID = 'dev'
+const DEV_KEY_ID = 'dev'
 const DEV_KEY = createHash('sha256')
   .update('capi: public development key, demo data only')
   .digest()
 
-export interface EncryptionKey {
+interface EncryptionKey {
   id: string
   key: Buffer
 }
@@ -123,11 +123,6 @@ let keyring: Keyring | undefined
 export function activeKeyring(): Keyring {
   keyring ??= keyringFromEnv()
   return keyring
-}
-
-/** Replaces the process's keyring (specs; rotation rehearsals). */
-export function setKeyring(next: Keyring | undefined): void {
-  keyring = next
 }
 
 export function isEncrypted(value: string): boolean {

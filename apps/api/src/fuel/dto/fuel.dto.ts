@@ -34,7 +34,7 @@ const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value
 
 /** Most categories feeding one pot. */
-export const FUEL_CATEGORIES_MAX = 10
+const FUEL_CATEGORIES_MAX = 10
 
 const MODE = {
   enum: FUEL_SHARE_MODES,

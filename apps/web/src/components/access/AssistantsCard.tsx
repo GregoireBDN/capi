@@ -16,10 +16,10 @@ import { formatAge } from './access-labels'
 import type { AssistantId, AssistantState, SkillState } from './assistants'
 
 /** How Claude connects: this Mac, the phone and claude.ai, the Skill. */
-export type ClaudeWay = 'mac' | 'connector' | 'skill'
+type ClaudeWay = 'mac' | 'connector' | 'skill'
 
 /** How Gemini connects (#1056): its CLI on this Mac, the app's connector. */
-export type GeminiWay = 'gemini-cli' | 'gemini-app'
+type GeminiWay = 'gemini-cli' | 'gemini-app'
 
 /** A way in: Claude's, ChatGPT's connector on chatgpt.com (#1055), Gemini's. */
 export type ConnectWay = ClaudeWay | 'chatgpt' | GeminiWay
@@ -74,7 +74,7 @@ export function AssistantMark({
 }
 
 /** « Connecté · il y a 2 h », « Pas connecté » or « Bientôt ». */
-export function stateLabel(state: AssistantState, now: Date): string {
+function stateLabel(state: AssistantState, now: Date): string {
   if (!state.assistant.available) return 'Bientôt'
   if (!state.connected) return 'Pas connecté'
   return state.lastSeen
@@ -169,7 +169,7 @@ const WAYS: Record<AssistantId, readonly Way[]> = {
 }
 
 /** Each assistant's ways in; the connectors' only while remote access is on. */
-export function waysOf(id: AssistantId, remoteOn: boolean): readonly Way[] {
+function waysOf(id: AssistantId, remoteOn: boolean): readonly Way[] {
   return WAYS[id].filter(({ way }) => remoteOn || !REMOTE_WAYS.has(way))
 }
 

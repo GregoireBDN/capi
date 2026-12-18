@@ -6,7 +6,7 @@ import {
   sharedBudgetSpendingTable,
   sharedBudgetTargetsTable,
 } from '#/database/schema'
-import { monthEnd, monthStart } from '#/common/calendar'
+import { monthEnd, monthStart, monthOf } from '#/common/calendar'
 import {
   comparedThrough,
   type LineFigures,
@@ -170,7 +170,7 @@ function lineDto(
     icon: line.icon as LineDto['icon'],
     color: line.color,
     targetCents: f.targetCents,
-    effectiveFrom: context.target.effectiveFrom.slice(0, 7),
+    effectiveFrom: monthOf(context.target.effectiveFrom),
     meCents: f.meCents,
     partnerCents: f.partnerCents,
     spentCents: f.spentCents,

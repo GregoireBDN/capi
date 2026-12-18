@@ -7,6 +7,7 @@ import type { PricePoint } from '../price-provider'
 import { valuateHoldings } from '../valuation'
 import { addDays } from '#/common/calendar'
 import { parisDayStart } from '#/common/paris-time'
+import { HOUR_MS } from '#/common/durations'
 
 export { msUntilNextClose, parisDayStart } from '#/common/paris-time'
 
@@ -18,15 +19,13 @@ export { msUntilNextClose, parisDayStart } from '#/common/paris-time'
  * decimal strings, values integer cents.
  */
 
-const HOUR_MS = 3_600_000
-
 /**
  * How far from a day's end (Europe/Paris midnight) a provider point may be
  * to stand for its closing price: the daily points are at 00:00 UTC, one or
  * two hours after it, and the current price a few minutes after it when the
  * close runs right after midnight.
  */
-export const CLOSE_PRICE_WINDOW_MS = 3 * HOUR_MS
+const CLOSE_PRICE_WINDOW_MS = 3 * HOUR_MS
 
 /** The instant a Europe/Paris calendar day ends (the next one starts). */
 export function parisDayEnd(day: string): Date {

@@ -16,9 +16,9 @@ type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 type Executor = Db | Tx
 
 /** Income category of a gift card's credit (seeded, #941). */
-export const GIFT_CARD_CREDIT_SLUG = 'gift_cards'
+const GIFT_CARD_CREDIT_SLUG = 'gift_cards'
 /** Expense category of what was left on a card the day it expired. */
-export const GIFT_CARD_LOST_SLUG = 'gift_card_lost'
+const GIFT_CARD_LOST_SLUG = 'gift_card_lost'
 
 /** The longest a gift card may run: 10 years. */
 const MAX_EXPIRY_YEARS = 10
@@ -78,7 +78,7 @@ export function expiryChange(
 }
 
 /** An expiry date is today or later, within ten years. */
-export function checkExpiry(expiresOn: string, today: string): void {
+function checkExpiry(expiresOn: string, today: string): void {
   const limit = `${Number(today.slice(0, 4)) + MAX_EXPIRY_YEARS}${today.slice(4)}`
   if (expiresOn < today || expiresOn > limit) {
     throw new BadRequestException(

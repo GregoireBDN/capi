@@ -22,7 +22,7 @@ const CHECK_LABELS: Record<IntegrityCheck, string> = {
 }
 
 /** One line per finding, in French, with its account and day. */
-export function findingLine(f: IntegrityFindingDto): string {
+function findingLine(f: IntegrityFindingDto): string {
   const where = [
     f.accountName ?? (f.check === 'totals' ? 'Totaux du mois' : 'sans compte'),
     f.date ? `le ${frenchDate(f.date)}` : null,

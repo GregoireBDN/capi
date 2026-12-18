@@ -1,4 +1,5 @@
 import { type BudgetRow, budgetStatus, percentUsed } from './budget-math'
+import { monthOf } from '#/common/calendar'
 import {
   type BudgetEnvelopePaidDto,
   type BudgetLineDto,
@@ -7,12 +8,7 @@ import {
   type UnbudgetedCategoryDto,
   UNBUDGETED_TOP_COUNT,
 } from './dto/budget.dto'
-import {
-  type CategoryInfo,
-  type SpendingRow,
-  sum,
-  toMonth,
-} from './budget-queries'
+import { type CategoryInfo, type SpendingRow, sum } from './budget-queries'
 
 /**
  * The expense side of a budget month, built from what was read (#973:
@@ -50,7 +46,7 @@ export function budgetLines(read: MonthRead): BudgetLineDto[] {
       color: category.color,
       icon: category.icon,
       targetCents: target.monthlyTargetCents,
-      effectiveFrom: toMonth(target.effectiveFrom),
+      effectiveFrom: monthOf(target.effectiveFrom),
       note: target.note,
       tracked: target.tracked ?? false,
       spentCents,

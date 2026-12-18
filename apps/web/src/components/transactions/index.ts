@@ -7,11 +7,7 @@ export {
   type TransactionEditorProps,
   TransactionEditorProvider,
 } from './editor-slot'
-export {
-  AccountTypeBadge,
-  FilterOptionsList,
-  filterValue,
-} from './filter-options'
+export { AccountTypeBadge } from './filter-options'
 export {
   manualBody,
   manualExpenseErrorMessage,

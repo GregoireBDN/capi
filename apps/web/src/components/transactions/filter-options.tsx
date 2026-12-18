@@ -95,7 +95,7 @@ export function AccountTypeBadge({
 }
 
 /** A kind's arrow on a tile of its #396 colour. */
-export function KindBadge({
+function KindBadge({
   kind,
   size = 'md',
 }: {

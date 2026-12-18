@@ -1,6 +1,6 @@
 import type { AdminUserDto } from '#/api/types.gen'
+import { DAY_MS } from '#/lib/durations'
 
-const DAY = 86_400_000
 const parisDay = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' })
 const shortDate = new Intl.DateTimeFormat('fr-FR', {
   day: 'numeric',
@@ -16,7 +16,7 @@ const time = new Intl.DateTimeFormat('fr-FR', {
 /** Days between two instants, as calendar days in Europe/Paris. */
 function daysAgo(iso: string, now: Date): number {
   const day = (d: Date) => Date.parse(parisDay.format(d))
-  return Math.round((day(now) - day(new Date(iso))) / DAY)
+  return Math.round((day(now) - day(new Date(iso))) / DAY_MS)
 }
 
 /** « aujourd’hui », « hier », « il y a 3 j », « 12 nov. ». */

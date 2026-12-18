@@ -84,7 +84,7 @@ export const EVM_CHAINS: Record<EvmChain, EvmChainInfo> = {
   },
 }
 
-export const EVM_CHAIN_IDS = Object.keys(EVM_CHAINS) as EvmChain[]
+const EVM_CHAIN_IDS = Object.keys(EVM_CHAINS) as EvmChain[]
 
 /** Assets that are a native coin of a supported chain (never a token). */
 export const NATIVE_ASSET_IDS = new Set([

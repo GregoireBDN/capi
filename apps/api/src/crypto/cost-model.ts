@@ -8,7 +8,7 @@ import { divideHalfEven } from '#/common/decimal'
 /** The pools, movements and steps of the cost replay (`cost-basis.ts`, #373). */
 
 /** Units of 10^-18 in one. */
-export const ONE = 10n ** 18n
+const ONE = 10n ** 18n
 
 export type CostAccountSource = 'exchange' | 'wallet' | 'manual'
 
@@ -27,7 +27,7 @@ export interface CostAccount {
  * How much smaller than what was sent an arrival may be and still be the
  * same coins, the rest a network fee paid in coins: 5 %.
  */
-export const FEE_TOLERANCE_PERCENT = 5n
+const FEE_TOLERANCE_PERCENT = 5n
 
 /** Whether `received` is `sent` less a network fee. */
 export function withinFee(sent: bigint, received: bigint): boolean {
@@ -132,10 +132,7 @@ export interface Pool {
   unknown: bigint
 }
 
-export const OBSERVED: readonly CryptoMovementKind[] = [
-  'observed_in',
-  'observed_out',
-]
+const OBSERVED: readonly CryptoMovementKind[] = ['observed_in', 'observed_out']
 
 export function isObserved(kind: CryptoMovementKind): boolean {
   return OBSERVED.includes(kind)

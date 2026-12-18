@@ -12,7 +12,7 @@ import {
 } from './queries'
 
 /** « Prépayé 12 mois ? », the question the row asks (#439). */
-export function prepaidSuggestionText(item: TransactionDto): string | null {
+function prepaidSuggestionText(item: TransactionDto): string | null {
   const suggestion = item.prepaidSuggestion
   if (!suggestion) return null
   return `Prépayé ${suggestion.termMonths} mois ?`
@@ -49,7 +49,7 @@ function prepaidSuggestionReason(item: TransactionDto): string {
  * (#439): one tap declares it prepaid for the suggested term (#314), the
  * toast offers « Annuler ». « Valider » keeps it an ordinary expense.
  */
-export function PrepaidSuggestionButton({
+function PrepaidSuggestionButton({
   item,
   name,
   className,

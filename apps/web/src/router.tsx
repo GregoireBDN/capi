@@ -1,4 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
+import { SECOND_MS } from '#/lib/durations'
 import { createRouter as createTanStackRouter } from '@tanstack/react-router'
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query'
 import './lib/api-client'
@@ -12,7 +13,7 @@ export function getRouter() {
   // One client per router: on the server, a router (and so a cache) per request.
   const queryClient = new QueryClient({
     defaultOptions: {
-      queries: { staleTime: 30_000, retry: 1 },
+      queries: { staleTime: 30 * SECOND_MS, retry: 1 },
       mutations: { retry: false },
     },
   })

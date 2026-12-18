@@ -63,7 +63,7 @@ function isCalendarDate(value: string): boolean {
  * paid until its renewal: it ends on the renewal date, which is then not
  * charged.
  */
-export function afterNextCharge(
+function afterNextCharge(
   item: Pick<RecurringItemDto, 'nextExpectedDate'> &
     Partial<Pick<RecurringItemDto, 'termMonths'>>,
   today: string,

@@ -1,7 +1,6 @@
 import {
   transactionEditControllerSave,
   transactionsControllerSplit,
-  transactionsControllerUnsplit,
 } from '#/api'
 import type {
   SaveTransactionEditDto,
@@ -66,13 +65,6 @@ export function splitTransaction(
       },
       throwOnError: false,
     }),
-  )
-}
-
-/** Puts a split transaction back in one category. */
-export function unsplitTransaction(id: string): Promise<TransactionDto> {
-  return unwrap(
-    transactionsControllerUnsplit({ path: { id }, throwOnError: false }),
   )
 }
 

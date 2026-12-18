@@ -98,6 +98,26 @@ export function writeOwed<T>(
   })
 }
 
+/**
+ * The services of money owed built by `OwedService` (#814): the current
+ * owner's `db`, and `write` for one transaction that ends with the linked
+ * contacts' sync (`writeOwed`).
+ */
+export abstract class OwedStore {
+  constructor(
+    protected readonly database: DatabaseService,
+    protected readonly linked: LinkedService,
+  ) {}
+
+  protected get db(): Db {
+    return this.database.db
+  }
+
+  protected write<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
+    return writeOwed(this.database, this.linked, fn)
+  }
+}
+
 /** Brings the owner's side of every linked contact up to date (#561). */
 export async function syncLinked(
   database: DatabaseService,

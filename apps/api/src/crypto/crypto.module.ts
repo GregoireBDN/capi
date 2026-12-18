@@ -30,6 +30,7 @@ import {
 } from './wallet-sync/wallet-sync.service'
 import { WalletTokensController } from './wallet-sync/wallet-tokens.controller'
 import { WalletTokensService } from './wallet-sync/wallet-tokens.service'
+import { SECOND_MS } from '#/common/durations'
 
 @Module({
   // AuthModule provides JwtGuard and the JwtService it depends on.
@@ -48,7 +49,7 @@ import { WalletTokensService } from './wallet-sync/wallet-tokens.service'
         provider: env.PRICE_API_ENABLED
           ? new CoinGeckoPriceProvider({ baseUrl: env.PRICE_API_URL })
           : null,
-        ttlMs: env.PRICE_CACHE_TTL_SECONDS * 1000,
+        ttlMs: env.PRICE_CACHE_TTL_SECONDS * SECOND_MS,
         // The key-less API answers a few calls a minute (#366).
         historyIntervalMs: 2_000,
       }),
@@ -74,7 +75,7 @@ import { WalletTokensService } from './wallet-sync/wallet-tokens.service'
             enabled && env.PRICE_API_ENABLED
               ? new CoinGeckoPriceProvider({ baseUrl: env.PRICE_API_URL })
               : null,
-          intervalMs: env.WALLET_SYNC_INTERVAL_SECONDS * 1000,
+          intervalMs: env.WALLET_SYNC_INTERVAL_SECONDS * SECOND_MS,
         }
       },
     },

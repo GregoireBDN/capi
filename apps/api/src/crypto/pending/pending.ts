@@ -13,7 +13,7 @@ import type { LoadedCostBasis, LoadedMovement } from '../cost-basis.service'
  */
 
 /** Most candidates one row offers. */
-export const PENDING_CANDIDATES_MAX = 10
+const PENDING_CANDIDATES_MAX = 10
 
 /**
  * `opening`: coins of a wallet's first read whose cost is unknown (« arrivés
@@ -22,7 +22,7 @@ export const PENDING_CANDIDATES_MAX = 10
  */
 export type PendingType = 'opening' | 'arrival' | 'departure'
 
-export interface PendingCandidate {
+interface PendingCandidate {
   movementId: string
   accountId: string
   accountName: string

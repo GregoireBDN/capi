@@ -25,7 +25,7 @@ import { Cents, InvestedBaseDto, ValueEstimateDto } from './invested-base.dto'
 export * from './invested-base.dto'
 
 /** Most snapshots one bulk upsert may write. */
-export const BULK_SNAPSHOTS_MAX = 500
+const BULK_SNAPSHOTS_MAX = 500
 const NOTE_MAX = 500
 
 /** Trims, and turns an empty string into `null` ("no note"). */

@@ -30,7 +30,7 @@ function SignedCents({ cents }: { cents: number }) {
  * How fresh the portfolio is, in one line, then one line per thing that went
  * wrong: a wallet not read, prices not refreshed, an asset without a price.
  */
-export function PortfolioStatus({
+function PortfolioStatus({
   data,
   refreshing,
   live,

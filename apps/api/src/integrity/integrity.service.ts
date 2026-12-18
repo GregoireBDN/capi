@@ -53,7 +53,7 @@ type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 type Executor = Db | Tx
 
 /** Days apart a move between own accounts is looked for (as #296). */
-export const INTERNAL_MOVE_DAYS = 3
+const INTERNAL_MOVE_DAYS = 3
 
 type Finding = Omit<IntegrityFindingDto, 'check'>
 

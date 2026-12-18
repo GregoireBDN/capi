@@ -15,7 +15,7 @@ import { PeriodNote } from '#/components/PeriodNote'
 import { PageTitleEnd, useInShell } from '#/components/app-shell'
 import { FORM_SHEET_SCREEN, SheetScroll } from '#/components/sheets'
 
-export type MonthToolbarFiltersLayout = 'inline' | 'sheet'
+type MonthToolbarFiltersLayout = 'inline' | 'sheet'
 
 export interface MonthToolbarProps {
   /** The page's `MonthNavigator` (in the app header, #401). */

@@ -13,6 +13,7 @@ import {
   SESSION_MAX_LIFETIME_MS,
   SESSION_REFRESH_REUSE_GRACE_MS,
 } from './auth.constants'
+import { SECOND_MS } from '#/common/durations'
 
 /** How a session (refresh-token family) started; shown in the sessions list. */
 /** `demo`: the previews' demo sign-in (#608, `demo-sign-in.ts`). */
@@ -43,11 +44,7 @@ export interface SessionTokens {
  * password change, family already burned).
  */
 type SessionRefreshRefusal =
-  | 'unknown'
-  | 'expired'
-  | 'reuse'
-  | 'lifetime'
-  | 'revoked'
+  'unknown' | 'expired' | 'reuse' | 'lifetime' | 'revoked'
 
 /** The family a new refresh token joins. */
 export interface TokenFamily {
@@ -104,7 +101,7 @@ export class RefreshTokens {
       ? {
           sub: userId,
           sid: familyId,
-          auth_time: Math.floor(authenticatedAt.getTime() / 1000),
+          auth_time: Math.floor(authenticatedAt.getTime() / SECOND_MS),
         }
       : { sub: userId, sid: familyId }
     return this.deps.jwt.sign(payload, { expiresIn: ACCESS_TOKEN_TTL_SECONDS })

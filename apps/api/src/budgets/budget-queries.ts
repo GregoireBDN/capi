@@ -53,7 +53,7 @@ export interface IncomeRow {
 }
 
 /** `-coalesce(sum(amount) [filter (where ...)], 0)` as a JS number of cents. */
-export function spentSum(condition?: SQL) {
+function spentSum(condition?: SQL) {
   const amount = transactionLinesView.amountCents
   const sum = condition
     ? sql`sum(${amount}) filter (where ${condition})`
@@ -68,11 +68,6 @@ export const budgetColumns = {
   monthlyTargetCents: budgetsTable.monthlyTargetCents,
   note: budgetsTable.note,
   tracked: budgetsTable.tracked,
-}
-
-/** `2026-11-01` → `2026-11`. */
-export function toMonth(date: string): string {
-  return date.slice(0, 7)
 }
 
 /** The budget rows in effect whose category is of `kind`. */

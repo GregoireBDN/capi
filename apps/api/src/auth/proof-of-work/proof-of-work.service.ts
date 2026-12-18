@@ -8,6 +8,7 @@ import {
 import { ForbiddenException, Injectable } from '@nestjs/common'
 import { AUTH_ERRORS } from '#/auth/auth.constants'
 import { env } from '#/config/env'
+import { SECOND_MS } from '#/common/durations'
 
 /**
  * A self-hosted proof of work on the public auth forms (#567, ADR 0010): no
@@ -29,7 +30,7 @@ export const PROOF_OF_WORK_TTL_MS = 10 * 60 * 1000
  * sign-in solves one synchronously and the full cost made the auth specs
  * time out on a shared CI runner. Never in a running app.
  */
-export const PROOF_OF_WORK_MAX_NUMBER = process.env['VITEST'] ? 2_000 : 150_000
+const PROOF_OF_WORK_MAX_NUMBER = process.env['VITEST'] ? 2_000 : 150_000
 /** At most this many spent challenges remembered (they expire anyway). */
 const SPENT_LIMIT = 50_000
 
@@ -48,7 +49,7 @@ interface ProofOfWorkSolution {
   signature: string
 }
 
-export const sha256Hex = (text: string) =>
+const sha256Hex = (text: string) =>
   createHash('sha256').update(text).digest('hex')
 
 @Injectable()
@@ -60,7 +61,7 @@ export class ProofOfWorkService {
     .digest()
 
   issue(now = Date.now()): ProofOfWorkChallenge {
-    const expires = Math.floor((now + PROOF_OF_WORK_TTL_MS) / 1000)
+    const expires = Math.floor((now + PROOF_OF_WORK_TTL_MS) / SECOND_MS)
     const salt = `${randomBytes(12).toString('hex')}?expires=${expires}`
     const challenge = sha256Hex(
       `${salt}${randomInt(0, PROOF_OF_WORK_MAX_NUMBER + 1)}`,
@@ -80,12 +81,12 @@ export class ProofOfWorkService {
     if (!solution) return false
     const { challenge, number, salt, signature } = solution
     const expires = Number(/[?&]expires=(\d+)$/.exec(salt)?.[1])
-    if (!Number.isFinite(expires) || expires * 1000 <= now) return false
+    if (!Number.isFinite(expires) || expires * SECOND_MS <= now) return false
     if (!this.signed(challenge, signature)) return false
     if (sha256Hex(`${salt}${number}`) !== challenge) return false
     this.prune(now)
     if (this.spent.has(challenge)) return false
-    this.spent.set(challenge, expires * 1000)
+    this.spent.set(challenge, expires * SECOND_MS)
     return true
   }
 

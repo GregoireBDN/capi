@@ -24,7 +24,7 @@ export type NotificationFamily = (typeof NOTIFICATION_FAMILIES)[number]
  * at least by email. The database checks it too
  * (`notification_settings_security_locked`).
  */
-export const LOCKED_KIND_PREFIX = 'security_'
+const LOCKED_KIND_PREFIX = 'security_'
 
 export function isLockedKind(kind: string): boolean {
   return kind.startsWith(LOCKED_KIND_PREFIX)

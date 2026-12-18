@@ -30,7 +30,7 @@ const RANGES: Record<string, [string, number, 'ipv4' | 'ipv6'][]> = {
 const HOST_NAME =
   /^(?=.{1,253}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/i
 
-export const TRUSTED_PROXY_REFRESH_MS = 30_000
+const TRUSTED_PROXY_REFRESH_MS = 30_000
 
 type IpFamily = 'ipv4' | 'ipv6'
 export type HostLookup = (hostName: string) => Promise<string[]>

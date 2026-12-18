@@ -12,7 +12,7 @@ function median(values: readonly number[]): number {
 }
 
 /** Two amounts are the same price within ±1 % or ±1 €. */
-export function samePrice(a: number, b: number): boolean {
+function samePrice(a: number, b: number): boolean {
   return Math.abs(a - b) <= Math.max(100, Math.round(Math.max(a, b) * 0.01))
 }
 

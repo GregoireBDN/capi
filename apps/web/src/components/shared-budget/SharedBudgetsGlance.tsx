@@ -147,7 +147,7 @@ function VividRow({
  * each like the dashboard's, the title on the page above them (E, #1094);
  * nothing when the user shares none.
  */
-export function SharedBudgetsCard({ month }: { month: string }) {
+function SharedBudgetsCard({ month }: { month: string }) {
   const list = useQuery(sharedBudgetsQuery)
   if (sharedBudgetsShown(list.data).length === 0) return null
   return (

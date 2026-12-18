@@ -9,7 +9,7 @@ export interface ForecastParams {
   includeVariable: boolean
 }
 
-export const forecastKeys = {
+const forecastKeys = {
   all: ['forecast'] as const,
   detail: ({ accountIds, thresholdCents, includeVariable }: ForecastParams) =>
     [

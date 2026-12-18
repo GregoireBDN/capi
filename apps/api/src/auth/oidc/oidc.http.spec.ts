@@ -90,11 +90,16 @@ const google = {
   nonce: undefined as string | undefined,
 }
 
-const fakeFetch = (async (input: string | URL | Request, init?: RequestInit) => {
+const fakeFetch = (async (
+  input: string | URL | Request,
+  init?: RequestInit,
+) => {
   const url = String(input)
   if (url === PROVIDER.jwksUri) {
     const jwk = publicKey.export({ format: 'jwk' })
-    return Response.json({ keys: [{ ...jwk, kid: KID, use: 'sig', alg: 'RS256' }] })
+    return Response.json({
+      keys: [{ ...jwk, kid: KID, use: 'sig', alg: 'RS256' }],
+    })
   }
   if (url === PROVIDER.tokenEndpoint) {
     const form = new URLSearchParams(String(init?.body))
@@ -102,7 +107,10 @@ const fakeFetch = (async (input: string | URL | Request, init?: RequestInit) => 
       return Response.json({ error: 'invalid_grant' }, { status: 400 })
     google.lastVerifier = form.get('code_verifier') ?? undefined
     return Response.json({
-      id_token: idToken({ ...google.claims(google.nonce!), ...google.override }),
+      id_token: idToken({
+        ...google.claims(google.nonce!),
+        ...google.override,
+      }),
     })
   }
   throw new Error(`unexpected fetch ${url}`)
@@ -336,16 +344,16 @@ describe.skipIf(!process.env.DATABASE_URL)('Sign in with Google (HTTP)', () => {
         await linkDirectly(tx, id)
         const { flow, url } = await startSignIn()
         const state = url.searchParams.get('state')!
-        expect((await back(flow, 'code=good-code&state=other')).headers.location).toBe(
-          '/auth?google=erreur',
-        )
+        expect(
+          (await back(flow, 'code=good-code&state=other')).headers.location,
+        ).toBe('/auth?google=erreur')
         // The wrong try did not spend it; the right one does, once.
-        expect((await back(flow, `code=good-code&state=${state}`)).headers.location).toBe(
-          '/auth?etape=google',
-        )
-        expect((await back(flow, `code=good-code&state=${state}`)).headers.location).toBe(
-          '/auth?google=erreur',
-        )
+        expect(
+          (await back(flow, `code=good-code&state=${state}`)).headers.location,
+        ).toBe('/auth?etape=google')
+        expect(
+          (await back(flow, `code=good-code&state=${state}`)).headers.location,
+        ).toBe('/auth?google=erreur')
         const none = await call(
           'GET',
           `/api/auth/oidc/google/callback?code=good-code&state=${state}`,
@@ -392,13 +400,21 @@ describe.skipIf(!process.env.DATABASE_URL)('Sign in with Google (HTTP)', () => {
         await linkDirectly(tx, id)
         const a = await startSignIn()
         expect(
-          (await back(a.flow, `code=bad&state=${a.url.searchParams.get('state')}`))
-            .headers.location,
+          (
+            await back(
+              a.flow,
+              `code=bad&state=${a.url.searchParams.get('state')}`,
+            )
+          ).headers.location,
         ).toBe('/auth?google=erreur')
         const b = await startSignIn()
         expect(
-          (await back(b.flow, `error=access_denied&state=${b.url.searchParams.get('state')}`))
-            .headers.location,
+          (
+            await back(
+              b.flow,
+              `error=access_denied&state=${b.url.searchParams.get('state')}`,
+            )
+          ).headers.location,
         ).toBe('/auth?google=erreur')
       })
     })
@@ -428,19 +444,25 @@ describe.skipIf(!process.env.DATABASE_URL)('Sign in with Google (HTTP)', () => {
         )
         expect(res.headers.location).toBe('/settings/security?google=lie')
 
-        const list = await call('GET', '/api/auth/oidc/identities', { cookie: session })
+        const list = await call('GET', '/api/auth/oidc/identities', {
+          cookie: session,
+        })
         expect(list.json()).toEqual([
           expect.objectContaining({ provider: 'google', lastUsedAt: null }),
         ])
 
         expect(
-          (await call('DELETE', '/api/auth/oidc/google', { cookie: session })).statusCode,
+          (await call('DELETE', '/api/auth/oidc/google', { cookie: session }))
+            .statusCode,
         ).toBe(204)
         expect(
-          (await call('GET', '/api/auth/oidc/identities', { cookie: session })).json(),
+          (
+            await call('GET', '/api/auth/oidc/identities', { cookie: session })
+          ).json(),
         ).toEqual([])
         expect(
-          (await call('DELETE', '/api/auth/oidc/google', { cookie: session })).statusCode,
+          (await call('DELETE', '/api/auth/oidc/google', { cookie: session }))
+            .statusCode,
         ).toBe(404)
       })
     })
@@ -474,8 +496,12 @@ describe.skipIf(!process.env.DATABASE_URL)('Sign in with Google (HTTP)', () => {
 
     it('needs a session to link or unlink', async () => {
       await withUser(async () => {
-        expect((await call('POST', '/api/auth/oidc/google/link')).statusCode).toBe(401)
-        expect((await call('DELETE', '/api/auth/oidc/google')).statusCode).toBe(401)
+        expect(
+          (await call('POST', '/api/auth/oidc/google/link')).statusCode,
+        ).toBe(401)
+        expect((await call('DELETE', '/api/auth/oidc/google')).statusCode).toBe(
+          401,
+        )
       })
     })
 

@@ -1,10 +1,8 @@
 import {
-  Badge,
   Button,
   CategoryIcon,
   Field,
   FieldLabel,
-  ItemListRow,
   Sheet,
   SheetBar,
   SheetContent,
@@ -16,7 +14,6 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   CheckIcon,
-  HandCoinsIcon,
   Link2Icon,
   MessageCircleIcon,
   SparklesIcon,
@@ -31,7 +28,6 @@ import {
   FormSheetBody,
 } from '#/components/sheets'
 import { formatCalendarDate, formatCents } from '#/lib/money'
-import { OWE_TONE } from './DebtArrows'
 import {
   afterOwedChanged,
   agreePendingClaim,
@@ -40,68 +36,6 @@ import {
   linkPendingClaim,
   owedErrorMessage,
 } from './queries'
-
-/**
- * What a linked person noted as owed to the owner (« X a payé pour moi »,
- * #705), not linked to one of his expenses yet: a row of « Il vous doit »,
- * « Nouveau » until he answers, then « à relier ».
- */
-export function PendingClaimRow({
-  claim,
-  onOpen,
-}: {
-  claim: PendingClaimDto
-  onOpen: (claim: PendingClaimDto) => void
-}) {
-  const fresh = claim.state === 'new'
-  return (
-    <ItemListRow
-      asChild
-      compactWhenNarrow
-      icon={<CategoryIcon icon={null} color={null} fallback={HandCoinsIcon} />}
-      iconClassName="bg-transparent"
-      title={
-        fresh ? (
-          <span className="flex min-w-0 items-center gap-2">
-            <span className="min-w-0 truncate">{claim.title}</span>
-            <Badge className="shrink-0">Nouveau</Badge>
-          </span>
-        ) : (
-          claim.title
-        )
-      }
-      subtitle={
-        <>
-          {formatCalendarDate(claim.bookedOn)} · {claim.otherName}
-          {!fresh && (
-            <span
-              className={cn(
-                'ml-2 inline-flex items-center gap-1 align-middle text-xs',
-                OWE_TONE,
-              )}
-            >
-              <Link2Icon aria-hidden className="size-3.5" />à relier
-            </span>
-          )}
-        </>
-      }
-      value={formatCents(claim.amountCents)}
-      compactDetail={
-        <span className="text-muted-foreground">
-          {formatCalendarDate(claim.bookedOn)}
-        </span>
-      }
-    >
-      <button
-        type="button"
-        className="w-full text-left"
-        onClick={() => onOpen(claim)}
-      >
-        <span className="sr-only">Ouvrir</span>
-      </button>
-    </ItemListRow>
-  )
-}
 
 /**
  * The owner's « C · Capi trouve » (#705): the likeliest of his expenses

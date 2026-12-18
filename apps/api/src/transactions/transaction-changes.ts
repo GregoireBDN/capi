@@ -124,7 +124,7 @@ export async function resolveChanges(
  * A kind sent without a category (#368): only for uncategorized rows, or a
  * categorized row whose category already has it (nothing changes).
  */
-export async function assertKindAlone(
+async function assertKindAlone(
   executor: Executor,
   ids: readonly string[],
   kind: TransactionKind,

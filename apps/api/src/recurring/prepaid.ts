@@ -1,16 +1,6 @@
 import { divideIntHalfEven } from '#/common/decimal'
 import type { RecurringCadence } from '#/database/schema/domain-enums'
 import { addMonths, daysBetween } from '#/common/calendar'
-
-/**
- * Prepaid long-term subscriptions (#314): a plan paid once, upfront, for a
- * term of months (a 24-month VPS, a yearly AI plan...). Pure functions only:
- * no I/O, no logging (amounts are private data). Amounts are positive integer
- * cents, dates `YYYY-MM-DD` calendar dates.
- */
-
-/** Terms the app offers (any term from 2 to 60 months is accepted). */
-export const PREPAID_TERMS = [12, 24, 36] as const
 export const PREPAID_TERM_MIN_MONTHS = 2
 export const PREPAID_TERM_MAX_MONTHS = 60
 /**
@@ -20,7 +10,7 @@ export const PREPAID_TERM_MAX_MONTHS = 60
  */
 export const PREPAID_RENEWAL_WINDOW_DAYS = 30
 /** The renewal reminder (« Garder » / « Résilier ») shows this many days before. */
-export const PREPAID_REMINDER_DAYS = 30
+const PREPAID_REMINDER_DAYS = 30
 
 /** Monthly equivalent of `amountCents` paid for `termMonths`. */
 export function prepaidMonthlyCents(
@@ -126,7 +116,7 @@ export function renewalReminderDue({
  * the prepaid treatment (left out of averages, renewal reminded). Null for
  * the cadences charged every week or month.
  */
-export const CADENCE_PREPAID_TERMS: Readonly<
+const CADENCE_PREPAID_TERMS: Readonly<
   Partial<Record<RecurringCadence, number>>
 > = { quarterly: 3, yearly: 12 }
 

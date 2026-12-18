@@ -138,7 +138,7 @@ export function ReceiptThumb({
 }
 
 /** A photo's `data:` URL, read once per file. */
-export function usePreview(file: File | null): string | null {
+function usePreview(file: File | null): string | null {
   const [url, setUrl] = useState<string | null>(null)
   useEffect(() => {
     setUrl(null)
@@ -162,7 +162,7 @@ export const PILL =
  * photo); once chosen or kept, its tile with ✕ in their place. Nothing is
  * sent before the editor's ✓.
  */
-export function ReceiptField({
+function ReceiptField({
   savedId,
   file,
   detached,

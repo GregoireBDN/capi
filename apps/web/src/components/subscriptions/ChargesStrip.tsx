@@ -25,9 +25,9 @@ export interface PlanCharge {
 }
 
 /** Charges to come shown in the strip. */
-export const PLAN_CHARGES_SHOWN = 3
+const PLAN_CHARGES_SHOWN = 3
 /** Past charges shown before them, a plan dated back (#914). */
-export const PLAN_PAST_SHOWN = 2
+const PLAN_PAST_SHOWN = 2
 
 /**
  * The charges of a plan from its first one (#914), like the API: each

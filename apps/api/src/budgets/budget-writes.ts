@@ -1,8 +1,8 @@
 import { NotFoundException } from '@nestjs/common'
 import { and, asc, eq, inArray, lte, sql } from 'drizzle-orm'
 import { budgetsTable } from '#/database/schema'
-import { monthStart } from '#/common/calendar'
-import { budgetColumns, type Executor, toMonth } from './budget-queries'
+import { monthStart, monthOf } from '#/common/calendar'
+import { budgetColumns, type Executor } from './budget-queries'
 import type { BudgetDto } from './dto/budget.dto'
 import type { UpsertBudgetDto } from './dto/budget-requests.dto'
 
@@ -63,7 +63,7 @@ export async function writeTarget(
   return {
     id: row.id,
     categoryId: row.categoryId,
-    effectiveFrom: toMonth(row.effectiveFrom),
+    effectiveFrom: monthOf(row.effectiveFrom),
     monthlyTargetCents: row.monthlyTargetCents!,
     note: row.note,
     tracked: row.tracked,

@@ -11,7 +11,7 @@ import {
 import { ApiRequestError, unwrap } from '#/lib/queries'
 
 /** The authorization request's parameters, as received in the page URL. */
-export const AUTHORIZE_PARAMS = [
+const AUTHORIZE_PARAMS = [
   'client_id',
   'redirect_uri',
   'response_type',
@@ -71,7 +71,7 @@ export const denyAuthorization = (params: AuthorizeParams) =>
   unwrap(oAuthConsentControllerDeny({ body: params, throwOnError: false }))
 
 /** Calls read for an app's detail, filtered to the app (#329). */
-export const AUDIT_LIMIT = 200
+const AUDIT_LIMIT = 200
 
 /**
  * Connected applications. A 404 means remote access is off on the server

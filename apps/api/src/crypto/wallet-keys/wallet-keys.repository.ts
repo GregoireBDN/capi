@@ -46,7 +46,7 @@ export interface PreparedWalletKey {
 }
 
 /** Default address type of an `xpub` without a choice (Ledger, Trezor…). */
-export const DEFAULT_XPUB_ADDRESS_TYPE = 'native_segwit'
+const DEFAULT_XPUB_ADDRESS_TYPE = 'native_segwit'
 
 /**
  * Address types stored for an extended key and an owner's choice: an `xpub`
@@ -84,8 +84,7 @@ export function walletKeyHash(publicKey: string): string {
   )
 }
 
-export const DUPLICATE_KEY_MESSAGE =
-  'This public key is already tracked by an account'
+const DUPLICATE_KEY_MESSAGE = 'This public key is already tracked by an account'
 
 /**
  * Validates and normalizes keys typed by the owner (format, checksum, chains

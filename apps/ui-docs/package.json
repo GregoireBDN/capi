@@ -14,8 +14,7 @@
     "@capi/ui": "workspace:*",
     "lucide-react": "^0.545.0",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "sonner": "^2.0.7"
+    "react-dom": "^19.2.0"
   },
   "devDependencies": {
     "@storybook/addon-a11y": "^9.0.0",

@@ -13,7 +13,7 @@ import {
 import { ApiRequestError } from '#/lib/queries'
 
 /** « 87 630 », never broken. */
-export function odometerText(km: number): string {
+function odometerText(km: number): string {
   return km.toLocaleString('fr-FR')
 }
 

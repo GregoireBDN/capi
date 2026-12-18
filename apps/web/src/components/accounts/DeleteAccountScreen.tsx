@@ -35,7 +35,7 @@ function count(n: number, one: string, many: string): string {
 }
 
 /** What goes with the account, one line per kind of data it has (#297). */
-export function deletionLines(
+function deletionLines(
   preview: AccountDeletionPreviewDto,
   account: Pick<AccountDto, 'type'>,
 ): string[] {

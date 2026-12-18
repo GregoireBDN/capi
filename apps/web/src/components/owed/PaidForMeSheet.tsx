@@ -66,12 +66,7 @@ export interface PaidForMeDraft {
 }
 
 /** The four steps (#394), one decision each. */
-export const PAID_FOR_ME_STEPS = [
-  'person',
-  'category',
-  'bill',
-  'share',
-] as const
+const PAID_FOR_ME_STEPS = ['person', 'category', 'bill', 'share'] as const
 export type PaidForMeStep = (typeof PAID_FOR_ME_STEPS)[number]
 const STEP_NAMES: Record<PaidForMeStep, string> = {
   person: 'Qui a payé',

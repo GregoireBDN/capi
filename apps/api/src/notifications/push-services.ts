@@ -8,7 +8,7 @@ import { registerDecorator, type ValidationOptions } from 'class-validator'
  * sub-domain of a `.`-prefixed one. Checked against what Chrome (and every
  * Chromium browser), Safari / iOS, Firefox and Edge give, December 2026.
  */
-export const PUSH_SERVICE_HOSTS: readonly string[] = [
+const PUSH_SERVICE_HOSTS: readonly string[] = [
   // Chrome, Android, Brave, Opera, Samsung Internet: Firebase Cloud Messaging.
   'fcm.googleapis.com',
   // Safari on macOS and iOS / iPadOS (web.push.apple.com).

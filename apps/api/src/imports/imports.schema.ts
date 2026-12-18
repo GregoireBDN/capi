@@ -12,14 +12,13 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core'
-import { createSelectSchema } from 'drizzle-zod'
 import { accountsTable } from '#/accounts/accounts.schema'
 import { coreColumns } from '#/database/schema/core.schema'
 import type { ImportPreviewData } from '#/imports/preview/preview.types'
 import { importProfilesTable } from '#/imports/profiles/import-profiles.schema'
 import { userJson } from '#/database/schema/encrypted'
 
-export const importSourceEnum = pgEnum('import_source', IMPORT_SOURCES)
+const importSourceEnum = pgEnum('import_source', IMPORT_SOURCES)
 
 /**
  * One uploaded file. Created when the file is previewed; `committedAt` is set
@@ -78,8 +77,4 @@ export const importsTable = pgTable(
     ),
   ],
 )
-
-export const selectImportSchema = createSelectSchema(importsTable)
-
-export type InsertImport = typeof importsTable.$inferInsert
 export type SelectImport = typeof importsTable.$inferSelect

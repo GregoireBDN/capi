@@ -11,9 +11,9 @@ import type { AccountDetail } from '#/components/account-core'
 import { todayInParis } from '#/components/dates'
 
 /** Latest linked transfers shown on the account page. */
-export const LINKED_TRANSFERS_SHOWN = 10
+const LINKED_TRANSFERS_SHOWN = 10
 
-export function linkedTransfersQuery(accountId: string) {
+function linkedTransfersQuery(accountId: string) {
   return queryOptions({
     // Under `transactions`: refreshed with every transaction edit.
     queryKey: ['transactions', 'linked', accountId] as const,

@@ -1,4 +1,4 @@
-import { monthEnd, shiftMonth } from '#/common/calendar'
+import { monthEnd, shiftMonth, monthOf } from '#/common/calendar'
 /**
  * How far a month's figures go, and what they can fairly be compared with.
  *
@@ -51,9 +51,9 @@ const pad = (value: number) => String(value).padStart(2, '0')
 
 /** The current month when it has data, else the month the data stops in. */
 export function defaultMonth(today: string, dataUntil: string | null): string {
-  const current = today.slice(0, 7)
+  const current = monthOf(today)
   if (dataUntil === null) return current
-  const last = dataUntil.slice(0, 7)
+  const last = monthOf(dataUntil)
   return last < current ? last : current
 }
 

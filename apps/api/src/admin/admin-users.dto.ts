@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger'
 
-export const ADMIN_USER_STATES = ['active', 'suspended', 'invited'] as const
+const ADMIN_USER_STATES = ['active', 'suspended', 'invited'] as const
 export type AdminUserState = (typeof ADMIN_USER_STATES)[number]
 
 /**

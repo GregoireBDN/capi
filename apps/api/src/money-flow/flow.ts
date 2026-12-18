@@ -65,12 +65,12 @@ export interface FlowInput {
   movedToInvestmentsCents: number
 }
 
-export interface FlowSource {
+interface FlowSource {
   key: FlowSourceKey
   amountCents: number
 }
 
-export interface FlowBlock {
+interface FlowBlock {
   key: FlowBlockKey
   amountCents: number
   parts: FlowPart[]

@@ -233,4 +233,3 @@ export const sharedBudgetSpendingTable = pgTable(
 )
 
 export type SelectSharedBudget = typeof sharedBudgetsTable.$inferSelect
-export type SelectSharedBudgetLine = typeof sharedBudgetLinesTable.$inferSelect

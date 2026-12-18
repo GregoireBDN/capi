@@ -6,12 +6,7 @@ import {
 } from '#/database/schema/domain-enums'
 
 export const PENDING_TYPES = ['opening', 'arrival', 'departure'] as const
-export const CRYPTO_ANSWERS = [
-  'transfer',
-  'bought',
-  'gift',
-  'disposed',
-] as const
+const CRYPTO_ANSWERS = ['transfer', 'bought', 'gift', 'disposed'] as const
 export type CryptoAnswer = (typeof CRYPTO_ANSWERS)[number]
 
 /** Largest cost an answer takes: 100 M€. */

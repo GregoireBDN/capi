@@ -35,7 +35,7 @@ import {
   sharedBudgetErrorMessage,
 } from './queries'
 
-export const NAME_MAX = 40
+const NAME_MAX = 40
 
 export type CategoryIconName = NonNullable<SharedLineDto['icon']>
 

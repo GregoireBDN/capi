@@ -95,7 +95,7 @@ interface SharedObject {
  * their private key, and their own text goes under their key (the switch,
  * or they moved already).
  */
-export function sharedKeysDue(keys: TextKeys): boolean {
+function sharedKeysDue(keys: TextKeys): boolean {
   return (
     !!keys.privateKey &&
     !!keys.publicKey &&

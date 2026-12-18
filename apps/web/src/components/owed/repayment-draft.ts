@@ -14,7 +14,7 @@ export interface RepaymentLinkItem {
 }
 
 /** A shared charge still to come this money in pays ahead (#1038). */
-export interface AdvanceDraftItem extends AdvanceItemDto {
+interface AdvanceDraftItem extends AdvanceItemDto {
   /** The charge's name and whose share it is, to say it before saving. */
   name: string
   contactName: string

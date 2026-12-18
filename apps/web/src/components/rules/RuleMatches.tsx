@@ -1,4 +1,5 @@
 import { Button, CategoryIcon, Skeleton } from '@capi/ui'
+import { SECOND_MS } from '#/lib/durations'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import type {
@@ -50,7 +51,7 @@ export function RuleMatches({
     ...ruleMatchesQuery(debounced ?? { labelPattern: '' }),
     enabled: debounced !== null,
     placeholderData: keepPreviousData,
-    staleTime: 30_000,
+    staleTime: 30 * SECOND_MS,
   })
 
   if (conditions === null) {

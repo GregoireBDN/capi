@@ -41,8 +41,7 @@ import {
 import { boughtAnswers, manualLines } from './manual-lines'
 import { assertNotWallet, isUniqueViolation, toHoldingDto } from './crypto-dtos'
 
-export { hasKnownCost, realisedGains } from './crypto-costs'
-export { WALLET_HOLDINGS_MESSAGE } from './crypto-dtos'
+export { realisedGains } from './crypto-costs'
 
 const h = cryptoHoldingsTable
 const s = balanceSnapshotsTable

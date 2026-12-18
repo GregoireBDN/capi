@@ -2,6 +2,7 @@ import type { PgColumn, PgTable } from 'drizzle-orm/pg-core'
 import {
   accountsTable,
   carsTable,
+  captureCardsTable,
   categoriesTable,
   categorizationRulesTable,
   contactChargesTable,
@@ -39,7 +40,7 @@ export type OwnedTable = PgTable & { id: PgColumn; userId: PgColumn }
  * an ISIN with its price day) and parts of a row named by its parent (a
  * month, a snapshot's date, a statement's day, a line of an import).
  */
-export const NOT_ROW_IDS = new Set([
+const NOT_ROW_IDS = new Set([
   'assetId',
   'isin',
   'day',
@@ -72,6 +73,8 @@ const ID_BY_ROUTE: [RegExp, OwnedTable][] = [
   [/^\/api\/import-profiles\//, importProfilesTable],
   [/^\/api\/recurring\//, recurringItemsTable],
   [/^\/api\/transactions\//, transactionsTable],
+  // A card the Apple Pay shortcut named (#1018).
+  [/^\/api\/capture\/cards\//, captureCardsTable],
   // A captured line (#1017) is a transaction.
   [/^\/api\/capture\//, transactionsTable],
   [/^\/api\/contacts\//, contactsTable],

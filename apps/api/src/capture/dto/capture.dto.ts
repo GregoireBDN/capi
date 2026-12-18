@@ -18,11 +18,11 @@ import { DAY_PATTERN } from '#/common/calendar'
 import { CAPTURE_SOURCES, type CaptureSource } from '#/database/schema'
 
 /** Lines one call may send (a Shortcut sends one, a photo of a bill a few). */
-export const CAPTURE_LINES_MAX = 20
-export const CAPTURE_MERCHANT_MAX = 255
-export const CAPTURE_CARD_MAX = 100
+const CAPTURE_LINES_MAX = 20
+const CAPTURE_MERCHANT_MAX = 255
+const CAPTURE_CARD_MAX = 100
 /** Same characters as the database rule `transactions_capture_key_form`. */
-export const CAPTURE_KEY_PATTERN = /^[A-Za-z0-9_.:-]{8,100}$/
+const CAPTURE_KEY_PATTERN = /^[A-Za-z0-9_.:-]{8,100}$/
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value
@@ -144,6 +144,16 @@ export class ConfirmCaptureDto {
   @IsOptional()
   @IsUUID()
   categoryId?: string
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    description:
+      'The account the payment came from (#1018). With a card, the card is placed there: its other waiting lines move too, and its next payments land there.',
+  })
+  @IsOptional()
+  @IsUUID()
+  accountId?: string
 }
 
 /** A line waiting in « À confirmer ». */
@@ -185,6 +195,13 @@ export class CaptureInboxLineDto {
 
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   accountId!: string | null
+
+  @ApiProperty({
+    type: Boolean,
+    description:
+      'A card never placed on an account (#1018): the owner is asked which account it pays from.',
+  })
+  newCard!: boolean
 }
 
 export class CaptureInboxDto {

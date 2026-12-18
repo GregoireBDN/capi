@@ -19,7 +19,7 @@ import type {
 } from '#/api/types.gen'
 import { ApiRequestError, unwrap } from '#/lib/queries'
 
-export const sharedBudgetKeys = {
+const sharedBudgetKeys = {
   all: ['shared-budgets'] as const,
   list: ['shared-budgets', 'list'] as const,
   month: (budgetId: string, month: string) =>

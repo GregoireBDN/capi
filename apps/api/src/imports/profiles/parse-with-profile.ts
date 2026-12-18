@@ -7,8 +7,11 @@ import {
   issueCells,
   type ParseResult,
   type ParsedRow,
+  type CashRowResult,
+  readCashRow,
+  tryParse,
 } from '#/imports/parsers/parsed-row'
-import type { IssueDraft, ParseIssue } from '#/common/files/parse-issue'
+import type { ParseIssue } from '#/common/files/parse-issue'
 import { isValidIsin, normalizeIsin } from '#/positions/isin'
 import type { CsvProfile } from './profile.types'
 import {
@@ -35,7 +38,7 @@ const MAX_LABEL_LENGTH = 500
 const MAX_ASSET_LENGTH = 200
 
 /** Sign of each kind's cash effect on the account. */
-export const INVESTMENT_KIND_SIGN: Record<InvestmentMovementKind, 1 | -1> = {
+const INVESTMENT_KIND_SIGN: Record<InvestmentMovementKind, 1 | -1> = {
   buy: -1,
   sell: 1,
   deposit: 1,
@@ -70,7 +73,7 @@ const FRENCH_KINDS: Record<string, InvestmentMovementKind> = {
 }
 
 /** One investment movement of the standard investment format. */
-export interface ParsedMovement {
+interface ParsedMovement {
   lineNumber: number
   /** `YYYY-MM-DD`. */
   date: string
@@ -237,58 +240,19 @@ function cellReader(
 
 // --- Bank rows ----------------------------------------------------------------
 
-type CashRow = Omit<ParsedRow, 'lineNumber'>
-
-function cashRow(
-  cell: Cells,
-  profile: CsvProfile,
-): { row: CashRow } | { error: string; draft: IssueDraft } {
-  const errors: string[] = []
-  const date = (text: string) => parseDateWithFormat(text, profile.dateFormat)
-  const amount = (text: string) =>
+function cashRow(cell: Cells, profile: CsvProfile): CashRowResult {
+  const cents = (text: string) =>
     parseAmountToCents(text, profile.decimalSeparator)
-
-  const bookingDate = tryParse(cell('date'), date)
-  if (bookingDate === undefined) errors.push('Invalid or missing date')
-
-  const valueDateCell = cell('valueDate')
-  const valueDate = valueDateCell === '' ? null : tryParse(valueDateCell, date)
-  if (valueDate === undefined) errors.push('Invalid value date')
-
-  const amountCents =
-    profile.columns.amount !== undefined
-      ? signedAmount(cell('amount'), amount, errors)
-      : debitCredit(cell('debit'), cell('credit'), amount, errors)
-
-  const balanceCell = cell('balance')
-  const balanceAfterCents =
-    balanceCell === '' ? null : tryParse(balanceCell, amount)
-  if (balanceAfterCents === undefined) errors.push('Invalid balance')
-
-  const rawLabel = cell('label').replace(/\s+/g, ' ').slice(0, MAX_LABEL_LENGTH)
-  if (rawLabel === '') errors.push('Missing label')
-
-  if (
-    errors.length > 0 ||
-    bookingDate === undefined ||
-    valueDate === undefined ||
-    amountCents === undefined ||
-    balanceAfterCents === undefined
-  ) {
-    return {
-      error: errors.join('; '),
-      draft: {
-        bookingDate: bookingDate ?? null,
-        valueDate: valueDate ?? null,
-        amountCents: amountCents ?? null,
-        balanceAfterCents: balanceAfterCents ?? null,
-        rawLabel: rawLabel === '' ? null : rawLabel,
-      },
-    }
-  }
-  return {
-    row: { bookingDate, valueDate, amountCents, balanceAfterCents, rawLabel },
-  }
+  return readCashRow({
+    cell,
+    date: (text) => parseDateWithFormat(text, profile.dateFormat),
+    cents,
+    amountCents: (errors) =>
+      profile.columns.amount !== undefined
+        ? signedAmount(cell('amount'), cents, errors)
+        : debitCredit(cell('debit'), cell('credit'), cents, errors),
+    maxLabelLength: MAX_LABEL_LENGTH,
+  })
 }
 
 function signedAmount(
@@ -347,7 +311,7 @@ function debitCredit(
 type Movement = Omit<ParsedMovement, 'lineNumber'>
 
 /** The standard kind of a cell: standard name, French name or profile value. */
-export function movementKind(
+function movementKind(
   text: string,
   kindValues: CsvProfile['kindValues'],
 ): InvestmentMovementKind | null {
@@ -448,13 +412,5 @@ function movement(
       amountCents,
       label: label === '' ? null : label,
     },
-  }
-}
-
-function tryParse<T>(value: string, parse: (s: string) => T): T | undefined {
-  try {
-    return parse(value)
-  } catch {
-    return undefined
   }
 }

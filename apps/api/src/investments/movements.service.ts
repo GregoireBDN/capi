@@ -40,7 +40,7 @@ import type {
 import { addDays, parisToday } from '#/common/calendar'
 
 /** Most movements one listing returns. */
-export const MOVEMENTS_MAX = 500
+const MOVEMENTS_MAX = 500
 
 const own = alias(accountsTable, 'own_account')
 const other = alias(accountsTable, 'other_account')

@@ -25,14 +25,11 @@ import {
 import { contactsTable } from './contacts.schema'
 import { userText } from '#/database/schema/encrypted'
 
-export const receivableDirectionEnum = pgEnum(
+const receivableDirectionEnum = pgEnum(
   'receivable_direction',
   RECEIVABLE_DIRECTIONS,
 )
-export const receivableOriginEnum = pgEnum(
-  'receivable_origin',
-  RECEIVABLE_ORIGINS,
-)
+const receivableOriginEnum = pgEnum('receivable_origin', RECEIVABLE_ORIGINS)
 
 /**
  * What a contact owes the owner on an expense he paid (`owed_to_me`), or
@@ -270,10 +267,3 @@ export const receivableAdvancesTable = pgTable(
     ),
   ],
 )
-
-export type SelectReceivable = typeof receivablesTable.$inferSelect
-export type SelectReceivableOffset = typeof receivableOffsetsTable.$inferSelect
-export type SelectReceivableAdvance =
-  typeof receivableAdvancesTable.$inferSelect
-export type SelectReceivablePayment =
-  typeof receivablePaymentsTable.$inferSelect

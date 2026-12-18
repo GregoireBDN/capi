@@ -21,9 +21,9 @@ import {
 } from '#/database/schema/domain-enums'
 
 /** Most accounts one forecast accepts. */
-export const FORECAST_MAX_ACCOUNTS = 50
+const FORECAST_MAX_ACCOUNTS = 50
 /** Threshold bounds: ±1 000 000 000 € in cents. */
-export const FORECAST_THRESHOLD_LIMIT = 100_000_000_000
+const FORECAST_THRESHOLD_LIMIT = 100_000_000_000
 /** Full months before the current one the variable-spending estimate averages. */
 export const ESTIMATE_MONTHS = 3
 /**

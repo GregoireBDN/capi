@@ -61,7 +61,7 @@ import {
 import { DRIVE_PICKER_CONFIG, type DrivePickerConfig } from './providers'
 
 /** The browser's cookies for the trip to the provider and the step after it. */
-export const OIDC_COOKIES = {
+const OIDC_COOKIES = {
   flow: `${SESSION_COOKIES.secure ? '__Host-' : ''}oidc_flow`,
   step: `${SESSION_COOKIES.secure ? '__Host-' : ''}oidc_step`,
 }
@@ -95,7 +95,7 @@ function driveLanding(back: string, state: 'ouvert' | 'erreur'): string {
 }
 
 /** The web page each outcome lands on (relative: the web origin). */
-export function landingOf(outcome: CallbackOutcome): string {
+function landingOf(outcome: CallbackOutcome): string {
   switch (outcome.kind) {
     case 'drive':
       return driveLanding(outcome.back, 'ouvert')

@@ -4,7 +4,7 @@
  */
 
 /** Highest target the API accepts (10 000 000 €). */
-export const MAX_TARGET_CENTS = 1_000_000_000
+const MAX_TARGET_CENTS = 1_000_000_000
 
 /**
  * `"400"` → 40000, `"1 234,5"` → 123450, `"12.30 €"` → 1230. Spaces (`\s`

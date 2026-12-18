@@ -71,7 +71,7 @@ export function listCategories(api: ApiClient): Promise<CategoryDto[]> {
 }
 
 /** True when `input` names the uncategorized bucket. */
-export function isUncategorized(input: string): boolean {
+function isUncategorized(input: string): boolean {
   return [
     'uncategorized',
     'sans categorie',

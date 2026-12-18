@@ -32,7 +32,7 @@ export interface PortfolioLine {
 }
 
 /** What one asset of an account cost (#373), from the replay. */
-export interface PortfolioCost {
+interface PortfolioCost {
   /** Cost of the coins whose cost is known. */
   costCents: number
   /** Exact decimal: part of the quantity whose cost is unknown. */
@@ -55,14 +55,14 @@ export interface PortfolioAccountLines {
 }
 
 /** Where an asset is held: one account, its locations summed. */
-export interface PortfolioPlace {
+interface PortfolioPlace {
   accountId: string
   name: string
   quantity: string
   valueCents: number | null
 }
 
-export interface PortfolioAsset {
+interface PortfolioAsset {
   assetId: string
   symbol: string
   name: string
@@ -92,7 +92,7 @@ export interface PortfolioAsset {
   places: PortfolioPlace[]
 }
 
-export interface PortfolioTotals {
+interface PortfolioTotals {
   /** Sum over the assets that have a price, plus the euros waiting. */
   valueCents: number
   /** Sum of the change over 24 hours of the assets that have one; null if none. */
