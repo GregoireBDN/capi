@@ -19,6 +19,7 @@ import { ExpectedChargesJob } from '#/recurring'
 import { ContactChargesJob } from '#/owed'
 import { FuelMonthsJob } from '#/fuel'
 import { GiftCardsJob } from '#/accounts'
+import { InvestmentEstimatesJob } from '#/investments'
 import { NotificationsJob } from '#/notifications'
 import { SecurityAlertsJob, registerSecuritySignals } from '#/monitoring'
 import { env } from './config/env'
@@ -31,13 +32,15 @@ import { registerMultipart } from '#/imports'
 
 /**
  * Daily jobs started with the server: charges (#661), a contact's monthly
- * debts (#1027), fuel month ends (#963), expired gift cards (#941).
+ * debts (#1027), fuel month ends (#963), expired gift cards (#941),
+ * estimated investment values (#939).
  */
 const DAILY_JOBS = [
   ExpectedChargesJob,
   ContactChargesJob,
   FuelMonthsJob,
   GiftCardsJob,
+  InvestmentEstimatesJob,
 ]
 
 async function bootstrap() {

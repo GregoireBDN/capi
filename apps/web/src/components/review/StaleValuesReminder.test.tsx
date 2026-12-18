@@ -48,6 +48,7 @@ function row(
     name: 'PEA test',
     type: 'brokerage',
     institution: null,
+    valueEstimated: false,
     valueCents: 1_000_000,
     valueDate: '2026-09-30',
     contributionsCents: null,

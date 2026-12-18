@@ -23,6 +23,8 @@ Recording the values of the investments (PEA, compte-titres, life insurance « a
 10. **Previews**: one `add_investment_snapshots` per account (all its dates in one call), one `sync_security_positions` per statement with lines, one `sync_crypto_holdings` per wallet, without `confirm`. Show the previews (including the effect on net worth), then, once the owner agrees, the same calls with `confirm: true`.
 11. **End**: `list_investment_accounts` again, and what is left (accounts to create, unreadable documents, accounts not up to date). Running again on the same documents changes nothing.
 
+- **« Valeur estimée »** (no statement since, #939): Capi estimates a month end on its own (the account's own pace, or a PEA's last value). Nothing to do; never type a value to hide one: only a real statement's figure replaces it.
+
 ## Invested amount: contributions or a base?
 
 - The statement gives **net contributions** next to each value: pass them with the value (`contributions` of `add_investment_snapshots`).

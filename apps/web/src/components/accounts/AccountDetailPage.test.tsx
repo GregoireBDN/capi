@@ -151,6 +151,7 @@ function performance(
     type: 'brokerage',
     valueCents: 1_250_000,
     valueDate: '2026-09-30',
+    valueEstimated: false,
     contributionsCents: 1_020_000,
     contributionsDate: '2026-09-30',
     contributionsSource: 'typed',

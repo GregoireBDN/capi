@@ -13,7 +13,7 @@ import {
   cryptoImportsTable,
   cryptoMovementsTable,
 } from '#/database/schema'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import type { AccountType } from '#/database/schema/domain-enums'
 import { BudgetsService } from '#/budgets/budgets.service'
 import { TransactionsService } from '#/transactions/transactions.service'
@@ -125,7 +125,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
           contributionsCents: null,
           note: null,
         })
-        expect(await investments.list(id)).toHaveLength(1)
+        // The month end after it is estimated (#939).
+        expect((await investments.list(id)).map((s) => s.source)).toEqual([
+          'typed',
+          'estimated',
+        ])
 
         await investments.remove(id, '2026-09-30')
         expect(await investments.list(id)).toEqual([])
@@ -231,8 +235,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
         await expect(investments.remove(id, '2025-12-31')).rejects.toThrow(
           BadRequestException,
         )
-        // Still readable.
-        expect(await investments.list(id)).toHaveLength(1)
+        // Still readable (with its estimated month ends, #939).
+        expect(
+          (await investments.list(id)).filter((s) => s.source === 'typed'),
+        ).toHaveLength(1)
       })
     })
 
@@ -263,7 +269,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
           NOW,
         )
         expect(result).toEqual({ created: 2, updated: 1 })
-        const snapshots = await investments.list(id)
+        // The real values; the month ends after them are estimated (#939).
+        const snapshots = (await investments.list(id)).filter(
+          (s) => s.source === 'typed',
+        )
         expect(
           snapshots.map((s) => [
             s.date,
@@ -291,7 +300,9 @@ describe.skipIf(!process.env.DATABASE_URL)(
             NOW,
           ),
         ).resolves.toEqual({ created: 0, updated: 1 })
-        expect(await investments.list(id)).toHaveLength(3)
+        expect(
+          (await investments.list(id)).filter((s) => s.source === 'typed'),
+        ).toHaveLength(3)
       })
     })
 
@@ -313,7 +324,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
     })
 
     it('computes the performance with missing contributions and a 1-year comparison', async () => {
-      await inRollback(async ({ investments, account }) => {
+      await inRollback(async ({ tx, investments, account }) => {
         const id = await account('life_insurance')
         await investments.bulkUpsert(
           id,
@@ -338,6 +349,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
           ],
           NOW,
         )
+        // The real values' figures: estimates have their spec (#939).
+        await tx
+          .delete(balanceSnapshotsTable)
+          .where(eq(balanceSnapshotsTable.source, 'estimated'))
         const performance = await investments.performance(id, NOW)
         expect(performance).toMatchObject({
           accountId: id,
@@ -420,9 +435,9 @@ describe.skipIf(!process.env.DATABASE_URL)(
           returnRate: 2_500_00 / 15_000_00,
           withoutContributionsCount: 1,
           withoutValueCount: 1,
-          // PEA (September), life insurance (December) and crypto (June):
-          // older than a month.
-          staleCount: 3,
+          // Crypto (June) is older than a month; the PEA and the life
+          // insurance are estimated up to 31 October (#939).
+          staleCount: 1,
         })
         expect(summary.accounts[2]).toMatchObject({
           name: 'Test crypto',
@@ -556,7 +571,13 @@ describe.skipIf(!process.env.DATABASE_URL)(
             contributionsCents: balanceSnapshotsTable.contributionsCents,
           })
           .from(balanceSnapshotsTable)
-          .where(eq(balanceSnapshotsTable.accountId, pea))
+          .where(
+            and(
+              eq(balanceSnapshotsTable.accountId, pea),
+              // Not the estimated month end after it (#939).
+              eq(balanceSnapshotsTable.source, 'typed'),
+            ),
+          )
         expect(typed.contributionsCents).toBe(9_000_00)
         await expect(
           investments.clearInvestedBase(pea, NOW),

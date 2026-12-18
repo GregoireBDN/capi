@@ -7,18 +7,19 @@ import {
   CryptoMovementsController,
   InvestmentsController,
 } from './investments.controller'
+import { InvestmentEstimatesJob } from './estimates.job'
 import { InvestmentsService } from './investments.service'
 import { MovementsService } from './movements.service'
 
 @Module({
   // AuthModule provides JwtGuard and the JwtService it depends on.
   imports: [AuthModule, AccountsModule, CryptoModule],
-  exports: [InvestmentsService],
+  exports: [InvestmentsService, InvestmentEstimatesJob],
   controllers: [
     AccountSnapshotsController,
     InvestmentsController,
     CryptoMovementsController,
   ],
-  providers: [InvestmentsService, MovementsService],
+  providers: [InvestmentsService, MovementsService, InvestmentEstimatesJob],
 })
 export class InvestmentsModule {}

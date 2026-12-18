@@ -129,12 +129,26 @@ export type CryptoPriceSource = (typeof CRYPTO_PRICE_SOURCES)[number]
 
 /**
  * Where a value snapshot comes from (#366): `typed` (a statement, a value
- * entered by hand or through the MCP) or `computed` (a crypto account's daily
+ * entered by hand or through the MCP), `computed` (a crypto account's daily
  * close, holdings × that day's price, or a PEA's value from its priced lines,
- * ADR 0006), which is never edited by hand.
+ * ADR 0006), which is never edited by hand, or `estimated` (#939: a month
+ * end with no statement, from the last known value; never a statement,
+ * replaced by any real value of that day or later).
  */
-export const SNAPSHOT_SOURCES = ['typed', 'computed'] as const
+export const SNAPSHOT_SOURCES = ['typed', 'computed', 'estimated'] as const
 export type SnapshotSource = (typeof SNAPSHOT_SOURCES)[number]
+
+/**
+ * Account types whose month-end value is estimated when no statement came
+ * (#939): a life insurance and employee savings grow at their own pace, a
+ * PEA and a compte-titres keep their lines' last value.
+ */
+export const ESTIMATED_ACCOUNT_TYPES = [
+  'brokerage',
+  'securities',
+  'life_insurance',
+  'employee_savings',
+] as const satisfies readonly AccountType[]
 
 /**
  * Account types that hold security positions (ADR 0006, #413): their lines

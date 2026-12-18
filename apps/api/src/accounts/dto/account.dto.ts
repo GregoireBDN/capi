@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { Transform } from 'class-transformer'
+import { Transform, Type } from 'class-transformer'
 import {
   ArrayMaxSize,
   IsArray,
@@ -15,7 +15,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator'
-import { Type } from 'class-transformer'
+import { AccountEstimateDto } from './account-estimate.dto'
 import { WalletKeyInputDto } from './wallet-key-input.dto'
 import { CalendarDate } from '#/common/calendar-date'
 import {
@@ -75,7 +75,7 @@ const CRYPTO_PROVIDER_DOC = {
   description: 'Exchange crypto accounts only (null otherwise).',
 } as const
 
-export class AccountDto {
+export class AccountDto extends AccountEstimateDto {
   @ApiProperty({ type: String, format: 'uuid' })
   id!: string
 
