@@ -34,13 +34,19 @@ const DISCS = [
   category('food', 'Restaurants'),
 ]
 
-function setup(line = LINE) {
-  const handlers = { onFile: vi.fn(), onMore: vi.fn(), onDelete: vi.fn() }
+function setup(line = LINE, chosen: CategoryDto | null = DISCS[0]) {
+  const handlers = {
+    onChoose: vi.fn(),
+    onConfirm: vi.fn(),
+    onMore: vi.fn(),
+    onDelete: vi.fn(),
+  }
   render(
     <ul>
       <CaptureLine
         line={line}
         discs={DISCS}
+        chosen={chosen}
         year="2026"
         busy={false}
         {...handlers}
@@ -59,17 +65,25 @@ describe('CaptureLine (#1017)', () => {
     expect(within(item).getByRole('img', { name: 'Apple Pay' })).toBeTruthy()
   })
 
-  it('files in one tap, the rule’s category named as such', () => {
-    const { onFile } = setup()
-    const group = screen.getByRole('group', { name: 'Classer Épicerie test' })
-    fireEvent.click(
-      within(group).getByRole('button', { name: 'Courses (règle)' }),
-    )
+  it('picks a category, then « Valider » files it', () => {
+    const { onChoose, onConfirm } = setup()
+    const group = screen.getByRole('group', {
+      name: 'Catégorie de Épicerie test',
+    })
+    expect(
+      within(group).getByRole('button', { name: 'Courses' }),
+    ).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(within(group).getByRole('button', { name: 'Restaurants' }))
-    expect(onFile.mock.calls.map(([picked]) => picked.id)).toEqual([
-      'groceries',
-      'food',
-    ])
+    expect(onChoose.mock.calls[0][0].id).toBe('food')
+    expect(onConfirm).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Valider' }))
+    expect(onConfirm.mock.calls[0][0].id).toBe('groceries')
+  })
+
+  it('cannot validate before a category is picked', () => {
+    setup({ ...LINE, categoryId: null }, null)
+    expect(screen.getByText('Choisir une catégorie')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Valider' })).toBeDisabled()
   })
 
   it('opens every category and deletes a wrong line', () => {

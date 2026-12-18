@@ -1,6 +1,7 @@
 import { Button, CategoryIcon, IconDisc, cn } from '@capi/ui'
 import {
   CameraIcon,
+  CheckIcon,
   EllipsisIcon,
   ImageIcon,
   MicIcon,
@@ -33,28 +34,40 @@ const DISC =
 /**
  * One payment captured on the phone (#1017), the owner's « C · Pastilles »:
  * its own card with where it came from (the disc), the merchant, the day and
- * card, the amount; under it the categories that file it in one tap, as
- * their icons (the one a rule already gave it ringed, then the most used),
- * « … » for every other one, and the bin for a wrong line.
+ * card, the amount. Two steps under it (the owner found one tap unclear,
+ * 2026-12-18): pick a category among the icons (the rule's, ringed to
+ * start with, then the most used; « … » for every other), its name shows
+ * beside « Valider », which files the line. The bin deletes a wrong one.
  */
 export function CaptureLine({
   line,
   discs,
+  chosen,
   year,
   busy,
-  onFile,
+  onChoose,
+  onConfirm,
   onMore,
   onDelete,
 }: {
   line: CaptureInboxLineDto
   discs: readonly CategoryDto[]
+  /** The category picked so far (the rule's to start with), if any. */
+  chosen: CategoryDto | null
   /** The current year: its days are written without it. */
   year: string
   busy: boolean
-  onFile: (category: CategoryDto) => void
+  onChoose: (category: CategoryDto) => void
+  /** « Valider »: files the line in `chosen`. */
+  onConfirm: (category: CategoryDto) => void
   onMore: () => void
   onDelete: () => void
 }) {
+  // The chosen one stays among the discs, even when « … » found it.
+  const shownDiscs =
+    chosen && !discs.some((category) => category.id === chosen.id)
+      ? [chosen, ...discs.slice(0, -1)]
+      : discs
   const Icon = SOURCE_ICONS[line.source]
   const foreign = foreignAmount(line)
   const sub = [formatShortDay(line.day, year), line.card]
@@ -86,22 +99,23 @@ export function CaptureLine({
       </div>
       <div
         role="group"
-        aria-label={`Classer ${line.merchant}`}
+        aria-label={`Catégorie de ${line.merchant}`}
         className="flex min-w-0 items-center gap-2 pl-1"
       >
-        {discs.map((category, index) => {
-          const ruled = category.id === line.categoryId
+        {shownDiscs.map((category, index) => {
+          const picked = category.id === chosen?.id
           return (
             <button
               key={category.id}
               type="button"
               disabled={busy}
-              aria-label={ruled ? `${category.name} (règle)` : category.name}
+              aria-label={category.name}
+              aria-pressed={picked}
               title={category.name}
-              onClick={() => onFile(category)}
+              onClick={() => onChoose(category)}
               className={cn(
                 DISC,
-                ruled && 'ring-primary ring-offset-card ring-2 ring-offset-2',
+                picked && 'ring-primary ring-offset-card ring-2 ring-offset-2',
                 // A 320px phone keeps three, so the bin stays in view.
                 index >= 3 && '@max-[300px]:hidden',
               )}
@@ -132,6 +146,29 @@ export function CaptureLine({
           onClick={onDelete}
         >
           <Trash2Icon />
+        </Button>
+      </div>
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+          {chosen ? (
+            <>
+              <CategoryIcon icon={chosen.icon} color={chosen.color} size="sm" />
+              <span className="truncate font-medium">{chosen.name}</span>
+            </>
+          ) : (
+            <span className="text-muted-foreground truncate">
+              Choisir une catégorie
+            </span>
+          )}
+        </span>
+        <Button
+          type="button"
+          size="sm"
+          iconStart={<CheckIcon />}
+          disabled={busy || !chosen}
+          onClick={() => chosen && onConfirm(chosen)}
+        >
+          Valider
         </Button>
       </div>
     </li>

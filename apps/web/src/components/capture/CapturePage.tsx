@@ -36,8 +36,8 @@ interface Filed {
 /**
  * « À confirmer » (#1017): the payments captured on the phone (Apple Pay,
  * dictation, a screenshot, Claude), waiting to be filed. One card each,
- * oldest first; a tap on a category files it (and offers a rule for the
- * merchant), the bin deletes a wrong one. The bank row replaces a filed
+ * oldest first; pick a category, then « Valider » files it (and offers a
+ * rule for the merchant), the bin deletes a wrong one. The bank row replaces a filed
  * line when the statement is imported. Reached from « À faire », whose
  * count the Menu tab carries.
  */
@@ -55,6 +55,8 @@ export function CapturePage() {
   const [deleting, setDeleting] = useState<CaptureInboxLineDto | null>(null)
   const [ruleFor, setRuleFor] = useState<Filed | null>(null)
   const [keyOpen, setKeyOpen] = useState(false)
+  // The category picked on each card before « Valider », by line id.
+  const [picked, setPicked] = useState<Record<string, string>>({})
   const lines = inbox.data ?? []
   const year = currentDay().slice(0, 4)
 
@@ -86,7 +88,7 @@ export function CapturePage() {
     <div className="@container space-y-4">
       <PageHeader
         title="À confirmer"
-        description="Notés sur le téléphone."
+        description="Choisis la catégorie, puis valide."
         actions={[
           {
             label: 'Clé de capture',
@@ -120,7 +122,11 @@ export function CapturePage() {
                 mostUsed[captureKind(line)] ?? [],
                 categories,
               )}
-              onFile={(category) => file.mutate({ line, category })}
+              chosen={chosenFor(line, picked, categories)}
+              onChoose={(category) =>
+                setPicked((all) => ({ ...all, [line.id]: category.id }))
+              }
+              onConfirm={(category) => file.mutate({ line, category })}
               onMore={() => setPicking(line)}
               onDelete={() => setDeleting(line)}
             />
@@ -128,20 +134,16 @@ export function CapturePage() {
         </ul>
       )}
 
-      <CategoryPickerSheet
-        open={picking !== null}
-        onOpenChange={(open) => {
-          if (!open) setPicking(null)
-        }}
-        title={picking ? `Classer ${picking.merchant}` : 'Classer'}
+      <PickSheet
+        line={picking}
         categories={categories}
-        value={picking?.categoryId ?? null}
-        kinds={picking ? [captureKind(picking)] : undefined}
-        onPick={(categoryId) => {
-          const category = categories.find((item) => item.id === categoryId)
-          if (picking && category) file.mutate({ line: picking, category })
-          setPicking(null)
-        }}
+        value={
+          picking ? (chosenFor(picking, picked, categories)?.id ?? null) : null
+        }
+        onClose={() => setPicking(null)}
+        onPick={(line, categoryId) =>
+          setPicked((all) => ({ ...all, [line.id]: categoryId }))
+        }
       />
       <ConfirmDialog
         open={deleting !== null}
@@ -182,6 +184,48 @@ export function CapturePage() {
       />
     </div>
   )
+}
+
+/** Every category of the line's kind, for « … »: picks, never files. */
+function PickSheet({
+  line,
+  categories,
+  value,
+  onClose,
+  onPick,
+}: {
+  line: CaptureInboxLineDto | null
+  categories: readonly CategoryDto[]
+  value: string | null
+  onClose: () => void
+  onPick: (line: CaptureInboxLineDto, categoryId: string) => void
+}) {
+  return (
+    <CategoryPickerSheet
+      open={line !== null}
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+      title={line ? `Classer ${line.merchant}` : 'Classer'}
+      categories={categories}
+      value={value}
+      kinds={line ? [captureKind(line)] : undefined}
+      onPick={(categoryId) => {
+        if (line) onPick(line, categoryId)
+        onClose()
+      }}
+    />
+  )
+}
+
+/** The category a card shows: the one picked, else the rule's. */
+function chosenFor(
+  line: CaptureInboxLineDto,
+  picked: Record<string, string>,
+  categories: readonly CategoryDto[],
+): CategoryDto | null {
+  const id = picked[line.id] ?? line.categoryId
+  return categories.find((category) => category.id === id) ?? null
 }
 
 /** Nothing waiting; without a capture key yet, the way to make one. */
