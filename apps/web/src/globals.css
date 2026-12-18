@@ -169,3 +169,22 @@ html[data-discreet]:not([data-discreet-ready]) [data-app-shell] {
     @apply font-heading font-semibold tracking-tight;
   }
 }
+
+/* The documents' vault (#1093): the face scan's line and face. */
+@keyframes vault-sweep {
+  from {
+    top: 10%;
+  }
+  to {
+    top: 88%;
+  }
+}
+
+@keyframes vault-breathe {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}

@@ -1,14 +1,20 @@
 import { Button, Spinner } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ScanFaceIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { VaultStatusDto } from '#/api/types.gen'
 import { ReauthSheet } from '#/components/auth'
 import { dataKeyKeys } from '#/components/data-key'
 import { needsReauth } from '#/lib/reauth'
 import { formatSize } from './document-groups'
-import { VAULT_OPENING_MS, VaultDoor } from './VaultDoor'
+import {
+  VAULT_OK_MS,
+  VAULT_OPENING_MS,
+  VAULT_SCAN_MIN_MS,
+  VaultDoor,
+} from './VaultDoor'
+import type { VaultPhase } from './VaultDoor'
 import {
   afterVaultChanged,
   documentErrorMessage,
@@ -31,20 +37,30 @@ export function VaultClosed({
 }) {
   const queryClient = useQueryClient()
   const [ask, setAsk] = useState<'reauth' | 'password' | null>(null)
-  // The door opens once the vault said yes, never before (#1093).
-  const [opening, setOpening] = useState(false)
+  // The face scan while the vault checks, the door once it said yes,
+  // never before (the owner, 2026-12-18).
+  const [phase, setPhase] = useState<VaultPhase>('closed')
+  const scanStart = useRef(0)
+  const scan = () => {
+    scanStart.current = Date.now()
+    setPhase('scanning')
+  }
   const unlock = useMutation({
     mutationFn: unlockVault,
     onSuccess: async () => {
       setAsk(null)
       if (!reducedMotion()) {
-        setOpening(true)
-        await new Promise((done) => setTimeout(done, VAULT_OPENING_MS))
+        await wait(VAULT_SCAN_MIN_MS - (Date.now() - scanStart.current))
+        setPhase('ok')
+        await wait(VAULT_OK_MS)
+        setPhase('opening')
+        await wait(VAULT_OPENING_MS)
       }
       await queryClient.invalidateQueries({ queryKey: dataKeyKeys.all })
       await afterVaultChanged(queryClient)
     },
     onError: (error) => {
+      setPhase('closed')
       const reason = vaultLockedReason(error)
       if (reason === 'key' || reason === 'no-key') {
         // Still locked right after the password: say so, never loop.
@@ -64,10 +80,10 @@ export function VaultClosed({
         aria-label="Coffre"
         className="flex flex-col items-center gap-5 pt-4 text-center"
       >
-        <VaultDoor opening={opening} />
+        <VaultDoor phase={phase} />
         <div className="space-y-1">
           <h2 className="text-lg font-semibold tracking-tight">
-            {opening ? 'Ouverture…' : 'Coffre fermé'}
+            {PHASE_TITLES[phase]}
           </h2>
           {status.count > 0 && (
             <p className="text-muted-foreground text-sm">
@@ -77,12 +93,18 @@ export function VaultClosed({
         </div>
         <Button
           iconStart={
-            unlock.isPending && !opening ? <Spinner /> : <ScanFaceIcon />
+            unlock.isPending && phase === 'closed' ? (
+              <Spinner />
+            ) : (
+              <ScanFaceIcon />
+            )
           }
-          disabled={unlock.isPending || opening}
-          onClick={() =>
-            status.keyUnlocked ? unlock.mutate() : setAsk('password')
-          }
+          disabled={unlock.isPending || phase !== 'closed'}
+          onClick={() => {
+            if (!status.keyUnlocked) return setAsk('password')
+            scan()
+            unlock.mutate()
+          }}
         >
           Ouvrir
         </Button>
@@ -91,6 +113,7 @@ export function VaultClosed({
         open={ask !== null}
         onOpenChange={(next) => {
           if (!next) setAsk(null)
+          if (!next && !unlock.isPending) setPhase('closed')
         }}
         email={email}
         purpose="ouvrir le coffre"
@@ -101,7 +124,10 @@ export function VaultClosed({
             : 'Face ID ou mot de passe.'
         }
         passwordOnly={ask === 'password'}
-        onContinue={() => unlock.mutate()}
+        onContinue={() => {
+          scan()
+          unlock.mutate()
+        }}
       />
     </>
   )
@@ -109,4 +135,15 @@ export function VaultClosed({
 
 function reducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+const PHASE_TITLES: Record<VaultPhase, string> = {
+  closed: 'Coffre fermé',
+  scanning: 'Vérification…',
+  ok: 'C’est vous',
+  opening: 'Ouverture…',
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((done) => setTimeout(done, Math.max(0, ms)))
 }
