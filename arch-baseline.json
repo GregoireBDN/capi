@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1725, "lines": 262143 },
+  "sources": { "files": 1740, "lines": 264303 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -215,7 +215,7 @@
       "budget": { "in": 5, "out": 10 },
       "categories": { "in": 11, "out": 3 },
       "crypto": { "in": 3, "out": 8 },
-      "dashboard": { "in": 2, "out": 13 },
+      "dashboard": { "in": 2, "out": 14 },
       "data-export": { "in": 0, "out": 2 },
       "data-key": { "in": 2, "out": 2 },
       "dates": { "in": 6, "out": 0 },
@@ -258,7 +258,7 @@
       "subscriptions": { "in": 6, "out": 7 },
       "todos": { "in": 1, "out": 3 },
       "transactions": { "in": 5, "out": 9 },
-      "vivid-row": { "in": 2, "out": 0 },
+      "vivid-row": { "in": 3, "out": 0 },
       "welcome": { "in": 0, "out": 1 },
       "year-review": { "in": 0, "out": 3 }
     },
@@ -976,7 +976,7 @@
       }
     },
     "complex": {
-      "count": 144,
+      "count": 143,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1211,7 +1211,6 @@
         "apps/web/src/components/rules/RuleEditorSheet.tsx RuleEditorSheet": [
           47
         ],
-        "apps/web/src/components/rules/RulesPage.tsx RulesPage": [16],
         "apps/web/src/components/rules/rule-form.ts amountFieldsOf": [20],
         "apps/web/src/components/security/SecurityPage.tsx SecurityPage": [30],
         "apps/web/src/components/subscriptions/AddPrepaidSheet.tsx AddPrepaidSheet": [
@@ -2702,6 +2701,6 @@
       "packages/ui/src/components/tab-bar.tsx": 1
     }
   },
-  "updatedOn": "2026-12-17",
-  "updatedAt": "4b0de14b"
+  "updatedOn": "2026-12-18",
+  "updatedAt": "11aab4b"
 }

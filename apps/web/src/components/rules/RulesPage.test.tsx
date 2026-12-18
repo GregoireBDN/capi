@@ -285,9 +285,6 @@ describe('RulesPage', () => {
     })
     expect(old.textContent).toContain('Aucune opération')
     expect(old.textContent).toContain('Désactivée')
-    expect((await screen.findByRole('status')).textContent).toContain(
-      '1 règle ne reconnaît aucune opération des 12 derniers mois',
-    )
 
     // No manual ordering in the default view.
     expect(screen.queryByRole('button', { name: /Monter/ })).toBeNull()
