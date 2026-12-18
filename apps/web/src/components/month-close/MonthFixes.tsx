@@ -72,10 +72,7 @@ export function useFixesLeft(
  * (budget and savings are read on the answer, never ticked), « Cohérence
  * des chiffres » once its checks have answered with a finding or failed.
  */
-function fixesLeft(
-  review: MonthCloseDto,
-  integrity: IntegrityState,
-): Fix[] {
+function fixesLeft(review: MonthCloseDto, integrity: IntegrityState): Fix[] {
   const done = new Set(
     review.steps.filter((step) => step.done).map((step) => step.key),
   )

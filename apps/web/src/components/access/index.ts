@@ -3,5 +3,6 @@
 export { AssistantsPage } from './AssistantsPage'
 export { ConnectSheet } from './ConnectSheet'
 export { ScriptKeys } from './ScriptKeys'
-export { AskButton, TITLE_PILL } from './AskButton'
+export { AskButton } from './AskButton'
+export { AskCard } from './AskCard'
 export { StepDialog } from './StepDialog'

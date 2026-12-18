@@ -13,9 +13,7 @@ import {
   useIsMobile,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
 import {
-  ChevronRightIcon,
   LockIcon,
   LockOpenIcon,
   PencilLineIcon,
@@ -29,14 +27,14 @@ import type {
   MonthPeriodDto,
   UpdateMonthCloseDto,
 } from '#/api/types.gen'
-import { AskButton, TITLE_PILL } from '#/components/access'
-import { PageHeader, PageTitleEnd } from '#/components/app-shell'
+import { AskCard } from '#/components/access'
+import { YearCard } from '#/components/year-review'
+import { PageHeader } from '#/components/app-shell'
 import { MonthNavigator, MonthToolbar } from '#/components/month'
 import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 import { MoneyFlowLink } from '#/components/money-flow'
 import { formatMonth } from '#/lib/calendar'
 import { useModules } from '#/lib/modules'
-import { ROUTES } from '#/lib/routes'
 import { MonthBudget, TopCategories } from './MonthAnswer'
 import { SavingsGap } from './SavingsGap'
 import { useFixesLeft, MonthFixes } from './MonthFixes'
@@ -150,15 +148,6 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
   return (
     <div className="@container mx-auto max-w-2xl space-y-4 pb-4">
       <PageHeader title="Bilan" />
-      {/* « 2026 › » opens the year (owner 2026-12-18: a year button, no
-          more « Mois · Année » tabs, level with the title), then « Demander
-          à l’IA › » (#1059), both the dashboard's « Voir › » pill. */}
-      <PageTitleEnd>
-        <span className="flex items-center gap-2">
-          <YearLink year={Number(month.slice(0, 4))} />
-          <AskButton phrase="month-review" context={{ month }} pill />
-        </span>
-      </PageTitleEnd>
 
       <MonthToolbar
         navigator={
@@ -186,6 +175,24 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
             report={report}
             closed={data.status === 'closed'}
             period={data.period}
+          />
+          {/* The year and the assistant, one wide card each (owner's
+              « C · Pleine largeur », 2026-12-18), under the answer. */}
+          <YearCardIfOn year={Number(month.slice(0, 4))} month={month} />
+          <AskCard
+            phrase="month-review"
+            context={{ month }}
+            more={[
+              { phrase: 'month-save', label: 'Où économiser\u00a0?' },
+              {
+                phrase: 'month-review',
+                label: `Résume ${formatMonth(month).split(' ')[0].toLowerCase()}`,
+              },
+              {
+                phrase: 'month-change',
+                label: 'Qu’est-ce qui a changé\u00a0?',
+              },
+            ]}
           />
           <MonthBudget report={report} />
 
@@ -322,27 +329,15 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
   )
 }
 
-/** « 📅 2026 › »: the month's year, a tap away. */
-function YearLink({ year }: { year: number }) {
-  const isOn = useModules()
-  if (!isOn('year-review')) return null
-  return (
-    <Link
-      to={ROUTES.yearReview}
-      search={{ year }}
-      aria-label={`Bilan de l’année ${year}`}
-      className={TITLE_PILL}
-    >
-      {year}
-      <ChevronRightIcon aria-hidden className="size-3.5" />
-    </Link>
-  )
-}
-
 /** The period note, until the pill under the month's figure says it. */
 function toolbarPeriod(
   data: { period: MonthPeriodDto } | undefined,
   report: unknown,
 ): MonthPeriodDto | undefined {
   return report ? undefined : data?.period
+}
+
+function YearCardIfOn({ year, month }: { year: number; month: string }) {
+  const isOn = useModules()
+  return isOn('year-review') ? <YearCard year={year} month={month} /> : null
 }
