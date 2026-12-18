@@ -104,6 +104,11 @@ export function LatestTransactions({
               items={items}
               categories={categoryList}
               groupByDate
+              // « Samedi 28 nov. » when they span months, never two « 28 ».
+              manyMonths={
+                new Set(items.map((item) => item.bookingDate.slice(0, 7)))
+                  .size > 1
+              }
               showAccount={false}
               actionsFor={(item) => ({
                 onChange: (changes) => void actions.update(item, changes),
