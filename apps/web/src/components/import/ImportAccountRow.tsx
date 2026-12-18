@@ -1,12 +1,11 @@
-import { cn, IconDisc, SheetDescription } from '@capi/ui'
+import { Card, cn, IconDisc, ItemRow, SheetDescription } from '@capi/ui'
 import { CheckIcon, HourglassIcon } from 'lucide-react'
 import type { AccountType, ImportSummaryDto } from '#/api'
 import { currentDay } from '#/lib/calendar'
-import { ROW_BUTTON } from '#/lib/row-list'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
 import { formatShortDay } from './format'
 import { coverageMonths } from './import-coverage'
-import { MonthStrip } from './MonthStrip'
+import { MonthStrip, missingMonths } from './MonthStrip'
 
 function lastDay(item: ImportSummaryDto, thisYear: string): string {
   return formatShortDay(
@@ -23,9 +22,10 @@ interface AccountCardProps {
 }
 
 /**
- * One account of the list (#540, the owner's « Une ligne par compte »):
- * icon, name, ✓ and the day of the last import (an hourglass while one
- * waits), its 12 months; the row opens its imports.
+ * One account of the list (#540; « A · Mois écrits », 2026-12-18):
+ * icon, name, the months missing or ✓ and the day of the last
+ * import (an hourglass while one waits), its 12 months as a calendar; the
+ * row opens its imports.
  */
 export function ImportAccountCard({
   group,
@@ -34,27 +34,30 @@ export function ImportAccountCard({
   onOpen,
 }: AccountCardProps) {
   const icon = ACCOUNT_TYPE_ICONS[group.type]
+  const months = coverageMonths(group.imports, today)
+  const missing = missingMonths(months)
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      aria-label={group.name}
-      className={cn(
-        ROW_BUTTON,
-        'glass-card rounded-card block space-y-3 px-4 py-3',
-      )}
-    >
-      <span className="flex items-center gap-2">
-        <IconDisc className={cn('size-7 [&_svg]:size-3.5', icon.className)}>
-          <icon.icon />
-        </IconDisc>
-        <span className="min-w-0 flex-1 truncate text-sm leading-tight font-medium">
-          {group.name}
-        </span>
-        <ImportStatus group={group} today={today} activeId={activeId} />
-      </span>
-      <MonthStrip months={coverageMonths(group.imports, today)} />
-    </button>
+    <Card className="gap-3 px-3 py-3">
+      <ItemRow
+        className="px-0"
+        aria-label={group.name}
+        leading={
+          <IconDisc color={icon.color} tone="tint" size="lg">
+            <icon.icon />
+          </IconDisc>
+        }
+        title={group.name}
+        subtitle={
+          missing.length > 0 ? (
+            `Manque ${missing.join(', ')}`
+          ) : (
+            <ImportStatus group={group} today={today} activeId={activeId} />
+          )
+        }
+        onClick={onOpen}
+      />
+      <MonthStrip months={months} />
+    </Card>
   )
 }
 

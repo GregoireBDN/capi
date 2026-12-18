@@ -612,37 +612,24 @@ describe('ImportPage — preview', () => {
     const rows = await uploadPreview(user)
 
     const summary = screen.getByRole('region', { name: 'Résumé' })
-    expect(
-      within(summary)
-        .getAllByRole('listitem')
-        .map((tile) => tile.textContent),
-    ).toEqual([
-      '1À corrigerillisibles',
-      '1À confirmerdoublons',
-      '2Nouvellesà importer',
-      '1Déjà làignorées',
-    ])
-    expect(summary).toHaveTextContent('du 02/03/2026 au 05/03/2026')
+    expect(summary).toHaveTextContent(
+      '1 à corriger · 1 doublon ? · 2 nouvelles · 1 déjà là',
+    )
+    expect(summary).toHaveTextContent(/2 → 5 mars/)
 
     expect(
       screen.getByText('Des opérations semblent manquer'),
     ).toBeInTheDocument()
-    expect(
-      screen.getByText(/Entre le 03\/03\/2026 et le 04\/03\/2026 \(ligne 4\)/),
-    ).toBeInTheDocument()
+    expect(screen.getByText(/^3 → 4 mars · écart/)).toBeInTheDocument()
     expect(screen.queryByText('Fichier déjà importé')).not.toBeInTheDocument()
 
-    // What needs action first, in numbered steps; the line already
+    // What needs action first, one titled section each; the line already
     // imported is folded.
     expect(
       within(rows)
         .getAllByRole('heading')
         .map((heading) => heading.textContent),
-    ).toEqual([
-      '1Corriger 1 ligne illisible',
-      '2Confirmer 1 doublon probable',
-      '3Vérifier 2 nouvelles opérations',
-    ])
+    ).toEqual(['À corriger', 'Doublons probables', 'Nouvelles'])
     expect(
       within(rows)
         .getAllByTestId(/^line-/)
@@ -735,7 +722,7 @@ describe('ImportPage — preview', () => {
     const { user } = setup()
     await uploadPreview(user)
     expect(
-      screen.getByText('1 ligne illisible restera de côté.'),
+      screen.getByText('1 ligne illisible restera de côté'),
     ).toBeInTheDocument()
 
     const form = screen.getByRole('form', { name: 'Corriger la ligne 7' })
@@ -762,18 +749,18 @@ describe('ImportPage — preview', () => {
       }),
     )
     // Now a new transaction, in step 3.
-    expect(await within(lineEl(7)).findByText('Corrigée')).toBeInTheDocument()
     expect(
-      within(screen.getByRole('region', { name: /^Vérifier/ })).getByTestId(
+      await within(lineEl(7)).findByText(/saisie à la main/),
+    ).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('region', { name: 'Nouvelles' })).getByTestId(
         'line-7',
       ),
     ).toBeInTheDocument()
     expect(
-      screen.queryByRole('region', { name: /Corriger/ }),
+      screen.queryByRole('region', { name: 'À corriger' }),
     ).not.toBeInTheDocument()
-    expect(
-      screen.getByText('3 opérations seront importées.'),
-    ).toBeInTheDocument()
+
     expect(screen.queryByText(/restera de côté/)).not.toBeInTheDocument()
     // Nothing is written before « Valider ».
     expect(api.importsControllerCommit).not.toHaveBeenCalled()
@@ -815,9 +802,6 @@ describe('ImportPage — preview', () => {
     expect(
       screen.queryByLabelText('Catégorie de « CB FAKE CINEMA »'),
     ).not.toBeInTheDocument()
-    expect(
-      screen.getByText('2 opérations seront importées.'),
-    ).toBeInTheDocument()
   })
 
   it('warns when the same file was already imported', async () => {
@@ -864,12 +848,9 @@ describe('ImportPage — preview', () => {
       categoryField('Catégorie de « CB FAKE CINEMA »'),
       'Loisirs',
     )
-    expect(
-      screen.getByText('3 opérations seront importées.'),
-    ).toBeInTheDocument()
 
     const historyCalls = api.importsControllerList.mock.calls.length
-    await user.click(screen.getByRole('button', { name: 'Valider l’import' }))
+    await user.click(screen.getByRole('button', { name: 'Valider le relevé' }))
 
     await waitFor(() =>
       expect(api.importsControllerCommit).toHaveBeenCalledWith({
@@ -917,7 +898,9 @@ describe('ImportPage — preview', () => {
     const { user } = setup()
     await uploadPreview(user)
 
-    await user.click(screen.getByRole('button', { name: 'Annuler' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Abandonner ce relevé' }),
+    )
 
     await waitFor(() =>
       expect(api.importsControllerRemove).toHaveBeenCalledWith({
@@ -955,8 +938,12 @@ describe('ImportPage — history', () => {
     api.importsControllerList.mockResolvedValue(ok([committedSummary]))
     setup()
     const row = await screen.findByRole('button', { name: 'Compte test' })
+    // March missing, said under the name.
+    expect(row).toHaveTextContent('Manque mars')
     // February imported, March missing, April under way.
-    const months = within(row).getAllByRole('listitem')
+    const months = within(
+      screen.getByRole('list', { name: 'Mois importés' }),
+    ).getAllByRole('listitem')
     expect(months.map((m) => m.dataset.coverage).slice(-3)).toEqual([
       'full',
       'gap',

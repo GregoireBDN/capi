@@ -168,6 +168,14 @@ async function seedFeed(
   }
 }
 
+/**
+ * The Livret A's statements the demo leaves out, so Relevés shows a missing
+ * month and a month imported in part: months back from the last one. A
+ * missing month's rows go with the month before's import.
+ */
+const LIVRET_MISSING_BACK = 4
+const LIVRET_PARTIAL_BACK = 7
+
 /** One committed import per month of the feed, by month index. */
 async function seedImports(
   ctx: DemoContext,
@@ -175,10 +183,20 @@ async function seedImports(
   all: Entry[],
 ): Promise<Map<number, string>> {
   const importIds = new Map<number, string>()
+  const last = ctx.monthList.length - 1
+  const livret = feed.slug === 'livret-a'
   for (const [monthIndex, month] of ctx.monthList.entries()) {
+    if (livret && monthIndex === last - LIVRET_MISSING_BACK) {
+      importIds.set(monthIndex, importIds.get(monthIndex - 1)!)
+      continue
+    }
     const count = all.filter((r) => r.monthIndex === monthIndex).length
     const periodEnd =
-      month === monthStart(ctx.dataUntil) ? ctx.dataUntil : lastDayOf(month)
+      month === monthStart(ctx.dataUntil)
+        ? ctx.dataUntil
+        : livret && monthIndex === last - LIVRET_PARTIAL_BACK
+          ? addDays(month, 14)
+          : lastDayOf(month)
     const fileName = `demo-${feed.slug}-${month.slice(0, 7)}.csv`
     const [created] = await ctx.db
       .insert(importsTable)
