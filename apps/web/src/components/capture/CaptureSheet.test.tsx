@@ -115,7 +115,11 @@ describe('CaptureSheet (#1017)', () => {
   })
 
   it('does not ask for a card already placed', () => {
-    const { onConfirm } = setup({ ...LINE, card: 'Visa test', categoryId: 'shop' })
+    const { onConfirm } = setup({
+      ...LINE,
+      card: 'Visa test',
+      categoryId: 'shop',
+    })
     expect(
       screen.queryByRole('radiogroup', { name: /Compte de la carte/ }),
     ).toBeNull()

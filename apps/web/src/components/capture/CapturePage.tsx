@@ -49,7 +49,12 @@ export function CapturePage() {
   const year = currentDay().slice(0, 4)
 
   const file = useMutation({
-    mutationFn: async ({ line, category, always, accountId }: CaptureFiling) => {
+    mutationFn: async ({
+      line,
+      category,
+      always,
+      accountId,
+    }: CaptureFiling) => {
       await confirmCapture(line.id, category.id, accountId)
       // The payment is filed even when the rule cannot be made.
       if (always) await fileAlways(line.merchant, category.id).catch(() => {})

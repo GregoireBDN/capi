@@ -95,17 +95,15 @@ describe('AutoCapturePage (#1018)', () => {
     expect(await screen.findByText('Clé active')).toBeInTheDocument()
   })
 
-  it('shows the Apple Pay steps one screen at a time', async () => {
+  it('shows every Apple Pay step on one screen', async () => {
     setup()
     fireEvent.click(await screen.findByRole('button', { name: /Apple Pay/ }))
     const dialog = screen.getByRole('dialog', { name: 'Apple Pay' })
-    expect(within(dialog).getByRole('heading')).toHaveTextContent(
-      'Automatisation, puis +',
-    )
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Suivant' }))
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Suivant' }))
-    expect(within(dialog).getByRole('heading')).toHaveTextContent('Vos cartes')
-    expect(dialog).toHaveTextContent('Exécuter immédiatement')
+    expect(within(dialog).getAllByRole('listitem')).toHaveLength(4)
+    expect(dialog).toHaveTextContent('Immédiatement')
+    expect(
+      within(dialog).getByRole('link', { name: 'Ouvrir Raccourcis' }),
+    ).toHaveAttribute('href', 'shortcuts://')
   })
 
   it('moves a card to another account a card draws on', async () => {
