@@ -1,4 +1,4 @@
-import { Button, Card, CardContent, EmptyState, Skeleton } from '@capi/ui'
+import { Button, CardContent, EmptyState, Skeleton } from '@capi/ui'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
@@ -15,7 +15,7 @@ import type {
   ImportSummaryDto,
   RecurringItemDto,
 } from '#/api/types.gen'
-import { DashboardCardHeader, SeeLink } from '#/components/shared'
+import { SectionCard, SeeLink, SeePill } from '#/components/shared'
 import { importsQuery } from '#/components/import'
 import {
   formatAmountPerPeriod,
@@ -138,25 +138,22 @@ function LatestTransactions({
   const total = list.data?.pages[0]?.total ?? 0
 
   return (
-    <Card
-      role="region"
-      className="min-w-0"
-      aria-labelledby="account-latest-title"
+    <SectionCard
+      id="account-latest-title"
+      title="Dernières opérations"
+      wrap
+      end={
+        total > 0 && (
+          <SeePill
+            label="Tout voir"
+            to={ROUTES.transactions}
+            search={{ account: account.id }}
+          />
+        )
+      }
+      cardClassName="py-3"
     >
-      <DashboardCardHeader
-        id="account-latest-title"
-        title="Dernières opérations"
-        link={
-          total > 0
-            ? {
-                label: 'Tout voir',
-                to: ROUTES.transactions,
-                search: { account: account.id },
-              }
-            : undefined
-        }
-      />
-      <CardContent className="@container">
+      <CardContent className="@container px-3">
         {list.isPending ? (
           <div className="space-y-2" aria-busy="true">
             <Skeleton className="h-10 w-full" />
@@ -227,7 +224,7 @@ function LatestTransactions({
           onCreated={({ updated }) => actions.onRuleCreated(updated)}
         />
       )}
-    </Card>
+    </SectionCard>
   )
 }
 

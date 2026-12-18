@@ -1,8 +1,6 @@
 import {
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
   cn,
   ItemList,
   ItemListGroup,
@@ -21,6 +19,7 @@ import {
   FORM_SHEET_SIDE,
   SheetScroll,
 } from '#/components/sheets'
+import { SectionTitle } from '#/components/shared'
 
 /** One panel of an account that is read now and then (#447). */
 export interface AccountDetail {
@@ -62,77 +61,80 @@ export function AccountDetails({
   const current = shown.find((item) => item.id === opened?.id)
 
   return (
-    <Card role="region" aria-label="Plus d’informations" className="min-w-0">
-      <CardHeader>
-        <CardTitle>Plus d’informations</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <ItemList>
-          <ItemListGroup>
-            {shown.map((item) => (
-              <ItemListRow
-                key={item.id}
-                asChild
-                icon={<item.icon />}
-                iconClassName={
-                  item.warning
-                    ? 'bg-warning/15 text-warning-foreground dark:text-warning'
-                    : undefined
-                }
-                // A long name (« Relevés de portefeuille ») wraps between
-                // its words on a phone rather than being cut.
-                title={
-                  <span className="break-normal whitespace-normal">
-                    {item.label}
-                  </span>
-                }
-                subtitle={
-                  item.summary === undefined ? undefined : (
-                    <span
-                      className={cn(
-                        item.warning &&
-                          'text-warning-foreground dark:text-warning font-medium',
-                      )}
-                    >
-                      {item.summary}
+    <section
+      aria-labelledby="account-details-title"
+      className="min-w-0 space-y-1.5"
+    >
+      <SectionTitle id="account-details-title" title="Plus d’informations" />
+      <Card className="min-w-0 py-2">
+        <CardContent className="px-2">
+          <ItemList>
+            <ItemListGroup>
+              {shown.map((item) => (
+                <ItemListRow
+                  key={item.id}
+                  asChild
+                  icon={<item.icon />}
+                  iconClassName={
+                    item.warning
+                      ? 'bg-warning/15 text-warning-foreground dark:text-warning'
+                      : undefined
+                  }
+                  // A long name (« Relevés de portefeuille ») wraps between
+                  // its words on a phone rather than being cut.
+                  title={
+                    <span className="break-normal whitespace-normal">
+                      {item.label}
                     </span>
-                  )
-                }
-              >
-                <button
-                  type="button"
-                  className="w-full text-left"
-                  onClick={() => setOpened({ id: item.id, open: true })}
-                />
-              </ItemListRow>
-            ))}
-          </ItemListGroup>
-        </ItemList>
-      </CardContent>
+                  }
+                  subtitle={
+                    item.summary === undefined ? undefined : (
+                      <span
+                        className={cn(
+                          item.warning &&
+                            'text-warning-foreground dark:text-warning font-medium',
+                        )}
+                      >
+                        {item.summary}
+                      </span>
+                    )
+                  }
+                >
+                  <button
+                    type="button"
+                    className="w-full text-left"
+                    onClick={() => setOpened({ id: item.id, open: true })}
+                  />
+                </ItemListRow>
+              ))}
+            </ItemListGroup>
+          </ItemList>
+        </CardContent>
 
-      <Sheet
-        open={opened?.open === true && current !== undefined}
-        onOpenChange={(next) =>
-          !next && setOpened((was) => was && { ...was, open: false })
-        }
-      >
-        <SheetContent
-          side={editorSide(isMobile)}
-          className={isMobile ? FORM_SHEET_SCREEN : FORM_SHEET_SIDE}
+        <Sheet
+          open={opened?.open === true && current !== undefined}
+          onOpenChange={(next) =>
+            !next && setOpened((was) => was && { ...was, open: false })
+          }
         >
-          {current && (
-            <>
-              <EditorHeader
-                title={current.label}
-                description={current.description}
-              />
-              <SheetScroll className="space-y-4 px-4 pb-6">
-                {current.content}
-              </SheetScroll>
-            </>
-          )}
-        </SheetContent>
-      </Sheet>
-    </Card>
+          <SheetContent
+            side={editorSide(isMobile)}
+            className={isMobile ? FORM_SHEET_SCREEN : FORM_SHEET_SIDE}
+          >
+            {current && (
+              <>
+                <EditorHeader
+                  title={current.label}
+                  description={current.description}
+                />
+                <SheetScroll className="space-y-4 px-4 pb-6">
+                  {current.content}
+                </SheetScroll>
+              </>
+            )}
+          </SheetContent>
+        </Sheet>
+      </Card>
+    </section>
   )
 }

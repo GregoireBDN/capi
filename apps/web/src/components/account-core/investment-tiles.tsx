@@ -53,9 +53,9 @@ export function Tile({
   return (
     <div
       className={cn(
-        // Narrow padding and a figure sized on the tile: at 320px half the
-        // card is narrower than « +1 554 € » at 0.8rem (#684).
-        'bg-muted/50 @container min-w-0 rounded-lg px-2 py-2',
+        // A figure sized on its half: at 320px half the card is narrower
+        // than « +1 554 € » at 0.8rem (#684). Flat, no grey well (E, #1093).
+        '@container min-w-0',
         className,
       )}
     >
@@ -99,7 +99,7 @@ export function InvestedBar({
   const gain = valueCents - investedCents
   const base = Math.min(valueCents, investedCents)
   return (
-    <div className="bg-muted/50 space-y-2 rounded-lg px-3 py-2.5">
+    <div className="space-y-2">
       <div className="flex items-center gap-3">
         <span className="text-muted-foreground shrink-0 text-sm break-normal">
           Investi
@@ -127,7 +127,7 @@ export function InvestedBar({
             ? `Valeur : ${formatCents(investedCents)} investis et ${formatCents(gain)} de résultat`
             : `Valeur : ${formatCents(investedCents)} investis, dont ${formatCents(-gain)} perdus`
         }
-        className="bg-background h-2.5"
+        className="h-2.5"
         parts={[
           {
             key: 'base',

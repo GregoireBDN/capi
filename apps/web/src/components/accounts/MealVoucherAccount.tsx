@@ -1,18 +1,14 @@
 import { useRegisterPageAction } from '#/components/app-shell'
 import {
+  AnswerFigure,
   Button,
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
   EmptyState,
   Skeleton,
-  StatCard,
 } from '@capi/ui'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
 import {
-  ArrowLeftRightIcon,
   MinusIcon,
   PencilLineIcon,
   PlusIcon,
@@ -25,8 +21,14 @@ import type { AccountDto, TransactionDto } from '#/api/types.gen'
 import { CategoryAvatar } from '#/components/categories'
 import { ManualTransactionSheet } from '#/components/expenses'
 import { Amount, transactionListQuery } from '#/components/transactions'
-import { displayLabel, ALL_MONTHS } from '#/components/shared'
-import { formatCalendarDate } from '#/lib/money'
+import {
+  ActionPill,
+  ALL_MONTHS,
+  displayLabel,
+  SectionTitle,
+  SeePill,
+} from '#/components/shared'
+import { formatCalendarDate, formatCents } from '#/lib/money'
 import { categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
 
@@ -107,73 +109,73 @@ export function MealVoucherAccount({
         </div>
       )}
 
-      <section aria-label="Solde" className="space-y-2">
-        <StatCard
-          label="Solde"
-          value={account.balanceCents ?? 0}
-          valueFormatter={account.balanceCents === null ? () => '—' : undefined}
-        />
-        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+      {/* The balance on the page, the latest rows in a card (E, #1093). */}
+      <AnswerFigure
+        aria-label="Solde"
+        label="Solde"
+        value={
+          account.balanceCents === null
+            ? '—'
+            : formatCents(account.balanceCents)
+        }
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-muted-foreground text-xs">
             {account.balanceDate === null
               ? 'Aucune opération pour l’instant.'
               : `Au ${formatCalendarDate(account.balanceDate)}, d’après les crédits et paiements saisis.`}
           </p>
           {writable && (
-            <Button
-              size="sm"
-              ghost
-              variant="secondary"
-              iconStart={<PencilLineIcon />}
+            <ActionPill
+              icon={<PencilLineIcon aria-hidden />}
+              label="Corriger le solde"
               onClick={onCorrectBalance}
-            >
-              Corriger le solde
-            </Button>
+            />
           )}
         </div>
-      </section>
+      </AnswerFigure>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Dernières opérations</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {latest.isPending ? (
-            <div className="space-y-2" aria-busy="true">
-              <Skeleton className="h-11 w-full" />
-              <Skeleton className="h-11 w-full" />
-            </div>
-          ) : rows.length === 0 ? (
-            <EmptyState
-              variant="inline"
-              icon={<ReceiptIcon />}
-              title="Pas encore d’opération"
-            />
-          ) : (
-            <ul className="space-y-1">
-              {rows.map((row) => (
-                <LatestRow key={row.id} row={row} />
-              ))}
-            </ul>
-          )}
-          {rows.length > 0 && (
-            <Button
-              asChild
-              outline
-              variant="secondary"
-              className="w-full"
-              iconStart={<ArrowLeftRightIcon />}
-            >
-              <Link
+      <section
+        aria-labelledby="voucher-latest-title"
+        className="min-w-0 space-y-1.5"
+      >
+        <SectionTitle
+          id="voucher-latest-title"
+          title="Dernières opérations"
+          wrap
+          end={
+            rows.length > 0 && (
+              <SeePill
+                label="Tout voir"
                 to={ROUTES.transactions}
                 search={{ account: account.id, month: ALL_MONTHS }}
-              >
-                Voir toutes les opérations
-              </Link>
-            </Button>
-          )}
-        </CardContent>
-      </Card>
+              />
+            )
+          }
+        />
+        <Card className="py-3">
+          <CardContent className="px-4">
+            {latest.isPending ? (
+              <div className="space-y-2" aria-busy="true">
+                <Skeleton className="h-11 w-full" />
+                <Skeleton className="h-11 w-full" />
+              </div>
+            ) : rows.length === 0 ? (
+              <EmptyState
+                variant="inline"
+                icon={<ReceiptIcon />}
+                title="Pas encore d’opération"
+              />
+            ) : (
+              <ul className="space-y-1">
+                {rows.map((row) => (
+                  <LatestRow key={row.id} row={row} />
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      </section>
 
       <ManualTransactionSheet
         open={entry.open}

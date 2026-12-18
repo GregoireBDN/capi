@@ -5,8 +5,6 @@ import {
   Button,
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
   cn,
   Skeleton,
 } from '@capi/ui'
@@ -19,6 +17,7 @@ import {
   TriangleAlertIcon,
 } from 'lucide-react'
 import { useState } from 'react'
+import { ActionPill, SectionTitle } from '#/components/shared'
 import { withModule } from '#/lib/modules'
 import { formatCents } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
@@ -94,150 +93,165 @@ export function AccountEnvelopesCard({
         </Alert>
       )}
 
-      <Card aria-labelledby={`envelopes-${accountId}`}>
-        <CardHeader className="flex flex-row items-center justify-between gap-2">
-          <CardTitle id={`envelopes-${accountId}`}>Enveloppes</CardTitle>
-          {writable && envelopes.length > 0 && (
-            <Button
-              size="sm"
-              variant="secondary"
-              outline
-              iconStart={<ArrowLeftRightIcon />}
-              onClick={() => setMoving(true)}
-            >
-              Déplacer
-            </Button>
-          )}
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {envelopes.length > 0 && (
-            <EnvelopeBar
-              tall
-              segments={[
-                ...envelopes.map((e) => ({
-                  id: e.envelopeId,
-                  label: e.name,
-                  cents: e.amountCents,
-                  color: envelopeColor(e),
-                })),
-                {
-                  id: 'free',
-                  label: 'Libre',
-                  cents: data.freeCents ?? 0,
-                  color: FREE_COLOR,
-                  hatched: true,
-                },
-              ]}
-            />
-          )}
-          <ul className="-mx-2" aria-label="Répartition du solde">
-            {envelopes.map((e) => (
-              <li key={e.envelopeId}>
-                <Link
-                  to={ROUTES.envelope}
-                  params={{ envelopeId: e.envelopeId }}
-                  className="hover:bg-muted/60 focus-visible:ring-ring flex min-h-11 items-center gap-2.5 rounded-lg px-2 py-1.5 outline-none focus-visible:ring-2"
-                >
-                  <EnvelopeAvatar envelope={e} size="sm" />
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                    {e.name}
-                  </span>
-                  <span className="text-right">
-                    <span
-                      className={cn(
-                        'block text-sm font-semibold whitespace-nowrap tabular-nums',
-                        e.amountCents < 0 && 'text-chart-delta-bad',
-                      )}
-                    >
-                      {formatCents(e.amountCents)}
-                    </span>
-                    {e.shareOfBalance !== null && (
-                      <span className="text-muted-foreground block text-xs whitespace-nowrap">
-                        {formatBasisPoints(e.shareOfBalance)} du solde
-                      </span>
-                    )}
-                  </span>
-                </Link>
-              </li>
-            ))}
-            <li className="flex min-h-11 items-center gap-2.5 px-2 py-1.5">
-              <span
-                aria-hidden
-                className="size-7 shrink-0 rounded-full border"
-                style={{ background: HATCHED }}
+      <section
+        aria-labelledby={`envelopes-${accountId}`}
+        className="min-w-0 space-y-1.5"
+      >
+        <SectionTitle
+          id={`envelopes-${accountId}`}
+          title="Enveloppes"
+          end={
+            writable &&
+            envelopes.length > 0 && (
+              <ActionPill
+                icon={<ArrowLeftRightIcon aria-hidden />}
+                label="Déplacer"
+                onClick={() => setMoving(true)}
               />
-              <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                Libre
-              </span>
-              <span
-                className={cn(
-                  'text-sm font-semibold whitespace-nowrap tabular-nums',
-                  (data.freeCents ?? 0) < 0 && 'text-chart-delta-bad',
-                )}
-              >
-                {data.freeCents === null ? '—' : formatCents(data.freeCents)}
-              </span>
-            </li>
-          </ul>
-          {writable && (
-            <Button
-              variant="secondary"
-              ghost
-              size="sm"
-              iconStart={<PlusIcon />}
-              onClick={() => setCreating(true)}
-            >
-              Nouvelle enveloppe
-            </Button>
-          )}
-        </CardContent>
-      </Card>
-
-      {hasAny && (
-        <Card aria-labelledby={`key-${accountId}`}>
-          <CardHeader className="flex flex-row items-center justify-between gap-2">
-            <CardTitle id={`key-${accountId}`}>Clé de répartition</CardTitle>
-            {writable && (
-              <Button
-                size="sm"
-                variant="secondary"
-                outline
-                iconStart={<PencilIcon />}
-                onClick={() => setEditingKey(true)}
-              >
-                Modifier
-              </Button>
+            )
+          }
+        />
+        <Card className="py-4">
+          <CardContent className="space-y-3 px-4">
+            {envelopes.length > 0 && (
+              <EnvelopeBar
+                tall
+                segments={[
+                  ...envelopes.map((e) => ({
+                    id: e.envelopeId,
+                    label: e.name,
+                    cents: e.amountCents,
+                    color: envelopeColor(e),
+                  })),
+                  {
+                    id: 'free',
+                    label: 'Libre',
+                    cents: data.freeCents ?? 0,
+                    color: FREE_COLOR,
+                    hatched: true,
+                  },
+                ]}
+              />
             )}
-          </CardHeader>
-          <CardContent>
-            <ul className="space-y-1.5 text-sm" aria-label="Clé de répartition">
-              {data.splitKey.map((k) => {
-                const envelope = (all.data ?? []).find(
-                  (e) => e.id === k.envelopeId,
-                )
-                if (!envelope) return null
-                return (
-                  <li key={k.envelopeId} className="flex items-center gap-2.5">
-                    <EnvelopeAvatar envelope={envelope} size="sm" />
-                    <span className="min-w-0 flex-1 truncate">
-                      {envelope.name}
+            <ul className="-mx-2" aria-label="Répartition du solde">
+              {envelopes.map((e) => (
+                <li key={e.envelopeId}>
+                  <Link
+                    to={ROUTES.envelope}
+                    params={{ envelopeId: e.envelopeId }}
+                    className="hover:bg-muted/60 focus-visible:ring-ring flex min-h-11 items-center gap-2.5 rounded-lg px-2 py-1.5 outline-none focus-visible:ring-2"
+                  >
+                    <EnvelopeAvatar envelope={e} size="sm" />
+                    <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                      {e.name}
                     </span>
-                    <span className="font-semibold tabular-nums">
-                      {formatBasisPoints(k.basisPoints)}
+                    <span className="text-right">
+                      <span
+                        className={cn(
+                          'block text-sm font-semibold whitespace-nowrap tabular-nums',
+                          e.amountCents < 0 && 'text-chart-delta-bad',
+                        )}
+                      >
+                        {formatCents(e.amountCents)}
+                      </span>
+                      {e.shareOfBalance !== null && (
+                        <span className="text-muted-foreground block text-xs whitespace-nowrap">
+                          {formatBasisPoints(e.shareOfBalance)} du solde
+                        </span>
+                      )}
                     </span>
-                  </li>
-                )
-              })}
-              <li className="flex items-center gap-2.5">
-                <FreeAvatar size="sm" />
-                <span className="min-w-0 flex-1">Libre</span>
-                <span className="font-semibold tabular-nums">
-                  {formatBasisPoints(data.freeBasisPoints)}
+                  </Link>
+                </li>
+              ))}
+              <li className="flex min-h-11 items-center gap-2.5 px-2 py-1.5">
+                <span
+                  aria-hidden
+                  className="size-7 shrink-0 rounded-full border"
+                  style={{ background: HATCHED }}
+                />
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                  Libre
+                </span>
+                <span
+                  className={cn(
+                    'text-sm font-semibold whitespace-nowrap tabular-nums',
+                    (data.freeCents ?? 0) < 0 && 'text-chart-delta-bad',
+                  )}
+                >
+                  {data.freeCents === null ? '—' : formatCents(data.freeCents)}
                 </span>
               </li>
             </ul>
+            {writable && (
+              <Button
+                variant="secondary"
+                ghost
+                size="sm"
+                iconStart={<PlusIcon />}
+                onClick={() => setCreating(true)}
+              >
+                Nouvelle enveloppe
+              </Button>
+            )}
           </CardContent>
         </Card>
+      </section>
+
+      {hasAny && (
+        <section
+          aria-labelledby={`key-${accountId}`}
+          className="min-w-0 space-y-1.5"
+        >
+          <SectionTitle
+            id={`key-${accountId}`}
+            title="Clé de répartition"
+            end={
+              writable && (
+                <ActionPill
+                  icon={<PencilIcon aria-hidden />}
+                  label="Modifier"
+                  onClick={() => setEditingKey(true)}
+                />
+              )
+            }
+          />
+          <Card className="py-4">
+            <CardContent className="px-4">
+              <ul
+                className="space-y-1.5 text-sm"
+                aria-label="Clé de répartition"
+              >
+                {data.splitKey.map((k) => {
+                  const envelope = (all.data ?? []).find(
+                    (e) => e.id === k.envelopeId,
+                  )
+                  if (!envelope) return null
+                  return (
+                    <li
+                      key={k.envelopeId}
+                      className="flex items-center gap-2.5"
+                    >
+                      <EnvelopeAvatar envelope={envelope} size="sm" />
+                      <span className="min-w-0 flex-1 truncate">
+                        {envelope.name}
+                      </span>
+                      <span className="font-semibold tabular-nums">
+                        {formatBasisPoints(k.basisPoints)}
+                      </span>
+                    </li>
+                  )
+                })}
+                <li className="flex items-center gap-2.5">
+                  <FreeAvatar size="sm" />
+                  <span className="min-w-0 flex-1">Libre</span>
+                  <span className="font-semibold tabular-nums">
+                    {formatBasisPoints(data.freeBasisPoints)}
+                  </span>
+                </li>
+              </ul>
+            </CardContent>
+          </Card>
+        </section>
       )}
 
       {writable && (

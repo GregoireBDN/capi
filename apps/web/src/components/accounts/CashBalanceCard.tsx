@@ -1,12 +1,11 @@
 import { maskAmount } from '@capi/ui/lib/discreet'
 import {
+  AnswerFigure,
   AreaChart,
   Button,
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
+  cn,
   EmptyState,
   Skeleton,
 } from '@capi/ui'
@@ -22,7 +21,7 @@ import type {
   AccountMonthFlowsDto,
   BalanceHistoryDto,
 } from '#/api/types.gen'
-import { FigureTile } from '#/components/shared'
+import { SectionTitle } from '#/components/shared'
 import { formatMonth } from '#/lib/calendar'
 import { formatCents } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
@@ -51,66 +50,65 @@ export function BalanceCard({
   const year = today.slice(0, 4)
   const empty = account.balanceDate === null && history?.to === null
 
+  // On the page, never in a card (E, « Sans cartes en haut », #1093).
   return (
-    <Card
-      role="region"
-      className="min-w-0"
+    <section
+      className="@container min-w-0 space-y-4"
       aria-labelledby="account-balance-title"
     >
-      <CardHeader>
-        <CardTitle id="account-balance-title">Solde</CardTitle>
-      </CardHeader>
-      <CardContent className="@container space-y-4">
-        {empty ? (
-          <EmptyState
-            variant="inline"
-            icon={<ArrowLeftRightIcon />}
-            title="Pas encore d’opération"
-            actions={
-              writable && (
-                <>
-                  <Button iconStart={<FileUpIcon />} onClick={onImport}>
-                    Importer un relevé
-                  </Button>
-                  <Button
-                    ghost
-                    size="sm"
-                    iconStart={<PlusIcon />}
-                    onClick={onAddTransaction}
-                  >
-                    Ajouter une opération
-                  </Button>
-                </>
-              )
+      <h2 id="account-balance-title" className="sr-only">
+        Solde
+      </h2>
+      {empty ? (
+        <EmptyState
+          icon={<ArrowLeftRightIcon />}
+          title="Pas encore d’opération"
+          actions={
+            writable && (
+              <>
+                <Button iconStart={<FileUpIcon />} onClick={onImport}>
+                  Importer un relevé
+                </Button>
+                <Button
+                  ghost
+                  size="sm"
+                  iconStart={<PlusIcon />}
+                  onClick={onAddTransaction}
+                >
+                  Ajouter une opération
+                </Button>
+              </>
+            )
+          }
+        />
+      ) : (
+        <>
+          <AnswerFigure
+            label="Solde"
+            value={
+              account.balanceCents === null
+                ? '—'
+                : formatCents(account.balanceCents)
             }
-          />
-        ) : (
-          <>
-            <div className="space-y-1">
-              <p className="text-[clamp(1.5rem,12cqi,2.25rem)] leading-tight font-semibold whitespace-nowrap tabular-nums">
-                {account.balanceCents === null
-                  ? '—'
-                  : formatCents(account.balanceCents)}
-              </p>
-              {loading ? (
-                <Skeleton className="h-4 w-48" />
-              ) : (
-                <Freshness
-                  account={account}
-                  history={history}
-                  today={today}
-                  writable={writable}
-                  onImport={onImport}
-                />
-              )}
-            </div>
-            {flows && flows.period.status !== 'empty' && (
-              <MonthFlows flows={flows} year={year} />
+          >
+            {loading ? (
+              <Skeleton className="h-4 w-48" />
+            ) : (
+              <Freshness
+                account={account}
+                history={history}
+                today={today}
+                writable={writable}
+                onImport={onImport}
+              />
             )}
-          </>
-        )}
-      </CardContent>
-    </Card>
+          </AnswerFigure>
+          {flows && flows.period.status !== 'empty' && (
+            <MonthFlows flows={flows} year={year} />
+          )}
+        </>
+      )}
+    </section>
   )
 }
 
@@ -202,7 +200,7 @@ function MonthFlows({
       : month
   return (
     <section aria-label={`Mouvements de ${month.toLowerCase()}`}>
-      <h3 className="text-muted-foreground mb-2 text-xs font-medium">
+      <h3 className="text-muted-foreground mb-1.5 px-1 text-xs font-medium">
         {heading}
       </h3>
       {flows.count === 0 ? (
@@ -210,40 +208,68 @@ function MonthFlows({
           Aucune opération ce mois-ci.
         </p>
       ) : (
-        <dl className="grid grid-cols-1 gap-2 @[36rem]:grid-cols-3">
-          <FigureTile
-            variant="dl"
+        // Three figures on the page, no grey wells (E, #1093).
+        <dl className="grid grid-cols-3 gap-2">
+          <Flow
             label="Entrées"
             value={signed(flows.inCents)}
-            notes={[
+            note={
               flows.transfersInCents !== 0 &&
-                `dont ${formatCents(flows.transfersInCents)} de virements`,
-            ]}
+              `dont ${formatCents(flows.transfersInCents)} de virements`
+            }
           />
-          <FigureTile
-            variant="dl"
+          <Flow
             label="Sorties"
             value={formatCents(flows.outCents)}
-            notes={[
+            note={
               flows.transfersOutCents !== 0 &&
-                `dont ${formatCents(-flows.transfersOutCents)} de virements`,
-            ]}
+              `dont ${formatCents(-flows.transfersOutCents)} de virements`
+            }
           />
-          <FigureTile
-            variant="dl"
+          <Flow
             label="Variation"
             value={signed(flows.netCents)}
-            tone={
-              flows.netCents > 0
-                ? 'good'
-                : flows.netCents < 0
-                  ? 'bad'
-                  : undefined
-            }
+            className={cn(
+              flows.netCents > 0 && 'text-chart-delta-good',
+              flows.netCents < 0 && 'text-chart-delta-bad',
+            )}
           />
         </dl>
       )}
     </section>
+  )
+}
+
+/** A figure of the month's flows: its word, then the amount. */
+function Flow({
+  label,
+  value,
+  note,
+  className,
+}: {
+  label: string
+  value: string
+  /** The transfers in it, on a wide screen only. */
+  note?: string | false
+  className?: string
+}) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-muted-foreground text-xs">{label}</dt>
+      <dd
+        className={cn(
+          'text-[clamp(0.7rem,4.1cqi,1.05rem)] font-semibold whitespace-nowrap tabular-nums',
+          className,
+        )}
+      >
+        {value}
+      </dd>
+      {note && (
+        <dd className="text-muted-foreground hidden text-xs @[36rem]:block">
+          {note}
+        </dd>
+      )}
+    </div>
   )
 }
 
@@ -285,29 +311,38 @@ export function BalanceChart({
   }))
   const since = formatShortDay(history.from, today.slice(0, 4))
   return (
-    <Card className="min-w-0">
-      <CardHeader>
-        <CardTitle>Évolution du solde</CardTitle>
-        <CardDescription>
-          Chaque jour depuis le {since}
-          {withStatements && ' · points : soldes de relevés'}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <AreaChart
-          data={data}
-          index="date"
-          config={withStatements ? balanceWithStatementsConfig : balanceConfig}
-          dotSeries={['statement']}
-          indexScale="time"
-          tooltipIndexFormatter={(date) => formatShortDay(date)}
-          indexLabel="Date"
-          label={`Solde du compte chaque jour depuis le ${since}`}
-          dataTable="none"
-          height={220}
-        />
-      </CardContent>
-    </Card>
+    <section
+      aria-labelledby="account-chart-title"
+      className="min-w-0 space-y-1.5"
+    >
+      <SectionTitle
+        id="account-chart-title"
+        title="Évolution du solde"
+        end={
+          <span className="text-muted-foreground text-xs whitespace-nowrap">
+            depuis le {since}
+          </span>
+        }
+      />
+      <Card className="min-w-0 py-4">
+        <CardContent className="px-4">
+          <AreaChart
+            data={data}
+            index="date"
+            config={
+              withStatements ? balanceWithStatementsConfig : balanceConfig
+            }
+            dotSeries={['statement']}
+            indexScale="time"
+            tooltipIndexFormatter={(date) => formatShortDay(date)}
+            indexLabel="Date"
+            label={`Solde du compte chaque jour depuis le ${since}`}
+            dataTable="none"
+            height={220}
+          />
+        </CardContent>
+      </Card>
+    </section>
   )
 }
 

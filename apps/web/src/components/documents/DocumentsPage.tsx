@@ -7,15 +7,18 @@ import {
   LockOpenIcon,
   PlusIcon,
   ScanFaceIcon,
+  FolderLockIcon,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { toast } from 'sonner'
 import type { AccountDto, DocumentDto, VaultStatusDto } from '#/api/types.gen'
+import { filedDay, SHORT_MONTHS } from './filed-day'
 import {
   usePageActionsSlot,
   usePageTitleEndSlot,
   PageHeader,
+  PageTile,
 } from '#/components/app-shell'
 import { DriveLogo, useDrivePicker } from '#/components/drive'
 import { dataKeyKeys, dataKeyQuery } from '#/components/data-key'
@@ -135,36 +138,6 @@ function FolderList({
   )
 }
 
-const SHORT_MONTHS = [
-  'janv',
-  'févr',
-  'mars',
-  'avr',
-  'mai',
-  'juin',
-  'juil',
-  'août',
-  'sept',
-  'oct',
-  'nov',
-  'déc',
-] as const
-
-/** A receipt's filing day in Paris: « 20 » and its month's index. */
-function filedDay(doc: DocumentDto): { day: string; month: number } {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Europe/Paris',
-    day: 'numeric',
-    month: 'numeric',
-  }).formatToParts(new Date(doc.createdAt))
-  const value = (type: string) =>
-    parts.find((part) => part.type === type)?.value ?? '1'
-  return {
-    day: String(Number(value('day'))),
-    month: Number(value('month')) - 1,
-  }
-}
-
 /**
  * An open folder's files, inside its own card (« une liste à l'intérieur
  * du panel »), newest first, each a button (« C · Mois sur le bouton », the
@@ -200,7 +173,7 @@ function FolderFiles({
             key={doc.id}
             type="button"
             onClick={() => onOpen(doc)}
-            className="bg-muted/60 hover:bg-muted active:bg-muted focus-visible:ring-ring/50 flex min-h-11 w-full items-center gap-3 rounded-xl py-1.5 pr-3 pl-1.5 text-left outline-none focus-visible:ring-[3px]"
+            className="hover:bg-muted/60 active:bg-muted focus-visible:ring-ring/50 flex min-h-11 w-full items-center gap-3 rounded-xl py-1.5 pr-3 pl-1.5 text-left outline-none focus-visible:ring-[3px]"
           >
             <span
               aria-hidden
@@ -489,7 +462,10 @@ export function DocumentsPage({ email }: { email: string }) {
   const vault = useQuery(vaultQuery)
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <PageHeader title="Documents" />
+      <PageHeader
+        title="Documents"
+        leading={<PageTile icon={<FolderLockIcon />} />}
+      />
       {vault.isPending && (
         <div className="flex justify-center py-10">
           <Spinner />

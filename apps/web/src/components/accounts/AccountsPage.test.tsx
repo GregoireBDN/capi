@@ -251,8 +251,9 @@ describe('AccountsPage', () => {
     expect(header).toHaveTextContent(text('Résultat +270,00 €'))
     // No sentence: the account left out is a count, its words a tap away.
     expect(header).not.toHaveTextContent('sans montant investi')
+    // The count sits at the end of the section's title (E, #1093).
     await user.click(
-      within(header).getByRole('button', {
+      screen.getByRole('button', {
         name: 'Hors résultat : 1 compte sans montant investi',
       }),
     )

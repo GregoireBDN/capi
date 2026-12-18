@@ -375,7 +375,7 @@ describe('AccountDetailPage', () => {
     const content = text(summary.textContent)
     expect(content).toContain(
       // The day in the title, no caption (#413).
-      'Valeur au 30 sept.12 500,00 €+500,00 € depuis le 30 juin',
+      'Valeur au 30 sept.12 500 €+500,00 € depuis le 30 juin',
     )
     expect(content).toContain('Investi10 200 €')
     expect(
@@ -1067,7 +1067,7 @@ describe('AccountDetailPage', () => {
       expect(screen.queryByText(/Compte courant/)).toBeNull()
 
       const balance = screen.getByRole('region', { name: 'Solde' })
-      expect(text(balance.textContent)).toContain('1 543,21 €')
+      expect(text(balance.textContent)).toContain('1 543 €')
       expect(
         text((await within(balance).findByText(/^À jour au/)).textContent),
       ).toBe('À jour au 4 nov. · importé il y a 2 jours')
@@ -1542,7 +1542,7 @@ describe('AccountDetailPage', () => {
     const status = await screen.findByRole('region', {
       name: 'Valeur du wallet',
     })
-    expect(within(status).getByText(/30\s000,00\s€/)).toBeInTheDocument()
+    expect(within(status).getByText(/30\s000\s€/)).toBeInTheDocument()
     // The server does not read chains: said once, beside the balances' age.
     expect(
       within(status).getByText(/^Soldes lus .* · synchronisation désactivée$/),
@@ -1884,7 +1884,7 @@ describe('AccountDetailPage', () => {
     const summary = await screen.findByRole('region', {
       name: 'Valeur du wallet',
     })
-    expect(within(summary).getAllByText(/30\s000,00\s€/)).toHaveLength(1)
+    expect(within(summary).getAllByText(/30\s000\s€/)).toHaveLength(1)
     // Once more on its asset's row, nowhere else on the page.
     const assets = screen.getByRole('list', { name: 'Avoirs' })
     expect(
@@ -2010,7 +2010,12 @@ describe('AccountDetailPage', () => {
     // Then the keys and tokens, one tap away (#447), last.
     const regions = screen
       .getAllByRole('region')
-      .map((region) => region.getAttribute('aria-label') ?? 'Valeur du wallet')
+      .map(
+        (region) =>
+          region.getAttribute('aria-label') ??
+          document.getElementById(region.getAttribute('aria-labelledby') ?? '')
+            ?.textContent,
+      )
     expect(regions).toEqual([
       'Valeur du wallet',
       'Avoirs crypto',

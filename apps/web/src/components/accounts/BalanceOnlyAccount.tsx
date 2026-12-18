@@ -1,4 +1,4 @@
-import { AreaChart, Button, Card, CardContent } from '@capi/ui'
+import { AnswerFigure, AreaChart, Button, Card, CardContent } from '@capi/ui'
 import type { ChartConfig } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { ClockAlertIcon, PencilLineIcon } from 'lucide-react'
@@ -54,18 +54,20 @@ export function BalanceOnlyAccount({
 
   return (
     <>
-      <Card
-        role="region"
+      {/* The balance on the page, its curve in a card (E, #1093). */}
+      <section
         aria-label="Solde"
-        className="min-w-0"
+        className="@container min-w-0 space-y-4"
         data-testid="balance-only"
       >
-        <CardContent className="@container space-y-3 pt-5">
-          <p className="text-[clamp(1.5rem,12cqi,2.25rem)] leading-tight font-semibold whitespace-nowrap tabular-nums">
-            {account.balanceCents === null
+        <AnswerFigure
+          label="Solde"
+          value={
+            account.balanceCents === null
               ? '—'
-              : formatCents(account.balanceCents)}
-          </p>
+              : formatCents(account.balanceCents)
+          }
+        >
           {account.balanceDate === null ? null : (
             <p
               className={cn(
@@ -92,32 +94,36 @@ export function BalanceOnlyAccount({
               )}
             </p>
           )}
-          {snapshots.length >= 2 && (
-            <AreaChart
-              data={snapshots.map((snapshot) => ({
-                date: snapshot.date,
-                value: snapshot.valueCents,
-              }))}
-              index="date"
-              config={config}
-              indexScale="time"
-              tooltipIndexFormatter={formatCalendarDate}
-              indexLabel="Date"
-              label="Solde du compte à chaque mise à jour"
-              height={140}
-            />
-          )}
-          {writable && account.balanceCents === null && (
-            <Button
-              className="w-full"
-              iconStart={<PencilLineIcon />}
-              onClick={onUpdate}
-            >
-              Indiquer le solde
-            </Button>
-          )}
-        </CardContent>
-      </Card>
+        </AnswerFigure>
+        {snapshots.length >= 2 && (
+          <Card className="min-w-0 py-4">
+            <CardContent className="px-4">
+              <AreaChart
+                data={snapshots.map((snapshot) => ({
+                  date: snapshot.date,
+                  value: snapshot.valueCents,
+                }))}
+                index="date"
+                config={config}
+                indexScale="time"
+                tooltipIndexFormatter={formatCalendarDate}
+                indexLabel="Date"
+                label="Solde du compte à chaque mise à jour"
+                height={140}
+              />
+            </CardContent>
+          </Card>
+        )}
+        {writable && account.balanceCents === null && (
+          <Button
+            className="w-full"
+            iconStart={<PencilLineIcon />}
+            onClick={onUpdate}
+          >
+            Indiquer le solde
+          </Button>
+        )}
+      </section>
       <AccountEnvelopesCardIfOn accountId={account.id} writable={writable} />
       <AccountDetails items={details ?? []} />
     </>
