@@ -149,7 +149,12 @@ function HeaderDescription({
         <p
           className={cn(
             'text-muted-foreground text-xs md:text-sm',
-            truncate && 'truncate leading-snug',
+            // A text is cut; a control (the month picker) keeps its 44px
+            // touch area past the line.
+            truncate &&
+              (typeof description === 'string'
+                ? 'truncate leading-snug'
+                : 'leading-snug'),
             under && 'min-w-0',
           )}
         >

@@ -5,21 +5,26 @@ import {
   ArrowDownUpIcon,
   ChevronRightIcon,
   MailPlusIcon,
+  PiggyBankIcon,
   ShieldIcon,
 } from 'lucide-react'
 import { useState } from 'react'
 import type { ReserveDto, ReservesDto } from '#/api/types.gen'
-import { PageHeader, useRegisterPageAction } from '#/components/app-shell'
+import {
+  PageHeader,
+  menuPageLead,
+  useRegisterPageAction,
+} from '#/components/app-shell'
 import {
   CreateEnvelopeSheet,
   EnvelopeAvatar,
   OffersCard,
   envelopeColor,
 } from '#/components/envelopes'
+import { SectionTitle } from '#/components/shared'
 import { formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { cushionMonths, cushionSpan } from './format'
-import { HistoryCard } from './HistoryCard'
 import { PlanHead } from './PlanHead'
 import { ReservesEmpty } from './ReservesEmpty'
 import { ShareSheet } from './ShareSheet'
@@ -30,12 +35,11 @@ import { OrderSheet } from './OrderSheet'
 import { reservesQuery } from './queries'
 
 /**
- * Réserves (#996, the owner's « B · Réserves »; #1075 « B · Tout dans les
- * tubes »): the savings plan, out of Patrimoine. One card: what is put
- * aside each month, then the tubes in his order, each with what it holds
- * and its part of the month, then « Nouvelle réserve ». « De côté » (what is
- * set aside in all) comes first, the cushion's row after the plan, « À
- * ranger », the history last (his order, #1075).
+ * Réserves (#996, the owner's « B · Réserves »; #1075; « B · Anneau de
+ * côté », #1095): the savings plan, out of Patrimoine. « Chaque mois » is
+ * the big figure, « De côté » in the reserves' ring beside it, the month's
+ * talk bar under them; then one card per reserve in his order and
+ * « Nouvelle réserve », the cushion's row, « À ranger » last (no history: the owner, 2026-12-18).
  */
 export function ReservesPage() {
   const plan = useQuery(reservesQuery)
@@ -53,9 +57,11 @@ export function ReservesPage() {
   })
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
         title="Réserves"
+        // Opened from the menu: its tile goes back there (the owner, #1095).
+        {...menuPageLead(<PiggyBankIcon />)}
         actions={
           data && data.reserves.length > 0
             ? [
@@ -104,25 +110,21 @@ export function ReservesPage() {
 
       {data && data.reserves.length > 0 && (
         <>
-          <SetAsideCard plan={data} />
-          <Card>
-            <CardContent className="space-y-4">
-              <PlanHead plan={data} onMonthly={() => setMonthly(true)} />
-              <Tubes
-                reserves={data.reserves}
-                currentMonth={data.currentMonth}
-                onShare={setSharing}
-                onCreate={() => setCreating(true)}
-              />
-            </CardContent>
-          </Card>
+          <PlanHead plan={data} onMonthly={() => setMonthly(true)} />
+          <section aria-labelledby="reserves-list" className="space-y-1.5">
+            <SectionTitle id="reserves-list" title="Réserves" />
+            <Tubes
+              reserves={data.reserves}
+              currentMonth={data.currentMonth}
+              onShare={setSharing}
+              onCreate={() => setCreating(true)}
+            />
+          </section>
           <CushionCard plan={data} onOpen={() => setCushion(true)} />
         </>
       )}
 
       <OffersCard />
-
-      {data && data.reserves.length > 0 && <HistoryCard plan={data} />}
 
       <CreateEnvelopeSheet open={creating} onOpenChange={setCreating} />
       {data && (
@@ -145,19 +147,6 @@ export function ReservesPage() {
           />
         </>
       )}
-    </div>
-  )
-}
-
-/** « De côté » (#1075): what all the reserves hold, one figure. */
-function SetAsideCard({ plan }: { plan: ReservesDto }) {
-  const total = plan.reserves.reduce((sum, r) => sum + r.totalCents, 0)
-  return (
-    <div className="glass-card flex items-center justify-between gap-3 rounded-2xl p-4">
-      <span className="text-muted-foreground">De côté</span>
-      <span className="text-2xl font-bold whitespace-nowrap tabular-nums">
-        {formatWholeEuros(total)}
-      </span>
     </div>
   )
 }
@@ -189,7 +178,7 @@ function CushionCard({
         >
           <ShieldIcon />
         </span>
-        <span className="min-w-0 flex-1 font-semibold">Matelas</span>
+        <span className="min-w-0 flex-1 truncate font-semibold">Matelas</span>
         <span className="text-primary text-sm font-semibold">Choisir</span>
         <ChevronRightIcon
           aria-hidden

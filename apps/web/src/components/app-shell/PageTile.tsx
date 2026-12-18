@@ -13,15 +13,27 @@ import { TileBackBadge } from '#/components/shared'
 export function PageTile({
   icon,
   back = false,
+  color,
 }: {
   icon: ReactNode
   back?: boolean
+  /** A tile of the page's own colour (an envelope's, #1095), white icon. */
+  color?: string
 }) {
   return (
     <span
       aria-hidden
       data-testid="page-tile"
       className="bg-primary text-primary-foreground relative mr-1 grid size-12 shrink-0 place-items-center rounded-2xl shadow-[0_8px_18px_-10px_var(--primary)] max-[360px]:mr-0 max-[360px]:size-10 max-[360px]:rounded-xl [&>svg]:size-6"
+      style={
+        color
+          ? {
+              background: color,
+              color: 'white',
+              boxShadow: `0 8px 18px -10px ${color}`,
+            }
+          : undefined
+      }
     >
       {icon}
       {back && <TileBackBadge />}

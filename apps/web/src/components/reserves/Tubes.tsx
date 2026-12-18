@@ -1,19 +1,17 @@
-import { CheckIcon, ChevronRightIcon, PlusIcon } from 'lucide-react'
+import { CheckIcon, FlagIcon, PlusIcon } from 'lucide-react'
 import type { ReserveDto } from '#/api/types.gen'
-import { EnvelopeAvatar, envelopeColor } from '#/components/envelopes'
+import { EnvelopeIcon, envelopeColor } from '#/components/envelopes'
 import { formatWholeEuros } from '#/lib/money'
-import { Meter } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { fillRatio, fullText } from './format'
 
 /**
- * The reserves (#1075, the owner's « A · Lignes »): one row per reserve in
- * the plan's order: its avatar, its name, a thin bar in its colour as far
- * as it holds, « held / target » under it; its part of the month
- * « +102 € » right of the name (the head says « Chaque mois ») and the
- * month it will be full right of the amounts (late in `chart-over`); « — »
- * when it gets nothing, a check when full; a chevron.
- * A tap on the row sets its part. Then « Nouvelle réserve ».
+ * The reserves (#1075; « L · La course », #1095): one card per reserve in
+ * the plan's order: its name and its part of the month « +102 € », « held
+ * / target » on the right, then its lane: its icon stands as far as it
+ * holds towards the flag of its target (a check once full), and the month
+ * it arrives under it (late in `chart-over`). A tap sets its part. Then
+ * « Nouvelle réserve », a bare button.
  */
 export function Tubes({
   reserves,
@@ -28,7 +26,7 @@ export function Tubes({
 }) {
   return (
     <div className="space-y-3">
-      <ol className="space-y-1" aria-label="Réserves">
+      <ol className="space-y-2" aria-label="Réserves">
         {reserves.map((reserve) => (
           <li key={reserve.envelopeId}>
             <ReserveRow
@@ -42,7 +40,7 @@ export function Tubes({
       <button
         type="button"
         onClick={onCreate}
-        className="bg-primary/10 text-primary focus-visible:ring-ring flex h-[2.2rem] w-full items-center justify-center gap-1.5 rounded-2xl px-2.5 text-sm font-semibold outline-none focus-visible:ring-2 [&_svg]:size-4"
+        className="text-primary focus-visible:ring-ring -ml-1 flex min-h-11 items-center gap-1.5 rounded-2xl px-2 font-semibold outline-none focus-visible:ring-2 [&_svg]:size-5"
       >
         <PlusIcon aria-hidden />
         Nouvelle réserve
@@ -50,6 +48,9 @@ export function Tubes({
     </div>
   )
 }
+
+/** Where the runner stands on its lane, never off either end. */
+const RUNNER = '2.25rem'
 
 function ReserveRow({
   reserve,
@@ -69,47 +70,91 @@ function ReserveRow({
   const target =
     reserve.targetCents === null ? null : formatWholeEuros(reserve.targetCents)
   const label = rowLabel(reserve, when)
+  // The runner's centre, from the lane's start to its flag.
+  const at = `calc(${RUNNER} / 2 + (100% - ${RUNNER}) * ${ratio})`
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={`${label}. Régler`}
-      className="focus-visible:ring-ring hover:bg-muted/40 flex w-full items-center gap-2.5 rounded-2xl py-2 text-left outline-none focus-visible:ring-2"
+      className="glass-card focus-visible:ring-ring block w-full space-y-2 rounded-2xl px-3 pt-2.5 pb-3 text-left outline-none focus-visible:ring-2"
     >
-      <EnvelopeAvatar envelope={reserve} className="max-[352px]:hidden" />
-      <span aria-hidden="true" className="min-w-0 flex-1 space-y-1">
-        <span className="flex items-baseline gap-2">
-          <span className="min-w-0 flex-1 truncate text-sm font-semibold">
-            {reserve.name}
-          </span>
-          <MonthPart reserve={reserve} color={color} />
+      <span aria-hidden="true" className="flex items-baseline gap-2">
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+          {reserve.name}
         </span>
-        {target !== null && <Meter value={ratio} max={1} color={color} />}
-        <span className="flex items-baseline gap-2 text-xs whitespace-nowrap tabular-nums">
-          <span className="min-w-0 flex-1 truncate">
-            <span className="font-bold">{held}</span>
-            {target !== null && (
-              <span className="text-muted-foreground"> / {target}</span>
+        <MonthPart reserve={reserve} color={color} />
+      </span>
+      {/* « L · La course » (the owner, #1095): each reserve runs its lane
+          towards its flag, its icon where it stands, the lane behind it
+          in its colour. */}
+      <span
+        aria-hidden="true"
+        className="relative block h-9 rounded-full"
+        style={{ background: `color-mix(in oklab, ${color} 12%, transparent)` }}
+      >
+        <span
+          className="absolute inset-y-0 left-0 rounded-full"
+          style={{
+            width: `calc(${at} + ${RUNNER} / 2)`,
+            background: `linear-gradient(90deg, color-mix(in oklab, ${color} 10%, transparent), color-mix(in oklab, ${color} 38%, transparent))`,
+          }}
+        />
+        {/* The lane's dashed middle line, from the runner to the flag. */}
+        <span
+          className="absolute top-1/2 right-10 border-t-2 border-dashed opacity-40"
+          style={{
+            left: `calc(${at} + ${RUNNER} / 2 + 0.2rem)`,
+            borderColor: color,
+          }}
+        />
+        {target !== null && (
+          <span
+            className={cn(
+              'absolute top-1/2 right-1 grid size-7 -translate-y-1/2 place-items-center rounded-full [&_svg]:size-4',
+              full ? 'text-white' : 'bg-card',
             )}
+            style={full ? { background: color } : { color }}
+          >
+            {full ? <CheckIcon /> : <FlagIcon />}
           </span>
-          {when && !full && gets && (
-            <span
-              className={cn(
-                'shrink-0',
-                reserve.late
-                  ? 'text-chart-over font-semibold'
-                  : 'text-muted-foreground',
-              )}
-            >
-              {when}
-            </span>
+        )}
+        {!full && (
+          <span
+            className="ring-card absolute top-1/2 grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-white ring-2 [&_svg]:size-[1.05rem]"
+            style={{
+              left: at,
+              background: color,
+              boxShadow: `0 6px 12px -6px ${color}`,
+            }}
+          >
+            <EnvelopeIcon envelope={reserve} />
+          </span>
+        )}
+      </span>
+      <span
+        aria-hidden="true"
+        className="flex items-baseline gap-2 text-xs whitespace-nowrap tabular-nums"
+      >
+        <span className="min-w-0 flex-1 truncate">
+          <span className="font-bold">{held}</span>
+          {target !== null && (
+            <span className="text-muted-foreground"> / {target}</span>
           )}
         </span>
+        {when && !full && gets && (
+          <span
+            className={cn(
+              'shrink-0',
+              reserve.late
+                ? 'text-chart-over font-semibold'
+                : 'text-muted-foreground',
+            )}
+          >
+            arrivée {when}
+          </span>
+        )}
       </span>
-      <ChevronRightIcon
-        aria-hidden
-        className="text-muted-foreground size-5 shrink-0"
-      />
     </button>
   )
 }

@@ -1,217 +1,141 @@
-import { Card, CardContent, cn } from '@capi/ui'
-import {
-  CheckIcon,
-  LoaderCircleIcon,
-  PencilLineIcon,
-  TriangleAlertIcon,
-} from 'lucide-react'
-import { useId } from 'react'
-import type { CryptoPortfolioDto } from '#/api/types.gen'
-import { InvestedBar, Tile } from '#/components/account-core'
-import { todayInParis } from '#/components/dates'
-import { formatCents } from '#/lib/money'
-import { withoutCostText } from './pending-text'
-import { staleShown } from './live-refresh'
-import { formatPriceAge } from './format'
-import { deltaTone } from './portfolio-view'
-import { splitParts } from './wallet-assets'
-import { HoldingsSplit, StatusLine } from './WalletAccount'
+import { AnswerFigure } from '@capi/ui'
+import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import type { CryptoPortfolioDto, DashboardHistoryDto } from '#/api/types.gen'
+import { dashboardHistoryQuery } from '#/components/dashboard'
+import { PillChoice, TouchCurve } from '#/components/shared'
+import type { CurvePoint } from '#/components/shared'
+import { formatShortMonth } from '#/lib/calendar'
+import { formatSignedWholeEuros, formatWholeEuros } from '#/lib/money'
+import { CryptoHero, SinceBoughtChip } from './CryptoHero'
 
-function SignedCents({ cents }: { cents: number }) {
+const PERIODS = [
+  { value: 6, label: '6 mois' },
+  { value: 12, label: '1 an' },
+  { value: 24, label: '2 ans' },
+] as const
+
+type Period = (typeof PERIODS)[number]['value']
+
+/** Each past month end's crypto value, the months without any left out. */
+function cryptoMonthEnds(months: DashboardHistoryDto['months']): CurvePoint[] {
+  return months.slice(0, -1).flatMap((month) => {
+    const crypto = month.accounts.filter((a) => a.type === 'crypto')
+    return crypto.length === 0
+      ? []
+      : [
+          {
+            cents: crypto.reduce((sum, a) => sum + a.balanceCents, 0),
+            label: `Fin ${formatShortMonth(month.month)}`,
+          },
+        ]
+  })
+}
+
+/**
+ * In place of « Valeur » while the curve is touched: the date shown and
+ * what the period gained up to it (nothing moves on the page).
+ */
+function WorthLine({ gain, label }: { gain: number | null; label: string }) {
   return (
-    <span className={cn('whitespace-nowrap tabular-nums', deltaTone(cents))}>
-      {cents > 0 ? '+' : ''}
-      {formatCents(cents)}
+    <span className="tabular-nums">
+      {label}
+      {gain !== null && (
+        <>
+          {' · '}
+          <span className="font-semibold">{formatSignedWholeEuros(gain)}</span>
+        </>
+      )}
     </span>
   )
 }
 
 /**
- * How fresh the portfolio is, in one line, then one line per thing that went
- * wrong: a wallet not read, prices not refreshed, an asset without a price.
- */
-function PortfolioStatus({
-  data,
-  refreshing,
-  live,
-  now,
-}: {
-  data: CryptoPortfolioDto
-  /** « Actualiser » is running. */
-  refreshing: boolean
-  /** The live step after the stored values is running (#381). */
-  live: boolean
-  now: Date
-}) {
-  const failedWallets = data.accounts.filter(
-    (account) => account.source === 'wallet' && account.sync?.failedAt,
-  )
-  const syncing = data.accounts.some((account) => account.sync?.syncing)
-  const { totals } = data
-  const busy = refreshing || live || syncing
-  return (
-    <div className="space-y-0.5">
-      {busy ? (
-        // In place of the freshness line: the same height, nothing jumps.
-        <StatusLine icon={<LoaderCircleIcon className="animate-spin" />}>
-          {refreshing &&
-          data.walletSyncEnabled &&
-          data.accounts.some((account) => account.source === 'wallet')
-            ? 'Lecture des wallets et des cours…'
-            : syncing && !live && !refreshing
-              ? 'Lecture des wallets…'
-              : 'Actualisation des cours…'}
-        </StatusLine>
-      ) : !data.priceApiEnabled ? (
-        <StatusLine icon={<PencilLineIcon />}>
-          Cours saisis à la main
-        </StatusLine>
-      ) : data.pricesAt ? (
-        <StatusLine
-          icon={
-            <CheckIcon className="text-success-foreground dark:text-success" />
-          }
-        >
-          {`Cours ${formatPriceAge(data.pricesAt, now)}`}
-        </StatusLine>
-      ) : null}
-      {failedWallets.map((account) => (
-        <StatusLine
-          key={account.accountId}
-          icon={<TriangleAlertIcon />}
-          warning
-        >
-          {`${account.name} non lu : soldes de la lecture précédente.`}
-        </StatusLine>
-      ))}
-      {staleShown(data, busy) && (
-        <StatusLine icon={<TriangleAlertIcon />} warning>
-          Cours non actualisés : les derniers connus sont utilisés.
-        </StatusLine>
-      )}
-      {totals.missingPriceCount > 0 && (
-        <StatusLine icon={<TriangleAlertIcon />} warning>
-          {totals.missingPriceCount === 1
-            ? 'Un actif sans cours connu : il ne compte pas dans le total.'
-            : `${totals.missingPriceCount} actifs sans cours connu : ils ne comptent pas dans le total.`}
-        </StatusLine>
-      )}
-    </div>
-  )
-}
-
-/**
- * Top of the page (#295): what every crypto is worth together, how much it
- * moved over 24 hours, the invested amount and gain where the cost is
- * known, how fresh it is, and the split by asset.
+ * Top of the page (#295): a card in the largest coin's colours (the
+ * owner's « L · Carte orange », #1095) with the value as the big figure,
+ * what the coins gained since bought, their logos, the split and the month
+ * ends as a curve across its foot; touched, the curve moves the big figure
+ * and the label says the date and the period's gain (like the dashboard's
+ * « Patrimoine »). The periods are blue pills under the card. The crypto
+ * accounts' month-end balances come from the dashboard's history, today's
+ * value closes the curve: nothing recomputed.
  */
 export function PortfolioSummary({
   data,
   refreshing,
   live,
-  now,
 }: {
   data: CryptoPortfolioDto
   refreshing: boolean
   live: boolean
-  now: Date
 }) {
-  const id = useId()
-  const { totals } = data
-  // The euros waiting on the exchanges are a part of the split, never of
-  // « Investi » (the owner's « A. Comme un compte », #373): what the coins
-  // cost, what they are worth, what they gained.
-  const parts = [
-    ...splitParts(data.assets),
-    ...(totals.fiatCents > 0
-      ? [
-          {
-            key: 'fiat',
-            label: 'Euros',
-            valueCents: totals.fiatCents,
-            color: 'var(--chart-other)',
-          },
-        ]
-      : []),
+  const [picked, setPicked] = useState<Period>(12)
+  const [active, setActive] = useState<number | null>(null)
+  const history = useQuery(dashboardHistoryQuery(25))
+  const ends = cryptoMonthEnds(history.data?.months ?? [])
+  // A longer period only once the data goes past the shorter one.
+  const periods = PERIODS.filter(
+    (_, i) => i === 0 || ends.length > PERIODS[i - 1].value,
+  )
+  const period = periods.some((p) => p.value === picked)
+    ? picked
+    : periods.at(-1)!.value
+  const points: CurvePoint[] = [
+    ...ends.slice(-period),
+    { cents: data.totals.valueCents, label: 'Aujourd’hui' },
   ]
-  const splitTotal = parts.reduce((sum, part) => sum + part.valueCents, 0)
-  const without = withoutCostText(totals.unknown)
-  const coinsInvested =
-    totals.investedCents === null
-      ? null
-      : totals.investedCents - totals.fiatCents
-  const gain = totals.gainCents
-  const year = todayInParis(now).slice(0, 4)
-  const realised = totals.realised.count > 0
+  const shown = points[active ?? points.length - 1] ?? points.at(-1)!
+  const gain = points.length > 1 ? shown.cents - points[0].cents : null
   return (
-    <Card role="region" aria-labelledby={id} className="min-w-0">
-      <CardContent
-        className="@container space-y-4 pt-5"
-        aria-busy={refreshing || live}
-      >
-        <div className="space-y-1">
-          <h2 id={id} className="text-muted-foreground text-sm">
-            Valeur de vos cryptos
-          </h2>
-          <p className="text-[clamp(1.5rem,12cqi,2.25rem)] leading-tight font-semibold whitespace-nowrap tabular-nums">
-            {formatCents(totals.valueCents)}
-          </p>
-          {totals.change24hCents !== null && (
-            <p className="text-sm">
-              <SignedCents cents={totals.change24hCents} />{' '}
-              <span className="text-muted-foreground">sur 24 h</span>
-            </p>
-          )}
-        </div>
-        {coinsInvested !== null && coinsInvested > 0 && gain !== null ? (
-          <div className="space-y-2">
-            <InvestedBar
-              valueCents={coinsInvested + gain}
-              investedCents={coinsInvested}
+    <section
+      aria-label="Valeur de vos cryptos"
+      aria-busy={refreshing || live}
+      className="min-w-0 space-y-1.5"
+    >
+      <CryptoHero
+        data={data}
+        figure={
+          <AnswerFigure
+            className="[&_[data-slot=answer-figure-value]]:text-[min(56px,28cqi)]"
+            label={
+              active === null ? (
+                'Valeur'
+              ) : (
+                <WorthLine gain={gain} label={shown.label} />
+              )
+            }
+            value={formatWholeEuros(shown.cents)}
+          />
+        }
+        chip={
+          // While the curve is touched the label carries the period's gain:
+          // one gain at a time.
+          active === null && <SinceBoughtChip totals={data.totals} />
+        }
+        curve={
+          points.length > 2 && (
+            <TouchCurve
+              testId="crypto"
+              points={points}
+              active={active}
+              onActive={setActive}
+              label="Valeur de vos cryptos en fin de mois"
             />
-            <div className="grid grid-cols-2 gap-2">
-              <Tile
-                label="Résultat"
-                cents={gain}
-                rate={gain / coinsInvested}
-                className={realised ? undefined : 'col-span-2'}
-              />
-              {realised && (
-                <Tile
-                  label="Réalisé"
-                  cents={totals.realised.yearCents}
-                  rate={null}
-                  note={`en ${year}`}
-                />
-              )}
-            </div>
-            {without && (
-              <p className="text-muted-foreground text-xs">
-                {without[0].toUpperCase() + without.slice(1)} : à préciser sur
-                la page du compte.
-              </p>
-            )}
-          </div>
-        ) : (
-          data.assets.some((asset) => asset.valueCents !== null) && (
-            <p className="text-muted-foreground text-sm">
-              Le prix de revient de vos cryptos n’est pas encore connu :
-              précisez d’où elles viennent sur la page de chaque compte.
-            </p>
           )
-        )}
-        <PortfolioStatus
-          data={data}
-          refreshing={refreshing}
-          live={live}
-          now={now}
+        }
+      />
+      {points.length > 2 && periods.length > 1 && (
+        <PillChoice
+          label="Période du graphique"
+          value={period}
+          options={periods}
+          onChange={(next) => {
+            setPicked(next)
+            setActive(null)
+          }}
+          className="justify-center px-1 pt-1.5"
         />
-        {parts.length > 1 && splitTotal > 0 && (
-          <HoldingsSplit parts={parts} totalCents={splitTotal} />
-        )}
-      </CardContent>
-    </Card>
+      )}
+    </section>
   )
 }
-
-/** A figure of an unfolded asset: its label, the figure, a note under it. */

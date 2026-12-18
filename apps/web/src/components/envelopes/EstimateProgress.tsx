@@ -1,8 +1,9 @@
 import { SplitBar } from '@capi/ui'
-import { CheckIcon, PiggyBankIcon } from 'lucide-react'
+import { CheckIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 import type { EnvelopeDetailDto, EnvelopeEstimateDto } from '#/api/types.gen'
 import { formatWholeEuros } from '#/lib/money'
-import { Gauge } from './EnvelopeAvatar'
+import { EnvelopeTalkBar } from './EnvelopeTalkBar'
 
 /** What an itemised envelope already counts: paid (any way) + held. */
 function estimateProgress(
@@ -22,7 +23,7 @@ export function heroCents(envelope: EnvelopeDetailDto): number {
 
 /**
  * Under the big figure: the paid / set aside bar and chips when itemised,
- * else the gauge over the target and « A payé ».
+ * else the talk bar over the target (#1095) and « A payé ».
  */
 export function EnvelopeProgress({
   envelope,
@@ -43,9 +44,9 @@ export function EnvelopeProgress({
   return (
     <>
       {envelope.targetCents !== null && (
-        <Gauge
-          value={envelope.totalCents}
-          max={envelope.targetCents}
+        <EnvelopeTalkBar
+          heldCents={envelope.totalCents}
+          targetCents={envelope.targetCents}
           color={color}
         />
       )}
@@ -59,10 +60,10 @@ export function EnvelopeProgress({
 }
 
 /**
- * The top of an itemised envelope's page (the owner's « B · Cartes
- * teintées »): one bar, what is paid in its colour then what is set aside
- * paler, over a tint; under it two chips, ✓ what is paid and a piggy bank
- * for what is set aside (the words only on hover and for screen readers).
+ * The top of an itemised envelope's page (« A · Deux chiffres », #1095:
+ * the talk bar's three amounts overlapped): one bar without words, what is
+ * paid in its colour, what is set aside paler, over its tint; under it
+ * « ✓ Payé », « De côté » and « Reste » as real figures.
  */
 function EstimateProgress({
   envelope,
@@ -75,71 +76,66 @@ function EstimateProgress({
 }) {
   const { paid, held } = estimateProgress(envelope, estimate)
   const target = Math.max(1, envelope.targetCents ?? estimate.totalCents)
-  const pale = `color-mix(in srgb, ${color} 55%, transparent)`
+  const left = Math.max(target - paid - held, 0)
+  const pale = `color-mix(in srgb, ${color} 55%, var(--card))`
   return (
     <>
       <SplitBar
-        className="h-2.5"
+        className="h-3"
         gap={false}
-        total={target}
+        total={Math.max(target, paid + held)}
         track="none"
         style={{
-          background: `color-mix(in srgb, ${color} 18%, transparent)`,
+          background: `color-mix(in srgb, ${color} 16%, transparent)`,
         }}
         parts={[
           { key: 'paid', value: paid, color },
           { key: 'held', value: held, color: pale },
         ]}
       />
-      <div className="flex flex-wrap gap-2">
-        <Chip
-          color={color}
-          disc={color}
-          icon={<CheckIcon strokeWidth={3} />}
-          label={formatWholeEuros(paid)}
-          title="Payé"
+      <dl className="grid grid-cols-3 gap-2">
+        <Figure
+          label={
+            <>
+              <CheckIcon aria-hidden className="size-3.5" strokeWidth={3} />
+              Payé
+            </>
+          }
+          value={paid}
+          dot={color}
         />
-        <Chip
-          color={color}
-          disc={pale}
-          icon={<PiggyBankIcon />}
-          label={formatWholeEuros(held)}
-          title="De côté"
-        />
-      </div>
+        <Figure label="De côté" value={held} dot={pale} />
+        <Figure label="Reste" value={left} />
+      </dl>
     </>
   )
 }
 
-function Chip({
-  color,
-  disc,
-  icon,
+function Figure({
   label,
-  title,
+  value,
+  dot,
 }: {
-  color: string
-  disc: string
-  icon: React.ReactNode
-  label: string
-  /** Said by screen readers and on hover; the icon says it on screen. */
-  title: string
+  label: ReactNode
+  value: number
+  /** The bar's colour for it, as a dot before its name. */
+  dot?: string
 }) {
   return (
-    <span
-      title={title}
-      aria-label={`${title} ${label}`}
-      className="flex items-center gap-1.5 rounded-full py-1 pr-3 pl-1 text-sm font-semibold whitespace-nowrap tabular-nums"
-      style={{ background: `color-mix(in srgb, ${color} 12%, transparent)` }}
-    >
-      <span
-        aria-hidden
-        className="grid size-6 place-items-center rounded-full text-white [&_svg]:size-3.5"
-        style={{ background: disc }}
-      >
-        {icon}
-      </span>
-      {label}
-    </span>
+    <div className="min-w-0">
+      <dt className="text-muted-foreground flex items-center gap-1 text-[0.75rem]">
+        {dot && (
+          <span
+            aria-hidden
+            className="size-2 shrink-0 rounded-full"
+            style={{ background: dot }}
+          />
+        )}
+        {label}
+      </dt>
+      <dd className="text-lg font-bold whitespace-nowrap tabular-nums">
+        {formatWholeEuros(value)}
+      </dd>
+    </div>
   )
 }

@@ -1,56 +1,25 @@
+import { Alert, AnswerFigure, AlertTitle, Button, Skeleton } from '@capi/ui'
+import { useQuery } from '@tanstack/react-query'
 import {
-  Alert,
-  AnswerFigure,
-  AlertTitle,
-  Button,
-  cn,
-  Legend,
-  SegmentedControl,
-  SegmentedControlItem,
-  Skeleton,
-} from '@capi/ui'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  CheckIcon,
-  ChevronRightIcon,
-  ClockIcon,
+  BanknoteIcon,
   PencilIcon,
   PlusIcon,
   ReceiptTextIcon,
-  TriangleAlertIcon,
 } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
-import type {
-  PayslipDto,
-  PayslipYearDto,
-  SalaryMonthDto,
-} from '#/api/types.gen'
-import { PageHeader } from '#/components/app-shell'
+import type { PayslipDto, PayslipYearDto } from '#/api/types.gen'
+import { menuPageLead, PageHeader } from '#/components/app-shell'
+import { MonthTitleKeys, MonthTitleLabel } from '#/components/month'
+import { PillChoice } from '#/components/shared'
+import { currentMonth } from '#/lib/calendar'
 import { formatWholeEuros } from '#/lib/money'
-import { formatShortDay } from '#/lib/period'
-import { PayBar } from './PayBar'
+import { PayCheque } from './PayCheque'
+import { nameOf, SalaryCalendar } from './SalaryCalendar'
+import { YearBar } from './SalaryBars'
 import { PayslipEditor } from './PayslipEditor'
-import { PAY_COLOURS, PayslipSheet } from './PayslipSheet'
+import { PayslipSheet } from './PayslipSheet'
 import { SalaryEditor } from './SalaryEditor'
-import {
-  afterPayslipsChanged,
-  payslipErrorMessage,
-  payslipsQuery,
-  updatePayslip,
-} from './queries'
-
-const monthName = new Intl.DateTimeFormat('fr-FR', {
-  month: 'long',
-  timeZone: 'UTC',
-})
-
-/** `2026-11` → « Novembre ». */
-function nameOf(month: string): string {
-  const [year, number] = month.split('-').map(Number)
-  const text = monthName.format(new Date(Date.UTC(year, number - 1, 1)))
-  return text.charAt(0).toUpperCase() + text.slice(1)
-}
+import { payslipsQuery } from './queries'
 
 type Editing =
   | { kind: 'salary'; cents?: number; month?: string }
@@ -58,8 +27,10 @@ type Editing =
   | null
 
 /**
- * « Salaire » (#791, redone #842): the latest payslip's net paid in large,
- * then each month of the year, its payslip as a bar of where the gross went
+ * « Salaire » (#791, redone #842; « C · Calendrier », #1095): the latest
+ * payslip's net paid in large over its gross as a talk bar, ‹ 2026 › and
+ * the year's net taxable over its gross in one bar,
+ * then the year's twelve months in a grid, its payslip as a bar of where the gross went
  * and whether it reached the bank (✓, or « Reçu ? »). A month opens on its payslip
  * from the gross down to the net (« A · Cascade »). Information only:
  * income is the bank rows. The salary set by hand (the budget's planned
@@ -77,29 +48,23 @@ export function SalaryPage({
   const [editing, setEditing] = useState<Editing>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const opened = data?.payslips.find((p) => p.id === openId) ?? null
+  const { month, monthKeys } = useChequeMonth(data, onYearChange)
 
   return (
     <div className="@container space-y-6">
       <PageHeader
         title="Salaire"
-        description="Mes fiches de paie, du brut au virement."
-        actions={[
-          {
-            label: 'Ajouter une fiche de paie',
-            icon: <ReceiptTextIcon />,
-            onSelect: () => setEditing({ kind: 'payslip' }),
-            primary: true,
-          },
-          ...(data?.salary.categoryId
-            ? [
-                {
-                  label: 'Salaire prévu',
-                  icon: <PencilIcon />,
-                  onSelect: () => setEditing({ kind: 'salary' }),
-                },
-              ]
-            : []),
-        ]}
+        // Opened from the menu: its tile goes back there (the owner, #1095).
+        {...menuPageLead(<BanknoteIcon />)}
+        description={
+          monthKeys ? (
+            <MonthTitleLabel {...monthKeys} />
+          ) : (
+            'Mes fiches de paie, du brut au virement.'
+          )
+        }
+        trailing={monthKeys && <MonthTitleKeys {...monthKeys} />}
+        actions={headerActions(data, setEditing)}
       />
       {query.isError && !data ? (
         <Alert variant="destructive">
@@ -114,29 +79,28 @@ export function SalaryPage({
         <div className="space-y-4">
           <Hero
             data={data}
+            month={month}
             onOpen={(id) => setOpenId(id)}
+            onAdd={(target) => setEditing({ kind: 'payslip', month: target })}
             onEditSalary={() => setEditing({ kind: 'salary' })}
           />
           {data.years.length > 1 && (
-            <SegmentedControl
-              fullWidth
-              aria-label="Année"
-              value={String(data.year)}
-              onValueChange={(value) => onYearChange(Number(value))}
-            >
-              {data.years.slice(0, 4).map((y) => (
-                <SegmentedControlItem key={y} value={String(y)}>
-                  {y}
-                </SegmentedControlItem>
-              ))}
-            </SegmentedControl>
+            <PillChoice
+              label="Année"
+              className="pt-3"
+              value={data.year ?? data.years[0]}
+              options={data.years
+                .slice(0, 4)
+                .map((y) => ({ value: y, label: String(y) }))}
+              onChange={onYearChange}
+            />
           )}
-          <Months
+          <YearBar data={data} />
+          <SalaryCalendar
             data={data}
             onOpen={(payslip) => setOpenId(payslip.id)}
-            onAdd={(month) => setEditing({ kind: 'payslip', month })}
+            onAdd={(target) => setEditing({ kind: 'payslip', month: target })}
           />
-          <YearTotals data={data} />
         </div>
       )}
       {data?.salary.categoryId && (
@@ -167,20 +131,68 @@ export function SalaryPage({
 }
 
 /**
- * The latest payslip's net paid, its month, gross and bank day; before any
+ * The cheque's month, in the title like Bilan (the owner, 2026-12-18): the
+ * latest payslip's until a key or the picker moves it; a month of another
+ * year loads that year.
+ */
+function useChequeMonth(
+  data: PayslipYearDto | undefined,
+  onYearChange: (year: number) => void,
+) {
+  const [chosen, setChosen] = useState<string | null>(null)
+  const month = chosen ?? data?.payslips.at(0)?.payMonth ?? null
+  const onMonthChange = (target: string) => {
+    setChosen(target)
+    const targetYear = Number(target.slice(0, 4))
+    if (data?.year && targetYear !== data.year) onYearChange(targetYear)
+  }
+  const monthKeys = month ? { month, onMonthChange, max: currentMonth() } : null
+  return { month, monthKeys }
+}
+
+/** « Ajouter une fiche de paie », and « Salaire prévu » once it has a category. */
+function headerActions(
+  data: PayslipYearDto | undefined,
+  setEditing: (editing: Editing) => void,
+) {
+  return [
+    {
+      label: 'Ajouter une fiche de paie',
+      icon: <ReceiptTextIcon />,
+      onSelect: () => setEditing({ kind: 'payslip' }),
+      primary: true,
+    },
+    ...(data?.salary.categoryId
+      ? [
+          {
+            label: 'Salaire prévu',
+            icon: <PencilIcon />,
+            onSelect: () => setEditing({ kind: 'salary' }),
+          },
+        ]
+      : []),
+  ]
+}
+
+/**
+ * The chosen month's payslip as a cheque (« C · Bleu Capi ») with its
+ * « Voir la fiche » inside; a month without one, a button to add it; before any
  * payslip, the salary set by hand (« Salaire prévu »).
  */
 function Hero({
   data,
+  month: target,
   onOpen,
+  onAdd,
   onEditSalary,
 }: {
   data: PayslipYearDto
+  month: string | null
   onOpen: (id: string) => void
+  onAdd: (month: string) => void
   onEditSalary: () => void
 }) {
-  const latest = data.payslips.at(0)
-  if (!latest) {
+  if (!target) {
     const { salary } = data
     return (
       <AnswerFigure
@@ -196,247 +208,23 @@ function Hero({
       </AnswerFigure>
     )
   }
+  const payslip = data.payslips.find((p) => p.payMonth === target)
+  const name = nameOf(target).toLowerCase()
   return (
-    <AnswerFigure
-      label={`${nameOf(latest.payMonth)} · net payé`}
-      value={formatWholeEuros(latest.netPaidCents)}
-      tone="good"
-      onOpen={() => onOpen(latest.id)}
-      openLabel={`${nameOf(latest.payMonth)} : net payé ${formatWholeEuros(latest.netPaidCents)}, ouvrir la fiche`}
-    >
-      <p className="text-muted-foreground text-sm whitespace-nowrap">
-        brut {formatWholeEuros(latest.grossCents)}
-        {latest.transaction && (
-          <>
-            {' · '}
-            <CheckIcon
-              aria-hidden
-              className="inline size-3.5 align-[-0.1em]"
-            />{' '}
-            {formatShortDay(latest.transaction.bookingDate)}
-          </>
-        )}
-      </p>
-    </AnswerFigure>
-  )
-}
-
-/** The year's gross and net taxable, label above value. */
-function YearTotals({ data }: { data: PayslipYearDto }) {
-  if (data.payslips.length === 0) return null
-  return (
-    <div className="grid grid-cols-2 items-start gap-2.5">
-      <Figure
-        label={`Brut ${data.year}`}
-        value={formatWholeEuros(data.totals.grossCents)}
-      />
-      <Figure
-        label="Net imposable"
-        value={formatWholeEuros(data.totals.netTaxableCents)}
-      />
-    </div>
-  )
-}
-
-function Figure({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="glass-card rounded-card min-w-0 p-3">
-      <p className="text-muted-foreground cap-trim-truncate text-xs">{label}</p>
-      <p className="text-lg font-semibold whitespace-nowrap tabular-nums">
-        {value}
-      </p>
-    </div>
-  )
-}
-
-function Months({
-  data,
-  onOpen,
-  onAdd,
-}: {
-  data: PayslipYearDto
-  onOpen: (payslip: PayslipDto) => void
-  onAdd: (month: string) => void
-}) {
-  const byId = new Map(data.payslips.map((p) => [p.id, p]))
-  const max = Math.max(1, ...data.payslips.map((p) => p.grossCents))
-  if (data.months.length === 0) return null
-  return (
-    <section className="space-y-2" aria-label="Mois par mois">
-      {data.payslips.length > 0 && (
-        <Legend
-          className="gap-x-4 px-1"
-          items={[
-            { label: 'Net', color: PAY_COLOURS.paid, marker: 'square' },
-            {
-              label: 'Cotisations',
-              color: PAY_COLOURS.contributions,
-              marker: 'square',
-            },
-            { label: 'Resto', color: PAY_COLOURS.resto, marker: 'square' },
-            { label: 'Impôt', color: PAY_COLOURS.tax, marker: 'square' },
-          ]}
-        />
-      )}
-      <ol className="space-y-2">
-        {data.months.map((month) => {
-          const payslip = month.payslipId
-            ? byId.get(month.payslipId)
-            : undefined
-          return payslip ? (
-            <MonthRow
-              key={month.month}
-              month={month}
-              payslip={payslip}
-              max={max}
-              onOpen={() => onOpen(payslip)}
-            />
-          ) : (
-            <EmptyMonth
-              key={month.month}
-              month={month}
-              onAdd={() => onAdd(month.month)}
-            />
-          )
-        })}
-      </ol>
-    </section>
-  )
-}
-
-function MonthRow({
-  month,
-  payslip,
-  max,
-  onOpen,
-}: {
-  month: SalaryMonthDto
-  payslip: PayslipDto
-  max: number
-  onOpen: () => void
-}) {
-  const gap = month.status === 'gap'
-  const disc = payslip.transaction
-    ? {
-        icon: <CheckIcon />,
-        className: 'bg-chart-income text-white',
-        label: 'arrivé sur le compte',
-      }
-    : gap
-      ? {
-          icon: <TriangleAlertIcon />,
-          className: 'bg-warning text-warning-foreground',
-          label: 'écart avec la banque',
-        }
-      : {
-          icon: <ClockIcon />,
-          className: 'bg-muted text-muted-foreground',
-          label: 'pas encore arrivé sur le compte',
-        }
-  return (
-    <li
-      className="glass-card rounded-card space-y-2.5 p-3"
-      data-status={month.status}
-    >
-      <button
-        type="button"
-        onClick={onOpen}
-        className="touch-hitbox relative flex w-full min-w-0 items-center gap-3 text-left outline-none"
-        aria-label={`${nameOf(month.month)} : ${formatWholeEuros(payslip.netPaidCents)}, ${disc.label}, ouvrir la fiche`}
-      >
-        <span
-          aria-hidden
-          className={cn(
-            'grid size-8 shrink-0 place-items-center rounded-full [&_svg]:size-4',
-            disc.className,
-          )}
-        >
-          {disc.icon}
-        </span>
-        <span className="cap-trim-truncate min-w-0 flex-1 font-medium">
-          {nameOf(month.month)}
-        </span>
-        <span className="font-semibold whitespace-nowrap tabular-nums">
-          {formatWholeEuros(payslip.netPaidCents)}
-        </span>
-        <ChevronRightIcon
-          aria-hidden
-          className="text-muted-foreground size-4 shrink-0"
-        />
-      </button>
-      <div className="flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <PayBar payslip={payslip} max={max} />
+    <section aria-label={nameOf(target)}>
+      {payslip ? (
+        <PayCheque payslip={payslip} onOpen={() => onOpen(payslip.id)} />
+      ) : (
+        <div className="glass-card space-y-3 rounded-[22px] px-4 py-5 text-center">
+          <p className="text-muted-foreground text-sm">
+            Pas de fiche de paie en {name}.
+          </p>
+          <Button className="h-11 gap-2" onClick={() => onAdd(target)}>
+            <PlusIcon aria-hidden className="-ml-0.5" />
+            <span className="cap-trim block">Ajouter la fiche</span>
+          </Button>
         </div>
-        <LinkSlot payslip={payslip} />
-      </div>
-    </li>
-  )
-}
-
-/** A month without its payslip: what came in, and + to add it. */
-function EmptyMonth({
-  month,
-  onAdd,
-}: {
-  month: SalaryMonthDto
-  onAdd: () => void
-}) {
-  return (
-    <li>
-      <button
-        type="button"
-        onClick={onAdd}
-        className="rounded-card text-muted-foreground border-muted-foreground/30 flex min-h-14 w-full items-center gap-3 border-2 border-dashed p-3 text-left outline-none"
-        aria-label={`${nameOf(month.month)} : ajouter sa fiche de paie`}
-      >
-        <span
-          aria-hidden
-          className="bg-muted grid size-8 shrink-0 place-items-center rounded-full [&_svg]:size-4"
-        >
-          <PlusIcon />
-        </span>
-        <span className="cap-trim-truncate min-w-0 flex-1 font-medium">
-          {nameOf(month.month)}
-        </span>
-        {month.receivedCents !== 0 && (
-          <span className="whitespace-nowrap tabular-nums">
-            {formatWholeEuros(month.receivedCents)}
-          </span>
-        )}
-      </button>
-    </li>
-  )
-}
-
-/**
- * A bank row that looks like this payslip's: « Reçu ? » confirms it. Once
- * confirmed, the month's ✓ says it all.
- */
-function LinkSlot({ payslip }: { payslip?: PayslipDto }) {
-  const queryClient = useQueryClient()
-  const proposed = payslip?.proposedTransaction
-  const link = useMutation({
-    mutationFn: () =>
-      updatePayslip(payslip!.id, { transactionId: proposed!.id }),
-    onSuccess: async () => {
-      await afterPayslipsChanged(queryClient)
-      toast.success('Arrivé sur le compte')
-    },
-    onError: (e) => toast.error(payslipErrorMessage(e)),
-  })
-  if (!payslip || payslip.transaction || !proposed) return null
-  return (
-    <Button
-      size="sm"
-      variant="warning"
-      outline
-      className="touch-hitbox relative shrink-0"
-      aria-label={`Arrivé sur le compte le ${formatShortDay(proposed.bookingDate)} ?`}
-      loading={link.isPending}
-      onClick={() => link.mutate()}
-    >
-      <CheckIcon /> Reçu ?
-    </Button>
+      )}
+    </section>
   )
 }

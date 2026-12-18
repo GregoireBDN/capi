@@ -1,4 +1,8 @@
-import type { CategoryIcon, EnvelopeSummaryDto } from '#/api/types.gen'
+import type {
+  CategoryIcon,
+  EnvelopeDetailDto,
+  EnvelopeSummaryDto,
+} from '#/api/types.gen'
 import { formatCalendarDate, formatWholeEuros } from '#/lib/money'
 import { plural } from '#/lib/plural'
 
@@ -103,6 +107,20 @@ export function planText(envelope: EnvelopeSummaryDto): string | null {
     return `${formatWholeEuros(plan.requiredMonthlyCents)} par mois pendant ${plural(plan.monthsLeft, 'mois', 'mois')}`
   }
   return `Il manque ${formatWholeEuros(plan.remainingCents ?? 0)}`
+}
+
+/**
+ * The plan's line on an envelope's page: none where its talk bar already
+ * says « reste » or a full bar (#1095), so only « … par mois » or a passed
+ * date stays.
+ */
+export function pagePlanText(envelope: EnvelopeDetailDto): string | null {
+  const { plan } = envelope
+  const barSaysIt =
+    envelope.estimate === null &&
+    (plan.reached ||
+      (!plan.targetDatePassed && plan.requiredMonthlyCents === null))
+  return barSaysIt ? null : planText(envelope)
 }
 
 /** The calendar day `months` months after `today` (end of month kept). */

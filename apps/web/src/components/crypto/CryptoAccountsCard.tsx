@@ -1,5 +1,5 @@
 import { useInShell } from '#/components/app-shell'
-import { Button, Card, CardContent, IconDisc, ItemRow } from '@capi/ui'
+import { Button, IconDisc, ItemRow } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
 import {
   Building2Icon,
@@ -11,7 +11,7 @@ import {
   WalletIcon,
 } from 'lucide-react'
 import type { CryptoPortfolioDto, PortfolioAccountDto } from '#/api/types.gen'
-import { DashboardCardHeader } from '#/components/shared'
+import { SectionTitle } from '#/components/shared'
 import { accountLinkSearch } from '#/components/account-core'
 import { formatCents } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
@@ -41,7 +41,8 @@ function AccountLine({
 }) {
   const freshness = accountFreshness(account, now)
   return (
-    <li>
+    // One white card per account, as the assets (#1095).
+    <li className="glass-card @container rounded-2xl p-1">
       <ItemRow
         asChild
         className="gap-2 @min-[400px]:gap-3"
@@ -104,10 +105,11 @@ export function AccountsCard({
 }) {
   const inShell = useInShell()
   return (
-    <Card role="region" aria-label="Où sont mes cryptos" className="min-w-0">
-      <DashboardCardHeader title="Où sont mes cryptos" />
-      <CardContent className="@container space-y-3">
-        <ul aria-label="Comptes crypto" className="space-y-0.5">
+    // E (#1095): the title on the page, above its card.
+    <section aria-labelledby="crypto-accounts" className="min-w-0 space-y-1.5">
+      <SectionTitle id="crypto-accounts" title="Où sont mes cryptos" />
+      <div className="space-y-3">
+        <ul aria-label="Comptes crypto" className="space-y-2">
           {data.accounts.map((account) => (
             <AccountLine key={account.accountId} account={account} now={now} />
           ))}
@@ -125,8 +127,8 @@ export function AccountsCard({
             Ajouter une plateforme ou un wallet
           </Button>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   )
 }
 

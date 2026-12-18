@@ -10,93 +10,105 @@ import { Link } from '@tanstack/react-router'
 import { useId, useState } from 'react'
 import type { PortfolioAssetDto } from '#/api/types.gen'
 import { accountLinkSearch } from '#/components/account-core'
-import { formatCents } from '#/lib/money'
-import { plural } from '#/lib/plural'
+import {
+  formatCents,
+  formatSignedWholeEuros,
+  formatWholeEuros,
+} from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
-import { AssetBadge } from './AssetBadge'
+import { VividCard } from '#/components/shared'
+import { CoinLogo } from './CoinLogo'
 import { assetColor } from './asset-colors'
 import { formatPrice, formatPriceAge, formatQuantity } from './format'
 import { coins } from './pending-text'
-import { changePercentText, deltaTone } from './portfolio-view'
+import { deltaTone } from './portfolio-view'
 import { shareText } from './wallet-assets'
 
 /** One asset across accounts; its accounts, price and cost fold under it. */
 export function AssetItem({
   asset,
   color,
+  share,
   settling,
   now,
 }: {
   asset: PortfolioAssetDto
   color?: string
+  /** Its share of every crypto and the euros, filled behind its row. */
+  share: number | null
   /** The live step is due or running: a stale price is not news yet. */
   settling: boolean
   now: Date
 }) {
   const [open, setOpen] = useState(false)
   const detailsId = useId()
-  const where =
-    asset.places.length > 1
-      ? plural(asset.places.length, 'compte')
-      : asset.places[0]?.name
-  const subtitle = [`${formatQuantity(asset.quantity)} ${asset.symbol}`, where]
-    .filter(Boolean)
-    .join(' · ')
-  const change = asset.change24hPercent
+  const barColor = color ?? assetColor(asset.symbol) ?? 'var(--chart-other)'
+  const gain = asset.investedCents === null ? null : asset.gainCents
   const label = [
     asset.name,
     asset.valueCents === null ? 'sans cours' : formatCents(asset.valueCents),
-    subtitle,
-    change !== null && `${changePercentText(change)} sur 24 h`,
+    `${formatQuantity(asset.quantity)} ${asset.symbol}`,
+    gain !== null && `${formatSignedWholeEuros(gain)} depuis l’achat`,
   ]
     .filter(Boolean)
     .join(', ')
   return (
-    <li>
-      <ItemRow
-        aria-label={label}
-        aria-controls={detailsId}
-        open={open}
-        onClick={() => setOpen(!open)}
-        className="gap-2 @min-[400px]:gap-3"
-        leading={<AssetBadge symbol={asset.symbol} color={color} />}
-        title={asset.name}
-        subtitle={
-          <span className="tabular-nums">
-            {formatQuantity(asset.quantity)} {asset.symbol}
-            {/* Where it is only when the row has room: unfolded, it says. */}
-            {where && (
-              <span className="hidden @min-[400px]:inline"> · {where}</span>
-            )}
-          </span>
-        }
-        amount={
-          asset.valueCents === null ? (
-            <span className="text-muted-foreground text-xs font-normal">
-              sans cours
+    // One card per asset: name over how many, value over what it gained
+    // since bought; no share or 24 h percentages written (of what?).
+    <li className="@container">
+      {/* « H · Rangées vives » (the owner, #1095): the row filled with its
+          coin's colour as far as its share, like the dashboard's budgets;
+          unfolded, its details open under the card. */}
+      <VividCard
+        value={share}
+        color={barColor}
+        label={`Part de ${asset.name}`}
+        className="p-1"
+      >
+        <ItemRow
+          aria-label={label}
+          aria-controls={detailsId}
+          open={open}
+          onClick={() => setOpen(!open)}
+          className="relative gap-2 @min-[400px]:gap-3"
+          leading={
+            // The coin large, ringed in the card's colour on the fill.
+            <CoinLogo
+              symbol={asset.symbol}
+              color={color}
+              className="hidden size-[38px] @[12rem]:block @min-[330px]:size-[44px]"
+            />
+          }
+          title={asset.name}
+          subtitle={
+            <span className="tabular-nums">
+              {formatQuantity(asset.quantity)} {asset.symbol}
             </span>
-          ) : (
-            formatCents(asset.valueCents)
-          )
-        }
-        amountNote={
-          change !== null && (
-            <span className={deltaTone(Number(change))}>
-              {changePercentText(change)}
-            </span>
-          )
-        }
-      />
-      {/* Unfolded (owner, 20 Nov: « plus visuel »): each account as a bar
-          of its share of the asset, then the price, what was invested and
-          the result as tiles. */}
-      {/* Unfolded (owner, 20 Nov: « plus visuel »): each account as a bar
-          of its share of the asset, then the price, what was invested and
-          the result as tiles. */}
+          }
+          amount={
+            asset.valueCents === null ? (
+              <span className="text-muted-foreground text-xs font-normal">
+                sans cours
+              </span>
+            ) : (
+              formatWholeEuros(asset.valueCents)
+            )
+          }
+          amountNote={
+            gain !== null && (
+              <span className={deltaTone(gain)}>
+                {formatSignedWholeEuros(gain)}
+              </span>
+            )
+          }
+        />
+      </VividCard>
+      {/* Unfolded: where it is, each account as a bar of its share of the
+          asset, then the price, what was invested and the result. */}
       <div
         id={detailsId}
         hidden={!open}
-        className="mb-3 space-y-3 px-2 pt-1 text-xs @[12rem]:pl-[52px]"
+        className="mb-3 space-y-3 px-2 pt-3 text-xs @[12rem]:pl-[60px]"
       >
         <ul aria-label={`Où est ${asset.symbol}`} className="space-y-1">
           {asset.places.map((place) => (
@@ -104,9 +116,7 @@ export function AssetItem({
               key={place.accountId}
               asset={asset}
               place={place}
-              barColor={
-                color ?? assetColor(asset.symbol) ?? 'var(--chart-other)'
-              }
+              barColor={barColor}
             />
           ))}
         </ul>

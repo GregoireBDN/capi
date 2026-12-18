@@ -203,7 +203,7 @@ async function chartTable(name: RegExp) {
 }
 
 describe('NetWorthPage', () => {
-  it('shows today’s net worth, its deltas and the data date', async () => {
+  it('shows today’s net worth, its change and the data date', async () => {
     renderPage()
 
     expect(await screen.findByText('Aujourd’hui')).toBeInTheDocument()
@@ -215,12 +215,12 @@ describe('NetWorthPage', () => {
       expect.objectContaining({ query: { months: 60 } }),
     )
 
-    const deltas = screen.getByText('Sur 1 mois').closest('dl')!
-    // +10 € checking, +100 € PEA.
-    expect(deltas).toHaveTextContent(text('vs fin oct. 2026+110 €'))
-    expect(deltas).toHaveTextContent(text('vs fin nov. 2025+1 320 €'))
-    expect(deltas).toHaveTextContent(text('vs fin déc. 2025+1 210 €'))
-    expect(screen.getByText(/Données jusqu’au 3 nov\./)).toBeInTheDocument()
+    // One change only (owner, 2026-12-18): +10 € checking, +100 € PEA.
+    expect(screen.getByRole('status')).toHaveTextContent(
+      text('+110 €sur 1 mois, depuis fin oct. 2026'),
+    )
+    // How far the data goes, beside « Aujourd’hui » (E, #1095).
+    expect(screen.getByRole('status')).toHaveTextContent(/au 3 nov\./)
   })
 
   it('plots 6 months, 12 months or every month end', async () => {
@@ -262,37 +262,33 @@ describe('NetWorthPage', () => {
     const amount = netWorthOf('2026-09')
     expect(screen.getByRole('status')).toHaveTextContent(euros(amount))
 
-    const checkingType = screen.getByRole('listitem', {
-      name: 'Compte courant',
-    })
-    const savingsType = screen.getByRole('listitem', {
-      name: 'Livret d’épargne',
-    })
-    const peaType = screen.getByRole('listitem', {
-      name: 'PEA',
-    })
+    // One card per account in its section (owner, 2026-12-18).
+    const cash = screen.getByRole('region', { name: 'Liquidités' })
+    const investments = screen.getByRole('region', { name: 'Placements' })
+    const checkingCard = within(cash).getByRole('link', { name: /Compte test/ })
     // i = 20 for 2026-09: 1 200 € checking, 5 000 € livret, 3 500 € PEA.
-    expect(checkingType).toHaveTextContent(euros(120_000))
-    expect(savingsType).toHaveTextContent(euros(500_000))
-    expect(peaType).toHaveTextContent(euros(350_000))
+    expect(checkingCard).toHaveTextContent(euros(120_000))
+    expect(
+      within(cash).getByRole('link', { name: /Livret test/ }),
+    ).toHaveTextContent(euros(500_000))
+    expect(cash).toHaveTextContent(euros(620_000))
+    const peaCard = within(investments).getByRole('link', { name: /PEA test/ })
+    expect(peaCard).toHaveTextContent(euros(350_000))
     expect(120_000 + 500_000 + 350_000).toBe(amount)
-    expect(screen.getByText('Total').parentElement).toHaveTextContent(
-      euros(amount),
+    expect(
+      screen.getByRole('heading', { name: /Répartition/ }).parentElement,
+    ).toHaveTextContent(euros(amount))
+    expect(checkingCard).toHaveAttribute(
+      'href',
+      `/transactions?account=${checking.id}`,
     )
-
-    // A type with a single account is that account: one row that opens
-    // its page, not the type and then the same account again.
-    expect(within(checkingType).getAllByRole('link')).toHaveLength(1)
-    expect(within(checkingType).queryByRole('list')).not.toBeInTheDocument()
-    expect(
-      within(checkingType).getByRole('link', { name: /Compte test/ }),
-    ).toHaveAttribute('href', `/transactions?account=${checking.id}`)
-    expect(
-      within(peaType).getByRole('link', { name: /PEA test/ }),
-    ).toHaveAttribute('href', `/accounts/${pea.id}?from=net-worth`)
+    expect(peaCard).toHaveAttribute(
+      'href',
+      `/accounts/${pea.id}?from=net-worth`,
+    )
   })
 
-  it('lists the accounts under a type only when it has several', async () => {
+  it('lists every account on its own card, in its section', async () => {
     const livret2 = account(
       '10000000-0000-4000-8000-000000000004',
       'Autre livret test',
@@ -319,14 +315,10 @@ describe('NetWorthPage', () => {
     )
     renderPage()
 
-    const savingsType = await screen.findByRole('listitem', {
-      name: 'Livret d’épargne',
-    })
-    expect(savingsType).toHaveTextContent(euros(600_000))
-    const rows = within(within(savingsType).getByRole('list')).getAllByRole(
-      'link',
-    )
+    const cash = await screen.findByRole('region', { name: 'Liquidités' })
+    const rows = within(cash).getAllByRole('link')
     expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining('Compte test'),
       expect.stringContaining('Livret test'),
       expect.stringContaining('Autre livret test'),
     ])

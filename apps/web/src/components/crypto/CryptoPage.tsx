@@ -1,4 +1,4 @@
-import { PageHeader } from '#/components/app-shell'
+import { PageHeader, PageTile } from '#/components/app-shell'
 import {
   Alert,
   AlertDescription,
@@ -7,14 +7,14 @@ import {
   Card,
   CardContent,
   EmptyState,
+  ItemRow,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CoinsIcon, PlusIcon, RefreshCwIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { CryptoPortfolioDto } from '#/api/types.gen'
-import { DashboardCardHeader } from '#/components/shared'
-import { plural } from '#/lib/plural'
+import { formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { AddCryptoSheet } from './AddCryptoSheet'
 import { AssetItem } from './AssetItem'
@@ -28,17 +28,29 @@ import {
 } from './queries'
 import { PortfolioSkeleton } from './skeletons'
 import { splitParts } from './wallet-assets'
+import { CoinLogo } from './CoinLogo'
+import { VividCard } from '#/components/shared'
+import { PortfolioBusy } from './PortfolioBusy'
 import { AccountsCard } from './CryptoAccountsCard'
 import { PortfolioSummary } from './PortfolioSummary'
 
-/** One row per asset across every account (#295), those without price last. */
+/**
+ * One card per asset across every account (#295): name over how many,
+ * value over what it gained since bought; the euros waiting on the
+ * exchanges as the last one, those without a price after them (#1095);
+ * a spinner line only while prices or wallets are read.
+ */
 function AssetsCard({
   data,
   settling,
+  refreshing,
+  live,
   now,
 }: {
   data: CryptoPortfolioDto
   settling: boolean
+  refreshing: boolean
+  live: boolean
   now: Date
 }) {
   const priced = data.assets.filter((asset) => asset.valueCents !== null)
@@ -46,49 +58,63 @@ function AssetsCard({
   const colors = new Map(
     splitParts(data.assets).map((part) => [part.key, part.color]),
   )
-  const held = data.accounts.filter((account) => account.holdingCount > 0)
-  const status = [
-    plural(data.assets.length, 'actif'),
-    held.length > 1 && `sur ${plural(held.length, 'compte')}`,
-  ]
-    .filter(Boolean)
-    .join(' ')
+  const fiat = data.totals.fiatCents
+  const total =
+    priced.reduce((sum, asset) => sum + asset.valueCents!, 0) +
+    Math.max(fiat, 0)
+  const shareOf = (cents: number | null) =>
+    cents === null || total <= 0 ? null : cents / total
+  const item = (asset: CryptoPortfolioDto['assets'][number]) => (
+    <AssetItem
+      key={asset.assetId}
+      asset={asset}
+      color={colors.get(asset.assetId)}
+      share={shareOf(asset.valueCents)}
+      settling={settling}
+      now={now}
+    />
+  )
   return (
-    <Card role="region" aria-label="Actifs" className="min-w-0">
-      <DashboardCardHeader title="Actifs" status={status} />
-      <CardContent className="@container space-y-4">
-        {priced.length > 0 && (
-          <ul aria-label="Actifs" className="space-y-0.5">
-            {priced.map((asset) => (
-              <AssetItem
-                key={asset.assetId}
-                asset={asset}
-                color={colors.get(asset.assetId)}
-                settling={settling}
-                now={now}
-              />
-            ))}
-          </ul>
-        )}
-        {unpriced.length > 0 && (
-          <div className="space-y-1">
-            <h3 className="text-muted-foreground px-2 text-sm font-medium">
-              Sans cours
-            </h3>
-            <ul aria-label="Actifs sans cours" className="space-y-0.5">
-              {unpriced.map((asset) => (
-                <AssetItem
-                  key={asset.assetId}
-                  asset={asset}
-                  settling={settling}
-                  now={now}
-                />
-              ))}
-            </ul>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+    <section
+      aria-label="Actifs"
+      aria-busy={refreshing || live}
+      className="min-w-0 space-y-4"
+    >
+      <ul aria-label="Actifs" className="space-y-2">
+        {priced.map(item)}
+        {fiat > 0 && <FiatItem cents={fiat} share={shareOf(fiat)} />}
+        {unpriced.map(item)}
+      </ul>
+      <PortfolioBusy data={data} refreshing={refreshing} live={live} />
+    </section>
+  )
+}
+
+/** The euros waiting on the exchanges, a card like a coin's. */
+function FiatItem({ cents, share }: { cents: number; share: number | null }) {
+  return (
+    <li className="@container">
+      <VividCard
+        value={share}
+        color="var(--chart-other)"
+        label="Part des euros"
+        className="p-1"
+      >
+        <ItemRow
+          className="relative gap-2 @min-[400px]:gap-3"
+          leading={
+            <CoinLogo
+              symbol="€"
+              color="var(--chart-other)"
+              className="hidden size-[38px] @[12rem]:block @min-[330px]:size-[44px]"
+            />
+          }
+          title="Euros"
+          subtitle="en attente"
+          amount={formatWholeEuros(cents)}
+        />
+      </VividCard>
+    </li>
   )
 }
 
@@ -143,6 +169,8 @@ export function CryptoPage() {
         title="Crypto"
         // A row of the Comptes list since #713: « ‹ Comptes » back to it.
         back={{ label: 'Comptes', to: ROUTES.accounts }}
+        // A tile that goes back (the owner, #1095).
+        leading={<PageTile icon={<CoinsIcon />} back />}
         description="Vos cryptos, toutes plateformes et wallets confondus."
         actions={
           // While the first answer comes, « Ajouter » is there already.
@@ -205,11 +233,12 @@ export function CryptoPage() {
                 data={data}
                 refreshing={refresh.isPending}
                 live={live}
-                now={now}
               />
               <AssetsCard
                 data={data}
                 settling={pricesSettling(data, live || refresh.isPending)}
+                refreshing={refresh.isPending}
+                live={live}
                 now={now}
               />
             </>
