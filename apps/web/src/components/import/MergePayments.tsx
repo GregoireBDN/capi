@@ -1,47 +1,11 @@
-import {
-  Amount,
-  Card,
-  IconDisc,
-  SegmentedControl,
-  SegmentedControlItem,
-} from '@capi/ui'
-import {
-  ArrowRightIcon,
-  LandmarkIcon,
-  NotebookPenIcon,
-  SmartphoneIcon,
-} from 'lucide-react'
-import type { ReactNode } from 'react'
+import { Amount, Button, Card, IconDisc, ItemRow } from '@capi/ui'
+import { LandmarkIcon, NotebookPenIcon, SmartphoneIcon } from 'lucide-react'
 import type { ImportPreviewRowDto } from '#/api'
 import { isUnlinked } from './commit-payload'
 import type { PreviewChoices } from './commit-payload'
 import { formatShortDay } from './format'
 import { formatForeign } from './manual-match'
 import { PreviewSection } from './PreviewSections'
-
-type Choice = 'merge' | 'both'
-
-function Side({
-  disc,
-  amount,
-  label,
-}: {
-  disc: ReactNode
-  amount: ReactNode
-  label: string
-}) {
-  return (
-    <div className="@container bg-muted/60 flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-3">
-      {disc}
-      <span className="text-[0.95rem] font-semibold whitespace-nowrap tabular-nums @[8rem]:text-[1.05rem]">
-        {amount}
-      </span>
-      <span className="text-muted-foreground text-sm whitespace-nowrap">
-        {label}
-      </span>
-    </div>
-  )
-}
 
 interface MergeCardProps {
   row: ImportPreviewRowDto
@@ -50,71 +14,78 @@ interface MergeCardProps {
 }
 
 /**
- * A payment noted in Capi face to face with its line in the statement
- * (#1019, « E · Face à face », 2026-12-18): both amounts, and « Fusionner »
- * (one operation, the note's category kept) or « Garder les deux ».
+ * A payment noted in Capi above its line in the statement, joined by a
+ * line (#1019, « F · Une carte », 2026-12-18), then « Fusionner » (one
+ * operation, the note's category kept) or « Séparer » (both kept).
  */
 function MergeCard({ row, choices, onUnlinkChange }: MergeCardProps) {
   const match = row.manualMatch!
-  const name = row.merchant ?? row.rawLabel
-  const value: Choice = isUnlinked(row, choices) ? 'both' : 'merge'
+  const year = String(new Date().getFullYear())
+  const apart = isUnlinked(row, choices)
   return (
     <li data-testid={`line-${row.lineNumber}`}>
-      <Card className="gap-3 px-3 py-3 max-[360px]:px-2">
-        <div className="flex items-baseline justify-between gap-3 px-1">
-          <p className="min-w-0 truncate font-semibold" title={row.rawLabel}>
-            {name}
-          </p>
-          <p className="text-muted-foreground shrink-0 text-sm">
-            {formatShortDay(row.bookingDate, String(new Date().getFullYear()))}
-          </p>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <Side
-            disc={
-              <IconDisc color="var(--chart-7)" tone="tint" size="md">
+      <Card className="gap-2 pt-1 pb-3">
+        <div className="relative">
+          <span
+            aria-hidden
+            className="bg-chart-7/40 absolute top-10 bottom-10 left-[31px] w-0.5 rounded-full"
+          />
+          <ItemRow
+            leading={
+              <IconDisc color="var(--chart-7)" tone="tint" size="lg">
                 {match.captured ? <SmartphoneIcon /> : <NotebookPenIcon />}
               </IconDisc>
             }
+            title={match.rawLabel}
+            subtitle={`Dans Capi · ${formatShortDay(match.bookingDate, year)}`}
             amount={
               match.foreign ? (
-                `−${formatForeign(match.foreign)}`
+                <span className="font-semibold whitespace-nowrap tabular-nums">
+                  −{formatForeign(match.foreign)}
+                </span>
               ) : (
-                <Amount cents={match.amountCents} />
+                <Amount cents={match.amountCents} className="font-semibold" />
               )
             }
-            label="Dans Capi"
           />
-          <ArrowRightIcon
-            aria-hidden
-            className="text-muted-foreground size-4 shrink-0"
-          />
-          <Side
-            disc={
-              <IconDisc color="var(--chart-1)" tone="tint" size="md">
+          <ItemRow
+            leading={
+              <IconDisc color="var(--chart-1)" tone="tint" size="lg">
                 <LandmarkIcon />
               </IconDisc>
             }
-            amount={<Amount cents={row.amountCents} />}
-            label="Relevé"
+            title={row.merchant ?? row.rawLabel}
+            subtitle={`Relevé · ${formatShortDay(row.bookingDate, year)}`}
+            amount={
+              <Amount cents={row.amountCents} className="font-semibold" />
+            }
           />
         </div>
         {onUnlinkChange && (
-          <SegmentedControl
-            aria-label={`Que faire de « ${name} »`}
-            value={value}
-            onValueChange={(next) =>
-              onUnlinkChange(row.lineNumber, next === 'both')
-            }
-            fullWidth
+          <div
+            role="group"
+            aria-label={`Que faire de « ${match.rawLabel} »`}
+            className="grid grid-cols-2 gap-2 px-3"
           >
-            <SegmentedControlItem value="merge" className="max-[360px]:text-[0.8rem]">
+            <Button
+              type="button"
+              variant={apart ? 'secondary' : 'primary'}
+              aria-pressed={!apart}
+              className="min-w-0 px-1 whitespace-nowrap"
+              onClick={() => onUnlinkChange(row.lineNumber, false)}
+            >
               Fusionner
-            </SegmentedControlItem>
-            <SegmentedControlItem value="both" className="max-[360px]:text-[0.8rem]">
-              Garder les deux
-            </SegmentedControlItem>
-          </SegmentedControl>
+            </Button>
+            <Button
+              type="button"
+              variant={apart ? 'primary' : 'secondary'}
+              aria-pressed={apart}
+              className="min-w-0 px-1 whitespace-nowrap"
+              onClick={() => onUnlinkChange(row.lineNumber, true)}
+            >
+              Séparer
+            </Button>
+          </div>
         )}
       </Card>
     </li>
