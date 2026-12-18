@@ -116,13 +116,15 @@ function PlanBar({ plan }: { plan: ReservesDto }) {
       ]
         .filter(Boolean)
         .join(', ')}
-      className="flex h-11 gap-1 text-sm font-bold whitespace-nowrap tabular-nums"
+      // One white track behind the parts, so they read as one bar (the
+      // owner, 2026-12-18).
+      className="bg-card flex h-12 gap-1 overflow-hidden rounded-2xl p-1 text-sm font-bold whitespace-nowrap tabular-nums shadow-[var(--glass-edge),var(--glass-shadow-md)]"
     >
       {parts.map((r) => (
         <span
           key={r.envelopeId}
           aria-hidden
-          className="flex min-w-max items-center rounded-2xl px-3 text-white"
+          className="flex min-w-max items-center rounded-xl px-3 text-white"
           style={{
             flex: `${r.plannedCents} 1 0%`,
             background: envelopeColor(r),
@@ -134,7 +136,7 @@ function PlanBar({ plan }: { plan: ReservesDto }) {
       {rest > 0 && (
         <span
           aria-hidden
-          className="bg-card text-muted-foreground flex min-w-max items-center justify-end rounded-2xl px-3 font-semibold shadow-[var(--glass-edge),var(--glass-shadow-md)]"
+          className="text-muted-foreground flex min-w-max items-center justify-end px-3 font-semibold"
           style={{ flex: `${rest} 1 0%` }}
         >
           {formatWholeEuros(rest)}
