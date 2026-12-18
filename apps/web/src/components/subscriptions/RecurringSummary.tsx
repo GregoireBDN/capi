@@ -1,6 +1,6 @@
-import { AnswerFigure, IconDisc, SplitBar } from '@capi/ui'
+import { AnswerFigure, IconDisc, Legend, SplitBar } from '@capi/ui'
 import type { RecurringItemDto } from '#/api/types.gen'
-import { formatCents } from '#/lib/money'
+import { formatCents, formatWholeEuros } from '#/lib/money'
 import type { RecurringGroups } from './format'
 import { formatDayMonth, upcomingDebits } from './format'
 import { NO_CATEGORY } from '#/components/categories'
@@ -19,6 +19,13 @@ const PART_SECTIONS = {
   subscriptions: 'subscription',
   fixed: 'fixed',
   variable: 'variable',
+} as const
+
+/** Each part's name in the bar's legend: the sections' titles, short. */
+const PART_LABELS = {
+  subscriptions: 'Abonnements',
+  fixed: 'Fixes',
+  variable: 'Variables',
 } as const
 
 /** Items still counted: active and not cancelled as of today. */
@@ -76,14 +83,26 @@ export function RecurringSummary({
   return (
     <AnswerFigure label="Chaque mois" value={formatCents(monthlyCents)}>
       {parts.length > 1 && (
-        // The three parts in their colours (#767), like the sections below.
-        <SplitBar
-          parts={parts.map((part) => ({
-            key: part.key,
-            value: part.monthlyCents,
-            color: SECTION_COLORS[PART_SECTIONS[part.key]],
-          }))}
-        />
+        // The three parts in their colours (#767), like the sections below,
+        // named under the bar (E: every bar has its legend, #1096).
+        <div className="space-y-2">
+          <SplitBar
+            parts={parts.map((part) => ({
+              key: part.key,
+              value: part.monthlyCents,
+              color: SECTION_COLORS[PART_SECTIONS[part.key]],
+            }))}
+          />
+          <Legend
+            className="gap-x-4"
+            items={parts.map((part) => ({
+              key: part.key,
+              label: PART_LABELS[part.key],
+              color: SECTION_COLORS[PART_SECTIONS[part.key]],
+              amount: formatWholeEuros(part.monthlyCents),
+            }))}
+          />
+        </div>
       )}
       {upcoming.length > 0 && (
         // Scrolls inside the card, never the page (320px). `relative` keeps
@@ -96,7 +115,8 @@ export function RecurringSummary({
           {upcoming.map(({ key, date, item, last }) => (
             <li
               key={key}
-              className="bg-muted/60 flex shrink-0 flex-col items-center gap-1 rounded-xl px-2 py-1.5"
+              // A white chip on the page (E: no grey wells, #1096).
+              className="glass-card flex shrink-0 flex-col items-center gap-1 rounded-xl px-2 py-1.5"
             >
               <IconDisc
                 color={item.categoryColor ?? NO_CATEGORY}

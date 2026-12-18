@@ -1,12 +1,6 @@
 import { Button, Card, CardContent, IconDisc } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import {
-  CheckCheckIcon,
-  CheckIcon,
-  ChevronDownIcon,
-  SparklesIcon,
-  XIcon,
-} from 'lucide-react'
+import { CheckCheckIcon, CheckIcon, ChevronDownIcon, XIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { RecurringItemDto } from '#/api/types.gen'
@@ -20,6 +14,7 @@ import {
   updateRecurringItem,
 } from './queries'
 import { NO_CATEGORY } from '#/components/categories'
+import { SectionTitle } from '#/components/shared'
 import { RowAmount } from './RecurringList'
 
 /** Suggestions shown before « + N autres ». */
@@ -31,8 +26,8 @@ interface SuggestionsSectionProps {
 }
 
 /**
- * Series the detector found since the last look (#545): one compact card,
- * « 3 nouveaux » with their monograms, then one row each to keep (✓) or
+ * Series the detector found since the last look (#545): « 3 nouveaux »
+ * with their monograms above one compact card, then one row each to keep (✓) or
  * drop (✕, never suggested again) in one tap; the name opens the editor
  * (its charges, its confidence). « Tout confirmer » keeps the
  * high-confidence ones in one request. Detection runs after every import,
@@ -79,34 +74,31 @@ export function SuggestionsSection({
   })
 
   return (
-    <section aria-labelledby="suggestions-title">
+    <section aria-labelledby="suggestions-title" className="space-y-1">
+      {/* The title on the page, above its card (E, #1096), the newcomers'
+          monograms at its end. */}
+      <SectionTitle
+        id="suggestions-title"
+        title={plural(suggestions.length, 'nouveau', 'nouveaux')}
+        end={
+          <span aria-hidden="true" className="flex shrink-0 -space-x-2">
+            {suggestions.slice(0, 3).map((item) => (
+              <span
+                key={item.id}
+                className="ring-background rounded-full ring-2"
+              >
+                <IconDisc
+                  color={item.categoryColor ?? NO_CATEGORY}
+                  monogram={item.name}
+                  size="sm"
+                />
+              </span>
+            ))}
+          </span>
+        }
+      />
       <Card size="sm">
         <CardContent className="space-y-2">
-          <div className="flex min-h-11 items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="bg-primary text-primary-foreground grid size-7 shrink-0 place-items-center rounded-full"
-            >
-              <SparklesIcon className="size-4" />
-            </span>
-            <h2
-              id="suggestions-title"
-              className="min-w-0 flex-1 font-medium whitespace-nowrap"
-            >
-              {plural(suggestions.length, 'nouveau', 'nouveaux')}
-            </h2>
-            <span aria-hidden="true" className="flex shrink-0 -space-x-2">
-              {suggestions.slice(0, 3).map((item) => (
-                <span key={item.id} className="ring-card rounded-full ring-2">
-                  <IconDisc
-                    color={item.categoryColor ?? NO_CATEGORY}
-                    monogram={item.name}
-                    size="sm"
-                  />
-                </span>
-              ))}
-            </span>
-          </div>
           <ul aria-label="Suggestions" className="space-y-1">
             {shown.map((item) => (
               <li key={item.id} className="flex items-center gap-2">

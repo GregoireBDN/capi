@@ -64,25 +64,38 @@ export function RenewalReminders({
       {due.map((item) => (
         <Card key={item.id} size="sm">
           <CardContent className="space-y-3">
-            <div className="flex items-start gap-2">
+            {/* E (#1096): a row like the lists below, name and amount on
+                one line, when and for how long under it; the sentence is
+                read whole by screen readers. */}
+            <div className="flex items-center gap-3">
               <RecurringAvatar item={item} today={today} />
-              <div className="min-w-0 flex-1 space-y-0.5">
-                <p className="font-medium break-words">
-                  {item.name} se renouvelle{' '}
-                  {formatRelativeDay(item.renewalDate!, today)}
+              <p className="sr-only">
+                {item.name} se renouvelle{' '}
+                {formatRelativeDay(item.renewalDate!, today)},{' '}
+                {formatCents(item.typicalAmountCents)} pour {item.termMonths}{' '}
+                mois le {formatDayMonth(item.renewalDate!, today)},{' '}
+                {item.accountName}
+              </p>
+              <div aria-hidden="true" className="min-w-0 flex-1 space-y-0.5">
+                <p className="flex items-baseline gap-x-2">
+                  <span className="min-w-0 flex-1 truncate font-semibold">
+                    {item.name}
+                  </span>
+                  <span className="shrink-0 font-semibold whitespace-nowrap tabular-nums">
+                    {formatCents(item.typicalAmountCents)}
+                  </span>
                 </p>
-                <p className="text-muted-foreground text-sm tabular-nums">
-                  <RefreshCwIcon
-                    aria-hidden="true"
-                    className="mr-1 inline size-3.5 align-[-2px]"
-                  />
-                  {formatCents(item.typicalAmountCents)} pour {item.termMonths}{' '}
-                  mois le {formatDayMonth(item.renewalDate!, today)} ·{' '}
-                  {item.accountName}
+                <p className="text-muted-foreground flex items-center gap-1 text-sm whitespace-nowrap [&_svg]:size-3.5 [&_svg]:shrink-0">
+                  <RefreshCwIcon />
+                  <span className="truncate">
+                    {formatRelativeDay(item.renewalDate!, today)} ·{' '}
+                    {item.termMonths} mois · {item.accountName}
+                  </span>
                 </p>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            {/* Under 360px the words keep the room, not the icons. */}
+            <div className="grid grid-cols-2 gap-2 max-[359px]:[&_button_svg:not([role=status])]:hidden">
               <Button
                 outline
                 iconStart={<CheckIcon />}

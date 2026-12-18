@@ -10,6 +10,7 @@ import {
 import type { RecurringItemDto } from '#/api/types.gen'
 import { RecurringAvatar } from './RecurringAvatar'
 import { formatCents } from '#/lib/money'
+import { SectionTitle } from '#/components/shared'
 import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
 import {
   CADENCE_UNITS,
@@ -195,27 +196,33 @@ export function RecurringList({
   )
   const max = Math.max(maxMonthlyCents ?? 0, ...sorted.map(monthlyShare), 1)
   return (
-    <section aria-labelledby={headingId} className="space-y-2">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-        <h3
-          id={headingId}
-          className="flex items-center gap-2 font-semibold break-normal"
-        >
-          {color && (
-            <span
-              aria-hidden="true"
-              className="size-3 shrink-0 rounded-full"
-              style={{ backgroundColor: color }}
-            />
-          )}
-          {title}
-        </h3>
-        <span className="text-muted-foreground ml-auto shrink-0 text-sm whitespace-nowrap tabular-nums">
-          {credit ? '+' : ''}
-          {formatCents(Math.round(activeYearly / 12))}
-          <span className="sr-only"> par mois</span>
-        </span>
-      </div>
+    <section aria-labelledby={headingId} className="space-y-1">
+      {/* Bold above its card like every E section (#1096), its colour's
+          disc before it, what it costs a month at its end. */}
+      <SectionTitle
+        id={headingId}
+        level={3}
+        wrap
+        title={
+          <span className="flex items-center gap-2">
+            {color && (
+              <span
+                aria-hidden="true"
+                className="size-3 shrink-0 rounded-full"
+                style={{ backgroundColor: color }}
+              />
+            )}
+            {title}
+          </span>
+        }
+        end={
+          <span className="text-muted-foreground shrink-0 text-sm font-semibold whitespace-nowrap tabular-nums">
+            {credit ? '+' : ''}
+            {formatCents(Math.round(activeYearly / 12))}
+            <span className="sr-only"> par mois</span>
+          </span>
+        }
+      />
       <ul className={ROW_LIST}>
         {sorted.map((item) => {
           return (

@@ -1,10 +1,11 @@
 import { Button, EmptyState, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
-import { CheckIcon, ReceiptTextIcon } from 'lucide-react'
+import { CheckIcon, ReceiptTextIcon, UsersRoundIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { OffsetProposalDto, OwedSummaryDto } from '#/api/types.gen'
-import { PageHeader } from '#/components/app-shell'
+import { PageHeader, PageTile } from '#/components/app-shell'
+import { SectionTitle } from '#/components/shared'
 import { ROW_LIST } from '#/lib/row-list'
 import { LinkRequestCard } from './LinkSheets'
 import { OffsetOfferCard } from './OffsetOffer'
@@ -32,6 +33,8 @@ export function OwedPage() {
     <div className="@container space-y-6">
       <PageHeader
         title="Dépenses partagées"
+        // E (#1096): the Menu tile's icon on a primary tile, like Budget.
+        leading={<PageTile icon={<UsersRoundIcon />} />}
         actions={[
           {
             label: 'Quelqu’un a payé pour moi',
@@ -54,7 +57,8 @@ export function OwedPage() {
       ) : (
         <People summary={summary.data} onAdd={() => setAdding(true)}>
           {offers.length > 0 && (
-            <div className="space-y-2">
+            <section aria-labelledby="owed-offers" className="space-y-2">
+              <SectionTitle id="owed-offers" title="À compenser" />
               {offers.map((offer) => (
                 <OffsetOfferCard
                   key={offer.contactId}
@@ -64,7 +68,7 @@ export function OwedPage() {
                   }
                 />
               ))}
-            </div>
+            </section>
           )}
         </People>
       )}
@@ -113,11 +117,15 @@ function People({
         </ul>
       )}
       {settled.length > 0 && (
-        <ul className={ROW_LIST} aria-label="Tout réglé">
-          {settled.map((person) => (
-            <PersonRow key={person.contactId} person={person} />
-          ))}
-        </ul>
+        // Its title on the page, above its block (E, #1096).
+        <section aria-labelledby="owed-settled" className="space-y-1">
+          <SectionTitle id="owed-settled" title="Tout réglé" />
+          <ul className={ROW_LIST}>
+            {settled.map((person) => (
+              <PersonRow key={person.contactId} person={person} />
+            ))}
+          </ul>
+        </section>
       )}
       {children}
     </>

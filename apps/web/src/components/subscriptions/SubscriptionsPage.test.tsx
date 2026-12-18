@@ -419,9 +419,7 @@ describe('SubscriptionsPage', () => {
     )
     const user = userEvent.setup()
     renderPage()
-    const card = (
-      await screen.findByText('Catégorie Abonnements, pas suivis')
-    ).closest('section')!
+    const card = (await screen.findByText('Pas suivis')).closest('section')!
     expect(text(card.textContent)).toContain('7,99 € · 12 oct.')
     expect(card.textContent).toContain('Musicly ?')
     // No ✓ / ✕ on the row any more: it opens its sheet.
