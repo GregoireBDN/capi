@@ -245,7 +245,8 @@ describe('AccountsPage', () => {
     renderPage()
 
     const ring = await screen.findByText(/Résultat :/)
-    const header = ring.closest('[data-slot="card-header"]') as HTMLElement
+    // On the page, out of any card (the owner, 2026-12-18).
+    const header = ring.closest('[data-slot="answer-figure"]') as HTMLElement
     expect(header).toHaveTextContent(text('Résultat : +33 %'))
     expect(header).toHaveTextContent(text('3 100 €'))
     expect(header).toHaveTextContent(text('Résultat +270,00 €'))

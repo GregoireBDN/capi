@@ -1,17 +1,8 @@
 import { maskAmount } from '@capi/ui/lib/discreet'
-import {
-  AnswerFigure,
-  AreaChart,
-  Button,
-  Card,
-  CardContent,
-  cn,
-  EmptyState,
-  Skeleton,
-} from '@capi/ui'
-import type { ChartConfig } from '@capi/ui'
+import { AnswerFigure, Button, cn, EmptyState, Skeleton } from '@capi/ui'
 import {
   ArrowLeftRightIcon,
+  CircleCheckIcon,
   FileUpIcon,
   PlusIcon,
   TriangleAlertIcon,
@@ -21,7 +12,9 @@ import type {
   AccountMonthFlowsDto,
   BalanceHistoryDto,
 } from '#/api/types.gen'
-import { SectionTitle } from '#/components/shared'
+import { AccountLogo, FlowBar } from '#/components/shared'
+import { useState } from 'react'
+import { BalanceCurve, monthEndPoints } from './BalanceCurve'
 import { formatMonth } from '#/lib/calendar'
 import { formatCents } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
@@ -49,6 +42,10 @@ export function BalanceCard({
 }) {
   const year = today.slice(0, 4)
   const empty = account.balanceDate === null && history?.to === null
+  // Touching the curve shows that month end in the big figure.
+  const [active, setActive] = useState<number | null>(null)
+  const points = monthEndPoints(history, year)
+  const touched = active === null ? undefined : points[active]
 
   // On the page, never in a card (E, « Sans cartes en haut », #1093).
   return (
@@ -84,11 +81,14 @@ export function BalanceCard({
       ) : (
         <>
           <AnswerFigure
-            label="Solde"
+            label={touched ? touched.label : 'Solde'}
+            aside={<AccountLogo type={account.type} />}
             value={
-              account.balanceCents === null
-                ? '—'
-                : formatCents(account.balanceCents)
+              touched
+                ? formatCents(touched.cents)
+                : account.balanceCents === null
+                  ? '—'
+                  : formatCents(account.balanceCents)
             }
           >
             {loading ? (
@@ -106,6 +106,7 @@ export function BalanceCard({
           {flows && flows.period.status !== 'empty' && (
             <MonthFlows flows={flows} year={year} />
           )}
+          <BalanceCurve points={points} active={active} onActive={setActive} />
         </>
       )}
     </section>
@@ -175,16 +176,29 @@ function Freshness({
     )
   }
 
+  if (upTo === null) return null
+  // A pill, not a sentence (the owner, 2026-12-18: « de l'information sans
+  // visuel »): the import's age is on « Plus d'informations › Imports ».
+  const sentence = [`À jour au ${formatShortDay(upTo, year)}`, imported]
+    .filter(Boolean)
+    .join(' · ')
   return (
-    <p className="text-muted-foreground text-sm">
-      {[upTo && `À jour au ${formatShortDay(upTo, year)}`, imported]
-        .filter(Boolean)
-        .join(' · ')}
-    </p>
+    <span
+      title={sentence}
+      className="bg-glass-fill text-muted-foreground inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap"
+    >
+      <CircleCheckIcon aria-hidden className="text-chart-delta-good size-3.5" />
+      <span className="sr-only">{sentence}</span>
+      <span aria-hidden>{formatShortDay(upTo, year)}</span>
+    </span>
   )
 }
 
-/** Money in and out of the month, transfers included, then the change. */
+/**
+ * Money in and out of the month, transfers included, as the dashboard's
+ * talking bar (the owner, 2026-12-18: « sans visuel, c'est dur à lire »):
+ * the month and its change above it.
+ */
 function MonthFlows({
   flows,
   year,
@@ -196,43 +210,36 @@ function MonthFlows({
   const month = formatMonth(period.month)
   const heading =
     period.status === 'partial' && period.dataUntil
-      ? `${month} · jusqu’au ${formatShortDay(period.dataUntil, year)}`
+      ? `${month} · au ${formatShortDay(period.dataUntil, year)}`
       : month
   return (
     <section aria-label={`Mouvements de ${month.toLowerCase()}`}>
-      <h3 className="text-muted-foreground mb-1.5 px-1 text-xs font-medium">
+      <h3 className="text-muted-foreground flex items-baseline justify-between gap-3 px-1 text-xs font-medium">
         {heading}
-      </h3>
-      {flows.count === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          Aucune opération ce mois-ci.
-        </p>
-      ) : (
-        // Three figures on the page, no grey wells (E, #1093).
-        <dl className="grid grid-cols-3 gap-2">
-          <Flow
-            label="Entrées"
-            value={signed(flows.inCents)}
-            note={
-              flows.transfersInCents !== 0 &&
-              `dont ${formatCents(flows.transfersInCents)} de virements`
-            }
-          />
-          <Flow
-            label="Sorties"
-            value={formatCents(flows.outCents)}
-            note={
-              flows.transfersOutCents !== 0 &&
-              `dont ${formatCents(-flows.transfersOutCents)} de virements`
-            }
-          />
-          <Flow
-            label="Variation"
-            value={signed(flows.netCents)}
+        {flows.count > 0 && (
+          <span
             className={cn(
+              'text-sm font-semibold whitespace-nowrap tabular-nums',
               flows.netCents > 0 && 'text-chart-delta-good',
               flows.netCents < 0 && 'text-chart-delta-bad',
             )}
+          >
+            <span className="sr-only">Variation </span>
+            {signed(flows.netCents)}
+          </span>
+        )}
+      </h3>
+      {flows.count === 0 ? (
+        <p className="text-muted-foreground px-1 text-sm">
+          Aucune opération ce mois-ci.
+        </p>
+      ) : (
+        <dl>
+          <FlowBar
+            inCents={flows.inCents}
+            outCents={Math.abs(flows.outCents)}
+            inLabel="Entrées"
+            outLabel="Sorties"
           />
         </dl>
       )}
@@ -240,110 +247,6 @@ function MonthFlows({
   )
 }
 
-/** A figure of the month's flows: its word, then the amount. */
-function Flow({
-  label,
-  value,
-  note,
-  className,
-}: {
-  label: string
-  value: string
-  /** The transfers in it, on a wide screen only. */
-  note?: string | false
-  className?: string
-}) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-muted-foreground text-xs">{label}</dt>
-      <dd
-        className={cn(
-          'text-[clamp(0.7rem,4.1cqi,1.05rem)] font-semibold whitespace-nowrap tabular-nums',
-          className,
-        )}
-      >
-        {value}
-      </dd>
-      {note && (
-        <dd className="text-muted-foreground hidden text-xs @[36rem]:block">
-          {note}
-        </dd>
-      )}
-    </div>
-  )
-}
-
 export function signed(cents: number): string {
   return maskAmount(cents > 0 ? `+${formatCents(cents)}` : formatCents(cents))
 }
-
-/* ------------------------------------------------------------------------ */
-
-const balanceConfig = {
-  balance: { label: 'Solde', color: 'var(--chart-1)' },
-} satisfies ChartConfig
-
-const balanceWithStatementsConfig = {
-  balance: { label: 'Solde', color: 'var(--chart-1)' },
-  statement: { label: 'Solde de relevé', color: 'var(--chart-4)' },
-} satisfies ChartConfig
-
-/**
- * The end-of-day balance over 12 months (bank values), the statement
- * balances as dots. Hidden until there are two days to draw.
- */
-export function BalanceChart({
-  history,
-  today,
-}: {
-  history: BalanceHistoryDto
-  today: string
-}) {
-  if (history.points.length < 2 || history.from === null) return null
-  const statements = new Map(
-    history.statements.map((s) => [s.date, s.valueCents]),
-  )
-  const withStatements = statements.size > 0
-  const data = history.points.map((point) => ({
-    date: point.date,
-    balance: point.balanceCents,
-    ...(withStatements && { statement: statements.get(point.date) ?? null }),
-  }))
-  const since = formatShortDay(history.from, today.slice(0, 4))
-  return (
-    <section
-      aria-labelledby="account-chart-title"
-      className="min-w-0 space-y-1.5"
-    >
-      <SectionTitle
-        id="account-chart-title"
-        title="Évolution du solde"
-        end={
-          <span className="text-muted-foreground text-xs whitespace-nowrap">
-            depuis le {since}
-          </span>
-        }
-      />
-      <Card className="min-w-0 py-4">
-        <CardContent className="px-4">
-          <AreaChart
-            data={data}
-            index="date"
-            config={
-              withStatements ? balanceWithStatementsConfig : balanceConfig
-            }
-            dotSeries={['statement']}
-            indexScale="time"
-            tooltipIndexFormatter={(date) => formatShortDay(date)}
-            indexLabel="Date"
-            label={`Solde du compte chaque jour depuis le ${since}`}
-            dataTable="none"
-            height={220}
-          />
-        </CardContent>
-      </Card>
-    </section>
-  )
-}
-
-/* ------------------------------------------------------------------------ */

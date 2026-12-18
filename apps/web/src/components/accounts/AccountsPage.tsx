@@ -3,9 +3,6 @@ import {
   AlertDescription,
   AlertTitle,
   Button,
-  Card,
-  CardContent,
-  CardHeader,
   Skeleton,
   EmptyState,
 } from '@capi/ui'
@@ -202,6 +199,9 @@ export function AccountsPage({
 
       {/* One column on every width (the owner, #540): accounts line by line;
           each section's title above its card (E, #1093). */}
+      {/* Each account a card of its own, the sections' titles and the
+          investments' figure and ring on the page (the owner,
+          2026-12-18); one column on every width (#540). */}
       {cash.length > 0 && (
         <section
           aria-labelledby="accounts-cash"
@@ -212,16 +212,11 @@ export function AccountsPage({
             title="Liquidités"
             end={<SectionTotal cents={sum(cash)} />}
           />
-          <Card className="min-w-0 py-2">
-            <CardContent className="px-2">
-              <AccountList
-                from="accounts"
-                groups={[
-                  { id: 'cash', accounts: cash.map((a) => listItem(a)) },
-                ]}
-              />
-            </CardContent>
-          </Card>
+          <AccountList
+            from="accounts"
+            cards
+            groups={[{ id: 'cash', accounts: cash.map((a) => listItem(a)) }]}
+          />
         </section>
       )}
       {investments.length > 0 && (
@@ -234,25 +229,17 @@ export function AccountsPage({
             title="Investissements"
             end={<InvestmentsTools totals={summary.data?.totals} />}
           />
-          <Card className="min-w-0">
-            <CardHeader className="gap-3">
-              <InvestmentsHeader
-                totalCents={summary.data?.totals.valueCents ?? sum(investments)}
-                totals={summary.data?.totals}
-              />
-            </CardHeader>
-            <CardContent className="px-2">
-              <AccountList
-                from="accounts"
-                groups={[
-                  {
-                    id: 'investments',
-                    accounts: investmentList,
-                  },
-                ]}
-              />
-            </CardContent>
-          </Card>
+          <div className="space-y-3 px-1 pb-2">
+            <InvestmentsHeader
+              totalCents={summary.data?.totals.valueCents ?? sum(investments)}
+              totals={summary.data?.totals}
+            />
+          </div>
+          <AccountList
+            from="accounts"
+            cards
+            groups={[{ id: 'investments', accounts: investmentList }]}
+          />
         </section>
       )}
       {archivedShown.length > 0 && (
@@ -263,19 +250,16 @@ export function AccountsPage({
           {/* Out of the lists and imports, history kept: open one to
               bring it back. */}
           <SectionTitle id="accounts-archived" title="Archivés" />
-          <Card className="min-w-0 py-2">
-            <CardContent className="px-2">
-              <AccountList
-                from="accounts"
-                groups={[
-                  {
-                    id: 'archived',
-                    accounts: archivedShown.map((account) => listItem(account)),
-                  },
-                ]}
-              />
-            </CardContent>
-          </Card>
+          <AccountList
+            from="accounts"
+            cards
+            groups={[
+              {
+                id: 'archived',
+                accounts: archivedShown.map((account) => listItem(account)),
+              },
+            ]}
+          />
         </section>
       )}
     </div>

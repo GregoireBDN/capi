@@ -1,10 +1,7 @@
 import {
-  Card,
-  CardContent,
   cn,
-  ItemList,
-  ItemListGroup,
-  ItemListRow,
+  IconDisc,
+  ItemRow,
   Sheet,
   SheetContent,
   useIsMobile,
@@ -61,80 +58,78 @@ export function AccountDetails({
   const current = shown.find((item) => item.id === opened?.id)
 
   return (
+    // One card per row (the owner, 2026-12-18: « chaque élément a un
+    // truc »), its title on the page.
     <section
       aria-labelledby="account-details-title"
       className="min-w-0 space-y-1.5"
     >
       <SectionTitle id="account-details-title" title="Plus d’informations" />
-      <Card className="min-w-0 py-2">
-        <CardContent className="px-2">
-          <ItemList>
-            <ItemListGroup>
-              {shown.map((item) => (
-                <ItemListRow
-                  key={item.id}
-                  asChild
-                  icon={<item.icon />}
-                  iconClassName={
+      <ul className="space-y-2" aria-label="Plus d’informations">
+        {shown.map((item) => (
+          <li key={item.id}>
+            <ItemRow
+              variant="card"
+              leading={
+                <IconDisc
+                  size="lg"
+                  className={
                     item.warning
                       ? 'bg-warning/15 text-warning-foreground dark:text-warning'
                       : undefined
                   }
-                  // A long name (« Relevés de portefeuille ») wraps between
-                  // its words on a phone rather than being cut.
-                  title={
-                    <span className="break-normal whitespace-normal">
-                      {item.label}
-                    </span>
-                  }
-                  subtitle={
-                    item.summary === undefined ? undefined : (
-                      <span
-                        className={cn(
-                          item.warning &&
-                            'text-warning-foreground dark:text-warning font-medium',
-                        )}
-                      >
-                        {item.summary}
-                      </span>
-                    )
-                  }
                 >
-                  <button
-                    type="button"
-                    className="w-full text-left"
-                    onClick={() => setOpened({ id: item.id, open: true })}
-                  />
-                </ItemListRow>
-              ))}
-            </ItemListGroup>
-          </ItemList>
-        </CardContent>
+                  <item.icon />
+                </IconDisc>
+              }
+              // A long name (« Relevés de portefeuille ») wraps between its
+              // words on a phone rather than being cut.
+              title={
+                <span className="break-normal whitespace-normal">
+                  {item.label}
+                </span>
+              }
+              subtitle={
+                item.summary === undefined ? undefined : (
+                  <span
+                    className={cn(
+                      item.warning &&
+                        'text-warning-foreground dark:text-warning font-medium',
+                    )}
+                  >
+                    {item.summary}
+                  </span>
+                )
+              }
+              onClick={() => setOpened({ id: item.id, open: true })}
+            />
+          </li>
+        ))}
+      </ul>
 
-        <Sheet
-          open={opened?.open === true && current !== undefined}
-          onOpenChange={(next) =>
-            !next && setOpened((was) => was && { ...was, open: false })
-          }
+      <Sheet
+        open={opened?.open === true && current !== undefined}
+        onOpenChange={(next) =>
+          !next && setOpened((was) => was && { ...was, open: false })
+        }
+      >
+        <SheetContent
+          side={editorSide(isMobile)}
+          className={isMobile ? FORM_SHEET_SCREEN : FORM_SHEET_SIDE}
         >
-          <SheetContent
-            side={editorSide(isMobile)}
-            className={isMobile ? FORM_SHEET_SCREEN : FORM_SHEET_SIDE}
-          >
-            {current && (
-              <>
-                <EditorHeader
-                  title={current.label}
-                  description={current.description}
-                />
-                <SheetScroll className="space-y-4 px-4 pb-6">
-                  {current.content}
-                </SheetScroll>
-              </>
-            )}
-          </SheetContent>
-        </Sheet>
-      </Card>
+          {current && (
+            <>
+              <EditorHeader
+                title={current.label}
+                description={current.description}
+              />
+              <SheetScroll className="space-y-4 px-4 pb-6">
+                {current.content}
+              </SheetScroll>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
     </section>
   )
 }

@@ -1074,12 +1074,10 @@ describe('AccountDetailPage', () => {
       const month = within(balance).getByRole('region', {
         name: 'Mouvements de novembre 2026',
       })
-      expect(text(month.textContent)).toContain(
-        'Novembre 2026 · jusqu’au 4 nov.',
+      // The month, its change, then in and out as the talking bar (E).
+      expect(text(month.textContent)).toBe(
+        'Novembre 2026 · au 4 nov.Variation +543,21 €Entrées2 500 €Sorties1 957 €',
       )
-      expect(text(month.textContent)).toContain('Entrées+2 500,00 €')
-      expect(text(month.textContent)).toContain('Sorties-1 956,79 €')
-      expect(text(month.textContent)).toContain('Variation+543,21 €')
 
       const latest = screen.getByRole('region', {
         name: 'Dernières opérations',
