@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1766, "lines": 267455 },
+  "sources": { "files": 1767, "lines": 267600 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -971,7 +971,7 @@
       }
     },
     "complex": {
-      "count": 141,
+      "count": 140,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1179,7 +1179,6 @@
         ],
         "apps/web/src/components/import/FileDropzone.tsx FileDropzone": [19],
         "apps/web/src/components/import/ImportPage.tsx ImportPage": [19],
-        "apps/web/src/components/import/ImportPreview.tsx ImportPreview": [16],
         "apps/web/src/components/import/ProfileMappingForm.tsx ProfileMappingForm": [
           31
         ],
@@ -2695,5 +2694,5 @@
     }
   },
   "updatedOn": "2026-12-18",
-  "updatedAt": "693b4bb"
+  "updatedAt": "a671af5"
 }
