@@ -9,7 +9,8 @@ const GAP = 1.4
 /**
  * The split by asset as a ring left of the big figure (the owner, #1095:
  * « l'idée de l'anneau », like Réserves' « de côté »): each coin in its own
- * colour, the euros waiting in grey, how many cryptos inside. Readers get
+ * colour, the euros waiting in grey, nothing inside (the owner, #1095: not the
+ * number of cryptos). Readers get
  * the shares.
  */
 export function CryptoRing({ data }: { data: CryptoPortfolioDto }) {
@@ -27,7 +28,6 @@ export function CryptoRing({ data }: { data: CryptoPortfolioDto }) {
       : []),
   ]
   const total = parts.reduce((sum, part) => sum + part.valueCents, 0)
-  const coins = data.assets.length
   const gap = parts.length > 1 ? GAP : 0
   let start = 0
   return (
@@ -65,17 +65,6 @@ export function CryptoRing({ data }: { data: CryptoPortfolioDto }) {
             )
           })}
       </svg>
-      <p
-        aria-hidden
-        className="absolute inset-0 grid place-content-center text-center"
-      >
-        <span className="text-[min(1.1rem,7cqi)] leading-tight font-bold tabular-nums">
-          {coins}
-        </span>
-        <span className="text-muted-foreground text-[0.6rem] leading-tight">
-          {coins > 1 ? 'cryptos' : 'crypto'}
-        </span>
-      </p>
     </div>
   )
 }
