@@ -1,7 +1,10 @@
 import { queryOptions } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import {
+  captureControllerCards,
   captureControllerConfirm,
+  captureControllerForgetCard,
+  captureControllerMoveCard,
   categorizationRulesControllerApply,
   categorizationRulesControllerCreate,
   captureControllerInbox,
@@ -13,6 +16,7 @@ import { unwrap } from '#/lib/queries'
 /** « À confirmer » (#1017): the payments captured on the phone. */
 export const captureKeys = {
   inbox: ['capture', 'inbox'] as const,
+  cards: ['capture', 'cards'] as const,
 }
 
 export const captureInboxQuery = queryOptions({
@@ -22,14 +26,49 @@ export const captureInboxQuery = queryOptions({
   staleTime: 0,
 })
 
-/** Files a captured line, in `categoryId` when given: it leaves the box. */
-export function confirmCapture(id: string, categoryId?: string) {
+/**
+ * Files a captured line, in `categoryId` when given: it leaves the box. With
+ * `accountId`, the line (and its card, #1018) goes to that account.
+ */
+export function confirmCapture(
+  id: string,
+  categoryId?: string,
+  accountId?: string,
+) {
   return unwrap(
     captureControllerConfirm({
       path: { id },
-      body: categoryId ? { categoryId } : {},
+      body: {
+        ...(categoryId ? { categoryId } : {}),
+        ...(accountId ? { accountId } : {}),
+      },
       throwOnError: false,
     }),
+  )
+}
+
+/** The cards the Apple Pay shortcut named, with their account (#1018). */
+export const captureCardsQuery = queryOptions({
+  queryKey: captureKeys.cards,
+  queryFn: async () =>
+    (await unwrap(captureControllerCards({ throwOnError: false }))).cards,
+})
+
+/** A card onto another account: its waiting lines move with it. */
+export function moveCard(id: string, accountId: string) {
+  return unwrap(
+    captureControllerMoveCard({
+      path: { id },
+      body: { accountId },
+      throwOnError: false,
+    }),
+  )
+}
+
+/** Forgets a card: its next payment asks again. */
+export function forgetCard(id: string) {
+  return unwrap(
+    captureControllerForgetCard({ path: { id }, throwOnError: false }),
   )
 }
 
@@ -62,6 +101,7 @@ export function deleteCapture(id: string) {
 export function refreshAfterCapture(queryClient: QueryClient) {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: captureKeys.inbox }),
+    queryClient.invalidateQueries({ queryKey: captureKeys.cards }),
     queryClient.invalidateQueries({ queryKey: dashboardKeys.all }),
     queryClient.invalidateQueries({ queryKey: ['transactions'] }),
   ])

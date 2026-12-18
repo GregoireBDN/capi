@@ -59,6 +59,7 @@ import { Route as AppSettingsSettingsIndexRouteImport } from './routes/_app/_set
 import { Route as AppSettingsSettingsAccessRouteImport } from './routes/_app/_settings/settings.access'
 import { Route as AppSettingsSettingsAccountRouteImport } from './routes/_app/_settings/settings.account'
 import { Route as AppSettingsSettingsAppearanceRouteImport } from './routes/_app/_settings/settings.appearance'
+import { Route as AppSettingsSettingsCaptureRouteImport } from './routes/_app/_settings/settings.capture'
 import { Route as AppSettingsSettingsCarsRouteImport } from './routes/_app/_settings/settings.cars'
 import { Route as AppSettingsSettingsContactsRouteImport } from './routes/_app/_settings/settings.contacts'
 import { Route as AppSettingsSettingsDangerRouteImport } from './routes/_app/_settings/settings.danger'
@@ -322,6 +323,12 @@ const AppSettingsSettingsAppearanceRoute =
     path: '/settings/appearance',
     getParentRoute: () => AppSettingsRoute,
   } as any)
+const AppSettingsSettingsCaptureRoute =
+  AppSettingsSettingsCaptureRouteImport.update({
+    id: '/settings/capture',
+    path: '/settings/capture',
+    getParentRoute: () => AppSettingsRoute,
+  } as any)
 const AppSettingsSettingsCarsRoute = AppSettingsSettingsCarsRouteImport.update({
   id: '/settings/cars',
   path: '/settings/cars',
@@ -429,6 +436,7 @@ export interface FileRoutesByFullPath {
   '/settings/access': typeof AppSettingsSettingsAccessRoute
   '/settings/account': typeof AppSettingsSettingsAccountRoute
   '/settings/appearance': typeof AppSettingsSettingsAppearanceRoute
+  '/settings/capture': typeof AppSettingsSettingsCaptureRoute
   '/settings/cars': typeof AppSettingsSettingsCarsRoute
   '/settings/contacts': typeof AppSettingsSettingsContactsRoute
   '/settings/danger': typeof AppSettingsSettingsDangerRoute
@@ -489,6 +497,7 @@ export interface FileRoutesByTo {
   '/settings/access': typeof AppSettingsSettingsAccessRoute
   '/settings/account': typeof AppSettingsSettingsAccountRoute
   '/settings/appearance': typeof AppSettingsSettingsAppearanceRoute
+  '/settings/capture': typeof AppSettingsSettingsCaptureRoute
   '/settings/cars': typeof AppSettingsSettingsCarsRoute
   '/settings/contacts': typeof AppSettingsSettingsContactsRoute
   '/settings/danger': typeof AppSettingsSettingsDangerRoute
@@ -552,6 +561,7 @@ export interface FileRoutesById {
   '/_app/_settings/settings/access': typeof AppSettingsSettingsAccessRoute
   '/_app/_settings/settings/account': typeof AppSettingsSettingsAccountRoute
   '/_app/_settings/settings/appearance': typeof AppSettingsSettingsAppearanceRoute
+  '/_app/_settings/settings/capture': typeof AppSettingsSettingsCaptureRoute
   '/_app/_settings/settings/cars': typeof AppSettingsSettingsCarsRoute
   '/_app/_settings/settings/contacts': typeof AppSettingsSettingsContactsRoute
   '/_app/_settings/settings/danger': typeof AppSettingsSettingsDangerRoute
@@ -614,6 +624,7 @@ export interface FileRouteTypes {
     | '/settings/access'
     | '/settings/account'
     | '/settings/appearance'
+    | '/settings/capture'
     | '/settings/cars'
     | '/settings/contacts'
     | '/settings/danger'
@@ -674,6 +685,7 @@ export interface FileRouteTypes {
     | '/settings/access'
     | '/settings/account'
     | '/settings/appearance'
+    | '/settings/capture'
     | '/settings/cars'
     | '/settings/contacts'
     | '/settings/danger'
@@ -736,6 +748,7 @@ export interface FileRouteTypes {
     | '/_app/_settings/settings/access'
     | '/_app/_settings/settings/account'
     | '/_app/_settings/settings/appearance'
+    | '/_app/_settings/settings/capture'
     | '/_app/_settings/settings/cars'
     | '/_app/_settings/settings/contacts'
     | '/_app/_settings/settings/danger'
@@ -1118,6 +1131,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsSettingsAppearanceRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/_settings/settings/capture': {
+      id: '/_app/_settings/settings/capture'
+      path: '/settings/capture'
+      fullPath: '/settings/capture'
+      preLoaderRoute: typeof AppSettingsSettingsCaptureRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/_settings/settings/cars': {
       id: '/_app/_settings/settings/cars'
       path: '/settings/cars'
@@ -1198,6 +1218,7 @@ interface AppSettingsRouteChildren {
   AppSettingsSettingsAccessRoute: typeof AppSettingsSettingsAccessRoute
   AppSettingsSettingsAccountRoute: typeof AppSettingsSettingsAccountRoute
   AppSettingsSettingsAppearanceRoute: typeof AppSettingsSettingsAppearanceRoute
+  AppSettingsSettingsCaptureRoute: typeof AppSettingsSettingsCaptureRoute
   AppSettingsSettingsCarsRoute: typeof AppSettingsSettingsCarsRoute
   AppSettingsSettingsContactsRoute: typeof AppSettingsSettingsContactsRoute
   AppSettingsSettingsDangerRoute: typeof AppSettingsSettingsDangerRoute
@@ -1218,6 +1239,7 @@ const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsSettingsAccessRoute: AppSettingsSettingsAccessRoute,
   AppSettingsSettingsAccountRoute: AppSettingsSettingsAccountRoute,
   AppSettingsSettingsAppearanceRoute: AppSettingsSettingsAppearanceRoute,
+  AppSettingsSettingsCaptureRoute: AppSettingsSettingsCaptureRoute,
   AppSettingsSettingsCarsRoute: AppSettingsSettingsCarsRoute,
   AppSettingsSettingsContactsRoute: AppSettingsSettingsContactsRoute,
   AppSettingsSettingsDangerRoute: AppSettingsSettingsDangerRoute,

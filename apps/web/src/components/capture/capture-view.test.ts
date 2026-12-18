@@ -16,6 +16,7 @@ const line = (
   capturedCurrency: null,
   categoryId: null,
   accountId: 'a1',
+  newCard: false,
   ...over,
 })
 

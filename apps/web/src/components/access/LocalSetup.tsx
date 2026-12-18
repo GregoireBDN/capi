@@ -1,6 +1,7 @@
 import {
   Alert,
   AlertDescription,
+  Button,
   Field,
   FieldDescription,
   FieldLabel,
@@ -8,7 +9,7 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from '@capi/ui'
-import { KeyRoundIcon } from 'lucide-react'
+import { DownloadIcon, KeyRoundIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { CopyBlock } from './CopyBlock'
 import {
@@ -21,6 +22,7 @@ import {
   saveServerPath,
   scriptExample,
   SERVER_PATH_PLACEHOLDER,
+  SHORTCUT_URL,
 } from './mcp-setup'
 import type { McpSetup, TokenTarget } from './mcp-setup'
 
@@ -76,6 +78,13 @@ export function Setup({
             text={captureUrl(apiUrl)}
             copiedMessage="Adresse copiée"
           />
+          {/* The shortcut asks for these two once, at install (#1018). */}
+          <Button asChild className="min-h-11 w-full font-medium">
+            <a href={SHORTCUT_URL}>
+              <DownloadIcon aria-hidden />
+              Installer le raccourci «&nbsp;Capi&nbsp;»
+            </a>
+          </Button>
           <CopyBlock label="Essai" text={captureExample(setup)} />
         </>
       ) : target === 'script' ? (

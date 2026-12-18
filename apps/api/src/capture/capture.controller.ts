@@ -1,11 +1,14 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
+  UseFilters,
   UseGuards,
 } from '@nestjs/common'
 import {
@@ -31,6 +34,14 @@ import {
   CaptureResultDto,
   ConfirmCaptureDto,
 } from './dto/capture.dto'
+import {
+  CaptureCardsDto,
+  PhoneCaptureDto,
+  PhoneCaptureResultDto,
+  UpdateCaptureCardDto,
+} from './dto/phone-capture.dto'
+import { PhoneCaptureService } from './phone-capture.service'
+import { PhoneErrorsFilter } from './phone-errors.filter'
 
 @ApiTags('Capture')
 @ApiCookieAuth('token')
@@ -38,7 +49,10 @@ import {
 @UseGuards(JwtGuard)
 @Controller('capture')
 export class CaptureController {
-  constructor(private readonly capture: CaptureService) {}
+  constructor(
+    private readonly capture: CaptureService,
+    private readonly phone: PhoneCaptureService,
+  ) {}
 
   @Post()
   @TokenAccess('capture')
@@ -88,5 +102,68 @@ export class CaptureController {
     @Body() dto: ConfirmCaptureDto,
   ): Promise<void> {
     await this.capture.confirm(id, dto)
+  }
+
+  @Post('phone')
+  @TokenAccess('capture')
+  @UseFilters(PhoneErrorsFilter)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Note a payment the « Capi » shortcut sends as text',
+    description:
+      'For the iPhone shortcut (#1018): a phrase said to Siri or typed (« 8 € café »), or the Apple Pay automation’s text (amount, merchant, card, one per line). Read without floats, noted as one line « à confirmer »; a known card lands on its account. The answer’s `noted` is French, for the phone to show; so are the 400 messages.',
+  })
+  @ApiBody({ type: PhoneCaptureDto })
+  @ApiCreatedResponse({ type: PhoneCaptureResultDto })
+  @ApiBadRequestResponse({
+    description: 'No amount or merchant found, or an invalid amount.',
+  })
+  @ApiForbiddenResponse({ description: 'A read-only token.' })
+  @ApiUnauthorizedResponse({
+    description: 'A revoked or expired key, said in French.',
+  })
+  note(@Body() dto: PhoneCaptureDto): Promise<PhoneCaptureResultDto> {
+    return this.phone.note(dto)
+  }
+
+  @Get('cards')
+  @ApiOperation({
+    summary: 'Cards the Apple Pay shortcut named, with their account',
+    description: 'By name. Never reachable with a capture key.',
+  })
+  @ApiOkResponse({ type: CaptureCardsDto })
+  cards(): Promise<CaptureCardsDto> {
+    return this.phone.cards()
+  }
+
+  @Patch('cards/:id')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Move a card to another account',
+    description: 'Its lines still in « À confirmer » move with it.',
+  })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiBody({ type: UpdateCaptureCardDto })
+  @ApiNoContentResponse()
+  @ApiBadRequestResponse({ description: 'Unknown or archived account.' })
+  @ApiNotFoundResponse()
+  async moveCard(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateCaptureCardDto,
+  ): Promise<void> {
+    await this.phone.moveCard(id, dto.accountId)
+  }
+
+  @Delete('cards/:id')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Forget a card',
+    description: 'Its next payment asks again which account it pays from.',
+  })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiNoContentResponse()
+  @ApiNotFoundResponse()
+  async forgetCard(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    await this.phone.forgetCard(id)
   }
 }
