@@ -17,11 +17,12 @@ function AppearanceRoute() {
   return (
     <div className="@container space-y-6">
       <PageHeader title="Apparence" />
-      <section
-        aria-labelledby={titleId}
-        className="glass-card rounded-card space-y-3 p-3"
-      >
-        <h2 id={titleId} className="text-muted-foreground text-sm font-medium">
+      {/* Flat on the page (direction E, #1097): the pictures are what is tapped. */}
+      <section aria-labelledby={titleId} className="space-y-3">
+        <h2
+          id={titleId}
+          className="text-muted-foreground px-3 text-sm font-medium"
+        >
           Thème
         </h2>
         <ThemeTiles labelledBy={titleId} />
