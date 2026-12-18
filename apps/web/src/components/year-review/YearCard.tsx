@@ -7,10 +7,11 @@ import { yearReviewQuery } from './queries'
 
 /**
  * « Toute l’année » on Bilan (owner's « C · Pleine largeur », 2026-12-18):
- * a wide white card opening the year's review: the year, then its twelve
- * months as bars across the card (no total: the owner, it took the bars'
- * room) (kept up, spent more down), `month` in
- * full colour. Read from `GET /year-review`, nothing computed here.
+ * a wide white card opening the year's review: « Année 2026 › », then its
+ * twelve months as tall bars across the whole card, their initials under
+ * them (no total: the owner, it took the bars' room; « le graphe peut
+ * prendre plus de place »). Kept up, spent more down, `month` in full
+ * colour. Read from `GET /year-review`, nothing computed here.
  */
 export function YearCard({ year, month }: { year: number; month: string }) {
   const review = useQuery({
@@ -22,19 +23,23 @@ export function YearCard({ year, month }: { year: number; month: string }) {
       to={ROUTES.yearReview}
       search={{ year }}
       aria-label={`Bilan de l’année ${year}`}
-      className="glass-card rounded-card focus-visible:ring-ring/50 flex items-center gap-3 px-4 py-3 outline-none focus-visible:ring-[3px]"
+      className="glass-card rounded-card focus-visible:ring-ring/50 block px-4 pt-3 pb-2 outline-none focus-visible:ring-[3px]"
     >
-      <span className="shrink-0">
-        <span className="text-muted-foreground block text-xs">Année</span>
-        <span className="block text-lg leading-tight font-bold tabular-nums">
-          {year}
+      <span className="flex items-center gap-2">
+        <span className="text-lg leading-tight font-bold tabular-nums">
+          Année {year}
         </span>
+        <ChevronRightIcon
+          aria-hidden
+          className="text-muted-foreground ms-auto size-5 shrink-0"
+        />
       </span>
-      {review.data && <MonthBars months={review.data.months} month={month} />}
-      <ChevronRightIcon
-        aria-hidden
-        className="text-muted-foreground size-5 shrink-0"
-      />
+      {review.data && (
+        <>
+          <MonthBars months={review.data.months} month={month} />
+          <MonthInitials months={review.data.months} month={month} />
+        </>
+      )}
     </Link>
   )
 }
@@ -49,14 +54,18 @@ function MonthBars({
   months: YearMonthDto[]
   month: string
 }) {
-  const top = Math.max(...months.map((m) => Math.abs(m.savedCents)), 1)
-  const zero = H * 0.65
+  const up = Math.max(...months.map((m) => m.savedCents), 0)
+  const down = Math.max(...months.map((m) => -m.savedCents), 0)
+  const scale = H / Math.max(up + down, 1)
+  // The zero line sits where the tallest kept and spent-more bars meet,
+  // so a year without a month in the red uses the whole height.
+  const zero = up + down === 0 ? H - 2 : up * scale
   return (
     <svg
       aria-hidden
       viewBox={`0 0 120 ${H}`}
       preserveAspectRatio="none"
-      className="h-10 min-w-0 flex-1 overflow-visible"
+      className="mt-2 block h-20 w-full overflow-visible"
     >
       {months.map((m, i) => {
         const x = i * 10 + 1.5
@@ -73,24 +82,48 @@ function MonthBars({
             />
           )
         }
-        const up = m.savedCents > 0
-        const h = Math.max(
-          (Math.abs(m.savedCents) / top) * (up ? zero : H - zero),
-          2,
-        )
+        const kept = m.savedCents > 0
+        const h = Math.max(Math.abs(m.savedCents) * scale, 2)
         return (
           <rect
             key={m.month}
             x={x}
-            y={up ? zero - h : zero}
+            y={kept ? zero - h : zero}
             width="7"
             height={h}
             rx="2"
-            className={up ? 'fill-chart-savings' : 'fill-chart-expense'}
+            className={kept ? 'fill-chart-savings' : 'fill-chart-expense'}
             opacity={m.month === month ? 1 : 0.35}
           />
         )
       })}
     </svg>
+  )
+}
+
+const INITIALS = 'JFMAMJJASOND'
+
+/** The months' initials under the bars, the shown month in ink. */
+function MonthInitials({
+  months,
+  month,
+}: {
+  months: YearMonthDto[]
+  month: string
+}) {
+  return (
+    <span
+      aria-hidden
+      className="mt-1 grid grid-cols-12 text-center text-[0.6rem]"
+    >
+      {months.map((m, i) => (
+        <span
+          key={m.month}
+          className={m.month === month ? 'font-bold' : 'text-muted-foreground'}
+        >
+          {INITIALS[i]}
+        </span>
+      ))}
+    </span>
   )
 }
