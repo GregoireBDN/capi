@@ -57,11 +57,7 @@ import {
   period,
 } from './import-labels.js'
 
-export {
-  IMPORT_FILE_MAX_BYTES,
-  STANDARD_FORMAT,
-  STANDARD_FORMAT_HELP,
-} from './import-file.js'
+export { STANDARD_FORMAT, STANDARD_FORMAT_HELP } from './import-file.js'
 
 /** Start of the API's 400 for a header no format reads (#431). */
 const UNRECOGNISED = 'Unrecognised CSV format'

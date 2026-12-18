@@ -8,7 +8,7 @@ import { ROUTES } from '#/lib/routes'
  * The pages an account page is opened from (#324): its back link names the
  * page and returns to it, with the month it showed.
  */
-export const ACCOUNT_ORIGINS = [
+const ACCOUNT_ORIGINS = [
   'accounts',
   'crypto',
   'net-worth',

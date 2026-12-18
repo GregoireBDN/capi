@@ -22,7 +22,7 @@ export interface DemoOptions {
   user?: { email: string; name: string; seed: number }
 }
 
-export interface DemoCounts {
+interface DemoCounts {
   accounts: number
   transactions: number
   manualTransactions: number

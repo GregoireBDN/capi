@@ -11,7 +11,7 @@ import {
   type WalletKeyAddressTypeChoice,
 } from '#/database/schema/domain-enums'
 
-export { WALLET_KEY_ADDRESS_TYPE_CHOICES, type WalletKeyAddressTypeChoice }
+export { type WalletKeyAddressTypeChoice }
 
 const CHAINS_DOC = {
   enum: CRYPTO_CHAINS,
@@ -25,7 +25,7 @@ const ADDRESS_TYPE_CHOICE_DOC = {
 } as const
 
 /** Kind of key as pasted: an extended public key, or a single address. */
-export const WALLET_KEY_FORMATS = ['xpub', 'ypub', 'zpub', 'address'] as const
+const WALLET_KEY_FORMATS = ['xpub', 'ypub', 'zpub', 'address'] as const
 export type WalletKeyFormat = (typeof WALLET_KEY_FORMATS)[number]
 
 /** What the last complete scan of a Bitcoin key found in one type (#268). */

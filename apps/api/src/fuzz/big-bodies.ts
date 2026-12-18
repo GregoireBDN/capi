@@ -5,7 +5,7 @@
  */
 
 /** `unit` repeated up to `size` characters, after `head`. */
-export function fill(size: number, head: string, unit: string): string {
+function fill(size: number, head: string, unit: string): string {
   return head + unit.repeat(Math.floor((size - head.length) / unit.length))
 }
 

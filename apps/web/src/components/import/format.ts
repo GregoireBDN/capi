@@ -1,4 +1,5 @@
 import type { ImportSummaryDto, ParseIssueDto } from '#/api'
+import { monthOf } from '#/lib/calendar'
 import { format, parseISO } from 'date-fns'
 import { plural } from '#/lib/plural'
 
@@ -159,18 +160,13 @@ const ISSUE_FIELDS: [RegExp, string[]][] = [
  * The fields a parse issue blames ("Invalid balance; Missing label" →
  * balance, label): their cells are shown in red (#433).
  */
-export function issueFields(message: string): Set<string> {
+function issueFields(message: string): Set<string> {
   const fields = new Set<string>()
   for (const part of message.split(';').map((p) => p.trim())) {
     const match = ISSUE_FIELDS.find(([pattern]) => pattern.test(part))
     match?.[1].forEach((field) => fields.add(field))
   }
   return fields
-}
-
-/** `2026-03-02` → `2026-03`, the month of the Opérations page to open. */
-export function monthOf(date: string): string {
-  return date.slice(0, 7)
 }
 
 /** A piece of an issue sentence: text, or a value from the file (mono). */
@@ -348,7 +344,7 @@ export function formatShortPeriod(
   if (!start || !end) return '—'
   const to = formatShortDay(end, thisYear)
   if (start === end) return to
-  if (start.slice(0, 7) === end.slice(0, 7)) {
+  if (monthOf(start) === monthOf(end)) {
     return `${Number(start.slice(8))} → ${to}`
   }
   return `${formatShortDay(start, end.slice(0, 4))} → ${to}`

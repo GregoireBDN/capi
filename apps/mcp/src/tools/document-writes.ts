@@ -29,14 +29,14 @@ import { defineTool, ToolInputError } from './tool.js'
 import { confirmSchema, PREVIEW_FOOTER, PREVIEW_HEADER } from './write.js'
 
 /** Same limit as the API (`DOCUMENT_MAX_BYTES`). */
-export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024
+const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024
 /**
  * Base64 text sent by Claude: the remote adapter takes 8 MB bodies (#832),
  * so about a 5 MB PDF, plenty for a statement or a payslip.
  */
-export const DOCUMENT_BASE64_MAX = 7 * 1024 * 1024
+const DOCUMENT_BASE64_MAX = 7 * 1024 * 1024
 /** Same limit as the API (`DOCUMENT_TITLE_MAX`). */
-export const DOCUMENT_TITLE_MAX = 120
+const DOCUMENT_TITLE_MAX = 120
 
 const KINDS = ['bank_statement', 'payslip', 'other', 'cancellation'] as const
 

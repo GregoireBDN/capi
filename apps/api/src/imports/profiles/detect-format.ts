@@ -16,13 +16,13 @@ export type DetectedFormat =
 const CIC_KEYS = ['date', 'debit', 'credit', 'libelle'] as const
 
 /** Trailing blank names (a trailing separator) do not count. */
-export function trimHeaderKeys(keys: string[]): string[] {
+function trimHeaderKeys(keys: string[]): string[] {
   const out = [...keys]
   while (out.length > 0 && out[out.length - 1] === '') out.pop()
   return out
 }
 
-export function sameHeader(a: string[], b: string[]): boolean {
+function sameHeader(a: string[], b: string[]): boolean {
   const x = trimHeaderKeys(a)
   const y = trimHeaderKeys(b)
   return x.length === y.length && x.every((key, i) => key === y[i])

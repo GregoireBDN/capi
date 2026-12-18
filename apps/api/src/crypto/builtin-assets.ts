@@ -4,7 +4,7 @@ import type { CryptoAsset } from './price-provider'
  * Common assets offered by the picker when the price API is disabled or
  * unreachable. Ids are CoinGecko ids, so prices can still be fetched later.
  */
-export const BUILTIN_ASSETS: readonly CryptoAsset[] = [
+const BUILTIN_ASSETS: readonly CryptoAsset[] = [
   { id: 'bitcoin', symbol: 'BTC', name: 'Bitcoin', rank: null },
   { id: 'ethereum', symbol: 'ETH', name: 'Ethereum', rank: null },
   { id: 'tether', symbol: 'USDT', name: 'Tether', rank: null },

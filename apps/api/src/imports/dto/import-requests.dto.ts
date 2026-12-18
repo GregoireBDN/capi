@@ -87,14 +87,10 @@ export class PreviewImportFieldsDto {
 
 // --- Identify (#793) --------------------------------------------------------
 
-export const IDENTIFIED_KINDS = [
-  'bank_statement',
-  'payslip',
-  'unknown',
-] as const
+const IDENTIFIED_KINDS = ['bank_statement', 'payslip', 'unknown'] as const
 export type IdentifiedKind = (typeof IDENTIFIED_KINDS)[number]
 
-export const ACCOUNT_MATCHES = ['number', 'kind'] as const
+const ACCOUNT_MATCHES = ['number', 'kind'] as const
 export type AccountMatch = (typeof ACCOUNT_MATCHES)[number]
 
 export class IdentifyBodyDto {
@@ -184,7 +180,7 @@ export class ConflictResolutionDto {
   action!: ConflictAction
 }
 
-export const EXPECTED_DECISIONS = ['end', 'keep', 'delete'] as const
+const EXPECTED_DECISIONS = ['end', 'keep', 'delete'] as const
 export type ExpectedDecision = (typeof EXPECTED_DECISIONS)[number]
 
 export class ExpectedDecisionDto {
@@ -274,7 +270,7 @@ export class CommitImportDto {
 // --- Fixing an unreadable line (#433) ----------------------------------------
 
 /** Longest label typed for a line, as a read row's (`MAX_LABEL_LENGTH`). */
-export const FIXED_LABEL_MAX = 500
+const FIXED_LABEL_MAX = 500
 /** Bound on a typed amount or balance: 10 000 000 000 € in cents. */
 const MAX_FIXED_CENTS = 1_000_000_000_000
 

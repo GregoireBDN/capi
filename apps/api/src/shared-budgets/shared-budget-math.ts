@@ -1,9 +1,9 @@
 import type { PeriodStatus } from '#/coverage/period'
 
 /** Share of a target from which a line is flagged (same rule as budgets). */
-export const SHARED_WARNING_THRESHOLD = 0.8
+const SHARED_WARNING_THRESHOLD = 0.8
 
-export type Member = 'me' | 'partner'
+type Member = 'me' | 'partner'
 
 export type SharedLineStatus = 'under' | 'warning' | 'over'
 

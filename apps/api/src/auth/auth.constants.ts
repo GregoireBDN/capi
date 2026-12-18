@@ -1,3 +1,4 @@
+import { SECOND_MS } from '#/common/durations'
 export const BCRYPT_SALT_ROUNDS = 10
 /** New passwords (sign-up, reset, change): ASVS 2.1.1. Older ones keep working. */
 export const PASSWORD_MIN_LENGTH = 12
@@ -7,7 +8,7 @@ export const PASSWORD_MAX_BYTES = 72
 export const ACCESS_TOKEN_TTL_SECONDS = 60 * 15
 /** Long-lived rotating refresh token — 30 days. */
 export const REFRESH_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 30
-export const REFRESH_TOKEN_TTL_MS = REFRESH_TOKEN_TTL_SECONDS * 1000
+export const REFRESH_TOKEN_TTL_MS = REFRESH_TOKEN_TTL_SECONDS * SECOND_MS
 /**
  * Absolute session lifetime (ASVS 3.3.2): a refresh-token family can be
  * renewed for at most 90 days after its password or passkey sign-in, however

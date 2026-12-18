@@ -1,8 +1,4 @@
-import {
-  useIsMutating,
-  useMutation,
-  useQueryClient,
-} from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { QueryKey } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 
@@ -17,12 +13,12 @@ import { useEffect, useRef } from 'react'
  */
 
 /** The live step of one page (`portfolio`, or an account id). */
-export function liveRefreshKey(target: string) {
+function liveRefreshKey(target: string) {
   return ['crypto', 'live', target] as const
 }
 
 /** The same page fires the live step again at most this often. */
-export const LIVE_REFRESH_MIN_INTERVAL_MS = 30_000
+const LIVE_REFRESH_MIN_INTERVAL_MS = 30_000
 
 /**
  * Fires `run` once the stored data says a live refresh is due, then writes
@@ -76,11 +72,6 @@ export function useLiveRefresh<T extends { refreshDue: boolean }>({
     mutate()
   }, [due, data, isPending, mutate])
   return isPending
-}
-
-/** Whether a page's live step is running, from anywhere on the page. */
-export function useLiveRefreshing(target: string): boolean {
-  return useIsMutating({ mutationKey: liveRefreshKey(target) }) > 0
 }
 
 /**

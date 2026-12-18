@@ -11,7 +11,7 @@ export interface OpenItem {
   leftCents: number
 }
 
-export interface SuggestedLink {
+interface SuggestedLink {
   receivableId: string
   amountCents: number
 }
@@ -84,7 +84,7 @@ export function suggestRepayment(
 }
 
 /** Folds case and accents, for matching bank labels with a contact's words. */
-export function foldLabel(text: string): string {
+function foldLabel(text: string): string {
   return text
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')

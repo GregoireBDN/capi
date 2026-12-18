@@ -113,9 +113,8 @@ export const oauthAuthorizationCodesTable = pgTable(
   ],
 )
 
-export const OAUTH_TOKEN_KINDS = ['access', 'refresh'] as const
-export type OAuthTokenKind = (typeof OAUTH_TOKEN_KINDS)[number]
-export const oauthTokenKindEnum = pgEnum('oauth_token_kind', OAUTH_TOKEN_KINDS)
+const OAUTH_TOKEN_KINDS = ['access', 'refresh'] as const
+const oauthTokenKindEnum = pgEnum('oauth_token_kind', OAUTH_TOKEN_KINDS)
 
 /**
  * Access and refresh tokens of a grant, as SHA-256 hashes. A refresh token is
@@ -172,5 +171,3 @@ export const oauthAuditTable = pgTable(
 )
 
 export type OAuthClient = typeof oauthClientsTable.$inferSelect
-export type OAuthGrant = typeof oauthGrantsTable.$inferSelect
-export type OAuthToken = typeof oauthTokensTable.$inferSelect

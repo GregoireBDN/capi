@@ -8,7 +8,7 @@ import {
   timestamp,
   varchar,
 } from 'drizzle-orm/pg-core'
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod'
+import {} from 'drizzle-zod'
 import { coreColumns } from '#/database/schema/core.schema'
 import { TERMS_VERSION } from '#/legal'
 
@@ -19,9 +19,8 @@ export const themeEnum = pgEnum('theme', ['light', 'dark', 'auto'])
  * Being admin gives no access to anyone's data, and an admin account holds
  * none (#704, database rule): the owner's money is on a regular account.
  */
-export const USER_ROLES = ['admin', 'user'] as const
-export type UserRole = (typeof USER_ROLES)[number]
-export const userRoleEnum = pgEnum('user_role', USER_ROLES)
+const USER_ROLES = ['admin', 'user'] as const
+const userRoleEnum = pgEnum('user_role', USER_ROLES)
 
 /**
  * The admin account's address (#704): the owner's with `+admin` before the
@@ -38,9 +37,8 @@ export function adminAddress(email: string): string {
  * no passkey, no session or token (refused by the database). `active` once
  * the invitation is accepted on the sign-up page.
  */
-export const USER_STATUSES = ['invited', 'active'] as const
-export type UserStatus = (typeof USER_STATUSES)[number]
-export const userStatusEnum = pgEnum('user_status', USER_STATUSES)
+const USER_STATUSES = ['invited', 'active'] as const
+const userStatusEnum = pgEnum('user_status', USER_STATUSES)
 
 export const usersTable = pgTable(
   'users',
@@ -97,22 +95,7 @@ export const usersTable = pgTable(
     ),
   ],
 )
-
-export const insertUserSchema = createInsertSchema(usersTable).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-  passwordHash: true,
-})
-
-export const selectUserSchema = createSelectSchema(usersTable).omit({
-  passwordHash: true,
-  secondFactorFailures: true,
-  secondFactorBlockedUntil: true,
-})
-
-export type InsertUser = typeof usersTable.$inferInsert
-export type SelectUser = typeof usersTable.$inferSelect
+type SelectUser = typeof usersTable.$inferSelect
 
 /**
  * The columns a response may carry: an explicit allow-list, so the password

@@ -31,7 +31,7 @@ import { defineTool, ToolInputError } from './tool.js'
 import { confirmSchema, PREVIEW_FOOTER, PREVIEW_HEADER } from './write.js'
 
 /** Same limits as the API (`PAYSLIP_EMPLOYER_MAX`, `PAYSLIP_AMOUNT_MAX_CENTS`). */
-export const PAYSLIP_EMPLOYER_MAX = 80
+const PAYSLIP_EMPLOYER_MAX = 80
 const PAYSLIP_AMOUNT_MAX_CENTS = 100_000_000
 
 const amount = (printed: string) => z.string().describe(`« ${printed} », €`)

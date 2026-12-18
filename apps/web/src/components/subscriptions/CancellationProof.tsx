@@ -62,7 +62,7 @@ export const KEY =
  * letter's tile (blurred under the lock, as receipts) that opens it, with
  * ✕ to take it off (it stays in Documents).
  */
-export function ProofKey({
+function ProofKey({
   item,
   proofId,
   disabled,

@@ -26,7 +26,7 @@ export const OIDC_FETCH = Symbol('OIDC_FETCH')
 export type OidcFetch = typeof fetch
 
 /** Google's endpoints (its discovery document, kept here: no call to find them). */
-export function googleProvider(
+function googleProvider(
   clientId: string,
   clientSecret: string,
 ): OidcProviderConfig {
@@ -78,3 +78,6 @@ export function drivePickerFromEnv(values: {
     appId: values.GOOGLE_PROJECT_NUMBER,
   }
 }
+
+/** A provider's token, keys or userinfo request gets this long (ms). */
+export const OIDC_FETCH_TIMEOUT_MS = 10_000

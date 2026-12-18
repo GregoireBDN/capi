@@ -40,7 +40,7 @@ import { SplitKeySheet } from './SplitKeySheet'
  * its share of the balance, « Libre » last, « Déplacer »; the warning when
  * the balance is under its envelopes; then the split key.
  */
-export function AccountEnvelopesCard({
+function AccountEnvelopesCard({
   accountId,
   writable,
 }: {

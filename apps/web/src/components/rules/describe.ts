@@ -59,26 +59,11 @@ export function describeAmount(
 }
 
 /** Account condition in words, or null when the rule applies to every account. */
-export function describeAccount(
+function describeAccount(
   rule: Pick<CategorizationRuleDto, 'accountId'>,
   accounts: readonly AccountDto[],
 ): string | null {
   if (rule.accountId === null) return null
   const account = accounts.find((a) => a.id === rule.accountId)
   return account ? `compte ${account.name}` : 'un compte supprimé'
-}
-
-export type RuleCategoryProblem = 'archived' | 'deleted' | null
-
-/**
- * Why a rule's target category needs attention: archived (the rule still
- * files transactions under it) or gone from the list.
- */
-export function categoryProblem(
-  rule: Pick<CategorizationRuleDto, 'categoryId'>,
-  categories: readonly CategoryDto[],
-): RuleCategoryProblem {
-  const category = categories.find((c) => c.id === rule.categoryId)
-  if (!category) return 'deleted'
-  return category.archivedAt ? 'archived' : null
 }

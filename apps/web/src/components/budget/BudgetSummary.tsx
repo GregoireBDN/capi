@@ -8,8 +8,6 @@ import { PeriodLabelNote } from '#/components/month'
 import { formatWholeEuros } from '#/lib/money'
 import { BudgetTalkBar } from './BudgetTalkBar'
 
-export { WARNING_THRESHOLD } from './amount'
-
 /**
  * Budget's big figure (#434, the owner's « A. Le chiffre réponse »): what
  * is left to spend this month (or the overrun), the budget's own share

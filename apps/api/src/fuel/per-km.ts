@@ -19,7 +19,7 @@ export interface Habit {
 }
 
 /** « + trajet »: a habit made once more, maybe in the other car. */
-export interface ExtraTrip {
+interface ExtraTrip {
   habitId: string
   carId: string | null
 }
@@ -82,7 +82,7 @@ export function monthTolls(
 }
 
 /** Fills a car needs over the window before its cost is measured. */
-export const MEASURED_MIN_FILLS = 2
+const MEASURED_MIN_FILLS = 2
 
 /**
  * A car's cost per km in tenths of a cent: measured (its fills ÷ the km

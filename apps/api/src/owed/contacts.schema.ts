@@ -74,5 +74,3 @@ export const contactsTable = pgTable(
     ),
   ],
 )
-
-export type SelectContact = typeof contactsTable.$inferSelect

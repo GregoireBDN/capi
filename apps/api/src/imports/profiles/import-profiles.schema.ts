@@ -22,7 +22,7 @@ import {
   DECIMAL_SEPARATORS,
 } from './profile.types'
 
-export const importProfileTargetEnum = pgEnum(
+const importProfileTargetEnum = pgEnum(
   'import_profile_target',
   IMPORT_PROFILE_TARGETS,
 )
@@ -111,4 +111,3 @@ export const importProfilesTable = pgTable(
 )
 
 export type SelectImportProfile = typeof importProfilesTable.$inferSelect
-export type InsertImportProfile = typeof importProfilesTable.$inferInsert

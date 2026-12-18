@@ -21,14 +21,14 @@ export interface PdfChildRequest {
 }
 
 /** A piece of text as pdf.js gives it, in PDF points from the top left. */
-export interface PdfChildItem {
+interface PdfChildItem {
   x: number
   y: number
   width: number
   text: string
 }
 
-export interface PdfChildPage {
+interface PdfChildPage {
   width: number
   height: number
   items: PdfChildItem[]

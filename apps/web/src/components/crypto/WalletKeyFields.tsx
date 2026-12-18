@@ -74,7 +74,7 @@ export function walletKeyBody(values: WalletKeyValues): WalletKeyInputDto {
 }
 
 /** "Où trouver ma clé ?": where the chosen wallet shows its public keys. */
-export function WalletKeyHelp({ provider }: { provider?: string }) {
+function WalletKeyHelp({ provider }: { provider?: string }) {
   const steps = WALLET_KEY_HELP[provider ?? ''] ?? WALLET_KEY_HELP.default
   return (
     <details className="group text-sm">

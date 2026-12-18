@@ -13,11 +13,11 @@ import { envelopeKeys } from './budget-lines'
 import { unwrap } from '#/lib/queries'
 
 /** Months of each budget's history, shown in its sheet. */
-export const HISTORY_MONTHS = 6
+const HISTORY_MONTHS = 6
 /** Full months averaged by "Proposer des budgets". */
 export const SUGGEST_MONTHS = 3
 
-export const budgetKeys = {
+const budgetKeys = {
   all: ['budgets'] as const,
   month: (month: string | undefined) =>
     ['budgets', 'month', month ?? 'default'] as const,

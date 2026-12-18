@@ -24,7 +24,7 @@ const counterpartAccounts = alias(accountsTable, 'counterpart_accounts')
 const paidByContacts = alias(contactsTable, 'paid_by_contacts')
 
 /** Columns of a transaction as the API returns it (account name, category). */
-export const transactionColumns = {
+const transactionColumns = {
   id: transactionsTable.id,
   accountId: transactionsTable.accountId,
   accountName: accountsTable.name,

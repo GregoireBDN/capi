@@ -23,10 +23,10 @@ import { defineTool, ToolInputError } from './tool.js'
 import { confirmSchema, PREVIEW_FOOTER, PREVIEW_HEADER } from './write.js'
 
 /** Longest note of a month (`MONTH_CLOSE_NOTES_MAX` of the API). */
-export const MONTH_NOTES_MAX = 4000
+const MONTH_NOTES_MAX = 4000
 
 /** Months closed by one call at most (each preview reads the month's review). */
-export const MAX_MONTHS_PER_CALL = 24
+const MAX_MONTHS_PER_CALL = 24
 
 const REOPEN_HINT =
   "Pour rouvrir un mois : dans l'application, Bilan du mois › Rouvrir (aucun outil MCP ne rouvre un mois)."

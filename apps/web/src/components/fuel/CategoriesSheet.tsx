@@ -23,7 +23,7 @@ import {
 import { categoriesQuery } from '#/lib/queries'
 
 /** The expense categories, fuel-like names first (Carburant, Essence…). */
-export function fuelCandidates(categories: readonly CategoryDto[]) {
+function fuelCandidates(categories: readonly CategoryDto[]) {
   const fuelLike = (category: CategoryDto) =>
     /carbu|essence|gasoil|diesel|fuel|plein/i.test(category.name)
   return categories

@@ -27,7 +27,7 @@ export const unlinkAdvance = (id: string) =>
   )
 
 /** What is left to pay ahead on each charge. */
-export function advanceItems(charges: readonly ExpectedRepaymentDto[]) {
+function advanceItems(charges: readonly ExpectedRepaymentDto[]) {
   return charges.map((charge) => ({
     recurringItemId: charge.recurringItemId,
     month: charge.month,

@@ -5,7 +5,6 @@ import {
   NotFoundException,
 } from '@nestjs/common'
 import { and, eq, inArray, ne, sql } from 'drizzle-orm'
-import { DatabaseService } from '#/database/database.service'
 import {
   contactsTable,
   receivablePaymentsTable,
@@ -21,14 +20,10 @@ import type {
   RepaymentSuggestionDto,
 } from './dto/owed.dto'
 import { RepaymentOptionsDto } from './dto/repayment-options.dto'
-import {
-  LinkedService,
-  MIRRORED_PAYMENT_MESSAGE,
-} from './linked/linked.service'
+import { MIRRORED_PAYMENT_MESSAGE } from './linked/linked.service'
 import { giveWayToRepayment } from './linked/linked-settled'
 import { OFFSET_PAYMENT_MESSAGE } from './offsets.service'
 import {
-  type Db,
   type Executor,
   type Line,
   type ReceivableRow,
@@ -37,8 +32,7 @@ import {
   receivableRows,
   syncLinked,
   toReceivables,
-  type Tx,
-  writeOwed,
+  OwedStore,
 } from './owed-store'
 import { linkedFromLine, usedOnLine } from './line-usage'
 import { leftCents } from '#/common/receivable-state.rules'
@@ -62,20 +56,7 @@ export interface RepaymentOptionsQuery {
 }
 
 @Injectable()
-export class RepaymentsService {
-  constructor(
-    private readonly database: DatabaseService,
-    private readonly linked: LinkedService,
-  ) {}
-
-  private get db(): Db {
-    return this.database.db
-  }
-
-  private write<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
-    return writeOwed(this.database, this.linked, fn)
-  }
-
+export class RepaymentsService extends OwedStore {
   // --- Repayments -----------------------------------------------------------
 
   /**

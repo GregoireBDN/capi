@@ -12,6 +12,7 @@ import {
   UserIcon,
   UsersIcon,
   UsersRoundIcon,
+  ZapIcon,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { UserDto } from '#/api/types.gen'
@@ -84,6 +85,13 @@ export function SettingsPage({ user }: { user: UserDto }) {
               icon={BlocksIcon}
               tone="info"
               title="Modules"
+            />
+            {/* The iPhone shortcut: Apple Pay and Siri (#1018). */}
+            <SettingsLinkRow
+              to={ROUTES.settingsCapture}
+              icon={ZapIcon}
+              tone="info"
+              title="Saisie automatique"
             />
           </SettingsSection>
         )}

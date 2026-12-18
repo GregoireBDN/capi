@@ -70,7 +70,6 @@
     "@nestjs/schematics": "^11.0.0",
     "@nestjs/testing": "11.2.4",
     "@swc/core": "^1.15.33",
-    "@types/bcryptjs": "^3.0.0",
     "@types/node": "^22.10.2",
     "@types/react": "^19.2.0",
     "@types/web-push": "^3.6.4",

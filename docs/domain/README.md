@@ -24,6 +24,7 @@ Each feature's details, moved out of [`CLAUDE.md`](../../CLAUDE.md) by #422 so t
 | [`crypto-pages.md`](crypto-pages.md)                 | Stored first and live second, daily values, the Crypto page                                                      |
 | [`imports.md`](imports.md)                           | Undoing an import, reconciliation, the spreadsheet history import                                                |
 | [`import-formats.md`](import-formats.md)             | The standard CSV formats (cash, investments), import profiles per source, unknown files                          |
+| [`phone-capture.md`](phone-capture.md)               | The « Capi » iPhone shortcut (#1018): Siri and Apple Pay text, cards and their account, signing                   |
 | [`categorization.md`](categorization.md)             | Rule order, the review queue, categories and seed data                                                           |
 | [`data-key.md`](data-key.md)                         | Each user's data key (ADR 0011 B1, #745): wrappers, session cookie, recovery key, resets                         |
 | [`documents.md`](documents.md)                       | The document vault (#789): encrypted files, the 5-minute lock, quota, export and deletion                        |

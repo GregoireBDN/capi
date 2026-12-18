@@ -22,17 +22,17 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core'
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod'
+import {} from 'drizzle-zod'
 import { coreColumns } from '#/database/schema/core.schema'
 import { userText } from '#/database/schema/encrypted'
 
-export const accountTypeEnum = pgEnum('account_type', ACCOUNT_TYPES)
-export const snapshotSourceEnum = pgEnum('snapshot_source', SNAPSHOT_SOURCES)
-export const cryptoAccountSourceEnum = pgEnum(
+const accountTypeEnum = pgEnum('account_type', ACCOUNT_TYPES)
+const snapshotSourceEnum = pgEnum('snapshot_source', SNAPSHOT_SOURCES)
+const cryptoAccountSourceEnum = pgEnum(
   'crypto_account_source',
   CRYPTO_ACCOUNT_SOURCES,
 )
-export const cryptoExchangeProviderEnum = pgEnum(
+const cryptoExchangeProviderEnum = pgEnum(
   'crypto_exchange_provider',
   CRYPTO_EXCHANGE_PROVIDERS,
 )
@@ -192,25 +192,6 @@ export const balanceSnapshotsTable = pgTable(
   ],
 )
 
-export const insertAccountSchema = createInsertSchema(accountsTable).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-})
-export const selectAccountSchema = createSelectSchema(accountsTable)
-
-export const insertBalanceSnapshotSchema = createInsertSchema(
-  balanceSnapshotsTable,
-).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-})
-export const selectBalanceSnapshotSchema = createSelectSchema(
-  balanceSnapshotsTable,
-)
-
 export type InsertAccount = typeof accountsTable.$inferInsert
 export type SelectAccount = typeof accountsTable.$inferSelect
-export type InsertBalanceSnapshot = typeof balanceSnapshotsTable.$inferInsert
 export type SelectBalanceSnapshot = typeof balanceSnapshotsTable.$inferSelect

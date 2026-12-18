@@ -1,4 +1,4 @@
-import { shiftMonth } from '#/common/calendar'
+import { shiftMonth, monthOf } from '#/common/calendar'
 
 /** Longest projection: past ten years a reserve is said never full. */
 export const RESERVES_HORIZON_MONTHS = 120
@@ -105,7 +105,7 @@ export function dueShare(
     return null
   }
   const [y1, m1] = currentMonth.split('-').map(Number)
-  const [y2, m2] = dueDate.slice(0, 7).split('-').map(Number)
+  const [y2, m2] = monthOf(dueDate).split('-').map(Number)
   const months = (y2 - y1) * 12 + (m2 - m1)
   if (months < 1) return remainingCents
   return Math.ceil(remainingCents / months / 100) * 100

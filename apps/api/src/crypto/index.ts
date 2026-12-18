@@ -4,7 +4,6 @@ export type { Carried } from './cost-basis'
 export {
   dayRange,
   exchangeLinesByDay,
-  msUntilNextClose,
   parisDayEnd,
   valueDay,
 } from './daily-close/daily-values'

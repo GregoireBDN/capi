@@ -63,6 +63,3 @@ export const budgetsTable = pgTable(
     ),
   ],
 )
-
-export type InsertBudget = typeof budgetsTable.$inferInsert
-export type SelectBudget = typeof budgetsTable.$inferSelect

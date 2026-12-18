@@ -35,27 +35,25 @@ function createServerClient() {
  * are appended to this response, so the browser keeps the rotated pair and the
  * page renders without a detour through `/auth`.
  */
-export const getMe = createServerFn().handler(
-  async (): Promise<UserDto | null> => {
-    const session = await resolveServerSession(getRequestCookieHeader(), {
-      apiUrl: serverApiUrl(),
-      clientIp: serverClientIp(),
-      edge: serverEdge(),
-    })
-    if (session.setCookies.length > 0) {
-      // Through the helper: `getResponseHeaders()` is a read-only snapshot
-      // since Start 1.169, so appending to it would drop the cookies.
-      appendResponseHeader('set-cookie', session.setCookies)
-      setRequestCookieHeader(session.cookieHeader)
-    }
-    // The API could not tell (429, 5xx, unreachable): the error page with
-    // « Réessayer », never the login page (#292).
-    if (session.unavailable !== undefined) {
-      throw new SessionUnavailableError(session.unavailable)
-    }
-    return session.user
-  },
-)
+const getMe = createServerFn().handler(async (): Promise<UserDto | null> => {
+  const session = await resolveServerSession(getRequestCookieHeader(), {
+    apiUrl: serverApiUrl(),
+    clientIp: serverClientIp(),
+    edge: serverEdge(),
+  })
+  if (session.setCookies.length > 0) {
+    // Through the helper: `getResponseHeaders()` is a read-only snapshot
+    // since Start 1.169, so appending to it would drop the cookies.
+    appendResponseHeader('set-cookie', session.setCookies)
+    setRequestCookieHeader(session.cookieHeader)
+  }
+  // The API could not tell (429, 5xx, unreachable): the error page with
+  // « Réessayer », never the login page (#292).
+  if (session.unavailable !== undefined) {
+    throw new SessionUnavailableError(session.unavailable)
+  }
+  return session.user
+})
 
 /**
  * The current user, or null when signed out. Use this in route guards

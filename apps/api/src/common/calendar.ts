@@ -1,3 +1,4 @@
+import { DAY_MS } from './durations'
 /**
  * The API's one calendar (#813): "today" and "this month" in the app time
  * zone, and arithmetic on calendar days (`YYYY-MM-DD`) and months
@@ -11,14 +12,6 @@
  */
 
 export const APP_TIME_ZONE = 'Europe/Paris'
-
-/**
- * The years a date or a month sent to the API may name (#861), one rule for
- * every route: Postgres has no year 0 (a 500 before), and nothing Capi
- * follows predates 1900 or outlives 2100.
- */
-export const FIRST_YEAR = 1900
-export const LAST_YEAR = 2100
 const YEAR = '(?:19\\d{2}|20\\d{2}|2100)'
 
 /** `YYYY-MM` with a real month, in FIRST_YEAR–LAST_YEAR. */
@@ -33,7 +26,6 @@ export const DAY_PATTERN = new RegExp(
 )
 
 const CALENDAR_DATE = /^(\d{4})-(\d{2})-(\d{2})$/
-const DAY_MS = 86_400_000
 
 const parisDate = new Intl.DateTimeFormat('en-CA', {
   timeZone: APP_TIME_ZONE,
@@ -199,4 +191,12 @@ export function monthsUntil(last: string, count: number): string[] {
   return Array.from({ length: count }, (_, i) =>
     shiftMonth(last, i - count + 1),
   )
+}
+
+/** Characters of a `YYYY-MM` month at the start of a date. */
+const MONTH_LENGTH = 7
+
+/** `2026-03-02` → `2026-03`, the month of a calendar date. */
+export function monthOf(date: string): string {
+  return date.slice(0, MONTH_LENGTH)
 }

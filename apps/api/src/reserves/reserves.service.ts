@@ -20,11 +20,11 @@ import {
 } from './reserves-math'
 
 /** `app_settings` key of the order (array of envelope ids). */
-export const RESERVES_ORDER_KEY = 'reserves.order'
+const RESERVES_ORDER_KEY = 'reserves.order'
 /** `app_settings` key of the cushion (an envelope id). */
-export const RESERVES_CUSHION_KEY = 'reserves.cushion'
+const RESERVES_CUSHION_KEY = 'reserves.cushion'
 /** `app_settings` key of the reserves' own shares ({ envelopeId: cents }). */
-export const RESERVES_ALLOCATION_KEY = 'reserves.allocation'
+const RESERVES_ALLOCATION_KEY = 'reserves.allocation'
 /** Months of history shown (« Historique »), the current one included. */
 const HISTORY_MONTHS = 12
 /** The average whose savings rate is shown, in full months. */

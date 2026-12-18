@@ -26,7 +26,7 @@ import { isTransientStatus, retryDelayMs, sleep } from '#/lib/session-errors'
  * a session from before #217: it is presented as is, and the API moves it to
  * the `__Host-` names when it rotates it.
  */
-export const ACCESS_COOKIES = ['__Host-token', 'token'] as const
+const ACCESS_COOKIES = ['__Host-token', 'token'] as const
 export const REFRESH_COOKIES = [
   '__Host-refresh_token',
   'refresh_token',
@@ -50,7 +50,7 @@ export function findCookie(
   return undefined
 }
 
-export const ME_PATH = '/api/auth/me'
+const ME_PATH = '/api/auth/me'
 export const REFRESH_PATH = '/api/auth/refresh'
 
 /**
@@ -60,8 +60,8 @@ export const REFRESH_PATH = '/api/auth/refresh'
 export const REFRESH_GRACE_MS = 10_000
 
 /** Wait before the one retry of a 429 / 5xx during SSR (`Retry-After` capped). */
-export const SSR_RETRY_BASE_MS = 300
-export const SSR_RETRY_MAX_MS = 2_000
+const SSR_RETRY_BASE_MS = 300
+const SSR_RETRY_MAX_MS = 2_000
 
 export interface ApiTarget {
   /** Origin of the API as seen from the web server, e.g. `http://api:4000`. */

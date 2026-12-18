@@ -30,7 +30,7 @@ import {
 } from '#/components/sheets'
 
 /** « 9,5 » (cts/km) → 95 tenths of a cent; null when empty or wrong. */
-export function parseCostPerKm(text: string): number | null {
+function parseCostPerKm(text: string): number | null {
   const trimmed = text.trim().replace(',', '.')
   if (!/^\d{1,4}(\.\d)?$/.test(trimmed)) return null
   const [whole, tenth = '0'] = trimmed.split('.')

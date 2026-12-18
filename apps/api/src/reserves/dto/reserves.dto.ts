@@ -12,7 +12,7 @@ import { PERIOD_STATUSES, type PeriodStatus } from '#/coverage'
 import { MAX_AMOUNT_CENTS } from '#/savings'
 
 /** At most this many ids in a saved order. */
-export const RESERVES_ORDER_MAX = 200
+const RESERVES_ORDER_MAX = 200
 
 /* ============================================================================
  * BODIES
@@ -179,7 +179,7 @@ export class ReservesMovedDto {
   movedCents!: number
 }
 
-export const MONTHLY_SOURCES = ['target', 'lastMonth', 'average'] as const
+const MONTHLY_SOURCES = ['target', 'lastMonth', 'average'] as const
 export type MonthlySource = (typeof MONTHLY_SOURCES)[number]
 
 export class ReservesHistoryMonthDto {

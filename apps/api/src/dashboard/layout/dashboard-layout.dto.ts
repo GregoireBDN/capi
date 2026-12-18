@@ -19,18 +19,18 @@ import {
 /** Days ahead the « Prochains prélèvements » element looks. */
 export const UPCOMING_DAYS = [7, 30] as const
 /** Which side of the money owed the « Argent dû » element shows. */
-export const OWED_SIDES = ['both', 'owed_to_me', 'i_owe'] as const
+const OWED_SIDES = ['both', 'owed_to_me', 'i_owe'] as const
 export type OwedSide = (typeof OWED_SIDES)[number]
 /**
  * How « Soldes » orders its accounts: the owner's order (its chosen
  * accounts' order, else the accounts'), or by balance, largest or smallest
  * first.
  */
-export const BALANCES_SORTS = ['order', 'desc', 'asc'] as const
+const BALANCES_SORTS = ['order', 'desc', 'asc'] as const
 export type BalancesSort = (typeof BALANCES_SORTS)[number]
 
 /** At most this many accounts or envelopes chosen per element. */
-export const DASHBOARD_CHOICES_MAX = 100
+const DASHBOARD_CHOICES_MAX = 100
 
 /**
  * An element's own scalars. Each type takes only its own: `upcomingDays`

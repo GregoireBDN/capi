@@ -70,6 +70,7 @@ export interface SnapshotResult {
   perAccount: { code: string; name: string; snapshots: number }[]
 }
 
+/** @public Named in cli.ts's exported return type (TS4058). */
 export interface ProposedRuleSummary extends ProposedRule {
   categorySlug: string
 }

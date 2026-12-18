@@ -15,6 +15,13 @@ import { DatabaseService } from '#/database/database.service'
 import { categoriesTable, transactionsTable } from '#/database/schema'
 import { checkDate, defaultAccount, manualDedupeHash } from '#/transactions'
 import { readCapturedAmount } from './capture-amount'
+import {
+  cardKey,
+  checkCardAccount,
+  knownCards,
+  type KnownCard,
+  placeCard,
+} from './capture-cards'
 import type {
   CaptureDto,
   CaptureInboxDto,
@@ -28,7 +35,10 @@ type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 
 /** Where the lines go and the rules that file them, read once a call. */
 interface WriteTarget {
+  /** The first checking account: a line without a known card goes there. */
   accountId: string
+  /** The cards already placed (#1018): their lines go to their account. */
+  cards: Map<string, KnownCard>
   ruleSet: RuleSet
 }
 
@@ -76,11 +86,14 @@ export class CaptureService {
       }
     })
     const lines = await this.db.transaction(async (tx) => {
-      const accountId = await defaultAccount(tx)
-      const ruleSet = await this.rules.loadRuleSet(tx)
+      const target: WriteTarget = {
+        accountId: await defaultAccount(tx),
+        cards: await knownCards(tx),
+        ruleSet: await this.rules.loadRuleSet(tx),
+      }
       const written: CaptureResultDto['lines'] = []
       for (const entry of read) {
-        written.push(await this.write(tx, { accountId, ruleSet }, entry))
+        written.push(await this.write(tx, target, entry))
       }
       return written
     })
@@ -93,7 +106,10 @@ export class CaptureService {
     entry: ReadLine,
   ): Promise<CaptureResultDto['lines'][number]> {
     const { line } = entry
-    const { accountId, ruleSet } = target
+    const { ruleSet } = target
+    const accountId =
+      (line.card && target.cards.get(cardKey(line.card))?.accountId) ??
+      target.accountId
     const t = transactionsTable
     const [existing] = await tx
       .select({ id: t.id })
@@ -164,22 +180,35 @@ export class CaptureService {
       .from(t)
       .where(eq(t.toConfirm, true))
       .orderBy(asc(t.bookingDate), asc(t.createdAt), asc(t.id))
+    const cards = rows.some((row) => row.card !== null)
+      ? await knownCards(this.db)
+      : new Map<string, KnownCard>()
     // `to_confirm` is a captured line's state only (database rule), so
     // every row has its source.
     return {
       lines: rows.flatMap(({ source, ...row }) =>
-        source === null ? [] : [{ ...row, source }],
+        source === null
+          ? []
+          : [
+              {
+                ...row,
+                source,
+                newCard: row.card !== null && !cards.has(cardKey(row.card)),
+              },
+            ],
       ),
     }
   }
 
   /**
    * Takes a line out of « À confirmer », filed in `categoryId` when given
-   * (its kind follows the category, #368).
+   * (its kind follows the category, #368), on `accountId` when given: a
+   * line's card is then placed on that account (#1018).
    */
   async confirm(id: string, dto: ConfirmCaptureDto): Promise<void> {
     await this.db.transaction(async (tx) => {
       const t = transactionsTable
+      if (dto.accountId) await this.moveLine(tx, id, dto.accountId)
       if (dto.categoryId) {
         const [category] = await tx
           .select({ id: categoriesTable.id })
@@ -199,5 +228,18 @@ export class CaptureService {
         .returning({ id: t.id })
       if (!row) throw new NotFoundException('No captured line to confirm')
     })
+  }
+
+  /** A waiting line onto the account it came from, with its card if any. */
+  private async moveLine(tx: Tx, id: string, accountId: string) {
+    const t = transactionsTable
+    const [line] = await tx
+      .select({ card: t.captureCard })
+      .from(t)
+      .where(and(eq(t.id, id), eq(t.toConfirm, true)))
+    if (!line) throw new NotFoundException('No captured line to confirm')
+    if (line.card !== null) return placeCard(tx, line.card, accountId)
+    await checkCardAccount(tx, accountId)
+    await tx.update(t).set({ accountId }).where(eq(t.id, id))
   }
 }

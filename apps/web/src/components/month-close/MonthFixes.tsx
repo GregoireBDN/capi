@@ -64,7 +64,7 @@ export function useFixesLeft(
  * (budget and savings are read on the answer, never ticked), « Cohérence
  * des chiffres » once its checks have answered with a finding or failed.
  */
-export function fixesLeft(
+function fixesLeft(
   review: MonthCloseDto,
   integrity: IntegrityState,
 ): Fix[] {

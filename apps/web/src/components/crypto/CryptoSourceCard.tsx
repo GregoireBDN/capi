@@ -65,7 +65,7 @@ const syncedAtFormat = new Intl.DateTimeFormat('fr-FR', {
 })
 
 /** "Dernier import : jamais" / "Dernière synchronisation : 5 novembre…". */
-export function syncedAtText(
+function syncedAtText(
   account: AccountDto,
   syncedAt: string | null = account.cryptoSyncedAt,
 ): string {

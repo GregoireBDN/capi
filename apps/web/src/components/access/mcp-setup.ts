@@ -89,29 +89,26 @@ export function scriptExample({
   ].join(' \\\n')
 }
 
-/** Where a capture key sends payments (#1017). */
+/**
+ * Where the « Capi » shortcut sends a payment with the capture key (#1018):
+ * the phrase said to Siri or the Apple Pay automation's text.
+ */
 export function captureUrl(apiUrl: string): string {
-  return `${apiUrl}/api/capture`
+  return `${apiUrl}/api/capture/phone`
 }
 
+/** The « Capi » shortcut, signed for any iPhone (#1018, `apps/web/shortcuts/`). */
+export const SHORTCUT_URL = '/shortcuts/Capi.shortcut'
+
 /**
- * One payment sent with a capture key (#1017), as a Shortcut will (#1018):
- * the amount as typed, the merchant, the source and a key of its own.
+ * One payment sent with a capture key, as the shortcut does when Siri
+ * hears « 8 € café » (#1018).
  */
 export function captureExample({
   apiUrl,
   token,
 }: Pick<McpSetup, 'apiUrl' | 'token'>): string {
-  const body = JSON.stringify({
-    lines: [
-      {
-        amount: '12,40',
-        merchant: 'Boulangerie',
-        source: 'apple_pay',
-        key: 'essai-0001',
-      },
-    ],
-  })
+  const body = JSON.stringify({ text: '8 € café', source: 'dictation' })
   return [
     `curl -X POST -H ${shellQuote(`Authorization: Bearer ${token}`)}`,
     `  -H 'Content-Type: application/json'`,

@@ -19,9 +19,9 @@ import type {
 } from './wallet-sync/chain-provider'
 import { chainOfPlatform } from './wallet-sync/chains'
 
-export const DEFAULT_PRICE_API_URL = 'https://api.coingecko.com/api/v3'
+const DEFAULT_PRICE_API_URL = 'https://api.coingecko.com/api/v3'
 /** Requests are abandoned after this long. */
-export const PRICE_API_TIMEOUT_MS = 5_000
+const PRICE_API_TIMEOUT_MS = 5_000
 const MAX_BODY_LENGTH = 1_000_000
 const SEARCH_LIMIT = 10
 

@@ -7,7 +7,7 @@ import { makePdf, type PdfTextPiece } from './make-pdf'
  * with made-up accounts, labels and amounts. Never copy a real statement.
  */
 
-export interface FixtureRow {
+interface FixtureRow {
   /** `dd/mm/yyyy`. */
   date: string
   valueDate?: string
@@ -112,7 +112,7 @@ function widthOf(text: string, size = SIZE): number {
 }
 
 /** `-123456` → `1.234,56` (CIC prints the sign as the column). */
-export function cicAmount(cents: number): string {
+function cicAmount(cents: number): string {
   const abs = Math.abs(cents)
   const units = Math.floor(abs / 100)
     .toString()

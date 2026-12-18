@@ -25,7 +25,7 @@ import type { ParsedRow } from '#/imports/parsers/parsed-row'
  *   mismatch were found, so it is only meaningful when `checked` is true.
  */
 
-export interface ContinuityGap {
+interface ContinuityGap {
   /** Line of the row whose balance does not follow. */
   lineNumber: number
   /** Balance this row should have had. */

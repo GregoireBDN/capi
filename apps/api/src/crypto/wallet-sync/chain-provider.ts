@@ -1,5 +1,6 @@
 import type { CryptoChain } from '#/database/schema/domain-enums'
 import { JSON_NUMBER_MARK, quoteJsonNumbers } from '#/common/decimal'
+import { HOUR_MS, SECOND_MS } from '#/common/durations'
 
 /**
  * Read-only sources of on-chain balances, behind interfaces so the endpoints
@@ -104,7 +105,7 @@ export class ChainProviderError extends Error {
 }
 
 /** A `Retry-After` beyond this is read as this (a broken or hostile value). */
-export const MAX_RETRY_AFTER_MS = 60 * 60_000
+export const MAX_RETRY_AFTER_MS = HOUR_MS
 
 /**
  * A `Retry-After` header (delay in seconds or HTTP date) in ms from `now`,
@@ -118,7 +119,7 @@ export function parseRetryAfter(
   const value = header.trim()
   let ms: number
   if (/^\d+$/.test(value)) {
-    ms = Number(value) * 1000
+    ms = Number(value) * SECOND_MS
   } else {
     // An HTTP date names its day and month (`Wed, 21 Oct 2015 07:28:00 GMT`).
     const at = /^[A-Za-z]{3}, /.test(value) ? Date.parse(value) : NaN

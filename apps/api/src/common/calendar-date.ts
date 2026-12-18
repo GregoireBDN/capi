@@ -13,8 +13,6 @@ import {
 
 import { DAY_PATTERN, isCalendarDate } from './calendar'
 
-export { isCalendarDate }
-
 /** Route parameter pipe: rejects anything but an existing calendar date. */
 export class ParseCalendarDatePipe implements PipeTransform<string, string> {
   transform(value: string): string {

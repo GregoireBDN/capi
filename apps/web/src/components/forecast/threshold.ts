@@ -10,7 +10,7 @@ import { getMovedItem } from '#/lib/legacy-storage'
  */
 
 export const THRESHOLD_STORAGE_KEY = 'capi.forecast.thresholdCents'
-export const DEFAULT_THRESHOLD_CENTS = 0
+const DEFAULT_THRESHOLD_CENTS = 0
 /** The API's bound: ±1 000 000 000 €. */
 export const THRESHOLD_LIMIT = 100_000_000_000
 const CHANGE_EVENT = 'capi:forecast-threshold'

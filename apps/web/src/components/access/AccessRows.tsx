@@ -70,7 +70,7 @@ export function AccessRow({
           <span className="block truncate text-[15px] font-semibold">
             {access.name}
           </span>
-          <span className="text-muted-foreground block text-[13px] whitespace-nowrap">
+          <span className="text-muted-foreground block truncate text-[13px]">
             <UseLine access={access} now={now} />
           </span>
         </span>

@@ -79,7 +79,7 @@ function candidatesQuery(q: string, today: string) {
  * The debits not paying a prepaid plan yet, the largest of each payee only
  * (twelve rents would hide the rest), largest first.
  */
-export function largestPerPayee(
+function largestPerPayee(
   transactions: readonly TransactionDto[],
 ): TransactionDto[] {
   const seen = new Set<string>()

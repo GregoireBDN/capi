@@ -17,7 +17,7 @@ import { driveBackPath, isDriveMessage, withoutDriveMarks } from './protocol'
 import type { DriveAccept } from './protocol'
 
 /** Drive is set up on this server (never on staging, previews, local runs). */
-export const driveAvailableQuery = {
+const driveAvailableQuery = {
   queryKey: ['drive', 'available'] as const,
   queryFn: async () =>
     (await unwrap(driveControllerPicker({ throwOnError: false }))).available,

@@ -1,4 +1,5 @@
 import type { RecurringCadence, RecurringItemDto } from '#/api/types.gen'
+import { DAY_MS } from '#/lib/durations'
 import { APP_TIME_ZONE } from '#/lib/calendar'
 import { formatCents } from '#/lib/money'
 
@@ -42,7 +43,7 @@ export const CADENCE_SHORT_LABELS: Record<RecurringCadence, string> = {
 export const HIGH_CONFIDENCE = 0.8
 
 /** Days of the upcoming debits timeline. */
-export const UPCOMING_DAYS = 30
+const UPCOMING_DAYS = 30
 
 const parisDate = new Intl.DateTimeFormat('en-CA', {
   timeZone: APP_TIME_ZONE,
@@ -58,8 +59,6 @@ export function todayInParis(now: Date = new Date()): string {
   return `${get('year')}-${get('month')}-${get('day')}`
 }
 
-const MS_PER_DAY = 86_400_000
-
 function toUtc(date: string): number {
   const [year, month, day] = date.split('-').map(Number)
   return Date.UTC(year, month - 1, day)
@@ -70,11 +69,11 @@ function fromUtc(ms: number): string {
 }
 
 export function daysBetween(from: string, to: string): number {
-  return Math.round((toUtc(to) - toUtc(from)) / MS_PER_DAY)
+  return Math.round((toUtc(to) - toUtc(from)) / DAY_MS)
 }
 
 export function addDays(date: string, days: number): string {
-  return fromUtc(toUtc(date) + days * MS_PER_DAY)
+  return fromUtc(toUtc(date) + days * DAY_MS)
 }
 
 /** `date` + `months`, the day clamped to the month length (Jan 31 → Feb 28). */
@@ -88,7 +87,7 @@ export function addMonths(date: string, months: number): string {
 }
 
 /** The date one period after `date`. */
-export function nextPeriod(date: string, cadence: RecurringCadence): string {
+function nextPeriod(date: string, cadence: RecurringCadence): string {
   switch (cadence) {
     case 'weekly':
       return addDays(date, 7)
@@ -105,7 +104,7 @@ export function nextPeriod(date: string, cadence: RecurringCadence): string {
  * The date one period after `date` for `item`: its prepaid term (#314) when
  * it has one, else its cadence.
  */
-export function periodAfter(
+function periodAfter(
   item: Pick<RecurringItemDto, 'cadence' | 'termMonths'>,
   date: string,
 ): string {
@@ -256,12 +255,6 @@ export function formatAmountPerPeriod(
   return `${approx}${formatCents(item.typicalAmountCents)} / ${CADENCE_UNITS[item.cadence]}`
 }
 
-export function confidenceLabel(confidence: number): string {
-  if (confidence >= HIGH_CONFIDENCE) return 'Fiabilité élevée'
-  if (confidence >= 0.5) return 'Fiabilité moyenne'
-  return 'Fiabilité faible'
-}
-
 export interface UpcomingDebit {
   /** `${itemId}:${date}`. */
   key: string
@@ -387,7 +380,7 @@ const weekday = new Intl.DateTimeFormat('fr-FR', {
 })
 
 /** "août", "septembre 2025" when it is not the year of `today`. */
-export function formatMonth(date: string, today: string): string {
+function formatMonth(date: string, today: string): string {
   const month = longMonth.format(new Date(toUtc(date)))
   return date.slice(0, 4) === today.slice(0, 4)
     ? month

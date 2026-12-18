@@ -1,3 +1,4 @@
+import { monthOf } from '#/common/calendar'
 import type {
   AssistantActionSubject,
   AssistantActionVerb,
@@ -92,7 +93,7 @@ const month =
 /** Something noted in a fuel share's month (`:id` the share). */
 const fuelNoted: Describe = ({ params, body }) => {
   const day = field(body, 'tripOn') ?? field(body, 'month')
-  const value = typeof day === 'string' ? day.slice(0, 7) : ''
+  const value = typeof day === 'string' ? monthOf(day) : ''
   return {
     subject: 'owed',
     verb: 'added',

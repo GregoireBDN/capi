@@ -12,7 +12,7 @@ import {
 } from './alerts.service'
 
 /** A gift card is told about this many days before its last day (#941). */
-export const GIFT_CARD_EXPIRY_NOTICE_DAYS = 14
+const GIFT_CARD_EXPIRY_NOTICE_DAYS = 14
 
 type ExpiringItem = AlertItem & { days: number }
 

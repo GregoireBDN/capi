@@ -14,8 +14,7 @@ import {
   sessionsQuery,
 } from './queries'
 
-export const deviceName = (session: SessionDto) =>
-  session.device ?? 'Appareil inconnu'
+const deviceName = (session: SessionDto) => session.device ?? 'Appareil inconnu'
 
 /** A phone, a tablet or a computer, from the coarse device name. */
 function DeviceIcon({ device }: { device: string | null }) {

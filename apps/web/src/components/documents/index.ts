@@ -18,7 +18,6 @@ export {
   PILL,
   RECEIPT_ACCEPT,
   RECEIPT_MAX_BYTES,
-  ReceiptField,
   ReceiptFieldIfOn,
   ReceiptThumb,
   ReceiptViewer,

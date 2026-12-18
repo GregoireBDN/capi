@@ -29,12 +29,7 @@ import type {
 } from './detect-types'
 
 export type * from './detect-types'
-export {
-  INTERMEDIARY_MERCHANT_KEYS,
-  seriesKey,
-  seriesMerchantKey,
-} from '#/common/labels/series-key'
-export { samePrice } from './detect-amounts'
+export { seriesKey, seriesMerchantKey } from '#/common/labels/series-key'
 
 /**
  * Detection of recurring transactions (subscriptions, rent, salary, ...).
@@ -101,14 +96,14 @@ export const CADENCE_SPECS: Record<RecurringCadence, CadenceSpec> = {
 }
 
 /** Series below this confidence are not suggested. */
-export const MIN_CONFIDENCE = 0.3
+const MIN_CONFIDENCE = 0.3
 /** A series is inactive after this many periods without an occurrence. */
 export const STALE_PERIODS = 1.5
 
 // --- Grouping ---------------------------------------------------------------
 
 /** Transfers between own accounts and one-offs never make a series. */
-export function isEligible(transaction: RecurringTransaction): boolean {
+function isEligible(transaction: RecurringTransaction): boolean {
   return (
     transaction.kind !== 'transfer' &&
     !transaction.isOneOff &&
@@ -404,7 +399,7 @@ function mostFrequent<T>(values: readonly (T | null)[]): T | null {
  * Best series of a group: the cadence with the highest confidence (then the
  * longest run) among those that qualify; null when none does.
  */
-export function detectGroup(
+function detectGroup(
   group: Readonly<TransactionGroup>,
   asOf: string,
 ): DetectedSeries | null {

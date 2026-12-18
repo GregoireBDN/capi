@@ -5,7 +5,7 @@ import { formatWholeEuros } from '#/lib/money'
 import { Gauge } from './EnvelopeAvatar'
 
 /** What an itemised envelope already counts: paid (any way) + held. */
-export function estimateProgress(
+function estimateProgress(
   envelope: EnvelopeDetailDto,
   estimate: EnvelopeEstimateDto,
 ) {
@@ -64,7 +64,7 @@ export function EnvelopeProgress({
  * paler, over a tint; under it two chips, ✓ what is paid and a piggy bank
  * for what is set aside (the words only on hover and for screen readers).
  */
-export function EstimateProgress({
+function EstimateProgress({
   envelope,
   estimate,
   color,

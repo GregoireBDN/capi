@@ -11,7 +11,7 @@ export interface Person {
 }
 
 /** Case- and accent-insensitive key of a name. */
-export function nameKey(name: string): string {
+function nameKey(name: string): string {
   return name
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')

@@ -41,7 +41,7 @@ const text = z
 /** Only `true` is meaningful for the toggles; anything else is "off". */
 const flag = z.literal(true).optional().catch(undefined)
 
-export const transactionsSearchSchema = z.object({
+const transactionsSearchSchema = z.object({
   month: z
     .string()
     .refine((value) => value === ALL_MONTHS || isMonth(value))

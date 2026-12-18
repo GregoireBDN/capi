@@ -27,9 +27,9 @@ import type { LinkedFlow } from './performance'
 /** Month ends estimated after the latest real value, at most. */
 export const MAX_ESTIMATED_MONTHS = 12
 /** The yearly pace is capped at ± this many percent. */
-export const MAX_YEARLY_RATE_PERCENT = 10n
+const MAX_YEARLY_RATE_PERCENT = 10n
 /** Two real values closer than this give no pace (too noisy). */
-export const MIN_RATE_DAYS = 28
+const MIN_RATE_DAYS = 28
 
 /** The types whose value grows at their own pace. */
 const GROWING_TYPES: readonly AccountType[] = [

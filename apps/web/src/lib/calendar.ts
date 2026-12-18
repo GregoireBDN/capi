@@ -124,3 +124,11 @@ export function ofMonth(month: string): string {
     .replace(/\s\d{4}$/, '')
   return /^[aeiouy]/.test(word) ? `d’${word}` : `de ${word}`
 }
+
+/** Characters of a `YYYY-MM` month at the start of a date. */
+const MONTH_LENGTH = 7
+
+/** `2026-03-02` → `2026-03`, the month of a calendar date. */
+export function monthOf(date: string): string {
+  return date.slice(0, MONTH_LENGTH)
+}

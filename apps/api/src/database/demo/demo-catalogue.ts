@@ -222,9 +222,7 @@ export {
   CRYPTO_MONTHLY_CENTS,
   HAND_FILED,
   mealVoucherRows,
-  MEAL_VOUCHER_CREDIT_LABEL,
   REVIEW_WINDOW_DAYS,
   RULES,
   type DraftRow,
-  type RuleSpec,
 }

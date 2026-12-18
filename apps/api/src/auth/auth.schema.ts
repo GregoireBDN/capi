@@ -45,19 +45,16 @@ export const emailVerificationTokensTable = pgTable(
  * suspended the account, #560) and `incident` (every session ended by the
  * incident runbook, #570). Null before #292.
  */
-export const REFRESH_TOKEN_REVOKE_REASONS = [
-  'rotated',
-  'superseded',
-  'reuse',
-  'lifetime',
-  'logout',
-  'signed_out',
-  'password',
-  'suspended',
-  'incident',
-] as const
 export type RefreshTokenRevokeReason =
-  (typeof REFRESH_TOKEN_REVOKE_REASONS)[number]
+  | 'rotated'
+  | 'superseded'
+  | 'reuse'
+  | 'lifetime'
+  | 'logout'
+  | 'signed_out'
+  | 'password'
+  | 'suspended'
+  | 'incident'
 
 /**
  * Rotating refresh tokens. Each row is one refresh token in a session:
@@ -138,10 +135,6 @@ export const refreshTokensTable = pgTable(
     ),
   ],
 )
-
-export type PasswordResetToken = typeof passwordResetTokensTable.$inferSelect
-export type EmailVerificationToken =
-  typeof emailVerificationTokensTable.$inferSelect
 export type RefreshToken = typeof refreshTokensTable.$inferSelect
 
 /**
@@ -199,6 +192,3 @@ export const passwordSignInAttemptsTable = pgTable(
     ),
   ],
 )
-
-export type PasswordSignInAttempts =
-  typeof passwordSignInAttemptsTable.$inferSelect

@@ -62,7 +62,7 @@ const sha256 = (value: string) =>
   crypto.createHash('sha256').update(value).digest('hex')
 
 /** `ABCDE-fghij`, `abcdefghij`, `abcde fghij` → `abcdefghij`. */
-export function normaliseRecoveryCode(code: string): string {
+function normaliseRecoveryCode(code: string): string {
   return code.toLowerCase().replace(/[^a-z0-9]/g, '')
 }
 

@@ -100,6 +100,3 @@ export const emailSignInCodesTable = pgTable(
     check('email_sign_in_codes_expiry', sql`${t.expiresAt} > ${t.createdAt}`),
   ],
 )
-
-export type TotpFactor = typeof totpFactorsTable.$inferSelect
-export type RecoveryCode = typeof recoveryCodesTable.$inferSelect

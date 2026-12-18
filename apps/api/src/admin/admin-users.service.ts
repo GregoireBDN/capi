@@ -15,7 +15,7 @@ import { recordAdminAction } from '#/auth'
 import type { AdminUserDto } from './admin-users.dto'
 import { invitationRemovedAt } from './expired-invitations.job'
 
-export const ADMIN_USERS_ERRORS = {
+const ADMIN_USERS_ERRORS = {
   /** Their own account: from Réglages › Compte, not from the admin page. */
   SELF: 'Not on your own account',
   /** An admin is never suspended or deleted from here. */

@@ -26,7 +26,7 @@ import { needsReauth } from '#/lib/reauth'
 import { ROUTES } from '#/lib/routes'
 
 /** The word typed at the last step, whatever the case. */
-export const DELETE_WORD = 'SUPPRIMER'
+const DELETE_WORD = 'SUPPRIMER'
 
 /**
  * When the data goes (#547): every row the user owns at once, the backups'

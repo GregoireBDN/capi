@@ -28,7 +28,7 @@ import {
 import { MONTH_PATTERN } from '#/common/calendar'
 
 /** Highest amount on a payslip: 1 000 000 €. */
-export const PAYSLIP_AMOUNT_MAX_CENTS = 100_000_000
+const PAYSLIP_AMOUNT_MAX_CENTS = 100_000_000
 /** Days around `paidOn` a bank row of the net paid is proposed in. */
 export const PAYSLIP_LINK_DAYS = 5
 
@@ -424,7 +424,7 @@ export class SalaryDto {
   since!: string | null
 }
 
-export const SALARY_MONTH_STATUSES = ['match', 'gap', 'none'] as const
+const SALARY_MONTH_STATUSES = ['match', 'gap', 'none'] as const
 export type SalaryMonthStatus = (typeof SALARY_MONTH_STATUSES)[number]
 
 /** A month of the year: the salary, its payslip and what reached the bank. */
@@ -488,7 +488,7 @@ export class PayslipYearDto {
   payslips!: PayslipDto[]
 }
 
-export const PAYSLIP_WARNINGS = [
+const PAYSLIP_WARNINGS = [
   'net_does_not_add_up',
   'lines_do_not_add_up',
   'same_month',

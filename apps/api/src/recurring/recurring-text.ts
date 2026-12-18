@@ -7,8 +7,6 @@ import { encryptedColumnName } from '#/database/schema/encrypted'
 import { seriesMerchantKey } from './detect.rules'
 import { recurringItemsTable } from './recurring.schema'
 
-export { expectedNameCopies }
-
 type PgDatabaseLike = PostgresJsDatabase<typeof schema>
 
 /**

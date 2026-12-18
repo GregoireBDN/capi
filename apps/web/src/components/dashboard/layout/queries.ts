@@ -8,7 +8,7 @@ import {
 import type { DashboardLayoutDto, DashboardWidgetDto } from '#/api/types.gen'
 import { unwrap } from '#/lib/queries'
 
-export const layoutKeys = {
+const layoutKeys = {
   layout: ['dashboard', 'layout'] as const,
 }
 

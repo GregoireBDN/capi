@@ -28,6 +28,3 @@ export function formatBudgetAmount(cents: number): string {
     ),
   )
 }
-
-/** Share of a target from which a budget is flagged (same rule as the API). */
-export const WARNING_THRESHOLD = 0.8

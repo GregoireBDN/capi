@@ -61,14 +61,10 @@ export const userKeysTable = pgTable(
   ],
 )
 
-export const USER_KEY_WRAPPER_KINDS = [
-  'password',
-  'passkey',
-  'recovery',
-] as const
+const USER_KEY_WRAPPER_KINDS = ['password', 'passkey', 'recovery'] as const
 export type UserKeyWrapperKind = (typeof USER_KEY_WRAPPER_KINDS)[number]
 
-export const userKeyWrapperKindEnum = pgEnum(
+const userKeyWrapperKindEnum = pgEnum(
   'user_key_wrapper_kind',
   USER_KEY_WRAPPER_KINDS,
 )
@@ -124,6 +120,4 @@ export const userKeyWrappersTable = pgTable(
     check('user_key_wrappers_wrapped', sql`${table.wrappedKey} like 'uk:v1:%'`),
   ],
 )
-
-export type UserKeys = typeof userKeysTable.$inferSelect
 export type UserKeyWrapper = typeof userKeyWrappersTable.$inferSelect

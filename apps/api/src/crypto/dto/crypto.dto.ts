@@ -20,7 +20,7 @@ import {
 } from '#/database/schema/domain-enums'
 
 /** Why a wallet sync could not read a chain (#250). */
-export const WALLET_SYNC_FAILURES = [
+const WALLET_SYNC_FAILURES = [
   'timeout',
   'network',
   'rate_limited',
@@ -36,18 +36,18 @@ export type WalletSyncFailure = (typeof WALLET_SYNC_FAILURES)[number]
 /** Provider asset ids: CoinGecko-style slugs (`bitcoin`, `avalanche-2`). */
 export const ASSET_ID_PATTERN = /^[a-z0-9][a-z0-9._-]{0,99}$/
 /** `numeric(38, 18)`: up to 20 integer digits and 18 decimals. */
-export const QUANTITY_PATTERN = /^\d{1,20}(\.\d{1,18})?$/
+const QUANTITY_PATTERN = /^\d{1,20}(\.\d{1,18})?$/
 /** `numeric(38, 12)`: up to 26 integer digits and 12 decimals. */
-export const PRICE_PATTERN = /^\d{1,26}(\.\d{1,12})?$/
+const PRICE_PATTERN = /^\d{1,26}(\.\d{1,12})?$/
 const NOTE_MAX = 500
 
-export const trim = () =>
+const trim = () =>
   Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,
   )
 
 /** Trims, and turns an empty string into `null`. */
-export const trimToNull = () =>
+const trimToNull = () =>
   Transform(({ value }: { value: unknown }) => {
     if (typeof value !== 'string') return value
     const trimmed = value.trim()
@@ -65,7 +65,7 @@ export const QUANTITY_DOC = {
     'Quantity as an exact decimal string with a dot (up to 18 decimals).',
   example: '0.12345678',
 } as const
-export const INVESTED_DOC = {
+const INVESTED_DOC = {
   type: 'integer',
   nullable: true,
   minimum: 0,

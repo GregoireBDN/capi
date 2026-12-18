@@ -7,7 +7,7 @@ import type { ReminderContext } from '../notification-hooks'
 import { NotificationsService } from '../notifications.service'
 import { APP_TIME_ZONE } from '#/common/calendar'
 
-export const NOTE_MY_DAY = 'note_my_day'
+const NOTE_MY_DAY = 'note_my_day'
 
 /** The page the tap opens: « Ajouter une dépense », over the dashboard. */
 export const NOTE_MY_DAY_URL = '/dashboard?add=expense'

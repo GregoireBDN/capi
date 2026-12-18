@@ -12,7 +12,7 @@ type AvatarItem = Pick<
  * How far a prepaid term has run, from its last payment to its renewal
  * (0 to 1); null for an item without a term.
  */
-export function prepaidProgress(item: AvatarItem, today: string) {
+function prepaidProgress(item: AvatarItem, today: string) {
   if (!item.termMonths || !item.renewalDate) return null
   const term = daysBetween(item.lastSeenDate, item.renewalDate)
   if (term <= 0) return 1

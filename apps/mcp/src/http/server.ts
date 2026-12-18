@@ -26,8 +26,8 @@ import { InFlightLimiter, RateLimiter } from './rate-limit.js'
  *   verifier, body, argument or tool output.
  */
 
-export const MCP_PATH = '/mcp'
-export const PROTECTED_RESOURCE_PATHS = [
+const MCP_PATH = '/mcp'
+const PROTECTED_RESOURCE_PATHS = [
   '/.well-known/oauth-protected-resource',
   '/.well-known/oauth-protected-resource/mcp',
 ]
@@ -148,7 +148,7 @@ function formToObject(text: string): Record<string, string> {
   return object
 }
 
-export function createHttpHandler(options: HttpServerOptions) {
+function createHttpHandler(options: HttpServerOptions) {
   const { config } = options
   const fetchImpl = options.fetch ?? fetch
   const now = options.now ?? (() => new Date())

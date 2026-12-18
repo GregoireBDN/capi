@@ -11,7 +11,7 @@ import { ValidateBy, type ValidationOptions } from 'class-validator'
  * are refused by the length rule already. Rebuilt by
  * `scripts/breached-passwords.sh` (sources and licence there).
  */
-export const BREACHED_PASSWORDS_FILE = resolve(
+const BREACHED_PASSWORDS_FILE = resolve(
   __dirname,
   '../../../assets/breached-passwords.txt.gz',
 )

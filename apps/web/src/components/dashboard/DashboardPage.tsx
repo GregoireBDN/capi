@@ -58,7 +58,7 @@ function formatWeekday(day: string): string {
 }
 
 /** `2026-11-21` → « Samedi 21 novembre ». */
-export function formatToday(day: string): string {
+function formatToday(day: string): string {
   const [year, month, date] = day.split('-').map(Number)
   const text = longDay.format(new Date(Date.UTC(year, month - 1, date)))
   return text.charAt(0).toUpperCase() + text.slice(1)
