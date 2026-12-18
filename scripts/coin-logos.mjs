@@ -39,6 +39,19 @@ const TICKERS = [
   ...['paxg', '1inch', 'chz', 'ksm', 'theta'],
 ]
 
+/**
+ * Logos turned upright (degrees, counter-clockwise): Bitcoin's ₿ leans 14°
+ * on its official logo, which the owner read as crooked in a badge.
+ */
+const UPRIGHT = { btc: 14 }
+
+/** The logo, its glyph turned upright when it leans. */
+function upright(ticker, svg) {
+  const angle = UPRIGHT[ticker]
+  if (angle === undefined) return svg
+  return svg.replace('<path ', `<path transform="rotate(-${angle} 16 16)" `)
+}
+
 function expected() {
   const source = join(root, PACKAGE, 'svg/color')
   if (!existsSync(source)) {
@@ -52,7 +65,7 @@ function expected() {
       console.error(`coin-logos: no logo for ${ticker} in the set`)
       process.exit(1)
     }
-    files.set(`${ticker}.svg`, readFileSync(path, 'utf8'))
+    files.set(`${ticker}.svg`, upright(ticker, readFileSync(path, 'utf8')))
   }
   const version = JSON.parse(
     readFileSync(join(root, PACKAGE, 'package.json'), 'utf8'),
