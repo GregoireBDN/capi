@@ -243,9 +243,8 @@ describe('MonthClosePage', () => {
     )
     expect(answer).toHaveTextContent(text('+2 100 €'))
     expect(answer).toHaveTextContent('Épargné')
-    expect(answer).toHaveTextContent(text('objectif 600 €'))
-    expect(answer).toHaveTextContent(text('Revenus2 500 €'))
-    expect(answer).toHaveTextContent(text('Dépenses400 €'))
+    expect(answer).toHaveTextContent(text('Revenus 2 500 €'))
+    expect(answer).toHaveTextContent(text('Dépenses 400 €'))
 
     const budget = screen.getByRole('region', { name: 'Budget' })
     expect(budget).toHaveTextContent(text('400 € / 350 €'))

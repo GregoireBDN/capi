@@ -38,7 +38,7 @@ import { MoneyFlowLink } from '#/components/money-flow'
 import { formatMonth } from '#/lib/calendar'
 import { ROUTES } from '#/lib/routes'
 import { MonthBudget, TopCategories } from './MonthAnswer'
-import { SavingsRing } from './SavingsRing'
+import { SavingsGap } from './SavingsGap'
 import { useFixesLeft, MonthFixes } from './MonthFixes'
 import { Changes, MonthReport } from './MonthReport'
 import {
@@ -182,7 +182,7 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
 
       {data && report && (
         <>
-          <SavingsRing
+          <SavingsGap
             report={report}
             closed={data.status === 'closed'}
             period={data.period}
@@ -329,7 +329,7 @@ function YearLink({ year }: { year: number }) {
       to={ROUTES.yearReview}
       search={{ year }}
       aria-label={`Bilan de l’année ${year}`}
-      className="bg-glass-fill hover:bg-muted focus-visible:ring-ring/50 pointer-coarse:touch-hitbox relative inline-flex h-9 shrink-0 items-center gap-1 rounded-full pr-2 pl-3 text-sm font-semibold tabular-nums outline-none focus-visible:ring-[3px] [&_svg]:size-4"
+      className="glass-card focus-visible:ring-ring/50 pointer-coarse:touch-hitbox relative inline-flex h-9 shrink-0 items-center gap-1 rounded-full pr-2 pl-3 text-sm font-semibold tabular-nums outline-none focus-visible:ring-[3px] [&_svg]:size-4"
     >
       <CalendarRangeIcon aria-hidden />
       {year}
