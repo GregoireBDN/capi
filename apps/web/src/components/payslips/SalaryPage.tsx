@@ -203,10 +203,44 @@ function Hero({
         />
       </dl>
       <PayTalkBar payslip={latest} />
-      <Button className="w-full" onClick={() => onOpen(latest.id)}>
+      <Button className="h-12 w-full gap-2.5" onClick={() => onOpen(latest.id)}>
+        <PdfMark />
         Voir la fiche de {month.toLowerCase()}
       </Button>
     </section>
+  )
+}
+
+/**
+ * A small PDF page on the payslip's button (the owner, 2026-12-18: « que
+ * le bouton ressemble à un PDF »): a white sheet, its corner folded, a
+ * red « PDF » band.
+ */
+function PdfMark() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 30"
+      className="size-[1.6rem]! shrink-0 drop-shadow-sm"
+    >
+      <path
+        d="M2 2.5A2.5 2.5 0 0 1 4.5 0H16l8 8v19.5a2.5 2.5 0 0 1-2.5 2.5h-17A2.5 2.5 0 0 1 2 27.5z"
+        fill="white"
+      />
+      <path d="M16 0v5.5A2.5 2.5 0 0 0 18.5 8H24z" fill="#d7dbe4" />
+      <rect x="0" y="15" width="20" height="9" rx="2" fill="#e5383b" />
+      <text
+        x="10"
+        y="21.9"
+        textAnchor="middle"
+        fontSize="7"
+        fontWeight="800"
+        fill="white"
+        fontFamily="system-ui, sans-serif"
+      >
+        PDF
+      </text>
+    </svg>
   )
 }
 
