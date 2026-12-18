@@ -4,7 +4,6 @@ import {
   formatWholeEuros,
   IconDisc,
   ItemRow,
-  Meter,
 } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
 import {
@@ -22,6 +21,7 @@ import type {
   MoneyFlowDto,
   MoneyFlowPartDto,
 } from '#/api/types.gen'
+import { OnFillDisc, VividCard } from '#/components/shared'
 import { FlowPreview } from './FlowPreview'
 import { BLOCK_LOOKS, partName, SOURCE_LOOKS } from './blocks'
 
@@ -156,30 +156,27 @@ function VividPartRow({
   const name = partName(part)
   const amount = formatWholeEuros(part.amountCents)
   return (
-    <div className="glass-card relative isolate flex min-h-11 items-center gap-2 rounded-2xl py-3 pr-3.5 pl-2">
-      <Meter
-        variant="backdrop"
-        label={name}
-        valueText={shareText ? `${amount}, ${shareText}` : amount}
-        value={fill}
-        max={1}
-        color={color}
-      />
-      {/* On the tint, the icon sits on a white disc of its own. */}
-      <span className="bg-card relative grid size-[32px] shrink-0 place-items-center rounded-full">
+    <VividCard
+      value={fill}
+      color={color}
+      label={name}
+      valueText={shareText ? `${amount}, ${shareText}` : amount}
+      className="flex min-h-11 items-center gap-2 py-3 pr-3.5 pl-2"
+    >
+      <OnFillDisc className="size-[32px]">
         <CategoryIcon
           icon={part.icon}
           color={color}
           fallback={part.icon === null ? CircleHelpIcon : undefined}
           className="size-[32px] rounded-full [&_svg]:size-[16px]"
         />
-      </span>
+      </OnFillDisc>
       <span className="relative min-w-0 flex-1 truncate text-sm font-semibold">
         {name}
       </span>
       <span className="relative shrink-0 text-sm font-bold whitespace-nowrap tabular-nums">
         {amount}
       </span>
-    </div>
+    </VividCard>
   )
 }
