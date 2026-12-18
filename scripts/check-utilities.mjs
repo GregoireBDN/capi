@@ -20,9 +20,11 @@ const files = execFileSync('git', ['ls-files'], { encoding: 'utf8' })
   )
 const text = files.map((file) => readFileSync(file, 'utf8')).join('\n')
 
-const unused = utilities.filter(
-  (name) => !new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(text),
-)
+// Every word made of letters, digits and dashes, a variant prefix (`md:`,
+// `data-[x]:`) split off by the `:`: one fixed pattern, no regex built from
+// a name.
+const words = new Set(text.match(/[\w-]+/g))
+const unused = utilities.filter((name) => !words.has(name))
 
 if (unused.length > 0) {
   console.error(
