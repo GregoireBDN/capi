@@ -3,11 +3,6 @@ import {
   AlertDescription,
   AlertTitle,
   Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
   Skeleton,
   EmptyState,
 } from '@capi/ui'
@@ -21,17 +16,19 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import type { AccountDto, InvestmentAccountSummaryDto } from '#/api/types.gen'
-import { PageHeader } from '#/components/app-shell'
+import { PageHeader, menuPageLead } from '#/components/app-shell'
+import { SectionTitle } from '#/components/shared'
 import { useAccountTypeShown, useModuleOn, useModuleQuery } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
 import { AccountEditor } from './AccountEditor'
 import { AddInvestmentSheet } from './AddInvestmentSheet'
-import { InvestmentsHeader } from './InvestmentsHeader'
+import { InvestmentsHeader, InvestmentsTools } from './InvestmentsHeader'
+import { formatCents } from '#/lib/money'
 import { BALANCE_ONLY_STALE_AFTER_DAYS } from './BalanceOnlyAccount'
 import { BalancesSheet, balanceOnlyAccounts } from './BalancesSheet'
 import { daysBetween, todayInParis } from '#/components/dates'
-import { AccountList, AccountListTotal } from './AccountList'
+import { AccountList } from './AccountList'
 import type { AccountListItem } from './AccountList'
 import { cryptoRow } from './crypto-row'
 import { isInvestmentType } from './labels'
@@ -122,7 +119,7 @@ export function AccountsPage({
       <PageHeader
         // Patrimoine's first tab (#713): the tabs above it say which one.
         title="Patrimoine"
-        description="Vos comptes, leur valeur et la date de leur dernier relevé."
+        {...menuPageLead(<LandmarkIcon />)}
         actions={[
           {
             label: 'Ajouter un compte',
@@ -200,68 +197,81 @@ export function AccountsPage({
         />
       )}
 
-      {/* One column on every width (the owner, #540): accounts line by line. */}
-      <div className="grid gap-4">
-        {cash.length > 0 && (
-          <Card className="min-w-0">
-            <CardHeader className="gap-1">
-              <CardTitle>Liquidités</CardTitle>
-              <AccountListTotal totalCents={sum(cash)} />
-            </CardHeader>
-            <CardContent>
-              <AccountList
-                from="accounts"
-                groups={[
-                  { id: 'cash', accounts: cash.map((a) => listItem(a)) },
-                ]}
-              />
-            </CardContent>
-          </Card>
-        )}
-        {investments.length > 0 && (
-          <Card className="min-w-0">
-            <CardHeader className="gap-3">
-              <InvestmentsHeader
-                totalCents={summary.data?.totals.valueCents ?? sum(investments)}
-                totals={summary.data?.totals}
-              />
-            </CardHeader>
-            <CardContent>
-              <AccountList
-                from="accounts"
-                groups={[
-                  {
-                    id: 'investments',
-                    accounts: investmentList,
-                  },
-                ]}
-              />
-            </CardContent>
-          </Card>
-        )}
-      </div>
-      {archivedShown.length > 0 && (
-        <Card className="min-w-0">
-          <CardHeader>
-            <CardTitle>Comptes archivés</CardTitle>
-            <CardDescription>
-              Hors des listes et des imports ; leur historique est conservé.
-              Ouvrez-en un pour le réactiver.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <AccountList
-              from="accounts"
-              groups={[
-                {
-                  id: 'archived',
-                  accounts: archivedShown.map((account) => listItem(account)),
-                },
-              ]}
+      {/* One column on every width (the owner, #540): accounts line by line;
+          each section's title above its card (E, #1093). */}
+      {/* Each account a card of its own, the sections' titles and the
+          investments' figure and ring on the page (the owner,
+          2026-12-18); one column on every width (#540). */}
+      {cash.length > 0 && (
+        <section
+          aria-labelledby="accounts-cash"
+          className="min-w-0 space-y-1.5"
+        >
+          <SectionTitle
+            id="accounts-cash"
+            title="Liquidités"
+            end={<SectionTotal cents={sum(cash)} />}
+          />
+          <AccountList
+            from="accounts"
+            cards
+            groups={[{ id: 'cash', accounts: cash.map((a) => listItem(a)) }]}
+          />
+        </section>
+      )}
+      {investments.length > 0 && (
+        <section
+          aria-labelledby="accounts-investments"
+          className="min-w-0 space-y-1.5"
+        >
+          <SectionTitle
+            id="accounts-investments"
+            title="Investissements"
+            end={<InvestmentsTools totals={summary.data?.totals} />}
+          />
+          <div className="space-y-3 px-1 pb-2">
+            <InvestmentsHeader
+              totalCents={summary.data?.totals.valueCents ?? sum(investments)}
+              totals={summary.data?.totals}
             />
-          </CardContent>
-        </Card>
+          </div>
+          <AccountList
+            from="accounts"
+            cards
+            groups={[{ id: 'investments', accounts: investmentList }]}
+          />
+        </section>
+      )}
+      {archivedShown.length > 0 && (
+        <section
+          aria-labelledby="accounts-archived"
+          className="min-w-0 space-y-1.5"
+        >
+          {/* Out of the lists and imports, history kept: open one to
+              bring it back. */}
+          <SectionTitle id="accounts-archived" title="Archivés" />
+          <AccountList
+            from="accounts"
+            cards
+            groups={[
+              {
+                id: 'archived',
+                accounts: archivedShown.map((account) => listItem(account)),
+              },
+            ]}
+          />
+        </section>
       )}
     </div>
+  )
+}
+
+/** A section's total, level with its title. */
+function SectionTotal({ cents }: { cents: number }) {
+  return (
+    <span className="font-semibold whitespace-nowrap tabular-nums">
+      <span className="sr-only">Total </span>
+      {formatCents(cents)}
+    </span>
   )
 }

@@ -16,8 +16,9 @@ interface TransactionListProps {
   showAccount: boolean
   /** The list spans several months: day headings name their month. */
   manyMonths?: boolean
-  selected: ReadonlySet<string>
-  onSelectedChange: (id: string, selected: boolean) => void
+  /** Rows to tick for bulk edits; without it, no box (a short list). */
+  selected?: ReadonlySet<string>
+  onSelectedChange?: (id: string, selected: boolean) => void
   /** Edits of one transaction (category, note, amount, split, ...). */
   actionsFor: (item: TransactionDto) => TransactionRowActions
   /** « Valider » of a row, while the list is filtered on « À revoir ». */
@@ -77,8 +78,10 @@ export function TransactionList({
       key={item.id}
       item={item}
       categories={categories}
-      selected={selected.has(item.id)}
-      onSelectedChange={(on) => onSelectedChange(item.id, on)}
+      selected={selected?.has(item.id)}
+      onSelectedChange={
+        onSelectedChange && ((on) => onSelectedChange(item.id, on))
+      }
       {...actionsFor(item)}
       showDate={!groupByDate}
       showAccount={showAccount}

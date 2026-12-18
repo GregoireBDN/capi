@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1788, "lines": 268513 },
+  "sources": { "files": 1806, "lines": 270420 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -230,7 +230,7 @@
       "invitations": { "in": 1, "out": 0 },
       "legal": { "in": 0, "out": 2 },
       "modules-settings": { "in": 2, "out": 0 },
-      "money-flow": { "in": 1, "out": 3 },
+      "money-flow": { "in": 1, "out": 4 },
       "month": { "in": 6, "out": 2 },
       "month-close": { "in": 0, "out": 12 },
       "net-worth": { "in": 0, "out": 4 },
@@ -252,7 +252,7 @@
       "security": { "in": 0, "out": 12 },
       "sessions": { "in": 1, "out": 1 },
       "settings": { "in": 6, "out": 1 },
-      "shared": { "in": 29, "out": 0 },
+      "shared": { "in": 30, "out": 0 },
       "shared-budget": { "in": 3, "out": 7 },
       "sheets": { "in": 25, "out": 0 },
       "spending": { "in": 1, "out": 0 },
@@ -333,7 +333,6 @@
       "apps/api/src/transactions/dto/transaction.dto.ts": 408,
       "apps/web/src/components/rules/RuleEditorSheet.tsx": 512,
       "apps/api/src/imports/dto/import.dto.ts": 435,
-      "apps/web/src/components/accounts/CashAccount.tsx": 460,
       "apps/api/src/spending/spending.service.ts": 583,
       "apps/api/src/positions/positions.service.ts": 571,
       "apps/web/src/components/owed/PaidForMeSheet.tsx": 466,
@@ -364,7 +363,7 @@
       "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts": 556,
       "apps/web/src/components/crypto/HoldingsPanel.tsx": 552,
       "apps/web/src/components/net-worth/NetWorthPage.tsx": 547,
-      "apps/web/src/components/positions/LinesCard.tsx": 521,
+      "apps/web/src/components/positions/LinesCard.tsx": 411,
       "apps/api/src/auth/second-factor/second-factor.service.ts": 545,
       "apps/api/src/payslips/dto/payslip.dto.ts": 546,
       "apps/api/src/integrity/integrity.service.ts": 542,
@@ -375,7 +374,7 @@
       "apps/web/src/components/categories/CategoryPicker.tsx": 515,
       "apps/web/src/components/crypto/CryptoSourceFields.tsx": 484,
       "apps/mcp/src/tools/envelope-writes.ts": 487,
-      "apps/web/src/components/documents/DocumentsPage.tsx": 506,
+      "apps/web/src/components/documents/DocumentsPage.tsx": 444,
       "apps/api/src/payslips/pdf/payslip-pdf.parser.ts": 505,
       "apps/web/src/components/crypto/ExchangeImportSheet.tsx": 465,
       "apps/api/src/auth/oidc/oidc.service.ts": 497,
@@ -968,7 +967,7 @@
       }
     },
     "complex": {
-      "count": 137,
+      "count": 133,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1110,12 +1109,6 @@
         "apps/web/src/components/accounts/InvestedSheet.tsx InvestedSheet": [
           34
         ],
-        "apps/web/src/components/accounts/InvestmentsHeader.tsx InvestmentsHeader": [
-          16
-        ],
-        "apps/web/src/components/accounts/MealVoucherAccount.tsx MealVoucherAccount": [
-          16
-        ],
         "apps/web/src/components/accounts/SnapshotEditor.tsx SnapshotEditor": [
           24
         ],
@@ -1147,11 +1140,7 @@
         "apps/web/src/components/documents/DocumentSheet.tsx DocumentSheet": [
           23
         ],
-        "apps/web/src/components/documents/DocumentsPage.tsx VaultOpen": [18],
         "apps/web/src/components/documents/Receipt.tsx ReceiptViewer": [17],
-        "apps/web/src/components/envelopes/AccountEnvelopesCard.tsx AccountEnvelopesCard": [
-          19
-        ],
         "apps/web/src/components/envelopes/AddWithdrawSheet.tsx AddWithdrawSheet": [
           16
         ],
@@ -2036,5 +2025,5 @@
     }
   },
   "updatedOn": "2026-12-18",
-  "updatedAt": "4f2c919"
+  "updatedAt": "b6645d3"
 }

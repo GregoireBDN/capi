@@ -3,8 +3,7 @@ import { PencilIcon } from 'lucide-react'
 import { useId } from 'react'
 import type { ReactNode } from 'react'
 import type { AccountDto, AccountPerformanceDto } from '#/api/types.gen'
-import { formatCents } from '#/lib/money'
-import { EstimatedCents } from '#/components/shared'
+import { formatCents, formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { investedSourceText, takesInvestedBase } from './invested'
 import { InvestedBar, signedCents, Tile, tone } from './investment-tiles'
@@ -109,47 +108,50 @@ export function InvestmentSummary({
   const known = contributionsCents !== null && gainCents !== null
 
   return (
-    <Card role="region" aria-labelledby={id} className="min-w-0">
-      <CardContent className="@container space-y-4 pt-5">
-        <ValueHeading
-          id={id}
-          label={label}
-          asOf={asOf}
-          valueCents={valueCents}
-          caption={caption}
-          status={status}
-          performance={performance}
-        />
+    // The value on the page, what it is made of in the card under it (E,
+    // « Sans cartes en haut », #1093).
+    <section aria-labelledby={id} className="@container min-w-0 space-y-4">
+      <ValueHeading
+        id={id}
+        label={label}
+        asOf={asOf}
+        valueCents={valueCents}
+        caption={caption}
+        status={status}
+        performance={performance}
+      />
+      <Card className="min-w-0 py-4">
+        <CardContent className="@container space-y-4 px-4">
+          <div className="space-y-2">
+            {known ? (
+              <InvestedBar
+                // Coins of unknown cost are out of the bar and the result (#373).
+                valueCents={contributionsCents + gainCents}
+                investedCents={contributionsCents}
+                // Where it is typed, the pencil sits in the block (#413, the
+                // owner: no sentence and button under it).
+                onEdit={editable ? onEditInvested : undefined}
+              />
+            ) : (
+              <UnknownInvested
+                account={account}
+                onEdit={editable ? onEditInvested : undefined}
+              />
+            )}
+            <ResultTiles performance={performance} known={known} />
+          </div>
 
-        <div className="space-y-2">
-          {known ? (
-            <InvestedBar
-              // Coins of unknown cost are out of the bar and the result (#373).
-              valueCents={contributionsCents + gainCents}
-              investedCents={contributionsCents}
-              // Where it is typed, the pencil sits in the block (#413, the
-              // owner: no sentence and button under it).
-              onEdit={editable ? onEditInvested : undefined}
-            />
-          ) : (
-            <UnknownInvested
-              account={account}
-              onEdit={editable ? onEditInvested : undefined}
-            />
-          )}
-          <ResultTiles performance={performance} known={known} />
-        </div>
-
-        <RealisedLine realised={performance.realised} />
-        <InvestedNotes
-          account={account}
-          performance={performance}
-          known={known}
-          editable={editable}
-        />
-        {footer}
-      </CardContent>
-    </Card>
+          <RealisedLine realised={performance.realised} />
+          <InvestedNotes
+            account={account}
+            performance={performance}
+            known={known}
+            editable={editable}
+          />
+          {footer}
+        </CardContent>
+      </Card>
+    </section>
   )
 }
 
@@ -176,17 +178,22 @@ function ValueHeading({
   const estimated =
     performance.valueEstimated && valueCents === performance.valueCents
   return (
-    <div className="space-y-1">
-      <h2 className="text-muted-foreground text-sm">
+    <div className="space-y-1 px-1">
+      <h2 className="text-muted-foreground text-[0.75rem] leading-snug">
         {/* A month end with no statement (#939): never read as one. */}
         <span id={id}>{estimated ? `${label} estimée` : label}</span>
         {asOf && ` ${asOf}`}
       </h2>
-      <p className="text-[clamp(1.5rem,12cqi,2.25rem)] leading-tight font-semibold whitespace-nowrap tabular-nums">
+      <p className="font-figure text-[min(56px,18cqi)] whitespace-nowrap">
         {valueCents === null ? (
           '—'
         ) : (
-          <EstimatedCents cents={valueCents} estimated={estimated} />
+          // The big figure in whole euros (#1162), « ≈ » when estimated.
+          <>
+            {estimated && <span aria-hidden>≈ </span>}
+            {formatWholeEuros(valueCents)}
+            {estimated && <span className="sr-only"> (estimée)</span>}
+          </>
         )}
       </p>
       {caption && <p className="text-muted-foreground text-sm">{caption}</p>}

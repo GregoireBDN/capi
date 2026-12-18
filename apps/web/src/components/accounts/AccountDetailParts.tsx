@@ -19,6 +19,7 @@ import type {
   AccountPerformanceDto,
 } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
+import { AccountLogo } from '#/components/shared'
 import type { PageBackLink, PageAction } from '#/components/app-shell'
 import { cryptoSourceDetail } from '#/components/crypto'
 import { useMovementsDetail, AccountDetails } from '#/components/account-core'
@@ -44,6 +45,9 @@ export function AccountHeader({
     <>
       <PageHeader
         back={back}
+        // Its logo beside its name, the way back too (the owner,
+        // 2026-12-18: « intégrer le bouton retour dans le badge »).
+        leading={<AccountLogo type={account.type} back />}
         title={account.name}
         compactTitle
         titleAddon={

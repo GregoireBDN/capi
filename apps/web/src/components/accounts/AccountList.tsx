@@ -175,6 +175,10 @@ function compactDetail(account: AccountListItem): ReactNode {
   )
 }
 
+/** A row as a card: white, round, a little more air. */
+const ROW_CARD =
+  'glass-card rounded-2xl py-2.5 hover:bg-card focus-visible:bg-card @min-[464px]/item-row:px-3'
+
 /**
  * One account: its type badge, name, institution · value date, value, and
  * on the right the gain over contributions or « à mettre à jour ». On a
@@ -186,11 +190,14 @@ function AccountListRow({
   account,
   impliedTypes = [],
   from,
+  card = false,
 }: {
   account: AccountListItem
   impliedTypes?: AccountType[]
   /** The page the list is on: the account page's way back (#324). */
   from: AccountOrigin
+  /** A white card of its own (E, Patrimoine, the owner 2026-12-18). */
+  card?: boolean
 }) {
   const { icon: Icon, className: iconClassName } =
     ACCOUNT_TYPE_ICONS[account.type]
@@ -227,7 +234,12 @@ function AccountListRow({
   }
   return (
     // Phones: the name, then the value and its rate (#344).
-    <ItemListRow asChild compactWhenNarrow {...row}>
+    <ItemListRow
+      asChild
+      compactWhenNarrow
+      className={card ? ROW_CARD : undefined}
+      {...row}
+    >
       {account.link === 'crypto' ? (
         <Link to={ROUTES.crypto} title="Voir les cryptos" />
       ) : account.link === 'transactions' ? (
@@ -258,7 +270,10 @@ export function AccountList({
   groups,
   from,
   primaryAction,
+  cards = false,
 }: {
+  /** Each account a card of its own, on the page (E). */
+  cards?: boolean
   groups: AccountListGroup[]
   /** The page the list is on: the account pages' way back (#324). */
   from: AccountOrigin
@@ -293,6 +308,7 @@ export function AccountList({
         .map((group) => (
           <ItemListGroup
             key={group.id}
+            className={cards ? 'space-y-2' : undefined}
             title={group.title}
             total={
               group.totalCents === undefined
@@ -306,6 +322,7 @@ export function AccountList({
                 account={item}
                 impliedTypes={group.impliedTypes}
                 from={from}
+                card={cards}
               />
             ))}
           </ItemListGroup>
