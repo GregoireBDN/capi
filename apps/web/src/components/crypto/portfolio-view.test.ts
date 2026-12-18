@@ -3,7 +3,6 @@ import type { PortfolioAccountDto } from '#/api/types.gen'
 import {
   accountFreshness,
   ageText,
-  changePercentText,
   deltaTone,
 } from './portfolio-view'
 
@@ -33,14 +32,6 @@ const sync = (patch: Partial<NonNullable<PortfolioAccountDto['sync']>>) => ({
   retryAt: null,
   syncing: false,
   ...patch,
-})
-
-describe('changePercentText', () => {
-  it('signs the change and rounds it to a tenth', () => {
-    expect(changePercentText('2.4')).toMatch(/^\+2,4\s%$/)
-    expect(changePercentText('-1.2346')).toMatch(/^-1,2\s%$/)
-    expect(changePercentText('0')).toMatch(/^0\s%$/)
-  })
 })
 
 describe('deltaTone', () => {

@@ -8,7 +8,6 @@ import {
   CardContent,
   EmptyState,
   ItemRow,
-  Meter,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CoinsIcon, PlusIcon, RefreshCwIcon } from 'lucide-react'
@@ -28,18 +27,18 @@ import {
   refreshPortfolio,
 } from './queries'
 import { PortfolioSkeleton } from './skeletons'
-import { shareText, splitParts } from './wallet-assets'
+import { splitParts } from './wallet-assets'
 import { AssetBadge } from './AssetBadge'
-import { PortfolioChips } from './PortfolioChips'
+import { PortfolioBusy } from './PortfolioBusy'
 import { AccountsCard } from './CryptoAccountsCard'
 import { CryptoCurve } from './CryptoCurve'
 import { PortfolioSummary } from './PortfolioSummary'
 
 /**
- * One card per asset across every account (#295), each with its share of
- * the total as a bar, the euros waiting on the exchanges as the last one,
- * those without a price after them (« C · Les actifs d'abord », #1095);
- * then how fresh the prices are, and a pill only when something is wrong.
+ * One card per asset across every account (#295): name over how many,
+ * value over what it gained since bought; the euros waiting on the
+ * exchanges as the last one, those without a price after them (#1095);
+ * a spinner line only while prices or wallets are read.
  */
 function AssetsCard({
   data,
@@ -60,15 +59,11 @@ function AssetsCard({
     splitParts(data.assets).map((part) => [part.key, part.color]),
   )
   const fiat = data.totals.fiatCents
-  const totalCents =
-    priced.reduce((sum, asset) => sum + asset.valueCents!, 0) +
-    Math.max(0, fiat)
   const item = (asset: CryptoPortfolioDto['assets'][number]) => (
     <AssetItem
       key={asset.assetId}
       asset={asset}
       color={colors.get(asset.assetId)}
-      totalCents={totalCents}
       settling={settling}
       now={now}
     />
@@ -81,43 +76,23 @@ function AssetsCard({
     >
       <ul aria-label="Actifs" className="space-y-2">
         {priced.map(item)}
-        {fiat > 0 && <FiatItem cents={fiat} totalCents={totalCents} />}
+        {fiat > 0 && <FiatItem cents={fiat} />}
         {unpriced.map(item)}
       </ul>
-      <PortfolioChips
-        data={data}
-        refreshing={refreshing}
-        live={live}
-        now={now}
-      />
+      <PortfolioBusy data={data} refreshing={refreshing} live={live} />
     </section>
   )
 }
 
-/** The euros waiting on the exchanges, a part of the whole like a coin. */
-function FiatItem({
-  cents,
-  totalCents,
-}: {
-  cents: number
-  totalCents: number
-}) {
+/** The euros waiting on the exchanges, a card like a coin's. */
+function FiatItem({ cents }: { cents: number }) {
   return (
     <li className="glass-card @container rounded-2xl p-1">
       <ItemRow
         className="gap-2 @min-[400px]:gap-3"
         leading={<AssetBadge symbol="€" color="var(--chart-other)" />}
         title="Euros"
-        meter={
-          <Meter
-            value={Math.max(0.02, cents / totalCents)}
-            max={1}
-            color="var(--chart-other)"
-          />
-        }
-        subtitle={
-          <span className="tabular-nums">{shareText(cents, totalCents)}</span>
-        }
+        subtitle="en attente"
         amount={formatWholeEuros(cents)}
       />
     </li>

@@ -1,4 +1,3 @@
-import { formatSignedPercent } from '@capi/ui'
 import type { PortfolioAccountDto } from '#/api/types.gen'
 import { formatPriceAge } from './format'
 import { DAY_MS } from '#/lib/durations'
@@ -7,11 +6,6 @@ import { DAY_MS } from '#/lib/durations'
  * What the Crypto page (#295) says about its figures and accounts: pure
  * functions, tested on their own.
  */
-
-/** « +2,4 % » from the API's signed decimal percent (display only). */
-export function changePercentText(percent: string): string {
-  return formatSignedPercent(Number(percent) / 100)
-}
 
 /** Tone of a signed figure: the chart delta colours, none at zero. */
 export function deltaTone(value: number): string | undefined {

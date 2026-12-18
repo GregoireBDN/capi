@@ -10,55 +10,48 @@ import { Link } from '@tanstack/react-router'
 import { useId, useState } from 'react'
 import type { PortfolioAssetDto } from '#/api/types.gen'
 import { accountLinkSearch } from '#/components/account-core'
-import { formatCents, formatWholeEuros } from '#/lib/money'
-import { plural } from '#/lib/plural'
+import {
+  formatCents,
+  formatSignedWholeEuros,
+  formatWholeEuros,
+} from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { AssetBadge } from './AssetBadge'
 import { assetColor } from './asset-colors'
 import { formatPrice, formatPriceAge, formatQuantity } from './format'
 import { coins } from './pending-text'
-import { changePercentText, deltaTone } from './portfolio-view'
+import { deltaTone } from './portfolio-view'
 import { shareText } from './wallet-assets'
 
 /** One asset across accounts; its accounts, price and cost fold under it. */
 export function AssetItem({
   asset,
   color,
-  totalCents,
   settling,
   now,
 }: {
   asset: PortfolioAssetDto
   color?: string
-  /** What the share is of: every priced asset and the euros together. */
-  totalCents: number
   /** The live step is due or running: a stale price is not news yet. */
   settling: boolean
   now: Date
 }) {
   const [open, setOpen] = useState(false)
   const detailsId = useId()
-  const where =
-    asset.places.length > 1
-      ? plural(asset.places.length, 'compte')
-      : asset.places[0]?.name
-  const change = asset.change24hPercent
   const barColor = color ?? assetColor(asset.symbol) ?? 'var(--chart-other)'
-  const share =
-    asset.valueCents !== null && totalCents > 0
-      ? asset.valueCents / totalCents
-      : null
+  const gain = asset.investedCents === null ? null : asset.gainCents
   const label = [
     asset.name,
     asset.valueCents === null ? 'sans cours' : formatCents(asset.valueCents),
-    share !== null && `${shareText(asset.valueCents!, totalCents)} du total`,
-    change !== null && `${changePercentText(change)} sur 24 h`,
+    `${formatQuantity(asset.quantity)} ${asset.symbol}`,
+    gain !== null && `${formatSignedWholeEuros(gain)} depuis l’achat`,
   ]
     .filter(Boolean)
     .join(', ')
   return (
-    // One white card per asset with its share as a bar (the owner's « C ·
-    // Les actifs d'abord », #1095); quantity, accounts and price unfold.
+    // One white card per asset: name over how many, value over what it
+    // gained since bought, like the figure above (the owner, #1095: no
+    // share or 24 h percentages, nobody knew what they were of).
     <li className="glass-card @container rounded-2xl p-1">
       <ItemRow
         aria-label={label}
@@ -68,43 +61,35 @@ export function AssetItem({
         className="gap-2 @min-[400px]:gap-3"
         leading={<AssetBadge symbol={asset.symbol} color={color} />}
         title={asset.name}
-        meter={
-          share !== null && (
-            <Meter value={Math.max(0.02, share)} max={1} color={barColor} />
-          )
-        }
         subtitle={
-          share !== null ? (
-            <span className="tabular-nums">
-              {shareText(asset.valueCents!, totalCents)}
-            </span>
-          ) : (
-            'sans cours'
-          )
+          <span className="tabular-nums">
+            {formatQuantity(asset.quantity)} {asset.symbol}
+          </span>
         }
         amount={
-          asset.valueCents === null ? null : formatWholeEuros(asset.valueCents)
+          asset.valueCents === null ? (
+            <span className="text-muted-foreground text-xs font-normal">
+              sans cours
+            </span>
+          ) : (
+            formatWholeEuros(asset.valueCents)
+          )
         }
         amountNote={
-          change !== null && (
-            <span className={deltaTone(Number(change))}>
-              {changePercentText(change)}
+          gain !== null && (
+            <span className={deltaTone(gain)}>
+              {formatSignedWholeEuros(gain)}
             </span>
           )
         }
       />
-      {/* Unfolded: how many coins and where, each account as a bar of its
-          share of the asset, then the price, what was invested and the
-          result. */}
+      {/* Unfolded: where it is, each account as a bar of its share of the
+          asset, then the price, what was invested and the result. */}
       <div
         id={detailsId}
         hidden={!open}
         className="mb-3 space-y-3 px-2 pt-1 text-xs @[12rem]:pl-[52px]"
       >
-        <p className="text-muted-foreground tabular-nums">
-          {formatQuantity(asset.quantity)} {asset.symbol}
-          {where && ` · ${where}`}
-        </p>
         <ul aria-label={`Où est ${asset.symbol}`} className="space-y-1">
           {asset.places.map((place) => (
             <PlaceLine

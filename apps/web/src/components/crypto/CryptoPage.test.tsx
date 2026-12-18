@@ -259,7 +259,7 @@ describe('CryptoPage', () => {
     expect(dialog.getByText('D’où viennent ces cryptos ?')).toBeInTheDocument()
   })
 
-  it('shows the total and one gain, then each asset with its share', async () => {
+  it('shows the total and one gain, then each asset with its own gain', async () => {
     const user = userEvent.setup()
     renderPage()
     const summary = await screen.findByRole('region', {
@@ -278,19 +278,19 @@ describe('CryptoPage', () => {
         .getAllByRole('button')
         .map((row) => text(row.getAttribute('aria-label'))),
     ).toEqual([
-      'Bitcoin, 6 806,25 €, 78 % du total, +2,4 % sur 24 h',
-      'Ethereum, 885,00 €, 10 % du total, -1,8 % sur 24 h',
-      'Demo Token, sans cours',
+      'Bitcoin, 6 806,25 €, 0,0825 BTC, +2 686 € depuis l’achat',
+      'Ethereum, 885,00 €, 0,3 ETH',
+      'Demo Token, sans cours, 15 000 DEMO',
     ])
-    expect(text(rows[2].textContent)).toContain('Euros1 000 €12 %')
-    const region = screen.getByRole('region', { name: 'Actifs' })
-    expect(text(region.textContent)).toContain('Cours il y a 3 min')
+    // No share nor 24 h percentages (the owner, #1095: of what?).
+    expect(text(rows[2].textContent)).toBe('€Eurosen attente1 000 €')
+    for (const row of within(assets).getAllByRole('button'))
+      expect(row.textContent).not.toContain('%')
 
-    // Unfolded: how many and where, each place opening its account.
+    // Unfolded: where it is, each place opening its account.
     const btcRow = within(assets).getAllByRole('button')[0]
     await user.click(btcRow)
     const btc = btcRow.closest('li')!
-    expect(text(btc.textContent)).toContain('0,0825 BTC · 2 comptes')
     const places = screen.getByRole('list', { name: 'Où est BTC' })
     const links = within(places).getAllByRole('link')
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
@@ -333,7 +333,7 @@ describe('CryptoPage', () => {
     ).toBeInTheDocument()
   })
 
-  it('says what went wrong without an alert block', async () => {
+  it('says what went wrong where it went wrong, no warning at the top', async () => {
     api.cryptoControllerPortfolio.mockImplementation(() =>
       ok(
         portfolio({
@@ -355,21 +355,11 @@ describe('CryptoPage', () => {
       ),
     )
     renderPage()
-    expect(
-      await screen.findByText(
-        'Ledger test non lu : soldes de la lecture précédente.',
-      ),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText(
-        'Cours non actualisés : les derniers connus sont utilisés.',
-      ),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText(
-        '2 actifs sans cours connu : ils ne comptent pas dans le total.',
-      ),
-    ).toBeInTheDocument()
+    // The wallet not read in its account's row, no pill (#1095).
+    const accounts = await screen.findByRole('list', { name: 'Comptes crypto' })
+    expect(text(accounts.textContent)).toContain('lecture en échec')
+    expect(screen.queryByText(/Cours non actualisés/)).toBeNull()
+    expect(screen.queryByText(/non lu/)).toBeNull()
   })
 
   it('refreshes the whole section at once', async () => {
@@ -390,9 +380,8 @@ describe('CryptoPage', () => {
       ok(portfolio({ priceApiEnabled: false, walletSyncEnabled: false })),
     )
     renderPage()
-    expect(
-      await screen.findByText('Cours saisis à la main'),
-    ).toBeInTheDocument()
+    await screen.findByRole('region', { name: 'Valeur de vos cryptos' })
+    expect(screen.queryByText('Cours saisis à la main')).toBeNull()
     expect(
       screen.queryByRole('button', { name: 'Actualiser' }),
     ).not.toBeInTheDocument()
@@ -478,7 +467,6 @@ describe('CryptoPage', () => {
       expect(
         screen.getByRole('region', { name: 'Valeur de vos cryptos' }),
       ).toBe(summary)
-      expect(text(assets.textContent)).toContain('Cours il y a 3 min')
       expect(assets.textContent).not.toContain('Actualisation des cours…')
       expect(toast.success).not.toHaveBeenCalled()
     })
@@ -501,12 +489,9 @@ describe('CryptoPage', () => {
       const summary = await screen.findByRole('region', {
         name: 'Valeur de vos cryptos',
       })
+      // An old price is said in its asset's detail only (#1095).
       await waitFor(() =>
-        expect(
-          text(screen.getByRole('region', { name: 'Actifs' }).textContent),
-        ).toContain(
-          'Cours non actualisés : les derniers connus sont utilisés.',
-        ),
+        expect(screen.getAllByText('Non à jour').length).toBeGreaterThan(0),
       )
       expect(text(summary.textContent)).toContain('7 691 €')
       expect(
