@@ -13,7 +13,7 @@ import {
   cryptoImportsTable,
   cryptoMovementsTable,
 } from '#/database/schema'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import type { AccountType } from '#/database/schema/domain-enums'
 import { BudgetsService } from '#/budgets/budgets.service'
 import { TransactionsService } from '#/transactions/transactions.service'
@@ -571,7 +571,13 @@ describe.skipIf(!process.env.DATABASE_URL)(
             contributionsCents: balanceSnapshotsTable.contributionsCents,
           })
           .from(balanceSnapshotsTable)
-          .where(eq(balanceSnapshotsTable.accountId, pea))
+          .where(
+            and(
+              eq(balanceSnapshotsTable.accountId, pea),
+              // Not the estimated month end after it (#939).
+              eq(balanceSnapshotsTable.source, 'typed'),
+            ),
+          )
         expect(typed.contributionsCents).toBe(9_000_00)
         await expect(
           investments.clearInvestedBase(pea, NOW),
