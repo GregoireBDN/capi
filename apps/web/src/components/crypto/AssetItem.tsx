@@ -49,10 +49,10 @@ export function AssetItem({
     .filter(Boolean)
     .join(', ')
   return (
-    // One white card per asset: name over how many, value over what it
-    // gained since bought, like the figure above (the owner, #1095: no
-    // share or 24 h percentages, nobody knew what they were of).
-    <li className="glass-card @container rounded-2xl p-1">
+    // One row per asset in a single card (the owner, #1095: a card each
+    // was « gourmand »): name over how many, value over what it gained
+    // since bought; no share or 24 h percentages (of what?).
+    <li className="@container">
       <ItemRow
         aria-label={label}
         aria-controls={detailsId}

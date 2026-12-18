@@ -73,7 +73,7 @@ function AssetsCard({
       aria-busy={refreshing || live}
       className="min-w-0 space-y-4"
     >
-      <ul aria-label="Actifs" className="space-y-2">
+      <ul aria-label="Actifs" className="glass-card rounded-2xl p-1">
         {priced.map(item)}
         {fiat > 0 && <FiatItem cents={fiat} />}
         {unpriced.map(item)}
@@ -86,7 +86,7 @@ function AssetsCard({
 /** The euros waiting on the exchanges, a card like a coin's. */
 function FiatItem({ cents }: { cents: number }) {
   return (
-    <li className="glass-card @container rounded-2xl p-1">
+    <li className="@container">
       <ItemRow
         className="gap-2 @min-[400px]:gap-3"
         leading={<AssetBadge symbol="€" color="var(--chart-other)" />}

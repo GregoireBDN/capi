@@ -1,17 +1,13 @@
-import { AnswerFigure, Card } from '@capi/ui'
+import { AnswerFigure, Card, cn } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import type { CryptoPortfolioDto, DashboardHistoryDto } from '#/api/types.gen'
 import { dashboardHistoryQuery } from '#/components/dashboard'
-import {
-  PillChoice,
-  pointLabel,
-  WorthAside,
-  WorthCurve
-  
-} from '#/components/shared'
-import type {WorthPoint} from '#/components/shared';
-import { formatWholeEuros } from '#/lib/money'
+import { PillChoice, pointLabel, WorthCurve } from '#/components/shared'
+import type { WorthPoint } from '#/components/shared'
+import { formatSignedWholeEuros, formatWholeEuros } from '#/lib/money'
+import { CryptoRing } from './CryptoRing'
+import { deltaTone } from './portfolio-view'
 
 const PERIODS = [
   { value: 6, label: '6 mois' },
@@ -36,8 +32,24 @@ function cryptoMonthEnds(months: DashboardHistoryDto['months']): WorthPoint[] {
   })
 }
 
+/** Under the figure: what the period gained up to the point shown, and its date. */
+function WorthLine({ gain, label }: { gain: number | null; label: string }) {
+  return (
+    // Lined up under the figure, past the ring (its size and gap).
+    <p className="-mt-3 flex flex-wrap items-baseline gap-x-1.5 pl-[calc(min(6rem,40cqi)+1rem)] text-sm tabular-nums [&>span]:whitespace-nowrap">
+      {gain !== null && (
+        <span className={cn('font-semibold', deltaTone(gain))}>
+          {formatSignedWholeEuros(gain)}
+        </span>
+      )}
+      <span className="text-muted-foreground text-xs font-medium">{label}</span>
+    </p>
+  )
+}
+
 /**
- * Top of the page (#295), like the dashboard's « Patrimoine » (the owner,
+ * Top of the page (#295), the split as a ring left of the big figure (the
+ * owner's ring, #1095, like Réserves), then like the dashboard's « Patrimoine » (the owner,
  * #1095: « plusieurs chiffres qui se chevauchent »): the value as the big
  * figure, what the period gained and the date beside it, then the month
  * ends as a curve in a card that moves the big figure when touched, its
@@ -79,11 +91,16 @@ export function PortfolioSummary({
       className="min-w-0 space-y-1.5"
     >
       <div className="px-1 pb-1.5">
+        {/* The ring left (the owner, like Réserves), the figure right,
+            the period's gain and the date under it. */}
         <AnswerFigure
+          className="space-y-1 [&>div:first-child]:flex-row-reverse [&>div:first-child]:items-center [&>div:first-child]:justify-end [&>div:first-child]:gap-4"
           label={<span id={id}>Valeur de vos cryptos</span>}
           value={formatWholeEuros(shown.cents)}
-          aside={<WorthAside gain={gain} label={pointLabel(shown)} />}
-        />
+          aside={<CryptoRing data={data} />}
+        >
+          <WorthLine gain={gain} label={pointLabel(shown)} />
+        </AnswerFigure>
       </div>
       {points.length > 2 && (
         <>
