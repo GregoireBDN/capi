@@ -25,17 +25,20 @@ vi.mock('#/components/access', () => ({
   ConnectSheet: () => null,
   StepDialog: ({
     open,
+    label,
     title,
     children,
     action,
   }: {
     open: boolean
+    label: string
     title: string
     children: React.ReactNode
     action?: React.ReactNode
   }) =>
     open ? (
-      <div role="dialog" aria-label={title}>
+      <div role="dialog" aria-label={label}>
+        <h2>{title}</h2>
         {children}
         {action}
       </div>
@@ -92,12 +95,17 @@ describe('AutoCapturePage (#1018)', () => {
     expect(await screen.findByText('Clé active')).toBeInTheDocument()
   })
 
-  it('opens the Apple Pay steps', async () => {
+  it('shows the Apple Pay steps one screen at a time', async () => {
     setup()
     fireEvent.click(await screen.findByRole('button', { name: /Apple Pay/ }))
-    expect(
-      screen.getByRole('dialog', { name: 'Apple Pay' }),
-    ).toHaveTextContent('Exécuter immédiatement')
+    const dialog = screen.getByRole('dialog', { name: 'Apple Pay' })
+    expect(within(dialog).getByRole('heading')).toHaveTextContent(
+      'Automatisation, puis +',
+    )
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Suivant' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Suivant' }))
+    expect(within(dialog).getByRole('heading')).toHaveTextContent('Vos cartes')
+    expect(dialog).toHaveTextContent('Exécuter immédiatement')
   })
 
   it('moves a card to another account a card draws on', async () => {

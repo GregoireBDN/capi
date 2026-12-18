@@ -66,7 +66,7 @@ export function AutoCapturePage() {
             icon={<SmartphoneNfcIcon />}
             color="var(--chart-1)"
             title="Apple Pay"
-            subtitle="4 étapes par carte"
+            subtitle="5 étapes, une fois"
             onClick={() => setOpened('apple_pay')}
           />
           <InstallRow
