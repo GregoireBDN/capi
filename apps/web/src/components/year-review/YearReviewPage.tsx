@@ -15,17 +15,16 @@ import {
   CalendarRangeIcon,
   CalendarDaysIcon,
   ChevronRightIcon,
-  NotebookPenIcon,
 } from 'lucide-react'
 import type { YearMonthDto, YearReviewDto } from '#/api/types.gen'
-import { PageHeader, PageTile } from '#/components/app-shell'
+import { PageHeader } from '#/components/app-shell'
 import { SpendingCategoryIcon, OTHER_COLOR } from '#/components/spending'
 import { formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { currentMonth, formatMonth, shiftMonth } from '#/lib/calendar'
 import { ROUTES } from '#/lib/routes'
 import { YearTitleKeys } from '#/components/month'
-import { GapBars, SectionTitle } from '#/components/shared'
+import { GapBars, ReviewModeTile, SectionTitle } from '#/components/shared'
 import { yearReviewQuery } from './queries'
 import { Increase, Tiles } from './YearCards'
 
@@ -83,7 +82,12 @@ export function YearReviewPage({ year, onYearChange }: YearReviewPageProps) {
           on a blue tile, the year under the title, ‹ › at the end. */}
       <PageHeader
         title="Bilan"
-        leading={<PageTile icon={<NotebookPenIcon />} />}
+        leading={
+          <ReviewModeTile
+            mode="year"
+            link={{ to: ROUTES.monthReview, search: monthOf(shown) }}
+          />
+        }
         description={
           <span className="text-primary text-sm font-semibold md:text-base">
             Année {shown}

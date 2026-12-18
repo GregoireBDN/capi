@@ -16,7 +16,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   LockIcon,
   LockOpenIcon,
-  NotebookPenIcon,
   PencilLineIcon,
   TriangleAlertIcon,
 } from 'lucide-react'
@@ -29,7 +28,9 @@ import type {
 } from '#/api/types.gen'
 import { AskCard } from '#/components/access'
 import { YearCard } from '#/components/year-review'
-import { PageHeader, PageTile } from '#/components/app-shell'
+import { ReviewModeTile } from '#/components/shared'
+import { ROUTES } from '#/lib/routes'
+import { PageHeader } from '#/components/app-shell'
 import { MonthTitleKeys, MonthTitleLabel } from '#/components/month'
 import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 import { MoneyFlowLink } from '#/components/money-flow'
@@ -152,7 +153,15 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
           ‹ › at the end; no month bar. */}
       <PageHeader
         title="Bilan"
-        leading={<PageTile icon={<NotebookPenIcon />} />}
+        leading={
+          <ReviewModeTile
+            mode="month"
+            link={{
+              to: ROUTES.yearReview,
+              search: { year: Number(month.slice(0, 4)) },
+            }}
+          />
+        }
         description={
           <MonthTitleLabel month={month} onMonthChange={onMonthChange} />
         }
