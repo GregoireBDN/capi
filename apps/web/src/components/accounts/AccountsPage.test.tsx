@@ -3,7 +3,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AccountDto, InvestmentsSummaryDto } from '#/api/types.gen'
+import type {
+  AccountDto,
+  InvestmentsSummaryDto,
+  ModuleStateDto,
+} from '#/api/types.gen'
+import { ModulesProvider } from '#/lib/modules'
 import { AccountsPage } from './AccountsPage'
 
 const api = vi.hoisted(() => ({
@@ -140,14 +145,16 @@ function ok<T>(data: T) {
 /** Testing Library collapses the narrow no-break spaces `Intl` emits. */
 const text = (value: string) => value.replace(/\s/g, ' ')
 
-function renderPage() {
+function renderPage(modules: ModuleStateDto[] | null = null) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
   return render(
-    <QueryClientProvider client={queryClient}>
-      <AccountsPage />
-    </QueryClientProvider>,
+    <ModulesProvider value={modules}>
+      <QueryClientProvider client={queryClient}>
+        <AccountsPage />
+      </QueryClientProvider>
+    </ModulesProvider>,
   )
 }
 
@@ -252,6 +259,39 @@ describe('AccountsPage', () => {
     expect(
       await screen.findByText('Hors résultat : 1 compte sans montant investi'),
     ).toBeInTheDocument()
+  })
+
+  it('leaves out the accounts of a kind switched off (#983)', async () => {
+    renderPage([{ id: 'pea', enabled: false }])
+    await screen.findByRole('link', { name: /Compte test/ })
+    expect(
+      screen.queryByRole('link', { name: /PEA test/ }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: /Contrat test/ }),
+    ).toBeInTheDocument()
+    // The figures stay: the investments' total still counts the PEA.
+    expect(await screen.findByText(/Résultat :/)).toBeInTheDocument()
+    expect(
+      screen.getAllByRole('button', { name: 'Ajouter un placement' }).length,
+    ).toBeGreaterThan(0)
+  })
+
+  it('offers no investment with Placements off (#983)', async () => {
+    renderPage([
+      { id: 'investments', enabled: false },
+      { id: 'pea', enabled: false },
+      { id: 'life-insurance', enabled: false },
+    ])
+    await screen.findByRole('link', { name: /Compte test/ })
+    expect(screen.queryByText('Placements')).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('link', { name: /Contrat test/ }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Ajouter un placement' }),
+    ).not.toBeInTheDocument()
+    expect(api.investmentsControllerSummary).not.toHaveBeenCalled()
   })
 
   it('makes « Ajouter un compte » the primary page action', async () => {

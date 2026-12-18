@@ -4347,6 +4347,9 @@
           },
           "401": {
             "description": ""
+          },
+          "404": {
+            "description": "A kind of account whose module is switched off (#983)."
           }
         },
         "security": [

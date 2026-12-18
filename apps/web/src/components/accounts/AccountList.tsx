@@ -21,6 +21,7 @@ import type { AccountOrigin } from '#/components/account-core'
 import { NewAccountButton } from './AccountEditor'
 import { AddInvestmentButton } from './AddInvestmentSheet'
 import { todayInParis } from '#/components/dates'
+import { useModuleOn } from '#/lib/modules'
 
 export interface AccountListItem {
   id: string
@@ -264,7 +265,8 @@ export function AccountList({
   /** Shows the add buttons, this one primary; omit for none. */
   primaryAction?: AccountListPrimaryAction
 }) {
-  const investment = (
+  // « Ajouter un placement » only with Placements on (#983).
+  const investment = useModuleOn('investments') && (
     <AddInvestmentButton
       key="investment"
       icon={<TrendingUpIcon />}

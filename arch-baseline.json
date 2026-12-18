@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1748, "lines": 264799 },
+  "sources": { "files": 1750, "lines": 265189 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -308,7 +308,7 @@
       "apps/web/src/components/crypto/AddCryptoSheet.tsx": 587,
       "apps/web/src/components/crypto/WalletAccount.tsx": 529,
       "apps/api/src/transactions/transactions.service.ts": 549,
-      "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 595,
+      "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 593,
       "apps/api/src/auth/auth.service.ts": 568,
       "apps/api/src/owed/dto/owed.dto.ts": 573,
       "apps/api/src/auth/oauth/oauth.service.ts": 556,
@@ -326,7 +326,7 @@
       "apps/web/src/components/dashboard/layout/DashboardEditor.tsx": 411,
       "apps/api/src/envelopes/dto/envelope.dto.ts": 527,
       "apps/api/src/crypto/dto/crypto.dto.ts": 557,
-      "apps/web/src/components/accounts/AccountEditor.tsx": 526,
+      "apps/web/src/components/accounts/AccountEditor.tsx": 521,
       "apps/api/src/investments/investments.service.ts": 572,
       "apps/api/src/crypto/cost-basis.ts": 569,
       "apps/api/src/transactions/dto/transaction.dto.ts": 409,
@@ -405,7 +405,7 @@
       "apps/api/src/dashboard/dashboard.service.ts": 439,
       "apps/web/src/lib/server-session.ts": 439,
       "apps/api/src/positions/dto/positions.dto.ts": 438,
-      "apps/web/src/components/accounts/AddInvestmentSheet.tsx": 410,
+      "apps/web/src/components/accounts/AddInvestmentSheet.tsx": 409,
       "apps/web/src/components/transactions/use-transaction-actions.ts": 422,
       "packages/ui/src/components/button.tsx": 436,
       "apps/mcp/src/tools/investments.ts": 427,
@@ -584,7 +584,7 @@
           482
         ],
         "apps/web/src/components/accounts/AccountEditor.tsx AccountEditor": [
-          368
+          364
         ],
         "apps/web/src/components/accounts/CashAccount.tsx useImportsDetail": [
           143
@@ -976,7 +976,7 @@
       }
     },
     "complex": {
-      "count": 144,
+      "count": 143,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1112,7 +1112,6 @@
         "apps/web/src/components/accounts/AccountEditor.tsx AccountEditor": [
           31
         ],
-        "apps/web/src/components/accounts/AccountsPage.tsx AccountsPage": [16],
         "apps/web/src/components/accounts/BalanceOnlyAccount.tsx BalanceOnlyAccount": [
           18
         ],
@@ -2703,5 +2702,5 @@
     }
   },
   "updatedOn": "2026-12-18",
-  "updatedAt": "d4d2143"
+  "updatedAt": "8b97793"
 }

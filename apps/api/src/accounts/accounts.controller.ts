@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   HttpCode,
+  NotFoundException,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -29,6 +30,8 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
 import { TokenAccess, FreshAuthGuard, JwtGuard } from '#/auth'
+import { DatabaseService } from '#/database/database.service'
+import { accountTypeIsOn } from '#/database/request-scope/module-switches'
 import { AccountActivityService } from './account-activity.service'
 import { AccountsService } from './accounts.service'
 import {
@@ -56,6 +59,7 @@ export class AccountsController {
   constructor(
     private readonly accountsService: AccountsService,
     private readonly activityService: AccountActivityService,
+    private readonly database: DatabaseService,
   ) {}
 
   @Get()
@@ -128,7 +132,13 @@ export class AccountsController {
   @ApiBody({ type: CreateAccountDto })
   @ApiCreatedResponse({ type: AccountDto })
   @ApiBadRequestResponse({ description: 'Invalid body.' })
-  create(@Body() dto: CreateAccountDto): Promise<AccountDto> {
+  @ApiNotFoundResponse({
+    description: 'A kind of account whose module is switched off (#983).',
+  })
+  async create(@Body() dto: CreateAccountDto): Promise<AccountDto> {
+    if (!(await accountTypeIsOn(this.database.db, dto.type))) {
+      throw new NotFoundException()
+    }
     return this.accountsService.create(dto)
   }
 

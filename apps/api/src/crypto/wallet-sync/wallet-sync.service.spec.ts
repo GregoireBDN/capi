@@ -1,6 +1,7 @@
 import { withWalletKeys } from '#/crypto/wallet-keys/wallet-keys-setup'
 import { DatabaseService } from '#/database/database.service'
 import { asSpecOwner } from '#/database/testing/spec-owner'
+import { switchEveryModuleOn } from '#/database/request-scope/module-switches'
 import '#/load-env'
 import {
   BadRequestException,
@@ -382,12 +383,15 @@ describe.skipIf(!process.env.DATABASE_URL)(
           sql`update crypto_wallet_keys set public_key = 'ut:v1:spec:spec'`,
         )
 
-        // The nightly run, as the owner without their key.
+        // The nightly run, as the owner without their key: none while
+        // Crypto is off (#983), a new user's default.
         const database = DatabaseService.within(tx as never)
-        const synced = await database.asOwner(owner, () =>
-          walletSync.syncAway(later(60)),
-        )
-        expect(synced).toBe(1)
+        const night = () =>
+          database.asOwner(owner, () => walletSync.syncAway(later(60)))
+        expect(await night()).toBe(0)
+        expect(mocks.evm.balances).not.toHaveBeenCalled()
+        await switchEveryModuleOn(tx)
+        expect(await night()).toBe(1)
         expect(mocks.evm.balances).toHaveBeenCalledWith(
           'ethereum',
           EVM_ADDRESS,

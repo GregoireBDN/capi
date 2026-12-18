@@ -10,7 +10,6 @@ import {
   FieldTitle,
   Input,
   NativeSelect,
-  NativeSelectOption,
   Sheet,
   SheetBar,
   SheetBarAction,
@@ -52,7 +51,6 @@ import type { AccountOrigin } from '#/components/account-core'
 import { previousDay, todayInParis } from '#/components/dates'
 import { DeleteAccountScreen } from './DeleteAccountScreen'
 import {
-  ACCOUNT_TYPE_OPTIONS,
   FOLLOW_OPTIONS,
   NAME_MAX,
   optionOf,
@@ -69,6 +67,7 @@ import {
 } from './account-form'
 import type { FormErrors, FormValues } from './account-form'
 import {
+  AccountTypeOptions,
   CryptoSourceInfo,
   EndSection,
   StartingValueFields,
@@ -337,11 +336,7 @@ export function AccountEditor({
                         choose({ type: event.target.value as AccountType })
                       }
                     >
-                      {ACCOUNT_TYPE_OPTIONS.map(({ type, label }) => (
-                        <NativeSelectOption key={type} value={type}>
-                          {label}
-                        </NativeSelectOption>
-                      ))}
+                      <AccountTypeOptions />
                     </NativeSelect>
                     <FieldDescription>{option.hint}</FieldDescription>
                   </Field>
