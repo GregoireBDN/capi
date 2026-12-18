@@ -7,7 +7,12 @@ import { formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { EnvelopeAvatar } from './EnvelopeAvatar'
 import { EnvelopeEditor } from './EnvelopeEditor'
-import { AccountsSection, MoveButtons, TargetLine } from './EnvelopeSections'
+import {
+  AccountsSection,
+  MonthlyEffort,
+  MoveButtons,
+  TargetLine,
+} from './EnvelopeSections'
 import { EstimateCard } from './EstimateCard'
 import { EstimateLineSheet, EstimateMarginSheet } from './EstimateLineSheet'
 import { EnvelopeProgress, heroCents } from './EstimateProgress'
@@ -53,6 +58,10 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
   const envelope = detail.data
   const color = envelopeColor(envelope)
   const plan = pagePlanText(envelope)
+  const hasMonthly =
+    envelope.plan.requiredMonthlyCents !== null &&
+    !envelope.plan.reached &&
+    !envelope.plan.targetDatePassed
 
   return (
     <div className="@container space-y-6">
@@ -94,7 +103,8 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
         >
           <TargetLine envelope={envelope} />
           <EnvelopeProgress envelope={envelope} color={color} />
-          {plan && (
+          <MonthlyEffort envelope={envelope} color={color} />
+          {plan && !hasMonthly && (
             <p className="bg-muted w-fit rounded-full px-3 py-1 text-sm font-medium">
               {plan}
             </p>

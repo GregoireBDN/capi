@@ -1,7 +1,13 @@
-import { LandmarkIcon, MinusIcon, PlusIcon } from 'lucide-react'
+import {
+  CalendarClockIcon,
+  LandmarkIcon,
+  MinusIcon,
+  PlusIcon,
+} from 'lucide-react'
 import type { EnvelopeDetailDto } from '#/api/types.gen'
 import { SectionTitle } from '#/components/shared'
 import { formatWholeEuros } from '#/lib/money'
+import { plural } from '#/lib/plural'
 import type { AddOrWithdraw } from './AddWithdrawSheet'
 
 /** Its target on one short line under the big figure (E, #1095). */
@@ -93,6 +99,55 @@ export function MoveButtons({
           {label}
         </button>
       ))}
+    </div>
+  )
+}
+
+/**
+ * What to put aside each month, written as a figure (the owner's « B · Un
+ * chiffre de plus », #1095): « 42 € / mois » over « pendant 7 mois », in a
+ * card with a calendar disc in the envelope's tint. Null when the plan has
+ * no monthly amount (reached, no due date, date passed).
+ */
+export function MonthlyEffort({
+  envelope,
+  color,
+}: {
+  envelope: EnvelopeDetailDto
+  color: string
+}) {
+  const { plan } = envelope
+  if (
+    envelope.targetCents === null ||
+    plan.reached ||
+    plan.targetDatePassed ||
+    plan.requiredMonthlyCents === null ||
+    plan.monthsLeft === null
+  )
+    return null
+  return (
+    <div className="glass-card flex items-center gap-3 rounded-2xl px-3 py-2.5">
+      <span
+        aria-hidden
+        className="grid size-9 shrink-0 place-items-center rounded-full"
+        style={{
+          background: `color-mix(in srgb, ${color} 16%, transparent)`,
+          color,
+        }}
+      >
+        <CalendarClockIcon className="size-[0.8rem]" />
+      </span>
+      <p className="min-w-0 flex-1">
+        <span className="block whitespace-nowrap">
+          <span className="text-lg font-bold tabular-nums">
+            {formatWholeEuros(plan.requiredMonthlyCents)}
+          </span>
+          <span className="text-muted-foreground text-sm"> / mois</span>
+        </span>
+        <span className="text-muted-foreground block text-xs">
+          pendant {plural(plan.monthsLeft, 'mois', 'mois')}
+        </span>
+      </p>
     </div>
   )
 }
