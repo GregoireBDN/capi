@@ -21,12 +21,10 @@ import { LinkedService } from './linked/linked.service'
 import { byContactName, contactName, contactNamed } from './contact-names'
 import { OffsetsService } from './offsets.service'
 import {
-  type Db,
   type Executor,
   receivableRows,
   requireContact,
-  type Tx,
-  writeOwed,
+  OwedStore,
 } from './owed-store'
 import { leftCents } from '#/common/receivable-state.rules'
 
@@ -37,19 +35,13 @@ import { leftCents } from '#/common/receivable-state.rules'
  * `OwedService` (#814).
  */
 @Injectable()
-export class ContactsService {
+export class ContactsService extends OwedStore {
   constructor(
-    private readonly database: DatabaseService,
-    private readonly linked: LinkedService,
+    database: DatabaseService,
+    linked: LinkedService,
     private readonly offsets: OffsetsService,
-  ) {}
-
-  private get db(): Db {
-    return this.database.db
-  }
-
-  private write<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
-    return writeOwed(this.database, this.linked, fn)
+  ) {
+    super(database, linked)
   }
 
   async listContacts(includeArchived = false): Promise<ContactDto[]> {

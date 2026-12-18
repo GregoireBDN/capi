@@ -1,13 +1,7 @@
-import {
-  Inject,
-  Injectable,
-  Logger,
-  type OnModuleDestroy,
-} from '@nestjs/common'
-import { asc, eq } from 'drizzle-orm'
-import { msUntilNextClose } from '#/crypto'
-import { DatabaseService, outsideOwnerScope } from '#/database/database.service'
-import { usersTable } from '#/database/schema'
+import { Inject, Injectable, Logger } from '@nestjs/common'
+import { msUntilDailyRun, TimerJob } from '#/common/jobs/timer-job'
+import { DatabaseService } from '#/database/database.service'
+import { sumOverOwners } from '#/database/each-owner'
 import { FuelService } from './fuel.service'
 
 /** The run starts this many minutes after midnight, Europe/Paris. */
@@ -23,70 +17,33 @@ const BOOT_DELAY_MS = 25_000
  * only. Logs carry counts only; nothing is notified (the owner's rule).
  */
 @Injectable()
-export class FuelMonthsJob implements OnModuleDestroy {
-  private readonly logger = new Logger(FuelMonthsJob.name)
-  private timer: NodeJS.Timeout | null = null
-  private started = false
+export class FuelMonthsJob extends TimerJob {
+  protected readonly logger = new Logger(FuelMonthsJob.name)
+  protected readonly runName = 'Fuel month ends'
 
   constructor(
     @Inject(DatabaseService) private readonly database: DatabaseService,
     @Inject(FuelService) private readonly fuel: FuelService,
-  ) {}
-
-  start(): void {
-    if (this.started) return
-    this.started = true
-    this.schedule(BOOT_DELAY_MS)
-  }
-
-  onModuleDestroy(): void {
-    if (this.timer) clearTimeout(this.timer)
-    this.timer = null
-    this.started = false
+  ) {
+    super()
   }
 
   /** One run over every owner; returns how many months were written. */
-  run(now: Date = new Date()): Promise<number> {
-    return outsideOwnerScope(async () => {
-      const owners = await this.database.db
-        .select({ id: usersTable.id })
-        .from(usersTable)
-        // The admin account holds no data (#704).
-        .where(eq(usersTable.role, 'user'))
-        .orderBy(asc(usersTable.createdAt), asc(usersTable.id))
-      let written = 0
-      for (const { id } of owners) {
-        try {
-          written += await this.database.asOwner(id, () =>
-            this.fuel.writeDueMonths(now),
-          )
-        } catch (error) {
-          // One owner's failure never stops the others'.
-          this.logger.warn(
-            `Fuel month ends failed for an owner (${(error as Error).name})`,
-          )
-        }
-      }
-      if (written > 0) this.logger.log(`Fuel month ends: ${written} written`)
-      return written
-    })
-  }
-
-  private schedule(delayMs: number): void {
-    if (this.timer) clearTimeout(this.timer)
-    this.timer = setTimeout(() => void this.tick(), delayMs)
-    this.timer.unref()
-  }
-
-  private async tick(): Promise<void> {
-    try {
-      await this.run()
-    } catch (error) {
-      this.logger.warn(`Fuel month ends run failed (${(error as Error).name})`)
-    }
-    if (!this.started) return
-    this.schedule(
-      msUntilNextClose(new Date(), FUEL_MONTHS_MINUTES_AFTER_MIDNIGHT),
+  async run(now: Date = new Date()): Promise<number> {
+    const written = await sumOverOwners(
+      this.database,
+      { logger: this.logger, failure: 'Fuel month ends failed' },
+      () => this.fuel.writeDueMonths(now),
     )
+    if (written > 0) this.logger.log(`Fuel month ends: ${written} written`)
+    return written
+  }
+
+  protected firstDelayMs(): number {
+    return BOOT_DELAY_MS
+  }
+
+  protected nextDelayMs(): number {
+    return msUntilDailyRun(FUEL_MONTHS_MINUTES_AFTER_MIDNIGHT)
   }
 }

@@ -30,6 +30,7 @@ import {
   buildProjection,
   estimateDays,
   expectedOccurrences,
+  forecastItemOf,
   expectedRepaymentCredits,
   type ProjectionWindow,
   projectionStart,
@@ -150,24 +151,7 @@ export class ForecastService {
     const items = active
       .flatMap((item) =>
         expectedOccurrences(
-          {
-            id: item.id,
-            accountId: item.accountId,
-            name: item.name,
-            direction: item.direction,
-            cadence: item.cadence,
-            amountType: item.amountType,
-            isFixedCost: item.isFixedCost,
-            typicalAmountCents: item.typicalAmountCents,
-            nextExpectedDate: item.nextExpectedDate,
-            endedOn: item.endedOn,
-            termMonths: item.termMonths,
-            creditCents: item.creditCents,
-            bookedDates: item.occurrences.map((o) => o.date),
-            categoryName: item.categoryName,
-            categoryColor: item.categoryColor,
-            categoryIcon: item.categoryIcon,
-          },
+          forecastItemOf(item),
           window,
           horizons.get(item.accountId) ?? null,
         ),

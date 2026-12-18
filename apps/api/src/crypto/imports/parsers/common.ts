@@ -156,3 +156,38 @@ export function cell(
   const position = columns.get(name)
   return position === undefined ? '' : (fields[position] ?? '').trim()
 }
+
+/** A record under the header whose width and time were read. */
+export interface DatedRecord {
+  lineNumber: number
+  fields: string[]
+  /** `time` column, as an ISO instant. */
+  occurredAt: string
+  /** Lists a problem of this line in the preview. */
+  issue: (message: string) => void
+}
+
+/**
+ * The records under `header` whose width is right and whose `time` cell
+ * reads, the others listed in `issues` (« Date illisible »).
+ */
+export function* datedRecords(
+  records: CsvRecord[],
+  header: HeaderMatch,
+  issues: ParseIssue[],
+): Generator<DatedRecord> {
+  for (const { lineNumber, fields } of records.slice(header.index + 1)) {
+    const issue = (message: string) => issues.push({ lineNumber, message })
+    const width = widthIssue(fields, header)
+    if (width) {
+      issue(width)
+      continue
+    }
+    const occurredAt = parseUtcTimestamp(cell(fields, header.columns, 'time'))
+    if (!occurredAt) {
+      issue('Date illisible')
+      continue
+    }
+    yield { lineNumber, fields, occurredAt, issue }
+  }
+}

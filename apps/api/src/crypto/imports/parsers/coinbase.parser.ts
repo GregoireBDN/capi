@@ -10,9 +10,8 @@ import {
   kindOf,
   looksLikeKey,
   parseTicker,
-  parseUtcTimestamp,
   readRecords,
-  widthIssue,
+  datedRecords,
 } from './common'
 
 /**
@@ -85,19 +84,11 @@ export function parseCoinbaseCsv(text: string): CryptoParseResult {
   if (!header) throw new Error('Not a Coinbase transactions export')
 
   const movements: ParsedMovement[] = []
-  for (const record of records.slice(header.index + 1)) {
-    const { lineNumber, fields } = record
-    const issue = (message: string) => issues.push({ lineNumber, message })
-    const width = widthIssue(fields, header)
-    if (width) {
-      issue(width)
-      continue
-    }
-    const occurredAt = parseUtcTimestamp(cell(fields, header.columns, 'time'))
-    if (!occurredAt) {
-      issue('Date illisible')
-      continue
-    }
+  for (const { lineNumber, fields, occurredAt, issue } of datedRecords(
+    records,
+    header,
+    issues,
+  )) {
     const operation = cleanOperation(cell(fields, header.columns, 'type'))
     if (looksLikeKey(operation)) {
       issue('Ligne illisible')

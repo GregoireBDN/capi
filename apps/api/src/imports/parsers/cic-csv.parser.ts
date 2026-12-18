@@ -1,4 +1,10 @@
-import { issueCells, type ParseResult, type ParsedRow } from './parsed-row'
+import {
+  issueCells,
+  type ParseResult,
+  type ParsedRow,
+  readCashRow,
+  tryParse,
+} from './parsed-row'
 import type { IssueDraft, ParseIssue } from '#/common/files/parse-issue'
 import { decodeWindows1252 } from './windows-1252'
 import { daysInMonth } from '#/common/calendar'
@@ -286,54 +292,15 @@ function parseRow(
     const index = columns[column]
     return index === undefined ? '' : fields[index].trim()
   }
-  const errors: string[] = []
-
-  const bookingDate = tryParse(cell('date'), parseFrenchDate)
-  if (bookingDate === undefined) errors.push('Invalid or missing date')
-
-  const valueDateCell = cell('valueDate')
-  const valueDate =
-    valueDateCell === '' ? null : tryParse(valueDateCell, parseFrenchDate)
-  if (valueDate === undefined) errors.push('Invalid value date')
-
-  const amountCents = parseAmount(cell('debit'), cell('credit'), errors)
-
-  const balanceCell = cell('balance')
-  const balanceAfterCents =
-    balanceCell === '' ? null : tryParse(balanceCell, parseFrenchAmountToCents)
-  if (balanceAfterCents === undefined) errors.push('Invalid balance')
-
-  const rawLabel = cell('label').replace(/\s+/g, ' ')
-  if (rawLabel === '') errors.push('Missing label')
-
-  if (
-    errors.length > 0 ||
-    bookingDate === undefined ||
-    valueDate === undefined ||
-    amountCents === undefined ||
-    balanceAfterCents === undefined
-  ) {
-    return {
-      error: errors.join('; '),
-      draft: {
-        bookingDate: bookingDate ?? null,
-        valueDate: valueDate ?? null,
-        amountCents: amountCents ?? null,
-        balanceAfterCents: balanceAfterCents ?? null,
-        rawLabel: rawLabel === '' ? null : rawLabel,
-      },
-    }
-  }
-  return {
-    row: {
-      lineNumber: line.lineNumber,
-      bookingDate,
-      valueDate,
-      amountCents,
-      balanceAfterCents,
-      rawLabel,
-    },
-  }
+  const read = readCashRow({
+    cell,
+    date: parseFrenchDate,
+    cents: parseFrenchAmountToCents,
+    amountCents: (errors) => parseAmount(cell('debit'), cell('credit'), errors),
+  })
+  return 'row' in read
+    ? { row: { lineNumber: line.lineNumber, ...read.row } }
+    : read
 }
 
 /**
@@ -372,12 +339,4 @@ function parseAmount(
     return undefined
   }
   return cents
-}
-
-function tryParse<T>(value: string, parse: (s: string) => T): T | undefined {
-  try {
-    return parse(value)
-  } catch {
-    return undefined
-  }
 }
