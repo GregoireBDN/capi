@@ -64,7 +64,7 @@ export const userKeysTable = pgTable(
 const USER_KEY_WRAPPER_KINDS = ['password', 'passkey', 'recovery'] as const
 export type UserKeyWrapperKind = (typeof USER_KEY_WRAPPER_KINDS)[number]
 
-const userKeyWrapperKindEnum = pgEnum(
+export const userKeyWrapperKindEnum = pgEnum(
   'user_key_wrapper_kind',
   USER_KEY_WRAPPER_KINDS,
 )

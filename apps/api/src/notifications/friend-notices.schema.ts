@@ -16,7 +16,10 @@ import {
 import { sharedBudgetsTable } from '#/shared-budgets/shared-budgets.schema'
 import { usersTable } from '#/user/user.schema'
 
-const friendNoticeKindEnum = pgEnum('friend_notice_kind', FRIEND_NOTICE_KINDS)
+export const friendNoticeKindEnum = pgEnum(
+  'friend_notice_kind',
+  FRIEND_NOTICE_KINDS,
+)
 
 /**
  * What one linked user did that the other is told of (#580): a link asked

@@ -13,7 +13,7 @@ const ADMIN_ACTIONS = [
   'test_email',
 ] as const
 export type AdminAction = (typeof ADMIN_ACTIONS)[number]
-const adminActionEnum = pgEnum('admin_action', ADMIN_ACTIONS)
+export const adminActionEnum = pgEnum('admin_action', ADMIN_ACTIONS)
 
 /**
  * The admin's journal (#560): who did what to whom, when. Never data: no

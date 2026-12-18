@@ -25,19 +25,19 @@ import {
 } from '#/database/schema/domain-enums'
 import type { CryptoImportPreviewData } from './crypto-import.types'
 
-const cryptoImportFormatEnum = pgEnum(
+export const cryptoImportFormatEnum = pgEnum(
   'crypto_import_format',
   CRYPTO_IMPORT_FORMATS,
 )
-const cryptoMovementKindEnum = pgEnum(
+export const cryptoMovementKindEnum = pgEnum(
   'crypto_movement_kind',
   CRYPTO_MOVEMENT_KINDS,
 )
-const cryptoMovementResolutionEnum = pgEnum(
+export const cryptoMovementResolutionEnum = pgEnum(
   'crypto_movement_resolution',
   CRYPTO_MOVEMENT_RESOLUTIONS,
 )
-const cryptoTransferMatchEnum = pgEnum(
+export const cryptoTransferMatchEnum = pgEnum(
   'crypto_transfer_match',
   CRYPTO_TRANSFER_MATCHES,
 )
