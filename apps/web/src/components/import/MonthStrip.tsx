@@ -39,31 +39,32 @@ export function missingMonths(months: readonly CoverageMonth[]): string[] {
     )
 }
 
-const CHIP: Record<MonthCoverage, string> = {
-  full: 'bg-success/20 text-success-foreground dark:text-success font-medium',
-  partial: 'text-success-foreground dark:text-success font-medium',
-  gap: 'bg-warning text-warning-foreground font-semibold',
-  before: 'text-muted-foreground',
-  current: 'bg-muted text-muted-foreground',
+/** One vivid colour for every account (owner, 2026-12-18), amber when missing. */
+const SOLID = 'var(--chart-7)'
+const mix = (percent: number) =>
+  `color-mix(in oklch, ${SOLID} ${percent}%, transparent)`
+
+const CHIP: Record<MonthCoverage, CSSProperties> = {
+  full: { background: SOLID, color: 'white' },
+  partial: { background: mix(55), color: 'white' },
+  gap: {},
+  before: {},
+  current: { background: mix(22) },
 }
 
-/** Half imported, half to come: the month is coloured from the left. */
-const HALF: CSSProperties = {
-  background:
-    'linear-gradient(90deg, color-mix(in oklch, var(--success) 20%, transparent) 50%, var(--muted) 50%)',
+const CHIP_CLASS: Record<MonthCoverage, string> = {
+  full: 'font-semibold',
+  partial: 'font-semibold',
+  gap: 'bg-warning text-warning-foreground font-semibold',
+  before: 'text-muted-foreground',
+  current: 'font-semibold',
 }
 
 const LEGEND: { label: string; className?: string; style?: CSSProperties }[] = [
-  { label: 'Importé', className: 'bg-success/40' },
-  {
-    label: 'En partie',
-    style: {
-      background:
-        'linear-gradient(90deg, color-mix(in oklch, var(--success) 40%, transparent) 50%, var(--muted) 50%)',
-    },
-  },
+  { label: 'Importé', style: { background: SOLID } },
+  { label: 'En partie', style: { background: mix(55) } },
   { label: 'Manquant', className: 'bg-warning' },
-  { label: 'En cours', className: 'bg-muted' },
+  { label: 'En cours', style: { background: mix(22) } },
 ]
 
 /** What the colours say, under the calendar. */
@@ -88,9 +89,9 @@ function MonthLegend() {
 
 /**
  * An account's last months as a calendar (#540, owner's « A · Mois
- * écrits », colours « Feux », 2026-12-18): three rows of four months
- * written out, green when imported, half green in part, amber when
- * missing, grey for the month under way, with a small legend; no outline.
+ * écrits », one vivid colour, 2026-12-18): three rows of four months
+ * written out, vivid violet when imported, lighter in part, amber when
+ * missing, pale violet for the month under way, with a small legend.
  */
 export function MonthStrip({ months }: { months: readonly CoverageMonth[] }) {
   return (
@@ -100,10 +101,10 @@ export function MonthStrip({ months }: { months: readonly CoverageMonth[] }) {
           <li
             key={month}
             data-coverage={coverage}
-            style={coverage === 'partial' ? HALF : undefined}
+            style={CHIP[coverage]}
             className={cn(
               'flex h-9 items-center justify-center rounded-xl text-sm whitespace-nowrap',
-              CHIP[coverage],
+              CHIP_CLASS[coverage],
             )}
           >
             <span aria-hidden>{shortMonth.format(date(month))}</span>
