@@ -1,4 +1,5 @@
-import { Card, CardContent } from '@capi/ui'
+import { Card } from '@capi/ui'
+import { SectionTitle } from '#/components/shared'
 import type { ReservesDto } from '#/api/types.gen'
 import { formatWholeEuros } from '#/lib/money'
 import { monthInitial, monthName } from './format'
@@ -28,18 +29,21 @@ export function HistoryCard({ plan }: { plan: ReservesDto }) {
   const y = (cents: number) => HEIGHT - (Math.max(cents, 0) / top) * HEIGHT
 
   return (
-    <Card aria-labelledby="reserves-history">
-      <CardContent className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <h2 id="reserves-history" className="font-semibold">
-            Historique
-          </h2>
-          {goal !== null && complete.length > 0 && (
+    // E (#1095): the title and « 10 / 11 » on the page, above the card.
+    <section aria-labelledby="reserves-history" className="space-y-1.5">
+      <SectionTitle
+        id="reserves-history"
+        title="Historique"
+        end={
+          goal !== null &&
+          complete.length > 0 && (
             <span className="bg-chart-3/15 text-chart-delta-good rounded-full px-2.5 py-0.5 text-sm font-bold tabular-nums">
               {reached} / {complete.length}
             </span>
-          )}
-        </div>
+          )
+        }
+      />
+      <Card className="gap-3 p-4">
         <svg
           role="img"
           aria-label={months
@@ -99,7 +103,7 @@ export function HistoryCard({ plan }: { plan: ReservesDto }) {
             )}
           </p>
         )}
-      </CardContent>
-    </Card>
+      </Card>
+    </section>
   )
 }

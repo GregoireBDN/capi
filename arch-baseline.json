@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1764, "lines": 267306 },
+  "sources": { "files": 1767, "lines": 267485 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -231,9 +231,9 @@
       "legal": { "in": 0, "out": 2 },
       "modules-settings": { "in": 2, "out": 0 },
       "money-flow": { "in": 1, "out": 3 },
-      "month": { "in": 6, "out": 2 },
+      "month": { "in": 7, "out": 2 },
       "month-close": { "in": 1, "out": 10 },
-      "net-worth": { "in": 0, "out": 4 },
+      "net-worth": { "in": 0, "out": 5 },
       "notifications": { "in": 0, "out": 4 },
       "oauth": { "in": 1, "out": 1 },
       "oidc": { "in": 1, "out": 1 },
@@ -244,7 +244,7 @@
       "privacy": { "in": 3, "out": 1 },
       "profile": { "in": 1, "out": 3 },
       "pwa": { "in": 0, "out": 0 },
-      "reserves": { "in": 0, "out": 5 },
+      "reserves": { "in": 0, "out": 6 },
       "review": { "in": 0, "out": 2 },
       "rules": { "in": 0, "out": 6 },
       "savings": { "in": 2, "out": 0 },
@@ -252,7 +252,7 @@
       "security": { "in": 0, "out": 12 },
       "sessions": { "in": 1, "out": 1 },
       "settings": { "in": 6, "out": 1 },
-      "shared": { "in": 24, "out": 0 },
+      "shared": { "in": 25, "out": 0 },
       "shared-budget": { "in": 3, "out": 6 },
       "sheets": { "in": 24, "out": 0 },
       "spending": { "in": 1, "out": 0 },
@@ -364,7 +364,6 @@
       "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts": 556,
       "apps/web/src/components/crypto/HoldingsPanel.tsx": 552,
       "apps/web/src/components/year-review/YearReviewPage.tsx": 544,
-      "apps/web/src/components/net-worth/NetWorthPage.tsx": 547,
       "apps/web/src/components/positions/LinesCard.tsx": 521,
       "apps/api/src/auth/second-factor/second-factor.service.ts": 545,
       "apps/api/src/payslips/dto/payslip.dto.ts": 546,
@@ -391,7 +390,7 @@
       "apps/api/src/imports/history/history-csv.parser.ts": 470,
       "apps/api/src/auth/invitations/invitations.service.ts": 468,
       "apps/web/src/components/import/ProfileMappingForm.tsx": 465,
-      "apps/web/src/components/payslips/SalaryPage.tsx": 442,
+      "apps/web/src/components/payslips/SalaryPage.tsx": 421,
       "apps/mcp/src/http/server.ts": 463,
       "apps/web/src/components/import/PreviewRows.tsx": 462,
       "apps/api/src/imports/profiles/parse-with-profile.ts": 460,
@@ -2696,5 +2695,5 @@
     }
   },
   "updatedOn": "2026-12-18",
-  "updatedAt": "9b1e666"
+  "updatedAt": "78d1ed0"
 }

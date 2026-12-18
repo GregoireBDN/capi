@@ -1,0 +1,172 @@
+import { Card } from '@capi/ui'
+import { useQuery } from '@tanstack/react-query'
+import { LandmarkIcon } from 'lucide-react'
+import type { EnvelopeDetailDto } from '#/api/types.gen'
+import { CategoryAvatar } from '#/components/categories'
+import { SectionTitle } from '#/components/shared'
+import { formatShortMonth } from '#/lib/calendar'
+import { formatCents, formatWholeEuros } from '#/lib/money'
+import { categoriesQuery } from '#/lib/queries'
+import { EnvelopeBar } from './EnvelopeAvatar'
+
+/**
+ * Its target and its one account on one short line under the big figure
+ * (E, #1095: one line under the figure, then its bar).
+ */
+export function TargetLine({ envelope }: { envelope: EnvelopeDetailDto }) {
+  const target = envelope.targetCents
+  const account =
+    envelope.accounts.length === 1 ? envelope.accounts[0].accountName : null
+  if (target === null && account === null) return null
+  return (
+    <p className="text-muted-foreground -mt-2 flex min-w-0 items-center gap-1.5 text-sm whitespace-nowrap">
+      {target !== null && <span>sur {formatWholeEuros(target)}</span>}
+      {target !== null && account !== null && <span aria-hidden>·</span>}
+      {account !== null && (
+        <span className="flex min-w-0 items-center gap-1">
+          <LandmarkIcon aria-hidden className="size-[0.8rem] shrink-0" />
+          <span className="sr-only">Sur </span>
+          <span className="truncate">{account}</span>
+        </span>
+      )}
+    </p>
+  )
+}
+
+/** « Par compte »: the split by account, a bar and a line each. */
+export function AccountsSection({
+  envelope,
+  colors,
+}: {
+  envelope: EnvelopeDetailDto
+  colors: Map<string, string>
+}) {
+  return (
+    <section aria-labelledby="envelope-accounts" className="space-y-1.5">
+      <SectionTitle id="envelope-accounts" title="Par compte" />
+      <Card className="gap-3 p-4">
+        <EnvelopeBar
+          segments={envelope.accounts.map((a) => ({
+            id: a.accountId,
+            label: a.accountName,
+            cents: a.amountCents,
+            color: colors.get(a.accountId)!,
+          }))}
+        />
+        <ul className="space-y-2 text-sm">
+          {envelope.accounts.map((a) => (
+            <li key={a.accountId} className="flex items-center gap-2.5">
+              <span
+                aria-hidden
+                className="size-2.5 shrink-0 rounded-full"
+                style={{ background: colors.get(a.accountId) }}
+              />
+              <span className="min-w-0 flex-1 truncate">{a.accountName}</span>
+              <span className="font-semibold whitespace-nowrap tabular-nums">
+                {formatCents(a.amountCents)}
+              </span>
+              {envelope.totalCents > 0 && (
+                <span className="text-muted-foreground w-10 text-right text-xs tabular-nums">
+                  {Math.round((a.amountCents / envelope.totalCents) * 100)} %
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </section>
+  )
+}
+
+/** « Évolution »: a bar per month end, stacked by account. */
+export function EvolutionCard({
+  envelope,
+  colors,
+}: {
+  envelope: EnvelopeDetailDto
+  colors: Map<string, string>
+}) {
+  const months = envelope.history
+  const max = Math.max(1, ...months.map((m) => m.totalCents))
+  return (
+    <section aria-labelledby="envelope-history" className="space-y-1.5">
+      <SectionTitle id="envelope-history" title="Évolution" />
+      <Card className="gap-0 p-4">
+        <div
+          role="img"
+          aria-label={months
+            .map(
+              (m) =>
+                `${formatShortMonth(m.month)} ${formatWholeEuros(m.totalCents)}`,
+            )
+            .join(', ')}
+          className="flex h-32 items-end gap-1"
+        >
+          {months.map((m) => (
+            <div
+              key={m.month}
+              className="flex h-full min-w-0 flex-1 flex-col items-stretch justify-end gap-1"
+            >
+              <div
+                className="flex flex-col-reverse overflow-hidden rounded-t-sm"
+                style={{
+                  height: `${(Math.max(0, m.totalCents) / max) * 100}%`,
+                }}
+              >
+                {m.accounts
+                  .filter((a) => a.amountCents > 0)
+                  .map((a) => (
+                    <span
+                      key={a.accountId}
+                      style={{
+                        flexGrow: a.amountCents,
+                        flexBasis: 0,
+                        background:
+                          colors.get(a.accountId) ?? 'var(--chart-other)',
+                      }}
+                    />
+                  ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="text-muted-foreground mt-1 flex justify-between text-xs">
+          <span>{months[0] ? formatShortMonth(months[0].month) : ''}</span>
+          <span>
+            {months.at(-1) ? formatShortMonth(months.at(-1)!.month) : ''}
+          </span>
+        </div>
+      </Card>
+    </section>
+  )
+}
+
+/** « Paie pour »: its categories, or a line saying it is done by hand. */
+export function PaysForCard({ envelope }: { envelope: EnvelopeDetailDto }) {
+  const categories = useQuery(categoriesQuery)
+  const named = envelope.categoryIds.flatMap((id) => {
+    const found = (categories.data ?? []).find((c) => c.id === id)
+    return found ? [found] : []
+  })
+  return (
+    <section aria-labelledby="envelope-pays-for" className="space-y-1.5">
+      <SectionTitle id="envelope-pays-for" title="Paie pour" />
+      <Card className="p-4">
+        {named.length === 0 ? (
+          <p className="text-muted-foreground text-sm">
+            Attachez ses dépenses depuis l’opération.
+          </p>
+        ) : (
+          <ul className="space-y-2 text-sm">
+            {named.map((category) => (
+              <li key={category.id} className="flex items-center gap-2.5">
+                <CategoryAvatar category={category} />
+                {category.name}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </section>
+  )
+}

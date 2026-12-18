@@ -11,6 +11,7 @@ import {
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  BanknoteIcon,
   CheckIcon,
   ChevronRightIcon,
   ClockIcon,
@@ -26,10 +27,11 @@ import type {
   PayslipYearDto,
   SalaryMonthDto,
 } from '#/api/types.gen'
-import { PageHeader } from '#/components/app-shell'
+import { PageHeader, PageTile } from '#/components/app-shell'
 import { formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { PayBar } from './PayBar'
+import { YearTotals } from './YearTotals'
 import { PayslipEditor } from './PayslipEditor'
 import { PAY_COLOURS, PayslipSheet } from './PayslipSheet'
 import { SalaryEditor } from './SalaryEditor'
@@ -82,6 +84,7 @@ export function SalaryPage({
     <div className="@container space-y-6">
       <PageHeader
         title="Salaire"
+        leading={<PageTile icon={<BanknoteIcon />} />}
         description="Mes fiches de paie, du brut au virement."
         actions={[
           {
@@ -221,34 +224,6 @@ function Hero({
   )
 }
 
-/** The year's gross and net taxable, label above value. */
-function YearTotals({ data }: { data: PayslipYearDto }) {
-  if (data.payslips.length === 0) return null
-  return (
-    <div className="grid grid-cols-2 items-start gap-2.5">
-      <Figure
-        label={`Brut ${data.year}`}
-        value={formatWholeEuros(data.totals.grossCents)}
-      />
-      <Figure
-        label="Net imposable"
-        value={formatWholeEuros(data.totals.netTaxableCents)}
-      />
-    </div>
-  )
-}
-
-function Figure({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="glass-card rounded-card min-w-0 p-3">
-      <p className="text-muted-foreground cap-trim-truncate text-xs">{label}</p>
-      <p className="text-lg font-semibold whitespace-nowrap tabular-nums">
-        {value}
-      </p>
-    </div>
-  )
-}
-
 function Months({
   data,
   onOpen,
@@ -341,13 +316,15 @@ function MonthRow({
       <button
         type="button"
         onClick={onOpen}
-        className="touch-hitbox relative flex w-full min-w-0 items-center gap-3 text-left outline-none"
+        // Under 360px a smaller disc and no chevron, so « Septembre » is
+        // never cut (#1095; the whole row is the button).
+        className="touch-hitbox relative flex w-full min-w-0 items-center gap-3 text-left outline-none max-[360px]:gap-2"
         aria-label={`${nameOf(month.month)} : ${formatWholeEuros(payslip.netPaidCents)}, ${disc.label}, ouvrir la fiche`}
       >
         <span
           aria-hidden
           className={cn(
-            'grid size-8 shrink-0 place-items-center rounded-full [&_svg]:size-4',
+            'grid size-8 shrink-0 place-items-center rounded-full max-[360px]:size-7 [&_svg]:size-4',
             disc.className,
           )}
         >
@@ -361,7 +338,7 @@ function MonthRow({
         </span>
         <ChevronRightIcon
           aria-hidden
-          className="text-muted-foreground size-4 shrink-0"
+          className="text-muted-foreground size-4 shrink-0 max-[360px]:hidden"
         />
       </button>
       <div className="flex items-center gap-3">
@@ -387,12 +364,14 @@ function EmptyMonth({
       <button
         type="button"
         onClick={onAdd}
-        className="rounded-card text-muted-foreground border-muted-foreground/30 flex min-h-14 w-full items-center gap-3 border-2 border-dashed p-3 text-left outline-none"
+        // E (#1095): a white card like the other months, no dashed edge;
+        // the + in the action colour says it is to fill.
+        className="glass-card rounded-card text-muted-foreground focus-visible:ring-ring/50 flex min-h-14 w-full items-center gap-3 p-3 text-left outline-none focus-visible:ring-[3px]"
         aria-label={`${nameOf(month.month)} : ajouter sa fiche de paie`}
       >
         <span
           aria-hidden
-          className="bg-muted grid size-8 shrink-0 place-items-center rounded-full [&_svg]:size-4"
+          className="bg-primary/10 text-primary grid size-8 shrink-0 place-items-center rounded-full [&_svg]:size-4"
         >
           <PlusIcon />
         </span>

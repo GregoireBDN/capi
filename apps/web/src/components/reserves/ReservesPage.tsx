@@ -1,15 +1,27 @@
-import { Button, Card, CardContent, Meter, Skeleton } from '@capi/ui'
+import {
+  AnswerFigure,
+  Button,
+  Card,
+  CardContent,
+  Meter,
+  Skeleton,
+} from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
   ArrowDownUpIcon,
   ChevronRightIcon,
   MailPlusIcon,
+  PiggyBankIcon,
   ShieldIcon,
 } from 'lucide-react'
 import { useState } from 'react'
 import type { ReserveDto, ReservesDto } from '#/api/types.gen'
-import { PageHeader, useRegisterPageAction } from '#/components/app-shell'
+import {
+  PageHeader,
+  PageTile,
+  useRegisterPageAction,
+} from '#/components/app-shell'
 import {
   CreateEnvelopeSheet,
   EnvelopeAvatar,
@@ -20,7 +32,7 @@ import { formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { cushionMonths, cushionSpan } from './format'
 import { HistoryCard } from './HistoryCard'
-import { PlanHead } from './PlanHead'
+import { PlanBar, PlanTitle } from './PlanHead'
 import { ReservesEmpty } from './ReservesEmpty'
 import { ShareSheet } from './ShareSheet'
 import { CushionSheet } from './CushionSheet'
@@ -53,9 +65,10 @@ export function ReservesPage() {
   })
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
         title="Réserves"
+        leading={<PageTile icon={<PiggyBankIcon />} />}
         actions={
           data && data.reserves.length > 0
             ? [
@@ -104,18 +117,19 @@ export function ReservesPage() {
 
       {data && data.reserves.length > 0 && (
         <>
-          <SetAsideCard plan={data} />
-          <Card>
-            <CardContent className="space-y-4">
-              <PlanHead plan={data} onMonthly={() => setMonthly(true)} />
+          <SetAside plan={data} />
+          <section aria-labelledby="reserves-plan" className="space-y-1.5">
+            <PlanTitle plan={data} onMonthly={() => setMonthly(true)} />
+            <Card className="gap-4 p-4">
+              <PlanBar plan={data} />
               <Tubes
                 reserves={data.reserves}
                 currentMonth={data.currentMonth}
                 onShare={setSharing}
                 onCreate={() => setCreating(true)}
               />
-            </CardContent>
-          </Card>
+            </Card>
+          </section>
           <CushionCard plan={data} onOpen={() => setCushion(true)} />
         </>
       )}
@@ -149,16 +163,18 @@ export function ReservesPage() {
   )
 }
 
-/** « De côté » (#1075): what all the reserves hold, one figure. */
-function SetAsideCard({ plan }: { plan: ReservesDto }) {
+/**
+ * « De côté » (#1075): what all the reserves hold, the page's one big
+ * figure, on the page (E, #1095).
+ */
+function SetAside({ plan }: { plan: ReservesDto }) {
   const total = plan.reserves.reduce((sum, r) => sum + r.totalCents, 0)
   return (
-    <div className="glass-card flex items-center justify-between gap-3 rounded-2xl p-4">
-      <span className="text-muted-foreground">De côté</span>
-      <span className="text-2xl font-bold whitespace-nowrap tabular-nums">
-        {formatWholeEuros(total)}
-      </span>
-    </div>
+    <AnswerFigure
+      className="px-1"
+      label="De côté"
+      value={formatWholeEuros(total)}
+    />
   )
 }
 

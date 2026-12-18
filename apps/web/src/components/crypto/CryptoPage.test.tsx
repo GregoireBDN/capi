@@ -264,14 +264,15 @@ describe('CryptoPage', () => {
     const summary = await screen.findByRole('region', {
       name: 'Valeur de vos cryptos',
     })
-    expect(text(summary.textContent)).toContain('7 691,25 €')
+    expect(text(summary.textContent)).toContain('7 691 €')
     expect(text(summary.textContent)).toContain('+143,30 € sur 24 h')
     // Like an account (#373, the owner's « A. Comme un compte »): what the
     // coins cost (the euros waiting left out), the result and what sales
     // realised; ETH's cost is unknown, named apart.
-    expect(text(summary.textContent)).toContain('Investi3 120 €')
-    expect(text(summary.textContent)).toContain('Résultat+2 686 €+86,1 %')
-    expect(text(summary.textContent)).toContain('Réalisé+2 000 €en 2026')
+    expect(text(summary.textContent)).toContain('Investi 3 120 €')
+    expect(text(summary.textContent)).toContain('Résultat : +86,1 %')
+    expect(text(summary.textContent)).toContain('Résultat +2 686 €')
+    expect(text(summary.textContent)).toContain('Réalisé en 2026 +2 000 €')
     expect(text(summary.textContent)).toContain(
       'Hors 0,3 ETH sans coût connu : à préciser sur la page du compte.',
     )
@@ -461,7 +462,7 @@ describe('CryptoPage', () => {
       const summary = await screen.findByRole('region', {
         name: 'Valeur de vos cryptos',
       })
-      expect(text(summary.textContent)).toContain('7 691,25 €')
+      expect(text(summary.textContent)).toContain('7 691 €')
       // The live step is fired once, in auto mode, and said in place.
       await waitFor(() =>
         expect(api.cryptoControllerRefreshPortfolio).toHaveBeenCalledTimes(1),
@@ -482,7 +483,7 @@ describe('CryptoPage', () => {
         response: new Response(null, { status: 200 }),
       })
       await waitFor(() =>
-        expect(text(summary.textContent)).toContain('8 000,00 €'),
+        expect(text(summary.textContent)).toContain('8 000 €'),
       )
       // The same card, its freshness line back in place of the spinner.
       expect(
@@ -516,7 +517,7 @@ describe('CryptoPage', () => {
           'Cours non actualisés : les derniers connus sont utilisés.',
         ),
       )
-      expect(text(summary.textContent)).toContain('7 691,25 €')
+      expect(text(summary.textContent)).toContain('7 691 €')
       expect(
         screen.queryByText('Impossible de charger vos cryptos.'),
       ).toBeNull()

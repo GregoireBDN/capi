@@ -13,7 +13,7 @@ import { CoinsIcon, PlusIcon, RefreshCwIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { CryptoPortfolioDto } from '#/api/types.gen'
-import { DashboardCardHeader } from '#/components/shared'
+import { SectionTitle } from '#/components/shared'
 import { plural } from '#/lib/plural'
 import { ROUTES } from '#/lib/routes'
 import { AddCryptoSheet } from './AddCryptoSheet'
@@ -54,9 +54,18 @@ function AssetsCard({
     .filter(Boolean)
     .join(' ')
   return (
-    <Card role="region" aria-label="Actifs" className="min-w-0">
-      <DashboardCardHeader title="Actifs" status={status} />
-      <CardContent className="@container space-y-4">
+    // E (#1095): the title on the page, how many at its end, then the card.
+    <section aria-labelledby="crypto-assets" className="min-w-0 space-y-1.5">
+      <SectionTitle
+        id="crypto-assets"
+        title="Actifs"
+        end={
+          <span className="text-muted-foreground text-sm whitespace-nowrap">
+            {status}
+          </span>
+        }
+      />
+      <Card className="@container gap-4 p-3">
         {priced.length > 0 && (
           <ul aria-label="Actifs" className="space-y-0.5">
             {priced.map((asset) => (
@@ -87,8 +96,8 @@ function AssetsCard({
             </ul>
           </div>
         )}
-      </CardContent>
-    </Card>
+      </Card>
+    </section>
   )
 }
 

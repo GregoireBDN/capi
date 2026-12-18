@@ -1,7 +1,8 @@
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@capi/ui'
+import { Button, Card } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { EnvelopeOfferDto } from '#/api/types.gen'
+import { SectionTitle } from '#/components/shared'
 import { withModule } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
 import { OfferItem } from './OfferItem'
@@ -42,16 +43,20 @@ export function OffersCard() {
   }
 
   return (
-    <Card aria-labelledby="envelope-offers">
-      <CardHeader>
-        <CardTitle id="envelope-offers" className="flex items-center gap-2">
-          À ranger
-          <span className="bg-chart-4/15 text-chart-4 rounded-full px-2 text-sm font-bold tabular-nums">
-            {items.length}
+    // E (#1095): the title on the page, above its card.
+    <section aria-labelledby="envelope-offers" className="space-y-1.5">
+      <SectionTitle
+        id="envelope-offers"
+        title={
+          <span className="flex items-center gap-2">
+            À ranger
+            <span className="bg-chart-4/15 text-chart-4 rounded-full px-2 text-sm font-bold tabular-nums">
+              {items.length}
+            </span>
           </span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
+        }
+      />
+      <Card className="p-4">
         <ul className="space-y-6" aria-label="À ranger">
           {(all ? items : items.slice(0, SHOWN)).map(({ kind, offer }) => (
             <OfferItem
@@ -74,8 +79,8 @@ export function OffersCard() {
             Voir les {items.length - SHOWN} autres
           </Button>
         )}
-      </CardContent>
-    </Card>
+      </Card>
+    </section>
   )
 }
 

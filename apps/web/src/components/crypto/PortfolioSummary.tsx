@@ -1,15 +1,20 @@
-import { Card, CardContent, cn } from '@capi/ui'
+import { AnswerFigure, cn, formatSignedPercent, RingFigure } from '@capi/ui'
 import {
   CheckIcon,
   LoaderCircleIcon,
   PencilLineIcon,
+  TrendingDownIcon,
+  TrendingUpIcon,
   TriangleAlertIcon,
 } from 'lucide-react'
 import { useId } from 'react'
 import type { CryptoPortfolioDto } from '#/api/types.gen'
-import { InvestedBar, Tile } from '#/components/account-core'
 import { todayInParis } from '#/components/dates'
-import { formatCents } from '#/lib/money'
+import {
+  formatCents,
+  formatSignedWholeEuros,
+  formatWholeEuros,
+} from '#/lib/money'
 import { withoutCostText } from './pending-text'
 import { staleShown } from './live-refresh'
 import { formatPriceAge } from './format'
@@ -101,9 +106,128 @@ export function PortfolioStatus({
 }
 
 /**
- * Top of the page (#295): what every crypto is worth together, how much it
- * moved over 24 hours, the invested amount and gain where the cost is
- * known, how fresh it is, and the split by asset.
+ * The value as the page's big figure, the result's rate as a ring beside
+ * it (as on Investissements, « C · Anneau »), the result and the day's move
+ * in one coloured line under it.
+ */
+function ValueFigure({
+  id,
+  totals,
+  invested,
+}: {
+  id: string
+  totals: CryptoPortfolioDto['totals']
+  /** What the coins cost, when it and the result are known. */
+  invested: number | null
+}) {
+  const gain = invested === null ? null : totals.gainCents
+  const rate = gain === null || invested === null ? null : gain / invested
+  const tone =
+    rate === null || rate === 0 ? 'neutral' : rate > 0 ? 'good' : 'bad'
+  const Trend = rate !== null && rate < 0 ? TrendingDownIcon : TrendingUpIcon
+  return (
+    <AnswerFigure
+      label={<span id={id}>Valeur de vos cryptos</span>}
+      value={formatWholeEuros(totals.valueCents)}
+      aside={
+        rate !== null && (
+          <RingFigure
+            value={Math.min(Math.abs(rate), 1)}
+            label={formatSignedPercent(rate)}
+            name="Résultat"
+            tone={tone}
+          />
+        )
+      }
+    >
+      {(gain !== null || totals.change24hCents !== null) && (
+        <p className="-mt-2 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm">
+          {gain !== null && (
+            <span
+              className={cn(
+                'inline-flex items-center gap-1 font-semibold whitespace-nowrap tabular-nums',
+                deltaTone(gain),
+              )}
+            >
+              <Trend aria-hidden className="size-[1.1em]" />
+              <span className="sr-only">Résultat </span>
+              {formatSignedWholeEuros(gain)}
+            </span>
+          )}
+          {totals.change24hCents !== null && (
+            <span className="whitespace-nowrap">
+              <SignedCents cents={totals.change24hCents} />{' '}
+              <span className="text-muted-foreground">sur 24 h</span>
+            </span>
+          )}
+        </p>
+      )}
+    </AnswerFigure>
+  )
+}
+
+/**
+ * What the coins cost and what was sold this year, in one muted line (no
+ * grey tiles, E #1095), the coins whose cost is unknown under it; else why
+ * the result is missing.
+ */
+function PaidIn({
+  data,
+  invested,
+  now,
+}: {
+  data: CryptoPortfolioDto
+  invested: number | null
+  now: Date
+}) {
+  const { totals } = data
+  if (invested === null) {
+    return data.assets.some((asset) => asset.valueCents !== null) ? (
+      <p className="text-muted-foreground text-sm">
+        Le prix de revient de vos cryptos n’est pas encore connu : précisez d’où
+        elles viennent sur la page de chaque compte.
+      </p>
+    ) : null
+  }
+  const without = withoutCostText(totals.unknown)
+  const year = todayInParis(now).slice(0, 4)
+  return (
+    <div className="text-muted-foreground space-y-0.5 text-sm">
+      <p className="flex flex-wrap gap-x-3 tabular-nums">
+        <span className="whitespace-nowrap">
+          Investi{' '}
+          <span className="text-foreground font-semibold">
+            {formatWholeEuros(invested)}
+          </span>
+        </span>
+        {totals.realised.count > 0 && (
+          <span className="whitespace-nowrap">
+            Réalisé en {year}{' '}
+            <span
+              className={cn(
+                'font-semibold',
+                deltaTone(totals.realised.yearCents),
+              )}
+            >
+              {formatSignedWholeEuros(totals.realised.yearCents)}
+            </span>
+          </span>
+        )}
+      </p>
+      {without && (
+        <p className="text-xs">
+          {without[0].toUpperCase() + without.slice(1)} : à préciser sur la page
+          du compte.
+        </p>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Top of the page (#295), on the page in E (#1095): what every crypto is
+ * worth together, its result and how much it moved over 24 hours, the
+ * split by asset as the one bar, what was paid in, how fresh it is.
  */
 export function PortfolioSummary({
   data,
@@ -135,83 +259,29 @@ export function PortfolioSummary({
       : []),
   ]
   const splitTotal = parts.reduce((sum, part) => sum + part.valueCents, 0)
-  const without = withoutCostText(totals.unknown)
-  const coinsInvested =
+  const coins =
     totals.investedCents === null
       ? null
       : totals.investedCents - totals.fiatCents
-  const gain = totals.gainCents
-  const year = todayInParis(now).slice(0, 4)
-  const realised = totals.realised.count > 0
+  const invested =
+    coins !== null && coins > 0 && totals.gainCents !== null ? coins : null
   return (
-    <Card role="region" aria-labelledby={id} className="min-w-0">
-      <CardContent
-        className="@container space-y-4 pt-5"
-        aria-busy={refreshing || live}
-      >
-        <div className="space-y-1">
-          <h2 id={id} className="text-muted-foreground text-sm">
-            Valeur de vos cryptos
-          </h2>
-          <p className="text-[clamp(1.5rem,12cqi,2.25rem)] leading-tight font-semibold whitespace-nowrap tabular-nums">
-            {formatCents(totals.valueCents)}
-          </p>
-          {totals.change24hCents !== null && (
-            <p className="text-sm">
-              <SignedCents cents={totals.change24hCents} />{' '}
-              <span className="text-muted-foreground">sur 24 h</span>
-            </p>
-          )}
-        </div>
-        {coinsInvested !== null && coinsInvested > 0 && gain !== null ? (
-          <div className="space-y-2">
-            <InvestedBar
-              valueCents={coinsInvested + gain}
-              investedCents={coinsInvested}
-            />
-            <div className="grid grid-cols-2 gap-2">
-              <Tile
-                label="Résultat"
-                cents={gain}
-                rate={gain / coinsInvested}
-                className={realised ? undefined : 'col-span-2'}
-              />
-              {realised && (
-                <Tile
-                  label="Réalisé"
-                  cents={totals.realised.yearCents}
-                  rate={null}
-                  note={`en ${year}`}
-                />
-              )}
-            </div>
-            {without && (
-              <p className="text-muted-foreground text-xs">
-                {without[0].toUpperCase() + without.slice(1)} : à préciser sur
-                la page du compte.
-              </p>
-            )}
-          </div>
-        ) : (
-          data.assets.some((asset) => asset.valueCents !== null) && (
-            <p className="text-muted-foreground text-sm">
-              Le prix de revient de vos cryptos n’est pas encore connu :
-              précisez d’où elles viennent sur la page de chaque compte.
-            </p>
-          )
-        )}
-        <PortfolioStatus
-          data={data}
-          refreshing={refreshing}
-          live={live}
-          now={now}
-        />
-        {parts.length > 1 && splitTotal > 0 && (
-          <HoldingsSplit parts={parts} totalCents={splitTotal} />
-        )}
-      </CardContent>
-    </Card>
+    <section
+      aria-labelledby={id}
+      aria-busy={refreshing || live}
+      className="min-w-0 space-y-4 px-1"
+    >
+      <ValueFigure id={id} totals={totals} invested={invested} />
+      {parts.length > 1 && splitTotal > 0 && (
+        <HoldingsSplit parts={parts} totalCents={splitTotal} />
+      )}
+      <PaidIn data={data} invested={invested} now={now} />
+      <PortfolioStatus
+        data={data}
+        refreshing={refreshing}
+        live={live}
+        now={now}
+      />
+    </section>
   )
 }
-
-/** A figure of an unfolded asset: its label, the figure, a note under it. */

@@ -217,10 +217,17 @@ describe('NetWorthPage', () => {
 
     const deltas = screen.getByText('Sur 1 mois').closest('dl')!
     // +10 € checking, +100 € PEA.
-    expect(deltas).toHaveTextContent(text('vs fin oct. 2026+110 €'))
-    expect(deltas).toHaveTextContent(text('vs fin nov. 2025+1 320 €'))
-    expect(deltas).toHaveTextContent(text('vs fin déc. 2025+1 210 €'))
-    expect(screen.getByText(/Données jusqu’au 3 nov\./)).toBeInTheDocument()
+    expect(deltas).toHaveTextContent(
+      text('Sur 1 mois, depuis fin oct. 2026+110 €'),
+    )
+    expect(deltas).toHaveTextContent(
+      text('Sur 12 mois, depuis fin nov. 2025+1 320 €'),
+    )
+    expect(deltas).toHaveTextContent(
+      text('Depuis janv., depuis fin déc. 2025+1 210 €'),
+    )
+    // How far the data goes, beside « Aujourd’hui » (E, #1095).
+    expect(screen.getByRole('status')).toHaveTextContent(/au 3 nov\./)
   })
 
   it('plots 6 months, 12 months or every month end', async () => {

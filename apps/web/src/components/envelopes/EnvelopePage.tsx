@@ -1,30 +1,18 @@
-import {
-  AnswerFigure,
-  Badge,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Skeleton,
-} from '@capi/ui'
+import { AnswerFigure, Badge, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
-import {
-  LandmarkIcon,
-  ListPlusIcon,
-  MinusIcon,
-  PencilIcon,
-  PlusIcon,
-} from 'lucide-react'
+import { ListPlusIcon, MinusIcon, PencilIcon, PlusIcon } from 'lucide-react'
 import { useState } from 'react'
-import type { EnvelopeDetailDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
-import { CategoryAvatar } from '#/components/categories'
-import { formatShortMonth } from '#/lib/calendar'
-import { formatCents, formatWholeEuros } from '#/lib/money'
-import { categoriesQuery } from '#/lib/queries'
+import { formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
-import { EnvelopeAvatar, EnvelopeBar } from './EnvelopeAvatar'
+import { EnvelopeAvatar } from './EnvelopeAvatar'
 import { EnvelopeEditor } from './EnvelopeEditor'
+import {
+  AccountsSection,
+  EvolutionCard,
+  PaysForCard,
+  TargetLine,
+} from './EnvelopeSections'
 import { EstimateCard } from './EstimateCard'
 import { EstimateLineSheet, EstimateMarginSheet } from './EstimateLineSheet'
 import { EnvelopeProgress, heroCents } from './EstimateProgress'
@@ -48,8 +36,8 @@ const ACCOUNT_COLORS = [
 /**
  * An envelope's page (#428, « A. Jauge »): the total over its target with
  * a gauge in its colour and what it takes per month, « Ajouter », « Retirer » and
- * « Modifier »; then « Par compte », « Évolution » and « Paie pour ». On a
- * computer the first card spans both columns.
+ * « Modifier »; then « Par compte », « Évolution » and « Paie pour », each
+ * titled on the page above its card, in one column (E, #1095).
  */
 export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
   const detail = useQuery(envelopeQuery(envelopeId))
@@ -116,27 +104,18 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
         ]}
       />
 
-      <div className="grid items-start gap-4 @3xl:grid-cols-2">
+      {/* One column on every screen (E, #1095). */}
+      <div className="space-y-6">
         {/* The top of the screen sits on the page (E, #1089). */}
         <AnswerFigure
-          className="space-y-4 @3xl:col-span-2"
+          className="space-y-4 px-1"
           label={envelope.estimate ? 'Payé et de côté' : 'De côté'}
           value={formatWholeEuros(heroCents(envelope))}
           aside={<EnvelopeAvatar envelope={envelope} size="lg" />}
         >
-          {envelope.targetCents !== null && (
-            <p className="text-muted-foreground -mt-2 text-sm whitespace-nowrap">
-              sur {formatWholeEuros(envelope.targetCents)}
-            </p>
-          )}
+          <TargetLine envelope={envelope} />
           <EnvelopeProgress envelope={envelope} color={color} />
           {plan && <p className="text-sm font-medium">{plan}</p>}
-          {envelope.accounts.length === 1 && (
-            <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
-              <LandmarkIcon aria-hidden className="size-[0.8rem]" />
-              Sur {envelope.accounts[0].accountName}
-            </p>
-          )}
           {!envelope.archived && (
             <div className="flex justify-center gap-10 pt-1">
               {/* The owner's « A. Ronds » (#430): + filled, − light. */}
@@ -180,48 +159,9 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
           />
         )}
 
-        {/* One account: « Sur Livret A » in the card above (#430). */}
+        {/* One account: « Sur Livret A » under the figure (#430). */}
         {envelope.accounts.length > 1 && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Par compte</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <EnvelopeBar
-                segments={envelope.accounts.map((a) => ({
-                  id: a.accountId,
-                  label: a.accountName,
-                  cents: a.amountCents,
-                  color: accountColor.get(a.accountId)!,
-                }))}
-              />
-              <ul className="space-y-2 text-sm">
-                {envelope.accounts.map((a) => (
-                  <li key={a.accountId} className="flex items-center gap-2.5">
-                    <span
-                      aria-hidden
-                      className="size-2.5 shrink-0 rounded-full"
-                      style={{ background: accountColor.get(a.accountId) }}
-                    />
-                    <span className="min-w-0 flex-1 truncate">
-                      {a.accountName}
-                    </span>
-                    <span className="font-semibold whitespace-nowrap tabular-nums">
-                      {formatCents(a.amountCents)}
-                    </span>
-                    {envelope.totalCents > 0 && (
-                      <span className="text-muted-foreground w-10 text-right text-xs tabular-nums">
-                        {Math.round(
-                          (a.amountCents / envelope.totalCents) * 100,
-                        )}{' '}
-                        %
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
+          <AccountsSection envelope={envelope} colors={accountColor} />
         )}
 
         {envelope.history.some((m) => m.totalCents !== 0) && (
@@ -252,102 +192,5 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
         envelope={envelope}
       />
     </div>
-  )
-}
-
-/** « Évolution »: a bar per month end, stacked by account. */
-function EvolutionCard({
-  envelope,
-  colors,
-}: {
-  envelope: EnvelopeDetailDto
-  colors: Map<string, string>
-}) {
-  const months = envelope.history
-  const max = Math.max(1, ...months.map((m) => m.totalCents))
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Évolution</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div
-          role="img"
-          aria-label={months
-            .map(
-              (m) =>
-                `${formatShortMonth(m.month)} ${formatWholeEuros(m.totalCents)}`,
-            )
-            .join(', ')}
-          className="flex h-32 items-end gap-1"
-        >
-          {months.map((m) => (
-            <div
-              key={m.month}
-              className="flex h-full min-w-0 flex-1 flex-col items-stretch justify-end gap-1"
-            >
-              <div
-                className="flex flex-col-reverse overflow-hidden rounded-t-sm"
-                style={{
-                  height: `${(Math.max(0, m.totalCents) / max) * 100}%`,
-                }}
-              >
-                {m.accounts
-                  .filter((a) => a.amountCents > 0)
-                  .map((a) => (
-                    <span
-                      key={a.accountId}
-                      style={{
-                        flexGrow: a.amountCents,
-                        flexBasis: 0,
-                        background:
-                          colors.get(a.accountId) ?? 'var(--chart-other)',
-                      }}
-                    />
-                  ))}
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="text-muted-foreground mt-1 flex justify-between text-xs">
-          <span>{months[0] ? formatShortMonth(months[0].month) : ''}</span>
-          <span>
-            {months.at(-1) ? formatShortMonth(months.at(-1)!.month) : ''}
-          </span>
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
-
-/** « Paie pour »: its categories, or a line saying it is done by hand. */
-function PaysForCard({ envelope }: { envelope: EnvelopeDetailDto }) {
-  const categories = useQuery(categoriesQuery)
-  const named = envelope.categoryIds.flatMap((id) => {
-    const found = (categories.data ?? []).find((c) => c.id === id)
-    return found ? [found] : []
-  })
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Paie pour</CardTitle>
-      </CardHeader>
-      <CardContent>
-        {named.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
-            Attachez ses dépenses depuis l’opération.
-          </p>
-        ) : (
-          <ul className="space-y-2 text-sm">
-            {named.map((category) => (
-              <li key={category.id} className="flex items-center gap-2.5">
-                <CategoryAvatar category={category} />
-                {category.name}
-              </li>
-            ))}
-          </ul>
-        )}
-      </CardContent>
-    </Card>
   )
 }
