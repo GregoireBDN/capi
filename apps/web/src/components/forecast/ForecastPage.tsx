@@ -8,6 +8,10 @@ import {
   Button,
   Skeleton,
   EmptyState,
+  IconDisc,
+  Sheet,
+  SheetContent,
+  useIsMobile,
 } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -16,12 +20,14 @@ import {
   HistoryIcon,
   PlusIcon,
   RepeatIcon,
+  SettingsIcon,
   TriangleAlertIcon,
 } from 'lucide-react'
 import { useState } from 'react'
 import type { ForecastDto } from '#/api/types.gen'
-import { PageHeader } from '#/components/app-shell'
+import { PageHeader, PageTitleEnd } from '#/components/app-shell'
 import { ManualTransactionSheet } from '#/components/expenses'
+import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 import { formatShortDay } from '#/components/subscriptions'
 import {
   formatCents,
@@ -63,36 +69,46 @@ export function BelowThresholdAlert({ forecast }: { forecast: ForecastDto }) {
 export function StaleForecastNotice({ forecast }: { forecast: ForecastDto }) {
   const [addOpen, setAddOpen] = useState(false)
   if (!forecast.stale) return null
+  // One line and two keys (owner, 2026-12-18: « on a la flemme de lire »):
+  // how far the statements go, then import or note an expense.
   return (
-    <Alert>
-      <HistoryIcon aria-hidden />
-      <AlertTitle>Prévision indicative</AlertTitle>
-      <AlertDescription className="space-y-2">
-        <p>
-          {forecast.knownUntil
-            ? `Vos relevés s’arrêtent au ${formatShortDay(forecast.knownUntil)} : la prévision part de cette date, sans alerte de solde bas.`
-            : 'Aucun relevé importé : la prévision part d’aujourd’hui, sans alerte de solde bas.'}
+    <section
+      aria-label="Prévision indicative"
+      className="glass-card rounded-card space-y-3 p-3"
+    >
+      <div className="flex items-center gap-3 px-1">
+        <IconDisc color="var(--chart-warning)" tone="tint" size="lg">
+          <HistoryIcon />
+        </IconDisc>
+        <p className="min-w-0 flex-1">
+          <span className="block font-semibold">
+            {forecast.knownUntil
+              ? `Relevés au ${formatShortDay(forecast.knownUntil)}`
+              : 'Aucun relevé'}
+          </span>
+          <span className="text-muted-foreground block text-xs">
+            Prévision indicative
+          </span>
         </p>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild size="sm">
-            <Link to={ROUTES.import}>
-              <FileUpIcon aria-hidden />
-              Importer un relevé
-            </Link>
-          </Button>
-          <Button
-            size="sm"
-            outline
-            variant="secondary"
-            onClick={() => setAddOpen(true)}
-          >
-            <PlusIcon aria-hidden />
-            Ajouter une dépense
-          </Button>
-        </div>
-      </AlertDescription>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <Button asChild>
+          <Link to={ROUTES.import} aria-label="Importer un relevé">
+            <FileUpIcon aria-hidden />
+            Importer
+          </Link>
+        </Button>
+        <Button
+          variant="secondary"
+          aria-label="Ajouter une dépense"
+          onClick={() => setAddOpen(true)}
+        >
+          <PlusIcon aria-hidden />
+          Dépense
+        </Button>
+      </div>
       <ManualTransactionSheet open={addOpen} onOpenChange={setAddOpen} />
-    </Alert>
+    </section>
   )
 }
 
@@ -205,6 +221,8 @@ export function ForecastPage() {
   const [thresholdCents, setThresholdCents] = useForecastThreshold()
   const [accountIds, setAccountIds] = useState<string[] | undefined>()
   const [includeVariable, setIncludeVariable] = useState(true)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const isMobile = useIsMobile()
   const accounts = useQuery(accountsQuery)
   const forecast = useQuery(
     forecastQuery({ accountIds, thresholdCents, includeVariable }),
@@ -225,6 +243,35 @@ export function ForecastPage() {
             : undefined
         }
       />
+
+      {/* The settings behind a gear, in a sheet (owner, 2026-12-18). */}
+      <PageTitleEnd>
+        <Button
+          variant="secondary"
+          iconOnly
+          className="size-11 rounded-full"
+          aria-label="Réglages"
+          onClick={() => setSettingsOpen(true)}
+        >
+          <SettingsIcon />
+        </Button>
+      </PageTitleEnd>
+      <Sheet open={settingsOpen} onOpenChange={setSettingsOpen}>
+        <SheetContent side={editorSide(isMobile)} className="gap-0">
+          <EditorHeader title="Réglages" />
+          <SheetScroll className="px-4 pt-2 pb-6">
+            <ForecastSettings
+              accounts={choices}
+              selectedIds={accountIds ?? data?.accounts.map((a) => a.id) ?? []}
+              onSelectedIdsChange={setAccountIds}
+              thresholdCents={thresholdCents}
+              onThresholdChange={setThresholdCents}
+              includeVariable={includeVariable}
+              onIncludeVariableChange={setIncludeVariable}
+            />
+          </SheetScroll>
+        </SheetContent>
+      </Sheet>
 
       {forecast.isPending && <ForecastSkeleton />}
 
@@ -256,15 +303,6 @@ export function ForecastPage() {
           {(data.recurringItemCount > 0 || data.estimate) && (
             <ForecastItems forecast={data} />
           )}
-          <ForecastSettings
-            accounts={choices}
-            selectedIds={accountIds ?? data.accounts.map((a) => a.id)}
-            onSelectedIdsChange={setAccountIds}
-            thresholdCents={thresholdCents}
-            onThresholdChange={setThresholdCents}
-            includeVariable={includeVariable}
-            onIncludeVariableChange={setIncludeVariable}
-          />
         </>
       )}
     </div>

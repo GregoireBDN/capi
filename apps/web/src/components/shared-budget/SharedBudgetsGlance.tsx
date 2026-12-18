@@ -1,7 +1,8 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { UsersIcon } from 'lucide-react'
-import { Card, cn, Meter } from '@capi/ui'
+import { cn, Meter } from '@capi/ui'
+import { SectionTitle } from '#/components/shared'
 import { LeftAmount, OverPill } from '#/components/vivid-row'
 import { withModule } from '#/lib/modules'
 import { currentMonth } from '#/lib/calendar'
@@ -142,17 +143,18 @@ function VividRow({
 }
 
 /**
- * The month review's card (#562): the month's shared budgets, one row each;
+ * The month review's section (#562): the month's shared budgets, one card
+ * each like the dashboard's, the title on the page above them (E, #1094);
  * nothing when the user shares none.
  */
 export function SharedBudgetsCard({ month }: { month: string }) {
   const list = useQuery(sharedBudgetsQuery)
   if (sharedBudgetsShown(list.data).length === 0) return null
   return (
-    <Card className="min-w-0 gap-1 px-2 pt-3 pb-2">
-      <h2 className="px-2 text-sm font-semibold">Budgets communs</h2>
-      <SharedBudgetsGlance month={month} />
-    </Card>
+    <section aria-labelledby="shared-budgets-title" className="space-y-1.5">
+      <SectionTitle id="shared-budgets-title" title="Budgets communs" />
+      <SharedBudgetsGlance month={month} vivid />
+    </section>
   )
 }
 

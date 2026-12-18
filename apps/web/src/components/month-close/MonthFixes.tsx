@@ -1,4 +1,11 @@
-import { NotificationCount, Sheet, SheetContent, useIsMobile } from '@capi/ui'
+import {
+  CountPill,
+  IconDisc,
+  ItemRow,
+  Sheet,
+  SheetContent,
+  useIsMobile,
+} from '@capi/ui'
 import {
   CheckIcon,
   FileUpIcon,
@@ -146,36 +153,34 @@ export function MonthFixes({
 
   if (fixes.length === 0) {
     return (
-      <section className="glass-card rounded-card flex items-center gap-3 p-4">
-        <span className="bg-chart-delta-good grid size-10 shrink-0 place-items-center rounded-full text-white">
-          <CheckIcon aria-hidden className="size-[0.95rem]" strokeWidth={3} />
-        </span>
-        <div className="min-w-0 space-y-0.5">
+      <section className="space-y-2">
+        <div className="glass-card rounded-card flex min-h-14 items-center gap-3 px-3 py-2.5">
+          <span className="bg-chart-delta-good grid size-10 shrink-0 place-items-center rounded-full text-white">
+            <CheckIcon aria-hidden className="size-[0.95rem]" strokeWidth={3} />
+          </span>
           <p className="text-sm font-semibold">Tout est en ordre</p>
-          <EstimatedValues review={props.review} />
         </div>
+        <EstimatedValues review={props.review} />
       </section>
     )
   }
 
   return (
     <section aria-labelledby="month-fixes-title" className="space-y-1.5">
-      {/* E: the title on the page, the round keys in the card under it. */}
+      {/* E (owner, 2026-12-18): the title on the page, one card per step. */}
       <SectionTitle id="month-fixes-title" title="À régler" />
-      <div className="glass-card rounded-card space-y-3 p-4">
-        <ul className="flex flex-wrap justify-center gap-x-3 gap-y-3">
-          {fixes.map((fix) => (
-            <li key={fix.key} className="w-[4.6rem]">
-              {fix.link ? (
-                <FixButton fix={fix} month={props.review.month} />
-              ) : (
-                <FixButton fix={fix} onClick={() => setOpen(fix.key)} />
-              )}
-            </li>
-          ))}
-        </ul>
-        <EstimatedValues review={props.review} />
-      </div>
+      <ul className="space-y-2">
+        {fixes.map((fix) => (
+          <li key={fix.key}>
+            {fix.link ? (
+              <FixRow fix={fix} month={props.review.month} />
+            ) : (
+              <FixRow fix={fix} onClick={() => setOpen(fix.key)} />
+            )}
+          </li>
+        ))}
+      </ul>
+      <EstimatedValues review={props.review} />
 
       <Sheet
         open={current !== undefined}
@@ -196,10 +201,8 @@ export function MonthFixes({
   )
 }
 
-const FIX_BUTTON =
-  'focus-visible:ring-ring/50 flex w-full flex-col items-center gap-1 rounded-xl py-1 outline-none focus-visible:ring-[3px]'
-
-function FixButton({
+/** A step left: its card, its icon on an orange disc, its count at the end. */
+function FixRow({
   fix,
   onClick,
   month,
@@ -209,72 +212,36 @@ function FixButton({
   month?: string
 }) {
   const label = `${fix.title}${fix.count ? ` : ${fix.count}` : ''}`
-  const content = <FixIcon fix={fix} />
+  const Icon = fix.icon
+  const row = {
+    variant: 'card' as const,
+    'data-fix': fix.key,
+    'aria-label': label,
+    leading: (
+      <IconDisc color="var(--chart-over)" size="lg">
+        <Icon />
+      </IconDisc>
+    ),
+    title: fix.short,
+    trailing: fix.count !== null && fix.count > 0 && (
+      <CountPill aria-hidden value={fix.count} label={fix.title} />
+    ),
+  }
   if (fix.link === 'review' && month) {
     return (
-      <Link
-        to={ROUTES.transactions}
-        search={{ review: true, month }}
-        data-fix={fix.key}
-        aria-label={label}
-        className={FIX_BUTTON}
-      >
-        {content}
-      </Link>
+      <ItemRow asChild {...row}>
+        <Link to={ROUTES.transactions} search={{ review: true, month }} />
+      </ItemRow>
     )
   }
   if (fix.link === 'subscriptions') {
     return (
-      <Link
-        to={ROUTES.subscriptions}
-        data-fix={fix.key}
-        aria-label={label}
-        className={FIX_BUTTON}
-      >
-        {content}
-      </Link>
+      <ItemRow asChild {...row}>
+        <Link to={ROUTES.subscriptions} />
+      </ItemRow>
     )
   }
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      data-fix={fix.key}
-      aria-label={label}
-      className={FIX_BUTTON}
-    >
-      {content}
-    </button>
-  )
-}
-
-function FixIcon({ fix }: { fix: Fix }) {
-  const Icon = fix.icon
-  return (
-    <>
-      <span className="relative">
-        <span className="grid size-[52px] place-items-center rounded-full bg-[oklch(0.66_0.18_50)] text-white shadow-[0_6px_14px_-8px_rgb(0_0_0/50%)]">
-          <Icon aria-hidden className="size-[1rem]" />
-        </span>
-        {fix.count !== null && fix.count > 0 && (
-          // The app's one count (E: no black key), ringed in the card's colour.
-          <NotificationCount
-            aria-hidden
-            value={fix.count}
-            label={fix.title}
-            radius="26px"
-            className="ring-card"
-          />
-        )}
-      </span>
-      <span
-        aria-hidden
-        className="text-muted-foreground text-xs whitespace-nowrap"
-      >
-        {fix.short}
-      </span>
-    </>
-  )
+  return <ItemRow {...row} onClick={onClick} />
 }
 
 function FixBody({

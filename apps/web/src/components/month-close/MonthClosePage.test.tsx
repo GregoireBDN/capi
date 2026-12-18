@@ -615,7 +615,7 @@ describe('MonthClosePage', () => {
     expect(await screen.findByText('Tout est en ordre')).toBeInTheDocument()
     expect(screen.getByText(/Valeur estimée/)).toBeInTheDocument()
     expect(
-      screen.getByRole('link', { name: 'Assurance vie test' }),
+      screen.getByRole('link', { name: /Valeur estimée.*Assurance vie test/ }),
     ).toBeInTheDocument()
   })
 

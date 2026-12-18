@@ -111,6 +111,11 @@ afterEach(() => {
   window.localStorage.clear()
 })
 
+/** The settings are behind the title's gear, in a sheet (#1094). */
+async function openSettings(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole('button', { name: 'Réglages' }))
+}
+
 describe('ForecastPage', () => {
   it('shows the projection, the expected items and the estimate', async () => {
     renderPage()
@@ -179,9 +184,7 @@ describe('ForecastPage', () => {
     )
     renderPage()
     expect(await screen.findByText('Prévision indicative')).toBeInTheDocument()
-    expect(
-      screen.getByText(/Vos relevés s’arrêtent au sam\. 31 oct\./),
-    ).toBeInTheDocument()
+    expect(screen.getByText(/Relevés au sam\. 31 oct\./)).toBeInTheDocument()
     expect(
       screen.getByRole('link', { name: 'Importer un relevé' }),
     ).toHaveAttribute('href', '/import')
@@ -194,6 +197,7 @@ describe('ForecastPage', () => {
   it('saves the threshold on this device and sends it in cents', async () => {
     const user = userEvent.setup()
     renderPage()
+    await openSettings(user)
     const input = await screen.findByLabelText('Seuil d’alerte')
 
     await user.clear(input)
@@ -215,6 +219,7 @@ describe('ForecastPage', () => {
   it('reads the saved threshold', async () => {
     window.localStorage.setItem(THRESHOLD_STORAGE_KEY, '20000')
     renderPage()
+    await openSettings(userEvent.setup())
     expect(await screen.findByLabelText('Seuil d’alerte')).toHaveValue('200')
     expect(lastQuery().threshold).toBe(20_000)
   })
@@ -222,6 +227,7 @@ describe('ForecastPage', () => {
   it('toggles the estimate and chooses the accounts', async () => {
     const user = userEvent.setup()
     renderPage()
+    await openSettings(user)
 
     await user.click(
       await screen.findByRole('switch', {
@@ -231,13 +237,13 @@ describe('ForecastPage', () => {
     await waitFor(() => expect(lastQuery().includeVariable).toBe(false))
 
     // Investment accounts are not offered; the last account stays selected.
-    const checking = screen.getByRole('checkbox', { name: 'Compte test' })
+    const checking = screen.getByRole('switch', { name: 'Compte test' })
     expect(checking).toBeChecked()
     expect(checking).toBeDisabled()
     expect(
-      screen.queryByRole('checkbox', { name: 'PEA test' }),
+      screen.queryByRole('switch', { name: 'PEA test' }),
     ).not.toBeInTheDocument()
-    await user.click(screen.getByRole('checkbox', { name: 'Livret test' }))
+    await user.click(screen.getByRole('switch', { name: 'Livret test' }))
     await waitFor(() =>
       expect(lastQuery().accountIds).toBe(
         `${FORECAST_CHECKING_ID},${SAVINGS_ID}`,

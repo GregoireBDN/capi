@@ -6,7 +6,6 @@ import {
   Button,
   cn,
   EmptyState,
-  IconDisc,
   Skeleton,
   ItemRow,
   Legend,
@@ -16,28 +15,18 @@ import {
 import { monthsLegend } from './legend'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import {
-  CalendarRangeIcon,
-  LandmarkIcon,
-  RepeatIcon,
-  TargetIcon,
-  TrendingUpIcon,
-} from 'lucide-react'
+import { CalendarRangeIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import type {
-  YearCategoryDto,
-  YearMonthDto,
-  YearReviewDto,
-} from '#/api/types.gen'
+import type { YearMonthDto, YearReviewDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
 import { SpendingCategoryIcon, OTHER_COLOR } from '#/components/spending'
 import { formatSignedWholeEuros, formatWholeEuros } from '#/lib/money'
-import { useModuleOn } from '#/lib/modules'
 import { formatShortDay } from '#/lib/period'
 import { ROUTES } from '#/lib/routes'
 import { YearNavigator } from '#/components/month'
 import { SectionTitle } from '#/components/shared'
 import { yearReviewQuery } from './queries'
+import { Increase, sameDays, Tiles } from './YearCards'
 
 const MONTH_INITIALS = [
   'J',
@@ -158,13 +147,6 @@ function describe(data: YearReviewDto): string {
   return 'L’année d’un coup d’œil'
 }
 
-/** « au 28 nov. » after a comparison with a partial year. */
-function sameDays(data: YearReviewDto): string {
-  return data.period.status === 'partial' && data.period.previousUntil
-    ? `, au ${formatShortDay(data.period.previousUntil)}`
-    : ''
-}
-
 function SavedAnswer({ data }: { data: YearReviewDto }) {
   const { totals, previous, period } = data
   const saved = totals.savedCents
@@ -237,11 +219,21 @@ function SavedAnswer({ data }: { data: YearReviewDto }) {
 }
 
 /** E: the title on the page, the content in the card under it. */
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({
+  title,
+  after,
+  children,
+}: {
+  title: string
+  /** Under the card (a chart's legend). */
+  after?: ReactNode
+  children: ReactNode
+}) {
   return (
     <section className="min-w-0 space-y-1.5">
       <SectionTitle title={title} />
       <div className="glass-card rounded-card p-4">{children}</div>
+      {after}
     </section>
   )
 }
@@ -255,7 +247,11 @@ function MonthBars({ data }: { data: YearReviewDto }) {
   )
   const partial = data.months.some((m) => m.status === 'partial')
   return (
-    <Section title="Mois par mois">
+    <Section
+      title="Mois par mois"
+      // Under the card, never in it (owner, 2026-12-18).
+      after={<Legend className="gap-x-4 px-1" items={monthsLegend(partial)} />}
+    >
       <ol className="flex gap-0.5" aria-label="Revenus et dépenses par mois">
         {data.months.map((month, index) => (
           <MonthColumn
@@ -266,7 +262,6 @@ function MonthBars({ data }: { data: YearReviewDto }) {
           />
         ))}
       </ol>
-      <Legend className="mt-3 gap-x-4" items={monthsLegend(partial)} />
     </Section>
   )
 }
@@ -347,178 +342,42 @@ function MonthColumn({
   )
 }
 
+/** One card per category (owner, 2026-12-18), its bar under its name. */
 function Categories({ data }: { data: YearReviewDto }) {
   if (data.categories.length === 0) return null
   const max = data.categories[0].spentCents
   return (
-    <Section title="Ce qui a coûté le plus">
-      <ul className="space-y-1">
+    <section className="min-w-0 space-y-1.5">
+      <SectionTitle title="Ce qui a coûté le plus" />
+      <ul className="space-y-2">
         {data.categories.map((category) => (
-          <CategoryLine
-            key={category.categoryId ?? 'none'}
-            category={category}
-            max={max}
-          />
+          <li key={category.categoryId ?? 'none'}>
+            <ItemRow
+              variant="card"
+              leading={<SpendingCategoryIcon item={category} />}
+              title={category.name ?? 'Sans catégorie'}
+              amount={formatWholeEuros(category.spentCents)}
+              meter={
+                <Meter
+                  value={category.spentCents}
+                  max={max}
+                  color={category.color ?? OTHER_COLOR}
+                />
+              }
+            />
+          </li>
         ))}
         {data.otherCents > 0 && (
-          <li className="flex min-h-11 items-center gap-3 py-1.5">
-            <SpendingCategoryIcon item="other" />
-            <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 text-sm">
-              <span className="text-muted-foreground">Autres</span>
-              <span className="whitespace-nowrap tabular-nums">
-                {formatWholeEuros(data.otherCents)}
-              </span>
-            </span>
+          <li>
+            <ItemRow
+              variant="card"
+              leading={<SpendingCategoryIcon item="other" />}
+              title={<span className="text-muted-foreground">Autres</span>}
+              amount={formatWholeEuros(data.otherCents)}
+            />
           </li>
         )}
       </ul>
-    </Section>
-  )
-}
-
-function CategoryLine({
-  category,
-  max,
-}: {
-  category: YearCategoryDto
-  max: number
-}) {
-  const color = category.color ?? OTHER_COLOR
-  return (
-    <li>
-      <ItemRow
-        className="px-0 py-1.5"
-        leading={<SpendingCategoryIcon item={category} />}
-        title={category.name ?? 'Sans catégorie'}
-        amount={formatWholeEuros(category.spentCents)}
-        meter={<Meter value={category.spentCents} max={max} color={color} />}
-      />
-    </li>
-  )
-}
-
-/** The category that grew the most: its own card, the rise in red. */
-function Increase({
-  data,
-  category,
-}: {
-  data: YearReviewDto
-  category: YearCategoryDto
-}) {
-  return (
-    <section data-slot="year-increase" className="min-w-0 space-y-1.5">
-      <SectionTitle title="Le plus en hausse" />
-      <ItemRow
-        variant="card"
-        leading={<SpendingCategoryIcon item={category} />}
-        title={category.name ?? 'Sans catégorie'}
-        subtitle={`${formatWholeEuros(category.previousSpentCents)} en ${data.period.previousYear}${sameDays(data)}`}
-        amount={
-          <span className="text-chart-delta-bad inline-flex items-center gap-1">
-            <TrendingUpIcon aria-hidden className="size-4" />
-            {formatSignedWholeEuros(category.deltaCents)}
-          </span>
-        }
-        amountNote={formatWholeEuros(category.spentCents)}
-      />
     </section>
   )
-}
-
-/** One card per figure that has its own page (E: one card per item). */
-function Tile({
-  icon,
-  color,
-  label,
-  value,
-  note,
-  to,
-  noteClassName,
-}: {
-  icon: ReactNode
-  color: string
-  label: string
-  value: string
-  note: string
-  to: string
-  noteClassName?: string
-}) {
-  return (
-    <ItemRow
-      asChild
-      variant="card"
-      leading={
-        <IconDisc color={color} tone="tint" size="lg">
-          {icon}
-        </IconDisc>
-      }
-      title={label}
-      amount={value}
-      subtitle={<span className={noteClassName}>{note}</span>}
-    >
-      <Link to={to} />
-    </ItemRow>
-  )
-}
-
-function Tiles({ data }: { data: YearReviewDto }) {
-  const { netWorth, recurring, envelopes } = data
-  const tiles: ReactNode[] = []
-  if (netWorth.endCents !== null) {
-    const delta =
-      netWorth.startCents === null
-        ? null
-        : netWorth.endCents - netWorth.startCents
-    tiles.push(
-      <Tile
-        key="net-worth"
-        icon={<LandmarkIcon />}
-        color="var(--chart-savings)"
-        label="Patrimoine"
-        value={formatWholeEuros(netWorth.endCents)}
-        note={
-          delta === null
-            ? `au ${formatShortDay(netWorth.endDate)}`
-            : `${formatSignedWholeEuros(delta)} depuis janv.`
-        }
-        noteClassName={
-          delta === null
-            ? undefined
-            : delta >= 0
-              ? 'text-chart-delta-good font-semibold'
-              : 'text-chart-delta-bad font-semibold'
-        }
-        to={ROUTES.netWorth}
-      />,
-    )
-  }
-  if (recurring && recurring.count > 0) {
-    tiles.push(
-      <Tile
-        key="recurring"
-        icon={<RepeatIcon />}
-        color="var(--chart-7)"
-        label="Abonnements"
-        value={formatWholeEuros(recurring.yearlyCents)}
-        note="par an"
-        to={ROUTES.subscriptions}
-      />,
-    )
-  }
-  if (useModuleOn('envelopes') && envelopes && envelopes.withTargetCount > 0) {
-    tiles.push(
-      <Tile
-        key="envelopes"
-        icon={<TargetIcon />}
-        color="var(--chart-3)"
-        label="Enveloppes"
-        value={`${envelopes.reachedCount} sur ${envelopes.withTargetCount}`}
-        note="atteintes"
-        to={ROUTES.reserves}
-      />,
-    )
-  }
-  if (tiles.length === 0) return null
-  // One column, one card each (never two columns of cards).
-  return <div className="space-y-2">{tiles}</div>
 }

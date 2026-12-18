@@ -170,9 +170,9 @@ describe('YearReviewPage', () => {
     ).toContain('1 540 € en 2025, au 28 nov.')
 
     expect(screen.getByText('2 sur 3')).toBeInTheDocument()
-    expect(text(screen.getByText(/depuis janv\./).textContent)).toBe(
-      '+8 300 € depuis janv.',
-    )
+    expect(
+      text(screen.getByText(/depuis janv\./).parentElement!.textContent),
+    ).toBe('+8 300 € depuis janv.')
   })
 
   it('says when the year has no data', async () => {
