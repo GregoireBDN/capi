@@ -23,8 +23,7 @@ export function knownBalanceNote(forecast: ForecastDto): string {
  * it, the « Le mois » bar of what still comes in against what goes out,
  * then the day-by-day curve alone in a card. Touched, dragged, hovered or
  * moved with ← → the curve marks a day and the big figure shows it. No
- * low point and no note (owner, 13:19): a dot under the curve marks each
- * day money comes in (green) or goes out (orange).
+ * low point, no note, no day dots (owner, 2026-12-18): the curve alone.
  */
 export function ForecastCurve({ forecast }: { forecast: ForecastDto }) {
   const [active, setActive] = useState<number | null>(null)
@@ -63,7 +62,7 @@ export function ForecastCurve({ forecast }: { forecast: ForecastDto }) {
       )}
       <div className="space-y-1.5">
         <SectionTitle title="Jour par jour" />
-        <div className="glass-card rounded-card px-4 pt-4 pb-9">
+        <div className="glass-card rounded-card px-4 pt-4 pb-3">
           <Curve forecast={forecast} active={active} onActive={setActive} />
         </div>
       </div>
@@ -160,7 +159,6 @@ function Curve({
           className="stroke-chart-savings"
         />
       </svg>
-      <DayDots forecast={forecast} x={x} />
       {active !== null && (
         <span
           aria-hidden
@@ -172,43 +170,6 @@ function Curve({
       {active !== null && dot(active, 'bg-chart-savings')}
     </div>
   )
-}
-
-/** A dot under the curve on each day with money in (green) or out (orange). */
-function DayDots({
-  forecast,
-  x,
-}: {
-  forecast: ForecastDto
-  x: (index: number) => number
-}) {
-  const index = new Map(forecast.points.map((p, i) => [p.date, i]))
-  const days = new Map<string, { in: boolean; out: boolean }>()
-  for (const item of forecast.items) {
-    const day = days.get(item.date) ?? { in: false, out: false }
-    if (item.amountCents > 0) day.in = true
-    else day.out = true
-    days.set(item.date, day)
-  }
-  return [...days].flatMap(([date, day]) => {
-    const i = index.get(date)
-    if (i === undefined) return []
-    const kinds = [day.in && 'bg-chart-income', day.out && 'bg-chart-expense']
-    return kinds
-      .filter(Boolean)
-      .map((tone, k) => (
-        <span
-          key={`${date}-${tone}`}
-          aria-hidden
-          data-testid="forecast-day-dot"
-          className={cn(
-            'absolute size-2 -translate-x-1/2 rounded-full',
-            tone as string,
-          )}
-          style={{ left: `${(x(i) / W) * 100}%`, bottom: -14 - k * 10 }}
-        />
-      ))
-  })
 }
 
 /** The days for screen readers: date and balance. */

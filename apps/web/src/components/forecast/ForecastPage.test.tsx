@@ -126,7 +126,6 @@ describe('ForecastPage', () => {
     const said = flat(answer.textContent)
     expect(said).toContain(flat(formatWholeEuros(267_000)))
     expect(said).not.toContain('point bas')
-    expect(screen.getAllByTestId('forecast-day-dot').length).toBeGreaterThan(0)
     // It says from which date it projects (#215).
     expect(screen.getByRole('slider')).toHaveAccessibleDescription(
       /solde connu au ven\. 27 nov\., prévision à partir du sam\. 28 nov\./,
