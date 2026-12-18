@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AccountDto, CreateAccountDto } from '#/api/types.gen'
 import { AddInvestmentButton, validateInvestment } from './AddInvestmentSheet'
 import { pickDay } from '#/test/date-field'
+import { ModulesProvider } from '#/lib/modules'
 
 const api = vi.hoisted(() => ({
   accountsControllerCreate: vi.fn(),
@@ -224,6 +225,34 @@ describe('AddInvestmentSheet', () => {
         }),
       ).not.toBeInTheDocument(),
     )
+  })
+
+  it('offers only the kinds switched on (#983)', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    renderWithClient(
+      <ModulesProvider
+        value={[
+          { id: 'pea', enabled: false },
+          { id: 'life-insurance', enabled: true },
+          { id: 'securities', enabled: false },
+        ]}
+      >
+        <AddInvestmentButton />
+      </ModulesProvider>,
+    )
+    await user.click(
+      screen.getByRole('button', { name: 'Ajouter un placement' }),
+    )
+    expect(screen.queryByRole('radio', { name: 'PEA' })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('radio', { name: 'Compte-titres' }),
+    ).not.toBeInTheDocument()
+    // The first kind offered is chosen and names the account.
+    expect(screen.getByRole('radio', { name: 'Assurance vie' })).toBeChecked()
+    expect(screen.getByLabelText('Nom')).toHaveValue('Assurance vie')
+    expect(
+      screen.getByRole('radio', { name: 'Épargne salariale' }),
+    ).toBeInTheDocument()
   })
 
   it('asks for the current value before creating anything', async () => {

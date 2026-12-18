@@ -65,6 +65,11 @@ export interface ModuleManifest {
   readonly notificationKinds: readonly string[]
   /** Its tools in the MCP server. */
   readonly mcpTools: readonly string[]
+  /**
+   * Its kinds of account (`AccountType`, #983): not offered, not listed and
+   * their pages closed while it is off; their values keep counting.
+   */
+  readonly accountTypes: readonly string[]
 }
 
 /** A manifest, checked against `ModuleManifest`. */
@@ -90,6 +95,7 @@ const assistant = defineModule({
   dashboardCards: [],
   notificationKinds: [],
   mcpTools: [],
+  accountTypes: [],
 })
 
 const subscriptions = defineModule({
@@ -109,6 +115,7 @@ const subscriptions = defineModule({
     'prepaid_renewal',
   ],
   mcpTools: ['subscriptions', 'review_subscriptions', 'cancel_subscription'],
+  accountTypes: [],
 })
 
 const sharedExpenses = defineModule({
@@ -133,6 +140,7 @@ const sharedExpenses = defineModule({
     'link_repayment',
     'forgive_debt',
   ],
+  accountTypes: [],
 })
 
 const sharedBudget = defineModule({
@@ -146,6 +154,7 @@ const sharedBudget = defineModule({
   dashboardCards: [],
   notificationKinds: [],
   mcpTools: [],
+  accountTypes: [],
 })
 
 /**
@@ -164,6 +173,7 @@ const fuel = defineModule({
   dashboardCards: [],
   notificationKinds: [],
   mcpTools: ['fuel_month', 'note_fuel_trip'],
+  accountTypes: [],
 })
 
 const envelopes = defineModule({
@@ -177,6 +187,7 @@ const envelopes = defineModule({
   dashboardCards: ['envelopes'],
   notificationKinds: ['envelope_filled', 'envelope_due'],
   mcpTools: ['create_envelope', 'add_to_envelope'],
+  accountTypes: [],
 })
 
 const investments = defineModule({
@@ -196,12 +207,14 @@ const investments = defineModule({
     'set_invested_amount',
     'sync_security_positions',
   ],
+  accountTypes: ['employee_savings'],
 })
 
 /**
  * The kinds of investment account under Placements (the owner, 2026-12-11,
- * #981): each its own switch, on only with Placements. What each hides
- * (its account type offered, its screens) is wired by #983.
+ * #981): each its own switch, on only with Placements. Off, its kind of
+ * account is not offered, its accounts leave the lists and their pages
+ * close (#983); their values keep counting.
  */
 const pea = defineModule({
   id: 'pea',
@@ -214,6 +227,7 @@ const pea = defineModule({
   dashboardCards: [],
   notificationKinds: [],
   mcpTools: [],
+  accountTypes: ['brokerage'],
 })
 
 const lifeInsurance = defineModule({
@@ -227,6 +241,7 @@ const lifeInsurance = defineModule({
   dashboardCards: [],
   notificationKinds: [],
   mcpTools: [],
+  accountTypes: ['life_insurance'],
 })
 
 const securities = defineModule({
@@ -240,6 +255,7 @@ const securities = defineModule({
   dashboardCards: [],
   notificationKinds: [],
   mcpTools: [],
+  accountTypes: ['securities'],
 })
 
 const crypto = defineModule({
@@ -253,6 +269,7 @@ const crypto = defineModule({
   dashboardCards: [],
   notificationKinds: [],
   mcpTools: ['sync_crypto_holdings'],
+  accountTypes: ['crypto'],
 })
 
 const documents = defineModule({
@@ -266,6 +283,7 @@ const documents = defineModule({
   dashboardCards: [],
   notificationKinds: [],
   mcpTools: ['file_document'],
+  accountTypes: [],
 })
 
 const salary = defineModule({
@@ -279,6 +297,7 @@ const salary = defineModule({
   dashboardCards: [],
   notificationKinds: [],
   mcpTools: ['add_payslip'],
+  accountTypes: [],
 })
 
 const forecast = defineModule({
@@ -292,6 +311,7 @@ const forecast = defineModule({
   dashboardCards: ['forecast'],
   notificationKinds: ['month_end_below_threshold'],
   mcpTools: ['month_end_forecast'],
+  accountTypes: [],
 })
 
 const monthClose = defineModule({
@@ -305,6 +325,7 @@ const monthClose = defineModule({
   dashboardCards: [],
   notificationKinds: ['close_month'],
   mcpTools: ['month_close_status', 'close_months', 'update_month_review'],
+  accountTypes: [],
 })
 
 const yearReview = defineModule({
@@ -318,6 +339,7 @@ const yearReview = defineModule({
   dashboardCards: [],
   notificationKinds: [],
   mcpTools: ['year_review'],
+  accountTypes: [],
 })
 
 /** Every module's manifest, by id. */
@@ -440,6 +462,11 @@ export function moduleOfDashboardCard(type: string): ModuleId | undefined {
 /** The module a notification kind belongs to, if any. */
 export function moduleOfNotificationKind(kind: string): ModuleId | undefined {
   return MODULE_IDS.find((id) => MODULES[id].notificationKinds.includes(kind))
+}
+
+/** The module a kind of account (`AccountType`) belongs to, if any (#983). */
+export function moduleOfAccountType(type: string): ModuleId | undefined {
+  return MODULE_IDS.find((id) => MODULES[id].accountTypes.includes(type))
 }
 
 /** The module an MCP tool belongs to, if any. */

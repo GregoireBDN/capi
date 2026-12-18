@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1725, "lines": 262143 },
+  "sources": { "files": 1739, "lines": 264245 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -215,7 +215,7 @@
       "budget": { "in": 5, "out": 10 },
       "categories": { "in": 11, "out": 3 },
       "crypto": { "in": 3, "out": 8 },
-      "dashboard": { "in": 2, "out": 13 },
+      "dashboard": { "in": 2, "out": 14 },
       "data-export": { "in": 0, "out": 2 },
       "data-key": { "in": 2, "out": 2 },
       "dates": { "in": 6, "out": 0 },
@@ -258,7 +258,7 @@
       "subscriptions": { "in": 6, "out": 7 },
       "todos": { "in": 1, "out": 3 },
       "transactions": { "in": 5, "out": 9 },
-      "vivid-row": { "in": 2, "out": 0 },
+      "vivid-row": { "in": 3, "out": 0 },
       "welcome": { "in": 0, "out": 1 },
       "year-review": { "in": 0, "out": 3 }
     },
@@ -308,7 +308,7 @@
       "apps/web/src/components/crypto/AddCryptoSheet.tsx": 587,
       "apps/web/src/components/crypto/WalletAccount.tsx": 529,
       "apps/api/src/transactions/transactions.service.ts": 549,
-      "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 595,
+      "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 593,
       "apps/api/src/auth/auth.service.ts": 568,
       "apps/api/src/owed/dto/owed.dto.ts": 573,
       "apps/api/src/auth/oauth/oauth.service.ts": 556,
@@ -326,7 +326,7 @@
       "apps/web/src/components/dashboard/layout/DashboardEditor.tsx": 411,
       "apps/api/src/envelopes/dto/envelope.dto.ts": 527,
       "apps/api/src/crypto/dto/crypto.dto.ts": 557,
-      "apps/web/src/components/accounts/AccountEditor.tsx": 526,
+      "apps/web/src/components/accounts/AccountEditor.tsx": 521,
       "apps/api/src/investments/investments.service.ts": 599,
       "apps/api/src/crypto/cost-basis.ts": 569,
       "apps/api/src/transactions/dto/transaction.dto.ts": 409,
@@ -405,7 +405,7 @@
       "apps/api/src/dashboard/dashboard.service.ts": 439,
       "apps/web/src/lib/server-session.ts": 439,
       "apps/api/src/positions/dto/positions.dto.ts": 438,
-      "apps/web/src/components/accounts/AddInvestmentSheet.tsx": 410,
+      "apps/web/src/components/accounts/AddInvestmentSheet.tsx": 409,
       "apps/web/src/components/transactions/use-transaction-actions.ts": 422,
       "packages/ui/src/components/button.tsx": 436,
       "apps/mcp/src/tools/investments.ts": 428,
@@ -584,7 +584,7 @@
           482
         ],
         "apps/web/src/components/accounts/AccountEditor.tsx AccountEditor": [
-          368
+          364
         ],
         "apps/web/src/components/accounts/CashAccount.tsx useImportsDetail": [
           143
@@ -976,7 +976,7 @@
       }
     },
     "complex": {
-      "count": 144,
+      "count": 143,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1112,7 +1112,6 @@
         "apps/web/src/components/accounts/AccountEditor.tsx AccountEditor": [
           31
         ],
-        "apps/web/src/components/accounts/AccountsPage.tsx AccountsPage": [16],
         "apps/web/src/components/accounts/BalanceOnlyAccount.tsx BalanceOnlyAccount": [
           18
         ],
@@ -2702,6 +2701,6 @@
       "packages/ui/src/components/tab-bar.tsx": 1
     }
   },
-  "updatedOn": "2026-12-17",
-  "updatedAt": "4b0de14b"
+  "updatedOn": "2026-12-18",
+  "updatedAt": "d4d2143"
 }
