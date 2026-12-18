@@ -6,12 +6,12 @@ import { msUntilDailyRun, TimerJob } from '#/common/jobs/timer-job'
 import { DatabaseService, outsideOwnerScope } from '#/database/database.service'
 import { usersTable } from '#/database/schema'
 import { adminAuditTable } from './admin-audit.schema'
+import { DAY_MS } from '#/common/durations'
 
 /** The run starts this many minutes after midnight, Europe/Paris. */
 const EXPIRED_INVITATIONS_MINUTES_AFTER_MIDNIGHT = 20
 /** The first run starts this long after the server. */
 const BOOT_DELAY_MS = 30_000
-const DAY_MS = 24 * 60 * 60 * 1000
 
 /** When an invitation that expires at `expiresAt` is removed (#759). */
 export function invitationRemovedAt(expiresAt: Date): Date {

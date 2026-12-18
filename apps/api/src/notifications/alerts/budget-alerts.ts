@@ -1,6 +1,6 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import { budgetPace, BudgetsService } from '#/budgets'
-import { daysBetween, monthEnd } from '#/common/calendar'
+import { daysBetween, monthEnd, monthOf } from '#/common/calendar'
 import { EnvelopesService } from '#/envelopes'
 import { ForecastService } from '#/forecast'
 import type { NotificationMessage } from '../notification-kinds'
@@ -207,7 +207,7 @@ export class BudgetAlerts implements OnModuleInit {
 
   /** The current month's budget lines, or null when it has no data yet. */
   private async month({ today, now }: AlertContext) {
-    const month = today.slice(0, 7)
+    const month = monthOf(today)
     const budget = await this.budgets.month(month, undefined, now)
     if (budget.period.status === 'empty') return null
     return {
@@ -258,7 +258,7 @@ export class BudgetAlerts implements OnModuleInit {
       now,
     )
     return forecast.belowThreshold
-      ? [{ subject: today.slice(0, 7), name: null, url: '/forecast' }]
+      ? [{ subject: monthOf(today), name: null, url: '/forecast' }]
       : []
   }
 

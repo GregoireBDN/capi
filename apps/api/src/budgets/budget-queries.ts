@@ -70,11 +70,6 @@ export const budgetColumns = {
   tracked: budgetsTable.tracked,
 }
 
-/** `2026-11-01` → `2026-11`. */
-export function toMonth(date: string): string {
-  return date.slice(0, 7)
-}
-
 /** The budget rows in effect whose category is of `kind`. */
 export function ofKind<T extends { categoryId: string }>(
   targets: Map<string, T>,

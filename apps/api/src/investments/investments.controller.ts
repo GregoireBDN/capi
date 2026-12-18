@@ -35,7 +35,7 @@ import {
 } from './dto/movements.dto'
 import { InvestmentsService } from './investments.service'
 import { MovementsService } from './movements.service'
-import { parisToday, shiftMonth } from '#/common/calendar'
+import { parisToday, shiftMonth, monthOf } from '#/common/calendar'
 
 /** Months `GET /investments/flows` covers by default. */
 const INVESTMENT_FLOWS_MONTHS_DEFAULT = 12
@@ -80,7 +80,7 @@ export class InvestmentsController {
   flows(@Query() query: InvestmentFlowsQueryDto): Promise<InvestmentFlowsDto> {
     const today = parisToday()
     const months = query.months ?? INVESTMENT_FLOWS_MONTHS_DEFAULT
-    const from = `${shiftMonth(today.slice(0, 7), 1 - months)}-01`
+    const from = `${shiftMonth(monthOf(today), 1 - months)}-01`
     return this.investments.flows(from, today)
   }
 
@@ -110,7 +110,7 @@ export class InvestmentsController {
   ): Promise<InvestmentMovementsDto> {
     const today = parisToday()
     const months = query.months ?? INVESTMENT_FLOWS_MONTHS_DEFAULT
-    const from = `${shiftMonth(today.slice(0, 7), 1 - months)}-01`
+    const from = `${shiftMonth(monthOf(today), 1 - months)}-01`
     return this.movements.list(from, today, query.accountId)
   }
 }

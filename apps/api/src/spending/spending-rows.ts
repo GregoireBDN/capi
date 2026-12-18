@@ -15,7 +15,7 @@ import {
 } from './dto/spending.dto'
 
 import type { CategoryIcon } from '#/categories'
-import { monthStart } from '#/common/calendar'
+import { monthStart, monthOf } from '#/common/calendar'
 
 /** The rows of « Où va l'argent » and what their keys name (`SpendingService`). */
 
@@ -140,7 +140,7 @@ export async function firstMonthOf(
     .select({ first: min(t.bookingDate) })
     .from(t)
     .where(accountId === undefined ? undefined : eq(t.accountId, accountId))
-  return row?.first ? row.first.slice(0, 7) : null
+  return row?.first ? monthOf(row.first) : null
 }
 
 /** What each key names: categories, or accounts for savings. */

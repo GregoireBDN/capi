@@ -1,6 +1,6 @@
 import { eq, type SQL, sql } from 'drizzle-orm'
 import { randomUUID } from 'node:crypto'
-import { addMonths, daysInMonth, maxDate } from '#/common/calendar'
+import { addMonths, daysInMonth, maxDate, monthOf } from '#/common/calendar'
 import { currentTextKeys } from '#/common/encryption/user-text'
 import {
   contactChargesTable,
@@ -26,7 +26,7 @@ export interface ChargeSchedule {
 export function chargeDayIn(date: string, dayOfMonth: number): string {
   const [year, month] = date.split('-').map(Number)
   const day = Math.min(dayOfMonth, daysInMonth(year, month))
-  return `${date.slice(0, 7)}-${String(day).padStart(2, '0')}`
+  return `${monthOf(date)}-${String(day).padStart(2, '0')}`
 }
 
 /** The first occurrence on or after `from`. */
@@ -34,7 +34,7 @@ export function nextChargeDay(from: string, dayOfMonth: number): string {
   const inMonth = chargeDayIn(from, dayOfMonth)
   return inMonth >= from
     ? inMonth
-    : chargeDayIn(addMonths(`${from.slice(0, 7)}-01`, 1), dayOfMonth)
+    : chargeDayIn(addMonths(`${monthOf(from)}-01`, 1), dayOfMonth)
 }
 
 /**
@@ -47,7 +47,7 @@ export function dueChargeDays(charge: ChargeSchedule, today: string): string[] {
   for (
     let on = nextChargeDay(charge.startsOn, charge.dayOfMonth);
     on <= today && (charge.endedOn === null || on < charge.endedOn);
-    on = chargeDayIn(addMonths(`${on.slice(0, 7)}-01`, 1), charge.dayOfMonth)
+    on = chargeDayIn(addMonths(`${monthOf(on)}-01`, 1), charge.dayOfMonth)
   ) {
     if (charge.chargedThrough !== null && on <= charge.chargedThrough) continue
     due.push(on)

@@ -1,4 +1,5 @@
 import * as crypto from 'node:crypto'
+import { SECOND_MS } from '#/common/durations'
 
 /**
  * Time-based one-time passwords (RFC 6238, #566): HMAC-SHA1, 30-second
@@ -57,7 +58,7 @@ export function newTotpSecret(): string {
 
 /** The step a time falls in. */
 export function totpStep(now: Date): number {
-  return Math.floor(now.getTime() / 1000 / TOTP_STEP_SECONDS)
+  return Math.floor(now.getTime() / SECOND_MS / TOTP_STEP_SECONDS)
 }
 
 /** The code of one step (HOTP of the step counter, RFC 4226 § 5.3). */

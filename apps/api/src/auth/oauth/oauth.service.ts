@@ -57,6 +57,7 @@ import {
   tokenRequestSchema,
   type ValidatedAuthorization,
 } from './oauth-shared'
+import { DAY_MS, MINUTE_MS, SECOND_MS } from '#/common/durations'
 
 export {
   type AuthenticatedOAuthToken,
@@ -65,8 +66,6 @@ export {
   type OAuthTokenResponse,
   type OAuthUse,
 } from './oauth-shared'
-
-const DAY_MS = 24 * 60 * 60 * 1000
 
 /**
  * OAuth 2.1 authorization server for the remote MCP endpoint (#78, ADR 0003):
@@ -146,7 +145,7 @@ export class OAuthService {
       .returning()
     return {
       client_id: client.clientId,
-      client_id_issued_at: Math.floor(now.getTime() / 1000),
+      client_id_issued_at: Math.floor(now.getTime() / SECOND_MS),
       client_name: client.clientName,
       redirect_uris: client.redirectUris,
       grant_types: ['authorization_code', 'refresh_token'],
@@ -162,7 +161,7 @@ export class OAuthService {
    * a 429 (`rate_limited`).
    */
   private countRegistration(now: Date): void {
-    const minute = Math.floor(now.getTime() / 60_000)
+    const minute = Math.floor(now.getTime() / MINUTE_MS)
     if (this.registrations.minute !== minute) {
       this.registrations = { minute, count: 0 }
     }
@@ -177,7 +176,7 @@ export class OAuthService {
       'temporarily_unavailable',
       'Too many registrations, try again later',
       429,
-      60 - Math.floor((now.getTime() % 60_000) / 1000),
+      60 - Math.floor((now.getTime() % MINUTE_MS) / SECOND_MS),
     )
   }
 

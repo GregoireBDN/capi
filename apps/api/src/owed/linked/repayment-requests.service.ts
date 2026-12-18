@@ -20,13 +20,13 @@ import { isSafeNotificationText } from '#/notifications/notification-text'
 import { NotificationsService } from '#/notifications/notifications.service'
 import { REPAYMENT_REQUEST_EVERY_DAYS } from './linked.schema'
 import type { RepaymentRequestStatusDto } from './repayment-requests.dto'
+import { DAY_MS } from '#/common/durations'
 
 /** Answered (429) when the last request is less than 7 days old. */
 export const TOO_SOON_MESSAGE = 'One repayment request every 7 days'
 /** Answered (409) when the person owes nothing that can be asked. */
 export const NOTHING_TO_ASK_MESSAGE = 'Nothing to ask for'
 
-const DAY_MS = 86_400_000
 /** Lines of the notification (its body holds 160 characters). */
 const MAX_LINES = 3
 const MAX_LINE = 44

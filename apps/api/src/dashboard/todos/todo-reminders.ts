@@ -1,4 +1,5 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
+import { monthOf } from '#/common/calendar'
 import type { NotificationMessage } from '#/notifications'
 import {
   NotificationsService,
@@ -153,7 +154,7 @@ export function investmentValuesReminder(
   const todo = find(todos, 'values')
   if (!todo) return null
   return {
-    occurrence: context.today.slice(0, 7),
+    occurrence: monthOf(context.today),
     message: {
       title: 'Valeurs des placements',
       body: `${plural(todo.count, 'Un placement', 'placements')} à mettre à jour`,

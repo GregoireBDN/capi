@@ -42,6 +42,7 @@ import {
   monthEnd,
   parisToday,
   shiftMonth,
+  monthOf,
 } from '#/common/calendar'
 
 type Db = PostgresJsDatabase<typeof schema>
@@ -102,7 +103,7 @@ export class ForecastService {
     now: Date = new Date(),
   ): Promise<ForecastDto> {
     const today = parisToday(now)
-    const month = today.slice(0, 7)
+    const month = monthOf(today)
 
     const accounts = await this.selectAccounts(accountIds)
     const selected = new Set(accounts.map((account) => account.id))

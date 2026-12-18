@@ -37,6 +37,7 @@ import type {
 import { afterSnapshotsChanged } from '#/components/account-core'
 import { unwrap } from '#/lib/queries'
 import { SYNC_POLL_MS } from './live-refresh'
+import { MINUTE_MS } from '#/lib/durations'
 
 /** `force`: « Actualiser ». `auto`: the live step after the stored values (#381). */
 export type LiveRefreshMode = 'auto' | 'force'
@@ -146,7 +147,7 @@ export function refreshPortfolio(mode: LiveRefreshMode = 'force') {
 export const cryptoSettingsQuery = queryOptions({
   queryKey: cryptoKeys.settings,
   queryFn: () => unwrap(cryptoControllerSettings({ throwOnError: false })),
-  staleTime: 5 * 60_000,
+  staleTime: 5 * MINUTE_MS,
 })
 
 export function holdingsQuery(accountId: string) {
@@ -174,7 +175,7 @@ export function assetSearchQuery(query: string) {
         cryptoControllerSearch({ query: { q: query }, throwOnError: false }),
       ),
     enabled: query.length >= 2,
-    staleTime: 5 * 60_000,
+    staleTime: 5 * MINUTE_MS,
   })
 }
 

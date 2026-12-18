@@ -1,4 +1,5 @@
 import { maskAmount } from '@capi/ui/lib/discreet'
+import { MINUTE_MS } from '#/lib/durations'
 /**
  * Crypto quantities and prices are exact decimal strings (`"0.12345678"`).
  * They are parsed and printed as text, never through a JS float: `Intl`
@@ -68,7 +69,9 @@ export function decimalToInput(value: string): string {
 
 /** `à l’instant`, `il y a 3 min`, `il y a 2 h`, `il y a 4 j`. */
 export function formatPriceAge(fetchedAt: string, now: Date): string {
-  const minutes = Math.floor((now.getTime() - Date.parse(fetchedAt)) / 60_000)
+  const minutes = Math.floor(
+    (now.getTime() - Date.parse(fetchedAt)) / MINUTE_MS,
+  )
   if (minutes < 1) return 'à l’instant'
   if (minutes < 60) return `il y a ${minutes} min`
   const hours = Math.floor(minutes / 60)

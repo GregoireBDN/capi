@@ -1,4 +1,5 @@
 import { APP_TIME_ZONE, addDays } from '#/common/calendar'
+import { HOUR_MS, MINUTE_MS } from '#/common/durations'
 
 /**
  * Wall-clock arithmetic for notifications (#721), in Europe/Paris: quiet
@@ -44,14 +45,14 @@ export function parisClock(now: Date): ParisClock {
  * spring change, the first instant after it.
  */
 function parisInstant(date: string, minute: number): Date {
-  const wall = Date.parse(`${date}T00:00:00Z`) + minute * 60_000
+  const wall = Date.parse(`${date}T00:00:00Z`) + minute * MINUTE_MS
   for (const hours of [1, 2]) {
-    const candidate = new Date(wall - hours * 3_600_000)
+    const candidate = new Date(wall - hours * HOUR_MS)
     const clock = parisClock(candidate)
     if (clock.date === date && clock.minute === minute) return candidate
   }
   // Skipped by the spring change: one hour later is the same wall time + 1 h.
-  return new Date(wall - 3_600_000)
+  return new Date(wall - HOUR_MS)
 }
 
 /** The next time the Paris clock shows `minute`: now if it shows it now. */

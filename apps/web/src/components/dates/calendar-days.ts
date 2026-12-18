@@ -1,4 +1,5 @@
 import { APP_TIME_ZONE } from '#/lib/calendar'
+import { DAY_MS } from '#/lib/durations'
 
 const parisDay = new Intl.DateTimeFormat('en-CA', {
   timeZone: APP_TIME_ZONE,
@@ -36,7 +37,6 @@ export function parseFrenchDate(text: string): string | null {
   return calendarDate(Number(match[3]), Number(match[2]), Number(match[1]))
 }
 
-const DAY_MS = 86_400_000
 const utcMidnight = (date: string) => {
   const [year, month, day] = date.split('-').map(Number)
   return Date.UTC(year, month - 1, day)

@@ -8,6 +8,7 @@ import {
 import { ForbiddenException, Injectable } from '@nestjs/common'
 import { AUTH_ERRORS } from '#/auth/auth.constants'
 import { env } from '#/config/env'
+import { SECOND_MS } from '#/common/durations'
 
 /**
  * A self-hosted proof of work on the public auth forms (#567, ADR 0010): no
@@ -60,7 +61,7 @@ export class ProofOfWorkService {
     .digest()
 
   issue(now = Date.now()): ProofOfWorkChallenge {
-    const expires = Math.floor((now + PROOF_OF_WORK_TTL_MS) / 1000)
+    const expires = Math.floor((now + PROOF_OF_WORK_TTL_MS) / SECOND_MS)
     const salt = `${randomBytes(12).toString('hex')}?expires=${expires}`
     const challenge = sha256Hex(
       `${salt}${randomInt(0, PROOF_OF_WORK_MAX_NUMBER + 1)}`,
@@ -80,12 +81,12 @@ export class ProofOfWorkService {
     if (!solution) return false
     const { challenge, number, salt, signature } = solution
     const expires = Number(/[?&]expires=(\d+)$/.exec(salt)?.[1])
-    if (!Number.isFinite(expires) || expires * 1000 <= now) return false
+    if (!Number.isFinite(expires) || expires * SECOND_MS <= now) return false
     if (!this.signed(challenge, signature)) return false
     if (sha256Hex(`${salt}${number}`) !== challenge) return false
     this.prune(now)
     if (this.spent.has(challenge)) return false
-    this.spent.set(challenge, expires * 1000)
+    this.spent.set(challenge, expires * SECOND_MS)
     return true
   }
 

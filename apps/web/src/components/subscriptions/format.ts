@@ -1,4 +1,5 @@
 import type { RecurringCadence, RecurringItemDto } from '#/api/types.gen'
+import { DAY_MS } from '#/lib/durations'
 import { APP_TIME_ZONE } from '#/lib/calendar'
 import { formatCents } from '#/lib/money'
 
@@ -58,8 +59,6 @@ export function todayInParis(now: Date = new Date()): string {
   return `${get('year')}-${get('month')}-${get('day')}`
 }
 
-const MS_PER_DAY = 86_400_000
-
 function toUtc(date: string): number {
   const [year, month, day] = date.split('-').map(Number)
   return Date.UTC(year, month - 1, day)
@@ -70,11 +69,11 @@ function fromUtc(ms: number): string {
 }
 
 export function daysBetween(from: string, to: string): number {
-  return Math.round((toUtc(to) - toUtc(from)) / MS_PER_DAY)
+  return Math.round((toUtc(to) - toUtc(from)) / DAY_MS)
 }
 
 export function addDays(date: string, days: number): string {
-  return fromUtc(toUtc(date) + days * MS_PER_DAY)
+  return fromUtc(toUtc(date) + days * DAY_MS)
 }
 
 /** `date` + `months`, the day clamped to the month length (Jan 31 → Feb 28). */

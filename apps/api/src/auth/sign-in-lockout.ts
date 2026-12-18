@@ -2,6 +2,7 @@ import * as crypto from 'node:crypto'
 import { and, eq, isNull, lt, or, sql, type SQL } from 'drizzle-orm'
 import { passwordSignInAttemptsTable } from '#/auth/auth.schema'
 import type { DatabaseService } from '#/database/database.service'
+import { DAY_MS, MINUTE_MS, SECOND_MS } from '#/common/durations'
 
 /**
  * Per-account password sign-in lockout (#565). The per-IP throttle (5 a
@@ -27,11 +28,11 @@ const FREE_ATTEMPTS = 4
 /** From this attempt on, the account is locked after each one. */
 export const LOCK_AT_ATTEMPT = 10
 /** The lock's length. */
-const LOCK_MS = 15 * 60_000
+const LOCK_MS = 15 * MINUTE_MS
 /** First wait, doubled at each attempt until the lock. */
 const FIRST_WAIT_MS = 15_000
 /** The counter starts again after this long without an attempt. */
-const ATTEMPTS_WINDOW_MS = 24 * 60 * 60_000
+const ATTEMPTS_WINDOW_MS = DAY_MS
 
 /** How long to wait after attempt `n` (1-based) before the next one. */
 export function waitAfterAttempt(n: number): number {
@@ -43,7 +44,7 @@ export function waitAfterAttempt(n: number): number {
 /** `waitAfterAttempt` in SQL: when attempt `n` lets the next one in. */
 function waitUntil(n: SQL, now: Date): SQL {
   const at = sql`${now.toISOString()}::timestamptz`
-  return sql`CASE WHEN ${n} <= ${FREE_ATTEMPTS} THEN NULL WHEN ${n} >= ${LOCK_AT_ATTEMPT} THEN ${at} + make_interval(secs => ${LOCK_MS / 1000}) ELSE ${at} + make_interval(secs => ${FIRST_WAIT_MS / 1000} * power(2, ${n} - ${FREE_ATTEMPTS + 1})) END`
+  return sql`CASE WHEN ${n} <= ${FREE_ATTEMPTS} THEN NULL WHEN ${n} >= ${LOCK_AT_ATTEMPT} THEN ${at} + make_interval(secs => ${LOCK_MS / SECOND_MS}) ELSE ${at} + make_interval(secs => ${FIRST_WAIT_MS / SECOND_MS} * power(2, ${n} - ${FREE_ATTEMPTS + 1})) END`
 }
 
 /**
@@ -119,7 +120,7 @@ export class SignInLockout {
           allowed: false,
           retryAfterSeconds: Math.max(
             1,
-            Math.ceil((until - now.getTime()) / 1000),
+            Math.ceil((until - now.getTime()) / SECOND_MS),
           ),
         }
       }
@@ -157,7 +158,7 @@ export class InstanceFailureCounter {
   constructor(private readonly warn: (message: string) => void) {}
 
   record(now = Date.now()): void {
-    const minute = Math.floor(now / 60_000)
+    const minute = Math.floor(now / MINUTE_MS)
     if (minute !== this.minute) {
       this.minute = minute
       this.count = 0

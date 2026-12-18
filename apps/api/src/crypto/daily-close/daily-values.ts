@@ -7,6 +7,7 @@ import type { PricePoint } from '../price-provider'
 import { valuateHoldings } from '../valuation'
 import { addDays } from '#/common/calendar'
 import { parisDayStart } from '#/common/paris-time'
+import { HOUR_MS } from '#/common/durations'
 
 export { msUntilNextClose, parisDayStart } from '#/common/paris-time'
 
@@ -17,8 +18,6 @@ export { msUntilNextClose, parisDayStart } from '#/common/paris-time'
  * day's holdings at that day's prices. Exact: quantities and prices are
  * decimal strings, values integer cents.
  */
-
-const HOUR_MS = 3_600_000
 
 /**
  * How far from a day's end (Europe/Paris midnight) a provider point may be

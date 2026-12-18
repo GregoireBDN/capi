@@ -6,6 +6,7 @@ import {
 } from '#/auth/auth.constants'
 import type { SessionTokens } from '#/auth/refresh-tokens'
 import { env } from '#/config/env'
+import { SECOND_MS } from '#/common/durations'
 
 /** Unprefixed names: every cookie before #217, and the names outside production. */
 const UNPREFIXED_ACCESS_COOKIE = 'token'
@@ -121,7 +122,7 @@ export function setKeyCookie(
     ? reply.clearCookie(config.key, options)
     : reply.cookie(config.key, secret, {
         ...options,
-        maxAge: SESSION_MAX_LIFETIME_MS / 1000,
+        maxAge: SESSION_MAX_LIFETIME_MS / SECOND_MS,
       })
 }
 

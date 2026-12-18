@@ -12,6 +12,7 @@ import {
   useIsMobile,
 } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { DAY_MS } from '#/lib/durations'
 
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
@@ -41,7 +42,7 @@ const dayNumber = (date: string) =>
     Number(date.slice(0, 4)),
     Number(date.slice(5, 7)) - 1,
     Number(date.slice(8, 10)),
-  ) / 86_400_000
+  ) / DAY_MS
 
 /** The share of the 5 years gone on `today`, 0 to 1. */
 export function timeElapsed(opened: string, mark: string, today: string) {

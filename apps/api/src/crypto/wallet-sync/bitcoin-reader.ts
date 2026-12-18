@@ -25,6 +25,7 @@ import {
 } from './chain-provider'
 import { BITCOIN_ASSET, BITCOIN_DECIMALS } from './chains'
 import { type Line, seconds } from './sync-lines'
+import { HOUR_MS } from '#/common/durations'
 
 /**
  * A rate limit asking to wait at most this long pauses the Bitcoin scan and
@@ -35,7 +36,7 @@ import { type Line, seconds } from './sync-lines'
 const MAX_INLINE_WAIT_MS = 60_000
 const DEFAULT_RATE_LIMIT_PAUSE_MS = 10_000
 /** An unfinished Bitcoin pass older than this starts over. */
-const PASS_MAX_AGE_MS = 6 * 60 * 60_000
+const PASS_MAX_AGE_MS = 6 * HOUR_MS
 
 /** State of the Bitcoin read of one sync. */
 export interface BitcoinRead {

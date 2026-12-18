@@ -1,5 +1,5 @@
 import type { ContactOwedDto } from '#/api/types.gen'
-import { currentDay } from '#/lib/calendar'
+import { currentDay, monthOf } from '#/lib/calendar'
 import type { Coming } from './OwedTalkBar'
 import { toCome } from './PaidAhead'
 
@@ -40,7 +40,7 @@ export function comingOutTotal(
 ): Coming {
   const due = items.flatMap((item) => {
     if (item.direction !== 'credit' || !item.contactChargeId) return []
-    const day = dayIn(today.slice(0, 7), item.dayOfMonth ?? 31)
+    const day = dayIn(monthOf(today), item.dayOfMonth ?? 31)
     const started = !item.startsOn || item.startsOn <= day
     return day > today && started ? [{ cents: item.monthlyCents, day }] : []
   })

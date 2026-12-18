@@ -7,6 +7,7 @@ import {
 import type { FastifyRequest } from 'fastify'
 import { AUTH_ERRORS, FRESH_AUTH_MAX_AGE_SECONDS } from '#/auth/auth.constants'
 import type { RequestUser } from '#/auth/request-user'
+import { SECOND_MS } from '#/common/durations'
 
 /** Clock skew tolerated on an `auth_time` slightly in the future. */
 const FUTURE_SKEW_SECONDS = 60
@@ -20,7 +21,7 @@ export function assertFreshSession(
   user: RequestUser | undefined,
   now = new Date(),
 ): void {
-  const nowSeconds = Math.floor(now.getTime() / 1000)
+  const nowSeconds = Math.floor(now.getTime() / SECOND_MS)
   const authTime = user?.authTime
   const fresh =
     authTime !== undefined &&

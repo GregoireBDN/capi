@@ -1,7 +1,7 @@
 import type { Logger, OnModuleDestroy } from '@nestjs/common'
 import { msUntilNextClose } from '#/common/paris-time'
+import { MINUTE_MS } from '../durations'
 
-const MINUTE_MS = 60_000
 /** A minute job starts a second into the minute. */
 const MINUTE_JOB_OFFSET_MS = 1_000
 

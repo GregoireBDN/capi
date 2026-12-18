@@ -1,4 +1,5 @@
 import type { RecapLine, TransferRecap } from './transfer-recap'
+import { monthOf } from '#/lib/calendar'
 
 /*
  * What the recap picture shows (#1178), apart from how it is drawn: its
@@ -97,7 +98,7 @@ function single(line: RecapLine, sign: number): PictureLine {
 /** « déc. » within a month, « sept. → déc. » across months. */
 function span(from: string, to: string): string {
   const [a, b] = [month.format(at(from)), month.format(at(to))]
-  return from.slice(0, 7) === to.slice(0, 7) ? a : `${a} → ${b}`
+  return monthOf(from) === monthOf(to) ? a : `${a} → ${b}`
 }
 
 /** Lines of the same name as one: « CAF ×4 · sept. → déc. ». */

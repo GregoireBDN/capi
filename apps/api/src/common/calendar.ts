@@ -1,3 +1,4 @@
+import { DAY_MS } from './durations'
 /**
  * The API's one calendar (#813): "today" and "this month" in the app time
  * zone, and arithmetic on calendar days (`YYYY-MM-DD`) and months
@@ -25,7 +26,6 @@ export const DAY_PATTERN = new RegExp(
 )
 
 const CALENDAR_DATE = /^(\d{4})-(\d{2})-(\d{2})$/
-const DAY_MS = 86_400_000
 
 const parisDate = new Intl.DateTimeFormat('en-CA', {
   timeZone: APP_TIME_ZONE,
@@ -191,4 +191,12 @@ export function monthsUntil(last: string, count: number): string[] {
   return Array.from({ length: count }, (_, i) =>
     shiftMonth(last, i - count + 1),
   )
+}
+
+/** Characters of a `YYYY-MM` month at the start of a date. */
+const MONTH_LENGTH = 7
+
+/** `2026-03-02` → `2026-03`, the month of a calendar date. */
+export function monthOf(date: string): string {
+  return date.slice(0, MONTH_LENGTH)
 }

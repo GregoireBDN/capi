@@ -31,6 +31,7 @@ import {
   secret,
   type Tx,
 } from './oauth-shared'
+import { SECOND_MS } from '#/common/durations'
 
 /** The grant a token pair belongs to. */
 interface TokenGrant {
@@ -80,7 +81,7 @@ async function issueTokens(
   const accessToken = secret(OAUTH_ACCESS_TOKEN_PREFIX)
   const refreshToken = secret(OAUTH_REFRESH_TOKEN_PREFIX)
   const accessExpiry = Math.min(
-    now.getTime() + OAUTH_ACCESS_TOKEN_TTL_SECONDS * 1000,
+    now.getTime() + OAUTH_ACCESS_TOKEN_TTL_SECONDS * SECOND_MS,
     grant.expiresAt.getTime(),
   )
   const wrap = (token: string) =>
@@ -111,7 +112,10 @@ async function issueTokens(
   return {
     access_token: accessToken,
     token_type: 'Bearer',
-    expires_in: Math.max(1, Math.floor((accessExpiry - now.getTime()) / 1000)),
+    expires_in: Math.max(
+      1,
+      Math.floor((accessExpiry - now.getTime()) / SECOND_MS),
+    ),
     refresh_token: refreshToken,
     scope: scopeString(grant.scope),
   }

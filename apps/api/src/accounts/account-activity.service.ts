@@ -21,7 +21,7 @@ import type {
   AccountMonthFlowsDto,
   BalanceHistoryDto,
 } from './dto/account-activity.dto'
-import { monthEnd, parisToday, shiftMonth } from '#/common/calendar'
+import { monthEnd, parisToday, shiftMonth, monthOf } from '#/common/calendar'
 
 /** Months shown by the balance history, the last one included. */
 const BALANCE_HISTORY_MONTHS = 12
@@ -115,7 +115,7 @@ export class AccountActivityService {
     const last = days.reduce((a, b) => (a > b ? a : b))
     // A deferred card debit can be booked ahead: never past today.
     const to = last < today ? last : today
-    const windowStart = `${shiftMonth(to.slice(0, 7), 1 - BALANCE_HISTORY_MONTHS)}-01`
+    const windowStart = `${shiftMonth(monthOf(to), 1 - BALANCE_HISTORY_MONTHS)}-01`
     const from = first > windowStart ? first : windowStart
 
     return {

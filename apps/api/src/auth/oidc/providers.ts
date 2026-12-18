@@ -78,3 +78,6 @@ export function drivePickerFromEnv(values: {
     appId: values.GOOGLE_PROJECT_NUMBER,
   }
 }
+
+/** A provider's token, keys or userinfo request gets this long (ms). */
+export const OIDC_FETCH_TIMEOUT_MS = 10_000

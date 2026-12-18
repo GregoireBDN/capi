@@ -9,11 +9,12 @@ import type {
 } from './chain-provider'
 import { type ChainAsset, NATIVE_ASSET_IDS } from './chains'
 import { TokenLookupError } from './sync-lines'
+import { DAY_MS } from '#/common/durations'
 
 type Db = PostgresJsDatabase<typeof schema>
 
 /** Token deployments are looked up again after this long. */
-const TOKEN_CACHE_TTL_MS = 24 * 60 * 60_000
+const TOKEN_CACHE_TTL_MS = DAY_MS
 
 export type Deployments = Partial<Record<EvmChain, TokenDeployment>>
 

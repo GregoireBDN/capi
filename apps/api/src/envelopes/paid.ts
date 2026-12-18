@@ -1,4 +1,5 @@
 import { and, asc, eq, gte, inArray, lt, sql } from 'drizzle-orm'
+import { monthOf } from '#/common/calendar'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type * as schema from '#/database/schema'
 import {
@@ -93,7 +94,7 @@ export async function envelopePaid(
       lines.get(spend.transactionId) ?? [],
     )) {
       out.push({
-        month: spend.bookingDate.slice(0, 7),
+        month: monthOf(spend.bookingDate),
         envelopeId: spend.envelopeId,
         envelopeName: spend.envelopeName,
         envelopeIcon: spend.envelopeIcon,

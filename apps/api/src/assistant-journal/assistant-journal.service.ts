@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common'
+import { monthOf } from '#/common/calendar'
 import { and, desc, eq, gte, lt } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
 import {
@@ -107,7 +108,7 @@ export class AssistantJournalService {
       verb: row.verb,
       rowCount: row.rowCount,
       rowIds: row.rowIds,
-      month: row.month ? row.month.slice(0, 7) : null,
+      month: row.month ? monthOf(row.month) : null,
       access: row.grantId
         ? {
             kind: 'app' as const,

@@ -1,6 +1,6 @@
 import { and, asc, eq, gte, inArray, lt } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
-import { addMonths } from '#/common/calendar'
+import { addMonths, monthOf } from '#/common/calendar'
 import type * as schema from '#/database/schema'
 import {
   carsTable,
@@ -212,7 +212,7 @@ function checkAtOdometer({
   }
   const declared = new Map<string, number>()
   for (const [carId, span] of spans) {
-    const fromMonth = `${span.from.readOn.slice(0, 7)}-01`
+    const fromMonth = `${monthOf(span.from.readOn)}-01`
     const covered = months.filter((m) => m > fromMonth)
     let total = 0
     for (const m of covered) {

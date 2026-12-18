@@ -1,6 +1,7 @@
 import { formatSignedPercent } from '@capi/ui'
 import type { PortfolioAccountDto } from '#/api/types.gen'
 import { formatPriceAge } from './format'
+import { DAY_MS } from '#/lib/durations'
 
 /*
  * What the Crypto page (#295) says about its figures and accounts: pure
@@ -69,7 +70,7 @@ export function accountFreshness(
         warning: 'à importer',
       }
     }
-    const old = now.getTime() - Date.parse(at) > EXPORT_STALE_DAYS * 86_400_000
+    const old = now.getTime() - Date.parse(at) > EXPORT_STALE_DAYS * DAY_MS
     return {
       text: `Plateforme · export importé ${ageText(at, now)}`,
       short: ageText(at, now),

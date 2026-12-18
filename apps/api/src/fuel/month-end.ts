@@ -13,7 +13,7 @@ import {
 } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { randomUUID } from 'node:crypto'
-import { addMonths, monthEnd } from '#/common/calendar'
+import { addMonths, monthEnd, monthOf } from '#/common/calendar'
 import { currentTextKeys } from '#/common/encryption/user-text'
 import type * as schema from '#/database/schema'
 import {
@@ -279,10 +279,10 @@ function dueMonths(
   if (dataUntil === null) return due
   for (
     let first = startsOn;
-    first < `${today.slice(0, 7)}-01`;
+    first < `${monthOf(today)}-01`;
     first = addMonths(first, 1)
   ) {
-    const month = first.slice(0, 7)
+    const month = monthOf(first)
     if (monthEnd(month) > dataUntil) break
     if (!written.has(first)) due.push(month)
   }

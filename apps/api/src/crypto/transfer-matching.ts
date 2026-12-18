@@ -1,5 +1,6 @@
 import type { CryptoMovementKind } from '#/database/schema/domain-enums'
 import { withinFee } from './cost-basis'
+import { DAY_MS } from '#/common/durations'
 
 /*
  * Matching the two sides of a crypto transfer (#373), the same idea as the
@@ -10,7 +11,6 @@ import { withinFee } from './cost-basis'
 
 /** Days between a departure and its arrival a match allows. */
 const TRANSFER_MATCH_DAYS = 3
-const DAY_MS = 86_400_000
 const WINDOW_MS = TRANSFER_MATCH_DAYS * DAY_MS
 
 export interface MatchCandidate {
