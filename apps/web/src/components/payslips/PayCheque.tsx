@@ -1,5 +1,5 @@
 import { cn, wholeEuros } from '@capi/ui'
-import { CheckIcon, ReceiptTextIcon } from 'lucide-react'
+import { CheckIcon, ChevronRightIcon, ReceiptTextIcon } from 'lucide-react'
 import type { PayslipDto } from '#/api/types.gen'
 import { formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
@@ -33,42 +33,43 @@ export function PayCheque({
     { label: 'Resto', cents: resto },
   ].filter((line) => line.cents > 0)
   return (
+    // One blue paper (the owner, 2026-12-18: the white stub and the white
+    // button looked stuck on): the stub a shade darker, the perforation with
+    // dotted, the button frosted in the blue.
     <div
       className={cn(
-        '@container flex overflow-hidden rounded-[22px] text-white',
+        '@container relative flex overflow-hidden rounded-[22px] text-white',
         'shadow-[0_18px_36px_-18px_color-mix(in_oklab,var(--primary)_80%,transparent)]',
       )}
+      style={{
+        backgroundImage: `${WAVES}, linear-gradient(135deg, color-mix(in oklab, var(--primary) 80%, white), var(--primary) 55%, color-mix(in oklab, var(--primary) 70%, black))`,
+      }}
     >
-      <dl className="bg-card text-card-foreground flex w-[27cqi] max-w-[8rem] min-w-[5.2rem] shrink-0 flex-col gap-2 px-2.5 @min-[15rem]:px-3 py-3.5 text-[0.7rem] leading-tight">
+      <dl className="flex w-[27cqi] max-w-[8rem] min-w-[5.2rem] shrink-0 flex-col gap-2 bg-black/12 px-2.5 py-4 text-[0.7rem] leading-tight @min-[15rem]:px-3">
         <dt className="sr-only">Retenues</dt>
         {stub.map((line) => (
           <div key={line.label}>
-            <dt className="text-muted-foreground">{line.label}</dt>
+            <dt className="text-white/70">{line.label}</dt>
             <dd className="font-bold whitespace-nowrap tabular-nums">
               −{formatWholeEuros(line.cents)}
             </dd>
           </div>
         ))}
         <div className="mt-auto">
-          <dt className="text-muted-foreground">Brut</dt>
+          <dt className="text-white/70">Brut</dt>
           <dd className="font-bold whitespace-nowrap tabular-nums">
             {formatWholeEuros(payslip.grossCents)}
           </dd>
         </div>
       </dl>
-      <div
-        className="relative min-w-0 flex-1 px-3 py-3.5 @min-[15rem]:px-4"
-        style={{
-          backgroundImage: `${WAVES}, linear-gradient(135deg, color-mix(in oklab, var(--primary) 80%, white), var(--primary) 55%, color-mix(in oklab, var(--primary) 70%, black))`,
-        }}
-      >
+      <div className="relative flex min-w-0 flex-1 flex-col px-3 py-4 @min-[15rem]:px-4">
         {/* The perforation between stub and cheque. */}
         <span
           aria-hidden
-          className="absolute inset-y-2 left-0 border-l-2 border-dashed border-white/45"
+          className="absolute inset-y-3 left-0 border-l-2 border-dotted border-white/50"
         />
         {/* The month is the page title's; the cheque keeps its words. */}
-        <p className="truncate text-[0.7rem] text-white/85">
+        <p className="truncate text-[0.7rem] text-white/80">
           Payez contre ce chèque
         </p>
         <p
@@ -80,9 +81,9 @@ export function PayCheque({
         <p aria-hidden className="mt-1.5 text-[0.7rem] text-white/80 italic">
           {eurosInWords(Math.round(paid / 100))}
         </p>
-        <div className="mt-3 flex items-center justify-between gap-2 text-[0.7rem]">
+        <div className="mt-auto flex items-end justify-between gap-2 pt-3 text-[0.7rem]">
           {payslip.transaction ? (
-            <span className="flex min-w-0 items-center gap-1 font-bold whitespace-nowrap">
+            <span className="flex min-w-0 items-center gap-1 pb-2.5 font-bold whitespace-nowrap">
               <CheckIcon aria-hidden className="size-3 shrink-0" />
               reçu le {formatShortDay(payslip.transaction.bookingDate)}
             </span>
@@ -90,18 +91,22 @@ export function PayCheque({
             // Not on the account yet: « Reçu ? » under the calendar asks.
             <span />
           )}
-          {/* White on the blue, the app's icon-button rhythm: icon centred
-              on its ink, words on their capitals (DESIGN.md). */}
+          {/* Frosted in the blue, the app's icon-button rhythm: icon
+              centred on its ink, words on their capitals (DESIGN.md). */}
           <button
             type="button"
             onClick={onOpen}
-            className="touch-hitbox text-primary flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white px-2.5 @min-[15rem]:px-3 text-[0.8rem] font-bold shadow-[0_4px_12px_-6px_rgb(0_0_0/0.4)] transition-transform active:scale-[0.97]"
+            className="touch-hitbox flex h-9 shrink-0 items-center gap-1 rounded-full bg-white/20 px-3 @min-[15rem]:pr-2 text-[0.8rem] font-bold ring-1 ring-white/35 backdrop-blur-sm transition-[transform,background-color] ring-inset hover:bg-white/30 active:scale-[0.97]"
           >
             <ReceiptTextIcon
               aria-hidden
               className="-ml-0.5 hidden size-4 @min-[15rem]:block"
             />
             <span className="cap-trim block">Voir la fiche</span>
+            <ChevronRightIcon
+              aria-hidden
+              className="hidden size-4 @min-[15rem]:block"
+            />
           </button>
         </div>
       </div>
