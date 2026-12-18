@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import type { AccountDto, InvestmentAccountSummaryDto } from '#/api/types.gen'
-import { PageHeader, PageTile } from '#/components/app-shell'
+import { PageHeader, menuPageLead } from '#/components/app-shell'
 import { SectionTitle } from '#/components/shared'
 import { useAccountTypeShown, useModuleOn, useModuleQuery } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
@@ -119,7 +119,7 @@ export function AccountsPage({
       <PageHeader
         // Patrimoine's first tab (#713): the tabs above it say which one.
         title="Patrimoine"
-        leading={<PageTile icon={<LandmarkIcon />} />}
+        {...menuPageLead(<LandmarkIcon />)}
         actions={[
           {
             label: 'Ajouter un compte',

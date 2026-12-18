@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1784, "lines": 267980 },
+  "sources": { "files": 1784, "lines": 268073 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -375,7 +375,7 @@
       "apps/web/src/components/categories/CategoryPicker.tsx": 515,
       "apps/web/src/components/crypto/CryptoSourceFields.tsx": 484,
       "apps/mcp/src/tools/envelope-writes.ts": 487,
-      "apps/web/src/components/documents/DocumentsPage.tsx": 482,
+      "apps/web/src/components/documents/DocumentsPage.tsx": 479,
       "apps/api/src/payslips/pdf/payslip-pdf.parser.ts": 505,
       "apps/web/src/components/crypto/ExchangeImportSheet.tsx": 465,
       "apps/api/src/auth/oidc/oidc.service.ts": 497,
@@ -2027,5 +2027,5 @@
     }
   },
   "updatedOn": "2026-12-18",
-  "updatedAt": "8132e96"
+  "updatedAt": "f2d3a3a"
 }

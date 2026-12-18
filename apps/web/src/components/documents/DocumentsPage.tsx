@@ -18,7 +18,7 @@ import {
   usePageActionsSlot,
   usePageTitleEndSlot,
   PageHeader,
-  PageTile,
+  menuPageLead,
 } from '#/components/app-shell'
 import { DriveLogo, useDrivePicker } from '#/components/drive'
 import { dataKeyKeys, dataKeyQuery } from '#/components/data-key'
@@ -462,10 +462,7 @@ export function DocumentsPage({ email }: { email: string }) {
   const vault = useQuery(vaultQuery)
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <PageHeader
-        title="Documents"
-        leading={<PageTile icon={<FolderLockIcon />} />}
-      />
+      <PageHeader title="Documents" {...menuPageLead(<FolderLockIcon />)} />
       {vault.isPending && (
         <div className="flex justify-center py-10">
           <Spinner />

@@ -11,7 +11,7 @@ import {
 import { FileUpIcon, InfoIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { ImportDetailDto } from '#/api'
-import { PageHeader, PageTile, scrollAppTo } from '#/components/app-shell'
+import { PageHeader, menuPageLead, scrollAppTo } from '#/components/app-shell'
 import { AccountSetupForm } from './AccountSetupForm'
 import {
   FirstImportNotice,
@@ -159,7 +159,7 @@ export function ImportPage({ accountId }: { accountId?: string } = {}) {
     <div className="space-y-6">
       <PageHeader
         title="Relevés"
-        leading={<PageTile icon={<FileUpIcon />} />}
+        {...menuPageLead(<FileUpIcon />)}
         titleAddon={<HowItWorks />}
       />
       {queue && queue.items.length > 1 && (
