@@ -289,7 +289,9 @@ describe('MonthEnvelopes', () => {
     ).toContain('lucide-party-popper')
     // What's left, in the warning tone while ahead of the pace (#405: one
     // line per envelope).
-    expect(row).toHaveTextContent(text('60 €'))
+    expect(row).toHaveTextContent(text('reste 60 €'))
+    // A tick where 80 % is spent (#1090).
+    expect(row.querySelector('[data-slot="meter-mark"]')).toBeInTheDocument()
     expect(within(row).getByText(text('60 €'))).toHaveClass('text-amber-700')
     // What was noted by hand isn't repeated in the row (owner: too much room).
     expect(row).not.toHaveTextContent('noté à la main')
@@ -863,7 +865,9 @@ describe('MonthEnvelopes', () => {
     const row = await screen.findByRole('button', {
       name: 'Ajouter une dépense Sorties',
     })
-    expect(row).toHaveTextContent(text('−12 €'))
+    expect(row).toHaveTextContent(text('dépassé de 12 €'))
+    // No 80 % tick once over: the whole row is amber.
+    expect(row.querySelector('[data-slot="meter-mark"]')).toBeNull()
     expect(
       text(
         within(row)

@@ -90,6 +90,7 @@ export function SharedLineRow({
           meCents={line.meCents}
           partnerCents={line.partnerCents}
           targetCents={line.targetCents}
+          mark80
           className="h-1.5"
         />
       }
@@ -107,6 +108,8 @@ export function SharedLineRow({
           <OverPill amount={short(line.remainingCents)} />
         ) : (
           <>
+            {/* « reste », in small grey (#1090), like an own budget. */}
+            <span className="text-muted-foreground text-xs">reste </span>
             <b className="font-bold">{short(line.remainingCents)}</b>
             <span className="text-muted-foreground text-xs max-[360px]:sr-only">
               <span aria-hidden> / </span>

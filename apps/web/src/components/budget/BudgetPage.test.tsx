@@ -446,7 +446,14 @@ describe('BudgetPage', () => {
     expect(text(rows[0].textContent)).toContain('50 € dépassés')
     expect(text(rows[0].textContent)).toContain('dont exceptionnel 100,00 €')
     expect(rows[1]).toHaveAttribute('data-status', 'ok')
-    expect(text(rows[1].textContent)).toContain('200 € restants')
+    // « reste » written before the amount (#1090), with a tick at 80 %.
+    expect(text(rows[1].textContent)).toContain('reste 200 € sur')
+    expect(
+      rows[1].querySelector('[data-slot="meter-mark"]'),
+    ).toBeInTheDocument()
+    expect(
+      rows[0].querySelector('[data-slot="meter-mark"]'),
+    ).not.toBeInTheDocument()
     // Each budget heads its row with its category icon (#287).
     expect(glyph(rows[0])).toContain('lucide-ticket')
     expect(glyph(rows[1])).toContain('lucide-tag')

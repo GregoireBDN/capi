@@ -75,7 +75,9 @@ export function SharedBudgetsGlance({
                       over && 'text-chart-delta-bad',
                     )}
                   >
-                    {over ? '−' : ''}
+                    <span className="text-muted-foreground text-xs font-normal">
+                      {over ? 'dépassé de ' : 'reste '}
+                    </span>
                     {formatWholeEuros(Math.abs(data.totals.remainingCents))}
                   </b>
                 </span>
@@ -120,6 +122,8 @@ function VividRow({
         value={over ? 1 : left}
         max={1}
         color={over ? 'var(--chart-over)' : 'var(--chart-7)'}
+        // A tick where 80 % is spent: the fill is what is left (#1090).
+        mark={over ? undefined : 0.2}
       />
       <span className="bg-card text-chart-7 grid size-[32px] shrink-0 place-items-center rounded-full">
         <UsersIcon aria-hidden className="size-4" />
@@ -131,7 +135,10 @@ function VividRow({
           over && 'text-chart-delta-bad',
         )}
       >
-        {over ? '−' : ''}
+        {/* What the amount is (#1090), in small grey words. */}
+        <span className="text-muted-foreground text-xs font-normal">
+          {over ? 'dépassé de ' : 'reste '}
+        </span>
         {formatWholeEuros(Math.abs(remainingCents))}
       </span>
     </Link>

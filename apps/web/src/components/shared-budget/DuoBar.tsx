@@ -10,18 +10,21 @@ export const MEMBER_COLOR = {
  * A shared line's bar (#562, the owner's « A · Onglet »): the user's part
  * then the other's, against the target. Past the target, a red mark shows
  * where it was; in a partial month, a thin mark shows the even pace.
+ * `mark80` adds a budget's landmark where 80 % is spent (#1090).
  */
 export function DuoBar({
   meCents,
   partnerCents,
   targetCents,
   paceCents = null,
+  mark80 = false,
   className,
 }: {
   meCents: number
   partnerCents: number
   targetCents: number
   paceCents?: number | null
+  mark80?: boolean
   className?: string
 }) {
   const me = Math.max(0, meCents)
@@ -39,7 +42,9 @@ export function DuoBar({
       marks={[
         ...(me + partner > targetCents
           ? [{ key: 'target', value: targetCents, color: 'var(--chart-over)' }]
-          : []),
+          : mark80 && targetCents > 0
+            ? [{ key: '80', value: Math.round(targetCents * 0.8) }]
+            : []),
         ...(paceCents !== null ? [{ key: 'pace', value: paceCents }] : []),
       ]}
     />
