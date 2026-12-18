@@ -1,6 +1,4 @@
 import {
-  Card,
-  CardContent,
   Checkbox,
   Field,
   FieldDescription,
@@ -12,6 +10,7 @@ import {
 import { useEffect, useId, useState } from 'react'
 import type { AccountDto } from '#/api/types.gen'
 import { AmountField } from '#/components/amount'
+import { SectionTitle } from '#/components/shared'
 import type { AmountSign } from '#/components/amount'
 import { parseThreshold, THRESHOLD_LIMIT, thresholdToInput } from './threshold'
 
@@ -73,8 +72,10 @@ export function ForecastSettings({
   }
 
   return (
-    <Card size="sm">
-      <CardContent className="grid gap-4 @2xl:grid-cols-3">
+    // E: the title on the page, the settings in one card under it.
+    <section aria-labelledby={`${id}-title`} className="space-y-1.5">
+      <SectionTitle id={`${id}-title`} title="Réglages" />
+      <div className="glass-card rounded-card grid gap-4 p-4">
         {accounts.length > 1 && (
           <fieldset className="space-y-2">
             <legend className="mb-2 text-sm font-medium">Comptes</legend>
@@ -133,8 +134,7 @@ export function ForecastSettings({
               <FieldError>{error}</FieldError>
             ) : (
               <FieldDescription id={`${id}-threshold-help`}>
-                Alerte si le solde prévu passe en dessous. « − » pour un seuil
-                sous 0 € (découvert). Enregistré sur cet appareil.
+                « − » pour un découvert. Sur cet appareil.
               </FieldDescription>
             )}
           </Field>
@@ -151,12 +151,11 @@ export function ForecastSettings({
               Inclure les dépenses courantes estimées
             </Label>
             <p className="text-muted-foreground text-xs">
-              Moyenne quotidienne des 3 derniers mois, hors abonnements,
-              virements et dépenses exceptionnelles.
+              Moyenne des 3 derniers mois
             </p>
           </div>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   )
 }

@@ -1,4 +1,4 @@
-import { Alert, AlertTitle, Button, EmptyState } from '@capi/ui'
+import { Alert, AlertTitle, Button, EmptyState, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { WaypointsIcon } from 'lucide-react'
 import type { MoneyFlowDto } from '#/api/types.gen'
@@ -55,7 +55,7 @@ export function FlowState({
       </Alert>
     )
   }
-  if (!query.data) return <div className="glass-card rounded-card h-96" />
+  if (!query.data) return <Skeleton className="rounded-card h-96" />
   if (query.data.sources.length === 0) {
     return <EmptyState icon={<WaypointsIcon />} title="Rien ce mois-ci" />
   }
@@ -64,7 +64,9 @@ export function FlowState({
 
 function MonthFlow({ data }: { data: MoneyFlowDto }) {
   return (
-    <section className="glass-card rounded-card p-3">
+    // E: the flow sits on the page (the screen's top is never a card); only
+    // its labels are white, the cards that open.
+    <section className="py-1">
       <FlowChart
         label="Où va l'argent du mois"
         month={data.month}

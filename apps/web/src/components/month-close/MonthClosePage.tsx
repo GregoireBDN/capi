@@ -201,7 +201,11 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
             )
           )}
 
-          <TopCategories report={report} onShowAll={() => setSheet('report')} />
+          <TopCategories
+            report={report}
+            month={month}
+            onShowAll={() => setSheet('report')}
+          />
           <MoneyFlowLink month={month} />
           <SharedBudgetsCardIfOn month={month} />
 

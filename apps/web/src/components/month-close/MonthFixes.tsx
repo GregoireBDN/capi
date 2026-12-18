@@ -1,4 +1,4 @@
-import { Sheet, SheetContent, useIsMobile } from '@capi/ui'
+import { NotificationCount, Sheet, SheetContent, useIsMobile } from '@capi/ui'
 import {
   CheckIcon,
   FileUpIcon,
@@ -13,6 +13,7 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { MonthCloseDto, MonthCloseStep } from '#/api/types.gen'
 import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
+import { SectionTitle } from '#/components/shared'
 import {
   EstimatedValues,
   ImportsStep,
@@ -158,25 +159,23 @@ export function MonthFixes({
   }
 
   return (
-    <section
-      aria-labelledby="month-fixes-title"
-      className="glass-card rounded-card space-y-3 p-4"
-    >
-      <h2 id="month-fixes-title" className="text-sm font-semibold">
-        À régler
-      </h2>
-      <ul className="flex flex-wrap justify-center gap-x-3 gap-y-3">
-        {fixes.map((fix) => (
-          <li key={fix.key} className="w-[4.6rem]">
-            {fix.link ? (
-              <FixButton fix={fix} month={props.review.month} />
-            ) : (
-              <FixButton fix={fix} onClick={() => setOpen(fix.key)} />
-            )}
-          </li>
-        ))}
-      </ul>
-      <EstimatedValues review={props.review} />
+    <section aria-labelledby="month-fixes-title" className="space-y-1.5">
+      {/* E: the title on the page, the round keys in the card under it. */}
+      <SectionTitle id="month-fixes-title" title="À régler" />
+      <div className="glass-card rounded-card space-y-3 p-4">
+        <ul className="flex flex-wrap justify-center gap-x-3 gap-y-3">
+          {fixes.map((fix) => (
+            <li key={fix.key} className="w-[4.6rem]">
+              {fix.link ? (
+                <FixButton fix={fix} month={props.review.month} />
+              ) : (
+                <FixButton fix={fix} onClick={() => setOpen(fix.key)} />
+              )}
+            </li>
+          ))}
+        </ul>
+        <EstimatedValues review={props.review} />
+      </div>
 
       <Sheet
         open={current !== undefined}
@@ -258,12 +257,14 @@ function FixIcon({ fix }: { fix: Fix }) {
           <Icon aria-hidden className="size-[1rem]" />
         </span>
         {fix.count !== null && fix.count > 0 && (
-          <span
+          // The app's one count (E: no black key), ringed in the card's colour.
+          <NotificationCount
             aria-hidden
-            className="bg-foreground text-background absolute -top-1 -right-1 grid size-[24px] place-items-center rounded-full text-[12px] font-bold tabular-nums"
-          >
-            {fix.count > 99 ? '99+' : fix.count}
-          </span>
+            value={fix.count}
+            label={fix.title}
+            radius="26px"
+            className="ring-card"
+          />
         )}
       </span>
       <span

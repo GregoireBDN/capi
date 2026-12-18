@@ -167,7 +167,7 @@ describe('YearReviewPage', () => {
     expect(screen.getByText('Autres')).toBeInTheDocument()
     expect(
       text(document.querySelector('[data-slot="year-increase"]')!.textContent),
-    ).toContain('2 180 € contre 1 540 € en 2025, au 28 nov.')
+    ).toContain('1 540 € en 2025, au 28 nov.')
 
     expect(screen.getByText('2 sur 3')).toBeInTheDocument()
     expect(text(screen.getByText(/depuis janv\./).textContent)).toBe(

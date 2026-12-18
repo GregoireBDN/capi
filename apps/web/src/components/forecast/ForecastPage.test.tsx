@@ -12,7 +12,7 @@ import {
   vi,
 } from 'vitest'
 import type { AccountDto } from '#/api/types.gen'
-import { formatCents } from '#/lib/money'
+import { formatCents, formatWholeEuros } from '#/lib/money'
 import { ForecastPage } from './ForecastPage'
 import { forecast, FORECAST_CHECKING_ID, forecastItem } from './test-fixtures'
 import { THRESHOLD_STORAGE_KEY } from './threshold'
@@ -115,22 +115,22 @@ describe('ForecastPage', () => {
   it('shows the projection, the expected items and the estimate', async () => {
     renderPage()
 
-    const tiles = await screen.findByRole('region', { name: 'Chiffres clés' })
-    const tile = (label: string) =>
-      within(tiles).getByText(label).closest('[data-slot="stat-card"]')
-    expect(tile('Solde prévu fin de mois')).toHaveTextContent(euros(267_000))
-    expect(tile('Point bas')).toHaveTextContent('180 €')
-    expect(
-      within(tiles).getByText(/Point bas le dim\. 29 nov\./),
-    ).toBeInTheDocument()
+    // E: the month-end balance as the page's figure, the rest under it.
+    const answer = await screen.findByRole('region', { name: 'Chiffres clés' })
+    const flat = (value: string | null) => (value ?? '').replace(/\s/g, ' ')
+    const said = flat(answer.textContent)
+    expect(said).toContain(flat(formatWholeEuros(267_000)))
+    expect(said).toContain(
+      flat(`Point bas ${formatWholeEuros(18_000)} le dim. 29 nov.`),
+    )
+    expect(said).toContain(flat(`À payer${formatWholeEuros(83_000)}`))
+    expect(said).toContain(flat(`À recevoir${formatWholeEuros(250_000)}`))
     // It says from which date it projects (#215).
     expect(
-      within(tiles).getByText(
+      screen.getByText(
         /solde connu au ven\. 27 nov\., prévision à partir du sam\. 28 nov\./,
       ),
     ).toBeInTheDocument()
-    expect(tile('À payer')).toHaveTextContent('830 €')
-    expect(tile('À recevoir')).toHaveTextContent('2 500 €')
     expect(lastQuery()).toEqual({
       accountIds: undefined,
       threshold: 0,
@@ -139,11 +139,9 @@ describe('ForecastPage', () => {
 
     const items = screen.getByRole('list', { name: 'Opérations attendues' })
     expect(within(items).getByText('Loyer test')).toBeInTheDocument()
-    expect(within(items).getByText(`+${euros(250_000)}`)).toBeInTheDocument()
-    expect(screen.getByText('estimation')).toBeInTheDocument()
-    expect(
-      screen.getByText(`~ ${euros(-3_000).replace('-', '−')}`),
-    ).toBeInTheDocument()
+    expect(within(items).getByText(/^\+2\s500\s€$/)).toBeInTheDocument()
+    expect(screen.getByText('Au quotidien')).toBeInTheDocument()
+    expect(screen.getByText(/^~\s−30\s€$/)).toBeInTheDocument()
     // The chart's data table: one row per day, after the header.
     const table = screen.getByRole('table', {
       name: /Solde prévu par jour/,
@@ -264,12 +262,8 @@ describe('ForecastPage', () => {
       ),
     )
     renderPage()
-    expect(
-      await screen.findByText('Prévu le jeu. 26 nov., pas encore importé'),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText(`~ ${euros(-6_000).replace('-', '−')}`),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('Prévu le jeu. 26 nov.')).toBeInTheDocument()
+    expect(screen.getByText(/^~\s−60\s€$/)).toBeInTheDocument()
   })
 
   it('invites to confirm subscriptions without recurring items', async () => {

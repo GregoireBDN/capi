@@ -213,7 +213,7 @@ function Bar({
 }
 
 const PILL =
-  'glass-well absolute flex -translate-y-1/2 items-center gap-1 rounded-full px-2.5 py-1 leading-tight whitespace-nowrap tabular-nums'
+  'glass-card absolute flex -translate-y-1/2 items-center gap-1 rounded-full px-2.5 py-1 leading-tight whitespace-nowrap tabular-nums'
 
 function PillText({ item, bold }: { item: FlowItem; bold?: boolean }) {
   return (

@@ -4,12 +4,9 @@ import {
   AlertTitle,
   AnswerFigure,
   Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
   cn,
   EmptyState,
+  IconDisc,
   Skeleton,
   ItemRow,
   Legend,
@@ -39,6 +36,7 @@ import { useModuleOn } from '#/lib/modules'
 import { formatShortDay } from '#/lib/period'
 import { ROUTES } from '#/lib/routes'
 import { YearNavigator } from '#/components/month'
+import { SectionTitle } from '#/components/shared'
 import { yearReviewQuery } from './queries'
 
 const MONTH_INITIALS = [
@@ -140,6 +138,9 @@ export function YearReviewPage({ year, onYearChange }: YearReviewPageProps) {
           <SavedAnswer data={data} />
           <MonthBars data={data} />
           <Categories data={data} />
+          {data.biggestIncrease && (
+            <Increase data={data} category={data.biggestIncrease} />
+          )}
           <Tiles data={data} />
         </div>
       )}
@@ -235,23 +236,13 @@ function SavedAnswer({ data }: { data: YearReviewDto }) {
   )
 }
 
-function Section({
-  title,
-  aside,
-  children,
-}: {
-  title: string
-  aside?: ReactNode
-  children: ReactNode
-}) {
+/** E: the title on the page, the content in the card under it. */
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Card size="sm" className="min-w-0">
-      <CardHeader className="flex flex-wrap items-baseline justify-between gap-2">
-        <CardTitle>{title}</CardTitle>
-        {aside}
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
+    <section className="min-w-0 space-y-1.5">
+      <SectionTitle title={title} />
+      <div className="glass-card rounded-card p-4">{children}</div>
+    </section>
   )
 }
 
@@ -381,9 +372,6 @@ function Categories({ data }: { data: YearReviewDto }) {
           </li>
         )}
       </ul>
-      {data.biggestIncrease && (
-        <Increase data={data} category={data.biggestIncrease} />
-      )}
     </Section>
   )
 }
@@ -409,6 +397,7 @@ function CategoryLine({
   )
 }
 
+/** The category that grew the most: its own card, the rise in red. */
 function Increase({
   data,
   category,
@@ -417,35 +406,29 @@ function Increase({
   category: YearCategoryDto
 }) {
   return (
-    <div
-      data-slot="year-increase"
-      className="bg-chart-delta-bad/8 mt-3 flex items-center gap-3 rounded-xl p-3"
-    >
-      <SpendingCategoryIcon item={category} />
-      <div className="min-w-0 flex-1">
-        <p className="text-muted-foreground text-xs">
-          Ce qui a le plus augmenté
-        </p>
-        <p className="text-sm font-semibold break-words">
-          {category.name ?? 'Sans catégorie'}
-        </p>
-        <p className="text-muted-foreground text-xs">
-          {formatWholeEuros(category.spentCents)} contre{' '}
-          {formatWholeEuros(category.previousSpentCents)} en{' '}
-          {data.period.previousYear}
-          {sameDays(data)}
-        </p>
-      </div>
-      <span className="text-chart-delta-bad inline-flex items-center gap-1 text-sm font-semibold whitespace-nowrap">
-        <TrendingUpIcon aria-hidden className="size-4" />
-        {formatWholeEuros(category.deltaCents)}
-      </span>
-    </div>
+    <section data-slot="year-increase" className="min-w-0 space-y-1.5">
+      <SectionTitle title="Le plus en hausse" />
+      <ItemRow
+        variant="card"
+        leading={<SpendingCategoryIcon item={category} />}
+        title={category.name ?? 'Sans catégorie'}
+        subtitle={`${formatWholeEuros(category.previousSpentCents)} en ${data.period.previousYear}${sameDays(data)}`}
+        amount={
+          <span className="text-chart-delta-bad inline-flex items-center gap-1">
+            <TrendingUpIcon aria-hidden className="size-4" />
+            {formatSignedWholeEuros(category.deltaCents)}
+          </span>
+        }
+        amountNote={formatWholeEuros(category.spentCents)}
+      />
+    </section>
   )
 }
 
+/** One card per figure that has its own page (E: one card per item). */
 function Tile({
   icon,
+  color,
   label,
   value,
   note,
@@ -453,6 +436,7 @@ function Tile({
   noteClassName,
 }: {
   icon: ReactNode
+  color: string
   label: string
   value: string
   note: string
@@ -460,23 +444,20 @@ function Tile({
   noteClassName?: string
 }) {
   return (
-    <Link
-      to={to}
-      className="glass-card rounded-card focus-visible:ring-ring/50 block min-w-0 p-3 outline-none focus-visible:ring-[3px]"
+    <ItemRow
+      asChild
+      variant="card"
+      leading={
+        <IconDisc color={color} tone="tint" size="lg">
+          {icon}
+        </IconDisc>
+      }
+      title={label}
+      amount={value}
+      subtitle={<span className={noteClassName}>{note}</span>}
     >
-      <span className="text-muted-foreground flex flex-col gap-1 text-xs [&_svg]:size-4">
-        {icon}
-        {label}
-      </span>
-      <span className="mt-1 block text-lg font-semibold whitespace-nowrap tabular-nums">
-        {value}
-      </span>
-      <span
-        className={cn('text-muted-foreground block text-xs', noteClassName)}
-      >
-        {note}
-      </span>
-    </Link>
+      <Link to={to} />
+    </ItemRow>
   )
 }
 
@@ -491,7 +472,8 @@ function Tiles({ data }: { data: YearReviewDto }) {
     tiles.push(
       <Tile
         key="net-worth"
-        icon={<LandmarkIcon className="text-chart-savings" />}
+        icon={<LandmarkIcon />}
+        color="var(--chart-savings)"
         label="Patrimoine"
         value={formatWholeEuros(netWorth.endCents)}
         note={
@@ -514,7 +496,8 @@ function Tiles({ data }: { data: YearReviewDto }) {
     tiles.push(
       <Tile
         key="recurring"
-        icon={<RepeatIcon className="text-violet-600" />}
+        icon={<RepeatIcon />}
+        color="var(--chart-7)"
         label="Abonnements"
         value={formatWholeEuros(recurring.yearlyCents)}
         note="par an"
@@ -526,7 +509,8 @@ function Tiles({ data }: { data: YearReviewDto }) {
     tiles.push(
       <Tile
         key="envelopes"
-        icon={<TargetIcon className="text-teal-600" />}
+        icon={<TargetIcon />}
+        color="var(--chart-3)"
         label="Enveloppes"
         value={`${envelopes.reachedCount} sur ${envelopes.withTargetCount}`}
         note="atteintes"
@@ -535,10 +519,6 @@ function Tiles({ data }: { data: YearReviewDto }) {
     )
   }
   if (tiles.length === 0) return null
-  // Net worth across the row, the others two by two (three won't fit).
-  return (
-    <div className="grid grid-cols-1 items-start gap-2.5 @min-[340px]:grid-cols-2 @min-[340px]:[&>:first-child:nth-last-child(odd)]:col-span-2">
-      {tiles}
-    </div>
-  )
+  // One column, one card each (never two columns of cards).
+  return <div className="space-y-2">{tiles}</div>
 }

@@ -1,11 +1,12 @@
 import {
+  AnswerFigure,
+  cn,
+  Legend,
   Alert,
   AlertDescription,
   AlertTitle,
   Button,
-  formatWholeEuros,
   Skeleton,
-  StatCard,
   EmptyState,
 } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
@@ -15,7 +16,6 @@ import {
   HistoryIcon,
   PlusIcon,
   RepeatIcon,
-  TrendingUpIcon,
   TriangleAlertIcon,
 } from 'lucide-react'
 import { useState } from 'react'
@@ -23,7 +23,11 @@ import type { ForecastDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
 import { ManualTransactionSheet } from '#/components/expenses'
 import { formatShortDay } from '#/components/subscriptions'
-import { formatCents } from '#/lib/money'
+import {
+  formatCents,
+  formatSignedWholeEuros,
+  formatWholeEuros,
+} from '#/lib/money'
 import { accountsQuery, isImportedAccount } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
 import { ForecastChart } from './ForecastChart'
@@ -92,60 +96,65 @@ export function StaleForecastNotice({ forecast }: { forecast: ForecastDto }) {
   )
 }
 
-/** "solde connu au …, prévision à partir du …" (#215). */
-export function knownBalanceNote(forecast: ForecastDto): string {
-  const known = forecast.knownUntil ?? forecast.startingBalanceDate
-  const from = `prévision à partir du ${formatShortDay(forecast.projectedFrom)}`
-  return known ? `solde connu au ${formatShortDay(known)}, ${from}` : from
-}
-
-function ForecastTiles({ forecast }: { forecast: ForecastDto }) {
+/**
+ * The answer (E): the month-end balance as the page's one figure, what it
+ * moves from today beside it, then the low point and what is still to pay
+ * and to receive, on the page (no tiles).
+ */
+function ForecastAnswer({ forecast }: { forecast: ForecastDto }) {
   const charges =
     forecast.expectedDebitsCents + (forecast.estimate?.totalCents ?? 0)
+  const delta = forecast.endBalanceCents - forecast.startingBalanceCents
   return (
-    <section aria-label="Chiffres clés" className="space-y-2">
-      <div className="grid grid-cols-1 gap-2 @lg:grid-cols-2 @2xl:grid-cols-4">
-        <StatCard
-          className="@lg:col-span-2 @2xl:col-span-4"
-          label="Solde prévu fin de mois"
-          icon={<TrendingUpIcon />}
-          value={forecast.endBalanceCents}
-          previousValue={forecast.startingBalanceCents}
-          deltaDisplay="value"
-          comparisonLabel="par rapport au solde actuel"
-        />
-        <StatCard
-          label="Solde actuel"
-          value={forecast.startingBalanceCents}
-          valueFormatter={formatWholeEuros}
-        />
-        <StatCard
-          label="Point bas"
-          value={forecast.lowest.balanceCents}
-          valueFormatter={formatWholeEuros}
-        />
-        <StatCard
-          label="À payer"
-          value={-charges}
-          valueFormatter={formatWholeEuros}
-        />
-        <StatCard
-          label="À recevoir"
-          value={forecast.expectedCreditsCents}
-          valueFormatter={formatWholeEuros}
-        />
-      </div>
-      <p className="text-muted-foreground px-1 text-xs">
-        Point bas le {formatShortDay(forecast.lowest.date)} ·{' '}
-        {knownBalanceNote(forecast)}
-        {forecast.estimate && forecast.estimate.totalCents !== 0
-          ? ` · « À payer » inclut ${formatCents(-forecast.estimate.totalCents)} de dépenses courantes estimées`
-          : ''}
-        {forecast.estimate && forecast.estimate.coveredCents > 0
-          ? ` (moins ${formatCents(forecast.estimate.coveredCents)} déjà notés à la main)`
-          : ''}
+    <AnswerFigure
+      aria-label="Chiffres clés"
+      label="Solde prévu fin de mois"
+      value={formatWholeEuros(forecast.endBalanceCents)}
+      tone={forecast.endBalanceCents < 0 ? 'bad' : 'neutral'}
+      aside={
+        delta !== 0 && (
+          <span
+            className={cn(
+              'text-sm font-semibold whitespace-nowrap tabular-nums',
+              delta > 0 ? 'text-chart-delta-good' : 'text-chart-delta-bad',
+            )}
+          >
+            <span className="sr-only">par rapport au solde actuel : </span>
+            {formatSignedWholeEuros(delta)}
+          </span>
+        )
+      }
+      className="space-y-3"
+    >
+      <p className="text-muted-foreground text-sm">
+        Aujourd’hui{' '}
+        <span className="text-foreground font-semibold tabular-nums">
+          {formatWholeEuros(forecast.startingBalanceCents)}
+        </span>
+        {' · '}Point bas{' '}
+        <span className="text-foreground font-semibold tabular-nums">
+          {formatWholeEuros(forecast.lowest.balanceCents)}
+        </span>{' '}
+        le {formatShortDay(forecast.lowest.date)}
       </p>
-    </section>
+      <Legend
+        className="gap-x-4"
+        items={[
+          {
+            label: 'À payer',
+            color: 'var(--chart-expense)',
+            marker: 'square',
+            amount: formatWholeEuros(-charges),
+          },
+          {
+            label: 'À recevoir',
+            color: 'var(--chart-income)',
+            marker: 'square',
+            amount: formatWholeEuros(forecast.expectedCreditsCents),
+          },
+        ]}
+      />
+    </AnswerFigure>
   )
 }
 
@@ -181,12 +190,7 @@ function NoAccount() {
 function ForecastSkeleton() {
   return (
     <div className="space-y-4" aria-busy="true" aria-label="Chargement">
-      <div className="grid grid-cols-1 gap-2 @lg:grid-cols-2">
-        <Skeleton className="h-24 rounded-xl @lg:col-span-2" />
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-24 rounded-xl" />
-        ))}
-      </div>
+      <Skeleton className="h-32 rounded-xl" />
       <Skeleton className="h-72 rounded-xl" />
     </div>
   )
@@ -211,7 +215,8 @@ export function ForecastPage() {
   )
 
   return (
-    <div className="@container space-y-6">
+    // One column on every screen (E), sections titled on the page.
+    <div className="@container mx-auto max-w-2xl space-y-6 pb-4">
       <PageHeader
         title="Prévision fin de mois"
         description={
@@ -245,7 +250,12 @@ export function ForecastPage() {
         <>
           <StaleForecastNotice forecast={data} />
           <BelowThresholdAlert forecast={data} />
-          <ForecastTiles forecast={data} />
+          <ForecastAnswer forecast={data} />
+          <ForecastChart forecast={data} />
+          {data.recurringItemCount === 0 && <NoRecurringItems />}
+          {(data.recurringItemCount > 0 || data.estimate) && (
+            <ForecastItems forecast={data} />
+          )}
           <ForecastSettings
             accounts={choices}
             selectedIds={accountIds ?? data.accounts.map((a) => a.id)}
@@ -255,17 +265,6 @@ export function ForecastPage() {
             includeVariable={includeVariable}
             onIncludeVariableChange={setIncludeVariable}
           />
-          <div className="grid items-start gap-4 @4xl:grid-cols-2">
-            <ForecastChart forecast={data} />
-            {data.recurringItemCount === 0 ? (
-              <div className="min-w-0 space-y-4">
-                <NoRecurringItems />
-                {data.estimate && <ForecastItems forecast={data} />}
-              </div>
-            ) : (
-              <ForecastItems forecast={data} />
-            )}
-          </div>
         </>
       )}
     </div>

@@ -249,8 +249,8 @@ describe('MonthClosePage', () => {
     expect(answer).toHaveTextContent(text('en hausse de 100 €400 €'))
     expect(answer).toHaveTextContent(text('400 € / 350 €'))
 
-    const top = screen.getByRole('region', { name: 'Plus grosses dépenses' })
-    expect(top).toHaveTextContent(text('Courses test400 €'))
+    const top = screen.getByRole('region', { name: 'Catégories' })
+    expect(top).toHaveTextContent(text('Courses testen hausse de 100 €400 €'))
   })
 
   it('shows only the steps left, never budget or savings', async () => {

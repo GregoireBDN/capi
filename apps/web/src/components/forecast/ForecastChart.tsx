@@ -1,24 +1,26 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  formatDay,
-  LineChart,
-} from '@capi/ui'
+import { formatDay, LineChart } from '@capi/ui'
 import type { ChartConfig } from '@capi/ui'
 import type { ForecastDto } from '#/api/types.gen'
+import { SectionTitle } from '#/components/shared'
 import { formatDay as formatLongDay } from '#/lib/calendar'
-import { formatCents } from '#/lib/money'
+import { formatShortDay } from '#/components/subscriptions'
 
 const CONFIG = {
   balance: { label: 'Solde prévu', color: 'var(--chart-savings)' },
 } satisfies ChartConfig
 
+/** "solde connu au …, prévision à partir du …" (#215). */
+export function knownBalanceNote(forecast: ForecastDto): string {
+  const known = forecast.knownUntil ?? forecast.startingBalanceDate
+  const from = `prévision à partir du ${formatShortDay(forecast.projectedFrom)}`
+  return known ? `solde connu au ${formatShortDay(known)}, ${from}` : from
+}
+
 /**
  * End-of-day projected balance from today (marked by a vertical line) to the
- * end of the month, with the low-balance threshold as a reference line.
+ * end of the month, with the low-balance threshold as a reference line. E:
+ * the title on the page, only the curve in the card, the date it starts
+ * from under it.
  */
 export function ForecastChart({ forecast }: { forecast: ForecastDto }) {
   const { points, today, thresholdCents } = forecast
@@ -27,14 +29,9 @@ export function ForecastChart({ forecast }: { forecast: ForecastDto }) {
     balance: point.balanceCents,
   }))
   return (
-    <Card className="min-w-0">
-      <CardHeader>
-        <CardTitle>Projection jour par jour</CardTitle>
-        <CardDescription>
-          Solde prévu en fin de journée, seuil à {formatCents(thresholdCents)}.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+    <section aria-labelledby="forecast-chart-title" className="space-y-1.5">
+      <SectionTitle id="forecast-chart-title" title="Jour par jour" />
+      <div className="glass-card rounded-card min-w-0 p-4">
         <LineChart
           data={data}
           index="date"
@@ -49,7 +46,10 @@ export function ForecastChart({ forecast }: { forecast: ForecastDto }) {
           label={`Solde prévu par jour, du ${formatLongDay(today)} au ${formatLongDay(forecast.monthEnd)}`}
           dataTable="details"
         />
-      </CardContent>
-    </Card>
+      </div>
+      <p className="text-muted-foreground px-1 text-xs first-letter:uppercase">
+        {knownBalanceNote(forecast)}
+      </p>
+    </section>
   )
 }

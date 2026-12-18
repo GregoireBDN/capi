@@ -13,7 +13,7 @@ A month's money from where it came to where it went, as a proportional flow: the
 
 ## Screen
 
-- No figures above: the flow carries every total. Thin bars, pale ribbons, a white pill « Nom · montant » on each node; the sources' pills are read first (bold, larger), placed in their span away from the other pills (`labelY`). Targets keep a touch-high slot (never under 52px) and ribbons fill them top-down so none cross (`components/money-flow/layout.ts`).
+- No figures above: the flow carries every total. Since #1094 (E) the flow sits on the page, no card around it (the top of a screen is never a card); its pills are white cards (`glass-card`). Thin bars, pale ribbons, a white pill « Nom · montant » on each node; the sources' pills are read first (bold, larger), placed in their span away from the other pills (`labelY`). Targets keep a touch-high slot (never under 52px) and ribbons fill them top-down so none cross (`components/money-flow/layout.ts`).
 - A block's pill ends with a › in its colour and opens the block's own page, with the round « ‹ » back before its title, never a sheet (the owner's ask): the block flowing to its categories, same drawing.
 - From 1024px, a third column shows every block's categories (`layoutDeep`), like Finary; on the phone they are on the block's page.
 - Month bar, title and page on one surface, like every page.

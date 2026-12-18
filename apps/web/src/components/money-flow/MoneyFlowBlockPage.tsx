@@ -45,7 +45,7 @@ export function MoneyFlowBlockPage({
       />
       <FlowState query={flow}>
         {found && (
-          <section className="glass-card rounded-card p-3">
+          <section className="py-1">
             <FlowChart
               label={look.name}
               sources={[

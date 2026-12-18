@@ -1,6 +1,5 @@
 import {
   AnswerFigure,
-  Button,
   CategoryIcon,
   cn,
   formatPercent,
@@ -11,6 +10,7 @@ import {
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  ChevronRightIcon,
   CircleHelpIcon,
   LockIcon,
   TargetIcon,
@@ -21,7 +21,10 @@ import type {
   MonthReportDto,
   ReportCategoryDto,
 } from '#/api/types.gen'
+import { Link } from '@tanstack/react-router'
 import { PeriodPill } from '#/components/month'
+import { SectionTitle } from '#/components/shared'
+import { ROUTES } from '#/lib/routes'
 
 /** Categories listed under the answer. */
 const TOP_CATEGORIES = 5
@@ -222,13 +225,17 @@ export function MonthAnswer({
 
 /**
  * The largest expense categories, each against the month before (and over
- * its target in red); « Tout voir » opens the whole report.
+ * its target in red). E: the title on the page with « Tout voir » (the whole
+ * report) level with it, then one card per category, opening its operations
+ * of the month.
  */
 export function TopCategories({
   report,
+  month,
   onShowAll,
 }: {
   report: MonthReportDto
+  month: string
   onShowAll: () => void
 }) {
   const expenses = report.categories
@@ -236,38 +243,48 @@ export function TopCategories({
     .sort((a, b) => b.amountCents - a.amountCents)
   if (expenses.length === 0) return null
   return (
-    <section
-      aria-label="Plus grosses dépenses"
-      className="glass-card rounded-card space-y-1 p-2"
-    >
-      <ul className="space-y-1">
+    <section aria-labelledby="top-categories-title" className="space-y-1.5">
+      <SectionTitle
+        id="top-categories-title"
+        title="Catégories"
+        end={
+          <button
+            type="button"
+            onClick={onShowAll}
+            className="bg-glass-fill hover:bg-muted focus-visible:ring-ring/50 pointer-coarse:touch-hitbox relative inline-flex shrink-0 items-center gap-0.5 rounded-full py-0.5 pr-1.5 pl-2.5 text-xs font-semibold outline-none focus-visible:ring-[3px]"
+          >
+            Tout voir
+            <ChevronRightIcon aria-hidden className="size-3.5" />
+          </button>
+        }
+      />
+      <ul className="space-y-2">
         {expenses.slice(0, TOP_CATEGORIES).map((category) => (
           <CategoryLine
             key={category.categoryId ?? 'none'}
             category={category}
+            month={month}
           />
         ))}
       </ul>
-      <Button
-        variant="secondary"
-        ghost
-        size="sm"
-        className="w-full"
-        onClick={onShowAll}
-      >
-        Tout voir
-      </Button>
     </section>
   )
 }
 
-function CategoryLine({ category }: { category: ReportCategoryDto }) {
+function CategoryLine({
+  category,
+  month,
+}: {
+  category: ReportCategoryDto
+  month: string
+}) {
   const over =
     category.targetCents !== null && category.amountCents > category.targetCents
   return (
     <li>
       <ItemRow
-        className="min-h-12 gap-2 px-1 py-1"
+        asChild
+        variant="card"
         leading={
           <CategoryIcon
             icon={category.icon}
@@ -281,13 +298,19 @@ function CategoryLine({ category }: { category: ReportCategoryDto }) {
             {formatWholeEuros(category.amountCents)}
           </span>
         }
-        amountNote={
+        // Under the name, so a long name keeps its width beside the amount.
+        subtitle={
           <Delta
             cents={category.amountCents - category.previousAmountCents}
             good={category.amountCents <= category.previousAmountCents}
           />
         }
-      />
+      >
+        <Link
+          to={ROUTES.transactions}
+          search={{ month, category: category.categoryId ?? 'none' }}
+        />
+      </ItemRow>
     </li>
   )
 }
