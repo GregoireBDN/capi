@@ -1,10 +1,5 @@
-import { Amount, Button, Card, CategoryIcon, IconDisc, ItemRow } from '@capi/ui'
-import {
-  CircleHelpIcon,
-  NotebookPenIcon,
-  SmartphoneIcon,
-  Undo2Icon,
-} from 'lucide-react'
+import { Amount, Card, CategoryIcon, IconDisc, ItemRow } from '@capi/ui'
+import { CircleHelpIcon, NotebookPenIcon, SmartphoneIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import type {
@@ -18,6 +13,7 @@ import { SectionTitle } from '#/components/shared'
 import { effectiveCategoryId, isUnlinked } from './commit-payload'
 import type { PreviewChoices } from './commit-payload'
 import { formatShortDay } from './format'
+import { FoundPaymentSheet } from './FoundPaymentSheet'
 import { formatForeign, matchReasonFr } from './manual-match'
 
 /**
@@ -27,10 +23,13 @@ import { formatForeign, matchReasonFr } from './manual-match'
 export function PreviewSection({
   title,
   count,
+  hint,
   children,
 }: {
   title: string
   count?: number
+  /** One short line under the title, when the title alone is not enough. */
+  hint?: string
   children: ReactNode
 }) {
   const id = useId()
@@ -39,12 +38,16 @@ export function PreviewSection({
       <SectionTitle
         id={id}
         title={title}
+        wrap
         end={
           count !== undefined && (
             <span className="text-muted-foreground tabular-nums">{count}</span>
           )
         }
       />
+      {hint && (
+        <p className="text-muted-foreground -mt-2 px-1 text-sm">{hint}</p>
+      )}
       {children}
     </section>
   )
@@ -79,53 +82,48 @@ interface FoundProps {
 }
 
 /**
- * « Paiements retrouvés »: bank rows replacing a payment noted by hand,
- * which keeps its category and note; why in a few words when the amounts
- * differ, and a key to import the row on its own instead (#1019).
+ * « Notés sur ton téléphone »: bank rows replacing a payment noted by hand,
+ * which keeps its category and note; the amount noted when it differs. A
+ * tap opens both amounts and « Pas le même paiement » (#1019).
  */
 export function FoundPayments({ rows, choices, onUnlinkChange }: FoundProps) {
+  const [opened, setOpened] = useState<ImportPreviewRowDto | null>(null)
   if (rows.length === 0) return null
+  const phone = rows.every((row) => row.manualMatch!.captured)
   return (
-    <PreviewSection title="Paiements retrouvés" count={rows.length}>
+    <PreviewSection
+      title={phone ? 'Notés sur ton téléphone' : 'Déjà notés'}
+      count={rows.length}
+      hint="La banque les confirme, pas de doublon."
+    >
       <RowsCard>
         {rows.map((row) => {
           const match = row.manualMatch!
-          const unlinked = isUnlinked(row, choices)
-          const label = unlinked ? 'Rétablir' : 'Défaire'
           return (
             <li key={row.lineNumber} data-testid={`line-${row.lineNumber}`}>
               <ItemRow
                 leading={<ManualDisc captured={!!match.captured} />}
                 title={row.merchant ?? row.rawLabel}
                 subtitle={
-                  unlinked
-                    ? 'Importée seule'
-                    : (matchReasonFr(match) ?? 'Identique')
+                  isUnlinked(row, choices)
+                    ? 'Importé à part'
+                    : matchReasonFr(match)
                 }
                 amount={
                   <Amount cents={row.amountCents} className="font-semibold" />
                 }
-                trailing={
-                  onUnlinkChange && (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      ghost
-                      iconOnly
-                      size="sm"
-                      aria-label={`${label} : « ${match.rawLabel} »`}
-                      aria-pressed={unlinked}
-                      onClick={() => onUnlinkChange(row.lineNumber, !unlinked)}
-                    >
-                      <Undo2Icon className={unlinked ? '-scale-x-100' : ''} />
-                    </Button>
-                  )
-                }
+                onClick={() => setOpened(row)}
               />
             </li>
           )
         })}
       </RowsCard>
+      <FoundPaymentSheet
+        row={opened}
+        unlinked={opened !== null && isUnlinked(opened, choices)}
+        onClose={() => setOpened(null)}
+        onUnlinkChange={onUnlinkChange}
+      />
     </PreviewSection>
   )
 }

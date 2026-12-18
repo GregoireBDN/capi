@@ -245,7 +245,7 @@ export function ImportPreview({
         </>
       )}
 
-      <div className="glass-chrome sticky bottom-[var(--page-safe-bottom,env(safe-area-inset-bottom))] z-10 -mx-4 space-y-2 px-4 py-3 sm:mx-0 sm:rounded-card">
+      <div className="bg-background sticky bottom-[var(--page-safe-bottom,env(safe-area-inset-bottom))] z-10 space-y-2 py-3">
         {unreadable > 0 && (
           <p className="text-muted-foreground text-center text-sm">
             {plural(
@@ -268,7 +268,7 @@ export function ImportPreview({
           </Button>
           <Button
             size="lg"
-            className="min-w-0 flex-[2]"
+            className="min-w-0 flex-1"
             disabled={busy}
             loading={commit.isPending}
             onClick={() => commit.mutate()}

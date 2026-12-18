@@ -49,7 +49,7 @@ describe('ManualMatchNote (#1019)', () => {
     const { rerender } = render(
       <ManualMatchNote row={matchedRow(captured({ reason: 'close' }))} />,
     )
-    expect(screen.getByText(/20,00 € payé/)).toBeInTheDocument()
+    expect(screen.getByText(/20,00 € noté/)).toBeInTheDocument()
     rerender(
       <ManualMatchNote
         row={matchedRow(
@@ -61,7 +61,7 @@ describe('ManualMatchNote (#1019)', () => {
         )}
       />,
     )
-    expect(screen.getByText(/14,99 USD payé/)).toBeInTheDocument()
+    expect(screen.getByText(/14,99 USD noté/)).toBeInTheDocument()
     // Without a handler, no button.
     expect(screen.queryByRole('button')).toBeNull()
   })
@@ -146,10 +146,13 @@ describe('undone matches (#1019)', () => {
         onUnlinkChange={onUnlinkChange}
       />,
     )
-    const section = screen.getByRole('region', { name: 'Paiements retrouvés' })
-    expect(section).toHaveTextContent('20,00 € payé')
+    const section = screen.getByRole('region', {
+      name: 'Notés sur ton téléphone',
+    })
+    expect(section).toHaveTextContent('20,00 € noté')
+    fireEvent.click(screen.getByRole('button', { name: /Fake Bakery/ }))
     fireEvent.click(
-      screen.getByRole('button', { name: 'Défaire : « Cafefake »' }),
+      screen.getByRole('button', { name: 'Pas le même paiement' }),
     )
     expect(onUnlinkChange).toHaveBeenCalledWith(close.lineNumber, true)
     rerender(
@@ -159,9 +162,10 @@ describe('undone matches (#1019)', () => {
         onUnlinkChange={onUnlinkChange}
       />,
     )
-    expect(section).toHaveTextContent('Importée seule')
+    expect(section).toHaveTextContent('Importé à part')
+    fireEvent.click(screen.getByRole('button', { name: /Fake Bakery/ }))
     expect(
-      screen.getByRole('button', { name: 'Rétablir : « Cafefake »' }),
+      screen.getByRole('button', { name: 'C’est le même paiement' }),
     ).toBeInTheDocument()
   })
 })

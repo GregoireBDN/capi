@@ -28,10 +28,10 @@ export function formatForeign({
 /** Why the row replaces the manual transaction (#1019), when it says more. */
 export function matchReasonFr(match: Match): string | null {
   if (match.reason === 'close') {
-    return `${formatCents(-match.amountCents)} payé`
+    return `${formatCents(-match.amountCents)} noté`
   }
   if (match.reason === 'foreign' && match.foreign) {
-    return `${formatForeign(match.foreign)} payé`
+    return `${formatForeign(match.foreign)} noté`
   }
   return null
 }
