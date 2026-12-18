@@ -11,6 +11,7 @@ import {
   SheetGrabbedContext,
   useRegisterPanelBar,
 } from './panel-close'
+import { useScrolledUnder } from './sheet-scrolled'
 import {
   isFullScreenPanel,
   SheetStepNav,
@@ -102,7 +103,11 @@ function SheetBar({
   // full-screen panel (phone) keeps the bottom pill, hidden while the
   // keyboard is open; a modal puts them around the steps, up here, so
   // nothing floats over its end (« Supprimer »).
-  const inPill = stepped && isFullScreenPanel(bar)
+  const fullScreen = isFullScreenPanel(bar)
+  const inPill = stepped && fullScreen
+  // A full-screen panel's bar is flat (#1212): a fine line only once the
+  // content has scrolled under it.
+  const scrolled = useScrolledUnder(bar, fullScreen)
   // A bottom sheet: its grabber closes it, no ✕ here (#1165).
   const grabbed = React.useContext(SheetGrabbedContext)
   useRegisterPanelBar()
@@ -135,12 +140,15 @@ function SheetBar({
     <div
       ref={setBar}
       data-slot="sheet-bar"
+      data-scrolled={scrolled || undefined}
       className={cn(
         'relative z-10 shrink-0',
-        // On a full-screen editor the bar is the app's chrome (#509): its
-        // colour and the soft shadow below, no line.
-        'group-data-[side=screen]/sheet:bg-glass-chrome',
-        'group-data-[side=screen]/sheet:shadow-glass-chrome',
+        // On a full-screen editor the bar is flat (#1212, the owner's « B ·
+        // Fondu + trait »): the panel's own colour, no shadow; a fine line
+        // appears only while the content is scrolled under it.
+        'group-data-[side=screen]/sheet:bg-popover',
+        'transition-shadow duration-150',
+        'data-scrolled:shadow-[0_1px_0_color-mix(in_oklab,var(--foreground)_9%,transparent)]',
         // Under the notch, the bar's colour reaches the top of the screen.
         'group-data-[side=screen]/sheet:-mt-[env(safe-area-inset-top)]',
         'group-data-[side=screen]/sheet:pt-[env(safe-area-inset-top)]',
