@@ -79,16 +79,24 @@ export function AccountsSection({
   )
 }
 
-/** « Évolution »: a bar per month end, stacked by account. */
+/**
+ * « Évolution »: a bar per month end on the page, no card (the owner,
+ * #1095, after the mockup): rounded bars in the envelope's colour, stacked
+ * by account when it has several; an empty month a faint stub.
+ */
 export function EvolutionCard({
   envelope,
   colors,
+  color,
 }: {
   envelope: EnvelopeDetailDto
   colors: Map<string, string>
+  /** The envelope's colour, for an envelope on one account. */
+  color: string
 }) {
   const months = envelope.history
   const max = Math.max(1, ...months.map((m) => m.totalCents))
+  const single = envelope.accounts.length <= 1
   return (
     <section aria-labelledby="envelope-history" className="space-y-1.5">
       <SectionTitle
@@ -100,7 +108,7 @@ export function EvolutionCard({
           </span>
         }
       />
-      <Card className="gap-0 p-4">
+      <div className="px-1 pt-1">
         <div
           role="img"
           aria-label={months
@@ -109,43 +117,53 @@ export function EvolutionCard({
                 `${formatShortMonth(m.month)} ${formatWholeEuros(m.totalCents)}`,
             )
             .join(', ')}
-          className="flex h-32 items-end gap-1"
+          className="flex h-28 items-end gap-1.5"
         >
-          {months.map((m) => (
-            <div
-              key={m.month}
-              className="flex h-full min-w-0 flex-1 flex-col items-stretch justify-end gap-1"
-            >
+          {months.map((m) => {
+            const share = Math.max(0, m.totalCents) / max
+            return (
               <div
-                className="flex flex-col-reverse overflow-hidden rounded-t-sm"
-                style={{
-                  height: `${(Math.max(0, m.totalCents) / max) * 100}%`,
-                }}
+                key={m.month}
+                className="flex h-full min-w-0 flex-1 flex-col justify-end"
               >
-                {m.accounts
-                  .filter((a) => a.amountCents > 0)
-                  .map((a) => (
-                    <span
-                      key={a.accountId}
-                      style={{
-                        flexGrow: a.amountCents,
-                        flexBasis: 0,
-                        background:
-                          colors.get(a.accountId) ?? 'var(--chart-other)',
-                      }}
-                    />
-                  ))}
+                {share === 0 ? (
+                  <span
+                    className="h-1 rounded-full opacity-25"
+                    style={{ background: color }}
+                  />
+                ) : (
+                  <div
+                    className="flex min-h-1 flex-col-reverse overflow-hidden rounded-md"
+                    style={{ height: `${share * 100}%` }}
+                  >
+                    {m.accounts
+                      .filter((a) => a.amountCents > 0)
+                      .map((a) => (
+                        <span
+                          key={a.accountId}
+                          style={{
+                            flexGrow: a.amountCents,
+                            flexBasis: 0,
+                            background: single
+                              ? color
+                              : (colors.get(a.accountId) ??
+                                'var(--chart-other)'),
+                          }}
+                        />
+                      ))}
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
-        <div className="text-muted-foreground mt-1 flex justify-between text-xs">
+        <div className="text-muted-foreground mt-1.5 flex justify-between text-xs">
           <span>{months[0] ? formatShortMonth(months[0].month) : ''}</span>
           <span>
             {months.at(-1) ? formatShortMonth(months.at(-1)!.month) : ''}
           </span>
         </div>
-      </Card>
+      </div>
     </section>
   )
 }

@@ -11,8 +11,8 @@ const GAP = 1.4
 
 /**
  * The top of Réserves (the owner's « B · Anneau de côté », #1095): « Chaque
- * mois 600 € » is the page's big figure, a tap opens its sheet; beside it
- * « De côté » in the middle of a ring made of the reserves, each as long as
+ * mois 600 € » is the page's big figure, a tap opens its sheet; before it
+ * (left) « De côté » in the middle of a ring made of the reserves, each as long as
  * what it holds, in its colour. Under them the month's talk bar.
  */
 export function PlanHead({
@@ -25,7 +25,9 @@ export function PlanHead({
   const monthly = plan.monthlyCents !== null && plan.monthlyCents > 0
   return (
     <AnswerFigure
-      className="@container space-y-4 px-1"
+      // The ring first, the figure beside it (the owner, 2026-12-18); the
+      // figure keeps its size, measured on the whole width.
+      className="space-y-4 px-1 [&>div:first-child]:flex-row-reverse [&>div:first-child]:gap-4 [&_button_span]:whitespace-nowrap"
       label="Chaque mois"
       value={monthly ? formatWholeEuros(plan.monthlyCents!) : '—'}
       onOpen={onMonthly}

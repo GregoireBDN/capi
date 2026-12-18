@@ -1,4 +1,4 @@
-import { Button, cn, Legend } from '@capi/ui'
+import { Button, cn } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   CheckIcon,
@@ -17,7 +17,6 @@ import type {
 import { formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { PayBar } from './PayBar'
-import { PAY_COLOURS } from './PayslipSheet'
 import {
   afterPayslipsChanged,
   payslipErrorMessage,
@@ -122,7 +121,6 @@ export function SalaryCalendar({
   )
   return (
     <section className="space-y-3" aria-label="Mois par mois">
-      {data.payslips.length > 0 && <PayLegend />}
       <ol className="grid grid-cols-3 gap-2">
         {months.map((month) => {
           const entry = known.get(month)
@@ -174,24 +172,6 @@ export function SalaryCalendar({
         </ul>
       )}
     </section>
-  )
-}
-
-function PayLegend() {
-  return (
-    <Legend
-      className="gap-x-4 px-1"
-      items={[
-        { label: 'Net', color: PAY_COLOURS.paid, marker: 'square' },
-        {
-          label: 'Cotisations',
-          color: PAY_COLOURS.contributions,
-          marker: 'square',
-        },
-        { label: 'Resto', color: PAY_COLOURS.resto, marker: 'square' },
-        { label: 'Impôt', color: PAY_COLOURS.tax, marker: 'square' },
-      ]}
-    />
   )
 }
 

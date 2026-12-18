@@ -140,7 +140,11 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
         )}
 
         {envelope.history.some((m) => m.totalCents !== 0) && (
-          <EvolutionCard envelope={envelope} colors={accountColor} />
+          <EvolutionCard
+            envelope={envelope}
+            colors={accountColor}
+            color={color}
+          />
         )}
         <PaysForCard envelope={envelope} />
       </div>

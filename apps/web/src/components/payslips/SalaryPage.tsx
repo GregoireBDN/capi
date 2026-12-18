@@ -12,7 +12,7 @@ import { PageHeader, PageTile } from '#/components/app-shell'
 import { formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { nameOf, SalaryCalendar, YearSteps } from './SalaryCalendar'
-import { YearTotals } from './YearTotals'
+import { PayTalkBar, YearBar } from './SalaryBars'
 import { PayslipEditor } from './PayslipEditor'
 import { PayslipSheet } from './PayslipSheet'
 import { SalaryEditor } from './SalaryEditor'
@@ -25,7 +25,8 @@ type Editing =
 
 /**
  * « Salaire » (#791, redone #842; « C · Calendrier », #1095): the latest
- * payslip's net paid in large with the year's totals under it, ‹ 2026 ›,
+ * payslip's net paid in large over its gross as a talk bar, ‹ 2026 › and
+ * the year's net taxable over its gross in one bar,
  * then the year's twelve months in a grid, its payslip as a bar of where the gross went
  * and whether it reached the bank (✓, or « Reçu ? »). A month opens on its payslip
  * from the gross down to the net (« A · Cascade »). Information only:
@@ -86,6 +87,7 @@ export function SalaryPage({
             onEditSalary={() => setEditing({ kind: 'salary' })}
           />
           <YearSteps data={data} onYearChange={onYearChange} />
+          <YearBar data={data} />
           <SalaryCalendar
             data={data}
             onOpen={(payslip) => setOpenId(payslip.id)}
@@ -158,20 +160,21 @@ function Hero({
       onOpen={() => onOpen(latest.id)}
       openLabel={`${nameOf(latest.payMonth)} : net payé ${formatWholeEuros(latest.netPaidCents)}, ouvrir la fiche`}
     >
-      <p className="text-muted-foreground text-sm whitespace-nowrap">
-        brut {formatWholeEuros(latest.grossCents)}
-        {latest.transaction && (
-          <>
-            {' · '}
-            <CheckIcon
-              aria-hidden
-              className="inline size-3.5 align-[-0.1em]"
-            />{' '}
-            {formatShortDay(latest.transaction.bookingDate)}
-          </>
-        )}
-      </p>
-      <YearTotals data={data} />
+      <PayTalkBar payslip={latest}>
+        <p className="text-muted-foreground text-sm whitespace-nowrap">
+          brut {formatWholeEuros(latest.grossCents)}
+          {latest.transaction && (
+            <>
+              {' · '}
+              <CheckIcon
+                aria-hidden
+                className="inline size-3.5 align-[-0.1em]"
+              />{' '}
+              {formatShortDay(latest.transaction.bookingDate)}
+            </>
+          )}
+        </p>
+      </PayTalkBar>
     </AnswerFigure>
   )
 }
