@@ -142,8 +142,12 @@ describe('HoldingsPanel', () => {
     const list = await screen.findByRole('list', { name: 'Avoirs' })
     const row = text(within(list).getAllByRole('listitem')[0].textContent)
     // Where it is held and its value, then the quantity and the gain; from
-    // 1 000 € without cents, so the name keeps its room on a phone.
-    expect(row).toBe('BTCPortefeuille test1 234,12345679 BTC12 958 €+11 958 €')
+    // 1 000 € without cents, so the name keeps its room on a phone. BTC's
+    // logo replaced its ticker disc (#1204).
+    expect(row).toBe('Portefeuille test1 234,12345679 BTC12 958 €+11 958 €')
+    expect(
+      within(list).getAllByRole('listitem')[0].querySelector('img'),
+    ).toHaveAttribute('src', '/coins/btc.svg')
     // Price, age and amount invested left the row (#323): the age is said
     // once, the price and the invested amount are in the editor.
     expect(
