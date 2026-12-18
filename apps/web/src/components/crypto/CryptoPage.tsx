@@ -8,6 +8,7 @@ import {
   CardContent,
   EmptyState,
   ItemRow,
+  Meter,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CoinsIcon, PlusIcon, RefreshCwIcon } from 'lucide-react'
@@ -58,11 +59,17 @@ function AssetsCard({
     splitParts(data.assets).map((part) => [part.key, part.color]),
   )
   const fiat = data.totals.fiatCents
+  const total =
+    priced.reduce((sum, asset) => sum + asset.valueCents!, 0) +
+    Math.max(fiat, 0)
+  const shareOf = (cents: number | null) =>
+    cents === null || total <= 0 ? null : cents / total
   const item = (asset: CryptoPortfolioDto['assets'][number]) => (
     <AssetItem
       key={asset.assetId}
       asset={asset}
       color={colors.get(asset.assetId)}
+      share={shareOf(asset.valueCents)}
       settling={settling}
       now={now}
     />
@@ -73,9 +80,9 @@ function AssetsCard({
       aria-busy={refreshing || live}
       className="min-w-0 space-y-4"
     >
-      <ul aria-label="Actifs" className="glass-card rounded-2xl p-1">
+      <ul aria-label="Actifs" className="space-y-2">
         {priced.map(item)}
-        {fiat > 0 && <FiatItem cents={fiat} />}
+        {fiat > 0 && <FiatItem cents={fiat} share={shareOf(fiat)} />}
         {unpriced.map(item)}
       </ul>
       <PortfolioBusy data={data} refreshing={refreshing} live={live} />
@@ -84,12 +91,26 @@ function AssetsCard({
 }
 
 /** The euros waiting on the exchanges, a card like a coin's. */
-function FiatItem({ cents }: { cents: number }) {
+function FiatItem({ cents, share }: { cents: number; share: number | null }) {
   return (
-    <li className="@container">
+    <li className="glass-card @container relative isolate rounded-2xl p-1">
+      {share !== null && (
+        <Meter
+          variant="backdrop"
+          value={share}
+          max={1}
+          color="var(--chart-other)"
+          label="Part des euros"
+        />
+      )}
       <ItemRow
-        className="gap-2 @min-[400px]:gap-3"
-        leading={<AssetBadge symbol="€" color="var(--chart-other)" />}
+        className="relative gap-2 @min-[400px]:gap-3"
+        leading={
+          // On the fill, the badge sits on a white disc (like a budget's icon).
+          <span className="bg-card hidden rounded-full p-[3px] @[12rem]:grid">
+            <AssetBadge symbol="€" color="var(--chart-other)" />
+          </span>
+        }
         title="Euros"
         subtitle="en attente"
         amount={formatWholeEuros(cents)}

@@ -27,11 +27,14 @@ import { shareText } from './wallet-assets'
 export function AssetItem({
   asset,
   color,
+  share,
   settling,
   now,
 }: {
   asset: PortfolioAssetDto
   color?: string
+  /** Its share of every crypto and the euros, filled behind its row. */
+  share: number | null
   /** The live step is due or running: a stale price is not news yet. */
   settling: boolean
   now: Date
@@ -49,40 +52,57 @@ export function AssetItem({
     .filter(Boolean)
     .join(', ')
   return (
-    // One row per asset in a single card (the owner, #1095: a card each
-    // was « gourmand »): name over how many, value over what it gained
-    // since bought; no share or 24 h percentages (of what?).
-    <li className="@container">
-      <ItemRow
-        aria-label={label}
-        aria-controls={detailsId}
-        open={open}
-        onClick={() => setOpen(!open)}
-        className="gap-2 @min-[400px]:gap-3"
-        leading={<AssetBadge symbol={asset.symbol} color={color} />}
-        title={asset.name}
-        subtitle={
-          <span className="tabular-nums">
-            {formatQuantity(asset.quantity)} {asset.symbol}
-          </span>
-        }
-        amount={
-          asset.valueCents === null ? (
-            <span className="text-muted-foreground text-xs font-normal">
-              sans cours
+    // One card per asset: name over how many, value over what it gained
+    // since bought; no share or 24 h percentages written (of what?).
+    <li className="glass-card @container rounded-2xl">
+      {/* « H · Rangées vives » (the owner, #1095): the row filled with its
+          coin's colour as far as its share, like the dashboard's budgets. */}
+      <div className="relative isolate rounded-2xl p-1">
+        {share !== null && (
+          <Meter
+            variant="backdrop"
+            value={share}
+            max={1}
+            color={barColor}
+            label={`Part de ${asset.name}`}
+          />
+        )}
+        <ItemRow
+          aria-label={label}
+          aria-controls={detailsId}
+          open={open}
+          onClick={() => setOpen(!open)}
+          className="relative gap-2 @min-[400px]:gap-3"
+          leading={
+            // On the fill, the badge sits on a white disc (like a budget's icon).
+            <span className="bg-card hidden rounded-full p-[3px] @[12rem]:grid">
+              <AssetBadge symbol={asset.symbol} color={color} />
             </span>
-          ) : (
-            formatWholeEuros(asset.valueCents)
-          )
-        }
-        amountNote={
-          gain !== null && (
-            <span className={deltaTone(gain)}>
-              {formatSignedWholeEuros(gain)}
+          }
+          title={asset.name}
+          subtitle={
+            <span className="tabular-nums">
+              {formatQuantity(asset.quantity)} {asset.symbol}
             </span>
-          )
-        }
-      />
+          }
+          amount={
+            asset.valueCents === null ? (
+              <span className="text-muted-foreground text-xs font-normal">
+                sans cours
+              </span>
+            ) : (
+              formatWholeEuros(asset.valueCents)
+            )
+          }
+          amountNote={
+            gain !== null && (
+              <span className={deltaTone(gain)}>
+                {formatSignedWholeEuros(gain)}
+              </span>
+            )
+          }
+        />
+      </div>
       {/* Unfolded: where it is, each account as a bar of its share of the
           asset, then the price, what was invested and the result. */}
       <div
