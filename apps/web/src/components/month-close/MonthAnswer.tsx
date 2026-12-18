@@ -79,7 +79,7 @@ export function MonthBudget({ report }: { report: MonthReportDto }) {
           </span>
         }
       />
-      <div className="glass-card rounded-card p-4">
+      <div className="card-surface rounded-card p-4">
         <Meter
           label="Budget dépensé"
           value={budget.spentCents}

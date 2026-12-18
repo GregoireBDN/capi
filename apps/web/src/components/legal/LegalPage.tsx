@@ -78,7 +78,7 @@ export function LegalPage({
           </p>
         </header>
         {summary}
-        <div className="glass-card rounded-card overflow-hidden py-1">
+        <div className="card-surface rounded-card overflow-hidden py-1">
           {sections.map((section) => (
             <Section key={section.id} section={section} />
           ))}

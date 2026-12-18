@@ -50,7 +50,7 @@ function scrollToRow(el: HTMLElement, i: number, smooth: boolean) {
  * Time Wheel
  * A time in 24 h, chosen with the thumb like on an iPhone (#908, the owner's
  * « A · Molette »): an hours wheel and a minutes wheel, scroll-snapped, the
- * chosen row in a `glass-bar` hollow across both. Never AM/PM, never the
+ * chosen row in a `track-surface` hollow across both. Never AM/PM, never the
  * native time field. Each wheel is a `spinbutton`: ↑ ↓, Page ↑ ↓, Home and
  * End move it, and a tap on a row above or below chooses it.
  */
@@ -81,7 +81,7 @@ function TimeWheel({
       aria-label={label}
       data-slot="time-wheel"
       className={cn(
-        'glass-card rounded-card relative flex items-center justify-center py-1',
+        'card-surface rounded-card relative flex items-center justify-center py-1',
         disabled && 'opacity-50',
         className,
       )}
@@ -89,7 +89,7 @@ function TimeWheel({
     >
       <div
         aria-hidden
-        className="glass-bar pointer-events-none absolute inset-x-3 top-1/2 h-[44px] -translate-y-1/2 rounded-full"
+        className="track-surface pointer-events-none absolute inset-x-3 top-1/2 h-[44px] -translate-y-1/2 rounded-full"
       />
       <Wheel
         label="Heures"

@@ -100,7 +100,7 @@ export function ChargesStrip({
   return (
     <figure
       aria-label="Prochains prélèvements"
-      className="glass-card rounded-2xl p-3"
+      className="card-surface rounded-2xl p-3"
     >
       <ol className="flex items-end justify-around gap-3">
         {charges.map((charge) => (

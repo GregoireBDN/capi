@@ -137,7 +137,7 @@ function BlockCard({
   children: ReactNode
 }) {
   return (
-    <section aria-label={title} className="glass-card rounded-[1.1rem] px-3">
+    <section aria-label={title} className="card-surface rounded-[1.1rem] px-3">
       <button
         type="button"
         aria-expanded={open}
@@ -190,7 +190,7 @@ function ComingLine({
         <span
           className={cn(
             'grid size-[22px] place-items-center rounded-full',
-            on ? 'bg-primary text-primary-foreground' : 'glass-bar',
+            on ? 'bg-primary text-primary-foreground' : 'track-surface',
           )}
         >
           {on && <CheckIcon className="size-3.5" />}

@@ -72,7 +72,7 @@ export function AskSheet({
           Ouvrir un assistant avec cette question.
         </SheetDescription>
         <div className="space-y-4 px-4">
-          <blockquote className="glass-well rounded-control px-4 py-3 text-[17px] leading-snug text-pretty">
+          <blockquote className="raised-surface rounded-control px-4 py-3 text-[17px] leading-snug text-pretty">
             «&nbsp;{text}&nbsp;»
           </blockquote>
           <ul aria-label="Assistants" className="space-y-2">
@@ -142,7 +142,7 @@ function AskKey({
   children: ReactElement<{ className?: string; children?: ReactNode }>
 }) {
   const className =
-    'glass-bar focus-visible:ring-ring/50 flex min-h-[60px] flex-1 items-center gap-3 rounded-[14px] px-3 text-[17px] font-semibold outline-none focus-visible:ring-3'
+    'track-surface focus-visible:ring-ring/50 flex min-h-[60px] flex-1 items-center gap-3 rounded-[14px] px-3 text-[17px] font-semibold outline-none focus-visible:ring-3'
   const body = (
     <>
       <AssistantMark id={id} />

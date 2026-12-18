@@ -216,7 +216,7 @@ function EnvelopeRow({ envelope }: { envelope: EnvelopeSummaryDto }) {
       <Link
         to={ROUTES.envelope}
         params={{ envelopeId: envelope.id }}
-        className="glass-card focus-visible:ring-ring/50 relative isolate flex min-h-11 w-full min-w-0 items-center gap-2 overflow-hidden rounded-2xl py-3 pr-3 pl-2 text-sm outline-none focus-visible:ring-[3px]"
+        className="card-surface focus-visible:ring-ring/50 relative isolate flex min-h-11 w-full min-w-0 items-center gap-2 overflow-hidden rounded-2xl py-3 pr-3 pl-2 text-sm outline-none focus-visible:ring-[3px]"
       >
         {share !== null && (
           <Meter

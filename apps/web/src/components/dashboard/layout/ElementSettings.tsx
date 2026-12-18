@@ -219,7 +219,7 @@ function ChoiceCards<T extends string>({
             aria-checked={selected}
             onClick={() => onChange(option.value)}
             className={cn(
-              'glass-card rounded-control focus-visible:ring-ring flex min-h-[4.2rem] flex-col items-center justify-center gap-1.5 px-1.5 py-2.5 text-center text-xs leading-tight font-medium break-normal outline-none focus-visible:ring-2 [&_svg]:size-[22px]',
+              'card-surface rounded-control focus-visible:ring-ring flex min-h-[4.2rem] flex-col items-center justify-center gap-1.5 px-1.5 py-2.5 text-center text-xs leading-tight font-medium break-normal outline-none focus-visible:ring-2 [&_svg]:size-[22px]',
               // A word never breaks inside (« Décroissant »): smaller on three.
               options.length === 3 && 'text-[0.68rem]',
               selected
@@ -411,7 +411,7 @@ function Choice({
             style={sortable ? row.style : undefined}
             onClick={() => toggle(item.id)}
             className={cn(
-              'glass-card rounded-control flex min-h-[3.2rem] cursor-pointer items-center gap-2 py-1 pr-0.5 pl-2.5 transition-opacity',
+              'card-surface rounded-control flex min-h-[3.2rem] cursor-pointer items-center gap-2 py-1 pr-0.5 pl-2.5 transition-opacity',
               sortable && 'pl-0.5',
               !on && 'bg-muted/40 shadow-none',
               sortable &&

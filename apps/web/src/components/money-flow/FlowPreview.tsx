@@ -93,7 +93,7 @@ export function FlowPreview({ data }: { data: MoneyFlowDto }) {
         type="button"
         aria-label="Voir l’image du schéma"
         onClick={() => setOpen(true)}
-        className="glass-card rounded-card focus-visible:ring-ring/50 block w-full p-3 text-left outline-none focus-visible:ring-[3px]"
+        className="card-surface rounded-card focus-visible:ring-ring/50 block w-full p-3 text-left outline-none focus-visible:ring-[3px]"
       >
         <div
           ref={box}

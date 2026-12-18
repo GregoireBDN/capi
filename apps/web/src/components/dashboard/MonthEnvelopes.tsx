@@ -140,7 +140,7 @@ function EnvelopeList({
 }) {
   if (data.items.length === 0) {
     return (
-      <div className="glass-card rounded-2xl py-2">
+      <div className="card-surface rounded-2xl py-2">
         <EmptyState
           variant="inline"
           icon={<WalletCardsIcon />}
@@ -221,7 +221,7 @@ function EnvelopeRow({
         type="button"
         aria-label={`Ajouter une dépense ${item.name}`}
         onClick={onAdd}
-        className="glass-card focus-visible:ring-ring/50 relative isolate flex min-h-11 w-full min-w-0 items-center gap-2 rounded-2xl py-3 pr-3.5 pl-2 text-left outline-none focus-visible:ring-[3px] transition-transform duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
+        className="card-surface focus-visible:ring-ring/50 relative isolate flex min-h-11 w-full min-w-0 items-center gap-2 rounded-2xl py-3 pr-3.5 pl-2 text-left outline-none focus-visible:ring-[3px] transition-transform duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
       >
         <Meter
           variant="backdrop"

@@ -245,7 +245,7 @@ function FieldLabel({ className, ...props }: FieldLabelProps) {
           'has-[>[data-slot=field]]:w-full',
           'has-[>[data-slot=field]]:flex-col',
           'has-[>[data-slot=field]]:rounded-control',
-          'has-[>[data-slot=field]]:not-has-data-checked:glass-field',
+          'has-[>[data-slot=field]]:not-has-data-checked:field-fill',
           '*:data-[slot=field]:p-2.5',
         ].join(' '),
         className,

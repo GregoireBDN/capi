@@ -25,7 +25,7 @@ function CategoryList({
     // One card per category (the owner, 2026-12-18), like Réglages' rows.
     <ul
       aria-label={label}
-      className="[&>li]:glass-card [&>li]:rounded-card space-y-2 [&>li]:min-h-14 [&>li]:px-3"
+      className="[&>li]:card-surface [&>li]:rounded-card space-y-2 [&>li]:min-h-14 [&>li]:px-3"
     >
       {categories.map((category) => (
         <CategoryRow

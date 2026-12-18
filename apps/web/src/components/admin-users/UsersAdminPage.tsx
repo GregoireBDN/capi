@@ -46,7 +46,7 @@ export function UsersAdminPage() {
         Inviter
       </Button>
 
-      <ul aria-label="Utilisateurs" className="glass-card rounded-card p-1">
+      <ul aria-label="Utilisateurs" className="card-surface rounded-card p-1">
         {users.isPending
           ? [0, 1].map((i) => (
               <li key={i} className="flex min-h-15 items-center gap-3 px-2.5">
@@ -64,7 +64,7 @@ export function UsersAdminPage() {
             ))}
       </ul>
 
-      <div className="glass-card rounded-card p-1">
+      <div className="card-surface rounded-card p-1">
         <button
           type="button"
           onClick={() => setEmailsOpen(true)}

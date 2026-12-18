@@ -15,25 +15,25 @@ import { useEffect, type ReactNode } from 'react'
 import { cn } from '../lib/utils'
 
 /**
- * The glass foundations (#504, recipe « A · Givré » chosen in #503), flat on
- * the page since direction E « Net chiffré » (#1087): each surface over a
- * busy page (black, white, mid-grey, colours and amounts scrolled under it),
- * in the theme of the toolbar.
+ * The surfaces of direction E « Net chiffré » (#1087, clean-up #1098): flat
+ * on the page, glass only for what floats. Each surface over a busy page
+ * (black, white, mid-grey, colours and amounts scrolled under it), in the
+ * theme of the toolbar.
  *
- * - `glass-chrome`: header, sidebar. Translucent (90 %), blurred, a soft
- *   shadow below, no line.
- * - `glass-bar` + `glass-key`: the month toolbar at the top of a month page
+ * - `bg-glass-chrome` + `shadow-glass-chrome`: the sidebar and a full-screen
+ *   sheet's bar. Translucent (90 %), blurred, a soft shadow below, no line.
+ * - `track-surface` + `key-primary`: the month toolbar at the top of a month page
  *   (#505): flat `glass-fill` tracks, flat keys in the one action colour.
  * - `glass-panel`: sheets, dialogs, popovers, menus, toasts. Translucent
  *   (94 %), blurred, the only sheen left, large shadow.
  * - `glass-lens`: the phone's tab bar, frosted (what floats stays glass).
- * - `glass-card`: cards on the page. White, one soft shadow, no sheen, no
+ * - `card-surface`: cards on the page. White, one soft shadow, no sheen, no
  *   blur, no ring; rows separated by space only (#508). Only what is tapped
  *   is a card.
- * - `glass-well`: a segmented control's thumb.
- * - `glass-field` (`-filled`, `-focus`, `-invalid`): fields, a flat fill
+ * - `raised-surface`: a segmented control's thumb.
+ * - `field-fill` (`-filled`, `-focus`, `-invalid`): fields, a flat fill
  *   while empty, a card once filled (#507).
- * - `glass-solid`: solid buttons; `bg-glass-fill`: secondary and icon
+ * - `key-shadow`: solid buttons; `bg-glass-fill`: secondary and icon
  *   buttons, a segmented track (#506).
  * - `glass-overlay`: behind a sheet or a dialog.
  *
@@ -42,7 +42,7 @@ import { cn } from '../lib/utils'
  * figure: « Foundations/Grand chiffre ».
  */
 const meta: Meta = {
-  title: 'Foundations/Verre',
+  title: 'Foundations/Surfaces',
   parameters: { layout: 'fullscreen' },
   tags: ['!autodocs'],
 }
@@ -122,7 +122,7 @@ function Round({
   )
 }
 
-/** A key of the month toolbar (`glass-key`), 48px on a phone. */
+/** A key of the month toolbar (`key-primary`), 48px on a phone. */
 function Key({
   children,
   className,
@@ -133,7 +133,7 @@ function Key({
   return (
     <span
       className={cn(
-        'glass-key grid h-12 shrink-0 place-items-center rounded-full text-sm font-semibold',
+        'key-primary grid h-12 shrink-0 place-items-center rounded-full text-sm font-semibold',
         className,
       )}
     >
@@ -144,15 +144,10 @@ function Key({
 
 /** The app chrome (header) and, at the top of the page, the month toolbar:
  * two white bars, 56px on a phone (#505). */
-function Chrome({ staging = false }: { staging?: boolean }) {
+function Chrome() {
   return (
     <div className="relative z-20">
-      <div
-        className={cn(
-          'glass-chrome relative z-20 flex h-12 items-center gap-2 px-2',
-          staging && 'env-banner',
-        )}
-      >
+      <div className="bg-glass-chrome shadow-glass-chrome relative z-20 flex h-12 items-center gap-2 px-2 backdrop-blur-(--glass-blur)">
         <span className="text-foreground grid size-11 place-items-center">
           <MenuIcon className="size-[1.1rem]" />
         </span>
@@ -165,7 +160,7 @@ function Chrome({ staging = false }: { staging?: boolean }) {
         </Round>
       </div>
       <div className="relative space-y-2 p-3">
-        <div className="glass-bar grid grid-cols-2 rounded-full p-[4px]">
+        <div className="track-surface grid grid-cols-2 rounded-full p-[4px]">
           <Key>Résumé</Key>
           <span className="relative grid h-12 place-items-center text-sm font-medium">
             Opérations
@@ -174,7 +169,7 @@ function Chrome({ staging = false }: { staging?: boolean }) {
             </span>
           </span>
         </div>
-        <div className="glass-bar flex items-center gap-2 rounded-full p-[4px]">
+        <div className="track-surface flex items-center gap-2 rounded-full p-[4px]">
           <Key className="size-12">
             <ChevronLeftIcon className="size-[1rem]" />
           </Key>
@@ -196,20 +191,20 @@ function Chrome({ staging = false }: { staging?: boolean }) {
 function Samples() {
   return (
     <div className="space-y-4 p-3">
-      <label className="glass-field rounded-control text-muted-foreground flex h-11 items-center gap-2 px-3 text-sm">
+      <label className="field-fill rounded-control text-muted-foreground flex h-11 items-center gap-2 px-3 text-sm">
         <SearchIcon className="size-[0.9rem]" />
         Rechercher une opération
       </label>
-      <label className="glass-field-filled rounded-control flex h-11 items-center px-3 text-sm">
+      <label className="field-filled rounded-control flex h-11 items-center px-3 text-sm">
         Boulangerie
       </label>
       <div className="bg-glass-fill rounded-control grid grid-cols-2 p-[3px] text-sm font-medium">
-        <span className="glass-well rounded-[calc(var(--radius-control)-3px)] py-2 text-center">
+        <span className="raised-surface rounded-[calc(var(--radius-control)-3px)] py-2 text-center">
           Dépenses
         </span>
         <span className="text-muted-foreground py-2 text-center">Revenus</span>
       </div>
-      <section className="glass-card rounded-card space-y-3 p-4">
+      <section className="card-surface rounded-card space-y-3 p-4">
         <h3 className="text-sm font-semibold">Carte · opaque, sans ligne</h3>
         {ROWS.map(({ icon: Icon, tone, label, amount }) => (
           <div key={label} className="flex items-center gap-3">
@@ -237,7 +232,7 @@ function Samples() {
         <span className="bg-glass-fill rounded-control flex h-11 flex-1 items-center justify-center text-sm font-medium">
           Annuler
         </span>
-        <span className="glass-solid bg-primary text-primary-foreground rounded-control flex h-11 flex-1 items-center justify-center text-sm font-semibold">
+        <span className="key-shadow bg-primary text-primary-foreground rounded-control flex h-11 flex-1 items-center justify-center text-sm font-semibold">
           Enregistrer
         </span>
       </div>
@@ -256,10 +251,10 @@ function Sheet() {
         <p className="text-glass-muted-foreground text-sm">
           Texte secondaire sur le verre
         </p>
-        <div className="glass-field-filled rounded-control flex h-11 items-center px-3 text-sm">
+        <div className="field-filled rounded-control flex h-11 items-center px-3 text-sm">
           Compte courant
         </div>
-        <span className="glass-solid bg-primary text-primary-foreground rounded-control flex h-11 items-center justify-center text-sm font-semibold">
+        <span className="key-shadow bg-primary text-primary-foreground rounded-control flex h-11 items-center justify-center text-sm font-semibold">
           Valider
         </span>
       </div>
@@ -268,15 +263,7 @@ function Sheet() {
 }
 
 /** A 390px phone frame: the chrome over a busy page, cards, a sheet. */
-function Phone({
-  title,
-  sheet = false,
-  staging,
-}: {
-  title: string
-  sheet?: boolean
-  staging?: boolean
-}) {
+function Phone({ title, sheet = false }: { title: string; sheet?: boolean }) {
   return (
     <figure className="space-y-1.5">
       <figcaption className="text-muted-foreground px-1 text-xs">
@@ -290,7 +277,7 @@ function Phone({
             under the sheet. */}
         <div className="relative">
           <BusyStrip className="absolute inset-0" />
-          <Chrome staging={staging} />
+          <Chrome />
         </div>
         <Samples />
         <BusyStrip className="h-[300px]" />
@@ -350,16 +337,4 @@ function FallbackBoard() {
       <Phone title="Sans transparence, panneau" sheet />
     </Board>
   )
-}
-
-/**
- * Staging (#454): the yellow header (`env-banner`, the owner's « A · jaune
- * clair », #504); the month toolbar stays white.
- */
-export const Staging: Story = {
-  render: () => (
-    <Board>
-      <Phone title="Staging" staging />
-    </Board>
-  ),
 }

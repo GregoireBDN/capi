@@ -14,7 +14,7 @@ export function Notice({ children }: { children: React.ReactNode }) {
 
 export function PreviewSummary({ payslip }: { payslip: PayslipDto }) {
   return (
-    <div className="glass-card rounded-card space-y-2 p-3">
+    <div className="card-surface rounded-card space-y-2 p-3">
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-muted-foreground text-sm">Net payé</span>
         <span className="text-lg font-semibold whitespace-nowrap tabular-nums">

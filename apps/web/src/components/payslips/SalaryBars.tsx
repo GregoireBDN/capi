@@ -22,7 +22,7 @@ export function YearBar({ data }: { data: PayslipYearDto }) {
       <div
         role="img"
         aria-label={`${data.year} : net imposable ${formatWholeEuros(netTaxableCents)} sur ${formatWholeEuros(grossCents)} brut`}
-        className="bg-card flex h-11 overflow-hidden rounded-2xl text-sm font-bold whitespace-nowrap tabular-nums shadow-[var(--glass-edge),var(--glass-shadow-md)]"
+        className="bg-card flex h-11 overflow-hidden rounded-2xl text-sm font-bold whitespace-nowrap tabular-nums shadow-[var(--glass-shadow-md)]"
       >
         <span
           aria-hidden

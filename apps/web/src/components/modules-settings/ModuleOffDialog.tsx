@@ -56,7 +56,7 @@ export function ModuleOffDialog({
                 />
                 <span
                   aria-hidden
-                  className="bg-card text-muted-foreground glass-well absolute -right-1.5 -bottom-1.5 flex size-[22px] items-center justify-center rounded-full [&_svg]:size-[13px]"
+                  className="bg-card text-muted-foreground raised-surface absolute -right-1.5 -bottom-1.5 flex size-[22px] items-center justify-center rounded-full [&_svg]:size-[13px]"
                 >
                   <PowerOffIcon />
                 </span>

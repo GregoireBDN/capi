@@ -128,7 +128,7 @@ export function GiftCardAccount({
         <h2 id="gift-card-rows" className="px-1 text-lg font-semibold">
           Achats
         </h2>
-        <div className="glass-card rounded-card px-4 py-1">
+        <div className="card-surface rounded-card px-4 py-1">
           {latest.isPending ? (
             <div className="space-y-2 py-2" aria-busy="true">
               <Skeleton className="h-11 w-full" />

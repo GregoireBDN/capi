@@ -122,7 +122,7 @@ export function ThemeTiles({ labelledBy }: { labelledBy: string }) {
           className={cn(
             // Each choice a white card (direction E: what is tapped is a
             // card), so the light picture never melts into the page.
-            'group/theme glass-card rounded-card flex min-w-0 flex-col items-center gap-2 p-2 pb-3 outline-none',
+            'group/theme card-surface rounded-card flex min-w-0 flex-col items-center gap-2 p-2 pb-3 outline-none',
             'ring-2 ring-transparent transition-shadow data-[state=on]:ring-primary',
             'focus-visible:ring-ring/50 focus-visible:ring-[3px]',
           )}

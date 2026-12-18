@@ -13,7 +13,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'A time in 24 h chosen with the thumb (#908, « A · Molette »): an hours wheel and a minutes wheel, scroll-snapped, the chosen row in a `glass-bar` hollow. Each wheel is a `spinbutton` (↑ ↓, Page ↑ ↓, Home, End). Use it instead of `<input type="time">`, which shows AM/PM on an English phone.',
+          'A time in 24 h chosen with the thumb (#908, « A · Molette »): an hours wheel and a minutes wheel, scroll-snapped, the chosen row in a `track-surface` hollow. Each wheel is a `spinbutton` (↑ ↓, Page ↑ ↓, Home, End). Use it instead of `<input type="time">`, which shows AM/PM on an English phone.',
       },
     },
   },

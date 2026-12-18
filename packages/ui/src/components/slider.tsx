@@ -93,7 +93,7 @@ function Slider({
             'relative grow',
 
             // Styling
-            'overflow-hidden rounded-full glass-field',
+            'overflow-hidden rounded-full field-fill',
 
             // Horizontal Orientation
             large

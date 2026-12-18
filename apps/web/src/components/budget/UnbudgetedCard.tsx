@@ -38,7 +38,7 @@ export function UnbudgetedCard({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="glass-card focus-visible:ring-ring/50 flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-2xl py-3 pr-3 pl-2 text-left outline-none transition-transform duration-150 ease-out focus-visible:ring-[3px] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
+        className="card-surface focus-visible:ring-ring/50 flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-2xl py-3 pr-3 pl-2 text-left outline-none transition-transform duration-150 ease-out focus-visible:ring-[3px] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
       >
         <span className="bg-glass-fill text-muted-foreground grid size-[32px] shrink-0 place-items-center rounded-full [&_svg]:size-[16px]">
           <CircleHelpIcon aria-hidden />

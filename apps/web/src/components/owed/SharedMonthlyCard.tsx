@@ -192,7 +192,7 @@ function Pills({ items, due }: { items: ContactSharedItemDto[]; due: Due }) {
 
 // White and raised: on the page (E, #1179) only what opens is a card.
 const PILL =
-  'glass-card flex min-h-11 w-full items-center gap-3 rounded-full py-1.5 pr-4 pl-2 text-left'
+  'card-surface flex min-h-11 w-full items-center gap-3 rounded-full py-1.5 pr-4 pl-2 text-left'
 
 function PillContent({
   item,

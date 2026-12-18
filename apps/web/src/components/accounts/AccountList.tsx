@@ -177,7 +177,7 @@ function compactDetail(account: AccountListItem): ReactNode {
 
 /** A row as a card: white, round, a little more air. */
 const ROW_CARD =
-  'glass-card rounded-2xl py-2.5 hover:bg-card focus-visible:bg-card @min-[464px]/item-row:px-3'
+  'card-surface rounded-2xl py-2.5 hover:bg-card focus-visible:bg-card @min-[464px]/item-row:px-3'
 
 /**
  * One account: its type badge, name, institution · value date, value, and

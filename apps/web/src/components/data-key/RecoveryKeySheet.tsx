@@ -198,7 +198,7 @@ export function RecoveryKeySheet({
               <div className="flex flex-col gap-3">
                 <p
                   data-testid="recovery-key"
-                  className="glass-well grid grid-cols-4 gap-x-3 gap-y-2 rounded-2xl px-4 py-4 text-center font-mono text-base font-semibold tracking-wider select-all"
+                  className="raised-surface grid grid-cols-4 gap-x-3 gap-y-2 rounded-2xl px-4 py-4 text-center font-mono text-base font-semibold tracking-wider select-all"
                 >
                   {recoveryKey.split('-').map((group, index) => (
                     <span key={index}>{group}</span>

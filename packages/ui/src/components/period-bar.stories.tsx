@@ -156,7 +156,7 @@ export const WithStatus: Story = {
           <figcaption className="text-muted-foreground text-xs">
             {label}
           </figcaption>
-          <div className="bg-card @container rounded-full p-[4px] shadow-[var(--glass-edge),var(--glass-shadow-md)]">
+          <div className="bg-card @container rounded-full p-[4px] shadow-[var(--glass-shadow-md)]">
             <PeriodBar
               aria-label="Mois"
               previous={{ label: 'Mois précédent', onClick: noop }}

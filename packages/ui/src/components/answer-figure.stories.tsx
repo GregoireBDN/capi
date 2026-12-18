@@ -99,7 +99,7 @@ export const InACard: Story = {
   },
   render: (args) => (
     <div className="bg-background w-[min(24rem,90vw)] p-4">
-      <div className="glass-card rounded-card p-4">
+      <div className="card-surface rounded-card p-4">
         <AnswerFigure {...args} />
       </div>
     </div>

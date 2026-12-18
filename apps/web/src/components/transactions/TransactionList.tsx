@@ -30,7 +30,7 @@ interface TransactionListProps {
 }
 
 /** A white card around a day's rows, or the whole list (E, 2026-12-15). */
-const LIST_CARD = 'glass-card rounded-card space-y-0.5 px-1 py-1'
+const LIST_CARD = 'card-surface rounded-card space-y-0.5 px-1 py-1'
 
 /**
  * The loaded transactions, grouped by day with the day's net (transfers

@@ -140,7 +140,7 @@ describe('SettingsPage', () => {
       'Apparence',
     ])
     for (const row of rows)
-      expect(row.parentElement?.className).toContain('[&>li]:glass-card')
+      expect(row.parentElement?.className).toContain('[&>li]:card-surface')
   })
 
   it('opens a section', async () => {

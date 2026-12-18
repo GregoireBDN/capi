@@ -320,7 +320,7 @@ export function AwayForm({
           key={driver}
           type="button"
           disabled={save.isPending}
-          className="glass-bar flex min-w-0 flex-1 flex-col items-center gap-2 rounded-2xl px-2 py-4"
+          className="track-surface flex min-w-0 flex-1 flex-col items-center gap-2 rounded-2xl px-2 py-4"
           onClick={() => save.mutate(driver)}
         >
           <Who driver={driver} name={share.contactName} />

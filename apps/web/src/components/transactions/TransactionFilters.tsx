@@ -100,7 +100,7 @@ function ReviewButton({
         'inline-flex h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full pr-2.5 pl-1.5 text-[16.5px] font-semibold whitespace-nowrap transition-colors outline-none active:translate-y-px',
         'focus-visible:ring-ring/85 focus-visible:ring-[3px]',
         on
-          ? 'bg-warning text-warning-foreground glass-solid pl-3.5 [--glass-tint:var(--warning)]'
+          ? 'bg-warning text-warning-foreground key-shadow pl-3.5 [--glass-tint:var(--warning)]'
           : 'text-warning-foreground bg-[color-mix(in_srgb,var(--warning)_20%,var(--card))] hover:bg-[color-mix(in_srgb,var(--warning)_30%,var(--card))] dark:text-warning',
       )}
     >

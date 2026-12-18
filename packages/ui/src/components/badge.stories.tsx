@@ -70,7 +70,7 @@ export const Outline: Story = {
     docs: {
       description: {
         story:
-          'Outline visual style, in glass (#506): no border, a faint fill of the intent’s colour.',
+          'Outline visual style, since #506: no border, a faint fill of the intent’s colour.',
       },
     },
   },

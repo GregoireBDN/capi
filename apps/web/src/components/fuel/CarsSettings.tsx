@@ -133,7 +133,7 @@ function ShareSettings({ share }: { share: FuelShareDto }) {
 
       <CarRows share={share} onOpen={setCar} />
 
-      <ul className="glass-card rounded-card p-2">
+      <ul className="card-surface rounded-card p-2">
         <li>
           <Link
             to={ROUTES.owedContact}

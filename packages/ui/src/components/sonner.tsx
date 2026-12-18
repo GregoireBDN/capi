@@ -57,7 +57,7 @@ const CLASS_NAMES: NonNullable<ToasterProps['toastOptions']>['classNames'] = {
     // A frosted panel (#509): no line (errors keep a red edge, a ring), sheen and
     // a large soft shadow.
     '!border-0 !bg-(--glass-panel) !text-popover-foreground',
-    '!shadow-[var(--glass-edge),var(--glass-shadow-lg)]',
+    '!shadow-[var(--glass-shadow-lg)]',
     '!backdrop-blur-(--glass-blur)',
   ),
   content: '!min-w-0 !flex-1',

@@ -239,7 +239,7 @@ function SegmentedControlItem({
           // Selected: a raised glass thumb, opaque with the sheen and a
           // small shadow (#506); a little lighter than a card in dark
           'data-[state=on]:bg-card data-[state=on]:text-foreground',
-          'data-[state=on]:shadow-[var(--glass-edge),var(--glass-shadow-sm)]',
+          'data-[state=on]:shadow-[var(--glass-shadow-sm)]',
           'dark:data-[state=on]:bg-[oklch(from_var(--card)_calc(l+0.06)_c_h)]',
 
           // Disabled States

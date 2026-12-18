@@ -11,7 +11,7 @@ export const PANEL_CLOSE = [
   // An exact circle: the buttons' default minimum height would make it an oval.
   'size-[40px] min-h-0 shrink-0 aspect-square rounded-full p-0 [&_svg]:size-[18px]',
   // Raised: the card's colour, its sheen and a soft shadow, like a thumb.
-  'bg-card glass-well text-foreground',
+  'bg-card raised-surface text-foreground',
   'hover:bg-card hover:text-foreground aria-expanded:bg-card',
   'active:bg-muted',
   // A 44px target around the 40px disc on touch screens.

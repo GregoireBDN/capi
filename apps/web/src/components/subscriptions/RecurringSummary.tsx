@@ -116,7 +116,7 @@ export function RecurringSummary({
             <li
               key={key}
               // A white chip on the page (E: no grey wells, #1096).
-              className="glass-card flex shrink-0 flex-col items-center gap-1 rounded-xl px-2 py-1.5"
+              className="card-surface flex shrink-0 flex-col items-center gap-1 rounded-xl px-2 py-1.5"
             >
               <IconDisc
                 color={item.categoryColor ?? NO_CATEGORY}

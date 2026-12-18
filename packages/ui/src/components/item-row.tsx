@@ -149,7 +149,7 @@ function rowClasses({
     'flex w-full items-center text-left text-sm',
     compact ? 'min-h-9 gap-2' : 'min-h-11 gap-3 px-2 py-2',
     variant === 'card'
-      ? 'glass-card rounded-card px-3 py-2.5'
+      ? 'card-surface rounded-card px-3 py-2.5'
       : !compact && 'rounded-lg',
     interactive &&
       'focus-visible:ring-ring cursor-pointer transition-colors outline-none focus-visible:ring-2',

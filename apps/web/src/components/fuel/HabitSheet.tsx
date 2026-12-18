@@ -243,7 +243,7 @@ export function TimesStepper({
       role="group"
       aria-label="Fois par mois"
       className={cn(
-        'glass-bar flex h-[2.6rem] shrink-0 items-center gap-1 rounded-full px-1',
+        'track-surface flex h-[2.6rem] shrink-0 items-center gap-1 rounded-full px-1',
         wide && 'w-full justify-between',
       )}
     >

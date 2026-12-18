@@ -104,7 +104,7 @@ function Detail({
           row under it. */}
       <SheetBar title={copy.title} />
       <div className="flex flex-col gap-5 px-4 pt-2 pb-5">
-        <label className="glass-card rounded-card flex min-h-11 items-center gap-3 py-2 pr-3 pl-2">
+        <label className="card-surface rounded-card flex min-h-11 items-center gap-3 py-2 pr-3 pl-2">
           <SettingsIcon icon={copy.icon} tone={family.tone} />
           <span className="min-w-0 flex-1 text-sm">
             {setting.locked ? 'Toujours activée' : 'Activée'}
@@ -152,7 +152,7 @@ function Detail({
               />
             )}
             {setting.onlyIfNothingNoted !== null && (
-              <label className="glass-card rounded-card mt-3 flex min-h-11 items-center gap-3 py-2 pr-3 pl-4">
+              <label className="card-surface rounded-card mt-3 flex min-h-11 items-center gap-3 py-2 pr-3 pl-4">
                 <span className="min-w-0 flex-1 text-sm text-pretty">
                   Seulement si je n’ai rien noté aujourd’hui
                 </span>
@@ -242,7 +242,7 @@ function DayPicker({
   const [open, setOpen] = useState(false)
   const days = setting.remindDays!
   return (
-    <div className="glass-card rounded-card mt-3 py-1">
+    <div className="card-surface rounded-card mt-3 py-1">
       <button
         type="button"
         aria-expanded={open}
@@ -304,7 +304,7 @@ function DayOfMonth({
   const button =
     'focus-visible:ring-ring/50 bg-muted text-foreground flex size-[44px] shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-[3px] disabled:opacity-40'
   return (
-    <div className="glass-card rounded-card mt-3 flex items-center gap-2 p-1.5">
+    <div className="card-surface rounded-card mt-3 flex items-center gap-2 p-1.5">
       <button
         type="button"
         aria-label="Jour précédent"

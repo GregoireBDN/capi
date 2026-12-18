@@ -218,7 +218,7 @@ function ExpenseCard({
   return (
     <div
       className={cn(
-        'glass-card flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm',
+        'card-surface flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm',
         selected && 'ring-primary ring-2',
       )}
     >

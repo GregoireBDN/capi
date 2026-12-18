@@ -62,13 +62,13 @@ type FilterToggleProps = Omit<
  * family. Lit like a focused field while its options are open.
  */
 const FILTER_CONTROL =
-  'relative inline-flex h-[44px] max-w-full min-w-0 items-center gap-2 rounded-control text-[15px] whitespace-nowrap outline-none transition-[background-color,box-shadow] focus-visible:glass-field-focus has-[[aria-expanded=true]]:glass-field-focus aria-expanded:glass-field-focus'
+  'relative inline-flex h-[44px] max-w-full min-w-0 items-center gap-2 rounded-control text-[15px] whitespace-nowrap outline-none transition-[background-color,box-shadow] focus-visible:field-focus has-[[aria-expanded=true]]:field-focus aria-expanded:field-focus'
 
-const FILTER_CONTROL_OFF = 'glass-field'
+const FILTER_CONTROL_OFF = 'field-fill'
 
 /** A chosen value: a tint of its colour (the primary's by default), no edge. */
 const FILTER_CONTROL_ON =
-  'bg-[color-mix(in_oklch,var(--filter-tint,var(--primary))_13%,var(--card))] shadow-[var(--glass-edge),var(--glass-shadow-sm)]'
+  'bg-[color-mix(in_oklch,var(--filter-tint,var(--primary))_13%,var(--card))] shadow-[var(--glass-shadow-sm)]'
 
 /* ============================================================================
  * COMPONENTS
@@ -150,7 +150,7 @@ function FilterControl({
         onClick={onOpen}
         className={cn(
           FILTER_CONTROL,
-          value ? 'glass-field-filled' : FILTER_CONTROL_OFF,
+          value ? 'field-filled' : FILTER_CONTROL_OFF,
           // The icon, the name and the ⌄ centred together (#544).
           'justify-center gap-1.5 px-3',
           className,

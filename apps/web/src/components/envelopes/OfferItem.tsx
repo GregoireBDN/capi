@@ -260,7 +260,7 @@ export function OfferItem({
               type="button"
               onClick={() => setAll(true)}
               aria-label={`Voir les ${choices.length - shown.length} autres`}
-              className="glass-bar text-muted-foreground focus-visible:ring-ring touch-hitbox relative grid size-9 place-items-center rounded-full text-xs font-bold tabular-nums outline-none focus-visible:ring-2"
+              className="track-surface text-muted-foreground focus-visible:ring-ring touch-hitbox relative grid size-9 place-items-center rounded-full text-xs font-bold tabular-nums outline-none focus-visible:ring-2"
             >
               +{choices.length - shown.length}
             </button>
@@ -296,7 +296,7 @@ export function OfferItem({
           aria-label="Non, laisser"
           disabled={busy}
           onClick={() => dismiss.mutate()}
-          className="glass-bar text-muted-foreground focus-visible:ring-ring touch-hitbox relative grid size-11 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 disabled:opacity-50"
+          className="track-surface text-muted-foreground focus-visible:ring-ring touch-hitbox relative grid size-11 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 disabled:opacity-50"
         >
           <XIcon aria-hidden className="size-4" />
         </button>

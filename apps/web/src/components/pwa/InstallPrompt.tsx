@@ -374,7 +374,7 @@ function PromptIcon({ kind }: { kind: SheetKind }) {
         className="size-14 rounded-2xl shadow-sm"
       />
       {opens && (
-        <span className="bg-primary text-primary-foreground glass-solid absolute -right-1.5 -bottom-1.5 grid size-6 place-items-center rounded-full">
+        <span className="bg-primary text-primary-foreground key-shadow absolute -right-1.5 -bottom-1.5 grid size-6 place-items-center rounded-full">
           <ArrowUpRight className="size-4" />
         </span>
       )}
@@ -388,7 +388,7 @@ function Steps({ steps }: { steps: { icon: LucideIcon; label: string }[] }) {
       {steps.map(({ icon: Icon, label }, index) => (
         <li
           key={label}
-          className="glass-well flex items-center gap-3 rounded-xl px-3 py-2.5"
+          className="raised-surface flex items-center gap-3 rounded-xl px-3 py-2.5"
         >
           <span className="bg-primary text-primary-foreground grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold">
             {index + 1}
@@ -414,7 +414,7 @@ function IosGuide() {
     <div className="w-full space-y-3">
       <ol className="grid w-full grid-cols-3 gap-2 text-xs">
         <GuideTile step={1} caption="Partager">
-          <span className="glass-well flex items-center gap-1.5 rounded-full px-2 py-1.5">
+          <span className="raised-surface flex items-center gap-1.5 rounded-full px-2 py-1.5">
             <Ellipsis aria-hidden className="text-muted-foreground size-4" />
             <span className="bg-primary/15 ring-primary/50 grid size-7 place-items-center rounded-full ring-2 motion-safe:animate-pulse">
               <Share aria-hidden className="text-primary size-4" />
@@ -422,7 +422,7 @@ function IosGuide() {
           </span>
         </GuideTile>
         <GuideTile step={2} caption="Sur l’écran d’accueil">
-          <span className="glass-well ring-primary/50 flex items-center gap-1.5 rounded-lg px-2 py-1.5 ring-2">
+          <span className="raised-surface ring-primary/50 flex items-center gap-1.5 rounded-lg px-2 py-1.5 ring-2">
             <SquarePlus aria-hidden className="text-primary size-4" />
             <span className="bg-muted-foreground/30 h-1.5 w-8 rounded-full" />
           </span>

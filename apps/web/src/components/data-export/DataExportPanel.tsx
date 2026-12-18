@@ -135,7 +135,7 @@ export function DataExportPanel({ email }: { email: string }) {
           return (
             <li
               key={key}
-              className="glass-card rounded-card flex flex-col items-center px-1 py-3 text-center"
+              className="card-surface rounded-card flex flex-col items-center px-1 py-3 text-center"
             >
               <span
                 aria-hidden

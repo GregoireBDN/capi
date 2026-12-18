@@ -51,7 +51,7 @@ export function OwedTalkBar({
       <div
         ref={fit.ref}
         aria-hidden
-        className="bg-card flex h-12 gap-0.5 overflow-hidden rounded-2xl text-sm font-bold whitespace-nowrap tabular-nums shadow-[var(--glass-edge),var(--glass-shadow-md)]"
+        className="bg-card flex h-12 gap-0.5 overflow-hidden rounded-2xl text-sm font-bold whitespace-nowrap tabular-nums shadow-[var(--glass-shadow-md)]"
       >
         {inCents > 0 && (
           <Way style={flex(inCents)}>

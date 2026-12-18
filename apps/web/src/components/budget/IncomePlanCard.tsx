@@ -249,7 +249,7 @@ function ToSave({ plan }: { plan: BudgetPlanDto }) {
   return (
     <div
       aria-label="Équilibre du budget"
-      className="glass-card flex min-h-11 items-center gap-2.5 rounded-2xl py-3 pr-3.5 pl-2"
+      className="card-surface flex min-h-11 items-center gap-2.5 rounded-2xl py-3 pr-3.5 pl-2"
     >
       <IconDisc color={short ? 'var(--chart-over)' : 'var(--chart-6)'}>
         <PiggyBankIcon aria-hidden />

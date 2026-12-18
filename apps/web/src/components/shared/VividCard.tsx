@@ -26,7 +26,7 @@ export function VividCard({
   children: ReactNode
 }) {
   return (
-    <div className={cn('glass-card relative isolate rounded-2xl', className)}>
+    <div className={cn('card-surface relative isolate rounded-2xl', className)}>
       {value !== null && (
         <Meter
           variant="backdrop"

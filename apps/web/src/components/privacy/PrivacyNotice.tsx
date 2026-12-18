@@ -36,7 +36,7 @@ export function PrivacyFactRows({ brief = false }: { brief?: boolean }) {
   return (
     <ul
       aria-label="Vos données"
-      className="glass-card rounded-card overflow-hidden py-1"
+      className="card-surface rounded-card overflow-hidden py-1"
     >
       {PRIVACY_FACTS.filter((f) => assistant || f.key !== 'claude').map((f) => (
         <li key={f.key} className="flex items-start gap-3 px-3 py-2.5">

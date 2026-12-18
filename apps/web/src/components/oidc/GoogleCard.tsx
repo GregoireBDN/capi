@@ -54,7 +54,7 @@ export function GoogleCard({ email }: { email: string }) {
   return (
     <>
       <div className="flex flex-col items-center gap-4 py-2">
-        <span className="glass-bar grid size-16 place-items-center rounded-full [&_svg]:size-8">
+        <span className="track-surface grid size-16 place-items-center rounded-full [&_svg]:size-8">
           <GoogleIcon />
         </span>
         {identities.isPending ? null : linked ? (

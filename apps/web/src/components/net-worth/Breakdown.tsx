@@ -10,7 +10,7 @@ import { breakdownByType, breakdownSections } from './net-worth'
 import type { BreakdownSection } from './net-worth'
 
 const CARD =
-  'glass-card focus-visible:ring-ring/50 flex min-h-11 items-center gap-x-3 rounded-2xl px-3 py-2.5 text-sm outline-none focus-visible:ring-[3px]'
+  'card-surface focus-visible:ring-ring/50 flex min-h-11 items-center gap-x-3 rounded-2xl px-3 py-2.5 text-sm outline-none focus-visible:ring-[3px]'
 
 /**
  * One account as a white card that opens it: its transactions (cash) or

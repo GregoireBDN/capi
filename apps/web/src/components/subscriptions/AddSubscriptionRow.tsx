@@ -20,7 +20,7 @@ export function FieldRow({
   children: ReactNode
 }) {
   return (
-    <div className="glass-card flex items-center gap-3 rounded-xl px-3 py-2">
+    <div className="card-surface flex items-center gap-3 rounded-xl px-3 py-2">
       <IconDisc color={color} size="lg">
         {icon}
       </IconDisc>

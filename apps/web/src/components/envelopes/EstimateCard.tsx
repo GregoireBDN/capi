@@ -185,7 +185,7 @@ export function EstimateCard({
 }
 
 /**
- * A line as a white card (`glass-card`), tinted flat from the left as far as
+ * A line as a white card (`card-surface`), tinted flat from the left as far as
  * what is paid: its disc, name, amount and a chevron.
  */
 function LineCard({
@@ -208,7 +208,7 @@ function LineCard({
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="glass-card focus-visible:ring-ring/50 relative isolate flex min-h-14 w-full items-center gap-3 overflow-hidden rounded-2xl px-3 py-2.5 text-left outline-none focus-visible:ring-[3px]"
+      className="card-surface focus-visible:ring-ring/50 relative isolate flex min-h-14 w-full items-center gap-3 overflow-hidden rounded-2xl px-3 py-2.5 text-left outline-none focus-visible:ring-[3px]"
     >
       {fill && (
         <Meter

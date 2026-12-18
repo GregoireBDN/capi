@@ -68,7 +68,7 @@ function StaleForecastNotice({ forecast }: { forecast: ForecastDto }) {
   return (
     <section
       aria-label="Prévision indicative"
-      className="glass-card rounded-card space-y-3 p-3"
+      className="card-surface rounded-card space-y-3 p-3"
     >
       <div className="flex items-center gap-3 px-1">
         <IconDisc color="var(--chart-warning)" tone="tint" size="lg">

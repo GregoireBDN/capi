@@ -108,7 +108,7 @@ function Panel({
   const [open, setOpen] = useState(false)
   const id = useId()
   return (
-    <div role="group" aria-label={label} className="glass-card rounded-card">
+    <div role="group" aria-label={label} className="card-surface rounded-card">
       <button
         type="button"
         aria-expanded={open}
