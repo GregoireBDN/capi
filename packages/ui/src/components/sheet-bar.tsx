@@ -8,6 +8,7 @@ import { Button } from './button'
 import { cn } from '../lib/utils'
 import {
   PANEL_CLOSE,
+  PANEL_CLOSE_FLAT,
   SheetGrabbedContext,
   useRegisterPanelBar,
 } from './panel-close'
@@ -67,6 +68,9 @@ function barRowClass({ back, stepped, grabbed }: BarShape) {
     back && !stepped ? 'pl-3' : 'pl-4',
     // Room between the title and a stepped editor's steps (#891).
     stepped && 'pb-4',
+    // A full-screen panel (#1212, « A · Alignée »): the buttons on the
+    // content's edges (22px), with more air above them.
+    'group-data-[side=screen]/sheet:pt-[16px] group-data-[side=screen]/sheet:pr-4 group-data-[side=screen]/sheet:pl-4',
     // « B · Aérée » (#1165): the grabber, then 18px of air above the
     // title, the same side margins as the content.
     grabbed && 'pt-[33px] pr-4',
@@ -119,7 +123,7 @@ function SheetBar({
       type="button"
       variant="secondary"
       iconOnly
-      className={PANEL_CLOSE}
+      className={cn(PANEL_CLOSE, PANEL_CLOSE_FLAT)}
       aria-label={backLabel}
       onClick={onBack}
     >
@@ -131,7 +135,7 @@ function SheetBar({
       type="button"
       variant="secondary"
       iconOnly
-      className={PANEL_CLOSE}
+      className={cn(PANEL_CLOSE, PANEL_CLOSE_FLAT)}
       aria-label={closeLabel}
     >
       <XIcon aria-hidden />
