@@ -116,10 +116,6 @@ const detail = {
   },
 } as unknown as ContactOwedDto
 
-/** The big figure, as read (its cents are drawn smaller apart). */
-const figure = () =>
-  document.querySelector('[data-slot="answer-figure-value"]')?.textContent
-
 describe('PayAheadSheet (#1070, #1178)', () => {
   beforeAll(() => {
     // jsdom draws nothing: the start row scrolls itself into view.
@@ -214,8 +210,10 @@ describe('PayAheadSheet (#1070, #1178)', () => {
       />,
     )
     // 60 − 15 + 15 (Fibre in December, ticked by default) = 60 €.
-    expect(await screen.findByText('Camille vous doit')).toBeInTheDocument()
-    expect(figure()).toMatch(/^60\s€$/)
+    expect(
+      await screen.findByRole('button', { name: 'Envoyer à Camille' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/^Camille vous doit 60,00\s€$/)).toBeInTheDocument()
     // December: Loyer 70 − gym 15 − her 10 € transfer.
     const month = screen.getByRole('button', { name: /^En décembre.*\+45\s€/ })
     // Folded until opened (#1213).
@@ -227,7 +225,7 @@ describe('PayAheadSheet (#1070, #1178)', () => {
     expect(december).toHaveAttribute('aria-checked', 'true')
     expect(january).toHaveAttribute('aria-checked', 'false')
     await user.click(december)
-    expect(figure()).toMatch(/^45\s€$/)
+    expect(screen.getByText(/^Camille vous doit 45,00\s€$/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Envoyer à Camille' }))
     expect(screen.getByText('Ce que Camille verra')).toBeInTheDocument()
     const share = await vi.waitFor(() => {
@@ -279,7 +277,9 @@ describe('PayAheadSheet (#1070, #1178)', () => {
         onOpenChange={vi.fn()}
       />,
     )
-    expect(await screen.findByText('Camille vous doit')).toBeInTheDocument()
+    expect(
+      await screen.findByRole('button', { name: 'Envoyer à Camille' }),
+    ).toBeInTheDocument()
     const before = screen.getByRole('button', { name: /^Avant janvier/ })
     expect(before).toHaveTextContent(/\+45\s€/)
     await user.click(before)

@@ -146,6 +146,15 @@ export function TransferLines({
 }
 
 /**
+ * Solid colour, light text (the owner, 2026-12-19: the pale tints « ressortent
+ * mal »), as the talk bar of the person's page.
+ */
+const SOLID_OWED =
+  'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-emerald-950'
+const SOLID_OWE =
+  'bg-orange-600 text-white dark:bg-orange-500 dark:text-orange-950'
+
+/**
  * A step of the thread: a tinted tile with its icon (green when the step
  * is owed to the owner, orange when he owes it; a day to come dashed), a
  * thin thread down to the next one; the title and the sum as a pill on one
@@ -175,11 +184,13 @@ function Step({
         <span
           className={cn(
             'mt-1 grid size-9 shrink-0 place-items-center rounded-xl [&_svg]:size-[18px] [&_svg]:stroke-[2.4]',
-            owe
-              ? 'bg-orange-500/15 text-orange-700 dark:text-orange-400'
-              : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400',
-            ahead &&
-              'border-2 border-dashed border-current bg-transparent dark:bg-transparent',
+            ahead
+              ? owe
+                ? 'border-2 border-dashed border-orange-600 text-orange-700 dark:border-orange-400 dark:text-orange-400'
+                : 'border-2 border-dashed border-emerald-600 text-emerald-700 dark:border-emerald-400 dark:text-emerald-400'
+              : owe
+                ? SOLID_OWE
+                : SOLID_OWED,
           )}
         >
           {icon}
@@ -199,9 +210,7 @@ function Step({
           <span
             className={cn(
               'rounded-full px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap tabular-nums',
-              owe
-                ? 'bg-orange-500/12 text-orange-700 dark:text-orange-400'
-                : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-400',
+              owe ? SOLID_OWE : SOLID_OWED,
             )}
           >
             {signed(cents)}

@@ -1,7 +1,5 @@
-import { AnswerFigure, cn } from '@capi/ui'
-import { ArrowRightIcon, UserIcon } from 'lucide-react'
-import { ContactAvatar } from './ContactAvatar'
-import { OWE_TONE, OWED_TONE } from './DebtArrows'
+import { AnswerFigure } from '@capi/ui'
+import { DebtArrow } from './DebtArrows'
 import { formatCents } from '#/lib/money'
 import type { TransferRecap } from './transfer-recap'
 
@@ -28,10 +26,11 @@ export function refundParts(recap: TransferRecap): RefundParts {
 }
 
 /**
- * The refund's head (#1213, the owner's « Le fil », 2026-12-19: no bar,
- * no sentence about the day): who pays whom, their avatars joined by an
- * arrow, and the total as the big figure, on the page (never in a card,
- * direction E). The periods follow in `TransferLines`.
+ * The refund's head (#1213, the owner, 2026-12-19: no words, « un schéma
+ * clair », from what the app already has): the one-way arrow of the item
+ * sheets (`DebtArrow`, #950), the owner, the line with its head towards
+ * whoever gets the money and the total on it, them. Said once, not again
+ * as a big figure.
  */
 export function RefundFigure({
   name,
@@ -40,53 +39,14 @@ export function RefundFigure({
   name: string
   netCents: number
 }) {
-  const arrow = (
-    <ArrowRightIcon
-      aria-hidden
-      className={cn('size-4 shrink-0', netCents < 0 ? OWE_TONE : OWED_TONE)}
-    />
-  )
+  if (netCents === 0) {
+    return <AnswerFigure label="Rien à rembourser" value={formatCents(0)} />
+  }
   return (
-    <AnswerFigure
-      label={
-        <span className="flex items-center gap-2">
-          {netCents !== 0 && (
-            <span aria-hidden className="flex items-center gap-1.5">
-              {netCents > 0 ? (
-                <>
-                  <ContactAvatar name={name} size="sm" />
-                  {arrow}
-                  <MeDisc />
-                </>
-              ) : (
-                <>
-                  <MeDisc />
-                  {arrow}
-                  <ContactAvatar name={name} size="sm" />
-                </>
-              )}
-            </span>
-          )}
-          <span>
-            {netCents === 0
-              ? 'Rien à rembourser'
-              : netCents > 0
-                ? `${name} vous doit`
-                : `Vous devez à ${name}`}
-          </span>
-        </span>
-      }
-      value={formatCents(Math.abs(netCents))}
-      tone={netCents > 0 ? 'good' : 'neutral'}
+    <DebtArrow
+      name={name}
+      direction={netCents > 0 ? 'in' : 'out'}
+      cents={Math.abs(netCents)}
     />
-  )
-}
-
-/** « Vous »: the owner's disc beside the person's. */
-function MeDisc() {
-  return (
-    <span className="bg-primary text-primary-foreground grid size-7 place-items-center rounded-full [&_svg]:size-3.5">
-      <UserIcon />
-    </span>
   )
 }
