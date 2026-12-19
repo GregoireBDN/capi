@@ -1,7 +1,7 @@
 import { cn } from '@capi/ui'
 import { CheckIcon, UserIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { initialsOf } from './ContactAvatar'
+import { colorOfContact, initialsOf } from './ContactAvatar'
 import { shortCents } from './DebtArrows'
 import { formatCents } from '#/lib/money'
 import type { TransferRecap } from './transfer-recap'
@@ -64,7 +64,7 @@ export function RefundFigure({
   const { theirs, mine } = refundSides(recap)
   const net = recap.netCents
   const top = Math.max(theirs, mine, 1)
-  const them = <Disc>{initialsOf(name)}</Disc>
+  const them = <Disc name={name}>{initialsOf(name)}</Disc>
   const you = (
     <Disc me>
       <UserIcon />
@@ -118,7 +118,7 @@ export function RefundFigure({
 
 /**
  * A big disc for the pill of who pays whom (the owner's « Superposés »):
- * the person's initials on pale blue, the owner on solid blue, ringed by
+ * the person's initials on their own colour, the owner on solid blue, ringed by
  * the page so the arrow between them reads on top.
  */
 function Face({ me, name }: { me: boolean; name: string }) {
@@ -129,7 +129,7 @@ function Face({ me, name }: { me: boolean; name: string }) {
         'ring-background grid size-[2.1rem] shrink-0 place-items-center rounded-full text-[0.7rem] font-bold ring-[3px] [&_svg]:size-[1.05rem]',
         me
           ? 'bg-primary text-primary-foreground'
-          : 'bg-[color-mix(in_oklab,var(--primary)_18%,var(--background))] text-primary',
+          : cn(colorOfContact(name), 'text-white'),
       )}
     >
       {me ? <UserIcon /> : initialsOf(name)}
@@ -137,15 +137,24 @@ function Face({ me, name }: { me: boolean; name: string }) {
   )
 }
 
-/** A person's disc, in the app's blue: pale for them, solid for the owner. */
-function Disc({ me = false, children }: { me?: boolean; children: ReactNode }) {
+/** A person's disc: their own colour, the app's blue for the owner. */
+function Disc({
+  me = false,
+  name = '',
+  children,
+}: {
+  me?: boolean
+  /** The person's name: their own colour (the owner, 2026-12-19). */
+  name?: string
+  children: ReactNode
+}) {
   return (
     <span
       className={cn(
         'grid size-6 shrink-0 place-items-center rounded-full text-[0.55rem] font-bold [&_svg]:size-3.5',
         me
           ? 'bg-primary text-primary-foreground'
-          : 'bg-primary/15 text-primary',
+          : cn(colorOfContact(name), 'text-white'),
       )}
     >
       {children}
