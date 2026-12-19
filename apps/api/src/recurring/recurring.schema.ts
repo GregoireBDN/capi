@@ -134,6 +134,13 @@ export const recurringItemsTable = pgTable(
     nextExpectedDate: date('next_expected_date', { mode: 'string' }),
     notes: userText('recurring_items', 'notes', { serverKey: true }),
     /**
+     * The owner's mark (#1217): `brand:<slug>`, `icon:<name>` or `monogram`;
+     * null is automatic (the matched logo, else the initial). Under the
+     * user's key like the name, so its format is checked by the API
+     * (`item-icon.ts`). Never touched by detection.
+     */
+    icon: userText('recurring_items', 'icon', { maxLength: 64 }),
+    /**
      * The user's cancellation (« Résilier »): the first day no charge is
      * expected any more (past, today or future). Never touched by detection.
      */

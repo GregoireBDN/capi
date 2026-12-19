@@ -385,6 +385,26 @@ describe.skipIf(!process.env.DATABASE_URL)(
       })
     })
 
+    it("keeps the owner's mark through a detection run (#1217)", async () => {
+      await withFixture(async (f) => {
+        await f.insert(
+          monthly('2026-10-03', 4, {
+            rawLabel: 'PRLV SEPA STREAMING EXEMPLE',
+            amountCents: -1_299,
+          }),
+        )
+        await f.service.detect(TODAY)
+        const [item] = await f.service.list()
+        expect(item.icon).toBeNull()
+        await f.service.update(item.id, { icon: 'brand:netflix' })
+        expect((await f.service.findOne(item.id)).icon).toBe('brand:netflix')
+        await f.service.detect(TODAY)
+        expect((await f.service.list())[0].icon).toBe('brand:netflix')
+        await f.service.update(item.id, { icon: null })
+        expect((await f.service.findOne(item.id)).icon).toBeNull()
+      })
+    })
+
     it('moves a fixed cost into the subscriptions, category untouched (#767)', async () => {
       await withFixture(async (f) => {
         await f.insert(

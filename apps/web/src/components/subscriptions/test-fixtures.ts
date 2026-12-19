@@ -12,6 +12,7 @@ export function recurringItem(
     merchantKey: 'EXEMPLE',
     searchText: 'Exemple',
     name: 'Exemple',
+    icon: null,
     direction: 'debit',
     status: 'confirmed',
     categoryId: null,

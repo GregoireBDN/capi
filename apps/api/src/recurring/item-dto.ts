@@ -15,6 +15,7 @@ import {
   type RecurringAmountRunDto,
   type RecurringItemDto,
 } from './dto/recurring.dto'
+import { readRecurringIcon } from './item-icon'
 import { planPending } from './plan'
 import {
   prepaidActive,
@@ -91,6 +92,7 @@ function itemFields(row: ItemRow, today: string) {
     accountName: row.accountName,
     merchantKey: item.merchantKey,
     name: item.name,
+    icon: readRecurringIcon(item.icon),
     direction: item.direction,
     status: item.status,
     categoryId: item.categoryId,

@@ -26,6 +26,7 @@ import {
 } from '#/database/schema/domain-enums'
 import { PREPAID_TERM_MAX_MONTHS, PREPAID_TERM_MIN_MONTHS } from '../prepaid'
 import { DAY_PATTERN } from '#/common/calendar'
+import { RECURRING_ICON_MAX } from '../item-icon'
 
 import {
   RECURRING_NAME_MAX,
@@ -35,6 +36,7 @@ import {
   STATUS_DOC,
   TERM_DOC,
   DATE_DOC,
+  ICON_DOC,
   TrimToNull,
 } from './recurring-docs'
 
@@ -74,6 +76,13 @@ export class UpdateRecurringItemDto {
   @MinLength(1)
   @MaxLength(RECURRING_NAME_MAX)
   name?: string
+
+  @ApiPropertyOptional({ ...ICON_DOC, maxLength: RECURRING_ICON_MAX })
+  @IsOptional()
+  @IsString()
+  @MaxLength(RECURRING_ICON_MAX)
+  @Matches(/^(?:brand:[a-z0-9]+|icon:[a-z0-9-]+|monogram)$/)
+  icon?: string | null
 
   @ApiPropertyOptional({
     type: String,

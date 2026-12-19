@@ -1077,6 +1077,7 @@ describe('subscriptions', () => {
     merchantKey: 'streamflix',
     searchText: 'STREAMFLIX',
     name: 'Streamflix',
+    icon: null,
     direction: 'debit',
     status: 'confirmed',
     categoryId: null,

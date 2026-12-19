@@ -5,6 +5,7 @@ import type {
 } from '#/database/schema'
 import type { RecurringStatus } from '#/database/schema/domain-enums'
 import type { UpdateRecurringItemDto } from './dto/recurring.dto'
+import { isRecurringIcon } from './item-icon'
 import { nameColumns } from './recurring-text'
 
 /**
@@ -89,7 +90,7 @@ function kindChanges(dto: Dto): ItemChanges {
   return changes
 }
 
-/** Its name, category, cadence, notes, expected charges and cancellation. */
+/** Its name, mark, category, cadence, notes, expected charges and cancellation. */
 function fieldChanges(item: Item, dto: Dto): ItemChanges {
   const changes: ItemChanges = {}
   if (dto.name !== undefined) Object.assign(changes, nameColumns(dto.name))
@@ -99,6 +100,12 @@ function fieldChanges(item: Item, dto: Dto): ItemChanges {
     changes.cadenceOverride = dto.cadence === item.cadence ? null : dto.cadence
   }
   if (dto.notes !== undefined) changes.notes = dto.notes
+  if (dto.icon !== undefined) {
+    if (dto.icon !== null && !isRecurringIcon(dto.icon)) {
+      throw new BadRequestException('Unknown icon')
+    }
+    changes.icon = dto.icon
+  }
   if (dto.createsExpected !== undefined) {
     changes.createsExpected = dto.createsExpected
   }

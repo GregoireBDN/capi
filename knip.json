@@ -42,6 +42,7 @@
         "react-is",
         "react-resizable-panels",
         "recharts",
+        "simple-icons",
         "tailwind-merge"
       ]
     }

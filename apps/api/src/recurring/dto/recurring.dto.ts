@@ -19,6 +19,7 @@ import {
   STATUS_DOC,
   TERM_DOC,
   DATE_DOC,
+  ICON_DOC,
 } from './recurring-docs'
 
 export {
@@ -26,31 +27,14 @@ export {
   RECURRING_AMOUNT_RUNS_SHOWN,
 } from './recurring-docs'
 export * from './recurring-requests.dto'
-
-export class RecurringOccurrenceDto {
-  @ApiProperty({ type: String, format: 'uuid' })
-  transactionId!: string
-
-  @ApiProperty(DATE_DOC)
-  date!: string
-
-  @ApiProperty({ type: 'integer', description: 'Positive cents.' })
-  amountCents!: number
-}
-
-export class RecurringAmountRunDto {
-  @ApiProperty({ type: 'integer', description: 'Positive cents.' })
-  amountCents!: number
-
-  @ApiProperty({ ...DATE_DOC, description: 'First occurrence of the run.' })
-  from!: string
-
-  @ApiProperty({ ...DATE_DOC, description: 'Last occurrence of the run.' })
-  to!: string
-
-  @ApiProperty({ type: 'integer' })
-  count!: number
-}
+export {
+  RecurringAmountRunDto,
+  RecurringOccurrenceDto,
+} from './recurring-history.dto'
+import {
+  RecurringAmountRunDto,
+  RecurringOccurrenceDto,
+} from './recurring-history.dto'
 
 export class RecurringItemDto {
   @ApiProperty({ type: String, format: 'uuid' })
@@ -74,6 +58,9 @@ export class RecurringItemDto {
 
   @ApiProperty({ type: String })
   name!: string
+
+  @ApiProperty(ICON_DOC)
+  icon!: string | null
 
   @ApiProperty(DIRECTION_DOC)
   direction!: RecurringDirection

@@ -66,6 +66,7 @@
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.0.1",
     "cryptocurrency-icons": "0.18.1",
+    "simple-icons": "16.40.0",
     "eslint": "^9.20.0",
     "jsdom": "^28.1.0",
     "prettier": "^3.8.1",

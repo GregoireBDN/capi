@@ -1,11 +1,5 @@
-import {
-  Button,
-  Sheet,
-  SheetBar,
-  SheetContent,
-  useIsMobile,
-  IconDisc,
-} from '@capi/ui'
+import { Button, Sheet, SheetBar, SheetContent, useIsMobile } from '@capi/ui'
+import { SubscriptionMark } from './SubscriptionMark'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type { RecurringStatus, UnfollowedExpenseDto } from '#/api/types.gen'
@@ -153,9 +147,9 @@ function UnfollowedContent({
             style={{ background: lookAlikeTint(lookAlike) }}
           >
             <div className="flex min-h-11 items-center gap-3">
-              <IconDisc
+              <SubscriptionMark
                 color={lookAlike.categoryColor ?? NO_CATEGORY}
-                monogram={lookAlike.name}
+                name={lookAlike.name}
                 size="lg"
               />
               <span className="min-w-0 flex-1">
