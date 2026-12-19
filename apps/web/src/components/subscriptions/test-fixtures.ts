@@ -13,6 +13,7 @@ export function recurringItem(
     searchText: 'Exemple',
     name: 'Exemple',
     icon: null,
+    subscriptionKind: null,
     direction: 'debit',
     status: 'confirmed',
     categoryId: null,

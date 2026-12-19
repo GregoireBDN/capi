@@ -6,6 +6,7 @@ import {
   RECURRING_STATUSES,
 } from '#/database/schema/domain-enums'
 import { PREPAID_TERM_MAX_MONTHS, PREPAID_TERM_MIN_MONTHS } from '../prepaid'
+import { SUBSCRIPTION_KINDS } from '../item-kind'
 
 export const RECURRING_NAME_MAX = 255
 export const RECURRING_NOTES_MAX = 1000
@@ -52,6 +53,15 @@ export const TrimToNull = () =>
   Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() || null : value,
   )
+
+/** What a subscription is (#1226), the owner's; null is automatic. */
+export const SUBSCRIPTION_KIND_DOC = {
+  enum: [...SUBSCRIPTION_KINDS, null],
+  nullable: true,
+  example: 'music',
+  description:
+    'What a subscription is (#1226), Abonnements groups by it; null is automatic (guessed from the name, else « Autre »).',
+} as const
 
 /** An item's mark (#1217), the owner's; null is automatic. */
 export const ICON_DOC = {

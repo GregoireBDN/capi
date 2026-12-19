@@ -9,6 +9,7 @@ import {
   type RecurringDirection,
   type RecurringStatus,
 } from '#/database/schema/domain-enums'
+import type { SubscriptionKind } from '../item-kind'
 import { RecurringShareInfoDto } from './recurring-share.dto'
 import {
   RECURRING_OCCURRENCES_SHOWN,
@@ -20,6 +21,7 @@ import {
   TERM_DOC,
   DATE_DOC,
   ICON_DOC,
+  SUBSCRIPTION_KIND_DOC,
 } from './recurring-docs'
 
 export {
@@ -35,6 +37,11 @@ import {
   RecurringAmountRunDto,
   RecurringOccurrenceDto,
 } from './recurring-history.dto'
+
+export {
+  RecurringConfirmResultDto,
+  RecurringDetectResultDto,
+} from './recurring-detect.dto'
 
 export class RecurringItemDto {
   @ApiProperty({ type: String, format: 'uuid' })
@@ -61,6 +68,9 @@ export class RecurringItemDto {
 
   @ApiProperty(ICON_DOC)
   icon!: string | null
+
+  @ApiProperty(SUBSCRIPTION_KIND_DOC)
+  subscriptionKind!: SubscriptionKind | null
 
   @ApiProperty(DIRECTION_DOC)
   direction!: RecurringDirection
@@ -345,40 +355,6 @@ export class FollowTransactionResultDto {
     description: 'Status of the item before; null when it was created.',
   })
   previousStatus!: RecurringStatus | null
-}
-
-export class RecurringDetectResultDto {
-  @ApiProperty({
-    type: 'integer',
-    description: 'Series found (active or not).',
-  })
-  detectedCount!: number
-
-  @ApiProperty({ type: 'integer', description: 'New suggestions.' })
-  createdCount!: number
-
-  @ApiProperty({
-    type: 'integer',
-    description: 'Existing items whose stats were refreshed.',
-  })
-  updatedCount!: number
-
-  @ApiProperty({
-    type: 'integer',
-    description: 'Suggestions no longer detected, removed.',
-  })
-  removedCount!: number
-
-  @ApiProperty({
-    type: 'integer',
-    description: 'Suggestions waiting for review.',
-  })
-  suggestedCount!: number
-}
-
-export class RecurringConfirmResultDto {
-  @ApiProperty({ type: 'integer' })
-  confirmedCount!: number
 }
 
 export class RecurringTotalDto {

@@ -1,6 +1,7 @@
 import { ownerColumn } from '#/database/schema/owner'
 import { sql } from 'drizzle-orm'
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   char,
@@ -27,6 +28,7 @@ import {
   RECURRING_STATUSES,
 } from '#/database/schema/domain-enums'
 import { userText } from '#/database/schema/encrypted'
+import { SUBSCRIPTION_KINDS } from './item-kind'
 
 export const recurringCadenceEnum = pgEnum(
   'recurring_cadence',
@@ -61,6 +63,15 @@ export const recurringStatusEnum = pgEnum(
  * (`transactions.prepaid_item_id`), its renewal is the latest payment + the
  * term, and its monthly cost the payment ÷ the term.
  */
+/** A subscription's kind is one of the fixed list (#1226). */
+function kindKnown(kind: AnyPgColumn) {
+  const list = sql.raw(SUBSCRIPTION_KINDS.map((k) => `'${k}'`).join(', '))
+  return check(
+    'recurring_items_subscription_kind_known',
+    sql`${kind} is null or ${kind} in (${list})`,
+  )
+}
+
 export const recurringItemsTable = pgTable(
   'recurring_items',
   {
@@ -140,6 +151,12 @@ export const recurringItemsTable = pgTable(
      * (`item-icon.ts`). Never touched by detection.
      */
     icon: userText('recurring_items', 'icon', { maxLength: 64 }),
+    /**
+     * What a subscription is (#1226): `entertainment`, `music`…
+     * (`SUBSCRIPTION_KINDS`); null is automatic (guessed by the web app from
+     * the name, else « Autre »). The owner's, never touched by detection.
+     */
+    subscriptionKind: text('subscription_kind', { enum: SUBSCRIPTION_KINDS }),
     /**
      * The user's cancellation (« Résilier »): the first day no charge is
      * expected any more (past, today or future). Never touched by detection.
@@ -237,6 +254,8 @@ export const recurringItemsTable = pgTable(
       'recurring_items_term_months_range',
       sql`${t.termMonths} is null or (${t.termMonths} >= 2 and ${t.termMonths} <= 60)`,
     ),
+    // A subscription's kind is one of the fixed list (#1226).
+    kindKnown(t.subscriptionKind),
     // A subscription is a fixed cost (#767).
     check(
       'recurring_items_subscription_is_fixed_cost',

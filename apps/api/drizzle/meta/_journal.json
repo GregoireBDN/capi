@@ -876,6 +876,13 @@
       "when": 1797670168817,
       "tag": "0124_subscription_icon",
       "breakpoints": true
+    },
+    {
+      "idx": 125,
+      "version": "7",
+      "when": 1797672421377,
+      "tag": "0125_subscription_kind",
+      "breakpoints": true
     }
   ]
 }

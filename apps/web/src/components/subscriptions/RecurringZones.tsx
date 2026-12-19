@@ -72,6 +72,7 @@ export function RecurringZones({
               key={key}
               section={SECTIONS[key]}
               items={groups[GROUP_OF[key]]}
+              byKind={key === 'subscription'}
               today={today}
               onEdit={onEdit}
               maxMonthlyCents={maxMonthlyCents}

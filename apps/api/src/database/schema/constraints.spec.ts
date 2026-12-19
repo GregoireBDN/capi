@@ -515,6 +515,17 @@ describe.skipIf(!process.env.DATABASE_URL)('database rules (#367)', () => {
       })
     })
 
+    it('refuses a subscription kind outside the list (#1226)', async () => {
+      await inRollback(async (tx) => {
+        const checking = await account(tx)
+        await refused(tx, 'recurring_items_subscription_kind_known', (nested) =>
+          nested.execute(
+            sql`insert into recurring_items (account_id, merchant_key, direction, name, is_fixed_cost, cadence, amount_type, typical_amount_cents, confidence, last_seen_date, subscription_kind) values (${checking.id}, 'GAMES', 'debit', 'Jeux', true, 'monthly', 'fixed', 999, 1, '2026-10-01', 'games')`,
+          ),
+        )
+      })
+    })
+
     it('refuses an owner amount of zero, or on a prepaid item (#767)', async () => {
       await inRollback(async (tx) => {
         const checking = await account(tx)

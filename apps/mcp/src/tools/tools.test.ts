@@ -1078,6 +1078,7 @@ describe('subscriptions', () => {
     searchText: 'STREAMFLIX',
     name: 'Streamflix',
     icon: null,
+    subscriptionKind: null,
     direction: 'debit',
     status: 'confirmed',
     categoryId: null,

@@ -159,3 +159,19 @@ describe('the owner’s mark (#1217)', () => {
     )
   })
 })
+
+describe('the subscription kind (#1226)', () => {
+  it('takes a kind of the list, or automatic', () => {
+    for (const subscriptionKind of ['music', 'other', null] as const) {
+      expect(
+        updateChanges(item(), dto({ subscriptionKind })).subscriptionKind,
+      ).toBe(subscriptionKind)
+    }
+  })
+
+  it('leaves it alone when not sent', () => {
+    expect(updateChanges(item(), dto({}))).not.toHaveProperty(
+      'subscriptionKind',
+    )
+  })
+})

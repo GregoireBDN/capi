@@ -21,8 +21,6 @@ import {
   BanIcon,
   CheckIcon,
   RotateCcwIcon,
-  TrendingDownIcon,
-  TrendingUpIcon,
   XIcon,
 } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
@@ -46,7 +44,6 @@ import {
   formatDayMonth,
   formatEnd,
   formatPrepaid,
-  formatPriceChange,
 } from './format'
 import { RecurringShareSectionIfOn } from '#/components/owed'
 import { PrepaidTermControl } from './PrepaidTermControl'
@@ -63,6 +60,8 @@ import { EndedLine } from './EndedLine'
 import { SECTION_COLORS, SectionTiles, sectionOf } from './SectionTiles'
 import { SECTIONS } from './sections'
 import { IconField } from './IconField'
+import { KindTiles, useSubscriptionKind } from './KindTiles'
+import { PriceChangeLine } from './PriceChangeLine'
 import type { RecurringSection } from './SectionTiles'
 import { editorSide, FORM_SHEET_SCREEN, SheetScroll } from '#/components/sheets'
 import { usualCategoryIds } from './usual-categories'
@@ -71,10 +70,9 @@ import { ExpectedSwitch } from './ExpectedSwitch'
 import type { RecurringEditorProps } from './recurring-editor-props'
 import { NAME_MAX, NOTES_MAX } from './recurring-editor-props'
 /**
- * Edits a recurring item: its section (Abonnement · Charge fixe · Variable,
- * #767), name, mark (#1217), amount (the owner's, else the detected one), category,
- * cadence, notes;
- * confirms, dismisses or restores it; cancels (« Résilier ») or reactivates
+ * Edits a recurring item: its section (#767), kind (#1226), name, mark
+ * (#1217), amount (the owner's, else the detected one), category, cadence,
+ * notes; confirms, dismisses or restores it; cancels or reactivates
  * a confirmed debit; links to its transactions. A bottom sheet on phones, a
  * side sheet otherwise.
  */
@@ -100,6 +98,7 @@ export function RecurringEditor({
   const [termMonths, setTermMonths] = useState<number | null>(null)
   /** The owner's mark (#1217); null is automatic. */
   const [icon, setIcon] = useState<string | null>(null)
+  const kind = useSubscriptionKind(item)
 
   // Fresh form on every opening.
   useEffect(() => {
@@ -178,6 +177,7 @@ export function RecurringEditor({
       ...(termMonths === null && { cadence }),
       ...(termMonths !== item!.termMonths && { termMonths }),
       ...(icon !== item!.icon && { icon }),
+      ...kind.change(),
       notes: notes.trim() || null,
     }
   }
@@ -258,24 +258,7 @@ export function RecurringEditor({
                   {item.accountName}
                 </p>
                 {/* What the row shows only as an arrow (#545). */}
-                {formatPriceChange(item, today) && (
-                  <p
-                    className={cn(
-                      'flex items-center gap-1 text-sm font-medium',
-                      (item.priceChangeCents ?? 0) > 0 ===
-                        (item.direction === 'debit')
-                        ? 'text-warning-foreground dark:text-warning'
-                        : 'text-success-foreground dark:text-success',
-                    )}
-                  >
-                    {(item.priceChangeCents ?? 0) > 0 ? (
-                      <TrendingUpIcon aria-hidden="true" className="size-4" />
-                    ) : (
-                      <TrendingDownIcon aria-hidden="true" className="size-4" />
-                    )}
-                    {formatPriceChange(item, today)}
-                  </p>
-                )}
+                <PriceChangeLine item={item} today={today} />
               </div>
               <form
                 id={`${id}-form`}
@@ -300,6 +283,14 @@ export function RecurringEditor({
                 {item.direction === 'debit' && (
                   <SectionTiles value={section} onValueChange={setSection} />
                 )}
+                <KindTiles
+                  section={section}
+                  item={item}
+                  name={name}
+                  icon={icon}
+                  value={kind.kind}
+                  onValueChange={kind.setKind}
+                />
                 <Field data-invalid={nameError !== null}>
                   <FieldLabel htmlFor={`${id}-name`}>Nom</FieldLabel>
                   <Input

@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1837, "lines": 273778 },
+  "sources": { "files": 1844, "lines": 274299 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -320,7 +320,7 @@
       "apps/api/src/crypto/imports/crypto-imports.service.ts": 542,
       "packages/ui/src/components/sheet.tsx": 421,
       "apps/api/src/budgets/dto/budget.dto.ts": 457,
-      "apps/api/src/recurring/dto/recurring.dto.ts": 449,
+      "apps/api/src/recurring/dto/recurring.dto.ts": 425,
       "apps/api/src/categories/categorization-rules.service.ts": 546,
       "apps/web/src/components/crypto/CryptoSourceCard.tsx": 516,
       "apps/mcp/src/tools/investment-writes.ts": 566,
@@ -350,7 +350,7 @@
       "packages/ui/src/components/chart/cartesian.tsx": 458,
       "apps/api/src/transactions/manual-transactions.service.ts": 481,
       "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx": 595,
-      "apps/web/src/components/subscriptions/RecurringEditor.tsx": 545,
+      "apps/web/src/components/subscriptions/RecurringEditor.tsx": 536,
       "packages/ui/src/components/dropdown-menu.tsx": 517,
       "apps/api/src/payslips/payslips.service.ts": 592,
       "apps/api/src/imports/history/history-import.ts": 544,
@@ -634,7 +634,7 @@
           341
         ],
         "apps/web/src/components/subscriptions/RecurringEditor.tsx RecurringEditor": [
-          465
+          458
         ],
         "apps/web/src/components/transactions/TransactionRow.tsx TransactionRow": [
           307
@@ -1192,7 +1192,7 @@
           21
         ],
         "apps/web/src/components/subscriptions/RecurringEditor.tsx RecurringEditor": [
-          59
+          54
         ],
         "apps/web/src/components/subscriptions/SubscriptionsPage.tsx SubscriptionsPage": [
           21
@@ -2016,5 +2016,5 @@
     }
   },
   "updatedOn": "2026-12-19",
-  "updatedAt": "8bb5ea8"
+  "updatedAt": "27a89c6"
 }
