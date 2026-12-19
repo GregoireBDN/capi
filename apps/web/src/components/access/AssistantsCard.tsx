@@ -194,9 +194,27 @@ function WayRow({
   )
 }
 
+/** A step of an assistant's sheet, numbered in Claude's (two steps). */
+function StepTitle({ n, children }: { n?: number; children: string }) {
+  return (
+    <h3 className="flex items-center gap-2 text-[15px] font-bold">
+      {n !== undefined && (
+        <span
+          aria-hidden
+          className="bg-primary text-primary-foreground grid size-6 place-items-center rounded-full text-[13px]"
+        >
+          {n}
+        </span>
+      )}
+      {children}
+    </h3>
+  )
+}
+
 /**
- * « Le Skill » in Claude's sheet (#497, #1057): what it is in one line (the
- * connection gives the access, the Skill the methods) and its state.
+ * « Le Skill » in Claude's sheet (#497, #1057), its step 2: what Claude does
+ * without it and with it, in concrete words (the owner found « le Skill
+ * apprend à Claude » vague), then the Skill and its state.
  */
 function SkillBlock({
   skill,
@@ -208,9 +226,12 @@ function SkillBlock({
   const { note, name, warn } = SKILL_STATES[skill]
   return (
     <section aria-label="Le Skill" className="space-y-1">
-      <h3 className="text-muted-foreground text-[13px] font-semibold">
-        En plus
-      </h3>
+      <StepTitle n={2}>Lui apprendre Capi</StepTitle>
+      <p className="text-muted-foreground text-[14px] leading-snug">
+        Sans le Skill, Claude lit vos chiffres mais improvise. Avec, il suit les
+        méthodes de Capi : le bilan du mois, l’import d’un relevé, le classement
+        par règles.
+      </p>
       <div className="-mx-3">
         <ItemRow
           aria-label={`Le Skill Capi, ${name}`}
@@ -223,7 +244,7 @@ function SkillBlock({
             </span>
           }
           title="Le Skill Capi"
-          subtitle="Méthodes de Capi"
+          subtitle="Un fichier pour Claude"
           trailing={
             <span
               className={cn(
@@ -239,10 +260,6 @@ function SkillBlock({
           onClick={onOpen}
         />
       </div>
-      <p className="text-muted-foreground px-1 text-[13px] leading-snug">
-        La connexion donne l’accès à vos comptes ; le Skill apprend à Claude
-        comment s’en servir.
-      </p>
     </section>
   )
 }
@@ -263,6 +280,7 @@ function AssistantSheet({
 }) {
   const device = useDevice()
   const name = state?.assistant.name ?? ''
+  const isClaude = state?.assistant.id === 'claude'
   const ways = state
     ? byDevice(
         waysOf(state.assistant.id, remoteOn).filter(
@@ -285,19 +303,30 @@ function AssistantSheet({
       description={state?.connected ? 'Connecté' : 'Choisissez où'}
       title={name}
     >
-      <div className="space-y-4">
-        <section aria-label={`Connecter ${name}`} className="-mx-3">
-          {ways.map((way) => (
-            <WayRow
-              key={way.way}
-              way={way}
-              here={way.device === device}
-              onConnect={connect}
-            />
-          ))}
-        </section>
-        {state?.assistant.id === 'claude' && (
+      <div className="space-y-5">
+        <div className="space-y-1">
+          <StepTitle n={isClaude ? 1 : undefined}>Le connecter</StepTitle>
+          <p className="text-muted-foreground text-[14px] leading-snug">
+            {name} pourra lire vos comptes, et classer si vous l’autorisez.
+          </p>
+          <section aria-label={`Connecter ${name}`} className="-mx-3">
+            {ways.map((way) => (
+              <WayRow
+                key={way.way}
+                way={way}
+                here={way.device === device}
+                onConnect={connect}
+              />
+            ))}
+          </section>
+        </div>
+        {isClaude ? (
           <SkillBlock skill={skill} onOpen={() => connect('skill')} />
+        ) : (
+          <p className="text-muted-foreground text-[14px] leading-snug">
+            Les méthodes de Capi (bilan, import, classement) lui arrivent avec
+            la connexion.
+          </p>
         )}
       </div>
     </StepDialog>
