@@ -7,7 +7,7 @@ import type { BrandLogo } from './brand-logos.gen'
  */
 
 /** A name's words: lower case, without accents, « + » read « plus ». */
-function wordsOf(text: string): string[] {
+export function wordsOf(text: string): string[] {
   return text
     .normalize('NFD')
     .replace(/\p{M}/gu, '')

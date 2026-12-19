@@ -128,6 +128,36 @@ export async function seedRecurring(
       await prepaid.declarePrepaid({ transactionId: payment.id, termMonths })
     }
   }
+  await setSubscriptionKinds(ctx)
+}
+
+/**
+ * Kinds the owner chose (#1226) for subscriptions the app cannot guess
+ * from their names; Netflix and Spotify are guessed.
+ */
+const SUBSCRIPTION_KINDS = [
+  ['MUSICLY', 'music'],
+  ['VPS', 'cloud'],
+  ['ANTIVIRUS', 'productivity'],
+] as const
+
+async function setSubscriptionKinds(ctx: DemoContext): Promise<void> {
+  const items = await ctx.db
+    .select({
+      id: recurringItemsTable.id,
+      merchantKey: recurringItemsTable.merchantKey,
+    })
+    .from(recurringItemsTable)
+  for (const item of items) {
+    const kind = SUBSCRIPTION_KINDS.find(([pattern]) =>
+      item.merchantKey.includes(pattern),
+    )?.[1]
+    if (!kind) continue
+    await ctx.db
+      .update(recurringItemsTable)
+      .set({ subscriptionKind: kind })
+      .where(eq(recurringItemsTable.id, item.id))
+  }
 }
 
 /**

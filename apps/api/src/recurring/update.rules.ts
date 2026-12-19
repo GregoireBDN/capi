@@ -90,7 +90,7 @@ function kindChanges(dto: Dto): ItemChanges {
   return changes
 }
 
-/** Its name, mark, category, cadence, notes, expected charges and cancellation. */
+/** Its name, mark, kind, category, cadence, notes, expected charges and cancellation. */
 function fieldChanges(item: Item, dto: Dto): ItemChanges {
   const changes: ItemChanges = {}
   if (dto.name !== undefined) Object.assign(changes, nameColumns(dto.name))
@@ -105,6 +105,9 @@ function fieldChanges(item: Item, dto: Dto): ItemChanges {
       throw new BadRequestException('Unknown icon')
     }
     changes.icon = dto.icon
+  }
+  if (dto.subscriptionKind !== undefined) {
+    changes.subscriptionKind = dto.subscriptionKind
   }
   if (dto.createsExpected !== undefined) {
     changes.createsExpected = dto.createsExpected

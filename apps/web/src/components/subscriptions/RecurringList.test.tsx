@@ -56,3 +56,60 @@ describe('row lists of Abonnements (#291)', () => {
     expectGlassRows(screen.getByRole('list'))
   })
 })
+
+describe('subscriptions by kind (#1226)', () => {
+  it('puts each kind under its heading, the biggest first', () => {
+    render(
+      <RecurringList
+        section={SECTIONS.subscription}
+        items={[
+          recurringItem({
+            id: 'a',
+            name: 'Spotify',
+            ownYearlyCostCents: 12_000,
+          }),
+          recurringItem({
+            id: 'b',
+            name: 'Netflix',
+            ownYearlyCostCents: 18_000,
+          }),
+          recurringItem({
+            id: 'c',
+            name: 'Ma salle',
+            subscriptionKind: 'sport',
+            ownYearlyCostCents: 6_000,
+          }),
+        ]}
+        today="2026-11-19"
+        onEdit={vi.fn()}
+        byKind
+      />,
+    )
+    const headings = screen.getAllByRole('heading', { level: 4 })
+    expect(headings.map((h) => h.textContent)).toEqual([
+      'Divertissement',
+      'Musique',
+      'Sport',
+    ])
+    const sport = screen.getByRole('region', { name: 'Sport' })
+    expect(within(sport).getByRole('button')).toHaveAccessibleName(
+      'Modifier Ma salle',
+    )
+  })
+
+  it('shows no heading for one kind only', () => {
+    render(
+      <RecurringList
+        section={SECTIONS.subscription}
+        items={[
+          recurringItem({ id: 'a', name: 'Netflix' }),
+          recurringItem({ id: 'b', name: 'Disney+' }),
+        ]}
+        today="2026-11-19"
+        onEdit={vi.fn()}
+        byKind
+      />,
+    )
+    expect(screen.queryByRole('heading', { level: 4 })).toBeNull()
+  })
+})

@@ -20332,6 +20332,22 @@
             "example": "brand:netflix",
             "description": "The owner's mark (#1217): `brand:<slug>` (a logo of the app), `icon:<category icon>` or `monogram`; null is automatic (the logo matched from the name, else the initial)."
           },
+          "subscriptionKind": {
+            "type": "string",
+            "enum": [
+              "entertainment",
+              "music",
+              "productivity",
+              "cloud",
+              "sport",
+              "press",
+              "other",
+              null
+            ],
+            "nullable": true,
+            "example": "music",
+            "description": "What a subscription is (#1226), Abonnements groups by it; null is automatic (guessed from the name, else « Autre »)."
+          },
           "direction": {
             "description": "`debit` = money out, `credit` = money in.",
             "allOf": [
@@ -20592,6 +20608,7 @@
           "searchText",
           "name",
           "icon",
+          "subscriptionKind",
           "direction",
           "status",
           "categoryId",
@@ -21179,6 +21196,22 @@
             "example": "brand:netflix",
             "description": "The owner's mark (#1217): `brand:<slug>` (a logo of the app), `icon:<category icon>` or `monogram`; null is automatic (the logo matched from the name, else the initial).",
             "maxLength": 64
+          },
+          "subscriptionKind": {
+            "type": "string",
+            "enum": [
+              "entertainment",
+              "music",
+              "productivity",
+              "cloud",
+              "sport",
+              "press",
+              "other",
+              null
+            ],
+            "nullable": true,
+            "example": "music",
+            "description": "What a subscription is (#1226), Abonnements groups by it; null is automatic (guessed from the name, else « Autre »)."
           },
           "categoryId": {
             "type": "string",

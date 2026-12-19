@@ -405,6 +405,25 @@ describe.skipIf(!process.env.DATABASE_URL)(
       })
     })
 
+    it('keeps the owner’s subscription kind through a detection run (#1226)', async () => {
+      await withFixture(async (f) => {
+        await f.insert(
+          monthly('2026-10-03', 4, {
+            rawLabel: 'PRLV SEPA STREAMING EXEMPLE',
+            amountCents: -1_299,
+          }),
+        )
+        await f.service.detect(TODAY)
+        const [item] = await f.service.list()
+        expect(item.subscriptionKind).toBeNull()
+        await f.service.update(item.id, { subscriptionKind: 'entertainment' })
+        await f.service.detect(TODAY)
+        expect((await f.service.list())[0].subscriptionKind).toBe(
+          'entertainment',
+        )
+      })
+    })
+
     it('moves a fixed cost into the subscriptions, category untouched (#767)', async () => {
       await withFixture(async (f) => {
         await f.insert(

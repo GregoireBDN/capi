@@ -93,6 +93,7 @@ function itemFields(row: ItemRow, today: string) {
     merchantKey: item.merchantKey,
     name: item.name,
     icon: readRecurringIcon(item.icon),
+    subscriptionKind: item.subscriptionKind,
     direction: item.direction,
     status: item.status,
     categoryId: item.categoryId,

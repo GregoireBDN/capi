@@ -27,6 +27,7 @@ import {
 import { PREPAID_TERM_MAX_MONTHS, PREPAID_TERM_MIN_MONTHS } from '../prepaid'
 import { DAY_PATTERN } from '#/common/calendar'
 import { RECURRING_ICON_MAX } from '../item-icon'
+import { SUBSCRIPTION_KINDS, type SubscriptionKind } from '../item-kind'
 
 import {
   RECURRING_NAME_MAX,
@@ -37,6 +38,7 @@ import {
   TERM_DOC,
   DATE_DOC,
   ICON_DOC,
+  SUBSCRIPTION_KIND_DOC,
   TrimToNull,
 } from './recurring-docs'
 
@@ -83,6 +85,11 @@ export class UpdateRecurringItemDto {
   @MaxLength(RECURRING_ICON_MAX)
   @Matches(/^(?:brand:[a-z0-9]+|icon:[a-z0-9-]+|monogram)$/)
   icon?: string | null
+
+  @ApiPropertyOptional(SUBSCRIPTION_KIND_DOC)
+  @IsOptional()
+  @IsIn(SUBSCRIPTION_KINDS)
+  subscriptionKind?: SubscriptionKind | null
 
   @ApiPropertyOptional({
     type: String,
