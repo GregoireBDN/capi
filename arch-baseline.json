@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1819, "lines": 271514 },
+  "sources": { "files": 1821, "lines": 271974 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -232,7 +232,7 @@
       "modules-settings": { "in": 2, "out": 0 },
       "money-flow": { "in": 1, "out": 4 },
       "month": { "in": 8, "out": 2 },
-      "month-close": { "in": 0, "out": 12 },
+      "month-close": { "in": 0, "out": 11 },
       "net-worth": { "in": 0, "out": 6 },
       "notifications": { "in": 0, "out": 4 },
       "oauth": { "in": 1, "out": 1 },
@@ -261,7 +261,7 @@
       "transactions": { "in": 7, "out": 9 },
       "vivid-row": { "in": 3, "out": 0 },
       "welcome": { "in": 0, "out": 1 },
-      "year-review": { "in": 1, "out": 4 }
+      "year-review": { "in": 0, "out": 4 }
     },
     "fileCycles": [],
     "facadeBypasses": [
@@ -370,7 +370,7 @@
       "apps/api/src/documents/documents.service.ts": 533,
       "apps/web/src/components/transactions/TransactionFilters.tsx": 509,
       "apps/web/src/components/payslips/PayslipEditor.tsx": 491,
-      "apps/web/src/components/categories/CategoryPicker.tsx": 515,
+      "apps/web/src/components/categories/CategoryPicker.tsx": 508,
       "apps/web/src/components/crypto/CryptoSourceFields.tsx": 484,
       "apps/mcp/src/tools/envelope-writes.ts": 487,
       "apps/web/src/components/documents/DocumentsPage.tsx": 444,
@@ -965,7 +965,7 @@
       }
     },
     "complex": {
-      "count": 133,
+      "count": 132,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1220,10 +1220,7 @@
         "apps/web/src/lib/pwa/install-decision.ts decideInstallPrompt": [18],
         "packages/ui/src/components/calendar.tsx CalendarDayButton": [17],
         "packages/ui/src/components/date-field.tsx DateFieldPanel": [16],
-        "packages/ui/src/components/item-list.tsx ItemListRow": [18],
-        "packages/ui/src/components/sheet-steps.tsx SheetSteps › map callback": [
-          20
-        ]
+        "packages/ui/src/components/item-list.tsx ItemListRow": [18]
       }
     }
   },
@@ -2022,6 +2019,6 @@
       "packages/ui/src/components/tab-bar.tsx": 1
     }
   },
-  "updatedOn": "2026-12-18",
-  "updatedAt": "97d615f"
+  "updatedOn": "2026-12-19",
+  "updatedAt": "e006792"
 }

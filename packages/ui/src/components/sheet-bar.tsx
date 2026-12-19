@@ -8,13 +8,16 @@ import { Button } from './button'
 import { cn } from '../lib/utils'
 import {
   PANEL_CLOSE,
+  PANEL_CLOSE_FLAT,
   SheetGrabbedContext,
   useRegisterPanelBar,
 } from './panel-close'
+import { useScrolledUnder } from './sheet-scrolled'
 import {
   isFullScreenPanel,
   SheetStepNav,
   SheetStepRail,
+  stepSummary,
 } from './sheet-step-nav'
 type SheetTitleProps = React.ComponentProps<typeof SheetPrimitive.Title>
 type SheetDescriptionProps = React.ComponentProps<
@@ -65,6 +68,9 @@ function barRowClass({ back, stepped, grabbed }: BarShape) {
     back && !stepped ? 'pl-3' : 'pl-4',
     // Room between the title and a stepped editor's steps (#891).
     stepped && 'pb-4',
+    // A full-screen panel (#1212, « A · Alignée »): the buttons on the
+    // content's edges (22px), with more air above them.
+    'group-data-[side=screen]/sheet:pt-[16px] group-data-[side=screen]/sheet:pr-4 group-data-[side=screen]/sheet:pl-4',
     // « B · Aérée » (#1165): the grabber, then 18px of air above the
     // title, the same side margins as the content.
     grabbed && 'pt-[33px] pr-4',
@@ -102,7 +108,11 @@ function SheetBar({
   // full-screen panel (phone) keeps the bottom pill, hidden while the
   // keyboard is open; a modal puts them around the steps, up here, so
   // nothing floats over its end (« Supprimer »).
-  const inPill = stepped && isFullScreenPanel(bar)
+  const fullScreen = isFullScreenPanel(bar)
+  const inPill = stepped && fullScreen
+  // A full-screen panel's bar is flat (#1212): a fine line only once the
+  // content has scrolled under it.
+  const scrolled = useScrolledUnder(bar, fullScreen)
   // A bottom sheet: its grabber closes it, no ✕ here (#1165).
   const grabbed = React.useContext(SheetGrabbedContext)
   useRegisterPanelBar()
@@ -113,7 +123,7 @@ function SheetBar({
       type="button"
       variant="secondary"
       iconOnly
-      className={PANEL_CLOSE}
+      className={cn(PANEL_CLOSE, PANEL_CLOSE_FLAT)}
       aria-label={backLabel}
       onClick={onBack}
     >
@@ -125,7 +135,7 @@ function SheetBar({
       type="button"
       variant="secondary"
       iconOnly
-      className={PANEL_CLOSE}
+      className={cn(PANEL_CLOSE, PANEL_CLOSE_FLAT)}
       aria-label={closeLabel}
     >
       <XIcon aria-hidden />
@@ -135,12 +145,15 @@ function SheetBar({
     <div
       ref={setBar}
       data-slot="sheet-bar"
+      data-scrolled={scrolled || undefined}
       className={cn(
         'relative z-10 shrink-0',
-        // On a full-screen editor the bar is the app's chrome (#509): its
-        // colour and the soft shadow below, no line.
-        'group-data-[side=screen]/sheet:bg-glass-chrome',
-        'group-data-[side=screen]/sheet:shadow-glass-chrome',
+        // On a full-screen editor the bar is flat (#1212, the owner's « B ·
+        // Fondu + trait »): the panel's own colour, no shadow; a fine line
+        // appears only while the content is scrolled under it.
+        'group-data-[side=screen]/sheet:bg-popover',
+        'transition-shadow duration-150',
+        'data-scrolled:shadow-[0_1px_0_color-mix(in_oklab,var(--foreground)_9%,transparent)]',
         // Under the notch, the bar's colour reaches the top of the screen.
         'group-data-[side=screen]/sheet:-mt-[env(safe-area-inset-top)]',
         'group-data-[side=screen]/sheet:pt-[env(safe-area-inset-top)]',
@@ -183,7 +196,9 @@ function SheetBar({
         )}
       </div>
       {inPill ? (
-        steps
+        // The steps sit in the bottom dock (#1212): here, what the earlier
+        // ones chose, in a short line under the title.
+        <StepSummary steps={steps} />
       ) : (
         <SheetStepRail
           steps={steps}
@@ -212,6 +227,17 @@ function SheetBar({
         />
       )}
     </div>
+  )
+}
+
+/** « − 12,50 € · Restaurants », under the title of a docked editor. */
+function StepSummary({ steps }: { steps: React.ReactNode }) {
+  const summary = stepSummary(steps)
+  if (!summary) return null
+  return (
+    <p className="text-muted-foreground -mt-3 truncate px-4 pb-2 text-[13px] leading-tight">
+      {summary}
+    </p>
   )
 }
 

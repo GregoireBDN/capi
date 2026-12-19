@@ -1,0 +1,71 @@
+'use client'
+
+import { Portal } from 'radix-ui'
+import * as React from 'react'
+
+import { cn } from '../lib/utils'
+
+/** Room the dock's tools take above the pill: a 44px field + its frame. */
+const DOCK_ROOM = '156px'
+/** While typing in them, the pill is gone: the tools alone. */
+const DOCK_ROOM_TYPING = '76px'
+
+/**
+ * Sheet Dock
+ * A step's own tools (a search) in the bottom dock of a full-screen
+ * stepped editor, above its pill (#1212, the owner's « A · Dock en bas »):
+ * under the thumb, and above the keyboard while one types in them. Where
+ * there is no dock (a modal on a computer), they stay where they are
+ * written.
+ */
+function SheetDock({ className, children }: React.ComponentProps<'div'>) {
+  const [anchor, setAnchor] = React.useState<HTMLSpanElement | null>(null)
+  const [slot, setSlot] = React.useState<HTMLElement | null>(null)
+  React.useLayoutEffect(() => {
+    const panel = anchor?.closest<HTMLElement>('[data-slot=sheet-content]')
+    if (!panel) return
+    // The pill is portalled into the panel after the steps mount.
+    const find = () =>
+      setSlot(panel.querySelector<HTMLElement>('[data-slot=sheet-dock]'))
+    find()
+    const changes = new MutationObserver(find)
+    changes.observe(panel, { childList: true })
+    return () => changes.disconnect()
+  }, [anchor])
+  React.useLayoutEffect(() => {
+    const panel = slot?.closest<HTMLElement>('[data-slot=sheet-content]')
+    if (!panel) return
+    // What scrolls ends clear of the taller dock (sheet.tsx).
+    panel.style.setProperty('--dock-room', DOCK_ROOM)
+    panel.style.setProperty('--dock-room-typing', DOCK_ROOM_TYPING)
+    // Lists may fill from the bottom, above the dock (`data-docked`).
+    panel.dataset['docked'] = ''
+    return () => {
+      delete panel.dataset['docked']
+      panel.style.removeProperty('--dock-room')
+      panel.style.removeProperty('--dock-room-typing')
+    }
+  }, [slot])
+  return (
+    <>
+      <span ref={setAnchor} hidden />
+      {slot ? (
+        <Portal.Root container={slot} asChild>
+          <div
+            data-slot="sheet-dock-tools"
+            className={cn(
+              'glass-panel rounded-full p-1.5 [&_input]:rounded-full',
+              className,
+            )}
+          >
+            {children}
+          </div>
+        </Portal.Root>
+      ) : (
+        children
+      )}
+    </>
+  )
+}
+
+export { SheetDock }

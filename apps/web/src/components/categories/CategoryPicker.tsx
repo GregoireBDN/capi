@@ -5,7 +5,6 @@ import {
   fieldButtonSurface,
   OptionGroup,
   OptionRow,
-  SearchField,
   Sheet,
   SheetBar,
   SheetContent,
@@ -24,6 +23,7 @@ import {
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { CategoryDto, TransactionKind } from '#/api/types.gen'
+import { CategorySearch, DOCKED } from './CategorySearch'
 import { manualSuggestionsQuery } from './queries'
 import { EDITOR_STEADY_HEIGHT, editorSide } from '#/components/sheets'
 import { KIND_LABELS, TRANSACTION_KINDS } from '#/components/shared'
@@ -249,7 +249,11 @@ export function CategoryPicker({
     <>
       <div
         data-slot="category-picker-top"
-        className={cn('shrink-0 space-y-3 px-4 pt-3 pb-3', headerClassName)}
+        className={cn(
+          'shrink-0 space-y-3 px-4 pt-3 pb-3',
+          DOCKED.top,
+          headerClassName,
+        )}
       >
         {kinds.length > 1 && (
           <ChoiceTiles
@@ -260,28 +264,17 @@ export function CategoryPicker({
           />
         )}
         {headerExtra}
-        <SearchField
-          aria-label="Rechercher une catégorie"
-          placeholder="Rechercher"
+        <CategorySearch
+          query={query}
+          onQueryChange={setQuery}
           autoFocus={autoFocusSearch}
-          value={query}
-          onValueChange={setQuery}
-          onKeyDown={(event) => {
-            // Enter takes the first result, never submits the form.
-            if (event.key !== 'Enter') return
-            event.preventDefault()
+          onEnter={() => {
             if (searching && results.length > 0) pick(results[0])
             else create()
           }}
         />
       </div>
-      <div
-        data-sheet-scroll=""
-        className={cn(
-          'min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pb-6',
-          listClassName,
-        )}
-      >
+      <div data-sheet-scroll="" className={cn(DOCKED.list, listClassName)}>
         <div role="radiogroup" aria-label="Catégorie">
           {shownHabits.length > 0 && (
             <OptionGroup title="Habituels">
