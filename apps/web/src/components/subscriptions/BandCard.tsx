@@ -49,7 +49,7 @@ export function BandCard({
       </span>
       <h3
         id={id}
-        className="min-w-0 flex-1 truncate text-[0.875rem] leading-tight font-bold tracking-tight max-[359px]:text-[0.75rem]"
+        className="min-w-0 flex-1 scroll-mt-28 truncate text-[0.875rem] leading-tight font-bold tracking-tight max-[359px]:text-[0.75rem]"
       >
         {section.title}
       </h3>

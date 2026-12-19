@@ -105,9 +105,12 @@ export function RenewalReminders({
                     {formatCents(item.typicalAmountCents)}
                   </span>
                 </span>
+                {/* What it is, in a few words (the owner, 2026-12-19: « à
+                    renouveler » alone did not say it): the paid period
+                    ends, keep it or cancel it. */}
                 <span className="text-muted-foreground block truncate text-xs">
-                  {formatRelativeDay(item.renewalDate!, today)} · pour{' '}
-                  {item.termMonths} mois
+                  {item.termMonths} mois payés · fin{' '}
+                  {formatRelativeDay(item.renewalDate!, today)}
                 </span>
               </span>
             </button>

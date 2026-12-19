@@ -24,6 +24,11 @@ function byMonthlyShare(items: readonly RecurringItemDto[]) {
   )
 }
 
+/** A section card's heading id, the anchor the total's blocks link to. */
+export function sectionHeadingId(title: string) {
+  return `recurring-${title.replace(/\W+/g, '-').toLowerCase()}`
+}
+
 /** What a row's bar measures: the owner's part of a month (#359). */
 export function monthlyShare(item: RecurringItemDto) {
   return Math.round(item.ownYearlyCostCents / 12)
@@ -46,7 +51,7 @@ export function RecurringList({
   maxMonthlyCents,
 }: RecurringListProps) {
   if (items.length === 0) return null
-  const headingId = `recurring-${section.title.replace(/\W+/g, '-').toLowerCase()}`
+  const headingId = sectionHeadingId(section.title)
   const credit = items[0].direction === 'credit'
   const activeYearly = items
     .filter((item) => item.active && !item.ended)

@@ -232,6 +232,10 @@ describe('SubscriptionsPage', () => {
           .parentElement!.textContent,
       ),
     ).toContain('4,00 € par mois')
+    // Under it, one block per section, a link to its card.
+    expect(
+      screen.getByRole('link', { name: /^Abonnements : 13\s€ par mois$/ }),
+    ).toHaveAttribute('href', '#recurring-abonnements')
     // The next debit is a date under the total, no card of its own.
     expect(text(answer.textContent)).toContain('prochain 11 nov.')
     // No button to start the detection: it runs after every import.
@@ -327,7 +331,7 @@ describe('SubscriptionsPage', () => {
     const reminders = screen.getByRole('region', { name: 'À renouveler' })
     expect(text(reminders.textContent)).toContain('Hébergeur Exemple180,00 €')
     expect(text(reminders.textContent)).toContain(
-      'dans 14 jours · pour 24 mois',
+      '24 mois payés · fin dans 14 jours',
     )
     await user.click(
       within(reminders).getByRole('button', {

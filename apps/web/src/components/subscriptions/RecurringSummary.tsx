@@ -2,6 +2,9 @@ import { AnswerFigure } from '@capi/ui'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { formatCents, formatWholeEuros } from '#/lib/money'
 import { formatDayMonth, upcomingDebits } from './format'
+import { sectionHeadingId } from './RecurringList'
+import { SECTIONS } from './sections'
+import { walletFill } from './wallet'
 import type { RecurringGroups } from './format'
 
 export interface RecurringPart {
@@ -81,6 +84,51 @@ export function RecurringSummary({
           </>
         )}
       </p>
+      <SectionBlocks parts={parts} />
     </AnswerFigure>
+  )
+}
+
+/** Each part's section on the page, for its colour, icon and anchor. */
+const PART_SECTIONS = {
+  subscriptions: SECTIONS.subscription,
+  fixed: SECTIONS.fixed,
+  variable: SECTIONS.variable,
+} as const
+
+/**
+ * The total split into blocks as wide as their share (2026-12-19, the
+ * owner wanted the top « plus visuel »): each block in its section's band
+ * colour and icon, its amount in whole euros, a tap scrolling to that
+ * section's card. A small share keeps room for its icon and amount.
+ */
+function SectionBlocks({ parts }: { parts: readonly RecurringPart[] }) {
+  return (
+    <div className="mt-3 flex gap-1.5" data-slot="section-blocks">
+      {parts.map((part) => {
+        const section = PART_SECTIONS[part.key]
+        return (
+          <a
+            key={part.key}
+            href={`#${sectionHeadingId(section.title)}`}
+            aria-label={`${section.title} : ${formatWholeEuros(part.monthlyCents)} par mois`}
+            className="focus-visible:ring-ring/50 flex h-16 min-w-[4.25rem] flex-col justify-between overflow-hidden rounded-[0.875rem] px-2.5 py-2 text-white shadow-[0_10px_20px_-14px_rgb(0_0_0/0.6)] outline-none focus-visible:ring-[3px] active:scale-[0.98] motion-safe:transition-transform [&_svg]:size-[0.875rem]"
+            style={{
+              flexGrow: part.monthlyCents,
+              flexBasis: 0,
+              background: walletFill(section.color),
+            }}
+          >
+            <span aria-hidden="true">{section.icon}</span>
+            <span
+              aria-hidden="true"
+              className="truncate text-[0.8125rem] font-bold whitespace-nowrap tabular-nums"
+            >
+              {formatWholeEuros(part.monthlyCents)}
+            </span>
+          </a>
+        )
+      })}
+    </div>
   )
 }
