@@ -97,6 +97,8 @@ interface ManualAmountStepProps extends Omit<AmountHintsProps, 'error'> {
   recap: ReactNode
   /** The phone's keyboard closed (its ✓). */
   onBlur: (event: React.FocusEvent<HTMLInputElement>) => void
+  /** Adding (#1231): the category a tap away, under the amount. */
+  shortcuts: ReactNode
 }
 
 /**
@@ -167,6 +169,7 @@ export function ManualAmountStep(props: ManualAmountStepProps) {
         payerName={props.payerName}
         voucherGauge={props.voucherGauge}
       />
+      {props.shortcuts && <div className="-mx-4 pt-3">{props.shortcuts}</div>}
     </div>
   )
 }

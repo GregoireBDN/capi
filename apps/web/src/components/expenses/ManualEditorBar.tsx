@@ -12,19 +12,26 @@ import type { Step } from './manual-steps'
 import { ManualStepsBar } from './ManualSheetBar'
 import type { ManualStepsView } from './ManualSteps'
 
+/** Adding (#1231): the category is chosen under the amount, one step. */
+const ADDING_STEPS: readonly Step[] = ['amount', 'details', 'options']
+
 /**
- * The steps shown: all four, but a bank row's amount and day are the
- * bank's (#398), so it has only « Catégorie » and « Options »: nothing
- * greyed out on the line that would look like a step to open. › waits for
- * a category, and on the details for what blocks them.
+ * The steps shown: all four for an edit, but a bank row's amount and day
+ * are the bank's (#398), so it has only « Catégorie » and « Options »:
+ * nothing greyed out on the line that would look like a step to open.
+ * Adding has three (#1231, the owner's « A »): « Autre » opens the
+ * categories as part of the first. › waits for a category, and on the
+ * details for what blocks them.
  */
 function stepsOf(at: {
   bank: boolean
+  adding: boolean
   step: Step
   categoryChosen: boolean
   detailsBlocked: boolean
 }) {
-  const shownSteps: readonly Step[] = at.bank ? ['category', 'options'] : STEPS
+  let shownSteps: readonly Step[] = at.bank ? ['category', 'options'] : STEPS
+  if (at.adding) shownSteps = ADDING_STEPS
   const nextDisabled =
     (at.step === 'category' && !at.categoryChosen) ||
     (at.step === 'details' && at.detailsBlocked)
@@ -100,18 +107,21 @@ export function ManualEditorBar<TDetour extends string>({
   }
   const { shownSteps, categoryChosen, nextDisabled } = stepsOf({
     bank,
+    adding: !editing,
     step,
     categoryChosen: Boolean(categoryId) || allowNoCategory,
     detailsBlocked: bar.detailsBlocked,
   })
-  const stepIndex = shownSteps.indexOf(step)
+  // « Autre » (adding): the categories belong to the first step.
+  const shownStep = shownSteps.includes(step) ? step : 'amount'
+  const stepIndex = shownSteps.indexOf(shownStep)
   // Adding: › on every step, ✓ « Ajouter » on the last one only.
   const saves = editing || step === 'options'
   return (
     <ManualStepsBar
       stepRef={bar.stepRef}
       title={sheetTitle(kind, { editing, bank })}
-      step={step}
+      step={shownStep}
       shownSteps={shownSteps}
       onSelect={(key) => {
         flow.setQuickFile(false)
@@ -125,8 +135,9 @@ export function ManualEditorBar<TDetour extends string>({
       amountValid={amountError === null}
       categoryChosen={categoryChosen}
       onBack={
-        !editing && stepIndex > 0
-          ? () => setStep(shownSteps[stepIndex - 1])
+        !editing && (stepIndex > 0 || step !== shownStep)
+          ? () =>
+              setStep(step === shownStep ? shownSteps[stepIndex - 1] : 'amount')
           : undefined
       }
       action={{
