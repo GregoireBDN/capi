@@ -35,26 +35,34 @@ function NextDate({
   color: string
 }) {
   if (!item.active)
-    return <>Inactif · {formatRelativeDay(item.lastSeenDate, today)}</>
+    return (
+      <span className="min-w-0 truncate">
+        Inactif · {formatRelativeDay(item.lastSeenDate, today)}
+      </span>
+    )
   const next = item.nextExpectedDate
   const { endedOn } = item
   if (endedOn !== null && (next === null || next >= endedOn)) {
     return (
-      <span className="inline-flex items-center gap-1">
-        <BanIcon aria-hidden="true" className="size-3.5" />
-        fin le {formatDayMonth(endedOn, today)}
+      <span className="flex min-w-0 items-center gap-1">
+        <BanIcon aria-hidden="true" className="size-3.5 shrink-0" />
+        <span className="min-w-0 truncate">
+          fin le {formatDayMonth(endedOn, today)}
+        </span>
       </span>
     )
   }
   if (!next) return null
   if (item.termMonths) {
     return (
-      <span className="inline-flex items-center gap-1">
-        <RefreshCwIcon aria-hidden="true" className="size-3.5" />
-        <span className="sr-only">Renouvellement </span>
-        {Math.abs(daysBetween(today, next)) <= 30
-          ? formatRelativeDay(next, today)
-          : formatDayMonth(next, today)}
+      <span className="flex min-w-0 items-center gap-1">
+        <RefreshCwIcon aria-hidden="true" className="size-3.5 shrink-0" />
+        <span className="min-w-0 truncate">
+          <span className="sr-only">Renouvellement </span>
+          {Math.abs(daysBetween(today, next)) <= 30
+            ? formatRelativeDay(next, today)
+            : formatDayMonth(next, today)}
+        </span>
       </span>
     )
   }
@@ -62,12 +70,18 @@ function NextDate({
   // Soon (under 10 days): in the section's colour, so the eye finds it.
   if (days >= 0 && days < SOON_DAYS) {
     return (
-      <span data-soon className="font-bold" style={{ color: soonText(color) }}>
+      <span
+        data-soon
+        className="min-w-0 truncate font-bold"
+        style={{ color: soonText(color) }}
+      >
         {formatRelativeDay(next, today)}
       </span>
     )
   }
-  return <>{formatRelativeDay(next, today)}</>
+  return (
+    <span className="min-w-0 truncate">{formatRelativeDay(next, today)}</span>
+  )
 }
 
 /** A next charge this close is drawn in its section's colour. */
@@ -206,14 +220,16 @@ export function RowBody({
         minFill="0.375rem"
       />
       <span className="text-muted-foreground flex items-center gap-2 text-xs">
-        <span className="min-w-0 truncate">
+        {/* The amount stays whole; only the date gives way, with an
+            ellipsis of its own (a 320px phone, #668). */}
+        <span className="flex min-w-0 items-center">
           <span
-            className="text-foreground font-semibold tabular-nums"
+            className="text-foreground shrink-0 font-semibold whitespace-nowrap tabular-nums"
             style={credit ? { color: soonText(color) } : undefined}
           >
             <RowAmount item={item} credit={credit} />
           </span>
-          {' · '}
+          <span className="shrink-0 whitespace-pre"> · </span>
           <NextDate item={item} today={today} color={color} />
         </span>
         <RowSignals item={item} today={today} credit={credit} />
