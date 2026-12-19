@@ -101,15 +101,12 @@ export function AssistantsPage({ email }: { email: string }) {
 
   return (
     <>
-      <section className="space-y-2" aria-labelledby="my-assistants">
-        <SectionTitle id="my-assistants" title="Mes assistants" />
-        <AssistantsCard
-          states={states}
-          remoteOn={remoteOn}
-          skill={skill}
-          onConnect={setWay}
-        />
-      </section>
+      <AssistantsCard
+        states={states}
+        remoteOn={remoteOn}
+        skill={skill}
+        onConnect={setWay}
+      />
 
       <AskPhrases
         assistants={states

@@ -9,9 +9,8 @@ import {
   TerminalIcon,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { formatAge } from './access-labels'
 import { isMac } from './ask-phrases'
-import { AssistantLogo } from './AssistantLogo'
+import { AssistantsHub } from './AssistantsHub'
 import type { AssistantId, AssistantState, SkillState } from './assistants'
 import { StepDialog } from './StepDialog'
 
@@ -129,25 +128,6 @@ const SKILL_STATES: Record<
   current: { note: 'À jour', name: 'à jour' },
   old: { note: 'À mettre à jour', name: 'à mettre à jour', warn: true },
   none: { note: 'Pas installé', name: 'pas encore signalé par Claude' },
-}
-
-/** Where it is connected (a laptop, a phone) and « il y a 2 h »; nothing when not (its « Connecter » says it). */
-function StateLine({ state, now }: { state: AssistantState; now: Date }) {
-  if (!state.connected) return null
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      {state.byKey && (
-        <LaptopIcon aria-label="sur l’ordinateur" className="size-4" />
-      )}
-      {state.byConnector && (
-        <SmartphoneIcon
-          aria-label="sur le téléphone et le site"
-          className="size-4"
-        />
-      )}
-      {state.lastSeen ? formatAge(state.lastSeen, now) : 'Connecté'}
-    </span>
-  )
 }
 
 /** One way in, as a row of the assistant's sheet. */
@@ -334,11 +314,10 @@ function AssistantSheet({
 }
 
 /**
- * The assistants (#1054, redone 2026-12-18, the owner's « B · Une ligne par
- * IA »): one row each, its own logo, its name, connected or not with where
- * (a laptop, a phone) and its last use; « Connecter » on the ones not yet
- * connected. A tap opens its sheet: its ways in, this device's first, and
- * for Claude the Skill.
+ * The assistants (#1054, redone 2026-12-18/19): the « Réseau » drawing
+ * (`AssistantsHub`); a tap on an assistant opens its sheet: « 1 Le
+ * connecter », this device's way first, and for Claude « 2 Lui apprendre
+ * Capi », the Skill.
  */
 export function AssistantsCard({
   states,
@@ -352,44 +331,15 @@ export function AssistantsCard({
   skill: SkillState
   onConnect: (way: ConnectWay) => void
 }) {
-  const now = new Date()
   const [chosen, setChosen] = useState<AssistantId | null>(null)
   const opened = states.find((state) => state.assistant.id === chosen) ?? null
   return (
     <>
-      <ul aria-label="Assistants" className="card-surface rounded-card py-1">
-        {states.map((state) => {
-          const { assistant } = state
-          const muted = waysOf(assistant.id, remoteOn).length === 0
-          return (
-            <li key={assistant.id}>
-              <ItemRow
-                aria-label={`${assistant.name}, ${state.connected ? 'connecté' : 'pas connecté'}`}
-                disabled={muted}
-                leading={
-                  <AssistantLogo
-                    id={assistant.id}
-                    size="sm"
-                    muted={muted}
-                    connected={state.connected}
-                  />
-                }
-                title={assistant.name}
-                subtitle={<StateLine state={state} now={now} />}
-                trailing={
-                  state.connected || muted ? undefined : (
-                    <span className="bg-primary text-primary-foreground shrink-0 rounded-full px-2.5 py-1.5 text-[13px] font-semibold @[340px]:px-3 @[340px]:text-[14px]">
-                      Connecter
-                    </span>
-                  )
-                }
-                chevron={state.connected ? 'right' : 'none'}
-                onClick={() => setChosen(assistant.id)}
-              />
-            </li>
-          )
-        })}
-      </ul>
+      <AssistantsHub
+        states={states}
+        isMuted={(id) => waysOf(id, remoteOn).length === 0}
+        onSelect={setChosen}
+      />
       <AssistantSheet
         state={opened}
         remoteOn={remoteOn}
