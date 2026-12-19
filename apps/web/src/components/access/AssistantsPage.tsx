@@ -129,8 +129,8 @@ export function AssistantsPage({ email }: { email: string }) {
       </section>
 
       <p className="text-muted-foreground px-1 text-[12px] leading-snug">
-        Claude, ChatGPT et Gemini sont des marques d’Anthropic, d’OpenAI et de
-        Google, sans lien avec Capi.
+        Claude, ChatGPT, Gemini, Mistral, Grok et DeepSeek sont des marques de
+        leurs propriétaires, sans lien avec Capi.
       </p>
 
       <StepDialog
