@@ -85,6 +85,14 @@ describe('SecondFactorStep (#566)', () => {
     ).toBeNull()
   })
 
+  it('passes the step’s token to Face ID, so the password’s data key goes on', async () => {
+    passkeys.signInWithPasskey.mockResolvedValue({ status: 'ok' })
+    const { user, onSignedIn } = setup()
+    await user.click(await screen.findByRole('button', { name: /Face ID/ }))
+    expect(passkeys.signInWithPasskey).toHaveBeenCalledWith({ challenge: 't' })
+    await waitFor(() => expect(onSignedIn).toHaveBeenCalled())
+  })
+
   it('sends the email once chosen, signs in with six digits, and « Autre méthode » goes back', async () => {
     api.secondFactorControllerSendEmail.mockResolvedValue(
       ok({ emailSent: true, demoCode: '123456' }),

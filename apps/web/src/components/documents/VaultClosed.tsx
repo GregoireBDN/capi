@@ -80,7 +80,9 @@ export function VaultClosed({
         // Still locked right after the password: say so, never loop.
         if (ask === 'password') {
           setAsk(null)
-          toast.error('Le coffre ne s’est pas ouvert. Réessayez.')
+          toast.error(STILL_LOCKED[reason].title, {
+            description: STILL_LOCKED[reason].description,
+          })
         } else setAsk('password')
       } else if (needsReauth(error)) setAsk('reauth')
       else toast.error(documentErrorMessage(error))
@@ -148,6 +150,27 @@ export function VaultClosed({
       />
     </>
   )
+}
+
+/**
+ * Still locked right after the password: what went wrong and what to do,
+ * never a bare « Réessayez » (the owner, 2026-12-18).
+ */
+const STILL_LOCKED: Record<
+  'key' | 'no-key',
+  { title: string; description: string }
+> = {
+  key: {
+    title:
+      'Mot de passe accepté, mais la clé des documents ne s’est pas ouverte.',
+    description:
+      'Déconnectez-vous, puis reconnectez-vous avec votre mot de passe : le coffre s’ouvrira ensuite.',
+  },
+  'no-key': {
+    title: 'Votre compte n’a pas encore de clé pour les documents.',
+    description:
+      'Elle se crée à la prochaine connexion avec le mot de passe : déconnectez-vous, puis reconnectez-vous.',
+  },
 }
 
 function reducedMotion(): boolean {

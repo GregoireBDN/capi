@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1818, "lines": 271390 },
+  "sources": { "files": 1819, "lines": 271514 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -343,7 +343,7 @@
       "apps/mcp/src/tools/import-writes.ts": 543,
       "apps/mcp/src/tools/transaction-writes.ts": 557,
       "apps/web/src/components/payslips/PayslipSheet.tsx": 424,
-      "apps/api/src/auth/keys/user-keys.service.ts": 585,
+      "apps/api/src/auth/keys/user-keys.service.ts": 584,
       "apps/api/src/recurring/detect.rules.ts": 487,
       "packages/ui/src/components/chart/chart-container.tsx": 538,
       "apps/api/src/month-close/dto/month-close.dto.ts": 565,
@@ -2023,5 +2023,5 @@
     }
   },
   "updatedOn": "2026-12-18",
-  "updatedAt": "02d3f25"
+  "updatedAt": "97d615f"
 }

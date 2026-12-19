@@ -17312,6 +17312,10 @@
           "prf": {
             "type": "string",
             "description": "WebAuthn PRF output (base64url), when the browser gave one (#745)."
+          },
+          "challenge": {
+            "type": "string",
+            "description": "Face ID as the second step of a password sign-in (#566): the token answered by `POST /auth/login`, so the data key the password opened goes on to the new session."
           }
         },
         "required": [

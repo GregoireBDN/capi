@@ -5,6 +5,7 @@ import type {
 } from '@simplewebauthn/server'
 import { applyDecorators } from '@nestjs/common'
 import {
+  IsJWT,
   IsObject,
   IsOptional,
   IsString,
@@ -98,6 +99,15 @@ export class AuthenticatePasskeyDto {
 
   @PrfField()
   prf?: string
+
+  @IsOptional()
+  @IsJWT()
+  @ApiPropertyOptional({
+    type: String,
+    description:
+      'Face ID as the second step of a password sign-in (#566): the token answered by `POST /auth/login`, so the data key the password opened goes on to the new session.',
+  })
+  challenge?: string
 }
 
 export class RenamePasskeyDto {
