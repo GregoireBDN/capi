@@ -2,7 +2,6 @@ import { cn } from '@capi/ui'
 import {
   ArrowRightIcon,
   CheckIcon,
-  ClockIcon,
   HandCoinsIcon,
   UserIcon,
 } from 'lucide-react'
@@ -24,7 +23,7 @@ import { currentMonth } from '#/lib/calendar'
  * owner's « A · Carte de l'image », 2026-12-19, back to it after trying a
  * full-width cover): a card in Capi's blue, « Virement à faire », the
  * figure in white (the refund's own total, the charges to come included),
- * « jusqu'au 5 janv. », who sends it to whom in a glass pill, then « Voir le remboursement » in white.
+ * the day it covers up to as a calendar leaf, who sends it to whom in a glass pill, then « Voir le remboursement » in white.
  * No « Compenser »: the refund nets everything (#1230). Nothing open and
  * nothing to come: « Tout est déjà payé » in the card; what she sent
  * ahead reads « 30 € déjà avancé ».
@@ -50,6 +49,7 @@ export function PersonSummary({
         className="relative isolate overflow-hidden rounded-[1.6rem] bg-[linear-gradient(135deg,#5b8ef5,#2f63e0_55%,#1b3fa6)] px-4 pt-4 pb-4 text-white shadow-[0_14px_30px_-14px_#2f63e0]"
       >
         <Shine />
+        {refund.until && <DueSheet date={refund.until} />}
         <p className="text-[0.6rem] font-semibold tracking-[0.12em] text-white/80 uppercase">
           {settled ? name : net === 0 ? 'Quittes' : 'Virement à faire'}
         </p>
@@ -69,9 +69,6 @@ export function PersonSummary({
           </p>
         )}
         <div className="mt-2.5 flex flex-wrap gap-1.5 empty:hidden">
-          {refund.until && (
-            <Tag icon={<ClockIcon />}>jusqu’au {shortDay(refund.until)}</Tag>
-          )}
           {ahead && (
             <Tag icon={<CheckIcon />}>
               {shortCents(ahead.cents)} déjà avancé
@@ -129,6 +126,34 @@ function PayAheadButton({ onPayAhead }: { onPayAhead: () => void }) {
       <HandCoinsIcon aria-hidden />
       Voir le remboursement
     </button>
+  )
+}
+
+/**
+ * The day the transfer covers up to, as a small calendar leaf in the
+ * card's corner (the owner's « 2 · Petit calendrier », 2026-12-19): no words.
+ */
+function DueSheet({ date }: { date: string }) {
+  const [year, month, day] = date.split('-').map(Number)
+  const monthWord = new Intl.DateTimeFormat('fr-FR', {
+    month: 'short',
+    timeZone: 'UTC',
+  })
+    .format(new Date(Date.UTC(year, month - 1, day)))
+    .toUpperCase()
+  return (
+    <span
+      role="img"
+      aria-label={`jusqu’au ${shortDay(date)}`}
+      className="absolute top-4 right-4 w-[2.6rem] overflow-hidden rounded-xl bg-white text-center text-[#1d4ed8] shadow-[0_6px_14px_-6px_#0f2a7a]"
+    >
+      <span className="block bg-[#1d4ed8] py-0.5 text-[0.45rem] font-bold tracking-wider text-white">
+        {monthWord}
+      </span>
+      <span className="block text-[1.05rem] leading-snug font-extrabold tabular-nums">
+        {day}
+      </span>
+    </span>
   )
 }
 

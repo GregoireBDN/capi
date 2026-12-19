@@ -155,7 +155,9 @@ describe('PersonSummary (#1179, #1175)', () => {
     )
     renderWithClient(<PersonSummary data={person(0, 0)} onPayAhead={vi.fn()} />)
     expect(await screen.findByText('475 €')).toBeInTheDocument()
-    expect(screen.getByText('jusqu’au 5 janv.')).toBeInTheDocument()
+    expect(
+      screen.getByRole('img', { name: 'jusqu’au 5 janv.' }),
+    ).toBeInTheDocument()
     expect(
       screen.getByRole('img', { name: 'Maelis → vous' }),
     ).toBeInTheDocument()
