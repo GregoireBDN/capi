@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useState } from 'react'
+import { SectionTitle } from '#/components/shared'
 import { useModules } from '#/lib/modules'
 import type { AssistantId } from './assistants'
 import { AskSheet } from './AskSheet'
@@ -49,21 +50,16 @@ export function AskPhrases({
 
   return (
     <section className="space-y-2" aria-labelledby="ask-ai">
-      <h2
-        id="ask-ai"
-        className="text-muted-foreground px-1 text-sm font-medium"
-      >
-        Demander à l’IA
-      </h2>
-      <ul className="card-surface rounded-card overflow-hidden py-1">
+      <SectionTitle id="ask-ai" title="Demander à l’IA" />
+      <ul className="space-y-2">
         {phrases.map((id) => {
           const { icon: Icon, tone } = LOOKS[id]!
           return (
-            <li key={id}>
+            <li key={id} className="card-surface rounded-card overflow-hidden">
               <button
                 type="button"
                 onClick={() => setAsking({ phrase: id })}
-                className="hover:bg-muted/50 focus-visible:ring-ring/50 flex min-h-[56px] w-full items-center gap-3 px-3 text-left text-[16px] font-medium outline-none focus-visible:ring-3"
+                className="hover:bg-muted/50 focus-visible:ring-ring/50 flex min-h-[60px] w-full items-center gap-3 px-3 text-left text-[16px] font-medium outline-none focus-visible:ring-3"
               >
                 <span
                   aria-hidden

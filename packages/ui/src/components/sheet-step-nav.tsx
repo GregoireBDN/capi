@@ -61,25 +61,42 @@ export function SheetStepRail({
   )
 }
 
-/** « 2 / 4 » from a `SheetSteps` element (its `steps` and `current`). */
-function stepPosition(steps: React.ReactNode): string | null {
+type StepsProps = {
+  steps?: readonly { key: string; label: string }[]
+  current?: string
+}
+
+/** The `steps` and `current` of a `SheetSteps` element, when it is one. */
+function stepsOf(steps: React.ReactNode) {
   if (!React.isValidElement(steps)) return null
-  const props = steps.props as {
-    steps?: readonly { key: string }[]
-    current?: string
-  }
+  const props = steps.props as StepsProps
   if (!props.steps || props.current === undefined) return null
   const index = props.steps.findIndex((step) => step.key === props.current)
-  return index < 0 ? null : `${index + 1} / ${props.steps.length}`
+  return index < 0 ? null : { list: props.steps, index }
+}
+
+/**
+ * What the earlier steps chose (« − 12,50 € · Restaurants »), from their
+ * names: under the title once the steps sit in the bottom dock (#1212).
+ */
+export function stepSummary(steps: React.ReactNode): string {
+  const found = stepsOf(steps)
+  if (!found) return ''
+  return found.list
+    .slice(0, found.index)
+    .map((step) => step.label)
+    .join(' · ')
 }
 
 /**
  * Sheet Step Nav
- * The bottom of a stepped editor (#891, the owner's « 1 · Barre givrée »):
- * one floating frosted pill holding ‹ (greyed out on the first step), the
- * step's place (« 2 / 4 ») and the main action, under the thumb. It sits
- * at the bottom of the panel, which fits the part of the screen the
- * keyboard leaves free, so it stays above the keyboard.
+ * The bottom dock of a stepped editor (#891 « 1 · Barre givrée », #1212
+ * « A · Dock en bas » + « 2 · Étape en capsule »): one floating frosted
+ * pill holding ‹ (greyed out on the first step), the steps (the one shown
+ * as a capsule with its name) and the main action, under the thumb; above
+ * it, the step's own tools (`SheetDock`: a search). It sits at the bottom
+ * of the panel, which fits the part of the screen the keyboard leaves
+ * free, so it stays above the keyboard.
  */
 export function SheetStepNav({
   anchor,
@@ -94,7 +111,11 @@ export function SheetStepNav({
   action?: React.ReactNode
   steps: React.ReactNode
 }) {
-  const position = stepPosition(steps)
+  const inDock = stepsOf(steps)
+    ? React.cloneElement(steps as React.ReactElement<{ dock?: boolean }>, {
+        dock: true,
+      })
+    : null
   const panel = anchor?.closest<HTMLElement>(
     '[data-slot=sheet-content], [data-slot=dialog-content]',
   )
@@ -116,14 +137,27 @@ export function SheetStepNav({
       <div
         data-slot="sheet-step-nav"
         className={cn(
-          'pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center',
-          // Gone while the keyboard is open (the owner, 2026-12-12, #1041): one
-          // can't move between steps then, and it hid what is typed.
-          'group-data-keyboard-open/sheet:hidden',
+          'pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2',
           'px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]',
+          // On the narrowest phones, room for each step's 44px target.
+          'max-[359px]:px-2',
         )}
       >
-        <div className="glass-panel pointer-events-auto flex w-full max-w-md items-center justify-between rounded-full p-1.5">
+        {/* A step's own tools (`SheetDock`), above the pill: they stay
+            above the keyboard while one types in them. */}
+        <div
+          data-slot="sheet-dock"
+          className="pointer-events-auto w-full max-w-md empty:hidden"
+        />
+        <div
+          className={cn(
+            'glass-panel pointer-events-auto flex w-full max-w-md items-center justify-between gap-0.5 rounded-full p-1.5',
+            // Gone while the keyboard is open (the owner, 2026-12-12, #1041):
+            // one can't move between steps then, and it hid what is typed.
+            'group-data-keyboard-open/sheet:hidden',
+            'max-[359px]:gap-0 max-[359px]:p-1',
+          )}
+        >
           <Button
             type="button"
             variant="secondary"
@@ -133,19 +167,16 @@ export function SheetStepNav({
             onClick={onBack}
             className={cn(
               PANEL_CLOSE,
-              'size-[48px] [&_svg]:size-[22px]',
+              // 44px (#1212): the steps' capsule needs the room.
+              'size-[44px] [&_svg]:size-[22px]',
               'disabled:opacity-40',
             )}
           >
             <ChevronLeftIcon aria-hidden />
           </Button>
-          {position && (
-            <span className="text-muted-foreground text-[15px] tabular-nums">
-              {position}
-            </span>
-          )}
-          <span className="[&_[data-slot=button]]:size-[48px] [&_svg]:size-[22px]">
-            {tied ?? <span aria-hidden className="block size-[48px]" />}
+          {inDock && <div className="min-w-0 flex-1">{inDock}</div>}
+          <span className="shrink-0 [&_[data-slot=button]]:size-[44px] [&_svg]:size-[22px]">
+            {tied ?? <span aria-hidden className="block size-[44px]" />}
           </span>
         </div>
       </div>

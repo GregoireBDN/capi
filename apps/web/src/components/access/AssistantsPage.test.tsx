@@ -136,15 +136,44 @@ const createdToken = (overrides: Partial<AccessTokenDto> = {}) =>
     201,
   )
 
+/** Each assistant's button on the drawing, « Claude, connecté ». */
+const ROW_NAMES = {
+  Claude: /^Claude,/,
+  ChatGPT: /^ChatGPT,/,
+  Gemini: /^Gemini,/,
+} as const
+
+/** Opens an assistant's sheet from the drawing. */
+async function openAssistant(
+  user: ReturnType<typeof userEvent.setup>,
+  name: 'Claude' | 'ChatGPT' | 'Gemini',
+) {
+  await user.click(await screen.findByRole('button', { name: ROW_NAMES[name] }))
+}
+
+/** Opens « Accès » and returns its list. */
+async function openAccesses(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole('button', { name: /^Accès/ }))
+  return screen.findByRole('list', { name: 'Accès actifs' })
+}
+
 describe('AssistantsPage', () => {
   it('shows each assistant, Claude connected, ChatGPT and Gemini not yet', async () => {
     renderPage()
     const assistants = await screen.findByRole('list', { name: 'Assistants' })
     const [claude, chatgpt, gemini] =
       within(assistants).getAllByRole('listitem')
-    await waitFor(() => expect(claude).toHaveTextContent(/Claude.*il y a/))
-    expect(chatgpt).toHaveTextContent('ChatGPTPas connecté')
-    expect(gemini).toHaveTextContent('GeminiPas connecté')
+    await waitFor(() =>
+      expect(within(claude).getByRole('button')).toHaveAccessibleName(
+        'Claude, connecté',
+      ),
+    )
+    expect(within(chatgpt).getByRole('button')).toHaveAccessibleName(
+      'ChatGPT, pas connecté',
+    )
+    expect(within(gemini).getByRole('button')).toHaveAccessibleName(
+      'Gemini, pas connecté',
+    )
     expect(within(gemini).getByRole('button')).toBeEnabled()
   })
 
@@ -161,7 +190,11 @@ describe('AssistantsPage', () => {
     renderPage()
     const assistants = await screen.findByRole('list', { name: 'Assistants' })
     const [, , gemini] = within(assistants).getAllByRole('listitem')
-    await waitFor(() => expect(gemini).toHaveTextContent(/Gemini.*il y a/))
+    await waitFor(() =>
+      expect(within(gemini).getByRole('button')).toHaveAccessibleName(
+        'Gemini, connecté',
+      ),
+    )
   })
 
   it('connects Gemini CLI on this Mac with its own command (#1056)', async () => {
@@ -170,8 +203,7 @@ describe('AssistantsPage', () => {
       createdToken({ name: 'Gemini CLI' }),
     )
     renderPage()
-    await user.click(await screen.findByRole('button', { name: /^Gemini/ }))
-    expect(screen.getByText('Connecter Gemini')).toBeInTheDocument()
+    await openAssistant(user, 'Gemini')
     await user.click(
       screen.getByRole('button', { name: 'Gemini CLI sur ce Mac' }),
     )
@@ -200,9 +232,9 @@ describe('AssistantsPage', () => {
   it('says the Gemini app is not open in France yet, with the address (#1056)', async () => {
     const user = userEvent.setup()
     renderPage()
-    await user.click(await screen.findByRole('button', { name: /^Gemini/ }))
+    await openAssistant(user, 'Gemini')
     const app = screen.getByRole('button', { name: /L’appli Gemini/ })
-    expect(app).toHaveTextContent('Pas en France')
+    expect(app).toHaveTextContent('Pas encore en France')
     await user.click(app)
     const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveTextContent('Pas encore disponible en France')
@@ -219,21 +251,23 @@ describe('AssistantsPage', () => {
     renderPage()
     const assistants = await screen.findByRole('list', { name: 'Assistants' })
     const [, chatgpt] = within(assistants).getAllByRole('listitem')
-    await waitFor(() => expect(chatgpt).toHaveTextContent(/ChatGPT.*il y a/))
+    await waitFor(() =>
+      expect(within(chatgpt).getByRole('button')).toHaveAccessibleName(
+        'ChatGPT, connecté',
+      ),
+    )
   })
 
   it('connects ChatGPT from its mark, with the address to paste (#1055)', async () => {
     const user = userEvent.setup()
     renderPage()
-    const chatgpt = await screen.findByRole('button', { name: /^ChatGPT/ })
+    await screen.findByRole('button', { name: /^ChatGPT,/ })
     expect(
       screen.queryByRole('button', { name: 'ChatGPT sur chatgpt.com' }),
     ).toBeNull()
 
-    await user.click(chatgpt)
-    expect(chatgpt).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByText('Connecter ChatGPT')).toBeInTheDocument()
-    // Claude's ways give way to ChatGPT's.
+    await openAssistant(user, 'ChatGPT')
+    // Only ChatGPT's ways in its sheet.
     expect(
       screen.queryByRole('button', { name: /Claude sur ce Mac/ }),
     ).toBeNull()
@@ -248,19 +282,18 @@ describe('AssistantsPage', () => {
     ).toBeInTheDocument()
   })
 
-  it('opens each panel on its words, greying a switched-off module (#1054)', async () => {
+  it('lists what it can see by theme, greying a switched-off module (#1054)', async () => {
     const user = userEvent.setup()
     renderPage('claude', [
       { id: 'crypto', enabled: false },
       { id: 'salary', enabled: true },
     ] as ModuleStateDto[])
-    // Closed at first: titles and icons only.
-    const savings = await screen.findByRole('button', { name: 'Épargne' })
-    expect(savings).toHaveAttribute('aria-expanded', 'false')
+    // One row on the page, the parts in its sheet.
     expect(screen.queryByTestId('capability-crypto')).toBeNull()
-
-    await user.click(savings)
-    expect(savings).toHaveAttribute('aria-expanded', 'true')
+    await user.click(
+      await screen.findByRole('button', { name: /Ce qu’il peut voir/ }),
+    )
+    expect(screen.getByRole('region', { name: 'Épargne' })).toBeInTheDocument()
     const crypto = screen.getByTestId('capability-crypto')
     expect(crypto).toHaveAttribute('data-on', 'false')
     expect(crypto).toHaveTextContent(/^Suivre la cryptoCoupé/)
@@ -268,13 +301,11 @@ describe('AssistantsPage', () => {
       'Mets 50 € dans l’enveloppe Vacances',
     )
 
-    await user.click(screen.getByRole('button', { name: 'Papiers' }))
     expect(screen.getByTestId('capability-salary')).toHaveAttribute(
       'data-on',
       'true',
     )
     // The core is always there.
-    await user.click(screen.getByRole('button', { name: 'L’essentiel' }))
     expect(screen.getByTestId('capability-accounts')).toHaveAttribute(
       'data-on',
       'true',
@@ -282,9 +313,10 @@ describe('AssistantsPage', () => {
   })
 
   it('lists tokens and connected apps together, in plain words', async () => {
+    const user = userEvent.setup()
     renderPage()
 
-    const list = await screen.findByRole('list', { name: 'Accès actifs' })
+    const list = await openAccesses(user)
     const rows = within(list).getAllByRole('button')
     expect(rows).toHaveLength(2)
     // The last used first: the app, then the token never used.
@@ -298,7 +330,9 @@ describe('AssistantsPage', () => {
   })
 
   it('offers the connector only while remote access is on', async () => {
+    const user = userEvent.setup()
     renderPage()
+    await openAssistant(user, 'Claude')
     expect(
       await screen.findByRole('button', {
         name: /Claude sur le téléphone et claude\.ai/,
@@ -308,27 +342,35 @@ describe('AssistantsPage', () => {
 
   it('hides the connector when the server has remote access off', async () => {
     api.oAuthConsentControllerGrants.mockImplementation(() => failure(404))
+    const user = userEvent.setup()
     renderPage()
 
-    const list = await screen.findByRole('list', { name: 'Accès actifs' })
-    expect(within(list).getAllByRole('button')).toHaveLength(1)
-    expect(
-      screen.queryByRole('button', { name: /téléphone et claude\.ai/ }),
-    ).toBeNull()
     // ChatGPT has no way in without remote access; Gemini keeps its CLI.
-    expect(screen.getByRole('button', { name: /^ChatGPT/ })).toBeDisabled()
-    const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: /^Gemini/ }))
+    expect(
+      await screen.findByRole('button', { name: /^ChatGPT,/ }),
+    ).toBeDisabled()
+    await openAssistant(user, 'Gemini')
     expect(
       screen.getByRole('button', { name: 'Gemini CLI sur ce Mac' }),
     ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /L’appli Gemini/ })).toBeNull()
+    await user.keyboard('{Escape}')
+
+    await openAssistant(user, 'Claude')
+    expect(
+      screen.queryByRole('button', { name: /téléphone et claude\.ai/ }),
+    ).toBeNull()
+    await user.keyboard('{Escape}')
+
+    const list = await openAccesses(user)
+    expect(within(list).getAllByRole('button')).toHaveLength(1)
   })
 
   it('connects Claude on this Mac in steps, then shows the setup with the token once', async () => {
     const user = userEvent.setup()
     api.accessTokensControllerCreate.mockImplementation(() => createdToken())
     renderPage()
+    await openAssistant(user, 'Claude')
 
     await user.click(
       await screen.findByRole('button', { name: /Claude sur ce Mac/ }),
@@ -400,6 +442,7 @@ describe('AssistantsPage', () => {
       createdToken({ name: 'Script', scope: 'read', expiresAt: null }),
     )
     renderPage()
+    await openAssistant(user, 'Claude')
     // Not on the assistants' page any more.
     await screen.findByRole('button', { name: /Claude sur ce Mac/ })
     expect(
@@ -444,6 +487,7 @@ describe('AssistantsPage', () => {
       .mockImplementationOnce(() => createdToken())
     api.authControllerLogin.mockImplementation(() => ok({ success: true }))
     renderPage()
+    await openAssistant(user, 'Claude')
 
     await user.click(
       await screen.findByRole('button', { name: /Claude sur ce Mac/ }),
@@ -485,6 +529,7 @@ describe('AssistantsPage', () => {
   it('gives the connector address to paste in claude.ai', async () => {
     const user = userEvent.setup()
     renderPage()
+    await openAssistant(user, 'Claude')
 
     await user.click(
       await screen.findByRole('button', { name: /téléphone et claude\.ai/ }),
@@ -501,6 +546,7 @@ describe('AssistantsPage', () => {
   it('offers the Capi Skill to download, with where to install it', async () => {
     const user = userEvent.setup()
     renderPage()
+    await openAssistant(user, 'Claude')
 
     await user.click(
       await screen.findByRole('button', { name: /Le Skill Capi/ }),
@@ -521,6 +567,7 @@ describe('AssistantsPage', () => {
       ok([{ ...GRANT, skillVersion: '2026-01-02.0000000' }]),
     )
     const { unmount } = renderPage()
+    await openAssistant(user, 'Claude')
     const old = await screen.findByRole('button', {
       name: 'Le Skill Capi, à mettre à jour',
     })
@@ -535,13 +582,16 @@ describe('AssistantsPage', () => {
       ok([{ ...GRANT, skillVersion: SKILL_VERSION }]),
     )
     renderPage()
+    await openAssistant(user, 'Claude')
     expect(
       await screen.findByRole('button', { name: 'Le Skill Capi, à jour' }),
     ).toHaveTextContent('À jour')
   })
 
   it('says « Pas installé » when Claude never reported a Skill', async () => {
+    const user = userEvent.setup()
     renderPage()
+    await openAssistant(user, 'Claude')
     expect(
       await screen.findByRole('button', {
         name: 'Le Skill Capi, pas encore signalé par Claude',
@@ -583,7 +633,7 @@ describe('AssistantsPage', () => {
     )
     renderPage()
 
-    const list = await screen.findByRole('list', { name: 'Accès actifs' })
+    const list = await openAccesses(user)
     await user.click(
       within(list).getByRole('button', { name: /Claude sur Mac/ }),
     )
@@ -632,7 +682,7 @@ describe('AssistantsPage', () => {
     )
     renderPage()
 
-    const list = await screen.findByRole('list', { name: 'Accès actifs' })
+    const list = await openAccesses(user)
     await user.click(
       within(list).getByRole('button', { name: /Claude sur Mac/ }),
     )
@@ -663,7 +713,7 @@ describe('AssistantsPage', () => {
     )
     renderPage()
 
-    const list = await screen.findByRole('list', { name: 'Accès actifs' })
+    const list = await openAccesses(user)
     await user.click(within(list).getAllByRole('button')[0])
     const sheet = await screen.findByRole('dialog', { name: 'Claude' })
     expect(within(sheet).queryByRole('button', { name: 'Renommer' })).toBeNull()
@@ -679,6 +729,25 @@ describe('AssistantsPage', () => {
         expect.objectContaining({ path: { id: GRANT.id } }),
       ),
     )
+  })
+
+  it('offers this Mac first in Claude’s sheet when the page is open on a Mac', async () => {
+    const user = userEvent.setup()
+    const agent = vi
+      .spyOn(navigator, 'userAgent', 'get')
+      .mockReturnValue('Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0)')
+    Object.defineProperty(navigator, 'maxTouchPoints', {
+      configurable: true,
+      value: 0,
+    })
+    renderPage()
+    await openAssistant(user, 'Claude')
+    const ways = within(
+      screen.getByRole('region', { name: 'Connecter Claude' }),
+    ).getAllByRole('button')
+    expect(ways[0]).toHaveAccessibleName('Claude sur ce Mac, cet appareil')
+    expect(ways[1]).toHaveAccessibleName('Claude sur le téléphone et claude.ai')
+    agent.mockRestore()
   })
 
   it('says when nothing has access', async () => {

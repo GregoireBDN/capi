@@ -387,13 +387,13 @@ function SheetContent({
             // the accessory bar floating over the visible area.
             'data-[side=screen]:data-keyboard-expected:not-data-keyboard-open:data-sheet-scroll:pb-[60svh]',
             'data-[side=screen]:data-keyboard-expected:not-data-keyboard-open:[&_[data-sheet-scroll]]:pb-[60svh]',
-            'data-[side=screen]:data-keyboard-open:data-sheet-scroll:pb-[calc(var(--keyboard-accessory,0px)+1rem)]',
-            'data-[side=screen]:data-keyboard-open:[&_[data-sheet-scroll]]:pb-[calc(var(--keyboard-accessory,0px)+1rem)]',
+            'data-[side=screen]:data-keyboard-open:data-sheet-scroll:pb-[calc(var(--keyboard-accessory,0px)+var(--dock-room-typing,1rem))]',
+            'data-[side=screen]:data-keyboard-open:[&_[data-sheet-scroll]]:pb-[calc(var(--keyboard-accessory,0px)+var(--dock-room-typing,1rem))]',
 
             // A stepped editor's bottom pill (`SheetStepNav`, #891): what
-            // scrolls ends clear of it.
-            'has-[[data-slot=sheet-step-nav]]:not-data-keyboard-open:[&_[data-sheet-scroll]]:pb-[calc(96px+env(safe-area-inset-bottom))]',
-            'has-[[data-slot=sheet-step-nav]]:not-data-keyboard-open:data-sheet-scroll:pb-[calc(96px+env(safe-area-inset-bottom))]',
+            // scrolls ends clear of it (and of a `SheetDock`, #1212).
+            'has-[[data-slot=sheet-step-nav]]:not-data-keyboard-open:[&_[data-sheet-scroll]]:pb-[calc(var(--dock-room,96px)+env(safe-area-inset-bottom))]',
+            'has-[[data-slot=sheet-step-nav]]:not-data-keyboard-open:data-sheet-scroll:pb-[calc(var(--dock-room,96px)+env(safe-area-inset-bottom))]',
 
             // Side: Center (#394): a modal in the middle of the page, built
             // like a dialog (`DialogContent`), as tall as its content up to

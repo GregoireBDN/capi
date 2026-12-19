@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1824, "lines": 272128 },
+  "sources": { "files": 1829, "lines": 273030 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -370,7 +370,7 @@
       "apps/api/src/documents/documents.service.ts": 533,
       "apps/web/src/components/transactions/TransactionFilters.tsx": 509,
       "apps/web/src/components/payslips/PayslipEditor.tsx": 491,
-      "apps/web/src/components/categories/CategoryPicker.tsx": 515,
+      "apps/web/src/components/categories/CategoryPicker.tsx": 508,
       "apps/web/src/components/crypto/CryptoSourceFields.tsx": 484,
       "apps/mcp/src/tools/envelope-writes.ts": 487,
       "apps/web/src/components/documents/DocumentsPage.tsx": 444,
@@ -965,7 +965,7 @@
       }
     },
     "complex": {
-      "count": 133,
+      "count": 132,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1220,10 +1220,7 @@
         "apps/web/src/lib/pwa/install-decision.ts decideInstallPrompt": [18],
         "packages/ui/src/components/calendar.tsx CalendarDayButton": [17],
         "packages/ui/src/components/date-field.tsx DateFieldPanel": [16],
-        "packages/ui/src/components/item-list.tsx ItemListRow": [18],
-        "packages/ui/src/components/sheet-steps.tsx SheetSteps › map callback": [
-          20
-        ]
+        "packages/ui/src/components/item-list.tsx ItemListRow": [18]
       }
     }
   },
@@ -2023,5 +2020,5 @@
     }
   },
   "updatedOn": "2026-12-19",
-  "updatedAt": "8c85873"
+  "updatedAt": "3132273"
 }
