@@ -139,6 +139,8 @@ export function SheetStepNav({
         className={cn(
           'pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2',
           'px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]',
+          // On the narrowest phones, room for each step's 44px target.
+          'max-[359px]:px-2',
         )}
       >
         {/* A step's own tools (`SheetDock`), above the pill: they stay
@@ -153,6 +155,7 @@ export function SheetStepNav({
             // Gone while the keyboard is open (the owner, 2026-12-12, #1041):
             // one can't move between steps then, and it hid what is typed.
             'group-data-keyboard-open/sheet:hidden',
+            'max-[359px]:gap-0 max-[359px]:p-1',
           )}
         >
           <Button
