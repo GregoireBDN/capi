@@ -9,32 +9,19 @@ import {
   Meter,
 } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
-import {
-  CalendarRangeIcon,
-  CalendarDaysIcon,
-  ChevronRightIcon,
-} from 'lucide-react'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { CalendarRangeIcon, NotebookPenIcon } from 'lucide-react'
 import type { YearReviewDto } from '#/api/types.gen'
-import { PageHeader } from '#/components/app-shell'
+import { menuPageLead, PageHeader } from '#/components/app-shell'
 import { SpendingCategoryIcon, OTHER_COLOR } from '#/components/spending'
 import { formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
-import { currentMonth, formatMonth, shiftMonth } from '#/lib/calendar'
 import { ROUTES } from '#/lib/routes'
-import { YearTitleKeys } from '#/components/month'
-import { GapBars, ReviewModeTile, SectionTitle } from '#/components/shared'
+import { MonthTitleLabel, YearTitleKeys } from '#/components/month'
+import { GapBars, SectionTitle } from '#/components/shared'
 import { yearReviewQuery } from './queries'
 import { Increase, Tiles } from './YearCards'
 import { MonthGrid } from './MonthGrid'
-
-/** The month the « ‹ » goes back to: last month this year, December before. */
-function monthOf(year: number): { month?: string } {
-  const fallback = shiftMonth(currentMonth(), -1)
-  const fallbackYear = Number(fallback.slice(0, 4))
-  if (year === fallbackYear) return {}
-  return { month: year < fallbackYear ? `${year}-12` : currentMonth() }
-}
 
 export interface YearReviewPageProps {
   /** The year asked for; the API's default year when absent. */
@@ -56,23 +43,26 @@ export function YearReviewPage({ year, onYearChange }: YearReviewPageProps) {
   const today = new Date()
   const currentYear = today.getFullYear()
   const shown = year ?? data?.period.year ?? currentYear
+  const navigate = useNavigate()
 
   return (
     <div className="@container space-y-6">
       {/* The same head as « Bilan » (owner, 2026-12-18): the menu's icon
-          on a blue tile, the year under the title, ‹ › at the end. */}
+          on a blue tile with its « ‹ » back to the menu, the year under the
+          title opening the month's picker (a month leaves the year, owner's
+          « A · Dans le choix du mois »), ‹ › at the end. */}
       <PageHeader
         title="Bilan"
-        leading={
-          <ReviewModeTile
-            mode="year"
-            link={{ to: ROUTES.monthReview, search: monthOf(shown) }}
-          />
-        }
+        {...menuPageLead(<NotebookPenIcon />)}
         description={
-          <span className="text-primary text-sm font-semibold md:text-base">
-            Année {shown}
-          </span>
+          <MonthTitleLabel
+            month={`${shown}-01`}
+            label={`Année ${shown}`}
+            onMonthChange={(month) =>
+              void navigate({ to: ROUTES.monthReview, search: { month } })
+            }
+            wholeYear={{ selected: true, onSelect: onYearChange }}
+          />
         }
         trailing={
           <YearTitleKeys
@@ -116,10 +106,6 @@ export function YearReviewPage({ year, onYearChange }: YearReviewPageProps) {
       ) : (
         <div className="space-y-4">
           <SavedAnswer data={data} />
-          {/* The way back to the month, the mirror of Bilan's « L’année »
-              card (owner, 2026-12-18: the pill above the head was « trop
-              collé au header »). */}
-          <MonthCard year={shown} />
           <MonthBars data={data} />
           <Categories data={data} />
           {data.biggestIncrease && (
@@ -173,31 +159,6 @@ function SavedAnswer({ data }: { data: YearReviewDto }) {
           }`}
       </p>
     </section>
-  )
-}
-
-/** « Novembre 2026 › »: back to the month the year was opened from. */
-function MonthCard({ year }: { year: number }) {
-  const search = monthOf(year)
-  const month = search.month ?? shiftMonth(currentMonth(), -1)
-  return (
-    <Link
-      to={ROUTES.monthReview}
-      search={search}
-      aria-label={`Bilan de ${formatMonth(month)}`}
-      className="card-surface rounded-card focus-visible:ring-ring/50 flex min-h-11 items-center gap-3 p-4 outline-none focus-visible:ring-[3px]"
-    >
-      <span className="bg-primary text-primary-foreground grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-[1.1rem]">
-        <CalendarDaysIcon aria-hidden />
-      </span>
-      <span className="flex-1 font-semibold capitalize">
-        {formatMonth(month)}
-      </span>
-      <ChevronRightIcon
-        aria-hidden
-        className="text-muted-foreground size-5 shrink-0"
-      />
-    </Link>
   )
 }
 

@@ -402,6 +402,57 @@ describe.skipIf(!process.env.DATABASE_URL)(
       })
     })
 
+    it('gives a capture key the same answer for a payment already imported and a new one', async () => {
+      await withFixture(async ({ tx, phone, checking }) => {
+        const [statement] = await tx
+          .insert(importsTable)
+          .values({
+            accountId: checking,
+            source: 'cic_csv',
+            fileName: 'releve-fictif.csv',
+            fileHash: 'e'.repeat(64),
+          })
+          .returning({ id: importsTable.id })
+        await tx.insert(transactionsTable).values({
+          importId: statement.id,
+          accountId: checking,
+          bookingDate: '2026-11-11',
+          amountCents: -1290,
+          rawLabel: 'PAIEMENT CB 1011 PARIS LIBRAIRIE EXEMPLE',
+          kind: 'expense',
+          dedupeHash: `test:${crypto.randomUUID()}`,
+        })
+        // Already in Capi (the statement's row) and new: same answer.
+        const there = await phone.note(
+          {
+            text: 'Mardi 10 novembre\nLIBRAIRIE EXEMPLE -12,90 €',
+            source: 'screenshot',
+          },
+          NOW,
+          true,
+        )
+        const fresh = await phone.note(
+          {
+            text: 'Mardi 10 novembre\nLIBRAIRIE EXEMPLE -13,90 €',
+            source: 'screenshot',
+          },
+          NOW,
+          true,
+        )
+        expect(there).toEqual(fresh)
+        expect(there).toEqual({
+          id: null,
+          noted: '1 paiement reçu',
+          skipped: 0,
+          unreadable: [],
+        })
+        // The duplicate check itself is unchanged: only the new one is written.
+        expect(
+          (await lines(tx)).filter((line) => line.source === 'screenshot'),
+        ).toEqual([expect.objectContaining({ amountCents: -1390 })])
+      })
+    })
+
     it('notes a receipt photo as one line and lists what it could not read', async () => {
       await withFixture(async ({ tx, phone }) => {
         const result = await phone.note(

@@ -76,15 +76,32 @@ function imageNoted(
   if (created > 0 && skipped > 0) {
     parts.push(plural(skipped, 'déjà noté', 'déjà notés'))
   }
-  if (unreadable.length > 0) {
-    const quoted = unreadable
-      .slice(0, UNREADABLE_SHOWN)
-      .map((line) => `«\u00a0${line}\u00a0»`)
-      .join(', ')
-    const more = unreadable.length > UNREADABLE_SHOWN ? '…' : ''
-    parts.push(`Illisible : ${quoted}${more}`)
-  }
+  parts.push(...unreadablePart(unreadable))
   return parts.join(' · ')
+}
+
+/** The lines of an image that gave no payment, quoted for the phone. */
+function unreadablePart(unreadable: readonly string[]): string[] {
+  if (unreadable.length === 0) return []
+  const quoted = unreadable
+    .slice(0, UNREADABLE_SHOWN)
+    .map((line) => `«\u00a0${line}\u00a0»`)
+    .join(', ')
+  const more = unreadable.length > UNREADABLE_SHOWN ? '…' : ''
+  return [`Illisible : ${quoted}${more}`]
+}
+
+/**
+ * What a capture key learns after an image (#1224): how many payments the
+ * text gave, never which were already in Capi. The key reads nothing, so
+ * « déjà noté » or a row id would tell it whether a payment of that amount
+ * is there around that day.
+ */
+function blindNoted(read: number, unreadable: readonly string[]): string {
+  return [
+    plural(read, 'paiement reçu', 'paiements reçus'),
+    ...unreadablePart(unreadable),
+  ].join(' · ')
 }
 
 /**
@@ -104,12 +121,17 @@ export class PhoneCaptureService {
     return this.database.db
   }
 
+  /**
+   * `blind`: the caller is a capture key (#1224), which reads nothing, so
+   * an image's answer never says which payments were already there.
+   */
   async note(
     dto: PhoneCaptureDto,
     now: Date = new Date(),
+    blind = false,
   ): Promise<PhoneCaptureResultDto> {
     if (dto.source === 'screenshot' || dto.source === 'photo') {
-      return this.noteImage(dto.text, dto.source, now)
+      return this.noteImage(dto.text, dto.source, { now, blind })
     }
     if (dto.text.length > PHONE_TEXT_MAX) {
       throw new BadRequestException(PHONE_ERRORS.TOO_LONG)
@@ -165,7 +187,7 @@ export class PhoneCaptureService {
   private async noteImage(
     text: string,
     sent: ImageSource,
-    now: Date,
+    { now, blind }: { now: Date; blind: boolean },
   ): Promise<PhoneCaptureResultDto> {
     const reading = readImageText(text, sent, parisToday(now))
     if (reading.payments.length === 0) {
@@ -186,6 +208,14 @@ export class PhoneCaptureService {
       throw new BadRequestException(PHONE_ERRORS.AMOUNT)
     }
     const { created, skipped } = await this.capture.captureNew(lines, now)
+    if (blind) {
+      return {
+        id: null,
+        noted: blindNoted(lines.length, reading.unreadable),
+        skipped: 0,
+        unreadable: reading.unreadable,
+      }
+    }
     return {
       id: created[0] ?? null,
       noted: imageNoted(
