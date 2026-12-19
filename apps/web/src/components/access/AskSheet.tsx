@@ -12,7 +12,7 @@ import type { ReactElement, ReactNode } from 'react'
 import { toast } from 'sonner'
 import { ASSISTANTS } from './assistants'
 import type { AssistantId } from './assistants'
-import { AssistantMark } from './AssistantsCard'
+import { AssistantLogo } from './AssistantLogo'
 import { askLabel, askLinks, askText, isMac } from './ask-phrases'
 import type { AskContext, AskPhraseId } from './ask-phrases'
 import { writeClipboard } from './CopyBlock'
@@ -145,7 +145,7 @@ function AskKey({
     'track-surface focus-visible:ring-ring/50 flex min-h-[60px] flex-1 items-center gap-3 rounded-[14px] px-3 text-[17px] font-semibold outline-none focus-visible:ring-3'
   const body = (
     <>
-      <AssistantMark id={id} />
+      <AssistantLogo id={id} size="sm" />
       <span className="min-w-0 flex-1 text-left">{label}</span>
       {note && (
         <span className="text-muted-foreground text-[14px] font-normal">
