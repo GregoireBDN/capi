@@ -86,7 +86,24 @@ export function SuggestionsSection({
       id="suggestions-title"
       section={section}
       hint="Vus plusieurs fois, à confirmer"
-      end={<BandCount value={suggestions.length} label="nouveaux" />}
+      end={
+        // « Tout confirmer » in the band (the owner, 2026-12-19): the
+        // whole card's action, at its head; the count otherwise.
+        confident.length > 0 ? (
+          <button
+            type="button"
+            disabled={confirmAll.isPending}
+            onClick={() => confirmAll.mutate()}
+            aria-label={`Tout confirmer (${confident.length})`}
+            className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-white/22 px-3 text-[0.6875rem] font-bold whitespace-nowrap text-white outline-none hover:bg-white/30 focus-visible:ring-[3px] focus-visible:ring-white/60 disabled:opacity-60 [&_svg]:size-3.5"
+          >
+            <CheckCheckIcon aria-hidden="true" />
+            <span aria-hidden="true">Tout confirmer</span>
+          </button>
+        ) : (
+          <BandCount value={suggestions.length} label="nouveaux" />
+        )
+      }
     >
       <div className="space-y-1.5">
         <ul aria-label="Suggestions" className="space-y-0.5">
@@ -105,40 +122,16 @@ export function SuggestionsSection({
             </li>
           ))}
         </ul>
-        {/* The card's foot (the owner found the two keys badly
-            placed): two equal keys across, the list's own grey and the
-            section's colour, nothing when there is nothing to do. */}
-        {(hidden > 0 || confident.length > 0) && (
-          <div className="flex flex-wrap gap-1.5">
-            {hidden > 0 && (
-              <button
-                type="button"
-                onClick={() => setShowAll(true)}
-                className="bg-muted/60 hover:bg-muted focus-visible:ring-ring/50 flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[0.875rem] px-3 text-[0.75rem] font-semibold outline-none focus-visible:ring-[3px] [&_svg]:size-4"
-              >
-                <ChevronDownIcon aria-hidden="true" />
-                {plural(hidden, 'autre', 'autres')}
-              </button>
-            )}
-            {confident.length > 0 && (
-              <button
-                type="button"
-                disabled={confirmAll.isPending}
-                onClick={() => confirmAll.mutate()}
-                aria-label={`Tout confirmer (${confident.length})`}
-                className="focus-visible:ring-ring/50 flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[0.875rem] px-3 text-[0.75rem] font-semibold outline-none focus-visible:ring-[3px] disabled:opacity-60 [&_svg]:size-4"
-                style={{
-                  background: `color-mix(in oklab, ${section.color} 14%, transparent)`,
-                  color: `color-mix(in oklab, ${section.color} 85%, var(--foreground))`,
-                }}
-              >
-                <CheckCheckIcon aria-hidden="true" />
-                <span aria-hidden="true">
-                  Tout confirmer · {confident.length}
-                </span>
-              </button>
-            )}
-          </div>
+        {/* « N autres » at the card's foot, across (2026-12-19). */}
+        {hidden > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowAll(true)}
+            className="bg-muted/60 hover:bg-muted focus-visible:ring-ring/50 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[0.875rem] px-3 text-[0.75rem] font-semibold whitespace-nowrap outline-none focus-visible:ring-[3px] [&_svg]:size-4"
+          >
+            <ChevronDownIcon aria-hidden="true" />
+            {plural(hidden, 'autre', 'autres')}
+          </button>
         )}
       </div>
       <DecisionSheet

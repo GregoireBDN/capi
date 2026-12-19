@@ -129,10 +129,7 @@ function SectionSplit({ parts }: { parts: readonly RecurringPart[] }) {
     return arc
   })
   return (
-    <div
-      className="mt-3 flex items-center gap-3"
-      data-slot="section-split"
-    >
+    <div className="mt-3 flex items-center gap-3" data-slot="section-split">
       <svg
         aria-hidden="true"
         viewBox="0 0 40 40"
