@@ -1,10 +1,10 @@
-import { AnswerFigure, IconDisc, Legend, SplitBar } from '@capi/ui'
 import type { RecurringItemDto } from '#/api/types.gen'
-import { formatCents, formatWholeEuros } from '#/lib/money'
+import { useId } from 'react'
+import { formatWholeEuros } from '#/lib/money'
+import { sectionHeadingId } from './RecurringList'
+import { walletFill } from './wallet'
+import { SECTIONS } from './sections'
 import type { RecurringGroups } from './format'
-import { formatDayMonth, upcomingDebits } from './format'
-import { NO_CATEGORY } from '#/components/categories'
-import { SECTION_COLORS } from './SectionTiles'
 
 export interface RecurringPart {
   key: 'subscriptions' | 'fixed' | 'variable'
@@ -13,20 +13,6 @@ export interface RecurringPart {
   /** Yearly / 12, rounded: what the section header shows. */
   monthlyCents: number
 }
-
-/** The section of each part of the total (#767). */
-const PART_SECTIONS = {
-  subscriptions: 'subscription',
-  fixed: 'fixed',
-  variable: 'variable',
-} as const
-
-/** Each part's name in the bar's legend: the sections' titles, short. */
-const PART_LABELS = {
-  subscriptions: 'Abonnements',
-  fixed: 'Fixes',
-  variable: 'Variables',
-} as const
 
 /** Items still counted: active and not cancelled as of today. */
 export function countedItems(items: readonly RecurringItemDto[]) {
@@ -60,83 +46,208 @@ function recurringParts(groups: RecurringGroups): RecurringPart[] {
 }
 
 /**
- * The page's answer (#545, the owner's « A · Barres »): what the recurring
- * debits cost each month, the sum of its sections' headers, then the debits
- * expected over the next 30 days as a strip of monograms and dates (a
- * cancelled item stops before its end date). Recurring incomes have their
- * own section. Hidden while no debit is counted (no block of 0,00 €).
+ * The page's answer (#545): what the recurring debits cost each month
+ * (the sum of its sections' bands) in the middle of a ring of their
+ * colours (a gauge), what that makes in a year, and a tile per section;
+ * no next debit (the dashboard tells it). Hidden while
+ * no debit is counted (no ring of 0 €).
  */
-export function RecurringSummary({
-  groups,
-  items,
-  today,
-}: {
-  groups: RecurringGroups
-  items: readonly RecurringItemDto[]
-  today: string
-}) {
+export function RecurringSummary({ groups }: { groups: RecurringGroups }) {
   const parts = recurringParts(groups)
   if (parts.length === 0) return null
   const monthlyCents = parts.reduce((sum, part) => sum + part.monthlyCents, 0)
-  const upcoming = upcomingDebits(items, today)
-
+  const yearlyCents = parts.reduce((sum, part) => sum + part.yearlyCents, 0)
+  // The biggest part lends its colour to the halo.
+  const lead = parts.reduce((big, part) =>
+    part.monthlyCents > big.monthlyCents ? part : big,
+  )
   return (
-    <AnswerFigure label="Chaque mois" value={formatCents(monthlyCents)}>
-      {parts.length > 1 && (
-        // The three parts in their colours (#767), like the sections below,
-        // named under the bar (E: every bar has its legend, #1096).
-        <div className="space-y-2">
-          <SplitBar
-            parts={parts.map((part) => ({
-              key: part.key,
-              value: part.monthlyCents,
-              color: SECTION_COLORS[PART_SECTIONS[part.key]],
-            }))}
-          />
-          <Legend
-            className="gap-x-4"
-            items={parts.map((part) => ({
-              key: part.key,
-              label: PART_LABELS[part.key],
-              color: SECTION_COLORS[PART_SECTIONS[part.key]],
-              amount: formatWholeEuros(part.monthlyCents),
-            }))}
-          />
+    // « 4 · Jauge » with the Néon's halo (2026-12-19): a half ring of the
+    // sections' colours, the total under its arch, a tile per section.
+    <section
+      data-slot="answer-figure"
+      aria-label="Chaque mois"
+      className="space-y-4"
+    >
+      <div className="relative mx-auto aspect-[40/22] w-full max-w-[16rem]">
+        <SectionGauge parts={parts} glow={PART_SECTIONS[lead.key].color} />
+        <div className="absolute inset-x-0 bottom-0 text-center">
+          <span className="font-figure block text-[2.625rem] leading-none whitespace-nowrap max-[359px]:text-[2.25rem]">
+            {formatWholeEuros(monthlyCents)}
+          </span>
+          <span className="text-muted-foreground mt-1 block text-[0.625rem] whitespace-nowrap">
+            par mois ·{' '}
+            <span className="text-foreground font-semibold tabular-nums">
+              {formatWholeEuros(yearlyCents)}
+            </span>{' '}
+            par an
+          </span>
         </div>
-      )}
-      {upcoming.length > 0 && (
-        // Scrolls inside the card, never the page (320px). `relative` keeps
-        // each item's `sr-only` text inside the scroller: positioned against
-        // the card, it widened the page (586px at 320px, #684).
-        <ol
-          aria-label="Prochains prélèvements"
-          className="relative -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1"
-        >
-          {upcoming.map(({ key, date, item, last }) => (
-            <li
-              key={key}
-              // A white chip on the page (E: no grey wells, #1096).
-              className="card-surface flex shrink-0 flex-col items-center gap-1 rounded-xl px-2 py-1.5"
+      </div>
+      <SectionTiles parts={parts} total={monthlyCents} />
+    </section>
+  )
+}
+
+/** Each part's section on the page, for its colour and anchor. */
+const PART_SECTIONS = {
+  subscriptions: SECTIONS.subscription,
+  fixed: SECTIONS.fixed,
+  variable: SECTIONS.variable,
+} as const
+
+/** A tile's name: short, so it stays whole on a 320px phone. */
+const TILE_LABELS = {
+  subscriptions: 'Abonnements',
+  fixed: 'Charges fixes',
+  variable: 'Variables',
+} as const
+
+/** The ring's radius: its circumference is 100, so a share is a length. */
+const RING_RADIUS = 15.915
+/** Room left between two arcs, out of 100. */
+const RING_GAP = 1.2
+/** The gauge is the top half of the ring: 50 of its 100. */
+const HALF = 50
+const RING_WIDTH = 5.5
+
+/**
+ * The gauge: a half ring from left to right over the top, one arc per
+ * section as long as its share, a gap between.
+ */
+function SectionGauge({
+  parts,
+  glow,
+}: {
+  parts: readonly RecurringPart[]
+  /** The Néon's halo, in the biggest section's colour. */
+  glow: string
+}) {
+  const id = useId()
+  const total = Math.max(
+    1,
+    parts.reduce((sum, part) => sum + part.monthlyCents, 0),
+  )
+  const gap = parts.length > 1 ? RING_GAP : 0
+  let start = 0
+  const arcs = parts.map((part, index) => {
+    const share = (part.monthlyCents / total) * HALF
+    // A gap after each arc but the last, so both ends of the gauge stay
+    // square.
+    const room = index < parts.length - 1 ? gap : 0
+    const arc = { key: part.key, start, length: Math.max(1.5, share - room) }
+    start += share
+    return arc
+  })
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 40 22"
+      data-slot="section-gauge"
+      className="relative size-full overflow-visible"
+      style={{
+        filter: `drop-shadow(0 0.5rem 1.25rem color-mix(in oklab, ${glow} 45%, transparent))`,
+      }}
+    >
+      <defs>
+        {/* Each arc lighter at its start, deeper at its end. */}
+        {arcs.map((arc) => {
+          const color = PART_SECTIONS[arc.key].color
+          return (
+            <linearGradient
+              key={arc.key}
+              id={`${id}-${arc.key}`}
+              x1="0"
+              y1="0"
+              x2="1"
+              y2="1"
             >
-              <IconDisc
-                color={item.categoryColor ?? NO_CATEGORY}
-                monogram={item.name}
-                size="sm"
+              <stop
+                offset="0"
+                style={{
+                  stopColor: `color-mix(in oklab, ${color} 65%, white)`,
+                }}
               />
-              <span className="text-muted-foreground text-xs whitespace-nowrap tabular-nums">
-                {/* The year is never needed within 30 days. */}
-                {formatDayMonth(date, date)}
+              <stop
+                offset="1"
+                style={{
+                  stopColor: `color-mix(in oklab, ${color} 85%, black)`,
+                }}
+              />
+            </linearGradient>
+          )
+        })}
+      </defs>
+      {arcs.map((arc) => (
+        <circle
+          key={arc.key}
+          cx="20"
+          cy="20"
+          r={RING_RADIUS}
+          fill="none"
+          strokeWidth={RING_WIDTH}
+          stroke={`url(#${id}-${arc.key})`}
+          strokeDasharray={`${arc.length} ${100 - arc.length}`}
+          strokeDashoffset={-(HALF + arc.start)}
+        />
+      ))}
+    </svg>
+  )
+}
+
+/**
+ * A tile per section under the gauge, side by side: its share on a square
+ * of its band's fill, its name and its amount a month; a tap scrolls to
+ * that section's card.
+ */
+function SectionTiles({
+  parts,
+  total,
+}: {
+  parts: readonly RecurringPart[]
+  total: number
+}) {
+  return (
+    <ul className="flex gap-2">
+      {parts.map((part) => {
+        const section = PART_SECTIONS[part.key]
+        const share = Math.round((part.monthlyCents / Math.max(1, total)) * 100)
+        return (
+          <li key={part.key} className="min-w-0 flex-1">
+            <a
+              href={`#${sectionHeadingId(section.title)}`}
+              aria-label={`${section.title} : ${formatWholeEuros(part.monthlyCents)} par mois, ${share} %`}
+              className="focus-visible:ring-ring/50 block min-w-0 rounded-[1.125rem] p-2.5 text-white outline-none focus-visible:ring-[3px] active:scale-[0.98] motion-safe:transition-transform"
+              style={{
+                background: walletFill(section.color),
+                boxShadow: `0 0.6rem 1.2rem -0.7rem color-mix(in oklab, ${section.color} 80%, transparent)`,
+              }}
+            >
+              {/* « 2 · Tuiles couleur » (2026-12-19): its band's fill, icon
+                  and share, then its name and amount. */}
+              <span
+                aria-hidden="true"
+                className="flex items-center justify-between gap-2"
+              >
+                <span className="grid size-7 shrink-0 place-items-center rounded-[0.5rem] bg-white/20 [&_svg]:size-4">
+                  {section.icon}
+                </span>
+                <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[0.5625rem] font-bold tabular-nums">
+                  {share} %
+                </span>
               </span>
-              <span className="sr-only">
-                {item.name}
-                {last ? ' · dernière échéance' : ''} ·{' '}
-                {item.amountType === 'variable' ? 'environ ' : ''}
-                {formatCents(item.typicalAmountCents)}
+              <span aria-hidden="true" className="mt-2 block min-w-0">
+                <span className="block truncate text-[0.625rem] text-white/90">
+                  {TILE_LABELS[part.key]}
+                </span>
+                <span className="font-figure block text-[1.5rem] leading-none whitespace-nowrap">
+                  {formatWholeEuros(part.monthlyCents)}
+                </span>
               </span>
-            </li>
-          ))}
-        </ol>
-      )}
-    </AnswerFigure>
+            </a>
+          </li>
+        )
+      })}
+    </ul>
   )
 }

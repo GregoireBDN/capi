@@ -6,7 +6,6 @@ import {
   EmptyState,
   Skeleton,
   Spinner,
-  cn,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -25,7 +24,6 @@ import { PageHeader, PageTile } from '#/components/app-shell'
 import { plural } from '#/lib/plural'
 import { categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
-import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
 import { groupItems, todayInParis } from './format'
 import {
   afterRecurringChanged,
@@ -35,16 +33,11 @@ import {
 } from './queries'
 import { AddPrepaidSheet } from './AddPrepaidSheet'
 import { AddSubscriptionSheet } from './AddSubscriptionSheet'
-import { CollapsedSection, EndedSection } from './EndedSection'
-import { RecurringAvatar } from './RecurringAvatar'
 import { EndRecurringSheet } from './EndRecurringSheet'
 import { RecurringEditor } from './RecurringEditor'
-import { monthlyShare, RecurringList } from './RecurringList'
-import { RenewalReminders } from './RenewalReminders'
-import { SECTION_COLORS } from './SectionTiles'
+import { monthlyShare } from './RecurringList'
+import { RecurringZones } from './RecurringZones'
 import { countedItems, RecurringSummary } from './RecurringSummary'
-import { UnfollowedSection } from './UnfollowedSection'
-import { SuggestionsSection } from './SuggestionsSection'
 
 function PageSkeleton() {
   return (
@@ -204,98 +197,16 @@ export function SubscriptionsPage() {
 
       {groups && !empty && (
         <>
-          <RecurringSummary
+          <RecurringSummary groups={groups} />
+
+          <RecurringZones
             groups={groups}
             items={list.data ?? []}
             today={today}
-          />
-
-          <RenewalReminders
-            items={list.data ?? []}
-            today={today}
+            maxMonthlyCents={maxMonthlyCents}
+            onEdit={setEditing}
             onEnd={setEnding}
           />
-
-          {groups.suggestions.length > 0 && (
-            <SuggestionsSection
-              suggestions={groups.suggestions}
-              onEdit={setEditing}
-            />
-          )}
-
-          <UnfollowedSection today={today} />
-
-          {confirmedCount > 0 && (
-            <section aria-label="Opérations récurrentes" className="space-y-5">
-              <RecurringList
-                title="Abonnements"
-                color={SECTION_COLORS.subscription}
-                items={groups.subscriptions}
-                today={today}
-                onEdit={setEditing}
-                maxMonthlyCents={maxMonthlyCents}
-              />
-              <RecurringList
-                title="Autres charges fixes"
-                color={SECTION_COLORS.fixed}
-                items={groups.fixed}
-                today={today}
-                onEdit={setEditing}
-                maxMonthlyCents={maxMonthlyCents}
-              />
-              <RecurringList
-                title="Charges variables"
-                color={SECTION_COLORS.variable}
-                items={groups.variable}
-                today={today}
-                onEdit={setEditing}
-                maxMonthlyCents={maxMonthlyCents}
-              />
-              <RecurringList
-                title="Revenus récurrents"
-                items={groups.incomes}
-                today={today}
-                onEdit={setEditing}
-              />
-            </section>
-          )}
-
-          <EndedSection
-            items={groups.ended}
-            today={today}
-            onEdit={setEditing}
-          />
-
-          {groups.dismissed.length > 0 && (
-            <CollapsedSection
-              title="Ignorés"
-              count={groups.dismissed.length}
-              countLabel="éléments ignorés"
-            >
-              <ul className={ROW_LIST}>
-                {groups.dismissed.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      aria-label={`Modifier ${item.name}`}
-                      className={cn(
-                        ROW_BUTTON,
-                        'flex min-w-0 items-center gap-3 px-3 py-2',
-                      )}
-                      onClick={() => setEditing(item)}
-                    >
-                      <span className="opacity-60 grayscale">
-                        <RecurringAvatar item={item} today={today} />
-                      </span>
-                      <span className="text-muted-foreground min-w-0 flex-1 truncate">
-                        {item.name}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </CollapsedSection>
-          )}
         </>
       )}
 

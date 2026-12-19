@@ -212,25 +212,36 @@ describe('SubscriptionsPage', () => {
 
   it('answers with the monthly total, the sum of its sections (#545)', async () => {
     renderPage()
-    const answer = (await screen.findByText('Chaque mois')).closest(
-      '[data-slot="answer-figure"]',
-    )!
+    const answer = await screen.findByRole('region', { name: 'Chaque mois' })
     // Streamflix (12,99 €) + Cotisation carte (48 € a year); the inactive
     // item, the suggestions and the incomes are left out. The big figure
     // shows whole euros (#1162): 16,99 € reads 17 €.
     expect(text(answer.textContent)).toContain('17 €')
+    // Each section's band says what it costs a month (#1218).
     expect(
       text(
-        screen.getByRole('heading', { name: 'Abonnements', level: 3 })
-          .parentElement!.textContent,
+        screen
+          .getByRole('heading', { name: 'Abonnements', level: 3 })
+          .closest('div')!.textContent,
       ),
     ).toContain('12,99 € par mois')
     expect(
       text(
-        screen.getByRole('heading', { name: 'Autres charges fixes', level: 3 })
-          .parentElement!.textContent,
+        screen
+          .getByRole('heading', { name: 'Charges fixes', level: 3 })
+          .closest('div')!.textContent,
       ),
     ).toContain('4,00 € par mois')
+    // In a gauge of the sections' colours, a tile per section under it, a
+    // link to its card.
+    expect(answer.querySelector('[data-slot="section-gauge"]')).not.toBeNull()
+    expect(
+      screen.getByRole('link', {
+        name: /^Abonnements : 13\s€ par mois, \d+\s%$/,
+      }),
+    ).toHaveAttribute('href', '#recurring-abonnements')
+    // A global view: no next debit under the total (2026-12-19).
+    expect(text(answer.textContent)).not.toContain('Prochain')
     // No button to start the detection: it runs after every import.
     expect(
       screen.queryByRole('button', { name: 'Analyser mes opérations' }),
@@ -264,10 +275,13 @@ describe('SubscriptionsPage', () => {
     // One short line; the price change is an arrow, named for screen
     // readers, and in words in the editor (#545).
     expect(text(row.textContent)).toContain('dans 5 jours')
-    // Its initial on its category's colour heads the row (#545).
-    const monogram = row.querySelector<HTMLElement>('[data-slot="icon-disc"]')!
-    expect(monogram).toHaveTextContent('S')
-    expect(monogram.style.backgroundColor).toBe('rgb(124, 58, 237)')
+    // In its section's card (« A · Une carte par section »), a band of
+    // the section's colour above the rows.
+    const band = row.closest<HTMLElement>('[data-band]')!
+    expect(band).toHaveAttribute('data-band', 'Abonnements')
+    expect(band.querySelector<HTMLElement>('div')!.style.background).toContain(
+      'var(--chart-7)',
+    )
 
     const yearly = screen.getByRole('button', {
       name: 'Modifier Cotisation carte',
@@ -278,17 +292,6 @@ describe('SubscriptionsPage', () => {
       name: 'Modifier Vidéo Exemple',
     })
     expect(inactive.textContent).toContain('Inactif')
-  })
-
-  it('shows the debits of the next 30 days', async () => {
-    renderPage()
-    const timeline = await screen.findByRole('list', {
-      name: 'Prochains prélèvements',
-    })
-    expect(text(timeline.textContent)).toContain('11 nov.Streamflix')
-    // Yearly (March) and inactive items are not expected in the window.
-    expect(timeline).not.toHaveTextContent('Cotisation carte')
-    expect(timeline).not.toHaveTextContent('Vidéo Exemple')
   })
 
   it('shows a prepaid plan monthly, and its renewal to keep or cancel (#314)', async () => {
@@ -314,7 +317,10 @@ describe('SubscriptionsPage', () => {
       ok({ ...plan, renewalReminder: false }),
     )
     renderPage()
-    const row = await screen.findByRole('button', {
+    const subscriptionsCard = await screen.findByRole('region', {
+      name: 'Abonnements',
+    })
+    const row = within(subscriptionsCard).getByRole('button', {
       name: 'Modifier Hébergeur Exemple',
     })
     expect(text(row.textContent)).toContain('Hébergeur Exemple7,50 €')
@@ -324,22 +330,20 @@ describe('SubscriptionsPage', () => {
       'data-progress',
       '0.98',
     )
-    // The renewal is among the upcoming debits.
-    const timeline = screen.getByRole('list', {
-      name: 'Prochains prélèvements',
-    })
-    expect(timeline).toHaveTextContent('Hébergeur Exemple')
 
+    // « À traiter »: its card, the row and its two keys under it.
     const reminders = screen.getByRole('region', { name: 'À renouveler' })
-    expect(text(reminders.textContent)).toContain(
-      'Hébergeur Exemple se renouvelle dans 14 jours',
-    )
-    expect(text(reminders.textContent)).toContain('180,00 € pour 24 mois')
-    // One row: a tap opens « Garder » and « Résilier ».
+    expect(text(reminders.textContent)).toContain('Hébergeur Exemple180,00 €')
+    expect(text(reminders.textContent)).toContain('fin dans 14 jours')
+    // A tap opens the decision: what it is, then « Garder » / « Résilier ».
     await user.click(
-      within(reminders).getByRole('button', { name: /Hébergeur Exemple/ }),
+      within(reminders).getByRole('button', {
+        name: 'Ouvrir Hébergeur Exemple',
+      }),
     )
-    await user.click(await screen.findByRole('button', { name: 'Garder' }))
+    const sheet = await screen.findByRole('dialog')
+    expect(text(sheet.textContent)).toContain('Payé pour 24 mois')
+    await user.click(within(sheet).getByRole('button', { name: 'Garder' }))
     await waitFor(() =>
       expect(api.recurringControllerUpdate).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -355,7 +359,9 @@ describe('SubscriptionsPage', () => {
 
     // « Résilier » opens the cancellation, set to the renewal date.
     await user.click(
-      within(reminders).getByRole('button', { name: /Hébergeur Exemple/ }),
+      within(reminders).getByRole('button', {
+        name: 'Ouvrir Hébergeur Exemple',
+      }),
     )
     await user.click(await screen.findByRole('button', { name: 'Résilier' }))
     expect(
@@ -369,9 +375,11 @@ describe('SubscriptionsPage', () => {
   it('confirms or dismisses a suggestion', async () => {
     const user = userEvent.setup()
     renderPage()
+    // A tap opens a summary to confirm or ignore (2026-12-19).
     await user.click(
-      await screen.findByRole('button', { name: 'Confirmer Assureur Exemple' }),
+      await screen.findByRole('button', { name: 'Ouvrir Assureur Exemple' }),
     )
+    await user.click(await screen.findByRole('button', { name: 'Confirmer' }))
     await waitFor(() =>
       expect(api.recurringControllerUpdate).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -381,8 +389,9 @@ describe('SubscriptionsPage', () => {
       ),
     )
     await user.click(
-      screen.getByRole('button', { name: 'Ignorer Énergie Exemple' }),
+      await screen.findByRole('button', { name: 'Ouvrir Énergie Exemple' }),
     )
+    await user.click(await screen.findByRole('button', { name: 'Ignorer' }))
     await waitFor(() =>
       expect(api.recurringControllerUpdate).toHaveBeenLastCalledWith(
         expect.objectContaining({
@@ -658,10 +667,6 @@ describe('SubscriptionsPage', () => {
       })
       expect(text(row.textContent)).toContain('Résilié · fin le 12 nov.')
       expect(text(row.textContent)).toContain('dans 5 jours')
-      const timeline = screen.getByRole('list', {
-        name: 'Prochains prélèvements',
-      })
-      expect(timeline).toHaveTextContent('Streamflix · dernière échéance')
       expect(screen.queryByText('Résiliés')).toBeNull()
     })
 
@@ -759,18 +764,15 @@ describe('SubscriptionsPage', () => {
       const section = (await screen.findByText('Résiliés')).closest('details')!
       // Open by itself: a cancellation did not go through.
       expect(section).toHaveAttribute('open')
-      expect(text(section.textContent)).toContain('1, abonnements résiliés')
+      expect(text(section.textContent)).toContain('1 résilié')
       expect(text(section.textContent)).toContain('Résilié · fin le 13 oct.')
       expect(text(section.textContent)).toContain(
         'Prélevé après la résiliation (4 nov.)',
       )
-      // Out of its usual section and the timeline.
+      // Out of its usual section.
       expect(
         screen.getAllByRole('button', { name: 'Modifier Streamflix' }),
       ).toHaveLength(1)
-      expect(
-        screen.queryByRole('list', { name: 'Prochains prélèvements' }),
-      ).toBeNull()
 
       await user.click(
         within(section).getByRole('button', { name: 'Modifier Streamflix' }),

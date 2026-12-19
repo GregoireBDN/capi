@@ -8,10 +8,8 @@ export {
   formatShortDay,
 } from './format'
 export {
-  
   PrepaidSuggestionButtonIfOn,
   PrepaidSuggestionPillIfOn,
-  
 } from './PrepaidSuggestionButton'
 export {
   afterPrepaidChanged,
@@ -19,5 +17,6 @@ export {
   recurringListQuery,
   useRecurringList,
 } from './queries'
+export { RecurringIncomes } from './RecurringIncomes'
 export { RecurringCategoryIcon } from './RecurringCategoryIcon'
 export { SECTION_COLORS } from './SectionTiles'

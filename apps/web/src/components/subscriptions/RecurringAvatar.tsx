@@ -29,19 +29,19 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 export function RecurringAvatar({
   item,
   today,
+  color,
 }: {
   item: AvatarItem
   today: string
+  /** Its section's colour (#1218), else its category's. */
+  color?: string
 }) {
+  const tone = color ?? item.categoryColor ?? NO_CATEGORY
   const progress = prepaidProgress(item, today)
   if (progress === null) {
     return (
       <span className="grid size-9 shrink-0 place-items-center">
-        <IconDisc
-          color={item.categoryColor ?? NO_CATEGORY}
-          monogram={item.name}
-          size="lg"
-        />
+        <IconDisc color={tone} monogram={item.name} size="lg" />
       </span>
     )
   }
@@ -71,15 +71,11 @@ export function RecurringAvatar({
           fill="none"
           strokeWidth="3"
           strokeLinecap="round"
-          stroke={item.categoryColor ?? NO_CATEGORY}
+          stroke={tone}
           strokeDasharray={`${CIRCUMFERENCE * progress} ${CIRCUMFERENCE}`}
         />
       </svg>
-      <IconDisc
-        color={item.categoryColor ?? NO_CATEGORY}
-        monogram={item.name}
-        size="sm"
-      />
+      <IconDisc color={tone} monogram={item.name} size="sm" />
     </span>
   )
 }
