@@ -213,7 +213,9 @@ describe('PayAheadSheet (#1070, #1178)', () => {
     expect(
       await screen.findByRole('button', { name: 'Envoyer à Camille' }),
     ).toBeInTheDocument()
-    expect(screen.getByText(/^Camille vous doit 60,00\s€$/)).toBeInTheDocument()
+    expect(
+      screen.getByRole('region', { name: /^Camille vous doit 60,00\s€$/ }),
+    ).toBeInTheDocument()
     // December: Loyer 70 − gym 15 − her 10 € transfer.
     const month = screen.getByRole('button', { name: /^En décembre.*\+45\s€/ })
     // Folded until opened (#1213).
@@ -225,7 +227,9 @@ describe('PayAheadSheet (#1070, #1178)', () => {
     expect(december).toHaveAttribute('aria-checked', 'true')
     expect(january).toHaveAttribute('aria-checked', 'false')
     await user.click(december)
-    expect(screen.getByText(/^Camille vous doit 45,00\s€$/)).toBeInTheDocument()
+    expect(
+      screen.getByRole('region', { name: /^Camille vous doit 45,00\s€$/ }),
+    ).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Envoyer à Camille' }))
     expect(screen.getByText('Ce que Camille verra')).toBeInTheDocument()
     const share = await vi.waitFor(() => {

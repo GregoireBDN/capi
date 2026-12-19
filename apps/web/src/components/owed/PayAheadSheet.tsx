@@ -152,7 +152,7 @@ function TransferForm({
   }
   return (
     <div className="space-y-4">
-      <RefundFigure name={name} netCents={recap.netCents} />
+      <RefundFigure name={name} recap={recap} />
       <TransferLines
         recap={recap}
         name={name}

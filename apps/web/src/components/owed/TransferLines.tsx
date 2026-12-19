@@ -204,12 +204,12 @@ function Step({
           onClick={onToggle}
           className="flex min-h-11 w-full items-center gap-2 pt-0.5 text-left"
         >
-          <span className="min-w-0 flex-1 truncate text-[0.8rem] font-semibold">
+          <span className="min-w-0 flex-1 text-[0.8rem] leading-tight font-semibold">
             {title}
           </span>
           <span
             className={cn(
-              'rounded-full px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap tabular-nums',
+              'rounded-full px-2 py-0.5 text-[0.7rem] font-semibold whitespace-nowrap tabular-nums',
               owe ? SOLID_OWE : SOLID_OWED,
             )}
           >
