@@ -11137,7 +11137,7 @@
     },
     "/api/capture/phone": {
       "post": {
-        "description": "For the iPhone shortcut (#1018): a phrase said to Siri or typed (« 8 € café »), or the Apple Pay automation’s text (amount, merchant, card, one per line). Read without floats, noted as one line « à confirmer »; a known card lands on its account. The answer’s `noted` is French, for the phone to show; so are the 400 messages.",
+        "description": "For the iPhone shortcut (#1018): a phrase said to Siri or typed (« 8 € café »), or the Apple Pay automation’s text (amount, merchant, card, one per line). Read without floats, noted as one line « à confirmer »; a known card lands on its account. The answer’s `noted` is French, for the phone to show; so are the 400 messages. With a capture key (which reads nothing, #1224), an image’s answer only says how many payments were read: `id` null, `skipped` 0, never which were already in Capi.",
         "operationId": "CaptureController_note",
         "parameters": [],
         "requestBody": {
@@ -29696,7 +29696,7 @@
             "type": "string",
             "format": "uuid",
             "nullable": true,
-            "description": "The first line noted; null when an image held nothing new."
+            "description": "The first line noted; null when an image held nothing new, and always null for an image sent with a capture key."
           },
           "noted": {
             "type": "string",
@@ -29705,7 +29705,7 @@
           },
           "skipped": {
             "type": "number",
-            "description": "Payments of an image already in Capi (captured or imported), not noted again."
+            "description": "Payments of an image already in Capi (captured or imported), not noted again. Always 0 with a capture key (#1224): it reads nothing."
           },
           "unreadable": {
             "description": "Lines of an image that gave no payment, to show the owner; never stored.",
