@@ -42,7 +42,8 @@ export class PhoneCaptureResultDto {
     type: String,
     format: 'uuid',
     nullable: true,
-    description: 'The first line noted; null when an image held nothing new.',
+    description:
+      'The first line noted; null when an image held nothing new, and always null for an image sent with a capture key.',
   })
   id!: string | null
 
@@ -56,7 +57,7 @@ export class PhoneCaptureResultDto {
   @ApiProperty({
     type: Number,
     description:
-      'Payments of an image already in Capi (captured or imported), not noted again.',
+      'Payments of an image already in Capi (captured or imported), not noted again. Always 0 with a capture key (#1224): it reads nothing.',
   })
   skipped!: number
 
