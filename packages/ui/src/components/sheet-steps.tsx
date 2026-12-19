@@ -84,11 +84,44 @@ function SheetSteps({
 
 type StepState = { isCurrent: boolean; done: boolean; reachable: boolean }
 
-/** A step's round: its colour by state, smaller in the dock (#1212). */
+/**
+ * A step in the dock (#1212, the owner's « 1 · Perles »): its icon alone,
+ * one colour, nothing like a key. Done and current in blue (done softer),
+ * the current one underlined; to come in ink grey; not yet reachable faint.
+ */
+function dockStepClass(step: SheetStep, { isCurrent, done }: StepState) {
+  return cn(
+    'relative z-10 flex h-[36px] w-[30px] items-center justify-center outline-none [&_svg]:size-[20px]',
+    'pointer-coarse:touch-hitbox focus-visible:rounded-md focus-visible:ring-3 focus-visible:ring-ring/50',
+    done && 'text-primary [&_svg]:opacity-55',
+    isCurrent && 'text-primary cursor-default',
+    !isCurrent &&
+      !done &&
+      (step.disabled ? 'text-muted-foreground/35' : 'text-muted-foreground'),
+  )
+}
+
+/** The line from the previous step, filled once reached. */
+function threadClass(step: SheetStep, reached: boolean, dock: boolean) {
+  if (!dock)
+    return cn(
+      'absolute top-[17px] right-1/2 h-[2px] w-full',
+      reached ? 'bg-primary' : 'bg-border',
+    )
+  // The dock's thread: fine, clear of the icons, dotted before a step
+  // that can't be reached yet.
+  return cn(
+    'absolute top-[17px] right-[calc(50%+21px)] w-[calc(100%-42px)] rounded-full',
+    reached ? 'h-[2px] bg-primary' : 'h-[2px] bg-border',
+    step.disabled &&
+      'h-0 border-t-2 border-dotted border-border bg-transparent',
+  )
+}
+
+/** A step's round: its colour by state. */
 function stepButtonClass(
   step: SheetStep,
   { isCurrent, done, reachable }: StepState,
-  dock: boolean,
 ) {
   return cn(
     'relative z-10 flex size-[36px] items-center justify-center rounded-full border-2 transition-colors outline-none',
@@ -105,9 +138,6 @@ function stepButtonClass(
         ? 'border-border bg-muted text-muted-foreground/60'
         : 'border-border bg-popover text-foreground'),
     isCurrent || !reachable ? 'cursor-default' : 'cursor-pointer',
-    // The dock's rounds: 32px, the step shown lifted by a soft halo.
-    dock && 'size-[32px] [&_svg]:size-[16px]',
-    dock && isCurrent && 'shadow-sm ring-[5px] ring-primary/15',
   )
 }
 
@@ -146,16 +176,9 @@ function StepItem({
   return (
     <li className="relative flex min-w-0 flex-1 flex-col items-center">
       {index > 0 && (
-        // The line from the previous step, filled once reached.
         <span
           aria-hidden
-          className={cn(
-            'absolute top-[17px] right-1/2 h-[2px] w-full',
-            // The dock's thread: thinner, rounded, clear of the rounds.
-            dock &&
-              'top-[14.5px] h-[3px] w-[calc(100%-44px)] -translate-x-[22px] rounded-full',
-            index <= currentIndex ? 'bg-primary' : 'bg-border',
-          )}
+          className={threadClass(step, index <= currentIndex, dock)}
         />
       )}
       <button
@@ -166,10 +189,20 @@ function StepItem({
         onClick={() => {
           if (!isCurrent) onSelect?.(step.key)
         }}
-        style={tintStyle(step)}
-        className={stepButtonClass(step, state, dock)}
+        // One colour in the dock: no category tint (the owner, #1212).
+        style={dock ? undefined : tintStyle(step)}
+        className={
+          dock ? dockStepClass(step, state) : stepButtonClass(step, state)
+        }
       >
         {step.icon}
+        {dock && state.isCurrent && (
+          // The current step's mark (not ::after, the touch area's).
+          <span
+            aria-hidden
+            className="bg-primary absolute inset-x-[7px] bottom-0 h-[3px] rounded-full"
+          />
+        )}
       </button>
       <span
         aria-hidden
