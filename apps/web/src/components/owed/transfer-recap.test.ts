@@ -69,11 +69,11 @@ describe('transfer recap (#1178)', () => {
     charge('musique', '2027-01', 599),
   ]
 
-  it('ticks the first month to come, never a charge already paid ahead', () => {
+  it('ticks every charge to come, never one already paid ahead', () => {
     const coming = comingLines(charges)
     expect(coming.map((l) => l.name)).toEqual(['fibre', 'energie', 'musique'])
     expect([...defaultTicks(coming)].sort()).toEqual(
-      ['energie:2026-12', 'fibre:2026-12'].sort(),
+      ['energie:2026-12', 'fibre:2026-12', 'musique:2027-01'].sort(),
     )
   })
 
@@ -90,8 +90,8 @@ describe('transfer recap (#1178)', () => {
     ])
     expect(recap.beforeCents).toBe(0)
     expect(recap.mineCents).toBe(1500)
-    expect(recap.tickedCents).toBe(2500)
-    expect(recap.netCents).toBe(95912 - 45000 - 1500 + 2500)
+    expect(recap.tickedCents).toBe(3099)
+    expect(recap.netCents).toBe(95912 - 45000 - 1500 + 3099)
   })
 
   it('goes the other way when I owe more', () => {

@@ -6,23 +6,28 @@ import {
   HandCoinsIcon,
   UserIcon,
 } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { useMemo } from 'react'
 import type { ReactNode } from 'react'
 import type { ContactOwedDto } from '#/api/types.gen'
 import { colorOfContact, initialsOf } from './ContactAvatar'
 import { shortCents } from './DebtArrows'
 import { shortDay } from './format'
 import { paidAhead } from './PaidAhead'
-import { comingOutTotal, comingTotal } from './coming'
+import { payAheadQuery } from './PayAheadSheet'
 import { RepaymentRequest } from './RepaymentRequest'
+import { comingLines, defaultTicks, transferRecap } from './transfer-recap'
+import { currentMonth } from '#/lib/calendar'
 
 /**
  * The top of a person's page as the picture sent to them (#1213, the
  * owner's « A · Carte de l'image », 2026-12-19, back to it after trying a
  * full-width cover): a card in Capi's blue, « Virement à faire », the
- * figure in white, what it comes to with the charges still to come, who
- * sends it to whom in a glass pill, then « Voir le remboursement » in white.
+ * figure in white (the refund's own total, the charges to come included),
+ * « jusqu'au 5 janv. », who sends it to whom in a glass pill, then « Voir le remboursement » in white.
  * No « Compenser »: the refund nets everything (#1230). Nothing open and
- * nothing to come: « Tout est réglé » in the card.
+ * nothing to come: « Tout est déjà payé » in the card; what she sent
+ * ahead reads « 30 € déjà avancé ».
  */
 export function PersonSummary({
   data,
@@ -32,15 +37,11 @@ export function PersonSummary({
   onPayAhead: () => void
 }) {
   const { contact, expected } = data
-  const { name, owedToMeCents, iOweCents } = contact
-  const coming = comingTotal(expected)
-  const comingOut = comingOutTotal(data.sharedItems)
+  const { name } = contact
+  const refund = useRefund(data)
   const ahead = paidAhead(expected)
-  const settled =
-    owedToMeCents === 0 && iOweCents === 0 && !coming && !comingOut
-  const net = owedToMeCents - iOweCents
-  const endNet = net + (coming?.cents ?? 0) - (comingOut?.cents ?? 0)
-  const endDate = [coming?.date, comingOut?.date].filter(Boolean).sort().at(-1)
+  const settled = refund.net === 0 && refund.until === null
+  const net = refund.net
   return (
     <div className="space-y-3">
       <section
@@ -50,18 +51,14 @@ export function PersonSummary({
       >
         <Shine />
         <p className="text-[0.6rem] font-semibold tracking-[0.12em] text-white/80 uppercase">
-          {settled
-            ? name
-            : net === 0
-              ? 'Quittes aujourd’hui'
-              : 'Virement à faire'}
+          {settled ? name : net === 0 ? 'Quittes' : 'Virement à faire'}
         </p>
         {settled ? (
           <p className="mt-2 flex items-center gap-2 text-[1.1rem] font-bold">
             <span className="grid size-8 place-items-center rounded-full bg-white text-[#2f63e0]">
               <CheckIcon aria-hidden className="size-5" strokeWidth={3} />
             </span>
-            Tout est réglé
+            Tout est déjà payé
           </p>
         ) : (
           <p
@@ -72,23 +69,50 @@ export function PersonSummary({
           </p>
         )}
         <div className="mt-2.5 flex flex-wrap gap-1.5 empty:hidden">
-          {endDate && (
-            <Tag icon={<ClockIcon />}>
-              {shortDay(endDate)} · {endText(name, endNet)}
-            </Tag>
+          {refund.until && (
+            <Tag icon={<ClockIcon />}>jusqu’au {shortDay(refund.until)}</Tag>
           )}
           {ahead && (
             <Tag icon={<CheckIcon />}>
-              {shortCents(ahead.cents)} réglé d’avance
+              {shortCents(ahead.cents)} déjà avancé
             </Tag>
           )}
         </div>
-        {!settled && net !== 0 && <WhoPays name={name} theyPay={net > 0} />}
+        {net !== 0 && <WhoPays name={name} theyPay={net > 0} />}
         {!settled && <PayAheadButton onPayAhead={onPayAhead} />}
       </section>
       <RepaymentRequest contact={contact} />
     </div>
   )
+}
+
+/**
+ * The transfer the refund asks for, the same figure as « Voir le
+ * remboursement » (the owner, 2026-12-19: « 17 € et là 458 €, c'est un peu
+ * chaud »): what is open today plus the charges to come ticked by default
+ * (all of them), and the day of the last one. What is open
+ * today while her charges load.
+ */
+function useRefund(data: ContactOwedDto): {
+  net: number
+  until: string | null
+} {
+  const options = useQuery(payAheadQuery(data.contact.id))
+  const charges = options.data?.charges
+  return useMemo(() => {
+    const today = data.contact.owedToMeCents - data.contact.iOweCents
+    if (!charges) return { net: today, until: null }
+    const recap = transferRecap(data, charges, {
+      ticks: defaultTicks(comingLines(charges)),
+      from: `${currentMonth()}-01`,
+    })
+    const until =
+      recap.ticked
+        .map((line) => line.date)
+        .sort()
+        .at(-1) ?? null
+    return { net: recap.netCents, until }
+  }, [data, charges])
 }
 
 const coverLabel = (name: string, net: number) =>
@@ -106,14 +130,6 @@ function PayAheadButton({ onPayAhead }: { onPayAhead: () => void }) {
       Voir le remboursement
     </button>
   )
-}
-
-/** What it comes to once the charges to come are there. */
-function endText(name: string, cents: number): string {
-  if (cents === 0) return 'quittes'
-  return cents > 0
-    ? `${name} vous devra ${shortCents(cents)}`
-    : `vous devrez ${shortCents(-cents)} à ${name}`
 }
 
 /** The picture's light and rings, behind the content. */

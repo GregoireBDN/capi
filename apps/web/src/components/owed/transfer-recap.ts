@@ -193,14 +193,12 @@ export function comingLines(
 }
 
 /**
- * Ticked by default: the charges of the first month to come (« régler
- * d'avance par défaut »), so one transfer covers the month to its end.
+ * Every charge to come ticked by default: one transfer covers all that is
+ * planned (the owner, 2026-12-19: « j'ai pas envie qu'elle me fasse
+ * plusieurs virements »).
  */
 export function defaultTicks(coming: readonly ComingLine[]): Set<string> {
-  const first = coming.map((line) => line.charge.month).sort()[0]
-  return new Set(
-    coming.filter((line) => line.charge.month === first).map((l) => l.key),
-  )
+  return new Set(coming.map((line) => line.key))
 }
 
 const total = (lines: readonly RecapLine[]) =>

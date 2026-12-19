@@ -2,11 +2,12 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { ContactOwedDto, ExpectedRepaymentDto } from '#/api/types.gen'
-import { renderWithClient } from '#/components/import/test-fixtures'
+import { ok, renderWithClient } from '#/components/import/test-fixtures'
 import { PersonSummary } from './PersonSummary'
 import { comingOutTotal, comingTotal } from './coming'
 
-vi.mock('#/api', () => ({}))
+const api = vi.hoisted(() => ({ contactsControllerPayAhead: vi.fn() }))
+vi.mock('#/api', () => api)
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 /** Synthetic people and charges. */
@@ -51,6 +52,8 @@ function person(
     },
     expected,
     sharedItems: [],
+    owedToMe: { open: [], history: [] },
+    iOwe: { open: [], history: [] },
     offer,
   } as unknown as ContactOwedDto
 }
@@ -80,13 +83,10 @@ describe('PersonSummary (#1179, #1175)', () => {
     expect(
       screen.getByRole('region', { name: 'Maelis vous doit' }),
     ).toBeInTheDocument()
-    // 17,50 € today, 46,82 € once the charge comes.
+    // 17,50 € today while her charges load.
     expect(
       text(document.querySelector('[data-slot="person-summary-value"]')!),
     ).toBe('17,50 €')
-    expect(
-      screen.getByText(/31 déc\. · Maelis vous devra 46,82\s€/),
-    ).toBeInTheDocument()
     expect(screen.queryByText('Compenser')).not.toBeInTheDocument()
     await userEvent.setup().click(screen.getByText('Voir le remboursement'))
     expect(onPayAhead).toHaveBeenCalled()
@@ -143,8 +143,27 @@ describe('PersonSummary (#1179, #1175)', () => {
     ).toBeInTheDocument()
   })
 
-  it('is « Tout est réglé » when nothing is open nor to come', () => {
+  it('says the refund’s own total, the charges to come included', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-19T10:00:00Z'))
+    const rent = {
+      ...charge('Loyer', 47500, 0, '2027-01-05'),
+      month: '2027-01',
+    }
+    api.contactsControllerPayAhead.mockResolvedValue(
+      ok({ charges: [rent], moneyIn: [] }),
+    )
     renderWithClient(<PersonSummary data={person(0, 0)} onPayAhead={vi.fn()} />)
-    expect(screen.getByText('Tout est réglé')).toBeInTheDocument()
+    expect(await screen.findByText('475 €')).toBeInTheDocument()
+    expect(screen.getByText('jusqu’au 5 janv.')).toBeInTheDocument()
+    expect(
+      screen.getByRole('img', { name: 'Maelis → vous' }),
+    ).toBeInTheDocument()
+    vi.useRealTimers()
+  })
+
+  it('is « Tout est déjà payé » when nothing is open nor to come', () => {
+    renderWithClient(<PersonSummary data={person(0, 0)} onPayAhead={vi.fn()} />)
+    expect(screen.getByText('Tout est déjà payé')).toBeInTheDocument()
   })
 })

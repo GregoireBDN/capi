@@ -33,7 +33,6 @@ import {
   owedKeys,
   UNDO_TOAST_MS,
 } from './queries'
-import { RefundFigure } from './RefundMonth'
 import { SharePicture } from './TransferShare'
 import { TransferLines } from './TransferLines'
 import {
@@ -47,7 +46,8 @@ import type { ComingLine } from './transfer-recap'
 /** « Réglé autrement »: no transfer (cash, another app). */
 const OTHERWISE = 'otherwise'
 
-function payAheadQuery(contactId: string) {
+/** Her charges to pay ahead and her money in (#1178), shared with the page. */
+export function payAheadQuery(contactId: string) {
   return {
     queryKey: [...owedKeys.contact(contactId), 'pay-ahead'] as const,
     queryFn: () =>
@@ -62,8 +62,8 @@ function payAheadQuery(contactId: string) {
 
 /**
  * « Voir le remboursement » from a person's page (#1178, reworked #1213,
- * the owner's « Le fil », 2026-12-19): who pays whom and the total, then
- * the thread of the periods: before the month, the month, the charges to
+ * the owner's « Le fil », 2026-12-19): straight to the thread of the
+ * periods (the total is on the page's card, the same figure): before the month, the month, the charges to
  * come (this month's ticked so one transfer covers the month). At the end,
  * « Partager l'image » and the picture under it, what the screen shows. Once
  * they paid, « Déjà viré ? » links their transfer to the ticked charges
@@ -151,7 +151,6 @@ function TransferForm({
   }
   return (
     <div className="space-y-4">
-      <RefundFigure name={name} recap={recap} />
       <TransferLines
         recap={recap}
         name={name}
