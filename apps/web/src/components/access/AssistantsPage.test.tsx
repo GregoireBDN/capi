@@ -136,14 +136,19 @@ const createdToken = (overrides: Partial<AccessTokenDto> = {}) =>
     201,
   )
 
-/** Opens an assistant's sheet from its row. */
+/** Each assistant's button on the drawing, « Claude, connecté ». */
+const ROW_NAMES = {
+  Claude: /^Claude,/,
+  ChatGPT: /^ChatGPT,/,
+  Gemini: /^Gemini,/,
+} as const
+
+/** Opens an assistant's sheet from the drawing. */
 async function openAssistant(
   user: ReturnType<typeof userEvent.setup>,
   name: 'Claude' | 'ChatGPT' | 'Gemini',
 ) {
-  await user.click(
-    await screen.findByRole('button', { name: new RegExp(`^${name},`) }),
-  )
+  await user.click(await screen.findByRole('button', { name: ROW_NAMES[name] }))
 }
 
 /** Opens « Accès » and returns its list. */
