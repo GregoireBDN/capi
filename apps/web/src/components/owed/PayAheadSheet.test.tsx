@@ -187,7 +187,7 @@ describe('PayAheadSheet (#1070, #1178)', () => {
       />,
     )
     await user.click(await screen.findByRole('button', { name: 'Déjà viré ?' }))
-    await user.click(screen.getByRole('button', { name: /^Prévu le 31 déc\./ }))
+    await user.click(screen.getByRole('button', { name: /^Le 31 déc\./ }))
     await user.click(screen.getAllByRole('checkbox')[1])
     expect(
       screen.getByRole('button', {
@@ -214,9 +214,7 @@ describe('PayAheadSheet (#1070, #1178)', () => {
       />,
     )
     // 60 − 15 + 15 (Fibre in December, ticked by default) = 60 €.
-    expect(
-      await screen.findByText('Fin décembre, Camille vous doit'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('Camille vous doit')).toBeInTheDocument()
     expect(figure()).toMatch(/^60\s€$/)
     // December: Loyer 70 − gym 15 − her 10 € transfer.
     const month = screen.getByRole('button', { name: /^En décembre.*\+45\s€/ })
@@ -224,7 +222,7 @@ describe('PayAheadSheet (#1070, #1178)', () => {
     expect(screen.queryAllByRole('checkbox')).toEqual([])
     await user.click(month)
     expect(screen.getByText('Déjà remboursé')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /^Prévu le 31 déc\./ }))
+    await user.click(screen.getByRole('button', { name: /^Le 31 déc\./ }))
     const [december, january] = screen.getAllByRole('checkbox')
     expect(december).toHaveAttribute('aria-checked', 'true')
     expect(january).toHaveAttribute('aria-checked', 'false')
@@ -281,10 +279,10 @@ describe('PayAheadSheet (#1070, #1178)', () => {
         onOpenChange={vi.fn()}
       />,
     )
-    expect(
-      await screen.findByText('Fin janvier, Camille vous doit'),
-    ).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /^Avant janvier/ }))
+    expect(await screen.findByText('Camille vous doit')).toBeInTheDocument()
+    const before = screen.getByRole('button', { name: /^Avant janvier/ })
+    expect(before).toHaveTextContent(/\+45\s€/)
+    await user.click(before)
     expect(screen.getByText('Loyer')).toBeInTheDocument()
     expect(screen.getByText('Salle de sport')).toBeInTheDocument()
   })

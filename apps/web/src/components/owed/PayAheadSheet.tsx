@@ -33,7 +33,7 @@ import {
   owedKeys,
   UNDO_TOAST_MS,
 } from './queries'
-import { MonthFigure } from './RefundMonth'
+import { RefundFigure } from './RefundMonth'
 import { SendSheet } from './RefundSend'
 import { TransferLines } from './TransferLines'
 import {
@@ -62,9 +62,8 @@ function payAheadQuery(contactId: string) {
 
 /**
  * « Voir le remboursement » from a person's page (#1178, reworked #1213,
- * the owner's « A · Barre comme Budget », 2026-12-19): the month first,
- * « Fin décembre, Camille vous doit », its bar of what it is made of, then
- * folded panels by period: before the month, the month, the charges to
+ * the owner's « Le fil », 2026-12-19): who pays whom and the total, then
+ * the thread of the periods: before the month, the month, the charges to
  * come (this month's ticked so one transfer covers the month). « Envoyer à
  * Camille » is a step of its own that picks what the picture details. Once
  * they paid, « Déjà viré ? » links their transfer to the ticked charges
@@ -153,7 +152,7 @@ function TransferForm({
   }
   return (
     <div className="space-y-4">
-      <MonthFigure name={name} month={month} recap={recap} />
+      <RefundFigure name={name} netCents={recap.netCents} />
       <TransferLines
         recap={recap}
         name={name}
