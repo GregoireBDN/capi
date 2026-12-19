@@ -6,6 +6,9 @@ import { Button } from './button'
 import { cn } from '../lib/utils'
 import { PANEL_CLOSE } from './panel-close'
 
+/** Room the pill takes above the keyboard while typing: 44px keys + frame. */
+const PILL_ROOM_TYPING = '76px'
+
 /**
  * Where a stepped editor's ‹ and main action go (#891, #1041): a full-screen
  * panel (phones) keeps them in a pill at its bottom (`SheetStepNav`), a modal
@@ -131,6 +134,14 @@ export function SheetStepNav({
     formId && React.isValidElement<{ form?: string }>(action)
       ? React.cloneElement(action, { form: formId })
       : action
+  // What scrolls ends clear of the pill while typing too (sheet.tsx).
+  React.useLayoutEffect(() => {
+    if (!panel) return
+    panel.style.setProperty('--pill-room-typing', PILL_ROOM_TYPING)
+    return () => {
+      panel.style.removeProperty('--pill-room-typing')
+    }
+  }, [panel])
   if (!panel) return null
   return (
     <Portal.Root container={panel} asChild>
@@ -141,10 +152,14 @@ export function SheetStepNav({
           'px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]',
           // On the narrowest phones, room for each step's 44px target.
           'max-[359px]:px-2',
+          // While typing, right above the keyboard and the bar iOS floats
+          // over the page (⌃ ⌄ ✓), like Safari's address bar (the owner,
+          // 2026-12-19, #1212: the search and the steps stay in view).
+          'group-data-keyboard-open/sheet:pb-[calc(var(--keyboard-accessory,50px)+8px)]',
         )}
       >
-        {/* A step's own tools (`SheetDock`), above the pill: they stay
-            above the keyboard while one types in them. */}
+        {/* A step's own tools (`SheetDock`), above the pill: both stay
+            above the keyboard while one types. */}
         <div
           data-slot="sheet-dock"
           className="pointer-events-auto w-full max-w-md empty:hidden"
@@ -152,9 +167,6 @@ export function SheetStepNav({
         <div
           className={cn(
             'glass-panel pointer-events-auto flex w-full max-w-md items-center justify-between gap-0.5 rounded-full p-1.5',
-            // Gone while the keyboard is open (the owner, 2026-12-12, #1041):
-            // one can't move between steps then, and it hid what is typed.
-            'group-data-keyboard-open/sheet:hidden',
             'max-[359px]:gap-0 max-[359px]:p-1',
           )}
         >

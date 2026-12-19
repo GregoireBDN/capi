@@ -3,16 +3,7 @@
 import { Dialog as SheetPrimitive } from 'radix-ui'
 import * as React from 'react'
 
-import {
-  FREE_ABOVE_KEYBOARD_SHARE,
-  isKeyboardOpen,
-  keyboardAccessoryAllowance,
-  keyboardInset,
-  opensKeyboard,
-  revealEndScrollTop,
-  revealFieldScrollTop,
-  scrollParentWithin,
-} from './sheet-keyboard'
+import { useKeyboardInset } from './sheet-keyboard-inset'
 import { cn } from '../lib/utils'
 import { usePageLock } from './page-lock'
 import { PanelBarContext, SheetGrabbedContext } from './panel-close'
@@ -129,152 +120,6 @@ function SheetOverlay({ className, ...props }: SheetOverlayProps) {
 }
 
 /**
- * Sheet Content
- * The sheet panel that slides in from the specified side
- * Includes optional close button and smooth slide animations
- */
-/**
- * Height of the on-screen keyboard over the layout viewport, as
- * `--keyboard-inset` on the element, so a bottom sheet (and its actions)
- * stays above the keyboard. iOS Safari overlays the keyboard on the page (the
- * visual viewport shrinks, the layout viewport does not); Android Chrome
- * resizes the page instead (`interactive-widget=resizes-content`), so the
- * inset stays 0 there.
- *
- * While the keyboard is open the element also gets `data-keyboard-open`: it
- * keeps room at its end for the iOS accessory bar that floats over the page
- * (`--keyboard-accessory`, less in the installed app, which has no address
- * pill), and whenever the keyboard opens or changes height while one of its
- * fields has focus, it scrolls the element that scrolls that field (the
- * sheet, or a body inside it with the actions in a footer) so the field stays
- * in view and, as far as it allows, the end too.
- */
-function useKeyboardInset(
-  node: HTMLElement | null,
-  mode: 'sheet' | 'screen' | null,
-) {
-  React.useEffect(() => {
-    const viewport =
-      typeof window === 'undefined' ? null : window.visualViewport
-    if (!mode || !node || !viewport) return
-    const standalone =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      (navigator as Navigator & { standalone?: boolean }).standalone === true
-    node.style.setProperty(
-      '--keyboard-accessory',
-      `${keyboardAccessoryAllowance(standalone)}px`,
-    )
-    let wasOpen = false
-    let lastInset = 0
-    let frame = 0
-    const revealFocus = () => {
-      const focused = document.activeElement
-      if (!(focused instanceof HTMLElement) || !node.contains(focused)) return
-      const scroller = scrollParentWithin<HTMLElement>(focused, node)
-      if (!scroller) return
-      if (mode === 'screen') {
-        // Only a field the keyboard hides is scrolled, just above it.
-        const box = scroller.getBoundingClientRect()
-        const field = focused.getBoundingClientRect()
-        const accessory =
-          parseFloat(node.style.getPropertyValue('--keyboard-accessory')) || 0
-        scroller.scrollTop = revealFieldScrollTop({
-          scrollTop: scroller.scrollTop,
-          focusTop: field.top - box.top,
-          focusBottom: field.bottom - box.top,
-          visibleHeight:
-            Math.min(
-              box.bottom,
-              viewport.offsetTop + viewport.height - accessory,
-            ) - box.top,
-        })
-        return
-      }
-      scroller.scrollTop = revealEndScrollTop({
-        scrollTop: scroller.scrollTop,
-        scrollHeight: scroller.scrollHeight,
-        clientHeight: scroller.clientHeight,
-        focusTop:
-          focused.getBoundingClientRect().top -
-          scroller.getBoundingClientRect().top,
-      })
-    }
-    const update = (resized: boolean) => {
-      const inset = keyboardInset(window.innerHeight, viewport)
-      node.style.setProperty('--keyboard-inset', `${inset}px`)
-      const open = isKeyboardOpen(inset)
-      node.toggleAttribute('data-keyboard-open', open)
-      // A full-screen editor fits the visible area while the keyboard is
-      // open: its end, under the keyboard, is never seen, and if iOS still
-      // pans the page, the editor follows so nothing shows above or below.
-      if (mode === 'screen') {
-        node.style.setProperty(
-          '--viewport-top',
-          `${open ? Math.round(viewport.offsetTop) : 0}px`,
-        )
-        node.style.setProperty(
-          '--viewport-height',
-          `${Math.round(open ? viewport.height : window.innerHeight)}px`,
-        )
-      }
-      // The keyboard opened or changed height (decimal → text): the sheet
-      // was resized under the focused field. Not on a scroll of the visual
-      // viewport, so the user's own scrolling is left alone.
-      if (open && (!wasOpen || (resized && inset !== lastInset))) {
-        cancelAnimationFrame(frame)
-        frame = requestAnimationFrame(revealFocus)
-      }
-      wasOpen = open
-      lastInset = inset
-    }
-    // A full-screen editor (#385): as a field is tapped, before the keyboard
-    // comes up, its body gets room at its end and a field low on the screen
-    // is brought up into the part the keyboard leaves free. iOS then finds
-    // the field in view and does not pan the whole page to reveal it: the
-    // tap moves the content once, the keyboard moves nothing.
-    const onFocusIn = (event: FocusEvent) => {
-      const field = event.target
-      if (!(field instanceof HTMLElement) || !opensKeyboard(field)) return
-      if (wasOpen) return
-      node.toggleAttribute('data-keyboard-expected', true)
-      const scroller = scrollParentWithin<HTMLElement>(field, node)
-      if (!scroller) return
-      const box = scroller.getBoundingClientRect()
-      const rect = field.getBoundingClientRect()
-      scroller.scrollTop = revealFieldScrollTop({
-        scrollTop: scroller.scrollTop,
-        focusTop: rect.top - box.top,
-        focusBottom: rect.bottom - box.top,
-        visibleHeight:
-          Math.min(box.bottom, window.innerHeight * FREE_ABOVE_KEYBOARD_SHARE) -
-          box.top,
-      })
-    }
-    const onFocusOut = (event: FocusEvent) => {
-      const next = event.relatedTarget
-      if (next instanceof HTMLElement && opensKeyboard(next)) return
-      node.toggleAttribute('data-keyboard-expected', false)
-    }
-    const onResize = () => update(true)
-    const onScroll = () => update(false)
-    update(true)
-    viewport.addEventListener('resize', onResize)
-    viewport.addEventListener('scroll', onScroll)
-    if (mode === 'screen') {
-      node.addEventListener('focusin', onFocusIn)
-      node.addEventListener('focusout', onFocusOut)
-    }
-    return () => {
-      node.removeEventListener('focusin', onFocusIn)
-      node.removeEventListener('focusout', onFocusOut)
-      cancelAnimationFrame(frame)
-      viewport.removeEventListener('resize', onResize)
-      viewport.removeEventListener('scroll', onScroll)
-    }
-  }, [node, mode])
-}
-
-/**
  * Whether an event comes from a toast: its « Annuler » must work while a
  * sheet is open (an undo of something done in the sheet), without closing it.
  */
@@ -285,6 +130,11 @@ function fromToast(target: EventTarget | null): boolean {
   )
 }
 
+/**
+ * Sheet Content
+ * The sheet panel that slides in from the specified side
+ * Includes optional close button and smooth slide animations
+ */
 function SheetContent({
   className,
   children,
@@ -387,8 +237,8 @@ function SheetContent({
             // the accessory bar floating over the visible area.
             'data-[side=screen]:data-keyboard-expected:not-data-keyboard-open:data-sheet-scroll:pb-[60svh]',
             'data-[side=screen]:data-keyboard-expected:not-data-keyboard-open:[&_[data-sheet-scroll]]:pb-[60svh]',
-            'data-[side=screen]:data-keyboard-open:data-sheet-scroll:pb-[calc(var(--keyboard-accessory,0px)+var(--dock-room-typing,1rem))]',
-            'data-[side=screen]:data-keyboard-open:[&_[data-sheet-scroll]]:pb-[calc(var(--keyboard-accessory,0px)+var(--dock-room-typing,1rem))]',
+            'data-[side=screen]:data-keyboard-open:data-sheet-scroll:pb-[calc(var(--keyboard-accessory,0px)+var(--dock-room-typing,var(--pill-room-typing,1rem)))]',
+            'data-[side=screen]:data-keyboard-open:[&_[data-sheet-scroll]]:pb-[calc(var(--keyboard-accessory,0px)+var(--dock-room-typing,var(--pill-room-typing,1rem)))]',
 
             // A stepped editor's bottom pill (`SheetStepNav`, #891): what
             // scrolls ends clear of it (and of a `SheetDock`, #1212).

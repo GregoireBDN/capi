@@ -1,6 +1,6 @@
 /**
  * On-screen keyboard handling for bottom sheets (pure helpers, see
- * `useKeyboardInset` in `sheet.tsx`).
+ * `useKeyboardInset` in `sheet-keyboard-inset.ts`).
  */
 
 /**

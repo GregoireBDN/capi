@@ -7,8 +7,8 @@ import { cn } from '../lib/utils'
 
 /** Room the dock's tools take above the pill: a 44px field + its frame. */
 const DOCK_ROOM = '156px'
-/** While typing in them, the pill is gone: the tools alone. */
-const DOCK_ROOM_TYPING = '76px'
+/** While typing, the tools and the pill, above the keyboard. */
+const DOCK_ROOM_TYPING = '144px'
 
 /**
  * Sheet Dock
