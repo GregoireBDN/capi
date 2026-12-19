@@ -81,6 +81,8 @@ interface ManualCategoryStepProps {
   preferred: readonly string[]
   /** It may stay without a category. */
   allowNone: boolean
+  /** Discs instead of rows (adding, #1231). */
+  tiles: boolean
 }
 
 /** « Catégorie »: the kind's categories, the usual labels first. */
@@ -104,6 +106,7 @@ export function ManualCategoryStep(props: ManualCategoryStepProps) {
       habitChosen={props.habitChosen}
       onPickHabit={props.onPickHabit}
       preferred={props.preferred}
+      tiles={props.tiles}
       none={
         props.allowNone
           ? {

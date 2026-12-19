@@ -7,8 +7,13 @@ import { cn } from '../lib/utils'
 
 /** Room the dock's tools take above the pill: a 44px field + its frame. */
 const DOCK_ROOM = '156px'
-/** While typing, the tools and the pill, above the keyboard. */
-const DOCK_ROOM_TYPING = '144px'
+/**
+ * While typing, the tools and the pill, above the keyboard: added to the
+ * accessory allowance, of which the pill's padding keeps all but 42px
+ * (sheet-step-nav.tsx), so the list ends right above the field (#1231: it
+ * kept 50px more, one line of results fewer).
+ */
+const DOCK_ROOM_TYPING = '100px'
 
 /**
  * Sheet Dock

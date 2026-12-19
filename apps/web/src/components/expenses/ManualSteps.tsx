@@ -22,6 +22,8 @@ import { ManualCategoryStep } from './ManualCategoryStep'
 import { ManualDetailsStep } from './ManualDetailsStep'
 import { ManualOptionsStep } from './ManualOptionsStep'
 import { ManualRecap, ManualRecapBlock } from './ManualSheetBar'
+import type { ManualShortcut } from './manual-shortcuts'
+import { ManualShortcuts } from './ManualShortcuts'
 
 /** What the editor worked out, that its steps show. */
 export type ManualStepsView = {
@@ -36,6 +38,13 @@ export type ManualStepsView = {
   allowNoCategory: boolean
   chosenCategory: CategoryDto | undefined
   suggestedCategoryIds: readonly string[]
+  /** Under the amount while adding (#1231): none in an edit. */
+  shortcuts: {
+    list: readonly ManualShortcut[]
+    pick: (shortcut: ManualShortcut) => void
+    /** « Autre »: every category, and the search. */
+    more: () => void
+  }
   contacts: ComponentProps<typeof ManualAddDetour>['contacts']
   fromAccount: AccountDto | undefined
   noAccount: boolean
@@ -172,6 +181,7 @@ function CategoryStep<TDetour extends string>({
       onPickHabit={pickSuggestion}
       preferred={view.suggestedCategoryIds}
       allowNone={view.allowNoCategory}
+      tiles={view.item === undefined}
     />
   )
 }
@@ -211,6 +221,23 @@ function AmountStep<TDetour extends string>(props: StepProps<TDetour>) {
       payerName={derived.shared.otherPayer?.name ?? null}
       voucherGauge={view.voucherGauge}
       onBlur={view.on.amountBlur}
+      shortcuts={
+        view.shortcuts.list.length > 0 && (
+          <ManualShortcuts
+            shortcuts={view.shortcuts.list}
+            chosen={
+              view.categoryKnown
+                ? {
+                    categoryId: manual.fields.categoryId,
+                    label: manual.fields.label,
+                  }
+                : null
+            }
+            onPick={view.shortcuts.pick}
+            onMore={view.shortcuts.more}
+          />
+        )
+      }
     />
   )
 }

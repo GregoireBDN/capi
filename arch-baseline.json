@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1837, "lines": 273778 },
+  "sources": { "files": 1839, "lines": 274281 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -301,7 +301,7 @@
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 568,
       "apps/api/src/recurring/recurring.service.ts": 429,
-      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 586,
+      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 584,
       "packages/ui/src/components/sidebar.tsx": 590,
       "apps/api/src/imports/imports.service.ts": 568,
       "apps/api/src/owed/linked/linked.service.ts": 600,
@@ -370,7 +370,7 @@
       "apps/api/src/documents/documents.service.ts": 533,
       "apps/web/src/components/transactions/TransactionFilters.tsx": 509,
       "apps/web/src/components/payslips/PayslipEditor.tsx": 491,
-      "apps/web/src/components/categories/CategoryPicker.tsx": 508,
+      "apps/web/src/components/categories/CategoryPicker.tsx": 423,
       "apps/web/src/components/crypto/CryptoSourceFields.tsx": 484,
       "apps/mcp/src/tools/envelope-writes.ts": 487,
       "apps/web/src/components/documents/DocumentsPage.tsx": 444,
@@ -601,7 +601,7 @@
           521
         ],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
-          494
+          492
         ],
         "apps/web/src/components/import/ProfileMappingForm.tsx ProfileMappingForm": [
           352
@@ -961,7 +961,7 @@
       }
     },
     "complex": {
-      "count": 132,
+      "count": 131,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1109,9 +1109,6 @@
         "apps/web/src/components/admin-users/UserSheet.tsx UserDetail": [16],
         "apps/web/src/components/budget/BudgetEditor.tsx BudgetEditor": [23],
         "apps/web/src/components/budget/BudgetPage.tsx BudgetPage": [23],
-        "apps/web/src/components/categories/CategoryPicker.tsx CategoryPicker": [
-          19
-        ],
         "apps/web/src/components/crypto/AddCryptoSheet.tsx AddCryptoSheet": [
           27
         ],
@@ -1149,7 +1146,7 @@
         ],
         "apps/web/src/components/envelopes/MoveSheet.tsx MoveSheet": [25],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
-          104
+          101
         ],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx submit": [
           16
@@ -2016,5 +2013,5 @@
     }
   },
   "updatedOn": "2026-12-19",
-  "updatedAt": "8bb5ea8"
+  "updatedAt": "a154f45"
 }
