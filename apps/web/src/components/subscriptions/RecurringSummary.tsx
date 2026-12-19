@@ -1,7 +1,6 @@
 import type { RecurringItemDto } from '#/api/types.gen'
 import { useId } from 'react'
 import { formatWholeEuros } from '#/lib/money'
-import { formatDayMonth, upcomingDebits } from './format'
 import { sectionHeadingId } from './RecurringList'
 import { walletFill } from './wallet'
 import { SECTIONS } from './sections'
@@ -49,23 +48,13 @@ function recurringParts(groups: RecurringGroups): RecurringPart[] {
 /**
  * The page's answer (#545): what the recurring debits cost each month
  * (the sum of its sections' bands) in the middle of a ring of their
- * colours (a gauge), what that makes in a year, a tile per section and
- * the date of the next debit. Recurring incomes have their own section. Hidden while
+ * colours (a gauge), what that makes in a year, and a tile per section;
+ * no next debit (the dashboard tells it). Hidden while
  * no debit is counted (no ring of 0 €).
  */
-export function RecurringSummary({
-  groups,
-  today,
-}: {
-  groups: RecurringGroups
-  today: string
-}) {
+export function RecurringSummary({ groups }: { groups: RecurringGroups }) {
   const parts = recurringParts(groups)
   if (parts.length === 0) return null
-  const next = upcomingDebits(
-    [...groups.subscriptions, ...groups.fixed, ...groups.variable],
-    today,
-  ).at(0)
   const monthlyCents = parts.reduce((sum, part) => sum + part.monthlyCents, 0)
   const yearlyCents = parts.reduce((sum, part) => sum + part.yearlyCents, 0)
   // The biggest part lends its colour to the halo.
@@ -96,14 +85,6 @@ export function RecurringSummary({
         </div>
       </div>
       <SectionTiles parts={parts} total={monthlyCents} />
-      {next !== undefined && (
-        <p className="text-muted-foreground text-center text-[0.6875rem]">
-          Prochain prélèvement le{' '}
-          <span className="text-foreground font-semibold">
-            {formatDayMonth(next.date, today)}
-          </span>
-        </p>
-      )}
     </section>
   )
 }

@@ -236,12 +236,12 @@ describe('SubscriptionsPage', () => {
     // link to its card.
     expect(answer.querySelector('[data-slot="section-gauge"]')).not.toBeNull()
     expect(
-      screen.getByRole('link', { name: /^Abonnements : 13\s€ par mois, \d+\s%$/ }),
+      screen.getByRole('link', {
+        name: /^Abonnements : 13\s€ par mois, \d+\s%$/,
+      }),
     ).toHaveAttribute('href', '#recurring-abonnements')
-    // The next debit is a date under the total, no card of its own.
-    expect(text(answer.textContent)).toContain(
-      'Prochain prélèvement le 11 nov.',
-    )
+    // A global view: no next debit under the total (2026-12-19).
+    expect(text(answer.textContent)).not.toContain('Prochain')
     // No button to start the detection: it runs after every import.
     expect(
       screen.queryByRole('button', { name: 'Analyser mes opérations' }),

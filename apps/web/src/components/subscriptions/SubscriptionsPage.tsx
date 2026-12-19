@@ -197,7 +197,7 @@ export function SubscriptionsPage() {
 
       {groups && !empty && (
         <>
-          <RecurringSummary groups={groups} today={today} />
+          <RecurringSummary groups={groups} />
 
           <RecurringZones
             groups={groups}
