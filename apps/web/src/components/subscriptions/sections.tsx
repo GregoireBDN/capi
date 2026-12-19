@@ -4,9 +4,9 @@ import {
   CirclePlayIcon,
   EyeOffIcon,
   HouseIcon,
+  InboxIcon,
   RefreshCwIcon,
   SearchIcon,
-  SparklesIcon,
   WavesIcon,
 } from 'lucide-react'
 import type { BandSection } from './BandCard'
@@ -24,7 +24,7 @@ export const SECTIONS = {
     color: 'var(--chart-2)',
     icon: <RefreshCwIcon />,
   },
-  news: { title: 'Nouveaux', color: 'var(--primary)', icon: <SparklesIcon /> },
+  news: { title: 'Nouveaux', color: 'var(--primary)', icon: <InboxIcon /> },
   unfollowed: {
     title: 'Pas suivis',
     color: 'var(--chart-5)',

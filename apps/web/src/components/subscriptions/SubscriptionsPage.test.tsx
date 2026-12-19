@@ -222,14 +222,16 @@ describe('SubscriptionsPage', () => {
     // Each section's band says what it costs a month (#1218).
     expect(
       text(
-        screen.getByRole('heading', { name: 'Abonnements', level: 3 })
-          .parentElement!.textContent,
+        screen
+          .getByRole('heading', { name: 'Abonnements', level: 3 })
+          .closest('div')!.textContent,
       ),
     ).toContain('12,99 € par mois')
     expect(
       text(
-        screen.getByRole('heading', { name: 'Charges fixes', level: 3 })
-          .parentElement!.textContent,
+        screen
+          .getByRole('heading', { name: 'Charges fixes', level: 3 })
+          .closest('div')!.textContent,
       ),
     ).toContain('4,00 € par mois')
     // Under it, one block per section, a link to its card.
@@ -330,14 +332,16 @@ describe('SubscriptionsPage', () => {
     // « À traiter »: its card, the row and its two keys under it.
     const reminders = screen.getByRole('region', { name: 'À renouveler' })
     expect(text(reminders.textContent)).toContain('Hébergeur Exemple180,00 €')
-    expect(text(reminders.textContent)).toContain(
-      '24 mois payés · fin dans 14 jours',
-    )
+    expect(text(reminders.textContent)).toContain('fin dans 14 jours')
+    // A tap opens the decision: what it is, then « Garder » / « Résilier ».
     await user.click(
       within(reminders).getByRole('button', {
-        name: 'Garder Hébergeur Exemple',
+        name: 'Ouvrir Hébergeur Exemple',
       }),
     )
+    const sheet = await screen.findByRole('dialog')
+    expect(text(sheet.textContent)).toContain('Payé pour 24 mois')
+    await user.click(within(sheet).getByRole('button', { name: 'Garder' }))
     await waitFor(() =>
       expect(api.recurringControllerUpdate).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -354,9 +358,10 @@ describe('SubscriptionsPage', () => {
     // « Résilier » opens the cancellation, set to the renewal date.
     await user.click(
       within(reminders).getByRole('button', {
-        name: 'Résilier Hébergeur Exemple',
+        name: 'Ouvrir Hébergeur Exemple',
       }),
     )
+    await user.click(await screen.findByRole('button', { name: 'Résilier' }))
     expect(
       await screen.findByRole('heading', {
         name: 'Résilier Hébergeur Exemple',
@@ -368,9 +373,11 @@ describe('SubscriptionsPage', () => {
   it('confirms or dismisses a suggestion', async () => {
     const user = userEvent.setup()
     renderPage()
+    // A tap opens a summary to confirm or ignore (2026-12-19).
     await user.click(
-      await screen.findByRole('button', { name: 'Confirmer Assureur Exemple' }),
+      await screen.findByRole('button', { name: 'Ouvrir Assureur Exemple' }),
     )
+    await user.click(await screen.findByRole('button', { name: 'Confirmer' }))
     await waitFor(() =>
       expect(api.recurringControllerUpdate).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -380,8 +387,9 @@ describe('SubscriptionsPage', () => {
       ),
     )
     await user.click(
-      screen.getByRole('button', { name: 'Ignorer Énergie Exemple' }),
+      await screen.findByRole('button', { name: 'Ouvrir Énergie Exemple' }),
     )
+    await user.click(await screen.findByRole('button', { name: 'Ignorer' }))
     await waitFor(() =>
       expect(api.recurringControllerUpdate).toHaveBeenLastCalledWith(
         expect.objectContaining({

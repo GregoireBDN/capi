@@ -30,6 +30,7 @@ export function UnfollowedSection({ today }: { today: string }) {
     <BandCard
       id="unfollowed-title"
       section={SECTIONS.unfollowed}
+      hint="Classés Abonnements, pas suivis"
       end={<BandCount value={expenses.length} label="pas suivis" />}
     >
       <div className="px-1.5 pb-1.5">

@@ -96,10 +96,17 @@ const PART_SECTIONS = {
   variable: SECTIONS.variable,
 } as const
 
+/** A block's name: short, so a small share still shows it whole. */
+const BLOCK_LABELS = {
+  subscriptions: 'Abonnements',
+  fixed: 'Charges fixes',
+  variable: 'Variables',
+} as const
+
 /**
  * The total split into blocks as wide as their share (2026-12-19, the
- * owner wanted the top « plus visuel »): each block in its section's band
- * colour and icon, its amount in whole euros, a tap scrolling to that
+ * owner wanted the top « plus visuel »; names, not icons, he asked the
+ * same day): each block in its section's band colour with its name, its amount in whole euros, a tap scrolling to that
  * section's card. A small share keeps room for its icon and amount.
  */
 function SectionBlocks({ parts }: { parts: readonly RecurringPart[] }) {
@@ -112,14 +119,19 @@ function SectionBlocks({ parts }: { parts: readonly RecurringPart[] }) {
             key={part.key}
             href={`#${sectionHeadingId(section.title)}`}
             aria-label={`${section.title} : ${formatWholeEuros(part.monthlyCents)} par mois`}
-            className="focus-visible:ring-ring/50 flex h-16 min-w-[4.25rem] flex-col justify-between overflow-hidden rounded-[0.875rem] px-2.5 py-2 text-white shadow-[0_10px_20px_-14px_rgb(0_0_0/0.6)] outline-none focus-visible:ring-[3px] active:scale-[0.98] motion-safe:transition-transform [&_svg]:size-[0.875rem]"
+            className="focus-visible:ring-ring/50 flex h-16 min-w-[6.25rem] flex-col justify-between overflow-hidden rounded-[0.875rem] px-2.5 py-2 text-white shadow-[0_10px_20px_-14px_rgb(0_0_0/0.6)] outline-none focus-visible:ring-[3px] active:scale-[0.98] motion-safe:transition-transform"
             style={{
               flexGrow: part.monthlyCents,
               flexBasis: 0,
               background: walletFill(section.color),
             }}
           >
-            <span aria-hidden="true">{section.icon}</span>
+            <span
+              aria-hidden="true"
+              className="truncate text-[0.625rem] font-semibold text-white/85"
+            >
+              {BLOCK_LABELS[part.key]}
+            </span>
             <span
               aria-hidden="true"
               className="truncate text-[0.8125rem] font-bold whitespace-nowrap tabular-nums"

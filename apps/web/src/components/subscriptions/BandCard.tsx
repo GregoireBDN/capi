@@ -24,6 +24,7 @@ export interface BandSection {
 export function BandCard({
   id,
   section,
+  hint,
   end,
   folded = false,
   open = false,
@@ -31,6 +32,8 @@ export function BandCard({
 }: {
   id: string
   section: BandSection
+  /** What the section is, in a few words, under its title. */
+  hint?: string
   end?: ReactNode
   folded?: boolean
   open?: boolean
@@ -47,12 +50,24 @@ export function BandCard({
       >
         {section.icon}
       </span>
-      <h3
-        id={id}
-        className="min-w-0 flex-1 scroll-mt-28 truncate text-[0.875rem] leading-tight font-bold tracking-tight max-[359px]:text-[0.75rem]"
-      >
-        {section.title}
-      </h3>
+      <span className="min-w-0 flex-1">
+        <h3
+          id={id}
+          className="scroll-mt-28 truncate text-[0.875rem] leading-tight font-bold tracking-tight max-[359px]:text-[0.75rem]"
+        >
+          {section.title}
+        </h3>
+        {hint && (
+          <p
+            className={cn(
+              'truncate text-[0.625rem] leading-snug',
+              folded ? 'text-muted-foreground' : 'text-white/85',
+            )}
+          >
+            {hint}
+          </p>
+        )}
+      </span>
       {end}
     </>
   )

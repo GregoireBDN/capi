@@ -1,11 +1,11 @@
-import { Button, IconDisc } from '@capi/ui'
+import { Button } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CheckCheckIcon, CheckIcon, ChevronDownIcon, XIcon } from 'lucide-react'
+import { CheckCheckIcon, ChevronDownIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { plural } from '#/lib/plural'
-import { HIGH_CONFIDENCE } from './format'
+import { describeSchedule, formatChargeCount, HIGH_CONFIDENCE } from './format'
 import {
   afterRecurringChanged,
   confirmedMessage,
@@ -14,6 +14,7 @@ import {
   updateRecurringItem,
 } from './queries'
 import { BandCard, BandCount } from './BandCard'
+import { DecisionRow, DecisionSheet } from './DecisionSheet'
 import { RowAmount } from './RecurringRow'
 import { SECTIONS } from './sections'
 
@@ -22,23 +23,26 @@ const FIRST_SHOWN = 4
 
 interface SuggestionsSectionProps {
   suggestions: RecurringItemDto[]
+  today: string
   onEdit: (item: RecurringItemDto) => void
 }
 
 /**
  * Series the detector found since the last look (#545), in the « Nouveaux »
- * card (#1218): one row each to keep (✓) or
- * drop (✕, never suggested again) in one tap; the name opens the editor
- * (its charges, its confidence). « Tout confirmer » keeps the
+ * card (#1218): one short row each, a tap opening a summary to confirm or
+ * ignore (never suggested again), « Tout voir » the editor (the owner,
+ * 2026-12-19: a summary before deciding). « Tout confirmer » keeps the
  * high-confidence ones in one request. Detection runs after every import,
  * so there is nothing to start by hand here.
  */
 export function SuggestionsSection({
   suggestions,
+  today,
   onEdit,
 }: SuggestionsSectionProps) {
   const queryClient = useQueryClient()
   const [showAll, setShowAll] = useState(false)
+  const [open, setOpen] = useState<RecurringItemDto | null>(null)
   const confident = suggestions.filter((s) => s.confidence >= HIGH_CONFIDENCE)
   const shown = showAll ? suggestions : suggestions.slice(0, FIRST_SHOWN)
   const hidden = suggestions.length - shown.length
@@ -73,62 +77,32 @@ export function SuggestionsSection({
     onError: (error) => toast.error(recurringErrorMessage(error)),
   })
 
+  const decide = (status: 'confirmed' | 'dismissed') => {
+    if (open)
+      review.mutate({ item: open, status }, { onSuccess: () => setOpen(null) })
+  }
   const section = SECTIONS.news
   return (
     <BandCard
       id="suggestions-title"
       section={section}
+      hint="Vus plusieurs fois, à confirmer"
       end={<BandCount value={suggestions.length} label="nouveaux" />}
     >
       <div className="space-y-2 px-1.5 pb-1.5">
-        <ul aria-label="Suggestions" className="space-y-1">
+        <ul aria-label="Suggestions" className="space-y-0.5">
           {shown.map((item) => (
-            <li key={item.id} className="flex items-center gap-2">
-              <button
-                type="button"
-                className="hover:bg-muted/50 focus-visible:ring-ring/50 rounded-control flex min-h-11 min-w-0 flex-1 items-center gap-3 px-1 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
-                onClick={() => onEdit(item)}
-                aria-label={`Détails de ${item.name}`}
-              >
-                <IconDisc
-                  color={section.color}
-                  monogram={item.name}
-                  size="lg"
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">
-                    {item.name}
-                  </span>
-                  <span className="text-muted-foreground block truncate text-xs tabular-nums">
-                    <RowAmount
-                      item={item}
-                      credit={item.direction === 'credit'}
-                    />
-                  </span>
-                </span>
-              </button>
-              <Button
-                size="default"
-                iconOnly
-                pill
-                variant="secondary"
-                outline
-                disabled={review.isPending}
-                onClick={() => review.mutate({ item, status: 'dismissed' })}
-                aria-label={`Ignorer ${item.name}`}
-              >
-                <XIcon />
-              </Button>
-              <Button
-                size="default"
-                iconOnly
-                pill
-                disabled={review.isPending}
-                onClick={() => review.mutate({ item, status: 'confirmed' })}
-                aria-label={`Confirmer ${item.name}`}
-              >
-                <CheckIcon />
-              </Button>
+            <li key={item.id}>
+              <DecisionRow
+                item={item}
+                today={today}
+                color={section.color}
+                amount={
+                  <RowAmount item={item} credit={item.direction === 'credit'} />
+                }
+                line={describeSchedule(item)}
+                onOpen={() => setOpen(item)}
+              />
             </li>
           ))}
         </ul>
@@ -159,6 +133,37 @@ export function SuggestionsSection({
           )}
         </div>
       </div>
+      <DecisionSheet
+        item={open}
+        today={today}
+        color={section.color}
+        amount={(item) => (
+          <RowAmount item={item} credit={item.direction === 'credit'} />
+        )}
+        facts={(item) => [
+          describeSchedule(item),
+          formatChargeCount(item, today),
+          item.accountName,
+        ]}
+        explain="Capi l’a vu revenir. Confirmer : il compte chaque mois. Ignorer : il ne sera plus proposé."
+        confirm={{
+          label: 'Confirmer',
+          loading: review.isPending && review.variables.status === 'confirmed',
+          onClick: () => decide('confirmed'),
+        }}
+        refuse={{
+          label: 'Ignorer',
+          loading: review.isPending && review.variables.status === 'dismissed',
+          onClick: () => decide('dismissed'),
+        }}
+        onMore={(item) => {
+          setOpen(null)
+          onEdit(item)
+        }}
+        onOpenChange={(next) => {
+          if (!next) setOpen(null)
+        }}
+      />
     </BandCard>
   )
 }

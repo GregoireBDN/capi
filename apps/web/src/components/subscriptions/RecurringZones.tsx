@@ -57,6 +57,7 @@ export function RecurringZones({
           {groups.suggestions.length > 0 && (
             <SuggestionsSection
               suggestions={groups.suggestions}
+              today={today}
               onEdit={onEdit}
             />
           )}
