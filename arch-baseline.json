@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1836, "lines": 273733 },
+  "sources": { "files": 1837, "lines": 273778 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -318,7 +318,7 @@
       "apps/api/src/owed/owed.service.ts": 574,
       "apps/api/src/shared-budgets/shared-budgets.service.ts": 585,
       "apps/api/src/crypto/imports/crypto-imports.service.ts": 542,
-      "packages/ui/src/components/sheet.tsx": 571,
+      "packages/ui/src/components/sheet.tsx": 421,
       "apps/api/src/budgets/dto/budget.dto.ts": 457,
       "apps/api/src/recurring/dto/recurring.dto.ts": 449,
       "apps/api/src/categories/categorization-rules.service.ts": 546,
@@ -416,7 +416,7 @@
   },
   "functions": {
     "long": {
-      "count": 113,
+      "count": 111,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           174
@@ -646,10 +646,6 @@
         ],
         "apps/web/src/lib/pwa/service-worker-registration.ts registerServiceWorker": [
           88
-        ],
-        "packages/ui/src/components/sheet.tsx useKeyboardInset": [124],
-        "packages/ui/src/components/sheet.tsx useKeyboardInset › useEffect callback": [
-          119
         ]
       }
     },
@@ -2020,5 +2016,5 @@
     }
   },
   "updatedOn": "2026-12-19",
-  "updatedAt": "951a13b"
+  "updatedAt": "8bb5ea8"
 }
