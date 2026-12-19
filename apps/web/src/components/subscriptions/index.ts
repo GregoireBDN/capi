@@ -8,10 +8,8 @@ export {
   formatShortDay,
 } from './format'
 export {
-  
   PrepaidSuggestionButtonIfOn,
   PrepaidSuggestionPillIfOn,
-  
 } from './PrepaidSuggestionButton'
 export {
   afterPrepaidChanged,

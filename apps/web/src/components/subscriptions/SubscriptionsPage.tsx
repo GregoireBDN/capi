@@ -35,11 +35,8 @@ import { AddPrepaidSheet } from './AddPrepaidSheet'
 import { AddSubscriptionSheet } from './AddSubscriptionSheet'
 import { EndRecurringSheet } from './EndRecurringSheet'
 import { RecurringEditor } from './RecurringEditor'
-import { monthlyShare, RecurringList } from './RecurringList'
-import { EndedSection } from './EndedSection'
-import { NextChargeCard } from './NextChargeCard'
-import { TodoPills } from './TodoPills'
-import { SECTION_COLORS } from './SectionTiles'
+import { monthlyShare } from './RecurringList'
+import { RecurringZones } from './RecurringZones'
 import { countedItems, RecurringSummary } from './RecurringSummary'
 
 function PageSkeleton() {
@@ -200,67 +197,15 @@ export function SubscriptionsPage() {
 
       {groups && !empty && (
         <>
-          <div className="space-y-4">
-            <RecurringSummary groups={groups} />
-            <TodoPills
-              items={list.data ?? []}
-              suggestions={groups.suggestions}
-              today={today}
-              onEdit={setEditing}
-              onEnd={setEnding}
-              startOpen={confirmedCount === 0}
-            />
-          </div>
+          <RecurringSummary groups={groups} today={today} />
 
-          <NextChargeCard
+          <RecurringZones
+            groups={groups}
             items={list.data ?? []}
             today={today}
-            onOpen={setEditing}
-          />
-
-          {confirmedCount > 0 && (
-            <section aria-label="Opérations récurrentes" className="space-y-5">
-              <RecurringList
-                title="Abonnements"
-                color={SECTION_COLORS.subscription}
-                items={groups.subscriptions}
-                today={today}
-                onEdit={setEditing}
-                maxMonthlyCents={maxMonthlyCents}
-                look="wallet"
-              />
-              <RecurringList
-                title="Autres charges fixes"
-                color={SECTION_COLORS.fixed}
-                items={groups.fixed}
-                today={today}
-                onEdit={setEditing}
-                maxMonthlyCents={maxMonthlyCents}
-                look="mosaic"
-              />
-              <RecurringList
-                title="Charges variables"
-                color={SECTION_COLORS.variable}
-                items={groups.variable}
-                today={today}
-                onEdit={setEditing}
-                maxMonthlyCents={maxMonthlyCents}
-                look="mosaic"
-              />
-              <RecurringList
-                title="Revenus récurrents"
-                items={groups.incomes}
-                today={today}
-                onEdit={setEditing}
-              />
-            </section>
-          )}
-
-          <EndedSection
-            items={groups.ended}
-            dismissed={groups.dismissed}
-            today={today}
+            maxMonthlyCents={maxMonthlyCents}
             onEdit={setEditing}
+            onEnd={setEnding}
           />
         </>
       )}

@@ -1,4 +1,4 @@
-import { Card, CardContent, cn, IconDisc } from '@capi/ui'
+import { cn, IconDisc } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRightIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -7,8 +7,8 @@ import { formatCents } from '#/lib/money'
 import { formatDayMonth } from './format'
 import { unfollowedQuery } from './queries'
 import { NO_CATEGORY } from '#/components/categories'
-import { SectionTitle } from '#/components/shared'
-import { SECTION_COLORS } from './SectionTiles'
+import { BandCard, BandCount } from './BandCard'
+import { SECTIONS } from './sections'
 import { lookAlikeTint } from './look-alike'
 import { UnfollowedSheet } from './UnfollowedSheet'
 
@@ -25,67 +25,64 @@ export function UnfollowedSection({ today }: { today: string }) {
   const [open, setOpen] = useState<UnfollowedExpenseDto | null>(null)
   const expenses = list.data ?? []
   if (expenses.length === 0 && open === null) return null
-  const color = SECTION_COLORS.subscription
+  const color = SECTIONS.unfollowed.color
   return (
-    <section aria-labelledby="unfollowed-title" className="space-y-1">
-      {/* The title on the page, above its card (E, #1096). */}
-      {/* « Catégorie Abonnements, pas suivis » before E: one line now. */}
-      <SectionTitle id="unfollowed-title" title="Pas suivis" />
-      <Card size="sm">
-        <CardContent className="space-y-2">
-          <ul aria-label="Pas suivis" className="space-y-1">
-            {expenses.map((expense) => (
-              <li key={expense.transactionId}>
-                <button
-                  type="button"
-                  onClick={() => setOpen(expense)}
-                  className={cn(
-                    'hover:bg-muted/60 flex min-h-11 w-full items-center gap-3 rounded-xl px-1 py-1 text-left transition-colors',
-                    'focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
-                  )}
-                >
-                  <IconDisc color={color} monogram={expense.name} size="lg" />
-                  <span className="min-w-0 flex-1">
-                    {/* The name gives way to the hint (« Musicly ? »). */}
-                    <span className="flex min-w-0 items-center gap-2">
-                      <span className="truncate text-sm font-medium">
-                        {expense.name}
-                      </span>
-                      {expense.looksLike && (
-                        <span
-                          className="text-foreground flex max-w-[70%] shrink-0 items-center gap-1 rounded-full py-px ps-px pe-2 text-xs"
-                          style={{
-                            background: lookAlikeTint(expense.looksLike),
-                          }}
-                        >
-                          <IconDisc
-                            color={
-                              expense.looksLike.categoryColor ?? NO_CATEGORY
-                            }
-                            monogram={expense.looksLike.name}
-                            size="sm"
-                          />
-                          <span className="truncate">
-                            {expense.looksLike.name} ?
-                          </span>
+    <BandCard
+      id="unfollowed-title"
+      section={SECTIONS.unfollowed}
+      end={<BandCount value={expenses.length} label="pas suivis" />}
+    >
+      <div className="px-1.5 pb-1.5">
+        <ul aria-label="Pas suivis" className="space-y-1">
+          {expenses.map((expense) => (
+            <li key={expense.transactionId}>
+              <button
+                type="button"
+                onClick={() => setOpen(expense)}
+                className={cn(
+                  'hover:bg-muted/60 flex min-h-11 w-full items-center gap-3 rounded-xl px-1 py-1 text-left transition-colors',
+                  'focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
+                )}
+              >
+                <IconDisc color={color} monogram={expense.name} size="lg" />
+                <span className="min-w-0 flex-1">
+                  {/* The name gives way to the hint (« Musicly ? »). */}
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="truncate text-sm font-medium">
+                      {expense.name}
+                    </span>
+                    {expense.looksLike && (
+                      <span
+                        className="text-foreground flex max-w-[70%] shrink-0 items-center gap-1 rounded-full py-px ps-px pe-2 text-xs"
+                        style={{
+                          background: lookAlikeTint(expense.looksLike),
+                        }}
+                      >
+                        <IconDisc
+                          color={expense.looksLike.categoryColor ?? NO_CATEGORY}
+                          monogram={expense.looksLike.name}
+                          size="sm"
+                        />
+                        <span className="truncate">
+                          {expense.looksLike.name} ?
                         </span>
-                      )}
-                    </span>
-                    <span className="text-muted-foreground block truncate text-xs tabular-nums">
-                      {formatCents(expense.amountCents)} ·{' '}
-                      {formatDayMonth(expense.bookingDate, today)}
-                    </span>
+                      </span>
+                    )}
                   </span>
-                  <ChevronRightIcon
-                    aria-hidden
-                    className="text-muted-foreground size-4 shrink-0"
-                  />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
+                  <span className="text-muted-foreground block truncate text-xs tabular-nums">
+                    {formatCents(expense.amountCents)} ·{' '}
+                    {formatDayMonth(expense.bookingDate, today)}
+                  </span>
+                </span>
+                <ChevronRightIcon
+                  aria-hidden
+                  className="text-muted-foreground size-4 shrink-0"
+                />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
       <UnfollowedSheet
         expense={open}
         today={today}
@@ -93,6 +90,6 @@ export function UnfollowedSection({ today }: { today: string }) {
           if (!next) setOpen(null)
         }}
       />
-    </section>
+    </BandCard>
   )
 }

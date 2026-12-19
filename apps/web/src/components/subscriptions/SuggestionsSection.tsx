@@ -1,4 +1,4 @@
-import { Button, Card, CardContent, IconDisc } from '@capi/ui'
+import { Button, IconDisc } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CheckCheckIcon, CheckIcon, ChevronDownIcon, XIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -13,9 +13,9 @@ import {
   recurringErrorMessage,
   updateRecurringItem,
 } from './queries'
-import { NO_CATEGORY } from '#/components/categories'
-import { SectionTitle } from '#/components/shared'
+import { BandCard, BandCount } from './BandCard'
 import { RowAmount } from './RecurringRow'
+import { SECTIONS } from './sections'
 
 /** Suggestions shown before « + N autres ». */
 const FIRST_SHOWN = 4
@@ -26,8 +26,8 @@ interface SuggestionsSectionProps {
 }
 
 /**
- * Series the detector found since the last look (#545): « 3 nouveaux »
- * with their monograms above one compact card, then one row each to keep (✓) or
+ * Series the detector found since the last look (#545), in the « Nouveaux »
+ * card (#1218): one row each to keep (✓) or
  * drop (✕, never suggested again) in one tap; the name opens the editor
  * (its charges, its confidence). « Tout confirmer » keeps the
  * high-confidence ones in one request. Detection runs after every import,
@@ -73,111 +73,92 @@ export function SuggestionsSection({
     onError: (error) => toast.error(recurringErrorMessage(error)),
   })
 
+  const section = SECTIONS.news
   return (
-    <section aria-labelledby="suggestions-title" className="space-y-1">
-      {/* The title on the page, above its card (E, #1096), the newcomers'
-          monograms at its end. */}
-      <SectionTitle
-        id="suggestions-title"
-        title={plural(suggestions.length, 'nouveau', 'nouveaux')}
-        end={
-          <span aria-hidden="true" className="flex shrink-0 -space-x-2">
-            {suggestions.slice(0, 3).map((item) => (
-              <span
-                key={item.id}
-                className="ring-background rounded-full ring-2"
+    <BandCard
+      id="suggestions-title"
+      section={section}
+      end={<BandCount value={suggestions.length} label="nouveaux" />}
+    >
+      <div className="space-y-2 px-1.5 pb-1.5">
+        <ul aria-label="Suggestions" className="space-y-1">
+          {shown.map((item) => (
+            <li key={item.id} className="flex items-center gap-2">
+              <button
+                type="button"
+                className="hover:bg-muted/50 focus-visible:ring-ring/50 rounded-control flex min-h-11 min-w-0 flex-1 items-center gap-3 px-1 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
+                onClick={() => onEdit(item)}
+                aria-label={`Détails de ${item.name}`}
               >
                 <IconDisc
-                  color={item.categoryColor ?? NO_CATEGORY}
+                  color={section.color}
                   monogram={item.name}
-                  size="sm"
+                  size="lg"
                 />
-              </span>
-            ))}
-          </span>
-        }
-      />
-      <Card size="sm">
-        <CardContent className="space-y-2">
-          <ul aria-label="Suggestions" className="space-y-1">
-            {shown.map((item) => (
-              <li key={item.id} className="flex items-center gap-2">
-                <button
-                  type="button"
-                  className="hover:bg-muted/50 focus-visible:ring-ring/50 rounded-control flex min-h-11 min-w-0 flex-1 items-center gap-3 px-1 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
-                  onClick={() => onEdit(item)}
-                  aria-label={`Détails de ${item.name}`}
-                >
-                  <IconDisc
-                    color={item.categoryColor ?? NO_CATEGORY}
-                    monogram={item.name}
-                    size="lg"
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">
-                      {item.name}
-                    </span>
-                    <span className="text-muted-foreground block truncate text-xs tabular-nums">
-                      <RowAmount
-                        item={item}
-                        credit={item.direction === 'credit'}
-                      />
-                    </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">
+                    {item.name}
                   </span>
-                </button>
-                <Button
-                  size="default"
-                  iconOnly
-                  pill
-                  variant="secondary"
-                  outline
-                  disabled={review.isPending}
-                  onClick={() => review.mutate({ item, status: 'dismissed' })}
-                  aria-label={`Ignorer ${item.name}`}
-                >
-                  <XIcon />
-                </Button>
-                <Button
-                  size="default"
-                  iconOnly
-                  pill
-                  disabled={review.isPending}
-                  onClick={() => review.mutate({ item, status: 'confirmed' })}
-                  aria-label={`Confirmer ${item.name}`}
-                >
-                  <CheckIcon />
-                </Button>
-              </li>
-            ))}
-          </ul>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {hidden > 0 ? (
+                  <span className="text-muted-foreground block truncate text-xs tabular-nums">
+                    <RowAmount
+                      item={item}
+                      credit={item.direction === 'credit'}
+                    />
+                  </span>
+                </span>
+              </button>
               <Button
-                size="sm"
+                size="default"
+                iconOnly
+                pill
                 variant="secondary"
-                ghost
-                iconStart={<ChevronDownIcon />}
-                onClick={() => setShowAll(true)}
-              >
-                {plural(hidden, 'autre', 'autres')}
-              </Button>
-            ) : (
-              <span />
-            )}
-            {confident.length > 0 && (
-              <Button
-                size="sm"
                 outline
-                iconStart={<CheckCheckIcon />}
-                loading={confirmAll.isPending}
-                onClick={() => confirmAll.mutate()}
+                disabled={review.isPending}
+                onClick={() => review.mutate({ item, status: 'dismissed' })}
+                aria-label={`Ignorer ${item.name}`}
               >
-                Tout confirmer ({confident.length})
+                <XIcon />
               </Button>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-    </section>
+              <Button
+                size="default"
+                iconOnly
+                pill
+                disabled={review.isPending}
+                onClick={() => review.mutate({ item, status: 'confirmed' })}
+                aria-label={`Confirmer ${item.name}`}
+              >
+                <CheckIcon />
+              </Button>
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {hidden > 0 ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              ghost
+              iconStart={<ChevronDownIcon />}
+              onClick={() => setShowAll(true)}
+            >
+              {plural(hidden, 'autre', 'autres')}
+            </Button>
+          ) : (
+            <span />
+          )}
+          {confident.length > 0 && (
+            <Button
+              size="sm"
+              outline
+              iconStart={<CheckCheckIcon />}
+              loading={confirmAll.isPending}
+              onClick={() => confirmAll.mutate()}
+            >
+              Tout confirmer ({confident.length})
+            </Button>
+          )}
+        </div>
+      </div>
+    </BandCard>
   )
 }

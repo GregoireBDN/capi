@@ -1,6 +1,7 @@
 import { AnswerFigure } from '@capi/ui'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { formatCents, formatWholeEuros } from '#/lib/money'
+import { formatDayMonth, upcomingDebits } from './format'
 import type { RecurringGroups } from './format'
 
 export interface RecurringPart {
@@ -43,15 +44,25 @@ function recurringParts(groups: RecurringGroups): RecurringPart[] {
 }
 
 /**
- * The page's answer (#545; « B · Portefeuille »): what the recurring debits
+ * The page's answer (#545): what the recurring debits
  * cost each month, the sum of its sections' headers, and what that makes
- * in a year. Each section's colour and amount are on its own title, and the
- * next debit has its own card (`NextChargeCard`). Recurring incomes have
- * their own section. Hidden while no debit is counted (no block of 0,00 €).
+ * in a year, and the date of the next debit (« A · Une carte par section »:
+ * no card of its own). Each section's amount is on its band. Recurring
+ * incomes have their own section. Hidden while no debit is counted (no block of 0,00 €).
  */
-export function RecurringSummary({ groups }: { groups: RecurringGroups }) {
+export function RecurringSummary({
+  groups,
+  today,
+}: {
+  groups: RecurringGroups
+  today: string
+}) {
   const parts = recurringParts(groups)
   if (parts.length === 0) return null
+  const next = upcomingDebits(
+    [...groups.subscriptions, ...groups.fixed, ...groups.variable],
+    today,
+  ).at(0)
   const monthlyCents = parts.reduce((sum, part) => sum + part.monthlyCents, 0)
   const yearlyCents = parts.reduce((sum, part) => sum + part.yearlyCents, 0)
   return (
@@ -61,6 +72,14 @@ export function RecurringSummary({ groups }: { groups: RecurringGroups }) {
           {formatWholeEuros(yearlyCents)}
         </span>{' '}
         par an
+        {next !== undefined && (
+          <>
+            {' · prochain '}
+            <span className="text-foreground font-semibold">
+              {formatDayMonth(next.date, today)}
+            </span>
+          </>
+        )}
       </p>
     </AnswerFigure>
   )

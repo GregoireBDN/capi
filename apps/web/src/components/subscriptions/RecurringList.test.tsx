@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { EndedSection } from './EndedSection'
 import { RecurringList } from './RecurringList'
+import { SECTIONS } from './sections'
 import { recurringItem } from './test-fixtures'
 
 const ITEMS = [
@@ -10,9 +11,13 @@ const ITEMS = [
   recurringItem({ id: 'item-3', name: 'Dernier' }),
 ]
 
-/** A glass list: rows separated by space, never by a line (#291, #510). */
+/**
+ * Rows in their section's card, separated by space, never by a line (#291,
+ * #510, #1218).
+ */
 function expectGlassRows(list: HTMLElement) {
-  expect(list).toHaveClass('card-surface', 'space-y-0.5')
+  expect(list).toHaveClass('space-y-0.5')
+  expect(list.closest('.card-surface')).not.toBeNull()
   expect(list.className).not.toMatch(/\b(border|divide-y)\b/)
   const buttons = within(list).getAllByRole('button')
   expect(buttons).toHaveLength(ITEMS.length)
@@ -26,7 +31,7 @@ describe('row lists of Abonnements (#291)', () => {
   it('separates the rows of a section by space only', () => {
     render(
       <RecurringList
-        title="Abonnements"
+        section={SECTIONS.subscription}
         items={ITEMS}
         today="2026-11-19"
         onEdit={vi.fn()}

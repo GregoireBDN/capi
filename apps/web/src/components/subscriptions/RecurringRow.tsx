@@ -19,14 +19,21 @@ import {
   formatRelativeDay,
   shareText,
 } from './format'
-import { walletFill } from './wallet'
 
 /**
  * A row's one line under its bar (#545: the details are in the editor): when
  * the next charge comes, a prepaid plan's renewal date, an end that comes
  * first, or when an inactive series was last seen.
  */
-function NextDate({ item, today }: { item: RecurringItemDto; today: string }) {
+function NextDate({
+  item,
+  today,
+  color,
+}: {
+  item: RecurringItemDto
+  today: string
+  color: string
+}) {
   if (!item.active)
     return <>Inactif · {formatRelativeDay(item.lastSeenDate, today)}</>
   const next = item.nextExpectedDate
@@ -51,7 +58,24 @@ function NextDate({ item, today }: { item: RecurringItemDto; today: string }) {
       </span>
     )
   }
+  const days = daysBetween(today, next)
+  // Soon (under 10 days): in the section's colour, so the eye finds it.
+  if (days >= 0 && days < SOON_DAYS) {
+    return (
+      <span data-soon className="font-bold" style={{ color: soonText(color) }}>
+        {formatRelativeDay(next, today)}
+      </span>
+    )
+  }
   return <>{formatRelativeDay(next, today)}</>
+}
+
+/** A next charge this close is drawn in its section's colour. */
+const SOON_DAYS = 10
+
+/** The section's colour, a little darker so it reads as text. */
+function soonText(color: string) {
+  return `color-mix(in oklab, ${color} 80%, var(--foreground))`
 }
 
 /**
@@ -151,21 +175,22 @@ export function RowAmount({
 
 /**
  * What a confirmed item's row says (#545): its name and amount, a bar of
- * its monthly cost against the page's biggest (`max`), then its next date
- * and what changed as icons. `onColor`: on a wallet card, all white.
+ * its monthly cost against the page's biggest (`max`) in its section's
+ * `color`, then its next date (in that colour when it is soon) and what
+ * changed as icons.
  */
 export function RowBody({
   item,
   today,
   credit,
   max,
-  onColor = false,
+  color,
 }: {
   item: RecurringItemDto
   today: string
   credit: boolean
   max: number
-  onColor?: boolean
+  color: string
 }) {
   return (
     <span className="min-w-0 flex-1 space-y-1">
@@ -173,7 +198,10 @@ export function RowBody({
           first (the editor shows it whole). */}
       <span className="flex items-baseline gap-x-2">
         <span className="min-w-0 flex-1 truncate font-medium">{item.name}</span>
-        <span className="shrink-0 text-right font-semibold whitespace-nowrap tabular-nums">
+        <span
+          className="shrink-0 text-right font-semibold whitespace-nowrap tabular-nums"
+          style={credit ? { color: soonText(color) } : undefined}
+        >
           <RowAmount item={item} credit={credit} />
         </span>
       </span>
@@ -181,103 +209,15 @@ export function RowBody({
         data-slot="recurring-bar"
         value={Math.round(item.ownYearlyCostCents / 12)}
         max={max}
-        color={
-          onColor ? 'white' : (item.categoryColor ?? 'var(--muted-foreground)')
-        }
-        track={onColor ? 'tint' : undefined}
+        color={color}
         minFill="0.375rem"
       />
-      <span
-        className={cn(
-          'flex items-center gap-2 text-xs',
-          onColor ? 'text-white/85' : 'text-muted-foreground',
-        )}
-      >
+      <span className="text-muted-foreground flex items-center gap-2 text-xs">
         <span className="min-w-0 truncate">
-          <NextDate item={item} today={today} />
+          <NextDate item={item} today={today} color={color} />
         </span>
         <RowSignals item={item} today={today} credit={credit} />
       </span>
     </span>
-  )
-}
-
-/**
- * An item as a tile of its colour (« B · Mosaïque », the fixed costs under
- * the wallet): its name, its amount large, a white bar of its monthly cost
- * against the page's biggest, then its next date and signals. The biggest
- * (`lead`) spans the grid with a bigger amount. A tap opens the editor.
- */
-export function MosaicTile({
-  item,
-  today,
-  credit,
-  max,
-  color,
-  lead,
-  onOpen,
-}: {
-  item: RecurringItemDto
-  today: string
-  credit: boolean
-  max: number
-  color: string
-  lead: boolean
-  onOpen: () => void
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      aria-label={`Modifier ${item.name}`}
-      data-active={item.active}
-      data-look="mosaic"
-      style={{ background: walletFill(color) }}
-      className={cn(
-        'focus-visible:ring-ring/50 relative flex h-full w-full min-w-0 flex-col justify-between gap-2 overflow-hidden rounded-[1.125rem] p-3 text-left text-white shadow-[0_10px_20px_-14px_rgb(0_0_0/0.6)] outline-none focus-visible:ring-[3px] active:scale-[0.99] data-[active=false]:opacity-60 data-[active=false]:grayscale motion-safe:transition-transform [&_span]:text-inherit!',
-        lead && 'min-h-[5.5rem]',
-      )}
-    >
-      {lead && (
-        // The lead tile's sheen, like the « Prochain » card.
-        <span
-          aria-hidden="true"
-          className="absolute -top-8 -right-8 size-32 rounded-full bg-white/12"
-        />
-      )}
-      {/* Name only: a prepaid plan says ↻ on its date line, and a ring
-          left too little room for the name at 320px. */}
-      <span className="relative flex items-center gap-2">
-        <span className="min-w-0 flex-1 truncate text-[0.75rem] font-semibold">
-          {item.name}
-        </span>
-      </span>
-      <span className="relative block space-y-1">
-        <span
-          className={cn(
-            'block font-bold whitespace-nowrap tabular-nums',
-            lead
-              ? 'font-figure text-[1.75rem] leading-none'
-              : 'text-[0.875rem]',
-          )}
-        >
-          <RowAmount item={item} credit={credit} />
-        </span>
-        <Meter
-          data-slot="recurring-bar"
-          value={Math.round(item.ownYearlyCostCents / 12)}
-          max={max}
-          color="white"
-          track="tint"
-          minFill="0.375rem"
-        />
-        <span className="flex items-center gap-2 text-[0.625rem] text-white/85">
-          <span className="min-w-0 truncate">
-            <NextDate item={item} today={today} />
-          </span>
-          <RowSignals item={item} today={today} credit={credit} />
-        </span>
-      </span>
-    </button>
   )
 }

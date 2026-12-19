@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1824, "lines": 271844 },
+  "sources": { "files": 1824, "lines": 271598 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -1199,7 +1199,7 @@
           63
         ],
         "apps/web/src/components/subscriptions/SubscriptionsPage.tsx SubscriptionsPage": [
-          23
+          21
         ],
         "apps/web/src/components/transactions/TransactionFilters.tsx TransactionFilters": [
           17
@@ -2022,6 +2022,6 @@
       "packages/ui/src/components/tab-bar.tsx": 1
     }
   },
-  "updatedOn": "2026-12-18",
-  "updatedAt": "70ae187"
+  "updatedOn": "2026-12-19",
+  "updatedAt": "fa1f6ef"
 }
