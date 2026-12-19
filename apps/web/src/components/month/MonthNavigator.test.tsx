@@ -4,7 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CoverageDto } from '#/api/types.gen'
-import { MonthNavigator, monthShortcuts } from './MonthNavigator'
+import { MonthNavigator } from './MonthNavigator'
+import { monthShortcuts } from './MonthPicker'
 
 const api = vi.hoisted(() => ({ coverageControllerCoverage: vi.fn() }))
 vi.mock('#/api', () => api)

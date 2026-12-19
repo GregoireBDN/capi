@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1822, "lines": 271702 },
+  "sources": { "files": 1821, "lines": 271974 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -232,7 +232,7 @@
       "modules-settings": { "in": 2, "out": 0 },
       "money-flow": { "in": 1, "out": 4 },
       "month": { "in": 8, "out": 2 },
-      "month-close": { "in": 0, "out": 12 },
+      "month-close": { "in": 0, "out": 11 },
       "net-worth": { "in": 0, "out": 6 },
       "notifications": { "in": 0, "out": 4 },
       "oauth": { "in": 1, "out": 1 },
@@ -261,7 +261,7 @@
       "transactions": { "in": 7, "out": 9 },
       "vivid-row": { "in": 3, "out": 0 },
       "welcome": { "in": 0, "out": 1 },
-      "year-review": { "in": 1, "out": 4 }
+      "year-review": { "in": 0, "out": 4 }
     },
     "fileCycles": [],
     "facadeBypasses": [
@@ -343,7 +343,7 @@
       "apps/mcp/src/tools/import-writes.ts": 543,
       "apps/mcp/src/tools/transaction-writes.ts": 557,
       "apps/web/src/components/payslips/PayslipSheet.tsx": 424,
-      "apps/api/src/auth/keys/user-keys.service.ts": 585,
+      "apps/api/src/auth/keys/user-keys.service.ts": 584,
       "apps/api/src/recurring/detect.rules.ts": 487,
       "packages/ui/src/components/chart/chart-container.tsx": 538,
       "apps/api/src/month-close/dto/month-close.dto.ts": 565,
@@ -2019,6 +2019,6 @@
       "packages/ui/src/components/tab-bar.tsx": 1
     }
   },
-  "updatedOn": "2026-12-18",
-  "updatedAt": "1c3b4a6"
+  "updatedOn": "2026-12-19",
+  "updatedAt": "e006792"
 }
