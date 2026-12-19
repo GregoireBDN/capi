@@ -1,5 +1,5 @@
 import { cn } from '@capi/ui/lib/utils'
-import { CheckIcon, LaptopIcon, PlusIcon, SmartphoneIcon } from 'lucide-react'
+import { LaptopIcon, PlusIcon, SmartphoneIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { formatAge } from './access-labels'
@@ -7,8 +7,8 @@ import { AssistantLogo } from './AssistantLogo'
 import type { UpcomingId } from './AssistantLogo'
 import type { AssistantId, AssistantState } from './assistants'
 
-/** How a connected assistant says where it is connected (being chosen). */
-export type DeviceLook = 'satellites' | 'chips' | 'strands'
+/** The background behind the drawing (being chosen, 2026-12-19). */
+export type HubBackdrop = 'disc' | 'waves' | 'stars'
 
 /** The drawing is a 100 × 100 square: Capi in the middle, two orbits. */
 const CENTRE = { x: 50, y: 50 }
@@ -53,7 +53,11 @@ function useReducedMotion(): boolean {
   return reduced
 }
 
-/** A line between two points: full with dots flowing when lit, dotted when not. */
+/**
+ * A link between two points. Connected: a solid blue line with a light
+ * pulse running from Capi outwards (still when the system asks for less
+ * motion). Not connected: a thin grey dash.
+ */
 function Strand({
   from,
   to,
@@ -72,62 +76,208 @@ function Strand({
     y1: from.y,
     x2: to.x,
     y2: to.y,
-    vectorEffect: 'non-scaling-stroke' as const,
+    pathLength: 100,
     strokeLinecap: 'round' as const,
   }
-  const width = thin ? 2.5 : 4
   if (!lit) {
     return (
       <line
         {...line}
         stroke="var(--muted-foreground)"
-        strokeOpacity={0.35}
-        strokeWidth={2}
-        strokeDasharray="0.1 7"
+        strokeOpacity={0.45}
+        strokeWidth={0.45}
+        strokeDasharray="4 5"
       />
     )
   }
+  const width = thin ? 0.6 : 0.9
   return (
     <g>
       <line
         {...line}
         stroke="var(--primary)"
-        strokeOpacity={0.3}
-        strokeWidth={width}
+        strokeOpacity={0.18}
+        strokeWidth={width * 3}
       />
-      <line
-        {...line}
-        stroke="var(--primary)"
-        strokeWidth={width}
-        strokeDasharray="0.1 11"
-      >
-        {moving && (
+      <line {...line} stroke="var(--primary)" strokeWidth={width} />
+      {moving && (
+        <line
+          {...line}
+          stroke="var(--primary-foreground)"
+          strokeOpacity={0.9}
+          strokeWidth={width * 0.6}
+          strokeDasharray="12 88"
+        >
           <animate
             attributeName="stroke-dashoffset"
-            from="11.1"
+            from="100"
             to="0"
-            dur="1.2s"
+            dur={thin ? '1.6s' : '2.2s'}
             repeatCount="indefinite"
           />
-        )}
-      </line>
+        </line>
+      )}
     </g>
   )
 }
 
-/**
- * The background that tells the drawing: a glow around Capi, the near
- * orbit (« Disponibles ») full, the far one (« Bientôt ») dotted.
- */
-function Orbits() {
+const LABELS = (
+  <>
+    <text className="fill-primary text-[2.6px] font-semibold tracking-[0.3px] uppercase">
+      <textPath href="#hub-near" startOffset="50%" textAnchor="middle">
+        Disponibles
+      </textPath>
+    </text>
+    <text className="fill-muted-foreground text-[2.6px] font-semibold tracking-[0.3px] uppercase">
+      <textPath href="#hub-far" startOffset="62%" textAnchor="middle">
+        Bientôt
+      </textPath>
+    </text>
+  </>
+)
+
+/** « Disque »: a blue plate under everything, the near orbit lighter on it. */
+function DiscBackdrop() {
   return (
     <>
       <defs>
-        <radialGradient id="hub-glow">
-          <stop offset="0" stopColor="var(--primary)" stopOpacity="0.22" />
-          <stop offset="0.6" stopColor="var(--primary)" stopOpacity="0.05" />
+        <radialGradient id="hub-plate">
+          <stop offset="0" stopColor="var(--primary)" stopOpacity="0.2" />
+          <stop offset="0.7" stopColor="var(--primary)" stopOpacity="0.1" />
+          <stop offset="1" stopColor="var(--primary)" stopOpacity="0.16" />
+        </radialGradient>
+      </defs>
+      <circle cx={CENTRE.x} cy={CENTRE.y} r={FAR + 5} fill="url(#hub-plate)" />
+      <circle
+        cx={CENTRE.x}
+        cy={CENTRE.y}
+        r={FAR + 5}
+        fill="none"
+        stroke="var(--primary)"
+        strokeOpacity={0.25}
+        strokeWidth={0.3}
+      />
+      <circle
+        cx={CENTRE.x}
+        cy={CENTRE.y}
+        r={NEAR}
+        fill="var(--background)"
+        fillOpacity={0.55}
+      />
+      <circle
+        cx={CENTRE.x}
+        cy={CENTRE.y}
+        r={NEAR}
+        fill="none"
+        stroke="var(--primary)"
+        strokeOpacity={0.35}
+        strokeWidth={0.35}
+      />
+      <circle
+        cx={CENTRE.x}
+        cy={CENTRE.y}
+        r={FAR}
+        fill="none"
+        stroke="var(--primary)"
+        strokeOpacity={0.3}
+        strokeWidth={0.3}
+        strokeDasharray="0.6 1.6"
+        strokeLinecap="round"
+      />
+    </>
+  )
+}
+
+/** « Ondes »: rings spreading from Capi, darker near it. */
+function WavesBackdrop() {
+  const rings = [FAR + 5, FAR - 3, NEAR + 7, NEAR, NEAR - 8, 14]
+  return (
+    <>
+      {rings.map((r, i) => (
+        <circle
+          key={r}
+          cx={CENTRE.x}
+          cy={CENTRE.y}
+          r={r}
+          fill="var(--primary)"
+          fillOpacity={0.045 + i * 0.012}
+        />
+      ))}
+      <circle
+        cx={CENTRE.x}
+        cy={CENTRE.y}
+        r={NEAR}
+        fill="none"
+        stroke="var(--primary)"
+        strokeOpacity={0.35}
+        strokeWidth={0.35}
+      />
+    </>
+  )
+}
+
+/** « Constellation »: a field of dots fading out, a bright core. */
+function StarsBackdrop() {
+  return (
+    <>
+      <defs>
+        <pattern
+          id="hub-dots"
+          width="4"
+          height="4"
+          patternUnits="userSpaceOnUse"
+        >
+          <circle cx="2" cy="2" r="0.42" fill="var(--primary)" />
+        </pattern>
+        <radialGradient id="hub-fade">
+          <stop offset="0" stopColor="white" stopOpacity="0.9" />
+          <stop offset="0.75" stopColor="white" stopOpacity="0.5" />
+          <stop offset="1" stopColor="white" stopOpacity="0" />
+        </radialGradient>
+        <mask id="hub-mask">
+          <circle
+            cx={CENTRE.x}
+            cy={CENTRE.y}
+            r={FAR + 8}
+            fill="url(#hub-fade)"
+          />
+        </mask>
+        <radialGradient id="hub-core">
+          <stop offset="0" stopColor="var(--primary)" stopOpacity="0.3" />
           <stop offset="1" stopColor="var(--primary)" stopOpacity="0" />
         </radialGradient>
+      </defs>
+      <rect
+        x={CENTRE.x - FAR - 8}
+        y={CENTRE.y - FAR - 8}
+        width={(FAR + 8) * 2}
+        height={(FAR + 8) * 2}
+        fill="url(#hub-dots)"
+        mask="url(#hub-mask)"
+        opacity={0.55}
+      />
+      <circle cx={CENTRE.x} cy={CENTRE.y} r={NEAR + 4} fill="url(#hub-core)" />
+      <circle
+        cx={CENTRE.x}
+        cy={CENTRE.y}
+        r={NEAR}
+        fill="none"
+        stroke="var(--primary)"
+        strokeOpacity={0.4}
+        strokeWidth={0.35}
+      />
+    </>
+  )
+}
+
+/**
+ * The background that tells the drawing: Capi in the middle, the near
+ * orbit (« Disponibles »), the far one (« Bientôt »).
+ */
+function Orbits({ backdrop }: { backdrop: HubBackdrop }) {
+  return (
+    <>
+      <defs>
         <path
           id="hub-near"
           d={`M ${CENTRE.x - NEAR} ${CENTRE.y} a ${NEAR} ${NEAR} 0 1 1 ${NEAR * 2} 0`}
@@ -137,39 +287,10 @@ function Orbits() {
           d={`M ${CENTRE.x - FAR} ${CENTRE.y} a ${FAR} ${FAR} 0 1 1 ${FAR * 2} 0`}
         />
       </defs>
-      <circle cx={CENTRE.x} cy={CENTRE.y} r={FAR + 6} fill="url(#hub-glow)" />
-      <circle
-        cx={CENTRE.x}
-        cy={CENTRE.y}
-        r={NEAR}
-        fill="var(--primary)"
-        fillOpacity={0.05}
-        stroke="var(--primary)"
-        strokeOpacity={0.25}
-        strokeWidth={1.5}
-        vectorEffect="non-scaling-stroke"
-      />
-      <circle
-        cx={CENTRE.x}
-        cy={CENTRE.y}
-        r={FAR}
-        fill="none"
-        stroke="var(--muted-foreground)"
-        strokeOpacity={0.3}
-        strokeWidth={1.5}
-        strokeDasharray="1 5"
-        vectorEffect="non-scaling-stroke"
-      />
-      <text className="fill-primary text-[2.6px] font-semibold tracking-[0.3px] uppercase">
-        <textPath href="#hub-near" startOffset="50%" textAnchor="middle">
-          Disponibles
-        </textPath>
-      </text>
-      <text className="fill-muted-foreground text-[2.6px] font-semibold tracking-[0.3px] uppercase">
-        <textPath href="#hub-far" startOffset="62%" textAnchor="middle">
-          Bientôt
-        </textPath>
-      </text>
+      {backdrop === 'disc' && <DiscBackdrop />}
+      {backdrop === 'waves' && <WavesBackdrop />}
+      {backdrop === 'stars' && <StarsBackdrop />}
+      {LABELS}
     </>
   )
 }
@@ -203,49 +324,15 @@ function DeviceDisc({
   )
 }
 
-/** « Mac ✓ » / « Mobile » pills under the name. */
-function DeviceChips({ state }: { state: AssistantState }) {
-  const chips = [
-    { key: 'mac', icon: LaptopIcon, label: 'Mac', lit: state.byKey },
-    {
-      key: 'phone',
-      icon: SmartphoneIcon,
-      label: 'Mobile',
-      lit: state.byConnector,
-    },
-  ]
-  return (
-    <span className="flex gap-1">
-      {chips.map(({ key, icon: Icon, label, lit }) => (
-        <span
-          key={key}
-          className={cn(
-            'inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap',
-            lit
-              ? 'bg-primary text-primary-foreground'
-              : 'text-muted-foreground border-muted-foreground/40 border border-dashed',
-          )}
-        >
-          <Icon className="size-3" />
-          {label}
-          {lit && <CheckIcon className="size-3" strokeWidth={3} />}
-        </span>
-      ))}
-    </span>
-  )
-}
-
 /** One assistant Capi connects: its logo, its name, where; a tap opens it. */
 function Node({
   state,
   muted,
-  look,
   now,
   onSelect,
 }: {
   state: AssistantState
   muted: boolean
-  look: DeviceLook
   now: Date
   onSelect: () => void
 }) {
@@ -268,7 +355,7 @@ function Node({
             id={assistant.id}
             size="md"
             muted={muted}
-            connected={connected && look !== 'satellites'}
+            connected={connected}
           />
           {!connected && !muted && (
             <span
@@ -278,38 +365,14 @@ function Node({
               <PlusIcon className="size-3" strokeWidth={3} />
             </span>
           )}
-          {connected && look === 'satellites' && (
-            <>
-              <span className="absolute top-1/2 -left-[22px] -translate-y-1/2">
-                <DeviceDisc
-                  icon={LaptopIcon}
-                  lit={state.byKey}
-                  label="Mac"
-                  size={24}
-                />
-              </span>
-              <span className="absolute top-1/2 -right-[22px] -translate-y-1/2">
-                <DeviceDisc
-                  icon={SmartphoneIcon}
-                  lit={state.byConnector}
-                  label="Mobile"
-                  size={24}
-                />
-              </span>
-            </>
-          )}
         </span>
         <span className="text-[15px] leading-tight font-semibold">
           {assistant.name}
         </span>
         {connected ? (
-          look === 'chips' ? (
-            <DeviceChips state={state} />
-          ) : (
-            <span className="text-muted-foreground text-[12px] leading-tight">
-              {state.lastSeen ? formatAge(state.lastSeen, now) : 'Connecté'}
-            </span>
-          )
+          <span className="text-muted-foreground text-[12px] leading-tight">
+            {state.lastSeen ? formatAge(state.lastSeen, now) : 'Connecté'}
+          </span>
         ) : (
           <span
             className={cn(
@@ -401,12 +464,12 @@ function Upcoming({
 export function AssistantsHub({
   states,
   isMuted,
-  look = 'strands',
+  backdrop = 'disc',
   onSelect,
 }: {
   states: readonly AssistantState[]
   isMuted: (id: AssistantId) => boolean
-  look?: DeviceLook
+  backdrop?: HubBackdrop
   onSelect: (id: AssistantId) => void
 }) {
   const now = new Date()
@@ -419,7 +482,7 @@ export function AssistantsHub({
           viewBox="0 0 100 100"
           className="absolute inset-0 size-full overflow-visible"
         >
-          <Orbits />
+          <Orbits backdrop={backdrop} />
           {states.map((state) => (
             <Strand
               key={state.assistant.id}
@@ -429,31 +492,30 @@ export function AssistantsHub({
               moving={moving}
             />
           ))}
-          {look === 'strands' &&
-            states
-              .filter((state) => state.connected)
-              .flatMap((state) => {
-                const angle = ANGLES[state.assistant.id]
-                const from = at(angle, NEAR)
-                return [
-                  <Strand
-                    key={`${state.assistant.id}-mac`}
-                    from={from}
-                    to={at(angle - 20, NEAR + 11)}
-                    lit={state.byKey}
-                    moving={moving}
-                    thin
-                  />,
-                  <Strand
-                    key={`${state.assistant.id}-phone`}
-                    from={from}
-                    to={at(angle + 20, NEAR + 11)}
-                    lit={state.byConnector}
-                    moving={moving}
-                    thin
-                  />,
-                ]
-              })}
+          {states
+            .filter((state) => state.connected)
+            .flatMap((state) => {
+              const angle = ANGLES[state.assistant.id]
+              const from = at(angle, NEAR)
+              return [
+                <Strand
+                  key={`${state.assistant.id}-mac`}
+                  from={from}
+                  to={at(angle - 20, NEAR + 11)}
+                  lit={state.byKey}
+                  moving={moving}
+                  thin
+                />,
+                <Strand
+                  key={`${state.assistant.id}-phone`}
+                  from={from}
+                  to={at(angle + 20, NEAR + 11)}
+                  lit={state.byConnector}
+                  moving={moving}
+                  thin
+                />,
+              ]
+            })}
         </svg>
         <span
           aria-hidden
@@ -462,10 +524,9 @@ export function AssistantsHub({
         >
           <img src="/brand/capi-mark.svg" alt="" className="size-[40px]" />
         </span>
-        {look === 'strands' &&
-          states.map((state) => (
-            <DeviceEnds key={state.assistant.id} state={state} />
-          ))}
+        {states.map((state) => (
+          <DeviceEnds key={state.assistant.id} state={state} />
+        ))}
         <ul aria-label="Bientôt">
           {UPCOMING.map((one) => (
             <Upcoming key={one.id} {...one} />
@@ -477,7 +538,6 @@ export function AssistantsHub({
               key={state.assistant.id}
               state={state}
               muted={isMuted(state.assistant.id)}
-              look={look}
               now={now}
               onSelect={() => onSelect(state.assistant.id)}
             />

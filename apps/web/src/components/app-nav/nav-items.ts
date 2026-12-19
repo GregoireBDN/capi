@@ -1,6 +1,7 @@
 import {
   ArrowRightLeftIcon,
   BanknoteIcon,
+  BotIcon,
   CalendarSyncIcon,
   ChartPieIcon,
   FileUpIcon,
@@ -10,7 +11,6 @@ import {
   LayoutDashboardIcon,
   NotebookPenIcon,
   PiggyBankIcon,
-  SparklesIcon,
   UsersRoundIcon,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -216,7 +216,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       {
         label: 'Assistants',
         to: ROUTES.assistants,
-        icon: SparklesIcon,
+        icon: BotIcon,
         tone: 'amber',
       },
     ],
