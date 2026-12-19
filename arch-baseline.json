@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1829, "lines": 273030 },
+  "sources": { "files": 1831, "lines": 273178 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -239,7 +239,7 @@
       "oidc": { "in": 1, "out": 1 },
       "owed": { "in": 6, "out": 6 },
       "passkeys": { "in": 3, "out": 1 },
-      "payslips": { "in": 1, "out": 9 },
+      "payslips": { "in": 1, "out": 10 },
       "positions": { "in": 1, "out": 7 },
       "privacy": { "in": 3, "out": 1 },
       "profile": { "in": 1, "out": 3 },
@@ -256,7 +256,7 @@
       "shared-budget": { "in": 3, "out": 7 },
       "sheets": { "in": 25, "out": 0 },
       "spending": { "in": 1, "out": 0 },
-      "subscriptions": { "in": 6, "out": 7 },
+      "subscriptions": { "in": 7, "out": 7 },
       "todos": { "in": 1, "out": 3 },
       "transactions": { "in": 7, "out": 9 },
       "vivid-row": { "in": 3, "out": 0 },
@@ -318,7 +318,7 @@
       "apps/api/src/owed/owed.service.ts": 574,
       "apps/api/src/shared-budgets/shared-budgets.service.ts": 585,
       "apps/api/src/crypto/imports/crypto-imports.service.ts": 542,
-      "packages/ui/src/components/sheet.tsx": 571,
+      "packages/ui/src/components/sheet.tsx": 421,
       "apps/api/src/budgets/dto/budget.dto.ts": 457,
       "apps/api/src/recurring/dto/recurring.dto.ts": 462,
       "apps/api/src/categories/categorization-rules.service.ts": 546,
@@ -416,7 +416,7 @@
   },
   "functions": {
     "long": {
-      "count": 113,
+      "count": 111,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           174
@@ -646,10 +646,6 @@
         ],
         "apps/web/src/lib/pwa/service-worker-registration.ts registerServiceWorker": [
           88
-        ],
-        "packages/ui/src/components/sheet.tsx useKeyboardInset": [124],
-        "packages/ui/src/components/sheet.tsx useKeyboardInset › useEffect callback": [
-          119
         ]
       }
     },
@@ -2020,5 +2016,5 @@
     }
   },
   "updatedOn": "2026-12-19",
-  "updatedAt": "3132273"
+  "updatedAt": "951a13b"
 }
