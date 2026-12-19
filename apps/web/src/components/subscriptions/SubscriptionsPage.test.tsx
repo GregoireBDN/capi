@@ -248,21 +248,17 @@ describe('SubscriptionsPage', () => {
     ).toBeNull()
   })
 
-  it('draws each row bar against the biggest monthly cost', async () => {
+  it('cuts each section bar into its items, biggest first', async () => {
     renderPage()
-    const row = await screen.findByRole('button', {
-      name: 'Modifier Streamflix',
-    })
-    const fill = (button: HTMLElement) =>
-      button.querySelector<HTMLElement>(
-        '[data-slot="recurring-bar"] [data-slot="meter-fill"]',
-      )!
-    expect(fill(row).style.width).toBe('100%')
-    const yearly = screen.getByRole('button', {
-      name: 'Modifier Cotisation carte',
-    })
-    // 4,00 € of 12,99 € a month.
-    expect(Number.parseFloat(fill(yearly).style.width)).toBeCloseTo(30.8, 0)
+    const card = await screen.findByRole('region', { name: 'Abonnements' })
+    const parts = card.querySelectorAll<HTMLElement>('[data-slot="share-part"]')
+    expect(parts.length).toBeGreaterThan(1)
+    // Each part as wide as its monthly cost, the biggest first.
+    expect(Number(parts[0].style.flexGrow)).toBeGreaterThanOrEqual(
+      Number(parts[1].style.flexGrow),
+    )
+    const row = screen.getByRole('button', { name: 'Modifier Streamflix' })
+    expect(text(row.textContent)).toMatch(/\d+ %$/)
   })
 
   it('lists confirmed items with price change, cadence and inactive badges', async () => {
@@ -270,11 +266,12 @@ describe('SubscriptionsPage', () => {
     const row = await screen.findByRole('button', {
       name: 'Modifier Streamflix',
     })
-    expect(text(row.textContent)).toContain('Streamflix12,99 €')
+    // Name, amount, share; no date (« A · Barre partagée », 2026-12-19).
+    expect(text(row.textContent)).toContain('12,99 €')
+    // The price change is an arrow, named for screen readers, and in
+    // words in the editor (#545).
     expect(text(row.textContent)).toContain('+2,00 € depuis mars')
-    // One short line; the price change is an arrow, named for screen
-    // readers, and in words in the editor (#545).
-    expect(text(row.textContent)).toContain('dans 5 jours')
+    expect(text(row.textContent)).not.toContain('dans 5 jours')
     // In its section's card (« A · Une carte par section »), a band of
     // the section's colour above the rows.
     const band = row.closest<HTMLElement>('[data-band]')!
@@ -323,13 +320,8 @@ describe('SubscriptionsPage', () => {
     const row = within(subscriptionsCard).getByRole('button', {
       name: 'Modifier Hébergeur Exemple',
     })
+    // Its monthly equivalent; the renewal is in « À traiter ».
     expect(text(row.textContent)).toContain('Hébergeur Exemple7,50 €')
-    expect(text(row.textContent)).toContain('Renouvellement dans 14 jours')
-    // A ring fills up over the term: 716 of 731 days gone.
-    expect(row.querySelector('[data-slot="prepaid-ring"]')).toHaveAttribute(
-      'data-progress',
-      '0.98',
-    )
 
     // « À traiter »: its card, the row and its two keys under it.
     const reminders = screen.getByRole('region', { name: 'À renouveler' })
@@ -666,7 +658,6 @@ describe('SubscriptionsPage', () => {
         name: 'Modifier Streamflix',
       })
       expect(text(row.textContent)).toContain('Résilié · fin le 12 nov.')
-      expect(text(row.textContent)).toContain('dans 5 jours')
       expect(screen.queryByText('Résiliés')).toBeNull()
     })
 
