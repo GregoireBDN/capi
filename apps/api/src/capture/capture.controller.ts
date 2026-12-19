@@ -8,6 +8,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Req,
   UseFilters,
   UseGuards,
 } from '@nestjs/common'
@@ -26,6 +27,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
+import type { FastifyRequest } from 'fastify'
 import { JwtGuard, TokenAccess } from '#/auth'
 import { CaptureService } from './capture.service'
 import {
@@ -111,7 +113,7 @@ export class CaptureController {
   @ApiOperation({
     summary: 'Note a payment the « Capi » shortcut sends as text',
     description:
-      'For the iPhone shortcut (#1018): a phrase said to Siri or typed (« 8 € café »), or the Apple Pay automation’s text (amount, merchant, card, one per line). Read without floats, noted as one line « à confirmer »; a known card lands on its account. The answer’s `noted` is French, for the phone to show; so are the 400 messages.',
+      'For the iPhone shortcut (#1018): a phrase said to Siri or typed (« 8 € café »), or the Apple Pay automation’s text (amount, merchant, card, one per line). Read without floats, noted as one line « à confirmer »; a known card lands on its account. The answer’s `noted` is French, for the phone to show; so are the 400 messages. With a capture key (which reads nothing, #1224), an image’s answer only says how many payments were read: `id` null, `skipped` 0, never which were already in Capi.',
   })
   @ApiBody({ type: PhoneCaptureDto })
   @ApiCreatedResponse({ type: PhoneCaptureResultDto })
@@ -122,8 +124,12 @@ export class CaptureController {
   @ApiUnauthorizedResponse({
     description: 'A revoked or expired key, said in French.',
   })
-  note(@Body() dto: PhoneCaptureDto): Promise<PhoneCaptureResultDto> {
-    return this.phone.note(dto)
+  note(
+    @Body() dto: PhoneCaptureDto,
+    @Req() request: FastifyRequest,
+  ): Promise<PhoneCaptureResultDto> {
+    const blind = request.accessToken?.scope === 'capture'
+    return this.phone.note(dto, new Date(), blind)
   }
 
   @Get('cards')

@@ -1,6 +1,4 @@
 import {
-  Button,
-  cn,
   PeriodBar,
   PeriodBarLabel,
   PeriodBarStatus,
@@ -9,12 +7,6 @@ import {
   PopoverTrigger,
 } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
-import {
-  CalendarIcon,
-  CalendarRangeIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-} from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -29,157 +21,11 @@ import { useModuleQuery } from '#/lib/modules'
 import { monthState } from '#/lib/month-state'
 import { coverageQuery } from './coverage'
 import { isMonthKey } from './month-keys'
-
-const shortMonth = new Intl.DateTimeFormat('fr-FR', {
-  month: 'short',
-  timeZone: 'UTC',
-})
-
-/** `1` → "janv." */
-function monthAbbreviation(monthNumber: number): string {
-  return shortMonth.format(new Date(Date.UTC(2000, monthNumber - 1, 1)))
-}
+import { MonthPickerPanel } from './MonthPicker'
 
 /** "nov. 2026" → "Nov. 2026" (the short month on a phone, #505). */
 function capitalise(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
-}
-
-/** Oldest year the picker offers when there is no data before it. */
-const YEARS_BACK = 5
-
-export interface MonthShortcut {
-  label: string
-  month: string
-}
-
-/**
- * The shortcuts under the picker: the latest month reachable ("Mois en
- * cours", or "Mois dernier" on the pages that stop at the previous one) and,
- * when the data stops earlier, the month it stops in ("Dernières données").
- */
-export function monthShortcuts({
-  max,
-  current,
-  defaultMonth,
-}: {
-  max: string
-  current: string
-  defaultMonth: string | undefined
-}): MonthShortcut[] {
-  const shortcuts: MonthShortcut[] = [
-    {
-      label:
-        max === current
-          ? 'Mois en cours'
-          : max === shiftMonth(current, -1)
-            ? 'Mois dernier'
-            : formatMonth(max),
-      month: max,
-    },
-  ]
-  if (defaultMonth !== undefined && defaultMonth < max) {
-    shortcuts.push({ label: 'Dernières données', month: defaultMonth })
-  }
-  return shortcuts
-}
-
-interface MonthGridProps {
-  month: string
-  max: string
-  monthsWithData: ReadonlySet<string>
-  firstYear: number
-  onSelect: (month: string) => void
-}
-
-/** One year of months, the selected one filled, those with data marked. */
-function MonthGrid({
-  month,
-  max,
-  monthsWithData,
-  firstYear,
-  onSelect,
-}: MonthGridProps) {
-  const maxYear = Number(max.slice(0, 4))
-  const [year, setYear] = useState(() =>
-    Math.min(Number(month.slice(0, 4)), maxYear),
-  )
-  const minYear = Math.min(firstYear, year)
-
-  return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between gap-1">
-        <Button
-          variant="secondary"
-          ghost
-          iconOnly
-          aria-label="Année précédente"
-          disabled={year <= minYear}
-          onClick={() => setYear(year - 1)}
-        >
-          <ChevronLeftIcon />
-        </Button>
-        <p className="text-base font-semibold" aria-live="polite">
-          {year}
-        </p>
-        <Button
-          variant="secondary"
-          ghost
-          iconOnly
-          aria-label="Année suivante"
-          disabled={year >= maxYear}
-          onClick={() => setYear(year + 1)}
-        >
-          <ChevronRightIcon />
-        </Button>
-      </div>
-      <div
-        className="grid grid-cols-3 gap-1.5"
-        role="group"
-        aria-label={`Mois de ${year}`}
-      >
-        {Array.from({ length: 12 }, (_, index) => {
-          const value = `${year}-${String(index + 1).padStart(2, '0')}`
-          const selected = value === month
-          const hasData = monthsWithData.has(value)
-          const future = value > max
-          return (
-            <button
-              key={value}
-              type="button"
-              disabled={future}
-              aria-pressed={selected}
-              aria-label={`${formatMonth(value)}${hasData ? ', avec des opérations' : ''}`}
-              onClick={() => onSelect(value)}
-              className={cn(
-                'relative flex min-h-8 flex-col items-center justify-center rounded-md text-sm capitalize transition-colors outline-none',
-                'focus-visible:ring-ring/50 focus-visible:ring-[3px]',
-                'disabled:pointer-events-none disabled:opacity-40',
-                selected
-                  ? 'bg-primary text-primary-foreground font-semibold'
-                  : hasData
-                    ? 'text-foreground hover:bg-muted font-medium'
-                    : 'text-muted-foreground hover:bg-muted',
-              )}
-            >
-              {monthAbbreviation(index + 1)}
-              <span
-                aria-hidden
-                className={cn(
-                  'mt-0.5 size-1 rounded-full',
-                  hasData
-                    ? selected
-                      ? 'bg-primary-foreground'
-                      : 'bg-primary'
-                    : 'bg-transparent',
-                )}
-              />
-            </button>
-          )
-        })}
-      </div>
-    </div>
-  )
 }
 
 /**
@@ -215,81 +61,6 @@ export function useMonthKeys({
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [enabled])
-}
-
-/**
- * What the month picker shows (`MonthNavigator`, `MonthTitle`): a year of
- * months, those with data marked, the shortcuts, « Toutes les dates » when
- * the page offers it, and the legend.
- */
-export function MonthPickerPanel({
-  month,
-  max,
-  open,
-  onSelect,
-  allDates,
-}: {
-  month: string
-  max: string
-  /** Reopening starts again from the month shown. */
-  open: boolean
-  onSelect: (month: string) => void
-  allDates?: { selected: boolean; onSelect: () => void }
-}) {
-  const coverage = useQuery(coverageQuery)
-  const monthsWithData = new Set(coverage.data?.months ?? [])
-  const firstData = coverage.data?.months[0]
-  const firstYear = firstData
-    ? Number(firstData.slice(0, 4))
-    : Number(max.slice(0, 4)) - YEARS_BACK
-  const shortcuts = monthShortcuts({
-    max,
-    current: currentMonth(),
-    defaultMonth: coverage.data?.defaultMonth,
-  })
-  return (
-    <>
-      <MonthGrid
-        key={String(open)}
-        month={month}
-        max={max}
-        monthsWithData={monthsWithData}
-        firstYear={firstYear}
-        onSelect={onSelect}
-      />
-      <div className="grid gap-1.5 pt-2.5">
-        {shortcuts.map((shortcut) => (
-          <Button
-            key={shortcut.label}
-            outline
-            variant="secondary"
-            iconStart={<CalendarIcon />}
-            onClick={() => onSelect(shortcut.month)}
-          >
-            {shortcut.label}
-          </Button>
-        ))}
-        {allDates && (
-          <Button
-            outline
-            variant="secondary"
-            iconStart={<CalendarRangeIcon />}
-            aria-pressed={allDates.selected}
-            className="aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary"
-            onClick={allDates.onSelect}
-          >
-            Toutes les dates
-          </Button>
-        )}
-      </div>
-      {monthsWithData.size > 0 && (
-        <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
-          <span aria-hidden className="bg-primary size-1 rounded-full" />
-          Mois avec des opérations
-        </p>
-      )}
-    </>
-  )
 }
 
 export interface MonthNavigatorProps {

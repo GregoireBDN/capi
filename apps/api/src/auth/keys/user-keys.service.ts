@@ -31,6 +31,7 @@ import { DatabaseService } from '#/database/database.service'
 import { usersTable } from '#/database/schema'
 import { userKeysTable, userKeyWrappersTable } from './user-keys.schema'
 import {
+  type CarriedKey,
   createKeys,
   dropTokenCopies,
   type Executor,
@@ -162,15 +163,13 @@ export class UserKeysService {
     user: { id: string; role: string },
     passkeyId: string,
     prfOutput: Buffer | undefined,
-    current: { refreshToken: string | undefined; secret: string | undefined },
+    current: CarriedKey,
   ): Promise<Buffer | null> {
     const opened = await this.openWithPasskey(user, passkeyId, prfOutput)
     if (opened || user.role === 'admin') return opened
-    const carried = await this.sessionDataKey(
-      user.id,
-      current.refreshToken,
-      current.secret,
-    )
+    const { refreshToken, secret, challengeKey } = current
+    const carried =
+      challengeKey ?? (await this.sessionDataKey(user.id, refreshToken, secret))
     if (!carried) return null
     if (prfOutput) {
       const [wrapper] = await this.db.db
