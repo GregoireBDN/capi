@@ -152,10 +152,12 @@ export function SheetStepNav({
           'px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]',
           // On the narrowest phones, room for each step's 44px target.
           'max-[359px]:px-2',
-          // While typing, right above the keyboard and the bar iOS floats
-          // over the page (⌃ ⌄ ✓), like Safari's address bar (the owner,
-          // 2026-12-19, #1212: the search and the steps stay in view).
-          'group-data-keyboard-open/sheet:pb-[calc(var(--keyboard-accessory,50px)+8px)]',
+          // While typing, right above the keyboard, like Safari's address
+          // bar (the owner, 2026-12-19, #1228). In the installed app the
+          // visible area already ends above iOS's ⌃ ⌄ ✓ bar (seen on his
+          // iPhone): 8px of air; in a Safari tab, also clear of the address
+          // pill (the allowance minus that bar).
+          'group-data-keyboard-open/sheet:pb-[calc(var(--keyboard-accessory,50px)-42px)]',
         )}
       >
         {/* A step's own tools (`SheetDock`), above the pill: both stay
