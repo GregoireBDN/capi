@@ -1,10 +1,11 @@
 import { Button, Skeleton } from '@capi/ui'
 import { ShareIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { shortDay } from './format'
 import { drawRecap, shareFiles } from './recap-image'
 import type { RecapPicture } from './recap-image'
+import type { TransferRecap } from './transfer-recap'
 
 /**
  * The picture's corner: « Depuis le 2 déc. » when the refund starts at a
@@ -122,5 +123,32 @@ function imageFiles(blobs: Blob[], name: string): File[] {
         `virement-${safe}${blobs.length > 1 ? `-${i + 1}` : ''}.png`,
         { type: 'image/png' },
       ),
+  )
+}
+
+/**
+ * The end of the refund (#1213, the owner, 2026-12-19: « on scrolle tout
+ * le récapitulatif, on a partager l'image et l'image en dessous »): the
+ * picture is what the screen above shows, the month with what was left
+ * before it, « Partager l'image » first, then the picture itself.
+ */
+export function SharePicture({
+  recap,
+  name,
+}: {
+  recap: TransferRecap
+  name: string
+}) {
+  const period = periodOf()
+  const picture = useMemo(
+    () => ({ recap, name, period }),
+    [recap, name, period],
+  )
+  const files = useRecapFiles(picture)
+  return (
+    <section aria-label={`L’image pour ${name}`} className="space-y-3">
+      <ShareFilesButton files={files} />
+      <RecapPreview files={files} />
+    </section>
   )
 }

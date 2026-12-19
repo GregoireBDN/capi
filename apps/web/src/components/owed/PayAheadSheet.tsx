@@ -9,7 +9,7 @@ import {
   useIsMobile,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CheckIcon, HandCoinsIcon, LandmarkIcon, ShareIcon } from 'lucide-react'
+import { CheckIcon, HandCoinsIcon, LandmarkIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { contactsControllerPayAhead } from '#/api'
@@ -34,7 +34,7 @@ import {
   UNDO_TOAST_MS,
 } from './queries'
 import { RefundFigure } from './RefundMonth'
-import { SendSheet } from './RefundSend'
+import { SharePicture } from './TransferShare'
 import { TransferLines } from './TransferLines'
 import {
   comingLines,
@@ -64,8 +64,8 @@ function payAheadQuery(contactId: string) {
  * « Voir le remboursement » from a person's page (#1178, reworked #1213,
  * the owner's « Le fil », 2026-12-19): who pays whom and the total, then
  * the thread of the periods: before the month, the month, the charges to
- * come (this month's ticked so one transfer covers the month). « Envoyer à
- * Camille » is a step of its own that picks what the picture details. Once
+ * come (this month's ticked so one transfer covers the month). At the end,
+ * « Partager l'image » and the picture under it, what the screen shows. Once
  * they paid, « Déjà viré ? » links their transfer to the ticked charges
  * (one tap, undone from its toast).
  */
@@ -140,7 +140,6 @@ function TransferForm({
   )
   const choices = useMemo(() => startChoices(detail), [detail])
   const [paid, setPaid] = useState(false)
-  const [sending, setSending] = useState(false)
   const nothing = choices.length === 0 && recap.coming.length === 0
   if (nothing) {
     return (
@@ -166,24 +165,6 @@ function TransferForm({
           })
         }
       />
-      <Button
-        type="button"
-        size="xl"
-        className="w-full rounded-2xl text-base font-semibold"
-        iconStart={<ShareIcon />}
-        onClick={() => setSending(true)}
-      >
-        Envoyer à {name}
-      </Button>
-      <SendSheet
-        open={sending}
-        onOpenChange={setSending}
-        name={name}
-        detail={detail}
-        charges={options.charges}
-        ticks={ticks}
-        month={month}
-      />
       {options.moneyIn.length > 0 && recap.ticked.length > 0 && (
         <div>
           <Button
@@ -207,6 +188,7 @@ function TransferForm({
           )}
         </div>
       )}
+      <SharePicture recap={recap} name={name} />
     </div>
   )
 }
