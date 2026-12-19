@@ -17,6 +17,7 @@ import { PHONE_KEY_ERRORS } from './phone-errors.filter'
 
 const CAPTURE_KEY = `fin_pat_${'c'.repeat(43)}`
 const READ_TOKEN = `fin_pat_${'r'.repeat(43)}`
+const WRITE_TOKEN = `fin_pat_${'w'.repeat(43)}`
 const REVOKED_KEY = `fin_pat_${'x'.repeat(43)}`
 
 /**
@@ -47,7 +48,9 @@ describe('POST /api/capture/phone (HTTP)', () => {
                   ? { id: 'key', userId: 'user-1', scope: 'capture' }
                   : token === READ_TOKEN
                     ? { id: 'read', userId: 'user-1', scope: 'read' }
-                    : null,
+                    : token === WRITE_TOKEN
+                      ? { id: 'write', userId: 'user-1', scope: 'write' }
+                      : null,
               ),
           },
         },
@@ -94,10 +97,25 @@ describe('POST /api/capture/phone (HTTP)', () => {
     })
     expect(response.statusCode).toBe(201)
     expect(response.json()).toEqual({ id: 'line-1', noted: '8,00 € · Café' })
-    expect(phone.note).toHaveBeenCalledWith({
+    // A capture key reads nothing: its answers never say what is there (#1224).
+    expect(phone.note).toHaveBeenLastCalledWith(
+      { text: '8 € café', source: 'dictation' },
+      expect.any(Date),
+      true,
+    )
+  })
+
+  it('gives a write token (Claude) the real counts', async () => {
+    const response = await send(WRITE_TOKEN, {
       text: '8 € café',
       source: 'dictation',
     })
+    expect(response.statusCode).toBe(201)
+    expect(phone.note).toHaveBeenLastCalledWith(
+      { text: '8 € café', source: 'dictation' },
+      expect.any(Date),
+      false,
+    )
   })
 
   it('tells the phone plainly that a revoked key is refused', async () => {
