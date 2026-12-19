@@ -82,7 +82,7 @@ function soonText(color: string) {
  * What changed, as icons at the end of a row's line (#545), each named for
  * screen readers; the editor says it in words.
  */
-export function RowSignals({
+function RowSignals({
   item,
   today,
   credit,

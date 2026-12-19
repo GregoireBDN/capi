@@ -7,7 +7,6 @@ import { BandCard, BandTotal } from './BandCard'
 import type { BandSection } from './BandCard'
 import { RecurringAvatar } from './RecurringAvatar'
 import { RowBody } from './RecurringRow'
-import { ShareBar, ShareRow, shadeOf } from './ShareRows'
 
 interface RecurringListProps {
   section: BandSection
@@ -74,93 +73,39 @@ export function RecurringList({
         </BandTotal>
       }
     >
-      {credit ? (
-        <ul className="space-y-0.5">
-          {sorted.map((item) => (
-            <li key={item.id}>
-              <button
-                type="button"
-                onClick={() => onEdit(item)}
-                aria-label={`Modifier ${item.name}`}
-                data-active={item.active}
-                className={cn(
-                  ROW_BUTTON,
-                  'flex min-w-0 items-center gap-3 px-2.5 py-2 data-[active=false]:opacity-55',
-                )}
-              >
-                <RecurringAvatar
-                  item={item}
-                  today={today}
-                  color={section.color}
-                />
-                <RowBody
-                  item={item}
-                  today={today}
-                  credit={credit}
-                  max={max}
-                  color={section.color}
-                />
-                <ChevronRightIcon
-                  aria-hidden="true"
-                  className="text-muted-foreground -ms-1 size-4 shrink-0"
-                />
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <DebitRows
-          items={sorted}
-          color={section.color}
-          yearlyCents={activeYearly}
-          today={today}
-          onEdit={onEdit}
-        />
-      )}
-    </BandCard>
-  )
-}
-
-/**
- * A debit section (« A · Barre partagée », 2026-12-19): one bar cut into
- * its items, what it makes in a year, then a row per item with its share.
- */
-function DebitRows({
-  items,
-  color,
-  yearlyCents,
-  today,
-  onEdit,
-}: {
-  items: RecurringItemDto[]
-  color: string
-  yearlyCents: number
-  today: string
-  onEdit: (item: RecurringItemDto) => void
-}) {
-  const total = items.reduce((sum, item) => sum + monthlyShare(item), 0)
-  return (
-    <>
-      <ShareBar
-        items={items}
-        monthly={monthlyShare}
-        color={color}
-        yearlyCents={yearlyCents}
-      />
       <ul className="space-y-0.5">
-        {items.map((item, index) => (
+        {sorted.map((item) => (
           <li key={item.id}>
-            <ShareRow
-              item={item}
-              shade={shadeOf(color, index, items.length)}
-              monthlyCents={monthlyShare(item)}
-              totalCents={total}
-              today={today}
-              onEdit={onEdit}
-            />
+            <button
+              type="button"
+              onClick={() => onEdit(item)}
+              aria-label={`Modifier ${item.name}`}
+              data-active={item.active}
+              className={cn(
+                ROW_BUTTON,
+                'flex min-w-0 items-center gap-3 px-2.5 py-2 data-[active=false]:opacity-55',
+              )}
+            >
+              <RecurringAvatar
+                item={item}
+                today={today}
+                color={section.color}
+              />
+              <RowBody
+                item={item}
+                today={today}
+                credit={credit}
+                max={max}
+                color={section.color}
+              />
+              <ChevronRightIcon
+                aria-hidden="true"
+                className="text-muted-foreground -ms-1 size-4 shrink-0"
+              />
+            </button>
           </li>
         ))}
       </ul>
-    </>
+    </BandCard>
   )
 }
