@@ -1,5 +1,5 @@
 import { cn } from '@capi/ui'
-import { UserIcon } from 'lucide-react'
+import { CheckIcon, UserIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { initialsOf } from './ContactAvatar'
 import { shortCents } from './DebtArrows'
@@ -50,8 +50,9 @@ export function refundSides(recap: TransferRecap): {
  * figure in ink; under it one grey bar each, as long as what each owes the
  * other, the person's disc and the owner's before them; only the longer
  * one's part beyond the other in the app's blue with its sum. Who pays
- * whom is a pill beside the figure (the owner's « Pastille »): their
- * disc, a thin arrow, the other's.
+ * whom sits beside the figure (the owner's « Pastille », « Superposés »):
+ * the payer's big disc, a small round arrow over both, the other's. One way
+ * only: the whole bar in blue; even: « Quittes » and a tick.
  */
 export function RefundFigure({
   name,
@@ -80,15 +81,24 @@ export function RefundFigure({
       }
       className="space-y-4"
     >
-      <div aria-hidden className="flex items-center justify-between gap-3">
-        <span className="text-[2.2rem] leading-none font-bold tracking-tight tabular-nums">
-          {shortCents(Math.abs(net))}
+      <div
+        aria-hidden
+        className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3"
+      >
+        <span className="text-[2.2rem] leading-none font-bold tracking-tight whitespace-nowrap tabular-nums">
+          {net === 0 ? 'Quittes' : shortCents(Math.abs(net))}
         </span>
-        {net !== 0 && (
-          <span className="card-surface flex items-center gap-1 rounded-full p-1 pr-2">
-            {net > 0 ? them : you}
-            <FlowArrow />
-            {net > 0 ? you : them}
+        {net === 0 ? (
+          <span className="bg-primary/15 text-primary grid size-9 place-items-center rounded-full [&_svg]:size-5 [&_svg]:stroke-[3]">
+            <CheckIcon />
+          </span>
+        ) : (
+          <span className="flex shrink-0 items-center">
+            <Face me={net < 0} name={name} />
+            <span className="card-surface text-primary z-10 -mx-1.5 grid size-[1.45rem] place-items-center rounded-full">
+              <FlowArrow />
+            </span>
+            <Face me={net > 0} name={name} />
           </span>
         )}
       </div>
@@ -103,6 +113,27 @@ export function RefundFigure({
         </div>
       </div>
     </section>
+  )
+}
+
+/**
+ * A big disc for the pill of who pays whom (the owner's « Superposés »):
+ * the person's initials on pale blue, the owner on solid blue, ringed by
+ * the page so the arrow between them reads on top.
+ */
+function Face({ me, name }: { me: boolean; name: string }) {
+  return (
+    <span
+      data-face={me ? 'me' : 'them'}
+      className={cn(
+        'ring-background grid size-[2.1rem] shrink-0 place-items-center rounded-full text-[0.7rem] font-bold ring-[3px] [&_svg]:size-[1.05rem]',
+        me
+          ? 'bg-primary text-primary-foreground'
+          : 'bg-[color-mix(in_oklab,var(--primary)_18%,var(--background))] text-primary',
+      )}
+    >
+      {me ? <UserIcon /> : initialsOf(name)}
+    </span>
   )
 }
 
@@ -127,6 +158,21 @@ function Disc({ me = false, children }: { me?: boolean; children: ReactNode }) {
  * part beyond the other side (`rest`) in blue with its sum.
  */
 function Bar({ cents, of, rest }: { cents: number; of: number; rest: number }) {
+  if (cents === 0) {
+    return (
+      <span className="text-muted-foreground flex h-6 items-center text-xs">
+        rien
+      </span>
+    )
+  }
+  // One way only: the whole bar goes over.
+  if (rest === cents) {
+    return (
+      <div className="bg-primary text-primary-foreground grid h-6 w-full place-items-center rounded-[9px] text-xs font-bold whitespace-nowrap tabular-nums">
+        {shortCents(cents)}
+      </div>
+    )
+  }
   return (
     <div
       className="bg-foreground/10 flex h-6 min-w-[4.5rem] overflow-hidden rounded-[9px] text-xs font-semibold whitespace-nowrap tabular-nums"
@@ -137,7 +183,7 @@ function Bar({ cents, of, rest }: { cents: number; of: number; rest: number }) {
       </span>
       {rest > 0 && (
         <span
-          className="bg-primary text-primary-foreground grid place-items-center px-2 font-bold"
+          className="bg-primary text-primary-foreground grid min-w-[2.6rem] place-items-center px-2 font-bold"
           style={{ width: `${(rest / cents) * 100}%` }}
         >
           {shortCents(rest)}
@@ -147,14 +193,10 @@ function Bar({ cents, of, rest }: { cents: number; of: number; rest: number }) {
   )
 }
 
-/** A thin arrow, muted: who pays whom, no words. */
+/** A thin arrow: who pays whom. */
 function FlowArrow() {
   return (
-    <svg
-      aria-hidden
-      viewBox="0 0 22 10"
-      className="text-muted-foreground h-2.5 w-[22px]"
-    >
+    <svg aria-hidden viewBox="0 0 22 10" className="h-2 w-3">
       <path
         d="M1 5h18M15 1l4 4-4 4"
         fill="none"
