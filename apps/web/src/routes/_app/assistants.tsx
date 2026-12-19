@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { AssistantsPage } from '#/components/access'
 import { BotIcon } from 'lucide-react'
-import { PageHeader, PageTile } from '#/components/app-shell'
+import { PageHeader, menuPageLead } from '#/components/app-shell'
 import { useAuth } from '#/lib/auth-context'
 
 export const Route = createFileRoute('/_app/assistants')({
@@ -21,10 +21,7 @@ function AssistantsRoute() {
 
   return (
     <div className="@container space-y-4">
-      <PageHeader
-        title="Assistants"
-        leading={<PageTile icon={<BotIcon />} />}
-      />
+      <PageHeader title="Assistants" {...menuPageLead(<BotIcon />)} />
       <AssistantsPage email={email} />
     </div>
   )
