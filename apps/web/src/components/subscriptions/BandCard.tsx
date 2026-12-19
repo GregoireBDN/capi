@@ -26,6 +26,7 @@ export function BandCard({
   section,
   hint,
   end,
+  action,
   folded = false,
   open = false,
   children,
@@ -35,6 +36,8 @@ export function BandCard({
   /** What the section is, in a few words, under its title. */
   hint?: string
   end?: ReactNode
+  /** The whole card's action, on its own line in the band. */
+  action?: ReactNode
   folded?: boolean
   open?: boolean
   children: ReactNode
@@ -103,10 +106,13 @@ export function BandCard({
       className="card-surface rounded-card overflow-hidden"
     >
       <div
-        className={cn(band, 'text-white')}
+        className="text-white"
         style={{ background: walletFill(section.color) }}
       >
-        {head}
+        <div className={band}>{head}</div>
+        {action && (
+          <div className="flex px-3 pb-2.5 max-[359px]:px-2.5">{action}</div>
+        )}
       </div>
       <div className="p-1">{children}</div>
     </section>

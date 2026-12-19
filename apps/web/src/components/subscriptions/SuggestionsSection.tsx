@@ -86,22 +86,21 @@ export function SuggestionsSection({
       id="suggestions-title"
       section={section}
       hint="Vus plusieurs fois, à confirmer"
-      end={
-        // « Tout confirmer » in the band (the owner, 2026-12-19): the
-        // whole card's action, at its head; the count otherwise.
-        confident.length > 0 ? (
+      end={<BandCount value={suggestions.length} label="nouveaux" />}
+      // « Tout confirmer » in the band (the owner, 2026-12-19): the whole
+      // card's action at its head, on its own line so the title stays.
+      action={
+        confident.length > 0 && (
           <button
             type="button"
             disabled={confirmAll.isPending}
             onClick={() => confirmAll.mutate()}
             aria-label={`Tout confirmer (${confident.length})`}
-            className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-white/22 px-3 text-[0.6875rem] font-bold whitespace-nowrap text-white outline-none hover:bg-white/30 focus-visible:ring-[3px] focus-visible:ring-white/60 disabled:opacity-60 [&_svg]:size-3.5"
+            className="flex min-h-9 items-center gap-1.5 rounded-full bg-white/22 px-3.5 text-[0.6875rem] font-bold whitespace-nowrap text-white outline-none hover:bg-white/30 focus-visible:ring-[3px] focus-visible:ring-white/60 disabled:opacity-60 [&_svg]:size-3.5"
           >
             <CheckCheckIcon aria-hidden="true" />
             <span aria-hidden="true">Tout confirmer</span>
           </button>
-        ) : (
-          <BandCount value={suggestions.length} label="nouveaux" />
         )
       }
     >

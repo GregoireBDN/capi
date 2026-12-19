@@ -212,9 +212,7 @@ describe('SubscriptionsPage', () => {
 
   it('answers with the monthly total, the sum of its sections (#545)', async () => {
     renderPage()
-    const answer = (await screen.findByText('Chaque mois')).closest(
-      '[data-slot="answer-figure"]',
-    )!
+    const answer = await screen.findByRole('region', { name: 'Chaque mois' })
     // Streamflix (12,99 €) + Cotisation carte (48 € a year); the inactive
     // item, the suggestions and the incomes are left out. The big figure
     // shows whole euros (#1162): 16,99 € reads 17 €.
@@ -234,12 +232,16 @@ describe('SubscriptionsPage', () => {
           .closest('div')!.textContent,
       ),
     ).toContain('4,00 € par mois')
-    // Under it, one block per section, a link to its card.
+    // In a ring of the sections' colours, a chip per section under it, a
+    // link to its card.
+    expect(answer.querySelector('[data-slot="section-ring"]')).not.toBeNull()
     expect(
       screen.getByRole('link', { name: /^Abonnements : 13\s€ par mois$/ }),
     ).toHaveAttribute('href', '#recurring-abonnements')
     // The next debit is a date under the total, no card of its own.
-    expect(text(answer.textContent)).toContain('prochain 11 nov.')
+    expect(text(answer.textContent)).toContain(
+      'Prochain prélèvement le 11 nov.',
+    )
     // No button to start the detection: it runs after every import.
     expect(
       screen.queryByRole('button', { name: 'Analyser mes opérations' }),
