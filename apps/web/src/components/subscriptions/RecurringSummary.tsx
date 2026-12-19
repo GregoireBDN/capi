@@ -217,21 +217,30 @@ function SectionTiles({
             <a
               href={`#${sectionHeadingId(section.title)}`}
               aria-label={`${section.title} : ${formatWholeEuros(part.monthlyCents)} par mois, ${share} %`}
-              className="card-surface focus-visible:ring-ring/50 flex min-w-0 items-center gap-2 rounded-[1.125rem] p-2 pe-2.5 outline-none focus-visible:ring-[3px] active:scale-[0.98] motion-safe:transition-transform max-[359px]:gap-2"
+              className="focus-visible:ring-ring/50 block min-w-0 rounded-[1.125rem] p-2.5 text-white outline-none focus-visible:ring-[3px] active:scale-[0.98] motion-safe:transition-transform"
+              style={{
+                background: walletFill(section.color),
+                boxShadow: `0 0.6rem 1.2rem -0.7rem color-mix(in oklab, ${section.color} 80%, transparent)`,
+              }}
             >
-              {/* Its share on a square of its band's fill. */}
+              {/* « 2 · Tuiles couleur » (2026-12-19): its band's fill, icon
+                  and share, then its name and amount. */}
               <span
                 aria-hidden="true"
-                className="grid size-8 shrink-0 place-items-center rounded-[0.6875rem] text-[0.5625rem] font-bold text-white tabular-nums"
-                style={{ background: walletFill(section.color) }}
+                className="flex items-center justify-between gap-2"
               >
-                {share}%
+                <span className="grid size-7 shrink-0 place-items-center rounded-[0.5rem] bg-white/20 [&_svg]:size-4">
+                  {section.icon}
+                </span>
+                <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[0.5625rem] font-bold tabular-nums">
+                  {share} %
+                </span>
               </span>
-              <span aria-hidden="true" className="min-w-0">
-                <span className="text-muted-foreground block truncate text-[0.5625rem]">
+              <span aria-hidden="true" className="mt-2 block min-w-0">
+                <span className="block truncate text-[0.625rem] text-white/90">
                   {TILE_LABELS[part.key]}
                 </span>
-                <span className="block text-[0.8125rem] font-bold whitespace-nowrap tabular-nums">
+                <span className="font-figure block text-[1.5rem] leading-none whitespace-nowrap">
                   {formatWholeEuros(part.monthlyCents)}
                 </span>
               </span>
