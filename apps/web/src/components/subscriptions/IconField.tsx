@@ -190,11 +190,12 @@ function IconSheet({
       <SheetContent
         side="bottom"
         // The grid first: no keyboard over it until the search is tapped.
+        // One height whatever the search finds (the owner, 2026-12-19).
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           ;(event.currentTarget as HTMLElement | null)?.focus()
         }}
-        className="max-h-[88dvh] data-[side=bottom]:pb-[max(1rem,env(safe-area-inset-bottom))]"
+        className="overflow-hidden data-[side=bottom]:h-[min(88dvh,calc(100dvh-var(--keyboard-inset,0px)-2rem))] data-[side=bottom]:pb-[max(1rem,env(safe-area-inset-bottom))]"
       >
         <SheetBar
           title={
