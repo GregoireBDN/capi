@@ -73,33 +73,28 @@ export function ContactOwedPage({ contactId }: { contactId: string }) {
     data.pendingClaims.find((claim) => claim.claimId === pendingOpen) ?? null
   return (
     <div className="@container space-y-6">
-      <PersonSummary
-        data={data}
-        header={
-          <PageHeader
-            title={contact.name}
-            back={back}
-            actions={[
-              {
-                label: 'Quelqu’un a payé pour moi',
-                icon: <ReceiptTextIcon />,
-                onSelect: () => setAdding(true),
-              },
-              ...(contact.link === null && contact.archivedAt === null
-                ? [
-                    {
-                      label: 'Relier à son compte Capi',
-                      icon: <Link2Icon />,
-                      onSelect: () => setLinking(true),
-                    },
-                  ]
-                : []),
-            ]}
-          />
-        }
-        onPayAhead={() => setPayingAhead(true)}
+      <PageHeader
+        title={contact.name}
+        back={back}
+        actions={[
+          {
+            label: 'Quelqu’un a payé pour moi',
+            icon: <ReceiptTextIcon />,
+            onSelect: () => setAdding(true),
+          },
+          ...(contact.link === null && contact.archivedAt === null
+            ? [
+                {
+                  label: 'Relier à son compte Capi',
+                  icon: <Link2Icon />,
+                  onSelect: () => setLinking(true),
+                },
+              ]
+            : []),
+        ]}
       />
       <LinkStatus contact={contact} />
+      <PersonSummary data={data} onPayAhead={() => setPayingAhead(true)} />
       <LedgerCard
         data={data}
         fuelMonths={fuel.months}

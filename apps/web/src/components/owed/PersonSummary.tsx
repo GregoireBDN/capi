@@ -1,5 +1,11 @@
 import { cn } from '@capi/ui'
-import { CheckIcon, ClockIcon, HandCoinsIcon } from 'lucide-react'
+import {
+  ArrowRightIcon,
+  CheckIcon,
+  ClockIcon,
+  HandCoinsIcon,
+  UserIcon,
+} from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { ContactOwedDto } from '#/api/types.gen'
 import { colorOfContact, initialsOf } from './ContactAvatar'
@@ -10,22 +16,19 @@ import { comingOutTotal, comingTotal } from './coming'
 import { RepaymentRequest } from './RepaymentRequest'
 
 /**
- * The top of a person's page as a blue cover (#1213, the owner's « C ·
- * Couverture bleue », 2026-12-19, the picture's colours): the page's way
- * back and name, their disc large, what is to give back in white, what it
- * comes to with the charges still to come, then the two actions inside
- * the cover: « Voir le remboursement » in white (no « Compenser »: the
- * refund nets everything, #1230). Nothing open and nothing to come:
- * « Tout est réglé » on the cover.
+ * The top of a person's page as the picture sent to them (#1213, the
+ * owner's « A · Carte de l'image », 2026-12-19, back to it after trying a
+ * full-width cover): a card in Capi's blue, « Virement à faire », the
+ * figure in white, what it comes to with the charges still to come, who
+ * sends it to whom in a glass pill, then « Voir le remboursement » in white.
+ * No « Compenser »: the refund nets everything (#1230). Nothing open and
+ * nothing to come: « Tout est réglé » in the card.
  */
 export function PersonSummary({
   data,
-  header,
   onPayAhead,
 }: {
   data: ContactOwedDto
-  /** The page's header (‹ and the name), drawn on the cover. */
-  header: ReactNode
   onPayAhead: () => void
 }) {
   const { contact, expected } = data
@@ -43,52 +46,44 @@ export function PersonSummary({
       <section
         data-slot="person-summary"
         aria-label={settled ? 'Où vous en êtes' : coverLabel(name, net)}
-        className="relative isolate -mx-4 -mt-2.5 overflow-hidden rounded-b-[2rem] bg-[linear-gradient(160deg,#5b8ef5,#2f63e0_55%,#1b3fa6)] px-4 pt-2.5 pb-4 text-white sm:mx-0 sm:mt-0 sm:rounded-[2rem]"
+        className="relative isolate overflow-hidden rounded-[1.6rem] bg-[linear-gradient(135deg,#5b8ef5,#2f63e0_55%,#1b3fa6)] px-4 pt-4 pb-4 text-white shadow-[0_14px_30px_-14px_#2f63e0]"
       >
         <Shine />
-        {header}
-        <div className="mt-1 flex flex-col items-center text-center">
-          <span
-            aria-hidden
-            className={cn(
-              'grid size-16 place-items-center rounded-full text-[0.95rem] font-bold ring-[3px] ring-white/90',
-              colorOfContact(name),
-            )}
+        <p className="text-[0.6rem] font-semibold tracking-[0.12em] text-white/80 uppercase">
+          {settled
+            ? name
+            : net === 0
+              ? 'Quittes aujourd’hui'
+              : 'Virement à faire'}
+        </p>
+        {settled ? (
+          <p className="mt-2 flex items-center gap-2 text-[1.1rem] font-bold">
+            <span className="grid size-8 place-items-center rounded-full bg-white text-[#2f63e0]">
+              <CheckIcon aria-hidden className="size-5" strokeWidth={3} />
+            </span>
+            Tout est réglé
+          </p>
+        ) : (
+          <p
+            data-slot="person-summary-value"
+            className="mt-1 text-[2.9rem] leading-none font-extrabold tracking-tight whitespace-nowrap tabular-nums"
           >
-            {initialsOf(name)}
-          </span>
-          {settled ? (
-            <p className="mt-3 text-[0.8rem] font-semibold">Tout est réglé</p>
-          ) : (
-            <>
-              <p className="mt-3 text-[0.6rem] font-semibold tracking-[0.12em] text-white/80 uppercase">
-                {net === 0
-                  ? 'Quittes'
-                  : net > 0
-                    ? 'À vous rendre'
-                    : 'À lui rendre'}
-              </p>
-              <p
-                data-slot="person-summary-value"
-                className="text-[2.9rem] leading-none font-extrabold tracking-tight whitespace-nowrap tabular-nums"
-              >
-                {shortCents(Math.abs(net))}
-              </p>
-            </>
+            {shortCents(Math.abs(net))}
+          </p>
+        )}
+        <div className="mt-2.5 flex flex-wrap gap-1.5 empty:hidden">
+          {endDate && (
+            <Tag icon={<ClockIcon />}>
+              {shortDay(endDate)} · {endText(name, endNet)}
+            </Tag>
           )}
-          <div className="mt-2.5 flex flex-wrap justify-center gap-1.5 empty:hidden">
-            {endDate && (
-              <Tag icon={<ClockIcon />}>
-                {shortDay(endDate)} · {endText(name, endNet)}
-              </Tag>
-            )}
-            {ahead && (
-              <Tag icon={<CheckIcon />}>
-                {shortCents(ahead.cents)} réglé d’avance
-              </Tag>
-            )}
-          </div>
+          {ahead && (
+            <Tag icon={<CheckIcon />}>
+              {shortCents(ahead.cents)} réglé d’avance
+            </Tag>
+          )}
         </div>
+        {!settled && net !== 0 && <WhoPays name={name} theyPay={net > 0} />}
         {!settled && <PayAheadButton onPayAhead={onPayAhead} />}
       </section>
       <RepaymentRequest contact={contact} />
@@ -99,13 +94,13 @@ export function PersonSummary({
 const coverLabel = (name: string, net: number) =>
   net < 0 ? `Vous devez à ${name}` : `${name} vous doit`
 
-/** « Voir le remboursement », in white at the foot of the cover. */
+/** « Voir le remboursement », in white at the foot of the card. */
 function PayAheadButton({ onPayAhead }: { onPayAhead: () => void }) {
   return (
     <button
       type="button"
       onClick={onPayAhead}
-      className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-white text-[0.8rem] font-bold text-[#1d4ed8] shadow-[0_8px_20px_-10px_#0f2a7a] active:scale-[0.98] [&_svg]:size-5"
+      className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-white text-[0.8rem] font-bold whitespace-nowrap max-[359px]:text-[0.7rem] text-[#1d4ed8] shadow-[0_8px_20px_-10px_#0f2a7a] active:scale-[0.98] [&_svg]:size-5"
     >
       <HandCoinsIcon aria-hidden />
       Voir le remboursement
@@ -138,6 +133,64 @@ function Tag({ icon, children }: { icon: ReactNode; children: ReactNode }) {
     <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[0.6rem] font-semibold [&_svg]:size-3.5 [&_svg]:shrink-0">
       {icon}
       <span className="truncate">{children}</span>
+    </span>
+  )
+}
+
+/** « Vous → Camille » in a glass pill, the payer first. */
+function WhoPays({ name, theyPay }: { name: string; theyPay: boolean }) {
+  const me = (
+    <Person label="Vous" end={theyPay}>
+      <span className="grid size-[1.5rem] shrink-0 place-items-center rounded-full bg-[#0f2a7a] ring-2 ring-white">
+        <UserIcon aria-hidden className="size-3.5" />
+      </span>
+    </Person>
+  )
+  const them = (
+    <Person label={name} end={!theyPay}>
+      <span
+        className={cn(
+          'grid size-[1.5rem] shrink-0 place-items-center rounded-full text-[0.5rem] font-bold ring-2 ring-white',
+          colorOfContact(name),
+        )}
+      >
+        {initialsOf(name)}
+      </span>
+    </Person>
+  )
+  return (
+    <div
+      role="img"
+      aria-label={theyPay ? `${name} → vous` : `Vous → ${name}`}
+      className="mt-4 flex h-[2.4rem] items-center justify-between gap-1.5 rounded-full border border-white/30 bg-white/15 px-1.5"
+    >
+      {theyPay ? them : me}
+      <span className="grid size-[1.3rem] shrink-0 place-items-center rounded-full bg-white text-[#2f63e0]">
+        <ArrowRightIcon aria-hidden className="size-4" strokeWidth={2.6} />
+      </span>
+      {theyPay ? me : them}
+    </div>
+  )
+}
+
+function Person({
+  label,
+  end,
+  children,
+}: {
+  label: string
+  end: boolean
+  children: ReactNode
+}) {
+  return (
+    <span
+      className={cn(
+        'flex min-w-0 flex-1 items-center gap-1.5 text-[0.65rem] font-semibold',
+        end && 'flex-row-reverse text-right',
+      )}
+    >
+      {children}
+      <span className="truncate max-[359px]:sr-only">{label}</span>
     </span>
   )
 }

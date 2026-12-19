@@ -74,7 +74,6 @@ describe('PersonSummary (#1179, #1175)', () => {
     renderWithClient(
       <PersonSummary
         data={person(1750, 0, [charge('Netflix', 2932, 0, '2026-12-31')])}
-        header={null}
         onPayAhead={onPayAhead}
       />,
     )
@@ -97,7 +96,6 @@ describe('PersonSummary (#1179, #1175)', () => {
     renderWithClient(
       <PersonSummary
         data={person(56588, 49200, [], { contactId: 'c' })}
-        header={null}
         onPayAhead={vi.fn()}
       />,
     )
@@ -133,24 +131,20 @@ describe('PersonSummary (#1179, #1175)', () => {
     expect(comingOutTotal([paidByThem(5)], '2026-12-17')).toBeNull()
   })
 
-  it('says what he gives back on the cover', () => {
+  it('says what he owes, the payer first', () => {
     renderWithClient(
-      <PersonSummary
-        data={person(0, 1200)}
-        header={null}
-        onPayAhead={vi.fn()}
-      />,
+      <PersonSummary data={person(0, 1200)} onPayAhead={vi.fn()} />,
     )
     expect(
       screen.getByRole('region', { name: 'Vous devez à Maelis' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('À lui rendre')).toBeInTheDocument()
+    expect(
+      screen.getByRole('img', { name: 'Vous → Maelis' }),
+    ).toBeInTheDocument()
   })
 
   it('is « Tout est réglé » when nothing is open nor to come', () => {
-    renderWithClient(
-      <PersonSummary data={person(0, 0)} header={null} onPayAhead={vi.fn()} />,
-    )
+    renderWithClient(<PersonSummary data={person(0, 0)} onPayAhead={vi.fn()} />)
     expect(screen.getByText('Tout est réglé')).toBeInTheDocument()
   })
 })
