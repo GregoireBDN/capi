@@ -1,21 +1,18 @@
 import { cn } from '@capi/ui/lib/utils'
 import { LaptopIcon, PlusIcon, SmartphoneIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { formatAge } from './access-labels'
 import { AssistantLogo } from './AssistantLogo'
 import type { UpcomingId } from './AssistantLogo'
 import type { AssistantId, AssistantState } from './assistants'
 
-/** The background behind the drawing (being chosen, 2026-12-19). */
-export type HubBackdrop = 'disc' | 'waves' | 'stars'
-
 /** The drawing is a 100 × 100 square: Capi in the middle, two orbits. */
-const CENTRE = { x: 50, y: 50 }
+const CENTRE = { x: 50, y: 49 }
 /** The orbit of the assistants Capi connects today. */
-const NEAR = 30
+const NEAR = 26
 /** The orbit of the ones to come, greyed. */
-const FAR = 45
+const FAR = 40
+/** The blue plate under everything (« Disque », the owner's choice). */
+const PLATE = 49
 
 /** Degrees, 0 to the right, clockwise (y goes down). */
 const ANGLES: Record<AssistantId, number> = {
@@ -40,35 +37,19 @@ function at(angle: number, radius: number) {
 
 const pct = (n: number) => `${n}%`
 
-/** Whether the system asks for less motion (then the lines stay still). */
-function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(true)
-  useEffect(() => {
-    const query = window.matchMedia('(prefers-reduced-motion: reduce)')
-    setReduced(query.matches)
-    const change = () => setReduced(query.matches)
-    query.addEventListener('change', change)
-    return () => query.removeEventListener('change', change)
-  }, [])
-  return reduced
-}
-
 /**
- * A link between two points. Connected: a solid blue line with a light
- * pulse running from Capi outwards (still when the system asks for less
- * motion). Not connected: a thin grey dash.
+ * A link between two points. Connected: a solid blue line on a soft halo.
+ * Not connected: a thin grey dash.
  */
 function Strand({
   from,
   to,
   lit,
-  moving,
   thin,
 }: {
   from: { x: number; y: number }
   to: { x: number; y: number }
   lit: boolean
-  moving: boolean
   thin?: boolean
 }) {
   const line = {
@@ -100,34 +81,12 @@ function Strand({
         strokeWidth={width * 3}
       />
       <line {...line} stroke="var(--primary)" strokeWidth={width} />
-      {moving && (
-        <line
-          {...line}
-          stroke="var(--primary-foreground)"
-          strokeOpacity={0.9}
-          strokeWidth={width * 0.6}
-          strokeDasharray="12 88"
-        >
-          <animate
-            attributeName="stroke-dashoffset"
-            from="100"
-            to="0"
-            dur={thin ? '1.6s' : '2.2s'}
-            repeatCount="indefinite"
-          />
-        </line>
-      )}
     </g>
   )
 }
 
 const LABELS = (
   <>
-    <text className="fill-primary text-[2.6px] font-semibold tracking-[0.3px] uppercase">
-      <textPath href="#hub-near" startOffset="50%" textAnchor="middle">
-        Disponibles
-      </textPath>
-    </text>
     <text className="fill-muted-foreground text-[2.6px] font-semibold tracking-[0.3px] uppercase">
       <textPath href="#hub-far" startOffset="62%" textAnchor="middle">
         Bientôt
@@ -147,11 +106,11 @@ function DiscBackdrop() {
           <stop offset="1" stopColor="var(--primary)" stopOpacity="0.16" />
         </radialGradient>
       </defs>
-      <circle cx={CENTRE.x} cy={CENTRE.y} r={FAR + 5} fill="url(#hub-plate)" />
+      <circle cx={CENTRE.x} cy={CENTRE.y} r={PLATE} fill="url(#hub-plate)" />
       <circle
         cx={CENTRE.x}
         cy={CENTRE.y}
-        r={FAR + 5}
+        r={PLATE}
         fill="none"
         stroke="var(--primary)"
         strokeOpacity={0.25}
@@ -188,93 +147,11 @@ function DiscBackdrop() {
   )
 }
 
-/** « Ondes »: rings spreading from Capi, darker near it. */
-function WavesBackdrop() {
-  const rings = [FAR + 5, FAR - 3, NEAR + 7, NEAR, NEAR - 8, 14]
-  return (
-    <>
-      {rings.map((r, i) => (
-        <circle
-          key={r}
-          cx={CENTRE.x}
-          cy={CENTRE.y}
-          r={r}
-          fill="var(--primary)"
-          fillOpacity={0.045 + i * 0.012}
-        />
-      ))}
-      <circle
-        cx={CENTRE.x}
-        cy={CENTRE.y}
-        r={NEAR}
-        fill="none"
-        stroke="var(--primary)"
-        strokeOpacity={0.35}
-        strokeWidth={0.35}
-      />
-    </>
-  )
-}
-
-/** « Constellation »: a field of dots fading out, a bright core. */
-function StarsBackdrop() {
-  return (
-    <>
-      <defs>
-        <pattern
-          id="hub-dots"
-          width="4"
-          height="4"
-          patternUnits="userSpaceOnUse"
-        >
-          <circle cx="2" cy="2" r="0.42" fill="var(--primary)" />
-        </pattern>
-        <radialGradient id="hub-fade">
-          <stop offset="0" stopColor="white" stopOpacity="0.9" />
-          <stop offset="0.75" stopColor="white" stopOpacity="0.5" />
-          <stop offset="1" stopColor="white" stopOpacity="0" />
-        </radialGradient>
-        <mask id="hub-mask">
-          <circle
-            cx={CENTRE.x}
-            cy={CENTRE.y}
-            r={FAR + 8}
-            fill="url(#hub-fade)"
-          />
-        </mask>
-        <radialGradient id="hub-core">
-          <stop offset="0" stopColor="var(--primary)" stopOpacity="0.3" />
-          <stop offset="1" stopColor="var(--primary)" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <rect
-        x={CENTRE.x - FAR - 8}
-        y={CENTRE.y - FAR - 8}
-        width={(FAR + 8) * 2}
-        height={(FAR + 8) * 2}
-        fill="url(#hub-dots)"
-        mask="url(#hub-mask)"
-        opacity={0.55}
-      />
-      <circle cx={CENTRE.x} cy={CENTRE.y} r={NEAR + 4} fill="url(#hub-core)" />
-      <circle
-        cx={CENTRE.x}
-        cy={CENTRE.y}
-        r={NEAR}
-        fill="none"
-        stroke="var(--primary)"
-        strokeOpacity={0.4}
-        strokeWidth={0.35}
-      />
-    </>
-  )
-}
-
 /**
  * The background that tells the drawing: Capi in the middle, the near
  * orbit (« Disponibles »), the far one (« Bientôt »).
  */
-function Orbits({ backdrop }: { backdrop: HubBackdrop }) {
+function Orbits() {
   return (
     <>
       <defs>
@@ -287,9 +164,7 @@ function Orbits({ backdrop }: { backdrop: HubBackdrop }) {
           d={`M ${CENTRE.x - FAR} ${CENTRE.y} a ${FAR} ${FAR} 0 1 1 ${FAR * 2} 0`}
         />
       </defs>
-      {backdrop === 'disc' && <DiscBackdrop />}
-      {backdrop === 'waves' && <WavesBackdrop />}
-      {backdrop === 'stars' && <StarsBackdrop />}
+      <DiscBackdrop />
       {LABELS}
     </>
   )
@@ -328,12 +203,10 @@ function DeviceDisc({
 function Node({
   state,
   muted,
-  now,
   onSelect,
 }: {
   state: AssistantState
   muted: boolean
-  now: Date
   onSelect: () => void
 }) {
   const { assistant, connected } = state
@@ -366,23 +239,9 @@ function Node({
             </span>
           )}
         </span>
-        <span className="text-[15px] leading-tight font-semibold">
+        <span className="[text-shadow:0_0_3px_var(--background),0_0_6px_var(--background)] text-[15px] leading-tight font-semibold">
           {assistant.name}
         </span>
-        {connected ? (
-          <span className="text-muted-foreground text-[12px] leading-tight">
-            {state.lastSeen ? formatAge(state.lastSeen, now) : 'Connecté'}
-          </span>
-        ) : (
-          <span
-            className={cn(
-              'text-[13px] leading-tight font-semibold',
-              muted ? 'text-muted-foreground' : 'text-primary',
-            )}
-          >
-            Connecter
-          </span>
-        )}
       </button>
     </li>
   )
@@ -446,7 +305,7 @@ function Upcoming({
         muted
         className="size-[36px] rounded-[11px] [&>svg]:size-[20px]"
       />
-      <span className="text-muted-foreground text-[12px] font-medium">
+      <span className="text-muted-foreground [text-shadow:0_0_3px_var(--background),0_0_6px_var(--background)] text-[12px] font-medium">
         {name}
       </span>
     </li>
@@ -464,16 +323,12 @@ function Upcoming({
 export function AssistantsHub({
   states,
   isMuted,
-  backdrop = 'disc',
   onSelect,
 }: {
   states: readonly AssistantState[]
   isMuted: (id: AssistantId) => boolean
-  backdrop?: HubBackdrop
   onSelect: (id: AssistantId) => void
 }) {
-  const now = new Date()
-  const moving = !useReducedMotion()
   return (
     <div className="py-5">
       <div className="relative mx-auto aspect-square w-full max-w-[420px]">
@@ -482,14 +337,13 @@ export function AssistantsHub({
           viewBox="0 0 100 100"
           className="absolute inset-0 size-full overflow-visible"
         >
-          <Orbits backdrop={backdrop} />
+          <Orbits />
           {states.map((state) => (
             <Strand
               key={state.assistant.id}
               from={CENTRE}
               to={at(ANGLES[state.assistant.id], NEAR)}
               lit={state.connected}
-              moving={moving}
             />
           ))}
           {states
@@ -503,7 +357,6 @@ export function AssistantsHub({
                   from={from}
                   to={at(angle - 20, NEAR + 11)}
                   lit={state.byKey}
-                  moving={moving}
                   thin
                 />,
                 <Strand
@@ -511,7 +364,6 @@ export function AssistantsHub({
                   from={from}
                   to={at(angle + 20, NEAR + 11)}
                   lit={state.byConnector}
-                  moving={moving}
                   thin
                 />,
               ]
@@ -519,10 +371,14 @@ export function AssistantsHub({
         </svg>
         <span
           aria-hidden
-          className="absolute grid size-[64px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-[20px] bg-white shadow-[0_12px_28px_-12px_var(--primary)] ring-1 ring-black/5"
+          className="absolute grid size-[64px] -translate-x-1/2 max-[360px]:size-[54px] max-[360px]:rounded-[17px] -translate-y-1/2 place-items-center rounded-[20px] bg-white shadow-[0_12px_28px_-12px_var(--primary)] ring-1 ring-black/5"
           style={{ left: pct(CENTRE.x), top: pct(CENTRE.y) }}
         >
-          <img src="/brand/capi-mark.svg" alt="" className="size-[40px]" />
+          <img
+            src="/brand/capi-mark.svg"
+            alt=""
+            className="size-[40px] max-[360px]:size-[34px]"
+          />
         </span>
         {states.map((state) => (
           <DeviceEnds key={state.assistant.id} state={state} />
@@ -538,7 +394,6 @@ export function AssistantsHub({
               key={state.assistant.id}
               state={state}
               muted={isMuted(state.assistant.id)}
-              now={now}
               onSelect={() => onSelect(state.assistant.id)}
             />
           ))}

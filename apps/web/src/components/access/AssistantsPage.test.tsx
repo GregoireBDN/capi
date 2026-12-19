@@ -163,9 +163,17 @@ describe('AssistantsPage', () => {
     const assistants = await screen.findByRole('list', { name: 'Assistants' })
     const [claude, chatgpt, gemini] =
       within(assistants).getAllByRole('listitem')
-    await waitFor(() => expect(claude).toHaveTextContent(/Claude.*il y a/))
-    expect(chatgpt).toHaveTextContent('ChatGPTConnecter')
-    expect(gemini).toHaveTextContent('GeminiConnecter')
+    await waitFor(() =>
+      expect(within(claude).getByRole('button')).toHaveAccessibleName(
+        'Claude, connecté',
+      ),
+    )
+    expect(within(chatgpt).getByRole('button')).toHaveAccessibleName(
+      'ChatGPT, pas connecté',
+    )
+    expect(within(gemini).getByRole('button')).toHaveAccessibleName(
+      'Gemini, pas connecté',
+    )
     expect(within(gemini).getByRole('button')).toBeEnabled()
   })
 
@@ -182,7 +190,11 @@ describe('AssistantsPage', () => {
     renderPage()
     const assistants = await screen.findByRole('list', { name: 'Assistants' })
     const [, , gemini] = within(assistants).getAllByRole('listitem')
-    await waitFor(() => expect(gemini).toHaveTextContent(/Gemini.*il y a/))
+    await waitFor(() =>
+      expect(within(gemini).getByRole('button')).toHaveAccessibleName(
+        'Gemini, connecté',
+      ),
+    )
   })
 
   it('connects Gemini CLI on this Mac with its own command (#1056)', async () => {
@@ -239,7 +251,11 @@ describe('AssistantsPage', () => {
     renderPage()
     const assistants = await screen.findByRole('list', { name: 'Assistants' })
     const [, chatgpt] = within(assistants).getAllByRole('listitem')
-    await waitFor(() => expect(chatgpt).toHaveTextContent(/ChatGPT.*il y a/))
+    await waitFor(() =>
+      expect(within(chatgpt).getByRole('button')).toHaveAccessibleName(
+        'ChatGPT, connecté',
+      ),
+    )
   })
 
   it('connects ChatGPT from its mark, with the address to paste (#1055)', async () => {
