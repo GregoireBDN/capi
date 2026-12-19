@@ -11,6 +11,7 @@ import type { PayslipDto, PayslipYearDto } from '#/api/types.gen'
 import { menuPageLead, PageHeader } from '#/components/app-shell'
 import { MonthTitleKeys, MonthTitleLabel } from '#/components/month'
 import { PillChoice } from '#/components/shared'
+import { RecurringIncomes } from '#/components/subscriptions'
 import { currentMonth } from '#/lib/calendar'
 import { formatWholeEuros } from '#/lib/money'
 import { PayCheque } from './PayCheque'
@@ -101,6 +102,7 @@ export function SalaryPage({
             onOpen={(payslip) => setOpenId(payslip.id)}
             onAdd={(target) => setEditing({ kind: 'payslip', month: target })}
           />
+          <RecurringIncomes />
         </div>
       )}
       {data?.salary.categoryId && (

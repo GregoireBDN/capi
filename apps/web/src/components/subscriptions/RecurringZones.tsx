@@ -20,8 +20,8 @@ const GROUP_OF = {
 /**
  * The page under its total (« A · Une carte par section », 2026-12-19):
  * every section a white card under a band of its colour, in four zones:
- * what asks for a decision, what goes out, what comes in, what is put
- * away. A zone with nothing in it is left out.
+ * what asks for a decision, what goes out, what is put away. Incomes
+ * live on the Salaire page (`RecurringIncomes`). A zone with nothing in it is left out.
  */
 export function RecurringZones({
   groups,
@@ -77,17 +77,6 @@ export function RecurringZones({
               maxMonthlyCents={maxMonthlyCents}
             />
           ))}
-        </Zone>
-      )}
-
-      {groups.incomes.length > 0 && (
-        <Zone id="zone-in" title="Ce qui rentre">
-          <RecurringList
-            section={SECTIONS.incomes}
-            items={groups.incomes}
-            today={today}
-            onEdit={onEdit}
-          />
         </Zone>
       )}
 

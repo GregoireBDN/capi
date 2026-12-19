@@ -17,5 +17,6 @@ export {
   recurringListQuery,
   useRecurringList,
 } from './queries'
+export { RecurringIncomes } from './RecurringIncomes'
 export { RecurringCategoryIcon } from './RecurringCategoryIcon'
 export { SECTION_COLORS } from './SectionTiles'
