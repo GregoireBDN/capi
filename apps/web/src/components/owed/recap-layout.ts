@@ -1,5 +1,6 @@
 import type { RecapLine, TransferRecap } from './transfer-recap'
 import { monthOf } from '#/lib/calendar'
+import { beforeTitle } from './format'
 
 /*
  * What the recap picture shows (#1178), apart from how it is drawn: its
@@ -51,6 +52,29 @@ const at = (date: string) => new Date(`${date}T00:00:00Z`)
 function blocksOf(recap: TransferRecap, name: string) {
   return [
     {
+      // Open from before the start day (#1213): one sum, first, no detail.
+      title: recap.from === null ? 'Avant' : beforeTitle(recap.from),
+      sign: Math.sign(recap.beforeCents) || 1,
+      lines:
+        recap.beforeCents === 0 || recap.from === null
+          ? []
+          : [
+              {
+                key: 'before',
+                name:
+                  recap.before.length > 1
+                    ? `${recap.before.length} dépenses à régler`
+                    : 'Une dépense à régler',
+                date: recap.from,
+                cents: Math.abs(recap.beforeCents),
+                ofCents: null,
+                color: null,
+                icon: null,
+              },
+            ],
+      cents: recap.beforeCents,
+    },
+    {
       title: `${name} me doit`,
       sign: 1,
       lines: recap.theirs,
@@ -73,26 +97,6 @@ function blocksOf(recap: TransferRecap, name: string) {
       sign: 1,
       lines: recap.myPayments,
       cents: recap.myPaymentsCents,
-    },
-    {
-      // Open from before the start day (#1213): one sum, no lines.
-      title: 'Reste d’avant',
-      sign: Math.sign(recap.beforeCents) || 1,
-      lines:
-        recap.beforeCents === 0 || recap.from === null
-          ? []
-          : [
-              {
-                key: 'before',
-                name: 'Avant',
-                date: recap.from,
-                cents: Math.abs(recap.beforeCents),
-                ofCents: null,
-                color: null,
-                icon: null,
-              },
-            ],
-      cents: recap.beforeCents,
     },
     {
       title: 'À venir, réglé d’avance',

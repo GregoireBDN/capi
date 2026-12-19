@@ -1,9 +1,7 @@
-import { AnswerFigure, Button } from '@capi/ui'
-import { ClockIcon, ShareIcon } from 'lucide-react'
+import { Button, Skeleton } from '@capi/ui'
+import { ShareIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { formatCents } from '#/lib/money'
-import { shortCents } from './DebtArrows'
 import { shortDay } from './format'
 import { drawRecap, shareFiles } from './recap-image'
 import type { RecapPicture } from './recap-image'
@@ -26,52 +24,11 @@ export function periodOf(
 }
 
 /**
- * The refund's figure (#1213, the owner's « B2 · La phrase »): who owes
- * whom as the big figure, with the ticked charges to come under it.
+ * The recap's pictures, drawn as soon as it changes, so a tap opens the
+ * share sheet at once (Safari shares only right after a tap); null while
+ * drawing.
  */
-export function RefundFigure({
-  name,
-  netCents,
-  tickedCents,
-  dueOn,
-}: {
-  name: string
-  netCents: number
-  tickedCents: number
-  /** The last ticked charge's day, `YYYY-MM-DD`. */
-  dueOn: string | null
-}) {
-  return (
-    <AnswerFigure
-      label={
-        netCents === 0
-          ? 'Rien à rembourser'
-          : netCents > 0
-            ? `${name} vous doit`
-            : `Vous devez à ${name}`
-      }
-      value={formatCents(Math.abs(netCents))}
-      tone={netCents > 0 ? 'good' : 'neutral'}
-    >
-      {tickedCents > 0 && dueOn && (
-        <p className="text-muted-foreground -mt-2 flex items-center gap-1.5 text-sm">
-          <ClockIcon aria-hidden className="size-4 shrink-0" />
-          <span>
-            dont <span className="tabular-nums">{shortCents(tickedCents)}</span>{' '}
-            prévus le {shortDay(dueOn)}
-          </span>
-        </p>
-      )}
-    </AnswerFigure>
-  )
-}
-
-/**
- * « Envoyer en image »: the picture is drawn as soon as the recap changes,
- * so a tap opens the share sheet at once (Safari shares only right after a
- * tap).
- */
-export function ShareRecapButton({ picture }: { picture: RecapPicture }) {
+export function useRecapFiles(picture: RecapPicture): File[] | null {
   const [files, setFiles] = useState<File[] | null>(null)
   const { recap, name, period, fit } = picture
   useEffect(() => {
@@ -91,10 +48,56 @@ export function ShareRecapButton({ picture }: { picture: RecapPicture }) {
       clearTimeout(timer)
     }
   }, [recap, name, period, fit])
+  return files
+}
+
+/** The pictures as the person will get them, one under the other. */
+export function RecapPreview({ files }: { files: File[] | null }) {
+  const [urls, setUrls] = useState<string[]>([])
+  useEffect(() => {
+    let live = true
+    setUrls([])
+    // data: URLs: the CSP lets images come from data:, never blob:.
+    void Promise.all((files ?? []).map(dataUrl)).then((next) => {
+      if (live) setUrls(next)
+    })
+    return () => {
+      live = false
+    }
+  }, [files])
+  if (files === null || urls.length === 0) {
+    return <Skeleton className="aspect-[3/4] w-full rounded-2xl" />
+  }
+  return (
+    <div className="space-y-2">
+      {urls.map((url, index) => (
+        <img
+          key={index}
+          src={url}
+          alt={`L’image envoyée${urls.length > 1 ? `, ${index + 1} sur ${urls.length}` : ''}`}
+          className="mx-auto max-h-[45svh] w-auto rounded-2xl shadow-md"
+        />
+      ))}
+    </div>
+  )
+}
+
+function dataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () => reject(new Error('read'))
+    reader.readAsDataURL(file)
+  })
+}
+
+/** « Partager l’image »: the phone's share sheet (or a download). */
+export function ShareFilesButton({ files }: { files: File[] | null }) {
   return (
     <Button
       type="button"
-      className="w-full"
+      size="xl"
+      className="w-full rounded-2xl text-base font-semibold"
       iconStart={<ShareIcon />}
       loading={files === null}
       onClick={() => {
@@ -105,7 +108,7 @@ export function ShareRecapButton({ picture }: { picture: RecapPicture }) {
         }
       }}
     >
-      Envoyer en image
+      Partager l’image
     </Button>
   )
 }

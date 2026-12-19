@@ -1,6 +1,14 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 import type {
   ContactOwedDto,
   ExpectedRepaymentDto,
@@ -123,7 +131,13 @@ describe('PayAheadSheet (#1070, #1178)', () => {
       disconnect() {}
     }
   })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
   beforeEach(() => {
+    // The refund is about the current month: December 2026.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-19T10:00:00Z'))
     vi.clearAllMocks()
     api.contactsControllerContactOwed.mockResolvedValue(ok(detail))
     api.contactsControllerPayAhead.mockResolvedValue(ok(options))
@@ -173,7 +187,7 @@ describe('PayAheadSheet (#1070, #1178)', () => {
       />,
     )
     await user.click(await screen.findByRole('button', { name: 'Déjà viré ?' }))
-    await user.click(screen.getByRole('button', { name: /^À venir/ }))
+    await user.click(screen.getByRole('button', { name: /^Prévu le 31 déc\./ }))
     await user.click(screen.getAllByRole('checkbox')[1])
     expect(
       screen.getByRole('button', {
@@ -189,7 +203,7 @@ describe('PayAheadSheet (#1070, #1178)', () => {
     expect(body.items).toHaveLength(2)
   })
 
-  it('asks for what she owes, minus what I owe, plus this month’s charges, and shares it', async () => {
+  it('says what she owes at the month’s end, by period, and sends it in its own step', async () => {
     const user = userEvent.setup()
     renderWithClient(
       <PayAheadSheet
@@ -200,29 +214,37 @@ describe('PayAheadSheet (#1070, #1178)', () => {
       />,
     )
     // 60 − 15 + 15 (Fibre in December, ticked by default) = 60 €.
-    expect(await screen.findByText('Camille vous doit')).toBeInTheDocument()
-    expect(figure()).toMatch(/^60\s€$/)
     expect(
-      screen.getByRole('button', { name: /Déjà remboursé.*−10\s€/ }),
+      await screen.findByText('Fin décembre, Camille vous doit'),
     ).toBeInTheDocument()
+    expect(figure()).toMatch(/^60\s€$/)
+    // December: Loyer 70 − gym 15 − her 10 € transfer.
+    const month = screen.getByRole('button', { name: /^En décembre.*\+45\s€/ })
     // Folded until opened (#1213).
     expect(screen.queryAllByRole('checkbox')).toEqual([])
-    await user.click(screen.getByRole('button', { name: /^À venir/ }))
+    await user.click(month)
+    expect(screen.getByText('Déjà remboursé')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^Prévu le 31 déc\./ }))
     const [december, january] = screen.getAllByRole('checkbox')
     expect(december).toHaveAttribute('aria-checked', 'true')
     expect(january).toHaveAttribute('aria-checked', 'false')
     await user.click(december)
     expect(figure()).toMatch(/^45\s€$/)
+    await user.click(screen.getByRole('button', { name: 'Envoyer à Camille' }))
+    expect(screen.getByText('Ce que Camille verra')).toBeInTheDocument()
     const share = await vi.waitFor(() => {
-      const button = screen.getByRole('button', { name: /Envoyer en image/ })
+      const button = screen.getByRole('button', { name: /Partager l’image/ })
       expect(button).toBeEnabled()
       return button
     })
+    expect(image.drawRecap).toHaveBeenLastCalledWith(
+      expect.objectContaining({ period: 'Décembre 2026' }),
+    )
     await user.click(share)
     expect(image.shareFiles).toHaveBeenCalledWith([expect.any(File)])
   })
 
-  it('starts where the owner taps, the older ones as « Reste d’avant » (#1213)', async () => {
+  it('details the picture from a day the owner picks, the total unchanged (#1213)', async () => {
     const user = userEvent.setup()
     renderWithClient(
       <PayAheadSheet
@@ -232,14 +254,38 @@ describe('PayAheadSheet (#1070, #1178)', () => {
         onOpenChange={vi.fn()}
       />,
     )
-    await user.click(await screen.findByRole('button', { name: /Depuis le/ }))
-    expect(screen.getByText('Depuis quand ?')).toBeInTheDocument()
+    await user.click(
+      await screen.findByRole('button', { name: 'Envoyer à Camille' }),
+    )
+    await user.click(screen.getByRole('radio', { name: 'Une date' }))
     await user.click(screen.getByRole('button', { name: /Loyer/ }))
-    // Back on the refund: from 8 déc., the gym (1 déc.) is before.
     expect(
-      screen.getByRole('button', { name: /Depuis le 8 déc\./ }),
+      screen.getByRole('button', { name: /À partir du 8 déc\./ }),
     ).toBeInTheDocument()
-    expect(screen.getByText('Reste d’avant')).toBeInTheDocument()
-    expect(figure()).toMatch(/^60\s€$/)
+    expect(screen.getByText(/Le total reste 60,00\s€/)).toBeInTheDocument()
+    await vi.waitFor(() =>
+      expect(image.drawRecap).toHaveBeenLastCalledWith(
+        expect.objectContaining({ period: 'Depuis le 8 déc.' }),
+      ),
+    )
+  })
+
+  it('keeps what was left before the month in one panel', async () => {
+    vi.setSystemTime(new Date('2027-01-05T10:00:00Z'))
+    const user = userEvent.setup()
+    renderWithClient(
+      <PayAheadSheet
+        contactId={CAMILLE}
+        name="Camille"
+        open
+        onOpenChange={vi.fn()}
+      />,
+    )
+    expect(
+      await screen.findByText('Fin janvier, Camille vous doit'),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^Avant janvier/ }))
+    expect(screen.getByText('Loyer')).toBeInTheDocument()
+    expect(screen.getByText('Salle de sport')).toBeInTheDocument()
   })
 })

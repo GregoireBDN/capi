@@ -9,7 +9,7 @@ import {
   useIsMobile,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CheckIcon, HandCoinsIcon, LandmarkIcon } from 'lucide-react'
+import { CheckIcon, HandCoinsIcon, LandmarkIcon, ShareIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { contactsControllerPayAhead } from '#/api'
@@ -20,6 +20,7 @@ import {
   FORM_SHEET_SIDE,
   FormSheetBody,
 } from '#/components/sheets'
+import { currentMonth } from '#/lib/calendar'
 import { formatCents } from '#/lib/money'
 import { unwrap } from '#/lib/queries'
 import { linkAdvance, unlinkAdvance } from './AdvanceSuggestion'
@@ -32,12 +33,11 @@ import {
   owedKeys,
   UNDO_TOAST_MS,
 } from './queries'
-import { StartRow, StartSheet } from './RefundStart'
+import { MonthFigure } from './RefundMonth'
+import { SendSheet } from './RefundSend'
 import { TransferLines } from './TransferLines'
-import { periodOf, RefundFigure, ShareRecapButton } from './TransferShare'
 import {
   comingLines,
-  defaultFrom,
   defaultTicks,
   startChoices,
   transferRecap,
@@ -62,13 +62,13 @@ function payAheadQuery(contactId: string) {
 
 /**
  * « Voir le remboursement » from a person's page (#1178, reworked #1213,
- * the owner's « B2 · La phrase »): where it starts (« Compter à partir du »,
- * any shared expense), who owes whom as the big figure, then folded panels:
- * what each paid for the other since then, what was already repaid, what
- * was left from before, and their charges to come, this month's ticked so
- * one transfer covers the month. « Envoyer en image » hands the recap to
- * the share sheet. Once they paid, « Déjà viré ? » links their transfer to
- * the ticked charges (one tap, undone from its toast).
+ * the owner's « A · Barre comme Budget », 2026-12-19): the month first,
+ * « Fin décembre, Camille vous doit », its bar of what it is made of, then
+ * folded panels by period: before the month, the month, the charges to
+ * come (this month's ticked so one transfer covers the month). « Envoyer à
+ * Camille » is a step of its own that picks what the picture details. Once
+ * they paid, « Déjà viré ? » links their transfer to the ticked charges
+ * (one tap, undone from its toast).
  */
 export function PayAheadSheet({
   contactId,
@@ -85,26 +85,8 @@ export function PayAheadSheet({
   const detail = useQuery({ ...contactOwedQuery(contactId), enabled: open })
   const options = useQuery({ ...payAheadQuery(contactId), enabled: open })
   const error = detail.error ?? options.error
-  // The start day picked (#1213); by default the oldest expense still
-  // open, else the last one.
-  const [picked, setPicked] = useState<string | undefined>(undefined)
-  const [picking, setPicking] = useState(false)
-  const from =
-    picked ??
-    (detail.data
-      ? (defaultFrom(detail.data) ??
-        startChoices(detail.data).at(0)?.bookingDate ??
-        null)
-      : null)
-  const change = (next: boolean) => {
-    if (!next) {
-      setPicking(false)
-      setPicked(undefined)
-    }
-    onOpenChange(next)
-  }
   return (
-    <Sheet open={open} onOpenChange={change}>
+    <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side={editorSide(isMobile)}
         // The page's grey under the white panels (« blanc sur blanc », the
@@ -122,9 +104,7 @@ export function PayAheadSheet({
               name={name}
               detail={detail.data}
               options={options.data}
-              from={from}
-              onPick={() => setPicking(true)}
-              onDone={() => change(false)}
+              onDone={() => onOpenChange(false)}
             />
           ) : error ? (
             <p className="text-destructive text-sm">
@@ -135,18 +115,6 @@ export function PayAheadSheet({
           )}
         </FormSheetBody>
       </SheetContent>
-      {detail.data && (
-        <StartSheet
-          open={picking}
-          onOpenChange={setPicking}
-          from={from}
-          choices={startChoices(detail.data)}
-          onChoose={(date) => {
-            setPicked(date)
-            setPicking(false)
-          }}
-        />
-      )}
     </Sheet>
   )
 }
@@ -155,17 +123,15 @@ function TransferForm({
   name,
   detail,
   options,
-  from,
-  onPick,
   onDone,
 }: {
   name: string
   detail: ContactOwedDto
   options: PayAheadOptionsDto
-  from: string | null
-  onPick: () => void
   onDone: () => void
 }) {
+  const month = currentMonth()
+  const from = `${month}-01`
   const [ticks, setTicks] = useState<Set<string>>(() =>
     defaultTicks(comingLines(options.charges)),
   )
@@ -175,6 +141,7 @@ function TransferForm({
   )
   const choices = useMemo(() => startChoices(detail), [detail])
   const [paid, setPaid] = useState(false)
+  const [sending, setSending] = useState(false)
   const nothing = choices.length === 0 && recap.coming.length === 0
   if (nothing) {
     return (
@@ -184,31 +151,13 @@ function TransferForm({
       </p>
     )
   }
-  const dueOn =
-    recap.ticked
-      .map((line) => line.date)
-      .sort()
-      .at(-1) ?? null
   return (
     <div className="space-y-4">
-      <section className="card-surface space-y-3 rounded-[1.4rem] p-4">
-        <RefundFigure
-          name={name}
-          netCents={recap.netCents}
-          tickedCents={recap.tickedCents}
-          dueOn={dueOn}
-        />
-        {choices.length > 0 && (
-          <StartRow
-            from={from ?? choices[0].bookingDate}
-            choices={choices}
-            onPick={onPick}
-          />
-        )}
-      </section>
+      <MonthFigure name={name} month={month} recap={recap} />
       <TransferLines
         recap={recap}
         name={name}
+        month={month}
         ticks={ticks}
         onToggle={(key) =>
           setTicks((before) => {
@@ -218,8 +167,23 @@ function TransferForm({
           })
         }
       />
-      <ShareRecapButton
-        picture={{ recap, name, period: periodOf(recap.from) }}
+      <Button
+        type="button"
+        size="xl"
+        className="w-full rounded-2xl text-base font-semibold"
+        iconStart={<ShareIcon />}
+        onClick={() => setSending(true)}
+      >
+        Envoyer à {name}
+      </Button>
+      <SendSheet
+        open={sending}
+        onOpenChange={setSending}
+        name={name}
+        detail={detail}
+        charges={options.charges}
+        ticks={ticks}
+        month={month}
       />
       {options.moneyIn.length > 0 && recap.ticked.length > 0 && (
         <div>

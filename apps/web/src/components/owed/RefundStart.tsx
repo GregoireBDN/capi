@@ -1,4 +1,4 @@
-import { CategoryIcon, cn, Sheet, SheetBar, SheetContent } from '@capi/ui'
+import { CategoryIcon, cn } from '@capi/ui'
 import { CalendarDaysIcon, ChevronRightIcon } from 'lucide-react'
 import type { ReceivableDto } from '#/api/types.gen'
 import { formatMonth, monthOf } from '#/lib/calendar'
@@ -14,8 +14,8 @@ function firstOn(
 }
 
 /**
- * « Depuis le 2 décembre · Courses » (#1213): where the refund starts,
- * under its figure, a tap picks another expense.
+ * « À partir du 2 déc. · Courses » (#1213): the day the picture starts,
+ * a tap shows the expenses again to pick another.
  */
 export function StartRow({
   from,
@@ -31,11 +31,14 @@ export function StartRow({
     <button
       type="button"
       onClick={onPick}
-      className="bg-primary/10 text-primary flex min-h-12 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-semibold"
+      className="card-surface flex min-h-12 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-semibold"
     >
-      <CalendarDaysIcon aria-hidden className="size-[18px] shrink-0" />
+      <CalendarDaysIcon
+        aria-hidden
+        className="text-primary size-[18px] shrink-0"
+      />
       <span className="min-w-0 flex-1 truncate">
-        Depuis le {shortDay(from)}
+        À partir du {shortDay(from)}
         {first && <span className="font-normal"> · {first.label}</span>}
       </span>
       <ChevronRightIcon aria-hidden className="size-4 shrink-0" />
@@ -44,44 +47,10 @@ export function StartRow({
 }
 
 /**
- * « Depuis quand ? » over the refund, from the bottom (the owner,
- * 2026-12-19: no step back at the top, the ✕ stays): the expenses, a tap
- * starts there and closes it.
+ * Every shared expense, newest first, one block a month; a tap starts the
+ * picture there. Older ones fade, the start is ringed.
  */
-export function StartSheet({
-  open,
-  onOpenChange,
-  from,
-  choices,
-  onChoose,
-}: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  from: string | null
-  choices: readonly ReceivableDto[]
-  onChoose: (date: string) => void
-}) {
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="bottom"
-        className="data-[side=bottom]:pb-[max(1rem,env(safe-area-inset-bottom))]"
-      >
-        <SheetBar title="Depuis quand ?" />
-        <div className="max-h-[65svh] overflow-y-auto px-4 pb-2">
-          <StartPicker from={from} choices={choices} onChoose={onChoose} />
-        </div>
-      </SheetContent>
-    </Sheet>
-  )
-}
-
-/**
- * Every shared expense, newest first, one block a
- * month; a tap starts the refund there. Older ones fade, the start is
- * ringed.
- */
-function StartPicker({
+export function StartPicker({
   from,
   choices,
   onChoose,
@@ -99,7 +68,8 @@ function StartPicker({
   return (
     <div className="space-y-4">
       <p className="text-muted-foreground text-sm">
-        Touchez la première dépense à compter.
+        À partir de quand l’image détaille les dépenses ? Le total ne change pas
+        : ce qui est plus ancien tient en une ligne.
       </p>
       {[...months].map(([month, items]) => (
         <section key={month} aria-label={formatMonth(month)}>

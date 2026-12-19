@@ -1,17 +1,10 @@
 import { CategoryIcon, cn } from '@capi/ui'
-import {
-  CheckIcon,
-  ChevronDownIcon,
-  ClockIcon,
-  HistoryIcon,
-  LandmarkIcon,
-  MinusIcon,
-  PlusIcon,
-} from 'lucide-react'
+import { CheckIcon, ChevronDownIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { OWE_TONE, OWED_TONE, shortCents } from './DebtArrows'
-import { shortDay } from './format'
+import { beforeTitle, monthWord, shortDay } from './format'
+import { refundParts, shadeOf } from './RefundMonth'
 import type { RecapLine, TransferRecap } from './transfer-recap'
 
 /** « +20 € », « −9,50 € »: whole euros without « ,00 » (#1213). */
@@ -22,70 +15,70 @@ const toneOf = (cents: number) => (cents < 0 ? OWE_TONE : OWED_TONE)
 /** The left column: a chevron or a tick, always the same width. */
 const LEAD = 'grid w-[28px] shrink-0 place-items-center'
 
-interface Block {
+const plural = (count: number, one: string, many: string) =>
+  `${count} ${count > 1 ? many : one}`
+
+interface Group {
   key: string
   title: string
-  cents: number
   lines: RecapLine[]
   sign: 1 | -1
-  mark: ReactNode
 }
 
-function blocksOf(recap: TransferRecap, name: string): Block[] {
-  const blocks: Block[] = [
-    {
-      key: 'theirs',
-      title: `Payé pour ${name}`,
-      cents: recap.theirsCents,
-      lines: recap.theirs,
-      sign: 1,
-      mark: <PlusIcon />,
-    },
-    {
-      key: 'mine',
-      title: `Payé par ${name}`,
-      cents: -recap.mineCents,
-      lines: recap.mine,
-      sign: -1,
-      mark: <MinusIcon />,
-    },
+/** What happened since the start, in the order it is read. */
+function groupsOf(recap: TransferRecap, name: string): Group[] {
+  const groups: Group[] = [
+    { key: 'theirs', title: `Payé pour ${name}`, lines: recap.theirs, sign: 1 },
+    { key: 'mine', title: `Payé par ${name}`, lines: recap.mine, sign: -1 },
     {
       key: 'their-payments',
       title: 'Déjà remboursé',
-      cents: -recap.theirPaymentsCents,
       lines: recap.theirPayments,
       sign: -1,
-      mark: <LandmarkIcon />,
     },
     {
       key: 'my-payments',
       title: `Déjà remboursé à ${name}`,
-      cents: recap.myPaymentsCents,
       lines: recap.myPayments,
       sign: 1,
-      mark: <LandmarkIcon />,
     },
   ]
-  return blocks.filter((block) => block.lines.length > 0)
+  return groups.filter((group) => group.lines.length > 0)
 }
 
+/** « 3 dépenses, 1 virement ». */
+function monthSummary(recap: TransferRecap): string {
+  const spent = recap.theirs.length + recap.mine.length
+  const transfers = recap.theirPayments.length + recap.myPayments.length
+  return [
+    spent > 0 && plural(spent, 'dépense', 'dépenses'),
+    transfers > 0 && plural(transfers, 'virement', 'virements'),
+  ]
+    .filter(Boolean)
+    .join(', ')
+}
+
+const names = (lines: readonly RecapLine[]) =>
+  lines.map((line) => line.name).join(', ')
+
 /**
- * The calculation (#1178, folded #1213): one panel per block, each a
- * signed sum that adds up to the refund, every figure in the same
- * right-hand column. Every panel starts folded (« trop d'informations »,
- * the owner, 2026-12-18); a tap on its title shows its lines. « Reste
- * d'avant » is what was open before the start day, a sum with no lines.
- * « À venir » lists the charges, each ticked to be settled ahead or not
- * (an unticked one fades and is struck).
+ * The refund by period (#1213, the owner's « A · Barre comme Budget »,
+ * 2026-12-19): what was left before the month, the month itself, the
+ * charges to come; each panel folded (« trop d'informations »), its dot the
+ * colour of its part of the bar, its sum in one right-hand column. « À
+ * venir » lists the charges, each ticked to be settled ahead or not.
  */
 export function TransferLines({
   recap,
   name,
+  month,
   ticks,
   onToggle,
 }: {
   recap: TransferRecap
   name: string
+  /** `YYYY-MM`: the current month, where the panels split. */
+  month: string
   ticks: ReadonlySet<string>
   onToggle: (key: string) => void
 }) {
@@ -96,33 +89,55 @@ export function TransferLines({
       if (!next.delete(key)) next.add(key)
       return next
     })
+  const parts = refundParts(recap)
+  const groups = groupsOf(recap, name)
+  const owing = recap.before.filter((line) => line.key !== 'offset')
   return (
     <div className="space-y-2">
-      {blocksOf(recap, name).map((block) => (
+      {recap.before.length > 0 && (
         <BlockCard
-          key={block.key}
-          mark={block.mark}
-          title={block.title}
-          cents={block.cents}
-          open={opened.has(block.key)}
-          onToggle={() => toggle(block.key)}
+          shade={shadeOf(0, parts.before)}
+          title={beforeTitle(recap.from ?? `${month}-01`)}
+          detail={plural(owing.length, 'dépense à régler', 'dépenses à régler')}
+          cents={parts.before}
+          open={opened.has('before')}
+          onToggle={() => toggle('before')}
         >
-          {block.lines.map((line) => (
-            <Line key={line.key} line={line} cents={block.sign * line.cents} />
+          {recap.before.map((line) => (
+            <Line key={line.key} line={line} cents={line.sign * line.cents} />
           ))}
         </BlockCard>
-      ))}
-      {recap.beforeCents !== 0 && (
+      )}
+      {groups.length > 0 && (
         <BlockCard
-          mark={<HistoryIcon />}
-          title="Reste d’avant"
-          cents={recap.beforeCents}
-        />
+          shade={shadeOf(1, parts.month)}
+          title={`En ${monthWord(month)}`}
+          detail={monthSummary(recap)}
+          cents={parts.month}
+          open={opened.has('month')}
+          onToggle={() => toggle('month')}
+        >
+          {groups.map((group) => (
+            <section key={group.key} aria-label={group.title}>
+              <h4 className="text-muted-foreground pt-2 text-xs font-semibold">
+                {group.title}
+              </h4>
+              {group.lines.map((line) => (
+                <Line
+                  key={line.key}
+                  line={line}
+                  cents={group.sign * line.cents}
+                />
+              ))}
+            </section>
+          ))}
+        </BlockCard>
       )}
       {recap.coming.length > 0 && (
         <BlockCard
-          mark={<ClockIcon />}
-          title="À venir"
+          shade={shadeOf(2, parts.coming)}
+          title={parts.dueOn ? `Prévu le ${shortDay(parts.dueOn)}` : 'À venir'}
+          detail={names(recap.ticked.length > 0 ? recap.ticked : recap.coming)}
           cents={recap.tickedCents}
           open={opened.has('coming')}
           onToggle={() => toggle('coming')}
@@ -145,75 +160,64 @@ export function TransferLines({
 }
 
 /**
- * A panel: its own card, the sum on the title's line, the chevron at the
- * end, the lines shown once opened; without `onToggle`, a sum alone.
+ * A panel: its own card, the dot of its part of the bar, a title and a
+ * short line, the sum, the chevron at the end, the lines once opened.
  */
 function BlockCard({
-  mark,
+  shade,
   title,
+  detail,
   cents,
-  open = false,
+  open,
   onToggle,
   children,
 }: {
-  /** The sign tile before the title: + / − / a transfer / a clock. */
-  mark: ReactNode
+  /** The background class of its part of the bar. */
+  shade: string
   title: string
+  detail: string
   cents: number
-  open?: boolean
-  onToggle?: () => void
-  children?: ReactNode
+  open: boolean
+  onToggle: () => void
+  children: ReactNode
 }) {
-  const head = (
-    <>
-      <span
-        aria-hidden
-        className={cn(
-          'grid size-[34px] shrink-0 place-items-center rounded-[10px] [&_svg]:size-4 [&_svg]:stroke-[2.6]',
-          cents < 0
-            ? 'bg-orange-500/15 text-orange-700 dark:text-orange-400'
-            : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400',
-        )}
+  return (
+    <section aria-label={title} className="card-surface rounded-[1.1rem] px-3">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={onToggle}
+        className="flex min-h-14 w-full items-center gap-2.5 py-2 text-left"
       >
-        {mark}
-      </span>
-      <span className="min-w-0 flex-1 text-[0.75rem] leading-tight font-semibold [overflow-wrap:normal]">
-        {title}
-      </span>
-      <span
-        className={cn(
-          'text-sm font-semibold whitespace-nowrap tabular-nums',
-          toneOf(cents),
-        )}
-      >
-        {signed(cents)}
-      </span>
-      <span aria-hidden className={LEAD}>
-        {onToggle && (
+        <span
+          aria-hidden
+          className={cn('size-3 shrink-0 rounded-full', shade)}
+        />
+        <span className="min-w-0 flex-1 leading-tight">
+          <span className="block text-sm font-semibold">{title}</span>
+          {detail && (
+            <span className="text-muted-foreground block truncate text-xs">
+              {detail}
+            </span>
+          )}
+        </span>
+        <span
+          className={cn(
+            'text-sm font-semibold whitespace-nowrap tabular-nums',
+            toneOf(cents),
+          )}
+        >
+          {signed(cents)}
+        </span>
+        <span aria-hidden className={LEAD}>
           <ChevronDownIcon
             className={cn(
               'text-muted-foreground size-4 transition-transform',
               open && 'rotate-180',
             )}
           />
-        )}
-      </span>
-    </>
-  )
-  return (
-    <section aria-label={title} className="card-surface rounded-[1.1rem] px-3">
-      {onToggle ? (
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={onToggle}
-          className="flex min-h-14 w-full items-center gap-2.5 text-left"
-        >
-          {head}
-        </button>
-      ) : (
-        <div className="flex min-h-14 items-center gap-2.5">{head}</div>
-      )}
+        </span>
+      </button>
       {open && <div className="pb-2">{children}</div>}
     </section>
   )

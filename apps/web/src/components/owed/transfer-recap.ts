@@ -19,6 +19,11 @@ export interface RecapLine {
   icon: string | null
 }
 
+/** A line of what was left before the start: + they owe, − he owes. */
+export interface BeforeLine extends RecapLine {
+  sign: 1 | -1
+}
+
 /** A charge to come: a line the owner ticks to settle it ahead. */
 export interface ComingLine extends RecapLine {
   charge: ExpectedRepaymentDto
@@ -50,6 +55,11 @@ export interface TransferRecap {
    * beyond the lines since then, so the blocks always add up to the net.
    */
   beforeCents: number
+  /**
+   * The expenses behind `beforeCents`, each at what was left of it on the
+   * start day (#1213, « Avant décembre »).
+   */
+  before: BeforeLine[]
   /** `YYYY-MM-DD`: the lines start there; null: what is still open only. */
   from: string | null
   netCents: number
@@ -112,6 +122,57 @@ function paymentLines(
   return [...byTransfer.values()].sort(byDate)
 }
 
+type Sides = Pick<ContactOwedDto, 'owedToMe' | 'iOwe'>
+
+const allOf = (side: Sides['owedToMe']) => [...side.open, ...side.history]
+
+/** Money sent on an item since `from` (offsets left out). */
+const paidSince = (item: ReceivableDto, from: string) =>
+  item.payments
+    .filter((p) => (p.offsetId ?? null) === null && p.paidOn >= from)
+    .reduce((sum, p) => sum + p.amountCents, 0)
+
+/**
+ * The items booked before `from` still owed on that day, each at what was
+ * left then (what is left now plus what was sent since); a « Compensé »
+ * line keeps the lines adding up to `beforeCents` when offsets moved it.
+ */
+function beforeLines(
+  data: Sides,
+  from: string,
+  beforeCents: number,
+): BeforeLine[] {
+  const side = (items: readonly ReceivableDto[], sign: 1 | -1) =>
+    items
+      .filter((item) => item.bookingDate < from)
+      .map((item) => ({
+        ...itemLine(item),
+        cents: Math.max(item.leftCents, 0) + paidSince(item, from),
+        ofCents: null,
+        sign,
+      }))
+      .filter((line) => line.cents > 0)
+  const lines = [
+    ...side(allOf(data.owedToMe), 1),
+    ...side(allOf(data.iOwe), -1),
+  ].sort(byDate)
+  const rest =
+    beforeCents - lines.reduce((sum, line) => sum + line.sign * line.cents, 0)
+  if (rest !== 0) {
+    lines.push({
+      key: 'offset',
+      name: 'Compensé',
+      date: from,
+      cents: Math.abs(rest),
+      ofCents: null,
+      color: null,
+      icon: null,
+      sign: rest > 0 ? 1 : -1,
+    })
+  }
+  return lines
+}
+
 /** Charges still to settle, soonest first (none already fully paid ahead). */
 export function comingLines(
   charges: readonly ExpectedRepaymentDto[],
@@ -144,10 +205,6 @@ export function defaultTicks(coming: readonly ComingLine[]): Set<string> {
 
 const total = (lines: readonly RecapLine[]) =>
   lines.reduce((sum, line) => sum + line.cents, 0)
-
-type Sides = Pick<ContactOwedDto, 'owedToMe' | 'iOwe'>
-
-const allOf = (side: Sides['owedToMe']) => [...side.open, ...side.history]
 
 /**
  * Where the refund starts by default: the oldest expense still open, so
@@ -213,6 +270,7 @@ export function transferRecap(
   const openCents = left(data.owedToMe.open) - left(data.iOwe.open)
   const linesCents =
     theirsCents - theirPaymentsCents - (mineCents - myPaymentsCents)
+  const beforeCents = openCents - linesCents
   return {
     theirs,
     mine,
@@ -225,7 +283,8 @@ export function transferRecap(
     theirPaymentsCents,
     myPaymentsCents,
     tickedCents,
-    beforeCents: openCents - linesCents,
+    beforeCents,
+    before: from === null ? [] : beforeLines(data, from, beforeCents),
     from,
     netCents: openCents + tickedCents,
   }

@@ -115,6 +115,11 @@ describe('transfer recap (#1178)', () => {
     expect(late.theirPayments.map((l) => l.cents)).toEqual([45100])
     // a (59,12 €) − sport (15 €) + the 1 € paid on « paid » after 8 déc.
     expect(late.beforeCents).toBe(5912 - 1500 + 100)
+    expect(late.before.map((l) => [l.key, l.sign * l.cents])).toEqual([
+      ['paid', 100],
+      ['sport', -1500],
+      ['a', 5912],
+    ])
     expect(late.netCents).toBe(all.netCents)
   })
 
