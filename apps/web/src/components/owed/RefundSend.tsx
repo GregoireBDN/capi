@@ -1,16 +1,7 @@
-import {
-  SegmentedControl,
-  SegmentedControlItem,
-  Sheet,
-  SheetBar,
-  SheetContent,
-} from '@capi/ui'
+import { Sheet, SheetBar, SheetContent } from '@capi/ui'
 import { useMemo, useState } from 'react'
 import type { ContactOwedDto, ExpectedRepaymentDto } from '#/api/types.gen'
-import { formatMonth } from '#/lib/calendar'
-import { formatCents } from '#/lib/money'
-import { monthWord } from './format'
-import { StartPicker, StartRow } from './RefundStart'
+import { StartPicker } from './RefundStart'
 import {
   periodOf,
   RecapPreview,
@@ -19,16 +10,13 @@ import {
 } from './TransferShare'
 import { defaultFrom, startChoices, transferRecap } from './transfer-recap'
 
-/** What the picture details: the month, all that is still open, a day. */
-type Scope = 'month' | 'all' | 'day'
-
 /**
  * « Envoyer à Camille » (#1213, the owner, 2026-12-19: « on va
  * sélectionner une date qui va nous permettre de générer une image »): a
- * step of its own, from the bottom, over the refund. He picks what the
- * person will see (the month, all that is still open, or from a day), sees
- * the picture as it will be sent, then shares it. The total never changes:
- * only how much of it is detailed.
+ * step of its own, from the bottom, over the refund. The picture as it
+ * will be sent, the whole history first (no modes: « c'est trop bizarre
+ * les modes »), then every shared expense: a tap starts the picture there,
+ * a second tap goes back to everything. The total never changes.
  */
 export function SendSheet({
   open,
@@ -82,73 +70,31 @@ function SendBody({
   ticks: ReadonlySet<string>
   month: string
 }) {
-  const start = `${month}-01`
   const oldest = defaultFrom(detail)
   const choices = useMemo(() => startChoices(detail), [detail])
-  const [scope, setScope] = useState<Scope>('month')
+  // The whole history by default (the owner, 2026-12-19: « juste avoir
+  // toute l'historique de nos dépenses »); a tap on an expense starts there.
   const [day, setDay] = useState<string | null>(null)
-  const picking = scope === 'day' && day === null
-  const from =
-    scope === 'all'
-      ? (oldest ?? start)
-      : scope === 'day'
-        ? (day ?? start)
-        : start
+  const from = day ?? oldest ?? `${month}-01`
   const recap = useMemo(
     () => transferRecap(detail, charges, { ticks, from }),
     [detail, charges, ticks, from],
   )
-  const period = scope === 'month' ? formatMonth(month) : periodOf(from)
+  const period = periodOf(from)
   const picture = useMemo(
     () => ({ recap, name, period }),
     [recap, name, period],
   )
   const files = useRecapFiles(picture)
   return (
-    <div className="max-h-[75svh] space-y-4 overflow-y-auto px-4 pb-2">
-      <section aria-label={`Ce que ${name} verra`} className="space-y-2">
-        <h3 className="text-muted-foreground text-sm font-semibold">
-          Ce que {name} verra
-        </h3>
-        <SegmentedControl
-          fullWidth
-          aria-label={`Ce que ${name} verra`}
-          value={scope}
-          onValueChange={(next) => {
-            setScope(next)
-            if (next === 'day') setDay(null)
-          }}
-        >
-          <SegmentedControlItem value="month">
-            {capital(monthWord(month))}
-          </SegmentedControlItem>
-          {oldest !== null && oldest < start && (
-            <SegmentedControlItem value="all">Tout</SegmentedControlItem>
-          )}
-          <SegmentedControlItem value="day">Une date</SegmentedControlItem>
-        </SegmentedControl>
-      </section>
-      {picking ? (
-        <StartPicker from={null} choices={choices} onChoose={setDay} />
-      ) : (
-        <>
-          {scope === 'day' && day !== null && (
-            <StartRow
-              from={day}
-              choices={choices}
-              onPick={() => setDay(null)}
-            />
-          )}
-          <RecapPreview files={files} />
-          <p className="text-muted-foreground text-center text-sm">
-            Le total reste {formatCents(Math.abs(recap.netCents))} : seul le
-            détail change.
-          </p>
-          <ShareFilesButton files={files} />
-        </>
-      )}
+    <div className="max-h-[80svh] space-y-4 overflow-y-auto px-4 pb-2">
+      <RecapPreview files={files} />
+      <ShareFilesButton files={files} />
+      <StartPicker
+        from={day}
+        choices={choices}
+        onChoose={(next) => setDay(next === day ? null : next)}
+      />
     </div>
   )
 }
-
-const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)

@@ -231,20 +231,19 @@ describe('PayAheadSheet (#1070, #1178)', () => {
       screen.getByRole('region', { name: /^Camille vous doit 45,00\s€$/ }),
     ).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Envoyer à Camille' }))
-    expect(screen.getByText('Ce que Camille verra')).toBeInTheDocument()
     const share = await vi.waitFor(() => {
       const button = screen.getByRole('button', { name: /Partager l’image/ })
       expect(button).toBeEnabled()
       return button
     })
     expect(image.drawRecap).toHaveBeenLastCalledWith(
-      expect.objectContaining({ period: 'Décembre 2026' }),
+      expect.objectContaining({ period: 'Depuis le 1 déc.' }),
     )
     await user.click(share)
     expect(image.shareFiles).toHaveBeenCalledWith([expect.any(File)])
   })
 
-  it('details the picture from a day the owner picks, the total unchanged (#1213)', async () => {
+  it('details the whole history, or from the expense the owner taps (#1213)', async () => {
     const user = userEvent.setup()
     renderWithClient(
       <PayAheadSheet
@@ -257,12 +256,12 @@ describe('PayAheadSheet (#1070, #1178)', () => {
     await user.click(
       await screen.findByRole('button', { name: 'Envoyer à Camille' }),
     )
-    await user.click(screen.getByRole('radio', { name: 'Une date' }))
+    // No modes: the whole history, a tap on an expense starts there.
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /Loyer/ }))
     expect(
-      screen.getByRole('button', { name: /À partir du 8 déc\./ }),
-    ).toBeInTheDocument()
-    expect(screen.getByText(/Le total reste 60,00\s€/)).toBeInTheDocument()
+      screen.getByRole('button', { name: /Loyer.*À partir d’ici/ }),
+    ).toHaveAttribute('aria-pressed', 'true')
     await vi.waitFor(() =>
       expect(image.drawRecap).toHaveBeenLastCalledWith(
         expect.objectContaining({ period: 'Depuis le 8 déc.' }),

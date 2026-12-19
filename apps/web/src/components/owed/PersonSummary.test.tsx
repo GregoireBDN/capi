@@ -74,39 +74,40 @@ describe('PersonSummary (#1179, #1175)', () => {
     renderWithClient(
       <PersonSummary
         data={person(1750, 0, [charge('Netflix', 2932, 0, '2026-12-31')])}
+        header={null}
         onPayAhead={onPayAhead}
       />,
     )
-    const figure = document.querySelector('[data-slot="person-summary"]')!
-    expect(text(figure as HTMLElement)).toContain('Maelis vous doit')
-    // 17,50 € today, in whole euros; 46,82 € once the charge comes.
     expect(
-      text(document.querySelector('[data-slot="answer-figure-value"]')!),
-    ).toBe('18 €')
-    expect(text(figure as HTMLElement)).toContain('au 31 déc.')
-    expect(text(figure as HTMLElement)).toContain('46,82 €')
+      screen.getByRole('region', { name: 'Maelis vous doit' }),
+    ).toBeInTheDocument()
+    // 17,50 € today, 46,82 € once the charge comes.
     expect(
-      screen.getByText(/Maelis vous doit 17,50.*29,32.*de plus le 31/),
+      text(document.querySelector('[data-slot="person-summary-value"]')!),
+    ).toBe('17,50 €')
+    expect(
+      screen.getByText(/31 déc\. · Maelis vous devra 46,82\s€/),
     ).toBeInTheDocument()
     expect(screen.queryByText('Compenser')).not.toBeInTheDocument()
     await userEvent.setup().click(screen.getByText('Voir le remboursement'))
     expect(onPayAhead).toHaveBeenCalled()
   })
 
-  it('offers « Compenser » when it goes both ways, nothing to come', () => {
+  it('has no « Compenser » even both ways: the refund nets it (#1230)', () => {
     renderWithClient(
       <PersonSummary
         data={person(56588, 49200, [], { contactId: 'c' })}
+        header={null}
         onPayAhead={vi.fn()}
       />,
     )
     expect(
-      text(document.querySelector('[data-slot="answer-figure-value"]')!),
-    ).toBe('74 €')
-    expect(screen.getByText('Compenser')).toBeInTheDocument()
+      text(document.querySelector('[data-slot="person-summary-value"]')!),
+    ).toBe('73,88 €')
+    expect(screen.queryByText('Compenser')).not.toBeInTheDocument()
     // The transfer sheet nets both ways, so it is there too (#1178).
     expect(screen.getByText('Voir le remboursement')).toBeInTheDocument()
-    expect(screen.queryByText(/au /)).not.toBeInTheDocument()
+    expect(screen.queryByText(/vous devra/)).not.toBeInTheDocument()
   })
 
   it('counts the charges they pay for him still ahead this month (#1027)', () => {
@@ -132,15 +133,24 @@ describe('PersonSummary (#1179, #1175)', () => {
     expect(comingOutTotal([paidByThem(5)], '2026-12-17')).toBeNull()
   })
 
-  it('says what he owes in ink, not green', () => {
+  it('says what he gives back on the cover', () => {
     renderWithClient(
-      <PersonSummary data={person(0, 1200)} onPayAhead={vi.fn()} />,
+      <PersonSummary
+        data={person(0, 1200)}
+        header={null}
+        onPayAhead={vi.fn()}
+      />,
     )
-    expect(screen.getByText('Vous devez à Maelis')).toBeInTheDocument()
+    expect(
+      screen.getByRole('region', { name: 'Vous devez à Maelis' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('À lui rendre')).toBeInTheDocument()
   })
 
   it('is « Tout est réglé » when nothing is open nor to come', () => {
-    renderWithClient(<PersonSummary data={person(0, 0)} onPayAhead={vi.fn()} />)
+    renderWithClient(
+      <PersonSummary data={person(0, 0)} header={null} onPayAhead={vi.fn()} />,
+    )
     expect(screen.getByText('Tout est réglé')).toBeInTheDocument()
   })
 })

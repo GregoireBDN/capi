@@ -3,10 +3,9 @@ import { useQuery } from '@tanstack/react-query'
 import { Link2Icon, ReceiptTextIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { ContactOwedDto, ReceivableDto } from '#/api/types.gen'
-import { PageHeader, PageTile } from '#/components/app-shell'
+import { PageHeader } from '#/components/app-shell'
 import { ROUTES } from '#/lib/routes'
 import { AlwaysOffsetCard } from './AlwaysOffsetCard'
-import { contactColor, initialsOf } from './ContactAvatar'
 import { FuelMonthSheet } from './FuelMonthSheet'
 import { useContactFuel } from './fuel-queries'
 import { LedgerCard } from './LedgerCard'
@@ -74,40 +73,33 @@ export function ContactOwedPage({ contactId }: { contactId: string }) {
     data.pendingClaims.find((claim) => claim.claimId === pendingOpen) ?? null
   return (
     <div className="@container space-y-6">
-      <PageHeader
-        title={contact.name}
-        back={back}
-        // Their monogram is the way back (the owner, 2026-12-19, #1213).
-        leading={
-          <PageTile
-            icon={
-              <span className="text-lg font-bold">
-                {initialsOf(contact.name)}
-              </span>
-            }
-            color={contactColor(contact.name)}
-            back
+      <PersonSummary
+        data={data}
+        header={
+          <PageHeader
+            title={contact.name}
+            back={back}
+            actions={[
+              {
+                label: 'Quelqu’un a payé pour moi',
+                icon: <ReceiptTextIcon />,
+                onSelect: () => setAdding(true),
+              },
+              ...(contact.link === null && contact.archivedAt === null
+                ? [
+                    {
+                      label: 'Relier à son compte Capi',
+                      icon: <Link2Icon />,
+                      onSelect: () => setLinking(true),
+                    },
+                  ]
+                : []),
+            ]}
           />
         }
-        actions={[
-          {
-            label: 'Quelqu’un a payé pour moi',
-            icon: <ReceiptTextIcon />,
-            onSelect: () => setAdding(true),
-          },
-          ...(contact.link === null && contact.archivedAt === null
-            ? [
-                {
-                  label: 'Relier à son compte Capi',
-                  icon: <Link2Icon />,
-                  onSelect: () => setLinking(true),
-                },
-              ]
-            : []),
-        ]}
+        onPayAhead={() => setPayingAhead(true)}
       />
       <LinkStatus contact={contact} />
-      <PersonSummary data={data} onPayAhead={() => setPayingAhead(true)} />
       <LedgerCard
         data={data}
         fuelMonths={fuel.months}

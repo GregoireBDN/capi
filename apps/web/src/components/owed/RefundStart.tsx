@@ -1,5 +1,4 @@
 import { CategoryIcon, cn } from '@capi/ui'
-import { CalendarDaysIcon, ChevronRightIcon } from 'lucide-react'
 import type { ReceivableDto } from '#/api/types.gen'
 import { formatMonth, monthOf } from '#/lib/calendar'
 import { shortCents } from './DebtArrows'
@@ -11,39 +10,6 @@ function firstOn(
   from: string,
 ): ReceivableDto | undefined {
   return choices.filter((item) => item.bookingDate === from).at(-1)
-}
-
-/**
- * « À partir du 2 déc. · Courses » (#1213): the day the picture starts,
- * a tap shows the expenses again to pick another.
- */
-export function StartRow({
-  from,
-  choices,
-  onPick,
-}: {
-  from: string
-  choices: readonly ReceivableDto[]
-  onPick: () => void
-}) {
-  const first = firstOn(choices, from)
-  return (
-    <button
-      type="button"
-      onClick={onPick}
-      className="card-surface flex min-h-12 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-semibold"
-    >
-      <CalendarDaysIcon
-        aria-hidden
-        className="text-primary size-[18px] shrink-0"
-      />
-      <span className="min-w-0 flex-1 truncate">
-        À partir du {shortDay(from)}
-        {first && <span className="font-normal"> · {first.label}</span>}
-      </span>
-      <ChevronRightIcon aria-hidden className="size-4 shrink-0" />
-    </button>
-  )
 }
 
 /**
@@ -67,9 +33,8 @@ export function StartPicker({
   const start = from === null ? undefined : firstOn(choices, from)
   return (
     <div className="space-y-4">
-      <p className="text-muted-foreground text-sm">
-        À partir de quand l’image détaille les dépenses ? Le total ne change pas
-        : ce qui est plus ancien tient en une ligne.
+      <p className="text-muted-foreground px-2 text-sm">
+        Touchez une dépense pour que l’image commence là.
       </p>
       {[...months].map(([month, items]) => (
         <section key={month} aria-label={formatMonth(month)}>

@@ -1,7 +1,9 @@
 import type { ContactOwedDto } from '#/api/types.gen'
 import { currentDay, monthOf } from '#/lib/calendar'
-import type { Coming } from './OwedTalkBar'
 import { toCome } from './PaidAhead'
+
+/** What comes later and the day of the last of it, or nothing. */
+export type Coming = { cents: number; date: string } | null
 
 /** The latest of `dates`. */
 const last = (dates: string[]) => dates.sort().at(-1) as string
