@@ -1,7 +1,9 @@
 import type { RecurringItemDto } from '#/api/types.gen'
+import { useId } from 'react'
 import { formatWholeEuros } from '#/lib/money'
 import { formatDayMonth, upcomingDebits } from './format'
 import { sectionHeadingId } from './RecurringList'
+import { walletFill } from './wallet'
 import { SECTIONS } from './sections'
 import type { RecurringGroups } from './format'
 
@@ -47,8 +49,8 @@ function recurringParts(groups: RecurringGroups): RecurringPart[] {
 /**
  * The page's answer (#545): what the recurring debits cost each month
  * (the sum of its sections' bands) in the middle of a ring of their
- * colours, what that makes in a year, a chip per section, and the date of
- * the next debit. Recurring incomes have their own section. Hidden while
+ * colours (a gauge), what that makes in a year, a tile per section and
+ * the date of the next debit. Recurring incomes have their own section. Hidden while
  * no debit is counted (no ring of 0 €).
  */
 export function RecurringSummary({
@@ -66,24 +68,26 @@ export function RecurringSummary({
   ).at(0)
   const monthlyCents = parts.reduce((sum, part) => sum + part.monthlyCents, 0)
   const yearlyCents = parts.reduce((sum, part) => sum + part.yearlyCents, 0)
+  // The biggest part lends its colour to the halo.
+  const lead = parts.reduce((big, part) =>
+    part.monthlyCents > big.monthlyCents ? part : big,
+  )
   return (
-    // « A · Anneau » (2026-12-19): the total in the middle of a ring of
-    // the sections' colours, one chip per section under it.
+    // « 4 · Jauge » with the Néon's halo (2026-12-19): a half ring of the
+    // sections' colours, the total under its arch, a tile per section.
     <section
       data-slot="answer-figure"
       aria-label="Chaque mois"
-      className="space-y-3"
+      className="space-y-4"
     >
-      <div className="relative mx-auto size-[11rem] max-[359px]:size-[9.5rem]">
-        <SectionRing parts={parts} />
-        <div className="absolute inset-0 grid place-content-center text-center">
-          <span className="text-muted-foreground block text-[0.6875rem]">
-            par mois
-          </span>
-          <span className="font-figure block text-[2.75rem] leading-none whitespace-nowrap max-[359px]:text-[2.25rem]">
+      <div className="relative mx-auto aspect-[40/22] w-full max-w-[16rem]">
+        <SectionGauge parts={parts} glow={PART_SECTIONS[lead.key].color} />
+        <div className="absolute inset-x-0 bottom-0 text-center">
+          <span className="font-figure block text-[2.625rem] leading-none whitespace-nowrap max-[359px]:text-[2.25rem]">
             {formatWholeEuros(monthlyCents)}
           </span>
-          <span className="text-muted-foreground mt-1 block text-[0.6875rem]">
+          <span className="text-muted-foreground mt-1 block text-[0.625rem] whitespace-nowrap">
+            par mois ·{' '}
             <span className="text-foreground font-semibold tabular-nums">
               {formatWholeEuros(yearlyCents)}
             </span>{' '}
@@ -91,7 +95,7 @@ export function RecurringSummary({
           </span>
         </div>
       </div>
-      <SectionChips parts={parts} />
+      <SectionTiles parts={parts} total={monthlyCents} />
       {next !== undefined && (
         <p className="text-muted-foreground text-center text-[0.6875rem]">
           Prochain prélèvement le{' '}
@@ -111,8 +115,8 @@ const PART_SECTIONS = {
   variable: SECTIONS.variable,
 } as const
 
-/** A chip's name: short, so it stays whole on a 320px phone. */
-const CHIP_LABELS = {
+/** A tile's name: short, so it stays whole on a 320px phone. */
+const TILE_LABELS = {
   subscriptions: 'Abonnements',
   fixed: 'Charges fixes',
   variable: 'Variables',
@@ -121,29 +125,78 @@ const CHIP_LABELS = {
 /** The ring's radius: its circumference is 100, so a share is a length. */
 const RING_RADIUS = 15.915
 /** Room left between two arcs, out of 100. */
-const RING_GAP = 2.5
+const RING_GAP = 1.2
+/** The gauge is the top half of the ring: 50 of its 100. */
+const HALF = 50
+const RING_WIDTH = 5.5
 
-/** The ring: one arc per section, as long as its share, a gap between. */
-function SectionRing({ parts }: { parts: readonly RecurringPart[] }) {
+/**
+ * The gauge: a half ring from left to right over the top, one arc per
+ * section as long as its share, a gap between.
+ */
+function SectionGauge({
+  parts,
+  glow,
+}: {
+  parts: readonly RecurringPart[]
+  /** The Néon's halo, in the biggest section's colour. */
+  glow: string
+}) {
+  const id = useId()
   const total = Math.max(
     1,
     parts.reduce((sum, part) => sum + part.monthlyCents, 0),
   )
   const gap = parts.length > 1 ? RING_GAP : 0
   let start = 0
-  const arcs = parts.map((part) => {
-    const share = (part.monthlyCents / total) * 100
-    const arc = { key: part.key, start, length: Math.max(0.8, share - gap) }
+  const arcs = parts.map((part, index) => {
+    const share = (part.monthlyCents / total) * HALF
+    // A gap after each arc but the last, so both ends of the gauge stay
+    // square.
+    const room = index < parts.length - 1 ? gap : 0
+    const arc = { key: part.key, start, length: Math.max(1.5, share - room) }
     start += share
     return arc
   })
   return (
     <svg
       aria-hidden="true"
-      viewBox="0 0 40 40"
-      data-slot="section-ring"
-      className="size-full -rotate-90"
+      viewBox="0 0 40 22"
+      data-slot="section-gauge"
+      className="relative size-full overflow-visible"
+      style={{
+        filter: `drop-shadow(0 0.5rem 1.25rem color-mix(in oklab, ${glow} 45%, transparent))`,
+      }}
     >
+      <defs>
+        {/* Each arc lighter at its start, deeper at its end. */}
+        {arcs.map((arc) => {
+          const color = PART_SECTIONS[arc.key].color
+          return (
+            <linearGradient
+              key={arc.key}
+              id={`${id}-${arc.key}`}
+              x1="0"
+              y1="0"
+              x2="1"
+              y2="1"
+            >
+              <stop
+                offset="0"
+                style={{
+                  stopColor: `color-mix(in oklab, ${color} 65%, white)`,
+                }}
+              />
+              <stop
+                offset="1"
+                style={{
+                  stopColor: `color-mix(in oklab, ${color} 85%, black)`,
+                }}
+              />
+            </linearGradient>
+          )
+        })}
+      </defs>
       {arcs.map((arc) => (
         <circle
           key={arc.key}
@@ -151,10 +204,10 @@ function SectionRing({ parts }: { parts: readonly RecurringPart[] }) {
           cy="20"
           r={RING_RADIUS}
           fill="none"
-          strokeWidth="4"
-          style={{ stroke: PART_SECTIONS[arc.key].color }}
+          strokeWidth={RING_WIDTH}
+          stroke={`url(#${id}-${arc.key})`}
           strokeDasharray={`${arc.length} ${100 - arc.length}`}
-          strokeDashoffset={-arc.start - gap / 2}
+          strokeDashoffset={-(HALF + arc.start)}
         />
       ))}
     </svg>
@@ -162,30 +215,44 @@ function SectionRing({ parts }: { parts: readonly RecurringPart[] }) {
 }
 
 /**
- * One line per section under the ring, no card around (two chips did not
- * fit side by side on a phone): its colour, its name, its amount a
- * month; a tap scrolls to that section's card.
+ * A tile per section under the gauge, side by side: its share on a square
+ * of its band's fill, its name and its amount a month; a tap scrolls to
+ * that section's card.
  */
-function SectionChips({ parts }: { parts: readonly RecurringPart[] }) {
+function SectionTiles({
+  parts,
+  total,
+}: {
+  parts: readonly RecurringPart[]
+  total: number
+}) {
   return (
-    <ul className="flex flex-wrap justify-center gap-x-4 gap-y-0">
+    <ul className="flex gap-2">
       {parts.map((part) => {
         const section = PART_SECTIONS[part.key]
+        const share = Math.round((part.monthlyCents / Math.max(1, total)) * 100)
         return (
-          <li key={part.key}>
+          <li key={part.key} className="min-w-0 flex-1">
             <a
               href={`#${sectionHeadingId(section.title)}`}
-              aria-label={`${section.title} : ${formatWholeEuros(part.monthlyCents)} par mois`}
-              className="focus-visible:ring-ring/50 -mx-1 flex min-h-11 items-center gap-1.5 rounded-full px-1 text-[0.625rem] whitespace-nowrap outline-none focus-visible:ring-[3px]"
+              aria-label={`${section.title} : ${formatWholeEuros(part.monthlyCents)} par mois, ${share} %`}
+              className="card-surface focus-visible:ring-ring/50 flex min-w-0 items-center gap-2 rounded-[1.125rem] p-2 pe-2.5 outline-none focus-visible:ring-[3px] active:scale-[0.98] motion-safe:transition-transform max-[359px]:gap-2"
             >
+              {/* Its share on a square of its band's fill. */}
               <span
                 aria-hidden="true"
-                className="size-3 shrink-0 rounded-[0.25rem]"
-                style={{ background: section.color }}
-              />
-              <span aria-hidden="true">{CHIP_LABELS[part.key]}</span>
-              <span aria-hidden="true" className="font-bold tabular-nums">
-                {formatWholeEuros(part.monthlyCents)}
+                className="grid size-8 shrink-0 place-items-center rounded-[0.6875rem] text-[0.5625rem] font-bold text-white tabular-nums"
+                style={{ background: walletFill(section.color) }}
+              >
+                {share}%
+              </span>
+              <span aria-hidden="true" className="min-w-0">
+                <span className="text-muted-foreground block truncate text-[0.5625rem]">
+                  {TILE_LABELS[part.key]}
+                </span>
+                <span className="block text-[0.8125rem] font-bold whitespace-nowrap tabular-nums">
+                  {formatWholeEuros(part.monthlyCents)}
+                </span>
               </span>
             </a>
           </li>

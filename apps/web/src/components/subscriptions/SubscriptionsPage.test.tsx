@@ -232,11 +232,11 @@ describe('SubscriptionsPage', () => {
           .closest('div')!.textContent,
       ),
     ).toContain('4,00 € par mois')
-    // In a ring of the sections' colours, a chip per section under it, a
+    // In a gauge of the sections' colours, a tile per section under it, a
     // link to its card.
-    expect(answer.querySelector('[data-slot="section-ring"]')).not.toBeNull()
+    expect(answer.querySelector('[data-slot="section-gauge"]')).not.toBeNull()
     expect(
-      screen.getByRole('link', { name: /^Abonnements : 13\s€ par mois$/ }),
+      screen.getByRole('link', { name: /^Abonnements : 13\s€ par mois, \d+\s%$/ }),
     ).toHaveAttribute('href', '#recurring-abonnements')
     // The next debit is a date under the total, no card of its own.
     expect(text(answer.textContent)).toContain(
