@@ -1,6 +1,7 @@
 import { cn } from '@capi/ui'
 import { UserIcon } from 'lucide-react'
-import { ContactAvatar } from './ContactAvatar'
+import type { ReactNode } from 'react'
+import { initialsOf } from './ContactAvatar'
 import { shortCents } from './DebtArrows'
 import { formatCents } from '#/lib/money'
 import type { TransferRecap } from './transfer-recap'
@@ -45,11 +46,12 @@ export function refundSides(recap: TransferRecap): {
 
 /**
  * The refund's head (#1213, the owner's « Barres qui s'annulent » in
- * « Encre », 2026-12-19: sober, « trop de vert, trop d'orange »): the
- * transfer as the big figure in ink beside who pays whom (a pill, their
- * avatar, a thin arrow, the owner's); under it one grey bar each, as long
- * as what each owes the other, and only the longer one's part beyond the
- * other in colour, the transfer, green to the owner, orange from him.
+ * « Encre », 2026-12-19, one hue: « Bleu Capi »): the transfer as the big
+ * figure in ink; under it one grey bar each, as long as what each owes the
+ * other, the person's disc and the owner's before them; only the longer
+ * one's part beyond the other in the app's blue with its sum. Who pays
+ * whom is a pill beside the figure (the owner's « Pastille »): their
+ * disc, a thin arrow, the other's.
  */
 export function RefundFigure({
   name,
@@ -61,7 +63,12 @@ export function RefundFigure({
   const { theirs, mine } = refundSides(recap)
   const net = recap.netCents
   const top = Math.max(theirs, mine, 1)
-  const them = <ContactAvatar name={name} size="sm" />
+  const them = <Disc>{initialsOf(name)}</Disc>
+  const you = (
+    <Disc me>
+      <UserIcon />
+    </Disc>
+  )
   return (
     <section
       aria-label={
@@ -79,48 +86,50 @@ export function RefundFigure({
         </span>
         {net !== 0 && (
           <span className="card-surface flex items-center gap-1 rounded-full p-1 pr-2">
-            {net > 0 ? them : <MeDisc />}
+            {net > 0 ? them : you}
             <FlowArrow />
-            {net > 0 ? <MeDisc /> : them}
+            {net > 0 ? you : them}
           </span>
         )}
       </div>
-      <div
-        aria-hidden
-        className="grid grid-cols-[auto_1fr] items-center gap-x-2.5 gap-y-2"
-      >
-        {them}
-        <Bar cents={theirs} of={top} rest={Math.max(net, 0)} tone={OWED_FILL} />
-        <MeDisc />
-        <Bar cents={mine} of={top} rest={Math.max(-net, 0)} tone={OWE_FILL} />
+      <div aria-hidden className="flex gap-2.5">
+        <div className="flex flex-col gap-2">
+          {them}
+          {you}
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <Bar cents={theirs} of={top} rest={Math.max(net, 0)} />
+          <Bar cents={mine} of={top} rest={Math.max(-net, 0)} />
+        </div>
       </div>
     </section>
   )
 }
 
-const OWED_FILL =
-  'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-emerald-950'
-const OWE_FILL =
-  'bg-orange-600 text-white dark:bg-orange-500 dark:text-orange-950'
+/** A person's disc, in the app's blue: pale for them, solid for the owner. */
+function Disc({ me = false, children }: { me?: boolean; children: ReactNode }) {
+  return (
+    <span
+      className={cn(
+        'grid size-6 shrink-0 place-items-center rounded-full text-[0.55rem] font-bold [&_svg]:size-3.5',
+        me
+          ? 'bg-primary text-primary-foreground'
+          : 'bg-primary/15 text-primary',
+      )}
+    >
+      {children}
+    </span>
+  )
+}
 
 /**
  * One side: a grey bar as long as what it owes, its sum at the start; the
- * part beyond the other side (`rest`) in colour with its sum.
+ * part beyond the other side (`rest`) in blue with its sum.
  */
-function Bar({
-  cents,
-  of,
-  rest,
-  tone,
-}: {
-  cents: number
-  of: number
-  rest: number
-  tone: string
-}) {
+function Bar({ cents, of, rest }: { cents: number; of: number; rest: number }) {
   return (
     <div
-      className="bg-foreground/12 flex h-6 min-w-[4.5rem] overflow-hidden rounded-[9px] text-xs font-semibold whitespace-nowrap tabular-nums"
+      className="bg-foreground/10 flex h-6 min-w-[4.5rem] overflow-hidden rounded-[9px] text-xs font-semibold whitespace-nowrap tabular-nums"
       style={{ width: `${Math.max((cents / of) * 100, 1)}%` }}
     >
       <span className="flex min-w-0 flex-1 items-center px-2.5">
@@ -128,7 +137,7 @@ function Bar({
       </span>
       {rest > 0 && (
         <span
-          className={cn('grid place-items-center px-2 font-bold', tone)}
+          className="bg-primary text-primary-foreground grid place-items-center px-2 font-bold"
           style={{ width: `${(rest / cents) * 100}%` }}
         >
           {shortCents(rest)}
@@ -155,14 +164,5 @@ function FlowArrow() {
         strokeLinejoin="round"
       />
     </svg>
-  )
-}
-
-/** « Vous »: the owner's disc beside the person's. */
-function MeDisc() {
-  return (
-    <span className="bg-primary text-primary-foreground grid size-7 shrink-0 place-items-center rounded-full [&_svg]:size-3.5">
-      <UserIcon />
-    </span>
   )
 }

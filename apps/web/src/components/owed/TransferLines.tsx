@@ -146,17 +146,16 @@ export function TransferLines({
 }
 
 /**
- * Solid colour, light text (the owner, 2026-12-19: the pale tints « ressortent
- * mal »), as the talk bar of the person's page.
+ * One hue for the whole refund (#1213, the owner's « Bleu Capi »,
+ * 2026-12-19: « trop de couleurs »): what is owed to him in the app's blue,
+ * what he owes in grey.
  */
-const SOLID_OWED =
-  'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-emerald-950'
-const SOLID_OWE =
-  'bg-orange-600 text-white dark:bg-orange-500 dark:text-orange-950'
+const SOLID_OWED = 'bg-primary/15 text-primary'
+const SOLID_OWE = 'bg-foreground/8 text-foreground/70'
 
 /**
- * A step of the thread: a tinted tile with its icon (green when the step
- * is owed to the owner, orange when he owes it; a day to come dashed), a
+ * A step of the thread: a tinted tile with its icon (blue when the step
+ * is owed to the owner, grey when he owes it; a day to come paler), a
  * thin thread down to the next one; the title and the sum as a pill on one
  * line, the chevron at the end, the lines once opened.
  */
@@ -186,8 +185,8 @@ function Step({
             'mt-1 grid size-9 shrink-0 place-items-center rounded-xl [&_svg]:size-[18px] [&_svg]:stroke-[2.4]',
             ahead
               ? owe
-                ? 'border-2 border-dashed border-orange-600 text-orange-700 dark:border-orange-400 dark:text-orange-400'
-                : 'border-2 border-dashed border-emerald-600 text-emerald-700 dark:border-emerald-400 dark:text-emerald-400'
+                ? 'bg-foreground/5 text-foreground/50'
+                : 'bg-primary/8 text-primary/70'
               : owe
                 ? SOLID_OWE
                 : SOLID_OWED,
