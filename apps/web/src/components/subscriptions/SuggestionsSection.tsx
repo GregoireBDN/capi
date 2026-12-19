@@ -1,4 +1,3 @@
-import { Button } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CheckCheckIcon, ChevronDownIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -89,7 +88,7 @@ export function SuggestionsSection({
       hint="Vus plusieurs fois, à confirmer"
       end={<BandCount value={suggestions.length} label="nouveaux" />}
     >
-      <div className="space-y-2 px-1.5 pb-1.5">
+      <div className="space-y-1.5">
         <ul aria-label="Suggestions" className="space-y-0.5">
           {shown.map((item) => (
             <li key={item.id}>
@@ -106,32 +105,41 @@ export function SuggestionsSection({
             </li>
           ))}
         </ul>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {hidden > 0 ? (
-            <Button
-              size="sm"
-              variant="secondary"
-              ghost
-              iconStart={<ChevronDownIcon />}
-              onClick={() => setShowAll(true)}
-            >
-              {plural(hidden, 'autre', 'autres')}
-            </Button>
-          ) : (
-            <span />
-          )}
-          {confident.length > 0 && (
-            <Button
-              size="sm"
-              outline
-              iconStart={<CheckCheckIcon />}
-              loading={confirmAll.isPending}
-              onClick={() => confirmAll.mutate()}
-            >
-              Tout confirmer ({confident.length})
-            </Button>
-          )}
-        </div>
+        {/* The card's foot (the owner found the two keys badly
+            placed): two equal keys across, the list's own grey and the
+            section's colour, nothing when there is nothing to do. */}
+        {(hidden > 0 || confident.length > 0) && (
+          <div className="flex flex-wrap gap-1.5">
+            {hidden > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowAll(true)}
+                className="bg-muted/60 hover:bg-muted focus-visible:ring-ring/50 flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[0.875rem] px-3 text-[0.75rem] font-semibold outline-none focus-visible:ring-[3px] [&_svg]:size-4"
+              >
+                <ChevronDownIcon aria-hidden="true" />
+                {plural(hidden, 'autre', 'autres')}
+              </button>
+            )}
+            {confident.length > 0 && (
+              <button
+                type="button"
+                disabled={confirmAll.isPending}
+                onClick={() => confirmAll.mutate()}
+                aria-label={`Tout confirmer (${confident.length})`}
+                className="focus-visible:ring-ring/50 flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[0.875rem] px-3 text-[0.75rem] font-semibold outline-none focus-visible:ring-[3px] disabled:opacity-60 [&_svg]:size-4"
+                style={{
+                  background: `color-mix(in oklab, ${section.color} 14%, transparent)`,
+                  color: `color-mix(in oklab, ${section.color} 85%, var(--foreground))`,
+                }}
+              >
+                <CheckCheckIcon aria-hidden="true" />
+                <span aria-hidden="true">
+                  Tout confirmer · {confident.length}
+                </span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
       <DecisionSheet
         item={open}

@@ -1,4 +1,5 @@
 import { cn } from '@capi/ui'
+import { ChevronRightIcon } from 'lucide-react'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { formatCents } from '#/lib/money'
 import { ROW_BUTTON } from '#/lib/row-list'
@@ -96,6 +97,10 @@ export function RecurringList({
                 credit={credit}
                 max={max}
                 color={section.color}
+              />
+              <ChevronRightIcon
+                aria-hidden="true"
+                className="text-muted-foreground -ms-1 size-4 shrink-0"
               />
             </button>
           </li>

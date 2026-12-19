@@ -6,6 +6,7 @@ import {
   SheetContent,
   SheetDescription,
 } from '@capi/ui'
+import { ChevronRightIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { ROW_BUTTON } from '#/lib/row-list'
@@ -124,7 +125,7 @@ export function DecisionSheet({
 
 /**
  * A row of « À traiter »: the monogram, the name, the amount and one short
- * line; a tap opens its `DecisionSheet`.
+ * line, a chevron (the owner: it shows the row opens); a tap opens its `DecisionSheet`.
  */
 export function DecisionRow({
   item,
@@ -149,19 +150,22 @@ export function DecisionRow({
       className={cn(ROW_BUTTON, 'flex min-w-0 items-center gap-3 px-2.5 py-2')}
     >
       <RecurringAvatar item={item} today={today} color={color} />
+      {/* The name alone on its line, so it stays whole; the amount
+          leads the line under it. */}
       <span className="min-w-0 flex-1 space-y-0.5">
-        <span className="flex items-baseline gap-x-2">
-          <span className="min-w-0 flex-1 truncate font-medium">
-            {item.name}
-          </span>
-          <span className="shrink-0 font-semibold whitespace-nowrap tabular-nums">
+        <span className="block truncate font-medium">{item.name}</span>
+        <span className="text-muted-foreground block truncate text-xs">
+          <span className="text-foreground font-semibold tabular-nums">
             {amount}
           </span>
-        </span>
-        <span className="text-muted-foreground block truncate text-xs">
+          {' · '}
           {line}
         </span>
       </span>
+      <ChevronRightIcon
+        aria-hidden="true"
+        className="text-muted-foreground -ms-1 size-4 shrink-0"
+      />
     </button>
   )
 }

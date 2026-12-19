@@ -194,17 +194,10 @@ export function RowBody({
 }) {
   return (
     <span className="min-w-0 flex-1 space-y-1">
-      {/* The amount stays beside the name, which is cut
-          first (the editor shows it whole). */}
-      <span className="flex items-baseline gap-x-2">
-        <span className="min-w-0 flex-1 truncate font-medium">{item.name}</span>
-        <span
-          className="shrink-0 text-right font-semibold whitespace-nowrap tabular-nums"
-          style={credit ? { color: soonText(color) } : undefined}
-        >
-          <RowAmount item={item} credit={credit} />
-        </span>
-      </span>
+      {/* The name alone on its line, so it stays whole beside the
+          chevron (2026-12-19); the amount leads the line under the bar,
+          like the rows of « À traiter ». */}
+      <span className="block truncate font-medium">{item.name}</span>
       <Meter
         data-slot="recurring-bar"
         value={Math.round(item.ownYearlyCostCents / 12)}
@@ -214,6 +207,13 @@ export function RowBody({
       />
       <span className="text-muted-foreground flex items-center gap-2 text-xs">
         <span className="min-w-0 truncate">
+          <span
+            className="text-foreground font-semibold tabular-nums"
+            style={credit ? { color: soonText(color) } : undefined}
+          >
+            <RowAmount item={item} credit={credit} />
+          </span>
+          {' · '}
           <NextDate item={item} today={today} color={color} />
         </span>
         <RowSignals item={item} today={today} credit={credit} />

@@ -1,5 +1,10 @@
 import { cn } from '@capi/ui'
-import { BanIcon, PaperclipIcon, TriangleAlertIcon } from 'lucide-react'
+import {
+  BanIcon,
+  ChevronRightIcon,
+  PaperclipIcon,
+  TriangleAlertIcon,
+} from 'lucide-react'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { ROW_BUTTON } from '#/lib/row-list'
 import { BandCard, BandCount } from './BandCard'
@@ -105,6 +110,10 @@ export function EndedSection({
                         )}
                       </span>
                     </span>
+                    <ChevronRightIcon
+                      aria-hidden="true"
+                      className="text-muted-foreground -ms-1 size-4 shrink-0"
+                    />
                   </button>
                 </li>
               )
@@ -143,6 +152,10 @@ export function EndedSection({
                   <span className="text-muted-foreground min-w-0 flex-1 truncate">
                     {item.name}
                   </span>
+                  <ChevronRightIcon
+                    aria-hidden="true"
+                    className="text-muted-foreground -ms-1 size-4 shrink-0"
+                  />
                 </button>
               </li>
             ))}

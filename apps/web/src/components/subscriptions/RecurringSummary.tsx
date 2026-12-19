@@ -1,10 +1,10 @@
 import { AnswerFigure } from '@capi/ui'
+import { ChevronRightIcon } from 'lucide-react'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { formatCents, formatWholeEuros } from '#/lib/money'
 import { formatDayMonth, upcomingDebits } from './format'
 import { sectionHeadingId } from './RecurringList'
 import { SECTIONS } from './sections'
-import { walletFill } from './wallet'
 import type { RecurringGroups } from './format'
 
 export interface RecurringPart {
@@ -84,63 +84,110 @@ export function RecurringSummary({
           </>
         )}
       </p>
-      <SectionBlocks parts={parts} />
+      <SectionSplit parts={parts} />
     </AnswerFigure>
   )
 }
 
-/** Each part's section on the page, for its colour, icon and anchor. */
+/** Each part's section on the page, for its colour and anchor. */
 const PART_SECTIONS = {
   subscriptions: SECTIONS.subscription,
   fixed: SECTIONS.fixed,
   variable: SECTIONS.variable,
 } as const
 
-/** A block's name: short, so a small share still shows it whole. */
-const BLOCK_LABELS = {
+/** A line's name: short, so it stays whole on a 320px phone. */
+const LINE_LABELS = {
   subscriptions: 'Abonnements',
   fixed: 'Charges fixes',
   variable: 'Variables',
 } as const
 
+/** The ring's radius: its circumference is 100, so a share is a length. */
+const RING_RADIUS = 15.915
+/** Room left between two arcs, out of 100. */
+const RING_GAP = 1.5
+
 /**
- * The total split into blocks as wide as their share (2026-12-19, the
- * owner wanted the top « plus visuel »; names, not icons, he asked the
- * same day): each block in its section's band colour with its name, its amount in whole euros, a tap scrolling to that
- * section's card. A small share keeps room for its icon and amount.
+ * The total split by section (2026-12-19: the owner wanted the top « plus
+ * visuel », then names rather than icons, then something smarter than
+ * blocks for two or three parts): a ring of the sections' colours beside
+ * one line per section, its colour, its name, its amount a month and a
+ * chevron; a tap scrolls to that section's card.
  */
-function SectionBlocks({ parts }: { parts: readonly RecurringPart[] }) {
+function SectionSplit({ parts }: { parts: readonly RecurringPart[] }) {
+  const total = Math.max(
+    1,
+    parts.reduce((sum, part) => sum + part.monthlyCents, 0),
+  )
+  const gap = parts.length > 1 ? RING_GAP : 0
+  let start = 0
+  const arcs = parts.map((part) => {
+    const share = (part.monthlyCents / total) * 100
+    const arc = { key: part.key, start, length: Math.max(0.5, share - gap) }
+    start += share
+    return arc
+  })
   return (
-    <div className="mt-3 flex gap-1.5" data-slot="section-blocks">
-      {parts.map((part) => {
-        const section = PART_SECTIONS[part.key]
-        return (
-          <a
-            key={part.key}
-            href={`#${sectionHeadingId(section.title)}`}
-            aria-label={`${section.title} : ${formatWholeEuros(part.monthlyCents)} par mois`}
-            className="focus-visible:ring-ring/50 flex h-16 min-w-[6.25rem] flex-col justify-between overflow-hidden rounded-[0.875rem] px-2.5 py-2 text-white shadow-[0_10px_20px_-14px_rgb(0_0_0/0.6)] outline-none focus-visible:ring-[3px] active:scale-[0.98] motion-safe:transition-transform"
-            style={{
-              flexGrow: part.monthlyCents,
-              flexBasis: 0,
-              background: walletFill(section.color),
-            }}
-          >
-            <span
-              aria-hidden="true"
-              className="truncate text-[0.625rem] font-semibold text-white/85"
-            >
-              {BLOCK_LABELS[part.key]}
-            </span>
-            <span
-              aria-hidden="true"
-              className="truncate text-[0.8125rem] font-bold whitespace-nowrap tabular-nums"
-            >
-              {formatWholeEuros(part.monthlyCents)}
-            </span>
-          </a>
-        )
-      })}
+    <div
+      className="mt-3 flex items-center gap-4 max-[359px]:gap-2.5"
+      data-slot="section-split"
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 40 40"
+        className="size-[4.5rem] shrink-0 -rotate-90 max-[359px]:hidden"
+      >
+        {arcs.map((arc) => (
+          <circle
+            key={arc.key}
+            cx="20"
+            cy="20"
+            r={RING_RADIUS}
+            fill="none"
+            strokeWidth="6"
+            style={{ stroke: PART_SECTIONS[arc.key].color }}
+            strokeDasharray={`${arc.length} ${100 - arc.length}`}
+            strokeDashoffset={-arc.start}
+          />
+        ))}
+      </svg>
+      <ul className="min-w-0 flex-1 space-y-0.5">
+        {parts.map((part) => {
+          const section = PART_SECTIONS[part.key]
+          return (
+            <li key={part.key}>
+              <a
+                href={`#${sectionHeadingId(section.title)}`}
+                aria-label={`${section.title} : ${formatWholeEuros(part.monthlyCents)} par mois`}
+                className="hover:bg-muted/50 focus-visible:ring-ring/50 rounded-control -mx-1.5 flex min-h-11 items-center gap-2.5 px-1.5 outline-none focus-visible:ring-[3px]"
+              >
+                <span
+                  aria-hidden="true"
+                  className="size-3 shrink-0 rounded-[0.25rem]"
+                  style={{ background: section.color }}
+                />
+                <span
+                  aria-hidden="true"
+                  className="min-w-0 flex-1 truncate text-[0.75rem] font-medium"
+                >
+                  {LINE_LABELS[part.key]}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="shrink-0 text-[0.75rem] font-bold whitespace-nowrap tabular-nums"
+                >
+                  {formatWholeEuros(part.monthlyCents)}
+                </span>
+                <ChevronRightIcon
+                  aria-hidden="true"
+                  className="text-muted-foreground size-4 shrink-0"
+                />
+              </a>
+            </li>
+          )
+        })}
+      </ul>
     </div>
   )
 }
