@@ -1,4 +1,5 @@
-import { cn, IconDisc } from '@capi/ui'
+import { cn } from '@capi/ui'
+import { SubscriptionMark } from './SubscriptionMark'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRightIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -45,7 +46,7 @@ export function UnfollowedSection({ today }: { today: string }) {
                   'focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
                 )}
               >
-                <IconDisc color={color} monogram={expense.name} size="lg" />
+                <SubscriptionMark color={color} name={expense.name} size="lg" />
                 <span className="min-w-0 flex-1">
                   {/* The name gives way to the hint (« Musicly ? »). */}
                   <span className="flex min-w-0 items-center gap-2">
@@ -59,9 +60,9 @@ export function UnfollowedSection({ today }: { today: string }) {
                           background: lookAlikeTint(expense.looksLike),
                         }}
                       >
-                        <IconDisc
+                        <SubscriptionMark
                           color={expense.looksLike.categoryColor ?? NO_CATEGORY}
-                          monogram={expense.looksLike.name}
+                          name={expense.looksLike.name}
                           size="sm"
                         />
                         <span className="truncate">

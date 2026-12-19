@@ -20326,6 +20326,12 @@
           "name": {
             "type": "string"
           },
+          "icon": {
+            "type": "string",
+            "nullable": true,
+            "example": "brand:netflix",
+            "description": "The owner's mark (#1217): `brand:<slug>` (a logo of the app), `icon:<category icon>` or `monogram`; null is automatic (the logo matched from the name, else the initial)."
+          },
           "direction": {
             "description": "`debit` = money out, `credit` = money in.",
             "allOf": [
@@ -20585,6 +20591,7 @@
           "merchantKey",
           "searchText",
           "name",
+          "icon",
           "direction",
           "status",
           "categoryId",
@@ -21165,6 +21172,13 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 255
+          },
+          "icon": {
+            "type": "string",
+            "nullable": true,
+            "example": "brand:netflix",
+            "description": "The owner's mark (#1217): `brand:<slug>` (a logo of the app), `icon:<category icon>` or `monogram`; null is automatic (the logo matched from the name, else the initial).",
+            "maxLength": 64
           },
           "categoryId": {
             "type": "string",

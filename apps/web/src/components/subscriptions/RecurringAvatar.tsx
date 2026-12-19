@@ -1,12 +1,13 @@
-import { IconDisc } from '@capi/ui'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { NO_CATEGORY } from '#/components/categories'
 import { daysBetween } from './format'
+import { SubscriptionMark } from './SubscriptionMark'
 
 type AvatarItem = Pick<
   RecurringItemDto,
   'name' | 'categoryColor' | 'termMonths' | 'renewalDate' | 'lastSeenDate'
->
+> &
+  Partial<Pick<RecurringItemDto, 'icon'>>
 
 /**
  * How far a prepaid term has run, from its last payment to its renewal
@@ -23,7 +24,8 @@ const RADIUS = 20
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
 /**
- * A row's avatar (44px and more): the monogram, or for a prepaid plan a smaller one in
+ * A row's avatar (44px and more): its mark (logo, icon or initial, #1217),
+ * or for a prepaid plan a smaller one in
  * a ring that fills up until its renewal (#545).
  */
 export function RecurringAvatar({
@@ -41,7 +43,12 @@ export function RecurringAvatar({
   if (progress === null) {
     return (
       <span className="grid size-9 shrink-0 place-items-center">
-        <IconDisc color={tone} monogram={item.name} size="lg" />
+        <SubscriptionMark
+          name={item.name}
+          icon={item.icon}
+          color={tone}
+          size="lg"
+        />
       </span>
     )
   }
@@ -75,7 +82,12 @@ export function RecurringAvatar({
           strokeDasharray={`${CIRCUMFERENCE * progress} ${CIRCUMFERENCE}`}
         />
       </svg>
-      <IconDisc color={tone} monogram={item.name} size="sm" />
+      <SubscriptionMark
+        name={item.name}
+        icon={item.icon}
+        color={tone}
+        size="sm"
+      />
     </span>
   )
 }

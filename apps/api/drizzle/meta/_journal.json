@@ -869,6 +869,13 @@
       "when": 1797592317430,
       "tag": "0123_capture_cards",
       "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1797670168817,
+      "tag": "0124_subscription_icon",
+      "breakpoints": true
     }
   ]
 }

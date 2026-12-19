@@ -1,5 +1,4 @@
 import {
-  Spinner,
   Button,
   cn,
   Field,
@@ -20,12 +19,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowRightLeftIcon,
   BanIcon,
-  PencilIcon,
   CheckIcon,
   RotateCcwIcon,
   TrendingDownIcon,
   TrendingUpIcon,
-  TriangleAlertIcon,
   XIcon,
 } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
@@ -61,8 +58,11 @@ import {
   updateRecurringItem,
 } from './queries'
 import { RecurringHistory } from './RecurringHistory'
-import { KEY, ProofKeyIfOn, useProofId } from './CancellationProof'
-import { SectionTiles, sectionOf } from './SectionTiles'
+import { useProofId } from './CancellationProof'
+import { EndedLine } from './EndedLine'
+import { SECTION_COLORS, SectionTiles, sectionOf } from './SectionTiles'
+import { SECTIONS } from './sections'
+import { IconField } from './IconField'
 import type { RecurringSection } from './SectionTiles'
 import { editorSide, FORM_SHEET_SCREEN, SheetScroll } from '#/components/sheets'
 import { usualCategoryIds } from './usual-categories'
@@ -72,7 +72,7 @@ import type { RecurringEditorProps } from './recurring-editor-props'
 import { NAME_MAX, NOTES_MAX } from './recurring-editor-props'
 /**
  * Edits a recurring item: its section (Abonnement · Charge fixe · Variable,
- * #767), name, amount (the owner's, else the detected one), category,
+ * #767), name, mark (#1217), amount (the owner's, else the detected one), category,
  * cadence, notes;
  * confirms, dismisses or restores it; cancels (« Résilier ») or reactivates
  * a confirmed debit; links to its transactions. A bottom sheet on phones, a
@@ -98,6 +98,8 @@ export function RecurringEditor({
   const [cadence, setCadence] = useState<RecurringCadence>('monthly')
   const [notes, setNotes] = useState('')
   const [termMonths, setTermMonths] = useState<number | null>(null)
+  /** The owner's mark (#1217); null is automatic. */
+  const [icon, setIcon] = useState<string | null>(null)
 
   // Fresh form on every opening.
   useEffect(() => {
@@ -114,6 +116,7 @@ export function RecurringEditor({
     setCadence(item.cadence)
     setNotes(item.notes ?? '')
     setTermMonths(item.termMonths)
+    setIcon(item.icon)
   }, [item])
 
   const save = useMutation({
@@ -174,6 +177,7 @@ export function RecurringEditor({
       // A prepaid item renews by its term: its cadence is left alone.
       ...(termMonths === null && { cadence }),
       ...(termMonths !== item!.termMonths && { termMonths }),
+      ...(icon !== item!.icon && { icon }),
       notes: notes.trim() || null,
     }
   }
@@ -279,75 +283,19 @@ export function RecurringEditor({
                 onSubmit={submit}
                 className="space-y-4 px-4 pb-6"
               >
-                {/* « Y · Une ligne » (#948, the owner, 2026-12-11): ⊘, the
-                    end day, then ✎ (the date), ↺ and the proof. */}
                 {end && item.status === 'confirmed' && (
-                  <div className="bg-card flex items-center gap-2 rounded-3xl py-2 pr-3 pl-2.5 shadow-md">
-                    <span
-                      aria-hidden
-                      className={cn(
-                        // Below 360 px the day needs its room (#948).
-                        'grid size-8 shrink-0 place-items-center rounded-full max-[359px]:hidden [&_svg]:size-4',
-                        chargedAfterEnd
-                          ? 'bg-warning/20 text-warning-foreground dark:text-warning'
-                          : 'bg-destructive/15 text-destructive',
-                      )}
-                    >
-                      {chargedAfterEnd ? <TriangleAlertIcon /> : <BanIcon />}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="sr-only">{end}. </span>
-                      <span
-                        aria-hidden
-                        className="block text-lg leading-tight font-semibold whitespace-nowrap"
-                      >
-                        {formatDayMonth(item.endedOn!, today)}
-                      </span>
-                      <span
-                        className={cn(
-                          'block truncate text-xs',
-                          chargedAfterEnd
-                            ? 'text-warning-foreground dark:text-warning'
-                            : 'text-muted-foreground',
-                        )}
-                      >
-                        {chargedAfterEnd
-                          ? `Prélevé le ${formatDayMonth(item.chargedAfterEnd!, today)}`
-                          : item.ended
-                            ? 'Résilié'
-                            : 'Fin prévue'}
-                      </span>
-                    </span>
-                    {/* ✎ changes the end date (the owner, 2026-12-11). */}
-                    <button
-                      type="button"
-                      aria-label="Modifier la date"
-                      disabled={pending}
-                      className={cn(KEY, 'bg-muted text-foreground')}
-                      onClick={() => onEnd(item)}
-                    >
-                      <PencilIcon aria-hidden />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Réactiver"
-                      disabled={pending}
-                      className={cn(KEY, 'bg-muted text-foreground')}
-                      onClick={() => reactivate.mutate()}
-                    >
-                      {reactivate.isPending ? (
-                        <Spinner />
-                      ) : (
-                        <RotateCcwIcon aria-hidden />
-                      )}
-                    </button>
-                    <ProofKeyIfOn
-                      item={item}
-                      proofId={proofId}
-                      disabled={pending}
-                      onChange={setProofId}
-                    />
-                  </div>
+                  <EndedLine
+                    item={item}
+                    end={end}
+                    chargedAfterEnd={chargedAfterEnd}
+                    today={today}
+                    pending={pending}
+                    reactivating={reactivate.isPending}
+                    proofId={proofId}
+                    onProofChange={setProofId}
+                    onEnd={onEnd}
+                    onReactivate={() => reactivate.mutate()}
+                  />
                 )}
                 {item.direction === 'debit' && (
                   <SectionTiles value={section} onValueChange={setSection} />
@@ -364,6 +312,17 @@ export function RecurringEditor({
                   />
                   {nameError && <FieldError>{nameError}</FieldError>}
                 </Field>
+                <IconField
+                  name={name.trim() || item.name}
+                  value={icon}
+                  color={
+                    item.direction === 'debit'
+                      ? SECTION_COLORS[section]
+                      : SECTIONS.incomes.color
+                  }
+                  categoryIcon={item.categoryIcon}
+                  onChange={setIcon}
+                />
                 {termMonths === null && (
                   <Field data-invalid={amountError !== null}>
                     <FieldLabel htmlFor={`${id}-amount`}>Montant</FieldLabel>

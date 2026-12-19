@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1829, "lines": 273030 },
+  "sources": { "files": 1836, "lines": 273733 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -239,7 +239,7 @@
       "oidc": { "in": 1, "out": 1 },
       "owed": { "in": 6, "out": 6 },
       "passkeys": { "in": 3, "out": 1 },
-      "payslips": { "in": 1, "out": 9 },
+      "payslips": { "in": 1, "out": 10 },
       "positions": { "in": 1, "out": 7 },
       "privacy": { "in": 3, "out": 1 },
       "profile": { "in": 1, "out": 3 },
@@ -256,7 +256,7 @@
       "shared-budget": { "in": 3, "out": 7 },
       "sheets": { "in": 25, "out": 0 },
       "spending": { "in": 1, "out": 0 },
-      "subscriptions": { "in": 6, "out": 7 },
+      "subscriptions": { "in": 7, "out": 7 },
       "todos": { "in": 1, "out": 3 },
       "transactions": { "in": 7, "out": 9 },
       "vivid-row": { "in": 3, "out": 0 },
@@ -320,7 +320,7 @@
       "apps/api/src/crypto/imports/crypto-imports.service.ts": 542,
       "packages/ui/src/components/sheet.tsx": 571,
       "apps/api/src/budgets/dto/budget.dto.ts": 457,
-      "apps/api/src/recurring/dto/recurring.dto.ts": 462,
+      "apps/api/src/recurring/dto/recurring.dto.ts": 449,
       "apps/api/src/categories/categorization-rules.service.ts": 546,
       "apps/web/src/components/crypto/CryptoSourceCard.tsx": 516,
       "apps/mcp/src/tools/investment-writes.ts": 566,
@@ -350,7 +350,7 @@
       "packages/ui/src/components/chart/cartesian.tsx": 458,
       "apps/api/src/transactions/manual-transactions.service.ts": 481,
       "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx": 595,
-      "apps/web/src/components/subscriptions/RecurringEditor.tsx": 586,
+      "apps/web/src/components/subscriptions/RecurringEditor.tsx": 545,
       "packages/ui/src/components/dropdown-menu.tsx": 517,
       "apps/api/src/payslips/payslips.service.ts": 592,
       "apps/api/src/imports/history/history-import.ts": 544,
@@ -634,7 +634,7 @@
           341
         ],
         "apps/web/src/components/subscriptions/RecurringEditor.tsx RecurringEditor": [
-          506
+          465
         ],
         "apps/web/src/components/transactions/TransactionRow.tsx TransactionRow": [
           307
@@ -1196,7 +1196,7 @@
           21
         ],
         "apps/web/src/components/subscriptions/RecurringEditor.tsx RecurringEditor": [
-          63
+          59
         ],
         "apps/web/src/components/subscriptions/SubscriptionsPage.tsx SubscriptionsPage": [
           21
@@ -2020,5 +2020,5 @@
     }
   },
   "updatedOn": "2026-12-19",
-  "updatedAt": "3132273"
+  "updatedAt": "951a13b"
 }

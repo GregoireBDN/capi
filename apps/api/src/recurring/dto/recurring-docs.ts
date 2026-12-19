@@ -52,3 +52,12 @@ export const TrimToNull = () =>
   Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() || null : value,
   )
+
+/** An item's mark (#1217), the owner's; null is automatic. */
+export const ICON_DOC = {
+  type: String,
+  nullable: true,
+  example: 'brand:netflix',
+  description:
+    "The owner's mark (#1217): `brand:<slug>` (a logo of the app), `icon:<category icon>` or `monogram`; null is automatic (the logo matched from the name, else the initial).",
+} as const

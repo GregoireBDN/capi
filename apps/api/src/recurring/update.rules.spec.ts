@@ -145,3 +145,17 @@ describe('prepaidByCadence', () => {
     ).toBe(true)
   })
 })
+
+describe('the owner’s mark (#1217)', () => {
+  it('takes a logo, a category icon, the initial, or automatic', () => {
+    for (const icon of ['brand:netflix', 'icon:tv', 'monogram', null]) {
+      expect(updateChanges(item(), dto({ icon })).icon).toBe(icon)
+    }
+  })
+
+  it('refuses another form', () => {
+    expect(() => updateChanges(item(), dto({ icon: 'logo:netflix' }))).toThrow(
+      'Unknown icon',
+    )
+  })
+})
