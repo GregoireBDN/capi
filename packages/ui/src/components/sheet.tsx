@@ -221,11 +221,11 @@ function SheetContent({
             // Side: Screen (#385): the whole screen, the keyboard over its
             // end; while it is open, the visible area above it (see
             // useKeyboardInset).
-            'data-[side=screen]:inset-0',
-            'data-[side=screen]:data-keyboard-open:top-(--viewport-top,0px)',
-            'data-[side=screen]:data-keyboard-open:bottom-auto',
-            'data-[side=screen]:data-keyboard-open:h-(--viewport-height,100%)',
+            // Sized by top and height, never `bottom`: it follows the keyboard
+            // smoothly, the dock riding up with it (#1228).
+            'data-[side=screen]:inset-x-0 data-[side=screen]:top-(--viewport-top,0px) data-[side=screen]:h-(--viewport-height,100%)',
             'data-[side=screen]:data-keyboard-open:pb-0',
+            'data-[side=screen]:transition-[top,height,padding-bottom,opacity,transform] data-[side=screen]:duration-300 data-[side=screen]:ease-[cubic-bezier(0.32,0.72,0,1)]',
             'data-[side=screen]:gap-0',
             'data-[side=screen]:pt-[env(safe-area-inset-top)]',
             'data-[side=screen]:pb-[env(safe-area-inset-bottom)]',
