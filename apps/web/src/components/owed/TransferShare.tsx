@@ -1,14 +1,21 @@
-import { Button, cn } from '@capi/ui'
-import { CheckIcon, ShareIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Button, Skeleton } from '@capi/ui'
+import { ShareIcon } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { formatCents } from '#/lib/money'
-import { OWE_TONE, OWED_TONE } from './DebtArrows'
+import { shortDay } from './format'
 import { drawRecap, shareFiles } from './recap-image'
 import type { RecapPicture } from './recap-image'
+import type { TransferRecap } from './transfer-recap'
 
-/** « Décembre 2026 » for today in Paris. */
-export function periodOf(now: Date = new Date()): string {
+/**
+ * The picture's corner: « Depuis le 2 déc. » when the refund starts at a
+ * day (#1213), else « Décembre 2026 » for today in Paris.
+ */
+export function periodOf(
+  from: string | null = null,
+  now: Date = new Date(),
+): string {
+  if (from !== null) return `Depuis le ${shortDay(from)}`
   const text = new Intl.DateTimeFormat('fr-FR', {
     month: 'long',
     year: 'numeric',
@@ -18,53 +25,11 @@ export function periodOf(now: Date = new Date()): string {
 }
 
 /**
- * The sum of the blocks (#1178): who transfers to whom and the figure, in
- * the blocks' right-hand column, green when they pay, orange when the
- * owner does, « ✓ » when nothing is left.
+ * The recap's pictures, drawn as soon as it changes, so a tap opens the
+ * share sheet at once (Safari shares only right after a tap); null while
+ * drawing.
  */
-export function TransferFigure({
-  name,
-  netCents,
-}: {
-  name: string
-  netCents: number
-}) {
-  const tone =
-    netCents === 0
-      ? 'text-muted-foreground'
-      : netCents > 0
-        ? OWED_TONE
-        : OWE_TONE
-  return (
-    <div className="flex min-h-16 items-center gap-2 px-3">
-      <span className="flex w-[28px] shrink-0 justify-center">
-        {netCents === 0 && <CheckIcon aria-hidden className="size-4" />}
-      </span>
-      <span className="min-w-0 flex-1 text-sm leading-tight font-semibold">
-        {netCents === 0
-          ? 'Rien à virer'
-          : netCents > 0
-            ? `${name} vous vire`
-            : `Vous virez à ${name}`}
-      </span>
-      <span
-        className={cn(
-          'font-figure text-[1.8rem] leading-none whitespace-nowrap',
-          tone,
-        )}
-      >
-        {formatCents(Math.abs(netCents))}
-      </span>
-    </div>
-  )
-}
-
-/**
- * « Envoyer en image »: the picture is drawn as soon as the recap changes,
- * so a tap opens the share sheet at once (Safari shares only right after a
- * tap).
- */
-export function ShareRecapButton({ picture }: { picture: RecapPicture }) {
+export function useRecapFiles(picture: RecapPicture): File[] | null {
   const [files, setFiles] = useState<File[] | null>(null)
   const { recap, name, period, fit } = picture
   useEffect(() => {
@@ -84,10 +49,56 @@ export function ShareRecapButton({ picture }: { picture: RecapPicture }) {
       clearTimeout(timer)
     }
   }, [recap, name, period, fit])
+  return files
+}
+
+/** The pictures as the person will get them, one under the other. */
+export function RecapPreview({ files }: { files: File[] | null }) {
+  const [urls, setUrls] = useState<string[]>([])
+  useEffect(() => {
+    let live = true
+    setUrls([])
+    // data: URLs: the CSP lets images come from data:, never blob:.
+    void Promise.all((files ?? []).map(dataUrl)).then((next) => {
+      if (live) setUrls(next)
+    })
+    return () => {
+      live = false
+    }
+  }, [files])
+  if (files === null || urls.length === 0) {
+    return <Skeleton className="aspect-[3/4] w-full rounded-2xl" />
+  }
+  return (
+    <div className="space-y-2">
+      {urls.map((url, index) => (
+        <img
+          key={index}
+          src={url}
+          alt={`L’image envoyée${urls.length > 1 ? `, ${index + 1} sur ${urls.length}` : ''}`}
+          className="mx-auto max-h-[45svh] w-auto rounded-2xl shadow-md"
+        />
+      ))}
+    </div>
+  )
+}
+
+function dataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () => reject(new Error('read'))
+    reader.readAsDataURL(file)
+  })
+}
+
+/** « Partager l’image »: the phone's share sheet (or a download). */
+export function ShareFilesButton({ files }: { files: File[] | null }) {
   return (
     <Button
       type="button"
-      className="w-full"
+      size="xl"
+      className="w-full rounded-2xl text-base font-semibold"
       iconStart={<ShareIcon />}
       loading={files === null}
       onClick={() => {
@@ -98,7 +109,7 @@ export function ShareRecapButton({ picture }: { picture: RecapPicture }) {
         }
       }}
     >
-      Envoyer en image
+      Partager l’image
     </Button>
   )
 }
@@ -112,5 +123,32 @@ function imageFiles(blobs: Blob[], name: string): File[] {
         `virement-${safe}${blobs.length > 1 ? `-${i + 1}` : ''}.png`,
         { type: 'image/png' },
       ),
+  )
+}
+
+/**
+ * The end of the refund (#1213, the owner, 2026-12-19: « on scrolle tout
+ * le récapitulatif, on a partager l'image et l'image en dessous »): the
+ * picture is what the screen above shows, the month with what was left
+ * before it, « Partager l'image » first, then the picture itself.
+ */
+export function SharePicture({
+  recap,
+  name,
+}: {
+  recap: TransferRecap
+  name: string
+}) {
+  const period = periodOf()
+  const picture = useMemo(
+    () => ({ recap, name, period }),
+    [recap, name, period],
+  )
+  const files = useRecapFiles(picture)
+  return (
+    <section aria-label={`L’image pour ${name}`} className="space-y-3">
+      <ShareFilesButton files={files} />
+      <RecapPreview files={files} />
+    </section>
   )
 }

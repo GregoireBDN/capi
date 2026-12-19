@@ -20,8 +20,13 @@ export function colorOfContact(name: string): string {
   return COLORS[hash % COLORS.length]
 }
 
+/** A contact's colour as a CSS value (`var(--chart-3)`), for a tile. */
+export function contactColor(name: string): string {
+  return `var(--${colorOfContact(name).slice('bg-'.length)})`
+}
+
 /** Up to two initials. */
-function initialsOf(name: string): string {
+export function initialsOf(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean)
   const letters =
     words.length > 1

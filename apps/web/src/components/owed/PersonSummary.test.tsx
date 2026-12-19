@@ -2,11 +2,12 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { ContactOwedDto, ExpectedRepaymentDto } from '#/api/types.gen'
-import { renderWithClient } from '#/components/import/test-fixtures'
+import { ok, renderWithClient } from '#/components/import/test-fixtures'
 import { PersonSummary } from './PersonSummary'
 import { comingOutTotal, comingTotal } from './coming'
 
-vi.mock('#/api', () => ({}))
+const api = vi.hoisted(() => ({ contactsControllerPayAhead: vi.fn() }))
+vi.mock('#/api', () => api)
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 /** Synthetic people and charges. */
@@ -51,6 +52,8 @@ function person(
     },
     expected,
     sharedItems: [],
+    owedToMe: { open: [], history: [] },
+    iOwe: { open: [], history: [] },
     offer,
   } as unknown as ContactOwedDto
 }
@@ -69,7 +72,7 @@ describe('PersonSummary (#1179, #1175)', () => {
     expect(comingTotal([])).toBeNull()
   })
 
-  it('shows today’s figure, the month-end total and « Le virement »', async () => {
+  it('shows today’s figure, the month-end total and « Voir le remboursement »', async () => {
     const onPayAhead = vi.fn()
     renderWithClient(
       <PersonSummary
@@ -77,23 +80,19 @@ describe('PersonSummary (#1179, #1175)', () => {
         onPayAhead={onPayAhead}
       />,
     )
-    const figure = document.querySelector('[data-slot="person-summary"]')!
-    expect(text(figure as HTMLElement)).toContain('Maelis vous doit')
-    // 17,50 € today, in whole euros; 46,82 € once the charge comes.
     expect(
-      text(document.querySelector('[data-slot="answer-figure-value"]')!),
-    ).toBe('18 €')
-    expect(text(figure as HTMLElement)).toContain('au 31 déc.')
-    expect(text(figure as HTMLElement)).toContain('46,82 €')
-    expect(
-      screen.getByText(/Maelis vous doit 17,50.*29,32.*de plus le 31/),
+      screen.getByRole('region', { name: 'Maelis vous doit' }),
     ).toBeInTheDocument()
+    // 17,50 € today while her charges load.
+    expect(
+      text(document.querySelector('[data-slot="person-summary-value"]')!),
+    ).toBe('17,50 €')
     expect(screen.queryByText('Compenser')).not.toBeInTheDocument()
-    await userEvent.setup().click(screen.getByText('Le virement'))
+    await userEvent.setup().click(screen.getByText('Voir le remboursement'))
     expect(onPayAhead).toHaveBeenCalled()
   })
 
-  it('offers « Compenser » when it goes both ways, nothing to come', () => {
+  it('has no « Compenser » even both ways: the refund nets it (#1230)', () => {
     renderWithClient(
       <PersonSummary
         data={person(56588, 49200, [], { contactId: 'c' })}
@@ -101,12 +100,12 @@ describe('PersonSummary (#1179, #1175)', () => {
       />,
     )
     expect(
-      text(document.querySelector('[data-slot="answer-figure-value"]')!),
-    ).toBe('74 €')
-    expect(screen.getByText('Compenser')).toBeInTheDocument()
+      text(document.querySelector('[data-slot="person-summary-value"]')!),
+    ).toBe('73,88 €')
+    expect(screen.queryByText('Compenser')).not.toBeInTheDocument()
     // The transfer sheet nets both ways, so it is there too (#1178).
-    expect(screen.getByText('Le virement')).toBeInTheDocument()
-    expect(screen.queryByText(/au /)).not.toBeInTheDocument()
+    expect(screen.getByText('Voir le remboursement')).toBeInTheDocument()
+    expect(screen.queryByText(/vous devra/)).not.toBeInTheDocument()
   })
 
   it('counts the charges they pay for him still ahead this month (#1027)', () => {
@@ -132,15 +131,41 @@ describe('PersonSummary (#1179, #1175)', () => {
     expect(comingOutTotal([paidByThem(5)], '2026-12-17')).toBeNull()
   })
 
-  it('says what he owes in ink, not green', () => {
+  it('says what he owes, the payer first', () => {
     renderWithClient(
       <PersonSummary data={person(0, 1200)} onPayAhead={vi.fn()} />,
     )
-    expect(screen.getByText('Vous devez à Maelis')).toBeInTheDocument()
+    expect(
+      screen.getByRole('region', { name: 'Vous devez à Maelis' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('img', { name: 'Vous → Maelis' }),
+    ).toBeInTheDocument()
   })
 
-  it('is « Tout est réglé » when nothing is open nor to come', () => {
+  it('says the refund’s own total, the charges to come included', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-19T10:00:00Z'))
+    const rent = {
+      ...charge('Loyer', 47500, 0, '2027-01-05'),
+      month: '2027-01',
+    }
+    api.contactsControllerPayAhead.mockResolvedValue(
+      ok({ charges: [rent], moneyIn: [] }),
+    )
     renderWithClient(<PersonSummary data={person(0, 0)} onPayAhead={vi.fn()} />)
-    expect(screen.getByText('Tout est réglé')).toBeInTheDocument()
+    expect(await screen.findByText('475 €')).toBeInTheDocument()
+    expect(
+      screen.getByRole('img', { name: 'jusqu’au 5 janv.' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('img', { name: 'Maelis → vous' }),
+    ).toBeInTheDocument()
+    vi.useRealTimers()
+  })
+
+  it('is « Tout est déjà payé » when nothing is open nor to come', () => {
+    renderWithClient(<PersonSummary data={person(0, 0)} onPayAhead={vi.fn()} />)
+    expect(screen.getByText('Tout est déjà payé')).toBeInTheDocument()
   })
 })

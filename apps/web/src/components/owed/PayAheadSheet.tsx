@@ -1,6 +1,7 @@
 import {
   Button,
   ChoiceTiles,
+  cn,
   Sheet,
   SheetBar,
   SheetContent,
@@ -19,6 +20,7 @@ import {
   FORM_SHEET_SIDE,
   FormSheetBody,
 } from '#/components/sheets'
+import { currentMonth } from '#/lib/calendar'
 import { formatCents } from '#/lib/money'
 import { unwrap } from '#/lib/queries'
 import { linkAdvance, unlinkAdvance } from './AdvanceSuggestion'
@@ -31,15 +33,21 @@ import {
   owedKeys,
   UNDO_TOAST_MS,
 } from './queries'
+import { SharePicture } from './TransferShare'
 import { TransferLines } from './TransferLines'
-import { periodOf, ShareRecapButton, TransferFigure } from './TransferShare'
-import { comingLines, defaultTicks, transferRecap } from './transfer-recap'
+import {
+  comingLines,
+  defaultTicks,
+  startChoices,
+  transferRecap,
+} from './transfer-recap'
 import type { ComingLine } from './transfer-recap'
 
 /** « Réglé autrement »: no transfer (cash, another app). */
 const OTHERWISE = 'otherwise'
 
-function payAheadQuery(contactId: string) {
+/** Her charges to pay ahead and her money in (#1178), shared with the page. */
+export function payAheadQuery(contactId: string) {
   return {
     queryKey: [...owedKeys.contact(contactId), 'pay-ahead'] as const,
     queryFn: () =>
@@ -53,13 +61,13 @@ function payAheadQuery(contactId: string) {
 }
 
 /**
- * « Le virement » from a person's page (#1178, the owner's « A · La liste »,
- * after #1070): the transfer to ask for, what it is made of (what each
- * paid for the other), and their charges to come, this month's ticked so
- * one transfer covers the month (« régler d'avance par défaut »); the owner
- * unticks what waits. « Envoyer en image » hands the recap to the share
- * sheet. Once they paid, « Déjà viré ? » links their transfer to the
- * ticked charges (one tap, undone from its toast).
+ * « Voir le remboursement » from a person's page (#1178, reworked #1213,
+ * the owner's « Le fil », 2026-12-19): straight to the thread of the
+ * periods (the total is on the page's card, the same figure): before the month, the month, the charges to
+ * come (this month's ticked so one transfer covers the month). At the end,
+ * « Partager l'image » and the picture under it, what the screen shows. Once
+ * they paid, « Déjà viré ? » links their transfer to the ticked charges
+ * (one tap, undone from its toast).
  */
 export function PayAheadSheet({
   contactId,
@@ -80,9 +88,14 @@ export function PayAheadSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side={editorSide(isMobile)}
-        className={isMobile ? FORM_SHEET_SCREEN : FORM_SHEET_SIDE}
+        // The page's grey under the white panels (« blanc sur blanc », the
+        // owner, 2026-12-19).
+        className={cn(
+          isMobile ? FORM_SHEET_SCREEN : FORM_SHEET_SIDE,
+          'data-[side=center]:bg-background data-[side=screen]:bg-background',
+        )}
       >
-        <SheetBar title="Le virement" />
+        <SheetBar title="Le remboursement" />
         <FormSheetBody>
           {detail.data && options.data ? (
             <TransferForm
@@ -116,17 +129,18 @@ function TransferForm({
   options: PayAheadOptionsDto
   onDone: () => void
 }) {
+  const month = currentMonth()
+  const from = `${month}-01`
   const [ticks, setTicks] = useState<Set<string>>(() =>
     defaultTicks(comingLines(options.charges)),
   )
   const recap = useMemo(
-    () => transferRecap(detail, options.charges, ticks),
-    [detail, options.charges, ticks],
+    () => transferRecap(detail, options.charges, { ticks, from }),
+    [detail, options.charges, ticks, from],
   )
-  const period = useMemo(() => periodOf(), [])
+  const choices = useMemo(() => startChoices(detail), [detail])
   const [paid, setPaid] = useState(false)
-  const nothing =
-    recap.theirs.length + recap.mine.length + recap.coming.length === 0
+  const nothing = choices.length === 0 && recap.coming.length === 0
   if (nothing) {
     return (
       <p className="text-muted-foreground flex items-center gap-2 text-sm">
@@ -140,6 +154,7 @@ function TransferForm({
       <TransferLines
         recap={recap}
         name={name}
+        month={month}
         ticks={ticks}
         onToggle={(key) =>
           setTicks((before) => {
@@ -149,8 +164,6 @@ function TransferForm({
           })
         }
       />
-      <TransferFigure name={name} netCents={recap.netCents} />
-      <ShareRecapButton picture={{ recap, name, period }} />
       {options.moneyIn.length > 0 && recap.ticked.length > 0 && (
         <div>
           <Button
@@ -174,6 +187,7 @@ function TransferForm({
           )}
         </div>
       )}
+      <SharePicture recap={recap} name={name} />
     </div>
   )
 }
