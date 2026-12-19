@@ -3,9 +3,10 @@ import { useQuery } from '@tanstack/react-query'
 import { Link2Icon, ReceiptTextIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { ContactOwedDto, ReceivableDto } from '#/api/types.gen'
-import { PageHeader } from '#/components/app-shell'
+import { PageHeader, PageTile } from '#/components/app-shell'
 import { ROUTES } from '#/lib/routes'
 import { AlwaysOffsetCard } from './AlwaysOffsetCard'
+import { contactColor, initialsOf } from './ContactAvatar'
 import { FuelMonthSheet } from './FuelMonthSheet'
 import { useContactFuel } from './fuel-queries'
 import { LedgerCard } from './LedgerCard'
@@ -76,6 +77,18 @@ export function ContactOwedPage({ contactId }: { contactId: string }) {
       <PageHeader
         title={contact.name}
         back={back}
+        // Their monogram is the way back (the owner, 2026-12-19, #1213).
+        leading={
+          <PageTile
+            icon={
+              <span className="text-lg font-bold">
+                {initialsOf(contact.name)}
+              </span>
+            }
+            color={contactColor(contact.name)}
+            back
+          />
+        }
         actions={[
           {
             label: 'Quelqu’un a payé pour moi',

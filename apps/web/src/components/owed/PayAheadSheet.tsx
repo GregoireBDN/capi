@@ -1,6 +1,7 @@
 import {
   Button,
   ChoiceTiles,
+  cn,
   Sheet,
   SheetBar,
   SheetContent,
@@ -31,7 +32,7 @@ import {
   owedKeys,
   UNDO_TOAST_MS,
 } from './queries'
-import { StartPicker, StartRow } from './RefundStart'
+import { StartRow, StartSheet } from './RefundStart'
 import { TransferLines } from './TransferLines'
 import { periodOf, RefundFigure, ShareRecapButton } from './TransferShare'
 import {
@@ -106,34 +107,25 @@ export function PayAheadSheet({
     <Sheet open={open} onOpenChange={change}>
       <SheetContent
         side={editorSide(isMobile)}
-        className={isMobile ? FORM_SHEET_SCREEN : FORM_SHEET_SIDE}
+        // The page's grey under the white panels (« blanc sur blanc », the
+        // owner, 2026-12-19).
+        className={cn(
+          isMobile ? FORM_SHEET_SCREEN : FORM_SHEET_SIDE,
+          'data-[side=center]:bg-background data-[side=screen]:bg-background',
+        )}
       >
-        <SheetBar
-          title={picking ? 'À partir de quand ?' : 'Le remboursement'}
-          {...(picking ? { onBack: () => setPicking(false) } : {})}
-        />
+        <SheetBar title="Le remboursement" />
         <FormSheetBody>
           {detail.data && options.data ? (
-            picking ? (
-              <StartPicker
-                from={from}
-                choices={startChoices(detail.data)}
-                onChoose={(date) => {
-                  setPicked(date)
-                  setPicking(false)
-                }}
-              />
-            ) : (
-              <TransferForm
-                key={options.dataUpdatedAt}
-                name={name}
-                detail={detail.data}
-                options={options.data}
-                from={from}
-                onPick={() => setPicking(true)}
-                onDone={() => change(false)}
-              />
-            )
+            <TransferForm
+              key={options.dataUpdatedAt}
+              name={name}
+              detail={detail.data}
+              options={options.data}
+              from={from}
+              onPick={() => setPicking(true)}
+              onDone={() => change(false)}
+            />
           ) : error ? (
             <p className="text-destructive text-sm">
               {owedErrorMessage(error)}
@@ -143,6 +135,18 @@ export function PayAheadSheet({
           )}
         </FormSheetBody>
       </SheetContent>
+      {detail.data && (
+        <StartSheet
+          open={picking}
+          onOpenChange={setPicking}
+          from={from}
+          choices={startChoices(detail.data)}
+          onChoose={(date) => {
+            setPicked(date)
+            setPicking(false)
+          }}
+        />
+      )}
     </Sheet>
   )
 }
@@ -187,19 +191,21 @@ function TransferForm({
       .at(-1) ?? null
   return (
     <div className="space-y-4">
-      {choices.length > 0 && (
-        <StartRow
-          from={from ?? choices[0].bookingDate}
-          choices={choices}
-          onPick={onPick}
+      <section className="card-surface space-y-3 rounded-[1.4rem] p-4">
+        <RefundFigure
+          name={name}
+          netCents={recap.netCents}
+          tickedCents={recap.tickedCents}
+          dueOn={dueOn}
         />
-      )}
-      <RefundFigure
-        name={name}
-        netCents={recap.netCents}
-        tickedCents={recap.tickedCents}
-        dueOn={dueOn}
-      />
+        {choices.length > 0 && (
+          <StartRow
+            from={from ?? choices[0].bookingDate}
+            choices={choices}
+            onPick={onPick}
+          />
+        )}
+      </section>
       <TransferLines
         recap={recap}
         name={name}

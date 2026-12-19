@@ -1,5 +1,13 @@
 import { CategoryIcon, cn } from '@capi/ui'
-import { CheckIcon, ChevronDownIcon } from 'lucide-react'
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  ClockIcon,
+  HistoryIcon,
+  LandmarkIcon,
+  MinusIcon,
+  PlusIcon,
+} from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { OWE_TONE, OWED_TONE, shortCents } from './DebtArrows'
@@ -20,6 +28,7 @@ interface Block {
   cents: number
   lines: RecapLine[]
   sign: 1 | -1
+  mark: ReactNode
 }
 
 function blocksOf(recap: TransferRecap, name: string): Block[] {
@@ -30,6 +39,7 @@ function blocksOf(recap: TransferRecap, name: string): Block[] {
       cents: recap.theirsCents,
       lines: recap.theirs,
       sign: 1,
+      mark: <PlusIcon />,
     },
     {
       key: 'mine',
@@ -37,6 +47,7 @@ function blocksOf(recap: TransferRecap, name: string): Block[] {
       cents: -recap.mineCents,
       lines: recap.mine,
       sign: -1,
+      mark: <MinusIcon />,
     },
     {
       key: 'their-payments',
@@ -44,6 +55,7 @@ function blocksOf(recap: TransferRecap, name: string): Block[] {
       cents: -recap.theirPaymentsCents,
       lines: recap.theirPayments,
       sign: -1,
+      mark: <LandmarkIcon />,
     },
     {
       key: 'my-payments',
@@ -51,6 +63,7 @@ function blocksOf(recap: TransferRecap, name: string): Block[] {
       cents: recap.myPaymentsCents,
       lines: recap.myPayments,
       sign: 1,
+      mark: <LandmarkIcon />,
     },
   ]
   return blocks.filter((block) => block.lines.length > 0)
@@ -88,6 +101,7 @@ export function TransferLines({
       {blocksOf(recap, name).map((block) => (
         <BlockCard
           key={block.key}
+          mark={block.mark}
           title={block.title}
           cents={block.cents}
           open={opened.has(block.key)}
@@ -99,10 +113,15 @@ export function TransferLines({
         </BlockCard>
       ))}
       {recap.beforeCents !== 0 && (
-        <BlockCard title="Reste d’avant" cents={recap.beforeCents} />
+        <BlockCard
+          mark={<HistoryIcon />}
+          title="Reste d’avant"
+          cents={recap.beforeCents}
+        />
       )}
       {recap.coming.length > 0 && (
         <BlockCard
+          mark={<ClockIcon />}
           title="À venir"
           cents={recap.tickedCents}
           open={opened.has('coming')}
@@ -130,12 +149,15 @@ export function TransferLines({
  * end, the lines shown once opened; without `onToggle`, a sum alone.
  */
 function BlockCard({
+  mark,
   title,
   cents,
   open = false,
   onToggle,
   children,
 }: {
+  /** The sign tile before the title: + / − / a transfer / a clock. */
+  mark: ReactNode
   title: string
   cents: number
   open?: boolean
@@ -144,7 +166,18 @@ function BlockCard({
 }) {
   const head = (
     <>
-      <span className="min-w-0 flex-1 text-sm leading-tight font-semibold">
+      <span
+        aria-hidden
+        className={cn(
+          'grid size-[34px] shrink-0 place-items-center rounded-[10px] [&_svg]:size-4 [&_svg]:stroke-[2.6]',
+          cents < 0
+            ? 'bg-orange-500/15 text-orange-700 dark:text-orange-400'
+            : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400',
+        )}
+      >
+        {mark}
+      </span>
+      <span className="min-w-0 flex-1 text-[0.75rem] leading-tight font-semibold [overflow-wrap:normal]">
         {title}
       </span>
       <span
@@ -174,12 +207,12 @@ function BlockCard({
           type="button"
           aria-expanded={open}
           onClick={onToggle}
-          className="flex min-h-13 w-full items-center gap-2 text-left"
+          className="flex min-h-14 w-full items-center gap-2.5 text-left"
         >
           {head}
         </button>
       ) : (
-        <div className="flex min-h-13 items-center gap-2">{head}</div>
+        <div className="flex min-h-14 items-center gap-2.5">{head}</div>
       )}
       {open && <div className="pb-2">{children}</div>}
     </section>

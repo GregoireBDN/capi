@@ -232,14 +232,12 @@ describe('PayAheadSheet (#1070, #1178)', () => {
         onOpenChange={vi.fn()}
       />,
     )
-    await user.click(
-      await screen.findByRole('button', { name: /Compter à partir du/ }),
-    )
-    expect(screen.getByText('À partir de quand ?')).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: /Depuis le/ }))
+    expect(screen.getByText('Depuis quand ?')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /Loyer/ }))
     // Back on the refund: from 8 déc., the gym (1 déc.) is before.
     expect(
-      screen.getByRole('button', { name: /Compter à partir du\s*8 décembre/ }),
+      screen.getByRole('button', { name: /Depuis le 8 déc\./ }),
     ).toBeInTheDocument()
     expect(screen.getByText('Reste d’avant')).toBeInTheDocument()
     expect(figure()).toMatch(/^60\s€$/)

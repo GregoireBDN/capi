@@ -98,10 +98,9 @@ function AtMonthEnd({ date, cents }: { date: string; cents: number }) {
 }
 
 /**
- * « Compenser » when it goes both ways, then « Voir le remboursement » (#1213) whenever
- * anything is open or to come (#1178: its sheet picks the charges to settle
- * ahead and nets both ways): side by side where they fit, the first one
- * primary.
+ * « Voir le remboursement » first, large, whenever anything is open or to
+ * come (#1178; the owner, 2026-12-19: « plus gros »), « Compenser » under it
+ * when it goes both ways.
  */
 function Actions({
   offer,
@@ -115,11 +114,21 @@ function Actions({
   onPayAhead: () => void
 }) {
   return (
-    <div className="flex flex-wrap gap-2 pt-1">
+    <div className="flex flex-col gap-2 pt-1">
+      <Button
+        type="button"
+        size="xl"
+        className="w-full rounded-2xl text-base font-semibold"
+        iconStart={<HandCoinsIcon />}
+        onClick={onPayAhead}
+      >
+        Voir le remboursement
+      </Button>
       {offer && (
         <Button
           type="button"
-          className="min-w-[11rem] flex-1 whitespace-nowrap"
+          variant="secondary"
+          className="w-full"
           iconStart={<ArrowLeftRightIcon />}
           loading={offsetting}
           onClick={onOffset}
@@ -127,17 +136,6 @@ function Actions({
           Compenser
         </Button>
       )}
-      {
-        <Button
-          type="button"
-          variant={offer ? 'secondary' : 'primary'}
-          className="min-w-[11rem] flex-1 whitespace-nowrap"
-          iconStart={<HandCoinsIcon />}
-          onClick={onPayAhead}
-        >
-          Voir le remboursement
-        </Button>
-      }
     </div>
   )
 }

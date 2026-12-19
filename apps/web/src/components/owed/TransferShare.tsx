@@ -57,8 +57,7 @@ export function RefundFigure({
         <p className="text-muted-foreground -mt-2 flex items-center gap-1.5 text-sm">
           <ClockIcon aria-hidden className="size-4 shrink-0" />
           <span>
-            dont{' '}
-            <span className="tabular-nums">{shortCents(tickedCents)}</span>{' '}
+            dont <span className="tabular-nums">{shortCents(tickedCents)}</span>{' '}
             prévus le {shortDay(dueOn)}
           </span>
         </p>
