@@ -50,6 +50,17 @@ export interface SessionKeyGrant {
   stored: string
 }
 
+/**
+ * What a passkey sign-in can carry the data key from (#789, #566): the
+ * browser's current session, or the password step this Face ID completes.
+ */
+export interface CarriedKey {
+  refreshToken: string | undefined
+  secret: string | undefined
+  /** The key the password of the same sign-in opened, if any. */
+  challengeKey?: Buffer | null
+}
+
 export const hashToken = (token: string) =>
   createHash('sha256').update(token).digest('hex')
 

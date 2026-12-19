@@ -18,6 +18,17 @@ export const PANEL_CLOSE = [
   'relative pointer-coarse:touch-hitbox',
 ].join(' ')
 
+/**
+ * On a full-screen panel, whose top is flat (#1212, the owner's « A ·
+ * Alignée »): the same disc, flat, in the grey of the dock's step track.
+ */
+export const PANEL_CLOSE_FLAT = [
+  'group-data-[side=screen]/sheet:shadow-none',
+  'group-data-[side=screen]/sheet:bg-[color-mix(in_srgb,var(--foreground)_8%,var(--popover))]',
+  'group-data-[side=screen]/sheet:hover:bg-[color-mix(in_srgb,var(--foreground)_8%,var(--popover))]',
+  'group-data-[side=screen]/sheet:active:bg-[color-mix(in_srgb,var(--foreground)_14%,var(--popover))]',
+].join(' ')
+
 /** Where the corner ✕ sits: where `SheetBar` puts its own. */
 export const PANEL_CLOSE_CORNER = 'absolute top-2 right-3 z-10'
 

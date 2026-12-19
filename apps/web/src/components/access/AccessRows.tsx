@@ -11,7 +11,7 @@ import { SETTINGS_TONES } from '#/components/settings'
 import { formatAge } from './access-labels'
 import type { AccessItem } from './accesses'
 import { assistantOfHost } from './assistants'
-import { AssistantMark } from './AssistantsCard'
+import { AssistantLogo } from './AssistantLogo'
 
 /** What it may do, as an icon and one word (the sentence is in its sheet). */
 const SCOPE_PILLS = {
@@ -54,7 +54,7 @@ export function AccessRow({
         className="hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-ring/50 flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
       >
         {assistant ? (
-          <AssistantMark id={assistant} muted={access.expired} />
+          <AssistantLogo id={assistant} size="sm" muted={access.expired} />
         ) : (
           <span
             aria-hidden

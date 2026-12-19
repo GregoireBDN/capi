@@ -87,11 +87,10 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('AssistantJournal (#1058)', () => {
-  it('folds the journal, then opens the transactions an entry touched', async () => {
+  it('opens the journal in a sheet, then the transactions an entry touched', async () => {
     const user = userEvent.setup()
     renderJournal()
     const header = await screen.findByRole('button', { name: /Journal/ })
-    expect(header).toHaveAttribute('aria-expanded', 'false')
     expect(
       within(header).getByText('1 action cette semaine'),
     ).toBeInTheDocument()

@@ -54,6 +54,7 @@ import {
   WEBAUTHN_OPTIONS_SCHEMA,
 } from './dto/passkey.dto'
 import { PasskeysService } from './passkeys.service'
+import { SecondFactorService } from '#/auth/second-factor/second-factor.service'
 import { WithoutOwnerScope } from '#/database/request-scope/owner-scope.interceptor'
 import type { Edge } from '#/common/http/edge'
 import { RequestEdge } from '#/auth/request-edge.decorator'
@@ -79,6 +80,7 @@ export class PasskeysController {
     private readonly passkeys: PasskeysService,
     private readonly auth: AuthService,
     private readonly keys: UserKeysService,
+    private readonly secondFactor: SecondFactorService,
   ) {}
 
   @Post('authentication/options')
@@ -118,8 +120,17 @@ export class PasskeysController {
       body.response,
     )
     // The PRF output, when the browser gave one, opens the data key (#745);
-    // else a session of the same user that holds it hands it on (#789).
+    // else the password of the same sign-in (Face ID as its second step,
+    // #566) or a session of the same user that holds it hands it on (#789).
     const role = await this.keys.role(userId)
+    const challengeKey = body.challenge
+      ? this.keys.openGrant(
+          userId,
+          this.challengeDataKey(body.challenge),
+          readKeyCookie(req),
+          'challenge',
+        )
+      : null
     const dataKey =
       role === null
         ? null
@@ -130,6 +141,7 @@ export class PasskeysController {
             {
               refreshToken: readRefreshCookie(req),
               secret: readKeyCookie(req),
+              challengeKey,
             },
           )
     setSessionCookies(
@@ -142,6 +154,19 @@ export class PasskeysController {
       }),
     )
     await reply.send({ success: true })
+  }
+
+  /**
+   * The wrapped key of the password step this Face ID completes. Never a
+   * refusal: an expired step only means nothing is carried, and another
+   * user's step does not open (the key is bound to its user).
+   */
+  private challengeDataKey(token: string): string | undefined {
+    try {
+      return this.secondFactor.challengeDataKey(token)
+    } catch {
+      return undefined
+    }
   }
 
   @Get()
