@@ -28,9 +28,8 @@ type SheetStepsProps = Omit<React.ComponentProps<'nav'>, 'onSelect'> & {
   /** Goes to a step; without it the steps only show where one is. */
   onSelect?: (key: string) => void
   /**
-   * In the bottom dock of a phone (#1212): the same rounds on their line,
-   * smaller and without names (each round still says its own), the line a
-   * soft rounded thread.
+   * In the bottom dock of a phone (#1212): flat rounds without names (each
+   * still says its own) laid on one track that fills up to the step shown.
    */
   dock?: boolean
 }
@@ -84,37 +83,52 @@ function SheetSteps({
 
 type StepState = { isCurrent: boolean; done: boolean; reachable: boolean }
 
+// The dock's two flat tints, opaque so a round over the track adds nothing.
+const DOCK_PALE =
+  'bg-[color-mix(in_srgb,var(--primary)_16%,var(--popover))] dark:bg-[color-mix(in_srgb,var(--primary)_26%,var(--popover))]'
+const DOCK_GREY =
+  'bg-[color-mix(in_srgb,var(--foreground)_7%,var(--popover))] dark:bg-[color-mix(in_srgb,var(--foreground)_10%,var(--popover))]'
+
 /**
- * A step in the dock (#1212, the owner's « 1 · Perles »): its icon alone,
- * one colour, nothing like a key. Done and current in blue (done softer),
- * the current one underlined; to come in ink grey; not yet reachable faint.
+ * A step in the dock (#1212, the owner's « Pastilles plates »): a flat
+ * round with its icon, one blue. Done pale blue, current solid blue, to
+ * come grey, not yet reachable the same grey with a faint icon.
  */
 function dockStepClass(step: SheetStep, { isCurrent, done }: StepState) {
   return cn(
-    'relative z-10 flex h-[36px] w-[30px] items-center justify-center outline-none [&_svg]:size-[20px]',
-    'pointer-coarse:touch-hitbox focus-visible:rounded-md focus-visible:ring-3 focus-visible:ring-ring/50',
-    done && 'text-primary [&_svg]:opacity-55',
-    isCurrent && 'text-primary cursor-default',
+    'relative z-10 flex size-[34px] items-center justify-center rounded-full outline-none [&_svg]:size-[17px]',
+    'pointer-coarse:touch-hitbox focus-visible:ring-3 focus-visible:ring-ring/50',
+    done && cn(DOCK_PALE, 'text-primary'),
+    isCurrent && 'bg-primary text-primary-foreground cursor-default',
     !isCurrent &&
       !done &&
-      (step.disabled ? 'text-muted-foreground/35' : 'text-muted-foreground'),
+      cn(
+        DOCK_GREY,
+        'text-muted-foreground',
+        step.disabled && '[&_svg]:opacity-35',
+      ),
   )
 }
 
+/** The step's state, for styling: done, current, to come or not yet. */
+function stepState({ isCurrent, done }: StepState, step: SheetStep) {
+  if (isCurrent) return 'current'
+  if (done) return 'done'
+  return step.disabled ? 'off' : 'todo'
+}
+
 /** The line from the previous step, filled once reached. */
-function threadClass(step: SheetStep, reached: boolean, dock: boolean) {
+function threadClass(reached: boolean, dock: boolean) {
   if (!dock)
     return cn(
       'absolute top-[17px] right-1/2 h-[2px] w-full',
       reached ? 'bg-primary' : 'bg-border',
     )
-  // The dock's thread: fine, clear of the icons, dotted before a step
-  // that can't be reached yet.
+  // The dock's track (« Chenille »): as tall as the rounds, from the
+  // previous one's centre to this one's, pale blue up to the step shown.
   return cn(
-    'absolute top-[17px] right-[calc(50%+21px)] w-[calc(100%-42px)] rounded-full',
-    reached ? 'h-[2px] bg-primary' : 'h-[2px] bg-border',
-    step.disabled &&
-      'h-0 border-t-2 border-dotted border-border bg-transparent',
+    'absolute top-0 right-1/2 h-[34px] w-full',
+    reached ? DOCK_PALE : DOCK_GREY,
   )
 }
 
@@ -174,11 +188,14 @@ function StepItem({
   }
   const { isCurrent, done } = state
   return (
-    <li className="relative flex min-w-0 flex-1 flex-col items-center">
+    <li
+      data-state={stepState(state, step)}
+      className="relative flex min-w-0 flex-1 flex-col items-center"
+    >
       {index > 0 && (
         <span
           aria-hidden
-          className={threadClass(step, index <= currentIndex, dock)}
+          className={threadClass(index <= currentIndex, dock)}
         />
       )}
       <button
@@ -196,13 +213,6 @@ function StepItem({
         }
       >
         {step.icon}
-        {dock && state.isCurrent && (
-          // The current step's mark (not ::after, the touch area's).
-          <span
-            aria-hidden
-            className="bg-primary absolute inset-x-[7px] bottom-0 h-[3px] rounded-full"
-          />
-        )}
       </button>
       <span
         aria-hidden
