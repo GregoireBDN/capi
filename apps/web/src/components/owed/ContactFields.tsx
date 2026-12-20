@@ -11,12 +11,14 @@ import { CHIP_CLASS } from '#/components/shared'
  */
 export function WordChips({
   id,
+  labelledBy,
   words,
   onChange,
   pending,
   onPendingChange,
 }: {
   id: string
+  labelledBy: string
   words: readonly string[]
   onChange: (words: string[]) => void
   /** What is typed and not yet a chip: kept by the form, saved too. */
@@ -47,7 +49,7 @@ export function WordChips({
           key={word}
           className={cn(
             CHIP_CLASS,
-            'bg-primary/12 text-primary inline-flex items-center gap-1 pr-1',
+            'bg-primary/12 text-primary hover:bg-primary/15 inline-flex items-center gap-1 pr-1',
           )}
         >
           {word}
@@ -67,6 +69,7 @@ export function WordChips({
       <input
         ref={input}
         id={id}
+        aria-labelledby={labelledBy}
         autoComplete="off"
         autoCapitalize="characters"
         enterKeyHint="done"
@@ -100,19 +103,17 @@ export function wordsToSave(words: readonly string[], pending: string) {
 const DAYS = Array.from({ length: 31 }, (_, i) => i + 1)
 
 /**
- * The usual day of the repayments (#1245): « Fin » (none, the end of the
- * month) then 1 to 31. `layout` « strip » scrolls sideways on one line,
- * « grid » shows the whole month at once (7 a row).
+ * The usual day of the repayments (#1245): 1 to 31 then « Fin » (none: the
+ * end of the month), one line that scrolls sideways, opened on the chosen
+ * day.
  */
 export function DayPicker({
   value,
   onChange,
-  layout,
   labelledBy,
 }: {
   value: number | null
   onChange: (day: number | null) => void
-  layout: 'strip' | 'grid'
   labelledBy: string
 }) {
   const [strip, setStrip] = useState<HTMLDivElement | null>(null)
@@ -121,8 +122,9 @@ export function DayPicker({
     if (!node || node === strip) return
     setStrip(node)
     const on = node.querySelector<HTMLElement>('[aria-checked=true]')
-    if (on && layout === 'strip')
-      node.scrollLeft = on.offsetLeft - node.clientWidth / 2 + on.clientWidth / 2
+    if (on)
+      node.scrollLeft =
+        on.offsetLeft - node.clientWidth / 2 + on.clientWidth / 2
   }
   const key = (day: number | null, label: string) => {
     const on = value === day
@@ -137,8 +139,7 @@ export function DayPicker({
         className={cn(
           'grid h-8 shrink-0 place-items-center rounded-full text-sm font-medium tabular-nums transition-colors outline-none',
           'focus-visible:ring-ring/85 focus-visible:ring-3',
-          layout === 'strip' ? 'min-w-8 px-2' : 'w-full',
-          day === null && layout === 'grid' && 'col-span-3',
+          'min-w-8 px-2',
           on
             ? 'key-primary'
             : 'bg-glass-fill hover:bg-foreground/10 text-foreground',
@@ -153,11 +154,7 @@ export function DayPicker({
       ref={ref}
       role="radiogroup"
       aria-labelledby={labelledBy}
-      className={cn(
-        layout === 'strip'
-          ? '-mx-3 flex gap-1.5 overflow-x-auto overscroll-x-contain px-3 pb-1 [scrollbar-width:none]'
-          : 'grid grid-cols-7 gap-1.5',
-      )}
+      className="-mx-3 flex gap-1.5 overflow-x-auto overscroll-x-contain px-3 pb-1 [scrollbar-width:none]"
     >
       {DAYS.map((day) => key(day, String(day)))}
       {key(null, 'Fin')}

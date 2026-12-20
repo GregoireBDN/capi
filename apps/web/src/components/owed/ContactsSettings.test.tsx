@@ -46,7 +46,7 @@ function archivedGroup() {
 async function open(name: RegExp) {
   const user = userEvent.setup()
   await user.click(await screen.findByRole('button', { name }))
-  await screen.findByRole('heading', { name: 'Modifier le contact' })
+  await screen.findByRole('heading', { name: 'Contact' })
   return user
 }
 
@@ -108,9 +108,6 @@ describe('ContactsSettings (#359, #440)', () => {
   it('keeps a contact with a history when « Supprimer » is refused, and archives them', async () => {
     renderWithClient(<ContactsSettings />)
     const user = await open(/Sam/)
-    expect(
-      screen.getByText(/qui a un historique s’archive/),
-    ).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Supprimer' }))
     await waitFor(() =>
@@ -123,9 +120,7 @@ describe('ContactsSettings (#359, #440)', () => {
     )
     expect(toast.success).not.toHaveBeenCalled()
     // Still there, the editor still open.
-    expect(
-      screen.getByRole('heading', { name: 'Modifier le contact' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Contact' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Archiver' }))
     await waitFor(() =>
@@ -141,6 +136,36 @@ describe('ContactsSettings (#359, #440)', () => {
       within(archived).getByRole('button', { name: /Sam/ }),
     ).toBeInTheDocument()
     expect(within(archived).getByText(/vous doit 30,00/)).toBeInTheDocument()
+  })
+
+  it('saves bank words typed as chips and the day tapped (#1245)', async () => {
+    contacts = [
+      { ...contact(SAM, 'Sam'), matchLabels: ['SAM'], repaymentDay: 5 },
+    ]
+    api.contactsControllerUpdate.mockImplementation(() =>
+      Promise.resolve(ok(contacts[0])),
+    )
+    renderWithClient(<ContactsSettings />)
+    const user = await open(/Sam/)
+    expect(screen.getByRole('radio', { name: 'Le 5' })).toBeChecked()
+    const words = screen.getByRole('textbox', { name: 'Virements' })
+    await user.type(words, 'S MARTIN{Enter}DUPONT, ')
+    await user.click(screen.getByRole('button', { name: 'Retirer SAM' }))
+    await user.type(words, 'LEA')
+    await user.click(screen.getByRole('radio', { name: 'Fin du mois' }))
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    await waitFor(() =>
+      expect(api.contactsControllerUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          path: { id: SAM },
+          body: {
+            name: 'Sam',
+            matchLabels: ['S MARTIN', 'DUPONT', 'LEA'],
+            repaymentDay: null,
+          },
+        }),
+      ),
+    )
   })
 
   it('deletes a contact never used', async () => {
