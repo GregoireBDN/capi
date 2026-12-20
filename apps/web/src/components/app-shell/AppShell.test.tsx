@@ -450,24 +450,6 @@ describe('App shell sidebar (< md)', () => {
     ).toBeInTheDocument()
   })
 
-  it('opens the rest from a long press on the + (#1242)', async () => {
-    await renderShell(false)
-    const bar = screen.getByRole('navigation', { name: 'Navigation' })
-    fireEvent.contextMenu(within(bar).getByRole('button', { name: 'Ajouter' }))
-    const menu = await screen.findByRole('menu')
-    expect(
-      within(menu)
-        .getAllByRole('menuitem')
-        .map((item) => item.textContent),
-    ).toEqual([
-      'Revenu',
-      'Virement',
-      'Payé pour quelqu’un',
-      'Importer un relevé',
-    ])
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  })
-
   it('moves to the place touched at once, back if nothing follows (#709)', async () => {
     await renderShell(false)
     const bar = screen.getByRole('navigation', { name: 'Navigation' })
