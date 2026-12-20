@@ -26,6 +26,13 @@ import {
   OwedStore,
 } from './owed-store'
 import { leftCents } from '#/common/receivable-state.rules'
+import { photoDates } from './contact-photos.service'
+
+/** What a contact shows beside its own row. */
+export interface ContactExtras {
+  links: Map<string, ContactLinkInfoDto>
+  photos: Map<string, Date>
+}
 
 /**
  * The people the owner shares expenses with (#359): listed with what is
@@ -45,9 +52,9 @@ export class ContactsService extends OwedStore {
       .from(contactsTable)
       .where(includeArchived ? undefined : isNull(contactsTable.archivedAt))
     const balances = await this.balances(this.db)
-    const links = await this.linked.linksOf(this.db)
+    const extras = await this.extrasOf(this.db)
     return byContactName(rows).map((row) =>
-      this.toContact(row, balances, links),
+      this.toContact(row, balances, extras),
     )
   }
 
@@ -57,7 +64,7 @@ export class ContactsService extends OwedStore {
     return this.toContact(
       row,
       await this.balances(this.db),
-      await this.linked.linksOf(this.db),
+      await this.extrasOf(this.db),
     )
   }
 
@@ -107,7 +114,7 @@ export class ContactsService extends OwedStore {
       return this.toContact(
         row,
         await this.balances(tx),
-        await this.linked.linksOf(tx),
+        await this.extrasOf(tx),
       )
     })
   }
@@ -150,10 +157,18 @@ export class ContactsService extends OwedStore {
     return result
   }
 
+  /** Their links to Capi users (#561) and when their photo changed (#1227). */
+  async extrasOf(executor: Executor): Promise<ContactExtras> {
+    return {
+      links: await this.linked.linksOf(executor),
+      photos: await photoDates(executor),
+    }
+  }
+
   toContact(
     row: typeof contactsTable.$inferSelect,
     balances: Map<string, { owedToMe: number; iOwe: number }>,
-    links: Map<string, ContactLinkInfoDto> = new Map(),
+    { links, photos }: Partial<ContactExtras> = {},
   ): ContactDto {
     const balance = balances.get(row.id)
     return {
@@ -165,7 +180,8 @@ export class ContactsService extends OwedStore {
       owedToMeCents: balance?.owedToMe ?? 0,
       iOweCents: balance?.iOwe ?? 0,
       alwaysPayAhead: row.alwaysPayAhead,
-      link: links.get(row.id) ?? null,
+      link: links?.get(row.id) ?? null,
+      photoAt: photos?.get(row.id) ?? null,
     }
   }
 

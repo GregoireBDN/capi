@@ -7,6 +7,7 @@ import { PageHeader, PageTile } from '#/components/app-shell'
 import { ROUTES } from '#/lib/routes'
 import { AutomaticCard } from './AutomaticCard'
 import { contactColor, initialsOf } from './ContactAvatar'
+import { contactPhotoQuery } from './contact-photo'
 import { FuelMonthSheet } from './FuelMonthSheet'
 import { useContactFuel } from './fuel-queries'
 import { LedgerCard } from './LedgerCard'
@@ -36,6 +37,11 @@ export function ContactOwedPage({ contactId }: { contactId: string }) {
   const [fuelOpen, setFuelOpen] = useState<string | null>(null)
   const fuel = useContactFuel(contactId)
   const [payingAhead, setPayingAhead] = useState(false)
+  // Their photo in the tile (#1227).
+  const photo =
+    useQuery(
+      contactPhotoQuery(detail.data?.contact ?? { id: '', photoAt: null }),
+    ).data ?? null
   const back = {
     label: 'Dépenses partagées',
     to: ROUTES.owed,
@@ -82,9 +88,17 @@ export function ContactOwedPage({ contactId }: { contactId: string }) {
         leading={
           <PageTile
             icon={
-              <span className="text-lg font-bold">
-                {initialsOf(contact.name)}
-              </span>
+              photo ? (
+                <img
+                  src={photo}
+                  alt=""
+                  className="absolute inset-0 size-full rounded-[inherit] object-cover"
+                />
+              ) : (
+                <span className="text-lg font-bold">
+                  {initialsOf(contact.name)}
+                </span>
+              )
             }
             color={contactColor(contact.name)}
             back

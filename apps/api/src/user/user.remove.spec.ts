@@ -31,6 +31,9 @@ const ROLLBACK = Symbol('rollback')
 
 /** Per-user tables this spec has no row in yet. */
 const STILL_EMPTY: string[] = [
+  // The demo gives no contact a photo (#1227); a photo goes with its contact
+  // (contact-photos.db.spec.ts) and its owner (owner.spec).
+  'contact_photos',
   // A document's row needs its file on disk (#789); the files themselves are
   // removed by `DocumentStorage.removeUser` (documents.http.spec.ts).
   'documents',
