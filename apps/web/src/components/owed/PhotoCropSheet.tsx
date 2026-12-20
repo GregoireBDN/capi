@@ -1,4 +1,4 @@
-import { Sheet, SheetContent, Slider, useIsMobile } from '@capi/ui'
+import { Button, Sheet, SheetContent, Slider, useIsMobile } from '@capi/ui'
 import { ZoomInIcon, ZoomOutIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { PointerEvent, WheelEvent } from 'react'
@@ -58,14 +58,9 @@ function Cropper({
   const gesture = useCropGesture(picture, { view, setView, scale })
   return (
     <>
-      <EditorHeader
-        title="Recadrer"
-        action={{
-          label: 'Garder la photo',
-          onClick: () => onDone(croppedJpeg(picture, crop)),
-        }}
-      />
-      <div className="flex flex-1 flex-col items-center justify-center gap-6 px-6 pb-10">
+      <EditorHeader title="Recadrer" />
+      <div className="flex flex-1 flex-col items-center gap-6 px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <div className="flex-1" />
         <div
           className="relative touch-none overflow-hidden rounded-3xl select-none"
           style={{ width: VIEW, height: VIEW }}
@@ -101,6 +96,15 @@ function Cropper({
           />
           <ZoomInIcon className="text-muted-foreground size-4" aria-hidden />
         </div>
+        <div className="flex-1" />
+        {/* At the bottom, under the thumb (the owner, 2026-12-20). */}
+        <Button
+          type="button"
+          className="w-full max-w-sm"
+          onClick={() => onDone(croppedJpeg(picture, crop))}
+        >
+          Valider
+        </Button>
       </div>
     </>
   )

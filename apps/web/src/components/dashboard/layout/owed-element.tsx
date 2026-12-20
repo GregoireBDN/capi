@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ArrowDownLeftIcon, ArrowUpRightIcon } from 'lucide-react'
 import type { DashboardWidgetDto, OwedContactRowDto } from '#/api/types.gen'
-import { owedSummaryQuery } from '#/components/owed'
+import { owedSummaryQuery, useContactPhoto } from '#/components/owed'
 import { formatSignedWholeEuros, formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { ElementCard, ElementTitle, Loading } from './element-card'
@@ -165,6 +165,8 @@ function topPeople(
 function PersonCard({ person }: { person: OwedPerson }) {
   const balance = person.toMe - person.iOwe
   const tone = balance >= 0 ? OWED_TONE.toMe : OWED_TONE.iOwe
+  // Their photo when they have one (#1227), else the initial in the tone.
+  const photo = useContactPhoto(person.name)
   return (
     <li>
       <Card className="min-w-0 gap-0 p-0">
@@ -176,11 +178,15 @@ function PersonCard({ person }: { person: OwedPerson }) {
           <span
             aria-hidden
             className={cn(
-              'grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold',
-              tone.badge,
+              'grid size-8 shrink-0 place-items-center overflow-hidden rounded-full text-xs font-semibold',
+              !photo && tone.badge,
             )}
           >
-            {person.name.charAt(0).toUpperCase()}
+            {photo ? (
+              <img src={photo} alt="" className="size-full object-cover" />
+            ) : (
+              person.name.charAt(0).toUpperCase()
+            )}
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate font-medium">{person.name}</span>
