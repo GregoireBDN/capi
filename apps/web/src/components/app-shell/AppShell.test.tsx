@@ -418,29 +418,54 @@ describe('App shell sidebar (< md)', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('opens « Ajouter » from the + with what can be added (#710)', async () => {
+  it('adds an expense from the +, its kind switch on top (#1242)', async () => {
     const ue = userEvent.setup()
     await renderShell(false)
     const bar = screen.getByRole('navigation', { name: 'Navigation' })
-    const plus = within(bar).getByRole('button', { name: 'Ajouter' })
-    expect(plus).toHaveAttribute('aria-expanded', 'false')
-    await ue.click(plus)
-    const sheet = await screen.findByRole('dialog', { name: 'Ajouter' })
+    await ue.click(within(bar).getByRole('button', { name: 'Ajouter' }))
+    const sheet = await screen.findByRole('dialog', {
+      name: 'Ajouter une dépense',
+    })
+    const kinds = within(sheet).getByRole('radiogroup', {
+      name: 'Type d’opération',
+    })
     expect(
-      within(sheet)
-        .getAllByRole('button')
-        .map((button) => button.textContent)
-        .filter((text) => text !== ''),
-    ).toEqual(
-      expect.arrayContaining([
-        'Dépense',
-        'Revenu',
-        'Virement',
-        'Payé pour quelqu’un',
-        'Importer un relevé',
-      ]),
-    )
-    expect(plus).toHaveAttribute('aria-expanded', 'true')
+      within(kinds)
+        .getAllByRole('radio')
+        .map((radio) => [
+          radio.getAttribute('aria-label'),
+          radio.getAttribute('aria-checked'),
+        ]),
+    ).toEqual([
+      ['Dépense', 'true'],
+      ['Revenu', 'false'],
+      ['Virement', 'false'],
+    ])
+    await ue.click(within(kinds).getByRole('radio', { name: 'Revenu' }))
+    expect(
+      within(kinds).getByRole('radio', { name: 'Revenu' }),
+    ).toHaveAttribute('aria-checked', 'true')
+    expect(
+      screen.getByRole('dialog', { name: 'Ajouter un revenu' }),
+    ).toBeInTheDocument()
+  })
+
+  it('opens the rest from a long press on the + (#1242)', async () => {
+    await renderShell(false)
+    const bar = screen.getByRole('navigation', { name: 'Navigation' })
+    fireEvent.contextMenu(within(bar).getByRole('button', { name: 'Ajouter' }))
+    const menu = await screen.findByRole('menu')
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent),
+    ).toEqual([
+      'Revenu',
+      'Virement',
+      'Payé pour quelqu’un',
+      'Importer un relevé',
+    ])
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('moves to the place touched at once, back if nothing follows (#709)', async () => {

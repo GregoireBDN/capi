@@ -83,6 +83,8 @@ function categoryStep(split: boolean, chosen: Category | null) {
 interface ManualStepsBarProps {
   stepRef: RefObject<HTMLHeadingElement | null>
   title: string
+  /** Adding from the « + » (#1242): the kind switch in the title's place. */
+  titleControl?: React.ReactNode
   step: Step
   shownSteps: readonly Step[]
   onSelect: (step: Step) => void
@@ -140,6 +142,7 @@ export function ManualStepsBar(props: ManualStepsBarProps) {
     <SheetBar
       titleRef={props.stepRef}
       title={props.title}
+      titleControl={props.titleControl}
       description={`Étape ${stepIndex + 1} sur ${shownSteps.length} : ${STEP_NAMES[step]}`}
       steps={
         <SheetSteps

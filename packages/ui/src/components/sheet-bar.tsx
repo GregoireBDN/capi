@@ -42,6 +42,11 @@ type SheetBarProps = Omit<React.ComponentProps<'div'>, 'title'> & {
    * keyboards and screen readers start from the top (never a field).
    */
   titleRef?: React.Ref<HTMLHeadingElement>
+  /**
+   * A control shown in the title's place (the add flow's kind switch,
+   * #1242); the title is then for screen readers only.
+   */
+  titleControl?: React.ReactNode
 }
 type SheetBarActionProps = Omit<
   React.ComponentProps<typeof Button>,
@@ -98,6 +103,7 @@ function SheetBar({
   action,
   steps,
   titleRef,
+  titleControl,
   className,
   ...props
 }: SheetBarProps) {
@@ -186,10 +192,16 @@ function SheetBar({
             'flex min-h-[40px] items-center',
             // Clear of the buttons.
             'mr-2',
+            titleControl !== undefined && 'sr-only',
           )}
         >
           <span className="line-clamp-2 min-w-0">{title}</span>
         </SheetTitle>
+        {titleControl !== undefined && (
+          <div className="mr-2 flex min-h-[40px] min-w-0 flex-1 items-center">
+            {titleControl}
+          </div>
+        )}
         {!stepped && action}
         {showsClose({ back: !!onBack, stepped, grabbed }) && (
           <SheetPrimitive.Close asChild>{close}</SheetPrimitive.Close>

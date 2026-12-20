@@ -1,18 +1,13 @@
 import { Link, useRouterState } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import {
-  LayoutGridIcon,
-  PlusIcon,
-  SettingsIcon,
-  UsersRoundIcon,
-} from 'lucide-react'
-import { TabBar, TabBarAction, TabBarLink } from '@capi/ui'
+import { LayoutGridIcon, SettingsIcon, UsersRoundIcon } from 'lucide-react'
+import { TabBar, TabBarLink } from '@capi/ui'
 import { isAdminAccount } from '#/lib/admin-account'
 import { useAuth } from '#/lib/auth-context'
 import { useReviewCount } from '#/lib/review-count'
 import { ROUTES } from '#/lib/routes'
 import { useTodos } from '#/components/todos'
-import { AddSheet } from './AddSheet'
+import { AddButton } from './AddButton'
 import { PHONE_TABS, carriedMonth, currentPhoneTab } from './nav-items'
 import type { NavItem } from './nav-items'
 
@@ -25,13 +20,13 @@ import type { NavItem } from './nav-items'
  * other page as a tile (`MenuPage`). From `md` up the sidebar is the
  * navigation (`AppSidebar`).
  *
- * The « + » opens « Ajouter » (`AddSheet`, #710): what to add, as tiles.
+ * The « + » adds an expense at once, its long press the rest (`AddButton`,
+ * #1242).
  */
 export function AppTabBar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const search = useRouterState({ select: (s) => s.location.search })
   const reviewCount = useReviewCount()
-  const [adding, setAdding] = useState(false)
   // The place just touched moves at once, on the finger's touch, not when
   // the next page has rendered: the dot and the lift run before the page's
   // work, never under it. Back to the address once it changes (or after a
@@ -99,29 +94,21 @@ export function AppTabBar() {
   const before = PHONE_TABS.slice(0, 2)
   const after = PHONE_TABS.slice(2)
   return (
-    <>
-      <TabBar aria-label="Navigation" className="md:hidden">
-        {before.map(tab)}
-        <TabBarAction
-          icon={<PlusIcon aria-hidden />}
-          label="Ajouter"
-          aria-expanded={adding}
-          onClick={() => setAdding(true)}
-        />
-        {after.map(tab)}
-        <TabBarLink
-          asChild
-          icon={<LayoutGridIcon aria-hidden />}
-          label="Menu"
-          count={waiting}
-          countLabel="à faire"
-          active={current === ROUTES.menu}
-          onPointerDown={() => setTouched(ROUTES.menu)}
-        >
-          <Link to={ROUTES.menu} />
-        </TabBarLink>
-      </TabBar>
-      <AddSheet open={adding} onOpenChange={setAdding} />
-    </>
+    <TabBar aria-label="Navigation" className="md:hidden">
+      {before.map(tab)}
+      <AddButton />
+      {after.map(tab)}
+      <TabBarLink
+        asChild
+        icon={<LayoutGridIcon aria-hidden />}
+        label="Menu"
+        count={waiting}
+        countLabel="à faire"
+        active={current === ROUTES.menu}
+        onPointerDown={() => setTouched(ROUTES.menu)}
+      >
+        <Link to={ROUTES.menu} />
+      </TabBarLink>
+    </TabBar>
   )
 }
