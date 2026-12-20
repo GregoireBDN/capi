@@ -1,6 +1,7 @@
 import { Sheet, SheetContent, Slider, useIsMobile } from '@capi/ui'
 import { ZoomInIcon, ZoomOutIcon } from 'lucide-react'
-import { useRef, useState, type PointerEvent, type WheelEvent } from 'react'
+import { useRef, useState } from 'react'
+import type { PointerEvent, WheelEvent } from 'react'
 import {
   editorSide,
   EditorHeader,
@@ -54,7 +55,7 @@ function Cropper({
   const [view, setView] = useState<View>({ zoom: 1, offsetX: 0, offsetY: 0 })
   const crop = cropOf(sizeOf(picture), view)
   const scale = VIEW / crop.size
-  const gesture = useCropGesture(picture, view, setView, scale)
+  const gesture = useCropGesture(picture, { view, setView, scale })
   return (
     <>
       <EditorHeader
@@ -85,7 +86,7 @@ function Cropper({
           {/* The disc it becomes; outside it, the picture dimmed. */}
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-0 rounded-full shadow-[0_0_0_200px_rgb(0_0_0/0.45)] ring-2 ring-white/80"
+            className="pointer-events-none absolute inset-0 rounded-full shadow-[0_0_0_200px_rgb(0_0_0/0.55)] ring-2 ring-white/80"
           />
         </div>
         <div className="flex w-full max-w-[272px] items-center gap-3">
@@ -108,9 +109,16 @@ function Cropper({
 /** One finger moves the picture, two zoom it, the wheel zooms it. */
 function useCropGesture(
   picture: HTMLImageElement,
-  view: View,
-  setView: (update: (view: View) => View) => void,
-  scale: number,
+  {
+    view,
+    setView,
+    scale,
+  }: {
+    view: View
+    setView: (update: (view: View) => View) => void
+    /** CSS pixels per picture pixel. */
+    scale: number
+  },
 ) {
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const pinch = useRef<number | null>(null)

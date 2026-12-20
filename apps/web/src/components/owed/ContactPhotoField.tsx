@@ -1,7 +1,8 @@
 import { cn } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { CameraIcon, XIcon } from 'lucide-react'
-import { useRef, useState, type ChangeEvent, type ReactNode } from 'react'
+import { useState } from 'react'
+import type { ChangeEvent, ReactNode } from 'react'
 import { toast } from 'sonner'
 import type { ContactDto } from '#/api/types.gen'
 import { ContactAvatar } from './ContactAvatar'
@@ -29,9 +30,8 @@ export function useShownPhoto(
  * Picking a picture (the phone offers the camera and the library), then
  * cutting its square: `input` goes on a file input, `sheet` beside it.
  */
-export function useCropFlow(onCropped: (jpeg: string) => void) {
+export function useCropFlow(onCropped: (jpeg: string) => void, label: string) {
   const [picture, setPicture] = useState<HTMLImageElement | null>(null)
-  const ref = useRef<HTMLInputElement>(null)
   const onChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
@@ -43,12 +43,10 @@ export function useCropFlow(onCropped: (jpeg: string) => void) {
     }
   }
   return {
-    /** Opens the picker from a menu item. */
-    open: () => ref.current?.click(),
     input: (
       <input
-        ref={ref}
         type="file"
+        aria-label={label}
         accept="image/*"
         className="sr-only"
         onChange={(event) => void onChange(event)}
@@ -84,13 +82,13 @@ export function PhotoDisc({
   className?: string
   discClassName?: string
 }) {
-  const flow = useCropFlow(onChange)
+  const flow = useCropFlow(
+    onChange,
+    photo ? 'Changer la photo' : 'Ajouter une photo',
+  )
   return (
     <span className={cn('relative inline-flex', className)}>
-      <label
-        aria-label={photo ? 'Changer la photo' : 'Ajouter une photo'}
-        className="focus-within:ring-ring/50 cursor-pointer rounded-full focus-within:ring-[3px]"
-      >
+      <label className="focus-within:ring-ring/50 cursor-pointer rounded-full focus-within:ring-[3px]">
         <ContactAvatar
           name={name || '?'}
           photo={photo}
@@ -143,45 +141,5 @@ function Badge({
     >
       {children}
     </span>
-  )
-}
-
-/** Variant C (#1227 mockups): a « Photo » row, small disc and two keys. */
-export function PhotoRow({
-  name,
-  photo,
-  onChange,
-}: {
-  name: string
-  photo: string | null
-  onChange: (photo: string | null) => void
-}) {
-  const flow = useCropFlow(onChange)
-  const key =
-    'field-fill inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-medium'
-  return (
-    <div className="flex items-center gap-3">
-      <ContactAvatar
-        name={name || '?'}
-        photo={photo}
-        className="size-12 text-base"
-      />
-      <label className={cn(key, 'cursor-pointer')}>
-        <CameraIcon className="text-primary size-4" aria-hidden />
-        {photo ? 'Changer la photo' : 'Ajouter une photo'}
-        {flow.input}
-      </label>
-      {photo && (
-        <button
-          type="button"
-          aria-label="Retirer la photo"
-          className={cn(key, 'px-3')}
-          onClick={() => onChange(null)}
-        >
-          <XIcon className="size-4" aria-hidden />
-        </button>
-      )}
-      {flow.sheet}
-    </div>
   )
 }

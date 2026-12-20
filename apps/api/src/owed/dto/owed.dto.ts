@@ -9,7 +9,6 @@ import {
   type ReceivableOrigin,
 } from '#/database/schema/domain-enums'
 import {
-  ContactLinkInfoDto,
   IncomingLinkDto,
   PendingClaimDto,
   SharedClaimInfoDto,

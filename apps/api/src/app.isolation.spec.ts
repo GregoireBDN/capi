@@ -934,6 +934,14 @@ async function seedMissingRows(tx: Tx, userId: string) {
     fromContactId: contact.id,
     toEmail: `friend-of-${userId}@capi.test`,
   })
+  // A photo on every contact (#1227).
+  const contacts = await tx
+    .select({ id: schema.contactsTable.id })
+    .from(schema.contactsTable)
+    .where(sql`${schema.contactsTable.userId} = ${userId}`)
+  await tx
+    .insert(schema.contactPhotosTable)
+    .values(contacts.map((c) => ({ contactId: c.id, image: '/9j/AAAA' })))
   // A charge the contact pays every month (#1027).
   await tx.insert(schema.contactChargesTable).values({
     contactId: contact.id,

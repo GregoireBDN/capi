@@ -1,14 +1,13 @@
 import { Skeleton } from '@capi/ui'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { CameraIcon, Link2Icon, ReceiptTextIcon } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { Link2Icon, ReceiptTextIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { ContactOwedDto, ReceivableDto } from '#/api/types.gen'
 import { PageHeader, PageTile } from '#/components/app-shell'
 import { ROUTES } from '#/lib/routes'
 import { AutomaticCard } from './AutomaticCard'
 import { contactColor, initialsOf } from './ContactAvatar'
-import { contactPhotoQuery, setContactPhoto } from './contact-photo'
-import { useCropFlow } from './ContactPhotoField'
+import { contactPhotoQuery } from './contact-photo'
 import { FuelMonthSheet } from './FuelMonthSheet'
 import { useContactFuel } from './fuel-queries'
 import { LedgerCard } from './LedgerCard'
@@ -17,7 +16,7 @@ import { PayAheadSheet } from './PayAheadSheet'
 import { PaidForMeSheet } from './PaidForMeSheet'
 import { PendingClaimSheet } from './PendingClaim'
 import { PersonSummary } from './PersonSummary'
-import { afterOwedChanged, contactOwedQuery, owedErrorMessage } from './queries'
+import { contactOwedQuery, owedErrorMessage } from './queries'
 import { ReceivableSheet } from './ReceivableSheet'
 import { SharedMonthlyCard } from './SharedMonthlyCard'
 
@@ -43,14 +42,6 @@ export function ContactOwedPage({ contactId }: { contactId: string }) {
     useQuery(
       contactPhotoQuery(detail.data?.contact ?? { id: '', photoAt: null }),
     ).data ?? null
-  // TEMPORARY (#1227 mockups, direction B): the photo from the page's menu.
-  const queryClient = useQueryClient()
-  const photoFlow = useCropFlow(
-    (jpeg) =>
-      void setContactPhoto(contactId, jpeg).then(() =>
-        afterOwedChanged(queryClient),
-      ),
-  )
   const back = {
     label: 'Dépenses partagées',
     to: ROUTES.owed,
@@ -114,16 +105,6 @@ export function ContactOwedPage({ contactId }: { contactId: string }) {
           />
         }
         actions={[
-          ...(typeof window !== 'undefined' &&
-          localStorage.getItem('maquette-1227') === 'b'
-            ? [
-                {
-                  label: photo ? 'Changer la photo' : 'Ajouter une photo',
-                  icon: <CameraIcon />,
-                  onSelect: photoFlow.open,
-                },
-              ]
-            : []),
           {
             label: 'Quelqu’un a payé pour moi',
             icon: <ReceiptTextIcon />,
@@ -140,8 +121,6 @@ export function ContactOwedPage({ contactId }: { contactId: string }) {
             : []),
         ]}
       />
-      {photoFlow.input}
-      {photoFlow.sheet}
       <LinkStatus contact={contact} />
       <PersonSummary data={data} onPayAhead={() => setPayingAhead(true)} />
       <LedgerCard

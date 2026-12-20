@@ -33,8 +33,16 @@ import {
 import { formatCents } from '#/lib/money'
 import { ContactAvatar } from './ContactAvatar'
 import { removeContactPhoto, setContactPhoto } from './contact-photo'
-import { PhotoDisc, type PhotoDraft, useShownPhoto } from './ContactPhotoField'
-
+import { PhotoDisc, useShownPhoto } from './ContactPhotoField'
+import type { PhotoDraft } from './ContactPhotoField'
+import {
+  afterOwedChanged,
+  contactsQuery,
+  createContact,
+  owedErrorMessage,
+  removeContact,
+  updateContact,
+} from './queries'
 
 /**
  * Réglages › Contacts (#359): the people money is shared with, created on

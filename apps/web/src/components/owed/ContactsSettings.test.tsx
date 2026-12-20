@@ -10,6 +10,9 @@ const api = vi.hoisted(() => ({
   contactsControllerUpdate: vi.fn(),
   contactsControllerRemove: vi.fn(),
   contactsControllerCreate: vi.fn(),
+  contactPhotosControllerGet: vi.fn(),
+  contactPhotosControllerSet: vi.fn(),
+  contactPhotosControllerRemove: vi.fn(),
 }))
 const toast = vi.hoisted(() =>
   Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
@@ -154,5 +157,29 @@ describe('ContactsSettings (#359, #440)', () => {
     )
     expect(screen.getByRole('button', { name: /Sam/ })).toBeInTheDocument()
     expect(api.contactsControllerUpdate).not.toHaveBeenCalled()
+  })
+
+  it('shows a contact’s photo and removes it on « Enregistrer » (#1227)', async () => {
+    const photo = 'data:image/jpeg;base64,/9j/AAAA'
+    contacts = [{ ...contact(SAM, 'Sam'), photoAt: '2026-12-20T08:00:00.000Z' }]
+    api.contactPhotosControllerGet.mockResolvedValue(ok({ image: photo }))
+    api.contactPhotosControllerRemove.mockResolvedValue(ok(undefined))
+    const { container } = renderWithClient(<ContactsSettings />)
+    await waitFor(() =>
+      expect(container.querySelector(`img[src="${photo}"]`)).not.toBeNull(),
+    )
+    const user = await open(/Sam/)
+    await user.click(
+      await screen.findByRole('button', { name: 'Retirer la photo' }),
+    )
+    expect(screen.getByLabelText('Ajouter une photo')).toBeInTheDocument()
+    expect(api.contactPhotosControllerRemove).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    await waitFor(() =>
+      expect(api.contactPhotosControllerRemove).toHaveBeenCalledWith(
+        expect.objectContaining({ path: { id: SAM } }),
+      ),
+    )
+    expect(api.contactPhotosControllerSet).not.toHaveBeenCalled()
   })
 })
