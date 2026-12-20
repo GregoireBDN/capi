@@ -9,6 +9,7 @@ import {
   STEPS,
 } from './manual-steps'
 import type { Step } from './manual-steps'
+import { useKindSwitch } from './ManualKindSwitch'
 import { ManualStepsBar } from './ManualSheetBar'
 import type { ManualStepsView } from './ManualSteps'
 
@@ -102,6 +103,12 @@ export function ManualEditorBar<TDetour extends string>({
   const { step, setStep, detour, setDetour } = flow
   const { item, split, amountError, amountText, allowNoCategory } = view
   const editing = item !== undefined
+  const kindSwitch = useKindSwitch({
+    adding: !editing,
+    step,
+    kind,
+    onChange: view.on.changeKind,
+  })
   const bank = item !== undefined && !item.manual
   if (detour) {
     return (
@@ -131,6 +138,7 @@ export function ManualEditorBar<TDetour extends string>({
     <ManualStepsBar
       stepRef={bar.stepRef}
       title={sheetTitle(kind, { editing, bank })}
+      titleControl={kindSwitch}
       step={shownStep}
       shownSteps={shownSteps}
       onSelect={(key) => {
