@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1839, "lines": 274281 },
+  "sources": { "files": 1836, "lines": 273953 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -307,7 +307,7 @@
       "apps/api/src/owed/linked/linked.service.ts": 600,
       "apps/api/src/envelopes/envelopes.service.ts": 546,
       "apps/web/src/components/crypto/AddCryptoSheet.tsx": 587,
-      "apps/web/src/components/crypto/WalletAccount.tsx": 529,
+      "apps/web/src/components/crypto/WalletAccount.tsx": 527,
       "apps/api/src/transactions/transactions.service.ts": 540,
       "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 592,
       "apps/api/src/auth/auth.service.ts": 568,
@@ -1417,8 +1417,9 @@
   "unused": {
     "files": { "count": 0, "list": [] },
     "exports": {
-      "count": 23,
+      "count": 16,
       "list": [
+        "apps/api/src/capture/dto/phone-capture.dto.ts: PHONE_SOURCES",
         "apps/api/src/database/demo/demo-gift-card.ts: seedDemoGiftCard",
         "apps/api/src/imports/commit-writes.ts: reconcileManual",
         "apps/api/src/imports/commit-writes.ts: refileUnlinked",
@@ -1427,14 +1428,6 @@
         "apps/api/src/imports/reconcile/manual-match.ts: CLOSE_AMOUNT_MIN_CENTS",
         "apps/api/src/imports/reconcile/manual-match.ts: CLOSE_AMOUNT_SHARE",
         "apps/api/src/imports/reconcile/manual-match.ts: amountFit",
-        "apps/web/src/components/access/access-labels.ts: formatDayTime",
-        "apps/web/src/components/capture/queries.ts: captureKeys",
-        "apps/web/src/components/import/format.ts: sourceLabel",
-        "apps/web/src/components/import/manual-match.tsx: RowMatchNote",
-        "apps/web/src/components/import/manual-match.tsx: matchReasonFr",
-        "apps/web/src/components/import/preview-parts.tsx: LINE_KIND",
-        "apps/web/src/components/import/preview-parts.tsx: RowLabel",
-        "apps/web/src/components/todos/TodoList.tsx: formatMonthName",
         "deploy/preview-panel/server.mjs: clientAddress",
         "deploy/preview-panel/server.mjs: fixLink",
         "deploy/preview-panel/server.mjs: looksOf",
@@ -2012,6 +2005,6 @@
       "packages/ui/src/components/tab-bar.tsx": 1
     }
   },
-  "updatedOn": "2026-12-19",
-  "updatedAt": "a154f45"
+  "updatedOn": "2026-12-20",
+  "updatedAt": "017a5ee"
 }

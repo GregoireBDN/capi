@@ -37,7 +37,7 @@ import { forecastQuery } from './queries'
 import { useForecastThreshold } from './threshold'
 
 /** Warning shown when the projection goes under the threshold. */
-export function BelowThresholdAlert({ forecast }: { forecast: ForecastDto }) {
+function BelowThresholdAlert({ forecast }: { forecast: ForecastDto }) {
   const below = forecast.belowThreshold
   if (!below) return null
   return (

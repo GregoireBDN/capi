@@ -17,7 +17,6 @@ export {
   useInShell,
   usePageActionsSlot,
   usePageMonthSlot,
-  usePageTitleEndSlot,
   useRegisterPageAction,
   useSetPageActionsSlot,
   useSetPageMonthSlot,

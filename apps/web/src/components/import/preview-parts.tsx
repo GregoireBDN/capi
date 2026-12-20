@@ -20,12 +20,11 @@ import { ROUTES } from '#/lib/routes'
 import { CategoryField } from '#/components/categories'
 import { formatDate } from './format'
 import { monthOf } from '#/lib/calendar'
-import { ManualMatchNote } from './manual-match'
 
 /** The four kinds of lines of a preview (#433), each with its colours. */
 export type LineKind = 'invalid' | 'conflict' | 'new' | 'duplicate'
 
-export const LINE_KIND: Record<
+const LINE_KIND: Record<
   LineKind,
   { icon: typeof PlusIcon; tint: string; text: string; solid: string }
 > = {
@@ -78,20 +77,6 @@ export function FixedBadge() {
     <Badge variant="secondary" outline>
       Corrigée
     </Badge>
-  )
-}
-
-export function RowLabel({ row }: { row: ImportPreviewRowDto }) {
-  return (
-    <div className="min-w-0">
-      <p className="truncate font-medium" title={row.rawLabel}>
-        {row.rawLabel}
-      </p>
-      {row.merchant && (
-        <p className="text-muted-foreground truncate text-xs">{row.merchant}</p>
-      )}
-      <ManualMatchNote row={row} />
-    </div>
   )
 }
 

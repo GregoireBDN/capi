@@ -1,8 +1,7 @@
-import { Meter, SplitBar } from '@capi/ui'
+import { Meter } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { WalletIcon } from 'lucide-react'
 import { categoryIconComponent } from '#/components/categories'
-import { formatWholeEuros } from '#/lib/money'
 import { envelopeColor, FREE_COLOR } from './format'
 
 type Size = 'sm' | 'md' | 'lg'
@@ -77,46 +76,6 @@ export function FreeAvatar({
 
 /** Stripes of « libre » (and of what is missing). */
 export const HATCHED = `repeating-linear-gradient(135deg, color-mix(in srgb, ${FREE_COLOR} 45%, transparent) 0 3px, transparent 3px 6px)`
-
-export interface BarSegment {
-  id: string
-  label: string
-  cents: number
-  color: string
-  /** « Libre »: hatched. */
-  hatched?: boolean
-}
-
-/**
- * One stacked bar (#428, « A. Barre et liste »): each envelope in its
- * colour, then « libre » hatched (`@capi/ui` `SplitBar`, #1102). Negative
- * parts are left out.
- */
-export function EnvelopeBar({
-  segments,
-  tall = false,
-  className,
-}: {
-  segments: readonly BarSegment[]
-  tall?: boolean
-  className?: string
-}) {
-  const shown = segments.filter((segment) => segment.cents > 0)
-  return (
-    <SplitBar
-      label={shown
-        .map((s) => `${s.label} ${formatWholeEuros(s.cents)}`)
-        .join(', ')}
-      className={cn(tall ? 'h-4' : 'h-2.5', className)}
-      parts={shown.map((segment) => ({
-        key: segment.id,
-        value: segment.cents,
-        color: segment.hatched ? FREE_COLOR : segment.color,
-        fill: segment.hatched ? 'hatch' : 'solid',
-      }))}
-    />
-  )
-}
 
 /** A thin gauge in the envelope's colour, over its target (#428). */
 export function Gauge({

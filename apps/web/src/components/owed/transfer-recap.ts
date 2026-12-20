@@ -20,7 +20,7 @@ export interface RecapLine {
 }
 
 /** A line of what was left before the start: + they owe, − he owes. */
-export interface BeforeLine extends RecapLine {
+interface BeforeLine extends RecapLine {
   sign: 1 | -1
 }
 
@@ -208,7 +208,7 @@ const total = (lines: readonly RecapLine[]) =>
  * Where the refund starts by default: the oldest expense still open, so
  * every line still owed shows; null when nothing is open.
  */
-export function defaultFrom(data: Sides): string | null {
+function defaultFrom(data: Sides): string | null {
   const open = [...data.owedToMe.open, ...data.iOwe.open].filter(
     (item) => item.leftCents > 0,
   )
