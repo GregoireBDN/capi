@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1836, "lines": 273953 },
+  "sources": { "files": 1837, "lines": 273933 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -349,7 +349,7 @@
       "apps/api/src/month-close/dto/month-close.dto.ts": 565,
       "packages/ui/src/components/chart/cartesian.tsx": 458,
       "apps/api/src/transactions/manual-transactions.service.ts": 481,
-      "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx": 595,
+      "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx": 576,
       "apps/web/src/components/subscriptions/RecurringEditor.tsx": 545,
       "packages/ui/src/components/dropdown-menu.tsx": 517,
       "apps/api/src/payslips/payslips.service.ts": 592,
@@ -366,7 +366,7 @@
       "apps/api/src/auth/second-factor/second-factor.service.ts": 545,
       "apps/api/src/payslips/dto/payslip.dto.ts": 546,
       "apps/api/src/integrity/integrity.service.ts": 542,
-      "apps/web/src/components/subscriptions/AddSubscriptionSheet.tsx": 493,
+      "apps/web/src/components/subscriptions/AddSubscriptionSheet.tsx": 478,
       "apps/api/src/documents/documents.service.ts": 533,
       "apps/web/src/components/transactions/TransactionFilters.tsx": 509,
       "apps/web/src/components/payslips/PayslipEditor.tsx": 491,
@@ -403,7 +403,6 @@
       "apps/web/src/components/transactions/use-transaction-actions.ts": 422,
       "packages/ui/src/components/button.tsx": 436,
       "apps/mcp/src/tools/investments.ts": 427,
-      "apps/web/src/components/subscriptions/AddPrepaidSheet.tsx": 423,
       "apps/api/src/auth/auth.controller.ts": 422,
       "apps/api/src/common/labels/label.ts": 422,
       "apps/web/src/components/month-close/MonthReport.tsx": 409,
@@ -416,7 +415,7 @@
   },
   "functions": {
     "long": {
-      "count": 111,
+      "count": 110,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           174
@@ -598,7 +597,7 @@
         ],
         "apps/web/src/components/drive/DrivePicker.tsx useDrivePicker": [142],
         "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx CreateEnvelopeSheet": [
-          521
+          506
         ],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
           492
@@ -627,11 +626,8 @@
         "apps/web/src/components/shared-budget/SharedLineSheet.tsx LineContent": [
           321
         ],
-        "apps/web/src/components/subscriptions/AddPrepaidSheet.tsx AddPrepaidSheet": [
-          314
-        ],
         "apps/web/src/components/subscriptions/AddSubscriptionSheet.tsx AddSubscriptionSheet": [
-          341
+          330
         ],
         "apps/web/src/components/subscriptions/RecurringEditor.tsx RecurringEditor": [
           465
@@ -1136,7 +1132,7 @@
           16
         ],
         "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx CreateEnvelopeSheet": [
-          61
+          60
         ],
         "apps/web/src/components/envelopes/EnvelopeEditor.tsx EnvelopeEditor": [
           17
@@ -1180,10 +1176,10 @@
         "apps/web/src/components/rules/rule-form.ts amountFieldsOf": [20],
         "apps/web/src/components/security/SecurityPage.tsx SecurityPage": [30],
         "apps/web/src/components/subscriptions/AddPrepaidSheet.tsx AddPrepaidSheet": [
-          19
+          18
         ],
         "apps/web/src/components/subscriptions/AddSubscriptionSheet.tsx AddSubscriptionSheet": [
-          35
+          34
         ],
         "apps/web/src/components/subscriptions/EndRecurringSheet.tsx EndRecurringSheet": [
           21
@@ -2006,5 +2002,5 @@
     }
   },
   "updatedOn": "2026-12-20",
-  "updatedAt": "017a5ee"
+  "updatedAt": "70de598"
 }

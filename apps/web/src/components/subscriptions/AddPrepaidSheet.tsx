@@ -1,18 +1,13 @@
 import {
   cn,
-  Dialog,
-  DialogContent,
   Field,
   FieldError,
   FieldLabel,
   Input,
-  Sheet,
   SheetBar,
   SheetBarAction,
-  SheetContent,
   SheetSteps,
   Skeleton,
-  useIsMobile,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -43,6 +38,7 @@ import {
   recurringErrorMessage,
   undoablePrepaidToast,
 } from './queries'
+import { StepFrame, StepFrameBody } from '#/components/sheets'
 
 const NAME_MAX = 255
 const STEP_COUNT = 3
@@ -116,7 +112,6 @@ export function AddPrepaidSheet({
   onOpenChange: (open: boolean) => void
   today: string
 }) {
-  const isMobile = useIsMobile()
   const queryClient = useQueryClient()
   const id = useId()
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -386,38 +381,19 @@ export function AddPrepaidSheet({
           />
         }
       />
-      <div
-        data-sheet-scroll=""
-        className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pb-4 pt-4"
-      >
-        {/* The screen's question, on a line of its own. */}
-        <h3
-          ref={headingRef}
-          tabIndex={-1}
-          className="pb-3 text-lg leading-snug font-semibold outline-none"
-        >
-          {title}
-        </h3>
+      <StepFrameBody title={title} headingRef={headingRef}>
         {body}
-      </div>
+      </StepFrameBody>
     </form>
   )
 
-  return isMobile ? (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="screen">{content}</SheetContent>
-    </Sheet>
-  ) : (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="flex h-[min(40rem,calc(100svh-2rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg"
-        onOpenAutoFocus={(event) => {
-          event.preventDefault()
-          headingRef.current?.focus()
-        }}
-      >
-        {content}
-      </DialogContent>
-    </Dialog>
+  return (
+    <StepFrame
+      open={open}
+      onOpenChange={onOpenChange}
+      focus={() => headingRef.current?.focus()}
+    >
+      {content}
+    </StepFrame>
   )
 }

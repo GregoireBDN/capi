@@ -1,17 +1,9 @@
-import {
-  Dialog,
-  DialogContent,
-  Sheet,
-  SheetBar,
-  SheetBarAction,
-  SheetContent,
-  SheetSteps,
-  useIsMobile,
-} from '@capi/ui'
+import { SheetBar, SheetBarAction, SheetSteps } from '@capi/ui'
 import type { SheetStepsProps } from '@capi/ui'
 import { ChevronRightIcon } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
+import { StepFrame, StepFrameBody } from '#/components/sheets'
 
 /**
  * The frame of a stepped flow (#329, like « Ajouter » on Crypto): a bottom
@@ -49,7 +41,6 @@ export function StepDialog({
   action?: ReactNode
   children: ReactNode
 }) {
-  const isMobile = useIsMobile()
   const headingRef = useRef<HTMLHeadingElement>(null)
 
   // Each screen starts at its question, for screen readers and keyboards.
@@ -78,12 +69,7 @@ export function StepDialog({
         }
         onBack={onBack}
       />
-      <div
-        data-sheet-scroll=""
-        className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pb-4 pt-4"
-      >
-        {children}
-      </div>
+      <StepFrameBody>{children}</StepFrameBody>
       {action && (
         <div className="flex shrink-0 gap-2 px-4 py-3 group-data-keyboard-open/sheet:hidden">
           {action}
@@ -92,29 +78,15 @@ export function StepDialog({
     </div>
   )
 
-  return isMobile ? (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="screen"
-        onOpenAutoFocus={(event) => {
-          event.preventDefault()
-          headingRef.current?.focus()
-        }}
-      >
-        {content}
-      </SheetContent>
-    </Sheet>
-  ) : (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="flex max-h-[min(44rem,calc(100svh-2rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
-        onOpenAutoFocus={(event) => {
-          event.preventDefault()
-          headingRef.current?.focus()
-        }}
-      >
-        {content}
-      </DialogContent>
-    </Dialog>
+  return (
+    <StepFrame
+      open={open}
+      onOpenChange={onOpenChange}
+      focus={() => headingRef.current?.focus()}
+      focusOnPhone
+      size="max-h-[min(44rem,calc(100svh-2rem))] sm:max-w-xl"
+    >
+      {content}
+    </StepFrame>
   )
 }
