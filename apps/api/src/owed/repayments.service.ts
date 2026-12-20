@@ -22,7 +22,6 @@ import type {
 import { RepaymentOptionsDto } from './dto/repayment-options.dto'
 import { MIRRORED_PAYMENT_MESSAGE } from './linked/linked.service'
 import { giveWayToRepayment } from './linked/linked-settled'
-import { OFFSET_PAYMENT_MESSAGE } from './offsets.service'
 import {
   type Executor,
   type Line,
@@ -170,7 +169,6 @@ export class RepaymentsService extends OwedStore {
           paidOn: p.paidOn,
           note: p.note,
           label: line?.label ?? null,
-          offsetId: null,
           mirrored: false,
         })),
         linkedCents: linked,
@@ -180,24 +178,15 @@ export class RepaymentsService extends OwedStore {
     return result
   }
 
-  /**
-   * Unlinks a repayment (undo). One side of an offset is undone with the
-   * offset only (409, `deleteOffset`).
-   */
+  /** Unlinks a repayment (undo). */
   async deletePayment(id: string): Promise<void> {
     const [payment] = await this.db
-      .select({
-        offsetId: receivablePaymentsTable.offsetId,
-        mirrored: receivablePaymentsTable.mirrored,
-      })
+      .select({ mirrored: receivablePaymentsTable.mirrored })
       .from(receivablePaymentsTable)
       .where(eq(receivablePaymentsTable.id, id))
     if (!payment) throw new NotFoundException('Payment not found')
     if (payment.mirrored) {
       throw new ConflictException(MIRRORED_PAYMENT_MESSAGE)
-    }
-    if (payment.offsetId !== null) {
-      throw new ConflictException(OFFSET_PAYMENT_MESSAGE)
     }
     await this.db
       .delete(receivablePaymentsTable)

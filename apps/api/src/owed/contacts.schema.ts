@@ -49,12 +49,6 @@ export const contactsTable = pgTable(
     /** Usual day of the month their repayments arrive (forecast). */
     repaymentDay: smallint('repayment_day'),
     /**
-     * « Toujours compenser » (#484): when they owe the owner and he owes
-     * them, the two are offset as soon as a new item makes it so, without
-     * asking.
-     */
-    alwaysOffset: boolean('always_offset').notNull().default(false),
-    /**
      * « Toujours régler d'avance » (#1070): money in from them, linked to
      * nothing, repays what they owe, then pays their shared charges to come
      * ahead, without asking.

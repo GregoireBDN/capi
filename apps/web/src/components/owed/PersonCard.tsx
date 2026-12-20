@@ -3,8 +3,8 @@ import { PersonLink } from './PersonRow'
 
 /**
  * One person of « Dépenses partagées » in a card of their own (the owner,
- * 2026-12-18: « chacun sa carte », no bar, no « Compenser » here): their
- * row to their page, where offsetting is done.
+ * 2026-12-18: « chacun sa carte », no bar): their row to their page.
+ * Nothing to offset: the refund counts everything entered (#1230).
  */
 export function PersonCard({ person }: { person: PersonLine }) {
   return (

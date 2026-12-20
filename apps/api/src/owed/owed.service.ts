@@ -3,13 +3,9 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
-import { desc, eq, inArray } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
-import {
-  contactsTable,
-  receivableOffsetsTable,
-  receivablesTable,
-} from '#/database/schema'
+import { contactsTable, receivablesTable } from '#/database/schema'
 import type { ReceivableDirection } from '#/database/schema/domain-enums'
 import { daysBetween, parisToday, monthOf } from '#/common/calendar'
 import { RecurringService } from '#/recurring/recurring.service'
@@ -20,14 +16,11 @@ import type {
   ContactOwedDto,
   CreateContactDto,
   CreateDebtDto,
-  CreateOffsetDto,
   CreateSharesDto,
   ExpectedRepaymentDto,
   ForgiveReceivableDto,
   LinkRepaymentDto,
   LinkRepaymentResultDto,
-  OffsetDto,
-  OffsetProposalDto,
   OwedContactRowDto,
   OwedListDto,
   OwedSummaryDto,
@@ -46,7 +39,6 @@ import type {
   PendingClaimDto,
 } from './linked/linked.dto'
 import { LinkedService, SHARED_FORGIVE_MESSAGE } from './linked/linked.service'
-import { OffsetsService, toOffset } from './offsets.service'
 import {
   type Db,
   type Executor,
@@ -74,7 +66,7 @@ import { clearRecurringShare, ShareWrites } from './share-writes'
  * the `transaction_lines` view; names, labels and amounts are never logged.
  *
  * The one entry point of « Argent dû » (#814): shares, debts, the lists and
- * shared recurring items live here; contacts, repayments and offsets in
+ * shared recurring items live here; contacts and repayments in
  * their own services, reached through the methods below.
  */
 @Injectable()
@@ -85,20 +77,18 @@ export class OwedService {
     linked?: LinkedService,
   ) {
     this.linked = linked ?? new LinkedService(database)
-    this.offsets = new OffsetsService(database, this.linked)
-    this.contacts = new ContactsService(database, this.linked, this.offsets)
+    this.contacts = new ContactsService(database, this.linked)
     this.repayments = new RepaymentsService(database, this.linked)
     this.expectedRepayments = new ExpectedService(
       database,
       recurring,
       this.linked,
     )
-    this.shareWrites = new ShareWrites(this.linked, this.offsets, this.contacts)
+    this.shareWrites = new ShareWrites(this.linked, this.contacts)
   }
 
   /** Contacts linked to Capi users and what is shared with them (#561). */
   private readonly linked: LinkedService
-  private readonly offsets: OffsetsService
   private readonly contacts: ContactsService
   private readonly repayments: RepaymentsService
   /** Expected repayments and shares paid ahead (#1038). */
@@ -189,24 +179,6 @@ export class OwedService {
 
   repaymentsOverTransfer(executor?: Executor) {
     return this.repayments.repaymentsOverTransfer(executor)
-  }
-
-  // --- Offsets (`offsets.service.ts`) ----------------------------------------
-
-  offsetProposal(contactId: string): Promise<OffsetProposalDto> {
-    return this.offsets.offsetProposal(contactId)
-  }
-
-  createOffset(
-    contactId: string,
-    dto: CreateOffsetDto,
-    now?: Date,
-  ): Promise<OffsetDto> {
-    return this.offsets.createOffset(contactId, dto, now)
-  }
-
-  deleteOffset(id: string): Promise<void> {
-    return this.offsets.deleteOffset(id)
   }
 
   // --- Owed to me: shares of an expense -------------------------------------
@@ -339,26 +311,12 @@ export class OwedService {
         (net.get(row.contactId) ?? 0) + sign * leftCents(row),
       )
     }
-    const offers = contacts
-      .map((contact) =>
-        this.offsets.toProposal(
-          contact,
-          rows.filter((row) => row.contactId === contact.id),
-        ),
-      )
-      .filter((offer) => offer.amountCents > 0)
-      .sort(
-        (a, b) =>
-          b.amountCents - a.amountCents ||
-          a.contactName.localeCompare(b.contactName, 'fr'),
-      )
     return {
       today,
       month,
       owedToMe: this.list(rows, 'owed_to_me', names, today, net, linked),
       iOwe: this.list(rows, 'i_owe', names, today, net, linked),
       expected,
-      offers,
       linkRequests,
     }
   }
@@ -421,24 +379,12 @@ export class OwedService {
         },
       ],
     ])
-    const offsets = await this.db
-      .select()
-      .from(receivableOffsetsTable)
-      .where(eq(receivableOffsetsTable.contactId, id))
-      .orderBy(
-        desc(receivableOffsetsTable.offsetOn),
-        desc(receivableOffsetsTable.createdAt),
-        desc(receivableOffsetsTable.id),
-      )
-    const offer = this.offsets.toProposal(contact, rows)
     return {
       contact: this.contacts.toContact(
         contact,
         balances,
         await this.linked.linksOf(this.db),
       ),
-      offsets: offsets.map(toOffset),
-      offer: offer.amountCents > 0 ? offer : null,
       owedToMe: direction('owed_to_me'),
       pendingClaims: pending,
       iOwe: direction('i_owe'),

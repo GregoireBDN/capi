@@ -90,8 +90,8 @@ function itemLine(item: ReceivableDto): RecapLine {
 }
 
 /**
- * What was already paid on these items, one line per transfer (offsets move
- * no money: left out); `from`: only the transfers since that day.
+ * What was already paid on these items, one line per transfer; `from`: only
+ * the transfers since that day.
  */
 function paymentLines(
   items: readonly ReceivableDto[],
@@ -100,7 +100,6 @@ function paymentLines(
   const byTransfer = new Map<string, RecapLine>()
   for (const item of items) {
     for (const payment of item.payments) {
-      if ((payment.offsetId ?? null) !== null) continue
       if (payment.paidOn < from) continue
       const key = payment.transactionId ?? payment.id
       const line = byTransfer.get(key)
@@ -126,22 +125,18 @@ type Sides = Pick<ContactOwedDto, 'owedToMe' | 'iOwe'>
 
 const allOf = (side: Sides['owedToMe']) => [...side.open, ...side.history]
 
-/** Money sent on an item since `from` (offsets left out). */
+/** Money sent on an item since `from`. */
 const paidSince = (item: ReceivableDto, from: string) =>
   item.payments
-    .filter((p) => (p.offsetId ?? null) === null && p.paidOn >= from)
+    .filter((p) => p.paidOn >= from)
     .reduce((sum, p) => sum + p.amountCents, 0)
 
 /**
  * The items booked before `from` still owed on that day, each at what was
- * left then (what is left now plus what was sent since); a « Compensé »
- * line keeps the lines adding up to `beforeCents` when offsets moved it.
+ * left then (what is left now plus what was sent since): they add up to
+ * `beforeCents`.
  */
-function beforeLines(
-  data: Sides,
-  from: string,
-  beforeCents: number,
-): BeforeLine[] {
+function beforeLines(data: Sides, from: string): BeforeLine[] {
   const side = (items: readonly ReceivableDto[], sign: 1 | -1) =>
     items
       .filter((item) => item.bookingDate < from)
@@ -152,25 +147,10 @@ function beforeLines(
         sign,
       }))
       .filter((line) => line.cents > 0)
-  const lines = [
+  return [
     ...side(allOf(data.owedToMe), 1),
     ...side(allOf(data.iOwe), -1),
   ].sort(byDate)
-  const rest =
-    beforeCents - lines.reduce((sum, line) => sum + line.sign * line.cents, 0)
-  if (rest !== 0) {
-    lines.push({
-      key: 'offset',
-      name: 'Compensé',
-      date: from,
-      cents: Math.abs(rest),
-      ofCents: null,
-      color: null,
-      icon: null,
-      sign: rest > 0 ? 1 : -1,
-    })
-  }
-  return lines
 }
 
 /** Charges still to settle, soonest first (none already fully paid ahead). */
@@ -282,7 +262,7 @@ export function transferRecap(
     myPaymentsCents,
     tickedCents,
     beforeCents,
-    before: from === null ? [] : beforeLines(data, from, beforeCents),
+    before: from === null ? [] : beforeLines(data, from),
     from,
     netCents: openCents + tickedCents,
   }

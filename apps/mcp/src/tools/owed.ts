@@ -1,15 +1,14 @@
 /**
  * `owed_to_me` (#359): what people owe the owner and what he owes them,
- * as two lists per person with the net position both ways and the offsets
- * to propose (#484), with this month's repayments expected from shared
- * recurring items. Read only.
+ * as two lists per person with the net position both ways (everything
+ * entered counts in the refund, #1230), with this month's repayments
+ * expected from shared recurring items. Read only.
  */
 import { z } from 'zod'
 import type {
   ContactDto,
   ContactOwedDto,
   ExpectedRepaymentDto,
-  OffsetProposalDto,
   OwedContactRowDto,
   OwedListDto,
   OwedSummaryDto,
@@ -79,10 +78,6 @@ function net(row: OwedContactRowDto): string {
     : ` · net : vous devez ${euros(-row.netCents)} à ${thirdParty(row.name)}`
 }
 
-function offerLine(offer: OffsetProposalDto): string {
-  return `- ${thirdParty(offer.contactName)} : ${euros(offer.amountCents)} de chaque côté (on lui doit ${euros(offer.iOweCents)}, il doit ${euros(offer.owedToMeCents)})`
-}
-
 function listLines(list: OwedListDto): string[] {
   if (list.contacts.length === 0) return ['- personne']
   const lines = list.contacts.map(
@@ -110,16 +105,13 @@ function expectedLine(item: ExpectedRepaymentDto): string {
 /** One open or settled item, with its id (what link_repayment takes). */
 export function itemLine(item: ReceivableDto): string {
   // What was settled: repaid and the part let go (#437).
-  const offsetCents = item.payments
-    .filter((p) => p.offsetId !== null)
-    .reduce((total, p) => total + p.amountCents, 0)
   // What the linked person settled on their side (#561).
   const mirroredCents = item.payments
     .filter((p) => p.mirrored)
     .reduce((total, p) => total + p.amountCents, 0)
   const settled = [
     item.repaidCents > 0
-      ? `reçu ${euros(item.repaidCents)}${offsetCents > 0 ? ` dont ${euros(offsetCents)} compensés` : ''}${mirroredCents > 0 ? ` dont ${euros(mirroredCents)} réglés de son côté` : ''}`
+      ? `reçu ${euros(item.repaidCents)}${mirroredCents > 0 ? ` dont ${euros(mirroredCents)} réglés de son côté` : ''}`
       : null,
     item.forgivenCents > 0 ? `abandonné ${euros(item.forgivenCents)}` : null,
   ].filter(Boolean)
@@ -163,7 +155,7 @@ export const owedToMeTool = defineTool({
   name: 'owed_to_me',
   title: 'Ce qu’on me doit et ce que je dois',
   description:
-    'Money owed between the owner and others, per person both ways (oldest item’s age, net, links), offsets to propose (app), this month’s expected repayments. `contact`: open items with ids. Outside net worth.',
+    'Money owed between the owner and others, per person both ways (oldest item’s age, net, links), this month’s expected repayments. `contact`: open items with ids. Outside net worth.',
   inputSchema: {
     contact: z
       .string()
@@ -211,12 +203,7 @@ export const owedToMeTool = defineTool({
             : balance > 0
               ? `${thirdParty(detail.contact.name)} vous doit ${euros(balance)}`
               : `vous devez ${euros(-balance)} à ${thirdParty(detail.contact.name)}`
-        }${detail.contact.alwaysOffset ? ' (toujours compenser)' : ''}`,
-        ...(detail.offer
-          ? [
-              `À compenser : ${euros(detail.offer.amountCents)} de chaque côté (« Compenser » dans l’app)`,
-            ]
-          : []),
+        }`,
         '',
         ...section(`Il vous doit`, detail.owedToMe),
         // Noted by the linked person, not linked to an expense yet (#705).
@@ -237,18 +224,6 @@ export const owedToMeTool = defineTool({
           : []),
         '',
         ...section(`Vous lui devez`, detail.iOwe),
-        ...(detail.offsets.length > 0
-          ? [
-              '',
-              'Compensations :',
-              ...detail.offsets
-                .slice(0, 10)
-                .map(
-                  (o) =>
-                    `- ${frenchDate(o.offsetOn)} : ${euros(o.amountCents)} de chaque côté${o.automatic ? ' (automatique)' : ''}`,
-                ),
-            ]
-          : []),
         ...(detail.sharedItems.length > 0
           ? ['', 'Partagé chaque mois :', ...detail.sharedItems.map(sharedLine)]
           : []),
@@ -272,9 +247,6 @@ export const owedToMeTool = defineTool({
       '',
       `Ce que je dois : ${euros(summary.iOwe.totalCents)}`,
       ...listLines(summary.iOwe),
-      ...(summary.offers.length > 0
-        ? ['', 'À compenser :', ...summary.offers.map(offerLine)]
-        : []),
       ...(summary.linkRequests.length > 0
         ? [
             '',
@@ -290,7 +262,7 @@ export const owedToMeTool = defineTool({
           ]
         : []),
       '',
-      'Les deux listes se compensent seulement quand le propriétaire le choisit (« Compenser » dans l’app) ; elles restent hors du patrimoine. Le détail d’une personne : owed_to_me avec contact.',
+      'Tout ce qui est noté compte dans le remboursement, dans les deux sens : le net d’une personne est ce qu’il reste à virer. Les deux listes restent hors du patrimoine. Le détail d’une personne : owed_to_me avec contact.',
       THIRD_PARTY_NOTE,
     ].join('\n')
   },

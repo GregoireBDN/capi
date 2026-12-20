@@ -29,7 +29,6 @@ import {
   type LinkedService,
   SHARED_FORGIVE_MESSAGE,
 } from './linked/linked.service'
-import type { OffsetsService } from './offsets.service'
 import {
   type Executor,
   expenseLine,
@@ -53,7 +52,6 @@ import { leftCents } from '#/common/receivable-state.rules'
 export class ShareWrites {
   constructor(
     private readonly linked: LinkedService,
-    private readonly offsets: OffsetsService,
     private readonly contacts: ContactsService,
   ) {}
 
@@ -83,10 +81,6 @@ export class ShareWrites {
         note: dto.note ?? null,
       })),
     )
-    await this.offsets.autoOffset(
-      tx,
-      contacts.map((c) => c.contactId),
-    )
   }
 
   async linkPending(tx: Tx, dto: LinkPendingDto): Promise<string> {
@@ -113,7 +107,6 @@ export class ShareWrites {
       })
       .returning({ id: receivablesTable.id })
     await this.linked.linkShare(tx, claim.id, share.id, dto.agree ?? true)
-    await this.offsets.autoOffset(tx, [claim.contactId])
     return share.id
   }
 
@@ -181,10 +174,6 @@ export class ShareWrites {
         })),
       )
     }
-    await this.offsets.autoOffset(
-      tx,
-      contacts.map((c) => c.contactId),
-    )
   }
 
   async insertDebt(tx: Tx, dto: CreateDebtDto, now: Date): Promise<string> {
@@ -231,7 +220,6 @@ export class ShareWrites {
       amountCents: dto.partCents,
       billCents: dto.billCents,
     })
-    await this.offsets.autoOffset(tx, [contactId], now)
     return row.id
   }
 

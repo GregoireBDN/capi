@@ -244,7 +244,7 @@ function PaidForMeForm({
       onDone()
       await afterOwedChanged(queryClient)
       const { later } = repeat
-      await announceDebt({ queryClient, transaction, name, mine, later })
+      announceDebt({ queryClient, transaction, name, mine, later })
     },
     onError: (error) => toast.error(owedErrorMessage(error)),
   })

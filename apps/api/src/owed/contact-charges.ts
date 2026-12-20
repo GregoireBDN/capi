@@ -156,8 +156,7 @@ async function writeDebts(
  * beside, as « Quelqu’un a payé pour moi » writes them. The charge
  * remembers the latest occurrence (`charged_through`), so a debt deleted by
  * hand never comes back; the unique occurrence key makes concurrent runs
- * harmless. Returns how many debts were written; the contacts they concern
- * in `contacts`.
+ * harmless. Returns how many debts were written.
  */
 export async function writeDueContactCharges(
   tx: Executor,
@@ -166,7 +165,7 @@ export async function writeDueContactCharges(
     dedupeHash,
     chargeId,
   }: { today: string; dedupeHash: () => string; chargeId?: string },
-): Promise<{ written: number; contacts: string[] }> {
+): Promise<number> {
   await tx.execute(
     sql`select pg_advisory_xact_lock(hashtext('contact_charges_debts'))`,
   )
@@ -193,7 +192,6 @@ export async function writeDueContactCharges(
     .from(c)
     .where(chargeId === undefined ? undefined : eq(c.id, chargeId))
   let written = 0
-  const contacts = new Set<string>()
   for (const charge of charges) {
     const due = dueChargeDays(charge, today)
     if (due.length === 0) continue
@@ -201,9 +199,7 @@ export async function writeDueContactCharges(
     // Without its name under the key the job cannot write it: left for a
     // request (or the next run once a request made the copies).
     if (text === null) continue
-    const count = await writeDebts(tx, { charge, due, text, dedupeHash })
-    if (count > 0) contacts.add(charge.contactId)
-    written += count
+    written += await writeDebts(tx, { charge, due, text, dedupeHash })
   }
-  return { written, contacts: [...contacts] }
+  return written
 }

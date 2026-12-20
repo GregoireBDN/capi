@@ -433,8 +433,6 @@ describe.skipIf(!process.env.DATABASE_URL).each([
             return firstOf('fuel_shares')?.id as string
           }
           if (prefix === 'receivables') {
-            if (path.includes('/offsets/'))
-              return firstOf('receivable_offsets')?.id as string
             if (path.includes('/payments/'))
               return firstOf('receivable_payments')?.id as string
             return firstOf('receivables')?.id as string
@@ -832,7 +830,7 @@ describe.skipIf(!process.env.DATABASE_URL).each([
 
 /**
  * B's rows the demo has no use for: an invitation, a passkey, a session, an
- * OAuth grant, an import profile, a wallet's key and token, an offset, a push device.
+ * OAuth grant, an import profile, a wallet's key and token, a push device.
  */
 async function seedMissingRows(tx: Tx, userId: string) {
   // An invitation B sent (#546). B stays a regular user: an admin account
@@ -957,11 +955,5 @@ async function seedMissingRows(tx: Tx, userId: string) {
     mode: 'own_car',
     potCents: 10000,
     contactCents: 4000,
-  })
-  // The offset's repayments are checked at commit, which never comes.
-  await tx.insert(schema.receivableOffsetsTable).values({
-    contactId: contact.id,
-    amountCents: 100,
-    offsetOn: '2026-01-15',
   })
 }

@@ -20,7 +20,7 @@ export const OWE_TONE = 'text-orange-700 dark:text-orange-400'
  * owner (they owe him), orange below ending in a head at them (he owes
  * them), each amount written in the middle of its line in the line's colour.
  * An empty direction stays as a thin grey line with « ✓ 0 € » and no head,
- * so after an offset one arrow is left. Where the arrows would be short (a
+ * so when one side is settled one arrow is left. Where the arrows would be short (a
  * phone), the two people sit above them and the arrows take the full width.
  * Screen readers get one sentence instead.
  */

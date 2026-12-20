@@ -32,7 +32,7 @@ export interface Settled {
   amountCents: number
   forgivenCents: number
   bookingDate: string
-  /** Its own repayments (transfers, « Réglé autrement », offsets). */
+  /** Its own repayments (transfers, « Réglé autrement »). */
   realCents: number
   /** What the other side settled, mirrored here. */
   mirroredCents: number

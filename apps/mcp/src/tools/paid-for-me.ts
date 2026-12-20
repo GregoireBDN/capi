@@ -190,7 +190,7 @@ function previewText(plan: Plan): string {
       ? `Je dois à ${thirdParty(name)} : rien avant le ${frenchDate(date)}, puis ${euros(partCents)} par mois`
       : `Je dois à ${thirdParty(name)} : ${euros(iOweBefore)} → ${euros(iOweBefore + partCents)}`,
     known && known.owedToMeCents > 0
-      ? `${thirdParty(name)} me doit aussi ${euros(known.owedToMeCents)} : l’application proposera de compenser.`
+      ? `${thirdParty(name)} me doit aussi ${euros(known.owedToMeCents)} : le remboursement compte les deux.`
       : null,
     '',
     PREVIEW_FOOTER,

@@ -131,7 +131,7 @@ function OwedFigure({
 
 /**
  * One row per person, both sides on it when both are open (two amounts,
- * never offset here: « Compenser » does that, #484), the most open first.
+ * netted in the refund, #1230), the most open first.
  */
 function topPeople(
   toMe: OwedContactRowDto[],
@@ -160,7 +160,7 @@ function topPeople(
  * both sides are counted, signed, green when they owe me, orange when I owe
  * them; both sides under the name when both are open, in grey with coloured
  * arrows. Only shown here: the
- * receivables stay open until « Compenser » settles them (#484).
+ * receivables stay open until repaid; the refund nets both (#1230).
  */
 function PersonCard({ person }: { person: OwedPerson }) {
   const balance = person.toMe - person.iOwe

@@ -133,15 +133,6 @@ export class UpdateContactDto {
   @ApiPropertyOptional({
     type: Boolean,
     description:
-      '« Toujours compenser » (#484): offset what they owe and what the owner owes them as soon as both are open, without asking. Turning it on offsets what is open now.',
-  })
-  @ValidateIf((_o: object, value: unknown) => value !== undefined)
-  @IsBoolean()
-  alwaysOffset?: boolean
-
-  @ApiPropertyOptional({
-    type: Boolean,
-    description:
       '« Toujours régler d’avance » (#1070): their money in, linked to nothing and matching their bank words, repays what they owe, then pays their shared charges to come ahead (this month, then next), without asking. Turning it on links their recent money in at once.',
   })
   @ValidateIf((_o: object, value: unknown) => value !== undefined)

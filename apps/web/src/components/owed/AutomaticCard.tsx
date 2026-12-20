@@ -1,35 +1,22 @@
 import { CategoryIcon, cn } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeftRightIcon, CheckIcon, HandCoinsIcon } from 'lucide-react'
+import { CheckIcon, HandCoinsIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import type { ContactOwedDto } from '#/api/types.gen'
 import { afterOwedChanged, owedErrorMessage, updateContact } from './queries'
 
 /**
- * The standing choices with someone, « Automatique » at the bottom of their
- * page, as pills to tick (the owner's ask, 2026-12-13, no switches): « Toujours régler d'avance » (#1070) once something is shared with
- * them each month, or while on: their money in repays what they owe, then
- * pays their charges to come ahead; « Toujours compenser » (#484) once they
- * were owed both ways, or while on. The offsets made are in « Les comptes »
- * (⇆ on what they settled).
+ * The standing choice with someone, « Automatique » at the bottom of their
+ * page, as a pill to tick (the owner's ask, 2026-12-13, no switches):
+ * « Toujours régler d'avance » (#1070) once something is shared with them
+ * each month, or while on: their money in repays what they owe, then pays
+ * their charges to come ahead. Nothing to offset: the refund counts
+ * everything entered, both ways (#1230).
  */
-export function AlwaysOffsetCard({ data }: { data: ContactOwedDto }) {
+export function AutomaticCard({ data }: { data: ContactOwedDto }) {
   const { contact } = data
   const queryClient = useQueryClient()
-  const always = useMutation({
-    mutationFn: (alwaysOffset: boolean) =>
-      updateContact(contact.id, { alwaysOffset }),
-    onSuccess: async (_, alwaysOffset) => {
-      await afterOwedChanged(queryClient)
-      toast.success(
-        alwaysOffset
-          ? `Compensé automatiquement avec ${contact.name}`
-          : `Plus de compensation automatique avec ${contact.name}`,
-      )
-    },
-    onError: (error) => toast.error(owedErrorMessage(error)),
-  })
   const ahead = useMutation({
     mutationFn: (alwaysPayAhead: boolean) =>
       updateContact(contact.id, { alwaysPayAhead }),
@@ -43,34 +30,21 @@ export function AlwaysOffsetCard({ data }: { data: ContactOwedDto }) {
     },
     onError: (error) => toast.error(owedErrorMessage(error)),
   })
-  const both =
-    data.owedToMe.totals.totalCents > 0 && data.iOwe.totals.totalCents > 0
-  const showOffset = both || contact.alwaysOffset || data.offsets.length > 0
   const showAhead =
     contact.alwaysPayAhead ||
     data.sharedItems.some((item) => item.direction === 'debit')
-  if (!showOffset && !showAhead) return null
+  if (!showAhead) return null
   return (
     <section aria-label="Automatique" className="space-y-2">
       <h2 className="text-muted-foreground px-3 text-sm font-medium">
         Automatique
       </h2>
-      {showAhead && (
-        <ChoicePill
-          icon={HandCoinsIcon}
-          label="Régler d’avance"
-          on={ahead.isPending ? ahead.variables : contact.alwaysPayAhead}
-          onFlip={(next) => ahead.mutate(next)}
-        />
-      )}
-      {showOffset && (
-        <ChoicePill
-          icon={ArrowLeftRightIcon}
-          label="Compenser"
-          on={always.isPending ? always.variables : contact.alwaysOffset}
-          onFlip={(next) => always.mutate(next)}
-        />
-      )}
+      <ChoicePill
+        icon={HandCoinsIcon}
+        label="Régler d’avance"
+        on={ahead.isPending ? ahead.variables : contact.alwaysPayAhead}
+        onFlip={(next) => ahead.mutate(next)}
+      />
     </section>
   )
 }

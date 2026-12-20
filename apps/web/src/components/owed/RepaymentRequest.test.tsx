@@ -21,7 +21,6 @@ const ALEX: ContactDto = {
   archivedAt: null,
   owedToMeCents: 2899,
   iOweCents: 0,
-  alwaysOffset: false,
   alwaysPayAhead: false,
   link: { state: 'linked', email: 'alex@capi.test', userName: 'Alex Fictif' },
 }

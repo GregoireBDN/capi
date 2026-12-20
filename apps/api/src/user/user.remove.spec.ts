@@ -18,11 +18,9 @@ import { seedAssistantJournal } from '#/database/demo/demo-assistant'
 import { setOwner } from '#/database/owner-scope'
 import * as schema from '#/database/schema'
 import {
-  contactsTable,
   instanceClaimTable,
   usersTable,
 } from '#/database/schema'
-import { OwedService } from '#/owed/owed.service'
 import { UserService } from './user.service'
 import { acceptedTerms } from '#/user/user.schema'
 
@@ -90,29 +88,12 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
   }
 
   /**
-   * What the demo doesn't write: an offset, a closed month's notes, the
+   * What the demo doesn't write: a closed month's notes, the
    * sign-in tables, a dashboard element, the invitation that brought the
    * friend in. Synthetic values only.
    */
   async function addTheRest(tx: Tx, friend: string, admin: string) {
     await setOwner(tx, friend)
-    await tx.execute(sql.raw(`set local role ${APP_ROLE}`))
-    const owed = new OwedService(
-      { db: tx } as unknown as DatabaseService,
-      undefined as never,
-    )
-    const contacts = await tx
-      .select({ id: contactsTable.id })
-      .from(contactsTable)
-    let offsets = 0
-    for (const { id } of contacts) {
-      await owed.createOffset(id, {}).then(
-        () => (offsets += 1),
-        () => undefined,
-      )
-    }
-    expect(offsets).toBeGreaterThan(0)
-    await tx.execute(sql`reset role`)
     // A share paid ahead of its charge (#1038): a cent of money in with room.
     await tx.execute(sql`
       insert into receivable_advances

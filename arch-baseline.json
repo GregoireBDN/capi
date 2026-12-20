@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1833, "lines": 273435 },
+  "sources": { "files": 1829, "lines": 272430 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -311,11 +311,11 @@
       "apps/api/src/transactions/transactions.service.ts": 540,
       "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 592,
       "apps/api/src/auth/auth.service.ts": 568,
-      "apps/api/src/owed/dto/owed.dto.ts": 558,
+      "apps/api/src/owed/dto/owed.dto.ts": 450,
       "apps/api/src/auth/oauth/oauth.service.ts": 554,
       "apps/api/src/budgets/budgets.service.ts": 548,
       "apps/api/src/crypto/crypto.service.ts": 567,
-      "apps/api/src/owed/owed.service.ts": 574,
+      "apps/api/src/owed/owed.service.ts": 520,
       "apps/api/src/shared-budgets/shared-budgets.service.ts": 585,
       "apps/api/src/crypto/imports/crypto-imports.service.ts": 542,
       "packages/ui/src/components/sheet.tsx": 421,
@@ -338,7 +338,7 @@
       "apps/web/src/components/owed/PaidForMeSheet.tsx": 466,
       "apps/web/src/components/accounts/AccountDetailPage.tsx": 577,
       "apps/api/src/accounts/accounts.service.ts": 540,
-      "apps/web/src/components/owed/ReceivableSheet.tsx": 543,
+      "apps/web/src/components/owed/ReceivableSheet.tsx": 515,
       "apps/api/src/month-close/month-close.service.ts": 511,
       "apps/mcp/src/tools/import-writes.ts": 543,
       "apps/mcp/src/tools/transaction-writes.ts": 557,
@@ -416,7 +416,7 @@
   },
   "functions": {
     "long": {
-      "count": 111,
+      "count": 110,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           174
@@ -513,14 +513,13 @@
         "apps/api/src/notifications/security-notices.service.ts securityMessage": [
           81
         ],
-        "apps/api/src/owed/owed-store.ts toReceivables": [107],
-        "apps/api/src/owed/owed.service.ts OwedService.contactOwed": [83],
-        "apps/api/src/owed/recurring-shares.ts applyRecurringShares": [106],
+        "apps/api/src/owed/owed-store.ts toReceivables": [106],
+        "apps/api/src/owed/recurring-shares.ts applyRecurringShares": [102],
         "apps/api/src/owed/repayments.service.ts RepaymentsService.linkRepayment": [
-          112
+          111
         ],
         "apps/api/src/owed/repayments.service.ts RepaymentsService.linkRepayment › write callback": [
-          101
+          100
         ],
         "apps/api/src/payslips/payslips.service.ts PayslipsService.salary": [
           86
@@ -565,7 +564,7 @@
         "apps/mcp/src/tools/investments.ts run": [107],
         "apps/mcp/src/tools/month-close-writes.ts run": [132, 104],
         "apps/mcp/src/tools/owed-writes.ts run": [134, 103],
-        "apps/mcp/src/tools/owed.ts run": [123],
+        "apps/mcp/src/tools/owed.ts run": [103],
         "apps/mcp/src/tools/position-writes.ts run": [102],
         "apps/mcp/src/tools/rule-writes.ts run": [108],
         "apps/mcp/src/tools/rules.ts run": [118],
@@ -608,7 +607,7 @@
         ],
         "apps/web/src/components/owed/PaidForMeSheet.tsx PaidForMeForm": [321],
         "apps/web/src/components/owed/ReceivableSheet.tsx ReceivableContent": [
-          375
+          348
         ],
         "apps/web/src/components/owed/RepaymentScreen.tsx RepaymentForm": [321],
         "apps/web/src/components/payslips/PayslipEditor.tsx PayslipEditor": [
@@ -650,7 +649,7 @@
       }
     },
     "manyParams": {
-      "count": 170,
+      "count": 169,
       "items": {
         "apps/api/src/accounts/balance-history.ts balanceHistory": [4],
         "apps/api/src/auth/admin-audit.ts recordAdminAction": [4],
@@ -860,7 +859,6 @@
         "apps/api/src/notifications/notifications.service.ts NotificationsService.send": [
           4
         ],
-        "apps/api/src/owed/auto-offset.ts writeOffset": [5],
         "apps/api/src/owed/linked/linked.service.ts LinkedService.linkShare": [
           4
         ],
@@ -961,7 +959,7 @@
       }
     },
     "complex": {
-      "count": 132,
+      "count": 131,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1080,7 +1078,6 @@
         "apps/mcp/src/tools/investment-writes.ts run": [32],
         "apps/mcp/src/tools/month-close-writes.ts run": [33, 29],
         "apps/mcp/src/tools/owed-writes.ts run": [21],
-        "apps/mcp/src/tools/owed.ts run": [18],
         "apps/mcp/src/tools/rule-writes.ts run": [16],
         "apps/mcp/src/tools/split-writes.ts run": [16],
         "apps/mcp/src/tools/subscription-writes.ts run": [32],
@@ -1172,7 +1169,7 @@
           19
         ],
         "apps/web/src/components/owed/RepaymentScreen.tsx RepaymentForm": [19],
-        "apps/web/src/components/owed/queries.ts owedErrorMessage": [25],
+        "apps/web/src/components/owed/queries.ts owedErrorMessage": [22],
         "apps/web/src/components/payslips/PayslipEditor.tsx PayslipEditor": [
           44
         ],
@@ -2009,5 +2006,5 @@
     }
   },
   "updatedOn": "2026-12-20",
-  "updatedAt": "862e359"
+  "updatedAt": "e4533ad"
 }

@@ -34,7 +34,6 @@ const SAM: ContactDto = {
   archivedAt: null,
   owedToMeCents: 0,
   iOweCents: 0,
-  alwaysOffset: false,
   alwaysPayAhead: false,
   link: null,
 }

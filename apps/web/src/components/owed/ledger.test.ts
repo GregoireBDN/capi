@@ -54,7 +54,6 @@ function payment(
     paidOn,
     note: null,
     label: null,
-    offsetId: null,
     mirrored: false,
     ...over,
   }
@@ -79,30 +78,25 @@ function owed(items: ReceivableDto[]): ContactOwedDto {
     iOwe: side('i_owe'),
     pendingClaims: [],
     expected: [],
-    offsets: [],
     sharedItems: [],
   } as unknown as ContactOwedDto
 }
 
 describe('ledger (« Les comptes »)', () => {
-  it('signs every flow and sums to what is left, offsets cancelling out', () => {
+  it('signs every flow and sums to what is left, both ways', () => {
     const transfer = id()
     const data = owed([
-      // 325 € rent for them, settled: 132,50 offset + 192,50 by transfer.
+      // 325 € rent for them, 192,50 repaid by transfer, 132,50 open.
       receivable({
         amountCents: 32500,
         bookingDate: '2026-11-01',
-        payments: [
-          payment(13250, '2026-11-06', { offsetId: 'o' }),
-          payment(19250, '2026-11-30', { transactionId: transfer }),
-        ],
+        payments: [payment(19250, '2026-11-30', { transactionId: transfer })],
       }),
-      // 132,50 € received for them, settled by the offset.
+      // 132,50 € received for them, open: it nets with the rent (#1230).
       receivable({
         direction: 'i_owe',
         amountCents: 13250,
         bookingDate: '2026-11-05',
-        payments: [payment(13250, '2026-11-06', { offsetId: 'o' })],
       }),
       // 30 € dinner, half repaid by the same transfer, 5 € let go.
       receivable({
@@ -127,7 +121,7 @@ describe('ledger (« Les comptes »)', () => {
     const settled = entries.flatMap((e) =>
       e.kind === 'expense' ? [e.settled] : [],
     )
-    expect(settled).toEqual([null, null, 'offset', 'paid'])
+    expect(settled).toEqual([null, null, null, null])
     const left = data.owedToMe.totals.openCents - data.iOwe.totals.openCents
     expect(ledgerTotal(entries)).toBe(left)
     expect(ledgerTotal(entries)).toBe(4230 + 1500)

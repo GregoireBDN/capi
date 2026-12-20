@@ -99,7 +99,7 @@ export class UserService {
   /**
    * Deletes the account and every row it owns (#547): each private table and
    * each identity table points at `users` with `ON DELETE CASCADE` (checked
-   * by `owner.spec.ts`), repayments and offsets included, in one statement
+   * by `owner.spec.ts`), repayments included, in one statement
    * of the request's transaction. Their vault's files (#789), the only
    * thing of theirs outside the database, are removed right after. Refused (409) to the last admin while other users exist, also
    * by the database (`users_keep_an_admin`). Sign-up doesn't reopen even
