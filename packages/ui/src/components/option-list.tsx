@@ -50,6 +50,12 @@ type OptionRowProps = Omit<React.ComponentProps<'button'>, 'children'> & {
    * chevron on every row.
    */
   mark?: 'check' | 'chevron'
+  /**
+   * How the chosen row is drawn. `solid` (default): the primary key. `tint`:
+   * a pale primary tint and a blue check disc, inside a white card (the
+   * owner's « Lignes blanches », #1246: the accounts of an expense).
+   */
+  tone?: 'solid' | 'tint'
 }
 
 /* ============================================================================
@@ -99,6 +105,46 @@ function OptionGroup({
   )
 }
 
+/** What ends an `OptionRow`: its chevron, or its check once chosen. */
+function RowMark({
+  mark,
+  selected,
+  solid,
+}: {
+  mark: 'check' | 'chevron'
+  selected: boolean
+  /** Chosen as the primary key (white marks). */
+  solid: boolean
+}) {
+  if (mark === 'chevron')
+    return (
+      <ChevronRightIcon
+        aria-hidden
+        className={cn(
+          'size-[18px] shrink-0',
+          solid ? 'text-primary-foreground' : 'text-muted-foreground',
+        )}
+      />
+    )
+  if (!selected) return null
+  if (solid)
+    return (
+      <CheckIcon
+        aria-hidden
+        strokeWidth={3}
+        className="text-primary-foreground size-[20px] shrink-0"
+      />
+    )
+  return (
+    <span
+      aria-hidden
+      className="bg-primary text-primary-foreground grid size-[26px] shrink-0 place-items-center rounded-full"
+    >
+      <CheckIcon strokeWidth={3} className="size-[16px]" />
+    </span>
+  )
+}
+
 /**
  * Option Row
  * One choice of a list, the whole row a rounded tile at least 52px high:
@@ -115,10 +161,12 @@ function OptionRow({
   detail,
   trailing,
   mark = 'check',
+  tone = 'solid',
   className,
   role = 'radio',
   ...props
 }: OptionRowProps) {
+  const solid = selected && tone === 'solid'
   return (
     <button
       type="button"
@@ -134,9 +182,9 @@ function OptionRow({
           'focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:ring-inset',
           'disabled:pointer-events-none disabled:opacity-50',
         ].join(' '),
-        selected
-          ? 'key-primary'
-          : 'hover:bg-muted/50 focus-visible:bg-muted/60',
+        solid && 'key-primary',
+        selected && tone === 'tint' && 'flat-fill [--fill:var(--primary)]',
+        !selected && 'hover:bg-muted/50 focus-visible:bg-muted/60',
         className,
       )}
       {...props}
@@ -157,7 +205,7 @@ function OptionRow({
             data-slot="option-detail"
             className={cn(
               'block truncate text-[13px]',
-              selected ? 'text-primary-foreground/80' : 'text-muted-foreground',
+              solid ? 'text-primary-foreground/80' : 'text-muted-foreground',
             )}
           >
             {detail}
@@ -165,21 +213,7 @@ function OptionRow({
         )}
       </span>
       {trailing}
-      {mark === 'chevron' ? (
-        <ChevronRightIcon
-          aria-hidden
-          className={cn(
-            'size-[18px] shrink-0',
-            selected ? 'text-primary-foreground' : 'text-muted-foreground',
-          )}
-        />
-      ) : selected ? (
-        <CheckIcon
-          aria-hidden
-          strokeWidth={3}
-          className="text-primary-foreground size-[20px] shrink-0"
-        />
-      ) : null}
+      <RowMark mark={mark} selected={selected} solid={solid} />
     </button>
   )
 }

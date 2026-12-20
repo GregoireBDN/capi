@@ -3,17 +3,18 @@ import type { LucideIcon } from 'lucide-react'
 import * as React from 'react'
 
 import { cn } from '../lib/utils'
+import { IconDisc } from './icon-disc'
 import { Switch } from './switch'
 
 /**
- * A group of settings, iPhone style (#280, the transaction editor): a tinted
- * block without border or lines between its rows (#508, « verre »: rows
- * separated by their own height, not hairlines).
+ * A group of settings, iPhone style (#280, the transaction editor): a white
+ * card without border or lines between its rows (#508; #1246, the owner's
+ * « Lignes blanches »: no grey block).
  */
 export const SETTING_GROUP_CLASS =
-  'bg-muted/60 overflow-hidden rounded-control py-1'
+  'card-surface overflow-hidden rounded-card py-1.5'
 
-/** A row of a group: square, hover and focus inside its block. */
+/** A row of a group: square, hover and focus inside its card. */
 export const SETTING_ROW_CLASS =
   'hover:bg-muted focus-visible:ring-ring/50 flex min-h-9 w-full items-center gap-3 px-3 text-left text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-inset'
 
@@ -24,6 +25,24 @@ export const SETTING_ROW_CLASS =
  * between their words only.
  */
 
+/** What leads a row (#1246): its icon on a disc of its colour. */
+function SettingDisc({
+  icon: Icon,
+  color = 'var(--primary)',
+}: {
+  icon: LucideIcon
+  color?: string
+}) {
+  return (
+    <IconDisc color={color} tone="tint" size="lg" data-slot="setting-icon">
+      <Icon />
+    </IconDisc>
+  )
+}
+
+/** A row of `SettingRow` / `SettingSwitchRow`: a 56px line, 16px words. */
+const SETTING_LINE_CLASS = 'min-h-[56px] text-[16px]'
+
 /**
  * A row that opens a screen: icon, label, value and ›. The label keeps its
  * width and the value is cut with « … »; a label too long for the row
@@ -31,13 +50,16 @@ export const SETTING_ROW_CLASS =
  * its value under it.
  */
 function SettingRow({
-  icon: Icon,
+  icon,
+  color,
   label,
   value,
   className,
   ...props
-}: Omit<React.ComponentProps<'button'>, 'value' | 'children'> & {
+}: Omit<React.ComponentProps<'button'>, 'value' | 'children' | 'color'> & {
   icon: LucideIcon
+  /** The disc's colour (`var(--chart-2)`); the primary colour by default. */
+  color?: string
   label: string
   value?: React.ReactNode
 }) {
@@ -45,13 +67,10 @@ function SettingRow({
     <button
       type="button"
       data-slot="setting-row"
-      className={cn(SETTING_ROW_CLASS, className)}
+      className={cn(SETTING_ROW_CLASS, SETTING_LINE_CLASS, className)}
       {...props}
     >
-      <Icon
-        className="text-muted-foreground size-[0.8rem] shrink-0"
-        aria-hidden="true"
-      />
+      <SettingDisc icon={icon} color={color} />
       {value === undefined ? (
         <span data-slot="setting-label" className="flex-1 py-2 break-normal">
           {label}
@@ -73,7 +92,7 @@ function SettingRow({
         </span>
       )}
       <ChevronRightIcon
-        className="text-muted-foreground size-[0.7rem] shrink-0"
+        className="text-muted-foreground size-[18px] shrink-0"
         aria-hidden="true"
       />
     </button>
@@ -82,12 +101,15 @@ function SettingRow({
 
 /** A row with a switch, saved at once. */
 function SettingSwitchRow({
-  icon: Icon,
+  icon,
+  color,
   label,
   checked,
   onCheckedChange,
 }: {
   icon: LucideIcon
+  /** The disc's colour; the primary colour by default. */
+  color?: string
   label: string
   checked: boolean
   onCheckedChange: (checked: boolean) => void
@@ -96,12 +118,9 @@ function SettingSwitchRow({
   return (
     <div
       data-slot="setting-switch-row"
-      className="flex min-h-9 items-center gap-3 px-3 text-sm"
+      className={cn('flex items-center gap-3 px-3', SETTING_LINE_CLASS)}
     >
-      <Icon
-        className="text-muted-foreground size-[0.8rem] shrink-0"
-        aria-hidden="true"
-      />
+      <SettingDisc icon={icon} color={color} />
       <label
         htmlFor={id}
         data-slot="setting-label"
@@ -114,4 +133,4 @@ function SettingSwitchRow({
   )
 }
 
-export { SettingRow, SettingSwitchRow }
+export { SettingDisc, SettingRow, SettingSwitchRow }

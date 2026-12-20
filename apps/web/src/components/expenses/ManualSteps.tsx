@@ -334,7 +334,7 @@ function shareOf<TDetour extends string>({
 
 function OptionsStep<TDetour extends string>(props: StepProps<TDetour>) {
   const { manual, flow, derived } = props
-  const { categoryId, label, isOneOff, needsReview, note } = manual.fields
+  const { label, isOneOff, needsReview, note } = manual.fields
   const { view } = derived
   const { item } = view
   const editing = item !== undefined
@@ -351,7 +351,7 @@ function OptionsStep<TDetour extends string>(props: StepProps<TDetour>) {
         label,
         onChange: manual.setLabel,
         error: flow.submitted ? view.labelError : null,
-        placeholder: categoryId ? 'Facultatif' : 'Par ex. « ciné »',
+        placeholder: 'Libellé',
       }}
       restore={view.restore}
       share={shareOf(props)}

@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1833, "lines": 272928 },
+  "sources": { "files": 1835, "lines": 273068 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -301,7 +301,7 @@
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 568,
       "apps/api/src/recurring/recurring.service.ts": 429,
-      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 584,
+      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 582,
       "packages/ui/src/components/sidebar.tsx": 590,
       "apps/api/src/imports/imports.service.ts": 568,
       "apps/api/src/owed/linked/linked.service.ts": 600,
@@ -378,7 +378,7 @@
       "apps/web/src/components/crypto/ExchangeImportSheet.tsx": 465,
       "apps/api/src/auth/oidc/oidc.service.ts": 497,
       "packages/ui/src/components/chart/line-chart.tsx": 424,
-      "apps/web/src/components/transactions/edit-options.tsx": 423,
+      "apps/web/src/components/transactions/edit-options.tsx": 412,
       "apps/api/src/spending/dto/spending.dto.ts": 493,
       "apps/web/src/components/subscriptions/format.ts": 482,
       "apps/api/src/data-export/data-export.service.ts": 482,
@@ -408,7 +408,6 @@
       "apps/web/src/components/month-close/MonthReport.tsx": 409,
       "apps/api/src/accounts/dto/account.dto.ts": 407,
       "apps/web/src/components/second-factor/SecondStepCard.tsx": 413,
-      "apps/web/src/components/dates/DayStrip.tsx": 412,
       "apps/mcp/src/tools/subscription-writes.ts": 405,
       "apps/web/src/lib/passkeys.ts": 406
     }
@@ -599,7 +598,7 @@
           506
         ],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
-          492
+          490
         ],
         "apps/web/src/components/import/ProfileMappingForm.tsx ProfileMappingForm": [
           352
@@ -955,7 +954,7 @@
       }
     },
     "complex": {
-      "count": 130,
+      "count": 129,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1120,7 +1119,6 @@
         "apps/web/src/components/crypto/exchange-import.ts exchangeImportErrorMessage": [
           17
         ],
-        "apps/web/src/components/dates/DayStrip.tsx DayStrip": [16],
         "apps/web/src/components/documents/DocumentSheet.tsx DocumentSheet": [
           23
         ],
@@ -1999,5 +1997,5 @@
     }
   },
   "updatedOn": "2026-12-20",
-  "updatedAt": "5f380d6"
+  "updatedAt": "39b590c"
 }

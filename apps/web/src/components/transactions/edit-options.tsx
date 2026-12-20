@@ -1,10 +1,9 @@
-import { SETTING_GROUP_CLASS, SETTING_ROW_CLASS, SettingRow } from '@capi/ui'
+import { SETTING_GROUP_CLASS, SettingRow } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import {
   ArrowRightIcon,
   CalendarClockIcon,
-  ChevronRightIcon,
   HandCoinsIcon,
   HandshakeIcon,
   MailIcon,
@@ -174,6 +173,7 @@ export function EditOptionRows({
       <SettingRow
         key="share"
         icon={HandCoinsIcon}
+        color="var(--chart-2)"
         label={shareLabel(item)}
         // No « Non »: beside the long label it would be cut (#409).
         value={
@@ -186,10 +186,20 @@ export function EditOptionRows({
     ),
     <FuelFillRows key="fuelFill" item={item} />,
     debt && (
-      <button
+      <SettingRow
         key="debt"
-        type="button"
-        className={SETTING_ROW_CLASS}
+        icon={ReceiptTextIcon}
+        color="var(--chart-2)"
+        label={`Je dois à ${debt.contactName}`}
+        value={
+          debt.state === 'repaid'
+            ? 'Remboursé'
+            : debt.state === 'forgiven'
+              ? 'Abandonné'
+              : formatCents(
+                  debt.amountCents - debt.repaidCents - debt.forgivenCents,
+                )
+        }
         onClick={() =>
           onLeave(
             () =>
@@ -199,28 +209,7 @@ export function EditOptionRows({
               }),
           )
         }
-      >
-        <ReceiptTextIcon
-          className="text-muted-foreground size-[0.8rem] shrink-0"
-          aria-hidden="true"
-        />
-        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 py-2">
-          <span className="break-normal">Je dois à {debt.contactName}</span>
-          <span className="text-muted-foreground min-w-0 flex-[1_1_0%] truncate text-right">
-            {debt.state === 'repaid'
-              ? 'Remboursé'
-              : debt.state === 'forgiven'
-                ? 'Abandonné'
-                : formatCents(
-                    debt.amountCents - debt.repaidCents - debt.forgivenCents,
-                  )}
-          </span>
-        </span>
-        <ChevronRightIcon
-          className="text-muted-foreground size-[0.7rem] shrink-0"
-          aria-hidden="true"
-        />
-      </button>
+      />
     ),
     // A repayment, named by its direction (#398), only when there is
     // something to repay that way.

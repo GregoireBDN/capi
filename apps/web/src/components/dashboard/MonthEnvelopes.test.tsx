@@ -790,9 +790,7 @@ describe('MonthEnvelopes', () => {
       within(dialog).getByRole('button', { name: /^3\. Options/ }),
     )
     // « J’ai payé pour quelqu’un › » opens in the same frame, ‹ back to the options.
-    await user.click(
-      within(dialog).getByRole('button', { name: /^J’ai payé pour quelqu’un/ }),
-    )
+    await user.click(within(dialog).getByRole('button', { name: /^Partager/ }))
     await user.click(
       await within(dialog).findByRole('button', { name: /Camille/ }),
     )
@@ -803,7 +801,7 @@ describe('MonthEnvelopes', () => {
       within(dialog).getByRole('button', { name: 'Retour aux options' }),
     )
     expect(
-      within(dialog).getByRole('button', { name: /^J’ai payé pour quelqu’un/ }),
+      within(dialog).getByRole('button', { name: /^Partager/ }),
     ).toHaveTextContent('Camille')
     // Nothing is sent before « Ajouter », then the expense and its share.
     expect(api.owedLinksControllerReplaceShares).not.toHaveBeenCalled()

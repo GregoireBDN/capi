@@ -1,18 +1,19 @@
 import {
   Button,
   FieldError,
-  Input,
   SETTING_GROUP_CLASS,
+  SettingDisc,
   SettingRow,
   SettingSwitchRow,
-  Textarea,
   useIsMobile,
 } from '@capi/ui'
 import {
   FlagIcon,
   HandCoinsIcon,
   LockIcon,
+  PencilLineIcon,
   ReceiptTextIcon,
+  StickyNoteIcon,
   ZapIcon,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -22,8 +23,14 @@ import { FormSheetMoreActions } from '#/components/sheets'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { LABEL_MAX, NOTE_MAX } from './manual-steps'
 
-const GROUP_TITLE =
-  'text-muted-foreground px-1 text-xs font-semibold tracking-wide uppercase'
+/**
+ * A row of the options card that is a field (#1246, « Lignes blanches »):
+ * its disc, then the words typed in place, no title above.
+ */
+const FIELD_ROW =
+  'focus-within:bg-muted/40 flex min-h-[56px] items-center gap-3 px-3 text-[16px] transition-colors'
+const FIELD_INPUT =
+  'placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent py-3 outline-none'
 
 /** The label: typed, or the bank's. */
 function LabelField({
@@ -45,39 +52,36 @@ function LabelField({
 }) {
   const isMobile = useIsMobile()
   return (
-    <div className="space-y-2">
-      <label htmlFor={`${id}-label`} className={`${GROUP_TITLE} block`}>
-        {bankLabel !== null ? 'Libellé de la banque' : 'Libellé'}
-      </label>
+    <div className={FIELD_ROW}>
+      <SettingDisc icon={PencilLineIcon} color="var(--chart-1)" />
       {bankLabel !== null ? (
         <p
           id={`${id}-label`}
-          className="bg-muted/40 rounded-md px-3 py-2.5 text-[16px] break-words"
+          aria-label="Libellé de la banque"
+          className="min-w-0 flex-1 py-3 break-words"
         >
           {bankLabel}
         </p>
       ) : (
-        <>
-          <Input
-            id={`${id}-label`}
-            className="h-11 text-[16px]"
-            autoComplete="off"
-            enterKeyHint="done"
-            maxLength={LABEL_MAX}
-            placeholder={placeholder}
-            value={label}
-            aria-invalid={error !== null}
-            onChange={(event) => onChange(event.target.value)}
-            onKeyDown={(event) => {
-              // "OK" on a phone closes the keyboard.
-              if (isMobile && event.key === 'Enter') {
-                event.preventDefault()
-                event.currentTarget.blur()
-              }
-            }}
-          />
-          {error && <FieldError>{error}</FieldError>}
-        </>
+        <input
+          id={`${id}-label`}
+          aria-label="Libellé"
+          className={FIELD_INPUT}
+          autoComplete="off"
+          enterKeyHint="done"
+          maxLength={LABEL_MAX}
+          placeholder={placeholder}
+          value={label}
+          aria-invalid={error !== null}
+          onChange={(event) => onChange(event.target.value)}
+          onKeyDown={(event) => {
+            // "OK" on a phone closes the keyboard.
+            if (isMobile && event.key === 'Enter') {
+              event.preventDefault()
+              event.currentTarget.blur()
+            }
+          }}
+        />
       )}
     </div>
   )
@@ -123,39 +127,39 @@ interface AddShare {
   onOpen: (detour: 'mine' | 'share') => void
 }
 
-function AddShareRows({ share }: { share: AddShare }) {
+function AddShareRow({ share }: { share: AddShare }) {
   const { paidBy, invalid } = share
+  return paidBy ? (
+    <SettingRow
+      icon={ReceiptTextIcon}
+      color="var(--chart-2)"
+      label={`Je dois à ${paidBy.name}`}
+      value={formatCents(paidBy.partCents)}
+      aria-invalid={invalid || undefined}
+      onClick={() => share.onOpen('mine')}
+    />
+  ) : (
+    <SettingRow
+      icon={HandCoinsIcon}
+      color="var(--chart-2)"
+      label="Partager"
+      // Who shares it, once someone does.
+      value={share.sharedNames ?? undefined}
+      aria-invalid={invalid || undefined}
+      onClick={() => share.onOpen('share')}
+    />
+  )
+}
+
+/** The share's error, under the card. */
+function AddShareError({ share }: { share: AddShare }) {
+  if (!share.showError || !share.invalid) return null
   return (
-    <div className="space-y-2">
-      <p className={GROUP_TITLE}>Partage</p>
-      <div className={SETTING_GROUP_CLASS}>
-        {paidBy ? (
-          <SettingRow
-            icon={ReceiptTextIcon}
-            label={`Je dois à ${paidBy.name}`}
-            value={formatCents(paidBy.partCents)}
-            aria-invalid={invalid || undefined}
-            onClick={() => share.onOpen('mine')}
-          />
-        ) : (
-          <SettingRow
-            icon={HandCoinsIcon}
-            label="J’ai payé pour quelqu’un"
-            // No « Non »: it would be cut beside the label (#409).
-            value={share.sharedNames ?? undefined}
-            aria-invalid={invalid || undefined}
-            onClick={() => share.onOpen('share')}
-          />
-        )}
-      </div>
-      {share.showError && invalid && (
-        <FieldError>
-          {paidBy
-            ? 'Ma part doit être entre 0 et l’addition.'
-            : 'Les parts dépassent la dépense.'}
-        </FieldError>
-      )}
-    </div>
+    <FieldError>
+      {share.paidBy
+        ? 'Ma part doit être entre 0 et l’addition.'
+        : 'Les parts dépassent la dépense.'}
+    </FieldError>
   )
 }
 
@@ -170,29 +174,26 @@ function SettingsRows({
   /** An edit's « À revoir ». */
   needsReview: { checked: boolean; onChange: (checked: boolean) => void } | null
 }) {
+  // No sentence under it (#1246): what it does is said where it counts.
   return (
-    <div className="space-y-2">
-      <p className={GROUP_TITLE}>Réglages</p>
-      <div className={SETTING_GROUP_CLASS}>
+    <>
+      <SettingSwitchRow
+        icon={ZapIcon}
+        color="var(--chart-4)"
+        label="Exceptionnelle"
+        checked={isOneOff}
+        onCheckedChange={onOneOffChange}
+      />
+      {needsReview && (
         <SettingSwitchRow
-          icon={ZapIcon}
-          label="Exceptionnelle"
-          checked={isOneOff}
-          onCheckedChange={onOneOffChange}
+          icon={FlagIcon}
+          color="var(--chart-5)"
+          label="À revoir"
+          checked={needsReview.checked}
+          onCheckedChange={needsReview.onChange}
         />
-        {needsReview && (
-          <SettingSwitchRow
-            icon={FlagIcon}
-            label="À revoir"
-            checked={needsReview.checked}
-            onCheckedChange={needsReview.onChange}
-          />
-        )}
-      </div>
-      <p className="text-muted-foreground px-1 text-xs">
-        Exceptionnelle : hors des moyennes et des abonnements.
-      </p>
-    </div>
+      )}
+    </>
   )
 }
 
@@ -240,9 +241,37 @@ interface ManualOptionsStepProps {
   onDelete: (() => void) | null
 }
 
+/** The note, typed in place on the last row. */
+function NoteRow({
+  id,
+  note,
+  onChange,
+}: {
+  id: string
+  note: string
+  onChange: (note: string) => void
+}) {
+  return (
+    <div className={FIELD_ROW}>
+      <SettingDisc icon={StickyNoteIcon} color="var(--chart-7)" />
+      <textarea
+        id={`${id}-note`}
+        aria-label="Note"
+        rows={1}
+        maxLength={NOTE_MAX}
+        placeholder="Note"
+        value={note}
+        onChange={(event) => onChange(event.target.value)}
+        className={`${FIELD_INPUT} field-sizing-content max-h-[160px] resize-none`}
+      />
+    </div>
+  )
+}
+
 /**
- * « Options »: the receipt, the label, « Partage », what only an edit has,
- * one-off, the note.
+ * « Options » (#1246, the owner's « Lignes blanches »): one white card, a
+ * row each, a disc and few words: the label, the receipt, « Partager »,
+ * « Exceptionnelle », the note. What only an edit has comes under it.
  */
 export function ManualOptionsStep(props: ManualOptionsStepProps) {
   const { id } = props
@@ -259,27 +288,21 @@ export function ManualOptionsStep(props: ManualOptionsStepProps) {
           Montant et jour de la banque : ils ne se modifient pas.
         </p>
       )}
-      {props.receipt && <ReceiptFieldIfOn {...props.receipt} />}
-      <LabelField {...props.label} />
-      {props.restore && <RestoreBank {...props.restore} />}
-      {/* Adding an expense (#398): who shares it, or my part of what
-          someone else paid, kept until « Ajouter ». */}
-      {props.share && <AddShareRows share={props.share} />}
-      {props.editRows}
-      <SettingsRows {...props.settings} />
       <div className="space-y-2">
-        <label htmlFor={`${id}-note`} className={`${GROUP_TITLE} block`}>
-          Note
-        </label>
-        <Textarea
-          id={`${id}-note`}
-          rows={2}
-          maxLength={NOTE_MAX}
-          placeholder="Facultatif"
-          value={props.note}
-          onChange={(event) => props.onNoteChange(event.target.value)}
-        />
+        <div className={SETTING_GROUP_CLASS}>
+          <LabelField {...props.label} />
+          {props.receipt && <ReceiptFieldIfOn {...props.receipt} />}
+          {/* Adding an expense (#398): who shares it, or my part of what
+              someone else paid, kept until « Ajouter ». */}
+          {props.share && <AddShareRow share={props.share} />}
+          <SettingsRows {...props.settings} />
+          <NoteRow id={id} note={props.note} onChange={props.onNoteChange} />
+        </div>
+        {props.label.error && <FieldError>{props.label.error}</FieldError>}
+        {props.share && <AddShareError share={props.share} />}
       </div>
+      {props.restore && <RestoreBank {...props.restore} />}
+      {props.editRows}
       {props.onDelete && <ManualDelete onDelete={props.onDelete} />}
     </div>
   )

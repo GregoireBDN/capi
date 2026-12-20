@@ -1,4 +1,4 @@
-import { cn, FieldError, OptionRow } from '@capi/ui'
+import { cn, FieldError, IconDisc, OptionRow } from '@capi/ui'
 import { UserRoundIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { AccountDto, TransactionDto } from '#/api/types.gen'
@@ -7,11 +7,8 @@ import { ContactAvatar } from '#/components/owed'
 import type { Person } from '#/components/owed'
 import { AccountRows, FixedAccount } from './manual-fields'
 
-const GROUP_TITLE =
-  'text-muted-foreground px-1 text-xs font-semibold tracking-wide uppercase'
-
-const PERSON_ICON =
-  'bg-muted text-muted-foreground flex size-[36px] shrink-0 items-center justify-center rounded-full'
+/** A title above its card, in plain words (#1246: no grey capitals). */
+const GROUP_TITLE = 'px-1 text-[15px] font-semibold'
 
 /** « Quelqu’un a payé pour moi » (#398): who paid, in the same frame. */
 function PayerRow({
@@ -24,18 +21,20 @@ function PayerRow({
   return (
     <OptionRow
       role={payer ? 'radio' : 'button'}
+      tone="tint"
+      mark={payer ? 'check' : 'chevron'}
       selected={payer !== null}
       leading={
         payer ? (
           <ContactAvatar name={payer.name} size="sm" />
         ) : (
-          <span className={PERSON_ICON}>
-            <UserRoundIcon aria-hidden className="size-[18px]" />
-          </span>
+          <IconDisc color="var(--chart-1)" tone="tint" className="size-[36px]">
+            <UserRoundIcon className="size-[18px]" />
+          </IconDisc>
         )
       }
       label={payer ? payer.name : 'Quelqu’un d’autre'}
-      detail={payer ? 'A payé · je lui dois ma part' : 'Je lui dois ma part'}
+      detail={payer ? 'Je lui dois ma part' : undefined}
       onClick={onOpen}
     />
   )

@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import { fr } from 'react-day-picker/locale'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { longDay, shortDay, WeekDay } from './WeekDay'
 
 /* Calendar days as `YYYY-MM-DD`, never through a time zone. */
 
@@ -61,8 +62,6 @@ function daysBetween(earlier: string, later: string): number {
 
 const format = (options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat('fr-FR', { ...options, timeZone: 'UTC' })
-const WEEKDAY = format({ weekday: 'short' })
-const MONTH = format({ month: 'short' })
 const FULL_DAY = format({ weekday: 'short', day: 'numeric', month: 'short' })
 const FULL_DAY_YEAR = format({
   weekday: 'short',
@@ -80,16 +79,15 @@ export function spokenDay(day: string, today: string): string {
   ).format(toDate(day))
 }
 
-/** A tile's width and the gap between two (px): 44px targets at least. */
+/** A day's column: 44px targets at least, side by side. */
 const TILE_MIN = 44
-const GAP = 6
 
 /**
- * Days a page shows: as many tiles as fit, 5 to 7 (5 at 320px, 7 from
- * 390px).
+ * Days a page shows: as many columns as fit, 5 to 7 (6 at 320px, 7 from
+ * 375px).
  */
 export function daysThatFit(width: number): number {
-  return Math.max(5, Math.min(7, Math.floor((width + GAP) / (TILE_MIN + GAP))))
+  return Math.max(5, Math.min(7, Math.floor(width / TILE_MIN)))
 }
 
 /**
@@ -103,6 +101,34 @@ export function pageEndFor(day: string, today: string, count: number): string {
 
 /** How far a swipe goes before it turns the page (px). */
 const SWIPE_PX = 40
+
+/** The calendar's key: opens the month (a pale blue disc), or closes it. */
+function CalendarToggle({
+  open,
+  onToggle,
+}: {
+  open: boolean
+  onToggle: () => void
+}) {
+  const label = open ? 'Fermer le calendrier' : 'Choisir dans le calendrier'
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      ghost
+      iconOnly
+      className={cn(
+        !open && 'flat-fill text-primary rounded-full [--fill:var(--primary)]',
+      )}
+      aria-label={label}
+      title={label}
+      aria-expanded={open}
+      onClick={onToggle}
+    >
+      {open ? <XIcon /> : <CalendarIcon />}
+    </Button>
+  )
+}
 
 interface DayStripProps {
   value: string
@@ -181,9 +207,12 @@ export function DayStrip({
   return (
     // The month open: its header and its days in one column, as wide as a
     // phone at most, centred (#398 feedback).
+    // Closed, a white card (#1246, the owner's « Semaine claire »): the day
+    // written whole, ‹ › and the calendar, then the week.
     <div
       className={cn(
         'space-y-1.5',
+        !picking && 'card-surface rounded-card px-2 pt-2 pb-3',
         // Open: the whole height the step gives it, the weeks sharing it.
         picking && 'mx-auto flex h-full w-full max-w-[420px] flex-col',
       )}
@@ -230,12 +259,23 @@ export function DayStrip({
         ) : (
           <p
             className={cn(
-              'min-w-0 flex-1 truncate px-1 text-sm font-medium first-letter:uppercase',
+              'min-w-0 flex-1 truncate px-1.5 text-[18px] font-semibold max-[359px]:px-1 max-[359px]:text-[16px]',
               invalid && 'text-destructive',
             )}
             aria-live="polite"
           >
-            {value ? spokenDay(value, today) : 'Choisissez un jour'}
+            {value ? (
+              <>
+                <span className="max-[359px]:hidden">
+                  {longDay(toDate(value), today)}
+                </span>
+                <span className="hidden max-[359px]:inline">
+                  {shortDay(toDate(value))}
+                </span>
+              </>
+            ) : (
+              'Choisissez un jour'
+            )}
           </p>
         )}
         {!picking && (
@@ -265,22 +305,7 @@ export function DayStrip({
             </Button>
           </>
         )}
-        <Button
-          type="button"
-          variant="secondary"
-          ghost
-          iconOnly
-          aria-label={
-            picking ? 'Fermer le calendrier' : 'Choisir dans le calendrier'
-          }
-          title={
-            picking ? 'Fermer le calendrier' : 'Choisir dans le calendrier'
-          }
-          aria-expanded={picking}
-          onClick={() => setPicking(!picking)}
-        >
-          {picking ? <XIcon /> : <CalendarIcon />}
-        </Button>
+        <CalendarToggle open={picking} onToggle={() => setPicking(!picking)} />
       </div>
       {picking && (
         <Calendar
@@ -358,53 +383,23 @@ export function DayStrip({
           key={end}
           style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
           className={cn(
-            'grid gap-[6px]',
+            'grid',
             slide &&
               'animate-in fade-in duration-200 motion-reduce:animate-none',
             slide === 'earlier' && 'slide-in-from-left-6',
             slide === 'later' && 'slide-in-from-right-6',
           )}
         >
-          {days.map((day) => {
-            const on = day === value
-            const date = toDate(day)
-            // The weekday, « Auj. » for today, the month on its 1st.
-            const top =
-              day === today
-                ? 'Auj.'
-                : date.getUTCDate() === 1
-                  ? MONTH.format(date)
-                  : WEEKDAY.format(date).replace('.', '')
-            return (
-              <button
-                key={day}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                aria-label={spokenDay(day, today)}
-                onClick={() => onChange(day)}
-                className={cn(
-                  'flex h-[64px] min-w-0 flex-col items-center justify-center rounded-xl transition-colors outline-none',
-                  'focus-visible:ring-ring/50 focus-visible:ring-[3px]',
-                  on
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-muted/70 text-muted-foreground hover:bg-muted dark:bg-muted/50',
-                )}
-              >
-                <span className="text-[12px] leading-none font-medium">
-                  {top}
-                </span>
-                <span
-                  className={cn(
-                    'text-[20px] leading-tight font-semibold tabular-nums',
-                    !on && (day === today ? 'text-primary' : 'text-foreground'),
-                  )}
-                >
-                  {date.getUTCDate()}
-                </span>
-              </button>
-            )
-          })}
+          {days.map((day) => (
+            <WeekDay
+              key={day}
+              date={toDate(day)}
+              label={spokenDay(day, today)}
+              chosen={day === value}
+              isToday={day === today}
+              onPick={() => onChange(day)}
+            />
+          ))}
         </div>
       </div>
     </div>

@@ -13,9 +13,10 @@ import { formatCents } from '#/lib/money'
  */
 
 /**
- * « Payé avec » (#398, the owner's choice): one row per account, its type's
- * badge, its name and balance, a check on the chosen one. `children` ends
- * the choice (« Quelqu’un d’autre », #398).
+ * « Payé avec » (#398, redrawn #1246 « Lignes blanches »): a white card, one
+ * row per account, its type's badge, its name and its balance on the right;
+ * the chosen one a pale tint with a blue check. `children` ends the choice
+ * (« Quelqu’un d’autre », #398).
  */
 export function AccountRows({
   labelId,
@@ -31,13 +32,14 @@ export function AccountRows({
   children?: ReactNode
 }) {
   return (
-    <div className="bg-muted/40 overflow-hidden rounded-control py-1">
+    <div className="card-surface rounded-card overflow-hidden py-1.5">
       <div role="radiogroup" aria-labelledby={labelId} className="space-y-1">
         {accounts.map((account) => {
           const { icon: Icon, className } = ACCOUNT_TYPE_ICONS[account.type]
           return (
             <OptionRow
               key={account.id}
+              tone="tint"
               selected={account.id === value}
               leading={
                 <span
@@ -50,10 +52,13 @@ export function AccountRows({
                 </span>
               }
               label={account.name}
-              detail={
-                account.balanceCents === null
-                  ? undefined
-                  : `Solde ${formatCents(account.balanceCents)}`
+              trailing={
+                account.balanceCents === null ||
+                account.id === value ? undefined : (
+                  <span className="text-muted-foreground shrink-0 text-[14px] tabular-nums">
+                    {formatCents(account.balanceCents)}
+                  </span>
+                )
               }
               onClick={() => onChange(account.id)}
             />

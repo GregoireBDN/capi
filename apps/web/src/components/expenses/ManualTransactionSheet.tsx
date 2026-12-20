@@ -463,10 +463,8 @@ export function ManualTransactionSheet({
           }
         : null,
     editRows: item && preview && draft && (
+      // Its own white card under the options, no title (#1246).
       <div className="space-y-2">
-        <p className="text-muted-foreground px-1 text-xs font-semibold tracking-wide uppercase">
-          Cette opération
-        </p>
         <EditOptionRows
           item={preview}
           saved={item}

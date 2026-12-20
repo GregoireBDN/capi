@@ -9,12 +9,13 @@ import {
   pageEndFor,
   spokenDay,
 } from './DayStrip'
+import { longDay } from './WeekDay'
 
 describe('day strip arithmetic', () => {
-  it('fits whole 44px tiles, 5 to 7', () => {
-    expect(daysThatFit(288)).toBe(5) // 320px phone
-    expect(daysThatFit(343)).toBe(6) // 375px
-    expect(daysThatFit(358)).toBe(7) // 390px
+  it('fits whole 44px columns, 5 to 7', () => {
+    expect(daysThatFit(272)).toBe(6) // 320px phone
+    expect(daysThatFit(327)).toBe(7) // 375px
+    expect(daysThatFit(342)).toBe(7) // 390px
     expect(daysThatFit(900)).toBe(7)
     expect(daysThatFit(100)).toBe(5)
   })
@@ -40,6 +41,16 @@ describe('day strip arithmetic', () => {
     expect(spokenDay('2026-11-19', today)).toBe('Hier')
     expect(spokenDay('2026-11-18', today)).toBe('mer. 18 nov.')
     expect(spokenDay('2025-12-31', today)).toBe('mer. 31 déc. 2025')
+  })
+
+  it('writes the chosen day whole', () => {
+    const today = '2026-12-20'
+    expect(longDay(new Date(Date.UTC(2026, 11, 20)), today)).toBe(
+      'Dimanche 20 déc.',
+    )
+    expect(longDay(new Date(Date.UTC(2025, 11, 31)), today)).toBe(
+      'Mercredi 31 déc. 2025',
+    )
   })
 })
 
@@ -82,9 +93,7 @@ describe('DayStrip', () => {
     await user.click(
       within(earlier).getByRole('radio', { name: 'mar. 10 nov.' }),
     )
-    expect(
-      screen.getByText('Mar. 10 nov.', { exact: false }),
-    ).toBeInTheDocument()
+    expect(screen.getByText('Mardi 10 nov.')).toBeInTheDocument()
     expect(
       within(screen.getByRole('radiogroup', { name: 'Jour' })).getByRole(
         'radio',
