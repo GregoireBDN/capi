@@ -11,10 +11,7 @@ import type { TransferRecap } from './transfer-recap'
  * The picture's corner: « Depuis le 2 déc. » when the refund starts at a
  * day (#1213), else « Décembre 2026 » for today in Paris.
  */
-export function periodOf(
-  from: string | null = null,
-  now: Date = new Date(),
-): string {
+function periodOf(from: string | null = null, now: Date = new Date()): string {
   if (from !== null) return `Depuis le ${shortDay(from)}`
   const text = new Intl.DateTimeFormat('fr-FR', {
     month: 'long',
@@ -29,7 +26,7 @@ export function periodOf(
  * share sheet at once (Safari shares only right after a tap); null while
  * drawing.
  */
-export function useRecapFiles(picture: RecapPicture): File[] | null {
+function useRecapFiles(picture: RecapPicture): File[] | null {
   const [files, setFiles] = useState<File[] | null>(null)
   const { recap, name, period, fit } = picture
   useEffect(() => {
@@ -53,7 +50,7 @@ export function useRecapFiles(picture: RecapPicture): File[] | null {
 }
 
 /** The pictures as the person will get them, one under the other. */
-export function RecapPreview({ files }: { files: File[] | null }) {
+function RecapPreview({ files }: { files: File[] | null }) {
   const [urls, setUrls] = useState<string[]>([])
   useEffect(() => {
     let live = true
@@ -93,7 +90,7 @@ function dataUrl(file: File): Promise<string> {
 }
 
 /** « Partager l’image »: the phone's share sheet (or a download). */
-export function ShareFilesButton({ files }: { files: File[] | null }) {
+function ShareFilesButton({ files }: { files: File[] | null }) {
   return (
     <Button
       type="button"

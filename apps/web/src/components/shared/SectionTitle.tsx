@@ -1,4 +1,4 @@
-import { Card, cn } from '@capi/ui'
+import { cn } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
 import type { LinkProps } from '@tanstack/react-router'
 import { ChevronRightIcon, PlusIcon } from 'lucide-react'
@@ -117,32 +117,5 @@ export function ActionPill({
       {icon}
       {!iconOnly && label}
     </button>
-  )
-}
-
-/**
- * A titled section (E, #1093): its title on the page, what it holds in a
- * card under it.
- */
-export function SectionCard({
-  id,
-  title,
-  end,
-  wrap,
-  cardClassName,
-  children,
-}: {
-  id: string
-  title: ReactNode
-  end?: ReactNode
-  wrap?: boolean
-  cardClassName?: string
-  children: ReactNode
-}) {
-  return (
-    <section aria-labelledby={id} className="min-w-0 space-y-1.5">
-      <SectionTitle id={id} title={title} end={end} wrap={wrap} />
-      <Card className={cn('min-w-0 py-4', cardClassName)}>{children}</Card>
-    </section>
   )
 }

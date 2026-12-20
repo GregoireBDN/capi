@@ -18,7 +18,7 @@ import {
  * « Compenser » in one tap (#484): the offset of `offer`, then a toast whose
  * « Annuler » undoes it (both sides together).
  */
-export function useOffset(onDone?: () => void) {
+function useOffset(onDone?: () => void) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (offer: OffsetProposalDto) => createOffset(offer.contactId),

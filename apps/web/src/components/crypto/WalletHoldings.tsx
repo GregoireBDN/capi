@@ -31,7 +31,7 @@ import { costLines } from './pending-text'
 import type { SplitPart, WalletAsset } from './wallet-assets'
 
 /** A wallet's split by asset: one bar and its legend (`@capi/ui`, #1102). */
-export function HoldingsSplit({
+function HoldingsSplit({
   parts,
   totalCents,
 }: {

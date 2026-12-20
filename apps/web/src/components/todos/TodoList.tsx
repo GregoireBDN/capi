@@ -29,7 +29,7 @@ const monthName = new Intl.DateTimeFormat('fr-FR', {
 })
 
 /** `2026-10` → « octobre ». */
-export function formatMonthName(month: string): string {
+function formatMonthName(month: string): string {
   const [year, monthNumber] = month.split('-').map(Number)
   return monthName.format(new Date(Date.UTC(year, monthNumber - 1, 1)))
 }

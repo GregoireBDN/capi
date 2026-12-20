@@ -39,7 +39,7 @@ export function markValue(choice: MarkChoice): string {
 }
 
 /** A brand's one-colour mark, painted in the text colour (white on a disc). */
-export function BrandGlyph({ brand }: { brand: BrandLogo }) {
+function BrandGlyph({ brand }: { brand: BrandLogo }) {
   const url = `url(${brandLogoUrl(brand)})`
   return (
     <span

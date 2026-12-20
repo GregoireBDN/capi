@@ -11,7 +11,7 @@ export { type AccountDetail, AccountDetails } from './AccountDetails'
 export { accountErrorMessage, snapshotErrorMessage } from './errors'
 export { historyPoints } from './history'
 export { investedBaseOf, investedSourceText } from './invested'
-export { InvestedBar, Tile } from './investment-tiles'
+
 export { InvestmentSummary } from './InvestmentSummary'
 export { useMovementsDetail } from './Movements'
 export {

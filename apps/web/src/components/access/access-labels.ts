@@ -25,18 +25,8 @@ const dayFormat = new Intl.DateTimeFormat('fr-FR', {
   year: 'numeric',
   timeZone: 'Europe/Paris',
 })
-const dayTimeFormat = new Intl.DateTimeFormat('fr-FR', {
-  day: 'numeric',
-  month: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZone: 'Europe/Paris',
-})
 
 export const formatDay = (iso: string) => dayFormat.format(new Date(iso))
-export const formatDayTime = (iso: string) =>
-  dayTimeFormat.format(new Date(iso))
-
 /** `à l’instant`, `il y a 3 min`, `il y a 2 h`, `il y a 4 j`, then the day. */
 export function formatAge(iso: string, now: Date): string {
   const minutes = Math.floor((now.getTime() - Date.parse(iso)) / 60_000)

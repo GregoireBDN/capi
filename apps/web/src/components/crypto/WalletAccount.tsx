@@ -68,8 +68,6 @@ import { CryptoHistory } from './CryptoHistory'
 import { WalletHoldings } from './WalletHoldings'
 import { sheetClass, WalletKeySheet } from './WalletKeySheet'
 
-export { HoldingsSplit } from './WalletHoldings'
-
 /**
  * « Actualiser » of a wallet account (#269): reads the chains (when the
  * server syncs wallets) then the prices, in one request; without sync, the
@@ -113,7 +111,7 @@ export function useWalletRefresh(accountId: string) {
 const STATUS_LINE = 'flex items-start gap-1.5 text-sm'
 const WARNING = 'text-warning-foreground dark:text-warning'
 
-export function StatusLine({
+function StatusLine({
   icon,
   warning = false,
   children,

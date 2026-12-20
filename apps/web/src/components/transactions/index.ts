@@ -18,5 +18,5 @@ export { RuleFromCorrectionDialog } from './RuleFromCorrectionDialog'
 export { RuleOfferBanner } from './RuleOfferBanner'
 export { parseTransactionsSearch } from './search'
 export { TransactionList } from './TransactionList'
-export { TransactionRow } from './TransactionRow'
+
 export { UNDO_TOAST_MS, useTransactionActions } from './use-transaction-actions'

@@ -96,7 +96,7 @@ export function dueText(dueDate: string | null): string {
  * pendant 7 mois », « Il manque 800 € » without a due date, « Atteint ».
  * Null without a target.
  */
-export function planText(envelope: EnvelopeSummaryDto): string | null {
+function planText(envelope: EnvelopeSummaryDto): string | null {
   const { plan, targetCents } = envelope
   if (targetCents === null) return null
   if (plan.reached) return 'Atteint'

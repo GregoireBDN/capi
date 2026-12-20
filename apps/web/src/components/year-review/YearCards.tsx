@@ -18,7 +18,7 @@ import { ROUTES } from '#/lib/routes'
 /** The year review's cards after the categories (#666, E #1094). */
 
 /** « au 28 nov. » after a comparison with a partial year. */
-export function sameDays(data: YearReviewDto): string {
+function sameDays(data: YearReviewDto): string {
   return data.period.status === 'partial' && data.period.previousUntil
     ? `, au ${formatShortDay(data.period.previousUntil)}`
     : ''
