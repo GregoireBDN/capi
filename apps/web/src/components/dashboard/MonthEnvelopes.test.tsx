@@ -348,7 +348,7 @@ describe('MonthEnvelopes', () => {
     expect(currentStep(dialog)).toMatch(/^2\./)
 
     // Its category a tap away, under the amount (#1231): the envelopes
-    // first, the envelope's chosen; « Autre », every expense category A–Z,
+    // first, the envelope's chosen; « Toutes les catégories », every expense category A–Z,
     // never income.
     await user.click(within(dialog).getByRole('button', { name: /^1\. / }))
     expect(groupNames(dialog, 'Raccourcis')).toEqual([
@@ -360,7 +360,7 @@ describe('MonthEnvelopes', () => {
       within(dialog).getByRole('radio', { name: 'Sorties' }),
     ).toHaveAttribute('aria-checked', 'true')
     await user.click(
-      within(dialog).getByRole('button', { name: 'Autre catégorie' }),
+      within(dialog).getByRole('button', { name: 'Toutes les catégories' }),
     )
     await waitFor(() => expect(chosenCategory(dialog)).toBe('Sorties'))
     expect(groupNames(dialog, 'Toutes les catégories')).toEqual([
@@ -654,7 +654,7 @@ describe('MonthEnvelopes', () => {
     // A label without a usual category is found by its name, and keeps
     // the chosen one.
     await user.click(
-      within(dialog).getByRole('button', { name: 'Autre catégorie' }),
+      within(dialog).getByRole('button', { name: 'Toutes les catégories' }),
     )
     await user.type(
       within(dialog).getByRole('searchbox', {

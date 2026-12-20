@@ -42,7 +42,7 @@ export type ManualStepsView = {
   shortcuts: {
     list: readonly ManualShortcut[]
     pick: (shortcut: ManualShortcut) => void
-    /** « Autre »: every category, and the search. */
+    /** « Toutes les catégories », in the dock. */
     more: () => void
   }
   contacts: ComponentProps<typeof ManualAddDetour>['contacts']

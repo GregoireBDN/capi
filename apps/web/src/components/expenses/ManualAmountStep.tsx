@@ -108,7 +108,16 @@ interface ManualAmountStepProps extends Omit<AmountHintsProps, 'error'> {
 export function ManualAmountStep(props: ManualAmountStepProps) {
   const { id, amount, split, showError, direction, sign } = props
   return (
-    <div className="@container flex flex-1 flex-col justify-center px-4 pt-2 pb-5 text-center group-data-[side=screen]/sheet:justify-start group-data-[side=screen]/sheet:pt-8">
+    <div
+      className={cn(
+        '@container flex flex-1 flex-col justify-center px-4 pt-2 pb-5 text-center group-data-[side=screen]/sheet:justify-start',
+        // With the shortcuts, both rows clear « Toutes les catégories »
+        // above the keyboard (#1231).
+        props.shortcuts
+          ? 'group-data-[side=screen]/sheet:pt-0'
+          : 'group-data-[side=screen]/sheet:pt-8',
+      )}
+    >
       {props.recap}
       <label htmlFor={`${id}-amount`} className="sr-only">
         Montant

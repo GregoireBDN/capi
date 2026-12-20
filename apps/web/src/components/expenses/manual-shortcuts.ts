@@ -6,8 +6,8 @@ import type { useManualLists } from './manual-lists'
 import type { Step } from './manual-steps'
 import { expenseAmountError } from '#/components/amount'
 
-/** Shortcuts under the amount, « Autre » aside: two lines of four. */
-const SHORTCUTS_MAX = 7
+/** Shortcuts under the amount: two lines of four (the search in the dock). */
+const SHORTCUTS_MAX = 8
 /** Usual labels among them, so frequent categories still show. */
 const HABITS_MAX = 4
 
@@ -87,7 +87,7 @@ export function manualShortcutFlow<TDetour extends string>({
     view: {
       list: shown ? manualShortcuts(habits, lists.kindCategories) : [],
       pick,
-      /** « Autre »: every category, and the search. */
+      /** « Toutes les catégories », in the dock. */
       more: () =>
         amountOk ? flow.setStep('category') : flow.setSubmitted(true),
     },

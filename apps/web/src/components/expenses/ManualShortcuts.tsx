@@ -1,10 +1,13 @@
-import { CategoryIcon, OptionGroup, OptionTile } from '@capi/ui'
-import { SearchIcon } from 'lucide-react'
+import type { CSSProperties } from 'react'
+import { CategoryIcon, OptionGroup, OptionTile, SheetDock } from '@capi/ui'
+import { LayoutGridIcon } from 'lucide-react'
 import type { ManualShortcut } from './manual-shortcuts'
 
 /**
  * The shortcuts under the amount: one tap chooses the category (and a
- * habit's label), « Autre » opens every category and the search.
+ * habit's label). Every other category is behind « Toutes les catégories »,
+ * in the dock right above the keyboard (the owner's choice: no « Autre »
+ * disc that looks like a category, no search field there).
  */
 export function ManualShortcuts({
   shortcuts,
@@ -43,14 +46,21 @@ export function ManualShortcuts({
             />
           )
         })}
-        <OptionTile
-          role="button"
-          leading={<CategoryIcon icon={null} fallback={SearchIcon} />}
-          label="Autre"
-          aria-label="Autre catégorie"
-          onClick={onMore}
-        />
       </OptionGroup>
+      {/* Its frame where there is no dock (a modal on a computer). */}
+      <div className="px-4 pt-2">
+        <SheetDock>
+          <button
+            type="button"
+            onClick={onMore}
+            style={{ '--fill': 'var(--primary)' } as CSSProperties}
+            className="flat-fill text-primary focus-visible:ring-ring/50 flex h-[44px] w-full items-center justify-center gap-2 rounded-full font-semibold outline-none focus-visible:ring-[3px]"
+          >
+            <LayoutGridIcon aria-hidden className="size-[20px]" />
+            <span className="cap-trim">Toutes les catégories</span>
+          </button>
+        </SheetDock>
+      </div>
     </div>
   )
 }
