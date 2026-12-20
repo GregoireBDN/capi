@@ -12,7 +12,7 @@ const W = 300
 const H = 120
 
 /** "solde connu au …, prévision à partir du …" (#215). */
-export function knownBalanceNote(forecast: ForecastDto): string {
+function knownBalanceNote(forecast: ForecastDto): string {
   const known = forecast.knownUntil ?? forecast.startingBalanceDate
   const from = `prévision à partir du ${formatShortDay(forecast.projectedFrom)}`
   return known ? `solde connu au ${formatShortDay(known)}, ${from}` : from

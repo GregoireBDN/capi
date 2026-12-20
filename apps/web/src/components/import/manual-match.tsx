@@ -1,8 +1,6 @@
 import { Button } from '@capi/ui'
 import type { ImportPreviewRowDto } from '#/api'
 import { formatCents } from '#/lib/money'
-import { isUnlinked } from './commit-payload'
-import type { PreviewChoices } from './commit-payload'
 import { formatDate, formatShortDay } from './format'
 
 type Match = NonNullable<ImportPreviewRowDto['manualMatch']>
@@ -26,7 +24,7 @@ export function formatForeign({
 }
 
 /** Why the row replaces the manual transaction (#1019), when it says more. */
-export function matchReasonFr(match: Match): string | null {
+function matchReasonFr(match: Match): string | null {
   if (match.reason === 'close') {
     return `${formatCents(-match.amountCents)} noté`
   }
@@ -96,22 +94,4 @@ export function ManualMatchNote({
 export interface UnlinkChoice {
   /** Undo or restore a row's match with a manual transaction (#1019). */
   onUnlinkChange?: (lineNumber: number, unlinked: boolean) => void
-}
-
-/** The note of a preview row, wired to the owner's choices. */
-export function RowMatchNote({
-  row,
-  choices,
-  onUnlinkChange,
-}: UnlinkChoice & { row: ImportPreviewRowDto; choices: PreviewChoices }) {
-  return (
-    <ManualMatchNote
-      row={row}
-      unlinked={isUnlinked(row, choices)}
-      onUnlink={
-        onUnlinkChange &&
-        ((unlinked) => onUnlinkChange(row.lineNumber, unlinked))
-      }
-    />
-  )
 }

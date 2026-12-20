@@ -1,4 +1,4 @@
-import type { ImportSummaryDto, ParseIssueDto } from '#/api'
+import type { ParseIssueDto } from '#/api'
 import { monthOf } from '#/lib/calendar'
 import { format, parseISO } from 'date-fns'
 import { plural } from '#/lib/plural'
@@ -122,24 +122,6 @@ export function undoDescription({
   const lost =
     edited > 0 ? ' Réimporter le fichier ne rendra pas les modifications.' : ''
   return `${deleted}, dont ${among.join(' et ')}${restored}.${lost}`
-}
-
-const SOURCE_LABEL: Record<string, string> = {
-  cic_csv: 'CSV CIC',
-  spreadsheet: 'Historique (tableur)',
-  standard_csv: 'Format standard',
-  csv_profile: 'Format enregistré',
-  cic_pdf: 'PDF CIC',
-}
-
-/** « CSV CIC », « Format standard », or the saved format's name (#431). */
-export function sourceLabel(
-  item: Pick<ImportSummaryDto, 'source' | 'profileName'>,
-): string {
-  if (item.source === 'csv_profile' && item.profileName) {
-    return item.profileName
-  }
-  return SOURCE_LABEL[item.source] ?? item.source
 }
 
 const ISSUE_FIELDS: [RegExp, string[]][] = [
