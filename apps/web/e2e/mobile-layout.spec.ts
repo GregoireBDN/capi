@@ -133,7 +133,8 @@ const SCENARIOS: Array<Scenario> = [
     },
   },
   {
-    // ...then its category, the usual merchants first...
+    // ...« Suivant » with no shortcut tapped: every category as discs,
+    // still the first step (#1231)...
     name: 'dashboard-expense-category',
     path: '/dashboard',
     step: async (page) => {
@@ -162,7 +163,8 @@ const SCENARIOS: Array<Scenario> = [
       await page.keyboard.type('12,5')
       await page.getByRole('button', { name: 'Suivant' }).click()
       await page.getByRole('button', { name: 'Suivant' }).click()
-      await page.getByRole('button', { name: /^4\. Options/ }).click()
+      // Adding has three steps since #1231.
+      await page.getByRole('button', { name: /^3\. Options/ }).click()
     },
   },
   { name: 'net-worth', path: '/net-worth' },
