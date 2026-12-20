@@ -11,3 +11,4 @@ export {
   FormSheetMoreActions,
   SheetScroll,
 } from './form-sheet'
+export { StepFrame, StepFrameBody } from './step-frame'

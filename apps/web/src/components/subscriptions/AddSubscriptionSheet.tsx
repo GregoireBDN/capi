@@ -1,17 +1,12 @@
 import {
   DateField,
-  Dialog,
-  DialogContent,
   Input,
   NativeSelect,
   NativeSelectOption,
   SegmentedControl,
   SegmentedControlItem,
-  Sheet,
   SheetBar,
   SheetBarAction,
-  SheetContent,
-  useIsMobile,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -49,6 +44,7 @@ import {
 import { ChargesStrip, planCharges } from './ChargesStrip'
 import type { PlanCadence } from './ChargesStrip'
 import { FieldRow } from './AddSubscriptionRow'
+import { StepFrame, StepFrameBody } from '#/components/sheets'
 
 const NAME_MAX = 255
 /** A first charge may be up to a year back: a plan change dated back. */
@@ -80,7 +76,6 @@ export function AddSubscriptionSheet({
   /** Changing this subscription's plan; null adds one. */
   item?: RecurringItemDto | null
 }) {
-  const isMobile = useIsMobile()
   const queryClient = useQueryClient()
   const id = useId()
   const nameRef = useRef<HTMLInputElement>(null)
@@ -243,10 +238,7 @@ export function AddSubscriptionSheet({
           />
         }
       />
-      <div
-        data-sheet-scroll=""
-        className="min-h-0 flex-1 space-y-5 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-4 pb-8"
-      >
+      <StepFrameBody className="space-y-5 pb-8">
         <div className="flex flex-col items-center gap-2 pt-2">
           {changing ? (
             <span className="text-muted-foreground text-sm tabular-nums line-through">
@@ -385,26 +377,19 @@ export function AddSubscriptionSheet({
             />
           )}
         </div>
-      </div>
+      </StepFrameBody>
     </form>
   )
 
-  return isMobile ? (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="screen">{content}</SheetContent>
-    </Sheet>
-  ) : (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="flex h-[min(46rem,calc(100svh-2rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg"
-        onOpenAutoFocus={(event) => {
-          event.preventDefault()
-          nameRef.current?.focus()
-        }}
-      >
-        {content}
-      </DialogContent>
-    </Dialog>
+  return (
+    <StepFrame
+      open={open}
+      onOpenChange={onOpenChange}
+      focus={() => nameRef.current?.focus()}
+      size="h-[min(46rem,calc(100svh-2rem))] sm:max-w-lg"
+    >
+      {content}
+    </StepFrame>
   )
 }
 
