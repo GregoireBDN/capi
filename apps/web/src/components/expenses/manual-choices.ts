@@ -94,6 +94,7 @@ export function manualChoices<TDetour extends string>({
   return {
     allowNoCategory,
     chosenCategory: categoryOf(categoryId),
+    chooseAccountFor,
     changeKind,
     pickSuggestion,
     chooseCategory,

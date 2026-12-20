@@ -39,7 +39,6 @@ import type { TransactionEditorProps } from '#/components/transactions'
 import { useShareable } from './shareable'
 import { undoToast } from './manual-create'
 import { dateErrorOf, isAddDetour } from './manual-steps'
-import type { Step } from './manual-steps'
 import {
   addingFields,
   closeGuard,
@@ -51,6 +50,7 @@ import { ManualSheetFrame } from './ManualSheetFrame'
 import { ManualSteps } from './ManualSteps'
 import { ManualEditorBar } from './ManualEditorBar'
 import { categoryTextOf, manualChoices } from './manual-choices'
+import { manualShortcutFlow } from './manual-shortcuts'
 import { useManualKeys } from './manual-keys'
 import type { ManualStepsView } from './ManualSteps'
 import { fileReceiptOf, useCreateManual } from './manual-writes'
@@ -182,17 +182,14 @@ export function ManualTransactionSheet({
   const { allowNoCategory, chosenCategory, changeKind } = choices
   const { pickSuggestion, chooseCategory } = choices
 
-  /**
-   * After the amount: its category, unless an envelope already said it
-   * (the envelope's category is the point of adding from it).
-   */
-  const afterAmount: Step =
-    initialCategoryId && !editing ? 'details' : 'category'
+  // Adding (#1231): the category a tap away, under the amount.
+  const at = { editing, envelope: Boolean(initialCategoryId) }
+  const shortcutFlow = manualShortcutFlow({ manual, flow, lists, choices, at })
   const keys = useManualKeys({
     open,
     at: { step, detour, split },
     amount: { set: setAmount, error: expenseAmountError(amount) },
-    moveOn: editing ? null : () => setStep(afterAmount),
+    moveOn: shortcutFlow.moveOn,
   })
   const { focusStep, onKeyDown, onAmountBlur } = keys
   const { amountRef, stepRef, formRef, lastTap } = keys.refs
@@ -350,7 +347,7 @@ export function ManualTransactionSheet({
   function nextStep() {
     if (step === 'amount') {
       if (amountError) setSubmitted(true)
-      else setStep(afterAmount)
+      else setStep(shortcutFlow.afterAmount)
     } else if (step === 'category') {
       if (categoryId || allowNoCategory) {
         flow.setCategoryPicked(true)
@@ -442,6 +439,7 @@ export function ManualTransactionSheet({
     allowNoCategory,
     chosenCategory,
     suggestedCategoryIds,
+    shortcuts: shortcutFlow.view,
     contacts: contacts.data ?? [],
     fromAccount,
     noAccount,
