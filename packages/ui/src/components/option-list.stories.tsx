@@ -3,7 +3,7 @@ import * as React from 'react'
 import { expect, within } from 'storybook/test'
 
 import { CategoryIcon } from './category-icon'
-import { OptionGroup, OptionRow } from './option-list'
+import { OptionGroup, OptionRow, OptionTile } from './option-list'
 
 const meta = {
   title: 'Display/OptionList',
@@ -72,5 +72,52 @@ export const Default: Story = {
     await expect(
       canvas.getByRole('group', { name: 'Toutes les catégories' }),
     ).toBeInTheDocument()
+  },
+}
+
+/** Synthetic usual labels (#1231). */
+const HABITS = [
+  { label: 'Brasserie Démo', color: '#d97706', icon: 'utensils' },
+  { label: 'Boulangerie Démo', color: '#d97706', icon: 'shopping-cart' },
+]
+
+function Tiles() {
+  const [chosen, setChosen] = React.useState('Brasserie Démo')
+  return (
+    <div role="radiogroup" aria-label="Catégorie" className="max-w-sm border">
+      <OptionGroup title="Raccourcis" layout="tiles" titleHidden>
+        {[
+          ...HABITS.map((habit) => ({ ...habit, name: habit.label })),
+          ...CATEGORIES,
+        ].map((choice) => (
+          <OptionTile
+            key={choice.name}
+            selected={chosen === choice.name}
+            leading={<CategoryIcon icon={choice.icon} color={choice.color} />}
+            label={choice.name}
+            onClick={() => setChosen(choice.name)}
+          />
+        ))}
+        <OptionTile
+          role="button"
+          leading={<CategoryIcon icon="circle-help" color={null} />}
+          label="Autre"
+        />
+      </OptionGroup>
+    </div>
+  )
+}
+
+/**
+ * Four a line (#1231, « A · Montant + raccourcis »): a disc and its name,
+ * the chosen one ringed. Eight fit above a phone's keyboard.
+ */
+export const Tiled: Story = {
+  render: () => <Tiles />,
+  play: async ({ canvasElement, userEvent }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('radio', { name: 'Loyer' }))
+    await expect(canvas.getByRole('radio', { name: 'Loyer' })).toBeChecked()
+    await expect(canvas.getByRole('button', { name: 'Autre' })).toBeVisible()
   },
 }

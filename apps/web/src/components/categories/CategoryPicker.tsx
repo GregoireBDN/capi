@@ -3,8 +3,6 @@ import {
   ChoiceTiles,
   cn,
   fieldButtonSurface,
-  OptionGroup,
-  OptionRow,
   Sheet,
   SheetBar,
   SheetContent,
@@ -17,16 +15,21 @@ import {
   ArrowLeftRightIcon,
   ArrowUpRightIcon,
   ChevronRightIcon,
-  PlusIcon,
   TagIcon,
 } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { CategoryDto, TransactionKind } from '#/api/types.gen'
+import {
+  CategoryPickerList,
+  pickerShortlists,
+  searchable,
+} from './CategoryPickerList'
+import type { CategoryHabit } from './CategoryPickerList'
 import { CategorySearch, DOCKED } from './CategorySearch'
 import { manualSuggestionsQuery } from './queries'
 import { EDITOR_STEADY_HEIGHT, editorSide } from '#/components/sheets'
-import { KIND_LABELS, TRANSACTION_KINDS } from '#/components/shared'
+import { TRANSACTION_KINDS } from '#/components/shared'
 import { pickableCategories } from '#/lib/categories'
 
 /*
@@ -64,25 +67,7 @@ export const KIND_TILES: Record<
   },
 }
 
-/** A usual label and the category it is usually filed in. */
-export interface CategoryHabit {
-  label: string
-  categoryId?: string | null
-}
-
-/** Habits shown at most, so the categories stay in view. */
-const HABITS_MAX = 5
-/** « Les plus utilisées » at most. */
-const MOST_USED_MAX = 4
-
-/** Lowercase, without accents, for the search. */
-function searchable(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .trim()
-}
+export type { CategoryHabit }
 
 export interface CategoryPickerProps {
   categories: readonly CategoryDto[]
@@ -129,6 +114,12 @@ export interface CategoryPickerProps {
   listClassName?: string
   /** After the list (not while searching): e.g. another kind (#398). */
   footer?: ReactNode
+  /**
+   * Discs four a line instead of rows (#1231, the owner's « A »): the
+   * habits, then every category, no « Les plus utilisées » (the amount's
+   * shortcuts show them); searching, the results only, untitled.
+   */
+  tiles?: boolean
 }
 
 /**
@@ -156,6 +147,7 @@ export function CategoryPicker({
   headerClassName,
   listClassName,
   footer,
+  tiles = false,
 }: CategoryPickerProps) {
   const pickable = pickableCategories(categories, value).filter(
     (category) =>
@@ -205,45 +197,20 @@ export function CategoryPicker({
     if (canCreate && !creating) onCreate(newName, kind)
   }
 
-  const shownHabits = habits
-    .filter((habit) => {
-      const usual = habit.categoryId ? byId.get(habit.categoryId) : undefined
-      if (usual && usual.kind !== kind) return false
-      return (
-        !searching ||
-        searchable(habit.label).includes(wanted) ||
-        (usual !== undefined && matches(usual))
-      )
-    })
-    .slice(0, HABITS_MAX)
-  const habitSelected = shownHabits.some(
-    (habit) =>
-      habitChosen !== undefined &&
-      searchable(habit.label) === searchable(habitChosen),
-  )
-
-  const mostUsed = searching
-    ? []
-    : [...new Set([...preferred, ...(suggestions.data?.categoryIds ?? [])])]
-        .map((id) => byId.get(id))
-        .filter((category): category is CategoryDto => category?.kind === kind)
-        .slice(0, MOST_USED_MAX)
+  const { shownHabits, mostUsed } = pickerShortlists({
+    habits,
+    preferred,
+    mostUsedIds: suggestions.data?.categoryIds ?? [],
+    byId,
+    kind,
+    wanted,
+    tiles,
+  })
 
   function pick(category: CategoryDto) {
     if (category.kind !== kind) setKind(category.kind)
     onPick(category.id)
   }
-
-  const row = (category: CategoryDto, key: string) => (
-    <OptionRow
-      key={key}
-      selected={!habitSelected && category.id === value}
-      leading={<CategoryIcon icon={category.icon} color={category.color} />}
-      label={category.name}
-      detail={category.kind !== kind ? KIND_LABELS[category.kind] : undefined}
-      onClick={() => pick(category)}
-    />
-  )
 
   return (
     <>
@@ -275,77 +242,25 @@ export function CategoryPicker({
         />
       </div>
       <div data-sheet-scroll="" className={cn(DOCKED.list, listClassName)}>
-        <div role="radiogroup" aria-label="Catégorie">
-          {shownHabits.length > 0 && (
-            <OptionGroup title="Habituels">
-              {shownHabits.map((habit) => {
-                const usual = habit.categoryId
-                  ? byId.get(habit.categoryId)
-                  : undefined
-                return (
-                  <OptionRow
-                    key={habit.label}
-                    selected={
-                      habitChosen !== undefined &&
-                      searchable(habit.label) === searchable(habitChosen)
-                    }
-                    leading={
-                      <CategoryIcon
-                        icon={usual?.icon ?? null}
-                        color={usual?.color ?? null}
-                      />
-                    }
-                    label={habit.label}
-                    detail={usual?.name}
-                    onClick={() => onPickHabit?.(habit)}
-                  />
-                )
-              })}
-            </OptionGroup>
-          )}
-          {mostUsed.length > 0 && (
-            <OptionGroup title="Les plus utilisées">
-              {mostUsed.map((category) => row(category, `used-${category.id}`))}
-            </OptionGroup>
-          )}
-          <OptionGroup
-            title={searching ? 'Résultats' : 'Toutes les catégories'}
-          >
-            {results.map((category) => row(category, category.id))}
-            {!searching && none && (
-              <OptionRow
-                selected={none.selected}
-                leading={<CategoryIcon icon={null} color={null} />}
-                label={none.label}
-                detail={none.detail}
-                onClick={none.onPick}
-              />
-            )}
-          </OptionGroup>
-          {searching && results.length === 0 && !canCreate && (
-            <p className="text-muted-foreground px-4 py-3 text-[15px]">
-              Aucune catégorie « {query.trim()} ».
-            </p>
-          )}
-          {!searching && footer}
-        </div>
-        {canCreate && (
-          <OptionRow
-            role="button"
-            disabled={creating}
-            leading={
-              <span
-                aria-hidden
-                className="bg-muted text-muted-foreground flex size-7 shrink-0 items-center justify-center rounded-lg [&_svg]:size-[0.85rem]"
-              >
-                <PlusIcon />
-              </span>
-            }
-            label={`Nouvelle catégorie « ${newName} »`}
-            detail={KIND_LABELS[kind]}
-            onClick={create}
-          />
-        )}
+        <CategoryPickerList
+          tiles={tiles}
+          searching={searching}
+          query={query}
+          kind={kind}
+          value={value}
+          results={results}
+          shownHabits={shownHabits}
+          mostUsed={mostUsed}
+          byId={byId}
+          habitChosen={habitChosen}
+          onPick={pick}
+          onPickHabit={onPickHabit}
+          none={none}
+          footer={footer}
+          create={
+            canCreate ? { name: newName, creating, onCreate: create } : null
+          }
+        />
       </div>
     </>
   )

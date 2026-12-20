@@ -344,29 +344,37 @@ describe('MonthEnvelopes', () => {
     // Once typed, the step says the amount.
     expect(currentStep(dialog)).toBe('1. − 12,50 €')
     await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
-    // The envelope chose the category: straight past it to the details.
-    expect(currentStep(dialog)).toMatch(/^3\./)
+    // The envelope chose the category: straight on to the details.
+    expect(currentStep(dialog)).toMatch(/^2\./)
 
-    // Its category a tap away: the envelopes first, then every expense
-    // category A–Z; never income.
-    await user.click(
-      within(dialog).getByRole('button', { name: /^2\. Sorties/ }),
-    )
-    await waitFor(() => expect(chosenCategory(dialog)).toBe('Sorties'))
-    expect(groupNames(dialog, 'Les plus utilisées')).toEqual([
+    // Its category a tap away, under the amount (#1231): the envelopes
+    // first, the envelope's chosen; « Toutes les catégories », every expense category A–Z,
+    // never income.
+    await user.click(within(dialog).getByRole('button', { name: /^1\. / }))
+    expect(groupNames(dialog, 'Raccourcis')).toEqual([
       'Shopping',
       'Sorties',
+      'Courses',
     ])
+    expect(
+      within(dialog).getByRole('radio', { name: 'Sorties' }),
+    ).toHaveAttribute('aria-checked', 'true')
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Toutes les catégories' }),
+    )
+    await waitFor(() => expect(chosenCategory(dialog)).toBe('Sorties'))
     expect(groupNames(dialog, 'Toutes les catégories')).toEqual([
       'Courses',
       'Shopping',
       'Sorties',
     ])
+    // Still the first step: the categories belong to it.
+    expect(currentStep(dialog)).toMatch(/^1\./)
     await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
 
     // Details (#398): the day on its strip, today by default; the account
     // as rows, the checking one by default.
-    expect(currentStep(dialog)).toMatch(/^3\./)
+    expect(currentStep(dialog)).toMatch(/^2\./)
     expect(
       within(dialog).getByText('− 12,50 €', { selector: 'p' }),
     ).toBeInTheDocument()
@@ -396,7 +404,7 @@ describe('MonthEnvelopes', () => {
     )
     // Options: the label.
     await user.click(
-      within(dialog).getByRole('button', { name: /^4\. Options/ }),
+      within(dialog).getByRole('button', { name: /^3\. Options/ }),
     )
     await user.type(within(dialog).getByLabelText('Libellé'), ' Ciné ')
     expect(api.transactionsControllerCreateManual).not.toHaveBeenCalled()
@@ -440,17 +448,18 @@ describe('MonthEnvelopes', () => {
     await user.keyboard('42.5{Backspace}9')
     expect(amount).toHaveValue('42,9')
     await user.keyboard('{Enter}')
-    // Then the category: a tap moves on to the details.
-    expect(currentStep(dialog)).toMatch(/^2\./)
+    // No shortcut tapped: every category, still the first step; a tap
+    // moves on to the details.
+    expect(currentStep(dialog)).toMatch(/^1\./)
     await waitFor(() => expect(chosenCategory(dialog)).toBe('Shopping'))
     await user.click(within(dialog).getByRole('radio', { name: 'Courses' }))
-    expect(currentStep(dialog)).toMatch(/^3\./)
+    expect(currentStep(dialog)).toMatch(/^2\./)
     await waitFor(() =>
       expect(within(dialog).getByRole('heading', { level: 2 })).toHaveFocus(),
     )
     // Enter moves on again: the last step adds.
     await user.keyboard('{Enter}')
-    expect(currentStep(dialog)).toMatch(/^4\./)
+    expect(currentStep(dialog)).toMatch(/^3\./)
     await user.keyboard('{Enter}')
     await waitFor(() =>
       expect(api.transactionsControllerCreateManual).toHaveBeenCalledWith(
@@ -504,12 +513,11 @@ describe('MonthEnvelopes', () => {
       expect(amount).toHaveValue('12,50')
       await user.type(amount, '{Backspace}')
       expect(amount).toHaveValue('12,5')
-      // The bar's round button moves on to the category.
-      await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
-      // A usual merchant: one tap for the label and its category.
+      // A usual merchant under the amount (#1231): one tap for the label
+      // and its category, on to the details.
       await user.click(
         within(
-          await within(dialog).findByRole('group', { name: 'Habituels' }),
+          await within(dialog).findByRole('group', { name: 'Raccourcis' }),
         ).getByRole('radio', { name: /Boulangerie test/ }),
       )
       expect(
@@ -517,17 +525,16 @@ describe('MonthEnvelopes', () => {
       ).toBeVisible()
       // Its ‹ goes back a step, and never submits.
       await user.click(within(dialog).getByRole('button', { name: 'Retour' }))
-      expect(
-        within(dialog).getByRole('group', { name: 'Habituels' }),
-      ).toBeVisible()
       expect(api.transactionsControllerCreateManual).not.toHaveBeenCalled()
-      await user.click(within(dialog).getByRole('button', { name: 'Retour' }))
-      // The amount kept, its category and label now said above it.
+      // The amount kept, its category and label now said above it, the
+      // habit chosen.
       expect(within(dialog).getByLabelText('Montant')).toHaveValue('12,5')
       expect(
         within(dialog).getByText('Courses · Boulangerie test'),
       ).toBeVisible()
-      await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
+      expect(
+        within(dialog).getByRole('radio', { name: /Boulangerie test/ }),
+      ).toHaveAttribute('aria-checked', 'true')
       await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
       await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
       await user.click(within(dialog).getByRole('button', { name: 'Ajouter' }))
@@ -547,7 +554,7 @@ describe('MonthEnvelopes', () => {
     }
   })
 
-  it('moves on to the category when the phone keyboard closes on a valid amount', async () => {
+  it('stays on the shortcuts when the phone keyboard closes on a valid amount (#1231)', async () => {
     const matchMedia = vi.spyOn(window, 'matchMedia').mockImplementation(
       (query: string) =>
         ({
@@ -576,10 +583,12 @@ describe('MonthEnvelopes', () => {
       expect(within(dialog).getByLabelText('Montant')).toBeVisible()
       await user.type(within(dialog).getByLabelText('Montant'), '9,9')
       act(() => within(dialog).getByLabelText('Montant').blur())
-      // The category, its usual merchants first; one tap, the details.
+      // The shortcuts stay in view, the first step still; one tap, the
+      // details.
+      expect(currentStep(dialog)).toMatch(/^1\./)
       await user.click(
         within(
-          await within(dialog).findByRole('group', { name: 'Habituels' }),
+          await within(dialog).findByRole('group', { name: 'Raccourcis' }),
         ).getByRole('radio', { name: /Boulangerie test/ }),
       )
       expect(
@@ -613,41 +622,59 @@ describe('MonthEnvelopes', () => {
       query: { kind: 'expense' },
       throwOnError: false,
     })
-    // The amount first, then the category.
+    // The amount, and under it (#1231) the usual labels with their
+    // category, then the envelopes and the most used.
     await user.type(within(dialog).getByLabelText('Montant'), '4,20')
-    await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
-    // The most used category by default, listed after the envelopes.
-    await waitFor(() => expect(chosenCategory(dialog)).toBe('Courses'))
-    expect(groupNames(dialog, 'Les plus utilisées')).toEqual([
-      'Shopping',
-      'Sorties',
-      'Courses',
-    ])
-    const habits = within(dialog).getByRole('group', { name: 'Habituels' })
-    expect(groupNames(dialog, 'Habituels')).toEqual([
-      'Boulangerie test · Courses',
-      'Cinéma test · Sorties',
-      'Marché test',
-    ])
+    const shortcuts = await within(dialog).findByRole('group', {
+      name: 'Raccourcis',
+    })
+    await waitFor(() =>
+      expect(groupNames(dialog, 'Raccourcis')).toEqual([
+        'Boulangerie test · Courses',
+        'Cinéma test · Sorties',
+        'Shopping',
+        'Sorties',
+        'Courses',
+      ]),
+    )
+    // Until one is tapped, › waits, greyed (the owner's « 3 »).
+    const next = within(dialog).getByRole('button', { name: 'Suivant' })
+    expect(next).toHaveAttribute('data-waiting')
 
     // A tap fills the label and its usual category, and moves on.
-    await user.click(within(habits).getByRole('radio', { name: /Cinéma/ }))
-    expect(currentStep(dialog)).toMatch(/^3\./)
+    await user.click(within(shortcuts).getByRole('radio', { name: /Cinéma/ }))
+    expect(currentStep(dialog)).toMatch(/^2\./)
     expect(within(dialog).getByText(/^Sorties · Cinéma test/)).toBeVisible()
     await user.click(within(dialog).getByRole('button', { name: 'Retour' }))
-    // The habit shows chosen, its category in the steps.
-    expect(currentStep(dialog)).toBe('2. Sorties')
+    // The habit shows chosen; the category alone does not.
+    expect(currentStep(dialog)).toBe('1. − 4,20 €')
     expect(
       within(dialog).getByRole('radio', { name: /^Cinéma test/ }),
     ).toHaveAttribute('aria-checked', 'true')
-    // A label without a usual category keeps the chosen one.
+    expect(
+      within(dialog).getByRole('button', { name: 'Suivant' }),
+    ).not.toHaveAttribute('data-waiting')
+    expect(
+      within(dialog).getByRole('radio', { name: 'Sorties' }),
+    ).toHaveAttribute('aria-checked', 'false')
+    // A label without a usual category is found by its name, and keeps
+    // the chosen one.
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Toutes les catégories' }),
+    )
+    await user.type(
+      within(dialog).getByRole('searchbox', {
+        name: 'Rechercher une catégorie',
+      }),
+      'marché',
+    )
     await user.click(
       within(dialog).getByRole('radio', { name: /^Marché test/ }),
     )
     expect(within(dialog).getByText(/^Sorties · Marché test/)).toBeVisible()
 
     await user.click(
-      within(dialog).getByRole('button', { name: /^4\. Options/ }),
+      within(dialog).getByRole('button', { name: /^3\. Options/ }),
     )
     expect(within(dialog).getByLabelText('Libellé')).toHaveValue('Marché test')
     await user.click(within(dialog).getByRole('button', { name: 'Ajouter' }))
@@ -696,7 +723,7 @@ describe('MonthEnvelopes', () => {
     await waitFor(() => expect(chosenCategory(dialog)).toBe('Shopping'))
     await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
     await user.click(
-      within(dialog).getByRole('button', { name: /^4\. Options/ }),
+      within(dialog).getByRole('button', { name: /^3\. Options/ }),
     )
     expect(
       within(dialog).queryByRole('radiogroup', { name: 'Sens' }),
@@ -760,7 +787,7 @@ describe('MonthEnvelopes', () => {
     await waitFor(() => expect(chosenCategory(dialog)).toBe('Shopping'))
     await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
     await user.click(
-      within(dialog).getByRole('button', { name: /^4\. Options/ }),
+      within(dialog).getByRole('button', { name: /^3\. Options/ }),
     )
     // « J’ai payé pour quelqu’un › » opens in the same frame, ‹ back to the options.
     await user.click(
@@ -822,7 +849,7 @@ describe('MonthEnvelopes', () => {
     ).toHaveAttribute('aria-checked', 'true')
     // My part: half by default, three of us here.
     await user.click(
-      within(dialog).getByRole('button', { name: /^4\. Options/ }),
+      within(dialog).getByRole('button', { name: /^3\. Options/ }),
     )
     expect(
       within(dialog).getByRole('button', { name: /^Je dois à Camille/ }),
