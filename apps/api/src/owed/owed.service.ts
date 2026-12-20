@@ -383,7 +383,7 @@ export class OwedService {
       contact: this.contacts.toContact(
         contact,
         balances,
-        await this.linked.linksOf(this.db),
+        await this.contacts.extrasOf(this.db),
       ),
       owedToMe: direction('owed_to_me'),
       pendingClaims: pending,

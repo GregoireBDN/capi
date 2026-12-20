@@ -32,6 +32,9 @@ import {
 } from '#/components/sheets'
 import { formatCents } from '#/lib/money'
 import { ContactAvatar } from './ContactAvatar'
+import { removeContactPhoto, setContactPhoto } from './contact-photo'
+import { PhotoDisc, useShownPhoto } from './ContactPhotoField'
+import type { PhotoDraft } from './ContactPhotoField'
 import {
   afterOwedChanged,
   contactsQuery,
@@ -188,6 +191,8 @@ function ContactForm({
   const [day, setDay] = useState(
     contact?.repaymentDay ? String(contact.repaymentDay) : '',
   )
+  const [photoDraft, setPhotoDraft] = useState<PhotoDraft>(undefined)
+  const photo = useShownPhoto(contact, photoDraft)
   const dayNumber = day.trim() === '' ? null : Number(day)
   const dayValid =
     dayNumber === null ||
@@ -207,8 +212,17 @@ function ContactForm({
     toast.success(text)
   }
   const save = useMutation({
-    mutationFn: () =>
-      contact ? updateContact(contact.id, body) : createContact(body),
+    mutationFn: async () => {
+      const saved = contact
+        ? await updateContact(contact.id, body)
+        : await createContact(body)
+      if (typeof photoDraft === 'string') {
+        await setContactPhoto(saved.id, photoDraft)
+      } else if (photoDraft === null && contact?.photoAt) {
+        await removeContactPhoto(saved.id)
+      }
+      return saved
+    },
     onSuccess: () => done(contact ? 'Contact modifié' : 'Contact ajouté'),
     onError: (error) => toast.error(owedErrorMessage(error)),
   })
@@ -243,6 +257,9 @@ function ContactForm({
         }}
       />
       <FormSheetBody>
+        <div className="flex justify-center pb-2">
+          <PhotoDisc name={name} photo={photo} onChange={setPhotoDraft} />
+        </div>
         <Field>
           <FieldLabel htmlFor="contact-name">Nom</FieldLabel>
           <Input

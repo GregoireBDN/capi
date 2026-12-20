@@ -9,7 +9,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import type { ReactNode } from 'react'
 import type { ContactOwedDto } from '#/api/types.gen'
-import { colorOfContact, initialsOf } from './ContactAvatar'
+import { ContactAvatar } from './ContactAvatar'
 import { shortCents } from './DebtArrows'
 import { shortDay } from './format'
 import { paidAhead } from './PaidAhead'
@@ -189,14 +189,10 @@ function WhoPays({ name, theyPay }: { name: string; theyPay: boolean }) {
   )
   const them = (
     <Person label={name} end={!theyPay}>
-      <span
-        className={cn(
-          'grid size-[1.5rem] shrink-0 place-items-center rounded-full text-[0.5rem] font-bold ring-2 ring-white',
-          colorOfContact(name),
-        )}
-      >
-        {initialsOf(name)}
-      </span>
+      <ContactAvatar
+        name={name}
+        className="size-[1.5rem] text-[0.5rem] font-bold ring-2 ring-white"
+      />
     </Person>
   )
   return (

@@ -9,12 +9,12 @@ import {
   type ReceivableOrigin,
 } from '#/database/schema/domain-enums'
 import {
-  ContactLinkInfoDto,
   IncomingLinkDto,
   PendingClaimDto,
   SharedClaimInfoDto,
 } from '../linked/linked.dto'
 import { ChargeAdvanceDto } from './advance.dto'
+import { ContactDto } from './contact.dto'
 import { ExpectedRepaymentDto } from './expected.dto'
 import { ContactSharedItemDto } from './shared-item.dto'
 
@@ -26,6 +26,7 @@ export {
 
 export { LINKS_MAX, type ReceivableState } from './owed-docs'
 export * from './owed-requests.dto'
+export { ContactDto } from './contact.dto'
 import {
   CENTS,
   DATE_DOC,
@@ -35,39 +36,6 @@ import {
 } from './owed-docs'
 
 // --- Responses ------------------------------------------------------------
-
-export class ContactDto {
-  @ApiProperty({ type: String, format: 'uuid' })
-  id!: string
-
-  @ApiProperty({ type: String })
-  name!: string
-
-  @ApiProperty({ type: [String] })
-  matchLabels!: string[]
-
-  @ApiProperty({ type: 'integer', nullable: true })
-  repaymentDay!: number | null
-
-  @ApiProperty({ type: String, format: 'date-time', nullable: true })
-  archivedAt!: Date | null
-
-  @ApiProperty(CENTS('What they owe the owner now (open items).'))
-  owedToMeCents!: number
-
-  @ApiProperty(CENTS('What the owner owes them now (open items).'))
-  iOweCents!: number
-
-  @ApiProperty({ type: Boolean, description: '« Toujours régler d’avance ».' })
-  alwaysPayAhead!: boolean
-
-  @ApiProperty({
-    type: ContactLinkInfoDto,
-    nullable: true,
-    description: 'Their link to a Capi user (#561), null when none.',
-  })
-  link!: ContactLinkInfoDto | null
-}
 
 export class OwedCategoryDto {
   @ApiProperty({ type: String, format: 'uuid' })
@@ -372,7 +340,6 @@ export class ContactOwedDto {
 
   @ApiProperty({ type: [ContactSharedItemDto] })
   sharedItems!: ContactSharedItemDto[]
-
 }
 
 export class SuggestedLinkDto {

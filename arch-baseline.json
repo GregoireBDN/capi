@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1835, "lines": 273068 },
+  "sources": { "files": 1844, "lines": 274017 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -311,7 +311,7 @@
       "apps/api/src/transactions/transactions.service.ts": 540,
       "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 592,
       "apps/api/src/auth/auth.service.ts": 568,
-      "apps/api/src/owed/dto/owed.dto.ts": 450,
+      "apps/api/src/owed/dto/owed.dto.ts": 417,
       "apps/api/src/auth/oauth/oauth.service.ts": 554,
       "apps/api/src/budgets/budgets.service.ts": 548,
       "apps/api/src/crypto/crypto.service.ts": 567,
@@ -408,6 +408,7 @@
       "apps/web/src/components/month-close/MonthReport.tsx": 409,
       "apps/api/src/accounts/dto/account.dto.ts": 407,
       "apps/web/src/components/second-factor/SecondStepCard.tsx": 413,
+      "apps/web/src/components/dates/DayStrip.tsx": 407,
       "apps/mcp/src/tools/subscription-writes.ts": 405,
       "apps/web/src/lib/passkeys.ts": 406
     }
@@ -1997,5 +1998,5 @@
     }
   },
   "updatedOn": "2026-12-20",
-  "updatedAt": "39b590c"
+  "updatedAt": "74f14bc"
 }
