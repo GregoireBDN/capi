@@ -147,10 +147,9 @@ function beforeLines(data: Sides, from: string): BeforeLine[] {
         sign,
       }))
       .filter((line) => line.cents > 0)
-  return [
-    ...side(allOf(data.owedToMe), 1),
-    ...side(allOf(data.iOwe), -1),
-  ].sort(byDate)
+  return [...side(allOf(data.owedToMe), 1), ...side(allOf(data.iOwe), -1)].sort(
+    byDate,
+  )
 }
 
 /** Charges still to settle, soonest first (none already fully paid ahead). */

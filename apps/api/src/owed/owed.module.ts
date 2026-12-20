@@ -10,6 +10,8 @@ import {
 } from './owed.controller'
 import { OwedLinksController } from './owed-links.controller'
 import { ContactChargesController } from './contact-charges.controller'
+import { ContactPhotosController } from './contact-photos.controller'
+import { ContactPhotosService } from './contact-photos.service'
 import { ContactChargesJob } from './contact-charges.job'
 import { ContactChargesService } from './contact-charges.service'
 import { LinkedController } from './linked/linked.controller'
@@ -34,6 +36,7 @@ import { applyRecurringShares } from './recurring-shares'
     OwedLinksController,
     LinkedController,
     ContactChargesController,
+    ContactPhotosController,
   ],
   providers: [
     OwedService,
@@ -42,6 +45,7 @@ import { applyRecurringShares } from './recurring-shares'
     ContactChargesService,
     ContactChargesJob,
     PayAheadService,
+    ContactPhotosService,
   ],
   exports: [OwedService, ContactChargesJob, LinkedService],
 })

@@ -22,6 +22,7 @@ const ALEX: ContactDto = {
   owedToMeCents: 2899,
   iOweCents: 0,
   alwaysPayAhead: false,
+  photoAt: null,
   link: { state: 'linked', email: 'alex@capi.test', userName: 'Alex Fictif' },
 }
 const claims = [

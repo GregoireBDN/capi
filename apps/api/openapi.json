@@ -6443,6 +6443,132 @@
         ]
       }
     },
+    "/api/contacts/{id}/photo": {
+      "get": {
+        "description": "Its JPEG as a data URL, when it has one.",
+        "operationId": "ContactPhotosController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactPhotoDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown contact, or no photo."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "A contact’s photo",
+        "tags": [
+          "Contacts"
+        ]
+      },
+      "put": {
+        "description": "A square JPEG, cropped and shrunk on the phone; its metadata is dropped. Replaces the one before.",
+        "operationId": "ContactPhotosController_set",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetContactPhotoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Not a JPEG, not square, or over 48 KiB."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown contact."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Set a contact’s photo",
+        "tags": [
+          "Contacts"
+        ]
+      },
+      "delete": {
+        "operationId": "ContactPhotosController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown contact."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Remove a contact’s photo",
+        "tags": [
+          "Contacts"
+        ]
+      }
+    },
     "/api/transactions": {
       "get": {
         "description": "Filtered and paginated, newest booking date first unless `sort` says otherwise (ties broken by id). `needsReview=true` is the review queue.",
@@ -22139,6 +22265,12 @@
                 "$ref": "#/components/schemas/ContactLinkInfoDto"
               }
             ]
+          },
+          "photoAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When their photo last changed (#1227), null when none: the picture is at `GET /contacts/{id}/photo`."
           }
         },
         "required": [
@@ -22150,7 +22282,8 @@
           "owedToMeCents",
           "iOweCents",
           "alwaysPayAhead",
-          "link"
+          "link",
+          "photoAt"
         ]
       },
       "CreateContactDto": {
@@ -24476,6 +24609,31 @@
           "dayOfMonth",
           "startsOn",
           "endedOn"
+        ]
+      },
+      "ContactPhotoDto": {
+        "type": "object",
+        "properties": {
+          "image": {
+            "type": "string",
+            "description": "The photo as a JPEG data URL (`data:image/jpeg;base64,…`)."
+          }
+        },
+        "required": [
+          "image"
+        ]
+      },
+      "SetContactPhotoDto": {
+        "type": "object",
+        "properties": {
+          "image": {
+            "type": "string",
+            "maxLength": 70000,
+            "description": "A square JPEG (32 to 1024 px a side, at most 48 KiB) in base64 or as a data URL. Its metadata (EXIF, XMP, comments) is dropped."
+          }
+        },
+        "required": [
+          "image"
         ]
       },
       "TransactionSort": {
