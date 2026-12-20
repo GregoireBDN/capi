@@ -19,15 +19,18 @@ const ADDING_STEPS: readonly Step[] = ['amount', 'details', 'options']
  * The steps shown: all four for an edit, but a bank row's amount and day
  * are the bank's (#398), so it has only « Catégorie » and « Options »:
  * nothing greyed out on the line that would look like a step to open.
- * Adding has three (#1231, the owner's « A »): « Autre » opens the
- * categories as part of the first. › waits for a category, and on the
- * details for what blocks them.
+ * Adding has three (#1231, the owner's « A »): « Toutes les catégories »
+ * opens the categories as part of the first. › waits for a category (under
+ * the amount only greyed: it opens them all), and on the details for what
+ * blocks them.
  */
 function stepsOf(at: {
   bank: boolean
   adding: boolean
   step: Step
   categoryChosen: boolean
+  /** Adding, under the amount: no shortcut tapped yet (#1231). */
+  shortcutAwaited: boolean
   detailsBlocked: boolean
 }) {
   let shownSteps: readonly Step[] = at.bank ? ['category', 'options'] : STEPS
@@ -35,7 +38,13 @@ function stepsOf(at: {
   const nextDisabled =
     (at.step === 'category' && !at.categoryChosen) ||
     (at.step === 'details' && at.detailsBlocked)
-  return { shownSteps, categoryChosen: at.categoryChosen, nextDisabled }
+  const waiting = at.step === 'amount' && at.shortcutAwaited
+  return {
+    shownSteps,
+    categoryChosen: at.categoryChosen,
+    nextDisabled,
+    waiting,
+  }
 }
 
 /** The bar of a screen: its title, and ‹ back to the step it came from. */
@@ -105,14 +114,15 @@ export function ManualEditorBar<TDetour extends string>({
       />
     )
   }
-  const { shownSteps, categoryChosen, nextDisabled } = stepsOf({
+  const { shownSteps, categoryChosen, nextDisabled, waiting } = stepsOf({
     bank,
     adding: !editing,
     step,
     categoryChosen: Boolean(categoryId) || allowNoCategory,
+    shortcutAwaited: view.shortcuts.list.length > 0 && !view.categoryKnown,
     detailsBlocked: bar.detailsBlocked,
   })
-  // « Autre » (adding): the categories belong to the first step.
+  // « Toutes les catégories » (adding): they belong to the first step.
   const shownStep = shownSteps.includes(step) ? step : 'amount'
   const stepIndex = shownSteps.indexOf(shownStep)
   // Adding: › on every step, ✓ « Ajouter » on the last one only.
@@ -145,6 +155,7 @@ export function ManualEditorBar<TDetour extends string>({
         editing,
         loading: saves && bar.loading,
         disabled: saves ? bar.saveDisabled : nextDisabled,
+        waiting,
       }}
     />
   )

@@ -124,7 +124,9 @@ export function ManualAmountStep(props: ManualAmountStepProps) {
       </label>
       <div
         className={cn(
-          'flex items-baseline justify-center gap-[0.2em] py-2 leading-tight font-semibold tabular-nums',
+          'flex items-baseline justify-center gap-[0.2em] leading-tight font-semibold tabular-nums',
+          // With the shortcuts, tighter: their two lines clear the dock.
+          props.shortcuts ? 'py-0' : 'py-2',
           'text-[min(2.75rem,14cqi)]',
           amount === '' && 'text-muted-foreground',
           showError && 'text-destructive',
@@ -178,7 +180,7 @@ export function ManualAmountStep(props: ManualAmountStepProps) {
         payerName={props.payerName}
         voucherGauge={props.voucherGauge}
       />
-      {props.shortcuts && <div className="-mx-4 pt-3">{props.shortcuts}</div>}
+      {props.shortcuts && <div className="-mx-4 pt-2">{props.shortcuts}</div>}
     </div>
   )
 }

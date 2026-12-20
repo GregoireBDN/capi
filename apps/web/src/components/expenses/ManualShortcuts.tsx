@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { CategoryIcon, OptionGroup, OptionTile, SheetDock } from '@capi/ui'
+import { CategoryIcon, cn, OptionGroup, OptionTile, SheetDock } from '@capi/ui'
 import { LayoutGridIcon } from 'lucide-react'
 import type { ManualShortcut } from './manual-shortcuts'
 
@@ -30,7 +30,25 @@ export function ManualShortcuts({
       : !shortcuts.some((other) => other.habit?.label === chosen.label))
   return (
     <div role="radiogroup" aria-label="Catégorie" className="shrink-0 pb-2">
-      <OptionGroup title="Raccourcis" layout="tiles" titleHidden>
+      {/* Until one is tapped, said in blue, each disc faintly ringed, and ›
+          waits (ManualEditorBar): the owner found the choice unclear. */}
+      {chosen === null && (
+        <p
+          aria-hidden
+          className="text-primary cap-trim pb-2 text-center text-[15px] font-semibold"
+        >
+          Choisis une catégorie
+        </p>
+      )}
+      <OptionGroup
+        title="Raccourcis"
+        layout="tiles"
+        titleHidden
+        className={cn(
+          chosen === null &&
+            '[&_[data-slot=category-icon]]:ring-primary/25 [&_[data-slot=category-icon]]:ring-2',
+        )}
+      >
         {shortcuts.map((shortcut) => {
           const { habit, category } = shortcut
           return (

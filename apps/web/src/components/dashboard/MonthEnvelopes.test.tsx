@@ -637,6 +637,9 @@ describe('MonthEnvelopes', () => {
         'Courses',
       ]),
     )
+    // Until one is tapped, › waits, greyed (the owner's « 3 »).
+    const next = within(dialog).getByRole('button', { name: 'Suivant' })
+    expect(next).toHaveAttribute('data-waiting')
 
     // A tap fills the label and its usual category, and moves on.
     await user.click(within(shortcuts).getByRole('radio', { name: /Cinéma/ }))
@@ -648,6 +651,9 @@ describe('MonthEnvelopes', () => {
     expect(
       within(dialog).getByRole('radio', { name: /^Cinéma test/ }),
     ).toHaveAttribute('aria-checked', 'true')
+    expect(
+      within(dialog).getByRole('button', { name: 'Suivant' }),
+    ).not.toHaveAttribute('data-waiting')
     expect(
       within(dialog).getByRole('radio', { name: 'Sorties' }),
     ).toHaveAttribute('aria-checked', 'false')

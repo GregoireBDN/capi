@@ -101,6 +101,11 @@ interface ManualStepsBarProps {
     editing: boolean
     loading: boolean
     disabled: boolean
+    /**
+     * Grey but working (#1231, the owner's « 3 »): adding, no shortcut
+     * tapped under the amount; it still opens every category.
+     */
+    waiting: boolean
   }
 }
 
@@ -155,6 +160,8 @@ export function ManualStepsBar(props: ManualStepsBarProps) {
           }
           loading={action.loading}
           disabled={action.disabled}
+          data-waiting={action.waiting || undefined}
+          className="data-waiting:bg-muted data-waiting:text-muted-foreground data-waiting:shadow-none"
         />
       }
     />
