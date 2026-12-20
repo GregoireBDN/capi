@@ -1,19 +1,14 @@
 import {
   Button,
   cn,
-  Dialog,
-  DialogContent,
   Field,
   FieldError,
   FieldLabel,
   DateField,
   Input,
-  Sheet,
   SheetBar,
   SheetBarAction,
-  SheetContent,
   SheetSteps,
-  useIsMobile,
 } from '@capi/ui'
 import {
   useMutation,
@@ -63,6 +58,7 @@ import {
 import { RecapRow } from './RecapRow'
 import { NAME_MAX, STEPS, TITLES, WHEN_CHOICES } from './create-envelope-steps'
 import type { Step, When } from './create-envelope-steps'
+import { StepFrame, StepFrameBody } from '#/components/sheets'
 
 /**
  * « Nouvelle enveloppe » (#428, « B. Modèle d'abord »), six screens with
@@ -82,7 +78,6 @@ export function CreateEnvelopeSheet({
   /** The account it was started from: first in « Pour commencer ». */
   accountId?: string
 }) {
-  const isMobile = useIsMobile()
   const id = useId()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -559,37 +554,23 @@ export function CreateEnvelopeSheet({
           )
         }
       />
-      <div
-        data-sheet-scroll=""
-        className="@container min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-4 pb-4"
+      <StepFrameBody
+        className="@container"
+        title={TITLES[step]}
+        headingRef={headingRef}
       >
-        <h3
-          ref={headingRef}
-          tabIndex={-1}
-          className="pb-3 text-lg leading-snug font-semibold outline-none"
-        >
-          {TITLES[step]}
-        </h3>
         {body}
-      </div>
+      </StepFrameBody>
     </form>
   )
 
-  return isMobile ? (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="screen">{content}</SheetContent>
-    </Sheet>
-  ) : (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="flex h-[min(40rem,calc(100svh-2rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg"
-        onOpenAutoFocus={(event) => {
-          event.preventDefault()
-          headingRef.current?.focus()
-        }}
-      >
-        {content}
-      </DialogContent>
-    </Dialog>
+  return (
+    <StepFrame
+      open={open}
+      onOpenChange={onOpenChange}
+      focus={() => headingRef.current?.focus()}
+    >
+      {content}
+    </StepFrame>
   )
 }
