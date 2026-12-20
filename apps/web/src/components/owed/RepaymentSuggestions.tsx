@@ -7,12 +7,10 @@ import type { RepaymentSuggestionDto } from '#/api/types.gen'
 import { withModule } from '#/lib/modules'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { AdvanceSuggestionCard } from './AdvanceSuggestion'
-import { OffsetOfferCard } from './OffsetOffer'
 import {
   afterOwedChanged,
   linkRepayment,
   owedErrorMessage,
-  owedSummaryQuery,
   repaymentSuggestionsQuery,
   UNDO_TOAST_MS,
   unlinkPayment,
@@ -22,9 +20,8 @@ import {
  * In « À revoir » (#359): transfers whose label is a contact's and whose
  * amount is exactly some of what they owe (or what the owner owes them),
  * « Remboursement de Camille ? » with « Lier » in one tap. « Modifier »
- * opens the transfer's editor on « C'est un remboursement ». Then the
- * people owed both ways, « Compenser avec Camille ? » (#484), which
- * « Ignorer » leaves for later. Money in matching someone's shared
+ * opens the transfer's editor on « C'est un remboursement ». Money in
+ * matching someone's shared
  * charges still to come is offered as « Réglé d'avance » (#1038).
  */
 function RepaymentSuggestions({
@@ -33,15 +30,11 @@ function RepaymentSuggestions({
   onEdit?: (transactionId: string) => void
 }) {
   const suggestions = useQuery(repaymentSuggestionsQuery)
-  const summary = useQuery(owedSummaryQuery)
   const [ignored, setIgnored] = useState<string[]>([])
-  const offers = (summary.data?.offers ?? []).filter(
-    (offer) => !ignored.includes(offer.contactId),
-  )
   const links = (suggestions.data ?? []).filter(
     (suggestion) => !ignored.includes(suggestion.transactionId),
   )
-  if (links.length === 0 && offers.length === 0) return null
+  if (links.length === 0) return null
   return (
     <div className="space-y-2">
       {links.map((suggestion) =>
@@ -61,13 +54,6 @@ function RepaymentSuggestions({
           />
         ),
       )}
-      {offers.map((offer) => (
-        <OffsetOfferCard
-          key={offer.contactId}
-          offer={offer}
-          onIgnore={() => setIgnored((ids) => [...ids, offer.contactId])}
-        />
-      ))}
     </div>
   )
 }

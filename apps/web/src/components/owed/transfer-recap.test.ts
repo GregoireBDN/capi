@@ -123,13 +123,12 @@ describe('transfer recap (#1178)', () => {
     expect(late.netCents).toBe(all.netCents)
   })
 
-  it('shows what was settled since the start, every transfer and offsets left out', () => {
+  it('shows what was settled since the start, one line per transfer, both sides open (#1230)', () => {
     const history = {
       owedToMe: {
-        open: [],
-        history: [
+        open: [
           {
-            ...item('courses', '2026-12-02', 3000, 0),
+            ...item('courses', '2026-12-02', 3000, 1000),
             payments: [
               {
                 id: 'p1',
@@ -137,43 +136,21 @@ describe('transfer recap (#1178)', () => {
                 amountCents: 2000,
                 paidOn: '2026-12-10',
                 label: 'VIR CAMILLE',
-                offsetId: null,
-              },
-              {
-                id: 'p2',
-                transactionId: null,
-                amountCents: 1000,
-                paidOn: '2026-12-11',
-                label: null,
-                offsetId: 'o1',
               },
             ],
           },
         ],
+        history: [],
       },
-      iOwe: {
-        open: [],
-        history: [
-          {
-            ...item('cine', '2026-12-07', 1000, 0),
-            payments: [
-              {
-                id: 'p3',
-                transactionId: null,
-                amountCents: 1000,
-                paidOn: '2026-12-11',
-                label: null,
-                offsetId: 'o1',
-              },
-            ],
-          },
-        ],
-      },
+      iOwe: { open: [item('cine', '2026-12-07', 1000, 1000)], history: [] },
     } as unknown as Pick<ContactOwedDto, 'owedToMe' | 'iOwe'>
     const recap = transferRecap(history, [], {
       ticks: new Set(),
       from: '2026-12-01',
     })
+    expect(recap.theirPayments.map((l) => [l.name, l.cents])).toEqual([
+      ['VIR CAMILLE', 2000],
+    ])
     expect(recap.theirsCents - recap.theirPaymentsCents).toBe(1000)
     expect(recap.mineCents).toBe(1000)
     expect(recap.myPayments).toEqual([])

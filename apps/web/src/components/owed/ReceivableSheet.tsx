@@ -42,7 +42,6 @@ import {
   owedErrorMessage,
   unforgiveReceivable,
   UNDO_TOAST_MS,
-  undoOffset,
   unlinkPayment,
 } from './queries'
 import { contextText } from './receivable-text'
@@ -173,16 +172,6 @@ function ReceivableContent({
       onClose()
       await afterOwedChanged(queryClient)
       toast.success('Remboursement délié')
-    },
-    onError: (error) => toast.error(owedErrorMessage(error)),
-  })
-  // An offset's side is undone with the other side (#484).
-  const unoffset = useMutation({
-    mutationFn: (offsetId: string) => undoOffset(offsetId),
-    onSuccess: async () => {
-      onClose()
-      await afterOwedChanged(queryClient)
-      toast.success('Compensation annulée : les deux côtés sont dus à nouveau')
     },
     onError: (error) => toast.error(owedErrorMessage(error)),
   })
@@ -384,31 +373,14 @@ function ReceivableContent({
                 >
                   <span className="min-w-0 flex-1 basis-40 break-normal">
                     {formatCalendarDate(payment.paidOn)} ·{' '}
-                    {payment.offsetId
-                      ? 'Compensé'
-                      : payment.mirrored
-                        ? `Réglé chez ${item.shared?.otherName ?? who}`
-                        : (payment.label ?? 'Réglé autrement')}
+                    {payment.mirrored
+                      ? `Réglé chez ${item.shared?.otherName ?? who}`
+                      : (payment.label ?? 'Réglé autrement')}
                   </span>
                   <span className="whitespace-nowrap tabular-nums">
                     {formatCents(payment.amountCents)}
                   </span>
-                  {payment.offsetId ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      ghost
-                      variant="secondary"
-                      className="ml-auto"
-                      loading={
-                        unoffset.isPending &&
-                        unoffset.variables === payment.offsetId
-                      }
-                      onClick={() => unoffset.mutate(payment.offsetId!)}
-                    >
-                      Annuler la compensation
-                    </Button>
-                  ) : payment.mirrored ? null : (
+                  {payment.mirrored ? null : (
                     <Button
                       type="button"
                       size="sm"

@@ -172,7 +172,7 @@ function Form() {
       </InputOTP>
       <div className="flex items-center gap-3">
         <Label htmlFor="gf-switch" className="flex-1">
-          Toujours compenser
+          Toujours régler d’avance
         </Label>
         <Switch id="gf-switch" defaultChecked />
         <Switch aria-label="Non" />

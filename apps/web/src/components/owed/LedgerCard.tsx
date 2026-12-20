@@ -6,7 +6,6 @@ import {
   formatAmount,
 } from '@capi/ui'
 import {
-  ArrowLeftRightIcon,
   BanknoteIcon,
   CalendarClockIcon,
   CheckIcon,
@@ -47,7 +46,7 @@ function signedCents(cents: number): string {
  * once all is repaid the list starts again), signed, by month with each
  * month's sum, newest first; the sum in the title is what is left to settle
  * (green they owe, orange he owes). Settled expenses stay, marked ✓
- * (repaid) or ⇆ (offset). This month's shared charges not booked yet are
+ * (repaid). This month's shared charges not booked yet are
  * pale and not counted. An expense opens its sheet, a claim they noted its
  * own.
  */
@@ -161,7 +160,6 @@ function Glyph({
 
 const MARKS = {
   paid: { icon: CheckIcon, label: 'Remboursé', tone: OWED_TONE },
-  offset: { icon: ArrowLeftRightIcon, label: 'Compensé', tone: 'text-primary' },
   forgiven: { icon: HandHeartIcon, label: 'Abandonné', tone: '' },
 } as const
 
@@ -320,7 +318,7 @@ function FuelRow({
 }: {
   cents: number
   pale: boolean
-  settled: 'paid' | 'offset' | 'forgiven' | null
+  settled: 'paid' | 'forgiven' | null
   potCents: number | undefined
   onOpen?: () => void
 }) {

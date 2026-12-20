@@ -35,7 +35,6 @@ const alex: ContactDto = {
   archivedAt: null,
   owedToMeCents: 1500,
   iOweCents: 1000,
-  alwaysOffset: false,
   alwaysPayAhead: false,
   link: null,
 }
@@ -54,8 +53,6 @@ const page = (over: Partial<ContactOwedDto> = {}): ContactOwedDto => ({
   expected: [],
   heldAdvances: [],
   sharedItems: [],
-  offsets: [],
-  offer: null,
   ...over,
 })
 
@@ -153,7 +150,7 @@ describe('paid_for_me', () => {
     expect(text).toContain('Facture : 80,00 € · 10/11/2026')
     expect(text).toContain('Ma part : 24,00 € en Carburant')
     expect(text).toContain('34,00 €')
-    expect(text).toContain('l’application proposera de compenser')
+    expect(text).toContain('le remboursement compte les deux')
     expect(writes()).toHaveLength(0)
   })
 

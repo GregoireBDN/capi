@@ -3,7 +3,6 @@ import { validate } from 'class-validator'
 import { describe, expect, it } from 'vitest'
 import { UpdateEnvelopeDto } from '#/envelopes/dto/envelope.dto'
 import { UpdateMonthCloseDto } from '#/month-close/dto/month-close.dto'
-import { CreateOffsetDto } from '#/owed/dto/owed.dto'
 import { SaveTransactionEditDto } from '#/transaction-edit/transaction-edit.dto'
 
 /**
@@ -45,8 +44,7 @@ describe('null and wrong shapes in bodies (#823)', () => {
   })
 
   it('refuses null for a list or a name that is only replaced', async () => {
-    expect(await refused(CreateOffsetDto, { items: null })).toEqual(['items'])
-    expect(await refused(CreateOffsetDto, {})).toEqual([])
+    expect(await refused(UpdateEnvelopeDto, {})).toEqual([])
     expect(await refused(UpdateEnvelopeDto, { categoryIds: null })).toEqual([
       'categoryIds',
     ])

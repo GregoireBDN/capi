@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ContactOwedDto } from '#/api/types.gen'
 import { ok, renderWithClient } from '#/components/import/test-fixtures'
-import { AlwaysOffsetCard } from './AlwaysOffsetCard'
+import { AutomaticCard } from './AutomaticCard'
 
 const api = vi.hoisted(() => ({ contactsControllerUpdate: vi.fn() }))
 vi.mock('#/api', () => api)
@@ -25,17 +25,15 @@ const data = {
     archivedAt: null,
     owedToMeCents: 0,
     iOweCents: 0,
-    alwaysOffset: false,
     alwaysPayAhead: false,
     link: null,
   },
   owedToMe: empty,
   iOwe: empty,
-  offsets: [],
   sharedItems: [{ direction: 'debit' }],
 } as unknown as ContactOwedDto
 
-describe('AlwaysOffsetCard (#1070)', () => {
+describe('AutomaticCard (#1070)', () => {
   beforeAll(() => {
     globalThis.ResizeObserver = class {
       observe() {}
@@ -51,8 +49,7 @@ describe('AlwaysOffsetCard (#1070)', () => {
 
   it('offers « Toujours régler d’avance » once a debit is shared, and turns it on', async () => {
     const user = userEvent.setup()
-    renderWithClient(<AlwaysOffsetCard data={data} />)
-    // Never owed both ways: no « Toujours compenser ».
+    renderWithClient(<AutomaticCard data={data} />)
     expect(screen.queryByText('Compenser')).not.toBeInTheDocument()
     await user.click(
       screen.getByRole('button', { name: 'Régler d’avance', pressed: false }),

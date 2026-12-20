@@ -361,8 +361,8 @@ async function decideMissing(
 ) {
   const missing = missingExpected(manual, replacedIds, start, end)
   const actions = new Map(decisions.map((d) => [d.transactionId, d.action]))
-  // One carrying a share already repaid or offset (an expected income with
-  // « Toujours compenser », #967) is kept: never removed implicitly (#438).
+  // One carrying a share already repaid (an expected income, #967) is
+  // kept: never removed implicitly (#438).
   const settled = await withSettledShares(
     tx,
     missing

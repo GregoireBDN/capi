@@ -12,9 +12,8 @@ import type {
  * owner's « D · Les comptes », 2026-12-11): + what they owe him (an expense
  * shared with them, a transfer he sent them), − what he owes them (an
  * expense they paid for him or an income received for them, a transfer
- * they sent him, a part let go). Offsets move no money: the two expenses
- * they settled stay, marked, and cancel out in the sum, so the sum of the
- * counted entries is what is left to settle.
+ * they sent him, a part let go). The sum of the counted entries is what is
+ * left to settle.
  */
 export type LedgerEntry =
   | {
@@ -24,7 +23,7 @@ export type LedgerEntry =
       cents: number
       item: ReceivableDto
       /** How it was settled, null while open. */
-      settled: 'paid' | 'offset' | 'forgiven' | null
+      settled: 'paid' | 'forgiven' | null
     }
   | { kind: 'transfer'; key: string; on: string; cents: number }
   | { kind: 'forgiven'; key: string; on: string; cents: number }
@@ -47,7 +46,7 @@ export type LedgerEntry =
       /** `YYYY-MM` */
       month: string
       items: ReceivableDto[]
-      settled: 'paid' | 'offset' | 'forgiven' | null
+      settled: 'paid' | 'forgiven' | null
     }
   | {
       /** A fuel month not shared out yet: pale, not counted. */
@@ -84,13 +83,10 @@ const ORDER: Record<LedgerEntry['kind'], number> = {
   expense: 6,
 }
 
-function settledBy(item: ReceivableDto): 'paid' | 'offset' | 'forgiven' | null {
+function settledBy(item: ReceivableDto): 'paid' | 'forgiven' | null {
   if (item.state === 'open') return null
   if (item.state === 'forgiven') return 'forgiven'
-  return item.payments.length > 0 &&
-    item.payments.every((payment) => payment.offsetId !== null)
-    ? 'offset'
-    : 'paid'
+  return 'paid'
 }
 
 function counted(entry: LedgerEntry): boolean {
@@ -148,7 +144,6 @@ function itemEntries(item: ReceivableDto, transfers: Transfers): LedgerEntry[] {
     },
   ]
   for (const payment of item.payments) {
-    if (payment.offsetId !== null) continue
     // One transfer can repay several expenses: one entry per transfer.
     const key = `transfer:${payment.transactionId ?? payment.id}`
     const known = transfers.get(key)

@@ -19,7 +19,6 @@ import type {
 import type { ContactLinkInfoDto } from './linked/linked.dto'
 import { LinkedService } from './linked/linked.service'
 import { byContactName, contactName, contactNamed } from './contact-names'
-import { OffsetsService } from './offsets.service'
 import {
   type Executor,
   receivableRows,
@@ -36,11 +35,7 @@ import { leftCents } from '#/common/receivable-state.rules'
  */
 @Injectable()
 export class ContactsService extends OwedStore {
-  constructor(
-    database: DatabaseService,
-    linked: LinkedService,
-    private readonly offsets: OffsetsService,
-  ) {
+  constructor(database: DatabaseService, linked: LinkedService) {
     super(database, linked)
   }
 
@@ -93,7 +88,6 @@ export class ContactsService extends OwedStore {
         set.matchLabels = cleanLabels(dto.matchLabels)
       }
       if (dto.repaymentDay !== undefined) set.repaymentDay = dto.repaymentDay
-      if (dto.alwaysOffset !== undefined) set.alwaysOffset = dto.alwaysOffset
       if (dto.alwaysPayAhead !== undefined) {
         set.alwaysPayAhead = dto.alwaysPayAhead
       }
@@ -110,10 +104,6 @@ export class ContactsService extends OwedStore {
               .set(set)
               .where(eq(contactsTable.id, id))
               .returning()
-      // Turned on: what is open both ways now is offset at once.
-      if (dto.alwaysOffset && !current.alwaysOffset) {
-        await this.offsets.autoOffset(tx, [id])
-      }
       return this.toContact(
         row,
         await this.balances(tx),
@@ -174,7 +164,6 @@ export class ContactsService extends OwedStore {
       archivedAt: row.archivedAt,
       owedToMeCents: balance?.owedToMe ?? 0,
       iOweCents: balance?.iOwe ?? 0,
-      alwaysOffset: row.alwaysOffset,
       alwaysPayAhead: row.alwaysPayAhead,
       link: links.get(row.id) ?? null,
     }

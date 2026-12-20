@@ -9,7 +9,6 @@ import {
 } from '#/database/schema'
 import { seriesMerchantKey } from '#/recurring/detect.rules'
 import { applyAdvances } from './advances'
-import { autoOffsetContacts } from './auto-offset'
 import type { Tx } from './owed-store'
 import { recurringShareOf } from '#/common/shares'
 
@@ -79,7 +78,6 @@ export async function applyRecurringShares(
     )
 
   let created = 0
-  const incomeShared: string[] = []
   const t = transactionsTable
   for (const item of items) {
     if (item.contactId === null || item.from === null) continue
@@ -149,12 +147,9 @@ export async function applyRecurringShares(
       .onConflictDoNothing()
       .returning({ id: receivablesTable.id })
     created += inserted.length
-    if (credit && inserted.length > 0) incomeShared.push(item.contactId)
   }
-  // What was paid ahead repays the charges now booked (#1038). « Toujours
-  // compenser » settles a shared income's part at once (#950), not a debit's.
+  // What was paid ahead repays the charges now booked (#1038).
   await applyAdvances(executor)
-  await autoOffsetContacts(executor as Tx, incomeShared)
   return created
 }
 

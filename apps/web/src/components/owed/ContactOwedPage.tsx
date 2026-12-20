@@ -5,7 +5,7 @@ import { useState } from 'react'
 import type { ContactOwedDto, ReceivableDto } from '#/api/types.gen'
 import { PageHeader, PageTile } from '#/components/app-shell'
 import { ROUTES } from '#/lib/routes'
-import { AlwaysOffsetCard } from './AlwaysOffsetCard'
+import { AutomaticCard } from './AutomaticCard'
 import { contactColor, initialsOf } from './ContactAvatar'
 import { FuelMonthSheet } from './FuelMonthSheet'
 import { useContactFuel } from './fuel-queries'
@@ -123,7 +123,7 @@ export function ContactOwedPage({ contactId }: { contactId: string }) {
           expected={data.expected}
         />
       )}
-      <AlwaysOffsetCard data={data} />
+      <AutomaticCard data={data} />
 
       <FuelMonthSheet
         share={fuel.share}

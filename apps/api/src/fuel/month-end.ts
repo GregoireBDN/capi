@@ -379,8 +379,7 @@ async function writeMonth(
 
 /**
  * Writes the month ends due as of `today` of the user's fuel shares (one,
- * or all), in `tx`. Returns how many months were written; the contacts
- * they concern in `contacts`. Concurrent runs wait for each other, and a
+ * or all), in `tx`. Returns how many months were written. Concurrent runs wait for each other, and a
  * month is written once (`fuel_months_month_unique`).
  */
 export async function writeDueFuelMonths(
@@ -390,7 +389,7 @@ export async function writeDueFuelMonths(
     dataUntil,
     shareId,
   }: { today: string; dataUntil: string | null; shareId?: string },
-): Promise<{ written: number; contacts: string[] }> {
+): Promise<number> {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext('fuel_months'))`)
   const keys = currentTextKeys()
   const job = !!keys?.job && keys.encrypted
@@ -409,7 +408,6 @@ export async function writeDueFuelMonths(
     .from(s)
     .where(shareId === undefined ? undefined : eq(s.id, shareId))
   let written = 0
-  const contacts = new Set<string>()
   for (const share of shares) {
     const done = await tx
       .select({ month: fuelMonthsTable.month })
@@ -428,8 +426,7 @@ export async function writeDueFuelMonths(
     for (const month of due) {
       if (!(await writeMonth(tx, { share, month, job }))) break
       written += 1
-      contacts.add(share.contactId)
     }
   }
-  return { written, contacts: [...contacts] }
+  return written
 }

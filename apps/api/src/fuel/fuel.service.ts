@@ -23,7 +23,7 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import type { FuelShareMode } from '#/database/schema'
-import { autoOffsetContacts, LinkedService, writeOwed } from '#/owed'
+import { LinkedService, writeOwed } from '#/owed'
 import type {
   CarDto,
   CarInputDto,
@@ -77,16 +77,14 @@ export class FuelService {
 
   /**
    * The month ends due, written as of now (the session's writes call it so
-   * a past start or a change shows at once), offset where the owner asked.
+   * a past start or a change shows at once).
    */
   async writeMonthEnds(tx: Tx, now: Date, shareId?: string): Promise<number> {
-    const run = await writeDueFuelMonths(tx, {
+    return writeDueFuelMonths(tx, {
       today: parisToday(now),
       dataUntil: await dataUntil(tx, { now }),
       shareId,
     })
-    await autoOffsetContacts(tx, run.contacts, now)
-    return run.written
   }
 
   /** The job's run for the current owner: its month ends due, synced. */

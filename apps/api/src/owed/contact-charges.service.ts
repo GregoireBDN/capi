@@ -22,7 +22,6 @@ import type {
   CreateContactChargeDto,
 } from './dto/contact-charge.dto'
 import { LinkedService } from './linked/linked.service'
-import { OffsetsService } from './offsets.service'
 import { type Tx, writeOwed } from './owed-store'
 
 /** How far ahead a monthly charge may start (#1036). */
@@ -36,15 +35,13 @@ const CHARGE_START_MAX_MONTHS = 12
  */
 @Injectable()
 export class ContactChargesService {
-  private readonly offsets: OffsetsService
   private readonly contacts: ContactsService
 
   constructor(
     @Inject(DatabaseService) private readonly database: DatabaseService,
     @Inject(LinkedService) private readonly linked: LinkedService,
   ) {
-    this.offsets = new OffsetsService(database, linked)
-    this.contacts = new ContactsService(database, linked, this.offsets)
+    this.contacts = new ContactsService(database, linked)
   }
 
   private write<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
@@ -102,7 +99,6 @@ export class ContactChargesService {
         dedupeHash: debtDedupeHash,
         chargeId: row.id,
       })
-      await this.offsets.autoOffset(tx, [contactId], now)
       return toDto(row)
     })
   }

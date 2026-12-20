@@ -9,7 +9,6 @@ const api = vi.hoisted(() => ({
   owedControllerSummary: vi.fn(),
   contactsControllerList: vi.fn(),
   categoriesControllerList: vi.fn(),
-  contactsControllerCreateOffset: vi.fn(),
 }))
 vi.mock('#/api', () => api)
 vi.mock('@tanstack/react-router', () => ({
@@ -22,7 +21,7 @@ vi.mock('@tanstack/react-router', () => ({
 
 const SAM = 'a0000000-0000-4000-8000-000000000002'
 
-/** Sam owes 75 € and is owed 30 €: one line, +45 € net, an offset to propose. Synthetic. */
+/** Sam owes 75 € and is owed 30 €: one line, +45 € net. Synthetic. */
 const summary: OwedSummaryDto = {
   today: '2026-11-20',
   month: '2026-11',
@@ -62,17 +61,6 @@ const summary: OwedSummaryDto = {
   },
   expected: [],
   linkRequests: [],
-  offers: [
-    {
-      contactId: SAM,
-      contactName: 'Sam',
-      owedToMeCents: 7500,
-      iOweCents: 3000,
-      amountCents: 3000,
-      alwaysOffset: false,
-      items: [],
-    },
-  ],
 }
 
 function text(element: HTMLElement) {
@@ -100,7 +88,6 @@ describe('OwedPage (#359, « A · Balance » #1070)', () => {
       ok({
         ...summary,
         owedToMe: { totalCents: 0, contacts: [], settled: [] },
-        offers: [],
       } satisfies OwedSummaryDto),
     )
     renderWithClient(<OwedPage />)
@@ -165,7 +152,6 @@ describe('OwedPage (#359, « A · Balance » #1070)', () => {
         ...summary,
         owedToMe: { totalCents: 0, contacts: [], settled: [] },
         iOwe: { totalCents: 0, contacts: [], settled: [] },
-        offers: [],
       } satisfies OwedSummaryDto),
     )
     renderWithClient(<OwedPage />)
@@ -174,7 +160,7 @@ describe('OwedPage (#359, « A · Balance » #1070)', () => {
     ).toBeInTheDocument()
   })
 
-  it('shows one card per person, offsetting left to their page (2026-12-18)', async () => {
+  it('shows one card per person and nothing to offset (#1230)', async () => {
     renderWithClient(<OwedPage />)
     const people = await screen.findByRole('list', { name: 'Par personne' })
     expect(within(people).getAllByRole('listitem').length).toBeGreaterThan(0)

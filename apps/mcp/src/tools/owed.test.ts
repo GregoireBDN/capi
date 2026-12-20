@@ -32,7 +32,6 @@ const contact = (id: string, name: string, owed = 0): ContactDto => ({
   archivedAt: null,
   owedToMeCents: owed,
   iOweCents: 0,
-  alwaysOffset: false,
   alwaysPayAhead: false,
   link: null,
 })
@@ -203,7 +202,7 @@ describe('itemLine (#437)', () => {
 })
 
 describe('owed_to_me', () => {
-  it('lists both directions apart, the net position and the offset to propose (#484)', async () => {
+  it('lists both directions apart and the net position, nothing to offset (#1230)', async () => {
     const summary: OwedSummaryDto = {
       today: '2026-11-14',
       month: '2026-11',
@@ -257,17 +256,6 @@ describe('owed_to_me', () => {
       linkRequests: [
         { id: ITEM, fromName: 'Camille', askedAt: '2026-11-14T10:00:00Z' },
       ],
-      offers: [
-        {
-          contactId: SAM,
-          contactName: 'Sam',
-          owedToMeCents: 7500,
-          iOweCents: 3000,
-          amountCents: 3000,
-          alwaysOffset: false,
-          items: [],
-        },
-      ],
     }
     const { call } = await connect({ 'GET /api/owed': summary })
     const { text, isError } = await call('owed_to_me')
@@ -278,7 +266,7 @@ describe('owed_to_me', () => {
     expect(text).toContain('Ce que je dois : 30,00 €')
     expect(text).toContain('- « Sam » : 30,00 € (1 dépense')
     expect(text).toContain('net : « Sam » vous doit 45,00 €')
-    expect(text).toContain('- « Sam » : 30,00 € de chaque côté')
+    expect(text).not.toMatch(/compens/i)
     expect(text).toContain(
       'Demandes de liaison (à accepter dans l’app) :\n- « Camille »',
     )
@@ -325,8 +313,6 @@ describe('owed_to_me', () => {
       iOwe: empty,
       expected: [],
       sharedItems: [],
-      offsets: [],
-      offer: null,
     }
     const { call } = await connect({
       'GET /api/contacts': [contact(ALEX, 'Alex', 1200)],
@@ -353,7 +339,6 @@ describe('owed_to_me', () => {
           paidOn: '2026-11-12',
           note: null,
           label: null,
-          offsetId: null,
           mirrored: true,
         },
       ],

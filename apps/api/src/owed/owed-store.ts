@@ -23,7 +23,7 @@ import { leftCents, receivableState } from '#/common/receivable-state.rules'
 
 /**
  * What the money-owed services (`OwedService`, `ContactsService`,
- * `RepaymentsService`, `OffsetsService`) read and write alike (#814): the
+ * `RepaymentsService`) read and write alike (#814): the
  * receivables with what was paid on them, a transaction's line and what it
  * already carries the write that keeps linked contacts up to date.
  */
@@ -215,7 +215,6 @@ export async function toReceivables(
       paidOn: p.paidOn,
       note: p.note,
       ...labelColumns,
-      offsetId: p.offsetId,
       mirrored: p.mirrored,
     })
     .from(p)

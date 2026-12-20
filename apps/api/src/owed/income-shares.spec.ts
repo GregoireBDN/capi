@@ -25,7 +25,7 @@ import { applyRecurringShares } from './recurring-shares'
  * Sharing an income with a contact (#950, « Partager ce revenu »): the
  * housing benefit lands on the owner's account but half of it is his
  * partner's. Her part is what he owes her (`i_owe`), his income counts only
- * his part, and « Toujours compenser » settles it against what she owes him.
+ * his part, and the refund nets it with what she owes him (#1230).
  * Against the migrated test database, each test rolled back. Synthetic
  * names, labels and amounts only.
  */
@@ -220,14 +220,13 @@ describe.skipIf(!process.env.DATABASE_URL)('Income shares (#950)', () => {
     })
   })
 
-  it('offsets her part of the benefit against her half of the rent with « Toujours compenser »', async () => {
+  it('keeps her part of the benefit and her half of the rent both open, netted (#1230)', async () => {
     await withFixture(async (f) => {
       const rent = await f.row('2026-10-01', -90_000, RENT_LABEL, f.housing)
       await f.owed.replaceShares(rent, {
         shares: [{ contactName: 'Maëlle', amountCents: 45_000 }],
       })
       const [contact] = await f.owed.listContacts()
-      await f.owed.updateContact(contact.id, { alwaysOffset: true })
 
       const benefit = await f.row('2026-10-05', 37_300, AID_LABEL, f.aid)
       await f.owed.replaceShares(benefit, {
@@ -236,13 +235,10 @@ describe.skipIf(!process.env.DATABASE_URL)('Income shares (#950)', () => {
       await f.commit()
       const page = await f.owed.contactOwed(contact.id, NOW)
       expect(page.contact).toMatchObject({
-        owedToMeCents: 26_350,
-        iOweCents: 0,
+        owedToMeCents: 45_000,
+        iOweCents: 18_650,
       })
-      expect(page.offsets).toMatchObject([
-        { amountCents: 18_650, automatic: true },
-      ])
-      // An offset moves no statistic: 450 € rent and 186,50 € of income.
+      // 450 € rent and 186,50 € of income.
       expect(await f.stats()).toMatchObject({
         incomeCents: 18_650,
         expenseCents: -45_000,
@@ -250,14 +246,13 @@ describe.skipIf(!process.env.DATABASE_URL)('Income shares (#950)', () => {
     })
   })
 
-  it('shares each benefit of a recurring credit and offsets it at once', async () => {
+  it('shares each benefit of a recurring credit, owed at once', async () => {
     await withFixture(async (f) => {
       const rent = await f.row('2026-10-01', -90_000, RENT_LABEL, f.housing)
       await f.owed.replaceShares(rent, {
         shares: [{ contactName: 'Maëlle', amountCents: 45_000 }],
       })
       const [contact] = await f.owed.listContacts()
-      await f.owed.updateContact(contact.id, { alwaysOffset: true })
 
       const { merchantKey } = normalizeLabel(AID_LABEL, 37_300)
       const [item] = await f.tx
@@ -296,8 +291,8 @@ describe.skipIf(!process.env.DATABASE_URL)('Income shares (#950)', () => {
       expect(owing.some((r) => r.transactionId === september)).toBe(false)
       const page = await f.owed.contactOwed(contact.id, NOW)
       expect(page.contact).toMatchObject({
-        owedToMeCents: 26_350,
-        iOweCents: 0,
+        owedToMeCents: 45_000,
+        iOweCents: 18_650,
       })
 
       // November's benefit, after the next detection run.
@@ -313,7 +308,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Income shares (#950)', () => {
         .where(eq(receivablesTable.transactionId, november))
       expect(made).toMatchObject({ direction: 'i_owe', origin: 'recurring' })
       expect((await f.owed.contactOwed(contact.id, NOW)).contact).toMatchObject(
-        { owedToMeCents: 7_700, iOweCents: 0 },
+        { owedToMeCents: 45_000, iOweCents: 37_300 },
       )
 
       // The recurring income totals count the owner's part.

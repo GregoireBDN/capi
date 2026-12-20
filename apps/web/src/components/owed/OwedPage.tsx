@@ -16,7 +16,7 @@ import { owedErrorMessage, owedSummaryQuery } from './queries'
  * its totals card, 2026-12-13): no tabs, no subtitle, one card per person
  * (the owner, 2026-12-18: « chacun sa carte », no bar, no « Compenser »)
  * with where they stand both ways as one signed figure and their shared
- * charges to come beside it; offsetting (#484) is done on their page. The
+ * charges to come beside it, everything entered counted (#1230). The
  * people all settled below. Outside the net worth.
  */
 export function OwedPage() {

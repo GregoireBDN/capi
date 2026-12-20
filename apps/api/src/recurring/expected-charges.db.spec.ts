@@ -187,10 +187,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
     })
 
     /** A confirmed monthly salary of 2 000 € on the 1st, half shared. */
-    async function sharedSalary(
-      { tx, recurring, accountId }: Fixture,
-      contact: { alwaysOffset?: boolean } = {},
-    ) {
+    async function sharedSalary({ tx, recurring, accountId }: Fixture) {
       const [salaries] = await tx
         .insert(categoriesTable)
         .values({
@@ -222,7 +219,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
       await recurring.update(salary.id, { name: 'Paie' }, '2026-11-06')
       const [person] = await tx
         .insert(contactsTable)
-        .values({ name: 'Contact fictif', ...contact })
+        .values({ name: 'Contact fictif' })
         .returning()
       await tx
         .update(recurringItemsTable)
@@ -304,46 +301,21 @@ describe.skipIf(!process.env.DATABASE_URL)(
       })
     })
 
-    it('keeps a missing expected income whose share was offset, even when dropped (#967, #438)', async () => {
+    it('keeps a missing expected income whose share was partly repaid, even when dropped (#967, #438)', async () => {
       await withFixture(async (f) => {
-        const { tx, recurring, imports, accountId, preview } = f
-        const { contact, incomes, shares } = await sharedSalary(f, {
-          alwaysOffset: true,
-        })
-        // The contact owes 30 € on a meal the owner paid.
-        const [meal] = await tx
-          .insert(transactionsTable)
-          .values(
-            await bankRows(tx, [
-              {
-                accountId,
-                bookingDate: '2026-11-20',
-                amountCents: -6_000,
-                rawLabel: BAR,
-                kind: 'expense' as const,
-                dedupeHash: 'expected-income-meal',
-              },
-            ]),
-          )
-          .returning()
-        await tx.insert(receivablesTable).values({
-          direction: 'owed_to_me',
-          transactionId: meal.id,
-          contactId: contact.id,
-          amountCents: 3_000,
-        })
+        const { tx, recurring, imports, preview } = f
+        const { incomes, shares } = await sharedSalary(f)
         await recurring.createExpectedCharges('2026-12-01')
         const [income] = await incomes()
         const share = (await shares()).find(
           (r) => r.transactionId === income.id,
         )!
-        // « Toujours compenser »: the 30 € are offset against her part.
-        const offset = await tx
-          .select()
-          .from(receivablePaymentsTable)
-          .where(eq(receivablePaymentsTable.receivableId, share.id))
-        expect(offset).toHaveLength(1)
-        expect(offset[0].amountCents).toBe(3_000)
+        // 30 € of her part settled « Réglé autrement ».
+        await tx.insert(receivablePaymentsTable).values({
+          receivableId: share.id,
+          amountCents: 3_000,
+          paidOn: '2026-12-02',
+        })
 
         // The statement has no salary; the owner chose « Supprimer ».
         const previewed = await preview([

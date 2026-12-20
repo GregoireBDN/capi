@@ -258,7 +258,7 @@ async function seedMoneyOwed(
   }
 
   // Her half of the housing benefit for the same months (#950): what the
-  // owner owes her, offered as « Compenser » against the rent.
+  // owner owes her, netted with the rent in the refund (#1230).
   const [benefit] = await db
     .select({ id: recurringItemsTable.id })
     .from(recurringItemsTable)
