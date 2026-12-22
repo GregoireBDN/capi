@@ -36,6 +36,7 @@ import { AddSubscriptionSheet } from './AddSubscriptionSheet'
 import { EndRecurringSheet } from './EndRecurringSheet'
 import { RecurringEditor } from './RecurringEditor'
 import { monthlyShare } from './RecurringList'
+import { YearEntry } from './YearProto'
 import { RecurringZones } from './RecurringZones'
 import { countedItems, RecurringSummary } from './RecurringSummary'
 
@@ -198,6 +199,7 @@ export function SubscriptionsPage() {
       {groups && !empty && (
         <>
           <RecurringSummary groups={groups} />
+          <YearEntry />
 
           <RecurringZones
             groups={groups}
