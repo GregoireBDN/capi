@@ -10,6 +10,8 @@ export interface ToolContext {
    * so tools never read local files.
    */
   remote?: boolean
+  /** On a confirmed write: when the preview the owner agreed to was made. */
+  previewedAt?: Date
 }
 
 export interface ToolDefinition<Shape extends z.ZodRawShape> {

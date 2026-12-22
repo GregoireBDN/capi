@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1858, "lines": 275229 },
+  "sources": { "files": 1860, "lines": 275555 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -341,7 +341,6 @@
       "apps/web/src/components/owed/ReceivableSheet.tsx": 515,
       "apps/api/src/month-close/month-close.service.ts": 511,
       "apps/mcp/src/tools/import-writes.ts": 543,
-      "apps/mcp/src/tools/transaction-writes.ts": 557,
       "apps/web/src/components/payslips/PayslipSheet.tsx": 424,
       "apps/api/src/auth/keys/user-keys.service.ts": 584,
       "apps/api/src/recurring/detect.rules.ts": 487,
@@ -415,7 +414,7 @@
   },
   "functions": {
     "long": {
-      "count": 109,
+      "count": 108,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           174
@@ -570,7 +569,7 @@
         "apps/mcp/src/tools/split-writes.ts run": [129],
         "apps/mcp/src/tools/subscription-writes.ts run": [144],
         "apps/mcp/src/tools/transaction-writes.ts editManualTransaction": [150],
-        "apps/mcp/src/tools/transaction-writes.ts run": [128, 103],
+        "apps/mcp/src/tools/transaction-writes.ts run": [103],
         "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
           482
         ],
@@ -955,7 +954,7 @@
       }
     },
     "complex": {
-      "count": 129,
+      "count": 128,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1079,7 +1078,7 @@
         "apps/mcp/src/tools/subscription-writes.ts run": [32],
         "apps/mcp/src/tools/subscription-writes.ts shareChange": [25],
         "apps/mcp/src/tools/transaction-writes.ts editManualTransaction": [40],
-        "apps/mcp/src/tools/transaction-writes.ts run": [31, 28],
+        "apps/mcp/src/tools/transaction-writes.ts run": [28],
         "apps/mcp/src/tools/transactions.ts run": [25],
         "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
           78
@@ -1998,5 +1997,5 @@
     }
   },
   "updatedOn": "2026-12-22",
-  "updatedAt": "7e07103"
+  "updatedAt": "2bd35f4"
 }

@@ -58,7 +58,11 @@ export async function connect(
   routes: Record<string, Route>,
   now = new Date('2026-11-14T10:00:00Z'),
 ) {
-  const { fetch, calls } = mockFetch(routes)
+  // « À confirmer » is empty unless the test fills it (#1249).
+  const { fetch, calls } = mockFetch({
+    'GET /api/capture': { lines: [] },
+    ...routes,
+  })
   const api = new ApiClient({
     baseUrl: 'http://api.test',
     token: TEST_TOKEN,
