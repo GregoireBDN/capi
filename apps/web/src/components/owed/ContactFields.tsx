@@ -1,163 +1,84 @@
-import { cn } from '@capi/ui'
-import { XIcon } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { IconDisc } from '@capi/ui'
+import { ArrowDownLeftIcon, PlusIcon, XIcon } from 'lucide-react'
 import type { KeyboardEvent } from 'react'
-import { CHIP_CLASS } from '#/components/shared'
 
 /**
- * The words of a contact's bank labels as chips (#1245): each word a chip
- * with its ✕, a field at the end adds one (Entrée or a comma). No sentence:
- * what they are for is the row's icon and label.
+ * The words of a contact's bank labels (#1245, the owner's « 1 · Liste »):
+ * one white row per word with its ✕, then a row to add one (Entrée, a
+ * comma or leaving the field makes it a word). No sentence: the green
+ * incoming arrow says what they are.
  */
-export function WordChips({
-  id,
-  labelledBy,
+export function WordRows({
   words,
   onChange,
   pending,
   onPendingChange,
 }: {
-  id: string
-  labelledBy: string
   words: readonly string[]
   onChange: (words: string[]) => void
-  /** What is typed and not yet a chip: kept by the form, saved too. */
+  /** What is typed and not yet a word: kept by the form, saved too. */
   pending: string
   onPendingChange: (text: string) => void
 }) {
-  const input = useRef<HTMLInputElement>(null)
   const add = (text: string) => {
-    const word = text.trim()
     onPendingChange('')
-    if (word && !words.includes(word)) onChange([...words, word])
+    onChange(wordsToSave(words, text))
   }
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter' || event.key === ',') {
       event.preventDefault()
       add(pending)
-    } else if (event.key === 'Backspace' && pending === '' && words.length) {
-      onChange(words.slice(0, -1))
     }
   }
   return (
-    <div
-      className="flex flex-wrap items-center gap-2"
-      onClick={() => input.current?.focus()}
-    >
+    <ul className="card-surface rounded-card py-1" aria-label="Virements">
       {words.map((word) => (
-        <span
-          key={word}
-          className={cn(
-            CHIP_CLASS,
-            'bg-primary/12 text-primary hover:bg-primary/15 inline-flex items-center gap-1 pr-1',
-          )}
-        >
-          {word}
+        <li key={word} className="flex min-h-12 items-center gap-3 px-3">
+          <IconDisc color="var(--chart-income)" tone="tint" size="sm">
+            <ArrowDownLeftIcon />
+          </IconDisc>
+          <span className="min-w-0 flex-1 py-2 font-medium">{word}</span>
           <button
             type="button"
             aria-label={`Retirer ${word}`}
-            className="touch-hitbox hover:bg-primary/15 grid size-6 place-items-center rounded-full"
-            onClick={(event) => {
-              event.stopPropagation()
-              onChange(words.filter((w) => w !== word))
-            }}
+            className="text-muted-foreground hover:text-foreground touch-hitbox grid size-7 place-items-center rounded-full"
+            onClick={() => onChange(words.filter((w) => w !== word))}
           >
-            <XIcon className="size-3.5" aria-hidden />
+            <XIcon className="size-4" aria-hidden />
           </button>
-        </span>
+        </li>
       ))}
-      <input
-        ref={input}
-        id={id}
-        aria-labelledby={labelledBy}
-        autoComplete="off"
-        autoCapitalize="characters"
-        enterKeyHint="done"
-        placeholder={words.length ? '+ mot' : 'CAMILLE MARTIN'}
-        value={pending}
-        onChange={(event) => {
-          const text = event.target.value
-          // A comma typed or pasted closes the chips before it.
-          if (text.includes(',')) {
+      <li className="flex min-h-12 items-center gap-3 px-3">
+        <IconDisc color="var(--primary)" tone="tint" size="sm">
+          <PlusIcon />
+        </IconDisc>
+        <input
+          aria-label="Ajouter un mot de ses virements"
+          autoComplete="off"
+          autoCapitalize="characters"
+          enterKeyHint="done"
+          placeholder="Ajouter un mot"
+          value={pending}
+          onChange={(event) => {
+            const text = event.target.value
+            // A comma typed or pasted closes the words before it.
+            if (!text.includes(',')) return onPendingChange(text)
             const parts = text.split(',')
             const last = parts.pop() ?? ''
-            const added = parts.map((p) => p.trim()).filter(Boolean)
-            onChange([...words, ...added.filter((p) => !words.includes(p))])
+            onChange(parts.reduce(wordsToSave, [...words]))
             onPendingChange(last)
-          } else onPendingChange(text)
-        }}
-        onKeyDown={onKeyDown}
-        onBlur={() => add(pending)}
-        className="placeholder:text-muted-foreground h-8 min-w-24 flex-1 bg-transparent text-base outline-none"
-      />
-    </div>
+          }}
+          onKeyDown={onKeyDown}
+          onBlur={() => add(pending)}
+          className="placeholder:text-primary min-w-0 flex-1 bg-transparent text-base font-medium outline-none"
+        />
+      </li>
+    </ul>
   )
 }
 
-/** The words saved: the chips and what is still typed. */
-export function wordsToSave(words: readonly string[], pending: string) {
-  const last = pending.trim()
-  return last && !words.includes(last) ? [...words, last] : [...words]
-}
-
-const DAYS = Array.from({ length: 31 }, (_, i) => i + 1)
-
-/**
- * The usual day of the repayments (#1245): 1 to 31 then « Fin » (none: the
- * end of the month), one line that scrolls sideways, opened on the chosen
- * day.
- */
-export function DayPicker({
-  value,
-  onChange,
-  labelledBy,
-}: {
-  value: number | null
-  onChange: (day: number | null) => void
-  labelledBy: string
-}) {
-  const [strip, setStrip] = useState<HTMLDivElement | null>(null)
-  // The chosen day is brought into view when the strip appears.
-  const ref = (node: HTMLDivElement | null) => {
-    if (!node || node === strip) return
-    setStrip(node)
-    const on = node.querySelector<HTMLElement>('[aria-checked=true]')
-    if (on)
-      node.scrollLeft =
-        on.offsetLeft - node.clientWidth / 2 + on.clientWidth / 2
-  }
-  const key = (day: number | null, label: string) => {
-    const on = value === day
-    return (
-      <button
-        key={label}
-        type="button"
-        role="radio"
-        aria-checked={on}
-        aria-label={day === null ? 'Fin du mois' : `Le ${day}`}
-        onClick={() => onChange(day)}
-        className={cn(
-          'grid h-8 shrink-0 place-items-center rounded-full text-sm font-medium tabular-nums transition-colors outline-none',
-          'focus-visible:ring-ring/85 focus-visible:ring-3',
-          'min-w-8 px-2',
-          on
-            ? 'key-primary'
-            : 'bg-glass-fill hover:bg-foreground/10 text-foreground',
-        )}
-      >
-        {label}
-      </button>
-    )
-  }
-  return (
-    <div
-      ref={ref}
-      role="radiogroup"
-      aria-labelledby={labelledBy}
-      className="-mx-3 flex gap-1.5 overflow-x-auto overscroll-x-contain px-3 pb-1 [scrollbar-width:none]"
-    >
-      {DAYS.map((day) => key(day, String(day)))}
-      {key(null, 'Fin')}
-    </div>
-  )
+/** The words with one more, trimmed, once only. */
+export function wordsToSave(words: readonly string[], text: string) {
+  const word = text.trim()
+  return word && !words.includes(word) ? [...words, word] : [...words]
 }

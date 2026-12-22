@@ -138,7 +138,7 @@ describe('ContactsSettings (#359, #440)', () => {
     expect(within(archived).getByText(/vous doit 30,00/)).toBeInTheDocument()
   })
 
-  it('saves bank words typed as chips and the day tapped (#1245)', async () => {
+  it('saves the bank words of the list and clears the old day (#1245)', async () => {
     contacts = [
       { ...contact(SAM, 'Sam'), matchLabels: ['SAM'], repaymentDay: 5 },
     ]
@@ -147,12 +147,14 @@ describe('ContactsSettings (#359, #440)', () => {
     )
     renderWithClient(<ContactsSettings />)
     const user = await open(/Sam/)
-    expect(screen.getByRole('radio', { name: 'Le 5' })).toBeChecked()
-    const words = screen.getByRole('textbox', { name: 'Virements' })
-    await user.type(words, 'S MARTIN{Enter}DUPONT, ')
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+    const add = screen.getByRole('textbox', {
+      name: 'Ajouter un mot de ses virements',
+    })
+    await user.type(add, 'S MARTIN{Enter}DUPONT, ')
+    expect(screen.getByText('S MARTIN')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Retirer SAM' }))
-    await user.type(words, 'LEA')
-    await user.click(screen.getByRole('radio', { name: 'Fin du mois' }))
+    await user.type(add, 'LEA')
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
     await waitFor(() =>
       expect(api.contactsControllerUpdate).toHaveBeenCalledWith(

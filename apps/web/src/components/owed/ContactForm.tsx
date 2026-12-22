@@ -1,14 +1,7 @@
-import { Button, IconDisc, Input } from '@capi/ui'
+import { Button, Input } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import {
-  ArchiveIcon,
-  ArchiveRestoreIcon,
-  ArrowDownLeftIcon,
-  CalendarDaysIcon,
-  Trash2Icon,
-} from 'lucide-react'
+import { ArchiveIcon, ArchiveRestoreIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
-import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 import type { ContactDto } from '#/api/types.gen'
 import {
@@ -17,8 +10,7 @@ import {
   FormSheetBody,
 } from '#/components/sheets'
 import { removeContactPhoto, setContactPhoto } from './contact-photo'
-import { DayPicker, WordChips, wordsToSave } from './ContactFields'
-import { MockBody, mockRound2 } from './ContactMockups'
+import { WordRows, wordsToSave } from './ContactFields'
 import { PhotoDisc, useShownPhoto } from './ContactPhotoField'
 import type { PhotoDraft } from './ContactPhotoField'
 import {
@@ -30,10 +22,10 @@ import {
 } from './queries'
 
 /**
- * A contact's editor (#1245, the owner's « A · Fiche »): the big photo
- * disc, the name, the words of their bank labels as chips, the usual day of
- * their repayments as a row of days; « Enregistrer » at the bottom, under
- * the thumb, with archive and delete as two round keys beside it. No
+ * A contact's editor (#1245, the owner's « 1 · Liste », 2026-12-22): the
+ * photo beside the name, then one row per word of their bank labels and a
+ * row to add one; no usual day; « Enregistrer » at the bottom, under the
+ * thumb, with archive and delete as two round keys beside it. No
  * explanatory sentence.
  */
 export function ContactForm({
@@ -46,17 +38,17 @@ export function ContactForm({
   const [name, setName] = useState(contact?.name ?? '')
   const [words, setWords] = useState<string[]>(contact?.matchLabels ?? [])
   const [pending, setPending] = useState('')
-  const [day, setDay] = useState<number | null>(contact?.repaymentDay ?? null)
   const [photoDraft, setPhotoDraft] = useState<PhotoDraft>(undefined)
   const photo = useShownPhoto(contact, photoDraft)
   const actions = useContactActions(contact, onDone)
   const ok = name.trim() !== ''
-  const mock = mockRound2()
   const draft = {
     body: {
       name: name.trim(),
       matchLabels: wordsToSave(words, pending),
-      repaymentDay: day,
+      // No usual day any more (the owner, 2026-12-22): a repayment is
+      // never expected before the month ends; saving clears an old one.
+      repaymentDay: null,
     },
     photo: photoDraft,
   }
@@ -72,82 +64,31 @@ export function ContactForm({
       {/* While typing, the bottom keys sit above the keyboard: the body
           needs no room of its own there. */}
       <FormSheetBody className="space-y-5 in-data-keyboard-open:pb-4!">
-        {mock ? (
-          <>
-            <div className="flex items-center gap-3 pt-1">
-              <PhotoDisc
-                name={name}
-                photo={photo}
-                onChange={setPhotoDraft}
-                className="shrink-0"
-                discClassName="size-16 text-xl"
-              />
-              <Input
-                aria-label="Nom"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                className="h-12 flex-1 text-lg font-semibold md:text-lg"
-              />
-            </div>
-            <MockBody
-              variant={mock}
-              words={words}
-              setWords={setWords}
-              pending={pending}
-              setPending={setPending}
-              day={day}
-              setDay={setDay}
-            />
-          </>
-        ) : (
-          <>
-            <div className="flex justify-center pt-2">
-              <PhotoDisc
-                name={name}
-                photo={photo}
-                onChange={setPhotoDraft}
-                discClassName="size-24 text-3xl"
-              />
-            </div>
-            <Input
-              id="contact-name"
-              aria-label="Nom"
-              placeholder="Nom"
-              autoComplete="off"
-              maxLength={60}
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              className="h-12 text-center text-xl font-semibold md:text-xl"
-            />
-            <Section
-              id="contact-words-label"
-              icon={<ArrowDownLeftIcon />}
-              color="var(--chart-income)"
-              label="Virements"
-            >
-              <WordChips
-                id="contact-words"
-                labelledBy="contact-words-label"
-                words={words}
-                onChange={setWords}
-                pending={pending}
-                onPendingChange={setPending}
-              />
-            </Section>
-            <Section
-              id="contact-day-label"
-              icon={<CalendarDaysIcon />}
-              color="var(--chart-1)"
-              label="Jour"
-            >
-              <DayPicker
-                value={day}
-                onChange={setDay}
-                labelledBy="contact-day-label"
-              />
-            </Section>
-          </>
-        )}
+        <div className="flex items-center gap-3 pt-1">
+          <PhotoDisc
+            name={name}
+            photo={photo}
+            onChange={setPhotoDraft}
+            className="shrink-0"
+            discClassName="size-16 text-xl"
+          />
+          <Input
+            id="contact-name"
+            aria-label="Nom"
+            placeholder="Nom"
+            autoComplete="off"
+            maxLength={60}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            className="h-12 flex-1 text-lg font-semibold md:text-lg"
+          />
+        </div>
+        <WordRows
+          words={words}
+          onChange={setWords}
+          pending={pending}
+          onPendingChange={setPending}
+        />
       </FormSheetBody>
       {/* At the bottom, under the thumb (the owner, 2026-12-20); above the
           keyboard and its accessory bar while one types. */}
@@ -252,34 +193,5 @@ function ContactKeys({
         <Trash2Icon aria-hidden />
       </Button>
     </>
-  )
-}
-
-/** A card with a tinted icon and a one-word label over its field. */
-function Section({
-  id,
-  icon,
-  color,
-  label,
-  children,
-}: {
-  id: string
-  icon: ReactNode
-  color: string
-  label: string
-  children: ReactNode
-}) {
-  return (
-    <section className="card-surface rounded-card space-y-3 p-3">
-      <div className="flex items-center gap-2">
-        <IconDisc color={color} tone="tint" size="sm">
-          {icon}
-        </IconDisc>
-        <h3 id={id} className="text-sm font-medium">
-          {label}
-        </h3>
-      </div>
-      {children}
-    </section>
   )
 }
