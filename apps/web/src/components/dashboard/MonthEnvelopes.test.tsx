@@ -230,6 +230,11 @@ afterEach(() => {
 })
 
 /** The step shown, from the steps' bar (« 2. Montant »). */
+/** An edit's overview (#1246): its « Catégorie » row. */
+function onOverview(dialog: HTMLElement) {
+  return within(dialog).getByRole('button', { name: /^Catégorie/ })
+}
+
 function currentStep(dialog: HTMLElement): string {
   return (
     within(dialog)
@@ -448,8 +453,15 @@ describe('MonthEnvelopes', () => {
     await user.keyboard('42.5{Backspace}9')
     expect(amount).toHaveValue('42,9')
     await user.keyboard('{Enter}')
-    // No shortcut tapped: every category, still the first step; a tap
-    // moves on to the details.
+    // No shortcut tapped: « Choisis une catégorie » turns red, the amount
+    // stays (the owner, 2026-12-22); every category is a button away.
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(
+      'Choisis une catégorie',
+    )
+    expect(within(dialog).getByLabelText('Montant')).toBeInTheDocument()
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Toutes les catégories' }),
+    )
     expect(currentStep(dialog)).toMatch(/^1\./)
     await waitFor(() => expect(chosenCategory(dialog)).toBe('Shopping'))
     await user.click(within(dialog).getByRole('radio', { name: 'Courses' }))
@@ -719,7 +731,9 @@ describe('MonthEnvelopes', () => {
     expect(dialog).toHaveTextContent(
       'Un remboursement : déduit de ses dépenses',
     )
-    await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Toutes les catégories' }),
+    )
     await waitFor(() => expect(chosenCategory(dialog)).toBe('Shopping'))
     await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
     await user.click(
@@ -751,7 +765,9 @@ describe('MonthEnvelopes', () => {
     )
     const dialog = await screen.findByRole('dialog')
     await user.type(within(dialog).getByLabelText('Montant'), '5')
-    await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Toutes les catégories' }),
+    )
     await waitFor(() => expect(chosenCategory(dialog)).toBe('Shopping'))
     await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
     expect(
@@ -783,16 +799,16 @@ describe('MonthEnvelopes', () => {
     )
     const dialog = await screen.findByRole('dialog')
     await user.type(within(dialog).getByLabelText('Montant'), '60')
-    await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Toutes les catégories' }),
+    )
     await waitFor(() => expect(chosenCategory(dialog)).toBe('Shopping'))
     await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
     await user.click(
       within(dialog).getByRole('button', { name: /^3\. Options/ }),
     )
     // « J’ai payé pour quelqu’un › » opens in the same frame, ‹ back to the options.
-    await user.click(
-      within(dialog).getByRole('button', { name: /^J’ai payé pour quelqu’un/ }),
-    )
+    await user.click(within(dialog).getByRole('button', { name: /^Partager/ }))
     await user.click(
       await within(dialog).findByRole('button', { name: /Camille/ }),
     )
@@ -803,7 +819,7 @@ describe('MonthEnvelopes', () => {
       within(dialog).getByRole('button', { name: 'Retour aux options' }),
     )
     expect(
-      within(dialog).getByRole('button', { name: /^J’ai payé pour quelqu’un/ }),
+      within(dialog).getByRole('button', { name: /^Partager/ }),
     ).toHaveTextContent('Camille')
     // Nothing is sent before « Ajouter », then the expense and its share.
     expect(api.owedLinksControllerReplaceShares).not.toHaveBeenCalled()
@@ -832,7 +848,9 @@ describe('MonthEnvelopes', () => {
     )
     const dialog = await screen.findByRole('dialog')
     await user.type(within(dialog).getByLabelText('Montant'), '60')
-    await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Toutes les catégories' }),
+    )
     await waitFor(() => expect(chosenCategory(dialog)).toBe('Shopping'))
     await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
     // « Payé par » ends with « Quelqu’un d’autre »: who, in the same frame.
@@ -1004,11 +1022,10 @@ describe('ManualTransactionSheet (editing)', () => {
     const { onOpenChange, actions } = renderSheet()
 
     const dialog = await screen.findByRole('dialog')
-    // An edit opens on « Options » (#398), with the expense's own values.
-    expect(currentStep(dialog)).toMatch(/^4\./)
-    // The amount said on its step, as the category says its name.
+    // An edit opens on its overview (#1246), with the expense's own values.
+    expect(onOverview(dialog)).toBeInTheDocument()
     expect(
-      within(dialog).getByRole('button', { name: /^1\. − 25 €/ }),
+      within(dialog).getByRole('button', { name: 'Montant : − 25 €' }),
     ).toBeInTheDocument()
     expect(within(dialog).getByLabelText('Libellé')).toHaveValue('Ciné')
     // Nothing changed yet: ✓ is greyed out.
@@ -1016,20 +1033,26 @@ describe('ManualTransactionSheet (editing)', () => {
       within(dialog).getByRole('button', { name: 'Enregistrer' }),
     ).toBeDisabled()
 
-    await user.click(
-      within(dialog).getByRole('button', { name: /^3\. Détails/ }),
-    )
+    await user.click(within(dialog).getByRole('button', { name: /^Jour/ }))
     expect(
       within(dialog).getByRole('radio', { name: 'dim. 8 nov.' }),
     ).toHaveAttribute('aria-checked', 'true')
-    await user.click(within(dialog).getByRole('button', { name: /^1\. − 25/ }))
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Retour à l’opération' }),
+    )
+    await user.click(
+      within(dialog).getByRole('button', { name: /^Montant : − 25/ }),
+    )
     const amount = within(dialog).getByLabelText('Montant')
     expect(amount).toHaveValue('25')
     await user.clear(amount)
     await user.type(amount, '27')
     // Once the lists are loaded, the expense's own category is kept.
     await user.click(
-      within(dialog).getByRole('button', { name: /^2\. Sorties/ }),
+      within(dialog).getByRole('button', { name: 'Retour à l’opération' }),
+    )
+    await user.click(
+      within(dialog).getByRole('button', { name: /^Catégorie.*Sorties/ }),
     )
     await waitFor(() =>
       expect(groupNames(dialog, 'Toutes les catégories')).toContain('Sorties'),
@@ -1061,14 +1084,16 @@ describe('ManualTransactionSheet (editing)', () => {
     const { actions } = renderSheet(vi.fn(), refund)
 
     const dialog = await screen.findByRole('dialog')
-    await user.click(within(dialog).getByRole('button', { name: /^1\. \+ 15/ }))
+    await user.click(
+      within(dialog).getByRole('button', { name: /^Montant : \+ 15/ }),
+    )
     expect(
       within(dialog).getByRole('button', {
         name: 'Entrée d’argent, changer de signe',
       }),
     ).toBeInTheDocument()
     await user.click(
-      within(dialog).getByRole('button', { name: /^4\. Options/ }),
+      within(dialog).getByRole('button', { name: 'Retour à l’opération' }),
     )
     const note = within(dialog).getByLabelText('Note')
     expect(note).toHaveValue('Avoir')
@@ -1096,7 +1121,7 @@ describe('ManualTransactionSheet (editing)', () => {
       within(dialog).getByRole('button', { name: /^Abonnement/ }),
     )
     await user.click(within(dialog).getByRole('radio', { name: /^12 mois/ }))
-    expect(currentStep(dialog)).toMatch(/^4\./)
+    expect(onOverview(dialog)).toBeInTheDocument()
     expect(
       within(dialog).getByRole('button', { name: /^Abonnement/ }),
     ).toHaveTextContent('12 mois')
@@ -1187,7 +1212,7 @@ describe('ManualTransactionSheet (editing)', () => {
     await user.click(
       within(dialog).getByRole('button', { name: 'Retour aux options' }),
     )
-    expect(currentStep(dialog)).toMatch(/^4\./)
+    expect(onOverview(dialog)).toBeInTheDocument()
     expect(
       within(dialog).getByRole('button', { name: /^Abonnement/ }),
     ).toBeInTheDocument()

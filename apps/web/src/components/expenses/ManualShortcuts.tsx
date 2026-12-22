@@ -12,12 +12,15 @@ import type { ManualShortcut } from './manual-shortcuts'
 export function ManualShortcuts({
   shortcuts,
   chosen,
+  missing,
   onPick,
   onMore,
 }: {
   shortcuts: readonly ManualShortcut[]
   /** What was tapped, once a category was chosen. */
   chosen: { categoryId: string; label: string } | null
+  /** « Suivant » without one: said in red, the discs ringed red. */
+  missing: boolean
   onPick: (shortcut: ManualShortcut) => void
   onMore: () => void
 }) {
@@ -34,8 +37,12 @@ export function ManualShortcuts({
           waits (ManualEditorBar): the owner found the choice unclear. */}
       {chosen === null && (
         <p
-          aria-hidden
-          className="text-primary cap-trim pb-2 text-center text-[15px] font-semibold"
+          aria-hidden={!missing}
+          role={missing ? 'alert' : undefined}
+          className={cn(
+            'cap-trim pb-2 text-center text-[15px] font-semibold',
+            missing ? 'text-destructive' : 'text-primary',
+          )}
         >
           Choisis une catégorie
         </p>
@@ -47,6 +54,9 @@ export function ManualShortcuts({
         className={cn(
           chosen === null &&
             '[&_[data-slot=category-icon]]:ring-primary/25 [&_[data-slot=category-icon]]:ring-2',
+          chosen === null &&
+            missing &&
+            '[&_[data-slot=category-icon]]:ring-destructive/60',
         )}
       >
         {shortcuts.map((shortcut) => {

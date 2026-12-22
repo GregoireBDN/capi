@@ -346,7 +346,7 @@ export function ManualTransactionSheet({
   /** « Suivant » on a step of adding, before the last one. */
   function nextStep() {
     if (step === 'amount') {
-      if (amountError) setSubmitted(true)
+      if (amountError || shortcutFlow.awaited) setSubmitted(true)
       else setStep(shortcutFlow.afterAmount)
     } else if (step === 'category') {
       if (categoryId || allowNoCategory) {
@@ -440,6 +440,7 @@ export function ManualTransactionSheet({
     chosenCategory,
     suggestedCategoryIds,
     shortcuts: shortcutFlow.view,
+    save: { disabled: saveDisabled, loading: create.isPending || saving },
     contacts: contacts.data ?? [],
     fromAccount,
     noAccount,
@@ -463,10 +464,8 @@ export function ManualTransactionSheet({
           }
         : null,
     editRows: item && preview && draft && (
+      // Its own white card under the options, no title (#1246).
       <div className="space-y-2">
-        <p className="text-muted-foreground px-1 text-xs font-semibold tracking-wide uppercase">
-          Cette opération
-        </p>
         <EditOptionRows
           item={preview}
           saved={item}
@@ -501,8 +500,6 @@ export function ManualTransactionSheet({
             : '',
         // Over the card's cap: the gauge says why (#298).
         detailsBlocked: voucherOver || (transferAdd && !toAccountId),
-        saveDisabled,
-        loading: create.isPending || saving,
       }}
     />
   )

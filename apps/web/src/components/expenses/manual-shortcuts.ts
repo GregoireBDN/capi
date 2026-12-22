@@ -76,8 +76,15 @@ export function manualShortcutFlow<TDetour extends string>({
     else flow.setSubmitted(true)
   }
 
+  const list = shown ? manualShortcuts(habits, lists.kindCategories) : []
   return {
     afterAmount,
+    /**
+     * No shortcut tapped yet: « Suivant » stays, « Choisis une catégorie »
+     * turning red as the amount does (the owner, 2026-12-22), instead of
+     * opening every category.
+     */
+    awaited: list.length > 0 && !at.envelope && !flow.categoryPicked,
     /** The keyboard's ✓ on a valid amount: stays on the shortcuts. */
     moveOn: editing
       ? null
@@ -85,7 +92,7 @@ export function manualShortcutFlow<TDetour extends string>({
           if (afterAmount === 'details' || !shown) flow.setStep(afterAmount)
         },
     view: {
-      list: shown ? manualShortcuts(habits, lists.kindCategories) : [],
+      list,
       pick,
       /** « Toutes les catégories », in the dock. */
       more: () =>

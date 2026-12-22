@@ -209,7 +209,10 @@ const SCENARIOS: Array<Scenario> = [
         .nth(4)
         .click()
       await page.getByRole('dialog').waitFor()
-      await page.getByRole('button', { name: /^3\. Détails/ }).click()
+      // An edit has one screen (#1246): « Jour › » opens the day and account.
+      const back = page.getByRole('button', { name: 'Retour à l’opération' })
+      if (await back.count()) await back.click()
+      await page.getByRole('button', { name: /^Jour/ }).click()
     },
   },
   {

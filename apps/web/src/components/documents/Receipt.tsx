@@ -1,5 +1,12 @@
 import { withModule } from '#/lib/modules'
-import { cn, Sheet, SheetContent, Spinner, useIsMobile } from '@capi/ui'
+import {
+  cn,
+  SettingDisc,
+  Sheet,
+  SheetContent,
+  Spinner,
+  useIsMobile,
+} from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import {
   CameraIcon,
@@ -155,12 +162,16 @@ function usePreview(file: File | null): string | null {
 export const PILL =
   'track-surface focus-within:ring-ring/50 relative flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm focus-within:ring-[3px] active:scale-[0.98]'
 
+/** A round key of the receipt row: the camera, or a file. */
+const RECEIPT_KEY =
+  'flat-fill text-primary focus-within:ring-ring/50 touch-hitbox relative grid size-[40px] shrink-0 cursor-pointer place-items-center rounded-full [--fill:var(--primary)] focus-within:ring-[3px] active:scale-[0.96]'
+
 /**
- * « Justificatif » of the transaction editor (#889, « B · Sous le montant »):
- * « Photo » (the phone's camera, `capture`: no `getUserMedia`, so
- * `Permissions-Policy: camera=()` stays) and « Fichier » (a PDF or a
- * photo); once chosen or kept, its tile with ✕ in their place. Nothing is
- * sent before the editor's ✓.
+ * « Reçu » of the expense's options (#889; a row of the white card since
+ * #1246, the owner's « Lignes blanches »): two round keys, the phone's
+ * camera (`capture`: no `getUserMedia`, so `Permissions-Policy: camera=()`
+ * stays) and a file (a PDF or a photo); once chosen or kept, its tile with
+ * ✕ in their place. Nothing is sent before the editor's ✓.
  */
 function ReceiptField({
   savedId,
@@ -194,11 +205,21 @@ function ReceiptField({
   }
 
   const kept = savedId !== null && !detached
-  if (file || kept) {
-    const tile = <ReceiptThumb preview={preview} locked={!file} />
-    return (
-      <div className="flex items-center justify-center gap-3">
-        <span className="relative">
+  const tile = <ReceiptThumb preview={preview} locked={!file} small />
+  return (
+    <div className="flex min-h-[56px] items-center gap-3 px-3 text-[16px]">
+      <SettingDisc icon={CameraIcon} color="var(--chart-3)" />
+      <span className="flex min-w-0 flex-1 flex-col py-2">
+        <span>Reçu</span>
+        {file && (
+          <span className="text-muted-foreground text-[13px]">
+            {file.type === 'application/pdf' ? 'PDF' : 'Photo'} ·{' '}
+            {formatSize(file.size)}
+          </span>
+        )}
+      </span>
+      {file || kept ? (
+        <span className="relative mr-1">
           {file ? (
             tile
           ) : (
@@ -220,41 +241,31 @@ function ReceiptField({
             <XIcon className="size-3" aria-hidden />
           </button>
         </span>
-        <span className="flex min-w-0 flex-col">
-          <span className="font-medium">Justificatif</span>
-          {file && (
-            <span className="text-muted-foreground text-xs">
-              {file.type === 'application/pdf' ? 'PDF' : 'Photo'} ·{' '}
-              {formatSize(file.size)}
-            </span>
-          )}
-        </span>
-      </div>
-    )
-  }
-  return (
-    <div className="flex justify-center gap-2">
-      <label className={PILL}>
-        <CameraIcon className="text-primary size-[0.8rem]" aria-hidden />
-        Photo
-        <input
-          type="file"
-          accept="image/*"
-          capture="environment"
-          className="sr-only"
-          onChange={pick}
-        />
-      </label>
-      <label className={PILL}>
-        <PaperclipIcon className="text-primary size-[0.8rem]" aria-hidden />
-        Fichier
-        <input
-          type="file"
-          accept={RECEIPT_ACCEPT}
-          className="sr-only"
-          onChange={pick}
-        />
-      </label>
+      ) : (
+        <>
+          <label className={RECEIPT_KEY} title="Photo">
+            <CameraIcon className="size-[18px]" aria-hidden />
+            <span className="sr-only">Photo</span>
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="sr-only"
+              onChange={pick}
+            />
+          </label>
+          <label className={RECEIPT_KEY} title="Fichier">
+            <PaperclipIcon className="size-[18px]" aria-hidden />
+            <span className="sr-only">Fichier</span>
+            <input
+              type="file"
+              accept={RECEIPT_ACCEPT}
+              className="sr-only"
+              onChange={pick}
+            />
+          </label>
+        </>
+      )}
     </div>
   )
 }
