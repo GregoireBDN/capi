@@ -10,7 +10,7 @@ import {
   FormSheetBody,
 } from '#/components/sheets'
 import { removeContactPhoto, setContactPhoto } from './contact-photo'
-import { WordRows, wordsToSave } from './ContactFields'
+import { mockLook, WordRows, wordsToSave } from './ContactFields'
 import { PhotoDisc, useShownPhoto } from './ContactPhotoField'
 import type { PhotoDraft } from './ContactPhotoField'
 import {
@@ -60,30 +60,38 @@ export function ContactForm({
         if (ok) actions.save.mutate(draft)
       }}
     >
-      <EditorHeader title={contact ? 'Contact' : 'Nouveau contact'} />
+      <EditorHeader
+        title={
+          <span className="sr-only">
+            {contact ? 'Contact' : 'Nouveau contact'}
+          </span>
+        }
+      />
       {/* While typing, the bottom keys sit above the keyboard: the body
           needs no room of its own there. */}
       <FormSheetBody className="space-y-5 in-data-keyboard-open:pb-4!">
-        <div className="flex items-center gap-3 pt-1">
+        <h2 className="text-3xl font-bold tracking-tight break-words">
+          {name.trim() || 'Nouveau contact'}
+        </h2>
+        <div className="flex justify-center">
           <PhotoDisc
             name={name}
             photo={photo}
             onChange={setPhotoDraft}
-            className="shrink-0"
-            discClassName="size-16 text-xl"
-          />
-          <Input
-            id="contact-name"
-            aria-label="Nom"
-            placeholder="Nom"
-            autoComplete="off"
-            maxLength={60}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            className="h-12 flex-1 text-lg font-semibold md:text-lg"
+            discClassName="size-28 text-4xl"
           />
         </div>
+        <Input
+          id="contact-name"
+          aria-label="Nom"
+          placeholder="Nom"
+          autoComplete="off"
+          maxLength={60}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
         <WordRows
+          look={mockLook()}
           words={words}
           onChange={setWords}
           pending={pending}
