@@ -346,7 +346,7 @@ export function ManualTransactionSheet({
   /** « Suivant » on a step of adding, before the last one. */
   function nextStep() {
     if (step === 'amount') {
-      if (amountError) setSubmitted(true)
+      if (amountError || shortcutFlow.awaited) setSubmitted(true)
       else setStep(shortcutFlow.afterAmount)
     } else if (step === 'category') {
       if (categoryId || allowNoCategory) {

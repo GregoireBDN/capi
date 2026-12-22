@@ -448,8 +448,15 @@ describe('MonthEnvelopes', () => {
     await user.keyboard('42.5{Backspace}9')
     expect(amount).toHaveValue('42,9')
     await user.keyboard('{Enter}')
-    // No shortcut tapped: every category, still the first step; a tap
-    // moves on to the details.
+    // No shortcut tapped: « Choisis une catégorie » turns red, the amount
+    // stays (the owner, 2026-12-22); every category is a button away.
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(
+      'Choisis une catégorie',
+    )
+    expect(within(dialog).getByLabelText('Montant')).toBeInTheDocument()
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Toutes les catégories' }),
+    )
     expect(currentStep(dialog)).toMatch(/^1\./)
     await waitFor(() => expect(chosenCategory(dialog)).toBe('Shopping'))
     await user.click(within(dialog).getByRole('radio', { name: 'Courses' }))
@@ -719,7 +726,9 @@ describe('MonthEnvelopes', () => {
     expect(dialog).toHaveTextContent(
       'Un remboursement : déduit de ses dépenses',
     )
-    await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Toutes les catégories' }),
+    )
     await waitFor(() => expect(chosenCategory(dialog)).toBe('Shopping'))
     await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
     await user.click(
@@ -751,7 +760,9 @@ describe('MonthEnvelopes', () => {
     )
     const dialog = await screen.findByRole('dialog')
     await user.type(within(dialog).getByLabelText('Montant'), '5')
-    await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Toutes les catégories' }),
+    )
     await waitFor(() => expect(chosenCategory(dialog)).toBe('Shopping'))
     await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
     expect(
@@ -783,7 +794,9 @@ describe('MonthEnvelopes', () => {
     )
     const dialog = await screen.findByRole('dialog')
     await user.type(within(dialog).getByLabelText('Montant'), '60')
-    await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Toutes les catégories' }),
+    )
     await waitFor(() => expect(chosenCategory(dialog)).toBe('Shopping'))
     await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
     await user.click(
@@ -830,7 +843,9 @@ describe('MonthEnvelopes', () => {
     )
     const dialog = await screen.findByRole('dialog')
     await user.type(within(dialog).getByLabelText('Montant'), '60')
-    await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Toutes les catégories' }),
+    )
     await waitFor(() => expect(chosenCategory(dialog)).toBe('Shopping'))
     await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
     // « Payé par » ends with « Quelqu’un d’autre »: who, in the same frame.

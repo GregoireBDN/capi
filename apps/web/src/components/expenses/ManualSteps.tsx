@@ -233,6 +233,7 @@ function AmountStep<TDetour extends string>(props: StepProps<TDetour>) {
                   }
                 : null
             }
+            missing={props.flow.submitted && !view.categoryKnown}
             onPick={view.shortcuts.pick}
             onMore={view.shortcuts.more}
           />
