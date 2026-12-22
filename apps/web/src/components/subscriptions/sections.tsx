@@ -10,7 +10,7 @@ import {
   WavesIcon,
 } from 'lucide-react'
 import type { BandSection } from './BandCard'
-import { SECTION_COLORS } from './SectionTiles'
+import { SECTION_COLORS } from './SectionChoice'
 
 const ARCHIVE = 'var(--muted-foreground)'
 

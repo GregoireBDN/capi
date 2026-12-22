@@ -19,4 +19,4 @@ export {
 } from './queries'
 export { RecurringIncomes } from './RecurringIncomes'
 export { RecurringCategoryIcon } from './RecurringCategoryIcon'
-export { SECTION_COLORS } from './SectionTiles'
+export { SECTION_COLORS } from './SectionChoice'

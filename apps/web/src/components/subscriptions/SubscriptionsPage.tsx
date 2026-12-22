@@ -34,6 +34,7 @@ import {
 import { AddPrepaidSheet } from './AddPrepaidSheet'
 import { AddSubscriptionSheet } from './AddSubscriptionSheet'
 import { EndRecurringSheet } from './EndRecurringSheet'
+import { currentItem } from './recurring-draft'
 import { RecurringEditor } from './RecurringEditor'
 import { monthlyShare } from './RecurringList'
 import { RecurringZones } from './RecurringZones'
@@ -211,7 +212,7 @@ export function SubscriptionsPage() {
       )}
 
       <RecurringEditor
-        item={editing}
+        item={currentItem(list.data, editing)}
         onOpenChange={(open) => {
           if (!open) setEditing(null)
         }}

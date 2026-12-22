@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
-import { categoryField } from '#/test/category-picker'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -521,32 +520,48 @@ describe('SubscriptionsPage', () => {
       'href',
       '/transactions?month=all&q=Streamflix&account=a0000000-0000-4000-8000-000000000001',
     )
+    const button = (label: string | RegExp) =>
+      within(dialog).getByRole('button', { name: label })
     const name = within(dialog).getByLabelText('Nom')
     await user.clear(name)
+    // No name, nothing to save; the card keeps the item's.
+    expect(within(dialog).getByText('Indiquez un nom.')).toBeInTheDocument()
+    expect(button('Enregistrer')).toBeDisabled()
     await user.type(name, 'Streamflix Premium')
-    // A summary, and the prices grouped by run, not one line per charge.
-    expect(text(dialog.textContent)).toContain('12,99 € / mois')
+    // Its card, and the prices grouped by run, not one line per charge.
+    const card = within(dialog).getByRole('region', { name: 'Résumé' })
+    expect(text(card.textContent)).toContain('Streamflix Premium')
+    expect(text(card.textContent)).toContain('12,99 €/ mois')
     const runs = within(dialog).getByRole('list', { name: 'Prix successifs' })
     expect(text(runs.textContent)).toContain('mars → oct. · 8 fois12,99 €')
     expect(text(runs.textContent)).toContain(
       'nov. 2025 → févr. · 4 fois10,99 €',
     )
-    // Cadence and category as chips.
-    expect(within(dialog).getByText('Détectée : mensuel')).toBeInTheDocument()
-    await user.click(within(dialog).getByRole('radio', { name: 'Annuel' }))
+    await user.type(within(dialog).getByLabelText('Notes'), 'Partagé')
+    expect(button(/^Catégorie/)).toHaveTextContent('Abonnements')
+    // Its rhythm, its section and its amount have a screen each (#1253).
+    await user.click(button(/^Rythme/))
     expect(
-      within(dialog).getByText('Détectée : mensuel (vous l’avez changée)'),
-    ).toBeInTheDocument()
-    expect(categoryField('Catégorie', dialog)).toHaveTextContent('Abonnements')
-    // Its section as tiles, its amount by hand (#767).
+      within(dialog).getByRole('radio', { name: /^Chaque mois\s*Détecté$/ }),
+    ).toBeChecked()
+    await user.click(
+      within(dialog).getByRole('radio', { name: 'Chaque année' }),
+    )
+    await user.click(button('Retour à Streamflix'))
+    expect(button(/^Rythme/)).toHaveTextContent('Chaque année')
+    await user.click(button(/^Rangé dans/))
     await user.click(within(dialog).getByRole('radio', { name: 'Variable' }))
+    expect(button(/^Rangé dans/)).toHaveTextContent('Variable')
+    await user.click(button(/^Montant/))
     const amount = within(dialog).getByLabelText('Montant')
     expect(amount).toHaveAttribute('placeholder', '12,99')
     await user.type(amount, '9,99')
-    await user.type(within(dialog).getByLabelText('Notes'), 'Partagé')
-    await user.click(
-      within(dialog).getByRole('button', { name: 'Enregistrer' }),
-    )
+    await user.click(button('Retour à Streamflix'))
+    // The card follows what is typed, before it is saved.
+    expect(
+      text(within(dialog).getByRole('region', { name: 'Résumé' }).textContent),
+    ).toContain('9,99 €/ an')
+    await user.click(button('Enregistrer'))
     await waitFor(() =>
       expect(api.recurringControllerUpdate).toHaveBeenCalledWith(
         expect.objectContaining({

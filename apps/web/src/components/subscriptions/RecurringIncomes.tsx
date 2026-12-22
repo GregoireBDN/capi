@@ -5,6 +5,7 @@ import { categoriesQuery } from '#/lib/queries'
 import { EndRecurringSheet } from './EndRecurringSheet'
 import { groupItems, todayInParis } from './format'
 import { recurringListQuery } from './queries'
+import { currentItem } from './recurring-draft'
 import { RecurringEditor } from './RecurringEditor'
 import { RecurringList } from './RecurringList'
 import { SECTIONS } from './sections'
@@ -32,7 +33,7 @@ export function RecurringIncomes() {
         onEdit={setEditing}
       />
       <RecurringEditor
-        item={editing}
+        item={currentItem(list.data, editing)}
         onOpenChange={(open) => {
           if (!open) setEditing(null)
         }}

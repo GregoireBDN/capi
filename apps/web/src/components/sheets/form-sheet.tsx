@@ -1,6 +1,7 @@
-import { SheetBar, SheetBarAction } from '@capi/ui'
+import { Button, SheetBar, SheetBarAction } from '@capi/ui'
 import type { SheetBarActionProps } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
+import { CheckIcon } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
 
 /*
@@ -113,5 +114,34 @@ export function SheetScroll({ className, ...props }: ComponentProps<'div'>) {
       )}
       {...props}
     />
+  )
+}
+
+/**
+ * An edit's one action (#1246, #1253): ✓ « Enregistrer » across the bottom,
+ * under what scrolls, whatever was changed. `before`: another key beside it.
+ */
+export function FormSheetSave({
+  disabled,
+  loading,
+  before,
+}: {
+  disabled: boolean
+  loading: boolean
+  before?: ReactNode
+}) {
+  return (
+    <div className="flex shrink-0 gap-2 px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] group-data-keyboard-open/sheet:pb-2">
+      {before}
+      <Button
+        type="submit"
+        disabled={disabled}
+        loading={loading}
+        className="h-[52px] min-w-0 flex-1 rounded-full text-[17px] font-semibold [&_svg]:size-[20px]"
+      >
+        {!loading && <CheckIcon aria-hidden strokeWidth={2.6} />}
+        Enregistrer
+      </Button>
+    </div>
   )
 }

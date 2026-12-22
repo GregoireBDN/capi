@@ -16,13 +16,6 @@ export const CADENCES: readonly RecurringCadence[] = [
   'yearly',
 ]
 
-export const CADENCE_LABELS: Record<RecurringCadence, string> = {
-  weekly: 'Hebdomadaire',
-  monthly: 'Mensuel',
-  quarterly: 'Trimestriel',
-  yearly: 'Annuel',
-}
-
 /** Suffix of an amount: "12,99 € / mois". */
 export const CADENCE_UNITS: Record<RecurringCadence, string> = {
   weekly: 'sem.',
@@ -31,12 +24,12 @@ export const CADENCE_UNITS: Record<RecurringCadence, string> = {
   yearly: 'an',
 }
 
-/** Chip labels of the cadence picker (four fit side by side at 320px). */
-export const CADENCE_SHORT_LABELS: Record<RecurringCadence, string> = {
-  weekly: 'Hebdo',
-  monthly: 'Mensuel',
-  quarterly: 'Trim.',
-  yearly: 'Annuel',
+/** How often it comes, in the editor's « Rythme » (#1253). */
+export const CADENCE_RHYTHMS: Record<RecurringCadence, string> = {
+  weekly: 'Chaque semaine',
+  monthly: 'Chaque mois',
+  quarterly: 'Chaque trimestre',
+  yearly: 'Chaque année',
 }
 
 /** Suggestions from this confidence are confirmed by "Tout confirmer". */

@@ -10,7 +10,6 @@ import {
 } from '#/components/amount'
 import { withModule } from '#/lib/modules'
 import { currentDay } from '#/lib/calendar'
-import { formatCents } from '#/lib/money'
 import { PeoplePicker, personRef } from './PeoplePicker'
 import type { Person } from './PeoplePicker'
 import {
@@ -24,16 +23,22 @@ import {
 type How = 'half' | 'amount'
 
 /**
- * « Partager avec… » of a confirmed recurring debit (#359, the partner
+ * « Partager », a screen of the editor (#1253), of a confirmed recurring debit (#359, the partner
  * case), or credit (#950, the housing benefit for two): a person and half or a fixed amount of each charge. Each charge
  * booked from this month on gets their share (unless it has its own);
  * changing the share changes later charges only. Applied at once.
  */
-function RecurringShareSection({ item }: { item: RecurringItemDto }) {
+function RecurringShareSection({
+  item,
+  onDone,
+}: {
+  item: RecurringItemDto
+  /** Its share saved or cleared: back to the item. */
+  onDone: () => void
+}) {
   const queryClient = useQueryClient()
   const contacts = useQuery(contactsQuery())
   const share = item.share
-  const [editing, setEditing] = useState(false)
   const [person, setPerson] = useState<Person | null>(
     share ? { contactId: share.contactId, name: share.contactName } : null,
   )
@@ -59,7 +64,7 @@ function RecurringShareSection({ item }: { item: RecurringItemDto }) {
         from: share?.from ?? `${currentDay().slice(0, 7)}-01`,
       }),
     onSuccess: async (saved) => {
-      setEditing(false)
+      onDone()
       await afterOwedChanged(queryClient)
       toast.success(`${item.name} partagé avec ${saved.contactName}`)
     },
@@ -68,37 +73,15 @@ function RecurringShareSection({ item }: { item: RecurringItemDto }) {
   const clear = useMutation({
     mutationFn: () => clearRecurringShare(item.id),
     onSuccess: async () => {
-      setEditing(false)
+      onDone()
       await afterOwedChanged(queryClient)
       toast.success(`${item.name} n’est plus partagé`)
     },
     onError: (error) => toast.error(owedErrorMessage(error)),
   })
 
-  if (!editing) {
-    return (
-      <div className="card-surface rounded-card space-y-2 p-3">
-        <p className="text-sm font-medium">Partager avec quelqu’un</p>
-        <p className="text-muted-foreground text-xs">
-          {share
-            ? `${credit ? `${share.contactName} a` : `${share.contactName} paie`} ${share.bps !== null ? `${share.bps / 100} %` : formatCents(share.amountCents ?? 0)} de chaque ${each} depuis le ${share.from.split('-').reverse().join('/')} : votre part, ${formatCents(item.ownMonthlyEquivalentCents)} par mois.`
-            : credit
-              ? 'Aides au logement… : sa part de chaque versement lui revient, seule la vôtre compte dans vos revenus.'
-              : 'Loyer, énergie… : la part de l’autre est attendue chaque mois, seule la vôtre compte dans vos dépenses.'}
-        </p>
-        <Button
-          type="button"
-          size="sm"
-          variant="secondary"
-          onClick={() => setEditing(true)}
-        >
-          {share ? 'Modifier le partage' : 'Partager'}
-        </Button>
-      </div>
-    )
-  }
   return (
-    <div className="space-y-3">
+    <div className="space-y-5">
       <PeoplePicker
         single
         label="Avec qui ?"
@@ -127,10 +110,11 @@ function RecurringShareSection({ item }: { item: RecurringItemDto }) {
           />
         </div>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className="grid gap-2">
         <Button
           type="button"
-          size="sm"
+          size="xl"
+          pill
           disabled={!ok}
           loading={save.isPending}
           onClick={() => save.mutate()}
@@ -140,7 +124,8 @@ function RecurringShareSection({ item }: { item: RecurringItemDto }) {
         {share && (
           <Button
             type="button"
-            size="sm"
+            size="xl"
+            pill
             ghost
             variant="secondary"
             loading={clear.isPending}
@@ -149,15 +134,6 @@ function RecurringShareSection({ item }: { item: RecurringItemDto }) {
             Ne plus partager
           </Button>
         )}
-        <Button
-          type="button"
-          size="sm"
-          ghost
-          variant="secondary"
-          onClick={() => setEditing(false)}
-        >
-          Annuler
-        </Button>
       </div>
     </div>
   )
