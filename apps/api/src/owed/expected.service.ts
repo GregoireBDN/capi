@@ -53,7 +53,9 @@ import {
   receivableRows,
   writeOwed,
 } from './owed-store'
+import { learnedRepaymentDays } from './learned-days'
 import { usedOnLine } from './line-usage'
+import { repaymentDayOf } from './repayment-day.rules'
 import { labelMatches } from './suggest'
 
 /** How far back money in is offered to pay ahead, and how many. */
@@ -160,6 +162,7 @@ export class ExpectedService {
       )
       .where(eq(recurringItemsTable.status, 'confirmed'))
     if (shared.length === 0) return []
+    const learned = await learnedRepaymentDays(executor, today)
     const byId = new Map(shared.map((item) => [item.id, item]))
     return (await this.recurring.list('confirmed', today))
       .filter((item) => byId.has(item.id) && item.direction === 'debit')
@@ -171,7 +174,10 @@ export class ExpectedService {
           accountId: item.accountId,
           contactId: share.contactId!,
           contactName: share.contactName,
-          repaymentDay: share.repaymentDay,
+          repaymentDay: repaymentDayOf(
+            learned.get(share.contactId!),
+            share.repaymentDay,
+          ),
           share: { bps: share.bps, amountCents: share.amountCents },
           shareFrom: share.from!,
           typicalAmountCents: item.typicalAmountCents,
