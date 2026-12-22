@@ -26,25 +26,13 @@ import {
 import { defineTool, ToolInputError, type ToolContext } from './tool.js'
 import {
   accountOf,
+  categoryName,
   confirmSchema,
   loadTransactions,
   PREVIEW_FOOTER,
   PREVIEW_HEADER,
-  transactionIdsSchema,
   transactionRef,
-  updateTransactions,
 } from './write.js'
-import {
-  assertCounterpartKind,
-  assertLinkable,
-  counterpartSchema,
-  investedEffect,
-  linkText,
-  linkUndo,
-  loadTransferLink,
-  relinks,
-} from './transfer-link.js'
-
 import {
   checkManualAccount,
   checkPastDate,
@@ -57,10 +45,6 @@ export { markOneOffTool, setTransactionNoteTool } from './transaction-flags.js'
 const LABEL_MAX = 255
 const NOTE_MAX = 2000
 const KINDS = ['expense', 'income', 'transfer'] as const
-
-function categoryName(t: Pick<TransactionDto, 'category'>): string {
-  return t.category ? t.category.name : 'sans catégorie'
-}
 
 /** Same day, same signed amount, same account (`except` left out). */
 async function sameDayDuplicates(
@@ -398,160 +382,6 @@ export const addTransactionTool = defineTool({
       'Opération ajoutée :',
       `- ${transactionRef(created)} · ${categoryName(created)}${created.needsReview ? ' [à revoir]' : ''}`,
       "Pour annuler : supprimez-la dans l'application (Opérations, filtre « saisies manuelles ») ; aucun outil MCP ne supprime. L'import du relevé bancaire la remplacera par la ligne de la banque correspondante.",
-    ].join('\n')
-  },
-})
-
-export const categorizeTransactionsTool = defineTool({
-  name: 'categorize_transactions',
-  title: 'Catégoriser des opérations',
-  description:
-    'Set the category of transactions (by id), filed by hand so rules never overwrite it; they leave the review queue and take its kind. "uncategorized" removes it; a whole category ends a split. counterpart links transfers.',
-  write: { idempotent: true },
-  inputSchema: {
-    ids: transactionIdsSchema,
-    category: z
-      .string()
-      .max(100)
-      .optional()
-      .describe(
-        'Category name or slug, or "uncategorized". Omit to keep it (with counterpart).',
-      ),
-    kind: z
-      .enum(KINDS)
-      .optional()
-      .describe(
-        'Only with "uncategorized": the kind left, e.g. transfer. Default: kept.',
-      ),
-    counterpart: counterpartSchema,
-    confirm: confirmSchema,
-  },
-  async run({ api }, args) {
-    const keep = args.category === undefined
-    if (keep && (args.counterpart === undefined || args.kind)) {
-      throw new ToolInputError(
-        'Précisez une catégorie (category), ou counterpart seul pour lier des virements. Rien n’a été modifié.',
-      )
-    }
-    if (args.counterpart !== undefined) assertCounterpartKind(args.kind)
-    const [categories, transactions, link] = await Promise.all([
-      keep ? [] : listCategories(api),
-      loadTransactions(api, args.ids),
-      args.counterpart === undefined
-        ? null
-        : loadTransferLink(api, args.counterpart),
-    ])
-    const category =
-      args.category === undefined
-        ? null
-        : pickCategory(categories, args.category)
-    if (category && args.kind && args.kind !== category.kind) {
-      throw new ToolInputError(kindOfCategoryError(args.kind, category))
-    }
-    const target = category ? category.name : 'sans catégorie'
-    const nextKind = (t: TransactionDto): TransactionKind =>
-      keep ? t.kind : (category?.kind ?? args.kind ?? t.kind)
-    if (link) assertLinkable(link, transactions, nextKind)
-    const recategorizes = (t: TransactionDto) =>
-      !keep &&
-      (t.categoryId !== (category?.id ?? null) ||
-        nextKind(t) !== t.kind ||
-        (category !== null && t.needsReview) ||
-        (category !== null && t.splits.length > 0))
-    const changing = transactions.filter(
-      (t) => recategorizes(t) || relinks(link, t),
-    )
-    const linking = changing.filter((t) => relinks(link, t))
-    const unchanged = transactions.filter((t) => !changing.includes(t))
-
-    const changeLine = (t: TransactionDto) => {
-      const kind =
-        nextKind(t) !== t.kind
-          ? `, ${KIND_LABELS[t.kind]} → ${KIND_LABELS[nextKind(t)]}`
-          : ''
-      const extras = [
-        t.ruleId ? 'classée par une règle' : null,
-        t.needsReview && category ? 'n’est plus à revoir' : null,
-        t.splits.length > 0 && category
-          ? `ventilation en ${t.splits.length} parts supprimée`
-          : null,
-        t.kind === 'transfer' && nextKind(t) !== 'transfer'
-          ? 'attention : un virement interne deviendrait une opération comptée ; une catégorie de virement interne le garde en virement'
-          : null,
-      ].filter(Boolean)
-      const parts = [
-        recategorizes(t)
-          ? `${categoryName(t)} → ${target}${kind}${extras.length ? ` (${extras.join(', ')})` : ''}`
-          : null,
-        link && relinks(link, t) ? linkText(link, t) : null,
-      ].filter(Boolean)
-      return `- ${transactionRef(t)} : ${parts.join(' · ')}`
-    }
-    const state = keep
-      ? `liée(s) à ${link?.account.name}`
-      : category
-        ? `dans ${target}`
-        : 'sans catégorie'
-    const unchangedLines =
-      unchanged.length > 0
-        ? [`Déjà ${state}, rien à faire : ${unchanged.length} opération(s).`]
-        : []
-    const effect = link ? investedEffect(link, linking) : []
-
-    if (changing.length === 0) {
-      return `Rien à modifier : ${unchanged.length === 1 ? "l'opération est" : `les ${unchanged.length} opérations sont`} déjà ${state}.`
-    }
-    if (args.confirm !== true) {
-      return [
-        PREVIEW_HEADER,
-        `${changing.length} opération(s) changeraient :`,
-        ...changing.map(changeLine),
-        ...unchangedLines,
-        ...effect,
-        '',
-        PREVIEW_FOOTER,
-      ].join('\n')
-    }
-
-    // One request for all of them: the category (with its kind) and the link.
-    await updateTransactions(
-      api,
-      changing.map((t) => t.id),
-      {
-        ...(keep ? {} : { categoryId: category?.id ?? null }),
-        ...(!keep && !category && args.kind ? { kind: args.kind } : {}),
-        ...(link ? { counterpartAccountId: link.account.id } : {}),
-      },
-    )
-
-    // Undo: back to each previous category (and the kind of those without
-    // one: a category brings its own), grouped.
-    const groups = new Map<string, TransactionDto[]>()
-    for (const t of changing.filter(recategorizes)) {
-      const key = t.category ? `${t.category.slug}|` : `uncategorized|${t.kind}`
-      groups.set(key, [...(groups.get(key) ?? []), t])
-    }
-    const undo = [...groups.entries()].map(([key, items]) => {
-      const [slug, kind] = key.split('|')
-      return `- categorize_transactions ids ${JSON.stringify(items.map((t) => t.id))}, category "${slug}"${kind ? `, kind "${kind}"` : ''}`
-    })
-    const ruleOrSplit = changing
-      .filter(recategorizes)
-      .some((t) => t.ruleId || t.splits.length > 0)
-    return [
-      `${changing.length} opération(s) modifiée(s) :`,
-      ...changing.map(changeLine),
-      ...unchangedLines,
-      ...effect,
-      '',
-      'Pour annuler (avec confirm: true) :',
-      ...undo,
-      ...(link ? linkUndo(link, linking) : []),
-      ...(ruleOrSplit
-        ? [
-            "Les catégories posées par une règle reviennent alors classées à la main ; une ventilation supprimée se refait dans l'application.",
-          ]
-        : []),
     ].join('\n')
   },
 })

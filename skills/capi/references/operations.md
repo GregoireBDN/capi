@@ -31,6 +31,7 @@ The owner sends a photo of a receipt the phone could not read (crumpled, faded, 
 ## Filing
 
 - `categorize_transactions`: filed by hand, a rule will not rewrite it; it leaves « À revoir » and takes the category's kind. To change the kind, choose a category of that kind.
+- Payments noted on the phone (« range mes paiements de la semaine »): `review_queue` lists them under « À confirmer ». Propose a category for each, then `categorize_transactions` with their ids, one call per category; without a category they are kept as they are. Either way they leave « À confirmer » for good. A wrong or declined payment is deleted in the app, and a card without its account is placed there first.
 - A move between the owner's accounts: a transfer-kind category, or no category with `kind: transfer`. Never an expense or income category.
 - `mark_one_off`: an exceptional expense or income (left out of averages and subscription detection), or back to normal.
 - `set_transaction_note`: a free note.

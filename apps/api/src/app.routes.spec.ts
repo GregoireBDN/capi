@@ -145,8 +145,11 @@ const TOKEN_MUTATING_ROUTES: Record<string, TokenAccessLevel> = {
   'POST /api/accounts/:id/snapshots/bulk': 'write',
   'POST /api/budgets/suggest': 'read',
   // #1017: the phone's capture key (and Claude's write token) sends payments
-  // « à confirmer »; reading and confirming the inbox stays session-only.
+  // « à confirmer »; the key itself never reads nor confirms the inbox.
   'POST /api/capture': 'capture',
+  // #1249: categorize_transactions (MCP) takes a line out of « À confirmer »;
+  // deleting a wrong one stays session-only.
+  'POST /api/capture/:id/confirm': 'write',
   // #1018: the « Capi » iPhone shortcut (Siri, Apple Pay) sends its text;
   // its cards are placed from the app only.
   'POST /api/capture/phone': 'capture',

@@ -18,6 +18,7 @@ import {
   makePreviewId,
   needsPreviewId,
   previewIdSchema,
+  previewTime,
 } from './tools/preview-id.js'
 import {
   type ToolContext,
@@ -81,7 +82,8 @@ async function runTool<Shape extends z.ZodRawShape>(
       values.confirm === true &&
       checkPreviewId(tool.name, callerId, values, values.previewId, now)
     ) {
-      const text = await tool.run(context, args)
+      const previewedAt = previewTime(String(values.previewId))
+      const text = await tool.run({ ...context, previewedAt }, args)
       return { content: [{ type: 'text', text }] }
     }
     const preview = await tool.run(context, {

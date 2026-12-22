@@ -20,6 +20,7 @@ import {
   thirdParty,
 } from '../format.js'
 import { ACCOUNT_TYPE_LABELS } from './labels.js'
+import { capturedGroup, loadCaptured } from './captured.js'
 import { MONTH_PATTERN } from './lookup.js'
 import { defineTool } from './tool.js'
 import { transactionLine } from './transactions.js'
@@ -151,7 +152,7 @@ export const reviewQueueTool = defineTool({
   name: 'review_queue',
   title: 'Opérations à revoir',
   description:
-    '« À revoir »: likely repayments (link_repayment, ask the owner first), then uncategorized or flagged transactions, with ids (categorize_transactions, mark_one_off, a note); « Prépayé 12 mois ? » on a large debit (app).',
+    '« À confirmer » (payments noted on the phone), likely repayments (link_repayment, ask the owner first), then uncategorized or flagged transactions, with ids (categorize_transactions); « Prépayé 12 mois ? »: in the app.',
   inputSchema: {
     month: z
       .string()
@@ -167,11 +168,14 @@ export const reviewQueueTool = defineTool({
       .describe('Rows, default 50.'),
   },
   async run({ api }, args) {
+    const limit = args.limit ?? 50
+    const captured = await loadCaptured(api, args.month)
     const [list, allSuggestions] = await Promise.all([
       api.get<TransactionListDto>('/api/transactions', {
         needsReview: true,
         month: args.month,
-        limit: args.limit ?? 50,
+        // Room for the captured lines taken out of the page below.
+        limit: Math.min(100, limit + captured.length),
       }),
       api.get<RepaymentSuggestionDto[]>('/api/receivables/suggestions'),
     ])
@@ -179,21 +183,26 @@ export const reviewQueueTool = defineTool({
       ? allSuggestions.filter((s) => s.bookingDate.startsWith(args.month ?? ''))
       : allSuggestions
     const scope = args.month ? ` en ${frenchMonth(args.month)}` : ''
-    const lines: string[] = []
+    const lines = await capturedGroup(api, captured, scope)
+    // A captured line without a category is « à revoir » too: said once.
+    const waiting = new Set(captured.map((line) => line.id))
+    const others = list.items.filter((t) => !waiting.has(t.id))
+    const total = list.total - (list.items.length - others.length)
+    const items = others.slice(0, limit)
     if (suggestions.length > 0) {
       lines.push(
         `${suggestions.length} remboursement(s) à confirmer${scope} (link_repayment avec l’id du virement et ces éléments) :`,
         ...suggestions.map(repaymentSuggestionLine),
       )
     }
-    if (list.total === 0) {
+    if (total === 0) {
       lines.push(`Aucune opération à revoir${scope}.`)
-      if (suggestions.length > 0) lines.push(THIRD_PARTY_NOTE)
+      if (lines.length > 1) lines.push(THIRD_PARTY_NOTE)
       return lines.join('\n')
     }
     lines.push(
-      `${list.total} opération(s) à revoir${scope}${list.items.length < list.total ? `, les ${list.items.length} plus récentes` : ''} :`,
-      ...list.items.map(reviewLine),
+      `${total} opération(s) à revoir${scope}${items.length < total ? `, les ${items.length} plus récentes` : ''} :`,
+      ...items.map(reviewLine),
       'Dans l’application : Opérations, filtre « À revoir ».',
       THIRD_PARTY_NOTE,
     )

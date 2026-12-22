@@ -33,6 +33,8 @@ describe('POST /api/capture/phone (HTTP)', () => {
     ),
   }
 
+  const capture = { confirm: vi.fn(() => Promise.resolve()) }
+
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [JwtModule.register({ secret: 'test-secret' })],
@@ -54,7 +56,7 @@ describe('POST /api/capture/phone (HTTP)', () => {
               ),
           },
         },
-        { provide: CaptureService, useValue: {} },
+        { provide: CaptureService, useValue: capture },
         { provide: PhoneCaptureService, useValue: phone },
         {
           provide: PinoLogger,
@@ -134,6 +136,22 @@ describe('POST /api/capture/phone (HTTP)', () => {
     })
     expect(response.statusCode).toBe(403)
     expect(response.json().message).toEqual([PHONE_KEY_ERRORS.FORBIDDEN])
+  })
+
+  it('confirms a line for a write token only, never the capture key (#1249)', async () => {
+    const id = '00000000-0000-4000-8000-0000000000a1'
+    const confirm = (key: string) =>
+      app.inject({
+        method: 'POST',
+        url: `/api/capture/${id}/confirm`,
+        headers: { authorization: `Bearer ${key}` },
+        payload: {},
+      })
+    expect((await confirm(CAPTURE_KEY)).statusCode).toBe(403)
+    expect((await confirm(READ_TOKEN)).statusCode).toBe(403)
+    expect(capture.confirm).not.toHaveBeenCalled()
+    expect((await confirm(WRITE_TOKEN)).statusCode).toBe(204)
+    expect(capture.confirm).toHaveBeenCalledWith(id, {})
   })
 
   it('refuses another source than the shortcut’s', async () => {

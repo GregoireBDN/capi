@@ -57,7 +57,7 @@ describe('todo_list', () => {
 
   it('names the payments captured on the phone (#1017)', () => {
     expect(todoLine({ kind: 'capture', count: 2 })).toBe(
-      '2 paiements notés sur le téléphone à confirmer. App : À faire, « À confirmer ».',
+      '2 paiements notés sur le téléphone à confirmer. Outils : review_queue puis categorize_transactions · app : À faire, « À confirmer ».',
     )
   })
 })
