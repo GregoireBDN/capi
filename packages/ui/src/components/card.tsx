@@ -44,6 +44,7 @@ function Card({ className, size = 'default', ...props }: CardProps) {
           // with a `bg-*` class (tailwind-merge drops `bg-card`).
           'rounded-card bg-card text-sm text-card-foreground',
           'shadow-[var(--glass-shadow-md)]',
+          '[--control-fill:initial] [--control-shadow:initial]',
 
           // Footer spacing adjustment
           'has-data-[slot=card-footer]:pb-0',

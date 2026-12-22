@@ -351,7 +351,7 @@ function PickerBody({
             outline={!large}
             variant="secondary"
             iconStart={<CalendarIcon />}
-            className={cn(keyClass, large && 'bg-glass-fill')}
+            className={keyClass}
             onClick={() => onSelect(shortcut.month)}
           >
             {shortcut.label}
@@ -363,7 +363,7 @@ function PickerBody({
             variant="secondary"
             iconStart={<CalendarRangeIcon />}
             aria-pressed={allDates.selected}
-            className={cn(PRESSED, keyClass, large && 'bg-glass-fill')}
+            className={cn(PRESSED, keyClass)}
             onClick={allDates.onSelect}
           >
             Toutes les dates

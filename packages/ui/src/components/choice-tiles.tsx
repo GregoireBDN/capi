@@ -69,7 +69,7 @@ const TILE_CLASSES = [
   // Pastel, no border, like `CategoryIcon`'s tile (#396).
   'rounded-xl px-1 py-2',
   // On a panel (`panel-surface`), a white card (#1251).
-  'bg-(--panel-tile,color-mix(in_srgb,var(--muted)_70%,transparent)) text-muted-foreground dark:bg-(--panel-tile,color-mix(in_srgb,var(--muted)_50%,transparent))',
+  'bg-(--control-fill,color-mix(in_srgb,var(--muted)_70%,transparent)) text-muted-foreground dark:bg-(--control-fill,color-mix(in_srgb,var(--muted)_50%,transparent))',
   'text-[15px] leading-tight font-semibold',
   'transition-colors outline-none',
   'hover:bg-muted hover:text-foreground',

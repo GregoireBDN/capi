@@ -130,9 +130,9 @@ const solidStyles: Record<SemanticVariant, string> = {
     'aria-expanded:bg-primary/90',
   ].join(' '),
 
-  // A glass fill, no border, no shadow: the same as `outline` (#506)
+  // A glass fill, like `outline` (#506); white on a panel (#1251)
   secondary: [
-    'bg-glass-fill text-foreground',
+    'bg-(--control-fill,var(--glass-fill)) text-foreground shadow-[var(--control-shadow,0_0_#0000)]',
     'hover:bg-foreground/10',
     'aria-expanded:bg-foreground/10',
     'active:bg-foreground/12',
@@ -174,7 +174,7 @@ const outlineStyles: Record<SemanticVariant, string> = {
   ].join(' '),
 
   secondary: [
-    'bg-glass-fill text-foreground',
+    'bg-(--control-fill,var(--glass-fill)) text-foreground shadow-[var(--control-shadow,0_0_#0000)]',
     'hover:bg-foreground/10',
     'aria-expanded:bg-foreground/10',
     'active:bg-foreground/12',

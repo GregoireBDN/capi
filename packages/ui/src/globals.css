@@ -183,6 +183,8 @@
 /* A floating panel: sheet, dialog, popover, menu, toast. Nothing inside it
    blurs again. */
 @utility glass-panel {
+  --control-fill: initial;
+  --control-shadow: initial;
   background-color: var(--glass-panel);
   -webkit-backdrop-filter: blur(var(--glass-blur));
   backdrop-filter: blur(var(--glass-blur));
@@ -200,6 +202,11 @@
   --card: var(--panel-card);
   --chart-surface: var(--panel-card);
   --panel-tile: var(--panel-card);
+  /* A secondary button, an empty field, a choice tile straight on the panel:
+     white too (a grey fill was hardly seen on blue, the owner). A card resets
+     them, so they are grey again on its white. */
+  --control-fill: var(--panel-card);
+  --control-shadow: var(--glass-shadow-sm);
   --muted: var(--panel-muted);
   --muted-foreground: var(--panel-muted-foreground);
   --glass-panel: oklch(from var(--panel-card) l c h / var(--glass-panel-alpha));
@@ -223,6 +230,8 @@
    ring. Only what is tapped is a card (#1086, « Sans cartes en haut »): the
    top of a screen (big figure, its bar, its legend) sits on the page. */
 @utility card-surface {
+  --control-fill: initial;
+  --control-shadow: initial;
   background-color: var(--card);
   box-shadow: var(--glass-shadow-md);
 }
@@ -230,6 +239,8 @@
 /* A raised thumb: the segmented control's current choice, on a
    `bg-glass-fill` track. */
 @utility raised-surface {
+  --control-fill: initial;
+  --control-shadow: initial;
   background-color: var(--card);
   box-shadow: var(--glass-shadow-sm);
 }
@@ -279,7 +290,7 @@
    soft glow; invalid, a red tint, a 2px destructive edge and glow (beside an
    icon or a message, never colour alone). Box shadows only: nothing moves. */
 @utility field-fill {
-  background-color: var(--glass-fill);
+  background-color: var(--control-fill, var(--glass-fill));
   box-shadow: 0 0 #0000;
 }
 /* A filled field rises out of its fill: the card's colour and a soft

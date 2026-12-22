@@ -43,7 +43,7 @@ export function IconField({
         type="button"
         onClick={() => setOpen(true)}
         className={cn(
-          'flex min-h-11 w-full items-center gap-3 rounded-xl text-left',
+          'card-surface flex min-h-[56px] w-full items-center gap-3 rounded-card px-3 text-left',
           'focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
         )}
       >
