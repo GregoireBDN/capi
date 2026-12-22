@@ -24,6 +24,10 @@ The « Capi » iPhone shortcut sends what the owner pays with Apple Pay, or says
 
 A receipt the phone cannot read (crumpled, faded, handwritten) is sent by the user to **their own Claude app**, with the Capi connector: Claude reads it and enters the payment with `add_transaction` (preview, then the user's yes), following the « A receipt photo » method of the Capi Skill (`skills/capi/references/operations.md`). Capi never receives the image and never calls an AI API itself: **no Anthropic key on the server, ever** (owner's rule, 2026-12-18), so Anthropic is a processor of the user's own Claude account, not of Capi. The share-sheet shortcut stays on-device only.
 
+## Confirming from Claude (#1249)
+
+`GET /api/capture` answers a `read` or `write` token, and `POST /api/capture/:id/confirm` a `write` one (`@TokenAccess('write')`, journaled as `transactions` / `confirmed`): « range mes paiements de la semaine » reads the inbox with `review_queue` and files it with `categorize_transactions`, after the preview and the user's yes ([MCP server](mcp.md)). A capture key reaches neither. Deleting a line stays in the app.
+
 ## Limits
 
 - Apple Pay only: not the physical card, not direct debits. The automation can time out, and it also fires on a declined payment (Apple FB14035016): the statement import shows the line that found no bank row (#1019).

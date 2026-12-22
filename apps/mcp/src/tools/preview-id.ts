@@ -97,3 +97,9 @@ export function checkPreviewId(
   const actual = Buffer.from(given)
   return expected.length === actual.length && timingSafeEqual(expected, actual)
 }
+
+/** When a valid `previewId` was made (to the second, never earlier). */
+export function previewTime(previewId: string): Date {
+  const expires = parseInt(previewId.split('.')[0] ?? '', 36) * 1000
+  return new Date(expires - PREVIEW_ID_TTL_MS)
+}

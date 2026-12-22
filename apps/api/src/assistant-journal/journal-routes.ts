@@ -113,6 +113,8 @@ const accountValued = onPath('accounts', 'valued')
  */
 export const JOURNAL_ROUTES: Readonly<Record<string, Describe>> = {
   'PATCH /api/categorization-rules/:id': onPath('rules', 'changed'),
+  // #1249: a payment captured on the phone leaves « À confirmer ».
+  'POST /api/capture/:id/confirm': onPath('transactions', 'confirmed'),
   'POST /api/categorization-rules': answered('rules', 'added'),
   'POST /api/categorization-rules/apply': ({ result }) => ({
     subject: 'transactions',

@@ -69,7 +69,8 @@ function readLines(lines: readonly CaptureLineDto[], now: Date): ReadLine[] {
  * transaction « à confirmer » on the first checking account, filed by the
  * first matching rule or left for review, and absorbed by its bank row when
  * the statement is imported (`imports/reconcile/`). A capture key may only
- * call `capture`; reading and confirming the inbox is the owner's.
+ * call `capture`; reading and confirming the inbox is the owner's, or their
+ * assistant's with a write token (#1249).
  */
 @Injectable()
 export class CaptureService {
