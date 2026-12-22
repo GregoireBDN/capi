@@ -10,7 +10,8 @@ import {
   FormSheetBody,
 } from '#/components/sheets'
 import { removeContactPhoto, setContactPhoto } from './contact-photo'
-import { mockLook, WordRows, wordsToSave } from './ContactFields'
+import { SectionTitle } from '#/components/shared'
+import { WordRows, wordsToSave } from './ContactFields'
 import { PhotoDisc, useShownPhoto } from './ContactPhotoField'
 import type { PhotoDraft } from './ContactPhotoField'
 import {
@@ -81,22 +82,27 @@ export function ContactForm({
             discClassName="size-28 text-4xl"
           />
         </div>
-        <Input
-          id="contact-name"
-          aria-label="Nom"
-          placeholder="Nom"
-          autoComplete="off"
-          maxLength={60}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <WordRows
-          look={mockLook()}
-          words={words}
-          onChange={setWords}
-          pending={pending}
-          onPendingChange={setPending}
-        />
+        <section className="space-y-1">
+          <SectionTitle level={3} id="contact-name-title" title="Nom" />
+          <Input
+            id="contact-name"
+            aria-labelledby="contact-name-title"
+            placeholder="Nom"
+            autoComplete="off"
+            maxLength={60}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </section>
+        <section className="space-y-1">
+          <SectionTitle level={3} title="Virements" />
+          <WordRows
+            words={words}
+            onChange={setWords}
+            pending={pending}
+            onPendingChange={setPending}
+          />
+        </section>
       </FormSheetBody>
       {/* At the bottom, under the thumb (the owner, 2026-12-20); above the
           keyboard and its accessory bar while one types. */}

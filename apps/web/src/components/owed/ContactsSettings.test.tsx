@@ -148,13 +148,18 @@ describe('ContactsSettings (#359, #440)', () => {
     renderWithClient(<ContactsSettings />)
     const user = await open(/Sam/)
     expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Ajouter un mot' }))
     const add = screen.getByRole('textbox', {
       name: 'Ajouter un mot de ses virements',
     })
     await user.type(add, 'S MARTIN{Enter}DUPONT, ')
     expect(screen.getByText('S MARTIN')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Retirer SAM' }))
-    await user.type(add, 'LEA')
+    await user.click(screen.getByRole('button', { name: 'Ajouter un mot' }))
+    await user.type(
+      screen.getByRole('textbox', { name: 'Ajouter un mot de ses virements' }),
+      'LEA',
+    )
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
     await waitFor(() =>
       expect(api.contactsControllerUpdate).toHaveBeenCalledWith(
