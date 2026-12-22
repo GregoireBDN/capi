@@ -18,6 +18,7 @@ import {
 } from '#/components/sheets'
 import { removeContactPhoto, setContactPhoto } from './contact-photo'
 import { DayPicker, WordChips, wordsToSave } from './ContactFields'
+import { MockBody, mockRound2 } from './ContactMockups'
 import { PhotoDisc, useShownPhoto } from './ContactPhotoField'
 import type { PhotoDraft } from './ContactPhotoField'
 import {
@@ -50,6 +51,7 @@ export function ContactForm({
   const photo = useShownPhoto(contact, photoDraft)
   const actions = useContactActions(contact, onDone)
   const ok = name.trim() !== ''
+  const mock = mockRound2()
   const draft = {
     body: {
       name: name.trim(),
@@ -70,51 +72,82 @@ export function ContactForm({
       {/* While typing, the bottom keys sit above the keyboard: the body
           needs no room of its own there. */}
       <FormSheetBody className="space-y-5 in-data-keyboard-open:pb-4!">
-        <div className="flex justify-center pt-2">
-          <PhotoDisc
-            name={name}
-            photo={photo}
-            onChange={setPhotoDraft}
-            discClassName="size-24 text-3xl"
-          />
-        </div>
-        <Input
-          id="contact-name"
-          aria-label="Nom"
-          placeholder="Nom"
-          autoComplete="off"
-          maxLength={60}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          className="h-12 text-center text-xl font-semibold md:text-xl"
-        />
-        <Section
-          id="contact-words-label"
-          icon={<ArrowDownLeftIcon />}
-          color="var(--chart-income)"
-          label="Virements"
-        >
-          <WordChips
-            id="contact-words"
-            labelledBy="contact-words-label"
-            words={words}
-            onChange={setWords}
-            pending={pending}
-            onPendingChange={setPending}
-          />
-        </Section>
-        <Section
-          id="contact-day-label"
-          icon={<CalendarDaysIcon />}
-          color="var(--chart-1)"
-          label="Jour"
-        >
-          <DayPicker
-            value={day}
-            onChange={setDay}
-            labelledBy="contact-day-label"
-          />
-        </Section>
+        {mock ? (
+          <>
+            <div className="flex items-center gap-3 pt-1">
+              <PhotoDisc
+                name={name}
+                photo={photo}
+                onChange={setPhotoDraft}
+                className="shrink-0"
+                discClassName="size-16 text-xl"
+              />
+              <Input
+                aria-label="Nom"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                className="h-12 flex-1 text-lg font-semibold md:text-lg"
+              />
+            </div>
+            <MockBody
+              variant={mock}
+              words={words}
+              setWords={setWords}
+              pending={pending}
+              setPending={setPending}
+              day={day}
+              setDay={setDay}
+            />
+          </>
+        ) : (
+          <>
+            <div className="flex justify-center pt-2">
+              <PhotoDisc
+                name={name}
+                photo={photo}
+                onChange={setPhotoDraft}
+                discClassName="size-24 text-3xl"
+              />
+            </div>
+            <Input
+              id="contact-name"
+              aria-label="Nom"
+              placeholder="Nom"
+              autoComplete="off"
+              maxLength={60}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              className="h-12 text-center text-xl font-semibold md:text-xl"
+            />
+            <Section
+              id="contact-words-label"
+              icon={<ArrowDownLeftIcon />}
+              color="var(--chart-income)"
+              label="Virements"
+            >
+              <WordChips
+                id="contact-words"
+                labelledBy="contact-words-label"
+                words={words}
+                onChange={setWords}
+                pending={pending}
+                onPendingChange={setPending}
+              />
+            </Section>
+            <Section
+              id="contact-day-label"
+              icon={<CalendarDaysIcon />}
+              color="var(--chart-1)"
+              label="Jour"
+            >
+              <DayPicker
+                value={day}
+                onChange={setDay}
+                labelledBy="contact-day-label"
+              />
+            </Section>
+          </>
+        )}
       </FormSheetBody>
       {/* At the bottom, under the thumb (the owner, 2026-12-20); above the
           keyboard and its accessory bar while one types. */}
