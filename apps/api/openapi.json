@@ -11077,7 +11077,7 @@
     },
     "/api/capture/{id}/confirm": {
       "post": {
-        "description": "Optionally filed in a category (its kind follows). Deleting a wrong line is `DELETE /api/transactions/manual/:id`.",
+        "description": "Optionally filed in a category (its kind follows). Open to a write token (Claude, #1249), never to a capture key. Deleting a wrong line is `DELETE /api/transactions/manual/:id`.",
         "operationId": "CaptureController_confirm",
         "parameters": [
           {
@@ -11110,6 +11110,9 @@
           "401": {
             "description": ""
           },
+          "403": {
+            "description": "A read-only token or a capture key."
+          },
           "404": {
             "description": "No captured line waiting with this id."
           }
@@ -11117,6 +11120,9 @@
         "security": [
           {
             "token": []
+          },
+          {
+            "bearer": []
           }
         ],
         "summary": "Take a captured line out of « À confirmer »",

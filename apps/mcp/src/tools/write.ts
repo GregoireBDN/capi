@@ -40,6 +40,10 @@ export function accountOf(t: TransactionDto): string {
   )
 }
 
+export function categoryName(t: Pick<TransactionDto, 'category'>): string {
+  return t.category ? t.category.name : 'sans catégorie'
+}
+
 /** Short one-line description of a transaction, with its id. */
 export function transactionRef(t: TransactionDto): string {
   return `${frenchDate(t.bookingDate)} · ${signedEuros(t.amountCents)} · ${thirdParty(t.rawLabel)} · ${accountOf(t)} (id ${t.id})`

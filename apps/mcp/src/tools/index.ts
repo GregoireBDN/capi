@@ -37,10 +37,10 @@ import { listRulesTool, updateRuleTool } from './rules.js'
 import { savingsTool } from './savings.js'
 import { spendingByCategoryTool, spendingHistoryTool } from './spending.js'
 import { subscriptionsTool } from './subscriptions.js'
+import { categorizeTransactionsTool } from './categorize-writes.js'
 import { reviewSubscriptionsTool } from './subscription-writes.js'
 import {
   addTransactionTool,
-  categorizeTransactionsTool,
   markOneOffTool,
   setTransactionNoteTool,
 } from './transaction-writes.js'

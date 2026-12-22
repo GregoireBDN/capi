@@ -86,16 +86,19 @@ export class CaptureController {
   }
 
   @Post(':id/confirm')
+  @TokenAccess('write')
+  @ApiBearerAuth()
   @HttpCode(204)
   @ApiOperation({
     summary: 'Take a captured line out of « À confirmer »',
     description:
-      'Optionally filed in a category (its kind follows). Deleting a wrong line is `DELETE /api/transactions/manual/:id`.',
+      'Optionally filed in a category (its kind follows). Open to a write token (Claude, #1249), never to a capture key. Deleting a wrong line is `DELETE /api/transactions/manual/:id`.',
   })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiBody({ type: ConfirmCaptureDto })
   @ApiNoContentResponse()
   @ApiBadRequestResponse({ description: 'Unknown category.' })
+  @ApiForbiddenResponse({ description: 'A read-only token or a capture key.' })
   @ApiNotFoundResponse({
     description: 'No captured line waiting with this id.',
   })

@@ -9,7 +9,7 @@ const COUNTED: Partial<Record<TodoDto['kind'], (count: number) => string>> = {
   review: (count) =>
     `${count} opération${s(count)} à revoir. Outil : review_queue · app : Mouvements, « À revoir ».`,
   capture: (count) =>
-    `${count} paiement${s(count)} noté${s(count)} sur le téléphone à confirmer. App : À faire, « À confirmer ».`,
+    `${count} paiement${s(count)} noté${s(count)} sur le téléphone à confirmer. Outils : review_queue puis categorize_transactions · app : À faire, « À confirmer ».`,
   subscriptions: (count) =>
     `${count} abonnement${s(count)} détecté${s(count)} à confirmer ou écarter. Outil : review_subscriptions · app : Abonnements.`,
   values: (count) =>
