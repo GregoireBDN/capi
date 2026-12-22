@@ -15,6 +15,7 @@ import {
   editorSide,
   FORM_SHEET_FORM,
   FormSheetBody,
+  FormSheetSave,
 } from '#/components/sheets'
 import {
   PRIORITY_MAX,
@@ -172,8 +173,11 @@ function RuleEditorForm({
         {(screen === 'merchant' ||
           screen === 'amount' ||
           screen === 'priority') && (
-          <div className={KEYS}>
-            <Button type="submit" size="xl" className="flex-1">
+          <div className="flex shrink-0 px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] group-data-keyboard-open/sheet:pb-2">
+            <Button
+              type="submit"
+              className="h-[52px] flex-1 rounded-full text-[17px] font-semibold"
+            >
               OK
             </Button>
           </div>
@@ -190,50 +194,36 @@ function RuleEditorForm({
         <Overlaps editor={editor} rules={rules} categories={categories} />
         <RuleAdvanced editor={editor} accounts={accounts} onOpen={goTo} />
       </FormSheetBody>
-      <div className={KEYS}>
-        {rule && (
-          <Button
-            type="button"
-            variant="danger"
-            ghost
-            size="lg"
-            iconOnly
-            aria-label="Supprimer la règle"
-            onClick={() => {
-              onClose()
-              onDelete(rule)
-            }}
-          >
-            <Trash2Icon aria-hidden />
-          </Button>
-        )}
-        <div className="min-w-0 flex-1 space-y-2">
-          {editor.saveError && (
-            <p role="alert" className="text-destructive text-sm">
-              {editor.saveError}
-            </p>
-          )}
-          <Button
-            type="submit"
-            size="xl"
-            className="w-full"
-            disabled={!editor.complete}
-            loading={editor.saving}
-          >
-            Enregistrer
-          </Button>
-        </div>
-      </div>
+      {editor.saveError && (
+        <p role="alert" className="text-destructive shrink-0 px-4 pt-2 text-sm">
+          {editor.saveError}
+        </p>
+      )}
+      <FormSheetSave
+        disabled={!editor.complete}
+        loading={editor.saving}
+        before={
+          rule && (
+            <Button
+              type="button"
+              variant="danger"
+              ghost
+              iconOnly
+              aria-label="Supprimer la règle"
+              className="size-[52px] shrink-0 rounded-full"
+              onClick={() => {
+                onClose()
+                onDelete(rule)
+              }}
+            >
+              <Trash2Icon aria-hidden />
+            </Button>
+          )
+        }
+      />
     </form>
   )
 }
-
-/**
- * The main key at the bottom, under the thumb (as a contact's editor,
- * #1245); above the keyboard and its accessory bar while one types.
- */
-const KEYS =
-  'flex shrink-0 items-center gap-2 px-4 pt-2 pb-4 in-data-keyboard-open:pb-[calc(var(--keyboard-accessory,0px)+0.5rem)]'
 
 /**
  * « Se recouvrent »: the rules that catch the same transactions. Where
