@@ -67,7 +67,7 @@ function FactList({
     <dl
       data-slot="fact-list"
       data-layout={layout}
-      className={cn('bg-muted/40 rounded-control space-y-1 py-1', className)}
+      className={cn('card-surface rounded-card space-y-1 py-1', className)}
       {...props}
     >
       {content}

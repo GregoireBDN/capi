@@ -64,7 +64,7 @@ export function DocumentDisc({
         className,
       )}
       style={{
-        background: `color-mix(in oklab, ${tone} 18%, transparent)`,
+        background: `color-mix(in oklab, ${tone} 18%, var(--panel-tile, transparent))`,
         color: tone,
       }}
     >

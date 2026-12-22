@@ -30,7 +30,7 @@ export function RecurringHistory({
   return (
     <section
       aria-label="Historique"
-      className="bg-muted/40 space-y-1 rounded-lg px-3 py-2 text-sm"
+      className="card-surface space-y-1 rounded-card px-3 py-2 text-sm"
     >
       <p className="font-medium">Historique</p>
       {item.amountType === 'variable' && item.occurrences.length > 1 ? (

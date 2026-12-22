@@ -42,7 +42,7 @@ function Advanced({
   const contentRef = useRef<HTMLDivElement>(null)
   return (
     // Clipped to its own corners, so the hover fills the bordered shape.
-    <div className="bg-muted/40 rounded-control overflow-hidden">
+    <div className="card-surface rounded-card overflow-hidden">
       <button
         type="button"
         aria-expanded={open}

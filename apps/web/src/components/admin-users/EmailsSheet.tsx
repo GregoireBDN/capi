@@ -175,7 +175,7 @@ function Outcome({
   return (
     <div
       role="status"
-      className="bg-muted/40 rounded-control flex items-start gap-3 px-4 py-3 text-sm"
+      className="card-surface rounded-card flex items-start gap-3 px-4 py-3 text-sm"
     >
       <Icon aria-hidden className={cn('mt-0.5 size-5 shrink-0', TONES[tone])} />
       <div className="min-w-0">

@@ -67,7 +67,7 @@ export function AssetPicker({
         <ul
           aria-label="Résultats"
           className={cn(
-            'bg-muted/40 rounded-control space-y-1 py-1',
+            'card-surface rounded-card space-y-1 py-1',
             !fill && 'max-h-56 overflow-y-auto',
           )}
         >

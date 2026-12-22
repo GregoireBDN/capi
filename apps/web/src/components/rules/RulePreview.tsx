@@ -101,7 +101,7 @@ export function RulePreview({
     <div className="space-y-3">
       <section
         aria-label="Ce qui change"
-        className="bg-muted/50 space-y-2 rounded-lg p-3 text-sm"
+        className="card-surface space-y-2 rounded-card p-3 text-sm"
       >
         {previewSummary(preview).map((line) => (
           <p key={line}>{line}</p>
@@ -153,7 +153,7 @@ export function RulePreview({
             return (
               <div
                 key={conflict.winnerRuleId}
-                className="bg-muted/40 rounded-control space-y-2 p-3 text-sm"
+                className="card-surface rounded-card space-y-2 p-3 text-sm"
               >
                 <p>
                   {plural(

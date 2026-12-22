@@ -208,7 +208,7 @@ function MainScreen({
           ) : (
             <ul
               aria-label="Derniers appels"
-              className="bg-muted/40 rounded-control space-y-1 py-1 text-sm"
+              className="card-surface rounded-card space-y-1 py-1 text-sm"
             >
               {lines.map((line) => (
                 <li

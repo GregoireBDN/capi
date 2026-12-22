@@ -83,7 +83,7 @@ export function ReduceSheet({
       onSubmit={() => reduce.mutate()}
     >
       <ul
-        className="bg-muted/40 rounded-control space-y-1 py-1"
+        className="card-surface rounded-card space-y-1 py-1"
         aria-label="Enveloppes"
       >
         {split.envelopes

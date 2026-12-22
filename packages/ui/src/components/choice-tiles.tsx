@@ -68,7 +68,8 @@ const TILE_CLASSES = [
   'group/tile flex min-w-0 flex-col items-center justify-center gap-1',
   // Pastel, no border, like `CategoryIcon`'s tile (#396).
   'rounded-xl px-1 py-2',
-  'bg-muted/70 text-muted-foreground dark:bg-muted/50',
+  // On a panel (`panel-surface`), a white card (#1251).
+  'bg-(--panel-tile,color-mix(in_srgb,var(--muted)_70%,transparent)) text-muted-foreground dark:bg-(--panel-tile,color-mix(in_srgb,var(--muted)_50%,transparent))',
   'text-[15px] leading-tight font-semibold',
   'transition-colors outline-none',
   'hover:bg-muted hover:text-foreground',
@@ -77,8 +78,8 @@ const TILE_CLASSES = [
   'aria-invalid:ring-destructive/60 aria-invalid:ring-2',
   // Chosen: a tint of its colour, the text in it (nudged towards the text
   // colour, so it reads in light and dark).
-  'data-[state=on]:bg-[color-mix(in_srgb,var(--tile)_16%,transparent)]',
-  'data-[state=on]:hover:bg-[color-mix(in_srgb,var(--tile)_20%,transparent)]',
+  'data-[state=on]:bg-[color-mix(in_srgb,var(--tile)_16%,var(--panel-tile,transparent))]',
+  'data-[state=on]:hover:bg-[color-mix(in_srgb,var(--tile)_20%,var(--panel-tile,transparent))]',
   'data-[state=on]:text-[color-mix(in_oklab,var(--tile)_82%,var(--foreground))]',
   '[&_svg]:pointer-events-none [&_svg]:size-[22px] [&_svg]:shrink-0',
 ].join(' ')

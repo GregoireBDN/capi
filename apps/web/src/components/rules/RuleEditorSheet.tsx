@@ -411,7 +411,7 @@ export function RuleEditorSheet({
 
             {step === 'review' && (
               <>
-                <div className="bg-muted/40 rounded-control space-y-1 py-1 overflow-hidden">
+                <div className="card-surface rounded-card space-y-1 py-1 overflow-hidden">
                   <StepLink label="Opérations" onClick={() => goTo('match')}>
                     <span className="font-medium">{sentence}</span>
                     {conditionsSummary && (

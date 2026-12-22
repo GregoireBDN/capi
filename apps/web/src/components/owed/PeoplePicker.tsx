@@ -107,7 +107,7 @@ export function PeoplePicker({
         <div
           role={single ? 'radiogroup' : 'group'}
           aria-labelledby={id}
-          className="bg-muted/40 rounded-control space-y-1 py-1 overflow-hidden"
+          className="card-surface rounded-card space-y-1 py-1 overflow-hidden"
         >
           {people.map((person) => (
             <OptionRow

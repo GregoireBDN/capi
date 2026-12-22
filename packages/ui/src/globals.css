@@ -162,7 +162,7 @@
  * SURFACES, DIRECTION E « NET CHIFFRÉ » (#1086, #1087, clean-up #1098)
  * =============================================================================
  * Only what floats is glass (blur): the phone's tab bar (`glass-lens`), the
- * panels (sheets, dialogs, popovers, menus: `glass-panel`, the only sheen
+ * panels (popovers, menus: `glass-panel`; sheets, dialogs: `panel-surface`, the only sheen
  * left, `--glass-panel-edge`), the veil behind them (`glass-overlay`) and the
  * app chrome where it is translucent (`bg-glass-chrome`). Everything on the page
  * is flat and named for what it is: a card (`card-surface`, one soft shadow),
@@ -184,6 +184,26 @@
    blurs again. */
 @utility glass-panel {
   background-color: var(--glass-panel);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+  box-shadow: var(--glass-panel-edge), var(--glass-shadow-lg);
+}
+
+/* A sheet or a dialog (#1251, the owner's « B · Panneau bleu pâle »): a
+   floating panel in its own pale blue, apart from the page and from the
+   white cards on it. It also sets what sits on it: a card (a step lighter
+   than the panel in dark), muted fills and text, a choice tile, and the
+   pill floating over it. Popovers, menus and toasts stay `glass-panel`:
+   they render outside it. */
+@utility panel-surface {
+  --popover: var(--panel);
+  --card: var(--panel-card);
+  --chart-surface: var(--panel-card);
+  --panel-tile: var(--panel-card);
+  --muted: var(--panel-muted);
+  --muted-foreground: var(--panel-muted-foreground);
+  --glass-panel: oklch(from var(--panel-card) l c h / var(--glass-panel-alpha));
+  background-color: oklch(from var(--panel) l c h / var(--glass-panel-alpha));
   -webkit-backdrop-filter: blur(var(--glass-blur));
   backdrop-filter: blur(var(--glass-blur));
   box-shadow: var(--glass-panel-edge), var(--glass-shadow-lg);
@@ -355,6 +375,7 @@
   --color-glass-fill: var(--glass-fill);
   --color-glass-chrome: var(--glass-chrome);
   --color-glass-panel: var(--glass-panel);
+  --color-panel: var(--panel);
   --color-month-band: var(--month-band);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
@@ -454,6 +475,13 @@
   --card-foreground: var(--foreground);
   --popover: var(--card);
   --popover-foreground: var(--foreground);
+
+  /* A sheet or a dialog and what sits on it (#1251, `panel-surface`):
+     primary text on it is 4.5:1. */
+  --panel: #e5edfe; /* pale blue */
+  --panel-card: #ffffff;
+  --panel-muted: #d3def6;
+  --panel-muted-foreground: #565d70;
 
   --muted: oklch(
     from var(--background) calc(l - 0.035) c h
@@ -617,6 +645,12 @@
   --popover: var(--card);
   --popover-foreground: var(--foreground);
 
+  /* A sheet or a dialog and what sits on it (#1251, `panel-surface`) */
+  --panel: #141d38; /* night blue */
+  --panel-card: #232e52;
+  --panel-muted: #2c3862;
+  --panel-muted-foreground: #a6aec5;
+
   --muted: oklch(
     from var(--background) calc(l + 0.08) c h
   ); /* background + lighter */
@@ -727,6 +761,12 @@
     --card-foreground: var(--foreground);
     --popover: var(--card);
     --popover-foreground: var(--foreground);
+
+    /* A sheet or a dialog and what sits on it (#1251, `panel-surface`) */
+    --panel: #141d38; /* night blue */
+    --panel-card: #232e52;
+    --panel-muted: #2c3862;
+    --panel-muted-foreground: #a6aec5;
 
     --muted: oklch(from var(--background) calc(l + 0.08) c h);
     --muted-foreground: #9096a8;
