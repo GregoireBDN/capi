@@ -214,7 +214,7 @@ function UnfollowedContent({
           </ul>
         )}
 
-        <p className="bg-muted rounded-xl px-3 py-2.5 font-mono text-xs break-all">
+        <p className="card-surface rounded-card px-3 py-2.5 font-mono text-xs break-all">
           {expense.rawLabel}
         </p>
       </FormSheetBody>

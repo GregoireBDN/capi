@@ -21,7 +21,7 @@ function SplitCategories({
       <p className="text-sm">
         Répartie entre {names}. Ses catégories se changent dans la répartition.
       </p>
-      <div className="bg-muted/40 overflow-hidden rounded-md">
+      <div className="card-surface overflow-hidden rounded-card">
         <OptionRow
           role="button"
           leading={<SplitIcon aria-hidden className="size-[18px]" />}

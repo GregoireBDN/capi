@@ -127,7 +127,7 @@ function DialogContent({
 
             // Styling
             // A frosted panel (#509), no ring
-            'glass-panel rounded-sheet text-sm text-popover-foreground',
+            'panel-surface rounded-sheet text-sm text-popover-foreground',
 
             // Interactivity
             'duration-100 outline-none',

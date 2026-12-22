@@ -34,7 +34,7 @@ export function EnvelopeAvatar({
       )}
       style={{
         color,
-        backgroundColor: `color-mix(in srgb, ${color} 16%, transparent)`,
+        backgroundColor: `color-mix(in srgb, ${color} 16%, var(--panel-tile, transparent))`,
       }}
     >
       <Icon />

@@ -145,7 +145,7 @@ export function WalletKeySheet({
           />
           {key && (
             <SheetScroll className="space-y-4 px-4 pb-6">
-              <div className="bg-muted/50 flex items-center gap-2 rounded-lg py-1 pr-1 pl-3">
+              <div className="card-surface flex items-center gap-2 rounded-card py-1 pr-1 pl-3">
                 <span
                   className="min-w-0 flex-1 truncate font-mono text-sm"
                   title={key.publicKey}

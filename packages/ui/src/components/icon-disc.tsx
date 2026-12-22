@@ -76,7 +76,7 @@ function toneStyle(
   if (tone === 'solid') return { backgroundColor: color }
   return {
     color: `color-mix(in oklab, ${color} 82%, var(--foreground))`,
-    backgroundColor: `color-mix(in srgb, ${color} 14%, transparent)`,
+    backgroundColor: `color-mix(in srgb, ${color} 14%, var(--panel-tile, transparent))`,
   }
 }
 

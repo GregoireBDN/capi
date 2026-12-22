@@ -24,8 +24,9 @@ import { cn } from '../lib/utils'
  *   sheet's bar. Translucent (90 %), blurred, a soft shadow below, no line.
  * - `track-surface` + `key-primary`: the month toolbar at the top of a month page
  *   (#505): flat `glass-fill` tracks, flat keys in the one action colour.
- * - `glass-panel`: sheets, dialogs, popovers, menus, toasts. Translucent
- *   (94 %), blurred, the only sheen left, large shadow.
+ * - `panel-surface`: sheets and dialogs (#1251), pale blue so the page and
+ *   the white cards on it stand apart; `glass-panel`: popovers, menus,
+ *   toasts. Both translucent (94 %), blurred, the only sheen left.
  * - `glass-lens`: the phone's tab bar, frosted (what floats stays glass).
  * - `card-surface`: cards on the page. White, one soft shadow, no sheen, no
  *   blur, no ring; rows separated by space only (#508). Only what is tapped
@@ -245,7 +246,7 @@ function Sheet() {
   return (
     <>
       <div className="glass-overlay absolute inset-0 z-30" />
-      <div className="glass-panel rounded-t-sheet absolute inset-x-0 bottom-0 z-40 space-y-3 p-4 pb-6">
+      <div className="panel-surface rounded-t-sheet absolute inset-x-0 bottom-0 z-40 space-y-3 p-4 pb-6">
         <div className="bg-foreground/20 mx-auto h-1 w-10 rounded-full" />
         <h3 className="text-base font-semibold">Panneau · flottant, flouté</h3>
         <p className="text-glass-muted-foreground text-sm">

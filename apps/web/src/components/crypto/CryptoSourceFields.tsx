@@ -282,10 +282,7 @@ export function NewWalletKeys({
             {fields}
           </div>
         ) : (
-          <div
-            key={index}
-            className="bg-muted/40 rounded-control space-y-4 p-3"
-          >
+          <div key={index} className="card-surface rounded-card space-y-4 p-3">
             {fields}
           </div>
         )

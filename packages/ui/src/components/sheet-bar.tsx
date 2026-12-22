@@ -157,7 +157,7 @@ function SheetBar({
         // On a full-screen editor the bar is flat (#1212, the owner's « B ·
         // Fondu + trait »): the panel's own colour, no shadow; a fine line
         // appears only while the content is scrolled under it.
-        'group-data-[side=screen]/sheet:bg-popover',
+        'group-data-[side=screen]/sheet:bg-panel',
         'transition-shadow duration-150',
         'data-scrolled:shadow-[0_1px_0_color-mix(in_oklab,var(--foreground)_9%,transparent)]',
         // Under the notch, the bar's colour reaches the top of the screen.

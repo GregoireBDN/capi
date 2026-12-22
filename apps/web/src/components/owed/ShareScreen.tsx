@@ -171,7 +171,7 @@ export function ShareFields({
             </SegmentedControlItem>
             <SegmentedControlItem value="amount">Montants</SegmentedControlItem>
           </SegmentedControl>
-          <ul className="bg-muted/40 rounded-control space-y-1 py-1">
+          <ul className="card-surface rounded-card space-y-1 py-1">
             {draft.people.map((person, index) => (
               <li
                 key={person.contactId ?? person.name}
@@ -225,7 +225,7 @@ export function ShareFields({
       <div
         className={cn(
           'flex min-h-11 flex-wrap items-center justify-between gap-x-3 rounded-md px-3 py-2',
-          over ? 'bg-destructive/10' : 'bg-muted/60',
+          over ? 'bg-destructive/10' : 'card-surface',
         )}
         aria-live="polite"
       >

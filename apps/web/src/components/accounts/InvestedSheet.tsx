@@ -314,7 +314,7 @@ export function InvestedSheet({
                   </Field>
                 )}
                 {cents !== null && dayError === null && (
-                  <p className="bg-muted/50 rounded-lg p-3 text-sm">
+                  <p className="card-surface rounded-card p-3 text-sm">
                     Investi{' '}
                     <strong className="tabular-nums">
                       {formatCents(cents)}

@@ -1,7 +1,6 @@
 import {
   Button,
   ChoiceTiles,
-  cn,
   Sheet,
   SheetBar,
   SheetContent,
@@ -88,12 +87,7 @@ export function PayAheadSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side={editorSide(isMobile)}
-        // The page's grey under the white panels (« blanc sur blanc », the
-        // owner, 2026-12-19).
-        className={cn(
-          isMobile ? FORM_SHEET_SCREEN : FORM_SHEET_SIDE,
-          'data-[side=center]:bg-background data-[side=screen]:bg-background',
-        )}
+        className={isMobile ? FORM_SHEET_SCREEN : FORM_SHEET_SIDE}
       >
         <SheetBar title="Le remboursement" />
         <FormSheetBody>

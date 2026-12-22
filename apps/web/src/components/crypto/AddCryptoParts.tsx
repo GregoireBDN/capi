@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 /** The summary of step 3: what will be created, one line per fact. */
 export function Recap({ rows }: { rows: [label: string, value: ReactNode][] }) {
   return (
-    <dl className="bg-muted/40 rounded-control space-y-1 py-1 text-sm">
+    <dl className="card-surface rounded-card space-y-1 py-1 text-sm">
       {rows.map(([label, value]) => (
         <div
           key={label}

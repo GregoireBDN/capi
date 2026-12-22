@@ -144,7 +144,7 @@ function ServerPath({
     <details
       open={open}
       onToggle={(event) => onOpenChange(event.currentTarget.open)}
-      className="bg-muted/40 rounded-control"
+      className="card-surface rounded-card"
     >
       <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium">
         {value.trim()

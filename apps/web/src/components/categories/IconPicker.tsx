@@ -47,7 +47,7 @@ export function IconPicker({
               selected
                 ? {
                     color,
-                    backgroundColor: `color-mix(in srgb, ${color} 16%, transparent)`,
+                    backgroundColor: `color-mix(in srgb, ${color} 16%, var(--panel-tile, transparent))`,
                   }
                 : undefined
             }
