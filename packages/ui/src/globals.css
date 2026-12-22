@@ -478,7 +478,7 @@
 
   /* A sheet or a dialog and what sits on it (#1251, `panel-surface`):
      primary text on it is 4.5:1. */
-  --panel: #e5edfe; /* pale blue */
+  --panel: #e6eefe; /* pale blue */
   --panel-card: #ffffff;
   --panel-muted: #d3def6;
   --panel-muted-foreground: #565d70;
@@ -646,8 +646,8 @@
   --popover-foreground: var(--foreground);
 
   /* A sheet or a dialog and what sits on it (#1251, `panel-surface`) */
-  --panel: #141d38; /* night blue */
-  --panel-card: #232e52;
+  --panel: #121a33; /* night blue */
+  --panel-card: #1f2949;
   --panel-muted: #2c3862;
   --panel-muted-foreground: #a6aec5;
 
@@ -763,8 +763,8 @@
     --popover-foreground: var(--foreground);
 
     /* A sheet or a dialog and what sits on it (#1251, `panel-surface`) */
-    --panel: #141d38; /* night blue */
-    --panel-card: #232e52;
+    --panel: #121a33; /* night blue */
+    --panel-card: #1f2949;
     --panel-muted: #2c3862;
     --panel-muted-foreground: #a6aec5;
 
