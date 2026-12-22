@@ -6,36 +6,35 @@ import {
   isAddDetour,
   sheetTitle,
   STEP_NAMES,
-  STEPS,
 } from './manual-steps'
 import type { Step } from './manual-steps'
 import { useKindSwitch } from './ManualKindSwitch'
 import { ManualStepsBar } from './ManualSheetBar'
 import type { ManualStepsView } from './ManualSteps'
 
+/** The title of an edit's screens (#1246). */
+const EDIT_TITLES: Record<Step, string> = {
+  ...STEP_NAMES,
+  details: 'Jour et compte',
+}
+
 /** Adding (#1231): the category is chosen under the amount, one step. */
 const ADDING_STEPS: readonly Step[] = ['amount', 'details', 'options']
 
 /**
- * The steps shown: all four for an edit, but a bank row's amount and day
- * are the bank's (#398), so it has only « Catégorie » and « Options »:
- * nothing greyed out on the line that would look like a step to open.
- * Adding has three (#1231, the owner's « A »): « Toutes les catégories »
+ * Adding's three steps (#1231, the owner's « A »): « Toutes les catégories »
  * opens the categories as part of the first. › waits for a category (under
  * the amount only greyed: it opens them all), and on the details for what
- * blocks them.
+ * blocks them. An edit has none (#1246).
  */
 function stepsOf(at: {
-  bank: boolean
-  adding: boolean
   step: Step
   categoryChosen: boolean
   /** Adding, under the amount: no shortcut tapped yet (#1231). */
   shortcutAwaited: boolean
   detailsBlocked: boolean
 }) {
-  let shownSteps: readonly Step[] = at.bank ? ['category', 'options'] : STEPS
-  if (at.adding) shownSteps = ADDING_STEPS
+  const shownSteps = ADDING_STEPS
   const nextDisabled =
     (at.step === 'category' && !at.categoryChosen) ||
     (at.step === 'details' && at.detailsBlocked)
@@ -76,6 +75,33 @@ function DetourBar({
 }
 
 /**
+ * An edit's bar (#1246, the owner's « A · Trois cartes »): no steps, its
+ * title on the overview, and ‹ back to it from the amount, category, day or
+ * account.
+ */
+function EditBar({
+  title,
+  step,
+  stepRef,
+  onBack,
+}: {
+  title: string
+  step: Step
+  stepRef: RefObject<HTMLHeadingElement | null>
+  onBack: () => void
+}) {
+  const onOverview = step === 'options'
+  return (
+    <SheetBar
+      titleRef={stepRef}
+      title={onOverview ? title : EDIT_TITLES[step]}
+      onBack={onOverview ? undefined : onBack}
+      backLabel="Retour à l’opération"
+    />
+  )
+}
+
+/**
  * The top bar of `ManualTransactionSheet`: on a screen, its title and ‹
  * back; else the steps (#398), ‹ and › while adding, ✓ on the last step
  * (an edit saves from any step).
@@ -95,8 +121,6 @@ export function ManualEditorBar<TDetour extends string>({
     detourTitle: string
     /** The details can't move on (the card's cap, no « Vers »). */
     detailsBlocked: boolean
-    saveDisabled: boolean
-    loading: boolean
   }
 }) {
   const { kind, categoryId } = manual.fields
@@ -121,9 +145,17 @@ export function ManualEditorBar<TDetour extends string>({
       />
     )
   }
+  if (editing) {
+    return (
+      <EditBar
+        title={sheetTitle(kind, { editing, bank })}
+        step={step}
+        stepRef={bar.stepRef}
+        onBack={() => setStep('options')}
+      />
+    )
+  }
   const { shownSteps, categoryChosen, nextDisabled, waiting } = stepsOf({
-    bank,
-    adding: !editing,
     step,
     categoryChosen: Boolean(categoryId) || allowNoCategory,
     shortcutAwaited: view.shortcuts.list.length > 0 && !view.categoryKnown,
@@ -132,8 +164,8 @@ export function ManualEditorBar<TDetour extends string>({
   // « Toutes les catégories » (adding): they belong to the first step.
   const shownStep = shownSteps.includes(step) ? step : 'amount'
   const stepIndex = shownSteps.indexOf(shownStep)
-  // Adding: › on every step, ✓ « Ajouter » on the last one only.
-  const saves = editing || step === 'options'
+  // › on every step, ✓ « Ajouter » on the last one only.
+  const saves = step === 'options'
   return (
     <ManualStepsBar
       stepRef={bar.stepRef}
@@ -153,7 +185,7 @@ export function ManualEditorBar<TDetour extends string>({
       amountValid={amountError === null}
       categoryChosen={categoryChosen}
       onBack={
-        !editing && (stepIndex > 0 || step !== shownStep)
+        stepIndex > 0 || step !== shownStep
           ? () =>
               setStep(step === shownStep ? shownSteps[stepIndex - 1] : 'amount')
           : undefined
@@ -161,8 +193,8 @@ export function ManualEditorBar<TDetour extends string>({
       action={{
         saves,
         editing,
-        loading: saves && bar.loading,
-        disabled: saves ? bar.saveDisabled : nextDisabled,
+        loading: saves && view.save.loading,
+        disabled: saves ? view.save.disabled : nextDisabled,
         waiting,
       }}
     />

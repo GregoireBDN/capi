@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1844, "lines": 274017 },
+  "sources": { "files": 1845, "lines": 274271 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -301,7 +301,7 @@
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 568,
       "apps/api/src/recurring/recurring.service.ts": 429,
-      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 582,
+      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 581,
       "packages/ui/src/components/sidebar.tsx": 590,
       "apps/api/src/imports/imports.service.ts": 568,
       "apps/api/src/owed/linked/linked.service.ts": 600,
@@ -599,7 +599,7 @@
           506
         ],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
-          490
+          489
         ],
         "apps/web/src/components/import/ProfileMappingForm.tsx ProfileMappingForm": [
           352
@@ -1997,6 +1997,6 @@
       "packages/ui/src/components/tab-bar.tsx": 1
     }
   },
-  "updatedOn": "2026-12-20",
-  "updatedAt": "74f14bc"
+  "updatedOn": "2026-12-22",
+  "updatedAt": "22923fb"
 }

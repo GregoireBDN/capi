@@ -20,6 +20,7 @@ import { ManualAddDetour } from './ManualAddDetour'
 import { ManualAmountStep } from './ManualAmountStep'
 import { ManualCategoryStep } from './ManualCategoryStep'
 import { ManualDetailsStep } from './ManualDetailsStep'
+import { ManualEditOverview, ManualEditSave } from './ManualEditOverview'
 import { ManualOptionsStep } from './ManualOptionsStep'
 import { ManualRecap, ManualRecapBlock } from './ManualSheetBar'
 import type { ManualShortcut } from './manual-shortcuts'
@@ -45,6 +46,8 @@ export type ManualStepsView = {
     /** « Toutes les catégories », in the dock. */
     more: () => void
   }
+  /** ✓ « Enregistrer » / « Ajouter »: greyed out, or saving. */
+  save: { disabled: boolean; loading: boolean }
   contacts: ComponentProps<typeof ManualAddDetour>['contacts']
   fromAccount: AccountDto | undefined
   noAccount: boolean
@@ -333,6 +336,36 @@ function shareOf<TDetour extends string>({
   }
 }
 
+/** An edit's top (#1246): the amount, then category, day and account. */
+function EditOverview<TDetour extends string>({
+  manual,
+  flow,
+  derived,
+}: StepProps<TDetour>) {
+  const { view } = derived
+  const { item, fromAccount } = view
+  const paidBy = item?.paidByContactName ?? null
+  let account: ComponentProps<typeof ManualEditOverview>['account'] =
+    fromAccount ? { name: fromAccount.name, type: fromAccount.type } : null
+  if (!account && paidBy) account = { name: `Payé par ${paidBy}`, type: null }
+  return (
+    <ManualEditOverview
+      amountText={view.amountText}
+      invalid={view.showAmountError}
+      bank={item !== undefined && !item.manual}
+      category={view.split ? null : (view.chosenCategory ?? null)}
+      categoryText={view.categoryText}
+      split={view.split}
+      date={manual.fields.date}
+      account={account}
+      onOpen={(step) => {
+        flow.setQuickFile(false)
+        flow.setStep(step)
+      }}
+    />
+  )
+}
+
 function OptionsStep<TDetour extends string>(props: StepProps<TDetour>) {
   const { manual, flow, derived } = props
   const { label, isOneOff, needsReview, note } = manual.fields
@@ -343,7 +376,13 @@ function OptionsStep<TDetour extends string>(props: StepProps<TDetour>) {
   return (
     <ManualOptionsStep
       id={view.id}
-      recap={<RecapBlock {...props} withDay />}
+      recap={
+        editing ? (
+          <EditOverview {...props} />
+        ) : (
+          <RecapBlock {...props} withDay />
+        )
+      }
       bankLocked={bank && !view.legacyCorrected}
       receipt={receiptOf(props)}
       label={{
@@ -380,8 +419,17 @@ export function ManualSteps<TDetour extends string>(props: StepProps<TDetour>) {
   if (detour !== null) {
     return props.derived.view.item ? null : <AddDetourScreen {...props} />
   }
-  if (step === 'category') return <CategoryStep {...props} />
-  if (step === 'amount') return <AmountStep {...props} />
-  if (step === 'details') return <DetailsStep {...props} />
-  return <OptionsStep {...props} />
+  const editing = props.derived.view.item !== undefined
+  let screen = <OptionsStep {...props} />
+  if (step === 'category') screen = <CategoryStep {...props} />
+  else if (step === 'amount') screen = <AmountStep {...props} />
+  else if (step === 'details') screen = <DetailsStep {...props} />
+  if (!editing) return screen
+  // An edit (#1246): one « Enregistrer » under every screen.
+  return (
+    <>
+      {screen}
+      <ManualEditSave {...props.derived.view.save} />
+    </>
+  )
 }

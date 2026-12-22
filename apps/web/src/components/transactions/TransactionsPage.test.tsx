@@ -233,16 +233,6 @@ function lastQuery(fn: typeof api.transactionsControllerList) {
   return (fn.mock.calls.at(-1)?.[0] as { query: object }).query
 }
 
-/** The step shown in an editor, from its steps (« 1. Courses »). */
-function currentStepOf(editor: HTMLElement): string {
-  return (
-    within(editor)
-      .getAllByRole('button')
-      .find((button) => button.getAttribute('aria-current') === 'step')
-      ?.getAttribute('aria-label') ?? ''
-  )
-}
-
 /**
  * The editor's one save (#435) answering `row` with its `changes` applied
  * (the category given back from the list), as the API would.
@@ -890,8 +880,7 @@ describe('TransactionsPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Modifier Fakemart' }))
     const editor = await screen.findByRole('dialog')
-    // The editor (#398): the add steps, filled in; the category on step 1.
-    await user.click(within(editor).getByRole('button', { name: /^1\. / }))
+    // Without a category, the editor opens on its categories (#398).
     await pickCategory(user, 'Courses')
     // Back on the options; nothing saved before ✓ (#435).
     expect(api.transactionEditControllerSave).not.toHaveBeenCalled()
@@ -1011,13 +1000,15 @@ describe('TransactionsPage', () => {
     const editor = await screen.findByRole('dialog')
     // Without a category it opens on its categories (#398); the other
     // steps are a tap away, no select, no « Type » screen any more.
-    expect(currentStepOf(editor)).toMatch(/^1\./)
+    expect(
+      within(editor).getByRole('heading', { name: 'Catégorie' }),
+    ).toBeInTheDocument()
     expect(within(editor).queryByRole('combobox')).not.toBeInTheDocument()
     expect(
       within(editor).queryByRole('button', { name: /^Type/ }),
     ).not.toBeInTheDocument()
     await user.click(
-      within(editor).getByRole('button', { name: /^\d\. Options/ }),
+      within(editor).getByRole('button', { name: 'Retour à l’opération' }),
     )
     expect(
       within(editor).getByRole('button', { name: 'Enregistrer' }),
@@ -1025,7 +1016,7 @@ describe('TransactionsPage', () => {
 
     // The category step: the row's kind only, another one at its end; its
     // search ignores accents.
-    await user.click(within(editor).getByRole('button', { name: /^1\. / }))
+    await user.click(within(editor).getByRole('button', { name: /^Catégorie/ }))
     expect(
       within(editor).queryByRole('radio', { name: /^Épargne/ }),
     ).not.toBeInTheDocument()
@@ -1074,7 +1065,7 @@ describe('TransactionsPage', () => {
       screen.getByRole('button', { name: 'Modifier VIR LIVRET TEST' }),
     )
     const editor = await screen.findByRole('dialog')
-    await user.click(within(editor).getByRole('button', { name: /^1\. / }))
+    await user.click(within(editor).getByRole('button', { name: /^Catégorie/ }))
     await user.click(
       within(editor).getByRole('button', { name: /^Classer en dépense/ }),
     )
@@ -1103,7 +1094,7 @@ describe('TransactionsPage', () => {
       screen.getByRole('button', { name: 'Modifier VIR LIVRET TEST' }),
     )
     const editor = await screen.findByRole('dialog')
-    await user.click(within(editor).getByRole('button', { name: /^1\. / }))
+    await user.click(within(editor).getByRole('button', { name: /^Catégorie/ }))
     await user.click(
       within(editor).getByRole('button', { name: /^Classer en revenu/ }),
     )
@@ -1147,7 +1138,7 @@ describe('TransactionsPage', () => {
     const editor = await screen.findByRole('dialog')
     // A row without a category opens on its categories (#398).
     await user.click(
-      within(editor).getByRole('button', { name: /^\d\. Options/ }),
+      within(editor).getByRole('button', { name: 'Retour à l’opération' }),
     )
     await user.click(
       within(editor).getByRole('switch', { name: /Exceptionnelle/ }),
@@ -1180,7 +1171,7 @@ describe('TransactionsPage', () => {
     const editor = await screen.findByRole('dialog')
     // A row without a category opens on its categories (#398).
     await user.click(
-      within(editor).getByRole('button', { name: /^\d\. Options/ }),
+      within(editor).getByRole('button', { name: 'Retour à l’opération' }),
     )
     await user.click(within(editor).getByRole('switch', { name: /À revoir/ }))
     await user.type(within(editor).getByLabelText('Note'), 'Cadeau')
@@ -1754,7 +1745,7 @@ describe('TransactionsPage', () => {
       const editor = await screen.findByRole('dialog')
       // A row without a category opens on its categories (#398).
       await user.click(
-        within(editor).getByRole('button', { name: /^\d\. Options/ }),
+        within(editor).getByRole('button', { name: 'Retour à l’opération' }),
       )
       await user.click(
         within(editor).getByRole('button', { name: /^Répartir/ }),
@@ -1849,7 +1840,7 @@ describe('TransactionsPage', () => {
       )
       const editor = await screen.findByRole('dialog')
       await user.click(
-        within(editor).getByRole('button', { name: /^\d\. Options/ }),
+        within(editor).getByRole('button', { name: 'Retour à l’opération' }),
       )
       const row = within(editor).getByRole('button', { name: /^Abonnement/ })
       expect(row).toHaveTextContent('Non')
@@ -1883,7 +1874,7 @@ describe('TransactionsPage', () => {
       const editor = await screen.findByRole('dialog')
       // A row without a category opens on its categories (#398).
       await user.click(
-        within(editor).getByRole('button', { name: /^\d\. Options/ }),
+        within(editor).getByRole('button', { name: 'Retour à l’opération' }),
       )
       await user.click(
         within(editor).getByRole('button', { name: /^Répartir/ }),
@@ -1939,7 +1930,7 @@ describe('TransactionsPage', () => {
         within(editor).queryByRole('button', { name: /Détails/ }),
       ).not.toBeInTheDocument()
       await user.click(
-        within(editor).getByRole('button', { name: /^2\. Options/ }),
+        within(editor).getByRole('button', { name: 'Retour à l’opération' }),
       )
       expect(editor).toHaveTextContent(
         'Montant et jour de la banque : ils ne se modifient pas.',

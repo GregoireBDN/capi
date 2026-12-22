@@ -440,6 +440,7 @@ export function ManualTransactionSheet({
     chosenCategory,
     suggestedCategoryIds,
     shortcuts: shortcutFlow.view,
+    save: { disabled: saveDisabled, loading: create.isPending || saving },
     contacts: contacts.data ?? [],
     fromAccount,
     noAccount,
@@ -499,8 +500,6 @@ export function ManualTransactionSheet({
             : '',
         // Over the card's cap: the gauge says why (#298).
         detailsBlocked: voucherOver || (transferAdd && !toAccountId),
-        saveDisabled,
-        loading: create.isPending || saving,
       }}
     />
   )
