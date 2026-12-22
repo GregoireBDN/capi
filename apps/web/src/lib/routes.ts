@@ -10,6 +10,7 @@ export const ROUTES = {
   moneyFlow: '/money-flow',
   yearReview: '/year-review',
   subscriptions: '/subscriptions',
+  yearAhead: '/subscriptions/year',
   forecast: '/forecast',
   savings: '/savings',
   reserves: '/reserves',

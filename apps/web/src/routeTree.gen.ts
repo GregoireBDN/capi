@@ -38,7 +38,6 @@ import { Route as AppReviewRouteImport } from './routes/_app/review'
 import { Route as AppSalaryRouteImport } from './routes/_app/salary'
 import { Route as AppSavingsRouteImport } from './routes/_app/savings'
 import { Route as AppSpendingRouteImport } from './routes/_app/spending'
-import { Route as AppSubscriptionsRouteImport } from './routes/_app/subscriptions'
 import { Route as AppToConfirmRouteImport } from './routes/_app/to-confirm'
 import { Route as AppTodoRouteImport } from './routes/_app/todo'
 import { Route as AppTransactionsRouteImport } from './routes/_app/transactions'
@@ -55,6 +54,8 @@ import { Route as AppMoneyFlowIndexRouteImport } from './routes/_app/money-flow.
 import { Route as AppMoneyFlowBlockRouteImport } from './routes/_app/money-flow.$block'
 import { Route as AppOwedIndexRouteImport } from './routes/_app/owed.index'
 import { Route as AppOwedContactIdRouteImport } from './routes/_app/owed.$contactId'
+import { Route as AppSubscriptionsIndexRouteImport } from './routes/_app/subscriptions.index'
+import { Route as AppSubscriptionsYearRouteImport } from './routes/_app/subscriptions.year'
 import { Route as AppSettingsSettingsIndexRouteImport } from './routes/_app/_settings/settings.index'
 import { Route as AppSettingsSettingsAccessRouteImport } from './routes/_app/_settings/settings.access'
 import { Route as AppSettingsSettingsAccountRouteImport } from './routes/_app/_settings/settings.account'
@@ -214,11 +215,6 @@ const AppSpendingRoute = AppSpendingRouteImport.update({
   path: '/spending',
   getParentRoute: () => AppRoute,
 } as any)
-const AppSubscriptionsRoute = AppSubscriptionsRouteImport.update({
-  id: '/subscriptions',
-  path: '/subscriptions',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppToConfirmRoute = AppToConfirmRouteImport.update({
   id: '/to-confirm',
   path: '/to-confirm',
@@ -297,6 +293,16 @@ const AppOwedIndexRoute = AppOwedIndexRouteImport.update({
 const AppOwedContactIdRoute = AppOwedContactIdRouteImport.update({
   id: '/owed/$contactId',
   path: '/owed/$contactId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSubscriptionsIndexRoute = AppSubscriptionsIndexRouteImport.update({
+  id: '/subscriptions/',
+  path: '/subscriptions/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSubscriptionsYearRoute = AppSubscriptionsYearRouteImport.update({
+  id: '/subscriptions/year',
+  path: '/subscriptions/year',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsSettingsIndexRoute =
@@ -416,7 +422,6 @@ export interface FileRoutesByFullPath {
   '/salary': typeof AppSalaryRoute
   '/savings': typeof AppSavingsRoute
   '/spending': typeof AppSpendingRoute
-  '/subscriptions': typeof AppSubscriptionsRoute
   '/to-confirm': typeof AppToConfirmRoute
   '/todo': typeof AppTodoRoute
   '/transactions': typeof AppTransactionsRoute
@@ -430,9 +435,11 @@ export interface FileRoutesByFullPath {
   '/envelopes/$envelopeId': typeof AppEnvelopesEnvelopeIdRoute
   '/money-flow/$block': typeof AppMoneyFlowBlockRoute
   '/owed/$contactId': typeof AppOwedContactIdRoute
+  '/subscriptions/year': typeof AppSubscriptionsYearRoute
   '/accounts/': typeof AppAccountsIndexRoute
   '/money-flow/': typeof AppMoneyFlowIndexRoute
   '/owed/': typeof AppOwedIndexRoute
+  '/subscriptions/': typeof AppSubscriptionsIndexRoute
   '/settings/access': typeof AppSettingsSettingsAccessRoute
   '/settings/account': typeof AppSettingsSettingsAccountRoute
   '/settings/appearance': typeof AppSettingsSettingsAppearanceRoute
@@ -477,7 +484,6 @@ export interface FileRoutesByTo {
   '/salary': typeof AppSalaryRoute
   '/savings': typeof AppSavingsRoute
   '/spending': typeof AppSpendingRoute
-  '/subscriptions': typeof AppSubscriptionsRoute
   '/to-confirm': typeof AppToConfirmRoute
   '/todo': typeof AppTodoRoute
   '/transactions': typeof AppTransactionsRoute
@@ -491,9 +497,11 @@ export interface FileRoutesByTo {
   '/envelopes/$envelopeId': typeof AppEnvelopesEnvelopeIdRoute
   '/money-flow/$block': typeof AppMoneyFlowBlockRoute
   '/owed/$contactId': typeof AppOwedContactIdRoute
+  '/subscriptions/year': typeof AppSubscriptionsYearRoute
   '/accounts': typeof AppAccountsIndexRoute
   '/money-flow': typeof AppMoneyFlowIndexRoute
   '/owed': typeof AppOwedIndexRoute
+  '/subscriptions': typeof AppSubscriptionsIndexRoute
   '/settings/access': typeof AppSettingsSettingsAccessRoute
   '/settings/account': typeof AppSettingsSettingsAccountRoute
   '/settings/appearance': typeof AppSettingsSettingsAppearanceRoute
@@ -541,7 +549,6 @@ export interface FileRoutesById {
   '/_app/salary': typeof AppSalaryRoute
   '/_app/savings': typeof AppSavingsRoute
   '/_app/spending': typeof AppSpendingRoute
-  '/_app/subscriptions': typeof AppSubscriptionsRoute
   '/_app/to-confirm': typeof AppToConfirmRoute
   '/_app/todo': typeof AppTodoRoute
   '/_app/transactions': typeof AppTransactionsRoute
@@ -555,9 +562,11 @@ export interface FileRoutesById {
   '/_app/envelopes/$envelopeId': typeof AppEnvelopesEnvelopeIdRoute
   '/_app/money-flow/$block': typeof AppMoneyFlowBlockRoute
   '/_app/owed/$contactId': typeof AppOwedContactIdRoute
+  '/_app/subscriptions/year': typeof AppSubscriptionsYearRoute
   '/_app/accounts/': typeof AppAccountsIndexRoute
   '/_app/money-flow/': typeof AppMoneyFlowIndexRoute
   '/_app/owed/': typeof AppOwedIndexRoute
+  '/_app/subscriptions/': typeof AppSubscriptionsIndexRoute
   '/_app/_settings/settings/access': typeof AppSettingsSettingsAccessRoute
   '/_app/_settings/settings/account': typeof AppSettingsSettingsAccountRoute
   '/_app/_settings/settings/appearance': typeof AppSettingsSettingsAppearanceRoute
@@ -604,7 +613,6 @@ export interface FileRouteTypes {
     | '/salary'
     | '/savings'
     | '/spending'
-    | '/subscriptions'
     | '/to-confirm'
     | '/todo'
     | '/transactions'
@@ -618,9 +626,11 @@ export interface FileRouteTypes {
     | '/envelopes/$envelopeId'
     | '/money-flow/$block'
     | '/owed/$contactId'
+    | '/subscriptions/year'
     | '/accounts/'
     | '/money-flow/'
     | '/owed/'
+    | '/subscriptions/'
     | '/settings/access'
     | '/settings/account'
     | '/settings/appearance'
@@ -665,7 +675,6 @@ export interface FileRouteTypes {
     | '/salary'
     | '/savings'
     | '/spending'
-    | '/subscriptions'
     | '/to-confirm'
     | '/todo'
     | '/transactions'
@@ -679,9 +688,11 @@ export interface FileRouteTypes {
     | '/envelopes/$envelopeId'
     | '/money-flow/$block'
     | '/owed/$contactId'
+    | '/subscriptions/year'
     | '/accounts'
     | '/money-flow'
     | '/owed'
+    | '/subscriptions'
     | '/settings/access'
     | '/settings/account'
     | '/settings/appearance'
@@ -728,7 +739,6 @@ export interface FileRouteTypes {
     | '/_app/salary'
     | '/_app/savings'
     | '/_app/spending'
-    | '/_app/subscriptions'
     | '/_app/to-confirm'
     | '/_app/todo'
     | '/_app/transactions'
@@ -742,9 +752,11 @@ export interface FileRouteTypes {
     | '/_app/envelopes/$envelopeId'
     | '/_app/money-flow/$block'
     | '/_app/owed/$contactId'
+    | '/_app/subscriptions/year'
     | '/_app/accounts/'
     | '/_app/money-flow/'
     | '/_app/owed/'
+    | '/_app/subscriptions/'
     | '/_app/_settings/settings/access'
     | '/_app/_settings/settings/account'
     | '/_app/_settings/settings/appearance'
@@ -984,13 +996,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSpendingRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/subscriptions': {
-      id: '/_app/subscriptions'
-      path: '/subscriptions'
-      fullPath: '/subscriptions'
-      preLoaderRoute: typeof AppSubscriptionsRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/to-confirm': {
       id: '/_app/to-confirm'
       path: '/to-confirm'
@@ -1101,6 +1106,20 @@ declare module '@tanstack/react-router' {
       path: '/owed/$contactId'
       fullPath: '/owed/$contactId'
       preLoaderRoute: typeof AppOwedContactIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/subscriptions/': {
+      id: '/_app/subscriptions/'
+      path: '/subscriptions'
+      fullPath: '/subscriptions/'
+      preLoaderRoute: typeof AppSubscriptionsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/subscriptions/year': {
+      id: '/_app/subscriptions/year'
+      path: '/subscriptions/year'
+      fullPath: '/subscriptions/year'
+      preLoaderRoute: typeof AppSubscriptionsYearRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/_settings/settings/': {
@@ -1275,7 +1294,6 @@ interface AppRouteChildren {
   AppSalaryRoute: typeof AppSalaryRoute
   AppSavingsRoute: typeof AppSavingsRoute
   AppSpendingRoute: typeof AppSpendingRoute
-  AppSubscriptionsRoute: typeof AppSubscriptionsRoute
   AppToConfirmRoute: typeof AppToConfirmRoute
   AppTodoRoute: typeof AppTodoRoute
   AppTransactionsRoute: typeof AppTransactionsRoute
@@ -1284,9 +1302,11 @@ interface AppRouteChildren {
   AppEnvelopesEnvelopeIdRoute: typeof AppEnvelopesEnvelopeIdRoute
   AppMoneyFlowBlockRoute: typeof AppMoneyFlowBlockRoute
   AppOwedContactIdRoute: typeof AppOwedContactIdRoute
+  AppSubscriptionsYearRoute: typeof AppSubscriptionsYearRoute
   AppAccountsIndexRoute: typeof AppAccountsIndexRoute
   AppMoneyFlowIndexRoute: typeof AppMoneyFlowIndexRoute
   AppOwedIndexRoute: typeof AppOwedIndexRoute
+  AppSubscriptionsIndexRoute: typeof AppSubscriptionsIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -1307,7 +1327,6 @@ const AppRouteChildren: AppRouteChildren = {
   AppSalaryRoute: AppSalaryRoute,
   AppSavingsRoute: AppSavingsRoute,
   AppSpendingRoute: AppSpendingRoute,
-  AppSubscriptionsRoute: AppSubscriptionsRoute,
   AppToConfirmRoute: AppToConfirmRoute,
   AppTodoRoute: AppTodoRoute,
   AppTransactionsRoute: AppTransactionsRoute,
@@ -1316,9 +1335,11 @@ const AppRouteChildren: AppRouteChildren = {
   AppEnvelopesEnvelopeIdRoute: AppEnvelopesEnvelopeIdRoute,
   AppMoneyFlowBlockRoute: AppMoneyFlowBlockRoute,
   AppOwedContactIdRoute: AppOwedContactIdRoute,
+  AppSubscriptionsYearRoute: AppSubscriptionsYearRoute,
   AppAccountsIndexRoute: AppAccountsIndexRoute,
   AppMoneyFlowIndexRoute: AppMoneyFlowIndexRoute,
   AppOwedIndexRoute: AppOwedIndexRoute,
+  AppSubscriptionsIndexRoute: AppSubscriptionsIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
