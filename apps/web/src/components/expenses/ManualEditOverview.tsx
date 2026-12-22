@@ -97,7 +97,7 @@ export function ManualEditOverview({
         <button
           type="button"
           aria-label={`Montant : ${amountText}`}
-          className={cn(amountClass, 'touch-hitbox rounded-card py-1')}
+          className={cn(amountClass, 'rounded-card py-1')}
           onClick={() => onOpen('amount')}
         >
           {amountText}

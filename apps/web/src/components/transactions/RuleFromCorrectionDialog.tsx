@@ -226,7 +226,7 @@ export function RuleFromCorrectionDialog({
           </div>
 
           <p
-            className="bg-muted/50 min-h-10 rounded-lg p-3 text-sm"
+            className="card-surface min-h-10 rounded-card p-3 text-sm"
             aria-live="polite"
             data-testid="rule-preview"
           >

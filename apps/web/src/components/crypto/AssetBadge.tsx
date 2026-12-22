@@ -63,7 +63,7 @@ export function AssetBadge({
           : isHexColor(shown)
             ? { background: shown, color: textOn(shown) }
             : {
-                background: `color-mix(in oklab, ${shown} 16%, transparent)`,
+                background: `color-mix(in oklab, ${shown} 16%, var(--panel-tile, transparent))`,
                 color: shown,
               }
       }

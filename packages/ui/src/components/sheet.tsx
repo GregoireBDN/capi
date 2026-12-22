@@ -170,7 +170,7 @@ function SheetContent({
           moves things around the keyboard. */}
       <SheetOverlay
         className={
-          side === 'screen' ? 'bg-popover backdrop-blur-none' : undefined
+          side === 'screen' ? 'bg-panel backdrop-blur-none' : undefined
         }
       />
       <SheetPrimitive.Content
@@ -189,8 +189,8 @@ function SheetContent({
             // Styling: a frosted panel (#509): translucent, blurred, sheen
             // on top, a large soft shadow, no line. Nothing inside it blurs
             // again. The full-screen editor hides the page: opaque.
-            'glass-panel text-popover-foreground',
-            'data-[side=screen]:bg-popover data-[side=screen]:backdrop-blur-none data-[side=screen]:shadow-none',
+            'panel-surface text-popover-foreground',
+            'data-[side=screen]:bg-panel data-[side=screen]:backdrop-blur-none data-[side=screen]:shadow-none',
 
             // Typography
             'text-sm',

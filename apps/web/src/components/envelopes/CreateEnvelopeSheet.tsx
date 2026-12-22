@@ -459,7 +459,7 @@ export function CreateEnvelopeSheet({
       break
     case 'review':
       body = (
-        <ul className="bg-muted/40 rounded-control space-y-1 py-1">
+        <ul className="card-surface rounded-card space-y-1 py-1">
           <RecapRow label="Nom" onEdit={() => setStep('name')}>
             <span className="flex items-center gap-2">
               <EnvelopeAvatar envelope={{ icon, color }} size="sm" />

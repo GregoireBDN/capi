@@ -277,7 +277,7 @@ function PaidForMeForm({
       aria-live="polite"
       className={cn(
         'flex min-h-11 items-center justify-between gap-3 rounded-md px-3',
-        over ? 'bg-destructive/10' : 'bg-muted/60',
+        over ? 'bg-destructive/10' : 'card-surface',
       )}
     >
       <span className="font-semibold break-normal">Je dois à {name}</span>

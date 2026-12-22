@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1847, "lines": 274432 },
+  "sources": { "files": 1847, "lines": 274425 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -371,7 +371,7 @@
       "apps/web/src/components/transactions/TransactionFilters.tsx": 509,
       "apps/web/src/components/payslips/PayslipEditor.tsx": 491,
       "apps/web/src/components/categories/CategoryPicker.tsx": 423,
-      "apps/web/src/components/crypto/CryptoSourceFields.tsx": 484,
+      "apps/web/src/components/crypto/CryptoSourceFields.tsx": 481,
       "apps/mcp/src/tools/envelope-writes.ts": 487,
       "apps/web/src/components/documents/DocumentsPage.tsx": 444,
       "apps/api/src/payslips/pdf/payslip-pdf.parser.ts": 505,
@@ -1998,5 +1998,5 @@
     }
   },
   "updatedOn": "2026-12-22",
-  "updatedAt": "b08a0d7"
+  "updatedAt": "1719d6b"
 }
