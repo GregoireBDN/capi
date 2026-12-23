@@ -109,7 +109,7 @@ export class BudgetsService {
     month: string,
     executor: Executor = this.db,
   ): Promise<boolean> {
-    const rows = await q.budgetRows(executor, month)
+    const rows = await q.targetRows(executor, month)
     return targetsInEffect(rows, month).size > 0
   }
 

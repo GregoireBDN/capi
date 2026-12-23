@@ -15,7 +15,7 @@ import {
   usersTable,
   webPushKeysTable,
 } from '#/database/schema'
-import { asSpecOwner } from '#/database/testing/spec-owner'
+import { asSpecOwner, asTableOwner } from '#/database/testing/spec-owner'
 import type { ReactElement } from 'react'
 import { type EmailService, renderEmail } from '#/email/email.service'
 import {
@@ -72,6 +72,13 @@ const KINDS: Record<string, NotificationKindDefinition> = {
     defaultChannel: 'push',
   },
   evening: {
+    ...BASE,
+    urgent: true,
+    defaultEnabled: true,
+    defaultChannel: 'push',
+    reminder: { defaultAtMinute: 21 * 60, defaultDays: EVERY_DAY },
+  },
+  evening_too: {
     ...BASE,
     urgent: true,
     defaultEnabled: true,
@@ -518,6 +525,34 @@ describe.skipIf(!process.env.DATABASE_URL)('NotificationsService', () => {
         .set({ remindDays: 1 << 5, lastRemindedOn: null })
         .where(eq(notificationSettingsTable.kind, 'evening'))
       expect(await service.runReminders(at('21:45'))).toBe(0)
+    })
+  })
+
+  it('a reminder that fails is tried again, the others go (#1368)', async () => {
+    await inRollback(async ({ tx, service, pushes }) => {
+      await tx.insert(pushSubscriptionsTable).values(device('iphone'))
+      const message = { title: 'Noter ma journée', url: '/transactions' }
+      const failing = vi
+        .fn(async () => message)
+        .mockRejectedValueOnce(new Error('synthetic'))
+      service.registerReminder('evening', failing)
+      service.registerReminder('evening_too', async () => message)
+
+      expect(await service.runReminders(at('21:00'))).toBe(1)
+      expect(await service.runReminders(at('21:01'))).toBe(1)
+      expect(await service.runReminders(at('21:02'))).toBe(0)
+      expect(failing).toHaveBeenCalledTimes(2)
+      expect(pushes).toHaveLength(2)
+    })
+  })
+
+  it('reminds an admin account of nothing (#1368)', async () => {
+    await inRollback(async ({ tx, service }) => {
+      const write = vi.fn(async () => null)
+      service.registerReminder('evening', write)
+      await asTableOwner(tx, () => tx.update(usersTable).set({ role: 'admin' }))
+      expect(await service.runReminders(at('21:00'))).toBe(0)
+      expect(write).not.toHaveBeenCalled()
     })
   })
 

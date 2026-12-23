@@ -130,6 +130,8 @@ describe.skipIf(!process.env.DATABASE_URL)('TodosService (database)', () => {
       })
       expect(list[1]).toMatchObject({ kind: 'close', month: '2026-10' })
       expect(list[2]).toEqual({ kind: 'review', count: 1 })
+      // The reminders read the same (#1368).
+      expect((await todos.forReminders(NOW)).todos).toEqual(list)
     })
   })
 

@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common'
 import { asc, eq, inArray, type SQL, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
+import { currentTextKeys, TextLockedError } from '#/common/encryption/user-text'
 import type { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import {
@@ -93,9 +94,23 @@ export function writeOwed<T>(
 ): Promise<T> {
   return database.db.transaction(async (tx) => {
     const result = await fn(tx)
-    await linked.sync(tx)
+    await syncUnlessLocked(tx, linked)
     return result
   })
+}
+
+/**
+ * The sync after a write. A job cannot read nor write a claim's title
+ * (#750): what it wrote is kept (#1368) and reaches the other side when the
+ * owner next opens their shared expenses (`syncLinked`).
+ */
+async function syncUnlessLocked(tx: Tx, linked: LinkedService): Promise<void> {
+  if (!currentTextKeys()?.job) return linked.sync(tx)
+  try {
+    await tx.transaction((savepoint) => linked.sync(savepoint))
+  } catch (error) {
+    if (!(error instanceof TextLockedError)) throw error
+  }
 }
 
 /**

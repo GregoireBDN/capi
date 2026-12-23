@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 2008, "lines": 285769 },
+  "sources": { "files": 2054, "lines": 289592 },
   "api": {
     "domains": 46,
     "mutualPairs": [],
@@ -45,7 +45,7 @@
       "admin": { "in": 1, "out": 6 },
       "assistant-journal": { "in": 0, "out": 3 },
       "auth": { "in": 37, "out": 8 },
-      "bank-connections": { "in": 1, "out": 6 },
+      "bank-connections": { "in": 3, "out": 6 },
       "budgets": { "in": 5, "out": 8 },
       "capture": { "in": 0, "out": 6 },
       "categories": { "in": 17, "out": 4 },
@@ -53,7 +53,7 @@
       "config": { "in": 9, "out": 1 },
       "coverage": { "in": 14, "out": 3 },
       "crypto": { "in": 4, "out": 7 },
-      "dashboard": { "in": 3, "out": 13 },
+      "dashboard": { "in": 3, "out": 14 },
       "data-export": { "in": 0, "out": 4 },
       "database": { "in": 38, "out": 25 },
       "documents": { "in": 5, "out": 5 },
@@ -73,7 +73,7 @@
       "money-flow": { "in": 0, "out": 8 },
       "monitoring": { "in": 3, "out": 1 },
       "month-close": { "in": 1, "out": 12 },
-      "notifications": { "in": 4, "out": 15 },
+      "notifications": { "in": 4, "out": 16 },
       "owed": { "in": 12, "out": 8 },
       "payslips": { "in": 1, "out": 5 },
       "positions": { "in": 3, "out": 4 },
@@ -389,8 +389,7 @@
       "apps/api/src/config/env.ts": 436,
       "apps/api/src/notifications/notifications.dto.ts": 447,
       "apps/api/src/imports/dedupe/dedupe.ts": 446,
-      "apps/api/src/notifications/notifications.service.ts": 403,
-      "apps/api/src/dashboard/dashboard.service.ts": 439,
+      "apps/api/src/dashboard/dashboard.service.ts": 433,
       "apps/web/src/lib/server-session.ts": 439,
       "apps/api/src/positions/dto/positions.dto.ts": 438,
       "apps/web/src/components/accounts/AddInvestmentSheet.tsx": 405,
@@ -408,7 +407,7 @@
   },
   "functions": {
     "long": {
-      "count": 99,
+      "count": 98,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           174
@@ -435,7 +434,7 @@
         ],
         "apps/api/src/crypto/portfolio.ts aggregatePortfolio": [117],
         "apps/api/src/dashboard/dashboard.service.ts DashboardService.review": [
-          127
+          97
         ],
         "apps/api/src/data-export/account-and-shared.ts extraFiles": [228],
         "apps/api/src/database/demo/demo-data.ts generateDemoData": [97],
@@ -498,9 +497,6 @@
         ],
         "apps/api/src/notifications/notification-settings.service.ts NotificationSettingsService.updateKind": [
           96
-        ],
-        "apps/api/src/notifications/notifications.service.ts NotificationsService.runReminders": [
-          83
         ],
         "apps/api/src/notifications/security-notices.service.ts securityMessage": [
           81
@@ -925,7 +921,7 @@
       }
     },
     "complex": {
-      "count": 114,
+      "count": 113,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -991,9 +987,6 @@
         ],
         "apps/api/src/notifications/notification-settings.service.ts toDto": [
           23
-        ],
-        "apps/api/src/notifications/notifications.service.ts NotificationsService.runReminders": [
-          28
         ],
         "apps/api/src/notifications/security-notices.service.ts securityMessage": [
           16
@@ -1924,6 +1917,6 @@
     }
   },
   "updatedOn": "2026-12-23",
-  "updatedAt": "276b68c",
+  "updatedAt": "e59648a",
   "mobile": { "mutualPairs": [], "fileCycles": [] }
 }
