@@ -19,12 +19,12 @@ import { formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { LoadError } from '#/components/errors'
 import { SetAsideCard } from './SetAsideCard'
-import { YearGrid } from './YearGrid'
+import { DueByMonth } from './DueByMonth'
 
 /**
  * « L'année qui vient » (#1250, the owner's « A · Calendrier »): what the
  * quarterly, yearly and prepaid charges will ask for over the next twelve
- * months, a tile per month, and « Mettre de côté » for them. Opened from
+ * months, a ring per month, and « Mettre de côté » for them. Opened from
  * its card on Abonnements.
  */
 export function YearAheadPage() {
@@ -100,7 +100,7 @@ function YearCalendar({
           {periodLabel(year.months)}
         </p>
       </section>
-      <YearGrid
+      <DueByMonth
         months={year.months}
         selected={selected.month}
         onSelect={setChosen}

@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1937, "lines": 280673 },
+  "sources": { "files": 1938, "lines": 280698 },
   "api": {
     "domains": 46,
     "mutualPairs": [],
@@ -1234,7 +1234,7 @@
       "apps/web/src/components/budget/IncomeSuggestionsSheet.tsx:90-102 = apps/web/src/components/budget/SuggestionsSheet.tsx:86-98 (13)",
       "apps/web/src/components/owed/AdvanceSuggestion.tsx:79-91 = apps/web/src/components/owed/RepaymentSuggestions.tsx:91-103 (13)",
       "apps/web/src/components/owed/LinkedClaim.tsx:199-211 = apps/web/src/components/owed/PendingClaim.tsx:295-307 (13)",
-      "apps/web/src/components/payslips/PayslipSheet.tsx:383-395 = apps/web/src/components/payslips/SalaryCalendar.tsx:231-243 (13)",
+      "apps/web/src/components/payslips/PayslipSheet.tsx:383-395 = apps/web/src/components/payslips/SalaryCalendar.tsx:140-152 (13)",
       "apps/web/src/components/shared-budget/SharedBudgetSection.tsx:297-308 = apps/web/src/components/shared-budget/SharedLineForm.tsx:166-178 (13)",
       "packages/ui/src/components/chart/bar-chart.tsx:191-203 = packages/ui/src/components/chart/line-chart.tsx:183-195 (13)",
       "apps/api/src/accounts/dto/account.dto.ts:39-50 = apps/api/src/crypto/dto/crypto.dto.ts:44-55 (12)",
@@ -1955,5 +1955,5 @@
     }
   },
   "updatedOn": "2026-12-23",
-  "updatedAt": "351c24a"
+  "updatedAt": "17e2d9e"
 }

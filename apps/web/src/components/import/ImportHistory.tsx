@@ -23,7 +23,7 @@ import { genericErrorMessage } from './errors'
 import { plural, undoDescription } from './format'
 import { ImportLine } from './ImportLine'
 import { BalanceGaps } from './BalanceGaps'
-import { AccountMonths } from './MonthStrip'
+import { AccountMonths } from './ImportedMonths'
 
 import {
   AccountHeader,
