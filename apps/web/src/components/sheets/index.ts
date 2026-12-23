@@ -2,6 +2,12 @@
 // Import it through this file only; its other files are internal (#971).
 export { AmountDateSheet } from './amount-date-sheet'
 export {
+  BARE_DATE,
+  BareAmountField,
+  FieldLine,
+  WHOLE_VALUE,
+} from './field-line'
+export {
   EDITOR_STEADY_HEIGHT,
   EditorHeader,
   editorSide,

@@ -10,21 +10,19 @@ import type {
   DashboardOverviewDto,
   DashboardWidgetDto,
 } from '#/api/types.gen'
+import { BigFigure } from '#/ui/BigFigure'
+import { Card } from '#/ui/Card'
+import { SectionTitle } from '#/ui/SectionTitle'
 import { T } from '#/ui/T'
-import { Curve } from './Curve'
-import { SectionTitle } from './SectionTitle'
-
-interface Point {
-  cents: number
-  label: string
-}
+import { TouchCurve } from '#/ui/TouchCurve'
+import type { CurvePoint } from '#/ui/TouchCurve'
 
 /** Past month ends of the chosen accounts, then today's figure. */
 function pointsOf(
   history: DashboardHistoryDto | undefined,
   overview: DashboardOverviewDto,
   accountIds: string[] | null,
-): Point[] {
+): CurvePoint[] {
   const past = (history?.months.slice(0, -1) ?? []).flatMap((month) => {
     const mine = month.accounts.filter((a) => accountIds?.includes(a.accountId))
     const cents =
@@ -61,50 +59,34 @@ export function NetWorthSection({
   return (
     <View style={{ gap: 8 }}>
       <SectionTitle>Patrimoine</SectionTitle>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          paddingHorizontal: 5,
-        }}
-      >
-        <T
-          size={56}
-          weight="figure"
-          tabular
-          adjustsFontSizeToFit
-          numberOfLines={1}
-          style={{ flex: 1 }}
-        >
-          {wholeEuros(shown.cents)}
-        </T>
-        <View style={{ alignItems: 'flex-end' }}>
-          {points.length > 1 && (
-            <T weight={600} tabular color={gain >= 0 ? theme.good : theme.bad}>
-              {signedWholeEuros(gain)}
+      <BigFigure
+        value={wholeEuros(shown.cents)}
+        aside={
+          <View style={{ alignItems: 'flex-end' }}>
+            {points.length > 1 && (
+              <T
+                weight={600}
+                tabular
+                color={gain >= 0 ? theme.good : theme.bad}
+              >
+                {signedWholeEuros(gain)}
+              </T>
+            )}
+            <T size={16.5} weight={500} color={theme.muted}>
+              {shown.label}
             </T>
-          )}
-          <T size={16} weight={500} color={theme.muted}>
-            {shown.label}
-          </T>
-        </View>
-      </View>
+          </View>
+        }
+      />
       {points.length > 2 && (
-        <View
-          style={{
-            borderRadius: 30,
-            paddingVertical: 18,
-            paddingHorizontal: 16,
-            backgroundColor: theme.card,
-            boxShadow: theme.shadow,
-          }}
-        >
-          <Curve
-            values={points.map((point) => point.cents)}
+        <Card style={{ paddingVertical: 18, paddingHorizontal: 16 }}>
+          <TouchCurve
+            label="Patrimoine en fin de mois"
+            points={points}
             active={active}
             onActive={setActive}
           />
-        </View>
+        </Card>
       )}
     </View>
   )

@@ -66,7 +66,7 @@ import {
 } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import type { AccountType } from '#/api/types.gen'
-import type { Theme } from './theme'
+import type { Tone } from './theme'
 
 /** The category icons of `@capi/ui`, by their stored name. */
 const ICONS: Record<string, LucideIcon> = {
@@ -137,7 +137,7 @@ export const categoryIcon = (name: string | null): LucideIcon =>
 
 export const ACCOUNT_ICONS: Record<
   AccountType,
-  { icon: LucideIcon; tone: keyof Theme }
+  { icon: LucideIcon; tone: Tone }
 > = {
   checking: { icon: Wallet, tone: 'chart1' },
   savings: { icon: PiggyBank, tone: 'chart3' },

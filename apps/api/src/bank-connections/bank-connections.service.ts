@@ -22,9 +22,10 @@ import type {
   ConnectableBankDto,
   StartBankConsentDto,
 } from './bank-connections.dto'
-import type { BankConnector, BankConsent } from './bank-connector'
+import type { BankConsent } from './bank-connector'
 import { BankConsents } from './bank-consents'
 import { BankProviders } from './bank-providers'
+import { stateOf } from './consent-state'
 
 /** Where the bank's page sends the user back: the web page of #1314. */
 export const BANK_RETURN_PATH = '/import/bank'
@@ -166,7 +167,10 @@ export class BankConnectionsService {
           )
           .for('update')
         if (!connection) throw new NotFoundException('No such bank request')
-        const connector = await this.connectorFor(userId, connection.provider)
+        const connector = await this.providers.openFor(
+          userId,
+          connection.provider,
+        )
         const consent = await this.consents.ask(connector, (c) =>
           c.finishConsent(code),
         )
@@ -219,22 +223,12 @@ export class BankConnectionsService {
     return connection
   }
 
-  private async connectorFor(
-    userId: string,
-    provider: string,
-  ): Promise<BankConnector> {
-    const open = await this.providers.openTo(userId)
-    const connector = open.find((c) => c.provider === provider)
-    if (!connector) throw new NotFoundException('No such bank provider')
-    return connector
-  }
-
   private async askConsent(
     userId: string,
     wanted: Pick<Connection, 'provider' | 'bankName' | 'bankCountry'>,
     now: Date,
   ) {
-    const connector = await this.connectorFor(userId, wanted.provider)
+    const connector = await this.providers.openFor(userId, wanted.provider)
     const banks = await this.consents.ask(connector, (c) =>
       c.listBanks(wanted.bankCountry),
     )
@@ -258,12 +252,6 @@ export class BankConnectionsService {
       },
     }
   }
-}
-
-/** `active` is over by itself once its day has passed. */
-function stateOf(connection: Connection, now: Date): Connection['state'] {
-  const { state, validUntil } = connection
-  return state === 'active' && validUntil! <= now ? 'ended' : state
 }
 
 /**
