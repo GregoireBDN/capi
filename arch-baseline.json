@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1864, "lines": 276019 },
+  "sources": { "files": 1864, "lines": 275927 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -378,7 +378,7 @@
       "packages/ui/src/components/chart/line-chart.tsx": 424,
       "apps/web/src/components/transactions/edit-options.tsx": 412,
       "apps/api/src/spending/dto/spending.dto.ts": 493,
-      "apps/web/src/components/subscriptions/format.ts": 475,
+      "apps/web/src/components/subscriptions/format.ts": 449,
       "apps/api/src/data-export/data-export.service.ts": 482,
       "apps/web/src/components/pwa/InstallPrompt.tsx": 477,
       "apps/api/src/auth/passkeys/passkeys.service.ts": 475,
@@ -1987,5 +1987,5 @@
     }
   },
   "updatedOn": "2026-12-23",
-  "updatedAt": "d1b6a65"
+  "updatedAt": "a8a2cdd"
 }

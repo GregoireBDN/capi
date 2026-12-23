@@ -412,32 +412,6 @@ export function describeSchedule(
   }
 }
 
-const shortMonth = new Intl.DateTimeFormat('fr-FR', {
-  month: 'short',
-  timeZone: 'UTC',
-})
-
-/** "nov.", "sept. 2025" when it is not the year of `today`. */
-export function formatShortMonth(date: string, today: string): string {
-  const month = shortMonth.format(new Date(toUtc(date)))
-  return date.slice(0, 4) === today.slice(0, 4)
-    ? month
-    : `${month} ${date.slice(0, 4)}`
-}
-
-/**
- * A run of equal amounts: "août → nov. · 4 fois", "nov. · 1 fois",
- * "sept. 2025 → juil. · 11 fois".
- */
-export function formatRunPeriod(
-  run: Pick<RecurringItemDto['amountRuns'][number], 'from' | 'to' | 'count'>,
-  today: string,
-): string {
-  const from = formatShortMonth(run.from, today)
-  const to = formatShortMonth(run.to, today)
-  return `${from === to ? from : `${from} → ${to}`} · ${run.count} fois`
-}
-
 /** "15 prélèvements depuis septembre 2025" ("versements" for credits). */
 export function formatChargeCount(
   item: Pick<

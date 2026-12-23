@@ -1,5 +1,4 @@
 import {
-  Button,
   Sheet,
   SheetBar,
   SheetContent,
@@ -7,6 +6,7 @@ import {
   useIsMobile,
 } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { BadgeCheckIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { RecurringItemDto, UpdateRecurringItemDto } from '#/api/types.gen'
@@ -315,24 +315,21 @@ function EditorContent(props: ContentProps) {
           <FormSheetSave
             disabled={invalid || saves.pending}
             loading={saves.save.isPending}
-            before={
-              item.status === 'suggested' && (
-                <Button
-                  type="button"
-                  variant="success"
-                  aria-label="Enregistrer et confirmer"
-                  disabled={invalid || saves.pending}
-                  onClick={() =>
-                    saves.save.mutate({
-                      ...draftBody(item, draft),
-                      status: 'confirmed',
-                    })
+            second={
+              item.status === 'suggested'
+                ? {
+                    icon: BadgeCheckIcon,
+                    label: 'Confirmer',
+                    name: 'Enregistrer et confirmer',
+                    variant: 'success',
+                    disabled: invalid || saves.pending,
+                    onClick: () =>
+                      saves.save.mutate({
+                        ...draftBody(item, draft),
+                        status: 'confirmed',
+                      }),
                   }
-                  className="h-[52px] min-w-0 flex-1 rounded-full text-[17px] font-semibold"
-                >
-                  Confirmer
-                </Button>
-              )
+                : undefined
             }
           />
         )}
