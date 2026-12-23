@@ -19,7 +19,6 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import type { RecurringItemDto } from '#/api/types.gen'
 import { PageHeader, PageTile } from '#/components/app-shell'
 import { plural } from '#/lib/plural'
 import { categoriesQuery } from '#/lib/queries'
@@ -33,12 +32,11 @@ import {
 } from './queries'
 import { AddPrepaidSheet } from './AddPrepaidSheet'
 import { AddSubscriptionSheet } from './AddSubscriptionSheet'
-import { EndRecurringSheet } from './EndRecurringSheet'
-import { currentItem } from './recurring-draft'
-import { RecurringEditor } from './RecurringEditor'
 import { monthlyShare } from './RecurringList'
 import { RecurringZones } from './RecurringZones'
 import { countedItems, RecurringSummary } from './RecurringSummary'
+import { useItemPanels } from './useItemPanels'
+import { YearAheadCard } from './YearAheadCard'
 
 function PageSkeleton() {
   return (
@@ -61,13 +59,9 @@ export function SubscriptionsPage() {
   const queryClient = useQueryClient()
   const list = useQuery(recurringListQuery)
   const categories = useQuery(categoriesQuery)
-  const [editing, setEditing] = useState<RecurringItemDto | null>(null)
-  const [ending, setEnding] = useState<RecurringItemDto | null>(null)
+  const { onEdit, onEnd, panels } = useItemPanels(today)
   const [addingPrepaid, setAddingPrepaid] = useState(false)
   const [adding, setAdding] = useState(false)
-  const [changingPlan, setChangingPlan] = useState<RecurringItemDto | null>(
-    null,
-  )
 
   const detect = useMutation({
     // `automatic`: run on its own when the page has nothing to show.
@@ -199,55 +193,30 @@ export function SubscriptionsPage() {
       {groups && !empty && (
         <>
           <RecurringSummary groups={groups} />
+          <YearAheadCard items={list.data ?? []} today={today} />
 
           <RecurringZones
             groups={groups}
             items={list.data ?? []}
             today={today}
             maxMonthlyCents={maxMonthlyCents}
-            onEdit={setEditing}
-            onEnd={setEnding}
+            onEdit={onEdit}
+            onEnd={onEnd}
           />
         </>
       )}
 
-      <RecurringEditor
-        item={currentItem(list.data, editing)}
-        onOpenChange={(open) => {
-          if (!open) setEditing(null)
-        }}
-        categories={categories.data ?? []}
-        today={today}
-        onEnd={(item) => {
-          setEditing(null)
-          setEnding(item)
-        }}
-        onChangePlan={(item) => {
-          setEditing(null)
-          setChangingPlan(item)
-        }}
-      />
+      {panels}
       <AddSubscriptionSheet
-        open={adding || changingPlan !== null}
-        onOpenChange={(open) => {
-          if (open) return
-          setAdding(false)
-          setChangingPlan(null)
-        }}
+        open={adding}
+        onOpenChange={setAdding}
         today={today}
         categories={categories.data ?? []}
-        item={changingPlan}
+        item={null}
       />
       <AddPrepaidSheet
         open={addingPrepaid}
         onOpenChange={setAddingPrepaid}
-        today={today}
-      />
-      <EndRecurringSheet
-        item={ending}
-        onOpenChange={(open) => {
-          if (!open) setEnding(null)
-        }}
         today={today}
       />
     </div>

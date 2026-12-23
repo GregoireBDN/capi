@@ -1,10 +1,5 @@
 import { Button, Field, FieldError, FieldLabel } from '@capi/ui'
-import {
-  useMutation,
-  useQueries,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { EnvelopeDetailDto } from '#/api/types.gen'
@@ -14,15 +9,15 @@ import {
   parseEurosToCents,
 } from '#/components/amount'
 import { formatCents } from '#/lib/money'
-import { accountsQuery, isBankAccount } from '#/lib/queries'
+import { accountsQuery } from '#/lib/queries'
 import { AccountChoice } from './AccountChoice'
 import { EnvelopeSheet } from './EnvelopeSheet'
 import {
-  accountEnvelopesQuery,
   afterEnvelopesChanged,
   envelopeErrorMessage,
   moveEnvelopeMoney,
 } from './queries'
+import { useFreeByAccount } from './useFreeByAccount'
 
 export type AddOrWithdraw = 'add' | 'withdraw'
 
@@ -51,22 +46,9 @@ export function AddWithdrawSheet({
   const [tried, setTried] = useState(false)
 
   const accounts = useQuery({ ...accountsQuery, enabled: open })
-  const banks = (accounts.data ?? []).filter(
-    (a) => isBankAccount(a) && a.archivedAt === null,
-  )
-  const splits = useQueries({
-    queries: banks.map((a) => ({
-      ...accountEnvelopesQuery(a.id),
-      enabled: open && adding,
-    })),
-  })
+  const free = useFreeByAccount(open && adding)
   const options = adding
-    ? banks.map((a, i) => ({
-        accountId: a.id,
-        name: a.name,
-        type: a.type,
-        cents: Math.max(0, splits[i]?.data?.freeCents ?? 0),
-      }))
+    ? free.accounts
     : envelope.accounts
         .filter((a) => a.amountCents > 0)
         .map((a) => ({
@@ -76,7 +58,7 @@ export function AddWithdrawSheet({
           cents: a.amountCents,
         }))
   const best = [...options].sort((a, b) => b.cents - a.cents).at(0)
-  const ready = !adding || splits.every((s) => s.data !== undefined)
+  const ready = !adding || free.ready
 
   useEffect(() => {
     if (!open) return
