@@ -1,11 +1,4 @@
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-  Button,
-  Card,
-  EmptyState,
-} from '@capi/ui'
+import { Button, Card, EmptyState } from '@capi/ui'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
@@ -39,6 +32,7 @@ import type {
   TransactionDto,
   TransactionKind,
 } from '#/api/types.gen'
+import { LoadError } from '#/components/errors'
 import type { TransactionsSearch } from './search'
 import { TransactionFilters } from './TransactionFilters'
 import type { SearchChangeOptions } from './TransactionFilters'
@@ -329,61 +323,54 @@ export function TransactionsPage({
       {/* Transfers that look like someone's repayment (#359), first. */}
       {reviewing && <RepaymentSuggestionsIfOn />}
 
-      {/* Loading, failure and empty states in one card (#327); the list
-          itself is a card per day (E, 2026-12-15). */}
-      {!(list.isSuccess && items.length > 0) && (
-        <Card
-          data-slot="transactions-card"
-          className="gap-0 overflow-clip py-0"
-        >
-          {list.isPending && <ListSkeleton />}
+      {/* Loading and empty states in one card (#327); the list itself is a
+          card per day (E, 2026-12-15). A failure is its own screen. */}
+      {list.isError ? (
+        <LoadError error={list.error} onRetry={() => list.refetch()} />
+      ) : (
+        !(list.isSuccess && items.length > 0) && (
+          <Card
+            data-slot="transactions-card"
+            className="gap-0 overflow-clip py-0"
+          >
+            {list.isPending && <ListSkeleton />}
 
-          {list.isError && (
-            <Alert variant="destructive" className="m-3 w-auto">
-              <AlertTitle>Impossible de charger les opérations.</AlertTitle>
-              <AlertDescription>
-                <Button size="sm" outline onClick={() => void list.refetch()}>
-                  Réessayer
-                </Button>
-              </AlertDescription>
-            </Alert>
-          )}
+            {list.isSuccess && items.length === 0 && reviewOnly && (
+              <ReviewDone
+                allMonths={search.month === ALL_MONTHS}
+                month={filters.month ?? shownMonth}
+                onAllDates={() =>
+                  onSearchChange({ ...search, month: ALL_MONTHS })
+                }
+                onLeave={() =>
+                  onSearchChange(
+                    compactSearch({
+                      month:
+                        search.month === ALL_MONTHS ? undefined : search.month,
+                      sort: search.sort,
+                    }),
+                  )
+                }
+              />
+            )}
 
-          {list.isSuccess && items.length === 0 && reviewOnly && (
-            <ReviewDone
-              allMonths={search.month === ALL_MONTHS}
-              month={filters.month ?? shownMonth}
-              onAllDates={() =>
-                onSearchChange({ ...search, month: ALL_MONTHS })
-              }
-              onLeave={() =>
-                onSearchChange(
-                  compactSearch({
-                    month:
-                      search.month === ALL_MONTHS ? undefined : search.month,
-                    sort: search.sort,
-                  }),
-                )
-              }
-            />
-          )}
-
-          {list.isSuccess && items.length === 0 && !reviewOnly && (
-            <EmptyList
-              filtered={filtered}
-              allMonths={search.month === ALL_MONTHS}
-              month={filters.month ?? shownMonth}
-              coverage={coverage.data}
-              onReset={() => onSearchChange({ month: search.month })}
-              onMonthChange={(month) =>
-                onSearchChange({
-                  ...search,
-                  month: month === shownMonth ? undefined : month,
-                })
-              }
-            />
-          )}
-        </Card>
+            {list.isSuccess && items.length === 0 && !reviewOnly && (
+              <EmptyList
+                filtered={filtered}
+                allMonths={search.month === ALL_MONTHS}
+                month={filters.month ?? shownMonth}
+                coverage={coverage.data}
+                onReset={() => onSearchChange({ month: search.month })}
+                onMonthChange={(month) =>
+                  onSearchChange({
+                    ...search,
+                    month: month === shownMonth ? undefined : month,
+                  })
+                }
+              />
+            )}
+          </Card>
+        )
       )}
 
       {list.isSuccess && items.length > 0 && (

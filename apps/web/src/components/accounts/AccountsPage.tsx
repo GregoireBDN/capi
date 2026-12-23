@@ -1,11 +1,4 @@
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-  Button,
-  Skeleton,
-  EmptyState,
-} from '@capi/ui'
+import { Button, Skeleton, EmptyState } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
@@ -36,6 +29,7 @@ import {
   archivedAccountsQuery,
   investmentsSummaryQuery,
 } from '#/components/account-core'
+import { LoadError } from '#/components/errors'
 
 /** A row of the lists: investments carry their value, gain and staleness. */
 function listItem(
@@ -172,14 +166,7 @@ export function AccountsPage({
       )}
 
       {accounts.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Impossible de charger les comptes.</AlertTitle>
-          <AlertDescription>
-            <Button size="sm" outline onClick={() => void accounts.refetch()}>
-              Réessayer
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <LoadError error={accounts.error} onRetry={() => accounts.refetch()} />
       )}
 
       {accounts.isSuccess && accounts.data.length === 0 && (

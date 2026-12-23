@@ -1,4 +1,4 @@
-import { Alert, AnswerFigure, AlertTitle, Button, Skeleton } from '@capi/ui'
+import { AnswerFigure, Button, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import {
   BanknoteIcon,
@@ -14,6 +14,7 @@ import { PillChoice } from '#/components/shared'
 import { RecurringIncomes } from '#/components/subscriptions'
 import { currentMonth } from '#/lib/calendar'
 import { formatWholeEuros } from '#/lib/money'
+import { LoadError } from '#/components/errors'
 import { PayCheque } from './PayCheque'
 import { nameOf, SalaryCalendar } from './SalaryCalendar'
 import { YearBar } from './SalaryBars'
@@ -68,9 +69,7 @@ export function SalaryPage({
         actions={headerActions(data, setEditing)}
       />
       {query.isError && !data ? (
-        <Alert variant="destructive">
-          <AlertTitle>Impossible de charger le salaire.</AlertTitle>
-        </Alert>
+        <LoadError error={query.error} onRetry={() => query.refetch()} />
       ) : !data ? (
         <div className="space-y-4" aria-busy>
           <Skeleton className="h-36 rounded-[var(--radius-card)]" />

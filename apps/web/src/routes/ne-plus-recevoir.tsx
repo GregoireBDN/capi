@@ -7,6 +7,7 @@ import { unsubscribeControllerUnsubscribe } from '#/api'
 import { AuthFrame, AuthPanel } from '#/components/auth'
 import { kindCopy } from '#/components/notifications'
 import { unwrap } from '#/lib/queries'
+import { ErrorScreen } from '#/components/errors'
 import { ROUTES } from '#/lib/routes'
 
 export const Route = createFileRoute('/ne-plus-recevoir')({
@@ -39,7 +40,8 @@ function UnsubscribePage() {
   if (!u || !k || !t || !name || stop.isError) {
     return (
       <AuthFrame>
-        <AuthPanel title="Lien invalide">
+        <AuthPanel>
+          <ErrorScreen kind="link" heading="h1" className="p-0" />
           <p className="text-muted-foreground text-center text-sm text-balance">
             Réglez vos notifications dans Capi, Réglages.
           </p>

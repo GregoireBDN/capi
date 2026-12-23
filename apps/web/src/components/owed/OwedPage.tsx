@@ -5,11 +5,12 @@ import { useState } from 'react'
 import type { OwedSummaryDto } from '#/api/types.gen'
 import { PageHeader, PageTile } from '#/components/app-shell'
 import { SectionTitle } from '#/components/shared'
+import { LoadError } from '#/components/errors'
 import { LinkRequestCard } from './LinkSheets'
 import { PersonCard } from './PersonCard'
 import { PaidForMeSheet } from './PaidForMeSheet'
 import { personLines } from './PersonRow'
-import { owedErrorMessage, owedSummaryQuery } from './queries'
+import { owedSummaryQuery } from './queries'
 
 /**
  * « Dépenses partagées » (#359; the owner's « A · Balance », #1070, without
@@ -45,9 +46,7 @@ export function OwedPage() {
       {summary.isPending ? (
         <Skeleton className="h-48 w-full rounded-xl" />
       ) : summary.isError ? (
-        <p className="text-destructive text-sm">
-          {owedErrorMessage(summary.error)}
-        </p>
+        <LoadError error={summary.error} onRetry={() => summary.refetch()} />
       ) : (
         <People summary={summary.data} onAdd={() => setAdding(true)} />
       )}

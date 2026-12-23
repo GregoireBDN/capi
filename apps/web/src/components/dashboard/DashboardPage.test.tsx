@@ -589,7 +589,7 @@ describe('DashboardPage', () => {
     renderPage(<p>Bannière de test</p>)
 
     expect(
-      await screen.findByText('Impossible de charger le tableau de bord.'),
+      await screen.findByText('Une erreur est survenue'),
     ).toBeInTheDocument()
     expect(screen.getByText('Bannière de test')).toBeInTheDocument()
 

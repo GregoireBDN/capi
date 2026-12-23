@@ -1,8 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import {
   Button,
-  Card,
-  CardContent,
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -19,8 +17,8 @@ import {
 } from '#/components/privacy'
 import { useAuth } from '#/lib/auth-context'
 import { ModuleGate } from '#/lib/modules'
+import { LoadError } from '#/components/errors'
 import { accountsQuery, importsQuery, isImportedAccount } from './api'
-import { genericErrorMessage } from './errors'
 import { ImportHistory } from './ImportHistory'
 import { ImportPreview } from './ImportPreview'
 import type { CommitOutcome } from './ImportPreview'
@@ -124,21 +122,7 @@ export function ImportPage({ accountId }: { accountId?: string } = {}) {
     )
   } else if (accounts.isError) {
     main = (
-      <Card>
-        <CardContent className="flex flex-wrap items-center justify-between gap-2 text-sm">
-          <p className="text-destructive">
-            {genericErrorMessage(accounts.error)}
-          </p>
-          <Button
-            size="sm"
-            variant="secondary"
-            outline
-            onClick={() => void accounts.refetch()}
-          >
-            Réessayer
-          </Button>
-        </CardContent>
-      </Card>
+      <LoadError error={accounts.error} onRetry={() => accounts.refetch()} />
     )
   } else if (transactional.length === 0) {
     main = <AccountSetupForm />

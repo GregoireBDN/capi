@@ -1,12 +1,4 @@
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-  Button,
-  EmptyState,
-  Skeleton,
-  Spinner,
-} from '@capi/ui'
+import { Button, EmptyState, Skeleton, Spinner } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
@@ -23,6 +15,7 @@ import { PageHeader, PageTile } from '#/components/app-shell'
 import { plural } from '#/lib/plural'
 import { categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
+import { LoadError } from '#/components/errors'
 import { groupItems, todayInParis } from './format'
 import {
   afterRecurringChanged,
@@ -152,14 +145,7 @@ export function SubscriptionsPage() {
       {list.isPending && <PageSkeleton />}
 
       {list.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Impossible de charger les abonnements.</AlertTitle>
-          <AlertDescription>
-            <Button size="sm" outline onClick={() => void list.refetch()}>
-              Réessayer
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <LoadError error={list.error} onRetry={() => list.refetch()} />
       )}
 
       {empty && (

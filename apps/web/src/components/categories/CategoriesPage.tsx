@@ -7,10 +7,10 @@ import type { ReactNode } from 'react'
 import type { CategoryDto, TransactionKind } from '#/api/types.gen'
 import { KIND_GROUP_LABELS, TRANSACTION_KINDS } from '#/components/shared'
 import { categoriesQuery } from '#/lib/queries'
+import { LoadError } from '#/components/errors'
 import { AddCategorySheet } from './AddCategorySheet'
 import { CategoryRow } from './CategoryRow'
 import { DeleteCategoryDialog } from './DeleteCategoryDialog'
-import { categoryErrorMessage } from './errors'
 
 function CategoryList({
   label,
@@ -150,9 +150,10 @@ export function CategoriesPage() {
         </div>
       )}
       {categories.isError && (
-        <p role="alert" className="text-destructive text-sm">
-          {categoryErrorMessage(categories.error)}
-        </p>
+        <LoadError
+          error={categories.error}
+          onRetry={() => categories.refetch()}
+        />
       )}
 
       {/* One column on every screen (the owner's rule, #540). */}

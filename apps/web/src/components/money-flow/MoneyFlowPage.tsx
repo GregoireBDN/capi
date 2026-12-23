@@ -1,10 +1,11 @@
-import { Alert, AlertTitle, Button, EmptyState, Skeleton } from '@capi/ui'
+import { EmptyState, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { WaypointsIcon } from 'lucide-react'
 import type { MoneyFlowDto } from '#/api/types.gen'
 import { PageHeader, PageTile } from '#/components/app-shell'
 import { MonthTitleKeys, MonthTitleLabel } from '#/components/month'
 import { ROUTES } from '#/lib/routes'
+import { LoadError } from '#/components/errors'
 import { MonthFlowCards } from './FlowCards'
 import { moneyFlowQuery } from './queries'
 
@@ -45,18 +46,16 @@ export function FlowState({
   query,
   children,
 }: {
-  query: { isError: boolean; data?: MoneyFlowDto; refetch: () => unknown }
+  query: {
+    isError: boolean
+    error: unknown
+    data?: MoneyFlowDto
+    refetch: () => unknown
+  }
   children: React.ReactNode
 }) {
   if (query.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Impossible de charger le mois.</AlertTitle>
-        <Button size="sm" outline onClick={() => void query.refetch()}>
-          Réessayer
-        </Button>
-      </Alert>
-    )
+    return <LoadError error={query.error} onRetry={() => query.refetch()} />
   }
   if (!query.data) return <Skeleton className="rounded-card h-96" />
   if (query.data.sources.length === 0) {

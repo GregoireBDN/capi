@@ -1,12 +1,6 @@
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-  Button,
-  EmptyState,
-} from '@capi/ui'
+import { Button } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import {
   BanknoteIcon,
   ClipboardPasteIcon,
@@ -17,7 +11,6 @@ import {
   ReceiptIcon,
   RefreshCwIcon,
   ArrowDownUpIcon,
-  SearchXIcon,
 } from 'lucide-react'
 import { useState } from 'react'
 import type {
@@ -38,7 +31,6 @@ import {
 } from '#/components/crypto'
 import { ManualTransactionSheet } from '#/components/expenses'
 import { formatShortDay } from '#/lib/period'
-import { ApiRequestError } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
 import {
   accountBackLink,
@@ -68,6 +60,7 @@ import {
   PriceSheet,
   usePositions,
 } from '#/components/positions'
+import { LoadError } from '#/components/errors'
 import { ValueChart } from './ValueChart'
 import { accountValueHistory } from './account-value-history'
 import { PageSkeleton } from './PageSkeleton'
@@ -146,32 +139,21 @@ export function AccountDetailPage({
 
   const error = account.error ?? performance.error
   if (error || !account.data || !performance.data) {
-    // 400: not an account id at all.
-    const notFound =
-      error instanceof ApiRequestError &&
-      (error.status === 404 || error.status === 400)
     return (
       <div>
         <PageBack back={back} className="mb-3" />
-        {notFound ? (
-          <EmptyState icon={<SearchXIcon />} title="Compte introuvable" />
-        ) : (
-          <Alert variant="destructive">
-            <AlertTitle>Impossible de charger le compte.</AlertTitle>
-            <AlertDescription>
-              <Button
-                size="sm"
-                outline
-                onClick={() => {
-                  void account.refetch()
-                  void performance.refetch()
-                }}
-              >
-                Réessayer
-              </Button>
-            </AlertDescription>
-          </Alert>
-        )}
+        <LoadError
+          error={error}
+          onRetry={() =>
+            Promise.all([account.refetch(), performance.refetch()])
+          }
+          goneTitle="Compte introuvable"
+          fallback={
+            <Button asChild size="lg">
+              <Link to={ROUTES.accounts}>Mes comptes</Link>
+            </Button>
+          }
+        />
       </div>
     )
   }

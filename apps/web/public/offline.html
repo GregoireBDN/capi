@@ -9,36 +9,34 @@
     <meta name="robots" content="noindex" />
     <meta
       name="theme-color"
-      content="#f4f7fc"
+      content="#eef1f6"
       media="(prefers-color-scheme: light)"
     />
     <meta
       name="theme-color"
-      content="#090c1a"
+      content="#0b0d14"
       media="(prefers-color-scheme: dark)"
     />
     <title>Hors ligne · Capi</title>
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <!--
       Served by the service worker when a page cannot be reached. Static on
-      purpose: no data, no external resources (only the precached logo).
+      purpose: no data, no external resources (only the precached illustration).
     -->
     <style>
       :root {
         color-scheme: light dark;
-        --bg: #f4f7fc;
-        --fg: #2a1d12;
-        --muted: #5f5a55;
+        --bg: #eef1f6;
+        --fg: #14161c;
         --primary: #2f63e1;
         --primary-fg: #fafafa;
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --bg: #090c1a;
-          --fg: #eef0f6;
-          --muted: #a3a8b8;
-          --primary: #00bce0;
-          --primary-fg: #090c1a;
+          --bg: #0b0d14;
+          --fg: #eef0f5;
+          --primary: #5b8cff;
+          --primary-fg: #0b0d14;
         }
       }
       * {
@@ -67,18 +65,15 @@
         max-width: 22rem;
       }
       img {
-        width: 4rem;
-        height: 4rem;
+        width: 100%;
+        max-width: 15rem;
+        height: 10rem;
+        object-fit: contain;
       }
       h1 {
-        margin: 1.25rem 0 0.5rem;
+        margin: 1.25rem 0 1.5rem;
         font-size: 1.375rem;
         letter-spacing: -0.01em;
-      }
-      p {
-        margin: 0 0 1.5rem;
-        color: var(--muted);
-        line-height: 1.5;
       }
       button {
         appearance: none;
@@ -101,13 +96,12 @@
     <main>
       <picture>
         <source
-          srcset="/brand/capi-mark-clair.svg"
+          srcset="/errors/offline-dark.svg"
           media="(prefers-color-scheme: dark)"
         />
-        <img src="/brand/capi-mark.svg" alt="" />
+        <img src="/errors/offline.svg" alt="" />
       </picture>
       <h1>Hors ligne</h1>
-      <p>Reconnectez-vous pour voir vos finances.</p>
       <button type="button" id="retry">Réessayer</button>
     </main>
     <script>

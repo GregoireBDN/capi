@@ -1,4 +1,4 @@
-import { Button, Card, CardContent, Meter, Skeleton } from '@capi/ui'
+import { Meter, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
@@ -24,6 +24,7 @@ import {
 import { SectionTitle } from '#/components/shared'
 import { formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
+import { LoadError } from '#/components/errors'
 import { cushionMonths, cushionSpan } from './format'
 import { PlanHead } from './PlanHead'
 import { ReservesEmpty } from './ReservesEmpty'
@@ -86,19 +87,7 @@ export function ReservesPage() {
 
       {plan.isPending && <Skeleton className="h-80 rounded-2xl" />}
       {plan.isError && !data && (
-        <Card>
-          <CardContent className="flex items-center justify-between gap-3">
-            <span>Impossible de charger les réserves.</span>
-            <Button
-              outline
-              variant="secondary"
-              size="sm"
-              onClick={() => void plan.refetch()}
-            >
-              Réessayer
-            </Button>
-          </CardContent>
-        </Card>
+        <LoadError error={plan.error} onRetry={() => plan.refetch()} />
       )}
 
       {data && data.reserves.length === 0 && (

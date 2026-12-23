@@ -1,12 +1,5 @@
 import { PageHeader, PageTile } from '#/components/app-shell'
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-  Button,
-  Skeleton,
-  EmptyState,
-} from '@capi/ui'
+import { Button, Skeleton, EmptyState } from '@capi/ui'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { ChartPieIcon, PlusIcon, SparklesIcon, TargetIcon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -39,6 +32,7 @@ import {
   StartSharedBudgetSheet,
   sharedMonthQuery,
 } from '#/components/shared-budget'
+import { LoadError } from '#/components/errors'
 
 interface BudgetPageProps {
   /** Month from the URL; the current month when absent. */
@@ -201,14 +195,7 @@ export function BudgetPage({
       {budget.isPending && <PageSkeleton />}
 
       {budget.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Impossible de charger le budget.</AlertTitle>
-          <AlertDescription>
-            <Button size="sm" outline onClick={() => void budget.refetch()}>
-              Réessayer
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <LoadError error={budget.error} onRetry={() => budget.refetch()} />
       )}
 
       {empty && (

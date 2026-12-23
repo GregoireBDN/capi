@@ -1,8 +1,5 @@
 import { SharedBudgetsCardIfOn } from '#/components/shared-budget'
 import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
   Button,
   ConfirmDialog,
   Label,
@@ -36,6 +33,7 @@ import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 import { MoneyFlowLink } from '#/components/money-flow'
 import { formatMonth } from '#/lib/calendar'
 import { useModules } from '#/lib/modules'
+import { LoadError } from '#/components/errors'
 import { MonthBudget, TopCategories } from './MonthAnswer'
 import { SavingsGap } from './SavingsGap'
 import { useFixesLeft, MonthFixes } from './MonthFixes'
@@ -171,14 +169,7 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
       {review.isPending && <PageSkeleton />}
 
       {review.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Impossible de charger le bilan du mois.</AlertTitle>
-          <AlertDescription>
-            <Button size="sm" outline onClick={() => void review.refetch()}>
-              Réessayer
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <LoadError error={review.error} onRetry={() => review.refetch()} />
       )}
 
       {data && report && (
