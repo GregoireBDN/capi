@@ -3,6 +3,7 @@ import { CheckIcon, HourglassIcon } from 'lucide-react'
 import type { AccountType, ImportSummaryDto } from '#/api'
 import { currentDay } from '#/lib/calendar'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
+import { BalanceGaps } from './BalanceGaps'
 import { formatShortDay } from './format'
 import { coverageMonths } from './import-coverage'
 import { ImportedMonths, missingMonths } from './ImportedMonths'
@@ -57,6 +58,7 @@ export function ImportAccountCard({
         onClick={onOpen}
       />
       <ImportedMonths months={months} />
+      <BalanceGaps group={group} today={today} />
     </Card>
   )
 }

@@ -354,11 +354,11 @@ const SCENARIOS: Array<Scenario> = [
     },
   },
   // « Plus d’informations » (#447), then one of its screens: the values
-  // (#420) of an investment and a bank account's imports.
+  // (#420) of an investment and a bank account's statement balances.
   ...(
     [
       ['life_insurance', 'Historique des valeurs'],
-      ['checking', 'Imports'],
+      ['checking', 'Soldes de relevés'],
     ] as const
   ).map(([type, label]) => ({
     name: `account-${type}-details`,
@@ -372,6 +372,25 @@ const SCENARIOS: Array<Scenario> = [
         .getByRole('button', { name: new RegExp(`^${label}`) })
         .click()
       await page.getByRole('dialog', { name: label }).waitFor()
+    },
+  })),
+  // The rows that go to a page (#1277), opened on the account.
+  ...(
+    [
+      ['Relevés', '/import'],
+      ['Abonnements', '/subscriptions'],
+    ] as const
+  ).map(([label, path]) => ({
+    name: `account-checking${path.replace('/', '-')}`,
+    path: '/accounts',
+    account: 'checking',
+    step: async (page: Page) => {
+      await page
+        .getByRole('region', { name: 'Plus d’informations' })
+        .getByRole('link', { name: new RegExp(`^${label}`) })
+        .click()
+      await page.waitForURL(`**${path}?account=*`)
+      await page.getByRole('heading', { level: 1, name: label }).waitFor()
     },
   })),
   // A wallet crypto account has its own page body (#269, #294).
