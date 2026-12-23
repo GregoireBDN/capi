@@ -55,6 +55,15 @@ On Relevés (`components/bank-connections/`), the owner's « Carte banque en hau
 - **The way back** (`/import/bank`, outside the signed-in layout) sends `state` and `code` once, then opens the bank's panel. A phone may come back in its browser rather than in the installed app: signed out there, the user signs in and comes back to the same address (`safeReturnPath`), and the installed app shows the bank when it is looked at again.
 - **Demo bank** (`demo/demo-bank.connector.ts`): staging and previews (the `_staging` database named by `DEMO_STAGING_DATABASE`, `isDemoDatabase`) get a made-up provider that asks nothing and sends straight back, and a demo connection that ends 5 days after the seed. Never on `finances`.
 
+## A consent about to end (#1315)
+
+`consentsToRenew` lists the consents that end within 7 days (Europe/Paris) or are over, only those that feed an account not archived: nothing stops when another one ends. Two things read it, so they never disagree:
+
+- **« À faire »** (`bank_consent`), one line per connection with its bank and last day, until renewed or ended by the user. It opens Relevés.
+- **The notification** « Connexion à la banque » (`notifications/alerts/bank-consent-alerts.ts`, on by default, on the phone): once a week before, once when over. A consent that runs out during the day is told the next morning; one the provider says is over, at the next check. The text says when, never which bank or account. Renewed while it waits for the quiet hours or the digest, it is dropped.
+
+Capi never renews by itself: the bank requires the user.
+
 ## Changing provider
 
 A new adapter that passes `testing/bank-connector-contract.ts`, its key in `bank-connections.config.ts`, a new consent, then the feed moved. Both run side by side meanwhile. No migration: `provider` is any adapter's id.
