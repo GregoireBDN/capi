@@ -6,10 +6,10 @@ import type {
   TransactionDto,
   TransactionKind,
 } from '#/api/types.gen'
-import { plural } from '#/lib/plural'
+import { plural } from '@capi/shared/plural'
 import { CategoryPickerSheet } from '#/components/categories'
 import type { BulkChanges } from './changes'
-import { KIND_LABELS, TRANSACTION_KINDS } from '#/components/shared'
+import { KIND_LABELS, TRANSACTION_KINDS } from '@capi/shared/transaction-labels'
 
 interface BulkActionsBarProps {
   selected: readonly TransactionDto[]

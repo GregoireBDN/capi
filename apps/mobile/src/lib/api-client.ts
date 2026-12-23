@@ -1,16 +1,23 @@
 import { Platform } from 'react-native'
 import { client } from '#/api/client.gen'
+import { createCookieJar } from './cookie-jar'
+import type { CookieJar } from './cookie-jar'
+import { keptSession } from './device'
 import { ApiError, createSessionFetch } from './session-fetch'
 
 /**
  * Capi's API as the web app uses it, unchanged: the same routes on the web
- * origin (its proxy forwards `/api`) and the same session cookies, kept by
- * the phone. Staging (demo data) unless `EXPO_PUBLIC_API_URL` says otherwise.
+ * origin (its proxy forwards `/api`) and the same session cookies, kept in
+ * the phone's Keychain (`cookie-jar.ts`). Staging (demo data) unless `EXPO_PUBLIC_API_URL` says otherwise.
  */
-const ORIGIN =
+export const ORIGIN =
   Platform.OS === 'web'
     ? ''
     : (process.env.EXPO_PUBLIC_API_URL ?? 'https://capi-staging.gbodin.cloud')
+
+/** The session on this phone; the browser build leaves it to the browser. */
+export const jar: CookieJar | undefined =
+  Platform.OS === 'web' ? undefined : createCookieJar(keptSession(ORIGIN))
 
 // Import this file before any API call (`queries.ts` does).
 client.setConfig({
@@ -20,9 +27,17 @@ client.setConfig({
   fetch: createSessionFetch(
     (input, init) => fetch(input, init),
     `${ORIGIN}/api/auth/refresh`,
+    jar,
   ) as typeof fetch,
 })
 
 client.interceptors.error.use((error, response) =>
-  error instanceof ApiError ? error : new ApiError(response?.status ?? 0),
+  error instanceof ApiError
+    ? error
+    : new ApiError(
+        response?.status ?? 0,
+        undefined,
+        error,
+        Number(response?.headers.get('retry-after')) || null,
+      ),
 )

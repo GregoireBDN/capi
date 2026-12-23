@@ -2,7 +2,7 @@ import { SplitBar } from '@capi/ui'
 import { CheckIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { EnvelopeDetailDto, EnvelopeEstimateDto } from '#/api/types.gen'
-import { formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 import { EnvelopeTalkBar } from './EnvelopeTalkBar'
 
 /** What an itemised envelope already counts: paid (any way) + held. */

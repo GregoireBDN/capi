@@ -1,6 +1,6 @@
 import { CheckIcon, PiggyBankIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 
 type TalkPart = {
   key: string

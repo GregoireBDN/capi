@@ -1,4 +1,4 @@
-import { parseAmountToCents } from '#/components/amount'
+import { parseAmountToCents } from '@capi/shared/amounts'
 
 export interface DividendErrors {
   paidOn?: string

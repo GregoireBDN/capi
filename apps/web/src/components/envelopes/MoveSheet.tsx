@@ -2,12 +2,9 @@ import { Button, Field, FieldError, FieldLabel } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
-import {
-  AmountField,
-  centsToInput,
-  parseEurosToCents,
-} from '#/components/amount'
-import { formatCents } from '#/lib/money'
+import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
+import { AmountField } from '#/components/amount'
+import { formatCents } from '@capi/shared/money'
 import { ChoiceList } from './ChoiceList'
 import { EnvelopeAvatar, FreeAvatar } from './EnvelopeAvatar'
 import { EnvelopeSheet } from './EnvelopeSheet'

@@ -63,7 +63,7 @@ export interface ItemDtoInput {
   /** Its prepaid payments, oldest first (none for an item charged per period). */
   payments: readonly PrepaidPayment[]
   /** Its series' transactions, when any are still there. */
-  group: TransactionGroup | undefined
+  group: Pick<TransactionGroup, 'occurrences'> | undefined
   /** The day its account's statements go up to. */
   asOf: string
   today: string

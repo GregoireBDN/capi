@@ -6,10 +6,11 @@ import type {
   CategorizationRulePreviewDto,
   CategoryDto,
 } from '#/api/types.gen'
-import { displayLabel, SectionTitle } from '#/components/shared'
+import { displayLabel } from '@capi/shared/transaction-labels'
+import { SectionTitle } from '#/components/shared'
 import { Amount } from '#/components/transactions'
-import { formatCalendarDate } from '#/lib/money'
-import { plural } from '#/lib/plural'
+import { formatCalendarDate } from '@capi/shared/money'
+import { plural } from '@capi/shared/plural'
 import type { RuleEditor } from './use-rule-editor'
 
 /** Rows shown before « Voir tout », so « Avancé » below stays near. */

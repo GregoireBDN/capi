@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
-import { isMonth } from '#/lib/calendar'
+import { isMonth } from '@capi/shared/calendar'
 import { ROUTES } from '#/lib/routes'
 
 /** `?month=` of old links, accepted and dropped. */

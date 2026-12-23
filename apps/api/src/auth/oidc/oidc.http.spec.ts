@@ -317,6 +317,77 @@ describe.skipIf(!process.env.DATABASE_URL)('Sign in with Google (HTTP)', () => {
       })
     })
 
+    describe('from the phone app (#1332)', () => {
+      const verifier = 'v'.repeat(43)
+      const app = createHash('sha256').update(verifier).digest('base64url')
+
+      /** Google said yes: the address the app comes back with. */
+      async function comeBack(query = 'code=good-code') {
+        const start = await call(
+          'GET',
+          `/api/auth/oidc/google/start?app=${app}`,
+        )
+        const url = new URL(start.headers.location as string)
+        google.nonce = url.searchParams.get('nonce')!
+        const res = await back(
+          lastCookie(start, 'oidc_flow')!,
+          `${query}&state=${url.searchParams.get('state')}`,
+        )
+        expect(lastCookie(res, 'oidc_step')).toBeUndefined()
+        return new URL(res.headers.location as string)
+      }
+
+      const open = (payload: object, cookie?: string) =>
+        call('POST', '/api/auth/oidc/password', {
+          cookie,
+          payload: { password: PASSWORD, ...payload },
+        })
+
+      it('opens with the step, the secret it kept and the password', async () => {
+        await withUser(async ({ id, tx }) => {
+          await linkDirectly(tx, id)
+          const landing = await comeBack()
+          expect(landing.href).toMatch(/^capi:\/\/connexion\?etape=/)
+          const step = landing.searchParams.get('etape')!
+          const res = await open({ step, verifier })
+          expect(res.statusCode, res.body).toBe(200)
+          expect(lastCookie(res, 'token')).toBeTruthy()
+          expect((await open({ step, verifier })).statusCode).toBe(401)
+        })
+      })
+
+      it('refuses a step taken by another app: no secret, or not its own', async () => {
+        await withUser(async ({ id, tx }) => {
+          await linkDirectly(tx, id)
+          const step = (await comeBack()).searchParams.get('etape')!
+          for (const res of [
+            await open({ step }),
+            await open({ step, verifier: 'w'.repeat(43) }),
+            await open({}, `oidc_step=${step}`),
+          ]) {
+            expect(res.statusCode).toBe(401)
+            expect(lastCookie(res, 'token')).toBeUndefined()
+          }
+        })
+      })
+
+      it('comes back to the app without a step when Google has nothing', async () => {
+        await withUser(async () => {
+          expect((await comeBack()).href).toBe(
+            'capi://connexion?google=inconnu',
+          )
+          expect((await comeBack('error=access_denied')).href).toBe(
+            'capi://connexion?google=erreur',
+          )
+        })
+      })
+
+      it('refuses anything but a SHA-256 to start with', async () => {
+        const res = await call('GET', '/api/auth/oidc/google/start?app=short')
+        expect(res.statusCode).toBe(400)
+      })
+    })
+
     it('refuses the password step without Google first', async () => {
       await withUser(async () => {
         const res = await call('POST', '/api/auth/oidc/password', {

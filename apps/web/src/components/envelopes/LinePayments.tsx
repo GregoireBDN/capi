@@ -5,8 +5,8 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { transactionsControllerList } from '#/api'
 import type { EnvelopeDetailDto, EstimateLineDto } from '#/api/types.gen'
-import { formatShortDay } from '#/lib/period'
-import { formatWholeEuros } from '#/lib/money'
+import { formatShortDay } from '@capi/shared/period'
+import { formatWholeEuros } from '@capi/shared/money'
 import { unwrap } from '#/lib/queries'
 import {
   afterEnvelopesChanged,

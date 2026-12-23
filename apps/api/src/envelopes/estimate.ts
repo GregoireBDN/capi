@@ -1,6 +1,7 @@
 import { asc, desc, eq, inArray, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type * as schema from '#/database/schema'
+import { blankInJob } from '#/database/schema/encrypted'
 import {
   envelopeBudgetLinesTable,
   envelopeLinePaymentsTable,
@@ -95,7 +96,7 @@ export function storedLines(
     .select({
       id: lines.id,
       envelopeId: lines.envelopeId,
-      label: lines.label,
+      label: blankInJob(lines.label),
       icon: lines.icon,
       amountCents: lines.amountCents,
     })
@@ -121,8 +122,8 @@ export async function linePayments(
     .select({
       lineId: p.lineId,
       transactionId: t.id,
-      merchant: t.merchant,
-      rawLabel: t.rawLabel,
+      merchant: blankInJob(t.merchant),
+      rawLabel: blankInJob(t.rawLabel),
       bookingDate: t.bookingDate,
       paidCents:
         sql<number>`coalesce((select -sum(${l.amountCents}) from ${l} where ${l.id} = ${t.id} and ${l.kind} = 'expense'), 0)::bigint`.mapWith(

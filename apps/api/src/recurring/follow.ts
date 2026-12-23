@@ -29,6 +29,7 @@ import {
   merchantKeyIs,
   nameColumns,
 } from './recurring-text'
+import { keepSeriesRows } from './series-rows'
 import type { Executor } from './series-transactions'
 
 /**
@@ -198,6 +199,7 @@ export async function declarePrepaidIn(
     .set({ prepaidItemId: item.id })
     .where(eq(transactionsTable.id, expense.id))
   await attachRenewals(tx, item)
+  await keepSeriesRows(tx)
   return { itemId: item.id, previousStatus: existing ? existing.status : null }
 }
 
@@ -309,5 +311,7 @@ export async function followSeriesIn(
         .insert(recurringItemsTable)
         .values(await newFollowedItem(tx, expense, { dto, merchantKey }))
         .returning({ id: recurringItemsTable.id })
+  // A series made by hand: its rows are kept for the jobs (#1376).
+  await keepSeriesRows(tx)
   return { itemId: id, previousStatus: existing ? existing.status : null }
 }

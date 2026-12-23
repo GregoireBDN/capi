@@ -15,7 +15,7 @@ pnpm + Turborepo monorepo with five apps and three shared packages:
 - `apps/ui-docs` — Storybook v9 for the `@capi/ui` component library, port 6006
 - `apps/mcp` — `@capi/mcp`, local MCP server (stdio) for Claude Desktop / Claude Code, see MCP server below
 - `apps/mobile` — `@capi/mobile`, the Expo phone app being built (ADR 0015, [`docs/domain/mobile-app.md`](../domain/mobile-app.md))
-- `packages/shared` — `@capi/shared`, shared Zod schemas used by both apps
+- `packages/shared` — `@capi/shared`, what several apps use: Zod schemas, the module registry, and the [rules shared by the web and phone apps](#shared-rules-1329)
 - `packages/ui` — `@capi/ui`, the Radix + Tailwind component library consumed by `apps/web` and documented by `apps/ui-docs`
 - `packages/config-typescript` — shared TypeScript configs (`base.json`, `nestjs.json`, `react.json`)
 
@@ -89,7 +89,28 @@ File-based routing via TanStack Router — routes live in `apps/web/src/routes/`
 
 **UI components**: live in the shared `@capi/ui` package (`packages/ui/src/components/`), Radix UI primitives styled with Tailwind CSS v4. Import them from `@capi/ui`. Use the `cn()` helper (`@capi/ui/lib/utils`, clsx + tailwind-merge) for class merging. App-specific composite components stay under `apps/web/src/components/`.
 
-**Component folders in layers** (#975): no two folders of `src/components/` import each other, and no chain of them loops back (zero web cycles in `pnpm arch:report`). What many folders use sits low: `shared` (account type names and icons, transaction labels, the « À revoir » search, chips, `StateDisc`, the dashboard card header and its keys, `LegalLinks`), `amount` (amounts typed or read into cents, the amount keys), `dates` (calendar days in Europe/Paris), `account-core` (an account's queries, details, movements and `InvestmentSummary`, what the investment modules need without the account pages), `app-shell` (the page chrome: `PageHeader`, page actions, scrolling). Pages and modules sit above them, and on top `app-nav` (header, sidebar, tab bar, Menu, account menu, « + » sheet, month bar), which reads the pages' badges. Two ways up stay open where a lower folder shows a higher one: the transaction editor (`ManualTransactionSheet`, `expenses`) is handed to rows and pages by `TransactionEditorProvider` in `routes/_app.tsx` (`transactions/editor-slot.tsx`; a test that opens it wraps its tree in the provider), and a page receives a higher folder's block from its route as a prop (`TransactionsPage`'s `staleValues`). Method: the `capi-propre` skill.
+**Component folders in layers** (#975): no two folders of `src/components/` import each other, and no chain of them loops back (zero web cycles in `pnpm arch:report`). What many folders use sits low: `shared` (account type names and icons, the « À revoir » search, chips, `StateDisc`, the dashboard card header and its keys, `LegalLinks`), `amount` (the amount fields), `dates` (the strip of days), `account-core` (an account's queries, details, movements and `InvestmentSummary`, what the investment modules need without the account pages), `app-shell` (the page chrome: `PageHeader`, page actions, scrolling). Pages and modules sit above them, and on top `app-nav` (header, sidebar, tab bar, Menu, account menu, « + » sheet, month bar), which reads the pages' badges. Two ways up stay open where a lower folder shows a higher one: the transaction editor (`ManualTransactionSheet`, `expenses`) is handed to rows and pages by `TransactionEditorProvider` in `routes/_app.tsx` (`transactions/editor-slot.tsx`; a test that opens it wraps its tree in the provider), and a page receives a higher folder's block from its route as a prop (`TransactionsPage`'s `staleValues`). Method: the `capi-propre` skill.
+
+#### Shared rules (#1329)
+
+A rule both the web app and the phone app need has one source, a file of `packages/shared/src/` imported by its name (`@capi/shared/money`):
+
+| File                                        | Rules                                                                                   |
+| ------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `money`, `amount-text`                      | Cents as euros, whole, signed (« −12,50 € ») or compact; a calendar date                |
+| `amounts`                                   | Amounts typed or pasted, into integer cents and back                                    |
+| `calendar`, `days`, `durations`             | Today and this month in Europe/Paris, months and days named, moved and counted          |
+| `period`, `month-state`                     | How far a month's data goes and what it is compared with, in words                      |
+| `transaction-labels`, `transaction-changes` | A row's label and account, its day's total, how it reads after a change                 |
+| `categories`, `plural`, `discreet`          | Categories a picker offers, « 3 opérations », whether amounts are hidden (Mode discret) |
+| `password`, `proof-of-work`                 | What a new password must be, the text a proof of work is searched on                    |
+| `modules`                                   | The modules, and those the welcome screen offers                                        |
+
+- **Move, never copy**: a phone screen that needs a rule of `apps/web/src` moves its file there with its test, updates the web's imports in the same PR, and leaves no re-export behind. A hook, a component or a rule only one app needs stays in its app.
+- **Plain functions only**: no React, no DOM (`lib` has none, so the type check refuses it), no request, no storage, today given as an argument or read by `currentDay()`.
+- **No API types**: each app generates its own client, so a rule declares the few fields it reads (`MonthPeriod`, `EditableRow`) and the DTOs fit it.
+- **The iPhone's engine** (Hermes) lacks a few `Intl` options: no `signDisplay`, no compact notation, no `NumberFormat.formatToParts` ([list](https://github.com/facebook/hermes/blob/main/doc/IntlAPIs.md)). Write that part by hand and test it against `Intl`.
+- The API does not import these files (they are not compiled for it); it keeps its own `common/`.
 
 **Auth state**: client auth context in `apps/web/src/lib/auth-context.tsx`; theme via `apps/web/src/lib/use-theme.ts`.
 

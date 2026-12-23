@@ -1,5 +1,5 @@
 import type { PointerEvent } from 'react'
-import { formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 
 /** One point of the curve: its value and the words for its day. */
 export interface CurvePoint {

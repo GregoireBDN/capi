@@ -1,5 +1,5 @@
 import fastifyCookie from '@fastify/cookie'
-import { ValidationPipe } from '@nestjs/common'
+import { Logger, ValidationPipe } from '@nestjs/common'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import { Test } from '@nestjs/testing'
 import * as bcrypt from 'bcryptjs'
@@ -14,11 +14,19 @@ import {
   TextLockedError,
 } from '#/common/encryption/user-text'
 import { createFastifyAdapter } from '#/config/fastify-adapter'
+import { TodosService } from '#/dashboard/todos/todos.service'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
-import { addMonths } from '#/common/calendar'
+import { addDays, addMonths, parisToday } from '#/common/calendar'
 import { ExpectedChargesJob } from '#/recurring/expected-charges.job'
+import { ForecastService } from '#/forecast'
 import { RecurringService } from '#/recurring/recurring.service'
+import { switchEveryModuleOn } from '#/database/request-scope/module-switches'
+import { AlertsService } from '#/notifications/alerts/alerts.service'
+import { SubscriptionAlerts } from '#/notifications/alerts/subscription-alerts'
+import type { ReminderContext } from '#/notifications/notification-hooks'
+import { NotificationsService } from '#/notifications/notifications.service'
+import { ContactChargesJob } from '#/owed/contact-charges.job'
 import { bankRows } from '#/transactions/testing/bank-rows'
 import { acceptedTerms, usersTable } from '#/user/user.schema'
 
@@ -309,6 +317,565 @@ describe.skipIf(!process.env.DATABASE_URL)(
             database.db.update(schema.recurringItemsTable).set({ notes: 'X' }),
           ),
         ).rejects.toBeInstanceOf(TextLockedError)
+      })
+    })
+
+    /**
+     * A last month to close with a bank row to review, a budget with a note,
+     * an investment without a recent value, a contact's open share and every
+     * « À faire » reminder on: a text under the key at each step.
+     */
+    async function thingsToDo({ tx, accountId }: Owner) {
+      await switchEveryModuleOn(tx)
+      const [category] = await tx
+        .insert(schema.categoriesTable)
+        .values({ slug: 'job_todo', name: 'Courses', kind: 'expense' })
+        .returning()
+      const [pea] = await tx
+        .insert(schema.accountsTable)
+        .values({ name: 'PEA test', type: 'brokerage' })
+        .returning()
+      await tx.insert(schema.balanceSnapshotsTable).values({
+        accountId: pea.id,
+        date: '2026-08-31',
+        valueCents: 100_000,
+        note: NOTE,
+      })
+      await tx.insert(schema.transactionsTable).values(
+        await bankRows(tx, [
+          {
+            accountId,
+            bookingDate: '2026-11-10',
+            amountCents: -2_500,
+            rawLabel: LABEL,
+            kind: 'expense' as const,
+            needsReview: true,
+            dedupeHash: 'job-todo-1',
+          },
+        ]),
+      )
+      await tx.insert(schema.budgetsTable).values({
+        categoryId: category.id,
+        effectiveFrom: '2026-11-01',
+        monthlyTargetCents: 30_000,
+        note: NOTE,
+      })
+      const [contact] = await tx
+        .insert(schema.contactsTable)
+        .values({ name: 'Camille Fictive', matchLabels: ['CAMILLE'] })
+        .returning()
+      await tx.insert(schema.notificationSettingsTable).values(
+        (['prepare_budget', 'to_review', 'investment_values'] as const).map(
+          (kind) => ({
+            kind,
+            enabled: true,
+            channel: 'push' as const,
+            ...(kind === 'to_review'
+              ? {}
+              : { remindAtMinute: 600, remindDays: 127 }),
+          }),
+        ),
+      )
+      return { categoryId: category.id, contactId: contact.id }
+    }
+
+    /** The kinds a run of the reminders sends, as the job, the user away. */
+    async function remindersSent(owner: Owner, now: Date) {
+      const service = app.get(NotificationsService)
+      const notify = vi.spyOn(service, 'notify')
+      const warn = vi.spyOn(Logger.prototype, 'warn')
+      try {
+        await app
+          .get(DatabaseService)
+          .asOwner(owner.id, () => service.runReminders(now))
+        expect(warn).not.toHaveBeenCalled()
+        return notify.mock.calls.map(([kind]) => kind).sort()
+      } finally {
+        notify.mockRestore()
+        warn.mockRestore()
+      }
+    }
+
+    // A Saturday at 19 h in Paris: every reminder's time has come.
+    const SATURDAY = new Date('2026-12-05T18:00:00Z')
+
+    it('the « À faire » reminders go for a moved user (#1368)', async () => {
+      await asOwner(async (owner) => {
+        await thingsToDo(owner)
+        const cookie = cookieOf(await login())
+        await call('GET', '/api/transactions', { cookie })
+        expect((await keysOf(owner.tx, owner.id)).movedAt).not.toBeNull()
+        const [stored] = await owner.tx.execute<{ note: string }>(
+          sql`select note from budgets`,
+        )
+        expect(stored.note).toMatch(/^ut:v1:/)
+
+        expect(await remindersSent(owner, SATURDAY)).toEqual([
+          'close_month',
+          'investment_values',
+          'statement_to_import',
+          'to_review',
+        ])
+
+        // Closed, and no budget in effect: it is the budget's turn.
+        const closed = await call('POST', '/api/month-close/2026-11/close', {
+          cookie,
+        })
+        expect(closed.statusCode, closed.body).toBe(200)
+        await owner.tx.update(schema.budgetsTable).set({
+          monthlyTargetCents: null,
+        })
+        const sunday = new Date('2026-12-06T18:00:00Z')
+        expect(await remindersSent(owner, sunday)).toEqual(['prepare_budget'])
+      })
+    })
+
+    it("a job writes a contact's monthly charge for a moved user (#1368)", async () => {
+      await asOwner(async (owner) => {
+        const { categoryId, contactId } = await thingsToDo(owner)
+        await owner.tx.insert(schema.contactChargesTable).values({
+          contactId,
+          categoryId,
+          name: NAME,
+          billCents: 3_000,
+          partCents: 1_500,
+          dayOfMonth: 20,
+          startsOn: '2026-12-20',
+        })
+        // The sweep leaves copies of the name for the job.
+        await call('GET', '/api/transactions', {
+          cookie: cookieOf(await login()),
+        })
+        const written = await app
+          .get(ContactChargesJob)
+          .run(new Date('2027-02-01T09:00:00Z'))
+        expect(written).toBe(2)
+      })
+    })
+
+    /**
+     * What each alert of #725 looks at, with a text under the key beside
+     * it: two budgets (one over, one nearly), a confirmed subscription whose
+     * charge of December 5 (written by the detection) did not come by the
+     * 11th, a suggested one, a prepaid plan to
+     * renew in January, an envelope filled and one due, and every kind on.
+     */
+    async function thingsToTell(owner: Owner) {
+      const { tx, accountId } = owner
+      await switchEveryModuleOn(tx)
+      const [food, outings] = await tx
+        .insert(schema.categoriesTable)
+        .values([
+          { slug: 'job_food', name: 'Courses', kind: 'expense' },
+          { slug: 'job_outings', name: 'Sorties', kind: 'expense' },
+        ])
+        .returning()
+      const categoryId = food.id
+      await tx.insert(schema.budgetsTable).values(
+        [
+          { categoryId, monthlyTargetCents: 30_000 },
+          { categoryId: outings.id, monthlyTargetCents: 40_000 },
+        ].map((budget) => ({
+          ...budget,
+          effectiveFrom: '2026-11-01',
+          note: NOTE,
+        })),
+      )
+      await subscription(owner)
+      await tx
+        .update(schema.recurringItemsTable)
+        .set({ categoryId: outings.id })
+      const spent = (
+        bookingDate: string,
+        amountCents: number,
+        category: string | null,
+        dedupeHash: string,
+      ) => ({
+        accountId,
+        bookingDate,
+        amountCents,
+        rawLabel: 'CARTE MAGASINFAKEZ',
+        kind: 'expense' as const,
+        categoryId: category,
+        dedupeHash,
+      })
+      const [plan] = await tx
+        .insert(schema.transactionsTable)
+        .values(
+          await bankRows(tx, [
+            spent('2026-12-03', -35_000, categoryId, 'job-alert-1'),
+            spent('2026-12-11', -33_000, outings.id, 'job-alert-2'),
+            {
+              ...spent('2026-01-02', -12_000, null, 'job-alert-3'),
+              rawLabel: 'CARTE ASSURFAKEZ ANNUEL',
+            },
+            ...Array.from({ length: 5 }, (_, i) => ({
+              ...spent(
+                addMonths('2026-12-08', i - 4),
+                -2_099,
+                null,
+                `job-alert-series-${i}`,
+              ),
+              rawLabel: 'PRLV SEPA SALLEFAKEZ MENSUEL',
+            })),
+          ]),
+        )
+        .returning({ id: schema.transactionsTable.id })
+        .then((rows) => [rows[2]])
+      const recurring = new RecurringService({ db: tx } as never)
+      await recurring.declarePrepaid({ transactionId: plan.id, termMonths: 12 })
+      await recurring.detect('2026-12-11')
+      const [filled, due] = await tx
+        .insert(schema.envelopesTable)
+        .values([
+          { name: 'Vacances', targetCents: 10_000 },
+          { name: 'Cadeaux', targetCents: 50_000, dueDate: '2026-12-20' },
+        ])
+        .returning({ id: schema.envelopesTable.id })
+      await tx.insert(schema.envelopeMovementsTable).values(
+        [filled, due].map((envelope) => ({
+          envelopeId: envelope.id,
+          accountId,
+          amountCents: 10_000,
+          onDate: '2026-12-01',
+          reason: 'start' as const,
+          note: NOTE,
+        })),
+      )
+      await tx
+        .insert(schema.notificationSettingsTable)
+        .values(
+          (
+            [
+              'budget_almost_reached',
+              'ahead_of_month',
+              'envelope_filled',
+              'envelope_due',
+              'expected_not_arrived',
+              'subscription_detected',
+            ] as const
+          ).map((kind) => ({ kind, enabled: true, channel: 'push' as const })),
+        )
+    }
+
+    /** The kinds a run of the alerts tells, as the job, the user away. */
+    async function alertsTold(owner: Owner, now: Date) {
+      const notify = vi.spyOn(app.get(NotificationsService), 'notify')
+      const warn = vi.spyOn(Logger.prototype, 'warn')
+      try {
+        await app
+          .get(DatabaseService)
+          .asOwner(owner.id, () => app.get(AlertsService).check(now))
+        expect(warn).not.toHaveBeenCalled()
+        return notify.mock.calls
+          .map(([kind, message]) => `${kind}: ${message.body}`)
+          .sort()
+      } finally {
+        notify.mockRestore()
+        warn.mockRestore()
+      }
+    }
+
+    const DECEMBER_12 = new Date('2026-12-12T09:00:00Z')
+
+    it('the budget and subscription alerts go for a moved user (#1373)', async () => {
+      await asOwner(async (owner) => {
+        await thingsToTell(owner)
+        const cookie = cookieOf(await login())
+        await call('GET', '/api/transactions', { cookie })
+        expect((await keysOf(owner.tx, owner.id)).movedAt).not.toBeNull()
+        const [stored] = await owner.tx.execute<{ name: string }>(
+          sql`select name from envelopes limit 1`,
+        )
+        expect(stored.name).toMatch(/^ut:v1:/)
+
+        // Told while the user was there, before the night's run.
+        await owner.tx
+          .insert(schema.notificationAlertsTable)
+          .values({ kind: 'month_end_below_threshold', subject: '2026-12' })
+
+        // Names of categories only: an envelope's is under the key.
+        expect(await alertsTold(owner, DECEMBER_12)).toEqual([
+          'ahead_of_month: Tu dépenses plus vite que le mois',
+          'budget_almost_reached: Sorties : budget presque atteint',
+          'budget_over: Budget Courses dépassé',
+          'envelope_due: Une enveloppe : il reste 8 jours',
+          'envelope_filled: Une enveloppe a atteint son objectif',
+          'expected_not_arrived: Sorties : pas encore passé',
+          'prepaid_renewal: Un renouvellement dans 21 j',
+          'subscription_detected: Un abonnement détecté',
+        ])
+        // Told once: the end of the month still under the threshold (0 €,
+        // nothing came in) is not told again, nor forgotten.
+        expect(await alertsTold(owner, DECEMBER_12)).toEqual([])
+        const kept = await owner.tx
+          .select({ subject: schema.notificationAlertsTable.subject })
+          .from(schema.notificationAlertsTable)
+          .where(
+            eq(
+              schema.notificationAlertsTable.kind,
+              'month_end_below_threshold',
+            ),
+          )
+        expect(kept).toEqual([{ subject: '2026-12' }])
+
+        const evening = await app
+          .get(DatabaseService)
+          .asOwner(owner.id, () =>
+            app
+              .get(SubscriptionAlerts)
+              .debitTomorrow({ today: '2027-01-04' } as ReminderContext),
+          )
+        // After the charge of December 5, as the subscription's page says.
+        expect(evening).toMatchObject({
+          occurrence: '2027-01-05',
+          message: { body: 'Demain : Sorties' },
+        })
+      })
+    })
+
+    it('« Remboursements à lier » goes for a moved user, from what « À faire » kept (#1374)', async () => {
+      await asOwner(async (owner) => {
+        const { tx, accountId } = owner
+        const { contactId } = await thingsToDo(owner)
+        await tx.insert(schema.notificationSettingsTable).values({
+          kind: 'repayments_to_link',
+          enabled: true,
+          channel: 'push',
+        })
+        // A dinner shared with the contact, then their transfer of the
+        // share: « À faire » looks from the real today.
+        const today = parisToday()
+        const [dinner, transfer] = await tx
+          .insert(schema.transactionsTable)
+          .values(
+            await bankRows(tx, [
+              {
+                accountId,
+                bookingDate: addDays(today, -10),
+                amountCents: -9_000,
+                rawLabel: 'CARTE RESTOFAKEZ',
+                kind: 'expense' as const,
+                dedupeHash: 'job-repayment-1',
+              },
+              {
+                accountId,
+                bookingDate: addDays(today, -2),
+                amountCents: 3_000,
+                rawLabel: 'VIR SEPA CAMILLE FICTIVE',
+                kind: 'income' as const,
+                dedupeHash: 'job-repayment-2',
+              },
+            ]),
+          )
+          .returning({ id: schema.transactionsTable.id })
+        const [share] = await tx
+          .insert(schema.receivablesTable)
+          .values({
+            direction: 'owed_to_me',
+            transactionId: dinner.id,
+            contactId,
+            amountCents: 3_000,
+          })
+          .returning({ id: schema.receivablesTable.id })
+        const cookies = await login()
+        const cookie = cookieOf(cookies)
+        await call('GET', '/api/transactions', { cookie })
+        expect((await keysOf(tx, owner.id)).movedAt).not.toBeNull()
+
+        const database = app.get(DatabaseService)
+        const todos = app.get(TodosService)
+        /** The repayments a job counts, the user away. */
+        const counted = async (now: Date) => {
+          const list = await database.asOwner(owner.id, () =>
+            database.db.transaction(() => todos.forReminders(now)),
+          )
+          const todo = list.todos.find((t) => t.kind === 'repayment')
+          return todo?.kind === 'repayment' ? todo.count : 0
+        }
+        // 19 h or 20 h in Paris, on the next days: the digest's time.
+        const evening = (days: number) =>
+          new Date(`${addDays(today, days)}T18:00:00Z`)
+
+        // Nothing kept yet: the job cannot tell, and reads no label.
+        expect(await counted(evening(1))).toBe(0)
+
+        // The user reads « À faire »: the transfer's id is kept, no text.
+        const shown = await call('GET', '/api/dashboard/todos', { cookie })
+        expect(shown.statusCode, shown.body).toBe(200)
+        expect(shown.json().todos).toContainEqual(
+          expect.objectContaining({ kind: 'repayment', count: 1 }),
+        )
+        const kept = await tx.execute<{ row: string }>(
+          sql`select row_to_json(r)::text as row from repayments_to_link r`,
+        )
+        expect(kept).toHaveLength(1)
+        expect(kept[0].row).toContain(transfer.id)
+        expect(kept[0].row).not.toMatch(/camille|ut:v1:/i)
+
+        expect(await counted(evening(1))).toBe(1)
+        expect(await remindersSent(owner, evening(1))).toContain(
+          'repayments_to_link',
+        )
+
+        // A locked session lists none, and forgets nothing.
+        const locked = await call('GET', '/api/dashboard/todos', {
+          cookie: cookieOf(cookies, 'data_key'),
+        })
+        expect(locked.statusCode, locked.body).toBe(200)
+        expect(locked.json().todos).not.toContainEqual(
+          expect.objectContaining({ kind: 'repayment' }),
+        )
+        expect(await counted(evening(1))).toBe(1)
+
+        // Linked since: not counted, without another reading of « À faire ».
+        const linked = await call('POST', '/api/receivables/payments', {
+          cookie,
+          payload: {
+            transactionId: transfer.id,
+            items: [{ receivableId: share.id, amountCents: 3_000 }],
+          },
+        })
+        expect(linked.statusCode, linked.body).toBeLessThan(300)
+        expect(await counted(evening(2))).toBe(0)
+        expect(await remindersSent(owner, evening(2))).not.toContain(
+          'repayments_to_link',
+        )
+      })
+    })
+
+    /** `value` without the texts a job leaves blank. */
+    const withoutNames = (value: unknown): unknown =>
+      JSON.parse(
+        JSON.stringify(value, (key, field: unknown) =>
+          ['name', 'accountName', 'merchantKey', 'searchText'].includes(key)
+            ? undefined
+            : field,
+        ),
+      )
+
+    it('« Fin de mois sous le seuil » and « Prix changé » go for a moved user, from the rows kept (#1376)', async () => {
+      await asOwner(async (owner) => {
+        const { tx, accountId } = owner
+        await switchEveryModuleOn(tx)
+        // The real today: the forecast's and the subscriptions' pages read it.
+        const today = parisToday()
+        const yesterday = addDays(today, -1)
+        const row = (
+          bookingDate: string,
+          amountCents: number,
+          rawLabel: string,
+          dedupeHash: string,
+        ) => ({
+          accountId,
+          bookingDate,
+          amountCents,
+          rawLabel,
+          kind: (amountCents < 0 ? 'expense' : 'income') as 'expense',
+          dedupeHash,
+        })
+        // Six monthly charges up to yesterday, the last at a new price, and
+        // day-to-day spending in the months before.
+        await tx.insert(schema.transactionsTable).values(
+          await bankRows(tx, [
+            row(addMonths(yesterday, -6), 300_000, 'VIR SALAIREFAKEZ', 'p-in'),
+            ...Array.from({ length: 6 }, (_, i) =>
+              row(
+                addMonths(yesterday, i - 5),
+                i < 5 ? -1_099 : -1_299,
+                LABEL,
+                `p-series-${i}`,
+              ),
+            ),
+            ...Array.from({ length: 3 }, (_, i) =>
+              row(
+                addMonths(yesterday, -1 - i),
+                -30_000,
+                `CARTE ${['MAGASIN', 'EPICERIE', 'LIBRAIRIE'][i]}FAKEZ`,
+                `p-shop-${i}`,
+              ),
+            ),
+          ]),
+        )
+        await tx.insert(schema.notificationSettingsTable).values({
+          kind: 'month_end_below_threshold',
+          enabled: true,
+          channel: 'push',
+          thresholdCents: 5_000_000,
+        })
+
+        // The user's own requests: their texts move under their key, the
+        // detection reads the labels and keeps each row's item.
+        const cookie = cookieOf(await login())
+        await call('GET', '/api/transactions', { cookie })
+        expect((await keysOf(tx, owner.id)).movedAt).not.toBeNull()
+        const detect = await call('POST', '/api/recurring/detect', { cookie })
+        expect(detect.statusCode, detect.body).toBe(200)
+        const [item] = await tx
+          .select({ id: schema.recurringItemsTable.id })
+          .from(schema.recurringItemsTable)
+        const confirm = await call('POST', '/api/recurring/confirm', {
+          cookie,
+          payload: { ids: [item.id] },
+        })
+        expect(confirm.statusCode, confirm.body).toBe(200)
+        expect(
+          await tx
+            .select({ id: schema.seriesRowsTable.id })
+            .from(schema.seriesRowsTable),
+        ).toHaveLength(6)
+        const [label] = await tx.execute<{ raw_label: string }>(
+          sql`select raw_label from transactions limit 1`,
+        )
+        expect(label.raw_label).toMatch(/^ut:v1:/)
+
+        // The user away: the job tells both, without a label.
+        const now = new Date()
+        expect(await alertsTold(owner, now)).toEqual([
+          'month_end_below_threshold: Fin de mois : sous ton seuil',
+          'price_changed: Un abonnement a changé de prix',
+        ])
+        expect(await alertsTold(owner, now)).toEqual([])
+
+        // With the answers of the forecast's and the subscription's pages.
+        const page = await call(
+          'GET',
+          '/api/forecast?threshold=5000000',
+          { cookie },
+        )
+        expect(page.statusCode, page.body).toBe(200)
+        const inJob = <T>(fn: () => Promise<T>) =>
+          app.get(DatabaseService).asOwner(owner.id, fn)
+        const forecast = await inJob(() =>
+          app.get(ForecastService).forecast({ thresholdCents: 5_000_000 }, now),
+        )
+        expect(forecast.estimate?.dailyCents).toBeGreaterThan(0)
+        expect(forecast.belowThreshold).not.toBeNull()
+        expect(withoutNames(forecast)).toEqual(withoutNames(page.json()))
+
+        const shown = await call('GET', '/api/recurring?status=confirmed', {
+          cookie,
+        })
+        expect(shown.statusCode, shown.body).toBe(200)
+        const stored = await inJob(() =>
+          app.get(RecurringService).list('confirmed', today),
+        )
+        expect(stored[0]).toMatchObject({
+          priceChangedOn: yesterday,
+          priceChangeCents: 200,
+          name: '',
+        })
+        expect(withoutNames(stored)).toEqual(withoutNames(shown.json()))
+
+        // Without the rows kept, the job would count the subscription's
+        // charges in the day-to-day spending.
+        await tx.delete(schema.seriesRowsTable)
+        const blind = await inJob(() =>
+          app.get(ForecastService).forecast({ thresholdCents: 5_000_000 }, now),
+        )
+        expect(blind.estimate!.dailyCents).toBeGreaterThan(
+          forecast.estimate!.dailyCents,
+        )
       })
     })
 

@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react'
-import { signedCents, splitSignedCents } from '#/components/amount'
-import type { AmountSign } from '#/components/amount'
+import { signedCents, splitSignedCents } from '@capi/shared/amounts'
+import type { AmountSign } from '@capi/shared/amounts'
 import { getMovedItem } from '#/lib/legacy-storage'
 
 /**

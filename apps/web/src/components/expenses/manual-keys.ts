@@ -1,6 +1,6 @@
 import { useIsMobile } from '@capi/ui'
 import { useEffect, useRef } from 'react'
-import { amountKeyOf, pressAmountKey } from '#/components/amount'
+import { amountKeyOf, pressAmountKey } from '@capi/shared/amounts'
 import { isTextEntry } from '#/lib/text-entry'
 import { TAP_BLUR_MS } from './manual-steps'
 import type { Step } from './manual-steps'

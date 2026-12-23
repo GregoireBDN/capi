@@ -1,7 +1,7 @@
 import { Button } from '@capi/ui'
 import { FileCheckIcon } from 'lucide-react'
 import type { ImportSummaryDto } from '#/api'
-import { currentDay } from '#/lib/calendar'
+import { currentDay } from '@capi/shared/calendar'
 import { formatShortDay, formatShortPeriod } from './format'
 
 /** A committed import: its period, what it added and when, « Annuler ». */

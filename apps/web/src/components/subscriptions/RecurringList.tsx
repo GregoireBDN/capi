@@ -1,7 +1,7 @@
 import { cn } from '@capi/ui'
 import { ChevronRightIcon } from 'lucide-react'
 import type { RecurringItemDto } from '#/api/types.gen'
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 import { ROW_BUTTON } from '#/lib/row-list'
 import { BandCard, BandTotal } from './BandCard'
 import type { BandSection } from './BandCard'

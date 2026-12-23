@@ -13,15 +13,6 @@ export { DashboardCardHeader, SeeLink } from './DashboardCardHeader'
 
 export { LegalLinks } from './LegalLinks'
 export { type DiscState, StateDisc } from './StateDisc'
-export {
-  accountLabel,
-  counterpartLabel,
-  displayLabel,
-  KIND_GROUP_LABELS,
-  KIND_LABELS,
-  secondaryLabel,
-  TRANSACTION_KINDS,
-} from './transaction-labels'
 export { ALL_MONTHS, REVIEW_SEARCH } from './transaction-search'
 export { AddPill, SectionTitle } from './SectionTitle'
 export { FlowBar } from './FlowBar'

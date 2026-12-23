@@ -5,11 +5,11 @@ import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 import type { CategoryIcon as CategoryIconName } from '#/api/types.gen'
 import {
-  AmountField,
   centsToInput,
   parseEurosToCents,
   targetError,
-} from '#/components/amount'
+} from '@capi/shared/amounts'
+import { AmountField } from '#/components/amount'
 import { budgetErrorMessage } from './errors'
 import { afterBudgetsChanged, saveBudget } from './queries'
 

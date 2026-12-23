@@ -6,6 +6,8 @@ import {
   CalendarDays,
   Check,
   Ellipsis,
+  KeyRound,
+  Mail,
   PencilLine,
   PiggyBank,
   Plus,
@@ -14,12 +16,16 @@ import {
 } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
+import { LockScreen } from '#/auth/LockScreen'
 import { useTheme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { ChoiceRows, ChoiceTiles } from '#/ui/Choices'
+import { CodeBoxes } from '#/ui/CodeBoxes'
 import { RoundKey } from '#/ui/RoundKey'
 import { SwitchRow, TextRow } from '#/ui/SettingRow'
+import { TextField } from '#/ui/TextField'
+import { TextLink } from '#/ui/TextLink'
 import { Shown } from './Frame'
 
 const nothing = () => undefined
@@ -190,5 +196,51 @@ export function Choosing() {
         </Card>
       </Shown>
     </>
+  )
+}
+
+export function Fields() {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('trop court')
+  return (
+    <>
+      <Shown title="Champs">
+        <TextField
+          icon={Mail}
+          label="Email"
+          value={email}
+          onChange={setEmail}
+        />
+        <TextField
+          icon={KeyRound}
+          label="Mot de passe"
+          secret
+          value={password}
+          onChange={setPassword}
+          error="12 caractères ou plus"
+        />
+        <TextField icon={Mail} label="Email" value="ami@exemple.test" locked />
+      </Shown>
+      <Shown title="Code reçu">
+        <CodeBoxes
+          label="Code"
+          onComplete={() =>
+            new Promise((done) => setTimeout(() => done(false), 800))
+          }
+        />
+      </Shown>
+      <Shown title="Lien discret">
+        <TextLink label="Mot de passe oublié ?" onPress={nothing} />
+      </Shown>
+    </>
+  )
+}
+
+/** What covers Capi until Face ID passes. */
+export function Lock() {
+  return (
+    <View style={{ height: 560, borderRadius: 30, overflow: 'hidden' }}>
+      <LockScreen onUnlock={nothing} onSignOut={nothing} />
+    </View>
   )
 }

@@ -5,9 +5,9 @@ import {
   centsToInput,
   parseEurosToCents,
   targetError,
-} from '#/components/amount'
-import { currentMonth, formatMonth } from '#/lib/calendar'
-import { formatCents } from '#/lib/money'
+} from '@capi/shared/amounts'
+import { currentMonth, formatMonth } from '@capi/shared/calendar'
+import { formatCents } from '@capi/shared/money'
 import { budgetErrorMessage } from './errors'
 import { afterBudgetsChanged, removeBudget, saveBudget } from './queries'
 

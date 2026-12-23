@@ -1,6 +1,6 @@
 # Phone app (`apps/mobile`)
 
-The Expo app that will replace the web app on the phone (epic #1325, decision in [ADR 0015](../adr/0015-expo-app.md)). Today: the home screen, adding an expense and a simple sign-in. The web app stays in service.
+The Expo app that will replace the web app on the phone (epic #1325, decision in [ADR 0015](../adr/0015-expo-app.md)). Today: the navigation, the home screen, adding an expense, the theme, the ways in and the Face ID lock; the other pages say « Bientôt dans l’app » and open the web app's. The web app stays in service.
 
 ## Running it
 
@@ -15,27 +15,40 @@ pnpm --filter @capi/mobile start   # then scan the QR code with the iPhone
 
 ## Folders
 
-| Folder         | What it holds                                                                         |
-| -------------- | ------------------------------------------------------------------------------------- |
-| `src/app/`     | The routes (Expo Router): one file per screen, with a French address as on the web    |
-| `src/<area>`   | The parts of a screen (`home`, `add`)                                                 |
-| `src/ui/`      | The shared components, all of them in the [gallery](#gallery)                         |
-| `src/gallery/` | The gallery's examples, made-up figures only                                          |
-| `src/lib/`     | Plain logic and the phone's services: session, queries, amounts, days, theme, haptics |
-| `src/api/`     | The generated client, never edited (`pnpm generate`)                                  |
+| Folder         | What it holds                                                               |
+| -------------- | --------------------------------------------------------------------------- |
+| `src/app/`     | The routes (Expo Router): one file per screen, at the web app's address     |
+| `src/nav/`     | The tab bar, the page headers, the strip of the server, the pages to come   |
+| `src/<area>`   | The parts of a screen (`home`, `add`, `auth`)                               |
+| `src/ui/`      | The shared components, all of them in the [gallery](#gallery)               |
+| `src/gallery/` | The gallery's examples, made-up figures only                                |
+| `src/lib/`     | The phone's own services: session, queries, words for a day, theme, haptics |
+| `src/api/`     | The generated client, never edited (`pnpm generate`)                        |
 
 `#/` is `src/`. A folder never imports one that imports it back, and the size limits of the `capi-propre` skill apply (`pnpm arch:check`).
+
+## Navigation
+
+- **Tab bar** (`ui/TabBar.tsx`, wired in `nav/AppTabBar.tsx`): the web's capsule, icons alone: Accueil, Budget, « + », Opérations (« À revoir » count), Menu (« À faire » count). It is the iPhone's own glass on iOS 26. « + » adds an expense and never navigates.
+- **Routes**: `(onglets)/` holds the four places. « Menu » is a native stack (`(menu)/`), so its pages keep the bar and go back with the iPhone's edge swipe; a tap on the current tab goes back to its first page, then to its top. Panels (`/ajouter`, `/mois`) are above the tabs, in the root stack.
+- **Addresses are the web app's** (`/owed/12`, `/month-review?month=…`), so a notification or a shared link opens the same page in both; `/dashboard` leads to the home screen. Only what the web does not have is the app's own (`/ajouter`, `/mois`, `/galerie`, the [ways in](#signing-in-1332)).
+- **`lib/pages.ts`** lists every page, the Menu's tiles and their order; `nav/page-icons.ts` their icons. A page not built yet needs nothing: `(menu)/[...page].tsx` shows `ToCome`. To build one, add its file (`(menu)/subscriptions.tsx`), which then answers instead.
+- **A page** is a `Screen` (`nav/Screen.tsx`: room for the bar, pull to read again) starting with `PageHeader`: its picture, its name, the eye. With `back`, the picture wears a « ‹ » and goes back.
+- **Modules**: `useModules()` answers from `/api/modules`, read again each time the app or the Menu comes back. A module switched off loses its tiles, its dashboard cards and its accounts in « Soldes »; its address says « Module coupé ». It hides only, never a figure ([modules](modules.md)).
+- **Mode discret**: the eye turns on the mode of `@capi/shared/discreet`; every formatter then answers `HIDDEN_AMOUNT`, which `T` draws as a grey pill. The navigators draw their screens anew (`Redraw`), so none keeps an amount written before; a new navigator needs it too. A new formatter goes through `maskAmount`, and an amount is always shown by a `T`.
+- **Theme** (Menu › Réglages): drawn at once, then saved on the account like on the web. The theme and the discreet mode are also kept on the phone (`lib/device.ts`, `expo-secure-store`), to be right from the first screen.
+- **Server**: a strip across the top names any server but production, « Staging » or « Aperçu 1234 » in green, « Local » in violet (`lib/server.ts`, from the address it talks to).
 
 ## Conventions
 
 - **Panels** are the iPhone's own half panel: `presentation: 'formSheet'` on the route, with its grabber. A swipe down closes it; no ✕ and no full screen (#1308). Its page starts with `Sheet` (`src/ui/Sheet.tsx`): without it, react-native-screens moves the page's first scroll view by itself and the content can stay out of sight on a real iPhone, never in a browser.
 - **Haptics**: `haptic` of `lib/haptics.ts`, one feel per meaning, never `expo-haptics` directly: `choice` (something chosen), `open` (a panel opens, a step turns), `key` (a small key, a switch), `done`, `refused`. A tap that changes nothing stays silent.
 - **Touch**: everything tapped is a `Press`, at least 44 × 44 points, with an `accessibilityLabel` when it has no text.
-- **Keyboard**: the phone's own (`decimal-pad` for an amount, read by `typedAmount` / `typedCents`, never a float). What must stay in reach rides on it with `useKeyboardLift`.
+- **Keyboard**: the phone's own (`decimal-pad` for an amount, read by `typedText` / `typedCents`, never a float). What must stay in reach rides on it with `useKeyboardLift`.
 - **Icons**: `lucide-react-native`. A category's comes from its stored name through `categoryIcon`, an account's from `ACCOUNT_ICONS`, the same as on the web.
 - **Colours and radii**: `useTheme()`, light and dark; no colour written in a screen. The values are `src/lib/tokens.ts`, generated from [`DESIGN.md`](../../DESIGN.md) by `node scripts/mobile-tokens.mjs --write` and checked by `pnpm lint`. Inside a `Sheet`, `useTheme()` gives the panel's own colours by itself.
 - **Text**: `T`. It follows the phone's text size up to 1.25 (`LARGEST_TEXT`), 1.1 where the room is counted (`TIGHT_TEXT`: tiles, months); a big figure keeps its size and shrinks to fit.
-- **Amounts and days**: integer cents until `lib/money.ts` shows them; `YYYY-MM-DD` strings, today in Europe/Paris (`lib/days.ts`).
+- **Rules come from `@capi/shared`** (#1329): amounts (integer cents until `@capi/shared/money` shows them), days and months (`YYYY-MM-DD` strings, today in Europe/Paris), a transaction row's label and day total. A screen that needs a rule of the web app moves it there, never copies it: [how](../architecture/codebase.md#shared-rules-1329).
 - **Data**: the generated functions, through the queries of `lib/queries.ts` (TanStack Query). No `fetch` in a screen, no figure computed on the phone that the API can give.
 - **Privacy**: nothing is logged; no analytics or crash service.
 
@@ -49,11 +62,12 @@ Look for one here (or in the gallery) before writing one; a new one gets its exa
 | A list                 | `Card`, `Row`, `Disc`, `SectionTitle`                                                                |
 | A share                | `Meter`, `MeterBackdrop`, `SplitBar`, `Legend`; `Hatch` for what is only expected                    |
 | A choice               | `ChoiceTiles` (few, short), `ChoiceRows` (longer names)                                              |
-| A form                 | `SwitchRow`, `TextRow`, `SettingRow`                                                                 |
-| An action              | `Button` (`solid`, `quiet`, `danger`), `RoundKey`                                                    |
+| A form                 | `SwitchRow`, `TextRow`, `SettingRow` in a card; `TextField`, `CodeBoxes` on their own                |
+| An action              | `Button` (`solid`, `quiet`, `danger`), `RoundKey`, `TextLink`                                        |
 | A chart under a finger | `TouchCurve`, `TouchBars`                                                                            |
 | Months                 | `MonthBar`, `MonthPicker`, `YearCalendar`                                                            |
 | Nothing or a failure   | `EmptyState`, `LoadError` (a failed query), `ErrorScreen`                                            |
+| Navigation             | `TabBar`, `NavTile`, `CountBadge`                                                                    |
 | A panel                | `Sheet`, `PanelPages`, `KeyboardDock`, `SaveDock` (« Enregistrer », « Supprimer » below), `StepDock` |
 
 - **A panel's route** takes its options from `panelOptions` (`ui/Sheet.tsx`), so its height never changes with its content. `useUnsaved` asks « Abandonner la saisie ? » when something was typed; call the `letGo` it returns before closing after a save.
@@ -63,19 +77,49 @@ Look for one here (or in the gallery) before writing one; a new one gets its exa
 
 ## Gallery
 
-`/galerie` shows every component, in light or dark as the phone is, with a key for the largest text. It exists in development and in a build made with `EXPO_PUBLIC_GALLERY=1`; elsewhere its address leads to the sign-in or the home screen. It needs no server and no sign-in. One part has its own address, for screenshots: `/galerie/<couleurs|montants|lignes|barres|boutons|choix|vides|erreurs|courbes|calendrier|panneaux>`, and its two panels `/galerie/fiche` and `/galerie/etapes`. On the phone: `exp://<host>:<port>/--/galerie`.
+`/galerie` shows every component, in light or dark as the phone is, with a key for the largest text. It exists in development and in a build made with `EXPO_PUBLIC_GALLERY=1`; elsewhere its address leads to the sign-in or the home screen. It needs no server and no sign-in. One part has its own address, for screenshots: `/galerie/<couleurs|montants|lignes|barres|boutons|choix|champs|verrou|vides|erreurs|courbes|calendrier|navigation|panneaux>`, and its two panels `/galerie/fiche` and `/galerie/etapes`. On the phone: `exp://<host>:<port>/--/galerie`.
 
 ## Session
 
-The app uses the web app's cookies, kept by the phone, and holds no token itself. `lib/session-fetch.ts` is the client's `fetch`:
+The app uses the web app's cookies, unchanged. `lib/session-fetch.ts` is the client's `fetch`:
 
 - it gives up after 10 seconds;
 - a 401 renews the session once, shared by the requests refused together, then sends the request again;
 - only a 401 of the renewal means signed out. No answer or a server error shows « Capi ne répond pas », never the sign-in screen (#292).
 
-Every failure reaches the screens as an `ApiError` with its `status` (0: no answer). `saveFailure` turns it into the panel's words: no answer, data locked (423, a session without its [data key](data-key.md): only a sign-in with the password opens it for now), or the error's number. A write with a `key` goes through `sendAgain`, twice more when it got no answer.
+Every failure reaches the screens as an `ApiError` with its `status` (0: no answer). `saveFailure` turns it into the panel's words: no answer, data locked (423), or the error's number. A write with a `key` goes through `sendAgain`, twice more when it got no answer.
 
-Signing in with Google, passkeys and the proof of work after failed tries come with #1332 and #1351.
+**Where the cookies live** (#1332): in the iPhone's Keychain, not in the system's cookie file, which is plain in the app's folder and in the phone's backups. `lib/cookie-jar.ts` writes the `cookie` header and keeps what each `set-cookie` says (session, renewal, data key); `lib/device.ts` stores them, one entry per server, under `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`: encrypted by the phone, never in a backup nor on another phone. The browser build leaves them to the browser.
+
+## Signing in (#1332)
+
+The same routes as the web app; passkeys come with #1351, Apple with #897. Screens in `src/app/`, their parts in `src/auth/`.
+
+| Screen          | What it does                                                                                                                                       |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/connexion`    | Email and password, Google when the server has it, « Compte démo » off production; then the second step (email code, authenticator, recovery code) |
+| `/oubli`        | Asks for the reset link, which opens in the browser                                                                                                |
+| `/inscription`  | The invitation's link or code pasted, then name and password. A tap on the link in the email opens the web app until the app owns Capi's links     |
+| `/verification` | An account whose email is not verified waits here; it asks again every 4 seconds and moves on by itself                                            |
+| `/bienvenue`    | After a sign-up only: « De quoi as-tu besoin ? » (modules), then a first account or statement                                                      |
+| `/ouvrir`       | A session without its [data key](data-key.md): the password opens it, without signing out                                                          |
+
+- **Proof of work** (#567): solved on the phone in plain JavaScript (`lib/proof-of-work.ts`), in short slices so the screen stays alive; asked after a wrong try, and searched while a form that always needs one is filled.
+- **Google** opens in the system's sign-in window, then the password opens the data key (ADR 0012). The trip is bound to the app that began it: [how](auth-and-sessions.md#sign-in-with-google-896-adr-0012). Only a server with a Google client shows the button, so neither staging nor a preview does.
+- **`/ouvrir`** opens by itself once after the app starts locked; closed, it waits in Menu › Réglages › Sécurité.
+- The recovery key and new terms to accept are still shown by the web app only (#1347).
+
+**Face ID** (`auth/LockGate.tsx`): asked when Capi opens with a session and after a minute away (`lib/lock.ts`), over whatever was open, panels and drafts included. The phone's code stands in for Face ID; a phone without a code is not locked. On by default, off in Réglages › Sécurité after Face ID passes. In the app switcher iOS shows Capi blurred. In Expo Go the phone may ask for its code instead of Face ID: only the installed app (#1349) carries Capi's own permission text.
+
+**Signing out** ends the session on the server, empties the Keychain entry and everything read, and puts the theme, the discreet mode and the lock back to their first state. Without network the phone forgets the session all the same; the server's ends after 30 days unused, or from Réglages › Sécurité on the web.
+
+### What a lost phone exposes
+
+- **Phone locked**: nothing. The Keychain entry and the app's folder are encrypted by the phone's code.
+- **Phone unlocked, in someone's hands**: Capi asks for Face ID or the phone's code. Within a minute of the last use it opens where it was. The lock is a screen, not encryption: the cookies are not tied to Face ID.
+- **Phone unlocked and broken into** (jailbreak, forensic tool): the session and the data key's cookie can be read, so the account's data too, until the session is ended.
+- **What to do**: Réglages › Sécurité on the web, sign that device out; its cookies stop working at once. Nothing else of the account is stored on the phone: figures are held in memory only.
+- **Deleting the app does not empty the Keychain** (iOS keeps it): sign out before giving the phone away, or erase the phone.
 
 ## Versions
 

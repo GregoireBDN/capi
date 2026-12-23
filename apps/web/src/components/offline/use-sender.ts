@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { afterManualExpenseChanged } from '#/components/expenses'
 import { onQueueChanged, setQueueOwner } from '#/lib/offline/queue'
 import type { SendReport } from '#/lib/offline/send'
-import { plural } from '#/lib/plural'
+import { plural } from '@capi/shared/plural'
 import { ROUTES } from '#/lib/routes'
 import { createSender } from './sender'
 

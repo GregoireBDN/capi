@@ -13,8 +13,8 @@ import {
 } from '@capi/ui'
 import type { ReactNode } from 'react'
 import type { PortfolioAccountDto } from '#/api/types.gen'
-import { parseAmountToCents } from '#/components/amount'
-import { formatCents } from '#/lib/money'
+import { parseAmountToCents } from '@capi/shared/amounts'
+import { formatCents } from '@capi/shared/money'
 import { Recap } from './AddCryptoParts'
 import { NAME_MAX, NEW_ACCOUNT } from './add-crypto-steps'
 import {

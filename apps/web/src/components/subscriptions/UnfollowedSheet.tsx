@@ -9,7 +9,7 @@ import {
   FORM_SHEET_SIDE,
   FormSheetBody,
 } from '#/components/sheets'
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 import { formatDayMonth } from './format'
 import {
   afterPrepaidChanged,

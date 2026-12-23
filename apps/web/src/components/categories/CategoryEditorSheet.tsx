@@ -11,7 +11,7 @@ import { ArchiveIcon, ArchiveRestoreIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { CategoryDto } from '#/api/types.gen'
-import { TRANSACTION_KINDS } from '#/components/shared'
+import { TRANSACTION_KINDS } from '@capi/shared/transaction-labels'
 import {
   FORM_SHEET_FORM,
   FormSheetBody,

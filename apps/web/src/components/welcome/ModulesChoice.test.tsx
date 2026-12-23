@@ -1,10 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MODULES, MODULE_IDS } from '@capi/shared/modules'
+import { MODULES, MODULE_IDS, modulesOf } from '@capi/shared/modules'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ModulesProvider } from '#/lib/modules'
-import { ModulesChoice, modulesOf } from './ModulesChoice'
+import { ModulesChoice } from './ModulesChoice'
 
 const api = vi.hoisted(() => ({ modulesControllerChoose: vi.fn() }))
 vi.mock('#/api', () => api)

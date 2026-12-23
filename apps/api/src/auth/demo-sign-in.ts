@@ -1,8 +1,4 @@
-import {
-  databaseNameOf,
-  PROTECTED_DATABASE_NAMES,
-  STAGING_DATABASE_PATTERN,
-} from '#/database/demo/guard'
+import { isDemoDatabase } from '#/database/demo/guard'
 
 /**
  * The demo sign-in of the pull request previews (#608): the sign-in page
@@ -33,12 +29,5 @@ export function demoSignInAllowed({
   databaseUrl,
   stagingDatabase,
 }: DemoSignInConfig): boolean {
-  if (!enabled || !stagingDatabase) return false
-  const name = databaseNameOf(databaseUrl)
-  return (
-    name !== '' &&
-    name === stagingDatabase &&
-    STAGING_DATABASE_PATTERN.test(name) &&
-    !PROTECTED_DATABASE_NAMES.has(name.toLowerCase())
-  )
+  return enabled && isDemoDatabase(databaseUrl, stagingDatabase)
 }

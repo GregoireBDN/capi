@@ -10,7 +10,7 @@ import type {
   CategoryDto,
   CreateCategorizationRuleDto,
 } from '#/api/types.gen'
-import { SECOND_MS } from '#/lib/durations'
+import { SECOND_MS } from '@capi/shared/durations'
 import { ruleErrorMessage } from './errors'
 import {
   createRule,

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { AmountSign } from './signed-amount'
+import type { AmountSign } from '@capi/shared/amounts'
 
 /**
  * `AmountField` props for an amount kept as signed text (« -1200 »), read by

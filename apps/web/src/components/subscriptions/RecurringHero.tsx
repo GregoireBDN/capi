@@ -1,7 +1,7 @@
 import { cn } from '@capi/ui'
 import { PencilIcon, TrendingDownIcon, TrendingUpIcon } from 'lucide-react'
 import type { RecurringItemDto } from '#/api/types.gen'
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 import {
   formatAmountPerPeriod,
   formatDayMonth,

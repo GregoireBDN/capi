@@ -20,15 +20,12 @@ import type {
   SalaryDto,
 } from '#/api/types.gen'
 import { afterBudgetsChanged, saveBudget } from '#/components/budget/queries'
-import {
-  AmountField,
-  centsToInput,
-  parseEurosToCents,
-} from '#/components/amount'
+import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
+import { AmountField } from '#/components/amount'
 import { EnvelopeSheet } from '#/components/envelopes'
 import { FormSheetMoreActions } from '#/components/sheets'
-import { formatCents } from '#/lib/money'
-import { formatShortDay } from '#/lib/period'
+import { formatCents } from '@capi/shared/money'
+import { formatShortDay } from '@capi/shared/period'
 import { filePayslipPdf } from './payslip-vault'
 import { documentErrorMessage, documentKeys } from '#/components/documents'
 import {

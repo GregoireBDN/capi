@@ -1,7 +1,7 @@
 import {
   BREACHED_PASSWORD_LABEL,
   isBreachedPassword,
-} from '#/lib/proof-of-work'
+} from '@capi/shared/password'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -279,4 +279,3 @@ function apiMessages(error: unknown): unknown[] {
       : undefined
   return Array.isArray(message) ? message : [message]
 }
-

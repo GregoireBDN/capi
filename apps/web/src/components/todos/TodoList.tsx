@@ -6,6 +6,7 @@ import {
   FileUpIcon,
   HandshakeIcon,
   InboxIcon,
+  LandmarkIcon,
   LineChartIcon,
   NotebookPenIcon,
   PencilLineIcon,
@@ -17,8 +18,8 @@ import {
 import { cloneElement } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import { REVIEW_SEARCH } from '#/components/shared'
-import { formatWholeEuros } from '#/lib/money'
-import { formatShortDay } from '#/lib/period'
+import { formatWholeEuros } from '@capi/shared/money'
+import { formatShortDay } from '@capi/shared/period'
 import { ROUTES } from '#/lib/routes'
 import { dashboardTodosQuery } from '#/components/dashboard'
 import type { Todo } from '#/components/dashboard'
@@ -117,6 +118,18 @@ function view(todo: Todo, today: string): TodoView {
           todo.dataUntil === null
             ? undefined
             : formatShortDay(todo.dataUntil, year),
+        link: <Link to={ROUTES.import} />,
+      }
+    // A bank connection to renew (#1315): the bank asks for it again.
+    case 'bank_consent':
+      return {
+        key: `bank-consent-${todo.id}`,
+        icon: <LandmarkIcon />,
+        tone: 'warning',
+        title: todo.name,
+        aside: todo.ended
+          ? 'À renouveler'
+          : `Jusqu’au ${formatShortDay(todo.endsOn, year)}`,
         link: <Link to={ROUTES.import} />,
       }
     case 'close':

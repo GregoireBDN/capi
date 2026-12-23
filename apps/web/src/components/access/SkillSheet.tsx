@@ -1,7 +1,7 @@
 import { Button, cn } from '@capi/ui'
 import { SKILL_VERSION } from '@capi/shared'
 import { CircleCheckIcon, DownloadIcon, RefreshCwIcon } from 'lucide-react'
-import { formatCalendarDate } from '#/lib/money'
+import { formatCalendarDate } from '@capi/shared/money'
 import type { SkillState } from './assistants'
 import { StepDialog } from './StepDialog'
 

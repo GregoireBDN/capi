@@ -15,7 +15,7 @@ import { CarIcon, MinusIcon, PlusIcon, UserIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { FuelDriver, FuelShareDto, HabitDto } from '#/api/types.gen'
-import { centsToInput, parseEurosToCents } from '#/components/amount'
+import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import {
   addHabit,
   afterFuelChanged,

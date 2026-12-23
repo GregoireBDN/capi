@@ -1,10 +1,5 @@
-import {
-  Amount as AmountText,
-  CategoryIcon,
-  ItemListRow,
-  cn,
-  formatAmount,
-} from '@capi/ui'
+import { amountText } from '@capi/shared/amount-text'
+import { Amount as AmountText, CategoryIcon, ItemListRow, cn } from '@capi/ui'
 import {
   BanknoteIcon,
   CalendarClockIcon,
@@ -21,8 +16,8 @@ import type {
   PendingClaimDto,
   ReceivableDto,
 } from '#/api/types.gen'
-import { formatMonth } from '#/lib/calendar'
-import { formatCents } from '#/lib/money'
+import { formatMonth } from '@capi/shared/calendar'
+import { formatCents } from '@capi/shared/money'
 import { OWE_TONE, OWED_TONE, shortCents } from './DebtArrows'
 import { ledgerEntries, ledgerMonths, ledgerTotal, sinceEven } from './ledger'
 import type { LedgerEntry } from './ledger'
@@ -36,7 +31,7 @@ const ROW = 'rounded-2xl [&>svg:last-child]:hidden'
 
 /** « +12,50 € », « −56 € »: the sign always written. */
 function signedCents(cents: number): string {
-  return formatAmount(cents, { whole: 'auto' })
+  return amountText(cents, { whole: 'auto' })
 }
 
 /**

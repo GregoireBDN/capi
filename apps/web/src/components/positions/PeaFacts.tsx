@@ -12,7 +12,7 @@ import {
   useIsMobile,
 } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { DAY_MS } from '#/lib/durations'
+import { DAY_MS } from '@capi/shared/durations'
 
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
@@ -26,8 +26,8 @@ import {
   FormSheetBody,
   FormSheetMoreActions,
 } from '#/components/sheets'
-import { addMonths } from '#/components/subscriptions'
-import { formatCalendarDate, formatWholeEuros } from '#/lib/money'
+import { addMonths } from '@capi/shared/days'
+import { formatCalendarDate, formatWholeEuros } from '@capi/shared/money'
 
 /** What can be paid into a PEA (its ceiling); the app says « Investi ». */
 const PEA_CEILING_CENTS = 15_000_000

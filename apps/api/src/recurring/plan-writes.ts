@@ -25,6 +25,7 @@ import {
   merchantKeyIs,
   nameColumns,
 } from './recurring-text'
+import { keepSeriesRows } from './series-rows'
 import type { Executor } from './series-transactions'
 
 /**
@@ -157,6 +158,8 @@ export async function insertPlanned(
       awaitingBankRow: true,
     })
     .returning({ id: recurringItemsTable.id })
+  // A series made by hand: its rows are kept for the jobs (#1376).
+  await keepSeriesRows(tx)
   return inserted.id
 }
 

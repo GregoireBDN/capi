@@ -40,4 +40,25 @@ describe('bankProvidersFrom', () => {
     expect(start).toThrow(/INVALID_KEY/)
     expect(start).not.toThrow(/secret|c2VjcmV0/)
   })
+
+  describe('the demo bank (#1314)', () => {
+    const on = (database: string, named: string | undefined) =>
+      bankProvidersFrom({
+        DATABASE_URL: `postgres://capi:secret@db:5432/${database}`,
+        DEMO_STAGING_DATABASE: named,
+      }).map(({ connector }) => connector.provider)
+
+    it('is there on the staging database only', () => {
+      expect(on('finances_staging', 'finances_staging')).toEqual(['demo'])
+    })
+
+    it.each([
+      ['production', 'finances', undefined],
+      ['production, even named', 'finances', 'finances'],
+      ['a database that is not the one named', 'finances', 'finances_staging'],
+      ['a local database', 'finances_demo', undefined],
+    ])('never on %s', (_name, database, named) => {
+      expect(on(database, named)).toEqual([])
+    })
+  })
 })

@@ -1,5 +1,5 @@
 import type { RecapLine, TransferRecap } from './transfer-recap'
-import { monthOf } from '#/lib/calendar'
+import { monthOf } from '@capi/shared/calendar'
 import { beforeTitle } from './format'
 
 /*

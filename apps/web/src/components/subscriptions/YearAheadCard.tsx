@@ -2,7 +2,7 @@ import { IconDisc } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
 import { CalendarRangeIcon, ChevronRightIcon } from 'lucide-react'
 import type { RecurringItemDto } from '#/api/types.gen'
-import { formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 import { yearAhead } from './year-ahead'
 

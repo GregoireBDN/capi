@@ -3,7 +3,7 @@ import {
   contactChargesControllerStop,
 } from '#/api'
 import type { CreateContactChargeDto, TransactionDto } from '#/api/types.gen'
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 import { createDebt } from './queries'
 import { unwrap } from '#/lib/queries'
 

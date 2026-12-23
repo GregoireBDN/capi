@@ -19,13 +19,13 @@ import {
   FORM_SHEET_SIDE,
   FormSheetBody,
 } from '#/components/sheets'
-import { formatCalendarDate, formatCents } from '#/lib/money'
+import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import {
   askRepayment,
   owedErrorMessage,
   repaymentRequestQuery,
 } from './queries'
-import { DAY_MS } from '#/lib/durations'
+import { DAY_MS } from '@capi/shared/durations'
 
 /** « aujourd’hui », « hier », « il y a 3 j » (Paris days). */
 export function askedWhen(at: string, now: Date = new Date()): string {

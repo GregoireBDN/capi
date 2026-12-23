@@ -13,9 +13,9 @@ import {
   yearAhead,
 } from '#/components/subscriptions'
 import type { YearAhead, YearAheadMonth } from '#/components/subscriptions'
-import { currentDay, formatMonth } from '#/lib/calendar'
+import { currentDay, formatMonth } from '@capi/shared/calendar'
 import { ModuleGate } from '#/lib/modules'
-import { formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 import { LoadError } from '#/components/errors'
 import { SetAsideCard } from './SetAsideCard'

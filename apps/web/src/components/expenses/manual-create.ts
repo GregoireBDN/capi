@@ -14,7 +14,7 @@ import {
   sharesOf,
 } from '#/components/owed'
 import type { Person, Repeat, ShareDraft } from '#/components/owed'
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 import { UNDO_TOAST_MS } from './manual-steps'
 import {
   afterManualExpenseChanged,

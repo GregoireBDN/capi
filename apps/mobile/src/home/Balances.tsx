@@ -1,6 +1,8 @@
+import { moduleOfAccountType } from '@capi/shared/modules'
 import { View } from 'react-native'
 import { ACCOUNT_ICONS } from '#/lib/icons'
-import { wholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
+import { useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import type { DashboardOverviewDto, DashboardWidgetDto } from '#/api/types.gen'
 import { Disc } from '#/ui/Disc'
@@ -16,9 +18,12 @@ export function BalancesSection({
   widget: DashboardWidgetDto
 }) {
   const theme = useTheme()
-  const accounts = overview.accounts.filter(
-    ({ id }) => widget.accountIds === null || widget.accountIds.includes(id),
-  )
+  const isOn = useModules()
+  const accounts = overview.accounts.filter(({ id, type }) => {
+    const module = moduleOfAccountType(type)
+    if (module && !isOn(module)) return false
+    return widget.accountIds === null || widget.accountIds.includes(id)
+  })
   return (
     <View style={{ gap: 11 }}>
       <SectionTitle>Soldes</SectionTitle>
@@ -33,7 +38,7 @@ export function BalancesSection({
             amount={
               account.balanceCents === null
                 ? '—'
-                : wholeEuros(account.balanceCents)
+                : formatWholeEuros(account.balanceCents)
             }
           />
         )

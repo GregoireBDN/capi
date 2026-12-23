@@ -1,0 +1,86 @@
+import { applyDiscreet, isDiscreet } from '@capi/shared/discreet'
+import * as SecureStore from 'expo-secure-store'
+import { Appearance, Platform } from 'react-native'
+import type { UserDto } from '#/api/types.gen'
+import type { JarStore } from './cookie-jar'
+
+/** What this phone keeps by itself, read before the first screen is drawn. */
+const DISCREET = 'capi.discreet'
+const THEME = 'capi.theme'
+const UNLOCKED = 'capi.unlocked'
+const SESSION = 'capi.session'
+
+export type ThemeChoice = UserDto['theme']
+
+const web = Platform.OS === 'web'
+
+function read(key: string): string | null {
+  try {
+    return web ? localStorage.getItem(key) : SecureStore.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+function keep(key: string, value: string) {
+  try {
+    if (web) localStorage.setItem(key, value)
+    else SecureStore.setItem(key, value)
+  } catch {
+    // Nothing kept: the choice lasts until the app is closed.
+  }
+}
+
+/**
+ * The session's cookies in the Keychain: encrypted, never in a backup nor on
+ * another phone. Readable while the phone is locked once it was opened since
+ * its start: an answer may come back just after the screen goes dark, and
+ * losing a renewed session would sign out.
+ */
+export function keptSession(origin: string): JarStore {
+  const key = `${SESSION}.${origin.replace(/[^\w.-]/g, '_')}`
+  return {
+    read: () => read(key),
+    write: (value) => {
+      try {
+        SecureStore.setItem(key, value, {
+          keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
+        })
+      } catch {
+        // Held in memory: the session lasts until the app is closed.
+      }
+    },
+  }
+}
+
+/** Whether coming back to the app asks for Face ID; yes until switched off. */
+export const locksWithFaceId = () => !web && read(UNLOCKED) !== '1'
+export const setLocksWithFaceId = (locks: boolean) =>
+  keep(UNLOCKED, locks ? '0' : '1')
+
+/** Signed out: this phone keeps nothing of the account, choices included. */
+export function forgetDevice() {
+  applyTheme('auto')
+  applyDiscreet(false)
+  keep(DISCREET, '0')
+  setLocksWithFaceId(true)
+}
+
+/** Draws the app in `theme`; « auto » follows the phone. */
+export function applyTheme(theme: ThemeChoice) {
+  // The browser build follows the browser.
+  if (!web) Appearance.setColorScheme(theme)
+  keep(THEME, theme)
+}
+
+export function toggleDiscreet() {
+  applyDiscreet(!isDiscreet())
+  keep(DISCREET, isDiscreet() ? '1' : '0')
+}
+
+/** Once, at the start: the amounts are never seen in clear, nor a wrong theme. */
+export function restoreDevice() {
+  applyDiscreet(read(DISCREET) === '1')
+  const theme = read(THEME)
+  if (theme === 'light' || theme === 'dark') applyTheme(theme)
+}

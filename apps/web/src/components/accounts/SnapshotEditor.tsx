@@ -11,15 +11,14 @@ import { ChevronDownIcon, Trash2Icon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import {
-  AmountField,
-  LARGE_AMOUNT_CENTS,
-  useSignedText,
   centsToInput,
+  LARGE_AMOUNT_CENTS,
   parseAmountToCents,
-} from '#/components/amount'
+} from '@capi/shared/amounts'
+import { AmountField, useSignedText } from '#/components/amount'
 import type { SnapshotDto } from '#/api/types.gen'
 import { AmountDateSheet } from '#/components/sheets'
-import { formatCalendarDate, formatCents } from '#/lib/money'
+import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import {
   snapshotErrorMessage,
   afterSnapshotsChanged,

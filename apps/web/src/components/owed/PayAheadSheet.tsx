@@ -19,8 +19,8 @@ import {
   FORM_SHEET_SIDE,
   FormSheetBody,
 } from '#/components/sheets'
-import { currentMonth } from '#/lib/calendar'
-import { formatCents } from '#/lib/money'
+import { currentMonth } from '@capi/shared/calendar'
+import { formatCents } from '@capi/shared/money'
 import { unwrap } from '#/lib/queries'
 import { linkAdvance, unlinkAdvance } from './AdvanceSuggestion'
 import { OWED_TONE } from './DebtArrows'

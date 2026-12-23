@@ -23,9 +23,9 @@ import type {
   ReportCategoryDto,
   ReportChangeDto,
 } from '#/api/types.gen'
-import { ofMonth } from '#/lib/calendar'
-import { formatCents } from '#/lib/money'
-import { formatShortDay } from '#/lib/period'
+import { ofMonth } from '@capi/shared/calendar'
+import { formatCents } from '@capi/shared/money'
+import { formatShortDay } from '@capi/shared/period'
 import { downloadReportCsv } from './csv'
 
 /** Highlights listed per kind. */

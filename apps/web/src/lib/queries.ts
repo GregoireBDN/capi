@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import { accountsControllerList, categoriesControllerList } from '#/api'
 import type { AccountDto } from '#/api'
-import { MINUTE_MS } from '#/lib/durations'
+import { MINUTE_MS } from '@capi/shared/durations'
 
 /**
  * TanStack Query plumbing shared by the pages that use it (import,

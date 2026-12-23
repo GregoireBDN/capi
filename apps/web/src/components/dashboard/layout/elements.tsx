@@ -7,7 +7,7 @@ import { envelopeColor, useEnvelopes } from '#/components/envelopes'
 import type { DashboardWidgetDto, EnvelopeSummaryDto } from '#/api/types.gen'
 import { investmentsSummaryQuery } from '#/components/account-core'
 import { recurringListQuery } from '#/components/subscriptions'
-import { formatSignedWholeEuros, formatWholeEuros } from '#/lib/money'
+import { formatSignedWholeEuros, formatWholeEuros } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 import {
   ElementCard,

@@ -1,4 +1,4 @@
-import './api-client'
+import { jar } from './api-client'
 import {
   QueryCache,
   QueryClient,
@@ -14,11 +14,22 @@ import {
   dashboardControllerHistory,
   dashboardControllerOverview,
   dashboardLayoutControllerGet,
+  modulesControllerList,
+  oidcControllerProviders,
+  owedControllerSummary,
+  profileControllerUpdate,
+  todosControllerTodos,
   transactionsControllerCreateManual,
   transactionsControllerManualSuggestions,
   transactionsControllerRemoveManual,
+  transactionsControllerReviewCount,
+  userKeysControllerStatus,
+  userKeysControllerUnlock,
 } from '#/api'
-import type { CreateManualTransactionDto } from '#/api/types.gen'
+import type { CreateManualTransactionDto, UserDto } from '#/api/types.gen'
+import { applyTheme, forgetDevice } from './device'
+import type { ThemeChoice } from './device'
+import type { IsOn } from './pages'
 import { isSignedOut, sendAgain } from './session-fetch'
 
 const ME = ['me'] as const
@@ -30,7 +41,7 @@ const HISTORY_MONTHS = 13
 export const queryClient: QueryClient = new QueryClient({
   queryCache: new QueryCache({
     onError: (error) => {
-      if (isSignedOut(error)) queryClient.setQueryData(ME, null)
+      if (isSignedOut(error)) leave()
     },
   }),
   defaultOptions: {
@@ -40,6 +51,15 @@ export const queryClient: QueryClient = new QueryClient({
     },
   },
 })
+
+/** Nobody is signed in any more: nothing read under the session stays. */
+function leave() {
+  jar?.clear()
+  queryClient.removeQueries({
+    predicate: ({ queryKey }) => queryKey[0] !== 'me',
+  })
+  queryClient.setQueryData(ME, null)
+}
 
 /** What a call answers: the client throws an `ApiError` on anything else. */
 async function dataOf<T>(call: Promise<{ data: T }>): Promise<T> {
@@ -60,10 +80,36 @@ export const useMe = () =>
 
 export const signedIn = () => queryClient.refetchQueries({ queryKey: ME })
 
+/** The other ways in this server knows: Google, in production only. */
+export const providersQuery = queryOptions({
+  queryKey: ['providers'],
+  queryFn: () => dataOf(oidcControllerProviders<true>()),
+})
+
 export async function signOut() {
   await authControllerLogout<true>().catch(() => undefined)
-  queryClient.clear()
-  queryClient.setQueryData(ME, null)
+  leave()
+  forgetDevice()
+}
+
+/** Whether this session holds the data key (#745): without it, « Verrouillé ». */
+const dataKeyQuery = queryOptions({
+  queryKey: ['data-key'],
+  queryFn: () => dataOf(userKeysControllerStatus<true>()),
+})
+/** The account has a key and this session could not open it. */
+export function useDataLocked(): boolean {
+  const { data } = useQuery(dataKeyQuery)
+  return data !== undefined && data.hasKey && !data.unlocked
+}
+
+/** Opens the data with the password, then reads everything again in clear. */
+export async function openData(password: string) {
+  const status = await dataOf(
+    userKeysControllerUnlock<true>({ body: { password } }),
+  )
+  queryClient.setQueryData(dataKeyQuery.queryKey, status)
+  await queryClient.invalidateQueries()
 }
 
 export const layoutQuery = queryOptions({
@@ -107,12 +153,58 @@ export const suggestionsQuery = queryOptions({
     ),
 })
 
-/** Everything a transaction moves, read again. */
+/** Read again each time the app or the Menu comes back: a switch shows at once. */
+export const modulesQuery = queryOptions({
+  queryKey: ['modules'],
+  queryFn: () => dataOf(modulesControllerList<true>()),
+  staleTime: 0,
+})
+/** Which modules are on; one not known yet counts as on. */
+export function useModules(): IsOn {
+  const { data } = useQuery(modulesQuery)
+  return (id) =>
+    data?.modules.find((module) => module.id === id)?.enabled ?? true
+}
+
+export const todosQuery = queryOptions({
+  queryKey: ['todos'],
+  queryFn: () => dataOf(todosControllerTodos<true>()),
+})
+export const reviewCountQuery = queryOptions({
+  queryKey: ['review-count'],
+  queryFn: () => dataOf(transactionsControllerReviewCount<true>()),
+})
+export const owedQuery = queryOptions({
+  queryKey: ['owed'],
+  queryFn: () => dataOf(owedControllerSummary<true>()),
+})
+
+/** Drawn at once, then kept on the account, as on the web. */
+export async function chooseTheme(theme: ThemeChoice) {
+  applyTheme(theme)
+  const user = await dataOf(profileControllerUpdate<true>({ body: { theme } }))
+  queryClient.setQueryData<UserDto | null>(
+    ME,
+    (me) => me && { ...me, theme: user.theme },
+  )
+}
+
+const MOVED = [
+  'dashboard',
+  'budgets',
+  'accounts',
+  'suggestions',
+  'modules',
+  'todos',
+  'review-count',
+  'owed',
+  'data-key',
+]
+
+/** Everything a transaction moves, and what waits, read again. */
 export const refreshAll = () =>
   Promise.all(
-    ['dashboard', 'budgets', 'accounts', 'suggestions'].map((key) =>
-      queryClient.invalidateQueries({ queryKey: [key] }),
-    ),
+    MOVED.map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
   )
 
 /** `key` is required: without it, sending again could write twice. */

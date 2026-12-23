@@ -1,5 +1,5 @@
-import { APP_TIME_ZONE, currentDay } from '#/lib/calendar'
-import { formatShortDay } from '#/lib/period'
+import { APP_TIME_ZONE, currentDay } from '@capi/shared/calendar'
+import { formatShortDay } from '@capi/shared/period'
 
 const hour = new Intl.DateTimeFormat('fr-FR', {
   hour: '2-digit',

@@ -1,5 +1,5 @@
 import { View } from 'react-native'
-import { wholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 import { useTheme } from '#/lib/theme'
 import type { Tone } from '#/lib/theme'
 import { Amount } from '#/ui/Amount'
@@ -73,12 +73,12 @@ export function Amounts() {
       <Shown title="Grand chiffre">
         <BigFigure
           label="Reste à dépenser"
-          value={wholeEuros(124_860)}
+          value={formatWholeEuros(124_860)}
           pill={<FigurePill fill={0.42}>au 13 déc. · mois en cours</FigurePill>}
         />
         <BigFigure
           label="Patrimoine"
-          value={wholeEuros(1_234_567_800)}
+          value={formatWholeEuros(1_234_567_800)}
           onOpen={() => undefined}
         />
         <Card style={{ padding: 16 }}>
@@ -86,7 +86,7 @@ export function Amounts() {
             size="card"
             label="Épargné"
             tone="good"
-            value={`+${wholeEuros(42_000)}`}
+            value={`+${formatWholeEuros(42_000)}`}
           />
         </Card>
       </Shown>

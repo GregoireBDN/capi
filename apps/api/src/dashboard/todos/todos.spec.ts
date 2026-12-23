@@ -11,6 +11,7 @@ const quiet: TodoInput = {
   today: '2026-11-21',
   dataUntil: '2026-11-19',
   hasBankAccount: true,
+  consents: [],
   previous: {
     month: '2026-10',
     closed: true,
@@ -36,6 +37,31 @@ describe('isBankDataStale', () => {
 })
 
 describe('buildTodos', () => {
+  it('asks for a bank consent before the import it would make needless', () => {
+    const todos = buildTodos({
+      ...quiet,
+      dataUntil: '2026-11-11',
+      consents: [
+        {
+          id: 'a',
+          bankName: 'Banque fictive',
+          endsOn: '2026-11-20',
+          ended: true,
+        },
+      ],
+    })
+    expect(todos).toEqual([
+      {
+        kind: 'bank_consent',
+        id: 'a',
+        name: 'Banque fictive',
+        endsOn: '2026-11-20',
+        ended: true,
+      },
+      { kind: 'import', dataUntil: '2026-11-11', ageDays: 10 },
+    ])
+  })
+
   it('has nothing to do when everything is up to date', () => {
     expect(buildTodos(quiet)).toEqual([])
   })

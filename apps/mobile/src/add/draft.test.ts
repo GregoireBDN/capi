@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AccountDto, CategoryDto } from '#/api/types.gen'
-import { newKey, payingAccounts, shortcutsOf } from './draft'
+import { typedText, newKey, payingAccounts, shortcutsOf } from './draft'
 
 const category = (id: string, more: Partial<CategoryDto> = {}) =>
   ({
@@ -63,4 +63,19 @@ it('names each addition with a UUID of its own', () => {
     /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/
   expect(newKey()).toMatch(uuid)
   expect(newKey()).not.toBe(newKey())
+})
+
+describe('typedText', () => {
+  it('cleans the text of the field', () => {
+    expect(typedText('1 234.5')).toBe('1234,5')
+    expect(typedText('007')).toBe('7')
+    expect(typedText('0,5')).toBe('0,5')
+    expect(typedText('0')).toBe('0')
+    expect(typedText('')).toBe('')
+  })
+
+  it('refuses what is not an amount', () => {
+    expect(typedText('12a')).toBeNull()
+    expect(typedText('99999999')).toBeNull()
+  })
 })

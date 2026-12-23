@@ -20,7 +20,8 @@ import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { CHIP_CLASS, CHIP_ON } from '#/components/shared'
-import { addDays, formatDayMonth } from './format'
+import { addDays } from '@capi/shared/days'
+import { formatDayMonth } from './format'
 import {
   afterVaultChanged,
   documentErrorMessage,

@@ -1,0 +1,109 @@
+import { addDays, parisToday } from '#/common/calendar'
+import { DAY_MS } from '#/common/durations'
+import {
+  DEMO_BANK_PROVIDER,
+  demoAccountRef,
+  demoConsentRef,
+} from '#/database/demo/connected-bank'
+import {
+  type BankConnector,
+  BankConnectorError,
+  type BankConsent,
+  type BankOperation,
+  type ConnectableBank,
+  type ConsentAsk,
+  type DayRange,
+  type OperationsRead,
+} from '../bank-connector'
+
+const CONSENT_DAYS = 180
+const BANKS = [
+  'BNP Paribas',
+  'BoursoBank',
+  'Caisse d’Épargne',
+  'CIC',
+  'Crédit Agricole',
+  'Crédit Mutuel',
+  'La Banque Postale',
+  'Société Générale',
+]
+
+/** One made-up operation for most days, the same at every read. */
+const DAILY: ReadonlyArray<[cents: number, merchant: string] | null> = [
+  [-1_240, 'BOULANGERIE PAIN DORE'],
+  [-4_385, 'CARREFOUR MARKET'],
+  null,
+  [-2_190, 'PHARMACIE DU PARC'],
+  [-890, 'CAFE DU PORT'],
+  [-6_720, 'TOTAL ACCESS'],
+  [-3_150, 'PIZZERIA NAPOLI'],
+]
+
+/**
+ * A bank that does not exist, to try the screens on staging and previews
+ * (#1314). It asks nothing and keeps nothing: its page sends the user
+ * straight back, and its accounts are read from their references.
+ */
+export class DemoBankConnector implements BankConnector {
+  readonly provider = DEMO_BANK_PROVIDER
+
+  listBanks(country: string): Promise<ConnectableBank[]> {
+    return Promise.resolve(
+      BANKS.map((name) => ({ name, country, maxConsentDays: CONSENT_DAYS })),
+    )
+  }
+
+  startConsent(ask: ConsentAsk): Promise<{ url: string }> {
+    const url = new URL(ask.redirectUrl)
+    url.searchParams.set('state', ask.state)
+    url.searchParams.set('code', ask.bank.name)
+    return Promise.resolve({ url: url.toString() })
+  }
+
+  finishConsent(code: string): Promise<BankConsent> {
+    const account = (kind: 'checking' | 'savings') => {
+      const ref = demoAccountRef(code, kind)
+      return { ref, stableRef: ref, kind, currency: 'EUR' }
+    }
+    const validUntil = addDays(parisToday(), CONSENT_DAYS)
+    return Promise.resolve({
+      ref: demoConsentRef(code),
+      validUntil: new Date(`${validUntil}T12:00:00Z`),
+      accounts: [account('checking'), account('savings')],
+    })
+  }
+
+  readOperations(account: string, days: DayRange): Promise<OperationsRead> {
+    if (!/^(checking|savings):/.test(account)) {
+      return Promise.reject(new BankConnectorError('consent_ended'))
+    }
+    const operations: BankOperation[] = []
+    if (account.startsWith('checking:')) {
+      for (let day = days.from; day <= days.to; day = addDays(day, 1)) {
+        const made = DAILY[dayNumber(day) % DAILY.length]
+        if (made) operations.push(operation(day, made))
+      }
+    }
+    return Promise.resolve({ operations, pending: 0, unreadable: {} })
+  }
+
+  endConsent(): Promise<void> {
+    return Promise.resolve()
+  }
+}
+
+const dayNumber = (day: string) => Date.parse(`${day}T00:00:00Z`) / DAY_MS
+
+function operation(
+  day: string,
+  [amountCents, merchant]: [number, string],
+): BankOperation {
+  const [, month, date] = day.split('-')
+  return {
+    bookingDate: day,
+    valueDate: day,
+    amountCents,
+    balanceAfterCents: null,
+    label: `PAIEMENT CB ${date}${month} ${merchant}`,
+  }
+}

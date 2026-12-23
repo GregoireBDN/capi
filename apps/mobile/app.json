@@ -8,7 +8,16 @@
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#eef1f6",
     "ios": { "supportsTablet": false },
-    "plugins": ["expo-router", "expo-font"],
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-secure-store",
+      "expo-web-browser",
+      [
+        "expo-local-authentication",
+        { "faceIDPermission": "Capi s’ouvre avec Face ID." }
+      ]
+    ],
     "web": { "output": "single" }
   }
 }

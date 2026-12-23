@@ -1,8 +1,14 @@
+import type { CookieJar } from './cookie-jar'
+
 /** An answer that is not a success; `status` 0 means no answer at all. */
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     message = `Erreur ${status}`,
+    /** What the API answered, to tell two refusals apart. Never shown. */
+    readonly body?: unknown,
+    /** Seconds to wait before trying again, on a 429. */
+    readonly retryAfter: number | null = null,
   ) {
     super(message)
   }
@@ -44,13 +50,17 @@ export function saveFailure(error: unknown): string {
   if (!(error instanceof ApiError)) return 'Pas enregistré, réessaie'
   if (mayPassLater(error)) return 'Capi ne répond pas, réessaie'
   if (error.status === LOCKED)
-    return 'Données verrouillées : reconnecte-toi avec ton mot de passe'
+    return 'Données verrouillées : ouvre-les dans Menu › Réglages'
   return `Pas enregistré (erreur ${error.status})`
 }
 
 const TIMEOUT_MS = 10_000
 /** A 401 of these is their real answer, not an expired access token. */
-const NO_RENEWAL = ['/api/auth/login', '/api/auth/second-factor']
+const NO_RENEWAL = [
+  '/api/auth/login',
+  '/api/auth/second-factor',
+  '/api/auth/oidc/password',
+]
 
 type Fetch = (input: Request, init?: RequestInit) => Promise<Response>
 
@@ -60,16 +70,30 @@ type Fetch = (input: Request, init?: RequestInit) => Promise<Response>
  * sending the request again. Only a 401 of the renewal means signed out;
  * anything else is thrown as « no answer », so a server restarting never
  * sends the user back to the sign-in screen (#292).
+ *
+ * With a `jar` (the phone), the session's cookies are read from it and kept
+ * in it, and the system stores none. The browser build keeps its own.
  */
 export function createSessionFetch(
   fetch: Fetch,
   refreshUrl: string,
+  jar?: CookieJar,
 ): (request: Request) => Promise<Response> {
   async function send(request: Request): Promise<Response> {
     const abort = new AbortController()
     const timer = setTimeout(() => abort.abort(), TIMEOUT_MS)
+    const init: RequestInit = { signal: abort.signal }
+    const session = jar?.session() ?? 0
+    if (jar) {
+      init.credentials = 'omit'
+      const cookies = jar.header()
+      if (cookies) request.headers.set('cookie', cookies)
+      else request.headers.delete('cookie')
+    }
     try {
-      return await fetch(request, { signal: abort.signal })
+      const response = await fetch(request, init)
+      jar?.keep(response.headers.get('set-cookie'), session)
+      return response
     } catch {
       throw new ApiError(0, 'Capi ne répond pas')
     } finally {

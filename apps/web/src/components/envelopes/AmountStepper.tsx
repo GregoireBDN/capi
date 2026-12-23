@@ -2,13 +2,12 @@ import { cn } from '@capi/ui'
 import { MinusIcon, PlusIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import {
-  AmountField,
-  BigAmountField,
-  LARGE_AMOUNT_CENTS,
   centsToInput,
+  LARGE_AMOUNT_CENTS,
   parseEurosToCents,
-} from '#/components/amount'
-import { formatWholeEuros } from '#/lib/money'
+} from '@capi/shared/amounts'
+import { AmountField, BigAmountField } from '#/components/amount'
+import { formatWholeEuros } from '@capi/shared/money'
 import { RoundKey } from './EstimateCard'
 
 interface AmountStepperProps {

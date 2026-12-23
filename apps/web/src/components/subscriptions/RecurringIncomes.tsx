@@ -3,7 +3,8 @@ import { useState } from 'react'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { categoriesQuery } from '#/lib/queries'
 import { EndRecurringSheet } from './EndRecurringSheet'
-import { groupItems, todayInParis } from './format'
+import { currentDay } from '@capi/shared/calendar'
+import { groupItems } from './format'
 import { recurringListQuery } from './queries'
 import { currentItem } from './recurring-draft'
 import { RecurringEditor } from './RecurringEditor'
@@ -21,7 +22,7 @@ export function RecurringIncomes() {
   const categories = useQuery(categoriesQuery)
   const [editing, setEditing] = useState<RecurringItemDto | null>(null)
   const [ending, setEnding] = useState<RecurringItemDto | null>(null)
-  const today = todayInParis()
+  const today = currentDay()
   const incomes = list.data ? groupItems(list.data).incomes : []
   if (incomes.length === 0) return null
   return (

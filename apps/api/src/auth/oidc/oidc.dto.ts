@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger'
-import { IsString, Matches, MaxLength } from 'class-validator'
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { IsOptional, IsString, Matches, MaxLength } from 'class-validator'
 import { PasswordField, ProofField } from '#/auth/dto/fields'
 import { OIDC_PROVIDERS, type OidcProvider } from './oidc.schema'
 
@@ -11,6 +11,17 @@ export class OidcProvidersDto {
     isArray: true,
   })
   providers!: OidcProvider[]
+}
+
+/** 32 random bytes or a SHA-256, in base64url. */
+const THIRTY_TWO_BYTES = /^[\w-]{43}$/
+
+/** How the trip to the provider starts. */
+export class OidcStartQueryDto {
+  /** The phone app (#1332): the SHA-256 (base64url) of a secret it keeps. */
+  @IsOptional()
+  @Matches(THIRTY_TWO_BYTES)
+  app?: string
 }
 
 /** Where to send the browser to link an outside account. */
@@ -38,6 +49,25 @@ export class OidcPasswordDto {
 
   @ProofField()
   proof?: string
+
+  @ApiPropertyOptional({
+    type: String,
+    description:
+      'The phone app (#1332): the step it came back from the provider with, instead of the browser’s cookie.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2048)
+  step?: string
+
+  @ApiPropertyOptional({
+    type: String,
+    description:
+      'With `step`: the secret whose SHA-256 the phone app started the trip with.',
+  })
+  @IsOptional()
+  @Matches(THIRTY_TWO_BYTES)
+  verifier?: string
 }
 
 /** The app page to come back to after Google's Drive consent (#898). */

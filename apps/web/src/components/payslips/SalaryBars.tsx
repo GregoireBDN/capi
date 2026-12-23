@@ -1,5 +1,5 @@
 import type { PayslipYearDto } from '#/api/types.gen'
-import { formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 
 /**
  * The year in one thick bar (replaces the two small totals): net taxable

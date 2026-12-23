@@ -60,4 +60,18 @@ describe('todo_list', () => {
       '2 paiements notés sur le téléphone à confirmer. Outils : review_queue puis categorize_transactions · app : À faire, « À confirmer ».',
     )
   })
+
+  it('says which bank connection to renew (#1315)', () => {
+    const todo = {
+      kind: 'bank_consent',
+      name: 'Banque fictive',
+      endsOn: '2026-11-26',
+    } as const
+    expect(todoLine({ ...todo, ended: false })).toBe(
+      'Connexion à la banque « Banque fictive » à renouveler avant le 26/11/2026. App : Relevés, « Renouveler ».',
+    )
+    expect(todoLine({ ...todo, ended: true })).toBe(
+      'Connexion à la banque « Banque fictive » terminée : ses comptes ne sont plus lus. App : Relevés, « Renouveler ».',
+    )
+  })
 })

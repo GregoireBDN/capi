@@ -243,7 +243,9 @@ export class BudgetAlerts implements OnModuleInit {
   /**
    * The forecast of the chosen accounts (the forecast's own default when
    * none) goes under the threshold before the month ends. A stale forecast
-   * gives no alert (`belowThreshold` null).
+   * gives no alert (`belowThreshold` null). In a job for a user whose texts
+   * are under their key, the forecast tells the subscriptions' rows from
+   * the day-to-day spending by the items last kept (`series_rows`, #1376).
    */
   private async belowThreshold({
     today,

@@ -3,7 +3,7 @@ import { CircleCheckIcon, ListChecksIcon } from 'lucide-react'
 import { EmptyState, Skeleton } from '@capi/ui'
 import { PageHeader, PageTile } from '#/components/app-shell'
 import { dashboardTodosQuery } from '#/components/dashboard'
-import { currentDay } from '#/lib/calendar'
+import { currentDay } from '@capi/shared/calendar'
 import type { Todo } from '#/components/dashboard'
 import { TodoList } from './TodoList'
 

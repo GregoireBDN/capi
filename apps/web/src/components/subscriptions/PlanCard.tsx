@@ -1,7 +1,7 @@
 import { cn } from '@capi/ui'
 import type { ReactNode } from 'react'
 import { CardAmountField, ON_CARD_FIELD } from '#/components/amount'
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 import { formatDayMonth } from './format'
 import { HeroCard } from './HeroCard'
 import { NAME_MAX } from './new-subscription'

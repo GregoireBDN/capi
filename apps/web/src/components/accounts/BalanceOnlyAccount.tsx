@@ -4,11 +4,11 @@ import { cn } from '@capi/ui/lib/utils'
 import { ClockAlertIcon, PencilLineIcon } from 'lucide-react'
 import type { AccountDto, SnapshotDto } from '#/api/types.gen'
 import { AccountEnvelopesCardIfOn } from '#/components/envelopes'
-import { formatCalendarDate, formatCents } from '#/lib/money'
-import { formatShortDay } from '#/lib/period'
+import { formatCalendarDate, formatCents } from '@capi/shared/money'
+import { formatShortDay } from '@capi/shared/period'
 import { AccountDetails } from '#/components/account-core'
 import type { AccountDetail } from '#/components/account-core'
-import { daysBetween } from '#/components/dates'
+import { daysBetween } from '@capi/shared/days'
 
 /**
  * Days after which a typed balance is due again (#775): once a month, as the

@@ -1,5 +1,5 @@
 import { maskAmount } from '@capi/ui/lib/discreet'
-import { MINUTE_MS } from '#/lib/durations'
+import { MINUTE_MS } from '@capi/shared/durations'
 /**
  * Crypto quantities and prices are exact decimal strings (`"0.12345678"`).
  * They are parsed and printed as text, never through a JS float: `Intl`

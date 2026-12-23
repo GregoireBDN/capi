@@ -1,6 +1,6 @@
 import type { SnapshotDto } from '#/api/types.gen'
 import { DatedAmountList, EstimatedCents } from '#/components/shared'
-import { formatCalendarDate, formatCents } from '#/lib/money'
+import { formatCalendarDate, formatCents } from '@capi/shared/money'
 
 interface SnapshotListProps {
   snapshots: SnapshotDto[]

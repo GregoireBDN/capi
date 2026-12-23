@@ -37,7 +37,7 @@ import type {
 import { afterSnapshotsChanged } from '#/components/account-core'
 import { unwrap } from '#/lib/queries'
 import { SYNC_POLL_MS } from './live-refresh'
-import { MINUTE_MS } from '#/lib/durations'
+import { MINUTE_MS } from '@capi/shared/durations'
 
 /** `force`: « Actualiser ». `auto`: the live step after the stored values (#381). */
 export type LiveRefreshMode = 'auto' | 'force'

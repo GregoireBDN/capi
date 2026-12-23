@@ -2,14 +2,15 @@ import { Button } from '@capi/ui'
 import { BanIcon, CheckIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { FollowCadence, TransactionDto } from '#/api/types.gen'
-import { displayLabel } from '#/components/shared'
+import { displayLabel } from '@capi/shared/transaction-labels'
 import {
   FORM_SHEET_KEY,
   FormSheetFooter,
   SheetScroll,
 } from '#/components/sheets'
-import { formatCents } from '#/lib/money'
-import { formatDayMonth, todayInParis } from './format'
+import { formatCents } from '@capi/shared/money'
+import { currentDay } from '@capi/shared/calendar'
+import { formatDayMonth } from './format'
 import { DEFAULT_TERM, planFigures } from './new-subscription'
 import type { Rhythm } from './new-subscription'
 import { PlanCard, PlanFigure } from './PlanCard'
@@ -56,7 +57,7 @@ export function FollowScreen({
   /** The choice made: the screen is left. */
   onChange: (value: FollowChoice) => void
 }) {
-  const today = todayInParis()
+  const today = currentDay()
   const suggested = item.prepaidSuggestion?.termMonths ?? null
   const [rhythm, setRhythm] = useState(() => firstRhythm(value, suggested))
   const [termMonths, setTermMonths] = useState(

@@ -22,8 +22,8 @@ import {
   FORM_SHEET_SIDE,
   FormSheetBody,
 } from '#/components/sheets'
-import { currentDay, formatMonth } from '#/lib/calendar'
-import { formatCents } from '#/lib/money'
+import { currentDay, formatMonth } from '@capi/shared/calendar'
+import { formatCents } from '@capi/shared/money'
 import { ContactAvatar, colorOfContact } from './ContactAvatar'
 import { shortCents } from './DebtArrows'
 import {

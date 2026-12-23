@@ -34,7 +34,7 @@ const TOP_BAR = 40
 const CARD = '#f1f3f6'
 const LOGO = '/brand/capi-nom.svg'
 /** The logo's viewBox, width over height. */
-const LOGO_RATIO = 1090 / 513
+const LOGO_RATIO = 1558 / 958
 
 export interface RecapPicture {
   recap: TransferRecap

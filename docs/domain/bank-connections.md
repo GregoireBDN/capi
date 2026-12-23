@@ -4,7 +4,7 @@ A bank account read through a provider instead of a file ([ADR 0014](../adr/0014
 
 ## In short
 
-- **Built**: the `BankConnector` port, its contract spec and the Enable Banking adapter (#1310), a trial command (`bank:try`, [runbook](../runbooks/bank-connection-trial.md)), the connections kept in Capi (#1312) and reading an account into an import to confirm (#1313). **Not yet**: the screens (#1314).
+- **Built**: the `BankConnector` port, its contract spec and the Enable Banking adapter (#1310), a trial command (`bank:try`, [runbook](../runbooks/bank-connection-trial.md)), the connections kept in Capi (#1312) reading an account into an import to confirm (#1313) and the screens (#1314).
 - Capi never sees a bank password: the user signs in on the bank's page. The provider's references are secrets, encrypted (`encryptedText`), never returned, logged or exported.
 - **Off without a provider's key.** Enable Banking serves the one account named by `ENABLE_BANKING_USER_EMAIL`: its free use is for one's own accounts. To everyone else it does not exist (`available: false`, 404).
 - **An account has one feed**, whatever the provider (`bank_connection_accounts_one_feed`).
@@ -44,6 +44,26 @@ Session only, never an access token.
 - An operation whose date or label the bank changes between two reads comes back as new or as a probable duplicate. In the preview, never silently.
 
 In code: `BankSyncService` reads and hands over to `ConnectionImports` (`imports/connections/`), which the imports module fills when it starts, so the connections never import the import service.
+
+## The screens (#1314)
+
+On Relevés (`components/bank-connections/`), the owner's « Carte banque en haut » of 2026-12-23. Shown only when `available`, or while a connection is left; otherwise the page is the file import alone.
+
+- **The bank's card**: its name, ✓ and the last day read (the oldest of the accounts it feeds), « À renouveler avant le … » in the last week of the consent only (the owner found days counted down unreadable; the last day is in the panel), and one key: « Mettre à jour », « Choisir le compte » when it feeds none, « Renouveler » once the consent is over. One tap reads every account it feeds, one after the other, then shows each preview in turn. An account that fails does not lose what the ones before it gave.
+- « Ajouter un fichier » under it opens the file import, for every account; it is open at once from the page of an account no bank updates. « Relier une autre banque » is in « ⋮ ».
+- **Panels**: « Ma banque » (the list, the banks of the user's accounts first), then the bank's own: which account each one feeds, « Renouveler », « Ne plus relier ». A new bank's accounts are guessed only when there is one of the kind on both sides, and saved with the first « Mettre à jour ». The provider gives no account name: two of a kind are numbered.
+- **Logos**: a well-known bank shows its logo, served by Capi (`public/banks/`, `bank-logos.ts`), never fetched from a third party; the others keep their initial.
+- **The way back** (`/import/bank`, outside the signed-in layout) sends `state` and `code` once, then opens the bank's panel. A phone may come back in its browser rather than in the installed app: signed out there, the user signs in and comes back to the same address (`safeReturnPath`), and the installed app shows the bank when it is looked at again.
+- **Demo bank** (`demo/demo-bank.connector.ts`): staging and previews (the `_staging` database named by `DEMO_STAGING_DATABASE`, `isDemoDatabase`) get a made-up provider that asks nothing and sends straight back, and a demo connection that ends 5 days after the seed. Never on `finances`.
+
+## A consent about to end (#1315)
+
+`consentsToRenew` lists the consents that end within 7 days (Europe/Paris) or are over, only those that feed an account not archived: nothing stops when another one ends. Two things read it, so they never disagree:
+
+- **« À faire »** (`bank_consent`), one line per connection with its bank and last day, until renewed or ended by the user. It opens Relevés.
+- **The notification** « Connexion à la banque » (`notifications/alerts/bank-consent-alerts.ts`, on by default, on the phone): once a week before, once when over. A consent that runs out during the day is told the next morning; one the provider says is over, at the next check. The text says when, never which bank or account. Renewed while it waits for the quiet hours or the digest, it is dropped.
+
+Capi never renews by itself: the bank requires the user.
 
 ## Changing provider
 

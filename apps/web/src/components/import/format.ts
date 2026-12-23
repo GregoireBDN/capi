@@ -1,7 +1,7 @@
 import type { ParseIssueDto } from '#/api'
-import { monthOf } from '#/lib/calendar'
+import { monthOf } from '@capi/shared/calendar'
 import { format, parseISO } from 'date-fns'
-import { plural } from '#/lib/plural'
+import { plural } from '@capi/shared/plural'
 
 export { plural }
 
@@ -65,6 +65,7 @@ const ISSUE_PARTS: [RegExp, string][] = [
   [/^Negative credit amount$/i, 'montant au crédit négatif'],
   [/^Invalid amount$/i, 'montant invalide'],
   [/^Missing amount$/i, 'montant manquant'],
+  [/^Unknown status$/i, 'opération que la banque n’a pas confirmée'],
 ]
 
 /** French text for a parse issue ("Invalid balance; Missing label"). */

@@ -2,7 +2,7 @@ import { Button } from '@capi/ui'
 import { PencilLineIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { AccountType } from '#/api/types.gen'
-import { todayInParis } from '#/components/dates'
+import { currentDay } from '@capi/shared/calendar'
 import { isInvestmentType } from './labels'
 import { SnapshotEditor } from './SnapshotEditor'
 
@@ -59,7 +59,7 @@ export function UpdateValueButton({
         onOpenChange={setOpen}
         accountId={account.id}
         accountName={account.name}
-        today={todayInParis()}
+        today={currentDay()}
         // A « Solde seul » account's balance (#775): no invested amount.
         withContributions={!account.balanceOnly}
         balance={account.balanceOnly}

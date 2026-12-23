@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common'
 import {
   ApiBadGatewayResponse,
+  ApiBody,
   ApiConflictResponse,
   ApiCookieAuth,
   ApiCreatedResponse,
@@ -86,6 +87,7 @@ export class BankConnectionsController {
     description:
       'Answers with the bank’s page to open. The bank then sends the user back with a `state` and a `code`, good for an hour.',
   })
+  @ApiBody({ type: StartBankConsentDto })
   @ApiCreatedResponse({ type: BankConsentStartedDto })
   @ApiNotFoundResponse({ description: 'No such provider for this user.' })
   @ApiConflictResponse({ description: 'The provider has no such bank.' })
@@ -102,6 +104,7 @@ export class BankConnectionsController {
   @HttpCode(200)
   @ThrottlePerAccount(ACCOUNT_LIMITS.bankConsent)
   @ApiOperation({ summary: 'Save the consent the bank came back with' })
+  @ApiBody({ type: FinishBankConsentDto })
   @ApiOkResponse({ type: BankConnectionDto })
   @ApiNotFoundResponse({ description: 'Not asked for, too old or used.' })
   @ApiConflictResponse({ description: 'The consent is already over.' })
@@ -140,6 +143,7 @@ export class BankConnectionsController {
   @ApiOperation({ summary: 'Choose the account a bank account feeds' })
   @ApiParam(ID_PARAM)
   @ApiParam({ name: 'connectedAccountId', type: String, format: 'uuid' })
+  @ApiBody({ type: FeedAccountDto })
   @ApiNoContentResponse()
   @ApiNotFoundResponse()
   @ApiConflictResponse({
