@@ -64,6 +64,7 @@ export function SubscriptionMark({
   color,
   size = 'lg',
   choice,
+  onFill = false,
 }: {
   name: string
   /** The owner's stored choice; null or absent is automatic. */
@@ -72,21 +73,29 @@ export function SubscriptionMark({
   size?: IconDiscSize
   /** A choice to show instead of the stored one (the « Icône » sheet). */
   choice?: MarkChoice
+  /** On a card of that colour (#1253): the colours swapped, a white disc. */
+  onFill?: boolean
 }) {
+  const style = onFill
+    ? {
+        backgroundColor: 'white',
+        color: `color-mix(in oklab, ${color} 80%, black)`,
+      }
+    : undefined
   const mark = choice ?? markOf(name, icon)
   if (mark.kind === 'monogram') {
-    return <IconDisc color={color} monogram={name} size={size} />
+    return <IconDisc color={color} monogram={name} size={size} style={style} />
   }
   if (mark.kind === 'brand') {
     return (
-      <IconDisc color={color} size={size} data-mark="brand">
+      <IconDisc color={color} size={size} style={style} data-mark="brand">
         <BrandGlyph brand={mark.brand} />
       </IconDisc>
     )
   }
   const Glyph = categoryIconComponent(mark.name)
   return (
-    <IconDisc color={color} size={size} data-mark="icon">
+    <IconDisc color={color} size={size} style={style} data-mark="icon">
       <Glyph aria-hidden />
     </IconDisc>
   )

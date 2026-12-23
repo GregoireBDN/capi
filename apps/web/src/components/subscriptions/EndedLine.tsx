@@ -38,7 +38,7 @@ export function EndedLine({
   onReactivate: () => void
 }) {
   return (
-    <div className="bg-card flex items-center gap-2 rounded-3xl py-2 pr-3 pl-2.5 shadow-md">
+    <div className="card-surface rounded-card flex items-center gap-2 py-2 pr-3 pl-2.5">
       <span
         aria-hidden
         className={cn(
@@ -55,7 +55,7 @@ export function EndedLine({
         <span className="sr-only">{end}. </span>
         <span
           aria-hidden
-          className="block text-lg leading-tight font-semibold whitespace-nowrap"
+          className="block text-[17px] leading-tight font-semibold whitespace-nowrap max-[389px]:text-[15px]"
         >
           {formatDayMonth(item.endedOn!, today)}
         </span>

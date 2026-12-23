@@ -1,55 +1,28 @@
 import {
-  Button,
-  cn,
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-  Input,
   Sheet,
   SheetBar,
-  SheetBarAction,
   SheetContent,
-  Textarea,
-  ToggleGroup,
-  ToggleGroupItem,
+  SheetDescription,
   useIsMobile,
 } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import {
-  ArrowRightLeftIcon,
-  BanIcon,
-  CheckIcon,
-  RotateCcwIcon,
-  TrendingDownIcon,
-  TrendingUpIcon,
-  XIcon,
-} from 'lucide-react'
-import { useEffect, useId, useState } from 'react'
+import { BadgeCheckIcon } from 'lucide-react'
+import { useId, useState } from 'react'
 import { toast } from 'sonner'
-import type { RecurringCadence, UpdateRecurringItemDto } from '#/api/types.gen'
-import {
-  AmountField,
-  centsToInput,
-  parseEurosToCents,
-} from '#/components/amount'
-import { CategoryField } from '#/components/categories'
-import { CHIP_CLASS, CHIP_ON } from '#/components/shared'
-import { formatCents } from '#/lib/money'
-import {
-  CADENCE_LABELS,
-  CADENCE_PER_YEAR,
-  CADENCE_SHORT_LABELS,
-  CADENCES,
-  formatAmountPerPeriod,
-  formatChargedAfterEnd,
-  formatDayMonth,
-  formatEnd,
-  formatPrepaid,
-  formatPriceChange,
-} from './format'
+import type { RecurringItemDto, UpdateRecurringItemDto } from '#/api/types.gen'
+import { CategoryPickerSheet } from '#/components/categories'
 import { RecurringShareSectionIfOn } from '#/components/owed'
-import { PrepaidTermControl } from './PrepaidTermControl'
+import {
+  EDITOR_STEADY_HEIGHT,
+  editorSide,
+  FORM_SHEET_FORM,
+  FormSheetBody,
+  FormSheetSave,
+} from '#/components/sheets'
+import { useProofId } from './CancellationProof'
+import { EndedLine } from './EndedLine'
+import { formatChargedAfterEnd, formatEnd } from './format'
+import { IconSheet } from './IconSheet'
 import {
   afterRecurringChanged,
   confirmedMessage,
@@ -57,488 +30,336 @@ import {
   undoableRecurringToast,
   updateRecurringItem,
 } from './queries'
-import { RecurringHistory } from './RecurringHistory'
-import { useProofId } from './CancellationProof'
-import { EndedLine } from './EndedLine'
-import { SECTION_COLORS, SectionTiles, sectionOf } from './SectionTiles'
-import { SECTIONS } from './sections'
-import { IconField } from './IconField'
-import type { RecurringSection } from './SectionTiles'
-import { editorSide, FORM_SHEET_SCREEN, SheetScroll } from '#/components/sheets'
-import { usualCategoryIds } from './usual-categories'
-import { ExpectedSwitch } from './ExpectedSwitch'
-
+import { draftBody, previewItem, useRecurringDraft } from './recurring-draft'
 import type { RecurringEditorProps } from './recurring-editor-props'
-import { NAME_MAX, NOTES_MAX } from './recurring-editor-props'
-/**
- * Edits a recurring item: its section (Abonnement · Charge fixe · Variable,
- * #767), name, mark (#1217), amount (the owner's, else the detected one), category,
- * cadence, notes;
- * confirms, dismisses or restores it; cancels (« Résilier ») or reactivates
- * a confirmed debit; links to its transactions. A bottom sheet on phones, a
- * side sheet otherwise.
- */
-export function RecurringEditor({
-  item,
-  onOpenChange,
-  categories,
-  today,
-  onEnd,
-  onChangePlan,
-}: RecurringEditorProps) {
-  const isMobile = useIsMobile()
+import { RecurringHero } from './RecurringHero'
+import { RecurringHistory } from './RecurringHistory'
+import { RecurringKeys } from './RecurringKeys'
+import { AmountScreen, RhythmScreen } from './RecurringScreens'
+import { RecurringSettings } from './RecurringSettings'
+import { SECTION_COLORS, SECTION_LABELS, SectionChoice } from './SectionChoice'
+import { SECTIONS } from './sections'
+import { usualCategoryIds } from './usual-categories'
+
+/** The editor's own screens, over its overview; ‹ goes back. */
+type Screen = 'overview' | 'amount' | 'section' | 'rhythm' | 'share'
+
+const SCREEN_TITLES: Record<Exclude<Screen, 'overview'>, string> = {
+  amount: 'Montant',
+  section: 'Rangé dans',
+  rhythm: 'Rythme',
+  share: 'Partager',
+}
+
+/** The toast of a saved item, by what was asked. */
+function savedMessage(saved: RecurringItemDto, body: UpdateRecurringItemDto) {
+  if (body.status === 'confirmed') return confirmedMessage(saved)
+  if (body.status === 'dismissed') return `${saved.name} ignoré`
+  if (body.status === 'suggested') {
+    return `${saved.name} remis dans les suggestions`
+  }
+  return `${saved.name} enregistré`
+}
+
+/** Saves the item, or reactivates a cancelled one; both close the editor. */
+function useRecurringSaves(item: RecurringItemDto, onDone: () => void) {
   const queryClient = useQueryClient()
-  const id = useId()
-  const [name, setName] = useState('')
-  const [categoryId, setCategoryId] = useState('')
-  const [section, setSection] = useState<RecurringSection>('fixed')
-  /** The owner's amount as typed; empty follows the detection (#767). */
-  const [amount, setAmount] = useState('')
-  const [createsExpected, setCreatesExpected] = useState(true)
-  const [cadence, setCadence] = useState<RecurringCadence>('monthly')
-  const [notes, setNotes] = useState('')
-  const [termMonths, setTermMonths] = useState<number | null>(null)
-  /** The owner's mark (#1217); null is automatic. */
-  const [icon, setIcon] = useState<string | null>(null)
-
-  // Fresh form on every opening.
-  useEffect(() => {
-    if (!item) return
-    setName(item.name)
-    setCategoryId(item.categoryId ?? '')
-    setSection(sectionOf(item))
-    setAmount(
-      item.amountOverrideCents === null
-        ? ''
-        : centsToInput(item.amountOverrideCents),
-    )
-    setCreatesExpected(item.createsExpected)
-    setCadence(item.cadence)
-    setNotes(item.notes ?? '')
-    setTermMonths(item.termMonths)
-    setIcon(item.icon)
-  }, [item])
-
   const save = useMutation({
     mutationFn: (body: UpdateRecurringItemDto) =>
-      updateRecurringItem(item!.id, body),
+      updateRecurringItem(item.id, body),
     onSuccess: async (saved, body) => {
-      toast.success(
-        body.status === 'confirmed'
-          ? confirmedMessage(saved)
-          : body.status === 'dismissed'
-            ? `${saved.name} ignoré`
-            : body.status === 'suggested'
-              ? `${saved.name} remis dans les suggestions`
-              : `${saved.name} enregistré`,
-      )
-      onOpenChange(false)
+      toast.success(savedMessage(saved, body))
+      onDone()
       await afterRecurringChanged(queryClient)
     },
     onError: (error) => toast.error(recurringErrorMessage(error)),
   })
-
   const reactivate = useMutation({
-    mutationFn: () => updateRecurringItem(item!.id, { endedOn: null }),
+    mutationFn: () => updateRecurringItem(item.id, { endedOn: null }),
     onSuccess: (saved) => {
-      const previous = { endedOn: item!.endedOn }
-      onOpenChange(false)
-      undoableRecurringToast(
-        queryClient,
-        `${saved.name} réactivé`,
-        saved.id,
-        previous,
-      )
+      onDone()
+      undoableRecurringToast(queryClient, `${saved.name} réactivé`, saved.id, {
+        endedOn: item.endedOn,
+      })
     },
     onError: (error) => toast.error(recurringErrorMessage(error)),
   })
-  const pending = save.isPending || reactivate.isPending
+  return { save, reactivate, pending: save.isPending || reactivate.isPending }
+}
+
+/** « Résilié · fin le … » with its keys, once the item has an end. */
+function EndOfItem({
+  item,
+  today,
+  saves,
+  onEnd,
+}: {
+  item: RecurringItemDto
+  today: string
+  saves: ReturnType<typeof useRecurringSaves>
+  onEnd: (item: RecurringItemDto) => void
+}) {
   const [proofId, setProofId] = useProofId(item)
+  const end = formatEnd(item, today)
+  if (!end || item.status !== 'confirmed') return null
+  return (
+    <EndedLine
+      item={item}
+      end={end}
+      chargedAfterEnd={formatChargedAfterEnd(item, today)}
+      today={today}
+      pending={saves.pending}
+      reactivating={saves.reactivate.isPending}
+      proofId={proofId}
+      onProofChange={setProofId}
+      onEnd={onEnd}
+      onReactivate={() => saves.reactivate.mutate()}
+    />
+  )
+}
 
-  const nameError = name.trim() === '' ? 'Indiquez un nom.' : null
-  const amountCents = amount.trim() === '' ? null : parseEurosToCents(amount)
-  const amountError =
-    amount.trim() !== '' && (amountCents === null || amountCents <= 0)
-      ? 'Indiquez un montant.'
-      : null
+type ContentProps = Omit<RecurringEditorProps, 'item'> & {
+  item: RecurringItemDto
+}
 
-  function fields(): UpdateRecurringItemDto {
-    return {
-      name: name.trim(),
-      categoryId: categoryId || null,
-      ...(item!.direction === 'debit' && {
-        isFixedCost: section !== 'variable',
-        isSubscription: section === 'subscription',
-      }),
-      // A prepaid item is priced by its payment (#767).
-      ...(termMonths === null &&
-        amountCents !== item!.amountOverrideCents && { amountCents }),
-      ...(createsExpected !== item!.createsExpected && { createsExpected }),
-      // A prepaid item renews by its term: its cadence is left alone.
-      ...(termMonths === null && { cadence }),
-      ...(termMonths !== item!.termMonths && { termMonths }),
-      ...(icon !== item!.icon && { icon }),
-      notes: notes.trim() || null,
-    }
+/** The draft of one item, its screens and what saves them. */
+function useEditor({ item, onOpenChange }: ContentProps) {
+  const id = useId()
+  const [screen, setScreen] = useState<Screen>('overview')
+  /** The panels opened over the editor. */
+  const [picking, setPicking] = useState<'icon' | 'category' | null>(null)
+  const form = useRecurringDraft(item)
+  const saves = useRecurringSaves(item, () => onOpenChange(false))
+  const invalid = form.errors.name !== null || form.errors.amount !== null
+  const color =
+    item.direction === 'debit'
+      ? SECTION_COLORS[form.draft.section]
+      : SECTIONS.incomes.color
+  return {
+    id,
+    screen,
+    setScreen,
+    picking,
+    setPicking,
+    ...form,
+    saves,
+    invalid,
+    color,
   }
+}
+
+type Editor = ReturnType<typeof useEditor>
+
+/** The first screen: the card, its keys, the settings, the history. */
+function Overview({ editor, ...props }: ContentProps & { editor: Editor }) {
+  const { item, today, categories } = props
+  const { draft, saves } = editor
+  const status = saves.save.isPending ? saves.save.variables.status : undefined
+  return (
+    <>
+      <RecurringHero
+        item={previewItem(item, draft)}
+        name={draft.name.trim() || item.name}
+        icon={draft.icon}
+        color={editor.color}
+        today={today}
+        invalid={editor.errors.amount !== null}
+        onIcon={() => editor.setPicking('icon')}
+        onAmount={
+          draft.termMonths === null ? () => editor.setScreen('amount') : null
+        }
+      />
+      <EndOfItem item={item} today={today} saves={saves} onEnd={props.onEnd} />
+      <RecurringKeys
+        item={item}
+        disabled={saves.pending}
+        dismissing={status === 'dismissed' || status === 'suggested'}
+        onChangePlan={props.onChangePlan}
+        onShare={() => editor.setScreen('share')}
+        onEnd={props.onEnd}
+        onDismiss={() => saves.save.mutate({ status: 'dismissed' })}
+        onRestore={() => saves.save.mutate({ status: 'suggested' })}
+      />
+      <RecurringSettings
+        id={editor.id}
+        item={item}
+        draft={draft}
+        category={categories.find((c) => c.id === draft.categoryId)}
+        nameError={editor.errors.name}
+        onChange={editor.change}
+        onOpen={(target) =>
+          target === 'category'
+            ? editor.setPicking('category')
+            : editor.setScreen(target)
+        }
+      />
+      <RecurringHistory item={item} today={today} color={editor.color} />
+    </>
+  )
+}
+
+function ScreenBody({ editor, ...props }: ContentProps & { editor: Editor }) {
+  const { item } = props
+  const { id, draft, change, screen, setScreen } = editor
+  switch (screen) {
+    case 'overview':
+      return <Overview {...props} editor={editor} />
+    case 'amount':
+      return (
+        <AmountScreen
+          id={id}
+          item={item}
+          draft={draft}
+          error={editor.errors.amount}
+          onChange={change}
+        />
+      )
+    case 'rhythm':
+      return (
+        <RhythmScreen id={id} item={item} draft={draft} onChange={change} />
+      )
+    case 'section':
+      return (
+        <SectionChoice
+          value={draft.section}
+          onPick={(section) => {
+            change({ section })
+            setScreen('overview')
+          }}
+        />
+      )
+    case 'share':
+      return (
+        <RecurringShareSectionIfOn
+          item={item}
+          onDone={() => setScreen('overview')}
+        />
+      )
+  }
+}
+
+/** The panels over the editor: its mark (#1217) and its category. */
+function Pickers({ editor, ...props }: ContentProps & { editor: Editor }) {
+  const { item, categories } = props
+  const { draft, change, picking, setPicking } = editor
+  const debit = item.direction === 'debit'
+  return (
+    <>
+      <IconSheet
+        open={picking === 'icon'}
+        onOpenChange={(open) => setPicking(open ? 'icon' : null)}
+        name={draft.name.trim() || item.name}
+        value={draft.icon}
+        color={editor.color}
+        categoryIcon={item.categoryIcon}
+        onChange={(icon) => change({ icon })}
+      />
+      <CategoryPickerSheet
+        open={picking === 'category'}
+        onOpenChange={(open) => setPicking(open ? 'category' : null)}
+        title="Catégorie"
+        categories={categories}
+        kinds={[debit ? 'expense' : 'income']}
+        preferred={usualCategoryIds(categories, item.direction)}
+        value={draft.categoryId || null}
+        onPick={(categoryId) => {
+          const slug = categories.find((c) => c.id === categoryId)?.slug
+          change({
+            categoryId,
+            // Filed under Abonnements: shown there too (#767).
+            ...(debit &&
+              slug === 'subscriptions' && { section: 'subscription' }),
+          })
+        }}
+        none={{
+          label: 'Sans catégorie',
+          selected: draft.categoryId === '',
+          onPick: () => change({ categoryId: '' }),
+        }}
+      />
+    </>
+  )
+}
+
+function EditorContent(props: ContentProps) {
+  const { item } = props
+  const editor = useEditor(props)
+  const { screen, setScreen, draft, saves, invalid } = editor
+  const onOverview = screen === 'overview'
+  const title =
+    item.direction === 'debit' ? SECTION_LABELS[draft.section] : 'Revenu'
 
   function submit(event: React.FormEvent) {
     event.preventDefault()
-    if (nameError || amountError) return
-    save.mutate(fields())
+    // A share is saved by its own key, on its screen.
+    if (invalid || screen === 'share') return
+    saves.save.mutate(draftBody(item, draft))
   }
 
-  // The summary follows the amount being typed, before it is saved (#767).
-  const shown =
-    item && item.termMonths === null && amountCents !== null && !amountError
-      ? {
-          ...item,
-          typicalAmountCents: amountCents,
-          amountType: 'fixed' as const,
-          yearlyCostCents: amountCents * CADENCE_PER_YEAR[item.cadence],
-        }
-      : item
-  const end = item ? formatEnd(item, today) : null
-  const chargedAfterEnd = item ? formatChargedAfterEnd(item, today) : null
-  // « Résilier » is for debits; credits would « Arrêter » (later).
-  const canEnd =
-    item?.status === 'confirmed' &&
-    item.direction === 'debit' &&
-    item.endedOn === null
-
   return (
-    <Sheet open={item !== null} onOpenChange={onOpenChange}>
+    <>
+      <form noValidate onSubmit={submit} className={FORM_SHEET_FORM}>
+        <SheetBar
+          title={onOverview ? title : SCREEN_TITLES[screen]}
+          onBack={onOverview ? undefined : () => setScreen('overview')}
+          backLabel={`Retour à ${item.name}`}
+        />
+        <SheetDescription className="sr-only">
+          {draft.name.trim() || item.name}
+        </SheetDescription>
+        {/* Each screen opens at its top. */}
+        <FormSheetBody key={screen} className="space-y-5 pt-1 pb-6">
+          <ScreenBody {...props} editor={editor} />
+        </FormSheetBody>
+        {screen !== 'share' && (
+          <FormSheetSave
+            disabled={invalid || saves.pending}
+            loading={saves.save.isPending}
+            second={
+              item.status === 'suggested'
+                ? {
+                    icon: BadgeCheckIcon,
+                    label: 'Confirmer',
+                    name: 'Enregistrer et confirmer',
+                    variant: 'success',
+                    disabled: invalid || saves.pending,
+                    onClick: () =>
+                      saves.save.mutate({
+                        ...draftBody(item, draft),
+                        status: 'confirmed',
+                      }),
+                  }
+                : undefined
+            }
+          />
+        )}
+      </form>
+      <Pickers {...props} editor={editor} />
+    </>
+  )
+}
+
+/**
+ * Edits a recurring item (#1253, the owner's « B · Carte couleur »): its
+ * card in its section's colour (mark, name, amount), round keys for what
+ * can be done with it, one card of settings, its history, and one
+ * « Enregistrer ». The whole screen on a phone, a modal otherwise.
+ */
+export function RecurringEditor({ item, ...props }: RecurringEditorProps) {
+  const isMobile = useIsMobile()
+  return (
+    <Sheet open={item !== null} onOpenChange={props.onOpenChange}>
       <SheetContent
         side={editorSide(isMobile)}
         onOpenAutoFocus={(event) => {
-          // On a phone, opening must not pop the keyboard up over the
-          // summary: focus the sheet, not the name field.
-          if (!isMobile) return
+          // Opening focuses the panel, never a field (nor the keyboard).
           event.preventDefault()
           ;(event.currentTarget as HTMLElement | null)?.focus()
         }}
-        className={isMobile ? FORM_SHEET_SCREEN : 'overflow-y-auto'}
+        className={`gap-0 ${EDITOR_STEADY_HEIGHT}`}
       >
-        {item && (
-          <>
-            <SheetBar
-              title={item.name}
-              action={
-                <SheetBarAction
-                  type="submit"
-                  form={`${id}-form`}
-                  label="Enregistrer"
-                  loading={save.isPending}
-                  disabled={reactivate.isPending}
-                />
-              }
-            />
-            <SheetScroll>
-              <div className="space-y-1 px-4 pb-4">
-                {/* The summary first (#279): how much, when next, per year. */}
-                <p className="text-2xl font-semibold tabular-nums">
-                  {item.direction === 'credit' ? '+' : ''}
-                  {formatAmountPerPeriod(shown ?? item)}
-                </p>
-                <p className="text-muted-foreground text-[15px] leading-snug">
-                  {item.termMonths
-                    ? `${formatPrepaid(item)} le ${formatDayMonth(item.lastSeenDate, today)} · ${
-                        item.renewalDate &&
-                        (item.endedOn === null ||
-                          item.renewalDate < item.endedOn)
-                          ? `renouvellement le ${formatDayMonth(item.renewalDate, today)} · `
-                          : ''
-                      }`
-                    : item.nextExpectedDate &&
-                        (item.endedOn === null ||
-                          item.nextExpectedDate < item.endedOn)
-                      ? `Prochain le ${formatDayMonth(item.nextExpectedDate, today)} · `
-                      : `Dernier le ${formatDayMonth(item.lastSeenDate, today)} · `}
-                  {formatCents((shown ?? item).yearlyCostCents)} par an ·{' '}
-                  {item.accountName}
-                </p>
-                {/* What the row shows only as an arrow (#545). */}
-                {formatPriceChange(item, today) && (
-                  <p
-                    className={cn(
-                      'flex items-center gap-1 text-sm font-medium',
-                      (item.priceChangeCents ?? 0) > 0 ===
-                        (item.direction === 'debit')
-                        ? 'text-warning-foreground dark:text-warning'
-                        : 'text-success-foreground dark:text-success',
-                    )}
-                  >
-                    {(item.priceChangeCents ?? 0) > 0 ? (
-                      <TrendingUpIcon aria-hidden="true" className="size-4" />
-                    ) : (
-                      <TrendingDownIcon aria-hidden="true" className="size-4" />
-                    )}
-                    {formatPriceChange(item, today)}
-                  </p>
-                )}
-              </div>
-              <form
-                id={`${id}-form`}
-                noValidate
-                onSubmit={submit}
-                className="space-y-4 px-4 pb-6"
-              >
-                {end && item.status === 'confirmed' && (
-                  <EndedLine
-                    item={item}
-                    end={end}
-                    chargedAfterEnd={chargedAfterEnd}
-                    today={today}
-                    pending={pending}
-                    reactivating={reactivate.isPending}
-                    proofId={proofId}
-                    onProofChange={setProofId}
-                    onEnd={onEnd}
-                    onReactivate={() => reactivate.mutate()}
-                  />
-                )}
-                {item.direction === 'debit' && (
-                  <SectionTiles value={section} onValueChange={setSection} />
-                )}
-                <Field data-invalid={nameError !== null}>
-                  <FieldLabel htmlFor={`${id}-name`}>Nom</FieldLabel>
-                  <Input
-                    id={`${id}-name`}
-                    value={name}
-                    maxLength={NAME_MAX}
-                    autoComplete="off"
-                    aria-invalid={nameError !== null}
-                    onChange={(event) => setName(event.target.value)}
-                  />
-                  {nameError && <FieldError>{nameError}</FieldError>}
-                </Field>
-                <IconField
-                  name={name.trim() || item.name}
-                  value={icon}
-                  color={
-                    item.direction === 'debit'
-                      ? SECTION_COLORS[section]
-                      : SECTIONS.incomes.color
-                  }
-                  categoryIcon={item.categoryIcon}
-                  onChange={setIcon}
-                />
-                {termMonths === null && (
-                  <Field data-invalid={amountError !== null}>
-                    <FieldLabel htmlFor={`${id}-amount`}>Montant</FieldLabel>
-                    <AmountField
-                      id={`${id}-amount`}
-                      // Empty: the detected amount, shown as the hint.
-                      placeholder={centsToInput(item.detectedAmountCents)}
-                      aria-invalid={amountError !== null}
-                      value={amount}
-                      onValueChange={(text) => setAmount(text)}
-                    />
-                    {amountError ? (
-                      <FieldError>{amountError}</FieldError>
-                    ) : (
-                      // Empty, the field shows the detected amount itself.
-                      amount !== '' && (
-                        <FieldDescription className="flex items-center gap-2">
-                          <span>
-                            Détecté :{' '}
-                            {item.minAmountCents !== item.maxAmountCents
-                              ? '~ '
-                              : ''}
-                            {formatCents(item.detectedAmountCents)}
-                          </span>
-                          <Button
-                            type="button"
-                            size="sm"
-                            ghost
-                            variant="secondary"
-                            iconStart={<RotateCcwIcon />}
-                            onClick={() => setAmount('')}
-                          >
-                            Revenir
-                          </Button>
-                        </FieldDescription>
-                      )
-                    )}
-                  </Field>
-                )}
-                {item.direction === 'debit' && (
-                  <PrepaidTermControl
-                    value={termMonths}
-                    onChange={setTermMonths}
-                    allowNone
-                    amountCents={
-                      item.termMonths
-                        ? item.typicalAmountCents
-                        : item.latestAmountCents
-                    }
-                  />
-                )}
-                {termMonths === null && (
-                  <div className="space-y-1.5">
-                    <p id={`${id}-cadence`} className="text-sm font-medium">
-                      Fréquence
-                    </p>
-                    <ToggleGroup
-                      type="single"
-                      spacing={1.5}
-                      aria-labelledby={`${id}-cadence`}
-                      // Sized to their content, wrapping, start-aligned.
-                      className="flex-wrap justify-start"
-                      value={cadence}
-                      onValueChange={(next) => {
-                        if (next) setCadence(next as RecurringCadence)
-                      }}
-                    >
-                      {CADENCES.map((value) => (
-                        <ToggleGroupItem
-                          key={value}
-                          value={value}
-                          aria-label={CADENCE_LABELS[value]}
-                          className={cn(CHIP_CLASS, CHIP_ON)}
-                        >
-                          {CADENCE_SHORT_LABELS[value]}
-                        </ToggleGroupItem>
-                      ))}
-                    </ToggleGroup>
-                    <p className="text-muted-foreground text-xs">
-                      Détectée :{' '}
-                      {CADENCE_LABELS[item.detectedCadence].toLowerCase()}
-                      {cadence !== item.detectedCadence
-                        ? ' (vous l’avez changée)'
-                        : ''}
-                    </p>
-                  </div>
-                )}
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor={`${id}-category`}
-                    className="text-sm font-medium"
-                  >
-                    Catégorie
-                  </label>
-                  <CategoryField
-                    id={`${id}-category`}
-                    label="Catégorie"
-                    categories={categories}
-                    kinds={[item.direction === 'debit' ? 'expense' : 'income']}
-                    preferred={usualCategoryIds(categories, item.direction)}
-                    value={categoryId || null}
-                    onPick={(picked) => {
-                      setCategoryId(picked)
-                      // Filed under Abonnements: shown there too (#767).
-                      const slug = categories.find((c) => c.id === picked)?.slug
-                      if (
-                        item.direction === 'debit' &&
-                        slug === 'subscriptions'
-                      ) {
-                        setSection('subscription')
-                      }
-                    }}
-                    none={{
-                      label: 'Sans catégorie',
-                      selected: categoryId === '',
-                      onPick: () => setCategoryId(''),
-                    }}
-                  />
-                </div>
-                {termMonths === null &&
-                  (cadence === 'monthly' || cadence === 'weekly') && (
-                    <ExpectedSwitch
-                      id={`${id}-expected`}
-                      direction={item.direction}
-                      checked={createsExpected}
-                      onCheckedChange={setCreatesExpected}
-                    />
-                  )}
-                {item.status === 'confirmed' && (
-                  <RecurringShareSectionIfOn key={item.id} item={item} />
-                )}
-                <Field>
-                  <FieldLabel htmlFor={`${id}-notes`}>Notes</FieldLabel>
-                  <Textarea
-                    id={`${id}-notes`}
-                    rows={2}
-                    maxLength={NOTES_MAX}
-                    value={notes}
-                    onChange={(event) => setNotes(event.target.value)}
-                  />
-                  <FieldDescription>Facultatives.</FieldDescription>
-                </Field>
-
-                <RecurringHistory item={item} today={today} />
-                <div className="grid gap-2 pt-2">
-                  {item.status === 'suggested' && (
-                    <Button
-                      type="button"
-                      variant="success"
-                      iconStart={<CheckIcon />}
-                      disabled={
-                        save.isPending ||
-                        nameError !== null ||
-                        amountError !== null
-                      }
-                      onClick={() =>
-                        save.mutate({ ...fields(), status: 'confirmed' })
-                      }
-                    >
-                      Enregistrer et confirmer
-                    </Button>
-                  )}
-                  {/* A new plan of the same subscription (#914). */}
-                  {onChangePlan && item.direction === 'debit' && (
-                    <Button
-                      type="button"
-                      outline
-                      iconStart={<ArrowRightLeftIcon />}
-                      disabled={pending}
-                      onClick={() => onChangePlan(item)}
-                    >
-                      Changer d’offre
-                    </Button>
-                  )}
-                  {/* Secondary actions on one discreet row. */}
-                  <div className="flex flex-wrap justify-center gap-x-4 gap-y-2">
-                    {canEnd && (
-                      <Button
-                        type="button"
-                        variant="danger"
-                        ghost
-                        iconStart={<BanIcon />}
-                        disabled={pending}
-                        onClick={() => onEnd(item)}
-                      >
-                        Résilier
-                      </Button>
-                    )}
-                    {item.status !== 'dismissed' ? (
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        ghost
-                        iconStart={<XIcon />}
-                        disabled={save.isPending}
-                        onClick={() => save.mutate({ status: 'dismissed' })}
-                      >
-                        Ignorer
-                      </Button>
-                    ) : (
-                      <Button
-                        type="button"
-                        outline
-                        iconStart={<RotateCcwIcon />}
-                        disabled={save.isPending}
-                        onClick={() => save.mutate({ status: 'suggested' })}
-                      >
-                        Rétablir
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </form>
-            </SheetScroll>
-          </>
-        )}
+        {/* A fresh draft for each item opened. */}
+        {item && <EditorContent key={item.id} item={item} {...props} />}
       </SheetContent>
     </Sheet>
   )

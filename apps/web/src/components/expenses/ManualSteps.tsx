@@ -20,7 +20,8 @@ import { ManualAddDetour } from './ManualAddDetour'
 import { ManualAmountStep } from './ManualAmountStep'
 import { ManualCategoryStep } from './ManualCategoryStep'
 import { ManualDetailsStep } from './ManualDetailsStep'
-import { ManualEditOverview, ManualEditSave } from './ManualEditOverview'
+import { FormSheetSave } from '#/components/sheets'
+import { ManualEditOverview } from './ManualEditOverview'
 import { ManualOptionsStep } from './ManualOptionsStep'
 import { ManualRecap, ManualRecapBlock } from './ManualSheetBar'
 import type { ManualShortcut } from './manual-shortcuts'
@@ -429,7 +430,7 @@ export function ManualSteps<TDetour extends string>(props: StepProps<TDetour>) {
   return (
     <>
       {screen}
-      <ManualEditSave {...props.derived.view.save} />
+      <FormSheetSave {...props.derived.view.save} />
     </>
   )
 }
