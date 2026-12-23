@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Capi essai",
+    "slug": "capi-essai",
+    "version": "0.0.1",
+    "scheme": "capiessai",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#eef1f6",
+    "ios": { "supportsTablet": false },
+    "plugins": ["expo-router", "expo-font"],
+    "web": { "output": "single" }
+  }
+}

@@ -1,0 +1,8 @@
+# An install of its own, apart from the monorepo: React Native's packages stay
+# out of the production lockfile and CI. Same supply-chain settings as the root.
+packages:
+  - '.'
+nodeLinker: hoisted
+minimumReleaseAge: 10080
+trustPolicy: no-downgrade
+blockExoticSubdeps: true
