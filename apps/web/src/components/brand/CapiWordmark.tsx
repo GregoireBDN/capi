@@ -4,7 +4,7 @@ interface CapiWordmarkProps {
   /** Sets the height (e.g. `h-8`); the width follows the wordmark. */
   className?: string
   /**
-   * Keeps the blue images in dark mode too: on staging's yellow bar
+   * Keeps the ink images in dark mode too: on staging's yellow bar
    * (`env-banner`, #454) the light ones would vanish.
    */
   onBanner?: boolean
@@ -20,17 +20,18 @@ interface BrandImage {
 const WORDMARK: BrandImage = {
   light: '/brand/capi-nom.svg',
   dark: '/brand/capi-nom-clair.svg',
-  width: 1090,
-  height: 513,
+  width: 1558,
+  height: 958,
 }
 
 /**
- * The « Capi » wordmark (#464): the mark followed by « api »
- * (`public/brand/`, cropped to the drawing by `scripts/generate-icons.mjs`:
- * the owner's files keep a wide margin). Blue on light, a lighter blue in dark mode (the blue's
- * darkest stop is ~2:1 on the dark background; every stop of the light one is
- * ≥ 4.9:1). The images follow the app's theme (`dark:` variant, the class or
- * the system), and the span carries the name once.
+ * The « Capi » wordmark (« Étroit avec le point », the owner's choice of
+ * 2026-12-23): the name in the app's narrow bold letters, in ink, the dot of
+ * its « i » in the app's blue (`public/brand/`, written by
+ * `scripts/generate-icons.mjs`).
+ * Ink and blue on light, the dark theme's own ink and blue in dark mode.
+ * The images follow the app's theme (`dark:` variant, the class or the
+ * system), and the span carries the name once.
  */
 export function CapiWordmark({
   className,
@@ -47,7 +48,7 @@ export function CapiWordmark({
   )
 }
 
-/** `image` in blue, and in its light variant in dark mode unless on a banner. */
+/** `image` in ink, and in its light variant in dark mode unless on a banner. */
 function Themed({ image, onBanner }: { image: BrandImage; onBanner: boolean }) {
   return (
     <>
