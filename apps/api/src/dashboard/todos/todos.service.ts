@@ -7,10 +7,11 @@ import { coverageSummary } from '#/coverage'
 import { DatabaseService } from '#/database/database.service'
 import { ownModuleStates } from '#/database/request-scope/module-switches'
 import { transactionsTable } from '#/database/schema'
+import { keepRepaymentsToLink, repaymentsToLinkCount } from '#/owed'
 import { OwedService } from '#/owed/owed.service'
 import { RecurringService } from '#/recurring'
 import { DashboardService } from '../dashboard.service'
-import { buildTodos, type Todo } from './todos'
+import { buildTodos, type Todo, type TodoInput } from './todos'
 import { todosShown } from './todos-shown'
 import type { TodosDto } from './todos.dto'
 import { parisMonth, parisToday, shiftMonth } from '#/common/calendar'
@@ -50,6 +51,14 @@ export class TodosService {
         ? this.recurring.list(undefined, facts.today)
         : Promise.resolve([]),
     ])
+    // Kept for the reminder, whose job reads no label (#1374). A switch
+    // hides (ADR 0013): with the module off, what was kept stays.
+    if (modules['shared-expenses']) {
+      await keepRepaymentsToLink(
+        this.database.db,
+        repayments.map((repayment) => repayment.transactionId),
+      )
+    }
     const todos = buildTodos({
       ...facts,
       repayments,
@@ -71,21 +80,33 @@ export class TodosService {
    * The same list for the reminders (#724), which run in a job: without
    * what needs the user's own text, which a job never reads (#749, #1368).
    * The subscriptions' to-dos have no reminder here. A repayment is found by
-   * its bank label, so none is listed for a user whose text is encrypted (#1374).
+   * its bank label: for a user whose text is encrypted, the job counts the
+   * transfers their last reading of « À faire » kept and that are still to
+   * link (#1374), so one that came since waits for their next visit.
    */
   async forReminders(now: Date = new Date()): Promise<TodoList> {
     const { modules, ...facts } = await this.facts(now)
-    const repayments =
-      modules['shared-expenses'] && !isJobWithoutText()
-        ? await this.owed.repaymentSuggestions(now)
-        : []
     const todos = buildTodos({
       ...facts,
-      repayments,
+      repayments: modules['shared-expenses']
+        ? await this.repaymentsForReminders(now)
+        : [],
       renewals: [],
       suggestedSubscriptions: 0,
     })
     return { today: facts.today, todos: todosShown(todos, modules) }
+  }
+
+  /** As many repayments as there are to link; a reminder says no name. */
+  private async repaymentsForReminders(
+    now: Date,
+  ): Promise<TodoInput['repayments']> {
+    if (!isJobWithoutText()) return this.owed.repaymentSuggestions(now)
+    const count = await repaymentsToLinkCount(this.database.db, now)
+    return Array.from({ length: count }, () => ({
+      contactName: '',
+      amountCents: 0,
+    }))
   }
 
   /** What both lists read: dates and counts, never a label or a note. */

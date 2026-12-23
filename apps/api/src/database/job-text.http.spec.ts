@@ -14,9 +14,10 @@ import {
   TextLockedError,
 } from '#/common/encryption/user-text'
 import { createFastifyAdapter } from '#/config/fastify-adapter'
+import { TodosService } from '#/dashboard/todos/todos.service'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
-import { addMonths } from '#/common/calendar'
+import { addDays, addMonths, parisToday } from '#/common/calendar'
 import { ExpectedChargesJob } from '#/recurring/expected-charges.job'
 import { RecurringService } from '#/recurring/recurring.service'
 import { switchEveryModuleOn } from '#/database/request-scope/module-switches'
@@ -628,6 +629,116 @@ describe.skipIf(!process.env.DATABASE_URL)(
           occurrence: '2026-12-05',
           message: { body: 'Demain : Sorties' },
         })
+      })
+    })
+
+    it('« Remboursements à lier » goes for a moved user, from what « À faire » kept (#1374)', async () => {
+      await asOwner(async (owner) => {
+        const { tx, accountId } = owner
+        const { contactId } = await thingsToDo(owner)
+        await tx.insert(schema.notificationSettingsTable).values({
+          kind: 'repayments_to_link',
+          enabled: true,
+          channel: 'push',
+        })
+        // A dinner shared with the contact, then their transfer of the
+        // share: « À faire » looks from the real today.
+        const today = parisToday()
+        const [dinner, transfer] = await tx
+          .insert(schema.transactionsTable)
+          .values(
+            await bankRows(tx, [
+              {
+                accountId,
+                bookingDate: addDays(today, -10),
+                amountCents: -9_000,
+                rawLabel: 'CARTE RESTOFAKEZ',
+                kind: 'expense' as const,
+                dedupeHash: 'job-repayment-1',
+              },
+              {
+                accountId,
+                bookingDate: addDays(today, -2),
+                amountCents: 3_000,
+                rawLabel: 'VIR SEPA CAMILLE FICTIVE',
+                kind: 'income' as const,
+                dedupeHash: 'job-repayment-2',
+              },
+            ]),
+          )
+          .returning({ id: schema.transactionsTable.id })
+        const [share] = await tx
+          .insert(schema.receivablesTable)
+          .values({
+            direction: 'owed_to_me',
+            transactionId: dinner.id,
+            contactId,
+            amountCents: 3_000,
+          })
+          .returning({ id: schema.receivablesTable.id })
+        const cookies = await login()
+        const cookie = cookieOf(cookies)
+        await call('GET', '/api/transactions', { cookie })
+        expect((await keysOf(tx, owner.id)).movedAt).not.toBeNull()
+
+        const database = app.get(DatabaseService)
+        const todos = app.get(TodosService)
+        /** The repayments a job counts, the user away. */
+        const counted = async (now: Date) => {
+          const list = await database.asOwner(owner.id, () =>
+            database.db.transaction(() => todos.forReminders(now)),
+          )
+          const todo = list.todos.find((t) => t.kind === 'repayment')
+          return todo?.kind === 'repayment' ? todo.count : 0
+        }
+        // 19 h or 20 h in Paris, on the next days: the digest's time.
+        const evening = (days: number) =>
+          new Date(`${addDays(today, days)}T18:00:00Z`)
+
+        // Nothing kept yet: the job cannot tell, and reads no label.
+        expect(await counted(evening(1))).toBe(0)
+
+        // The user reads « À faire »: the transfer's id is kept, no text.
+        const shown = await call('GET', '/api/dashboard/todos', { cookie })
+        expect(shown.statusCode, shown.body).toBe(200)
+        expect(shown.json().todos).toContainEqual(
+          expect.objectContaining({ kind: 'repayment', count: 1 }),
+        )
+        const kept = await tx.execute<{ row: string }>(
+          sql`select row_to_json(r)::text as row from repayments_to_link r`,
+        )
+        expect(kept).toHaveLength(1)
+        expect(kept[0].row).toContain(transfer.id)
+        expect(kept[0].row).not.toMatch(/camille|ut:v1:/i)
+
+        expect(await counted(evening(1))).toBe(1)
+        expect(await remindersSent(owner, evening(1))).toContain(
+          'repayments_to_link',
+        )
+
+        // A locked session lists none, and forgets nothing.
+        const locked = await call('GET', '/api/dashboard/todos', {
+          cookie: cookieOf(cookies, 'data_key'),
+        })
+        expect(locked.statusCode, locked.body).toBe(200)
+        expect(locked.json().todos).not.toContainEqual(
+          expect.objectContaining({ kind: 'repayment' }),
+        )
+        expect(await counted(evening(1))).toBe(1)
+
+        // Linked since: not counted, without another reading of « À faire ».
+        const linked = await call('POST', '/api/receivables/payments', {
+          cookie,
+          payload: {
+            transactionId: transfer.id,
+            items: [{ receivableId: share.id, amountCents: 3_000 }],
+          },
+        })
+        expect(linked.statusCode, linked.body).toBeLessThan(300)
+        expect(await counted(evening(2))).toBe(0)
+        expect(await remindersSent(owner, evening(2))).not.toContain(
+          'repayments_to_link',
+        )
       })
     })
 
