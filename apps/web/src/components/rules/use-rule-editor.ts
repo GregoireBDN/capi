@@ -20,7 +20,7 @@ import {
   updateRule,
 } from './queries'
 import { bodyFromForm, conditionsFromForm, formFromRule } from './rule-form'
-import type { FormErrors, RuleForm } from './rule-form'
+import type { FormErrors, RuleDraft, RuleForm } from './rule-form'
 
 /** Id the API gives a new rule in a preview. */
 const PREVIEW_RULE_ID = '00000000-0000-0000-0000-000000000000'
@@ -85,15 +85,20 @@ function useRuleEffects(
 /** The draft of a rule (#1254): its form, what it does, and its save. */
 export function useRuleEditor({
   rule,
+  draft,
   categories,
   onSaved,
 }: {
   rule: CategorizationRuleDto | null
+  draft?: RuleDraft
   categories: readonly CategoryDto[]
   onSaved: (rule: CategorizationRuleDto) => void
 }) {
   const queryClient = useQueryClient()
-  const [form, setForm] = useState<RuleForm>(() => formFromRule(rule))
+  const [form, setForm] = useState<RuleForm>(() => ({
+    ...formFromRule(rule),
+    ...draft,
+  }))
   const [errors, setErrors] = useState<FormErrors>({})
   const category = categories.find((c) => c.id === form.categoryId)
   const effects = useRuleEffects(form, rule, category)

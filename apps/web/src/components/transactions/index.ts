@@ -17,7 +17,11 @@ export {
   updateManualExpense,
 } from './manual-queries'
 export { transactionListQuery } from './queries'
-export { RuleFromCorrectionDialog } from './RuleFromCorrectionDialog'
+export {
+  type CorrectionRuleProps,
+  CorrectionRuleProvider,
+  type RuleOffer,
+} from './rule-slot'
 export { RuleOfferBanner } from './RuleOfferBanner'
 export { parseTransactionsSearch } from './search'
 export { TransactionList } from './TransactionList'

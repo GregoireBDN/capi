@@ -25,7 +25,9 @@ import {
 } from '#/test/category-picker'
 import { ManualTransactionSheet } from '#/components/expenses'
 import { StaleValuesReminder } from '#/components/review'
+import { CorrectionRuleSheet } from '#/components/rules'
 import { TransactionEditorProvider } from './editor-slot'
+import { CorrectionRuleProvider } from './rule-slot'
 import type { TransactionsSearch } from './search'
 import { TransactionsPage } from './TransactionsPage'
 
@@ -49,6 +51,8 @@ const api = vi.hoisted(() => ({
   categorizationRulesControllerPreview: vi.fn(),
   categorizationRulesControllerCreate: vi.fn(),
   categorizationRulesControllerApply: vi.fn(),
+  categorizationRulesControllerList: vi.fn(),
+  categorizationRulesControllerMatches: vi.fn(),
   coverageControllerCoverage: vi.fn(),
   investmentsControllerSummary: vi.fn(),
   recurringControllerDeclarePrepaid: vi.fn(),
@@ -300,7 +304,9 @@ function setup(initial: TransactionsSearch = {}) {
     <QueryClientProvider client={queryClient}>
       {/* The editor rows open, as the app layout gives it (#975). */}
       <TransactionEditorProvider value={ManualTransactionSheet}>
-        <Harness initial={initial} onChange={onChange} />
+        <CorrectionRuleProvider value={CorrectionRuleSheet}>
+          <Harness initial={initial} onChange={onChange} />
+        </CorrectionRuleProvider>
       </TransactionEditorProvider>
     </QueryClientProvider>,
   )
@@ -378,7 +384,18 @@ beforeEach(() => {
     }),
   )
   api.categorizationRulesControllerPreview.mockReturnValue(
-    ok({ matched: 3, leavingReview: 2 }),
+    ok({
+      matched: 3,
+      leavingReview: 2,
+      released: 0,
+      changed: 2,
+      transactions: [],
+      conflicts: [],
+    }),
+  )
+  api.categorizationRulesControllerList.mockReturnValue(ok([]))
+  api.categorizationRulesControllerMatches.mockReturnValue(
+    ok({ since: '2025-11-19', total: 3, transactions: [] }),
   )
 })
 
@@ -952,14 +969,14 @@ describe('TransactionsPage', () => {
       expect(api.transactionsControllerSummary).toHaveBeenCalledTimes(2),
     )
 
-    // The shared rule dialog, from the offer banner.
+    // The rule panel, from the offer banner (#1264).
     const banner = screen.getByRole('region', { name: 'Créer une règle' })
     await user.click(
       within(banner).getByRole('button', {
         name: 'Créer une règle pour les opérations similaires',
       }),
     )
-    await screen.findByRole('dialog', { name: 'Créer une règle' })
+    const panel = await screen.findByRole('dialog', { name: 'Nouvelle règle' })
     expect(api.categorizationRulesControllerSuggest).toHaveBeenCalledWith(
       expect.objectContaining({
         body: expect.objectContaining({
@@ -968,7 +985,21 @@ describe('TransactionsPage', () => {
         }),
       }),
     )
-    await user.click(screen.getByRole('button', { name: 'Annuler' }))
+    // Filled in: the proposed word and the category just chosen.
+    expect(within(panel).getByLabelText('Le libellé contient')).toHaveValue(
+      'FAKEMART',
+    )
+    expect(
+      within(panel).getByRole('button', { name: 'Classer dans : Courses' }),
+    ).toBeInTheDocument()
+    // Closed without saving: no rule, and the offer stays.
+    await user.keyboard('{Escape}')
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Nouvelle règle' }),
+      ).not.toBeInTheDocument(),
+    )
+    expect(api.categorizationRulesControllerCreate).not.toHaveBeenCalled()
 
     // Undo restores the previous state (uncategorized, in review).
     api.transactionEditControllerSave.mockReturnValue(ok(shopRow))
@@ -990,6 +1021,67 @@ describe('TransactionsPage', () => {
     expect(
       screen.queryByRole('region', { name: 'Créer une règle' }),
     ).not.toBeInTheDocument()
+  })
+
+  it('creates the rule of a correction, applies it and offers « Annuler » (#1264)', async () => {
+    const { user } = setup()
+    await waitForRows()
+    savesOnto(shopRow)
+    const rule = {
+      id: 'rule-1',
+      matchType: 'contains',
+      labelPattern: 'FAKEMART',
+      categoryId: groceries.id,
+    }
+    api.categorizationRulesControllerCreate.mockReturnValue(ok(rule))
+    api.categorizationRulesControllerApply.mockReturnValue(ok({ updated: 2 }))
+
+    await user.click(screen.getByRole('button', { name: 'Modifier Fakemart' }))
+    const editor = await screen.findByRole('dialog')
+    await pickCategory(user, 'Courses')
+    await user.click(
+      within(editor).getByRole('button', { name: 'Enregistrer' }),
+    )
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Créer une règle pour les opérations similaires',
+      }),
+    )
+    const panel = await screen.findByRole('dialog', { name: 'Nouvelle règle' })
+    await within(panel).findByLabelText('Le libellé contient')
+    await user.click(within(panel).getByRole('button', { name: 'Enregistrer' }))
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith(
+        'Règle ajoutée',
+        expect.objectContaining({
+          description: '2 opérations reclassées.',
+          action: expect.objectContaining({ label: 'Annuler' }),
+        }),
+      ),
+    )
+    expect(api.categorizationRulesControllerCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: {
+          enabled: true,
+          priority: 0,
+          matchType: 'contains',
+          labelPattern: 'FAKEMART',
+          accountId: null,
+          minAmountCents: null,
+          maxAmountCents: null,
+          categoryId: groceries.id,
+          merchant: null,
+          counterpartAccountId: null,
+        },
+      }),
+    )
+    // The offer is over.
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('region', { name: 'Créer une règle' }),
+      ).not.toBeInTheDocument(),
+    )
   })
 
   it('links a transfer to the account it goes to (#296)', async () => {
@@ -1890,8 +1982,15 @@ describe('TransactionsPage', () => {
       expect(row).toHaveTextContent('Non')
       await user.click(row)
       await user.click(
-        within(editor).getByRole('radio', { name: /Chaque mois/ }),
+        within(editor).getByRole('radio', { name: 'Payé d’avance' }),
       )
+      expect(
+        within(editor).getByRole('radio', { name: /^12 mois/ }),
+      ).toBeChecked()
+      await user.click(
+        within(editor).getByRole('radio', { name: 'Chaque mois' }),
+      )
+      await user.click(within(editor).getByRole('button', { name: 'Suivre' }))
       await waitFor(() =>
         expect(
           within(editor).getByRole('button', { name: /^Abonnement/ }),

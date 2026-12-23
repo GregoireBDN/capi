@@ -1,4 +1,11 @@
-import { Button, Sheet, SheetBar, SheetContent, useIsMobile } from '@capi/ui'
+import {
+  Button,
+  Sheet,
+  SheetBar,
+  SheetContent,
+  Skeleton,
+  useIsMobile,
+} from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { CheckIcon, Trash2Icon } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -27,6 +34,7 @@ import type { RuleSetting } from './RuleAdvanced'
 import { RuleFlow } from './RuleFlow'
 import { RuleOperations } from './RuleOperations'
 import { RuleOverlap } from './RuleOverlap'
+import type { RuleDraft } from './rule-form'
 import { useRuleEditor } from './use-rule-editor'
 import type { RuleEditor } from './use-rule-editor'
 
@@ -38,6 +46,8 @@ type Screen = 'rule' | 'category' | RuleSetting
 interface RuleEditorProps {
   /** The rule to edit, or null for a new one. */
   rule: CategorizationRuleDto | null
+  /** What a new rule is filled in with, after a correction (#1264). */
+  draft?: RuleDraft
   /** Every saved rule, to name the ones it overlaps with. */
   rules: readonly CategorizationRuleDto[]
   categories: readonly CategoryDto[]
@@ -48,7 +58,7 @@ interface RuleEditorProps {
     previous: CategorizationRuleDto | null,
   ) => void
   /** « Supprimer la règle » (an edit only): the page confirms. */
-  onDelete: (rule: CategorizationRuleDto) => void
+  onDelete?: (rule: CategorizationRuleDto) => void
 }
 
 /**
@@ -61,9 +71,12 @@ interface RuleEditorProps {
 export function RuleEditorSheet({
   open,
   onOpenChange,
+  loading = false,
   ...props
 }: RuleEditorProps & {
   open: boolean
+  /** The draft is on its way: the panel at its height, its form after. */
+  loading?: boolean
   onOpenChange: (open: boolean) => void
 }) {
   const isMobile = useIsMobile()
@@ -83,18 +96,39 @@ export function RuleEditorSheet({
         }}
       >
         {/* Mounted with the panel: a fresh form on every opening. */}
-        <RuleEditorForm
-          {...props}
-          titleRef={titleRef}
-          onClose={() => onOpenChange(false)}
-        />
+        {loading ? (
+          <RuleEditorSkeleton titleRef={titleRef} />
+        ) : (
+          <RuleEditorForm
+            {...props}
+            titleRef={titleRef}
+            onClose={() => onOpenChange(false)}
+          />
+        )}
       </SheetContent>
     </Sheet>
   )
 }
 
+function RuleEditorSkeleton({
+  titleRef,
+}: {
+  titleRef: RefObject<HTMLHeadingElement | null>
+}) {
+  return (
+    <div className={FORM_SHEET_FORM} aria-busy="true">
+      <SheetBar titleRef={titleRef} title="Nouvelle règle" />
+      <FormSheetBody className="space-y-5">
+        <Skeleton aria-hidden className="h-36 w-full" />
+        <Skeleton aria-hidden className="h-32 w-full" />
+      </FormSheetBody>
+    </div>
+  )
+}
+
 function RuleEditorForm({
   rule,
+  draft,
   rules,
   categories,
   accounts,
@@ -109,6 +143,7 @@ function RuleEditorForm({
   const [screen, setScreen] = useState<Screen>('rule')
   const editor = useRuleEditor({
     rule,
+    draft,
     categories,
     onSaved: (saved) => {
       onClose()
@@ -204,7 +239,7 @@ function RuleEditorForm({
         disabled={!editor.complete}
         loading={editor.saving}
         second={
-          rule
+          rule && onDelete
             ? {
                 icon: Trash2Icon,
                 label: 'Supprimer',

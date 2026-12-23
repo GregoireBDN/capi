@@ -15,7 +15,7 @@ import { useContactFuel } from './fuel-queries'
 import { LedgerCard } from './LedgerCard'
 import { AskLinkSheet, LinkStatus } from './LinkSheets'
 import { PayAheadSheet } from './PayAheadSheet'
-import { PaidForMeSheet } from './PaidForMeSheet'
+import { PaidForMeEditor } from './paid-for-me-slot'
 import { PendingClaimSheet } from './PendingClaim'
 import { PersonSummary } from './PersonSummary'
 import { contactOwedQuery } from './queries'
@@ -168,10 +168,10 @@ export function ContactOwedPage({ contactId }: { contactId: string }) {
           if (!next) setOpen(null)
         }}
       />
-      <PaidForMeSheet
+      <PaidForMeEditor
         open={adding}
         onOpenChange={setAdding}
-        initial={{ person: { contactId: contact.id, name: contact.name } }}
+        person={{ contactId: contact.id, name: contact.name }}
       />
       <PayAheadSheet
         contactId={contact.id}

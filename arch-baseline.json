@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1938, "lines": 280698 },
+  "sources": { "files": 1947, "lines": 280765 },
   "api": {
     "domains": 46,
     "mutualPairs": [],
@@ -220,7 +220,7 @@
       "dashboard": { "in": 5, "out": 15 },
       "data-export": { "in": 0, "out": 2 },
       "data-key": { "in": 2, "out": 2 },
-      "dates": { "in": 6, "out": 0 },
+      "dates": { "in": 5, "out": 0 },
       "documents": { "in": 5, "out": 7 },
       "drive": { "in": 3, "out": 1 },
       "envelopes": { "in": 9, "out": 6 },
@@ -241,7 +241,7 @@
       "offline": { "in": 1, "out": 5 },
       "offline-page": { "in": 0, "out": 10 },
       "oidc": { "in": 1, "out": 1 },
-      "owed": { "in": 6, "out": 7 },
+      "owed": { "in": 6, "out": 6 },
       "passkeys": { "in": 3, "out": 1 },
       "payslips": { "in": 1, "out": 11 },
       "positions": { "in": 1, "out": 7 },
@@ -304,7 +304,7 @@
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 568,
       "apps/api/src/recurring/recurring.service.ts": 429,
-      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 567,
+      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 559,
       "packages/ui/src/components/sidebar.tsx": 590,
       "apps/api/src/imports/imports.service.ts": 568,
       "apps/api/src/owed/linked/linked.service.ts": 600,
@@ -337,7 +337,6 @@
       "apps/api/src/imports/dto/import.dto.ts": 435,
       "apps/api/src/spending/spending.service.ts": 583,
       "apps/api/src/positions/positions.service.ts": 571,
-      "apps/web/src/components/owed/PaidForMeSheet.tsx": 466,
       "apps/web/src/components/accounts/AccountDetailPage.tsx": 547,
       "apps/api/src/accounts/accounts.service.ts": 540,
       "apps/web/src/components/owed/ReceivableSheet.tsx": 515,
@@ -356,7 +355,7 @@
       "apps/api/src/imports/history/history-import.ts": 544,
       "apps/api/src/investments/dto/snapshot.dto.ts": 517,
       "apps/api/src/crypto/cost-basis.service.ts": 592,
-      "apps/web/src/components/transactions/TransactionsPage.tsx": 464,
+      "apps/web/src/components/transactions/TransactionsPage.tsx": 451,
       "apps/web/src/components/shared-budget/SharedLineSheet.tsx": 415,
       "apps/web/src/components/crypto/HoldingEditor.tsx": 502,
       "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts": 556,
@@ -365,7 +364,6 @@
       "apps/api/src/auth/second-factor/second-factor.service.ts": 545,
       "apps/api/src/payslips/dto/payslip.dto.ts": 546,
       "apps/api/src/integrity/integrity.service.ts": 542,
-      "apps/web/src/components/subscriptions/AddSubscriptionSheet.tsx": 478,
       "apps/api/src/documents/documents.service.ts": 533,
       "apps/web/src/components/payslips/PayslipEditor.tsx": 491,
       "apps/web/src/components/categories/CategoryPicker.tsx": 423,
@@ -376,7 +374,6 @@
       "apps/web/src/components/crypto/ExchangeImportSheet.tsx": 465,
       "apps/api/src/auth/oidc/oidc.service.ts": 497,
       "packages/ui/src/components/chart/line-chart.tsx": 424,
-      "apps/web/src/components/transactions/edit-options.tsx": 412,
       "apps/api/src/spending/dto/spending.dto.ts": 493,
       "apps/web/src/components/subscriptions/format.ts": 449,
       "apps/api/src/data-export/data-export.service.ts": 482,
@@ -398,7 +395,7 @@
       "apps/web/src/lib/server-session.ts": 439,
       "apps/api/src/positions/dto/positions.dto.ts": 438,
       "apps/web/src/components/accounts/AddInvestmentSheet.tsx": 409,
-      "apps/web/src/components/transactions/use-transaction-actions.ts": 422,
+      "apps/web/src/components/transactions/use-transaction-actions.ts": 409,
       "packages/ui/src/components/button.tsx": 436,
       "apps/mcp/src/tools/investments.ts": 427,
       "apps/api/src/auth/auth.controller.ts": 422,
@@ -413,7 +410,7 @@
   },
   "functions": {
     "long": {
-      "count": 102,
+      "count": 100,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           174
@@ -590,12 +587,11 @@
           506
         ],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
-          476
+          468
         ],
         "apps/web/src/components/import/ProfileMappingForm.tsx ProfileMappingForm": [
           352
         ],
-        "apps/web/src/components/owed/PaidForMeSheet.tsx PaidForMeForm": [321],
         "apps/web/src/components/owed/ReceivableSheet.tsx ReceivableContent": [
           348
         ],
@@ -612,16 +608,13 @@
         "apps/web/src/components/shared-budget/SharedLineSheet.tsx LineContent": [
           321
         ],
-        "apps/web/src/components/subscriptions/AddSubscriptionSheet.tsx AddSubscriptionSheet": [
-          330
-        ],
         "apps/web/src/components/transactions/TransactionRow.tsx TransactionRow": [
           307
         ],
         "apps/web/src/components/transactions/edit-draft.ts editBody": [104],
         "apps/web/src/components/transactions/edit-draft.ts undoBody": [96],
         "apps/web/src/components/transactions/use-transaction-actions.ts useTransactionActions": [
-          326
+          315
         ],
         "apps/web/src/lib/pwa/service-worker-registration.ts registerServiceWorker": [
           88
@@ -938,7 +931,7 @@
       }
     },
     "complex": {
-      "count": 118,
+      "count": 115,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1122,7 +1115,6 @@
         "apps/web/src/components/month-close/MonthClosePage.tsx MonthClosePage": [
           17
         ],
-        "apps/web/src/components/owed/PaidForMeSheet.tsx PaidForMeForm": [41],
         "apps/web/src/components/owed/ReceivableSheet.tsx ForgiveForm": [17],
         "apps/web/src/components/owed/ReceivableSheet.tsx ReceivableContent": [
           34
@@ -1134,12 +1126,6 @@
         "apps/web/src/components/positions/LineEditor.tsx LineEditor": [17],
         "apps/web/src/components/rules/rule-form.ts amountFieldsOf": [20],
         "apps/web/src/components/security/SecurityPage.tsx SecurityPage": [30],
-        "apps/web/src/components/subscriptions/AddPrepaidSheet.tsx AddPrepaidSheet": [
-          18
-        ],
-        "apps/web/src/components/subscriptions/AddSubscriptionSheet.tsx AddSubscriptionSheet": [
-          34
-        ],
         "apps/web/src/components/subscriptions/EndRecurringSheet.tsx EndRecurringSheet": [
           21
         ],
@@ -1150,7 +1136,7 @@
           43
         ],
         "apps/web/src/components/transactions/TransactionsPage.tsx TransactionsPage": [
-          46
+          45
         ],
         "apps/web/src/components/transactions/changes.ts applyChanges": [19],
         "apps/web/src/components/transactions/edit-draft.ts editBody": [38],
@@ -1167,9 +1153,9 @@
     }
   },
   "duplication": {
-    "clones": 190,
-    "duplicatedLines": 2270,
-    "percentage": 0.81,
+    "clones": 189,
+    "duplicatedLines": 2252,
+    "percentage": 0.8,
     "list": [
       "packages/ui/src/components/sidebar-context.tsx:226-262 = packages/ui/src/components/sidebar.tsx:17-53 (37)",
       "apps/api/src/common/csv.ts:15-44 = apps/web/src/lib/csv.ts:12-41 (30)",
@@ -1200,7 +1186,6 @@
       "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts:529-544 = apps/api/src/crypto/imports/import-store.ts:114-129 (16)",
       "apps/api/src/positions/dto/positions.dto.ts:120-135 = apps/api/src/positions/dto/positions.dto.ts:165-180 (16)",
       "apps/web/src/components/accounts/AccountEditor.tsx:488-503 = apps/web/src/components/accounts/AddInvestmentSheet.tsx:384-399 (16)",
-      "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx:559-576 = apps/web/src/components/subscriptions/AddPrepaidSheet.tsx:384-399 (16)",
       "apps/web/src/components/owed/LinkedClaim.tsx:215-230 = apps/web/src/components/owed/PendingClaim.tsx:311-326 (16)",
       "apps/web/src/routes/_app/savings.tsx:1-15 = apps/web/src/routes/_app/spending.tsx:1-16 (16)",
       "packages/ui/src/components/chart/line-chart.tsx:217-232 = packages/ui/src/components/chart/line-chart.tsx:364-379 (16)",
@@ -1297,7 +1282,6 @@
       "apps/api/src/recurring/prepaid-links.ts:83-92 = apps/api/src/recurring/prepaid-links.ts:194-203 (10)",
       "apps/api/src/spending/dto/spending.dto.ts:371-381 = apps/api/src/spending/dto/spending.dto.ts:401-410 (10)",
       "apps/mcp/src/http/client-ip.ts:132-141 = apps/web/src/lib/client-ip.ts:171-180 (10)",
-      "apps/web/src/components/accounts/LatestTransactions.tsx:127-136 = apps/web/src/components/transactions/TransactionsPage.tsx:453-462 (10)",
       "apps/web/src/components/budget/IncomeSuggestionsSheet.tsx:53-62 = apps/web/src/components/budget/SuggestionsSheet.tsx:44-53 (10)",
       "apps/web/src/components/crypto/HoldingsPanel.tsx:530-539 = apps/web/src/components/crypto/WalletHoldings.tsx:346-355 (10)",
       "apps/web/src/components/dates/calendar-days.ts:5-14 = packages/ui/src/lib/calendar-day.ts:34-43 (10)",
@@ -1331,6 +1315,7 @@
       "apps/web/src/components/dates/calendar-days.ts:12-19 = apps/web/src/lib/calendar.ts:38-45 (8)",
       "apps/web/src/components/payslips/SalaryPage.tsx:74-81 = apps/web/src/components/year-review/YearReviewPage.tsx:66-73 (8)",
       "apps/web/src/components/settings/ThemeChoice.tsx:2-9 = apps/web/src/components/settings/ThemeTiles.tsx:4-11 (8)",
+      "apps/web/src/components/subscriptions/NewSubscriptionRows.tsx:179-186 = apps/web/src/components/subscriptions/RecurringSettings.tsx:83-90 (8)",
       "apps/web/src/lib/money.ts:16-26 = packages/ui/src/components/chart/format.ts:74-81 (8)",
       "packages/ui/src/components/chart/line-chart.tsx:208-216 = packages/ui/src/components/chart/line-chart.tsx:355-362 (8)",
       "apps/api/src/auth/auth.service.ts:112-120 = apps/api/src/auth/second-factor/second-factor.service.ts:94-100 (7)",
@@ -1614,7 +1599,6 @@
       "apps/web/src/components/month-close/MonthAnswer.tsx": 4,
       "apps/web/src/components/month-close/queries.ts": 4,
       "apps/web/src/components/owed/OwedPage.tsx": 4,
-      "apps/web/src/components/owed/PaidForMeSheet.tsx": 4,
       "apps/web/src/components/passkeys/queries.ts": 4,
       "apps/web/src/components/pwa/InstallPrompt.tsx": 4,
       "apps/web/src/components/rules/errors.ts": 4,
@@ -1955,5 +1939,5 @@
     }
   },
   "updatedOn": "2026-12-23",
-  "updatedAt": "17e2d9e"
+  "updatedAt": "7249681"
 }

@@ -1,5 +1,8 @@
 import { SheetBar } from '@capi/ui'
-import type { RefObject } from 'react'
+import { ChevronDownIcon } from 'lucide-react'
+import type { ReactNode, RefObject } from 'react'
+import { ContactAvatar } from '#/components/owed'
+import type { Person } from '#/components/owed'
 import type { useManualFields, useManualFlow } from './manual-editor-state'
 import {
   ADD_DETOUR_TITLES,
@@ -47,6 +50,53 @@ function stepsOf(at: {
   }
 }
 
+/**
+ * « Camille a payé » as the title of every step (#1270): their face and a
+ * plain title, no pill; a tap changes who.
+ */
+function PayerTitle({ payer, onOpen }: { payer: Person; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={`${payer.name} a payé, changer`}
+      onClick={onOpen}
+      className="focus-visible:ring-ring/50 flex h-[44px] max-w-full min-w-0 items-center gap-[10px] rounded-full pr-2 text-[17px] font-semibold outline-none focus-visible:ring-[3px]"
+    >
+      <ContactAvatar name={payer.name} className="size-[36px]" />
+      <span className="flex min-w-0 gap-[0.25em] whitespace-nowrap">
+        <span className="truncate">{payer.name}</span> a payé
+      </span>
+      <ChevronDownIcon
+        aria-hidden
+        className="text-muted-foreground size-[18px] shrink-0"
+      />
+    </button>
+  )
+}
+
+/** The steps' title, or who paid when someone else did (#1270). */
+function titleOf(at: {
+  payer: Person | null
+  /** Still an expense someone else can have paid. */
+  canShare: boolean
+  onPayer: () => void
+  /** The « + »'s switch, on the amount. */
+  kindSwitch: ReactNode | undefined
+  title: string
+}) {
+  const { payer } = at
+  if (!payer || !at.canShare)
+    return { title: at.title, titleControl: at.kindSwitch }
+  return {
+    title: 'Payé pour moi',
+    titleControl: <PayerTitle payer={payer} onOpen={at.onPayer} />,
+  }
+}
+
+/** Who paid is asked before the amount (#1270): nothing to go back to. */
+const payerAwaited = (flow: { step: Step; payer: Person | null }) =>
+  flow.step === 'amount' && flow.payer === null
+
 /** The bar of a screen: its title, and ‹ back to the step it came from. */
 function DetourBar({
   detour,
@@ -60,16 +110,15 @@ function DetourBar({
   title: string
   adding: boolean
   stepRef: RefObject<HTMLHeadingElement | null>
-  onBack: () => void
+  /** None while who paid is still asked first (#1270). */
+  onBack: (() => void) | undefined
 }) {
   return (
     <SheetBar
       titleRef={stepRef}
       title={adding && isAddDetour(detour) ? ADD_DETOUR_TITLES[detour] : title}
       onBack={onBack}
-      backLabel={
-        detour === 'payer' ? 'Retour aux détails' : 'Retour aux options'
-      }
+      backLabel={detour === 'payer' ? 'Retour' : 'Retour aux options'}
     />
   )
 }
@@ -141,7 +190,7 @@ export function ManualEditorBar<TDetour extends string>({
         title={bar.detourTitle}
         adding={!editing}
         stepRef={bar.stepRef}
-        onBack={() => setDetour(null)}
+        onBack={payerAwaited(flow) ? undefined : () => setDetour(null)}
       />
     )
   }
@@ -169,8 +218,13 @@ export function ManualEditorBar<TDetour extends string>({
   return (
     <ManualStepsBar
       stepRef={bar.stepRef}
-      title={sheetTitle(kind, { editing: view.pending !== undefined, bank })}
-      titleControl={kindSwitch}
+      {...titleOf({
+        payer: flow.payer,
+        canShare: view.canShare,
+        onPayer: () => setDetour('payer'),
+        kindSwitch,
+        title: sheetTitle(kind, { editing: view.pending !== undefined, bank }),
+      })}
       step={shownStep}
       shownSteps={shownSteps}
       onSelect={(key) => {

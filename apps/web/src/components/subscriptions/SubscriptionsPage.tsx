@@ -1,11 +1,6 @@
 import { Skeleton } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  CalendarClockIcon,
-  CalendarSyncIcon,
-  PlusIcon,
-  ScanSearchIcon,
-} from 'lucide-react'
+import { CalendarSyncIcon, PlusIcon, ScanSearchIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { AccountDto } from '#/api/types.gen'
@@ -22,7 +17,6 @@ import {
   recurringListQuery,
 } from './queries'
 import { NoSubscription } from './NoSubscription'
-import { AddPrepaidSheet } from './AddPrepaidSheet'
 import { AddSubscriptionSheet } from './AddSubscriptionSheet'
 import { monthlyShare } from './RecurringList'
 import { RecurringZones } from './RecurringZones'
@@ -66,7 +60,6 @@ export function SubscriptionsPage({ accountId }: { accountId?: string } = {}) {
   const account = accounts.data?.find((a) => a.id === accountId)
   const allAccounts = useAllAccountsAction(accountId)
   const { onEdit, onEnd, panels } = useItemPanels(today)
-  const [addingPrepaid, setAddingPrepaid] = useState(false)
   const [adding, setAdding] = useState(false)
 
   const detect = useMutation({
@@ -150,11 +143,6 @@ export function SubscriptionsPage({ accountId }: { accountId?: string } = {}) {
             onSelect: () => setAdding(true),
           },
           ...(empty ? [] : [relaunch]),
-          {
-            label: 'Ajouter un abonnement prépayé',
-            icon: <CalendarClockIcon />,
-            onSelect: () => setAddingPrepaid(true),
-          },
         ]}
       />
 
@@ -197,11 +185,6 @@ export function SubscriptionsPage({ accountId }: { accountId?: string } = {}) {
         today={today}
         categories={categories.data ?? []}
         item={null}
-      />
-      <AddPrepaidSheet
-        open={addingPrepaid}
-        onOpenChange={setAddingPrepaid}
-        today={today}
       />
     </div>
   )

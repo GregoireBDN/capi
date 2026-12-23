@@ -8,8 +8,8 @@ import {
   formatPrepaid,
   formatPriceChange,
 } from './format'
+import { HeroCard } from './HeroCard'
 import { SubscriptionMark } from './SubscriptionMark'
-import { walletFill } from './wallet'
 
 /** When it comes next (or came last), in a few words. */
 function dueText(item: RecurringItemDto, today: string): string {
@@ -82,15 +82,7 @@ export function RecurringHero({
   )
   const prepaid = formatPrepaid(item)
   return (
-    <section
-      aria-label="Résumé"
-      data-slot="recurring-hero"
-      className="rounded-card space-y-4 p-4 text-white"
-      style={{
-        background: walletFill(color),
-        boxShadow: `0 14px 28px -14px color-mix(in oklab, ${color} 80%, black)`,
-      }}
-    >
+    <HeroCard color={color}>
       <div className="flex items-center gap-3">
         <button
           type="button"
@@ -153,6 +145,6 @@ export function RecurringHero({
         <span>{dueText(item, today)}</span>
         <span>{formatCents(item.yearlyCostCents)} par an</span>
       </p>
-    </section>
+    </HeroCard>
   )
 }

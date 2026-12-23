@@ -1,10 +1,15 @@
-import { SegmentedControl, SegmentedControlItem } from '@capi/ui'
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+  SETTING_GROUP_CLASS,
+  SettingSwitchRow,
+} from '@capi/ui'
 import { RepeatIcon } from 'lucide-react'
 import { useState } from 'react'
 import { monthDayLabel, nextMonthDay, repeatDayOf } from './contact-charges'
 import { shortDay } from './format'
 
-/** What « Une fois | Chaque mois » chose, for the bill of `date`. */
+/** What « Chaque mois » chose, for the bill of `date`. */
 export interface Repeat {
   /** « Chaque mois » (#1027): the same again on this day every month. */
   monthly: boolean
@@ -16,6 +21,8 @@ export interface Repeat {
   firstDay: string
   /** `firstDay` when it is next month's, else undefined. */
   later: string | undefined
+  /** Once again. */
+  reset: () => void
 }
 
 export function useRepeat(date: string): Repeat {
@@ -30,15 +37,18 @@ export function useRepeat(date: string): Repeat {
     setStartsNext,
     firstDay: later ?? date,
     later,
+    reset: () => {
+      setMonthly(false)
+      setStartsNext(false)
+    },
   }
 }
 
 /**
- * « Une fois | Chaque mois » under « Ma part » (#1027, the owner's « A ·
- * Dans Payé pour moi »): every month, on the day of the bill, Capi notes
- * the same again. The day goes under it. With « Chaque mois », a second
- * choice « Dès le 13 déc. | Dès le 13 janv. »: when this month is already
- * settled, it starts next month (#1036).
+ * « Chaque mois » under « Ma part » (#1027, #1270): a switch in a white
+ * card; every month, on the day of the bill, Capi notes the same again.
+ * Turned on, « Dès le 13 déc. | Dès le 13 janv. »: when this month is
+ * already settled, it starts next month (#1036).
  */
 export function RepeatChoice({
   repeat,
@@ -48,22 +58,25 @@ export function RepeatChoice({
   date: string
 }) {
   const { monthly, startsNext } = repeat
-  const next = date === '' ? '' : nextMonthDay(date)
+  const shown = monthly && date !== ''
   return (
-    <div className="space-y-3">
-      <SegmentedControl
-        fullWidth
-        aria-label="Combien de fois"
-        value={monthly ? 'monthly' : 'once'}
-        onValueChange={(value) => repeat.setMonthly(value === 'monthly')}
-      >
-        <SegmentedControlItem value="once">Une fois</SegmentedControlItem>
-        <SegmentedControlItem value="monthly">
-          <RepeatIcon aria-hidden /> Chaque mois
-        </SegmentedControlItem>
-      </SegmentedControl>
-      {monthly && date !== '' && (
-        <>
+    <div className={SETTING_GROUP_CLASS}>
+      <SettingSwitchRow
+        icon={RepeatIcon}
+        color="var(--chart-7)"
+        label={
+          shown
+            ? `Chaque mois, ${monthDayLabel(repeatDayOf(date))}`
+            : 'Chaque mois'
+        }
+        checked={monthly}
+        onCheckedChange={repeat.setMonthly}
+      />
+      {shown && (
+        <div className="flex items-center gap-3 px-3 pt-1 pb-2 text-[16px]">
+          <span aria-hidden className="shrink-0">
+            Dès le
+          </span>
           <SegmentedControl
             fullWidth
             aria-label="À partir de"
@@ -71,16 +84,13 @@ export function RepeatChoice({
             onValueChange={(value) => repeat.setStartsNext(value === 'next')}
           >
             <SegmentedControlItem value="this">
-              Dès le {shortDay(date)}
+              {shortDay(date)}
             </SegmentedControlItem>
             <SegmentedControlItem value="next">
-              Dès le {shortDay(next)}
+              {shortDay(nextMonthDay(date))}
             </SegmentedControlItem>
           </SegmentedControl>
-          <p className="text-muted-foreground text-center text-sm">
-            Puis {monthDayLabel(repeatDayOf(date))} de chaque mois
-          </p>
-        </>
+        </div>
       )}
     </div>
   )
