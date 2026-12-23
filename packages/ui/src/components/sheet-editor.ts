@@ -2,9 +2,9 @@
 export const EDITOR_PANEL = [
   // Side: Editor (#1308): a panel from the bottom as tall as its
   // content, at most the screen less a strip of the page
-  // (`--panel-most`). Steps keep that one height, so nothing jumps
+  // (`--panel-most`; a thin one on a very short phone). Steps keep that one height, so nothing jumps
   // as they change.
-  'data-[side=editor]:[--panel-most:calc(var(--viewport-height,100dvh)-max(min(64px,10svh),env(safe-area-inset-top)+16px))]',
+  'data-[side=editor]:[--panel-most:calc(var(--viewport-height,100dvh)-max(clamp(24px,100svh-600px,64px),env(safe-area-inset-top)+10px))]',
   'data-[side=editor]:inset-x-0 data-[side=editor]:bottom-(--keyboard-inset,0px)',
   'data-[side=editor]:h-auto data-[side=editor]:max-h-(--panel-most)',
   'data-[side=editor]:has-[[data-slot=sheet-step-nav]]:h-(--panel-most)',

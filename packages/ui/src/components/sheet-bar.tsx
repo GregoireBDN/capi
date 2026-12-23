@@ -79,6 +79,9 @@ function barRowClass({ back, stepped, grabbed }: BarShape) {
     // « B · Aérée » (#1165): the grabber, then 18px of air above the
     // title, the same side margins as the content.
     grabbed && 'pt-[33px] pr-4',
+    // Steps come with the keyboard and a dock: less air, so what the full
+    // screen showed above them still shows (#1308).
+    grabbed && stepped && 'pt-[25px] pb-1',
   )
 }
 
