@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1947, "lines": 281236 },
+  "sources": { "files": 1946, "lines": 280885 },
   "api": {
     "domains": 46,
     "mutualPairs": [],
@@ -220,7 +220,7 @@
       "dashboard": { "in": 5, "out": 15 },
       "data-export": { "in": 0, "out": 2 },
       "data-key": { "in": 2, "out": 2 },
-      "dates": { "in": 6, "out": 0 },
+      "dates": { "in": 5, "out": 0 },
       "documents": { "in": 5, "out": 7 },
       "drive": { "in": 3, "out": 1 },
       "envelopes": { "in": 9, "out": 6 },
@@ -241,7 +241,7 @@
       "offline": { "in": 1, "out": 5 },
       "offline-page": { "in": 0, "out": 10 },
       "oidc": { "in": 1, "out": 1 },
-      "owed": { "in": 6, "out": 7 },
+      "owed": { "in": 6, "out": 6 },
       "passkeys": { "in": 3, "out": 1 },
       "payslips": { "in": 1, "out": 11 },
       "positions": { "in": 1, "out": 7 },
@@ -304,7 +304,7 @@
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 568,
       "apps/api/src/recurring/recurring.service.ts": 429,
-      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 567,
+      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 559,
       "packages/ui/src/components/sidebar.tsx": 590,
       "apps/api/src/imports/imports.service.ts": 568,
       "apps/api/src/owed/linked/linked.service.ts": 600,
@@ -337,7 +337,6 @@
       "apps/api/src/imports/dto/import.dto.ts": 435,
       "apps/api/src/spending/spending.service.ts": 583,
       "apps/api/src/positions/positions.service.ts": 571,
-      "apps/web/src/components/owed/PaidForMeSheet.tsx": 466,
       "apps/web/src/components/accounts/AccountDetailPage.tsx": 547,
       "apps/api/src/accounts/accounts.service.ts": 540,
       "apps/web/src/components/owed/ReceivableSheet.tsx": 515,
@@ -411,7 +410,7 @@
   },
   "functions": {
     "long": {
-      "count": 101,
+      "count": 100,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           174
@@ -588,12 +587,11 @@
           506
         ],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
-          476
+          468
         ],
         "apps/web/src/components/import/ProfileMappingForm.tsx ProfileMappingForm": [
           352
         ],
-        "apps/web/src/components/owed/PaidForMeSheet.tsx PaidForMeForm": [321],
         "apps/web/src/components/owed/ReceivableSheet.tsx ReceivableContent": [
           348
         ],
@@ -933,7 +931,7 @@
       }
     },
     "complex": {
-      "count": 116,
+      "count": 115,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1117,7 +1115,6 @@
         "apps/web/src/components/month-close/MonthClosePage.tsx MonthClosePage": [
           17
         ],
-        "apps/web/src/components/owed/PaidForMeSheet.tsx PaidForMeForm": [41],
         "apps/web/src/components/owed/ReceivableSheet.tsx ForgiveForm": [17],
         "apps/web/src/components/owed/ReceivableSheet.tsx ReceivableContent": [
           34
@@ -1158,7 +1155,7 @@
   "duplication": {
     "clones": 190,
     "duplicatedLines": 2262,
-    "percentage": 0.8,
+    "percentage": 0.81,
     "list": [
       "packages/ui/src/components/sidebar-context.tsx:226-262 = packages/ui/src/components/sidebar.tsx:17-53 (37)",
       "apps/api/src/common/csv.ts:15-44 = apps/web/src/lib/csv.ts:12-41 (30)",
@@ -1319,7 +1316,7 @@
       "apps/web/src/components/dates/calendar-days.ts:12-19 = apps/web/src/lib/calendar.ts:38-45 (8)",
       "apps/web/src/components/payslips/SalaryPage.tsx:74-81 = apps/web/src/components/year-review/YearReviewPage.tsx:66-73 (8)",
       "apps/web/src/components/settings/ThemeChoice.tsx:2-9 = apps/web/src/components/settings/ThemeTiles.tsx:4-11 (8)",
-      "apps/web/src/components/subscriptions/NewSubscriptionRows.tsx:151-158 = apps/web/src/components/subscriptions/RecurringSettings.tsx:83-90 (8)",
+      "apps/web/src/components/subscriptions/NewSubscriptionRows.tsx:179-186 = apps/web/src/components/subscriptions/RecurringSettings.tsx:83-90 (8)",
       "apps/web/src/lib/money.ts:16-26 = packages/ui/src/components/chart/format.ts:74-81 (8)",
       "packages/ui/src/components/chart/line-chart.tsx:208-216 = packages/ui/src/components/chart/line-chart.tsx:355-362 (8)",
       "apps/api/src/auth/auth.service.ts:112-120 = apps/api/src/auth/second-factor/second-factor.service.ts:94-100 (7)",
@@ -1603,7 +1600,6 @@
       "apps/web/src/components/month-close/MonthAnswer.tsx": 4,
       "apps/web/src/components/month-close/queries.ts": 4,
       "apps/web/src/components/owed/OwedPage.tsx": 4,
-      "apps/web/src/components/owed/PaidForMeSheet.tsx": 4,
       "apps/web/src/components/passkeys/queries.ts": 4,
       "apps/web/src/components/pwa/InstallPrompt.tsx": 4,
       "apps/web/src/components/rules/errors.ts": 4,
@@ -1944,5 +1940,5 @@
     }
   },
   "updatedOn": "2026-12-23",
-  "updatedAt": "569d5ec"
+  "updatedAt": "c612e16"
 }

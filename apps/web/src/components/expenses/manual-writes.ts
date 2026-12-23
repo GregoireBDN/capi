@@ -93,7 +93,7 @@ export function useCreateManual({
         announceKept()
         return
       }
-      await afterAdd(added.saved.id)
+      if (added.saved) await afterAdd(added.saved.id)
       onClose()
       announceAdded(queryClient, { add: adding, added }, names)
       await afterManualExpenseChanged(queryClient)

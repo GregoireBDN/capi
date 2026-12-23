@@ -102,6 +102,10 @@ function AccountPicker({
   choice: AccountChoice
   voucherGauge: ReactNode
 }) {
+  const { payer } = choice
+  const payerRow = payer && (
+    <PayerRow payer={payer.person} onOpen={payer.onOpen} />
+  )
   return (
     <div className="space-y-2">
       <p id={`${id}-account`} className={GROUP_TITLE}>
@@ -119,13 +123,10 @@ function AccountPicker({
           accounts={choice.choices}
           value={choice.value}
           onChange={choice.onChange}
+          // Chosen, first: seen without scrolling (#1270).
+          first={payer?.person ? payerRow : null}
         >
-          {choice.payer && (
-            <PayerRow
-              payer={choice.payer.person}
-              onOpen={choice.payer.onOpen}
-            />
-          )}
+          {payer?.person ? null : payerRow}
         </AccountRows>
       )}
       {voucherGauge && <div className="px-1 pt-1">{voucherGauge}</div>}

@@ -280,7 +280,7 @@ const SCENARIOS: Array<Scenario> = [
   { name: 'forecast', path: '/forecast' },
   { name: 'owed', path: '/owed' },
   {
-    // « Quelqu’un a payé pour moi » in four steps (#394): the first, then the last.
+    // « Quelqu’un a payé pour moi » in the « + » flow (#1270): who paid, then my part.
     name: 'owed-paid-for-me',
     path: '/owed',
     step: openPaidForMe,
@@ -295,11 +295,13 @@ const SCENARIOS: Array<Scenario> = [
         .getByRole('radio', { name: /Sam|Camille|Alex/ })
         .first()
         .click()
+      await dialog.getByRole('textbox', { name: 'Montant' }).fill('60')
       const list = dialog.getByRole('radiogroup', { name: 'Catégorie' })
       await list.getByRole('radio').first().click()
-      await dialog.getByLabel(/^Addition payée par/).fill('60')
       await dialog.getByRole('button', { name: 'Suivant', exact: true }).click()
-      await dialog.getByText(/^Je dois à/).waitFor()
+      await dialog.getByRole('button', { name: /^Je dois à/ }).click()
+      await dialog.getByRole('switch', { name: /Chaque mois/ }).click()
+      await dialog.getByRole('radiogroup', { name: 'À partir de' }).waitFor()
     },
   },
   { name: 'import', path: '/import' },

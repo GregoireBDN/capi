@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 import type { AccountDto, TransactionDto } from '#/api/types.gen'
 import { parseEurosToCents } from '#/components/amount'
 import { myPartCents, shareValid } from '#/components/owed'
-import type { Person, ShareDraft } from '#/components/owed'
+import type { Person, Repeat, ShareDraft } from '#/components/owed'
 import { isTransactional } from '#/lib/queries'
 import type { ManualAdd } from './manual-create'
 import { VoucherDayGauge } from './manual-fields'
@@ -230,7 +230,7 @@ export function manualAdding({
   fields: ManualFields
   shared: ReturnType<typeof manualShare>
   places: ReturnType<typeof manualAccounts>
-  flow: { toAccountId: string; share: ShareDraft }
+  flow: { toAccountId: string; share: ShareDraft; repeat: Repeat }
 }): ManualAdd {
   const { kind, direction, categoryId, date, label, accountId } = fields
   const { otherPayer, myPart, sharing } = shared
@@ -245,7 +245,9 @@ export function manualAdding({
     accountId,
     isOneOff: fields.isOneOff,
     note: fields.note,
-    paidBy: otherPayer ? { payer: otherPayer, partCents: myPart } : null,
+    paidBy: otherPayer
+      ? { payer: otherPayer, partCents: myPart, repeat: flow.repeat }
+      : null,
     transferTo: transferAdd
       ? {
           accountId: flow.toAccountId,
