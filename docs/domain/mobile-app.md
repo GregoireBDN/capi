@@ -15,13 +15,14 @@ pnpm --filter @capi/mobile start   # then scan the QR code with the iPhone
 
 ## Folders
 
-| Folder       | What it holds                                                                         |
-| ------------ | ------------------------------------------------------------------------------------- |
-| `src/app/`   | The routes (Expo Router): one file per screen, with a French address as on the web    |
-| `src/<area>` | The parts of a screen (`home`, `add`)                                                 |
-| `src/ui/`    | Primitives: `T` (text), `Press`, `Button`, `Disc`, `Toast`, `Offline`                 |
-| `src/lib/`   | Plain logic and the phone's services: session, queries, amounts, days, theme, haptics |
-| `src/api/`   | The generated client, never edited (`pnpm generate`)                                  |
+| Folder         | What it holds                                                                         |
+| -------------- | ------------------------------------------------------------------------------------- |
+| `src/app/`     | The routes (Expo Router): one file per screen, with a French address as on the web    |
+| `src/<area>`   | The parts of a screen (`home`, `add`)                                                 |
+| `src/ui/`      | The shared components, all of them in the [gallery](#gallery)                         |
+| `src/gallery/` | The gallery's examples, made-up figures only                                          |
+| `src/lib/`     | Plain logic and the phone's services: session, queries, amounts, days, theme, haptics |
+| `src/api/`     | The generated client, never edited (`pnpm generate`)                                  |
 
 `#/` is `src/`. A folder never imports one that imports it back, and the size limits of the `capi-propre` skill apply (`pnpm arch:check`).
 
@@ -32,10 +33,37 @@ pnpm --filter @capi/mobile start   # then scan the QR code with the iPhone
 - **Touch**: everything tapped is a `Press`, at least 44 × 44 points, with an `accessibilityLabel` when it has no text.
 - **Keyboard**: the phone's own (`decimal-pad` for an amount, read by `typedAmount` / `typedCents`, never a float). What must stay in reach rides on it with `useKeyboardLift`.
 - **Icons**: `lucide-react-native`. A category's comes from its stored name through `categoryIcon`, an account's from `ACCOUNT_ICONS`, the same as on the web.
-- **Colours and text**: `useTheme()` (light and dark, the values of [`DESIGN.md`](../../DESIGN.md)) and `T`; no colour written in a screen. `T` follows the phone's text size, up to 1.25.
+- **Colours and radii**: `useTheme()`, light and dark; no colour written in a screen. The values are `src/lib/tokens.ts`, generated from [`DESIGN.md`](../../DESIGN.md) by `node scripts/mobile-tokens.mjs --write` and checked by `pnpm lint`. Inside a `Sheet`, `useTheme()` gives the panel's own colours by itself.
+- **Text**: `T`. It follows the phone's text size up to 1.25 (`LARGEST_TEXT`), 1.1 where the room is counted (`TIGHT_TEXT`: tiles, months); a big figure keeps its size and shrinks to fit.
 - **Amounts and days**: integer cents until `lib/money.ts` shows them; `YYYY-MM-DD` strings, today in Europe/Paris (`lib/days.ts`).
 - **Data**: the generated functions, through the queries of `lib/queries.ts` (TanStack Query). No `fetch` in a screen, no figure computed on the phone that the API can give.
 - **Privacy**: nothing is logged; no analytics or crash service.
+
+## Components
+
+Look for one here (or in the gallery) before writing one; a new one gets its example in `src/gallery/`.
+
+| For                    | Component                                                                                            |
+| ---------------------- | ---------------------------------------------------------------------------------------------------- |
+| A figure               | `BigFigure` with its `FigurePill`, `Amount`                                                          |
+| A list                 | `Card`, `Row`, `Disc`, `SectionTitle`                                                                |
+| A share                | `Meter`, `MeterBackdrop`, `SplitBar`, `Legend`; `Hatch` for what is only expected                    |
+| A choice               | `ChoiceTiles` (few, short), `ChoiceRows` (longer names)                                              |
+| A form                 | `SwitchRow`, `TextRow`, `SettingRow`                                                                 |
+| An action              | `Button` (`solid`, `quiet`, `danger`), `RoundKey`                                                    |
+| A chart under a finger | `TouchCurve`, `TouchBars`                                                                            |
+| Months                 | `MonthBar`, `MonthPicker`, `YearCalendar`                                                            |
+| Nothing or a failure   | `EmptyState`, `LoadError` (a failed query), `ErrorScreen`                                            |
+| A panel                | `Sheet`, `PanelPages`, `KeyboardDock`, `SaveDock` (« Enregistrer », « Supprimer » below), `StepDock` |
+
+- **A panel's route** takes its options from `panelOptions` (`ui/Sheet.tsx`), so its height never changes with its content. `useUnsaved` asks « Abandonner la saisie ? » when something was typed; call the `letGo` it returns before closing after a save.
+- **A page inside a panel** is a `PanelPages` page, never a second panel on top.
+- **Picking a month**: `askMonth({ …, onPick })` (`ui/ask-month.ts`) opens the `/mois` panel.
+- **The pictures** of `ErrorScreen` (`assets/errors/`) are the web app's, turned into PNG; their licence is beside them.
+
+## Gallery
+
+`/galerie` shows every component, in light or dark as the phone is, with a key for the largest text. It exists in development and in a build made with `EXPO_PUBLIC_GALLERY=1`; elsewhere its address leads to the sign-in or the home screen. It needs no server and no sign-in. One part has its own address, for screenshots: `/galerie/<couleurs|montants|lignes|barres|boutons|choix|vides|erreurs|courbes|calendrier|panneaux>`, and its two panels `/galerie/fiche` and `/galerie/etapes`. On the phone: `exp://<host>:<port>/--/galerie`.
 
 ## Session
 
@@ -56,4 +84,4 @@ Expo Go runs one SDK, so the SDK is moved for the whole app at once (#1348). The
 ## Tests
 
 - `pnpm --filter @capi/mobile test`: the plain logic, in Node (`src/**/*.test.ts`, no React Native).
-- A pull request that changes `apps/mobile/` gets the `visuel` label: the owner tries it on his iPhone before the merge. Its preview has no screen to try, but its API and fresh demo data serve the app: `EXPO_PUBLIC_API_URL=https://capi-pr-<n>.gbodin.cloud`.
+- A pull request that changes `apps/mobile/` gets the `visuel` label: the owner tries it on his iPhone before the merge, with his computer off. Its app is published for Expo Go with a QR code on the pull request, and talks to the pull request's own preview, with fresh demo data ([mobile previews](../runbooks/mobile-previews.md), #1328).

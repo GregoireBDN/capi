@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react'
 import { Text } from 'react-native'
 import type { TextProps, TextStyle } from 'react-native'
 import { useTheme } from '#/lib/theme'
@@ -12,6 +13,23 @@ const FACES = {
 
 export const face = (weight: keyof typeof FACES) => FACES[weight]
 
+/** The phone's text size is followed up to here; the layout holds until then. */
+export const LARGEST_TEXT = 1.25
+
+/** Where the room is counted: a tile, a month, a big figure. */
+export const TIGHT_TEXT = 1.1
+
+/** Text drawn larger on purpose: the gallery's « Grand texte ». */
+export const TextScaleContext = createContext(1)
+
+export type TProps = TextProps & {
+  size?: number
+  weight?: keyof typeof FACES
+  color?: string
+  tabular?: boolean
+  style?: TextStyle
+}
+
 /** Text in Capi's face; the phone's own text size is followed, within reason. */
 export function T({
   size = 19,
@@ -19,25 +37,22 @@ export function T({
   color,
   tabular,
   style,
+  maxFontSizeMultiplier = LARGEST_TEXT,
   ...props
-}: TextProps & {
-  size?: number
-  weight?: keyof typeof FACES
-  color?: string
-  tabular?: boolean
-  style?: TextStyle
-}) {
+}: TProps) {
   const theme = useTheme()
+  const most = props.allowFontScaling === false ? 1 : maxFontSizeMultiplier
+  const drawn = size * Math.min(useContext(TextScaleContext), most)
   return (
     <Text
-      maxFontSizeMultiplier={1.25}
+      maxFontSizeMultiplier={maxFontSizeMultiplier}
       {...props}
       style={[
         {
           fontFamily: FACES[weight],
-          fontSize: size,
+          fontSize: drawn,
           color: color ?? theme.foreground,
-          letterSpacing: size >= 24 ? size * -0.022 : 0,
+          letterSpacing: size >= 24 ? drawn * -0.022 : 0,
           fontVariant: tabular ? ['tabular-nums'] : undefined,
         },
         style,

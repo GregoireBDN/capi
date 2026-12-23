@@ -1,4 +1,4 @@
-import { T } from '#/ui/T'
+import { T } from './T'
 
 export function SectionTitle({ children }: { children: string }) {
   return (

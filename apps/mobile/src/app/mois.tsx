@@ -1,0 +1,44 @@
+import { Redirect, router } from 'expo-router'
+import { useState } from 'react'
+import { ScrollView } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { monthAsked } from '#/ui/ask-month'
+import { MonthPicker } from '#/ui/Months'
+import { Sheet } from '#/ui/Sheet'
+
+/** The month picker of the page that asked for it (`askMonth`). */
+export default function Months() {
+  const { bottom } = useSafeAreaInsets()
+  const [asked] = useState(monthAsked)
+  // Nobody asked: a build with the gallery lands here once signed out. Signed
+  // in, the sign-in sends on to the home screen.
+  if (!asked) return <Redirect href="/connexion" />
+  const { onPick, onYear } = asked
+  return (
+    <Sheet>
+      <ScrollView
+        alwaysBounceVertical={false}
+        contentContainerStyle={{
+          padding: 18,
+          paddingTop: 30,
+          paddingBottom: Math.max(bottom, 18),
+        }}
+      >
+        <MonthPicker
+          {...asked}
+          onPick={(month) => {
+            router.back()
+            onPick(month)
+          }}
+          onYear={
+            onYear &&
+            ((year) => {
+              router.back()
+              onYear(year)
+            })
+          }
+        />
+      </ScrollView>
+    </Sheet>
+  )
+}
