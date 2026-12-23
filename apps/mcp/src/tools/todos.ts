@@ -18,6 +18,18 @@ const COUNTED: Partial<Record<TodoDto['kind'], (count: number) => string>> = {
     `${count} solde${s(count)} à mettre à jour (comptes « Solde seul », sans import). App : Patrimoine, « Mes soldes ».`,
 }
 
+function importLine(todo: TodoDto): string {
+  return todo.dataUntil
+    ? `Importer un relevé : données bancaires jusqu'au ${frenchDate(todo.dataUntil)} (${todo.ageDays} jours). Outil : preview_bank_import · app : Relevés.`
+    : 'Importer un relevé : aucune donnée bancaire encore. Outil : preview_bank_import · app : Relevés.'
+}
+
+function consentLine(todo: TodoDto): string {
+  return todo.ended
+    ? `Connexion à la banque ${thirdParty(todo.name)} terminée : ses comptes ne sont plus lus. App : Relevés, « Renouveler ».`
+    : `Connexion à la banque ${thirdParty(todo.name)} à renouveler avant le ${frenchDate(todo.endsOn)}. App : Relevés, « Renouveler ».`
+}
+
 /**
  * One line per thing to do (#532), in French, with the tool that handles it
  * and the app page where it is done.
@@ -28,9 +40,9 @@ export function todoLine(todo: TodoDto): string {
   if (counted) return counted(count)
   switch (todo.kind) {
     case 'import':
-      return todo.dataUntil
-        ? `Importer un relevé : données bancaires jusqu'au ${frenchDate(todo.dataUntil)} (${todo.ageDays} jours). Outil : preview_bank_import · app : Relevés.`
-        : 'Importer un relevé : aucune donnée bancaire encore. Outil : preview_bank_import · app : Relevés.'
+      return importLine(todo)
+    case 'bank_consent':
+      return consentLine(todo)
     case 'close': {
       const missing = todo.missing ?? 0
       const before =
@@ -55,7 +67,7 @@ export const todoListTool = defineTool({
   name: 'todo_list',
   title: 'À faire',
   description:
-    'The dashboard’s « À faire », most pressing first (import, month close or budget, review, payments captured on the phone, repayments, renewals, subscriptions, investments, balances), each with its tool.',
+    'The dashboard’s « À faire », most pressing first (bank, import, month close or budget, review, payments captured on the phone, repayments, renewals, subscriptions, investments, balances), each with its tool.',
   inputSchema: {},
   async run({ api }) {
     const data = await api.get<TodosDto>('/api/dashboard/todos')

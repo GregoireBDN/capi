@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common'
-import { and, eq, inArray, sql } from 'drizzle-orm'
+import { and, eq, gte, inArray, sql } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
 import { LOCKED_TEXT, UNREADABLE_TEXT } from '#/common/encryption/user-text'
 import { parisClock } from '../notification-clock'
@@ -13,6 +13,7 @@ import { isSafeNotificationText } from '../notification-text'
 import { NotificationsService } from '../notifications.service'
 import {
   notificationAlertsTable,
+  notificationQueueTable,
   notificationScopesTable,
   notificationSettingsTable,
 } from '../notifications.schema'
@@ -56,6 +57,11 @@ export interface AlertItem {
 export interface AlertKind {
   check(context: AlertContext): Promise<AlertItem[]>
   message(items: readonly AlertItem[]): NotificationMessage
+  /**
+   * Its notification still waiting (quiet hours, digest) is dropped once a
+   * subject ended, then written again for what it said that still holds.
+   */
+  withdrawOnceOver?: boolean
 }
 
 /**
@@ -178,6 +184,9 @@ export class AlertsService {
       await this.database.db
         .delete(a)
         .where(and(eq(a.kind, kind), inArray(a.subject, ended)))
+      if (alert.withdrawOnceOver) {
+        for (const subject of await this.withdraw(kind)) known.delete(subject)
+      }
     }
     const started = [...unique.values()].filter(
       (item) => !known.has(item.subject),
@@ -195,6 +204,29 @@ export class AlertsService {
       now,
     )
     return result === 'queued' || result === 'sent'
+  }
+
+  /**
+   * Drops the waiting notifications of `kind` and forgets the subjects they
+   * told: those recorded since the oldest one was queued.
+   */
+  private async withdraw(kind: string): Promise<string[]> {
+    const a = notificationAlertsTable
+    const q = notificationQueueTable
+    const dropped = await this.database.db
+      .delete(q)
+      .where(eq(q.kind, kind))
+      .returning({ createdAt: q.createdAt })
+    if (dropped.length === 0) return []
+    const oldest = dropped.reduce(
+      (first, { createdAt }) => (createdAt < first ? createdAt : first),
+      dropped[0].createdAt,
+    )
+    const forgotten = await this.database.db
+      .delete(a)
+      .where(and(eq(a.kind, kind), gte(a.createdAt, oldest)))
+      .returning({ subject: a.subject })
+    return forgotten.map((row) => row.subject)
   }
 
   /** The user's settings of every kind, with their scopes. */
@@ -253,6 +285,8 @@ export class AlertsService {
       'envelopes',
       'envelope_movements',
       'recurring_items',
+      'bank_connections',
+      'bank_connection_accounts',
       'notification_settings',
       'notification_scopes',
     ]

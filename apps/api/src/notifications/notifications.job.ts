@@ -36,14 +36,23 @@ export class NotificationsJob extends TimerJob {
       // The admin account gets its security notices too.
       { logger: this.logger, failure: 'Notifications failed', withAdmin: true },
       async () => {
-        await this.notifications.runInboxes(now)
-        await this.notifications.runReminders(now)
+        await this.step('inboxes', () => this.notifications.runInboxes(now))
+        await this.step('reminders', () => this.notifications.runReminders(now))
         // #725: budget, balance and subscription alerts, when the
         // user's data changed since the last run.
-        await this.alerts.run(now)
+        await this.step('alerts', () => this.alerts.run(now))
         return this.notifications.dispatchDue(now)
       },
     )
+  }
+
+  /** In a savepoint of its own: one that fails leaves the others running. */
+  private async step(name: string, run: () => Promise<unknown>) {
+    try {
+      await this.database.db.transaction(run)
+    } catch (error) {
+      this.logger.warn(`Notification ${name} failed (${(error as Error).name})`)
+    }
   }
 
   protected firstDelayMs(): number {
