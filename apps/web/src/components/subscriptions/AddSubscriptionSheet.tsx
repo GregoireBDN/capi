@@ -1,73 +1,130 @@
-import {
-  DateField,
-  Input,
-  NativeSelect,
-  NativeSelectOption,
-  SegmentedControl,
-  SegmentedControlItem,
-  SheetBar,
-  SheetBarAction,
-} from '@capi/ui'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  CalendarIcon,
-  GiftIcon,
-  LandmarkIcon,
-  TagIcon,
-  UsersIcon,
-} from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
-import { toast } from 'sonner'
-import type { CategoryDto, ContactDto, RecurringItemDto } from '#/api/types.gen'
-import {
-  AmountField,
-  centsToInput,
-  parseEurosToCents,
-} from '#/components/amount'
-import { CategoryField } from '#/components/categories'
-import {
-  afterOwedChanged,
-  useShareContacts,
-  setRecurringShare,
-} from '#/components/owed'
-import { useModuleOn } from '#/lib/modules'
-import { accountsQuery } from '#/lib/queries'
+import { useIsMobile } from '@capi/ui'
+import { useEffect, useId, useState } from 'react'
+import type { ReactNode } from 'react'
+import type { CategoryDto, RecurringItemDto } from '#/api/types.gen'
+import { parseEurosToCents } from '#/components/amount'
+import { HalfFormSheet, useWhileOpen } from '#/components/sheets'
 import { formatCents } from '#/lib/money'
-import { addDays, formatDayMonth } from './format'
+import { formatDayMonth } from './format'
 import {
-  addErrorMessage,
-  afterPrepaidChanged,
-  changeRecurringPlan,
-  createRecurringItem,
-} from './queries'
-import { ChargesStrip, planCharges } from './ChargesStrip'
-import type { PlanCadence } from './ChargesStrip'
-import { FieldRow } from './AddSubscriptionRow'
-import { StepFrame, StepFrameBody } from '#/components/sheets'
+  isIncomplete,
+  ownPartCents,
+  planFigures,
+  shareOf,
+  shareWrong,
+  useNewSubscription,
+} from './new-subscription'
+import type { NewSubscription, Rhythm } from './new-subscription'
+import { pageOf } from './new-subscription-pages'
+import { ChargeRows, PaymentRowCard } from './NewSubscriptionRows'
+import type { NewSubscriptionPage } from './NewSubscriptionRows'
+import {
+  PlanAmountInput,
+  PlanCard,
+  PlanFigure,
+  PlanNameInput,
+} from './PlanCard'
+import { PrepaidTermControl } from './PrepaidTermControl'
+import { useChoices } from './use-choices'
+import { useSaveSubscription } from './use-save-subscription'
 
-const NAME_MAX = 255
-/** A first charge may be up to a year back: a plan change dated back. */
-const DAYS_BACK = 366
+interface FormProps {
+  draft: NewSubscription
+  change: (patch: Partial<NewSubscription>) => void
+  item: RecurringItemDto | null
+  today: string
+}
 
-type ShareHow = 'half' | 'amount'
+/** What the card says of the draft; null before there is an amount. */
+function figuresOf(draft: NewSubscription, today: string) {
+  const { payment, rhythm, termMonths } = draft
+  const prepaid = rhythm === 'prepaid'
+  const amountCents = prepaid
+    ? -(payment?.amountCents ?? 0)
+    : (parseEurosToCents(draft.amount) ?? 0)
+  if (amountCents <= 0) return null
+  const from = prepaid ? payment!.bookingDate : draft.startsOn || today
+  return planFigures({ rhythm, amountCents, termMonths, from, today })
+}
+
+/** The line under the price: the payment, the old price, the owner's part. */
+function noteOf(
+  draft: NewSubscription,
+  item: RecurringItemDto | null,
+  today: string,
+): ReactNode {
+  const { payment, rhythm } = draft
+  if (rhythm === 'prepaid') {
+    return (
+      payment &&
+      `Payé ${formatCents(-payment.amountCents)} le ${formatDayMonth(payment.bookingDate, today)}`
+    )
+  }
+  const amountCents = parseEurosToCents(draft.amount) ?? 0
+  if (item) {
+    return (
+      amountCents !== item.typicalAmountCents && (
+        <>
+          Avant <s>{formatCents(item.typicalAmountCents)}</s>
+        </>
+      )
+    )
+  }
+  const share = shareOf(draft)
+  if (!share || amountCents <= 0 || shareWrong(draft)) return null
+  return `Ma part ${formatCents(ownPartCents(amountCents, share))}`
+}
+
+/** The card, its name and (unless a payment sets it) its amount typed. */
+function DraftCard({ draft, change, item, today }: FormProps) {
+  const { rhythm } = draft
+  const prepaid = rhythm === 'prepaid'
+  const figures = figuresOf(draft, today)
+  return (
+    <PlanCard
+      markName={draft.name.trim() || '?'}
+      name={
+        <PlanNameInput
+          value={draft.name}
+          onChange={(name) => change({ name })}
+        />
+      }
+      figure={
+        !prepaid ? (
+          <PlanAmountInput
+            value={draft.amount}
+            onChange={(amount) => change({ amount })}
+            unit={rhythm === 'weekly' ? 'semaine' : 'mois'}
+          />
+        ) : figures ? (
+          <PlanFigure figures={figures} />
+        ) : (
+          <p className="text-[17px] font-medium">Quel paiement ?</p>
+        )
+      }
+      figures={figures}
+      rhythm={rhythm}
+      paid={noteOf(draft, item, today)}
+      today={today}
+    />
+  )
+}
 
 /**
- * « Nouvel abonnement » (#914, the owner's « C · Les prochains
- * prélèvements »): a subscription added by hand before its first charge.
- * Its name and price on top, then its next three charges as bars (the
- * credit left dashed, the contact's part green), the cadence, and one row
- * per setting: first charge, account, category, credit left, share. With
- * `item`, the same sheet is « Changer d'offre »: a new price, cadence and
- * first charge for that subscription, with the old plan's credit. A
- * bottom sheet on phones, a dialog elsewhere.
+ * « Nouvel abonnement » (#1263): the one half panel to follow a
+ * subscription, in the look of its editor (#1253). Its card holds the name
+ * and the price; its row « Rythme » opens how it is paid. By hand
+ * before its first charge (#914): that day, the account, the category, a
+ * share, a credit left. Paid upfront (#314): the payment, then the term.
+ * With `item`, the same panel is « Changer d'offre ». An expense followed
+ * from its editor gets the same card (`FollowScreen`).
  */
 export function AddSubscriptionSheet({
   open,
   onOpenChange,
   today,
   categories,
-  item = null,
+  item: opened = null,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -76,403 +133,84 @@ export function AddSubscriptionSheet({
   /** Changing this subscription's plan; null adds one. */
   item?: RecurringItemDto | null
 }) {
-  const queryClient = useQueryClient()
   const id = useId()
-  const nameRef = useRef<HTMLInputElement>(null)
+  const isMobile = useIsMobile()
+  const item = useWhileOpen(open, opened)
   const changing = item !== null
-  const accounts = useQuery({ ...accountsQuery, enabled: open && !changing })
-  const contacts = useShareContacts(open && !changing)
-
-  const bankAccounts = (accounts.data ?? []).filter(
-    (account) =>
-      (account.type === 'checking' || account.type === 'savings') &&
-      !account.balanceOnly &&
-      account.archivedAt === null,
+  const { draft, change } = useNewSubscription(open, item, today)
+  const [page, setPage] = useState<NewSubscriptionPage | null>(null)
+  useEffect(() => {
+    if (open) setPage(null)
+  }, [open])
+  const choices = useChoices({ draft, enabled: open && !changing, categories })
+  const { save, pending } = useSaveSubscription(
+    {
+      draft,
+      item,
+      today,
+      accountId: choices.account?.id ?? '',
+      categoryId: choices.category?.id ?? null,
+    },
+    () => onOpenChange(false),
   )
-  const subscriptionsId =
-    categories.find((category) => category.slug === 'subscriptions')?.id ?? ''
+  const prepaid = draft.rhythm === 'prepaid'
 
-  const [name, setName] = useState('')
-  const [amount, setAmount] = useState('')
-  const [cadence, setCadence] = useState<PlanCadence>('monthly')
-  const [startsOn, setStartsOn] = useState(today)
-  const [accountId, setAccountId] = useState('')
-  const [categoryId, setCategoryId] = useState('')
-  const [credit, setCredit] = useState('')
-  const [contactId, setContactId] = useState('')
-  const [shareHow, setShareHow] = useState<ShareHow>('amount')
-  const [shareAmount, setShareAmount] = useState('')
-
-  // Fresh on every opening; « Changer d'offre » starts from the item.
-  useEffect(() => {
-    if (!open) return
-    setName(item?.name ?? '')
-    setAmount(item ? centsToInput(item.typicalAmountCents) : '')
-    setCadence(item?.cadence === 'weekly' ? 'weekly' : 'monthly')
-    setStartsOn(
-      item?.nextExpectedDate && item.nextExpectedDate >= today
-        ? item.nextExpectedDate
-        : today,
-    )
-    setAccountId('')
-    setCategoryId('')
-    setCredit(item?.creditCents ? centsToInput(item.creditCents) : '')
-    setContactId('')
-    setShareHow('amount')
-    setShareAmount('')
-  }, [open, item, today])
-  // The first bank account and « Abonnements » once they are known.
-  useEffect(() => {
-    if (open && !changing && accountId === '' && bankAccounts[0]) {
-      setAccountId(bankAccounts[0].id)
-    }
-  }, [open, changing, accountId, bankAccounts])
-  useEffect(() => {
-    if (open && !changing && categoryId === '' && subscriptionsId) {
-      setCategoryId(subscriptionsId)
-    }
-  }, [open, changing, categoryId, subscriptionsId])
-
-  const amountCents = parseEurosToCents(amount) ?? 0
-  const creditCents = parseEurosToCents(credit) ?? 0
-  const share = changing
-    ? item.share
-      ? { bps: item.share.bps, amountCents: item.share.amountCents }
-      : null
-    : contactId
-      ? shareHow === 'half'
-        ? { bps: 5_000, amountCents: null }
-        : { bps: null, amountCents: parseEurosToCents(shareAmount) ?? 0 }
-      : null
-  const charges = planCharges({
-    amountCents,
-    creditCents,
-    cadence,
-    startsOn: startsOn || today,
-    share,
-    today,
-  })
-
-  const nameError = name.trim() === ''
-  const amountError = amountCents <= 0
-  const shareError =
-    !changing && contactId !== '' && shareHow === 'amount'
-      ? (share?.amountCents ?? 0) <= 0 ||
-        (share?.amountCents ?? 0) > amountCents
-      : false
-  const invalid =
-    nameError ||
-    amountError ||
-    shareError ||
-    !startsOn ||
-    (!changing && accountId === '')
-
-  const save = useMutation({
-    mutationFn: async () => {
-      const body = {
-        amountCents,
-        cadence,
-        startsOn,
-        creditCents: creditCents > 0 ? creditCents : null,
-      }
-      if (changing) {
-        return changeRecurringPlan(item.id, {
-          ...body,
-          ...(name.trim() !== item.name ? { name: name.trim() } : {}),
-        })
-      }
-      const created = await createRecurringItem({
-        ...body,
-        name: name.trim(),
-        accountId,
-        categoryId: categoryId || null,
-      })
-      if (contactId && share) {
-        try {
-          await setRecurringShare(created.id, {
-            contactId,
-            ...(share.bps !== null
-              ? { bps: share.bps }
-              : { amountCents: share.amountCents! }),
-            from: startsOn,
-          })
-        } catch {
-          // Added all the same: the share is set again from its editor.
-          toast.error(`${created.name} ajouté, mais pas son partage.`)
-        }
-      }
-      return created
-    },
-    onSuccess: async (saved) => {
-      onOpenChange(false)
-      await Promise.all([
-        afterPrepaidChanged(queryClient),
-        afterOwedChanged(queryClient),
-      ])
-      toast.success(
-        changing
-          ? `${saved.name} : nouvelle offre le ${formatDayMonth(startsOn, today)}`
-          : `${saved.name} ajouté`,
-      )
-    },
-    onError: (error) => toast.error(addErrorMessage(error, changing)),
-  })
-
-  function submit(event: FormEvent) {
-    event.preventDefault()
-    if (!invalid) save.mutate()
+  function changeRhythm(rhythm: Rhythm) {
+    change({ rhythm })
+    // Nothing to say before its payment is known.
+    setPage(rhythm === 'prepaid' && !draft.payment ? 'payment' : null)
   }
 
-  const initial = (name.trim().charAt(0) || '?').toUpperCase()
-
-  const content = (
-    <form noValidate onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
-      <SheetBar
-        title={changing ? 'Changer d’offre' : 'Nouvel abonnement'}
-        action={
-          <SheetBarAction
-            type="submit"
-            label={changing ? 'Valider' : 'Ajouter'}
-            loading={save.isPending}
-            disabled={invalid}
-          />
-        }
-      />
-      <StepFrameBody className="space-y-5 pb-8">
-        <div className="flex flex-col items-center gap-2 pt-2">
-          {changing ? (
-            <span className="text-muted-foreground text-sm tabular-nums line-through">
-              {formatCents(item.typicalAmountCents)}
-            </span>
-          ) : (
-            <span
-              aria-hidden
-              className="bg-chart-7 grid size-14 place-items-center rounded-full text-2xl font-semibold text-white"
-            >
-              {initial}
-            </span>
-          )}
-          <Input
-            ref={nameRef}
-            aria-label="Nom"
-            placeholder="Nom"
-            value={name}
-            maxLength={NAME_MAX}
-            autoComplete="off"
-            aria-invalid={nameError}
-            onChange={(event) => setName(event.target.value)}
-            className="max-w-60 text-center text-lg font-semibold"
-          />
-          <AmountField
-            aria-label="Prix de chaque prélèvement"
-            placeholder="0,00"
-            groupClassName="w-[10rem]"
-            className="text-center text-3xl font-semibold md:text-3xl"
-            value={amount}
-            onValueChange={setAmount}
-            aria-invalid={amount !== '' && amountError}
-          />
-        </div>
-
-        {amountCents > 0 && <ChargesStrip charges={charges} today={today} />}
-
-        <SegmentedControl
-          aria-label="Rythme"
-          value={cadence}
-          onValueChange={setCadence}
-          fullWidth
-        >
-          <SegmentedControlItem value="monthly">
-            Chaque mois
-          </SegmentedControlItem>
-          <SegmentedControlItem value="weekly">
-            Chaque semaine
-          </SegmentedControlItem>
-        </SegmentedControl>
-
-        <div className="space-y-2">
-          <FieldRow
-            icon={<CalendarIcon />}
-            label="1er prélèvement"
-            htmlFor={`${id}-start`}
-            color="var(--chart-1)"
-          >
-            <DateField
-              id={`${id}-start`}
-              value={startsOn}
-              onChange={setStartsOn}
-              min={addDays(today, -DAYS_BACK)}
-              max={addDays(today, 366)}
-              today={today}
-              title="1er prélèvement"
-            />
-          </FieldRow>
-          {!changing && (
-            <>
-              <FieldRow
-                icon={<LandmarkIcon />}
-                label="Compte"
-                htmlFor={`${id}-account`}
-                color="var(--chart-1)"
-              >
-                <NativeSelect
-                  id={`${id}-account`}
-                  value={accountId}
-                  onChange={(event) => setAccountId(event.target.value)}
-                >
-                  {bankAccounts.map((account) => (
-                    <NativeSelectOption key={account.id} value={account.id}>
-                      {account.name}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-              </FieldRow>
-              <FieldRow
-                icon={<TagIcon />}
-                label="Catégorie"
-                htmlFor={`${id}-category`}
-                color="var(--chart-1)"
-              >
-                <CategoryField
-                  id={`${id}-category`}
-                  label="Catégorie"
-                  categories={categories}
-                  kinds={['expense']}
-                  value={categoryId || null}
-                  onPick={setCategoryId}
-                  none={{
-                    label: 'Sans catégorie',
-                    selected: categoryId === '',
-                    onPick: () => setCategoryId(''),
-                  }}
-                />
-              </FieldRow>
-            </>
-          )}
-          <FieldRow
-            icon={<GiftIcon />}
-            label="Crédit restant"
-            htmlFor={`${id}-credit`}
-            color="var(--chart-6)"
-          >
-            <AmountField
-              id={`${id}-credit`}
-              placeholder="0,00"
-              className="text-right"
-              value={credit}
-              onValueChange={setCredit}
-            />
-          </FieldRow>
-          {!changing && (
-            <ShareRows
-              id={id}
-              contacts={contacts.data ?? []}
-              contactId={contactId}
-              onContact={setContactId}
-              how={shareHow}
-              onHow={setShareHow}
-              amount={shareAmount}
-              onAmount={setShareAmount}
-              invalid={shareError}
-            />
-          )}
-        </div>
-      </StepFrameBody>
-    </form>
-  )
-
   return (
-    <StepFrame
+    <HalfFormSheet
       open={open}
-      onOpenChange={onOpenChange}
-      focus={() => nameRef.current?.focus()}
-      size="h-[min(46rem,calc(100svh-2rem))] sm:max-w-lg"
+      onClose={() => onOpenChange(false)}
+      title={changing ? 'Changer d’offre' : 'Nouvel abonnement'}
+      description="Son nom, son prix et son rythme."
+      disabled={
+        isIncomplete(draft) || (!changing && !prepaid && !choices.account)
+      }
+      loading={pending}
+      onSubmit={save}
+      page={pageOf(page, {
+        toForm: () => setPage(null),
+        draft,
+        change,
+        choices,
+        categories,
+        today,
+        isMobile,
+        changing,
+        onRhythm: changeRhythm,
+      })}
     >
-      {content}
-    </StepFrame>
-  )
-}
-
-/** « Partager » : a contact, then half or a fixed amount of each charge. */
-function ShareRows({
-  id,
-  contacts,
-  contactId,
-  onContact,
-  how,
-  onHow,
-  amount,
-  onAmount,
-  invalid,
-}: {
-  id: string
-  contacts: readonly ContactDto[]
-  contactId: string
-  onContact: (id: string) => void
-  how: ShareHow
-  onHow: (how: ShareHow) => void
-  amount: string
-  onAmount: (amount: string) => void
-  invalid: boolean
-}) {
-  // Sharing is the shared expenses module's (#982).
-  const on = useModuleOn('shared-expenses')
-  const open = contacts.filter((contact) => !contact.archivedAt)
-  if (!on) return null
-  return (
-    <>
-      <FieldRow
-        icon={<UsersIcon />}
-        label="Partager"
-        htmlFor={`${id}-contact`}
-        color="var(--chart-6)"
-      >
-        <NativeSelect
-          id={`${id}-contact`}
-          value={contactId}
-          onChange={(event) => onContact(event.target.value)}
-        >
-          <NativeSelectOption value="">Personne</NativeSelectOption>
-          {open.map((contact) => (
-            <NativeSelectOption key={contact.id} value={contact.id}>
-              {contact.name}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-      </FieldRow>
-      {contactId && (
-        <FieldRow
-          icon={<UsersIcon />}
-          label="Sa part"
-          htmlFor={`${id}-share`}
-          color="var(--chart-6)"
-        >
-          <div className="space-y-2">
-            <SegmentedControl
-              aria-label="Comment"
-              value={how}
-              onValueChange={onHow}
-              fullWidth
-            >
-              <SegmentedControlItem value="amount">
-                Montant
-              </SegmentedControlItem>
-              <SegmentedControlItem value="half">Moitié</SegmentedControlItem>
-            </SegmentedControl>
-            {how === 'amount' && (
-              <AmountField
-                id={`${id}-share`}
-                placeholder="0,00"
-                aria-label="Sa part de chaque prélèvement"
-                className="text-right"
-                value={amount}
-                onValueChange={onAmount}
-                aria-invalid={invalid}
-              />
-            )}
-          </div>
-        </FieldRow>
+      <DraftCard draft={draft} change={change} item={item} today={today} />
+      {prepaid ? (
+        <>
+          <PaymentRowCard draft={draft} onOpen={setPage} />
+          {draft.payment && (
+            <PrepaidTermControl
+              value={draft.termMonths}
+              onChange={(termMonths) => change({ termMonths })}
+              amountCents={-draft.payment.amountCents}
+            />
+          )}
+        </>
+      ) : (
+        <>
+          <ChargeRows
+            id={id}
+            draft={draft}
+            changing={changing}
+            today={today}
+            account={choices.account}
+            category={choices.category}
+            contacts={choices.contacts}
+            onChange={change}
+            onOpen={setPage}
+          />
+        </>
       )}
-    </>
+    </HalfFormSheet>
   )
 }

@@ -23,6 +23,12 @@ describe('readTransaction', () => {
     })
   })
 
+  it('dates it like the bank’s export: the day it was made', () => {
+    expect(
+      readTransaction(transaction({ transaction_date: '2026-11-30' })),
+    ).toMatchObject({ operation: { bookingDate: '2026-11-30' } })
+  })
+
   it.each([
     ['0.1', -10],
     ['1234.56', -123456],
@@ -47,6 +53,7 @@ describe('readTransaction', () => {
     [{ status: null }, { unreadable: 'status' }],
     [{ booking_date: null }, { unreadable: 'date' }],
     [{ booking_date: '2026-02-30' }, { unreadable: 'date' }],
+    [{ transaction_date: '2026-02-30' }, { unreadable: 'date' }],
     [{ credit_debit_indicator: null }, { unreadable: 'amount' }],
     [{ remittance_information: [' '] }, { unreadable: 'label' }],
   ])('leaves out %o', (changes, expected) => {

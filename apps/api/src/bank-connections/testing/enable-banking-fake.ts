@@ -92,6 +92,8 @@ const FIRST_PAGE = [
   // The same payment twice on one day is two payments.
   transaction({ entry_reference: 'ref-2' }),
   transaction({ booking_date: '2026-10-01' }),
+  // Made before the days a spec asks for, booked in them.
+  transaction({ transaction_date: '2026-10-31', booking_date: '2026-11-02' }),
 ]
 const SECOND_PAGE = [
   transaction({

@@ -97,10 +97,8 @@ export class EnableBankingConnector implements BankConnector {
     days: DayRange,
   ): Promise<OperationsRead> {
     const read: OperationsRead = { operations: [], pending: 0, unreadable: {} }
-    const query = new URLSearchParams({
-      date_from: days.from,
-      date_to: days.to,
-    })
+    // No `date_to`: the last days' operations may be booked after them.
+    const query = new URLSearchParams({ date_from: days.from })
     const path = `/accounts/${encodeURIComponent(account)}/transactions`
     for (let page = 0; page < MAX_PAGES; page++) {
       const answer = await this.client.call(
@@ -114,7 +112,7 @@ export class EnableBankingConnector implements BankConnector {
           const reason = reading.unreadable
           read.unreadable[reason] = (read.unreadable[reason] ?? 0) + 1
         }
-        // Some banks answer with more days than asked.
+        // The answer goes past the days asked, at both ends for some banks.
         else if (within(reading.operation.bookingDate, days)) {
           read.operations.push(reading.operation)
         }

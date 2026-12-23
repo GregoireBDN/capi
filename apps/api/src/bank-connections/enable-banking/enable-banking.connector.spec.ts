@@ -64,10 +64,9 @@ describe('EnableBankingConnector', () => {
     expect(
       calls.map(({ url }) => Object.fromEntries(url.searchParams)),
     ).toEqual([
-      { date_from: DAYS.from, date_to: DAYS.to },
+      { date_from: DAYS.from },
       {
         date_from: DAYS.from,
-        date_to: DAYS.to,
         continuation_key: 'page-2',
       },
     ])
