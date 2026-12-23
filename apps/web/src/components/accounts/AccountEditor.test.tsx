@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { UserEvent } from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AccountDto, CreateAccountDto } from '#/api/types.gen'
 import { AccountEditor, NewAccountButton } from './AccountEditor'
@@ -90,6 +91,12 @@ function renderWithClient(ui: React.ReactNode) {
   render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>)
 }
 
+/** Opens « Type » and picks one: a page of the same panel (#1276). */
+async function pickType(user: UserEvent, label: string) {
+  await user.click(await screen.findByRole('button', { name: /^Type/ }))
+  await user.click(screen.getByRole('radio', { name: label }))
+}
+
 describe('AccountEditor', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] })
@@ -134,27 +141,27 @@ describe('AccountEditor', () => {
 
     await user.click(screen.getByRole('button', { name: 'Nouveau compte' }))
     // Every account type can be created.
-    const type = await screen.findByLabelText('Type')
+    await user.click(await screen.findByRole('button', { name: /^Type/ }))
     expect(
-      Array.from(type.querySelectorAll('option')).map((o) => o.value),
+      screen.getAllByRole('radio').map((radio) => radio.textContent),
     ).toEqual([
-      'checking',
-      'savings',
-      'meal_voucher',
-      'gift_card',
-      'brokerage',
-      'securities',
-      'life_insurance',
-      'employee_savings',
-      'crypto',
+      'Compte courant',
+      'Livret d’épargne',
+      'Titres-restaurant',
+      'Carte cadeau',
+      'PEA',
+      'Compte-titres',
+      'Assurance vie',
+      'Épargne salariale',
+      'Crypto',
     ])
-    await user.selectOptions(type, 'brokerage')
+    await user.click(screen.getByRole('radio', { name: 'PEA' }))
     // The suggested name follows the type while it hasn't been typed.
     expect(screen.getByLabelText('Nom')).toHaveValue('PEA')
     await user.type(screen.getByLabelText('Établissement'), 'Courtier test')
-    await user.type(screen.getByLabelText('Valeur actuelle'), '12 345,67')
+    await user.type(screen.getByLabelText('Valeur'), '12 345,67')
     await user.type(screen.getByLabelText('Investi'), '10 000')
-    await user.click(screen.getByRole('button', { name: 'Créer le compte' }))
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
 
     await waitFor(() =>
       expect(navigate).toHaveBeenCalledWith({
@@ -193,14 +200,11 @@ describe('AccountEditor', () => {
     renderWithClient(<NewAccountButton />)
 
     await user.click(screen.getByRole('button', { name: 'Nouveau compte' }))
-    await user.selectOptions(
-      await screen.findByLabelText('Type'),
-      'meal_voucher',
-    )
+    await pickType(user, 'Titres-restaurant')
     expect(screen.getByLabelText('Nom')).toHaveValue('Titres-restaurant')
     expect(screen.queryByLabelText('Versements nets')).not.toBeInTheDocument()
-    await user.type(screen.getByLabelText('Solde actuel'), '45,60')
-    await user.click(screen.getByRole('button', { name: 'Créer le compte' }))
+    await user.type(screen.getByLabelText('Solde aujourd’hui'), '45,60')
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
 
     await waitFor(() => expect(navigate).toHaveBeenCalled())
     expect(api.accountsControllerCreate).toHaveBeenCalledWith(
@@ -226,15 +230,15 @@ describe('AccountEditor', () => {
     renderWithClient(<NewAccountButton />)
 
     await user.click(screen.getByRole('button', { name: 'Nouveau compte' }))
-    await user.selectOptions(await screen.findByLabelText('Type'), 'gift_card')
+    await pickType(user, 'Carte cadeau')
     expect(screen.getByLabelText('Nom')).toHaveValue('Carte cadeau')
-    await user.click(screen.getByRole('button', { name: 'Créer le compte' }))
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
     expect(await screen.findByText('Indiquez son montant')).toBeInTheDocument()
     expect(api.accountsControllerCreate).not.toHaveBeenCalled()
 
     await user.type(screen.getByLabelText('Établissement'), 'Émetteur test')
     await user.type(screen.getByLabelText('Montant'), '200')
-    await user.click(screen.getByRole('button', { name: 'Créer le compte' }))
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
 
     await waitFor(() => expect(navigate).toHaveBeenCalled())
     expect(api.accountsControllerCreate).toHaveBeenCalledWith(
@@ -257,11 +261,13 @@ describe('AccountEditor', () => {
     renderWithClient(<NewAccountButton />)
 
     await user.click(screen.getByRole('button', { name: 'Nouveau compte' }))
-    await user.selectOptions(await screen.findByLabelText('Type'), 'savings')
-    expect(screen.queryByLabelText('Solde aujourd’hui')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('radio', { name: 'Solde seul' }))
+    await pickType(user, 'Livret d’épargne')
+    expect(screen.getByText('Des relevés')).toBeInTheDocument()
+    await user.click(
+      screen.getByRole('switch', { name: 'Importer ses relevés' }),
+    )
     await user.type(screen.getByLabelText('Solde aujourd’hui'), '4250')
-    await user.click(screen.getByRole('button', { name: 'Créer le compte' }))
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
 
     await waitFor(() => expect(navigate).toHaveBeenCalled())
     expect(api.accountsControllerCreate).toHaveBeenCalledWith(
@@ -283,10 +289,10 @@ describe('AccountEditor', () => {
     renderWithClient(<NewAccountButton />)
 
     await user.click(screen.getByRole('button', { name: 'Nouveau compte' }))
-    await user.selectOptions(await screen.findByLabelText('Type'), 'crypto')
+    await pickType(user, 'Crypto')
     // Held on an exchange or in a wallet: no bank field, no value field.
     expect(screen.queryByLabelText('Établissement')).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('Valeur actuelle')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Valeur')).not.toBeInTheDocument()
 
     // Where the holdings come from must be chosen first.
     const sources = screen.getByRole('radiogroup', {
@@ -301,7 +307,7 @@ describe('AccountEditor', () => {
       expect.stringMatching(/^Wallet/),
       expect.stringMatching(/^Saisie manuelle/),
     ])
-    await user.click(screen.getByRole('button', { name: 'Créer le compte' }))
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
     expect(
       screen.getByText('Choisissez d’où viennent les avoirs'),
     ).toBeInTheDocument()
@@ -318,7 +324,7 @@ describe('AccountEditor', () => {
     expect(screen.getByLabelText('Nom')).toHaveValue('Ledger')
 
     // The public key is required…
-    await user.click(screen.getByRole('button', { name: 'Créer le compte' }))
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
     expect(
       screen.getByText('Collez la clé publique du wallet'),
     ).toBeInTheDocument()
@@ -334,7 +340,7 @@ describe('AccountEditor', () => {
     expect(screen.queryByText(/C’est une clé privée/)).not.toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: 'Ethereum' })).toBeChecked()
     await user.click(screen.getByRole('checkbox', { name: 'Arbitrum' }))
-    await user.click(screen.getByRole('button', { name: 'Créer le compte' }))
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
 
     await waitFor(() => expect(navigate).toHaveBeenCalled())
     expect(api.accountsControllerCreate).toHaveBeenCalledWith(
@@ -375,7 +381,7 @@ describe('AccountEditor', () => {
       screen.getByRole('radio', { name: /^Native SegWit \(bc1q…\)/ }),
     ).toBeChecked()
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Créer le compte' }))
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
 
     // Under the key field (toasts are mocked here).
     expect(await screen.findByText(/faute de frappe/)).toBeInTheDocument()
@@ -477,7 +483,7 @@ describe('AccountEditor', () => {
     )
     const platforms = screen.getByRole('radiogroup', { name: 'Plateforme' })
     await user.click(within(platforms).getByRole('radio', { name: 'Autre…' }))
-    await user.click(screen.getByRole('button', { name: 'Créer le compte' }))
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
     expect(screen.getByText('Indiquez son nom')).toBeInTheDocument()
 
     await user.type(
@@ -487,7 +493,7 @@ describe('AccountEditor', () => {
     expect(screen.getByLabelText('Nom')).toHaveValue('Plateforme test')
     // No key for an exchange: its holdings come from its exports.
     expect(screen.queryByLabelText('Clé publique')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Créer le compte' }))
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
 
     await waitFor(() =>
       expect(api.accountsControllerCreate).toHaveBeenCalledWith(
@@ -509,7 +515,7 @@ describe('AccountEditor', () => {
       await screen.findByRole('radio', { name: /^Plateforme d’échange/ }),
     )
     await user.click(screen.getByRole('radio', { name: 'Binance' }))
-    await user.click(screen.getByRole('button', { name: 'Créer le compte' }))
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
     await waitFor(() =>
       expect(api.accountsControllerCreate).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -533,7 +539,7 @@ describe('AccountEditor', () => {
     )
     expect(screen.queryByRole('radiogroup', { name: 'Plateforme' })).toBeNull()
     expect(screen.getByLabelText('Nom')).toHaveValue('Crypto')
-    await user.click(screen.getByRole('button', { name: 'Créer le compte' }))
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
 
     await waitFor(() =>
       expect(api.accountsControllerCreate).toHaveBeenCalledWith(
@@ -556,15 +562,15 @@ describe('AccountEditor', () => {
     await user.click(screen.getByRole('button', { name: 'Nouveau compte' }))
     const name = await screen.findByLabelText('Nom')
     await user.clear(name)
-    await user.click(screen.getByRole('button', { name: 'Créer le compte' }))
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
     expect(screen.getByText('Indiquez un nom')).toBeInTheDocument()
 
     await user.type(name, 'Mon assurance')
-    await user.selectOptions(screen.getByLabelText('Type'), 'life_insurance')
-    expect(name).toHaveValue('Mon assurance')
+    await pickType(user, 'Assurance vie')
+    expect(screen.getByLabelText('Nom')).toHaveValue('Mon assurance')
     // Letters never reach the amount (#326).
-    await user.type(screen.getByLabelText('Valeur actuelle'), 'abc')
-    expect(screen.getByLabelText('Valeur actuelle')).toHaveValue('')
+    await user.type(screen.getByLabelText('Valeur'), 'abc')
+    expect(screen.getByLabelText('Valeur')).toHaveValue('')
     expect(api.accountsControllerCreate).not.toHaveBeenCalled()
   })
 
@@ -574,8 +580,8 @@ describe('AccountEditor', () => {
     renderWithClient(<NewAccountButton defaultType="employee_savings" />)
 
     await user.click(screen.getByRole('button', { name: 'Nouveau compte' }))
-    await user.type(await screen.findByLabelText('Valeur actuelle'), '500')
-    await user.click(screen.getByRole('button', { name: 'Créer le compte' }))
+    await user.type(await screen.findByLabelText('Valeur'), '500')
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
 
     await waitFor(() => expect(navigate).toHaveBeenCalled())
     expect(toast.warning).toHaveBeenCalledWith(
@@ -599,7 +605,9 @@ describe('AccountEditor', () => {
       <AccountEditor open onOpenChange={onOpenChange} account={account()} />,
     )
 
-    expect(screen.queryByLabelText('Type')).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /^Type/ }),
+    ).not.toBeInTheDocument()
     const name = screen.getByLabelText('Nom')
     await user.clear(name)
     await user.type(name, 'Compte joint')
@@ -613,10 +621,11 @@ describe('AccountEditor', () => {
       ),
     )
 
+    // What it does is said before it is done.
     await user.click(screen.getByRole('button', { name: 'Archiver' }))
-    await user.click(
-      await screen.findByRole('button', { name: 'Archiver', hidden: false }),
-    )
+    expect(screen.getByText('Historique gardé')).toBeInTheDocument()
+    expect(api.accountsControllerUpdate).toHaveBeenCalledTimes(1)
+    await user.click(screen.getByRole('button', { name: 'Archiver' }))
     await waitFor(() =>
       expect(api.accountsControllerUpdate).toHaveBeenLastCalledWith(
         expect.objectContaining({ body: { archived: true } }),
@@ -624,6 +633,43 @@ describe('AccountEditor', () => {
     )
     expect(toast.success).toHaveBeenLastCalledWith(
       'Compte « Compte test » archivé',
+    )
+  })
+
+  it('restores an archived account at once', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    api.accountsControllerUpdate.mockImplementation(() => ok(account()))
+    renderWithClient(
+      <AccountEditor
+        open
+        onOpenChange={vi.fn()}
+        account={account({ archivedAt: '2026-10-01T10:00:00.000Z' })}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: 'Réactiver' }))
+    await waitFor(() =>
+      expect(api.accountsControllerUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({ body: { archived: false } }),
+      ),
+    )
+  })
+
+  it('sends « Solde seul » for a bank account only (#1276)', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    renderWithClient(<NewAccountButton />)
+
+    await user.click(screen.getByRole('button', { name: 'Nouveau compte' }))
+    await user.click(
+      await screen.findByRole('switch', { name: 'Importer ses relevés' }),
+    )
+    await pickType(user, 'PEA')
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    await waitFor(() =>
+      expect(api.accountsControllerCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          body: { name: 'PEA', type: 'brokerage', institution: null },
+        }),
+      ),
     )
   })
 
@@ -661,26 +707,27 @@ describe('AccountEditor', () => {
       ).toBeTruthy()
 
       await user.click(remove)
+      expect(await screen.findByText('Opérations')).toBeInTheDocument()
       expect(
-        await screen.findByText('1 234 opérations', { exact: false }),
-      ).toBeInTheDocument()
-      for (const line of [
-        '12 imports',
-        '30 soldes enregistrés',
-        '1 abonnement détecté',
+        within(screen.getByRole('list', { name: 'Supprimé avec le compte' }))
+          .getAllByRole('listitem')
+          .map((row) => row.textContent.replace(/\s/g, ' ')),
+      ).toEqual([
+        'Opérations1 234',
+        'Imports12',
+        'Soldes enregistrés30',
+        'Abonnements1',
       ])
-        expect(screen.getByText(line)).toBeInTheDocument()
       expect(
-        screen.getByText(/Les 3 mois clôturés .* gardent leurs chiffres/),
+        screen.getByText(/Les 3 mois clôturés gardent leurs chiffres/),
       ).toBeInTheDocument()
-      expect(screen.getByText(/Définitif/)).toBeInTheDocument()
 
       const confirm = screen.getByRole('button', {
         name: 'Supprimer définitivement',
       })
       expect(confirm).toBeDisabled()
       await user.type(
-        screen.getByLabelText('Pour confirmer, saisissez « Compte test »'),
+        screen.getByLabelText('Tapez « Compte test » pour confirmer'),
         '  compte  TEST ',
       )
       expect(confirm).toBeEnabled()
@@ -719,7 +766,7 @@ describe('AccountEditor', () => {
         screen.getByRole('button', { name: 'Supprimer le compte' }),
       )
       expect(
-        await screen.findByText(/Ce compte ne contient aucune donnée/),
+        await screen.findByText('Aucune donnée dans ce compte'),
       ).toBeInTheDocument()
       expect(screen.queryByText(/mois clôturé/)).not.toBeInTheDocument()
 
@@ -742,9 +789,9 @@ describe('AccountEditor', () => {
       await user.click(
         screen.getByRole('button', { name: 'Supprimer le compte' }),
       )
-      await screen.findByText('1 234 opérations')
+      await screen.findByText('Opérations')
       await user.type(
-        screen.getByLabelText('Pour confirmer, saisissez « Compte test »'),
+        screen.getByLabelText('Tapez « Compte test » pour confirmer'),
         'Compte test{Enter}',
       )
 
@@ -792,9 +839,6 @@ describe('AccountEditor', () => {
 
     // Shown, not editable: another wallet is another account.
     expect(screen.getByText('Wallet · Ledger')).toBeInTheDocument()
-    expect(
-      screen.getByText('Fixée à la création.', { exact: false }),
-    ).toBeInTheDocument()
     expect(screen.queryByLabelText('Établissement')).not.toBeInTheDocument()
     expect(screen.queryByRole('radio')).not.toBeInTheDocument()
 

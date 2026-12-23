@@ -1,4 +1,3 @@
-import { FileTextIcon, PencilLineIcon } from 'lucide-react'
 import type {
   AccountDto,
   AccountType,
@@ -8,6 +7,7 @@ import type {
 import {
   cryptoProviderName,
   cryptoSourceBody,
+  EMPTY_CRYPTO_SOURCE,
   validateCryptoSource,
 } from '#/components/crypto'
 import type { CryptoSourceValues, WalletKeyErrors } from '#/components/crypto'
@@ -17,77 +17,62 @@ import { isInvestmentType } from './labels'
 
 export const NAME_MAX = 100
 
-/** Every account type, in the order of the picker, with what feeds it. */
+/** Every account type, in the order of the picker. */
 export const ACCOUNT_TYPE_OPTIONS: readonly {
   type: AccountType
   label: string
   /** Suggested name while the owner hasn't typed one. */
   defaultName: string
-  hint: string
 }[] = [
   {
     type: 'checking',
     label: ACCOUNT_TYPE_LABELS.checking,
     defaultName: 'Compte courant',
-    hint: 'Le compte de tous les jours.',
   },
   {
     type: 'savings',
     label: ACCOUNT_TYPE_LABELS.savings,
     defaultName: 'Livret A',
-    hint: 'Livret A, LDDS, livret jeune…',
   },
   {
     type: 'meal_voucher',
     label: ACCOUNT_TYPE_LABELS.meal_voucher,
     defaultName: 'Titres-restaurant',
-    hint: 'Carte titres-restaurant : crédits et paiements saisis à la main.',
   },
   {
     type: 'gift_card',
     label: ACCOUNT_TYPE_LABELS.gift_card,
     defaultName: 'Carte cadeau',
-    hint: 'Carte cadeau ou bon d’achat : dépensée, puis fermée.',
   },
   {
     type: 'brokerage',
     label: ACCOUNT_TYPE_LABELS.brokerage,
     defaultName: 'PEA',
-    hint: 'Suivi par sa valeur à une date, d’après vos relevés.',
   },
   {
     type: 'securities',
     label: ACCOUNT_TYPE_LABELS.securities,
     defaultName: 'Compte-titres',
-    hint: 'Compte-titres ordinaire : sa valeur à une date, ou ses lignes.',
   },
   {
     type: 'life_insurance',
     label: ACCOUNT_TYPE_LABELS.life_insurance,
     defaultName: 'Assurance vie',
-    hint: 'Suivi par sa valeur à une date, d’après vos relevés.',
   },
   {
     type: 'employee_savings',
     label: ACCOUNT_TYPE_LABELS.employee_savings,
     defaultName: 'Épargne salariale',
-    hint: 'PEE, PERCO… suivi par sa valeur à une date.',
   },
   {
     type: 'crypto',
     label: ACCOUNT_TYPE_LABELS.crypto,
     defaultName: 'Crypto',
-    hint: 'Un compte par plateforme ou par wallet.',
   },
 ]
 
 /** How a checking or savings account is followed (#775). */
 type Follow = 'imports' | 'balance'
-
-export const FOLLOW_OPTIONS = [
-  { value: 'imports', label: 'Relevés', icon: <FileTextIcon /> },
-  { value: 'balance', label: 'Solde seul', icon: <PencilLineIcon /> },
-] as const
 
 /** Checking and savings: by imports, or by their balance alone (#775). */
 export function takesFollow(type: AccountType): boolean {
@@ -313,5 +298,24 @@ export function updateBody(
         balanceOnly: followsBalance,
       }),
     ...(isGiftCardType(account.type) && giftCardBody(values, false)),
+  }
+}
+
+/** The form as it opens: the account's own values, or a new one's. */
+export function initialValues(
+  account: AccountDto | undefined,
+  defaultType: AccountType,
+  today: string,
+): FormValues {
+  return {
+    type: account?.type ?? defaultType,
+    follow: account?.balanceOnly ? 'balance' : 'imports',
+    name: account?.name ?? optionOf(defaultType).defaultName,
+    institution: account?.institution ?? '',
+    ...EMPTY_CRYPTO_SOURCE,
+    value: '',
+    date: today,
+    contributions: '',
+    expiresOn: account?.expiresOn ?? '',
   }
 }
