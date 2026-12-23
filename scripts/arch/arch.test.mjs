@@ -185,6 +185,8 @@ describe('dependencies', () => {
     assert.equal(isSourceFile('apps/api/src/a/a.service.ts'), true)
     assert.equal(isSourceFile('apps/api/src/a/a.service.spec.ts'), false)
     assert.equal(isSourceFile('apps/web/src/routeTree.gen.ts'), false)
+    assert.equal(isSourceFile('apps/mobile/src/lib/days.ts'), true)
+    assert.equal(isSourceFile('apps/mobile/src/api/index.ts'), false)
   })
 })
 
@@ -230,6 +232,16 @@ describe('ratchet', () => {
     now.web.facadeBypasses = ['x/A.tsx → y/B.tsx']
     now.web.fileCycles = ['a.tsx → b.tsx → a.tsx']
     assert.equal(compare(then, now).problems.length, 3)
+  })
+
+  it('refuses a cycle in the phone app, absent from an older baseline', () => {
+    const now = measureWith({
+      mobile: {
+        mutualPairs: ['home ↔ ui'],
+        fileCycles: ['a.ts → b.ts → a.ts'],
+      },
+    })
+    assert.equal(compare(measureWith(), now).problems.length, 2)
   })
 
   it('warns at 401 lines and refuses 601 for a file not in the baseline', () => {

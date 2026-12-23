@@ -1,7 +1,7 @@
 # Labels the pull requests that wait for the owner (#600), and keeps
 # auto-merge off on them:
-# - `visuel`: the PR changes what is on screen (apps/web, packages/ui,
-#   apps/ui-docs), so the owner tests it on the phone first;
+# - `visuel`: the PR changes what is on screen (apps/web, apps/mobile,
+#   packages/ui, apps/ui-docs), so the owner tests it on the phone first;
 # - `à-valider`: the PR changes a migration, auth, the workflows or the
 #   deployment, so the owner reads it first.
 # A PR with neither label may get auto-merge (squash) once it is opened: the
@@ -51,7 +51,7 @@ jobs:
           gh label create 'à-valider' --color d93f0b \
             --description 'Migration, auth, workflows or deployment: the owner reads it before merge' --force
 
-          if grep -qE '^(apps/web|packages/ui|apps/ui-docs)/' <<<"$files"; then
+          if grep -qE '^(apps/web|apps/mobile|packages/ui|apps/ui-docs)/' <<<"$files"; then
             gh pr edit "$PR" --add-label 'visuel'
           fi
           if grep -qE '^(apps/api/drizzle/|apps/api/src/auth/|\.github/workflows/|deploy/|docker-compose[^/]*\.yml$)' <<<"$files"; then
