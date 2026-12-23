@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
-import { categoryField, pickCategory } from '#/test/category-picker'
+import { pickCategory } from '#/test/category-picker'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -28,6 +28,7 @@ const api = vi.hoisted(() => ({
   envelopesControllerDetail: vi.fn(),
   envelopesControllerList: vi.fn(),
 }))
+const navigate = vi.hoisted(() => vi.fn())
 const toast = vi.hoisted(() =>
   Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
 )
@@ -35,6 +36,7 @@ const toast = vi.hoisted(() =>
 vi.mock('#/api', () => api)
 vi.mock('sonner', () => ({ toast }))
 vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => navigate,
   Link: ({
     to,
     search,
@@ -565,16 +567,19 @@ describe('BudgetPage', () => {
     const balance = card.querySelector('[aria-label="Équilibre du budget"]')
     expect(text(balance?.textContent ?? '')).toBe('À épargner1 600 €')
 
-    // A row opens its actions, the month's income among them.
+    // A row opens its form at once (#1265), the month's income a key of it.
     await userEvent.click(
-      within(card).getByRole('button', { name: 'Salaire, actions' }),
+      within(card).getByRole('button', {
+        name: 'Modifier le revenu prévu Salaire',
+      }),
     )
-    expect(
-      await screen.findByRole('link', { name: 'Revenus Salaire' }),
-    ).toHaveAttribute(
-      'href',
-      `/transactions?month=2026-10&category=${salary.id}&kind=income`,
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Opérations Salaire' }),
     )
+    expect(navigate).toHaveBeenCalledWith({
+      to: '/transactions',
+      search: { month: '2026-10', category: salary.id, kind: 'income' },
+    })
   })
 
   it('edits a planned income without the envelope switch', async () => {
@@ -582,16 +587,13 @@ describe('BudgetPage', () => {
     renderPage()
 
     await user.click(
-      await screen.findByRole('button', { name: 'Salaire, actions' }),
-    )
-    await user.click(
       await screen.findByRole('button', {
         name: 'Modifier le revenu prévu Salaire',
       }),
     )
     const dialog = await screen.findByRole('dialog')
     expect(
-      within(dialog).queryByRole('switch', { name: 'Suivre pendant le mois' }),
+      within(dialog).queryByRole('switch', { name: 'Suivre sur l’accueil' }),
     ).not.toBeInTheDocument()
     const amount = within(dialog).getByLabelText('Prévu par mois')
     expect(amount).toHaveValue('2100')
@@ -690,10 +692,19 @@ describe('BudgetPage', () => {
       </QueryClientProvider>,
     )
 
+    const user = userEvent.setup()
     const dialog = await screen.findByRole('dialog')
+    // The categories first, in the same panel.
+    expect(within(dialog).queryByRole('switch')).not.toBeInTheDocument()
+    await pickCategory(user, 'Transport')
     expect(
-      within(dialog).getByRole('switch', { name: 'Suivre pendant le mois' }),
+      within(dialog).getByRole('switch', { name: 'Suivre sur l’accueil' }),
     ).toBeChecked()
+    // ‹ goes back to them.
+    await user.click(within(dialog).getByRole('button', { name: 'Retour' }))
+    expect(
+      await within(dialog).findByRole('radiogroup', { name: 'Catégorie' }),
+    ).toBeInTheDocument()
     expect(onAddTrackedDone).toHaveBeenCalledOnce()
   })
 
@@ -734,7 +745,7 @@ describe('BudgetPage', () => {
     await user.type(amount, '350,50')
     // Followed during the month on the dashboard.
     const tracked = within(dialog).getByRole('switch', {
-      name: 'Suivre pendant le mois',
+      name: 'Suivre sur l’accueil',
     })
     expect(tracked).not.toBeChecked()
     await user.click(tracked)
@@ -775,17 +786,9 @@ describe('BudgetPage', () => {
       }),
     )
     const dialog = await screen.findByRole('dialog')
-    const field = categoryField('Catégorie', dialog)
-    expect(field).toHaveTextContent('Transport')
-    // Only expense categories without a budget are offered.
-    await user.click(field)
-    const list = await screen.findByRole('radiogroup', { name: 'Catégorie' })
     expect(
-      within(list)
-        .getAllByRole('radio')
-        .map((option) => option.textContent),
-    ).toEqual(['Transport'])
-    await pickCategory(user, 'Transport')
+      within(dialog).getByRole('heading', { name: 'Transport' }),
+    ).toBeInTheDocument()
     await user.type(within(dialog).getByLabelText('Objectif par mois'), '80')
     await user.click(
       within(dialog).getByRole('button', { name: 'Enregistrer' }),
@@ -796,6 +799,42 @@ describe('BudgetPage', () => {
         expect.objectContaining({
           path: { categoryId: transport.id },
           body: expect.objectContaining({ monthlyTargetCents: 8_000 }),
+        }),
+      ),
+    )
+  })
+
+  it('applies an amount from another month on (#1265)', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Modifier le revenu prévu Salaire',
+      }),
+    )
+    const dialog = await screen.findByRole('dialog')
+    await user.click(
+      within(dialog).getByRole('button', { name: /^À partir de/ }),
+    )
+    // The months take the form's place: never a panel over a panel.
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    await user.click(
+      within(dialog).getByRole('button', { name: /^Décembre 2026/ }),
+    )
+    // One step of 50 €, the typed amount kept while the month was chosen.
+    await user.click(within(dialog).getByRole('button', { name: /^\+ 50/ }))
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Enregistrer' }),
+    )
+    await waitFor(() =>
+      expect(api.budgetsControllerUpsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          path: { categoryId: salary.id },
+          body: expect.objectContaining({
+            monthlyTargetCents: 215_000,
+            effectiveFrom: '2026-12',
+          }),
         }),
       ),
     )
@@ -812,13 +851,13 @@ describe('BudgetPage', () => {
       await screen.findByRole('button', { name: 'Modifier le budget Loisirs' }),
     )
     await user.click(
-      await screen.findByRole('button', { name: 'Arrêter ce budget' }),
+      await screen.findByRole('button', { name: 'Supprimer ce budget' }),
     )
     const confirm = await screen.findByRole('dialog', {
-      name: 'Arrêter le budget Loisirs ?',
+      name: /^Supprimer le budget Loisirs/,
     })
     await user.click(
-      within(confirm).getByRole('button', { name: 'Arrêter le budget' }),
+      within(confirm).getByRole('button', { name: 'Supprimer le budget' }),
     )
 
     await waitFor(() =>

@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1880, "lines": 276704 },
+  "sources": { "files": 1881, "lines": 276856 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -275,7 +275,6 @@
       "apps/web/src/components/expenses/ManualTransactionSheet.tsx → apps/web/src/components/transactions/queries.ts",
       "apps/web/src/components/notifications/KindOptions.tsx → apps/web/src/components/budget/queries.ts",
       "apps/web/src/components/payslips/PayslipEditor.tsx → apps/web/src/components/budget/queries.ts",
-      "apps/web/src/components/payslips/SalaryEditor.tsx → apps/web/src/components/budget/queries.ts",
       "apps/web/src/components/transactions/edit-options.tsx → apps/web/src/components/envelopes/EnvelopeScreen.tsx",
       "apps/web/src/components/transactions/edit-options.tsx → apps/web/src/components/envelopes/queries.ts",
       "apps/web/src/components/transactions/edit-options.tsx → apps/web/src/components/owed/RepaymentScreen.tsx",
@@ -942,7 +941,7 @@
       }
     },
     "complex": {
-      "count": 122,
+      "count": 121,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1087,8 +1086,7 @@
           24
         ],
         "apps/web/src/components/admin-users/UserSheet.tsx UserDetail": [16],
-        "apps/web/src/components/budget/BudgetEditor.tsx BudgetEditor": [23],
-        "apps/web/src/components/budget/BudgetPage.tsx BudgetPage": [23],
+        "apps/web/src/components/budget/BudgetPage.tsx BudgetPage": [18],
         "apps/web/src/components/crypto/AddCryptoSheet.tsx AddCryptoSheet": [
           27
         ],
@@ -1969,5 +1967,5 @@
     }
   },
   "updatedOn": "2026-12-23",
-  "updatedAt": "5855ca9"
+  "updatedAt": "9c56dfa"
 }

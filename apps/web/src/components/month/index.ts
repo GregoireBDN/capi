@@ -3,6 +3,7 @@
 export { CLOSED_MONTHS_KEY } from './closed-months'
 export { coverageQuery, nearestMonthWithData } from './coverage'
 
+export { MonthPickerPanel } from './MonthPicker'
 export { MonthTitleKeys, MonthTitleLabel } from './MonthTitle'
 export { FiltersSheet } from './MonthToolbar'
 

@@ -138,6 +138,8 @@ export interface FormSheetSecondKey {
   /** For screen readers, when the word alone is not enough. */
   name?: string
   variant: 'danger' | 'success' | 'secondary'
+  /** A full key, not words alone (#1265: the owner's « un vrai bouton »). */
+  solid?: boolean
   disabled?: boolean
   onClick: () => void
 }
@@ -174,13 +176,18 @@ export function FormSheetSave({
         {adding ? 'Ajouter' : 'Enregistrer'}
       </Button>
       {seconds.length > 0 && (
-        <div className="flex flex-wrap gap-x-2 gap-y-1 group-data-keyboard-open/sheet:hidden">
+        <div
+          className={cn(
+            'flex flex-wrap gap-x-2 gap-y-1 group-data-keyboard-open/sheet:hidden',
+            seconds.some((key) => key.solid) && 'pt-1',
+          )}
+        >
           {seconds.map(({ icon: SecondIcon, ...key }) => (
             <Button
               key={key.label}
               type="button"
               variant={key.variant}
-              ghost={key.variant !== 'success'}
+              ghost={!key.solid && key.variant !== 'success'}
               aria-label={key.name}
               disabled={key.disabled || loading}
               onClick={key.onClick}

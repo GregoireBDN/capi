@@ -5,15 +5,38 @@ import {
   SheetDescription,
   useIsMobile,
 } from '@capi/ui'
+import { cn } from '@capi/ui/lib/utils'
 import type { FormEvent, ReactNode } from 'react'
-import { FORM_SHEET_FORM, FormSheetBody, FormSheetSave } from './form-sheet'
+import {
+  EDITOR_STEADY_HEIGHT,
+  FORM_SHEET_FORM,
+  FormSheetBody,
+  FormSheetSave,
+} from './form-sheet'
 import type { FormSheetSecondKey } from './form-sheet'
+
+/** A list or a calendar shown in place of the form, in the same panel. */
+export interface HalfSheetPage {
+  title: ReactNode
+  /** ‹ back to the form; absent while there is no form to go back to. */
+  onBack?: () => void
+  /** One steady height, for a list with a search. */
+  tall?: boolean
+  content: ReactNode
+}
+
+/** A page with a search keeps one height, whatever it finds. */
+const TALL = cn(
+  'data-[side=bottom]:h-[min(88dvh,calc(100dvh-var(--keyboard-inset,0px)-2rem))]',
+  EDITOR_STEADY_HEIGHT,
+)
 
 /**
  * A short form (#1274: one amount or four rows were lost in a full screen):
  * on a phone a bottom sheet as tall as what it holds, over the page; a
  * centred modal elsewhere. « Enregistrer » across the bottom, the `second`
- * keys under it. `onBack` puts a ‹ before the title.
+ * keys under it. `onBack` puts a ‹ before the title; `page` takes the form's
+ * place (#1265), never a panel over a panel (#1279).
  */
 export function HalfFormSheet({
   open,
@@ -25,6 +48,7 @@ export function HalfFormSheet({
   loading,
   second,
   onSubmit,
+  page,
   children,
 }: {
   open: boolean
@@ -37,6 +61,7 @@ export function HalfFormSheet({
   loading: boolean
   second?: FormSheetSecondKey | readonly FormSheetSecondKey[]
   onSubmit: () => void
+  page?: HalfSheetPage
   children: ReactNode
 }) {
   const isMobile = useIsMobile()
@@ -57,18 +82,30 @@ export function HalfFormSheet({
           const field = isMobile ? null : panel?.querySelector('input')
           ;(field ?? panel)?.focus()
         }}
-        className="gap-0 overflow-hidden outline-none data-[side=bottom]:max-h-[calc(90svh-var(--keyboard-inset,0px))] data-[side=bottom]:pb-0"
+        className={cn(
+          'gap-0 overflow-hidden outline-none data-[side=bottom]:pb-0',
+          page?.tall
+            ? TALL
+            : 'data-[side=bottom]:max-h-[calc(90svh-var(--keyboard-inset,0px))]',
+        )}
       >
-        <SheetBar title={title} onBack={onBack} />
+        <SheetBar
+          title={page ? page.title : title}
+          onBack={page ? page.onBack : onBack}
+        />
         <SheetDescription className="sr-only">{description}</SheetDescription>
-        <form noValidate onSubmit={submit} className={FORM_SHEET_FORM}>
-          <FormSheetBody className="pt-1 pb-2">{children}</FormSheetBody>
-          <FormSheetSave
-            disabled={disabled}
-            loading={loading}
-            second={second}
-          />
-        </form>
+        {page ? (
+          page.content
+        ) : (
+          <form noValidate onSubmit={submit} className={FORM_SHEET_FORM}>
+            <FormSheetBody className="pt-1 pb-2">{children}</FormSheetBody>
+            <FormSheetSave
+              disabled={disabled}
+              loading={loading}
+              second={second}
+            />
+          </form>
+        )}
       </SheetContent>
     </Sheet>
   )
