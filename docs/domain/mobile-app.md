@@ -56,4 +56,4 @@ Expo Go runs one SDK, so the SDK is moved for the whole app at once (#1348). The
 ## Tests
 
 - `pnpm --filter @capi/mobile test`: the plain logic, in Node (`src/**/*.test.ts`, no React Native).
-- A pull request that changes `apps/mobile/` gets the `visuel` label: the owner tries it on his iPhone before the merge. Its preview has no screen to try, but its API and fresh demo data serve the app: `EXPO_PUBLIC_API_URL=https://capi-pr-<n>.gbodin.cloud`.
+- A pull request that changes `apps/mobile/` gets the `visuel` label: the owner tries it on his iPhone before the merge, with his computer off. Its app is published for Expo Go with a QR code on the pull request, and talks to the pull request's own preview, with fresh demo data ([mobile previews](../runbooks/mobile-previews.md), #1328).
