@@ -109,6 +109,7 @@ export function ManualAddDetour({
       {detour === 'payer' && (
         <PeoplePicker
           single
+          labelHidden
           label="Qui a payé ?"
           contacts={contacts}
           chosen={payer ? [payer] : []}
