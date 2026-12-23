@@ -6,7 +6,7 @@ How Capi sends email (#677): the verification link at sign-up, the password rese
 
 - **One way out**: every email goes through `EmailService.sendMail(kind, to, { subject, element })` (`apps/api/src/email/email.service.ts`). A new email is a React Email template in `email/templates/` and a `kind` word; it never calls nodemailer itself.
 - **HTML and plain text**: both parts are rendered from the same template (`@react-email/render`, `plainText: true`).
-- **No image from a URL**: the logo is a PNG (`email/logo.ts`, rendered from `apps/web/public/logo.svg`) attached inline and shown with `cid:capi-logo`. `APP_URL` is on the tailnet only and Gmail and Outlook block SVG, so a template never loads an image from `APP_URL` or anywhere else (`templates.spec.ts` checks every template).
+- **No image from a URL**: the logo is a PNG (`email/logo.ts`, the mark on its white tile so it shows on a dark page too, rendered from `apps/web/public/brand/capi-icone.svg`) attached inline and shown with `cid:capi-logo`. `APP_URL` is on the tailnet only and Gmail and Outlook block SVG, so a template never loads an image from `APP_URL` or anywhere else (`templates.spec.ts` checks every template).
 - **Headers**: `From: Capi <EMAIL_FROM>` (kept as is when `EMAIL_FROM` names its own sender), `Reply-To: EMAIL_REPLY_TO` when set, `Date`, and a `Message-ID` on `EMAIL_FROM`'s domain.
 - **Retries**: 3 tries, 1 s then 4 s apart, on transient failures only (no connection, timeout, an SMTP 4xx answer). An authentication failure or a refused address (5xx) fails at once. After the last try the caller gets an `EmailSendError` naming the kind and the error class.
 - **Timeouts**: 10 s to connect and greet, 20 s of silence on the socket (nodemailer's default is two minutes).

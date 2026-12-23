@@ -21,7 +21,7 @@ export function OfflineHeader({
   return (
     <header className="bg-background sticky top-0 z-20 flex h-[52px] shrink-0 items-center px-2">
       <span className="flex h-11 shrink-0 items-center px-1">
-        <CapiWordmark className="h-[30px] translate-y-[9%]" />
+        <CapiWordmark className="h-[34px] translate-y-[9%]" />
       </span>
       <div className="ml-auto flex shrink-0 items-center gap-2">
         {back ? (
