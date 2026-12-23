@@ -527,22 +527,17 @@ export function ManualTransactionSheet({
       )}
 
       {detour && !addDetour && item && preview && draft && (
-        <div
-          data-sheet-scroll=""
-          className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-3 pb-6"
-        >
-          <EditDetourScreen
-            detour={detour as EditDetour}
-            item={preview}
-            saved={item}
-            categories={categories.data ?? []}
-            draft={draft}
-            initial={initialDraft ?? draft}
-            showErrors={submitted}
-            onDraftChange={setDraft}
-            onDone={() => setDetour(null)}
-          />
-        </div>
+        <EditDetourScreen
+          detour={detour as EditDetour}
+          item={preview}
+          saved={item}
+          categories={categories.data ?? []}
+          draft={draft}
+          initial={initialDraft ?? draft}
+          showErrors={submitted}
+          onDraftChange={setDraft}
+          onDone={() => setDetour(null)}
+        />
       )}
 
       <ManualSteps
