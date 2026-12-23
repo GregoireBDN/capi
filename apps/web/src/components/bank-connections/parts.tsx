@@ -1,6 +1,6 @@
-import { cn, IconDisc } from '@capi/ui'
+import { IconDisc } from '@capi/ui'
+import { ClockIcon } from 'lucide-react'
 import { bankLogoUrl } from './bank-logos'
-import type { ConsentLeft } from './connection'
 
 /** The bank's logo on a white tile, or its initial when Capi has none. */
 export function BankTile({ name }: { name: string }) {
@@ -21,25 +21,14 @@ export function BankTile({ name }: { name: string }) {
 }
 
 /**
- * The days before the bank asks for the user's agreement again, in words: the
- * owner found them unreadable inside a ring (2026-12-23).
+ * A consent in its last week: what to do, and before when. The owner found
+ * days counted down on the card unreadable, ring or figure (2026-12-23).
  */
-export function ConsentDays({
-  left,
-  large = false,
-}: {
-  left: ConsentLeft
-  large?: boolean
-}) {
+export function RenewSoon({ until }: { until: string }) {
   return (
-    <span
-      className={cn(
-        'shrink-0 whitespace-nowrap',
-        left.soon && 'text-warning-foreground dark:text-warning',
-        large ? 'font-figure text-[46px] leading-none' : 'font-semibold',
-      )}
-    >
-      {left.days} {left.days > 1 ? 'jours' : 'jour'}
+    <span className="bg-warning/20 text-warning-foreground dark:text-warning rounded-control flex min-h-11 items-center gap-2 px-3 py-2 text-[16px] font-semibold [&_svg]:size-4 [&_svg]:shrink-0">
+      <ClockIcon aria-hidden />
+      <span className="flex-1 text-left text-balance">À renouveler avant le {until}</span>
     </span>
   )
 }

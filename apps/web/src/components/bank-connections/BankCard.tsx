@@ -9,14 +9,14 @@ import {
 import type { BankConnectionDto, ImportDetailDto } from '#/api'
 import { formatShortDay } from '@capi/shared/period'
 import { consentLeft, feedsOf, readUntil } from './connection'
-import { BankTile, ConsentDays } from './parts'
+import { BankTile, RenewSoon } from './parts'
 import { renewConsent } from './queries'
 import { useBankPage, useBankUpdate } from './use-bank-update'
 
 /**
  * A connected bank (#1314, the owner's « Carte banque en haut »): its name,
- * the last day read, the days left of its consent, and one key for all its
- * accounts. Its top opens its panel.
+ * the last day read, and one key for all its accounts. Its consent only shows
+ * in its last week. Its top opens its panel.
  */
 export function BankCard({
   connection,
@@ -36,7 +36,7 @@ export function BankCard({
         type="button"
         onClick={onOpen}
         aria-label={`Réglages de ${connection.bankName}`}
-        className="focus-visible:ring-ring/50 rounded-control -m-1 flex min-h-11 items-center gap-3 p-1 text-left outline-none focus-visible:ring-[3px]"
+        className="focus-visible:ring-ring/50 rounded-control -m-1 flex min-h-11 flex-wrap items-center gap-3 p-1 text-left outline-none focus-visible:ring-[3px]"
       >
         <BankTile name={connection.bankName} />
         <span className="min-w-0 flex-1">
@@ -45,18 +45,15 @@ export function BankCard({
           </span>
           <LastRead connection={connection} today={today} />
         </span>
-        {left && (
-          <span className="grid shrink-0 justify-items-end">
-            <ConsentDays left={left} />
-            <span className="text-muted-foreground text-xs">
-              {left.days > 1 ? 'restants' : 'restant'}
-            </span>
-          </span>
-        )}
         <ChevronRightIcon
           aria-hidden
-          className="text-muted-foreground size-4 shrink-0 max-[359px]:hidden"
+          className="text-muted-foreground size-4 shrink-0"
         />
+        {left?.soon && (
+          <span className="basis-full">
+            <RenewSoon until={formatShortDay(left.until, today.slice(0, 4))} />
+          </span>
+        )}
       </button>
       <BankKey
         connection={connection}

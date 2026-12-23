@@ -19,8 +19,9 @@ import {
 } from '#/components/sheets'
 import { formatShortDay } from '@capi/shared/period'
 import { consentLeft, feedsOf, suggestFeeds } from './connection'
+import type { ConsentLeft } from './connection'
 import { FeedRows } from './FeedRows'
-import { ConsentDays } from './parts'
+import { RenewSoon } from './parts'
 import {
   bankErrorMessage,
   bankKeys,
@@ -138,14 +139,7 @@ function Settings({ connection, accounts, today, onClose }: BodyProps) {
   return (
     <>
       <FormSheetBody className="pt-1 pb-2">
-        {left && (
-          <div className="flex flex-col items-center gap-2 py-3">
-            <ConsentDays left={left} large />
-            <p className="text-muted-foreground text-sm">
-              jusqu’au {formatShortDay(left.until, today.slice(0, 4))}
-            </p>
-          </div>
-        )}
+        {left && <ConsentEnd left={left} today={today} />}
         <FeedRows
           connection={connection}
           accounts={accounts}
@@ -170,6 +164,17 @@ function Settings({ connection, accounts, today, onClose }: BodyProps) {
         <EndKey connection={connection} onEnded={onClose} />
       </FormSheetFooter>
     </>
+  )
+}
+
+/** The consent's last day, amber in its last week. */
+function ConsentEnd({ left, today }: { left: ConsentLeft; today: string }) {
+  const until = formatShortDay(left.until, today.slice(0, 4))
+  if (left.soon) return <RenewSoon until={until} />
+  return (
+    <p className="text-muted-foreground px-1 text-sm">
+      Accord jusqu’au {until}
+    </p>
   )
 }
 
