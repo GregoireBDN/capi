@@ -74,6 +74,8 @@ export const ACCOUNT_LIMITS = {
    * server address, for every user together.
    */
   routing: 40,
+  /** Asks a bank connection provider (#1312): banks, consents. */
+  bankConsent: 10,
 } as const
 
 /**

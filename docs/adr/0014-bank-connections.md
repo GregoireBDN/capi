@@ -59,5 +59,5 @@ Not known yet: whether an operation read again weeks later keeps its date and la
 
 - The free provider is for the owner's own accounts only. Opening connections to invited users means a contract first (#1317).
 - The main risk is the labels: if the provider words them differently from the CIC export, days already imported come back as probable duplicates or as new rows. The trial measured it before anything was stored.
-- « Nothing connects to a bank » stops being true in the GDPR documents the day a connection is stored; #1312 updates them. The trial changes nothing there: it runs on the owner's computer, on his own data.
+- « Nothing connects to a bank » stops being true in the GDPR documents the day a connection is stored; #1312 updated them. The trial changes nothing there: it runs on the owner's computer, on his own data.
 - A consent ends and must be given again; the user is told before (#1315).

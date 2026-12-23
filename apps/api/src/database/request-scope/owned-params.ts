@@ -1,6 +1,8 @@
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core'
 import {
   accountsTable,
+  bankConnectionAccountsTable,
+  bankConnectionsTable,
   carsTable,
   captureCardsTable,
   categoriesTable,
@@ -61,6 +63,7 @@ const BY_NAME: Record<string, OwnedTable> = {
   dividendId: dividendsTable,
   categoryId: categoriesTable,
   transactionId: transactionsTable,
+  connectedAccountId: bankConnectionAccountsTable,
 }
 
 /** `:id` by the route it is in, the most specific first. */
@@ -69,6 +72,7 @@ const ID_BY_ROUTE: [RegExp, OwnedTable][] = [
   [/^\/api\/categories\//, categoriesTable],
   [/^\/api\/categorization-rules\//, categorizationRulesTable],
   [/^\/api\/imports\//, importsTable],
+  [/^\/api\/bank-connections\//, bankConnectionsTable],
   [/^\/api\/import-profiles\//, importProfilesTable],
   [/^\/api\/recurring\//, recurringItemsTable],
   [/^\/api\/transactions\//, transactionsTable],

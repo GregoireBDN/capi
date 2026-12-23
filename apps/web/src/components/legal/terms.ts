@@ -34,7 +34,7 @@ export const TERMS: readonly LegalSection[] = [
     blocks: [
       {
         list: [
-          'Ni une banque, ni un conseiller financier ou fiscal. Capi ne déplace pas d’argent et ne se connecte pas à votre banque.',
+          'Ni une banque, ni un conseiller financier ou fiscal. Capi ne déplace pas d’argent. Il ne lit un compte à votre banque que si vous l’avez relié, avec votre accord.',
           'Les chiffres sont calculés à partir de ce que vous importez et saisissez : ils peuvent être incomplets ou faux. Pour toute décision, votre banque fait foi.',
         ],
       },

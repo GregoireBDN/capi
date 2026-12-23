@@ -904,6 +904,13 @@
       "when": 1798006025786,
       "tag": "0128_entry_key",
       "breakpoints": true
+    },
+    {
+      "idx": 129,
+      "version": "7",
+      "when": 1798037586383,
+      "tag": "0129_bank_connections",
+      "breakpoints": true
     }
   ]
 }

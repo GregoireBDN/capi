@@ -424,3 +424,20 @@ export type FuelShareMode = (typeof FUEL_SHARE_MODES)[number]
 /** Who usually drives a car of a fuel share (#963). */
 export const FUEL_DRIVERS = ['me', 'contact'] as const
 export type FuelDriver = (typeof FUEL_DRIVERS)[number]
+
+/**
+ * A bank connection (#1312). `pending`: the user was sent to their bank and
+ * has not come back; `active`: the consent is given (over once `valid_until`
+ * has passed); `ended`: the bank or the provider said so before that day.
+ */
+export const BANK_CONNECTION_STATES = ['pending', 'active', 'ended'] as const
+export type BankConnectionState = (typeof BANK_CONNECTION_STATES)[number]
+
+/** What a connected bank account is, whoever the provider. */
+export const CONNECTED_ACCOUNT_KINDS = [
+  'checking',
+  'savings',
+  'card',
+  'other',
+] as const
+export type ConnectedAccountKind = (typeof CONNECTED_ACCOUNT_KINDS)[number]
