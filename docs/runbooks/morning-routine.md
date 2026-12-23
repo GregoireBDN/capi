@@ -28,7 +28,7 @@ Readiness is computed, never chosen by hand (owner's rule, 2026-11-29: « tous m
 | `pas-maintenant` | the owner                             | set aside; ready again when he removes it                            |
 
 - On start the run **replaces** `prêt` with `en-cours` (so a ticket is never started twice).
-- **At most 6** open `en-cours` issues, of which **at most 3 visual** (`area:web`, `area:ui` or `area:mobile`, the PRs that get the `visuel` label): the server keeps 3 previews (`preview.sh`), and the owner tries the phone app (no preview) himself too. Closing the issue (its PR's `Closes #n`) frees the slot. A thread that stops without closing it (the owner says stop, the ticket is split or abandoned) removes `en-cours` itself and lets the next run recompute `prêt`.
+- **At most 6** open `en-cours` issues, of which **at most 3 visual** (`area:web`, `area:ui` or `area:mobile`, the PRs that get the `visuel` label): the server keeps 3 previews (`preview.sh`), and the owner tries the phone app himself too. Closing the issue (its PR's `Closes #n`) frees the slot. A thread that stops without closing it (the owner says stop, the ticket is split or abandoned) removes `en-cours` itself and lets the next run recompute `prêt`.
 - **No collisions**: never two tickets in progress on the same screen, the same MCP tool or the same file a ticket names; **one database migration at a time** (a ticket that adds one waits while another thread holds one). A ticket skipped for that stays `prêt` and goes first next time.
 - Follow-up work found by a thread becomes a new issue, `prêt` like any other unless it waits for one (then it gets its « blocked by » link).
 
