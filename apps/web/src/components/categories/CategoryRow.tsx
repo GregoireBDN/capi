@@ -25,7 +25,7 @@ import { toast } from 'sonner'
 import type { CategoryDto, UpdateCategoryDto } from '#/api/types.gen'
 import { CategoryAvatar } from './category-icons'
 import { ColorPalette } from './ColorPalette'
-import { IconPicker } from './IconPicker'
+import { IconField } from './IconField'
 import { categoryErrorMessage } from './errors'
 import { DEFAULT_CATEGORY_COLOR } from './palette'
 import { afterCategoriesChanged, updateCategory } from './queries'
@@ -119,19 +119,15 @@ export function CategoryRow({ category, onDelete }: CategoryRowProps) {
               }}
             />
           </section>
-          <section className="space-y-2">
-            <h3 className="text-muted-foreground text-xs font-medium">Icône</h3>
-            <IconPicker
-              value={category.icon}
-              color={color}
-              label={`Icône de ${category.name}`}
-              disabled={update.isPending}
-              onChange={(next) => {
-                setColorOpen(false)
-                if (next !== category.icon) update.mutate({ icon: next })
-              }}
-            />
-          </section>
+          <IconField
+            value={category.icon}
+            color={color}
+            label={`Icône de ${category.name}`}
+            disabled={update.isPending}
+            onChange={(next) => {
+              if (next !== category.icon) update.mutate({ icon: next })
+            }}
+          />
         </PopoverContent>
       </Popover>
 

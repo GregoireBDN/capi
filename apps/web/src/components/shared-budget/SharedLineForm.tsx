@@ -20,7 +20,7 @@ import {
   parseEurosToCents,
   targetError,
 } from '#/components/amount'
-import { IconPicker } from '#/components/categories'
+import { IconField } from '#/components/categories'
 import {
   editorSide,
   FORM_SHEET_SCREEN,
@@ -130,10 +130,9 @@ export function LineForm({
         />
         {submitted && amountError && <FieldError>{amountError}</FieldError>}
       </Field>
-      <IconPicker
+      <IconField
         value={icon}
         onChange={(next) => setIcon(next)}
-        label="Icône"
         color={line?.color ?? 'var(--primary)'}
       />
     </form>

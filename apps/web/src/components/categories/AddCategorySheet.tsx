@@ -16,7 +16,7 @@ import type { CategoryIcon, TransactionKind } from '#/api/types.gen'
 import { KIND_GROUP_LABELS, TRANSACTION_KINDS } from '#/components/shared'
 import { DEFAULT_CATEGORY_ICON } from './category-icons'
 import { ColorPalette } from './ColorPalette'
-import { IconPicker } from './IconPicker'
+import { IconField } from './IconField'
 import { categoryErrorMessage } from './errors'
 import { DEFAULT_CATEGORY_COLOR } from './palette'
 import { afterCategoriesChanged, createCategory } from './queries'
@@ -140,15 +140,7 @@ export function AddCategorySheet({
                 label="Couleur de la nouvelle catégorie"
               />
             </Field>
-            <Field>
-              <FieldLabel id={`${id}-icon`}>Icône</FieldLabel>
-              <IconPicker
-                value={icon}
-                onChange={setIcon}
-                color={color}
-                label="Icône de la nouvelle catégorie"
-              />
-            </Field>
+            <IconField value={icon} onChange={setIcon} color={color} />
           </form>
         </SheetScroll>
       </SheetContent>

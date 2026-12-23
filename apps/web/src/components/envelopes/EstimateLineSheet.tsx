@@ -8,11 +8,11 @@ import {
   centsToInput,
   parseEurosToCents,
 } from '#/components/amount'
-import { IconPicker } from '#/components/categories'
+import { IconField } from '#/components/categories'
 import { FormSheetMoreActions } from '#/components/sheets'
 import { EnvelopeSheet } from './EnvelopeSheet'
 import { LinePayments } from './LinePayments'
-import { MinusIcon, PlusIcon } from 'lucide-react'
+import { MinusIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { formatWholeEuros } from '#/lib/money'
 import {
   draftOf,
@@ -166,12 +166,7 @@ export function EstimateLineSheet({
         {tried && amountError && <FieldError>{amountError}</FieldError>}
       </Field>
       <LinePayments envelope={envelope} line={stored} />
-      <IconPicker
-        label="Icône"
-        value={icon}
-        color={lineColor(position)}
-        onChange={setIcon}
-      />
+      <IconField value={icon} color={lineColor(position)} onChange={setIcon} />
       {index !== null && (
         <FormSheetMoreActions>
           <Button
@@ -181,6 +176,7 @@ export function EstimateLineSheet({
             disabled={save.isPending}
             onClick={remove}
           >
+            <Trash2Icon aria-hidden />
             Supprimer
           </Button>
         </FormSheetMoreActions>

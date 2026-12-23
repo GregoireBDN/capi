@@ -1,16 +1,11 @@
-import {
-  CATEGORY_ICON_NAMES,
-  CATEGORY_ICONS,
-  cn,
-  isCategoryIconName,
-  SearchField,
-  Sheet,
-  SheetBar,
-  SheetContent,
-  SheetDescription,
-} from '@capi/ui'
-import { ChevronRightIcon } from 'lucide-react'
+import { CATEGORY_ICONS, isCategoryIconName } from '@capi/ui'
 import { useState } from 'react'
+import {
+  IconChoiceRow,
+  IconChoiceSheet,
+  searchCategoryIcons,
+} from '#/components/categories'
+import type { IconChoice } from '#/components/categories'
 import { brandForName, searchBrands } from './brand-match'
 import { markOf, markValue, SubscriptionMark } from './SubscriptionMark'
 import type { MarkChoice } from './SubscriptionMark'
@@ -37,34 +32,52 @@ export function IconField({
   onChange: (value: string) => void
 }) {
   const [open, setOpen] = useState(false)
+  const current = markOf(name, value)
+  const pickable = (choice: MarkChoice): IconChoice => ({
+    key: markValue(choice),
+    label: labelOf(choice),
+    mark: <SubscriptionMark name={name} color={color} choice={choice} />,
+    selected: sameChoice(choice, current),
+    onPick: () => onChange(markValue(choice)),
+  })
   return (
     <>
-      <button
-        type="button"
+      <IconChoiceRow
+        mark={<SubscriptionMark name={name} color={color} choice={current} />}
         onClick={() => setOpen(true)}
-        className={cn(
-          'card-surface flex min-h-[56px] w-full items-center gap-3 rounded-card px-3 text-left',
-          'focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
-        )}
-      >
-        <SubscriptionMark name={name} icon={value} color={color} />
-        <span className="flex-1 text-sm font-medium">Icône</span>
-        <ChevronRightIcon
-          aria-hidden
-          className="text-muted-foreground size-[18px]"
-        />
-      </button>
-      <IconSheet
+      />
+      <IconChoiceSheet
         open={open}
         onOpenChange={setOpen}
-        name={name}
-        current={markOf(name, value)}
-        color={color}
-        categoryIcon={categoryIcon}
-        onPick={(choice) => {
-          onChange(markValue(choice))
-          setOpen(false)
+        mark={<SubscriptionMark name={name} color={color} choice={current} />}
+        description={`Le logo, l’icône ou l’initiale de ${name}.`}
+        search={{
+          label: 'Chercher une marque ou une icône',
+          placeholder: 'Marque ou icône',
+          empty: 'Aucun logo ni icône',
         }}
+        sections={(query) => [
+          {
+            title: 'Suggestions',
+            labelled: true,
+            choices: query
+              ? []
+              : suggestionsFor(name, categoryIcon, current).map(pickable),
+          },
+          {
+            title: 'Logos',
+            labelled: true,
+            choices: searchBrands(query).map((brand) =>
+              pickable({ kind: 'brand', brand }),
+            ),
+          },
+          {
+            title: 'Icônes',
+            choices: searchCategoryIcons(query).map((icon) =>
+              pickable({ kind: 'icon', name: icon }),
+            ),
+          },
+        ]}
       />
     </>
   )
@@ -96,141 +109,4 @@ function labelOf(choice: MarkChoice): string {
   return isCategoryIconName(choice.name)
     ? CATEGORY_ICONS[choice.name].label
     : choice.name
-}
-
-function normalized(text: string): string {
-  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim()
-}
-
-function IconSheet({
-  open,
-  onOpenChange,
-  name,
-  current,
-  color,
-  categoryIcon,
-  onPick,
-}: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  name: string
-  current: MarkChoice
-  color: string
-  categoryIcon: string | null
-  onPick: (choice: MarkChoice) => void
-}) {
-  const [query, setQuery] = useState('')
-  const needle = normalized(query)
-  const logos: MarkChoice[] = searchBrands(query).map((brand) => ({
-    kind: 'brand',
-    brand,
-  }))
-  const icons: MarkChoice[] = CATEGORY_ICON_NAMES.filter(
-    (icon) =>
-      !needle ||
-      normalized(CATEGORY_ICONS[icon].label).includes(needle) ||
-      icon.includes(needle),
-  ).map((icon) => ({ kind: 'icon', name: icon }))
-  const grid = (title: string, choices: MarkChoice[], labelled: boolean) =>
-    choices.length > 0 && (
-      <section className="space-y-2.5">
-        <h3 className="text-primary px-1 text-xs font-bold tracking-wide uppercase">
-          {title}
-        </h3>
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-x-1 gap-y-3">
-          {choices.map((choice) => {
-            const selected = sameChoice(choice, current)
-            return (
-              <li key={markValue(choice)}>
-                <button
-                  type="button"
-                  aria-pressed={selected}
-                  aria-label={labelOf(choice)}
-                  onClick={() => onPick(choice)}
-                  className="group flex w-full flex-col items-center gap-1 rounded-xl py-0.5 outline-none"
-                >
-                  <span
-                    className={cn(
-                      'rounded-full',
-                      'group-focus-visible:ring-ring/50 group-focus-visible:ring-[3px]',
-                      selected &&
-                        'ring-primary ring-offset-card ring-[2.5px] ring-offset-[3px]',
-                    )}
-                  >
-                    <SubscriptionMark
-                      name={name}
-                      color={color}
-                      choice={choice}
-                      size="lg"
-                    />
-                  </span>
-                  {labelled && (
-                    <span
-                      aria-hidden
-                      className="text-muted-foreground w-full truncate text-center text-[11.5px]"
-                    >
-                      {labelOf(choice)}
-                    </span>
-                  )}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      </section>
-    )
-  return (
-    <Sheet
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) setQuery('')
-        onOpenChange(next)
-      }}
-    >
-      <SheetContent
-        side="bottom"
-        // The grid first: no keyboard over it until the search is tapped.
-        // One height whatever the search finds (the owner, 2026-12-19).
-        onOpenAutoFocus={(event) => {
-          event.preventDefault()
-          ;(event.currentTarget as HTMLElement | null)?.focus()
-        }}
-        className="overflow-hidden data-[side=bottom]:h-[min(88dvh,calc(100dvh-var(--keyboard-inset,0px)-2rem))] data-[side=bottom]:pb-[max(1rem,env(safe-area-inset-bottom))]"
-      >
-        <SheetBar
-          title={
-            <span className="flex min-w-0 items-center gap-3">
-              <SubscriptionMark name={name} color={color} choice={current} />
-              <span className="truncate">Icône</span>
-            </span>
-          }
-        />
-        <SheetDescription className="sr-only">
-          Le logo, l’icône ou l’initiale de {name}.
-        </SheetDescription>
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 pt-1 pb-2">
-          <SearchField
-            aria-label="Chercher une marque ou une icône"
-            placeholder="Marque ou icône"
-            autoComplete="off"
-            value={query}
-            onValueChange={setQuery}
-          />
-          {!needle &&
-            grid(
-              'Suggestions',
-              suggestionsFor(name, categoryIcon, current),
-              true,
-            )}
-          {grid('Logos', logos, true)}
-          {grid('Icônes', icons, false)}
-          {needle && logos.length === 0 && icons.length === 0 && (
-            <p className="text-muted-foreground px-1 text-sm">
-              Aucun logo ni icône pour « {query.trim()} ».
-            </p>
-          )}
-        </div>
-      </SheetContent>
-    </Sheet>
-  )
 }
