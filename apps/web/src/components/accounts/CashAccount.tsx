@@ -1,24 +1,14 @@
-import { Button, EmptyState, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import {
-  ChevronRightIcon,
-  FileUpIcon,
-  RepeatIcon,
-  TriangleAlertIcon,
-} from 'lucide-react'
+import { FileUpIcon, RepeatIcon } from 'lucide-react'
 import type {
   AccountDto,
   BalanceHistoryDto,
   ImportSummaryDto,
   RecurringItemDto,
 } from '#/api/types.gen'
-import { SeeLink } from '#/components/shared'
 import { importsQuery } from '#/components/import'
-import {
-  formatAmountPerPeriod,
-  useRecurringList,
-} from '#/components/subscriptions'
+import { useRecurringList } from '#/components/subscriptions'
 import { formatCents } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { plural } from '#/lib/plural'
@@ -31,12 +21,8 @@ import {
   monthFlowsQuery,
 } from '#/components/account-core'
 import type { AccountDetail } from '#/components/account-core'
-import { todayInParis } from '#/components/dates'
-import { BalanceCard, signed } from './CashBalanceCard'
+import { BalanceCard } from './CashBalanceCard'
 import { LatestTransactions } from './LatestTransactions'
-
-/** Latest imports listed on the page. */
-const LATEST_IMPORTS = 3
 
 interface CashAccountProps {
   account: AccountDto
@@ -52,8 +38,8 @@ interface CashAccountProps {
  * A checking or savings account (#293): where it stands and whether it is
  * up to date (balance, freshness, the month's flows), its balance over 12
  * months, its latest transactions; then « Plus d’informations » (#447):
- * its imports and running-balance gaps, the recurring debits paid from it
- * and its statement balances (#420), each on a screen of its own.
+ * its imports and the recurring debits paid from it, each a way to its page
+ * (#1277), and its statement balances (#420) on a screen of their own.
  * One column at every width (the owner's choice: full-width strips read
  * top to bottom, as on the dashboard).
  */
@@ -72,7 +58,6 @@ export function CashAccount({
     writable,
     history: history.data,
     today,
-    onImport,
   })
   const recurringDetail = useRecurringDebitsDetail(account.id)
 
@@ -104,232 +89,77 @@ export function CashAccount({
   )
 }
 
-/* ------------------------------------------------------------------------ */
-
-/* ------------------------------------------------------------------------ */
-
-/** "1er oct. – 31 oct." from a statement's period. */
-function importPeriod(item: ImportSummaryDto, year: string): string | null {
-  if (item.periodEnd === null) return null
-  const end = formatShortDay(item.periodEnd, year)
-  return item.periodStart === null
-    ? `jusqu’au ${end}`
-    : `${formatShortDay(item.periodStart, year)} – ${end}`
-}
-
-/**
- * The latest imports of the account (pending ones to validate first) and
- * the running-balance gaps of the last 12 months, a row of « Plus
- * d’informations » (#447) said in amber while an import waits or a gap
- * shows. How far the data goes is in the balance card.
- */
-function useImportsDetail({
-  accountId,
-  writable,
-  history,
-  today,
-  onImport,
-}: {
+interface ImportsDetailInput {
   accountId: string
   writable: boolean
   history: BalanceHistoryDto | undefined
   today: string
-  onImport: () => void
-}): AccountDetail | null {
+}
+
+/** What the « Relevés » row says, most pressing first. */
+function importsSummary(
+  { history, today }: ImportsDetailInput,
+  mine: readonly ImportSummaryDto[],
+): string {
+  const pending = mine.filter((item) => item.status === 'pending').length
+  if (pending > 0)
+    return plural(pending, 'import à valider', 'imports à valider')
+  const gaps = history?.gaps.length ?? 0
+  if (gaps > 0) return plural(gaps, 'écart de solde', 'écarts de solde')
+  if (mine.length === 0) return 'aucun'
+  return history?.to
+    ? `à jour au ${formatShortDay(history.to, today.slice(0, 4))}`
+    : plural(mine.length, 'import')
+}
+
+/**
+ * The way to the account's imports and running-balance gaps on Relevés
+ * (#1277), a row of « Plus d’informations » (#447) said in amber while an
+ * import waits or a gap shows. How far the data goes is in the balance card.
+ */
+function useImportsDetail(input: ImportsDetailInput): AccountDetail | null {
+  const { accountId, writable, history } = input
   const imports = useQuery(importsQuery)
-  const year = today.slice(0, 4)
   const mine = (imports.data ?? []).filter(
     (item) => item.accountId === accountId,
   )
-  const pending = mine.filter((item) => item.status === 'pending')
-  // Latest statements first (imports made the same day come in any order).
-  const committed = mine
-    .filter((item) => item.status === 'committed')
-    .sort((a, b) => (b.periodEnd ?? '').localeCompare(a.periodEnd ?? ''))
-    .slice(0, LATEST_IMPORTS)
-  const gaps = history?.gaps ?? []
-
   if (!writable && !imports.isPending && mine.length === 0) return null
-  const summary = imports.isPending
-    ? undefined
-    : pending.length > 0
-      ? plural(pending.length, 'import à valider', 'imports à valider')
-      : gaps.length > 0
-        ? plural(gaps.length, 'écart de solde', 'écarts de solde')
-        : mine.length === 0
-          ? 'aucun'
-          : history?.to
-            ? `à jour au ${formatShortDay(history.to, year)}`
-            : plural(committed.length, 'import')
   return {
     id: 'imports',
     icon: FileUpIcon,
-    label: 'Imports',
-    summary,
-    warning: pending.length > 0 || gaps.length > 0,
-    content: (
-      <div className="space-y-3">
-        {imports.isPending ? (
-          <Skeleton className="h-16 w-full" />
-        ) : mine.length === 0 ? (
-          <EmptyState
-            variant="inline"
-            icon={<FileUpIcon />}
-            title="Pas encore de relevé"
-            actions={
-              writable && (
-                <Button iconStart={<FileUpIcon />} onClick={onImport}>
-                  Importer un relevé
-                </Button>
-              )
-            }
-          />
-        ) : (
-          <>
-            {pending.length > 0 && (
-              <Link
-                to={ROUTES.import}
-                className="bg-warning/10 text-warning-foreground dark:text-warning hover:bg-warning/15 flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium"
-              >
-                <TriangleAlertIcon aria-hidden className="size-4 shrink-0" />
-                <span className="flex-1">
-                  {plural(
-                    pending.length,
-                    'import à valider',
-                    'imports à valider',
-                  )}
-                </span>
-                <ChevronRightIcon aria-hidden className="size-4 shrink-0" />
-              </Link>
-            )}
-            {committed.length > 0 && (
-              <ul className="space-y-1 text-sm" aria-label="Derniers imports">
-                {committed.map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-2"
-                  >
-                    <span className="min-w-[7rem] flex-1">
-                      {importPeriod(item, year) ?? item.fileName}
-                    </span>
-                    <span className="text-muted-foreground ml-auto text-xs whitespace-nowrap">
-                      {plural(item.counts.inserted, 'ajoutée', 'ajoutées')}
-                      {item.committedAt &&
-                        ` · le ${formatShortDay(
-                          todayInParis(new Date(item.committedAt)),
-                          year,
-                        )}`}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        )}
-        {gaps.length > 0 ? (
-          <section
-            aria-label="Écarts de solde"
-            className="bg-warning/10 space-y-1 rounded-lg p-3 text-sm"
-          >
-            <p className="text-warning-foreground dark:text-warning flex items-start gap-2 font-medium">
-              <TriangleAlertIcon
-                aria-hidden
-                className="mt-0.5 size-4 shrink-0"
-              />
-              {plural(gaps.length, 'écart de solde', 'écarts de solde')}
-            </p>
-            <ul className="text-muted-foreground space-y-1 text-xs">
-              {gaps.map((gap) => (
-                <li key={`${gap.fromDate}:${gap.toDate}`}>
-                  Entre le {formatShortDay(gap.fromDate, year)} et le{' '}
-                  {formatShortDay(gap.toDate, year)} :{' '}
-                  <span className="whitespace-nowrap tabular-nums">
-                    {signed(gap.differenceCents)}
-                  </span>{' '}
-                  d’opérations manquantes
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : (
-          mine.length > 0 &&
-          history?.to != null && (
-            <p className="text-muted-foreground text-xs">
-              Soldes continus sur 12 mois : aucune opération ne manque.
-            </p>
-          )
-        )}
-        {mine.length > 0 && (
-          <SeeLink label="Tous les relevés" to={ROUTES.import} />
-        )}
-      </div>
-    ),
+    label: 'Relevés',
+    summary: imports.isPending ? undefined : importsSummary(input, mine),
+    warning:
+      mine.some((item) => item.status === 'pending') ||
+      (history?.gaps.length ?? 0) > 0,
+    link: <Link to={ROUTES.import} search={{ account: accountId }} />,
   }
 }
 
-/* ------------------------------------------------------------------------ */
-
 /**
- * Confirmed recurring debits paid from the account, not cancelled: a row of
- * « Plus d’informations » (#447), absent while there is none.
+ * The way to the confirmed recurring debits paid from the account, not
+ * cancelled, on Abonnements filtered on it (#1277): a row of « Plus
+ * d’informations » (#447), absent while there is none. Its monthly cost is
+ * the owner's part (#359), like the page's total.
  */
 function useRecurringDebitsDetail(accountId: string): AccountDetail | null {
   const recurring = useRecurringList()
-  const items = (recurring.data ?? [])
-    .filter(
-      (item: RecurringItemDto) =>
-        item.accountId === accountId &&
-        item.status === 'confirmed' &&
-        item.direction === 'debit' &&
-        !item.ended,
-    )
-    .sort(
-      (a, b) =>
-        (a.nextExpectedDate ?? '9999').localeCompare(
-          b.nextExpectedDate ?? '9999',
-        ) || a.name.localeCompare(b.name),
-    )
+  const items = (recurring.data ?? []).filter(
+    (item: RecurringItemDto) =>
+      item.accountId === accountId &&
+      item.status === 'confirmed' &&
+      item.direction === 'debit' &&
+      !item.ended,
+  )
   if (items.length === 0) return null
-  const monthly = items
+  const yearly = items
     .filter((item) => item.active)
-    .reduce((sum, item) => sum + item.monthlyEquivalentCents, 0)
-
+    .reduce((sum, item) => sum + item.ownYearlyCostCents, 0)
   return {
     id: 'recurring',
     icon: RepeatIcon,
-    label: 'Prélèvements',
-    summary: `${items.length} · ${formatCents(monthly)} / mois`,
-    description: `${formatCents(monthly)} / mois en moyenne.`,
-    content: (
-      <div className="space-y-3">
-        <ul className="space-y-1 text-sm" aria-label="Prélèvements réguliers">
-          {items.map((item) => (
-            <li
-              key={item.id}
-              className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-2"
-            >
-              <span className="flex min-w-[7rem] flex-1 items-center gap-2">
-                <RepeatIcon
-                  aria-hidden
-                  className="text-muted-foreground size-3.5 shrink-0"
-                />
-                <span className="min-w-0 break-words">{item.name}</span>
-              </span>
-              <span className="ml-auto text-right whitespace-nowrap tabular-nums">
-                {formatAmountPerPeriod(item)}
-                {item.nextExpectedDate && (
-                  <span className="text-muted-foreground block text-xs">
-                    {item.active
-                      ? `prévu le ${formatShortDay(item.nextExpectedDate)}`
-                      : 'inactif'}
-                  </span>
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <SeeLink label="Abonnements" to={ROUTES.subscriptions} />
-      </div>
-    ),
+    label: 'Abonnements',
+    summary: `${items.length} · ${formatCents(Math.round(yearly / 12))} / mois`,
+    link: <Link to={ROUTES.subscriptions} search={{ account: accountId }} />,
   }
 }

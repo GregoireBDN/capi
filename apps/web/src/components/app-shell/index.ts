@@ -23,6 +23,6 @@ export {
 } from './page-actions'
 export { DefaultPageBack, PageBack, type PageBackLink } from './PageBack'
 export { PageHeader } from './PageHeader'
-export { menuPageLead, PageTile } from './PageTile'
+export { accountPageLead, menuPageLead, PageTile } from './PageTile'
 export { PageTitleEnd } from './PageTitleEnd'
 export { useTrailingUnder } from './trailing-fit'

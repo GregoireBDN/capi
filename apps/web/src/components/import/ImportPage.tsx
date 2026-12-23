@@ -8,8 +8,13 @@ import {
 } from '@capi/ui'
 import { FileUpIcon, InfoIcon } from 'lucide-react'
 import { useState } from 'react'
-import type { ImportDetailDto } from '#/api'
-import { PageHeader, menuPageLead, scrollAppTo } from '#/components/app-shell'
+import type { AccountDto, ImportDetailDto } from '#/api'
+import {
+  accountPageLead,
+  PageHeader,
+  menuPageLead,
+  scrollAppTo,
+} from '#/components/app-shell'
 import { AccountSetupForm } from './AccountSetupForm'
 import {
   FirstImportNotice,
@@ -37,9 +42,18 @@ type Step =
   | { name: 'preview'; detail: ImportDetailDto; file?: File }
   | { name: 'done'; outcome: CommitOutcome; file?: File }
 
+/** « ‹ » to the account the page was opened from (#1277), else to the menu. */
+function pageLead(accounts: AccountDto[] | undefined, accountId?: string) {
+  const from = accounts?.find((account) => account.id === accountId)
+  return from
+    ? accountPageLead(<FileUpIcon />, from)
+    : menuPageLead(<FileUpIcon />)
+}
+
 /**
  * `/import`: account → upload → preview → commit, plus the import history.
- * `accountId` preselects the account (from an account page).
+ * `accountId` (from an account page) preselects the account, lists its
+ * imports first and makes the account the way back (#1277).
  */
 export function ImportPage({ accountId }: { accountId?: string } = {}) {
   const accounts = useQuery(accountsQuery)
@@ -143,7 +157,7 @@ export function ImportPage({ accountId }: { accountId?: string } = {}) {
     <div className="space-y-6">
       <PageHeader
         title="Relevés"
-        {...menuPageLead(<FileUpIcon />)}
+        {...pageLead(accounts.data, accountId)}
         titleAddon={<HowItWorks />}
       />
       {queue && queue.items.length > 1 && (
@@ -158,6 +172,7 @@ export function ImportPage({ accountId }: { accountId?: string } = {}) {
       )}
       <ImportHistory
         accounts={transactional}
+        firstId={accountId}
         onResume={(detail) => openPreview(detail)}
         activeId={step.name === 'preview' ? step.detail.id : undefined}
       />

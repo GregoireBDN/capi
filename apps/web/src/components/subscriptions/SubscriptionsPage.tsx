@@ -1,21 +1,19 @@
-import { Button, EmptyState, Skeleton, Spinner } from '@capi/ui'
+import { Skeleton } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
 import {
   CalendarClockIcon,
   CalendarSyncIcon,
-  FileUpIcon,
   PlusIcon,
-  RepeatIcon,
   ScanSearchIcon,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { PageHeader, PageTile } from '#/components/app-shell'
+import type { AccountDto } from '#/api/types.gen'
+import { accountPageLead, PageHeader, PageTile } from '#/components/app-shell'
 import { plural } from '#/lib/plural'
-import { categoriesQuery } from '#/lib/queries'
-import { ROUTES } from '#/lib/routes'
+import { accountsQuery, categoriesQuery } from '#/lib/queries'
 import { LoadError } from '#/components/errors'
+import { AccountLine, ofAccount, useAllAccountsAction } from './AccountFilter'
 import { groupItems, todayInParis } from './format'
 import {
   afterRecurringChanged,
@@ -23,6 +21,7 @@ import {
   recurringErrorMessage,
   recurringListQuery,
 } from './queries'
+import { NoSubscription } from './NoSubscription'
 import { AddPrepaidSheet } from './AddPrepaidSheet'
 import { AddSubscriptionSheet } from './AddSubscriptionSheet'
 import { monthlyShare } from './RecurringList'
@@ -42,16 +41,30 @@ function PageSkeleton() {
   )
 }
 
+/** The page's tile, going back to the account it is filtered on (#1277). */
+function pageLead(account: AccountDto | undefined) {
+  return account
+    ? {
+        ...accountPageLead(<CalendarSyncIcon />, account),
+        description: <AccountLine account={account} />,
+      }
+    : { leading: <PageTile icon={<CalendarSyncIcon />} /> }
+}
+
 /**
  * Subscriptions and fixed costs: recurring series detected from the
  * transactions (transfers and one-offs never count), reviewed by the user,
  * with their monthly and yearly costs, price changes and the next debits.
+ * `accountId` (from an account's page) keeps that account's only (#1277).
  */
-export function SubscriptionsPage() {
+export function SubscriptionsPage({ accountId }: { accountId?: string } = {}) {
   const today = todayInParis()
   const queryClient = useQueryClient()
   const list = useQuery(recurringListQuery)
   const categories = useQuery(categoriesQuery)
+  const accounts = useQuery({ ...accountsQuery, enabled: !!accountId })
+  const account = accounts.data?.find((a) => a.id === accountId)
+  const allAccounts = useAllAccountsAction(accountId)
   const { onEdit, onEnd, panels } = useItemPanels(today)
   const [addingPrepaid, setAddingPrepaid] = useState(false)
   const [adding, setAdding] = useState(false)
@@ -74,18 +87,20 @@ export function SubscriptionsPage() {
     },
   })
 
-  const groups = list.data ? groupItems(list.data) : null
+  const items = ofAccount(list.data ?? [], accountId)
+  const groups = list.data ? groupItems(items) : null
   const confirmedCount = groups
     ? groups.subscriptions.length +
       groups.fixed.length +
       groups.variable.length +
       groups.incomes.length
     : 0
-  const empty =
+  const nothing =
     groups !== null &&
     confirmedCount === 0 &&
     groups.suggestions.length === 0 &&
     groups.ended.length === 0
+  const empty = nothing && !accountId
 
   // Nothing found yet (history imported before the detection ran on
   // imports, or never analysed): look once, without waiting for the button.
@@ -126,8 +141,9 @@ export function SubscriptionsPage() {
         // A page of its own, a Menu tile (#942); in E (#1096) its icon on a
         // primary tile, like Budget, and no subtitle.
         title="Abonnements"
-        leading={<PageTile icon={<CalendarSyncIcon />} />}
+        {...pageLead(account)}
         actions={[
+          ...allAccounts,
           {
             label: 'Ajouter un abonnement',
             icon: <PlusIcon />,
@@ -148,42 +164,24 @@ export function SubscriptionsPage() {
         <LoadError error={list.error} onRetry={() => list.refetch()} />
       )}
 
-      {empty && (
-        <EmptyState
-          icon={searching ? <Spinner /> : <RepeatIcon />}
-          tone="var(--chart-7)"
-          title={searching ? 'Recherche en cours…' : 'Pas encore d’abonnement'}
-          actions={
-            searching ? undefined : (
-              <>
-                <Button asChild size="lg">
-                  <Link to={ROUTES.import}>
-                    <FileUpIcon aria-hidden />
-                    Importer un relevé
-                  </Link>
-                </Button>
-                <Button
-                  ghost
-                  size="sm"
-                  iconStart={<ScanSearchIcon />}
-                  onClick={() => detect.mutate({ automatic: false })}
-                >
-                  Relancer la recherche
-                </Button>
-              </>
-            )
-          }
+      {nothing && (
+        <NoSubscription
+          filtered={!!accountId}
+          searching={searching}
+          onSearch={relaunch.onSelect}
         />
       )}
 
-      {groups && !empty && (
+      {groups && !nothing && (
         <>
           <RecurringSummary groups={groups} />
-          <YearAheadCard items={list.data ?? []} today={today} />
+          {/* Its page counts every account: not under a filter. */}
+          {!accountId && <YearAheadCard items={items} today={today} />}
 
           <RecurringZones
             groups={groups}
-            items={list.data ?? []}
+            items={items}
+            accountId={accountId}
             today={today}
             maxMonthlyCents={maxMonthlyCents}
             onEdit={onEdit}
