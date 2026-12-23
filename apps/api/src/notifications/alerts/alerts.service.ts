@@ -290,6 +290,7 @@ export class AlertsService {
       'envelopes',
       'envelope_movements',
       'recurring_items',
+      'series_rows',
       'bank_connections',
       'bank_connection_accounts',
       'notification_settings',

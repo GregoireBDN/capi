@@ -17,7 +17,14 @@ import { dataUntilByAccount } from '#/coverage'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import { transactionLinesView, transactionsTable } from '#/database/schema'
-import { seriesKey, seriesMerchantKey, RecurringService } from '#/recurring'
+import { isJobWithoutText } from '#/common/encryption/user-text'
+import { blankInJob } from '#/database/schema/encrypted'
+import {
+  keptItemId,
+  seriesKey,
+  seriesMerchantKey,
+  RecurringService,
+} from '#/recurring'
 import { OwedService } from '#/owed/owed.service'
 import {
   ESTIMATE_MONTHS,
@@ -54,6 +61,71 @@ type Db = PostgresJsDatabase<typeof schema>
  */
 function notExpectedCharge(transactionId: SQL | Column) {
   return sql`not exists (select 1 from ${transactionsTable} e where e.id = ${transactionId} and e.expected_recurring_item_id is not null)`
+}
+
+/**
+ * The confirmed series, projected on their own: by key for a request,
+ * which matches a row by its label, and by id for a job, which reads no
+ * label of a user whose texts are under their key (#749) and takes the
+ * item each row's label was last kept to name (`series_rows`, #1376).
+ */
+interface ConfirmedSeries {
+  keys: ReadonlySet<string>
+  ids: ReadonlySet<string>
+}
+
+function confirmedSeries(
+  items: readonly {
+    id: string
+    accountId: string
+    merchantKey: string
+    direction: 'debit' | 'credit'
+  }[],
+): ConfirmedSeries {
+  return {
+    keys: new Set(
+      items.map((item) =>
+        seriesKey(item.accountId, item.merchantKey, item.direction),
+      ),
+    ),
+    ids: new Set(items.map((item) => item.id)),
+  }
+}
+
+/** A line of the day-to-day spending, before its series is told. */
+interface SpendingRow {
+  accountId: string
+  amountCents: number
+  rawLabel: string
+  keptItemId: string | null
+}
+
+/** Whether `row` is a charge of a confirmed series. */
+function inSeries(
+  row: SpendingRow,
+  series: ConfirmedSeries,
+  job: boolean,
+): boolean {
+  if (job) return row.keptItemId !== null && series.ids.has(row.keptItemId)
+  const merchantKey = seriesMerchantKey(row.rawLabel, row.amountCents)
+  const direction = row.amountCents < 0 ? 'debit' : 'credit'
+  return (
+    merchantKey !== null &&
+    series.keys.has(seriesKey(row.accountId, merchantKey, direction))
+  )
+}
+
+/** What `rows` spent outside the confirmed series, refunds netted. */
+function dayToDayCents(
+  rows: readonly SpendingRow[],
+  series: ConfirmedSeries,
+): number {
+  const job = isJobWithoutText()
+  let spentCents = 0
+  for (const row of rows) {
+    if (!inSeries(row, series, job)) spentCents -= row.amountCents
+  }
+  return spentCents
 }
 
 export interface ForecastOptions {
@@ -173,25 +245,16 @@ export class ForecastService {
           a.name.localeCompare(b.name, 'fr'),
       )
 
-    const recurringKeys = new Set(
-      confirmed.map((item) =>
-        seriesKey(item.accountId, item.merchantKey, item.direction),
-      ),
-    )
+    const series = confirmedSeries(confirmed)
     const daily = includeVariable
-      ? await this.averageDailySpending([...selected], recurringKeys, month)
+      ? await this.averageDailySpending([...selected], series, month)
       : null
     const daysByDate = estimateDays(window, knownUntil)
     const spread = daily
       ? spreadEstimate(
           daysByDate,
           daily.dailyCents,
-          await this.manualSpending(
-            [...selected],
-            recurringKeys,
-            knownUntil,
-            today,
-          ),
+          await this.manualSpending([...selected], series, knownUntil, today),
           today,
         )
       : { byDate: new Map<string, number>(), coveredCents: 0 }
@@ -282,7 +345,7 @@ export class ForecastService {
    */
   private async averageDailySpending(
     accountIds: string[],
-    recurringKeys: ReadonlySet<string>,
+    series: ConfirmedSeries,
     month: string,
   ): Promise<Omit<
     ForecastEstimateDto,
@@ -306,7 +369,8 @@ export class ForecastService {
         // Filtered on the selected accounts: never null.
         accountId: sql<string>`${lines.accountId}`.as('account_id'),
         amountCents: lines.amountCents,
-        rawLabel: lines.rawLabel,
+        rawLabel: blankInJob(lines.rawLabel),
+        keptItemId: keptItemId('transaction_lines'),
       })
       .from(lines)
       .where(
@@ -319,18 +383,7 @@ export class ForecastService {
           lte(lines.bookingDate, periodEnd),
         ),
       )
-    let spentCents = 0
-    for (const row of rows) {
-      const merchantKey = seriesMerchantKey(row.rawLabel, row.amountCents)
-      const direction = row.amountCents < 0 ? 'debit' : 'credit'
-      if (
-        merchantKey &&
-        recurringKeys.has(seriesKey(row.accountId, merchantKey, direction))
-      ) {
-        continue
-      }
-      spentCents -= row.amountCents
-    }
+    const spentCents = dayToDayCents(rows, series)
     const dailyCents = averageDailyCents(spentCents, from, periodEnd)
     if (dailyCents === null) return null
     return { dailyCents, basedOnFrom: from, basedOnTo: periodEnd }
@@ -344,7 +397,7 @@ export class ForecastService {
    */
   private async manualSpending(
     accountIds: string[],
-    recurringKeys: ReadonlySet<string>,
+    series: ConfirmedSeries,
     knownUntil: string | null,
     today: string,
   ): Promise<number> {
@@ -356,7 +409,8 @@ export class ForecastService {
         // Filtered on the owner's accounts: never null.
         accountId: sql<string>`${t.accountId}`.as('account_id'),
         amountCents: t.amountCents,
-        rawLabel: t.rawLabel,
+        rawLabel: blankInJob(t.rawLabel),
+        keptItemId: keptItemId('transaction_lines'),
       })
       .from(t)
       .where(
@@ -372,18 +426,7 @@ export class ForecastService {
           lte(t.bookingDate, today),
         ),
       )
-    let spentCents = 0
-    for (const row of rows) {
-      const merchantKey = seriesMerchantKey(row.rawLabel, row.amountCents)
-      const direction = row.amountCents < 0 ? 'debit' : 'credit'
-      if (
-        merchantKey &&
-        recurringKeys.has(seriesKey(row.accountId, merchantKey, direction))
-      ) {
-        continue
-      }
-      spentCents -= row.amountCents
-    }
+    const spentCents = dayToDayCents(rows, series)
     return Math.max(0, spentCents)
   }
 }

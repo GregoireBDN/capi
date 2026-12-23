@@ -1,7 +1,6 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import { budgetPace, BudgetsService } from '#/budgets'
 import { daysBetween, monthEnd, monthOf } from '#/common/calendar'
-import { isJobWithoutText } from '#/common/encryption/user-text'
 import { EnvelopesService } from '#/envelopes'
 import { ForecastService } from '#/forecast'
 import type { NotificationMessage } from '../notification-kinds'
@@ -244,16 +243,15 @@ export class BudgetAlerts implements OnModuleInit {
   /**
    * The forecast of the chosen accounts (the forecast's own default when
    * none) goes under the threshold before the month ends. A stale forecast
-   * gives no alert (`belowThreshold` null). The forecast tells the day-to-day
-   * spending from the subscriptions by their bank label, which a job cannot
-   * read for a user whose texts are under their key (#1373): no answer then.
+   * gives no alert (`belowThreshold` null). In a job for a user whose texts
+   * are under their key, the forecast tells the subscriptions' rows from
+   * the day-to-day spending by the items last kept (`series_rows`, #1376).
    */
   private async belowThreshold({
     today,
     now,
     settings,
-  }: AlertContext): Promise<AlertItem[] | null> {
-    if (isJobWithoutText()) return null
+  }: AlertContext): Promise<AlertItem[]> {
     const forecast = await this.forecast.forecast(
       {
         accountIds: settings.scopeIds,

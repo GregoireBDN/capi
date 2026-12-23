@@ -19,6 +19,7 @@ import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import { addDays, addMonths, parisToday } from '#/common/calendar'
 import { ExpectedChargesJob } from '#/recurring/expected-charges.job'
+import { ForecastService } from '#/forecast'
 import { RecurringService } from '#/recurring/recurring.service'
 import { switchEveryModuleOn } from '#/database/request-scope/module-switches'
 import { AlertsService } from '#/notifications/alerts/alerts.service'
@@ -604,8 +605,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
           'prepaid_renewal: Un renouvellement dans 21 j',
           'subscription_detected: Un abonnement détecté',
         ])
-        // Told once. The forecast needs the bank labels: a job says
-        // nothing of it, and forgets nothing either.
+        // Told once: the end of the month still under the threshold (0 €,
+        // nothing came in) is not told again, nor forgotten.
         expect(await alertsTold(owner, DECEMBER_12)).toEqual([])
         const kept = await owner.tx
           .select({ subject: schema.notificationAlertsTable.subject })
@@ -623,10 +624,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
           .asOwner(owner.id, () =>
             app
               .get(SubscriptionAlerts)
-              .debitTomorrow({ today: '2026-12-04' } as ReminderContext),
+              .debitTomorrow({ today: '2027-01-04' } as ReminderContext),
           )
+        // After the charge of December 5, as the subscription's page says.
         expect(evening).toMatchObject({
-          occurrence: '2026-12-05',
+          occurrence: '2027-01-05',
           message: { body: 'Demain : Sorties' },
         })
       })
@@ -738,6 +740,141 @@ describe.skipIf(!process.env.DATABASE_URL)(
         expect(await counted(evening(2))).toBe(0)
         expect(await remindersSent(owner, evening(2))).not.toContain(
           'repayments_to_link',
+        )
+      })
+    })
+
+    /** `value` without the texts a job leaves blank. */
+    const withoutNames = (value: unknown): unknown =>
+      JSON.parse(
+        JSON.stringify(value, (key, field: unknown) =>
+          ['name', 'accountName', 'merchantKey', 'searchText'].includes(key)
+            ? undefined
+            : field,
+        ),
+      )
+
+    it('« Fin de mois sous le seuil » and « Prix changé » go for a moved user, from the rows kept (#1376)', async () => {
+      await asOwner(async (owner) => {
+        const { tx, accountId } = owner
+        await switchEveryModuleOn(tx)
+        // The real today: the forecast's and the subscriptions' pages read it.
+        const today = parisToday()
+        const yesterday = addDays(today, -1)
+        const row = (
+          bookingDate: string,
+          amountCents: number,
+          rawLabel: string,
+          dedupeHash: string,
+        ) => ({
+          accountId,
+          bookingDate,
+          amountCents,
+          rawLabel,
+          kind: (amountCents < 0 ? 'expense' : 'income') as 'expense',
+          dedupeHash,
+        })
+        // Six monthly charges up to yesterday, the last at a new price, and
+        // day-to-day spending in the months before.
+        await tx.insert(schema.transactionsTable).values(
+          await bankRows(tx, [
+            row(addMonths(yesterday, -6), 300_000, 'VIR SALAIREFAKEZ', 'p-in'),
+            ...Array.from({ length: 6 }, (_, i) =>
+              row(
+                addMonths(yesterday, i - 5),
+                i < 5 ? -1_099 : -1_299,
+                LABEL,
+                `p-series-${i}`,
+              ),
+            ),
+            ...Array.from({ length: 3 }, (_, i) =>
+              row(
+                addMonths(yesterday, -1 - i),
+                -30_000,
+                `CARTE ${['MAGASIN', 'EPICERIE', 'LIBRAIRIE'][i]}FAKEZ`,
+                `p-shop-${i}`,
+              ),
+            ),
+          ]),
+        )
+        await tx.insert(schema.notificationSettingsTable).values({
+          kind: 'month_end_below_threshold',
+          enabled: true,
+          channel: 'push',
+          thresholdCents: 5_000_000,
+        })
+
+        // The user's own requests: their texts move under their key, the
+        // detection reads the labels and keeps each row's item.
+        const cookie = cookieOf(await login())
+        await call('GET', '/api/transactions', { cookie })
+        expect((await keysOf(tx, owner.id)).movedAt).not.toBeNull()
+        const detect = await call('POST', '/api/recurring/detect', { cookie })
+        expect(detect.statusCode, detect.body).toBe(200)
+        const [item] = await tx
+          .select({ id: schema.recurringItemsTable.id })
+          .from(schema.recurringItemsTable)
+        const confirm = await call('POST', '/api/recurring/confirm', {
+          cookie,
+          payload: { ids: [item.id] },
+        })
+        expect(confirm.statusCode, confirm.body).toBe(200)
+        expect(
+          await tx
+            .select({ id: schema.seriesRowsTable.id })
+            .from(schema.seriesRowsTable),
+        ).toHaveLength(6)
+        const [label] = await tx.execute<{ raw_label: string }>(
+          sql`select raw_label from transactions limit 1`,
+        )
+        expect(label.raw_label).toMatch(/^ut:v1:/)
+
+        // The user away: the job tells both, without a label.
+        const now = new Date()
+        expect(await alertsTold(owner, now)).toEqual([
+          'month_end_below_threshold: Fin de mois : sous ton seuil',
+          'price_changed: Un abonnement a changé de prix',
+        ])
+        expect(await alertsTold(owner, now)).toEqual([])
+
+        // With the answers of the forecast's and the subscription's pages.
+        const page = await call(
+          'GET',
+          '/api/forecast?threshold=5000000',
+          { cookie },
+        )
+        expect(page.statusCode, page.body).toBe(200)
+        const inJob = <T>(fn: () => Promise<T>) =>
+          app.get(DatabaseService).asOwner(owner.id, fn)
+        const forecast = await inJob(() =>
+          app.get(ForecastService).forecast({ thresholdCents: 5_000_000 }, now),
+        )
+        expect(forecast.estimate?.dailyCents).toBeGreaterThan(0)
+        expect(forecast.belowThreshold).not.toBeNull()
+        expect(withoutNames(forecast)).toEqual(withoutNames(page.json()))
+
+        const shown = await call('GET', '/api/recurring?status=confirmed', {
+          cookie,
+        })
+        expect(shown.statusCode, shown.body).toBe(200)
+        const stored = await inJob(() =>
+          app.get(RecurringService).list('confirmed', today),
+        )
+        expect(stored[0]).toMatchObject({
+          priceChangedOn: yesterday,
+          priceChangeCents: 200,
+          name: '',
+        })
+        expect(withoutNames(stored)).toEqual(withoutNames(shown.json()))
+
+        // Without the rows kept, the job would count the subscription's
+        // charges in the day-to-day spending.
+        await tx.delete(schema.seriesRowsTable)
+        const blind = await inJob(() =>
+          app.get(ForecastService).forecast({ thresholdCents: 5_000_000 }, now),
+        )
+        expect(blind.estimate!.dailyCents).toBeGreaterThan(
+          forecast.estimate!.dailyCents,
         )
       })
     })

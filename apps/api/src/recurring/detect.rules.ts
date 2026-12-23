@@ -20,6 +20,7 @@ import {
   seriesMerchantKey,
 } from '#/common/labels/series-key'
 import { analyzeAmounts } from './detect-amounts'
+import { isEligible } from './eligible'
 import type {
   DetectedSeries,
   Occurrence,
@@ -101,15 +102,6 @@ const MIN_CONFIDENCE = 0.3
 export const STALE_PERIODS = 1.5
 
 // --- Grouping ---------------------------------------------------------------
-
-/** Transfers between own accounts and one-offs never make a series. */
-function isEligible(transaction: RecurringTransaction): boolean {
-  return (
-    transaction.kind !== 'transfer' &&
-    !transaction.isOneOff &&
-    transaction.amountCents !== 0
-  )
-}
 
 /**
  * Eligible transactions by account + merchant key + direction, occurrences
