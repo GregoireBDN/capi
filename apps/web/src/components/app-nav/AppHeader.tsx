@@ -82,11 +82,10 @@ export function AppHeader({ user }: { user: UserDto }) {
         to={homeFor(user)}
         className="flex h-11 shrink-0 items-center gap-2 rounded-lg px-1 no-underline"
       >
-        {/* 34px on phones (« B · Compact », #1176; 30px before the serif
-            wordmark of 2026-12-23, whose letters are finer), 44px from md up, moved
+        {/* 30px on phones (« B · Compact », #1176), 44px from md up, moved
             down by half the « p »'s descender so « Ca » sits on the
             header's middle line (#434). */}
-        <CapiWordmark className="h-[34px] translate-y-[9%] md:h-8" />
+        <CapiWordmark className="h-[30px] translate-y-[9%] md:h-8" />
         <EnvironmentBadge environment={environment} />
       </Link>
       <div className="ml-auto flex shrink-0 items-center gap-2">

@@ -1,8 +1,9 @@
-// Regenerates, from the three Capi files (« Le point bleu », the owner's
+// Regenerates, from the three Capi files (« Étroit avec le point », the owner's
 // choice of 2026-12-23: `public/logo.svg` the mark, a « C » and its blue dot,
 // `public/brand/capi-icone.svg` the white tile, `public/brand/capi-nom-bleu.svg`
 // the wordmark, « Capi » in ink with the dot of its « i » in blue; the
-// letters are outlines of Instrument Serif Italic, OFL), what the app shows:
+// letters are outlines of the app's own Instrument Sans at width 75 and
+// weight 700, OFL), what the app shows:
 // - `public/brand/`: the wordmark and the mark, their light variants for
 //   dark mode, and the SVG favicon (the mark, light on a dark tab bar);
 // - the PWA icons and favicons on the tile, and their staging variants on a

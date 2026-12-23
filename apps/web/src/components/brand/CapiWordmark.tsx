@@ -20,14 +20,15 @@ interface BrandImage {
 const WORDMARK: BrandImage = {
   light: '/brand/capi-nom.svg',
   dark: '/brand/capi-nom-clair.svg',
-  width: 1594,
-  height: 953,
+  width: 1558,
+  height: 958,
 }
 
 /**
- * The « Capi » wordmark (« Le point bleu », the owner's choice of
- * 2026-12-23): the name in a serif italic, in ink, the dot of its « i » in
- * the app's blue (`public/brand/`, written by `scripts/generate-icons.mjs`).
+ * The « Capi » wordmark (« Étroit avec le point », the owner's choice of
+ * 2026-12-23): the name in the app's narrow bold letters, in ink, the dot of
+ * its « i » in the app's blue (`public/brand/`, written by
+ * `scripts/generate-icons.mjs`).
  * Ink and blue on light, the dark theme's own ink and blue in dark mode.
  * The images follow the app's theme (`dark:` variant, the class or the
  * system), and the span carries the name once.
