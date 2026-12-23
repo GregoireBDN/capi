@@ -96,13 +96,8 @@ function Recap<TDetour extends string>({
   manual,
   derived,
   withDay,
-  withPayer = true,
-}: Omit<StepProps<TDetour>, 'flow'> & {
-  withDay: boolean
-  withPayer?: boolean
-}) {
+}: Omit<StepProps<TDetour>, 'flow'> & { withDay: boolean }) {
   const { view } = derived
-  const { otherPayer } = derived.shared
   const { item } = view
   const bank = item !== undefined && !item.manual
   const { date, label } = manual.fields
@@ -112,7 +107,6 @@ function Recap<TDetour extends string>({
       parts={[
         view.categoryText,
         bank ? displayLabel(item) : label.trim() || null,
-        withPayer && otherPayer ? `payé par ${otherPayer.name}` : null,
         withDay && date ? formatCalendarDate(date) : null,
       ]}
     />
@@ -198,9 +192,7 @@ function AmountStep<TDetour extends string>(props: StepProps<TDetour>) {
       id={view.id}
       // Adding, the category comes after: said once it is chosen (or an
       // envelope's), never the default one.
-      recap={
-        categoryKnown && <Recap {...props} withDay={false} withPayer={false} />
-      }
+      recap={categoryKnown && <Recap {...props} withDay={false} />}
       amount={amount}
       onAmountChange={manual.setAmount}
       amountRef={view.amountRef}

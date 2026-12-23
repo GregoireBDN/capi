@@ -1,4 +1,5 @@
 import { SheetBar } from '@capi/ui'
+import { ChevronDownIcon } from 'lucide-react'
 import type { ReactNode, RefObject } from 'react'
 import { ContactAvatar } from '#/components/owed'
 import type { Person } from '#/components/owed'
@@ -50,18 +51,25 @@ function stepsOf(at: {
 }
 
 /**
- * « Payé par Camille » in the title's place on the amount (#1270), where it
- * takes no height from the shortcuts above the keyboard; a tap changes who.
+ * « Camille a payé » as the title of every step (#1270): their face and a
+ * plain title, no pill; a tap changes who.
  */
-function PayerPill({ payer, onOpen }: { payer: Person; onOpen: () => void }) {
+function PayerTitle({ payer, onOpen }: { payer: Person; onOpen: () => void }) {
   return (
     <button
       type="button"
+      aria-label={`${payer.name} a payé, changer`}
       onClick={onOpen}
-      className="bg-muted focus-visible:ring-ring/50 flex h-[44px] max-w-full min-w-0 items-center gap-2 rounded-full pr-4 pl-1.5 text-[15px] font-semibold outline-none focus-visible:ring-[3px]"
+      className="focus-visible:ring-ring/50 flex h-[44px] max-w-full min-w-0 items-center gap-[10px] rounded-full pr-2 text-[17px] font-semibold outline-none focus-visible:ring-[3px]"
     >
-      <ContactAvatar name={payer.name} size="sm" />
-      <span className="truncate">Payé par {payer.name}</span>
+      <ContactAvatar name={payer.name} className="size-[36px]" />
+      <span className="flex min-w-0 gap-[0.25em] whitespace-nowrap">
+        <span className="truncate">{payer.name}</span> a payé
+      </span>
+      <ChevronDownIcon
+        aria-hidden
+        className="text-muted-foreground size-[18px] shrink-0"
+      />
     </button>
   )
 }
@@ -72,7 +80,6 @@ function titleOf(at: {
   /** Still an expense someone else can have paid. */
   canShare: boolean
   onPayer: () => void
-  step: Step
   /** The « + »'s switch, on the amount. */
   kindSwitch: ReactNode | undefined
   title: string
@@ -80,11 +87,10 @@ function titleOf(at: {
   const { payer } = at
   if (!payer || !at.canShare)
     return { title: at.title, titleControl: at.kindSwitch }
-  const pill =
-    at.step === 'amount' ? (
-      <PayerPill payer={payer} onOpen={at.onPayer} />
-    ) : undefined
-  return { title: 'Payé pour moi', titleControl: pill }
+  return {
+    title: 'Payé pour moi',
+    titleControl: <PayerTitle payer={payer} onOpen={at.onPayer} />,
+  }
 }
 
 /** Who paid is asked before the amount (#1270): nothing to go back to. */
@@ -216,7 +222,6 @@ export function ManualEditorBar<TDetour extends string>({
         payer: flow.payer,
         canShare: view.canShare,
         onPayer: () => setDetour('payer'),
-        step,
         kindSwitch,
         title: sheetTitle(kind, { editing: view.pending !== undefined, bank }),
       })}

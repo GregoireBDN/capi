@@ -1,14 +1,18 @@
-import { cn } from '@capi/ui'
+import { Button, cn } from '@capi/ui'
+import { CheckIcon } from 'lucide-react'
 import {
   MyPartFields,
-  owedText,
   PeoplePicker,
   RepeatChoice,
   ShareFields,
 } from '#/components/owed'
 import type { Person, Repeat, ShareDraft } from '#/components/owed'
-import { formatCents } from '#/lib/money'
+import { FORM_SHEET_KEY, FormSheetFooter } from '#/components/sheets'
 import type { AddDetour } from './manual-steps'
+
+/** What scrolls under a screen's bar. */
+const DETOUR_BODY =
+  '@container min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-3 pb-6'
 
 type Contacts = Parameters<typeof PeoplePicker>[0]['contacts']
 
@@ -27,51 +31,42 @@ interface Part {
   cents: number
 }
 
-/** My part of the bill someone else paid, and what I owe them. */
+/** My part of the bill someone else paid, above « Valider » (#1270). */
 function MyPartScreen({
   payer,
   billCents,
   part,
+  onDone,
 }: {
   payer: Person
   billCents: number
   part: Part
+  onDone: () => void
 }) {
-  const over = part.cents > billCents
   return (
     <>
-      <p className="text-muted-foreground text-center text-sm">
-        Addition de {formatCents(billCents)} payée par {payer.name}
-      </p>
-      <MyPartFields
-        billCents={billCents}
-        people={part.partPeople}
-        onPeopleChange={part.setPartPeople}
-        typed={part.partTyped}
-        onTypedChange={part.setPartTyped}
-      />
-      <RepeatChoice repeat={part.repeat} date={part.date} />
-      <div
-        aria-live="polite"
-        className={cn(
-          'flex min-h-11 items-center justify-between gap-3 rounded-md px-3',
-          over ? 'bg-destructive/10' : 'card-surface',
-        )}
-      >
-        <span className="font-semibold break-normal">
-          Je dois à {payer.name}
-        </span>
-        <span
-          className={cn(
-            'font-semibold whitespace-nowrap tabular-nums',
-            over && 'text-destructive',
-          )}
-        >
-          {over
-            ? 'plus que l’addition'
-            : owedText(part.cents, part.repeat.monthly)}
-        </span>
+      <div data-sheet-scroll="" className={cn(DETOUR_BODY, 'space-y-7')}>
+        <MyPartFields
+          billCents={billCents}
+          payerName={payer.name}
+          people={part.partPeople}
+          onPeopleChange={part.setPartPeople}
+          typed={part.partTyped}
+          onTypedChange={part.setPartTyped}
+        />
+        <RepeatChoice repeat={part.repeat} date={part.date} />
       </div>
+      <FormSheetFooter>
+        <Button
+          type="button"
+          disabled={part.cents <= 0 || part.cents > billCents}
+          className={FORM_SHEET_KEY}
+          onClick={onDone}
+        >
+          <CheckIcon aria-hidden strokeWidth={2.6} />
+          Valider
+        </Button>
+      </FormSheetFooter>
     </>
   )
 }
@@ -101,11 +96,18 @@ export function ManualAddDetour({
   flow,
 }: ManualAddDetourProps) {
   const { payer } = flow
+  if (detour === 'mine' && payer) {
+    return (
+      <MyPartScreen
+        payer={payer}
+        billCents={totalCents}
+        part={{ ...flow, date, cents: myPart }}
+        onDone={() => flow.setDetour(null)}
+      />
+    )
+  }
   return (
-    <div
-      data-sheet-scroll=""
-      className="@container min-h-0 flex-1 space-y-4 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-3 pb-6"
-    >
+    <div data-sheet-scroll="" className={cn(DETOUR_BODY, 'space-y-4')}>
       {detour === 'payer' && (
         <PeoplePicker
           single
@@ -125,13 +127,6 @@ export function ManualAddDetour({
           draft={flow.share}
           onChange={flow.setShare}
           contacts={contacts}
-        />
-      )}
-      {detour === 'mine' && payer && (
-        <MyPartScreen
-          payer={payer}
-          billCents={totalCents}
-          part={{ ...flow, date, cents: myPart }}
         />
       )}
     </div>

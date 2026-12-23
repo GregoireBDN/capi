@@ -209,7 +209,7 @@ function SheetBar({
       {inPill ? (
         // The steps sit in the bottom dock (#1212): here, what the earlier
         // ones chose, in a short line under the title.
-        <StepSummary steps={steps} />
+        <StepSummary steps={steps} replaced={titleControl !== undefined} />
       ) : (
         <SheetStepRail
           steps={steps}
@@ -242,9 +242,16 @@ function SheetBar({
 }
 
 /** « − 12,50 € · Restaurants », under the title of a docked editor. */
-function StepSummary({ steps }: { steps: React.ReactNode }) {
+function StepSummary({
+  steps,
+  replaced,
+}: {
+  steps: React.ReactNode
+  /** A control in the title's place (#1270) leaves no room under it. */
+  replaced: boolean
+}) {
   const summary = stepSummary(steps)
-  if (!summary) return null
+  if (!summary || replaced) return null
   return (
     <p className="text-muted-foreground -mt-3 truncate px-4 pb-2 text-[13px] leading-tight">
       {summary}

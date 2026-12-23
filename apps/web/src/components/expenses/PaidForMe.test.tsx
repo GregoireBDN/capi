@@ -113,7 +113,7 @@ describe('« Quelqu’un a payé pour moi » in the « + » flow (#1270)', () =>
     await user.click(await screen.findByRole('radio', { name: /Sam/ }))
     expect(screen.getByLabelText('Montant')).toHaveFocus()
     expect(
-      screen.getByRole('button', { name: 'Payé par Sam' }),
+      screen.getByRole('button', { name: 'Sam a payé, changer' }),
     ).toBeInTheDocument()
     // Always an expense: no sign to change.
     expect(
@@ -125,17 +125,20 @@ describe('« Quelqu’un a payé pour moi » in the « + » flow (#1270)', () =>
     await user.click(screen.getByRole('button', { name: /Je dois à Sam/ }))
     const mine = screen.getByRole('textbox', { name: 'Ma part' })
     expect(mine).toHaveValue('30')
-    await user.click(screen.getByRole('radio', { name: '3' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Une personne de plus' }),
+    )
     expect(mine).toHaveValue('20')
     await user.clear(mine)
     await user.type(mine, '70')
     expect(screen.getByText('plus que l’addition')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Valider' })).toBeDisabled()
     await user.click(screen.getByRole('button', { name: 'Retour aux options' }))
     await user.click(screen.getByRole('button', { name: 'Ajouter' }))
     expect(api.receivablesControllerCreateDebt).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: /Je dois à Sam/ }))
-    await user.click(screen.getByRole('radio', { name: '2' }))
-    await user.click(screen.getByRole('button', { name: 'Retour aux options' }))
+    await user.click(screen.getByRole('button', { name: 'Parts égales' }))
+    await user.click(screen.getByRole('button', { name: 'Valider' }))
     await user.click(screen.getByRole('button', { name: 'Ajouter' }))
 
     // The very row the panel wrote (#359), on none of the owner's accounts.
@@ -168,7 +171,7 @@ describe('« Quelqu’un a payé pour moi » in the « + » flow (#1270)', () =>
     open(PAID_BY_SAM)
     expect(await screen.findByLabelText('Montant')).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'Payé par Sam' }),
+      screen.getByRole('button', { name: 'Sam a payé, changer' }),
     ).toBeInTheDocument()
   })
 
@@ -177,7 +180,7 @@ describe('« Quelqu’un a payé pour moi » in the « + » flow (#1270)', () =>
     await fillIn(user)
     await user.type(screen.getByLabelText('Libellé'), 'Salle de sport')
     await user.click(screen.getByRole('button', { name: /Je dois à Sam/ }))
-    await user.click(screen.getByRole('radio', { name: /Chaque mois/ }))
+    await user.click(screen.getByRole('switch', { name: /Chaque mois/ }))
     const from = screen.getByRole('radiogroup', { name: 'À partir de' })
     await user.click(within(from).getAllByRole('radio')[1])
     await user.click(screen.getByRole('button', { name: 'Retour aux options' }))
