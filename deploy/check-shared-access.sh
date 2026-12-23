@@ -36,7 +36,7 @@ if ((${#open[@]} + ${#refused[@]} + ${#closed[@]} == 0)); then
   refused=(
     "https://capi-staging.$domain/"
     "https://$domain/"
-    "https://capi-previews.$domain/"
+    "https://apercus.$domain/"
     "https://capi-pr-1.$domain/"
   )
   closed=(22 80 3000 4000 5432)

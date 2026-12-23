@@ -14,7 +14,7 @@ A friend (#538, [ADR 0009](../adr/0009-several-users.md)) reaches Capi through *
 | `capi.<domain>` (production)            | yes                                                              | yes               |
 | `capi-staging.<domain>`                 | yes                                                              | 403               |
 | `capi-pr-<n>.<domain>` (previews)       | yes                                                              | 403               |
-| `capi-previews.<domain>` (panel)        | yes                                                              | 403               |
+| `apercus.<domain>` (previews panel)     | yes                                                              | 403               |
 | `<domain>` (portal) and every other app | yes                                                              | 403               |
 | SSH, any other port                     | per the policy                                                   | closed            |
 | `capi-mcp.<domain>` (public MCP host)   | Anthropic's ranges only, unchanged ([remote MCP](remote-mcp.md)) | same              |
