@@ -9,7 +9,7 @@ import {
 import type { BankConnectionDto, ImportDetailDto } from '#/api'
 import { formatShortDay } from '#/lib/period'
 import { consentLeft, feedsOf, readUntil } from './connection'
-import { BankTile, ConsentRing } from './parts'
+import { BankTile, ConsentDays } from './parts'
 import { renewConsent } from './queries'
 import { useBankPage, useBankUpdate } from './use-bank-update'
 
@@ -45,7 +45,14 @@ export function BankCard({
           </span>
           <LastRead connection={connection} today={today} />
         </span>
-        {left && <ConsentRing left={left} />}
+        {left && (
+          <span className="grid shrink-0 justify-items-end">
+            <ConsentDays left={left} />
+            <span className="text-muted-foreground text-xs">
+              {left.days > 1 ? 'restants' : 'restant'}
+            </span>
+          </span>
+        )}
         <ChevronRightIcon
           aria-hidden
           className="text-muted-foreground size-4 shrink-0 max-[359px]:hidden"

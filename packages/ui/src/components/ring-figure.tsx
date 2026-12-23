@@ -6,7 +6,7 @@ import { cn } from '../lib/utils'
  * TYPES
  * ========================================================================= */
 
-type RingTone = 'good' | 'bad' | 'warning' | 'neutral'
+type RingTone = 'good' | 'bad' | 'neutral'
 
 type RingFigureProps = Omit<React.ComponentProps<'div'>, 'children'> & {
   /** The share drawn, from 0 to 1 (clamped). */
@@ -15,17 +15,13 @@ type RingFigureProps = Omit<React.ComponentProps<'div'>, 'children'> & {
   label: React.ReactNode
   /** What the ring measures, for screen readers: « Taux d’épargne ». */
   name: string
-  /** Green, red, amber (soon over), or the primary colour. */
+  /** Green, red, or the primary colour. */
   tone?: RingTone
 }
 
 const TONE: Record<RingTone, { stroke: string; text: string }> = {
   good: { stroke: 'stroke-chart-delta-good', text: 'text-chart-delta-good' },
   bad: { stroke: 'stroke-chart-delta-bad', text: 'text-chart-delta-bad' },
-  warning: {
-    stroke: 'stroke-warning',
-    text: 'text-warning-foreground dark:text-warning',
-  },
   neutral: { stroke: 'stroke-primary', text: 'text-primary' },
 }
 

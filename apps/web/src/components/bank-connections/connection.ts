@@ -7,16 +7,12 @@ import type {
 import { currentDay } from '#/lib/calendar'
 import { DAY_MS } from '#/lib/durations'
 
-/** The longest consent a bank gives: a full ring. */
-const FULL_CONSENT_DAYS = 180
-/** From here on the ring is amber (#1315 warns on the same day). */
+/** From here on the days are amber (#1315 warns on the same day). */
 const SOON_DAYS = 7
 
 export interface ConsentLeft {
   /** Whole days before the bank asks again, 0 on the last one. */
   days: number
-  /** The ring's share, 0 to 1. */
-  share: number
   /** Its last day, `YYYY-MM-DD` in Europe/Paris. */
   until: string
   soon: boolean
@@ -35,7 +31,6 @@ export function consentLeft(
   )
   return {
     days,
-    share: Math.min(1, days / FULL_CONSENT_DAYS),
     until,
     soon: days <= SOON_DAYS,
   }

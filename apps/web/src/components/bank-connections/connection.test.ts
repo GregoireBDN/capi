@@ -43,11 +43,10 @@ describe('consentLeft', () => {
     expect(left).toMatchObject({ days: 7, until: '2026-12-30', soon: true })
   })
 
-  it('is not soon at 8 days, never over a full ring', () => {
+  it('is not soon at 8 days', () => {
     const at = (validUntil: string) =>
       consentLeft({ state: 'active', validUntil }, '2026-12-23')
     expect(at('2026-12-31T10:00:00Z')?.soon).toBe(false)
-    expect(at('2027-12-23T10:00:00Z')?.share).toBe(1)
   })
 
   it('is nothing once ended', () => {

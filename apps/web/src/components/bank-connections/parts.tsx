@@ -1,4 +1,4 @@
-import { cn, IconDisc, RingFigure } from '@capi/ui'
+import { cn, IconDisc } from '@capi/ui'
 import type { ConsentLeft } from './connection'
 
 /** The bank's initial on its tile. */
@@ -8,8 +8,11 @@ export function BankTile({ name }: { name: string }) {
   )
 }
 
-/** The days before the bank asks for the user's agreement again. */
-export function ConsentRing({
+/**
+ * The days before the bank asks for the user's agreement again, in words: the
+ * owner found them unreadable inside a ring (2026-12-23).
+ */
+export function ConsentDays({
   left,
   large = false,
 }: {
@@ -17,26 +20,14 @@ export function ConsentRing({
   large?: boolean
 }) {
   return (
-    <RingFigure
-      value={left.share}
-      name="Accord de la banque"
-      tone={left.soon ? 'warning' : 'neutral'}
-      className={large ? 'size-[128px]' : 'size-[64px]'}
-      label={
-        <span className="text-foreground grid justify-items-center leading-none">
-          <span className={large ? 'font-figure text-[46px]' : 'text-[17px]'}>
-            {left.days}
-          </span>
-          <span
-            className={cn(
-              'text-muted-foreground font-normal',
-              large ? 'text-[14px]' : 'text-[11px]',
-            )}
-          >
-            {left.days > 1 ? 'jours' : 'jour'}
-          </span>
-        </span>
-      }
-    />
+    <span
+      className={cn(
+        'shrink-0 whitespace-nowrap',
+        left.soon && 'text-warning-foreground dark:text-warning',
+        large ? 'font-figure text-[46px] leading-none' : 'font-semibold',
+      )}
+    >
+      {left.days} {left.days > 1 ? 'jours' : 'jour'}
+    </span>
   )
 }

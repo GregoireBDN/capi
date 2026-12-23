@@ -20,7 +20,7 @@ import {
 import { formatShortDay } from '#/lib/period'
 import { consentLeft, feedsOf, suggestFeeds } from './connection'
 import { FeedRows } from './FeedRows'
-import { ConsentRing } from './parts'
+import { ConsentDays } from './parts'
 import {
   bankErrorMessage,
   bankKeys,
@@ -139,8 +139,8 @@ function Settings({ connection, accounts, today, onClose }: BodyProps) {
     <>
       <FormSheetBody className="pt-1 pb-2">
         {left && (
-          <div className="flex flex-col items-center gap-2 py-1">
-            <ConsentRing left={left} large />
+          <div className="flex flex-col items-center gap-2 py-3">
+            <ConsentDays left={left} large />
             <p className="text-muted-foreground text-sm">
               jusqu’au {formatShortDay(left.until, today.slice(0, 4))}
             </p>
