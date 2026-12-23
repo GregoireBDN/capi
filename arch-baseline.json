@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1946, "lines": 280885 },
+  "sources": { "files": 1947, "lines": 280765 },
   "api": {
     "domains": 46,
     "mutualPairs": [],
@@ -355,7 +355,7 @@
       "apps/api/src/imports/history/history-import.ts": 544,
       "apps/api/src/investments/dto/snapshot.dto.ts": 517,
       "apps/api/src/crypto/cost-basis.service.ts": 592,
-      "apps/web/src/components/transactions/TransactionsPage.tsx": 464,
+      "apps/web/src/components/transactions/TransactionsPage.tsx": 451,
       "apps/web/src/components/shared-budget/SharedLineSheet.tsx": 415,
       "apps/web/src/components/crypto/HoldingEditor.tsx": 502,
       "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts": 556,
@@ -395,7 +395,7 @@
       "apps/web/src/lib/server-session.ts": 439,
       "apps/api/src/positions/dto/positions.dto.ts": 438,
       "apps/web/src/components/accounts/AddInvestmentSheet.tsx": 409,
-      "apps/web/src/components/transactions/use-transaction-actions.ts": 422,
+      "apps/web/src/components/transactions/use-transaction-actions.ts": 409,
       "packages/ui/src/components/button.tsx": 436,
       "apps/mcp/src/tools/investments.ts": 427,
       "apps/api/src/auth/auth.controller.ts": 422,
@@ -614,7 +614,7 @@
         "apps/web/src/components/transactions/edit-draft.ts editBody": [104],
         "apps/web/src/components/transactions/edit-draft.ts undoBody": [96],
         "apps/web/src/components/transactions/use-transaction-actions.ts useTransactionActions": [
-          326
+          315
         ],
         "apps/web/src/lib/pwa/service-worker-registration.ts registerServiceWorker": [
           88
@@ -1136,7 +1136,7 @@
           43
         ],
         "apps/web/src/components/transactions/TransactionsPage.tsx TransactionsPage": [
-          46
+          45
         ],
         "apps/web/src/components/transactions/changes.ts applyChanges": [19],
         "apps/web/src/components/transactions/edit-draft.ts editBody": [38],
@@ -1153,9 +1153,9 @@
     }
   },
   "duplication": {
-    "clones": 190,
-    "duplicatedLines": 2262,
-    "percentage": 0.81,
+    "clones": 189,
+    "duplicatedLines": 2252,
+    "percentage": 0.8,
     "list": [
       "packages/ui/src/components/sidebar-context.tsx:226-262 = packages/ui/src/components/sidebar.tsx:17-53 (37)",
       "apps/api/src/common/csv.ts:15-44 = apps/web/src/lib/csv.ts:12-41 (30)",
@@ -1282,7 +1282,6 @@
       "apps/api/src/recurring/prepaid-links.ts:83-92 = apps/api/src/recurring/prepaid-links.ts:194-203 (10)",
       "apps/api/src/spending/dto/spending.dto.ts:371-381 = apps/api/src/spending/dto/spending.dto.ts:401-410 (10)",
       "apps/mcp/src/http/client-ip.ts:132-141 = apps/web/src/lib/client-ip.ts:171-180 (10)",
-      "apps/web/src/components/accounts/LatestTransactions.tsx:127-136 = apps/web/src/components/transactions/TransactionsPage.tsx:453-462 (10)",
       "apps/web/src/components/budget/IncomeSuggestionsSheet.tsx:53-62 = apps/web/src/components/budget/SuggestionsSheet.tsx:44-53 (10)",
       "apps/web/src/components/crypto/HoldingsPanel.tsx:530-539 = apps/web/src/components/crypto/WalletHoldings.tsx:346-355 (10)",
       "apps/web/src/components/dates/calendar-days.ts:5-14 = packages/ui/src/lib/calendar-day.ts:34-43 (10)",
@@ -1940,5 +1939,5 @@
     }
   },
   "updatedOn": "2026-12-23",
-  "updatedAt": "c612e16"
+  "updatedAt": "7249681"
 }

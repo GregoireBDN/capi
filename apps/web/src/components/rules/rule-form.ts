@@ -41,6 +41,12 @@ export interface RuleForm {
   priority: number
 }
 
+/** What a new rule starts from: a correction's proposal (#1264). */
+export type RuleDraft = Pick<
+  RuleForm,
+  'matchType' | 'labelPattern' | 'categoryId'
+>
+
 export type FormErrors = Partial<
   Record<'labelPattern' | 'amount' | 'categoryId', string>
 >
