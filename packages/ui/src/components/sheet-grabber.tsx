@@ -231,10 +231,10 @@ function SheetGrabber({ label = 'Fermer' }: { label?: string }) {
         aria-label={label}
         className={cn(
           // Over the top of the sheet, out of its flow: the bar or header
-          // under it keeps its room (`pt-[33px]`).
-          'absolute inset-x-0 top-0 z-20 mx-auto flex h-[30px] w-[96px] justify-center pt-[10px]',
+          // under it keeps its room (`pt-[33px]`). 44px of its own, all
+          // inside: the sheet clips what a `touch-hitbox` adds above it.
+          'absolute inset-x-0 top-0 z-20 mx-auto flex h-[44px] w-[96px] justify-center pt-[10px]',
           'cursor-grab touch-none outline-none select-none active:cursor-grabbing',
-          'touch-hitbox',
           'focus-visible:[&>span]:ring-ring/50 focus-visible:[&>span]:ring-[3px]',
         )}
       >

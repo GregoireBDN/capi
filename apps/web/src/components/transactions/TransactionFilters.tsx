@@ -7,29 +7,22 @@ import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-  Switch,
 } from '@capi/ui'
 import {
-  ArrowDownUpIcon,
   ChevronRightIcon,
   SearchIcon,
   SlidersHorizontalIcon,
   ZapIcon,
   XIcon,
 } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { AccountDto, CategoryDto, TransactionKind } from '#/api/types.gen'
-import { FiltersSheet } from '#/components/month'
 import { plural } from '#/lib/plural'
-import {
-  FilterBadge,
-  FilterOptionsList,
-  filterValue,
-  LIST_FILTERS,
-} from './filter-options'
+import { FilterOptionsList, filterValue, LIST_FILTERS } from './filter-options'
 import type { ListFilter } from './filter-options'
+import { FiltersPanel } from './FiltersPanel'
+import type { PanelList, SetSearchParam } from './FiltersPanel'
 import { chipFilterCount, compactSearch } from './search'
-import { SortSelect } from './SortSelect'
 import { ALL_MONTHS } from '#/components/shared'
 import type { TransactionsSearch } from './search'
 import { useContainerNarrow } from './use-container-narrow'
@@ -126,111 +119,6 @@ function ReviewButton({
   )
 }
 
-/** The phone's « Filtres » page: « Exceptionnelles », then a row per list. */
-function SheetFilters({
-  search,
-  set,
-  accounts,
-  categories,
-  onOpenList,
-  onClear,
-}: {
-  search: TransactionsSearch
-  set: Setter
-  accounts: readonly AccountDto[]
-  categories: readonly CategoryDto[]
-  onOpenList: (filter: ListFilter) => void
-  onClear: () => void
-}) {
-  const oneOffId = useId()
-  const sortId = useId()
-  return (
-    <>
-      <div className="space-y-1">
-        <div className="flex min-h-[56px] items-center gap-3 px-4">
-          <FilterBadge icon={ZapIcon} />
-          <label htmlFor={oneOffId} className="flex-1 text-[16px]">
-            Exceptionnelles
-          </label>
-          <Switch
-            id={oneOffId}
-            checked={search.oneOff === true}
-            onCheckedChange={(on) => set('oneOff', on || undefined)}
-          />
-        </div>
-        {LISTS.map((filter) => {
-          const meta = LIST_FILTERS[filter]
-          const chosen = filterValue(
-            filter,
-            search[filter],
-            accounts,
-            categories,
-            'md',
-          )
-          return (
-            <button
-              key={filter}
-              type="button"
-              onClick={() => onOpenList(filter)}
-              className="hover:bg-muted/50 focus-visible:ring-ring/50 flex min-h-[60px] w-full items-center gap-3 px-4 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
-            >
-              {chosen?.icon ?? <FilterBadge icon={meta.icon} />}
-              <span className="min-w-0 flex-1">
-                <span className="text-muted-foreground block text-[13px]">
-                  {meta.label}
-                </span>
-                <span
-                  className={cn(
-                    'block truncate text-[16px]',
-                    chosen && 'font-semibold',
-                  )}
-                >
-                  {chosen?.label ?? meta.all}
-                </span>
-              </span>
-              <ChevronRightIcon
-                aria-hidden
-                className="text-muted-foreground size-[18px] shrink-0"
-              />
-            </button>
-          )
-        })}
-        {/* The order, here on a phone (Opérations in E, 2026-12-15): the
-            list starts with its days. */}
-        <div className="flex min-h-[56px] items-center gap-3 px-4">
-          <FilterBadge icon={ArrowDownUpIcon} />
-          <label htmlFor={sortId} className="flex-1 text-[16px]">
-            Tri
-          </label>
-          <SortSelect
-            id={sortId}
-            value={search.sort}
-            onChange={(next) => set('sort', next)}
-            className="w-auto"
-          />
-        </div>
-      </div>
-      {chipFilterCount(search) > 0 && (
-        <div className="p-4">
-          <Button
-            variant="secondary"
-            outline
-            className="w-full"
-            onClick={onClear}
-          >
-            Effacer les filtres
-          </Button>
-        </div>
-      )}
-    </>
-  )
-}
-
-type Setter = <TKey extends keyof TransactionsSearch>(
-  key: TKey,
-  value: TransactionsSearch[TKey] | undefined,
-) => void
-
 /**
  * The filters of Opérations (#406, the owner's « 1a », phones « 1a·A »):
  * the month in the app's frame (the shared navigator,
@@ -239,10 +127,11 @@ type Setter = <TKey extends keyof TransactionsSearch>(
  * filters follow as controls of the same family (44px, the search's corners
  * and background): « Compte Tous ⌄ », tinted with the value's colour once
  * set, « Exceptionnelles » with its check box, « Effacer ». On a phone
- * « Filtres » sits inside the search and opens a page with every filter;
+ * « Filtres » sits inside the search and opens a half-height sheet with every
+ * filter (`FiltersPanel`, #1262);
  * the filters set show under the search as the computer's controls, each
  * on a row of its own at the full width, × clearing it and a tap opening
- * its list on that page. They only read and write the URL search params.
+ * its list in that sheet. They only read and write the URL search params.
  */
 export function TransactionFilters({
   search,
@@ -256,7 +145,7 @@ export function TransactionFilters({
   latest.current = { search, onSearchChange }
   const [openList, setOpenList] = useState<ListFilter | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
-  const [sheetList, setSheetList] = useState<ListFilter | null>(null)
+  const [sheetList, setSheetList] = useState<PanelList | null>(null)
   const toolbarRef = useRef<HTMLDivElement>(null)
   const narrow = useContainerNarrow(toolbarRef, WIDE_TOOLBAR_PX)
 
@@ -276,7 +165,7 @@ export function TransactionFilters({
     return () => clearTimeout(timer)
   }, [text])
 
-  const set: Setter = (key, value) =>
+  const set: SetSearchParam = (key, value) =>
     onSearchChange(compactSearch({ ...search, [key]: value || undefined }))
 
   const count = chipFilterCount(search)
@@ -297,7 +186,7 @@ export function TransactionFilters({
   // narrow, so the controls of a computer are never there twice).
   const phoneRows = narrow && count > 0
 
-  const openSheet = (list: ListFilter | null = null) => {
+  const openSheet = (list: PanelList | null = null) => {
     setSheetList(list)
     setSheetOpen(true)
   }
@@ -329,7 +218,12 @@ export function TransactionFilters({
             />
             {/* Phones: « Filtres » inside the search, its word from 330px
                 of toolbar (#406, the owner's 1a·A). */}
-            <InputGroupAddon align="inline-end" className="@[672px]:hidden">
+            {/* 4px from the bar on its three sides, corners concentric with
+                its own (#1262: it stuck out of the bar's end). */}
+            <InputGroupAddon
+              align="inline-end"
+              className="pr-[4px] has-[>button]:mr-0 @[672px]:hidden"
+            >
               <button
                 type="button"
                 aria-label={
@@ -338,7 +232,7 @@ export function TransactionFilters({
                     : 'Filtres'
                 }
                 onClick={() => openSheet()}
-                className="text-foreground bg-glass-fill hover:bg-foreground/10 focus-visible:ring-ring/50 pointer-coarse:touch-hitbox relative -mr-1 flex h-[36px] items-center gap-1.5 rounded-full px-3 text-[15px] font-medium outline-none focus-visible:ring-[3px]"
+                className="text-foreground bg-glass-fill hover:bg-foreground/10 focus-visible:ring-ring/50 pointer-coarse:touch-hitbox relative flex h-[36px] min-w-[36px] items-center justify-center gap-1.5 rounded-[calc(var(--radius-control)-4px)] px-[9px] text-[15px] font-medium outline-none focus-visible:ring-[3px]"
               >
                 <SlidersHorizontalIcon aria-hidden className="size-[18px]" />
                 <span
@@ -471,39 +365,17 @@ export function TransactionFilters({
           </div>
         )}
       </div>
-      <FiltersSheet
+      <FiltersPanel
         open={sheetOpen}
         onOpenChange={setSheetOpen}
-        title={sheetList ? LIST_FILTERS[sheetList].label : 'Filtres'}
-        description={
-          sheetList
-            ? `Filtrer par ${LIST_FILTERS[sheetList].label.toLowerCase()}`
-            : 'Filtres des opérations'
-        }
-        onBack={sheetList ? () => setSheetList(null) : undefined}
-      >
-        {sheetList ? (
-          <FilterOptionsList
-            filter={sheetList}
-            value={search[sheetList] || undefined}
-            accounts={accounts}
-            categories={categories}
-            onPick={(value) => {
-              set(sheetList, value as TransactionKind | undefined)
-              setSheetList(null)
-            }}
-          />
-        ) : (
-          <SheetFilters
-            search={search}
-            set={set}
-            accounts={accounts}
-            categories={categories}
-            onOpenList={setSheetList}
-            onClear={clear}
-          />
-        )}
-      </FiltersSheet>
+        list={sheetList}
+        onListChange={setSheetList}
+        search={search}
+        set={set}
+        accounts={accounts}
+        categories={categories}
+        onClear={clear}
+      />
     </>
   )
 }

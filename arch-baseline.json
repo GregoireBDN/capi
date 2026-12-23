@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1872, "lines": 276051 },
+  "sources": { "files": 1873, "lines": 276151 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -366,7 +366,6 @@
       "apps/api/src/integrity/integrity.service.ts": 542,
       "apps/web/src/components/subscriptions/AddSubscriptionSheet.tsx": 478,
       "apps/api/src/documents/documents.service.ts": 533,
-      "apps/web/src/components/transactions/TransactionFilters.tsx": 509,
       "apps/web/src/components/payslips/PayslipEditor.tsx": 491,
       "apps/web/src/components/categories/CategoryPicker.tsx": 423,
       "apps/web/src/components/crypto/CryptoSourceFields.tsx": 481,
@@ -947,7 +946,7 @@
       }
     },
     "complex": {
-      "count": 125,
+      "count": 124,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1168,9 +1167,6 @@
         ],
         "apps/web/src/components/subscriptions/SubscriptionsPage.tsx SubscriptionsPage": [
           20
-        ],
-        "apps/web/src/components/transactions/TransactionFilters.tsx TransactionFilters": [
-          17
         ],
         "apps/web/src/components/transactions/TransactionRow.tsx TransactionRow": [
           43
@@ -1981,5 +1977,5 @@
     }
   },
   "updatedOn": "2026-12-23",
-  "updatedAt": "bfb3ab9"
+  "updatedAt": "eb2027e"
 }
