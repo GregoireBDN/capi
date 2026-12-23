@@ -118,6 +118,19 @@ export function SheetScroll({ className, ...props }: ComponentProps<'div'>) {
   )
 }
 
+/** The one big key of a panel's bottom. */
+export const FORM_SHEET_KEY =
+  'h-[52px] w-full rounded-full text-[17px] font-semibold [&_svg]:size-[20px]'
+
+/** A panel's bottom, under what scrolls, above the keyboard while typing. */
+export function FormSheetFooter({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex shrink-0 flex-col gap-1 px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] group-data-keyboard-open/sheet:pb-2">
+      {children}
+    </div>
+  )
+}
+
 /** The key under « Enregistrer »: always an icon and a word. */
 export interface FormSheetSecondKey {
   icon: LucideIcon
@@ -150,12 +163,12 @@ export function FormSheetSave({
   const MainIcon = adding ? PlusIcon : CheckIcon
   const seconds = second ? [second].flat() : []
   return (
-    <div className="flex shrink-0 flex-col gap-1 px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] group-data-keyboard-open/sheet:pb-2">
+    <FormSheetFooter>
       <Button
         type="submit"
         disabled={disabled}
         loading={loading}
-        className="h-[52px] w-full rounded-full text-[17px] font-semibold [&_svg]:size-[20px]"
+        className={FORM_SHEET_KEY}
       >
         {!loading && <MainIcon aria-hidden strokeWidth={2.6} />}
         {adding ? 'Ajouter' : 'Enregistrer'}
@@ -179,6 +192,6 @@ export function FormSheetSave({
           ))}
         </div>
       )}
-    </div>
+    </FormSheetFooter>
   )
 }

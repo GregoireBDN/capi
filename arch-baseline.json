@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1880, "lines": 276357 },
+  "sources": { "files": 1883, "lines": 276568 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -255,11 +255,11 @@
       "settings": { "in": 6, "out": 1 },
       "shared": { "in": 33, "out": 0 },
       "shared-budget": { "in": 3, "out": 7 },
-      "sheets": { "in": 25, "out": 1 },
+      "sheets": { "in": 26, "out": 1 },
       "spending": { "in": 1, "out": 0 },
       "subscriptions": { "in": 8, "out": 8 },
       "todos": { "in": 1, "out": 3 },
-      "transactions": { "in": 7, "out": 10 },
+      "transactions": { "in": 7, "out": 11 },
       "vivid-row": { "in": 3, "out": 0 },
       "welcome": { "in": 0, "out": 1 },
       "year-ahead": { "in": 0, "out": 6 },
@@ -302,7 +302,7 @@
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 568,
       "apps/api/src/recurring/recurring.service.ts": 429,
-      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 581,
+      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 576,
       "packages/ui/src/components/sidebar.tsx": 590,
       "apps/api/src/imports/imports.service.ts": 568,
       "apps/api/src/owed/linked/linked.service.ts": 600,
@@ -412,7 +412,7 @@
   },
   "functions": {
     "long": {
-      "count": 104,
+      "count": 103,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           174
@@ -592,7 +592,7 @@
           506
         ],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
-          489
+          484
         ],
         "apps/web/src/components/import/ProfileMappingForm.tsx ProfileMappingForm": [
           352
@@ -601,7 +601,6 @@
         "apps/web/src/components/owed/ReceivableSheet.tsx ReceivableContent": [
           348
         ],
-        "apps/web/src/components/owed/RepaymentScreen.tsx RepaymentForm": [321],
         "apps/web/src/components/payslips/PayslipEditor.tsx PayslipEditor": [
           418
         ],
@@ -941,7 +940,7 @@
       }
     },
     "complex": {
-      "count": 121,
+      "count": 120,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1134,7 +1133,6 @@
         "apps/web/src/components/owed/ReceivableSheet.tsx ReceivableContent": [
           34
         ],
-        "apps/web/src/components/owed/RepaymentScreen.tsx RepaymentForm": [19],
         "apps/web/src/components/owed/queries.ts owedErrorMessage": [22],
         "apps/web/src/components/payslips/PayslipEditor.tsx PayslipEditor": [
           44
@@ -1240,7 +1238,7 @@
       "apps/web/src/components/access/AccessDetailSheet.tsx:80-93 = apps/web/src/components/payslips/PayslipSheet.tsx:84-96 (13)",
       "apps/web/src/components/accounts/AccountList.tsx:125-137 = apps/web/src/components/accounts/AccountList.tsx:159-171 (13)",
       "apps/web/src/components/budget/IncomeSuggestionsSheet.tsx:90-102 = apps/web/src/components/budget/SuggestionsSheet.tsx:86-98 (13)",
-      "apps/web/src/components/owed/AdvanceSuggestion.tsx:79-91 = apps/web/src/components/owed/RepaymentSuggestions.tsx:89-101 (13)",
+      "apps/web/src/components/owed/AdvanceSuggestion.tsx:79-91 = apps/web/src/components/owed/RepaymentSuggestions.tsx:91-103 (13)",
       "apps/web/src/components/owed/LinkedClaim.tsx:199-211 = apps/web/src/components/owed/PendingClaim.tsx:295-307 (13)",
       "apps/web/src/components/payslips/PayslipSheet.tsx:383-395 = apps/web/src/components/payslips/SalaryCalendar.tsx:231-243 (13)",
       "apps/web/src/components/shared-budget/SharedBudgetSection.tsx:297-308 = apps/web/src/components/shared-budget/SharedLineForm.tsx:166-178 (13)",
@@ -1963,5 +1961,5 @@
     }
   },
   "updatedOn": "2026-12-23",
-  "updatedAt": "e312f95"
+  "updatedAt": "797a4ba"
 }
