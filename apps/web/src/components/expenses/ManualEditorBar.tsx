@@ -169,7 +169,7 @@ export function ManualEditorBar<TDetour extends string>({
   return (
     <ManualStepsBar
       stepRef={bar.stepRef}
-      title={sheetTitle(kind, { editing, bank })}
+      title={sheetTitle(kind, { editing: view.pending !== undefined, bank })}
       titleControl={kindSwitch}
       step={shownStep}
       shownSteps={shownSteps}
@@ -192,7 +192,7 @@ export function ManualEditorBar<TDetour extends string>({
       }
       action={{
         saves,
-        editing,
+        editing: view.pending !== undefined,
         loading: saves && view.save.loading,
         disabled: saves ? view.save.disabled : nextDisabled,
         waiting,

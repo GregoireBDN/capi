@@ -107,3 +107,13 @@ export function groupByDay(items: readonly TransactionDto[]): DayGroup[] {
   }
   return groups
 }
+
+/** A change that takes a transaction out of « À revoir » (#322). */
+export function leavesReview(
+  changes: TransactionChanges | BulkChanges,
+): boolean {
+  return (
+    changes.needsReview === false ||
+    (changes.categoryId != null && changes.needsReview === undefined)
+  )
+}

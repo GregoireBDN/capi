@@ -49,7 +49,7 @@ export interface ManualAdd {
 }
 
 /** What was added: the row shown, and every row the undo deletes. */
-interface ManualAdded {
+export interface ManualAdded {
   saved: TransactionDto
   sides: string[]
 }
@@ -126,14 +126,21 @@ async function addPaidByOther(
   return { saved: created, sides: [created.id] }
 }
 
-/** Adds what the sheet holds. */
-export async function addManual(add: ManualAdd): Promise<ManualAdded> {
+/**
+ * Adds what the sheet holds. `key` names a plain addition, so that sent
+ * again (its answer lost) it is written once (#1294).
+ */
+export async function addManual(
+  add: ManualAdd,
+  key?: string,
+): Promise<ManualAdded> {
   if (add.paidBy) return addPaidByOther(add, add.paidBy)
   if (add.transferTo) return addTransfer(add, add.transferTo)
   const created = await createManualExpense({
     ...commonBody(add),
     direction: add.direction,
     accountId: add.accountId,
+    key,
   })
   // Shared: who owes the owner what, on the expense just made.
   if (add.share) {
