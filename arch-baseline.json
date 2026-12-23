@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1900, "lines": 278197 },
+  "sources": { "files": 1919, "lines": 279312 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -198,7 +198,7 @@
     ]
   },
   "web": {
-    "domains": 63,
+    "domains": 64,
     "mutualPairs": [],
     "kernelPairs": [],
     "fan": {
@@ -208,23 +208,23 @@
       "accounts": { "in": 3, "out": 17 },
       "admin-users": { "in": 0, "out": 4 },
       "amount": { "in": 19, "out": 0 },
-      "app-nav": { "in": 0, "out": 7 },
-      "app-shell": { "in": 30, "out": 1 },
+      "app-nav": { "in": 1, "out": 7 },
+      "app-shell": { "in": 31, "out": 1 },
       "auth": { "in": 14, "out": 4 },
-      "brand": { "in": 2, "out": 0 },
+      "brand": { "in": 3, "out": 0 },
       "budget": { "in": 5, "out": 11 },
       "capture": { "in": 0, "out": 9 },
-      "categories": { "in": 13, "out": 4 },
+      "categories": { "in": 14, "out": 4 },
       "crypto": { "in": 3, "out": 10 },
-      "dashboard": { "in": 3, "out": 15 },
+      "dashboard": { "in": 5, "out": 15 },
       "data-export": { "in": 0, "out": 2 },
       "data-key": { "in": 2, "out": 2 },
       "dates": { "in": 6, "out": 0 },
       "documents": { "in": 5, "out": 7 },
       "drive": { "in": 3, "out": 1 },
       "envelopes": { "in": 9, "out": 6 },
-      "errors": { "in": 20, "out": 0 },
-      "expenses": { "in": 5, "out": 9 },
+      "errors": { "in": 21, "out": 0 },
+      "expenses": { "in": 6, "out": 9 },
       "forecast": { "in": 1, "out": 7 },
       "fuel": { "in": 1, "out": 3 },
       "import": { "in": 2, "out": 11 },
@@ -237,7 +237,8 @@
       "net-worth": { "in": 0, "out": 7 },
       "notifications": { "in": 0, "out": 4 },
       "oauth": { "in": 1, "out": 1 },
-      "offline": { "in": 0, "out": 4 },
+      "offline": { "in": 1, "out": 5 },
+      "offline-page": { "in": 0, "out": 10 },
       "oidc": { "in": 1, "out": 1 },
       "owed": { "in": 6, "out": 7 },
       "passkeys": { "in": 3, "out": 1 },
@@ -254,13 +255,13 @@
       "security": { "in": 0, "out": 12 },
       "sessions": { "in": 1, "out": 1 },
       "settings": { "in": 6, "out": 1 },
-      "shared": { "in": 34, "out": 0 },
+      "shared": { "in": 35, "out": 0 },
       "shared-budget": { "in": 3, "out": 7 },
       "sheets": { "in": 26, "out": 1 },
       "spending": { "in": 1, "out": 0 },
       "subscriptions": { "in": 8, "out": 8 },
       "todos": { "in": 1, "out": 3 },
-      "transactions": { "in": 8, "out": 11 },
+      "transactions": { "in": 9, "out": 11 },
       "vivid-row": { "in": 3, "out": 0 },
       "welcome": { "in": 0, "out": 1 },
       "year-ahead": { "in": 0, "out": 6 },
@@ -1125,7 +1126,7 @@
         ],
         "apps/web/src/components/import/errors.ts uploadErrorMessage": [29],
         "apps/web/src/components/month-close/MonthClosePage.tsx MonthClosePage": [
-          20
+          17
         ],
         "apps/web/src/components/owed/PaidForMeSheet.tsx PaidForMeForm": [41],
         "apps/web/src/components/owed/ReceivableSheet.tsx ForgiveForm": [17],
@@ -1174,7 +1175,7 @@
   "duplication": {
     "clones": 190,
     "duplicatedLines": 2270,
-    "percentage": 0.82,
+    "percentage": 0.81,
     "list": [
       "packages/ui/src/components/sidebar-context.tsx:226-262 = packages/ui/src/components/sidebar.tsx:17-53 (37)",
       "apps/api/src/common/csv.ts:15-44 = apps/web/src/lib/csv.ts:12-41 (30)",
@@ -1960,5 +1961,5 @@
     }
   },
   "updatedOn": "2026-12-23",
-  "updatedAt": "f7c57e8"
+  "updatedAt": "74e1362"
 }

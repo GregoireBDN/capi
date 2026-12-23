@@ -22,7 +22,11 @@ const api = vi.hoisted(() => ({
   coverageControllerCoverage: vi.fn(),
 }))
 const toast = vi.hoisted(() =>
-  Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
+  Object.assign(vi.fn(), {
+    success: vi.fn(),
+    error: vi.fn(),
+    dismiss: vi.fn(),
+  }),
 )
 
 vi.mock('#/api', () => api)
@@ -513,24 +517,141 @@ describe('MonthClosePage', () => {
     )
   })
 
-  it('saves the notes from their sheet', async () => {
-    const user = userEvent.setup()
-    api.monthCloseControllerUpdate.mockImplementation(
-      ({ body }: { body: Partial<MonthCloseDto> }) => ok(review({ ...body })),
-    )
-    renderPage()
+  describe('the note, typed on the page (#1283)', () => {
+    const field = () => screen.findByRole('textbox', { name: 'Note du mois' })
+    const saves = () =>
+      api.monthCloseControllerUpdate.mockImplementation(
+        ({ body }: { body: Partial<MonthCloseDto> }) => ok(review({ ...body })),
+      )
+    const fails = () =>
+      api.monthCloseControllerUpdate.mockImplementation(() =>
+        Promise.resolve({
+          data: undefined,
+          error: {},
+          response: { ok: false, status: 500 },
+        }),
+      )
 
-    await user.click(
-      await screen.findByRole('button', { name: 'Note du mois' }),
-    )
-    await user.type(
-      await screen.findByLabelText('Note du mois', { selector: 'textarea' }),
-      '  Mois calme.  ',
-    )
-    await user.tab()
-    expect(api.monthCloseControllerUpdate).toHaveBeenLastCalledWith(
-      expect.objectContaining({ body: { notes: 'Mois calme.' } }),
-    )
+    it('saves when the field is left, without a panel', async () => {
+      const user = userEvent.setup()
+      saves()
+      renderPage()
+
+      await user.type(await field(), '  Mois calme.  ')
+      await user.tab()
+      expect(await screen.findByText('Enregistrée')).toBeInTheDocument()
+      expect(api.monthCloseControllerUpdate).toHaveBeenCalledTimes(1)
+      expect(api.monthCloseControllerUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({ body: { notes: 'Mois calme.' } }),
+      )
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(await field()).toHaveValue('Mois calme.')
+    })
+
+    it('saves by itself while typing, keeping the space just typed', async () => {
+      const user = userEvent.setup()
+      saves()
+      renderPage()
+
+      await user.type(await field(), 'Mois ')
+      expect(
+        await screen.findByText('Enregistrée', {}, { timeout: 3_000 }),
+      ).toBeInTheDocument()
+      expect(await field()).toHaveValue('Mois ')
+      await user.type(await field(), 'calme')
+      expect(await field()).toHaveValue('Mois calme')
+    })
+
+    it('says a failed save, keeps the text and tries again', async () => {
+      const user = userEvent.setup()
+      fails()
+      renderPage()
+
+      await user.type(await field(), 'Mois calme.')
+      await user.tab()
+      const retry = await screen.findByRole('button', { name: 'Réessayer' })
+      expect(toast.error).toHaveBeenCalledWith(
+        'Note du mois pas enregistrée',
+        expect.anything(),
+      )
+      expect(await field()).toHaveValue('Mois calme.')
+
+      saves()
+      await user.click(retry)
+      expect(await screen.findByText('Enregistrée')).toBeInTheDocument()
+    })
+
+    it('finds the text again after leaving the page on a failed save', async () => {
+      const user = userEvent.setup()
+      fails()
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      })
+      const page = () =>
+        render(
+          <QueryClientProvider client={queryClient}>
+            <ModulesProvider value={[]}>
+              <MonthClosePage month="2026-10" onMonthChange={vi.fn()} />
+            </ModulesProvider>
+          </QueryClientProvider>,
+        )
+      const { unmount } = page()
+      await user.type(await field(), 'Mois calme.')
+      unmount()
+      await waitFor(() => expect(toast.error).toHaveBeenCalled())
+
+      page()
+      expect(await field()).toHaveValue('Mois calme.')
+      expect(
+        screen.getByRole('button', { name: 'Réessayer' }),
+      ).toBeInTheDocument()
+    })
+
+    it('saves the note before the close tapped straight from the field', async () => {
+      const user = userEvent.setup()
+      const done = review({
+        steps: review().steps.map((s) => ({ ...s, done: s.key !== 'close' })),
+      })
+      api.monthCloseControllerGet.mockImplementation(() => ok(done))
+      let landed = false
+      api.monthCloseControllerUpdate.mockImplementation(
+        async ({ body }: { body: Partial<MonthCloseDto> }) => {
+          await new Promise((resolve) => setTimeout(resolve, 50))
+          landed = true
+          return ok({ ...done, ...body })
+        },
+      )
+      api.monthCloseControllerClose.mockImplementation(
+        ({ body }: { body: Partial<MonthCloseDto> }) => {
+          expect(landed).toBe(true)
+          return ok(
+            review({
+              ...body,
+              status: 'closed',
+              closedAt: '2026-11-05T10:00:00.000Z',
+            }),
+          )
+        },
+      )
+      renderPage()
+
+      await user.type(await field(), 'Mois calme.')
+      await user.click(
+        await screen.findByRole('button', { name: 'Clôturer octobre' }),
+      )
+      expect(
+        await screen.findByRole('button', { name: 'Rouvrir' }),
+      ).toBeInTheDocument()
+      expect(api.monthCloseControllerClose).toHaveBeenCalledWith(
+        expect.objectContaining({ body: { notes: 'Mois calme.' } }),
+      )
+      // The frozen note is read, not typed.
+      expect(screen.getByRole('region', { name: 'Note' })).toHaveTextContent(
+        'Mois calme.',
+      )
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+      expect(api.monthCloseControllerUpdate).toHaveBeenCalledTimes(1)
+    })
   })
 
   it('confirms a close with steps left, then shows the frozen month', async () => {
