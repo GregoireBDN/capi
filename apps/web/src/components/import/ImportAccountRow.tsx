@@ -5,7 +5,7 @@ import { currentDay } from '#/lib/calendar'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
 import { formatShortDay } from './format'
 import { coverageMonths } from './import-coverage'
-import { MonthStrip, missingMonths } from './MonthStrip'
+import { ImportedMonths, missingMonths } from './ImportedMonths'
 
 function lastDay(item: ImportSummaryDto, thisYear: string): string {
   return formatShortDay(
@@ -22,7 +22,7 @@ interface AccountCardProps {
 }
 
 /**
- * One account of the list (#540; « A · Mois écrits », 2026-12-18):
+ * One account of the list (#540, #1272):
  * icon, name, the months missing or ✓ and the day of the last
  * import (an hourglass while one waits), its 12 months as a calendar; the
  * row opens its imports.
@@ -56,7 +56,7 @@ export function ImportAccountCard({
         }
         onClick={onOpen}
       />
-      <MonthStrip months={months} />
+      <ImportedMonths months={months} />
     </Card>
   )
 }

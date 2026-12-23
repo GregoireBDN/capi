@@ -21,7 +21,7 @@ import { currentDay } from '#/lib/calendar'
 import { importKeys, importsQuery, unwrap } from './api'
 import { genericErrorMessage } from './errors'
 import { formatShortPeriod, plural, undoDescription } from './format'
-import { AccountMonths } from './MonthStrip'
+import { AccountMonths } from './ImportedMonths'
 
 import {
   AccountHeader,

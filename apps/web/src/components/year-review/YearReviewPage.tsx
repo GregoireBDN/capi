@@ -13,7 +13,7 @@ import { GapBars, SectionTitle } from '#/components/shared'
 import { LoadError } from '#/components/errors'
 import { yearReviewQuery } from './queries'
 import { Increase, Tiles } from './YearCards'
-import { MonthGrid } from './MonthGrid'
+import { SavedByMonth } from './SavedByMonth'
 
 export interface YearReviewPageProps {
   /** The year asked for; the API's default year when absent. */
@@ -146,7 +146,7 @@ function MonthBars({ data }: { data: YearReviewDto }) {
   return (
     <section className="min-w-0 space-y-1.5">
       <SectionTitle title="Mois par mois" />
-      <MonthGrid months={data.months} />
+      <SavedByMonth months={data.months} />
     </section>
   )
 }
