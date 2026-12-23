@@ -6,6 +6,7 @@ import {
   getTableColumns,
   inArray,
   isNotNull,
+  isNull,
   type SQL,
   sql,
 } from 'drizzle-orm'
@@ -17,6 +18,7 @@ import {
   recurringItemsTable,
   transactionsTable,
 } from '#/database/schema'
+import { isJobWithoutText } from '#/common/encryption/user-text'
 import { recurringShareOf } from '#/common/shares'
 import {
   accountHorizons,
@@ -111,48 +113,115 @@ export async function readItems(
 }
 
 /**
+ * The items a list shows. A job reads no label of a moved user (#749): it
+ * gets them as the last detection left them, without their names (#1373).
+ */
+export function listItems(
+  executor: Executor,
+  where: SQL | undefined,
+  today: string,
+): Promise<RecurringItemDto[]> {
+  return isJobWithoutText()
+    ? readStoredItems(executor, where, today)
+    : readItems(executor, where, today)
+}
+
+/**
  * Items as their last detection left them, without reading a label, a
  * note or a name under the user's key (#749): for a job, which runs
- * without the key. Enough to create expected charges (the next date, the
- * amount, the account, the name and the category), not to show them.
+ * without the key. Their series are not grouped again (that reads labels):
+ * the stored amount and dates stand, so a series has no price history; a
+ * prepaid plan has its payments. Enough to create expected charges and to
+ * tell an alert (#1373: the dates, the amount, the account and the
+ * category), not to show them.
  */
 export async function readStoredItems(
   executor: Executor,
   where: SQL | undefined,
   today: string,
-): Promise<BaseItemDto[]> {
+): Promise<RecurringItemDto[]> {
   /* eslint-disable @typescript-eslint/no-unused-vars */
-  const { notes, name, merchantKey, ...columns } =
+  const { notes, name, merchantKey, icon, ...columns } =
     getTableColumns(recurringItemsTable)
   /* eslint-enable @typescript-eslint/no-unused-vars */
-  const rows = await executor
-    .select({ item: columns, accountName: accountsTable.name })
+  const stored = await executor
+    .select({
+      item: columns,
+      accountName: accountsTable.name,
+      categorySlug: categoriesTable.slug,
+      categoryName: categoriesTable.name,
+      categoryColor: categoriesTable.color,
+      categoryIcon: categoriesTable.icon,
+    })
     .from(recurringItemsTable)
     .innerJoin(
       accountsTable,
       eq(accountsTable.id, recurringItemsTable.accountId),
     )
+    .leftJoin(
+      categoriesTable,
+      eq(categoriesTable.id, recurringItemsTable.categoryId),
+    )
     .where(where)
-  return rows.map((row) =>
-    itemDto({
-      row: {
-        // Under the user's key (#839): the expected charges take the
-        // copies of the name instead.
-        item: { ...row.item, notes: null, name: '', merchantKey: '' },
-        accountName: row.accountName,
-        shareContactName: null,
-        categorySlug: null,
-        categoryName: null,
-        categoryColor: null,
-        categoryIcon: null,
-        cancellationProofId: null,
-      },
-      payments: [],
-      group: undefined,
-      asOf: today,
-      today,
-    }),
+  if (stored.length === 0) return []
+  const horizons = await storedHorizons(
+    executor,
+    [...new Set(stored.map((row) => row.item.accountId))],
+    today,
   )
+  const payments = await prepaidPayments(
+    executor,
+    stored
+      .filter((row) => row.item.termMonths !== null)
+      .map((row) => row.item.id),
+  )
+  return stored.map((storedRow) => {
+    const row: ItemRow = {
+      ...storedRow,
+      // Under the user's key (#839): the expected charges take the copies
+      // of the name instead.
+      item: {
+        ...storedRow.item,
+        notes: null,
+        name: '',
+        merchantKey: '',
+        icon: null,
+      },
+      shareContactName: null,
+      cancellationProofId: null,
+    }
+    const dto = itemDto({
+      row,
+      payments: payments.get(row.item.id) ?? [],
+      group: undefined,
+      asOf: horizons.get(row.item.accountId) ?? today,
+      today,
+    })
+    return withShare(row, dto)
+  })
+}
+
+/**
+ * The day each account's bank rows go up to, capped at `today`
+ * (`accountHorizons`, read without a label): an expected charge is no data.
+ */
+async function storedHorizons(
+  executor: Executor,
+  accountIds: string[],
+  today: string,
+): Promise<Map<string, string>> {
+  const t = transactionsTable
+  const rows = await executor
+    .select({
+      accountId: sql<string>`${t.accountId}`,
+      last: sql<string>`least(max(${t.bookingDate}), ${today}::date)::text`,
+    })
+    .from(t)
+    .where(
+      and(inArray(t.accountId, accountIds), isNull(t.expectedRecurringItemId)),
+    )
+    .groupBy(t.accountId)
+  return new Map(rows.map((row) => [row.accountId, row.last]))
 }
 
 /** Payments of the prepaid items among `itemIds`, oldest first. */

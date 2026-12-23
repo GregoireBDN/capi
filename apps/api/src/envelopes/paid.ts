@@ -2,6 +2,7 @@ import { and, asc, eq, gte, inArray, lt, sql } from 'drizzle-orm'
 import { monthOf } from '#/common/calendar'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type * as schema from '#/database/schema'
+import { blankInJob } from '#/database/schema/encrypted'
 import {
   envelopeMovementsTable,
   envelopesTable,
@@ -44,7 +45,7 @@ export async function envelopePaid(
       bookingDate: t.bookingDate,
       amountCents: m.amountCents,
       envelopeId: envelopesTable.id,
-      envelopeName: envelopesTable.name,
+      envelopeName: blankInJob(envelopesTable.name),
       envelopeIcon: envelopesTable.icon,
       envelopeColor: envelopesTable.color,
     })

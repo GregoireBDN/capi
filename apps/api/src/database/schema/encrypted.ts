@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common'
+import { type AnyColumn, sql } from 'drizzle-orm'
 import { customType } from 'drizzle-orm/pg-core'
 import {
   decryptField,
@@ -10,6 +11,7 @@ import {
   readSharedText,
 } from '#/common/encryption/shared-text'
 import {
+  isJobWithoutText,
   LOCKED_TEXT,
   readText,
   storeText,
@@ -160,6 +162,15 @@ export function userText(
     },
     fromDriver: (value) => readText(aad, value, columnOptions),
   })(column)
+}
+
+/**
+ * A {@link userText} column in a select that a job runs too (#1368, #1373):
+ * the column, or an empty text in a job for a moved user, which cannot read
+ * it. For a read whose figures and dates the job needs, never its texts.
+ */
+export function blankInJob<T extends AnyColumn>(column: T) {
+  return isJobWithoutText() ? sql<string>`''` : column
 }
 
 /**
