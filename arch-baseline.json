@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 2007, "lines": 285853 },
+  "sources": { "files": 2051, "lines": 289448 },
   "api": {
     "domains": 46,
     "mutualPairs": [],
@@ -389,8 +389,7 @@
       "apps/api/src/config/env.ts": 436,
       "apps/api/src/notifications/notifications.dto.ts": 447,
       "apps/api/src/imports/dedupe/dedupe.ts": 446,
-      "apps/api/src/notifications/notifications.service.ts": 403,
-      "apps/api/src/dashboard/dashboard.service.ts": 439,
+      "apps/api/src/dashboard/dashboard.service.ts": 433,
       "apps/web/src/lib/server-session.ts": 439,
       "apps/api/src/positions/dto/positions.dto.ts": 438,
       "apps/web/src/components/accounts/AddInvestmentSheet.tsx": 409,
@@ -409,7 +408,7 @@
   },
   "functions": {
     "long": {
-      "count": 99,
+      "count": 98,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           174
@@ -436,7 +435,7 @@
         ],
         "apps/api/src/crypto/portfolio.ts aggregatePortfolio": [117],
         "apps/api/src/dashboard/dashboard.service.ts DashboardService.review": [
-          127
+          97
         ],
         "apps/api/src/data-export/account-and-shared.ts extraFiles": [228],
         "apps/api/src/database/demo/demo-data.ts generateDemoData": [97],
@@ -499,9 +498,6 @@
         ],
         "apps/api/src/notifications/notification-settings.service.ts NotificationSettingsService.updateKind": [
           96
-        ],
-        "apps/api/src/notifications/notifications.service.ts NotificationsService.runReminders": [
-          83
         ],
         "apps/api/src/notifications/security-notices.service.ts securityMessage": [
           81
@@ -926,7 +922,7 @@
       }
     },
     "complex": {
-      "count": 114,
+      "count": 113,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -992,9 +988,6 @@
         ],
         "apps/api/src/notifications/notification-settings.service.ts toDto": [
           23
-        ],
-        "apps/api/src/notifications/notifications.service.ts NotificationsService.runReminders": [
-          28
         ],
         "apps/api/src/notifications/security-notices.service.ts securityMessage": [
           16
@@ -1927,6 +1920,6 @@
     }
   },
   "updatedOn": "2026-12-23",
-  "updatedAt": "8b5c30b",
+  "updatedAt": "878f6f5",
   "mobile": { "mutualPairs": [], "fileCycles": [] }
 }

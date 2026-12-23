@@ -30,14 +30,18 @@ export function roundToEuro(cents: number): number {
   return Math.round(cents / 100) * 100
 }
 
-/** A stored budget row, as the resolution needs it. */
-export interface BudgetRow {
-  id: string
+/** A budget target, as the resolution needs it. */
+export interface TargetRow {
   categoryId: string
   /** `YYYY-MM-01`. */
   effectiveFrom: string
   /** Null = budget ended from `effectiveFrom` on. */
   monthlyTargetCents: number | null
+}
+
+/** A stored budget row. */
+export interface BudgetRow extends TargetRow {
+  id: string
   note: string | null
   /** Envelope followed during the month; absent where it does not matter. */
   tracked?: boolean
@@ -48,12 +52,12 @@ export interface BudgetRow {
  * on or before the month's first day. Categories whose row in effect ends
  * the budget (null target) are left out.
  */
-export function targetsInEffect(
-  rows: readonly BudgetRow[],
+export function targetsInEffect<T extends TargetRow>(
+  rows: readonly T[],
   month: string,
-): Map<string, BudgetRow & { monthlyTargetCents: number }> {
+): Map<string, T & { monthlyTargetCents: number }> {
   const start = monthStart(month)
-  const latest = new Map<string, BudgetRow>()
+  const latest = new Map<string, T>()
   for (const row of rows) {
     if (row.effectiveFrom > start) continue
     const current = latest.get(row.categoryId)
@@ -61,7 +65,7 @@ export function targetsInEffect(
       latest.set(row.categoryId, row)
     }
   }
-  const result = new Map<string, BudgetRow & { monthlyTargetCents: number }>()
+  const result = new Map<string, T & { monthlyTargetCents: number }>()
   for (const [categoryId, row] of latest) {
     if (row.monthlyTargetCents !== null) {
       result.set(categoryId, {

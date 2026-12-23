@@ -265,7 +265,7 @@ describe.skipIf(!process.env.DATABASE_URL)('TodoReminders', () => {
           todos: [],
         }
         const todos = {
-          list: async (now: Date) => {
+          forReminders: async (now: Date) => {
             expect(now).toBeInstanceOf(Date)
             return { today: '', todos: state.todos }
           },

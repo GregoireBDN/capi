@@ -1,5 +1,5 @@
 import fastifyCookie from '@fastify/cookie'
-import { ValidationPipe } from '@nestjs/common'
+import { Logger, ValidationPipe } from '@nestjs/common'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import { Test } from '@nestjs/testing'
 import * as bcrypt from 'bcryptjs'
@@ -19,6 +19,9 @@ import * as schema from '#/database/schema'
 import { addMonths } from '#/common/calendar'
 import { ExpectedChargesJob } from '#/recurring/expected-charges.job'
 import { RecurringService } from '#/recurring/recurring.service'
+import { switchEveryModuleOn } from '#/database/request-scope/module-switches'
+import { NotificationsService } from '#/notifications/notifications.service'
+import { ContactChargesJob } from '#/owed/contact-charges.job'
 import { bankRows } from '#/transactions/testing/bank-rows'
 import { acceptedTerms, usersTable } from '#/user/user.schema'
 
@@ -309,6 +312,139 @@ describe.skipIf(!process.env.DATABASE_URL)(
             database.db.update(schema.recurringItemsTable).set({ notes: 'X' }),
           ),
         ).rejects.toBeInstanceOf(TextLockedError)
+      })
+    })
+
+    /**
+     * A last month to close with a bank row to review, a budget with a note,
+     * an investment without a recent value, a contact's open share and every
+     * « À faire » reminder on: a text under the key at each step.
+     */
+    async function thingsToDo({ tx, accountId }: Owner) {
+      await switchEveryModuleOn(tx)
+      const [category] = await tx
+        .insert(schema.categoriesTable)
+        .values({ slug: 'job_todo', name: 'Courses', kind: 'expense' })
+        .returning()
+      const [pea] = await tx
+        .insert(schema.accountsTable)
+        .values({ name: 'PEA test', type: 'brokerage' })
+        .returning()
+      await tx.insert(schema.balanceSnapshotsTable).values({
+        accountId: pea.id,
+        date: '2026-08-31',
+        valueCents: 100_000,
+        note: NOTE,
+      })
+      await tx.insert(schema.transactionsTable).values(
+        await bankRows(tx, [
+          {
+            accountId,
+            bookingDate: '2026-11-10',
+            amountCents: -2_500,
+            rawLabel: LABEL,
+            kind: 'expense' as const,
+            needsReview: true,
+            dedupeHash: 'job-todo-1',
+          },
+        ]),
+      )
+      await tx.insert(schema.budgetsTable).values({
+        categoryId: category.id,
+        effectiveFrom: '2026-11-01',
+        monthlyTargetCents: 30_000,
+        note: NOTE,
+      })
+      const [contact] = await tx
+        .insert(schema.contactsTable)
+        .values({ name: 'Camille Fictive', matchLabels: ['CAMILLE'] })
+        .returning()
+      await tx.insert(schema.notificationSettingsTable).values(
+        (['prepare_budget', 'to_review', 'investment_values'] as const).map(
+          (kind) => ({
+            kind,
+            enabled: true,
+            channel: 'push' as const,
+            ...(kind === 'to_review'
+              ? {}
+              : { remindAtMinute: 600, remindDays: 127 }),
+          }),
+        ),
+      )
+      return { categoryId: category.id, contactId: contact.id }
+    }
+
+    /** The kinds a run of the reminders sends, as the job, the user away. */
+    async function remindersSent(owner: Owner, now: Date) {
+      const service = app.get(NotificationsService)
+      const notify = vi.spyOn(service, 'notify')
+      const warn = vi.spyOn(Logger.prototype, 'warn')
+      try {
+        await app
+          .get(DatabaseService)
+          .asOwner(owner.id, () => service.runReminders(now))
+        expect(warn).not.toHaveBeenCalled()
+        return notify.mock.calls.map(([kind]) => kind).sort()
+      } finally {
+        notify.mockRestore()
+        warn.mockRestore()
+      }
+    }
+
+    // A Saturday at 19 h in Paris: every reminder's time has come.
+    const SATURDAY = new Date('2026-12-05T18:00:00Z')
+
+    it('the « À faire » reminders go for a moved user (#1368)', async () => {
+      await asOwner(async (owner) => {
+        await thingsToDo(owner)
+        const cookie = cookieOf(await login())
+        await call('GET', '/api/transactions', { cookie })
+        expect((await keysOf(owner.tx, owner.id)).movedAt).not.toBeNull()
+        const [stored] = await owner.tx.execute<{ note: string }>(
+          sql`select note from budgets`,
+        )
+        expect(stored.note).toMatch(/^ut:v1:/)
+
+        expect(await remindersSent(owner, SATURDAY)).toEqual([
+          'close_month',
+          'investment_values',
+          'statement_to_import',
+          'to_review',
+        ])
+
+        // Closed, and no budget in effect: it is the budget's turn.
+        const closed = await call('POST', '/api/month-close/2026-11/close', {
+          cookie,
+        })
+        expect(closed.statusCode, closed.body).toBe(200)
+        await owner.tx.update(schema.budgetsTable).set({
+          monthlyTargetCents: null,
+        })
+        const sunday = new Date('2026-12-06T18:00:00Z')
+        expect(await remindersSent(owner, sunday)).toEqual(['prepare_budget'])
+      })
+    })
+
+    it("a job writes a contact's monthly charge for a moved user (#1368)", async () => {
+      await asOwner(async (owner) => {
+        const { categoryId, contactId } = await thingsToDo(owner)
+        await owner.tx.insert(schema.contactChargesTable).values({
+          contactId,
+          categoryId,
+          name: NAME,
+          billCents: 3_000,
+          partCents: 1_500,
+          dayOfMonth: 20,
+          startsOn: '2026-12-20',
+        })
+        // The sweep leaves copies of the name for the job.
+        await call('GET', '/api/transactions', {
+          cookie: cookieOf(await login()),
+        })
+        const written = await app
+          .get(ContactChargesJob)
+          .run(new Date('2027-02-01T09:00:00Z'))
+        expect(written).toBe(2)
       })
     })
 

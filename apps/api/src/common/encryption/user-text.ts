@@ -117,6 +117,15 @@ export function currentTextKeys(): TextKeys | undefined {
   return scope.getStore()
 }
 
+/**
+ * Whether the code runs in a job (#749) for a moved user: reading any of
+ * their text throws {@link TextLockedError}, so it must do without.
+ */
+export function isJobWithoutText(): boolean {
+  const keys = currentTextKeys()
+  return !!keys?.job && keys.encrypted
+}
+
 /** The key the columns use, derived from the data key. */
 export function textKeyOf(dataKey: Buffer): Buffer {
   return Buffer.from(

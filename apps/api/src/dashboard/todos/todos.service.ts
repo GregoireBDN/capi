@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import { count, eq } from 'drizzle-orm'
 import { isImportedAccount } from '#/accounts'
+import { isJobWithoutText } from '#/common/encryption/user-text'
 import { coverageSummary } from '#/coverage'
 import { DatabaseService } from '#/database/database.service'
 import { ownModuleStates } from '#/database/request-scope/module-switches'
@@ -12,6 +13,11 @@ import { buildTodos, type Todo } from './todos'
 import { todosShown } from './todos-shown'
 import type { TodosDto } from './todos.dto'
 import { parisMonth, parisToday, shiftMonth } from '#/common/calendar'
+
+interface TodoList {
+  today: string
+  todos: Todo[]
+}
 
 /**
  * Gathers what « À faire » reads (#532): the reads the dashboard made one by
@@ -32,45 +38,20 @@ export class TodosService {
     return this.list(now)
   }
 
-  /** The same list, typed for the reminders (#724). */
-  async list(
-    now: Date = new Date(),
-  ): Promise<{ today: string; todos: Todo[] }> {
-    const today = parisToday(now)
-    const previousMonth = shiftMonth(parisMonth(now), -1)
-    const modules = await ownModuleStates(this.database.db)
-    const [overview, previous, coverage, repayments, recurring, toConfirm] =
-      await Promise.all([
-        this.dashboard.overview(undefined, { now }),
-        this.dashboard.review(previousMonth, { now }),
-        coverageSummary(this.database.db, now),
-        modules['shared-expenses']
-          ? this.owed.repaymentSuggestions(now)
-          : Promise.resolve([]),
-        modules.subscriptions
-          ? this.recurring.list(undefined, today)
-          : Promise.resolve([]),
-        this.toConfirmCount(),
-      ])
+  /** Everything to do, as the app shows it: reads the user's own text. */
+  private async list(now: Date): Promise<TodoList> {
+    const { modules, ...facts } = await this.facts(now)
+    const [repayments, recurring] = await Promise.all([
+      modules['shared-expenses']
+        ? this.owed.repaymentSuggestions(now)
+        : Promise.resolve([]),
+      modules.subscriptions
+        ? this.recurring.list(undefined, facts.today)
+        : Promise.resolve([]),
+    ])
     const todos = buildTodos({
-      today,
-      dataUntil: coverage.dataUntil,
-      hasBankAccount: overview.accounts.some(isImportedAccount),
-      // Only a month that has data can be closed.
-      previous: coverage.months.includes(previousMonth)
-        ? {
-            month: previousMonth,
-            closed: previous.closedAt !== null,
-            missing: previous.missing.length,
-            nextMonthBudgeted: previous.nextMonthBudgeted,
-          }
-        : null,
-      reviewCount: overview.reviewCount,
-      toConfirm,
-      repayments: repayments.map((suggestion) => ({
-        contactName: suggestion.contactName,
-        amountCents: suggestion.amountCents,
-      })),
+      ...facts,
+      repayments,
       renewals: recurring.flatMap((item) =>
         item.status === 'confirmed' &&
         item.renewalReminder &&
@@ -81,14 +62,62 @@ export class TodosService {
       suggestedSubscriptions: recurring.filter(
         (item) => item.status === 'suggested',
       ).length,
+    })
+    return { today: facts.today, todos: todosShown(todos, modules) }
+  }
+
+  /**
+   * The same list for the reminders (#724), which run in a job: without
+   * what needs the user's own text, which a job never reads (#749, #1368).
+   * The subscriptions' to-dos have no reminder here. A repayment is found by
+   * its bank label, so none is listed for a user whose text is encrypted (#1374).
+   */
+  async forReminders(now: Date = new Date()): Promise<TodoList> {
+    const { modules, ...facts } = await this.facts(now)
+    const repayments =
+      modules['shared-expenses'] && !isJobWithoutText()
+        ? await this.owed.repaymentSuggestions(now)
+        : []
+    const todos = buildTodos({
+      ...facts,
+      repayments,
+      renewals: [],
+      suggestedSubscriptions: 0,
+    })
+    return { today: facts.today, todos: todosShown(todos, modules) }
+  }
+
+  /** What both lists read: dates and counts, never a label or a note. */
+  private async facts(now: Date) {
+    const today = parisToday(now)
+    const previousMonth = shiftMonth(parisMonth(now), -1)
+    const [modules, overview, closing, coverage, toConfirm] = await Promise.all(
+      [
+        ownModuleStates(this.database.db),
+        this.dashboard.overview(undefined, { now }),
+        this.dashboard.closing(previousMonth, now),
+        coverageSummary(this.database.db, now),
+        this.toConfirmCount(),
+      ],
+    )
+    return {
+      today,
+      modules,
+      dataUntil: coverage.dataUntil,
+      hasBankAccount: overview.accounts.some(isImportedAccount),
+      // Only a month that has data can be closed.
+      previous: coverage.months.includes(previousMonth)
+        ? { month: previousMonth, ...closing }
+        : null,
+      reviewCount: overview.reviewCount,
+      toConfirm,
       staleValues: overview.accounts.filter(
         (account) => account.group === 'investments' && account.stale,
       ).length,
       staleBalances: overview.accounts.filter(
         (account) => account.balanceOnly && account.stale,
       ).length,
-    })
-    return { today, todos: todosShown(todos, modules) }
+    }
   }
 
   /** Payments captured on the phone, waiting in « À confirmer » (#1017). */

@@ -14,7 +14,7 @@ import {
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { randomUUID } from 'node:crypto'
 import { addMonths, monthEnd, monthOf } from '#/common/calendar'
-import { currentTextKeys } from '#/common/encryption/user-text'
+import { isJobWithoutText } from '#/common/encryption/user-text'
 import type * as schema from '#/database/schema'
 import {
   carsTable,
@@ -391,8 +391,7 @@ export async function writeDueFuelMonths(
   }: { today: string; dataUntil: string | null; shareId?: string },
 ): Promise<number> {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext('fuel_months'))`)
-  const keys = currentTextKeys()
-  const job = !!keys?.job && keys.encrypted
+  const job = isJobWithoutText()
   const s = fuelSharesTable
   const shares: ShareForMonths[] = await tx
     .select({
