@@ -1,6 +1,5 @@
 import DateTimePicker from '@react-native-community/datetimepicker'
 import { CalendarDays, ChevronLeft, ChevronRight, X } from 'lucide-react-native'
-import type { LucideIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { Platform, View } from 'react-native'
 import {
@@ -12,10 +11,11 @@ import {
   weekdayLetter,
 } from '#/lib/days'
 import { haptic } from '#/lib/haptics'
-import { pale, useTheme } from '#/lib/theme'
+import { useTheme } from '#/lib/theme'
+import { Card } from '#/ui/Card'
 import { Press } from '#/ui/Press'
+import { RoundKey } from '#/ui/RoundKey'
 import { T } from '#/ui/T'
-import { Card } from './Card'
 
 /** The day: a week at a glance, or the iPhone's own calendar. */
 export function WeekCard({
@@ -55,12 +55,12 @@ export function WeekCard({
         </T>
         {!picking && (
           <>
-            <Key
+            <RoundKey
               label="Semaine d’avant"
               icon={ChevronLeft}
               onPress={() => turn(-1)}
             />
-            <Key
+            <RoundKey
               label="Semaine d’après"
               icon={ChevronRight}
               disabled={end >= today}
@@ -68,10 +68,10 @@ export function WeekCard({
             />
           </>
         )}
-        <Key
+        <RoundKey
           label={picking ? 'Fermer le calendrier' : 'Calendrier'}
           icon={picking ? X : CalendarDays}
-          tinted
+          kind="band"
           onPress={() => {
             haptic.key()
             setPicking(!picking)
@@ -136,41 +136,5 @@ export function WeekCard({
         </View>
       )}
     </Card>
-  )
-}
-
-function Key({
-  label,
-  icon: Icon,
-  onPress,
-  disabled = false,
-  tinted = false,
-}: {
-  label: string
-  icon: LucideIcon
-  onPress: () => void
-  disabled?: boolean
-  tinted?: boolean
-}) {
-  const theme = useTheme()
-  return (
-    <Press
-      accessibilityLabel={label}
-      disabled={disabled}
-      onPress={onPress}
-      style={{
-        width: 44,
-        height: 44,
-        borderRadius: 22,
-        alignItems: 'center',
-        justifyContent: 'center',
-        opacity: disabled ? 0.35 : 1,
-        backgroundColor: tinted
-          ? pale(theme.primary, theme.panelCard, theme)
-          : 'transparent',
-      }}
-    >
-      <Icon size={22} color={tinted ? theme.primary : theme.foreground} />
-    </Press>
   )
 }

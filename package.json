@@ -4,7 +4,7 @@
   "scripts": {
     "dev": "turbo dev",
     "build": "turbo build",
-    "lint": "node scripts/check-claude-md.mjs && node scripts/check-licenses.mjs && node scripts/check-compose-policy.mjs && node scripts/check-web-ui-deps.mjs && node scripts/design-md.mjs --check && node scripts/coin-logos.mjs --check && node scripts/subscription-logos.mjs --check && node scripts/check-utilities.mjs && node scripts/ai-inventory.mjs --check && node scripts/skill-version.mjs --check && turbo lint && pnpm arch:check",
+    "lint": "node scripts/check-claude-md.mjs && node scripts/check-licenses.mjs && node scripts/check-compose-policy.mjs && node scripts/check-web-ui-deps.mjs && node scripts/design-md.mjs --check && node scripts/mobile-tokens.mjs --check && node scripts/coin-logos.mjs --check && node scripts/subscription-logos.mjs --check && node scripts/check-utilities.mjs && node scripts/ai-inventory.mjs --check && node scripts/skill-version.mjs --check && turbo lint && pnpm arch:check",
     "format": "turbo format",
     "test": "turbo test",
     "check-types": "turbo check-types",

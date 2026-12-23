@@ -1,21 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { ArrowUp } from 'lucide-react-native'
-import { useEffect } from 'react'
 import { View } from 'react-native'
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated'
 import { categoryIcon } from '#/lib/icons'
 import { wholeEuros } from '#/lib/money'
 import { budgetsQuery } from '#/lib/queries'
 import { ink, mix, useTheme } from '#/lib/theme'
 import type { DashboardWidgetDto, EnvelopeDto } from '#/api/types.gen'
+import { MeterBackdrop } from '#/ui/Meter'
 import { Press } from '#/ui/Press'
+import { SectionTitle } from '#/ui/SectionTitle'
 import { T } from '#/ui/T'
-import { SectionTitle } from './SectionTitle'
 
 /** « Budgets suivis »: a tap on one notes an expense in it. */
 export function BudgetsSection({
@@ -49,8 +43,6 @@ export function BudgetsSection({
   )
 }
 
-const GLIDE = { duration: 700, easing: Easing.bezier(0.22, 1, 0.36, 1) }
-
 function BudgetRow({
   line,
   onPress,
@@ -60,28 +52,15 @@ function BudgetRow({
 }) {
   const theme = useTheme()
   const over = line.remainingCents < 0
-  const left = over
-    ? 1
-    : line.targetCents > 0
-      ? line.remainingCents / line.targetCents
-      : 0
   const tone = line.color ?? theme.primary
   const Icon = categoryIcon(line.icon)
-  // The fill glides to its new level after an expense.
-  const level = useSharedValue(left)
-  useEffect(() => {
-    level.value = withTiming(left, GLIDE)
-  }, [left, level])
-  const fill = useAnimatedStyle(() => ({
-    width: `${Math.max(level.value, 0.14) * 100}%`,
-  }))
   return (
     <Press
       sink={0.975}
       onPress={onPress}
       accessibilityLabel={`${line.name}, ${over ? 'dépassé de' : 'reste'} ${wholeEuros(Math.abs(line.remainingCents))}, ajouter une dépense`}
       style={{
-        height: 65,
+        minHeight: 65,
         borderRadius: 30,
         backgroundColor: theme.card,
         boxShadow: theme.shadow,
@@ -99,22 +78,12 @@ function BudgetRow({
           paddingRight: 19,
         }}
       >
-        <Animated.View
-          style={[
-            {
-              position: 'absolute',
-              left: 0,
-              top: 0,
-              bottom: 0,
-              borderRadius: 30,
-              backgroundColor: mix(
-                over ? theme.over : tone,
-                theme.card,
-                theme.dark ? 0.5 : 0.55,
-              ),
-            },
-            fill,
-          ]}
+        {/* It glides to its new level after an expense. */}
+        <MeterBackdrop
+          radius={30}
+          value={over ? 1 : line.remainingCents}
+          max={over ? 1 : line.targetCents}
+          color={over ? theme.over : tone}
         />
         <View
           style={{

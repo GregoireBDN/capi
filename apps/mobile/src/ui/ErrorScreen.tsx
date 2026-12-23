@@ -1,0 +1,60 @@
+import type { ReactNode } from 'react'
+import { Image, ScrollView, View } from 'react-native'
+import { ERROR_TITLES } from '#/lib/error-kind'
+import type { ErrorKind } from '#/lib/error-kind'
+import { useTheme } from '#/lib/theme'
+import { ERROR_ART } from './error-art'
+import { T } from './T'
+
+/** A whole screen in error: its scene, a few words, one button. */
+export function ErrorScreen({
+  kind,
+  title = ERROR_TITLES[kind],
+  note,
+  children,
+}: {
+  kind: ErrorKind
+  title?: string
+  /** One short line, when it helps getting out of it. */
+  note?: string
+  /** One `Button`, at most a quiet second one. */
+  children?: ReactNode
+}) {
+  const theme = useTheme()
+  return (
+    <ScrollView
+      style={{ flex: 1, backgroundColor: theme.background }}
+      contentContainerStyle={{
+        flexGrow: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        gap: 18,
+        padding: 32,
+      }}
+    >
+      <Image
+        source={ERROR_ART[kind][theme.dark ? 'dark' : 'light']}
+        accessible={false}
+        style={{ width: 240, height: 160 }}
+      />
+      <T
+        size={27}
+        weight={600}
+        accessibilityRole="header"
+        style={{ textAlign: 'center' }}
+      >
+        {title}
+      </T>
+      {note && (
+        <T color={theme.muted} style={{ textAlign: 'center' }}>
+          {note}
+        </T>
+      )}
+      {children && (
+        <View style={{ alignSelf: 'stretch', gap: 8, marginTop: 6 }}>
+          {children}
+        </View>
+      )}
+    </ScrollView>
+  )
+}

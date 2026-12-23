@@ -1,99 +1,63 @@
-import {
-  CalendarDays,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Euro,
-  LayoutGrid,
-  SlidersHorizontal,
-} from 'lucide-react-native'
+import { Check, ChevronLeft, ChevronRight } from 'lucide-react-native'
+import type { LucideIcon } from 'lucide-react-native'
 import { useEffect } from 'react'
+import type { ReactNode } from 'react'
 import { ActivityIndicator, View } from 'react-native'
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
 } from 'react-native-reanimated'
-import type { SharedValue } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { mix, pale, useTheme } from '#/lib/theme'
-import { Press } from '#/ui/Press'
-import { T } from '#/ui/T'
+import { KeyboardDock } from './KeyboardDock'
+import { Press } from './Press'
 
-const STEPS = [
-  { label: 'Montant', icon: Euro },
-  { label: 'Jour et compte', icon: CalendarDays },
-  { label: 'Réglages', icon: SlidersHorizontal },
-]
-export const LAST_STEP = STEPS.length - 1
+export interface DockStep {
+  label: string
+  icon: LucideIcon
+}
+
 const THUMB = 40
 
-/** The keys at the thumb, riding on the keyboard: ‹, the steps, › then ✓. */
-export function Dock({
+/** The steps at the thumb, riding on the keyboard: ‹, each step, › then ✓. */
+export function StepDock({
+  steps,
   step,
   ready,
   busy,
-  lift,
-  showAll,
-  onToggleAll,
+  doneLabel,
+  above,
   onStep,
   onNext,
 }: {
+  steps: readonly DockStep[]
   step: number
-  /** The amount and the category are there. */
+  /** This step has what it needs. */
   ready: boolean
   busy: boolean
-  lift: SharedValue<number>
-  showAll: boolean
-  onToggleAll: () => void
+  /** What ✓ does, for VoiceOver: « Ajouter ». */
+  doneLabel: string
+  /** A key over the bar. */
+  above?: ReactNode
   onStep: (step: number) => void
   onNext: () => void
 }) {
   const theme = useTheme()
-  const { bottom } = useSafeAreaInsets()
-  const rest = Math.max(bottom, 14)
-  const ride = useAnimatedStyle(() => ({
-    transform: [{ translateY: -Math.max(lift.value + 8 - rest, 0) }],
-  }))
+  const last = step === steps.length - 1
+  const turns = Math.max(steps.length - 1, 1)
   const at = useSharedValue(step)
   const track = useSharedValue(0)
   useEffect(() => {
     at.value = withSpring(step, { mass: 0.5, stiffness: 320, damping: 26 })
   }, [step, at])
   const thumb = useAnimatedStyle(() => ({
-    transform: [{ translateX: (at.value * (track.value - THUMB)) / LAST_STEP }],
+    transform: [{ translateX: (at.value * (track.value - THUMB)) / turns }],
   }))
-  const last = step === LAST_STEP
   const Next = last ? Check : ChevronRight
   const tint = pale(theme.primary, theme.panelCard, theme)
   return (
-    <Animated.View
-      style={[
-        { position: 'absolute', left: 18, right: 18, bottom: rest, gap: 8 },
-        ride,
-      ]}
-    >
-      {step === 0 && (
-        <Press
-          sink={0.98}
-          onPress={onToggleAll}
-          style={{
-            height: 50,
-            borderRadius: 25,
-            flexDirection: 'row',
-            gap: 10,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: theme.panelCard,
-            boxShadow: theme.floating,
-          }}
-        >
-          <LayoutGrid size={19} color={theme.primary} />
-          <T size={17} weight={600} color={theme.primary}>
-            {showAll ? 'Mes raccourcis' : 'Toutes les catégories'}
-          </T>
-        </Press>
-      )}
+    <KeyboardDock>
+      {above}
       <View
         style={{
           height: 60,
@@ -145,7 +109,7 @@ export function Dock({
               thumb,
             ]}
           />
-          {STEPS.map(({ label, icon: Icon }, index) => (
+          {steps.map(({ label, icon: Icon }, index) => (
             <Press
               key={label}
               hitSlop={8}
@@ -168,7 +132,7 @@ export function Dock({
         </View>
         <Press
           sink={0.9}
-          accessibilityLabel={last ? 'Ajouter' : 'Suivant'}
+          accessibilityLabel={last ? doneLabel : 'Suivant'}
           disabled={busy}
           onPress={onNext}
           style={{
@@ -191,6 +155,6 @@ export function Dock({
           )}
         </Press>
       </View>
-    </Animated.View>
+    </KeyboardDock>
   )
 }

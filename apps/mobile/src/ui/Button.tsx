@@ -1,45 +1,71 @@
 import type { LucideIcon } from 'lucide-react-native'
 import { ActivityIndicator } from 'react-native'
-import { useTheme } from '#/lib/theme'
+import { mix, useTheme } from '#/lib/theme'
+import type { Theme } from '#/lib/theme'
 import { Press } from './Press'
 import { T } from './T'
+
+const HEIGHT = 54
+
+/** `solid` for the one action, `quiet` beside it, `danger` to delete. */
+export type ButtonKind = 'solid' | 'quiet' | 'danger'
+
+function looks(kind: ButtonKind, theme: Theme) {
+  if (kind === 'solid') return { ink: theme.onPrimary, fill: theme.primary }
+  if (kind === 'quiet') return { ink: theme.primary, fill: theme.control }
+  return {
+    ink: theme.destructive,
+    fill: mix(theme.destructive, theme.background, 0.1),
+  }
+}
 
 export function Button({
   label,
   icon: Icon,
   onPress,
+  kind = 'solid',
   busy = false,
-  quiet = false,
+  disabled = false,
 }: {
   label: string
   icon?: LucideIcon
   onPress: () => void
+  kind?: ButtonKind
   busy?: boolean
-  quiet?: boolean
+  disabled?: boolean
 }) {
   const theme = useTheme()
-  const color = quiet ? theme.primary : theme.onPrimary
+  const { ink, fill } = looks(kind, theme)
   return (
     <Press
-      disabled={busy}
-      accessibilityState={{ busy }}
+      disabled={busy || disabled}
+      accessibilityLabel={label}
+      accessibilityState={{ busy, disabled }}
       onPress={onPress}
       style={{
-        height: 54,
-        borderRadius: 27,
+        minHeight: HEIGHT,
+        borderRadius: HEIGHT / 2,
+        paddingHorizontal: 14,
+        paddingVertical: 6,
         flexDirection: 'row',
         gap: 10,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: quiet ? theme.fill : theme.primary,
+        opacity: disabled ? 0.4 : 1,
+        backgroundColor: fill,
       }}
     >
       {busy ? (
-        <ActivityIndicator color={color} />
+        <ActivityIndicator color={ink} />
       ) : (
         <>
-          {Icon && <Icon size={20} color={color} />}
-          <T weight={600} color={color}>
+          {Icon && <Icon size={20} color={ink} />}
+          <T
+            weight={600}
+            color={ink}
+            numberOfLines={2}
+            style={{ flexShrink: 1, textAlign: 'center' }}
+          >
             {label}
           </T>
         </>

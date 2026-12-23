@@ -2,26 +2,36 @@ import type { LucideIcon } from 'lucide-react-native'
 import { View } from 'react-native'
 import type { ViewStyle } from 'react-native'
 import { ink, pale, useTheme } from '#/lib/theme'
+import { T } from './T'
 
-/** An icon in its colour on a pale disc of it. */
+/** An icon, or a name's first letter, in its colour on a pale disc of it. */
 export function Disc({
   icon: Icon,
+  monogram,
   color,
+  solid = false,
   size = 36,
   base,
   style,
 }: {
-  icon: LucideIcon
+  icon?: LucideIcon
+  /** A name whose first letter is drawn when there is no icon. */
+  monogram?: string
   color: string | null
+  /** The colour itself under a white glyph. */
+  solid?: boolean
   size?: number
   /** What it sits on. */
   base?: string
   style?: ViewStyle
 }) {
   const theme = useTheme()
-  const tone = color ?? theme.muted.slice(0, 7)
+  const tone = color ?? theme.muted
+  const glyph = solid ? '#ffffff' : ink(tone, theme)
   return (
     <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
       style={[
         {
           width: size,
@@ -29,12 +39,23 @@ export function Disc({
           borderRadius: size / 2,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: pale(tone, base ?? theme.card, theme),
+          backgroundColor: solid ? tone : pale(tone, base ?? theme.card, theme),
         },
         style,
       ]}
     >
-      <Icon size={size * 0.46} color={ink(tone, theme)} strokeWidth={2} />
+      {Icon ? (
+        <Icon size={size * 0.46} color={glyph} strokeWidth={2} />
+      ) : (
+        <T
+          size={size * 0.44}
+          weight={600}
+          color={glyph}
+          allowFontScaling={false}
+        >
+          {monogram?.trim().charAt(0).toUpperCase() || '?'}
+        </T>
+      )}
     </View>
   )
 }

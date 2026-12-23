@@ -1,0 +1,76 @@
+import { Check, Trash2 } from 'lucide-react-native'
+import type { ReactNode } from 'react'
+import Animated, { useAnimatedStyle } from 'react-native-reanimated'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Button } from './Button'
+import { useKeyboardLift } from './use-keyboard-lift'
+
+const GAP = 8
+const FOOT = 14
+
+/** Keys at the foot of a panel, riding on the keyboard when it opens. */
+export function KeyboardDock({
+  sunk = 0,
+  children,
+}: {
+  /** Points at its foot that may stay under the keyboard. */
+  sunk?: number
+  children: ReactNode
+}) {
+  const { bottom } = useSafeAreaInsets()
+  const lift = useKeyboardLift()
+  const rest = Math.max(bottom, FOOT)
+  const ride = useAnimatedStyle(() => ({
+    transform: [{ translateY: -Math.max(lift.value + GAP - rest - sunk, 0) }],
+  }))
+  return (
+    <Animated.View
+      pointerEvents="box-none"
+      style={[
+        { position: 'absolute', left: 18, right: 18, bottom: rest, gap: GAP },
+        ride,
+      ]}
+    >
+      {children}
+    </Animated.View>
+  )
+}
+
+/** The height of « Supprimer » and its gap, left under the keyboard. */
+const DELETE = 62
+
+/** « Enregistrer », and « Supprimer » under it. */
+export function SaveDock({
+  label = 'Enregistrer',
+  onSave,
+  onDelete,
+  busy = false,
+  disabled = false,
+}: {
+  label?: string
+  onSave: () => void
+  onDelete?: () => void
+  busy?: boolean
+  disabled?: boolean
+}) {
+  return (
+    <KeyboardDock sunk={onDelete ? DELETE : 0}>
+      <Button
+        icon={Check}
+        label={label}
+        onPress={onSave}
+        busy={busy}
+        disabled={disabled}
+      />
+      {onDelete && (
+        <Button
+          kind="danger"
+          icon={Trash2}
+          label="Supprimer"
+          onPress={onDelete}
+          disabled={busy}
+        />
+      )}
+    </KeyboardDock>
+  )
+}
