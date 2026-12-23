@@ -5,7 +5,9 @@ import type {
   TransactionKind,
 } from '#/api/types.gen'
 import { EMPTY_SHARE } from '#/components/owed'
+import { centsToInput } from '#/components/amount'
 import { currentDay } from '#/lib/calendar'
+import type { PendingFields } from '#/lib/offline/queue'
 import type { Person, ShareDraft } from '#/components/owed'
 import { defaultDirection, openingStep } from './manual-steps'
 import type { AddDetour, Step } from './manual-steps'
@@ -30,11 +32,32 @@ export type ManualFields = {
   note: string
 }
 
+/** An entry kept on the phone (#1294), as the editor opens it. */
+function fieldsOfPending(pending: PendingFields): ManualFields {
+  return {
+    kind: pending.kind,
+    direction: pending.direction,
+    amount: centsToInput(pending.amountCents),
+    categoryId: pending.categoryId ?? '',
+    date: pending.bookingDate,
+    label: pending.label ?? '',
+    accountId: pending.accountId,
+    isOneOff: pending.isOneOff,
+    needsReview: false,
+    note: pending.note ?? '',
+  }
+}
+
 /** The fields of a new operation (an envelope's « + »: its category). */
 export function addingFields(
   kind: TransactionKind,
-  initial: { categoryId?: string; accountId?: string },
+  initial: {
+    categoryId?: string
+    accountId?: string
+    pending?: PendingFields
+  },
 ): ManualFields {
+  if (initial.pending) return fieldsOfPending(initial.pending)
   return {
     kind,
     direction: defaultDirection(kind),
@@ -196,12 +219,12 @@ export function useManualFlow<TDetour extends string>() {
   /** A fresh editor for `item` (none: adding), on every opening. */
   function resetFlow(
     item: TransactionDto | undefined,
-    start: { onCategory: boolean; sharing: boolean },
+    start: { onCategory: boolean; sharing: boolean; pending?: boolean },
   ) {
     setDiscardOpen(false)
     afterDiscard.current = null
-    setStep(openingStep(item, start.onCategory))
-    setCategoryPicked(false)
+    setStep(start.pending ? 'options' : openingStep(item, start.onCategory))
+    setCategoryPicked(start.pending ?? false)
     setDetour(null)
     add.resetAdd(!item && start.sharing)
     setPickingDay(false)

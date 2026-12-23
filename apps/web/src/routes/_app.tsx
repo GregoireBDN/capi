@@ -25,6 +25,7 @@ import { TransactionEditorProvider } from '#/components/transactions'
 import { ModulesProvider } from '#/lib/modules'
 import { ROUTES } from '#/lib/routes'
 import { readSidebarOpen } from '#/lib/sidebar-state'
+import { OfflineSender } from '#/components/offline'
 import { InstallPrompt } from '#/components/pwa'
 import { TermsUpdateNotice } from '#/components/legal'
 import { RecoveryKeyPrompt } from '#/components/data-key'
@@ -150,6 +151,10 @@ function AppLayout() {
           {/* « Ajouter une dépense » from a link, e.g. the evening reminder
           (#723); the admin account holds no money (#704). */}
           {!isAdminAccount(currentUser) && <AddFromLink />}
+          {/* What was noted without a connection (#1294). */}
+          {!isAdminAccount(currentUser) && (
+            <OfflineSender userId={currentUser.id} />
+          )}
           {/* Install Capi, or open it in the installed app (#539). */}
           <InstallPrompt />
           {/* Once, when the terms changed since they were accepted (#761). */}

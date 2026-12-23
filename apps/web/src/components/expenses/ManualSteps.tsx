@@ -63,6 +63,8 @@ export type ManualStepsView = {
   voucherGauge: ReactNode
   /** A bank row corrected before (#398): « Rétablir » stays offered. */
   legacyCorrected: boolean
+  /** Correcting an entry still on the phone (#1294). */
+  pending: { onRemove: () => void } | undefined
   restore: ComponentProps<typeof ManualOptionsStep>['restore']
   /** An edit's own options (split, share, repayment…), on « Options ». */
   editRows: ReactNode
@@ -406,7 +408,11 @@ function OptionsStep<TDetour extends string>(props: StepProps<TDetour>) {
       }}
       note={note}
       onNoteChange={manual.setNote}
-      onDelete={item?.manual ? () => flow.setConfirmOpen(true) : null}
+      onDelete={
+        item?.manual
+          ? () => flow.setConfirmOpen(true)
+          : (view.pending?.onRemove ?? null)
+      }
     />
   )
 }

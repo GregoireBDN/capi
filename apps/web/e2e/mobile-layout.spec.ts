@@ -254,12 +254,13 @@ const SCENARIOS: Array<Scenario> = [
       const add = page
         .getByRole('button', { name: /^Ajouter une dépense / })
         .first()
-      // A tap before hydration does nothing (the server's row): tap again.
+      // A tap before hydration does nothing (the server's row): tap again. On
+      // a slow runner a second tap can close the sheet it just opened: the
+      // tile's own click is tried again with it.
       await expect(async () => {
         if (!(await add.isVisible())) await row.click()
-        await add.waitFor({ timeout: 2_000 })
+        await add.click({ timeout: 2_000 })
       }).toPass({ timeout: 20_000 })
-      await add.click()
       await page.getByRole('dialog').waitFor()
     },
   },

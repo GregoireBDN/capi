@@ -427,8 +427,10 @@ describe('MonthEnvelopes', () => {
           accountId: CHECKING,
           isOneOff: false,
           note: null,
+          key: expect.any(String),
         },
         throwOnError: false,
+        signal: expect.any(AbortSignal),
       }),
     )
     await waitFor(() =>

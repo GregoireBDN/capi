@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1883, "lines": 276568 },
+  "sources": { "files": 1899, "lines": 278034 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -198,7 +198,7 @@
     ]
   },
   "web": {
-    "domains": 62,
+    "domains": 63,
     "mutualPairs": [],
     "kernelPairs": [],
     "fan": {
@@ -214,7 +214,7 @@
       "brand": { "in": 2, "out": 0 },
       "budget": { "in": 5, "out": 11 },
       "capture": { "in": 0, "out": 9 },
-      "categories": { "in": 12, "out": 4 },
+      "categories": { "in": 13, "out": 4 },
       "crypto": { "in": 3, "out": 10 },
       "dashboard": { "in": 3, "out": 15 },
       "data-export": { "in": 0, "out": 2 },
@@ -224,7 +224,7 @@
       "drive": { "in": 3, "out": 1 },
       "envelopes": { "in": 9, "out": 6 },
       "errors": { "in": 20, "out": 0 },
-      "expenses": { "in": 4, "out": 9 },
+      "expenses": { "in": 5, "out": 9 },
       "forecast": { "in": 1, "out": 7 },
       "fuel": { "in": 1, "out": 3 },
       "import": { "in": 2, "out": 11 },
@@ -237,6 +237,7 @@
       "net-worth": { "in": 0, "out": 7 },
       "notifications": { "in": 0, "out": 4 },
       "oauth": { "in": 1, "out": 1 },
+      "offline": { "in": 0, "out": 4 },
       "oidc": { "in": 1, "out": 1 },
       "owed": { "in": 6, "out": 7 },
       "passkeys": { "in": 3, "out": 1 },
@@ -253,13 +254,13 @@
       "security": { "in": 0, "out": 12 },
       "sessions": { "in": 1, "out": 1 },
       "settings": { "in": 6, "out": 1 },
-      "shared": { "in": 33, "out": 0 },
+      "shared": { "in": 34, "out": 0 },
       "shared-budget": { "in": 3, "out": 7 },
       "sheets": { "in": 26, "out": 1 },
       "spending": { "in": 1, "out": 0 },
       "subscriptions": { "in": 8, "out": 8 },
       "todos": { "in": 1, "out": 3 },
-      "transactions": { "in": 7, "out": 11 },
+      "transactions": { "in": 8, "out": 11 },
       "vivid-row": { "in": 3, "out": 0 },
       "welcome": { "in": 0, "out": 1 },
       "year-ahead": { "in": 0, "out": 6 },
@@ -302,7 +303,7 @@
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 568,
       "apps/api/src/recurring/recurring.service.ts": 429,
-      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 576,
+      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 567,
       "packages/ui/src/components/sidebar.tsx": 590,
       "apps/api/src/imports/imports.service.ts": 568,
       "apps/api/src/owed/linked/linked.service.ts": 600,
@@ -355,7 +356,7 @@
       "apps/web/src/components/import/ImportHistory.tsx": 416,
       "apps/api/src/investments/dto/snapshot.dto.ts": 517,
       "apps/api/src/crypto/cost-basis.service.ts": 592,
-      "apps/web/src/components/transactions/TransactionsPage.tsx": 466,
+      "apps/web/src/components/transactions/TransactionsPage.tsx": 464,
       "apps/web/src/components/shared-budget/SharedLineSheet.tsx": 415,
       "apps/web/src/components/crypto/HoldingEditor.tsx": 502,
       "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts": 556,
@@ -592,7 +593,7 @@
           506
         ],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
-          484
+          476
         ],
         "apps/web/src/components/import/ProfileMappingForm.tsx ProfileMappingForm": [
           352
@@ -1114,7 +1115,7 @@
         ],
         "apps/web/src/components/envelopes/MoveSheet.tsx MoveSheet": [25],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
-          101
+          89
         ],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx submit": [
           16
@@ -1303,7 +1304,7 @@
       "apps/api/src/recurring/prepaid-links.ts:83-92 = apps/api/src/recurring/prepaid-links.ts:194-203 (10)",
       "apps/api/src/spending/dto/spending.dto.ts:371-381 = apps/api/src/spending/dto/spending.dto.ts:401-410 (10)",
       "apps/mcp/src/http/client-ip.ts:132-141 = apps/web/src/lib/client-ip.ts:171-180 (10)",
-      "apps/web/src/components/accounts/LatestTransactions.tsx:127-136 = apps/web/src/components/transactions/TransactionsPage.tsx:455-464 (10)",
+      "apps/web/src/components/accounts/LatestTransactions.tsx:127-136 = apps/web/src/components/transactions/TransactionsPage.tsx:453-462 (10)",
       "apps/web/src/components/budget/IncomeSuggestionsSheet.tsx:53-62 = apps/web/src/components/budget/SuggestionsSheet.tsx:44-53 (10)",
       "apps/web/src/components/crypto/HoldingsPanel.tsx:530-539 = apps/web/src/components/crypto/WalletHoldings.tsx:346-355 (10)",
       "apps/web/src/components/dates/calendar-days.ts:5-14 = packages/ui/src/lib/calendar-day.ts:34-43 (10)",
@@ -1961,5 +1962,5 @@
     }
   },
   "updatedOn": "2026-12-23",
-  "updatedAt": "797a4ba"
+  "updatedAt": "0b52919"
 }

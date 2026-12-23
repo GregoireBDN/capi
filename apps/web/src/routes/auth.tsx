@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { useEffect } from 'react'
 import { AuthCard } from '#/components/auth'
 import {
   getDemoSignInAvailable,
@@ -6,6 +7,7 @@ import {
   getRegistrationOpen,
 } from '#/lib/auth'
 import { redirectIfAuthenticated } from '#/lib/auth-guard'
+import { forgetAddLists } from '#/lib/offline/lists'
 import { safeReturnPath } from '#/lib/post-login'
 
 interface AuthSearch {
@@ -48,6 +50,8 @@ export const Route = createFileRoute('/auth')({
 function AuthPage() {
   const { registrationOpen, demoSignIn, providers } = Route.useLoaderData()
   const { mode, etape, google } = Route.useSearch()
+  // Nobody is signed in: no names stay on this phone (#1294).
+  useEffect(() => void forgetAddLists().catch(() => undefined), [])
   const initialMode = etape === 'google' ? 'google-step' : (mode ?? 'login')
 
   return (

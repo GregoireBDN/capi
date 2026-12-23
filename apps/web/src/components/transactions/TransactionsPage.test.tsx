@@ -2085,8 +2085,11 @@ describe('TransactionsPage', () => {
             accountId: ACCOUNT_ID,
             isOneOff: true,
             note: null,
+            // Sent again under the same key, it is written once (#1294).
+            key: expect.any(String),
           },
           throwOnError: false,
+          signal: expect.any(AbortSignal),
         }),
       )
       api.transactionsControllerRemoveManual.mockReturnValue(

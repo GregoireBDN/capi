@@ -129,6 +129,7 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
     title: 'Cookies',
     blocks: [
       'Capi ne pose que les cookies de session, indispensables pour rester connecté. Aucun cookie de mesure d’audience ni de publicité : il n’y a donc rien à accepter.',
+      'Une dépense notée sans connexion attend sur votre téléphone, chiffrée. Elle en est effacée une fois envoyée, ou si vous vous déconnectez. Les noms de vos catégories et de vos comptes courants y sont aussi gardés, chiffrés et sans solde, jusqu’à la déconnexion.',
     ],
   },
   {
