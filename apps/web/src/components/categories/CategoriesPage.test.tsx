@@ -97,6 +97,9 @@ beforeEach(() => {
   api.categoriesControllerList.mockImplementation(() =>
     ok([GROCERIES, RESTAURANTS, OLD, SALARY]),
   )
+  api.categoriesControllerUsage.mockImplementation(() =>
+    ok({ transactions: 12, rules: 0, budgets: 0, recurringItems: 0 }),
+  )
   api.categoriesControllerUpdate.mockImplementation(
     ({ body }: { body: Partial<CategoryDto> }) => ok({ ...GROCERIES, ...body }),
   )
@@ -115,97 +118,85 @@ describe('CategoriesPage', () => {
     expect(within(archived).getByText('Ancienne')).toBeTruthy()
   })
 
-  it('renames inline and refreshes every page', async () => {
+  it('edits the name, colour and icon in one panel, saved at once', async () => {
     const user = userEvent.setup()
     const { invalidate } = renderPage()
 
-    await user.click(
-      await screen.findByRole('button', { name: 'Renommer Courses' }),
-    )
-    const input = screen.getByRole('textbox', {
-      name: 'Nouveau nom de Courses',
-    })
-    await user.clear(input)
-    await user.type(input, 'Supermarché{Enter}')
+    await user.click(await screen.findByRole('button', { name: 'Courses' }))
+    const name = await screen.findByRole('textbox', { name: 'Nom' })
+    await user.clear(name)
+    await user.type(name, 'Supermarché')
+    await user.click(screen.getByRole('radio', { name: 'Violet' }))
+    await user.click(screen.getByRole('button', { name: 'Icône : Caddie' }))
+    await user.type(await screen.findByRole('searchbox'), 'cafe')
+    expect(
+      screen.queryByRole('button', { name: 'Caddie' }),
+    ).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Café' }))
+    expect(api.categoriesControllerUpdate).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
 
     await waitFor(() =>
       expect(api.categoriesControllerUpdate).toHaveBeenCalledWith(
         expect.objectContaining({
           path: { id: 'c1' },
-          body: { name: 'Supermarché' },
+          body: { name: 'Supermarché', color: '#6250d6', icon: 'coffee' },
         }),
       ),
     )
     await waitFor(() => expect(invalidate).toHaveBeenCalledWith())
   })
 
-  it('recolours from the chart palette', async () => {
+  it('saves nothing when nothing changed', async () => {
     const user = userEvent.setup()
     renderPage()
 
-    await user.click(
-      await screen.findByRole('button', {
-        name: 'Couleur et icône de Courses',
-      }),
+    await user.click(await screen.findByRole('button', { name: 'Courses' }))
+    await user.click(await screen.findByRole('button', { name: 'Enregistrer' }))
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     )
-    await user.click(await screen.findByRole('radio', { name: 'Violet' }))
+    expect(api.categoriesControllerUpdate).not.toHaveBeenCalled()
+  })
+
+  it('locks the type of a category in use, not of an unused one', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'Courses' }))
+    expect(await screen.findByRole('radio', { name: 'Revenu' })).toBeDisabled()
+    await user.keyboard('{Escape}')
+
+    api.categoriesControllerUsage.mockImplementation(() =>
+      ok({ transactions: 0, rules: 2, budgets: 0, recurringItems: 0 }),
+    )
+    await user.click(await screen.findByRole('button', { name: 'Restaurants' }))
+    const income = await screen.findByRole('radio', { name: 'Revenu' })
+    await waitFor(() => expect(income).toBeEnabled())
+    await user.click(income)
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
 
     await waitFor(() =>
       expect(api.categoriesControllerUpdate).toHaveBeenCalledWith(
-        expect.objectContaining({
-          path: { id: 'c1' },
-          body: { color: '#6250d6' },
-        }),
+        expect.objectContaining({ body: { kind: 'income' } }),
       ),
     )
   })
 
-  it('changes the icon (#266)', async () => {
+  it.each([
+    ['Courses', 'Archiver', 'c1', true],
+    ['Ancienne', 'Restaurer', 'c4', false],
+  ])('%s: %s from its panel', async (name, key, id, archived) => {
     const user = userEvent.setup()
     renderPage()
 
-    await user.click(
-      await screen.findByRole('button', {
-        name: 'Couleur et icône de Courses',
-      }),
-    )
-    await user.click(
-      await screen.findByRole('button', { name: 'Icône de Courses : Caddie' }),
-    )
-    expect(
-      await screen.findByRole('button', { name: 'Caddie' }),
-    ).toHaveAttribute('aria-pressed', 'true')
-    await user.type(screen.getByRole('searchbox'), 'cafe')
-    expect(
-      screen.queryByRole('button', { name: 'Caddie' }),
-    ).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Café' }))
+    await user.click(await screen.findByRole('button', { name }))
+    await user.click(await screen.findByRole('button', { name: key }))
 
     await waitFor(() =>
       expect(api.categoriesControllerUpdate).toHaveBeenCalledWith(
-        expect.objectContaining({
-          path: { id: 'c1' },
-          body: { icon: 'coffee' },
-        }),
-      ),
-    )
-  })
-
-  it('archives from the menu', async () => {
-    const user = userEvent.setup()
-    renderPage()
-
-    await user.click(
-      await screen.findByRole('button', { name: 'Actions pour Courses' }),
-    )
-    await user.click(await screen.findByRole('menuitem', { name: 'Archiver' }))
-
-    await waitFor(() =>
-      expect(api.categoriesControllerUpdate).toHaveBeenCalledWith(
-        expect.objectContaining({
-          path: { id: 'c1' },
-          body: { archived: true },
-        }),
+        expect.objectContaining({ path: { id }, body: { archived } }),
       ),
     )
   })
@@ -221,9 +212,7 @@ describe('CategoriesPage', () => {
       await screen.findByRole('button', { name: /Ajouter une catégorie/ }),
     )
     await user.type(screen.getByRole('textbox', { name: 'Nom' }), ' Vélo ')
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Type' }), [
-      'income',
-    ])
+    await user.click(screen.getByRole('radio', { name: 'Revenu' }))
     await user.click(screen.getByRole('radio', { name: 'Vert' }))
     await user.click(screen.getByRole('button', { name: /^Icône/ }))
     await user.click(await screen.findByRole('button', { name: 'Vélo' }))
@@ -257,13 +246,9 @@ describe('CategoriesPage', () => {
     )
     renderPage()
 
-    await user.click(
-      await screen.findByRole('button', { name: 'Actions pour Courses' }),
-    )
-    await user.click(
-      await screen.findByRole('menuitem', { name: 'Supprimer…' }),
-    )
-    const dialog = await screen.findByRole('dialog')
+    await user.click(await screen.findByRole('button', { name: 'Courses' }))
+    await user.click(await screen.findByRole('button', { name: 'Supprimer' }))
+    const dialog = await screen.findByRole('dialog', { name: /^Supprimer/ })
     expect(
       await within(dialog).findByText(/12 opérations et 1 règle seront/),
     ).toBeTruthy()
@@ -310,13 +295,9 @@ describe('CategoriesPage', () => {
     )
     renderPage()
 
-    await user.click(
-      await screen.findByRole('button', { name: 'Actions pour Salaire' }),
-    )
-    await user.click(
-      await screen.findByRole('menuitem', { name: 'Supprimer…' }),
-    )
-    const dialog = await screen.findByRole('dialog')
+    await user.click(await screen.findByRole('button', { name: 'Salaire' }))
+    await user.click(await screen.findByRole('button', { name: 'Supprimer' }))
+    const dialog = await screen.findByRole('dialog', { name: /^Supprimer/ })
     await within(dialog).findByText(/Aucune opération/)
     await user.click(within(dialog).getByRole('button', { name: 'Supprimer' }))
 
