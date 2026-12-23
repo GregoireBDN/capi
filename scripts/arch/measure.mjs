@@ -33,10 +33,11 @@ const PLAIN_NUMBERS = new Set([0, 1])
 
 const API_SRC = 'apps/api/src/'
 const WEB_COMPONENTS = 'apps/web/src/components/'
+const MOBILE_SRC = 'apps/mobile/src/'
 const TEST_FILE = /\.(spec|test|stories)\.tsx?$/
 const GENERATED = [
   /\.gen\.ts$/,
-  /^apps\/web\/src\/api\//,
+  /^apps\/(web|mobile)\/src\/api\//,
   /^apps\/mcp\/src\/api\/generated\//,
 ]
 const SOURCE_FILE = /^(apps|packages)\/[^/]+\/src\/.*\.tsx?$/
@@ -245,6 +246,19 @@ function dependencies({ directory, tsConfig, prefix, kernel, libraries }) {
     fileCycles: cycles,
     facadeBypasses: facadeBypasses(edges, prefix, libraries),
   }
+}
+
+/**
+ * The phone app's folders (#1326) have no facade: only its cycles count,
+ * between folders and between files.
+ */
+function mobileDependencies() {
+  const { edges, cycles } = cruise(
+    'apps/mobile/src',
+    'apps/mobile/tsconfig.json',
+  )
+  const { mutualPairs } = domainGraph(edges, MOBILE_SRC)
+  return { mutualPairs, fileCycles: cycles }
 }
 
 // ─── Files, functions, number literals ─────────────────────────────────────
@@ -556,9 +570,11 @@ function deadCode() {
 
 /** Every figure of the code, as `arch-baseline.json` stores them. */
 export function measure() {
-  const missing = ['apps/web/src/api', 'apps/mcp/src/api/generated'].filter(
-    (path) => !existsSync(join(root, path)),
-  )
+  const missing = [
+    'apps/web/src/api',
+    'apps/mobile/src/api',
+    'apps/mcp/src/api/generated',
+  ].filter((path) => !existsSync(join(root, path)))
   if (missing.length > 0) {
     console.error(
       `::error::${missing.join(', ')} missing: run \`pnpm generate\` first`,
@@ -605,6 +621,7 @@ export function measure() {
       kernel: [],
       libraries: [],
     }),
+    mobile: mobileDependencies(),
     files: {
       ...Object.fromEntries(
         FILE_LINES.map((limit) => [

@@ -67,6 +67,18 @@ const NAME_LISTS = [
     set: (m, v) => (m.web.fileCycles = v),
     hint: 'One of these files must stop importing the next',
   },
+  {
+    label: 'Mobile folders importing each other',
+    get: (m) => m.mobile?.mutualPairs ?? [],
+    set: (m, v) => ((m.mobile ??= {}).mutualPairs = v),
+    hint: 'Move what both folders use to `lib` or `ui` (capi-propre › Breaking a cycle)',
+  },
+  {
+    label: 'Mobile file cycles',
+    get: (m) => m.mobile?.fileCycles ?? [],
+    set: (m, v) => ((m.mobile ??= {}).fileCycles = v),
+    hint: 'One of these files must stop importing the next',
+  },
 ]
 
 /** Functions over a limit, keyed by `file name`, that may only shrink. */
