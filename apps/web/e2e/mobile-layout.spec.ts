@@ -300,8 +300,8 @@ const SCENARIOS: Array<Scenario> = [
       await list.getByRole('radio').first().click()
       await dialog.getByRole('button', { name: 'Suivant', exact: true }).click()
       await dialog.getByRole('button', { name: /^Je dois à/ }).click()
-      await dialog.getByRole('radio', { name: /Chaque mois/ }).click()
-      await dialog.getByText(/^Je dois à/).waitFor()
+      await dialog.getByRole('switch', { name: /Chaque mois/ }).click()
+      await dialog.getByRole('radiogroup', { name: 'À partir de' }).waitFor()
     },
   },
   { name: 'import', path: '/import' },
