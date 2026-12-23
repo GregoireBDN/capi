@@ -1,0 +1,182 @@
+# The phone app on an iPhone simulator (#1327): on every pull request that
+# changes apps/mobile, builds the app for iOS, installs it on a simulator and
+# plays the flows of apps/mobile/e2e/flows (sign-in, home, adding an expense),
+# against the PR's own API started here with demo data only. An app that does
+# not build, crashes at start or loses a screen fails the job. The screenshots,
+# in light and dark mode, are on one page linked in the job summary.
+# A push to `main` runs it too: a PR can only reuse the native build that
+# `main` left in the cache. The Android app is only bundled, not run.
+name: Mobile app
+
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/**'
+      - '.github/workflows/mobile-ios.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/mobile/**'
+      - '.github/workflows/mobile-ios.yml'
+
+concurrency:
+  group: mobile-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+  EXPO_NO_TELEMETRY: 1
+
+jobs:
+  iphone:
+    name: iPhone screenshots
+    # Free on a public repository. Not the `xcode-27` runner: a started
+    # simulator keeps it at a load of 400 and more, and no screen comes up
+    # (actions/runner-images#15553).
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      # Demo data on this runner only, see e2e/backend.sh.
+      EXPO_PUBLIC_API_URL: http://localhost:4000
+      MAESTRO_VERSION: 2.13.0
+      MAESTRO_SHA256: ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff
+      MAESTRO_CLI_NO_ANALYTICS: 1
+      MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: true
+      MAESTRO_DISABLE_UPDATE_CHECK: true
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_ANALYTICS: 1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Folders and the native side's fingerprint
+        id: native
+        run: |
+          {
+            echo "WORK_DIR=$RUNNER_TEMP/capi"
+            echo "APP_PATH=$RUNNER_TEMP/capi-app/Capi.app"
+            echo "SHOTS_DIR=$RUNNER_TEMP/captures"
+          } >> "$GITHUB_ENV"
+          xcode=$(xcodebuild -version | tr -dc '[:alnum:].')
+          native=$(node apps/mobile/e2e/fingerprint.mjs)
+          echo "key=capi-ios-$xcode-$native" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the native build
+        id: app
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/capi-app
+          key: ${{ steps.native.outputs.key }}
+
+      - name: API client and API
+        run: pnpm turbo run build --filter=@capi/api && pnpm turbo run generate --filter=@capi/mobile
+
+      - name: Build the iPhone app
+        run: apps/mobile/e2e/build-ios.sh
+
+      - name: Save the native build
+        if: steps.app.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/capi-app
+          key: ${{ steps.native.outputs.key }}
+
+      - name: Postgres and Maestro
+        run: |
+          brew install --quiet postgresql@17
+          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" \
+            "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+          echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Start the API with demo data
+        run: apps/mobile/e2e/backend.sh
+
+      - name: Play the flows
+        run: apps/mobile/e2e/screenshots.sh
+
+      # A page is opened in the browser as it is; an archive would be a download.
+      - name: Upload the page of screenshots
+        id: page
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ runner.temp }}/captures/captures-iphone.html
+          archive: false
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: captures-iphone
+          path: |
+            ${{ runner.temp }}/captures/light
+            ${{ runner.temp }}/captures/dark
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Upload the logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: iphone-logs
+          path: |
+            ${{ runner.temp }}/capi/*.log
+            ${{ runner.temp }}/capi/*.ips
+            ${{ runner.temp }}/capi/maestro-*
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Link them in the summary
+        if: always() && steps.page.outputs.artifact-url != ''
+        env:
+          PAGE: ${{ steps.page.outputs.artifact-url }}
+        run: echo "### [Captures iPhone]($PAGE)" >> "$GITHUB_STEP_SUMMARY"
+
+  android:
+    name: Android bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate the API client
+        run: pnpm turbo run generate --filter=@capi/mobile
+
+      - name: Bundle for Android
+        run: pnpm --filter @capi/mobile exec expo export --platform android --output-dir "$RUNNER_TEMP/android"

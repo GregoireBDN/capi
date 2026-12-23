@@ -31,6 +31,15 @@ limit 600 xcrun simctl bootstatus "$phone"
 xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged \
   --batteryLevel 100 --wifiBars 3 --cellularBars 4
 
+# A new simulator works for itself first (indexes, caches), and nothing else
+# gets through: wait for the machine to be calm again.
+for minute in $(seq 10); do
+  busy=$(sysctl -n vm.loadavg | awk '{ print int($2) }')
+  echo "Load $busy after $minute min"
+  [ "$busy" -lt 10 ] && break
+  sleep 60
+done
+
 echo "Installing Capi"
 limit 120 xcrun simctl install "$phone" "$app"
 app_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")

@@ -1,5 +1,0 @@
-# GitHub's own macOS runner with Xcode 27 (mobile-ios.yml), newer than the
-# labels this version of actionlint knows.
-self-hosted-runner:
-  labels:
-    - xcode-27

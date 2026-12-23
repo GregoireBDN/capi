@@ -7,7 +7,7 @@ appId: ${APP_ID}
     visible: 'Ouvrir sur le web'
     timeout: 10000
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/onglets-1-budget
+- takeScreenshot: onglets-1-budget
 - tapOn: 'Opérations.*'
 - extendedWaitUntil:
     visible: 'Ouvrir sur le web'
@@ -17,13 +17,13 @@ appId: ${APP_ID}
     visible: 'Abonnements'
     timeout: 10000
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/onglets-2-menu
+- takeScreenshot: onglets-2-menu
 - tapOn: 'Abonnements'
 - extendedWaitUntil:
     visible: 'Bientôt dans l’app'
     timeout: 10000
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/onglets-3-page
+- takeScreenshot: onglets-3-page
 # The iPhone's own way back: a finger from the left edge.
 - swipe:
     start: 1%, 50%
@@ -36,11 +36,11 @@ appId: ${APP_ID}
     visible: 'Se déconnecter'
     timeout: 10000
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/onglets-4-reglages
+- takeScreenshot: onglets-4-reglages
 - tapOn: 'Accueil'
 - tapOn: 'Masquer les montants'
 - extendedWaitUntil:
     visible: 'Afficher les montants'
     timeout: 10000
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/onglets-5-discret
+- takeScreenshot: onglets-5-discret
