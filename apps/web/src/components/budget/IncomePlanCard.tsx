@@ -8,7 +8,6 @@ import {
   SparklesIcon,
   TriangleAlertIcon,
 } from 'lucide-react'
-import { useState } from 'react'
 import type {
   BudgetIncomeDto,
   BudgetIncomeLineDto,
@@ -16,11 +15,9 @@ import type {
 } from '#/api/types.gen'
 import { formatCents, formatWholeEuros } from '#/lib/money'
 import { VividBlock } from '#/components/vivid-row'
-import { BudgetLineSheet } from './BudgetLineSheet'
 import { AddPill, SectionTitle } from '#/components/shared'
 
 interface IncomePlanCardProps {
-  month: string
   income: BudgetIncomeDto
   plan: BudgetPlanDto
   onEdit: (line: BudgetIncomeLineDto) => void
@@ -147,10 +144,9 @@ function IncomeEnd({ line }: { line: BudgetIncomeLineDto }) {
  * épargner », 2026-12-15): each planned income as a row like Dépenses
  * prévues, filled with its colour as far as what came in, its state an icon
  * at the end; then « À épargner » (planned income − budgeted expenses). A
- * row opens its actions: change the plan, see the month's income.
+ * row opens its form at once (#1265), its operations a key of it.
  */
 export function IncomePlanCard({
-  month,
   income,
   plan,
   onEdit,
@@ -159,7 +155,6 @@ export function IncomePlanCard({
   onPrepare,
 }: IncomePlanCardProps) {
   const { items } = income
-  const [opened, setOpened] = useState<BudgetIncomeLineDto | null>(null)
   return (
     <section role="region" aria-label="Revenus prévus" className="space-y-3">
       <SectionTitle
@@ -218,23 +213,14 @@ export function IncomePlanCard({
                   max: line.plannedCents,
                   text: `${formatCents(line.receivedCents ?? 0)} reçus sur ${formatCents(line.plannedCents)}`,
                 }}
-                onOpen={() => setOpened(line)}
-                openLabel={`${line.name}, actions`}
+                onOpen={() => onEdit(line)}
+                openLabel={`Modifier le revenu prévu ${line.name}`}
               />
             ))}
           </ul>
           <ToSave plan={plan} />
         </>
       )}
-      <BudgetLineSheet
-        month={month}
-        kind="income"
-        item={opened}
-        onOpenChange={(open) => {
-          if (!open) setOpened(null)
-        }}
-        onEdit={onEdit}
-      />
     </section>
   )
 }

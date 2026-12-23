@@ -7,6 +7,7 @@ export {
   typedAmount,
 } from './amount-entry'
 export { AmountField } from './AmountField'
+export { BigAmountField } from './BigAmountField'
 export { parseEurosToCents, targetError } from './euros'
 export {
   type AmountSign,

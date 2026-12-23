@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1899, "lines": 278034 },
+  "sources": { "files": 1900, "lines": 278197 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -275,7 +275,6 @@
       "apps/web/src/components/expenses/ManualTransactionSheet.tsx → apps/web/src/components/transactions/queries.ts",
       "apps/web/src/components/notifications/KindOptions.tsx → apps/web/src/components/budget/queries.ts",
       "apps/web/src/components/payslips/PayslipEditor.tsx → apps/web/src/components/budget/queries.ts",
-      "apps/web/src/components/payslips/SalaryEditor.tsx → apps/web/src/components/budget/queries.ts",
       "apps/web/src/components/transactions/edit-options.tsx → apps/web/src/components/envelopes/EnvelopeScreen.tsx",
       "apps/web/src/components/transactions/edit-options.tsx → apps/web/src/components/envelopes/queries.ts",
       "apps/web/src/components/transactions/edit-options.tsx → apps/web/src/components/owed/RepaymentScreen.tsx",
@@ -941,7 +940,7 @@
       }
     },
     "complex": {
-      "count": 120,
+      "count": 119,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1080,8 +1079,7 @@
           21
         ],
         "apps/web/src/components/admin-users/UserSheet.tsx UserDetail": [16],
-        "apps/web/src/components/budget/BudgetEditor.tsx BudgetEditor": [23],
-        "apps/web/src/components/budget/BudgetPage.tsx BudgetPage": [23],
+        "apps/web/src/components/budget/BudgetPage.tsx BudgetPage": [18],
         "apps/web/src/components/crypto/AddCryptoSheet.tsx AddCryptoSheet": [
           27
         ],
@@ -1336,7 +1334,7 @@
       "apps/web/src/components/accounts/AccountEditorParts.tsx:87-94 = apps/web/src/components/accounts/AddInvestmentSheet.tsx:314-321 (8)",
       "apps/web/src/components/accounts/AccountEditorParts.tsx:99-106 = apps/web/src/components/accounts/AddInvestmentSheet.tsx:326-333 (8)",
       "apps/web/src/components/dates/calendar-days.ts:12-19 = apps/web/src/lib/calendar.ts:38-45 (8)",
-      "apps/web/src/components/payslips/SalaryPage.tsx:69-76 = apps/web/src/components/year-review/YearReviewPage.tsx:66-73 (8)",
+      "apps/web/src/components/payslips/SalaryPage.tsx:74-81 = apps/web/src/components/year-review/YearReviewPage.tsx:66-73 (8)",
       "apps/web/src/components/settings/ThemeChoice.tsx:2-9 = apps/web/src/components/settings/ThemeTiles.tsx:4-11 (8)",
       "apps/web/src/lib/money.ts:16-26 = packages/ui/src/components/chart/format.ts:74-81 (8)",
       "packages/ui/src/components/chart/line-chart.tsx:208-216 = packages/ui/src/components/chart/line-chart.tsx:355-362 (8)",
@@ -1962,5 +1960,5 @@
     }
   },
   "updatedOn": "2026-12-23",
-  "updatedAt": "0b52919"
+  "updatedAt": "f7c57e8"
 }

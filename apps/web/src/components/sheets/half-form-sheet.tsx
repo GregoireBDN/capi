@@ -5,10 +5,32 @@ import {
   SheetDescription,
   useIsMobile,
 } from '@capi/ui'
+import { cn } from '@capi/ui/lib/utils'
 import { createContext, useContext, useEffect, useRef } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { FORM_SHEET_FORM, FormSheetBody, FormSheetSave } from './form-sheet'
+import {
+  EDITOR_STEADY_HEIGHT,
+  FORM_SHEET_FORM,
+  FormSheetBody,
+  FormSheetSave,
+} from './form-sheet'
 import type { FormSheetSecondKey } from './form-sheet'
+
+/** A list or a calendar shown in place of the form, in the same panel. */
+export interface HalfSheetPage {
+  title: ReactNode
+  /** ‹ back to the form; absent while there is no form to go back to. */
+  onBack?: () => void
+  /** One steady height, for a list with a search. */
+  tall?: boolean
+  content: ReactNode
+}
+
+/** A page with a search keeps one height, whatever it finds. */
+const TALL = cn(
+  'data-[side=bottom]:h-[min(88dvh,calc(100dvh-var(--keyboard-inset,0px)-2rem))]',
+  EDITOR_STEADY_HEIGHT,
+)
 
 /** Whether the form is a page of a panel already open (`PanelPage`). */
 const PanelPageContext = createContext(false)
@@ -28,9 +50,12 @@ export function PanelPage({ children }: { children: ReactNode }) {
  */
 export function HalfSheetContent({
   isMobile,
+  tall = false,
   children,
 }: {
   isMobile: boolean
+  /** One steady height, for a list with a search. */
+  tall?: boolean
   children: ReactNode
 }) {
   return (
@@ -45,7 +70,12 @@ export function HalfSheetContent({
         const field = isMobile ? null : panel?.querySelector('input')
         ;(field ?? panel)?.focus()
       }}
-      className="gap-0 overflow-hidden outline-none data-[side=bottom]:max-h-[calc(90svh-var(--keyboard-inset,0px))] data-[side=bottom]:pb-0"
+      className={cn(
+        'gap-0 overflow-hidden outline-none data-[side=bottom]:pb-0',
+        tall
+          ? TALL
+          : 'data-[side=bottom]:max-h-[calc(90svh-var(--keyboard-inset,0px))]',
+      )}
     >
       {children}
     </SheetContent>
@@ -56,7 +86,8 @@ export function HalfSheetContent({
  * A short form (#1274: one amount or four rows were lost in a full screen):
  * on a phone a bottom sheet as tall as what it holds, over the page; a
  * centred modal elsewhere. « Enregistrer » across the bottom, the `second`
- * keys under it. `onBack` puts a ‹ before the title. In a `PanelPage`, the
+ * keys under it. `onBack` puts a ‹ before the title; `page` takes the form's
+ * place (#1265), never a panel over a panel (#1279). In a `PanelPage`, the
  * same form without a panel of its own.
  */
 export function HalfFormSheet({
@@ -69,6 +100,7 @@ export function HalfFormSheet({
   loading,
   second,
   onSubmit,
+  page,
   children,
 }: {
   open: boolean
@@ -81,6 +113,7 @@ export function HalfFormSheet({
   loading: boolean
   second?: FormSheetSecondKey | readonly FormSheetSecondKey[]
   onSubmit: () => void
+  page?: HalfSheetPage
   children: ReactNode
 }) {
   const isMobile = useIsMobile()
@@ -89,26 +122,38 @@ export function HalfFormSheet({
     event.preventDefault()
     if (!disabled && !loading) onSubmit()
   }
-  const page = (
+  const shown = (
     <>
       <SheetBar
-        title={title}
-        onBack={onBack ?? (inPanel ? onClose : undefined)}
+        title={page ? page.title : title}
+        onBack={
+          page ? page.onBack : (onBack ?? (inPanel ? onClose : undefined))
+        }
       />
       <SheetDescription className="sr-only">{description}</SheetDescription>
-      <form noValidate onSubmit={submit} className={FORM_SHEET_FORM}>
-        <FormSheetBody className="pt-1 pb-2">
-          {inPanel && <FocusFirstField />}
-          {children}
-        </FormSheetBody>
-        <FormSheetSave disabled={disabled} loading={loading} second={second} />
-      </form>
+      {page ? (
+        page.content
+      ) : (
+        <form noValidate onSubmit={submit} className={FORM_SHEET_FORM}>
+          <FormSheetBody className="pt-1 pb-2">
+            {inPanel && <FocusFirstField />}
+            {children}
+          </FormSheetBody>
+          <FormSheetSave
+            disabled={disabled}
+            loading={loading}
+            second={second}
+          />
+        </form>
+      )}
     </>
   )
-  if (inPanel) return open ? page : null
+  if (inPanel) return open ? shown : null
   return (
     <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
-      <HalfSheetContent isMobile={isMobile}>{page}</HalfSheetContent>
+      <HalfSheetContent isMobile={isMobile} tall={page?.tall}>
+        {shown}
+      </HalfSheetContent>
     </Sheet>
   )
 }
