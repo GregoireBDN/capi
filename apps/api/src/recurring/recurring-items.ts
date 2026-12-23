@@ -36,6 +36,7 @@ import {
 } from './item-dto'
 import { prepaidMonthlyCents, prepaidYearlyCents } from './prepaid'
 import { byName } from './recurring-text'
+import { keptOccurrences } from './series-rows'
 import { type Executor, seriesTransactions } from './series-transactions'
 
 /**
@@ -127,13 +128,13 @@ export function listItems(
 }
 
 /**
- * Items as their last detection left them, without reading a label, a
- * note or a name under the user's key (#749): for a job, which runs
- * without the key. Their series are not grouped again (that reads labels):
- * the stored amount and dates stand, so a series has no price history; a
+ * Items without reading a label, a note or a name under the user's key
+ * (#749): for a job, which runs without the key. A series is made of the
+ * rows last kept as its own (`series_rows`, #1376: the labels are not read
+ * again), so it has the dates, amounts and price history its page shows;
+ * one with no row kept yet stands as its last detection stored it. A
  * prepaid plan has its payments. Enough to create expected charges and to
- * tell an alert (#1373: the dates, the amount, the account and the
- * category), not to show them.
+ * tell an alert (#1373), not to show them.
  */
 export async function readStoredItems(
   executor: Executor,
@@ -175,6 +176,14 @@ export async function readStoredItems(
       .filter((row) => row.item.termMonths !== null)
       .map((row) => row.item.id),
   )
+  const kept = await keptOccurrences(
+    executor,
+    stored.map((row) => row.item),
+  )
+  const groupOf = (id: string) => {
+    const occurrences = kept.get(id)
+    return occurrences && { occurrences }
+  }
   return stored.map((storedRow) => {
     const row: ItemRow = {
       ...storedRow,
@@ -193,7 +202,7 @@ export async function readStoredItems(
     const dto = itemDto({
       row,
       payments: payments.get(row.item.id) ?? [],
-      group: undefined,
+      group: groupOf(row.item.id),
       asOf: horizons.get(row.item.accountId) ?? today,
       today,
     })

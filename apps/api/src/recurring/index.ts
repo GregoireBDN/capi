@@ -22,6 +22,7 @@ export {
   PREPAID_TERM_MIN_MONTHS,
 } from './prepaid'
 export { adoptBankRowKey } from './recurring-text'
+export { keptItemId } from './series-rows'
 export { RecurringExtensions } from './recurring-extensions'
 export { RecurringModule } from './recurring.module'
 export { RecurringService } from './recurring.service'

@@ -11,6 +11,7 @@ import {
   removeStale,
   storeDetected,
 } from './detection'
+import { keepSeriesRows } from './series-rows'
 import { type Executor, seriesTransactions } from './series-transactions'
 
 /** Rows booked on one of the owner's accounts (#359). */
@@ -27,8 +28,8 @@ export interface DetectionCounts {
 /**
  * One detection run in `tx` (`RecurringService.detect`): the detector over
  * the transactions booked on an account (#359), its series stored, the
- * followed items moved on, the stale suggestions removed and the prepaid
- * items refreshed. Serialized by an advisory lock.
+ * followed items moved on, the stale suggestions removed, the prepaid
+ * items refreshed and each row's item kept for the jobs (#1376). Serialized by an advisory lock.
  */
 export async function detectIn(
   tx: Executor,
@@ -50,6 +51,8 @@ export async function detectIn(
   const moved = await advanceFollowed(tx, existing, { transactions, detected })
   const removedCount = await removeStale(tx, existing, run.keep)
   await refreshPrepaid(tx, existing, today)
+  // What the labels say of each row, for the jobs (#1376).
+  await keepSeriesRows(tx, transactions)
   return {
     detectedCount: detected.length,
     createdCount: run.createdCount,
