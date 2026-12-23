@@ -956,11 +956,11 @@ describe('ImportPage — history', () => {
     // February imported, March missing, April under way.
     const months = within(
       screen.getByRole('list', { name: 'Mois importés' }),
-    ).getAllByRole('listitem')
-    expect(months.map((m) => m.dataset.coverage).slice(-3)).toEqual([
-      'full',
-      'gap',
-      'current',
+    ).getAllByRole('img')
+    expect(months.map((m) => m.getAttribute('aria-label')).slice(-3)).toEqual([
+      'février 2026 : importé',
+      'mars 2026 : manquant',
+      'avril 2026 : en cours',
     ])
     vi.useRealTimers()
   })
