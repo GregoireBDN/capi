@@ -1,10 +1,22 @@
 import { cn, IconDisc } from '@capi/ui'
+import { bankLogoUrl } from './bank-logos'
 import type { ConsentLeft } from './connection'
 
-/** The bank's initial on its tile. */
+/** The bank's logo on a white tile, or its initial when Capi has none. */
 export function BankTile({ name }: { name: string }) {
+  const logo = bankLogoUrl(name)
+  if (!logo) {
+    return (
+      <IconDisc color="var(--primary)" size="lg" shape="tile" monogram={name} />
+    )
+  }
   return (
-    <IconDisc color="var(--primary)" size="lg" shape="tile" monogram={name} />
+    <span
+      aria-hidden
+      className="border-border grid size-[40px] shrink-0 place-items-center overflow-hidden rounded-[12px] border bg-white"
+    >
+      <img src={logo} alt="" className="size-full" />
+    </span>
   )
 }
 
