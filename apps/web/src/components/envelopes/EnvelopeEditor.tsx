@@ -11,6 +11,7 @@ import {
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
+import { ArchiveIcon, ArchiveRestoreIcon, Trash2Icon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { CategoryIcon, EnvelopeSummaryDto } from '#/api/types.gen'
@@ -23,12 +24,11 @@ import {
 import {
   CategoryAvatar,
   ColorPalette,
-  IconPicker,
+  IconBadgeField,
 } from '#/components/categories'
 import { FormSheetMoreActions } from '#/components/sheets'
 import { categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
-import { EnvelopeAvatar } from './EnvelopeAvatar'
 import { EnvelopeSheet } from './EnvelopeSheet'
 import { DEFAULT_ENVELOPE_COLOR } from './format'
 import {
@@ -149,8 +149,8 @@ export function EnvelopeEditor({
           if (!nameError && (envelope.estimate || !targetError)) save.mutate()
         }}
       >
-        <div className="flex items-center gap-3">
-          <EnvelopeAvatar envelope={{ icon, color }} size="lg" />
+        <div className="flex items-center gap-4">
+          <IconBadgeField value={icon} color={color} onChange={setIcon} />
           <Field className="flex-1" data-invalid={tried && !!nameError}>
             <FieldLabel htmlFor={`${id}-name`}>Nom</FieldLabel>
             <Input
@@ -163,12 +163,6 @@ export function EnvelopeEditor({
             {tried && nameError && <FieldError>{nameError}</FieldError>}
           </Field>
         </div>
-        <IconPicker
-          label="Icône"
-          value={icon}
-          color={color}
-          onChange={setIcon}
-        />
         <ColorPalette label="Couleur" value={color} onChange={setColor} />
         {!envelope.estimate && (
           <Field data-invalid={tried && !!targetError}>
@@ -227,7 +221,7 @@ export function EnvelopeEditor({
             disabled={busy}
             onClick={() => archive.mutate()}
           >
-            {envelope.archived ? 'Restaurer' : 'Archiver'}
+            <ArchiveLabel archived={envelope.archived} />
           </Button>
           <Button
             type="button"
@@ -236,6 +230,7 @@ export function EnvelopeEditor({
             disabled={busy}
             onClick={() => setConfirmOpen(true)}
           >
+            <Trash2Icon aria-hidden />
             Supprimer
           </Button>
         </FormSheetMoreActions>
@@ -250,6 +245,16 @@ export function EnvelopeEditor({
         loading={remove.isPending}
         onConfirm={() => remove.mutate()}
       />
+    </>
+  )
+}
+
+function ArchiveLabel({ archived }: { archived: boolean }) {
+  const Icon = archived ? ArchiveRestoreIcon : ArchiveIcon
+  return (
+    <>
+      <Icon aria-hidden />
+      {archived ? 'Restaurer' : 'Archiver'}
     </>
   )
 }
