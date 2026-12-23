@@ -5,7 +5,10 @@ import { PlusIcon, TagIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { CategoryDto, TransactionKind } from '#/api/types.gen'
-import { KIND_GROUP_LABELS, TRANSACTION_KINDS } from '#/components/shared'
+import {
+  KIND_GROUP_LABELS,
+  TRANSACTION_KINDS,
+} from '@capi/shared/transaction-labels'
 import { categoriesQuery } from '#/lib/queries'
 import { LoadError } from '#/components/errors'
 import { CategoryAvatar } from './category-icons'

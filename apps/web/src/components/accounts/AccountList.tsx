@@ -14,13 +14,13 @@ import {
   ACCOUNT_TYPE_LABELS,
   EstimatedCents,
 } from '#/components/shared'
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 import { accountLinkSearch } from '#/components/account-core'
 import type { AccountOrigin } from '#/components/account-core'
 import { NewAccountButton } from './AccountEditor'
 import { AddInvestmentButton } from './AddInvestmentSheet'
-import { todayInParis } from '#/components/dates'
+import { currentDay } from '@capi/shared/calendar'
 import { useModuleOn } from '#/lib/modules'
 
 export interface AccountListItem {
@@ -104,7 +104,7 @@ const longDate = new Intl.DateTimeFormat('fr-FR', {
 })
 
 /** `au 31 oct.` this year (Europe/Paris), `au 31 oct. 2025` before. */
-function valueDateText(date: string, today = todayInParis()): string {
+function valueDateText(date: string, today = currentDay()): string {
   const [year, month, day] = date.split('-').map(Number)
   const utc = new Date(Date.UTC(year, month - 1, day))
   const format = date.slice(0, 4) === today.slice(0, 4) ? shortDate : longDate

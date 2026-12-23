@@ -34,7 +34,7 @@ import type {
   ValuedHoldingDto,
 } from '#/api/types.gen'
 import { accountKeys } from '#/components/account-core'
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 import { DIVIDED_LIST, ROW_BUTTON } from '#/lib/row-list'
 import { holdingErrorMessage } from './errors'
 import { formatPriceAge, formatQuantity } from './format'

@@ -21,18 +21,15 @@ import {
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { ReceivableDto } from '#/api/types.gen'
-import {
-  AmountField,
-  centsToInput,
-  parseEurosToCents,
-} from '#/components/amount'
+import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
+import { AmountField } from '#/components/amount'
 import {
   editorSide,
   FORM_SHEET_SCREEN,
   FORM_SHEET_SIDE,
   FormSheetBody,
 } from '#/components/sheets'
-import { formatCalendarDate, formatCents } from '#/lib/money'
+import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import { DebtArrow } from './DebtArrows'
 import { DisputeForm, SharedPanel } from './LinkedClaim'
 import {

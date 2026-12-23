@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { AmountField } from './AmountField'
-import type { AmountSign } from './signed-amount'
+import type { AmountSign } from '@capi/shared/amounts'
 import { useSignedText } from './use-signed-text'
 
 function Signed({ initial = '' }: { initial?: string }) {

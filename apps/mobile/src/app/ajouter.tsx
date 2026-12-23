@@ -10,9 +10,10 @@ import { newKey, payingAccounts, shortcutsOf } from '#/add/draft'
 import type { Draft, Shortcut } from '#/add/draft'
 import { OptionsPage } from '#/add/OptionsPage'
 import { useKeyboardLift } from '#/add/use-keyboard-lift'
-import { today as todayInParis } from '#/lib/days'
+import { currentDay } from '@capi/shared/calendar'
 import { haptic } from '#/lib/haptics'
-import { exactEuros, typedCents } from '#/lib/money'
+import { typedCents } from '@capi/shared/amounts'
+import { formatCents } from '@capi/shared/money'
 import {
   accountsQuery,
   addExpense,
@@ -46,7 +47,7 @@ const announce = (id: string, text: string) =>
 export default function Add() {
   const { width } = useWindowDimensions()
   const params = useLocalSearchParams<{ categoryId?: string }>()
-  const today = todayInParis()
+  const today = currentDay()
   const [draft, setDraft] = useState<Draft>({
     amount: '',
     categoryId: params.categoryId ?? null,
@@ -136,7 +137,7 @@ export default function Add() {
       router.back()
       announce(
         saved.id,
-        [exactEuros(saved.amountCents), saved.category?.name]
+        [formatCents(saved.amountCents), saved.category?.name]
           .filter(Boolean)
           .join(' · '),
       )

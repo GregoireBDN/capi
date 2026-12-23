@@ -2,7 +2,7 @@ import { CategoryIcon, OptionGroup, OptionRow, OptionTile } from '@capi/ui'
 import { PlusIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { CategoryDto, TransactionKind } from '#/api/types.gen'
-import { KIND_LABELS } from '#/components/shared'
+import { KIND_LABELS } from '@capi/shared/transaction-labels'
 
 /** A usual label and the category it is usually filed in. */
 export interface CategoryHabit {

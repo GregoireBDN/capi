@@ -2,13 +2,13 @@ import { queryOptions, useQuery } from '@tanstack/react-query'
 import { ArrowLeftRightIcon } from 'lucide-react'
 import { transactionsControllerList } from '#/api'
 import type { AccountPerformanceDto } from '#/api/types.gen'
-import { displayLabel } from '#/components/shared'
-import { formatCalendarDate, formatCents } from '#/lib/money'
-import { formatShortDay } from '#/lib/period'
-import { plural } from '#/lib/plural'
+import { displayLabel } from '@capi/shared/transaction-labels'
+import { formatCalendarDate, formatCents } from '@capi/shared/money'
+import { formatShortDay } from '@capi/shared/period'
+import { plural } from '@capi/shared/plural'
 import { unwrap } from '#/lib/queries'
 import type { AccountDetail } from '#/components/account-core'
-import { todayInParis } from '#/components/dates'
+import { currentDay } from '@capi/shared/calendar'
 
 /** Latest linked transfers shown on the account page. */
 const LINKED_TRANSFERS_SHOWN = 10
@@ -49,7 +49,7 @@ export function useLinkedTransfersDetail({
   const items = transfers.data?.items ?? []
   if (items.length === 0) return null
   const total = transfers.data?.total ?? items.length
-  const year = todayInParis().slice(0, 4)
+  const year = currentDay().slice(0, 4)
   return {
     id: 'linked-transfers',
     icon: ArrowLeftRightIcon,

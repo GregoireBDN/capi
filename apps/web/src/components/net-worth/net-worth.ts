@@ -11,7 +11,7 @@ import type {
   HistoryMonthDto,
 } from '#/api/types.gen'
 import { ACCOUNT_TYPE_LABELS } from '#/components/shared'
-import { shiftMonth } from '#/lib/calendar'
+import { shiftMonth } from '@capi/shared/calendar'
 
 /** Months of history fetched by the page: the API maximum (five years). */
 export const NET_WORTH_HISTORY_MONTHS = 60

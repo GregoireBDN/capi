@@ -1,6 +1,6 @@
 import { cn } from '@capi/ui'
-import { formatCents } from '#/lib/money'
-import type { DayGroup } from './changes'
+import { formatCents } from '@capi/shared/money'
+import type { DayGroup } from '@capi/shared/transaction-changes'
 
 /** A day above its operations, with the day's net when it has several. */
 export function DayHeading({

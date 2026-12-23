@@ -5,7 +5,7 @@ import type {
   ContinuityReportDto,
   ImportDetailDto,
 } from '#/api'
-import { formatCents, formatSignedWholeEuros } from '#/lib/money'
+import { formatCents, formatSignedWholeEuros } from '@capi/shared/money'
 import {
   formatDateTime,
   formatShortDay,

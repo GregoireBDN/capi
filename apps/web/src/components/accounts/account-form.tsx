@@ -12,7 +12,7 @@ import {
 } from '#/components/crypto'
 import type { CryptoSourceValues, WalletKeyErrors } from '#/components/crypto'
 import { ACCOUNT_TYPE_LABELS } from '#/components/shared'
-import { parseAmountToCents } from '#/components/amount'
+import { parseAmountToCents } from '@capi/shared/amounts'
 import { isInvestmentType } from './labels'
 
 export const NAME_MAX = 100

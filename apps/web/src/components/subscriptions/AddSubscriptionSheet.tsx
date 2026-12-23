@@ -2,9 +2,9 @@ import { useIsMobile } from '@capi/ui'
 import { useEffect, useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { CategoryDto, RecurringItemDto } from '#/api/types.gen'
-import { parseEurosToCents } from '#/components/amount'
+import { parseEurosToCents } from '@capi/shared/amounts'
 import { HalfFormSheet, useWhileOpen } from '#/components/sheets'
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 import { formatDayMonth } from './format'
 import {
   isIncomplete,

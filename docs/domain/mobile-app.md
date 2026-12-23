@@ -15,13 +15,13 @@ pnpm --filter @capi/mobile start   # then scan the QR code with the iPhone
 
 ## Folders
 
-| Folder       | What it holds                                                                         |
-| ------------ | ------------------------------------------------------------------------------------- |
-| `src/app/`   | The routes (Expo Router): one file per screen, with a French address as on the web    |
-| `src/<area>` | The parts of a screen (`home`, `add`)                                                 |
-| `src/ui/`    | Primitives: `T` (text), `Press`, `Button`, `Disc`, `Toast`, `Offline`                 |
-| `src/lib/`   | Plain logic and the phone's services: session, queries, amounts, days, theme, haptics |
-| `src/api/`   | The generated client, never edited (`pnpm generate`)                                  |
+| Folder       | What it holds                                                                      |
+| ------------ | ---------------------------------------------------------------------------------- |
+| `src/app/`   | The routes (Expo Router): one file per screen, with a French address as on the web |
+| `src/<area>` | The parts of a screen (`home`, `add`)                                              |
+| `src/ui/`    | Primitives: `T` (text), `Press`, `Button`, `Disc`, `Toast`, `Offline`              |
+| `src/lib/`   | The phone's own services: session, queries, words for a day, theme, haptics        |
+| `src/api/`   | The generated client, never edited (`pnpm generate`)                               |
 
 `#/` is `src/`. A folder never imports one that imports it back, and the size limits of the `capi-propre` skill apply (`pnpm arch:check`).
 
@@ -30,10 +30,10 @@ pnpm --filter @capi/mobile start   # then scan the QR code with the iPhone
 - **Panels** are the iPhone's own half panel: `presentation: 'formSheet'` on the route, with its grabber. A swipe down closes it; no ✕ and no full screen (#1308). Its page starts with `Sheet` (`src/ui/Sheet.tsx`): without it, react-native-screens moves the page's first scroll view by itself and the content can stay out of sight on a real iPhone, never in a browser.
 - **Haptics**: `haptic` of `lib/haptics.ts`, one feel per meaning, never `expo-haptics` directly: `choice` (something chosen), `open` (a panel opens, a step turns), `key` (a small key, a switch), `done`, `refused`. A tap that changes nothing stays silent.
 - **Touch**: everything tapped is a `Press`, at least 44 × 44 points, with an `accessibilityLabel` when it has no text.
-- **Keyboard**: the phone's own (`decimal-pad` for an amount, read by `typedAmount` / `typedCents`, never a float). What must stay in reach rides on it with `useKeyboardLift`.
+- **Keyboard**: the phone's own (`decimal-pad` for an amount, read by `amountText` / `typedCents`, never a float). What must stay in reach rides on it with `useKeyboardLift`.
 - **Icons**: `lucide-react-native`. A category's comes from its stored name through `categoryIcon`, an account's from `ACCOUNT_ICONS`, the same as on the web.
 - **Colours and text**: `useTheme()` (light and dark, the values of [`DESIGN.md`](../../DESIGN.md)) and `T`; no colour written in a screen. `T` follows the phone's text size, up to 1.25.
-- **Amounts and days**: integer cents until `lib/money.ts` shows them; `YYYY-MM-DD` strings, today in Europe/Paris (`lib/days.ts`).
+- **Rules come from `@capi/shared`** (#1329): amounts (integer cents until `@capi/shared/money` shows them), days and months (`YYYY-MM-DD` strings, today in Europe/Paris), a transaction row's label and day total. A screen that needs a rule of the web app moves it there, never copies it: [how](../architecture/codebase.md#shared-rules-1329).
 - **Data**: the generated functions, through the queries of `lib/queries.ts` (TanStack Query). No `fetch` in a screen, no figure computed on the phone that the API can give.
 - **Privacy**: nothing is logged; no analytics or crash service.
 

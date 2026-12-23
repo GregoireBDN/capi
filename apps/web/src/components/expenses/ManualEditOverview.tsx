@@ -9,7 +9,7 @@ import { CalendarDaysIcon, SplitIcon, TagIcon, WalletIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { AccountType, CategoryDto } from '#/api/types.gen'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
-import { formatCalendarDate } from '#/lib/money'
+import { formatCalendarDate } from '@capi/shared/money'
 
 /** A row the bank decides (#398): said, never opened. */
 function FixedRow({

@@ -8,7 +8,7 @@ import type {
   TransactionDto,
 } from '#/api/types.gen'
 import { ok, renderWithClient } from '#/components/import/test-fixtures'
-import { currentDay } from '#/lib/calendar'
+import { currentDay } from '@capi/shared/calendar'
 import { ManualTransactionSheet } from './ManualTransactionSheet'
 
 const api = vi.hoisted(() => ({

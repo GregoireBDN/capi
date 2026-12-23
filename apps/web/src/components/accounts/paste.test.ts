@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import {
-  centsToInput,
-  parseAmountToCents,
-} from '#/components/amount/statement-amount'
-import { parseFrenchDate, todayInParis } from '#/components/dates/calendar-days'
+import { centsToInput, parseAmountToCents } from '@capi/shared/amounts'
+import { parseFrenchDate } from '@capi/shared/days'
+import { currentDay } from '@capi/shared/calendar'
 import { formatAge } from './labels'
 import { parseSnapshotHistory } from './paste'
 
@@ -57,7 +55,7 @@ describe('dates', () => {
   })
 
   it('reads today in Europe/Paris', () => {
-    expect(todayInParis(new Date('2026-11-05T23:30:00Z'))).toBe('2026-11-06')
+    expect(currentDay(new Date('2026-11-05T23:30:00Z'))).toBe('2026-11-06')
   })
 
   it('says how old a value is', () => {

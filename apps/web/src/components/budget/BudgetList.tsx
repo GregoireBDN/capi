@@ -9,8 +9,11 @@ import type {
   BudgetLineDto,
 } from '#/api/types.gen'
 import { LeftAmount, OverPill, VividBlock } from '#/components/vivid-row'
-import { formatCents, formatWholeEuros } from '#/lib/money'
-import { formatBudgetAmount } from './amount'
+import {
+  formatBudgetAmount,
+  formatCents,
+  formatWholeEuros,
+} from '@capi/shared/money'
 import { BudgetLineSheet } from './BudgetLineSheet'
 import { FixedChargeList } from './FixedChargeList'
 import { afterBudgetsChanged, saveBudget } from './queries'

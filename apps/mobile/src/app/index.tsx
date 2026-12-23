@@ -9,7 +9,8 @@ import { BalancesSection } from '#/home/Balances'
 import { BudgetsSection } from '#/home/Budgets'
 import { MonthSection } from '#/home/Month'
 import { NetWorthSection } from '#/home/NetWorth'
-import { dayNumber, shortMonth, today, weekday } from '#/lib/days'
+import { currentDay } from '@capi/shared/calendar'
+import { dayNumber, shortMonth, weekday } from '#/lib/days'
 import { haptic } from '#/lib/haptics'
 import { layoutQuery, overviewQuery, refreshAll, signOut } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
@@ -123,7 +124,7 @@ function Section({
 
 function Header() {
   const theme = useTheme()
-  const day = today()
+  const day = currentDay()
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
       <View

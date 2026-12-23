@@ -36,8 +36,8 @@ import {
   FormSheetBody,
   FormSheetMoreActions,
 } from '#/components/sheets'
-import { formatMonth } from '#/lib/calendar'
-import { formatWholeEuros } from '#/lib/money'
+import { formatMonth } from '@capi/shared/calendar'
+import { formatWholeEuros } from '@capi/shared/money'
 import { DuoBar, MEMBER_COLOR } from './DuoBar'
 import {
   afterSharedBudgetChanged,

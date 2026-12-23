@@ -1,8 +1,8 @@
 import { cn } from '@capi/ui'
 import { CalendarClockIcon } from 'lucide-react'
 import type { MonthPeriodDto } from '#/api/types.gen'
-import { currentMonth } from '#/lib/calendar'
-import { describePeriod } from '#/lib/period'
+import { currentMonth } from '@capi/shared/calendar'
+import { describePeriod } from '@capi/shared/period'
 
 /**
  * How far the page's figures go and what they are compared with ("Mois en

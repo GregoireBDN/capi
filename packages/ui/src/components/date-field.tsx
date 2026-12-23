@@ -1,5 +1,6 @@
 'use client'
 
+import { currentDay } from '@capi/shared/calendar'
 import { CalendarIcon } from 'lucide-react'
 import * as React from 'react'
 import { fr } from 'react-day-picker/locale'
@@ -9,7 +10,6 @@ import {
   dayToLocalDate,
   formatCalendarDay,
   localDateToDay,
-  todayInParis,
 } from '../lib/calendar-day'
 import { fieldButtonSurface } from '../lib/field'
 import { cn } from '../lib/utils'
@@ -201,7 +201,7 @@ function DateField({
 }: DateFieldProps) {
   const isMobile = useIsMobile()
   const [open, setOpen] = React.useState(false)
-  const today = todayProp ?? todayInParis()
+  const today = todayProp ?? currentDay()
   const valueId = React.useId()
 
   // Opens on the chosen day (or today, or the first day offered), so the

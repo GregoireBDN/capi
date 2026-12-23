@@ -1,7 +1,7 @@
 import { ConfirmDialog } from '@capi/ui'
 import { useEffect, useRef, useState } from 'react'
 import { pendingEntries, setLeavingQuestion } from '#/lib/offline/queue'
-import { plural } from '#/lib/plural'
+import { plural } from '@capi/shared/plural'
 import { useKeptLists } from './use-kept-lists'
 import { useSender } from './use-sender'
 

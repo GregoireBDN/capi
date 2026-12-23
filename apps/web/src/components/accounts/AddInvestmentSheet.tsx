@@ -18,12 +18,8 @@ import { PlusIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
-import {
-  AmountField,
-  LARGE_AMOUNT_CENTS,
-  useSignedText,
-  parseAmountToCents,
-} from '#/components/amount'
+import { LARGE_AMOUNT_CENTS, parseAmountToCents } from '@capi/shared/amounts'
+import { AmountField, useSignedText } from '#/components/amount'
 import type { AccountDto } from '#/api/types.gen'
 import {
   EditorHeader,
@@ -33,7 +29,7 @@ import {
   FORM_SHEET_SIDE,
   FormSheetBody,
 } from '#/components/sheets'
-import { todayInParis } from '#/components/dates'
+import { currentDay } from '@capi/shared/calendar'
 import {
   accountErrorMessage,
   afterAccountsChanged,
@@ -119,7 +115,7 @@ export function AddInvestmentSheet({
   const isMobile = useIsMobile()
   const queryClient = useQueryClient()
   const id = useId()
-  const today = todayInParis()
+  const today = currentDay()
   const types = useInvestmentTypes()
   const first = types[0]?.type ?? 'employee_savings'
   const [values, setValues] = useState(() => initialValues(today, first))
@@ -131,7 +127,7 @@ export function AddInvestmentSheet({
   // Fresh form on every opening.
   useEffect(() => {
     if (!open) return
-    setValues(initialValues(todayInParis(), first))
+    setValues(initialValues(currentDay(), first))
     setNameTouched(false)
     setSubmitted(false)
     setCreated(null)

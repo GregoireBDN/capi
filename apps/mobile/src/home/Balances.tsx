@@ -1,6 +1,6 @@
 import { View } from 'react-native'
 import { ACCOUNT_ICONS } from '#/lib/icons'
-import { wholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 import { useTheme } from '#/lib/theme'
 import type { DashboardOverviewDto, DashboardWidgetDto } from '#/api/types.gen'
 import { Disc } from '#/ui/Disc'
@@ -45,7 +45,7 @@ export function BalancesSection({
             <T weight={600} tabular>
               {account.balanceCents === null
                 ? '—'
-                : wholeEuros(account.balanceCents)}
+                : formatWholeEuros(account.balanceCents)}
             </T>
           </View>
         )

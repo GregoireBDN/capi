@@ -14,8 +14,8 @@ import {
 } from 'lucide-react'
 import type { InvestmentsTotalsDto } from '#/api/types.gen'
 import { AskButton } from '#/components/access'
-import { formatCents } from '#/lib/money'
-import { plural } from '#/lib/plural'
+import { formatCents } from '@capi/shared/money'
+import { plural } from '@capi/shared/plural'
 
 function signedCents(cents: number): string {
   return `${cents > 0 ? '+' : ''}${formatCents(cents)}`

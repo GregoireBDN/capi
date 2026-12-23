@@ -27,7 +27,7 @@ import {
   FORM_SHEET_SIDE,
   FormSheetBody,
 } from '#/components/sheets'
-import { formatCalendarDate, formatCents } from '#/lib/money'
+import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import {
   afterOwedChanged,
   agreePendingClaim,

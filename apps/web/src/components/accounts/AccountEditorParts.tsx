@@ -8,7 +8,8 @@ import {
   NativeSelectOption,
 } from '@capi/ui'
 import type { useSignedText } from '#/components/amount'
-import { AmountField, LARGE_AMOUNT_CENTS } from '#/components/amount'
+import { LARGE_AMOUNT_CENTS } from '@capi/shared/amounts'
+import { AmountField } from '#/components/amount'
 import type { AccountDto } from '#/api/types.gen'
 import { CRYPTO_SOURCE_LABELS } from '#/components/crypto'
 import { useAccountTypeShown } from '#/lib/modules'

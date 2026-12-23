@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { ForecastDto } from '#/api/types.gen'
-import { formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 
 const W = 300
 const H = 70

@@ -2,9 +2,9 @@ import { FieldError } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
-import { expenseAmountError } from '#/components/amount'
+import { expenseAmountError } from '@capi/shared/amounts'
 import { useShareContacts } from '#/components/owed'
-import { displayLabel } from '#/components/shared'
+import { displayLabel } from '@capi/shared/transaction-labels'
 import {
   detourTitle,
   EditDetourScreen,
@@ -23,7 +23,7 @@ import type {
 } from '#/components/transactions/edit-draft'
 import { splitTransaction } from '#/components/transactions/edits'
 import { transactionKeys } from '#/components/transactions/queries'
-import { currentDay } from '#/lib/calendar'
+import { currentDay } from '@capi/shared/calendar'
 import {
   afterManualExpenseChanged,
   createManualExpense,

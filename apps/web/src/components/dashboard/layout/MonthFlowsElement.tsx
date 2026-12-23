@@ -1,6 +1,6 @@
 import { AnswerFigure } from '@capi/ui'
 import type { DashboardOverviewDto } from '#/api/types.gen'
-import { formatSignedWholeEuros } from '#/lib/money'
+import { formatSignedWholeEuros } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 import { ElementTitle } from './element-card'
 import { ElementCard, Quiet } from './elements'

@@ -1,7 +1,7 @@
 import { cn } from '@capi/ui'
 import { CheckIcon, ClockIcon } from 'lucide-react'
 import type { BudgetFixedChargeDto } from '#/api/types.gen'
-import { formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 
 /** Colour of a category without one. */
 const NO_COLOR = 'var(--muted-foreground)'

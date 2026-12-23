@@ -135,7 +135,7 @@ pnpm + Turborepo:
 - `apps/ui-docs` — Storybook v9 for `@capi/ui`, port 6006
 - `apps/mcp` — `@capi/mcp`, local MCP server (stdio)
 - `apps/mobile` — `@capi/mobile`, the Expo phone app being built ([ADR 0015](docs/adr/0015-expo-app.md)); the API and the web app stay. Conventions: [`docs/domain/mobile-app.md`](docs/domain/mobile-app.md)
-- `packages/shared` (`@capi/shared`, Zod schemas), `packages/ui` (`@capi/ui`, Radix + Tailwind components), `packages/config-typescript`
+- `packages/shared` (`@capi/shared`, Zod schemas and the rules the web and phone apps share: [move one there, never copy it](docs/architecture/codebase.md#shared-rules-1329), #1329), `packages/ui` (`@capi/ui`, Radix + Tailwind components), `packages/config-typescript`
 
 ## Commands
 

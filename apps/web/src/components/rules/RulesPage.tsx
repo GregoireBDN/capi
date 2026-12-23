@@ -16,8 +16,8 @@ import type {
   TransactionKind,
 } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
-import { TRANSACTION_KINDS } from '#/components/shared'
-import { plural } from '#/lib/plural'
+import { TRANSACTION_KINDS } from '@capi/shared/transaction-labels'
+import { plural } from '@capi/shared/plural'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
 import { LoadError } from '#/components/errors'
 import { ruleErrorMessage } from './errors'

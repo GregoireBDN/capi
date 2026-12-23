@@ -9,7 +9,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import { categoryIcon } from '#/lib/icons'
-import { wholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 import { budgetsQuery } from '#/lib/queries'
 import { ink, mix, useTheme } from '#/lib/theme'
 import type { DashboardWidgetDto, EnvelopeDto } from '#/api/types.gen'
@@ -79,7 +79,7 @@ function BudgetRow({
     <Press
       sink={0.975}
       onPress={onPress}
-      accessibilityLabel={`${line.name}, ${over ? 'dépassé de' : 'reste'} ${wholeEuros(Math.abs(line.remainingCents))}, ajouter une dépense`}
+      accessibilityLabel={`${line.name}, ${over ? 'dépassé de' : 'reste'} ${formatWholeEuros(Math.abs(line.remainingCents))}, ajouter une dépense`}
       style={{
         height: 65,
         borderRadius: 30,
@@ -137,7 +137,7 @@ function BudgetRow({
           tabular
           color={!over && line.aheadOfPace ? theme.amber : undefined}
         >
-          {wholeEuros(Math.abs(line.remainingCents))}
+          {formatWholeEuros(Math.abs(line.remainingCents))}
         </T>
       </View>
     </Press>

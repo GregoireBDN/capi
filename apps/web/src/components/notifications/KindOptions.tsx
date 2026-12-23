@@ -7,7 +7,7 @@ import type {
   UpdateNotificationKindDto,
 } from '#/api/types.gen'
 import { AmountField } from '#/components/amount'
-import type { AmountSign } from '#/components/amount'
+import type { AmountSign } from '@capi/shared/amounts'
 import {
   parseThreshold,
   THRESHOLD_LIMIT,

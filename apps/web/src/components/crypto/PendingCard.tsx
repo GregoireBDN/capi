@@ -26,11 +26,8 @@ import type {
   CryptoAnsweredItemDto,
   CryptoPendingItemDto,
 } from '#/api/types.gen'
-import {
-  parseAmountToCents,
-  AmountField,
-  LARGE_AMOUNT_CENTS,
-} from '#/components/amount'
+import { LARGE_AMOUNT_CENTS, parseAmountToCents } from '@capi/shared/amounts'
+import { AmountField } from '#/components/amount'
 import { DashboardCardHeader } from '#/components/shared'
 import {
   FORM_SHEET_FORM,
@@ -38,7 +35,7 @@ import {
   FormSheetBody,
   editorSide,
 } from '#/components/sheets'
-import { plural } from '#/lib/plural'
+import { plural } from '@capi/shared/plural'
 import { ApiRequestError } from '#/lib/queries'
 import {
   afterHoldingsChanged,

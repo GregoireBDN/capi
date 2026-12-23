@@ -1,6 +1,6 @@
 import { cn } from '@capi/ui'
 import type { TransactionSummaryDto } from '#/api/types.gen'
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 
 /**
  * The sum of what a search or a filter lists (#434): income minus

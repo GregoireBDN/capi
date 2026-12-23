@@ -34,14 +34,18 @@ import type { FormEvent, ReactNode } from 'react'
 import { toast } from 'sonner'
 import type { CategoryIcon } from '#/api/types.gen'
 import {
-  AmountField,
-  LARGE_AMOUNT_CENTS,
   centsToInput,
+  LARGE_AMOUNT_CENTS,
   parseEurosToCents,
-} from '#/components/amount'
+} from '@capi/shared/amounts'
+import { AmountField } from '#/components/amount'
 import { IconPicker } from '#/components/categories'
-import { currentDay } from '#/lib/calendar'
-import { formatCalendarDate, formatCents, formatWholeEuros } from '#/lib/money'
+import { currentDay } from '@capi/shared/calendar'
+import {
+  formatCalendarDate,
+  formatCents,
+  formatWholeEuros,
+} from '@capi/shared/money'
 import { accountsQuery, categoriesQuery, isBankAccount } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
 import { AccountChoice } from './AccountChoice'
@@ -56,7 +60,14 @@ import {
   envelopeErrorMessage,
 } from './queries'
 import { RecapRow } from './RecapRow'
-import { NAME_MAX, STEPS, TITLES, WHEN_CHOICES } from './create-envelope-steps'
+import {
+  dueDateOf,
+  NAME_MAX,
+  STEP_LABELS,
+  STEPS,
+  TITLES,
+  WHEN_CHOICES,
+} from './create-envelope-steps'
 import type { Step, When } from './create-envelope-steps'
 import { StepFrame, StepFrameBody } from '#/components/sheets'
 
@@ -132,12 +143,7 @@ export function CreateEnvelopeSheet({
 
   const color = template?.color ?? '#1baf7a'
   const targetCents = noTarget ? null : parseEurosToCents(target)
-  const dueDate =
-    when === null || when === 'none'
-      ? null
-      : when === 'date'
-        ? date || null
-        : addMonthsTo(today, Number(when))
+  const dueDate = dueDateOf(when, date, today)
   // « Déjà de côté ? » (#430, the owner: one amount like « Ajouter »): on
   // the account it was started from, else the one with the most « libre »;
   // one chip per account changes it. More accounts later with « Ajouter ».
@@ -512,14 +518,6 @@ export function CreateEnvelopeSheet({
     start: <WalletIcon aria-hidden />,
     review: <ListChecksIcon aria-hidden />,
   }
-  const stepLabels: Record<Step, string> = {
-    what: 'Pour quoi',
-    name: 'Nom',
-    amount: 'Montant',
-    when: 'Quand',
-    start: 'Déjà',
-    review: 'Vérifier',
-  }
 
   const content = (
     <form noValidate onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
@@ -532,7 +530,7 @@ export function CreateEnvelopeSheet({
             onSelect={(key) => setStep(key as Step)}
             steps={steps.map((s, i) => ({
               key: s,
-              label: stepLabels[s],
+              label: STEP_LABELS[s],
               icon: stepIcons[s],
               disabled: i > index || (i > 0 && template === null),
             }))}

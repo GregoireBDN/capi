@@ -3,11 +3,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { EnvelopeSummaryDto } from '#/api/types.gen'
-import {
-  AmountField,
-  centsToInput,
-  parseEurosToCents,
-} from '#/components/amount'
+import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
+import { AmountField } from '#/components/amount'
 import {
   AccountChoice,
   afterEnvelopesChanged,
@@ -18,9 +15,9 @@ import {
   removeEnvelope,
   useFreeByAccount,
 } from '#/components/envelopes'
-import { addMonths } from '#/components/subscriptions'
+import { addMonths } from '@capi/shared/days'
 import type { YearAhead } from '#/components/subscriptions'
-import { formatCents, formatWholeEuros } from '#/lib/money'
+import { formatCents, formatWholeEuros } from '@capi/shared/money'
 import { YEAR_ENVELOPE } from './set-aside'
 import type { SetAsidePlan } from './set-aside'
 

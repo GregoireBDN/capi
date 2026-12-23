@@ -5,7 +5,7 @@ import type {
   SharedBudgetMonthDto,
 } from '#/api/types.gen'
 import { PeriodLabelNote } from '#/components/month'
-import { formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 import { BudgetTalkBar } from './BudgetTalkBar'
 
 /**

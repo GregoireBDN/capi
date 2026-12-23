@@ -4,12 +4,13 @@ import { ChevronRightIcon, SearchIcon } from 'lucide-react'
 import { useState } from 'react'
 import { transactionsControllerList } from '#/api'
 import type { TransactionDto } from '#/api/types.gen'
-import { displayLabel } from '#/components/shared'
+import { displayLabel } from '@capi/shared/transaction-labels'
 import { SheetScroll } from '#/components/sheets'
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 import { unwrap } from '#/lib/queries'
 import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
-import { addDays, addMonths, formatDayMonth } from './format'
+import { addDays, addMonths } from '@capi/shared/days'
+import { formatDayMonth } from './format'
 
 /** Debits read: the largest of the last 13 months (or of the search). */
 const CANDIDATES_READ = 100

@@ -4,10 +4,10 @@ import { FileTextIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { PositionsDto } from '#/api/types.gen'
-import { formatCalendarDate } from '#/lib/money'
-import { formatShortDay } from '#/lib/period'
+import { formatCalendarDate } from '@capi/shared/money'
+import { formatShortDay } from '@capi/shared/period'
 import type { AccountDetail } from '#/components/account-core'
-import { todayInParis } from '#/components/dates'
+import { currentDay } from '@capi/shared/calendar'
 import {
   afterPositionsChanged,
   positionsQuery,
@@ -115,7 +115,7 @@ export function useStatementsDetail({
     id: 'statements',
     icon: FileTextIcon,
     label: 'Relevés de portefeuille',
-    summary: `${data.statements.length} · au ${formatShortDay(latest, todayInParis().slice(0, 4))}`,
+    summary: `${data.statements.length} · au ${formatShortDay(latest, currentDay().slice(0, 4))}`,
     description: 'Ce que contenait le compte à chaque relevé.',
     content: (
       <StatementsList accountId={accountId} data={data} writable={writable} />

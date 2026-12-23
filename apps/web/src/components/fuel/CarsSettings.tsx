@@ -15,8 +15,8 @@ import {
   updateFuelShare,
   useFuelShares,
 } from '#/components/owed'
-import { formatShortMonth } from '#/lib/calendar'
-import { formatCents, formatWholeEuros } from '#/lib/money'
+import { formatShortMonth } from '@capi/shared/calendar'
+import { formatCents, formatWholeEuros } from '@capi/shared/money'
 import { categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
 import { CarRows, OdometerCheck } from './CarRows'

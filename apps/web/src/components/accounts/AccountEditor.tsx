@@ -22,7 +22,8 @@ import { PlusIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
-import { useSignedText, parseAmountToCents } from '#/components/amount'
+import { parseAmountToCents } from '@capi/shared/amounts'
+import { useSignedText } from '#/components/amount'
 import type { AccountDto, AccountType } from '#/api/types.gen'
 import {
   CryptoSourceFields,
@@ -48,7 +49,8 @@ import {
   updateAccount,
 } from '#/components/account-core'
 import type { AccountOrigin } from '#/components/account-core'
-import { previousDay, todayInParis } from '#/components/dates'
+import { previousDay } from '@capi/shared/days'
+import { currentDay } from '@capi/shared/calendar'
 import { DeleteAccountScreen } from './DeleteAccountScreen'
 import {
   FOLLOW_OPTIONS,
@@ -85,9 +87,6 @@ interface AccountEditorProps {
   from?: AccountOrigin
 }
 
-/** The editor or the deletion screen (#297). */
-type AccountEditorScreen = 'edit' | 'delete'
-
 /**
  * Creates an account of any type, or renames / archives / deletes one. A bottom sheet
  * on phones, a side sheet otherwise. A new PEA, life insurance or employee
@@ -106,7 +105,7 @@ export function AccountEditor({
   const navigate = useNavigate()
   const id = useId()
   const creating = account === undefined
-  const today = todayInParis()
+  const today = currentDay()
 
   const [values, setValues] = useState<FormValues>({
     type: defaultType,
@@ -124,7 +123,7 @@ export function AccountEditor({
   /** The API refused the public key (checksum, already tracked…). */
   const [keyError, setKeyError] = useState<string>()
   const [confirmArchive, setConfirmArchive] = useState(false)
-  const [screen, setScreen] = useState<AccountEditorScreen>('edit')
+  const [screen, setScreen] = useState<'edit' | 'delete'>('edit')
 
   // Fresh form on every opening.
   useEffect(() => {
@@ -136,7 +135,7 @@ export function AccountEditor({
       institution: account?.institution ?? '',
       ...EMPTY_CRYPTO_SOURCE,
       value: '',
-      date: todayInParis(),
+      date: currentDay(),
       contributions: '',
       expiresOn: account?.expiresOn ?? '',
     })

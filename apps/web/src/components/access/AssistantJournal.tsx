@@ -18,7 +18,7 @@ import {
   journalTime,
   journalTitle,
 } from './journal'
-import { DAY_MS } from '#/lib/durations'
+import { DAY_MS } from '@capi/shared/durations'
 
 const assistantJournalQuery = queryOptions({
   queryKey: ['assistant-journal'] as const,

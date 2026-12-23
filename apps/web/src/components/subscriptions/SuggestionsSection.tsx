@@ -3,7 +3,7 @@ import { CheckCheckIcon, ChevronDownIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { RecurringItemDto } from '#/api/types.gen'
-import { plural } from '#/lib/plural'
+import { plural } from '@capi/shared/plural'
 import { describeSchedule, formatChargeCount, HIGH_CONFIDENCE } from './format'
 import {
   afterRecurringChanged,

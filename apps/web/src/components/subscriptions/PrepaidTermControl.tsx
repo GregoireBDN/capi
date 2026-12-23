@@ -1,6 +1,6 @@
 import { OptionRow } from '@capi/ui'
 import { useId } from 'react'
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 import { PREPAID_TERMS, prepaidMonthlyCents } from './format'
 
 interface PrepaidTermControlProps {

@@ -1,3 +1,5 @@
+import { addMonthsTo } from './format'
+
 /** The steps of « Nouvelle enveloppe » (#428) and their choices. */
 export const NAME_MAX = 100
 
@@ -26,4 +28,24 @@ export const TITLES: Record<Step, string> = {
   when: 'Pour quand ?',
   start: 'Déjà de côté ?',
   review: 'C’est bon ?',
+}
+
+/** Short names, under the step icons. */
+export const STEP_LABELS: Record<Step, string> = {
+  what: 'Pour quoi',
+  name: 'Nom',
+  amount: 'Montant',
+  when: 'Quand',
+  start: 'Déjà',
+  review: 'Vérifier',
+}
+
+/** The due date chosen: in so many months, a day typed, or none. */
+export function dueDateOf(
+  when: When | null,
+  date: string,
+  today: string,
+): string | null {
+  if (when === null || when === 'none') return null
+  return when === 'date' ? date || null : addMonthsTo(today, Number(when))
 }

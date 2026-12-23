@@ -1,7 +1,7 @@
 import { cn } from '@capi/ui'
 import { CheckIcon, UserIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { formatCents, formatWholeEuros } from '#/lib/money'
+import { formatCents, formatWholeEuros } from '@capi/shared/money'
 import { ContactAvatar } from './ContactAvatar'
 
 /** « 10 € », « 12,50 € »: no « ,00 » beside an arrow. */

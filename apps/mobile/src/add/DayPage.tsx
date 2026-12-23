@@ -2,7 +2,7 @@ import { Check } from 'lucide-react-native'
 import { ScrollView, View } from 'react-native'
 import { haptic } from '#/lib/haptics'
 import { ACCOUNT_ICONS } from '#/lib/icons'
-import { exactEuros } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 import { pale, useTheme } from '#/lib/theme'
 import type { AccountDto, CategoryDto } from '#/api/types.gen'
 import { Disc } from '#/ui/Disc'
@@ -100,7 +100,7 @@ export function DayPage({
               ) : (
                 account.balanceCents !== null && (
                   <T size={14} tabular color={theme.panelMuted}>
-                    {exactEuros(account.balanceCents)}
+                    {formatCents(account.balanceCents)}
                   </T>
                 )
               )}

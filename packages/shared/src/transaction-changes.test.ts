@@ -1,34 +1,29 @@
 import { describe, expect, it } from 'vitest'
-import type { CategoryDto, TransactionDto } from '#/api/types.gen'
-import { applyChanges, groupByDay } from './changes'
+import { applyChanges, groupByDay, leavesReview } from './transaction-changes'
+import type { EditableRow, RowCategory } from './transaction-changes'
 
 /** Synthetic data only. */
-const groceries: CategoryDto = {
+const groceries: RowCategory = {
   id: 'c0000000-0000-4000-8000-000000000001',
   slug: 'groceries',
   name: 'Courses',
   kind: 'expense',
   color: '#d97706',
   icon: 'shopping-cart',
-  createdAt: '2026-01-01T00:00:00.000Z',
-  updatedAt: '2026-01-01T00:00:00.000Z',
-  archivedAt: null,
 }
 const categories = new Map([[groceries.id, groceries]])
 
-function tx(overrides: Partial<TransactionDto> = {}): TransactionDto {
+type Row = EditableRow & {
+  id: string
+  bookingDate: string
+  amountCents: number
+}
+
+function tx(overrides: Partial<Row> = {}): Row {
   return {
     id: 'a0000000-0000-4000-8000-000000000001',
-    accountId: '10000000-0000-4000-8000-000000000001',
-    accountName: 'Compte test',
-    paidByContactId: null,
-    paidByContactName: null,
-    importId: null,
     bookingDate: '2026-10-01',
-    valueDate: null,
     amountCents: -1_234,
-    rawLabel: 'PAIEMENT CB FAKESHOP',
-    merchant: null,
     kind: 'income',
     categoryId: null,
     category: null,
@@ -36,24 +31,8 @@ function tx(overrides: Partial<TransactionDto> = {}): TransactionDto {
     needsReview: true,
     isOneOff: false,
     note: null,
-    manual: false,
-    expectedRecurringItemId: null,
-    expectedOn: null,
-    prepaidItemId: null,
-    prepaidTermMonths: null,
-    receiptId: null,
-    recurringItem: null,
-    envelopeId: null,
-    envelopeAmountCents: null,
-    originalAmountCents: null,
-    originalBookingDate: null,
     counterpartAccountId: null,
     counterpartAccountName: null,
-    splits: [],
-    shares: [],
-    repayments: [],
-    createdAt: '2026-10-01T00:00:00.000Z',
-    updatedAt: '2026-10-01T00:00:00.000Z',
     ...overrides,
   }
 }
@@ -158,5 +137,16 @@ describe('groupByDay', () => {
       { date: '2026-10-01', totalCents: 0, hasTotal: false },
     ])
     expect(groups[0].items.map((item) => item.id)).toEqual(['1', '2', '3'])
+  })
+})
+
+describe('leavesReview (#322)', () => {
+  it('is a category given or the row checked', () => {
+    expect(leavesReview({ categoryId: groceries.id })).toBe(true)
+    expect(leavesReview({ needsReview: false })).toBe(true)
+    expect(leavesReview({ categoryId: null })).toBe(false)
+    expect(leavesReview({ categoryId: groceries.id, needsReview: true })).toBe(
+      false,
+    )
   })
 })

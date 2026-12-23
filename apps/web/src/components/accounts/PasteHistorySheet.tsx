@@ -15,8 +15,8 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useId, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { formatCalendarDate, formatCents } from '#/lib/money'
-import { plural } from '#/lib/plural'
+import { formatCalendarDate, formatCents } from '@capi/shared/money'
+import { plural } from '@capi/shared/plural'
 import {
   snapshotErrorMessage,
   afterSnapshotsChanged,
