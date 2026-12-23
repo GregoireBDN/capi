@@ -73,7 +73,7 @@ export function revealEndScrollTop({
 }
 
 /**
- * Scroll position of a full-screen editor's body (#385) that brings the
+ * Scroll position of a phone editor's body (#385) that brings the
  * focused field out from under the keyboard, and nothing else: a field
  * already in view leaves the body where it is, so the keyboard opening moves
  * nothing on screen. `focusTop` / `focusBottom` are the field's edges and

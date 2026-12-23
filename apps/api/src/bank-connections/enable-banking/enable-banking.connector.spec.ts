@@ -105,6 +105,13 @@ describe('EnableBankingConnector', () => {
     expect(String(error)).not.toContain('FICTIF')
   })
 
+  it('gives the status of a refusal that names no code', async () => {
+    const error = await failing({ status: 401, body: { message: 'FICTIF' } })
+    expect(String(error)).toBe(
+      'BankConnectorError: Bank connection: refused (HTTP_401)',
+    )
+  })
+
   it('names the field of an answer it does not know, never its value', async () => {
     const error = await failing({
       body: { transactions: [transaction({ booking_date: 42 })] },

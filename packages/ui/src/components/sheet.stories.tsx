@@ -26,7 +26,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Panel built on Radix `Dialog`. Slide-in from `top`, `right`, `bottom`, or `left` via `side` on `SheetContent`; `screen` takes the whole screen (phones, #385) and `center` is the same editor as a modal in the middle of the page (wider screens, #394).',
+          'Panel built on Radix `Dialog`. Slide-in from `top`, `right`, `bottom`, or `left` via `side` on `SheetContent`; `editor` is a phone editor, from the bottom, as tall as its content (#1308) and `center` is the same editor as a modal in the middle of the page (wider screens, #394).',
       },
     },
   },
@@ -208,7 +208,7 @@ export const Screen: Story = {
     docs: {
       description: {
         story:
-          'A full-screen editor on phones (#385): `side="screen"`, `SheetBar` on top (round ✕, the title, the round main action `SheetBarAction`, greyed out while it cannot be used), the content scrolling in a body marked `data-sheet-scroll`. It opens without the keyboard; the keyboard covers its end and never moves it.',
+          'An editor on phones (#385, #1308), as tall as its content: `side="editor"`, `SheetBar` on top (the grabber, the title, the round main action `SheetBarAction`, greyed out while it cannot be used), the content scrolling in a body marked `data-sheet-scroll`. It opens without the keyboard; the keyboard covers its end and never moves it.',
       },
     },
   },
@@ -219,7 +219,7 @@ export const Screen: Story = {
         <SheetTrigger asChild>
           <Button>Open editor</Button>
         </SheetTrigger>
-        <SheetContent side="screen">
+        <SheetContent side="editor">
           <SheetBar
             title="Mettre à jour la valeur"
             description="Valeur du compte en fin de journée."
@@ -282,7 +282,7 @@ export const Center: Story = {
     docs: {
       description: {
         story:
-          'An editor on a wider screen (#394): `side="center"`, a modal in the middle of the page rather than a panel beside it, built like the full-screen one (`SheetBar` with ‹ / ✕, the steps, the round main action; the content scrolls in a body marked `data-sheet-scroll`). A toast\'s « Annuler » stays clickable over it. As tall as its content up to the window\'s.',
+          'An editor on a wider screen (#394): `side="center"`, a modal in the middle of the page rather than a panel beside it, built like the one of a phone (`SheetBar` with ‹ / ✕, the steps, the round main action; the content scrolls in a body marked `data-sheet-scroll`). A toast\'s « Annuler » stays clickable over it. As tall as its content up to the window\'s.',
       },
     },
   },

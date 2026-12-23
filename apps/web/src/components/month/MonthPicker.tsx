@@ -1,4 +1,4 @@
-import { Button, cn } from '@capi/ui'
+import { Button, cn, YearCalendar } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import {
   CalendarIcon,
@@ -10,16 +10,6 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { currentMonth, formatMonth, shiftMonth } from '#/lib/calendar'
 import { coverageQuery } from './coverage'
-
-const shortMonth = new Intl.DateTimeFormat('fr-FR', {
-  month: 'short',
-  timeZone: 'UTC',
-})
-
-/** `1` → "janv." */
-function monthAbbreviation(monthNumber: number): string {
-  return shortMonth.format(new Date(Date.UTC(2000, monthNumber - 1, 1)))
-}
 
 /** Oldest year the picker offers when there is no data before it. */
 const YEARS_BACK = 5
@@ -83,14 +73,13 @@ export interface MonthPickerPanelProps {
   wholeYear?: WholeYearEntry
   /**
    * The phone's bottom sheet (the owner's « A · Cartes », 2026-12-18): the
-   * months as 60px white cards, the year big in the figures' font between
-   * round blue ‹ ›, the shortcuts side by side at the bottom, under the
-   * thumb.
+   * year big in the figures' font between round blue ‹ ›, the shortcuts
+   * side by side at the bottom, under the thumb.
    */
   large?: boolean
 }
 
-interface MonthGridProps {
+interface PickerYearProps {
   /** The month filled; none when the whole year is shown (Bilan). */
   selected: string | undefined
   max: string
@@ -144,39 +133,8 @@ function YearKey({
   )
 }
 
-/** The tile's look: chosen, this month (ringed), with data, or later. */
-function tileClass({
-  selected,
-  hasData,
-  now,
-  large,
-}: {
-  selected: boolean
-  hasData: boolean
-  now: boolean
-  large: boolean
-}) {
-  return cn(
-    'relative flex flex-col items-center justify-center capitalize transition-colors outline-none',
-    'focus-visible:ring-ring/50 focus-visible:ring-[3px]',
-    'disabled:pointer-events-none disabled:opacity-40',
-    large
-      ? 'card-surface min-h-[2.75rem] rounded-control text-[0.8rem] font-semibold active:scale-[0.97] disabled:bg-transparent disabled:shadow-none'
-      : 'min-h-8 rounded-md text-sm',
-    selected
-      ? 'bg-primary text-primary-foreground key-shadow font-semibold'
-      : hasData
-        ? cn(
-            'text-foreground',
-            large ? 'font-semibold' : 'font-medium hover:bg-muted',
-          )
-        : cn('text-muted-foreground', !large && 'hover:bg-muted'),
-    now && !selected && 'ring-primary ring-2 ring-inset',
-  )
-}
-
-/** One year of months, the selected one filled, those with data marked. */
-function MonthGrid({
+/** One year of months: the selected one filled, those without data faint. */
+function PickerYear({
   selected: selectedMonth,
   max,
   monthsWithData,
@@ -185,7 +143,7 @@ function MonthGrid({
   onYearChange: setYear,
   onSelect,
   large,
-}: MonthGridProps) {
+}: PickerYearProps) {
   const maxYear = Number(max.slice(0, 4))
   const minYear = Math.min(firstYear, year)
   const now = currentMonth()
@@ -219,47 +177,23 @@ function MonthGrid({
           <ChevronRightIcon />
         </YearKey>
       </div>
-      <div
-        className={cn('grid grid-cols-3', large ? 'gap-2' : 'gap-1.5')}
-        role="group"
-        aria-label={`Mois de ${year}`}
-      >
-        {Array.from({ length: 12 }, (_, index) => {
+      <YearCalendar
+        label={`Mois de ${year}`}
+        months={Array.from({ length: 12 }, (_, index) => {
           const value = `${year}-${String(index + 1).padStart(2, '0')}`
-          const selected = value === selectedMonth
           const hasData = monthsWithData.has(value)
-          return (
-            <button
-              key={value}
-              type="button"
-              disabled={value > max}
-              aria-pressed={selected}
-              aria-current={value === now ? 'date' : undefined}
-              aria-label={`${formatMonth(value)}${hasData ? ', avec des opérations' : ''}`}
-              onClick={() => onSelect(value)}
-              className={tileClass({
-                selected,
-                hasData,
-                now: value === now,
-                large,
-              })}
-            >
-              {monthAbbreviation(index + 1)}
-              <span
-                aria-hidden
-                className={cn(
-                  'mt-0.5 size-1 rounded-full',
-                  hasData
-                    ? selected
-                      ? 'bg-primary-foreground'
-                      : 'bg-primary'
-                    : 'bg-transparent',
-                )}
-              />
-            </button>
-          )
+          return {
+            month: value,
+            label: `${formatMonth(value)}${hasData ? ', avec des opérations' : ''}`,
+            // A month to come that can be chosen (« À partir de ») is not faint.
+            empty: value > max || (value <= now && !hasData),
+            current: value === now,
+            selected: value === selectedMonth,
+            disabled: value > max,
+            onSelect: () => onSelect(value),
+          }
         })}
-      </div>
+      />
     </div>
   )
 }
@@ -274,9 +208,8 @@ const LARGE_KEY =
 
 /**
  * What the month picker shows (`MonthNavigator`, `MonthTitle`): a year of
- * months, those with data marked, « Toute l’année » when the page has a
- * year, the shortcuts, « Toutes les dates » when the page offers it, and
- * the legend (in the popover; the sheet's dots speak for themselves).
+ * months, those without data faint, « Toute l’année » when the page has a
+ * year, the shortcuts and « Toutes les dates » when the page offers it.
  */
 export function MonthPickerPanel(props: MonthPickerPanelProps) {
   // Reopening starts again from the month shown (the grid's year too).
@@ -311,7 +244,7 @@ function PickerBody({
   const keyClass = large ? LARGE_KEY : undefined
   return (
     <>
-      <MonthGrid
+      <PickerYear
         selected={wholeYear?.selected ? undefined : month}
         max={max}
         monthsWithData={monthsWithData}
@@ -372,12 +305,6 @@ function PickerBody({
           </Button>
         )}
       </div>
-      {!large && monthsWithData.size > 0 && (
-        <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
-          <span aria-hidden className="bg-primary size-1 rounded-full" />
-          Mois avec des opérations
-        </p>
-      )}
     </>
   )
 }

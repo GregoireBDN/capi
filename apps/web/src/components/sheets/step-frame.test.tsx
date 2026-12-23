@@ -51,12 +51,12 @@ describe('frame of a stepped editor (#1237)', () => {
     expect(heading.closest('[data-sheet-scroll]')).not.toBeNull()
   })
 
-  it('takes the whole screen on a phone, the panel itself focused', async () => {
+  it('comes from the bottom on a phone, the panel itself focused', async () => {
     emulatePhone(true)
     render(<Editor />)
     const heading = await screen.findByRole('heading', { name: 'Pour quoi ?' })
     const panel = screen.getByRole('dialog')
-    expect(panel).toHaveAttribute('data-side', 'screen')
+    expect(panel).toHaveAttribute('data-side', 'editor')
     expect(heading).not.toHaveFocus()
   })
 

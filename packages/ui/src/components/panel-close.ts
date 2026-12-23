@@ -19,14 +19,14 @@ export const PANEL_CLOSE = [
 ].join(' ')
 
 /**
- * On a full-screen panel, whose top is flat (#1212, the owner's « A ·
+ * On a phone's editor, whose top is flat (#1212, the owner's « A ·
  * Alignée »): the same disc, flat, in the grey of the dock's step track.
  */
 export const PANEL_CLOSE_FLAT = [
-  'group-data-[side=screen]/sheet:shadow-none',
-  'group-data-[side=screen]/sheet:bg-[color-mix(in_srgb,var(--foreground)_8%,var(--popover))]',
-  'group-data-[side=screen]/sheet:hover:bg-[color-mix(in_srgb,var(--foreground)_8%,var(--popover))]',
-  'group-data-[side=screen]/sheet:active:bg-[color-mix(in_srgb,var(--foreground)_14%,var(--popover))]',
+  'group-data-[side=editor]/sheet:shadow-none',
+  'group-data-[side=editor]/sheet:bg-[color-mix(in_srgb,var(--foreground)_8%,var(--popover))]',
+  'group-data-[side=editor]/sheet:hover:bg-[color-mix(in_srgb,var(--foreground)_8%,var(--popover))]',
+  'group-data-[side=editor]/sheet:active:bg-[color-mix(in_srgb,var(--foreground)_14%,var(--popover))]',
 ].join(' ')
 
 /** Where the corner ✕ sits: where `SheetBar` puts its own. */
@@ -53,7 +53,7 @@ export function useRegisterPanelBar() {
 }
 
 /**
- * Whether the panel is a bottom sheet closed by its grabber (#1165): its
+ * Whether the panel comes from the bottom, closed by its grabber (#1165): its
  * `SheetBar` then has no ✕ and more room at the top for the grabber.
  */
 export const SheetGrabbedContext = createContext(false)

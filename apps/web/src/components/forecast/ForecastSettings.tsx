@@ -131,6 +131,7 @@ export function ForecastSettings({
             aria-invalid={error !== null}
             aria-describedby={`${id}-threshold-help`}
             onBlur={() => commit()}
+            data-saves-itself=""
           />
           {error ? (
             <FieldError>{error}</FieldError>

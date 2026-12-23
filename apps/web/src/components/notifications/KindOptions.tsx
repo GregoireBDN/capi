@@ -189,6 +189,7 @@ function ThresholdField({
           if (parseThreshold(text, next) !== null) commit(next)
         }}
         onBlur={() => commit()}
+        data-saves-itself=""
       />
     </div>
   )
