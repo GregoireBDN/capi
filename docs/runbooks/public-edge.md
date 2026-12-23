@@ -36,7 +36,7 @@ curl -sS -o /dev/null -w '%{http_code}\n' --resolve capi.<domain>:443:$IP \
   -H 'X-Capi-Edge: tailnet' https://capi.<domain>/api/admin/users                   # 404
 curl -sS -o /dev/null -w '%{http_code}\n' --resolve capi.<domain>:443:$IP \
   https://capi.<domain>/settings/users                                              # 404
-for h in capi-staging capi-previews admin.capi <portal>; do                         # each refused (TLS alert or no answer)
+for h in capi-staging apercus admin.capi <portal>; do                         # each refused (TLS alert or no answer)
   curl -sS -m 5 --resolve $h.<domain>:443:$IP https://$h.<domain>/ ; done
 testssl.sh --ip "$IP" https://capi.<domain>                                          # grade A or better
 ```

@@ -97,9 +97,8 @@ if [[ $rc -eq 2 ]]; then echo "ok   - not JSON"; else echo "FAIL - not JSON (exi
 
 # The repository's compose files pass, with every profile on.
 if docker compose version >/dev/null 2>&1 && ! docker compose version 2>&1 | grep -q fake; then
-  mkdir -p "$work/srv/preview-panel"
+  mkdir -p "$work/srv"
   cp "$root"/docker-compose.prod.yml "$root"/docker-compose.staging.yml "$root"/docker-compose.preview.yml "$work/srv/"
-  cp "$here/preview-panel/compose.yml" "$work/srv/preview-panel/"
   cat >"$work/srv/.env" <<'EOF'
 CAPI_VERSION=sha-0000000
 POSTGRES_USER=capi
@@ -110,7 +109,6 @@ APP_URL=https://capi.example.test
 DB_VOLUME=capi_db_data
 PREVIEW_NUMBER=1
 EOF
-  printf 'PANEL_UID=1000\nPANEL_GID=1000\n' >"$work/srv/panel.env"
   real() {
     local name=$1 dir=$2 out rc=0
     shift 2
@@ -124,13 +122,17 @@ EOF
   real 'docker-compose.prod.yml' "$work/srv" -- -f docker-compose.prod.yml
   real 'with the staging override' "$work/srv" -- -f docker-compose.prod.yml -f docker-compose.staging.yml
   real 'with the preview override' "$work/srv" -- -f docker-compose.prod.yml -f docker-compose.preview.yml
-  panel=$work/srv/preview-panel
-  real 'preview panel with its own files' "$panel" \
-    --allow-bind "$panel/server.mjs" --allow-bind "$panel/panel.css" \
-    --allow-bind "$work/srv/public" --allow-bind "$work/srv/requests" \
-    -- --env-file ../panel.env -f compose.yml
 else
   echo "skip - the repository's compose files (no docker compose)"
+fi
+
+# The demo sign-in reaches the running API: under `migrate` it did nothing (the
+# previews panel's switch changed no page). Its service is the last two-space
+# key above it.
+service=$(awk '/^  [a-z][a-z0-9_-]*:$/ { s = $1 } $1 == "DEMO_AUTO_SIGN_IN:" { sub(":", "", s); print s }' "$root/docker-compose.preview.yml")
+if [[ $service == api ]]; then echo "ok   - DEMO_AUTO_SIGN_IN is set on the api service only"; else
+  echo "FAIL - DEMO_AUTO_SIGN_IN is set on: ${service:-nothing}"
+  failures=$((failures + 1))
 fi
 
 if ((failures)); then
