@@ -1,10 +1,14 @@
 import { Injectable } from '@nestjs/common'
-import { and, between, eq, sql } from 'drizzle-orm'
+import { and, between, eq } from 'drizzle-orm'
 import { addDays } from '#/common/calendar'
 import { MANUAL_MATCH_TOLERANCE_DAYS } from '#/common/match-tolerance'
 import { DatabaseService } from '#/database/database.service'
 import { transactionsTable } from '#/database/schema'
-import { ManualTransactionsService, type SentLater } from '#/transactions'
+import {
+  ManualTransactionsService,
+  sentEntry,
+  type SentLater,
+} from '#/transactions'
 import type {
   OfflineEntryDto,
   OfflineEntryResultDto,
@@ -52,21 +56,12 @@ export class OfflineEntryService {
   ) {}
 
   async send(
-    { key, ...entry }: OfflineEntryDto,
+    dto: OfflineEntryDto,
     now: Date = new Date(),
   ): Promise<OfflineEntryResultDto> {
-    // Two sends of one key at the same time: the second waits for the first.
-    // The lock lasts until the request's transaction ends.
-    await this.database.db.execute(
-      sql`select pg_advisory_xact_lock(hashtextextended(app_user_id()::text || ${key}, 0))`,
-    )
-    const [sent] = await this.database.db
-      .select({ id: t.id, toConfirm: t.toConfirm })
-      .from(t)
-      .where(eq(t.captureKey, key))
+    const sent = await sentEntry(this.database.db, dto.key)
     if (sent) return { ...sent, created: false }
-    const { id } = await this.manual.create(entry, now, {
-      key,
+    const { id } = await this.manual.create(dto, now, {
       toConfirm: alreadyImported,
     })
     const [row] = await this.database.db

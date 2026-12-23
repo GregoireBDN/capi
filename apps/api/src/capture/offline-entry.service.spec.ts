@@ -35,6 +35,7 @@ const NOW = new Date('2026-10-20T10:00:00Z')
 interface Fixture {
   tx: Tx
   service: OfflineEntryService
+  manual: ManualTransactionsService
   checking: string
   groceries: string
   entry: (overrides?: Partial<OfflineEntryDto>) => OfflineEntryDto
@@ -72,15 +73,14 @@ describe.skipIf(!process.env.DATABASE_URL)(
             })
             .returning()
           const database = { db: tx } as never
+          const manual = new ManualTransactionsService(
+            database,
+            new TransactionsService(database),
+          )
           await fn({
             tx,
-            service: new OfflineEntryService(
-              database,
-              new ManualTransactionsService(
-                database,
-                new TransactionsService(database),
-              ),
-            ),
+            manual,
+            service: new OfflineEntryService(database, manual),
             checking: checking.id,
             groceries: groceries.id,
             entry: (overrides = {}) => ({
@@ -151,6 +151,21 @@ describe.skipIf(!process.env.DATABASE_URL)(
         )
         expect(again).toEqual({ ...first, created: false })
         expect(await rows(tx)).toHaveLength(1)
+      }))
+
+    it('finds the row « Ajouter » wrote when its answer was lost', () =>
+      withFixture(async ({ tx, service, manual, entry }) => {
+        const added = await manual.create(entry(), NOW)
+        expect((await manual.create(entry(), NOW)).id).toBe(added.id)
+        expect(await service.send(entry(), NOW)).toEqual({
+          id: added.id,
+          created: false,
+          toConfirm: false,
+        })
+        // Added with a connection: not an entry sent later.
+        expect(await rows(tx)).toMatchObject([
+          { captureSource: null, captureKey: 'phone-entry-0001' },
+        ])
       }))
 
     it('keeps two identical entries noted with two keys', () =>

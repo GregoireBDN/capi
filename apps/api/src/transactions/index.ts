@@ -3,6 +3,7 @@
 export { TransactionDto } from './dto/transaction.dto'
 export {
   CreateManualTransactionDto,
+  ENTRY_KEY_PATTERN,
   UpdateManualTransactionDto,
 } from './dto/manual-transaction.dto'
 export {
@@ -14,7 +15,7 @@ export {
   manualDedupeHash,
 } from './manual-transactions.service'
 export { checkDate, defaultAccount } from './manual-checks'
-export type { SentLater } from './sent-later'
+export { sentEntry, type SentLater } from './sent-later'
 export { labelColumns, withShownLabel } from './shown-label'
 export { TransactionExtensions } from './transaction-extensions'
 export { TransactionsModule } from './transactions.module'

@@ -24,6 +24,8 @@ import { DAY_PATTERN } from '#/common/calendar'
 const MANUAL_AMOUNT_MAX_CENTS = 100_000_000
 const MANUAL_LABEL_MAX = 255
 const MANUAL_NOTE_MAX = 2000
+/** Same characters as the database rule `transactions_capture_key_form`. */
+export const ENTRY_KEY_PATTERN = /^[A-Za-z0-9_.:-]{8,100}$/
 
 /** Direction of the money: `out` of the account (negative) or `in`. */
 const MONEY_DIRECTIONS = ['out', 'in'] as const
@@ -150,6 +152,20 @@ export class CreateManualTransactionDto {
   @IsString()
   @MaxLength(MANUAL_NOTE_MAX)
   note?: string | null
+
+  @ApiPropertyOptional({
+    type: String,
+    minLength: 8,
+    maxLength: 100,
+    description:
+      'The sender’s own key for this addition: sent again (the answer was lost), nothing more is written and the same transaction is returned.',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(ENTRY_KEY_PATTERN, {
+    message: '$property must be 8 to 100 letters, digits or _ . : -',
+  })
+  key?: string
 }
 
 export class UpdateManualTransactionDto {

@@ -24941,6 +24941,12 @@
             "type": "string",
             "nullable": true,
             "maxLength": 2000
+          },
+          "key": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 100,
+            "description": "The sender’s own key for this addition: sent again (the answer was lost), nothing more is written and the same transaction is returned."
           }
         },
         "required": [

@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1869, "lines": 276065 },
+  "sources": { "files": 1869, "lines": 276103 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -346,7 +346,7 @@
       "packages/ui/src/components/chart/chart-container.tsx": 538,
       "apps/api/src/month-close/dto/month-close.dto.ts": 565,
       "packages/ui/src/components/chart/cartesian.tsx": 458,
-      "apps/api/src/transactions/manual-transactions.service.ts": 478,
+      "apps/api/src/transactions/manual-transactions.service.ts": 477,
       "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx": 576,
       "packages/ui/src/components/dropdown-menu.tsx": 517,
       "apps/api/src/payslips/payslips.service.ts": 592,
@@ -1980,5 +1980,5 @@
     }
   },
   "updatedOn": "2026-12-23",
-  "updatedAt": "2b8b2f5"
+  "updatedAt": "8e68f8e"
 }

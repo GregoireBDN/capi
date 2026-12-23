@@ -27,7 +27,7 @@ import {
   type UpdateManualTransactionDto,
 } from './dto/manual-transaction.dto'
 import { assertKindOfCategory } from './category-kind'
-import { type SentLater, sentLaterColumns } from './sent-later'
+import { sentEntry, type SentLater, sentLaterColumns } from './sent-later'
 import { rankSuggestions, type SuggestionGroup } from './manual-suggestions'
 import type { TransactionDto } from './dto/transaction.dto'
 import { TransactionsService } from './transactions.service'
@@ -38,6 +38,7 @@ import {
   checkCardLimits,
   checkRemovable,
   defaultAccount,
+  defaultDirection,
   groupLabels,
   requireCategory,
 } from './manual-checks'
@@ -57,11 +58,6 @@ const MANUAL_HASH_PREFIX = 'manual:'
 /** A fresh dedupe hash for a manual transaction. */
 export function manualDedupeHash(): string {
   return `${MANUAL_HASH_PREFIX}${randomUUID()}`
-}
-
-/** Sign of the amount when no direction is sent. */
-function defaultDirection(kind: TransactionKind): MoneyDirection {
-  return kind === 'income' ? 'in' : 'out'
 }
 
 /** Days back the labels typed on manual transactions are suggested. */
@@ -99,6 +95,8 @@ export class ManualTransactionsService {
     later?: SentLater,
   ): Promise<TransactionDto> {
     const id = await this.db.transaction(async (tx) => {
+      const sent = dto.key ? await sentEntry(tx, dto.key) : undefined
+      if (sent) return sent.id
       const category = dto.categoryId
         ? await requireCategory(tx, dto.categoryId)
         : null
@@ -130,6 +128,7 @@ export class ManualTransactionsService {
           note: dto.note ?? null,
           manual: true,
           dedupeHash: manualDedupeHash(),
+          captureKey: dto.key,
           ...(await sentLaterColumns(tx, later, placed)),
         })
         .returning({ id: transactionsTable.id })

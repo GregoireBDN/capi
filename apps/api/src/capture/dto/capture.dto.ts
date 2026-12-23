@@ -16,13 +16,12 @@ import {
 } from 'class-validator'
 import { DAY_PATTERN } from '#/common/calendar'
 import { CAPTURE_SOURCES, type CaptureSource } from '#/database/schema'
+import { ENTRY_KEY_PATTERN } from '#/transactions'
 
 /** Lines one call may send (a Shortcut sends one, a photo of a bill a few). */
 const CAPTURE_LINES_MAX = 20
 export const CAPTURE_MERCHANT_MAX = 255
 const CAPTURE_CARD_MAX = 100
-/** Same characters as the database rule `transactions_capture_key_form`. */
-export const CAPTURE_KEY_PATTERN = /^[A-Za-z0-9_.:-]{8,100}$/
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value
@@ -96,7 +95,7 @@ export class CaptureLineDto {
       'The sender’s own key for this payment: sending it again creates nothing more.',
   })
   @IsString()
-  @Matches(CAPTURE_KEY_PATTERN, {
+  @Matches(ENTRY_KEY_PATTERN, {
     message: '$property must be 8 to 100 letters, digits or _ . : -',
   })
   key!: string
