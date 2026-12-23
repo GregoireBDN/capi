@@ -11,5 +11,9 @@ export { ContactChargesJob } from './contact-charges.job'
 export { ContactChargesService } from './contact-charges.service'
 export { LinkedService } from './linked/linked.service'
 export { recurringShareHooks } from './recurring-shares'
+export {
+  keepRepaymentsToLink,
+  repaymentsToLinkCount,
+} from './repayments-to-link'
 export { writeOwed } from './owed-store'
 export { deletePaymentsOfShares, withSettledShares } from './settled'

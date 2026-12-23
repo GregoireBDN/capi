@@ -1,21 +1,18 @@
-import { and, desc, gte, isNotNull, isNull, sql } from 'drizzle-orm'
+import { and, desc, isNotNull, isNull } from 'drizzle-orm'
 import { parisToday } from '#/common/calendar'
-import {
-  contactsTable,
-  receivableAdvancesTable,
-  receivablePaymentsTable,
-  receivablesTable,
-  transactionSplitsTable,
-  transactionsTable,
-} from '#/database/schema'
+import { contactsTable, transactionsTable } from '#/database/schema'
 import type { ReceivableDirection } from '#/database/schema/domain-enums'
 import type { RepaymentSuggestionDto } from './dto/owed.dto'
 import { type Db, receivableRows } from './owed-store'
 import { leftCents } from '#/common/receivable-state.rules'
+import {
+  linkedToNothing,
+  recentEnough,
+  SUGGESTION_DAYS,
+} from './repayments-to-link'
 import { labelMatches, suggestRepayment } from './suggest'
 
-/** Days back the review queue looks for repayment transfers. */
-export const SUGGESTION_DAYS = 60
+export { SUGGESTION_DAYS }
 /** Repayment suggestions listed at most. */
 const SUGGESTIONS_MAX = 20
 
@@ -49,16 +46,7 @@ export async function repaymentSuggestions(
       merchant: t.merchant,
     })
     .from(t)
-    .where(
-      and(
-        isNotNull(t.accountId),
-        gte(t.bookingDate, sql`(${today}::date - ${SUGGESTION_DAYS}::int)`),
-        sql`not exists (select 1 from ${receivablePaymentsTable} where ${receivablePaymentsTable.transactionId} = ${t.id})`,
-        sql`not exists (select 1 from ${receivableAdvancesTable} where ${receivableAdvancesTable.transactionId} = ${t.id})`,
-        sql`not exists (select 1 from ${receivablesTable} where ${receivablesTable.transactionId} = ${t.id})`,
-        sql`not exists (select 1 from ${transactionSplitsTable} where ${transactionSplitsTable.transactionId} = ${t.id})`,
-      ),
-    )
+    .where(and(isNotNull(t.accountId), recentEnough(today), linkedToNothing()))
     .orderBy(desc(t.bookingDate), desc(t.id))
   const result: RepaymentSuggestionDto[] = []
   const taken = new Set<string>()

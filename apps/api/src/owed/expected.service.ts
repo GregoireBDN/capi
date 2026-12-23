@@ -9,23 +9,19 @@ import {
   desc,
   eq,
   gt,
-  gte,
   inArray,
   isNotNull,
   isNull,
   lt,
   type SQL,
-  sql,
 } from 'drizzle-orm'
 import { addMonths, parisToday, monthOf } from '#/common/calendar'
 import type { DatabaseService } from '#/database/database.service'
 import {
   contactsTable,
   receivableAdvancesTable,
-  receivablePaymentsTable,
   receivablesTable,
   recurringItemsTable,
-  transactionSplitsTable,
   transactionsTable,
 } from '#/database/schema'
 import type {
@@ -45,6 +41,7 @@ import {
   type SharedRecurringItem,
 } from './expected.rules'
 import type { LinkedService } from './linked/linked.service'
+import { linkedToNothing, recentEnough } from './repayments-to-link'
 import {
   type Db,
   type Executor,
@@ -342,11 +339,8 @@ export class ExpectedService {
         and(
           isNotNull(t.accountId),
           gt(t.amountCents, 0),
-          gte(t.bookingDate, sql`(${today}::date - ${days}::int)`),
-          sql`not exists (select 1 from ${receivablePaymentsTable} where ${receivablePaymentsTable.transactionId} = ${t.id})`,
-          sql`not exists (select 1 from ${receivableAdvancesTable} where ${receivableAdvancesTable.transactionId} = ${t.id})`,
-          sql`not exists (select 1 from ${receivablesTable} where ${receivablesTable.transactionId} = ${t.id})`,
-          sql`not exists (select 1 from ${transactionSplitsTable} where ${transactionSplitsTable.transactionId} = ${t.id})`,
+          recentEnough(today, days),
+          linkedToNothing(),
         ),
       )
       .orderBy(desc(t.bookingDate), desc(t.id))
