@@ -19,7 +19,7 @@ import {
   transactionsControllerRemoveManual,
 } from '#/api'
 import type { CreateManualTransactionDto } from '#/api/types.gen'
-import { isSignedOut } from './session-fetch'
+import { isSignedOut, sendAgain } from './session-fetch'
 
 const ME = ['me'] as const
 const RETRIES = 2
@@ -115,8 +115,13 @@ export const refreshAll = () =>
     ),
   )
 
-export async function addExpense(body: CreateManualTransactionDto) {
-  const saved = await dataOf(transactionsControllerCreateManual<true>({ body }))
+/** `key` is required: without it, sending again could write twice. */
+export async function addExpense(
+  body: CreateManualTransactionDto & { key: string },
+) {
+  const saved = await sendAgain(() =>
+    dataOf(transactionsControllerCreateManual<true>({ body })),
+  )
   void refreshAll()
   return saved
 }

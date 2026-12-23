@@ -45,7 +45,9 @@ The app uses the web app's cookies, kept by the phone, and holds no token itself
 - a 401 renews the session once, shared by the requests refused together, then sends the request again;
 - only a 401 of the renewal means signed out. No answer or a server error shows « Capi ne répond pas », never the sign-in screen (#292).
 
-Every failure reaches the screens as an `ApiError` with its `status` (0: no answer). Signing in with Google, passkeys and the proof of work after failed tries come with #1332 and #1351.
+Every failure reaches the screens as an `ApiError` with its `status` (0: no answer). `saveFailure` turns it into the panel's words: no answer, data locked (423, a session without its [data key](data-key.md): only a sign-in with the password opens it for now), or the error's number. A write with a `key` goes through `sendAgain`, twice more when it got no answer.
+
+Signing in with Google, passkeys and the proof of work after failed tries come with #1332 and #1351.
 
 ## Versions
 

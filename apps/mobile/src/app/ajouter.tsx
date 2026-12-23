@@ -20,6 +20,7 @@ import {
   removeExpense,
   suggestionsQuery,
 } from '#/lib/queries'
+import { saveFailure } from '#/lib/session-fetch'
 import { Sheet } from '#/ui/Sheet'
 import { toast } from '#/ui/Toast'
 
@@ -139,9 +140,9 @@ export default function Add() {
           .filter(Boolean)
           .join(' · '),
       )
-    } catch {
+    } catch (failure) {
       haptic.refused()
-      setError('Pas enregistré, réessaie')
+      setError(saveFailure(failure))
       setBusy(false)
     }
   }

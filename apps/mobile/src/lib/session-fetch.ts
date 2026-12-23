@@ -11,6 +11,43 @@ export class ApiError extends Error {
 export const isSignedOut = (error: unknown) =>
   error instanceof ApiError && error.status === 401
 
+/** No answer, or a server restarting: the same request may pass a bit later. */
+const mayPassLater = (error: unknown) =>
+  error instanceof ApiError &&
+  (error.status === 0 || [502, 503, 504].includes(error.status))
+
+const AGAIN_AFTER_MS = [500, 1500]
+
+/**
+ * Sends again what got no answer. Only for a call the API writes once however
+ * often it is sent (a `key`): the lost answer may be to a call that passed.
+ */
+export async function sendAgain<T>(
+  call: () => Promise<T>,
+  waits: readonly number[] = AGAIN_AFTER_MS,
+): Promise<T> {
+  try {
+    return await call()
+  } catch (error) {
+    const wait = waits.at(0)
+    if (wait === undefined || !mayPassLater(error)) throw error
+    await new Promise((resolve) => setTimeout(resolve, wait))
+    return sendAgain(call, waits.slice(1))
+  }
+}
+
+/** The session holds no data key (#745): it reads « Verrouillé », writes nothing. */
+const LOCKED = 423
+
+/** Why a save failed, said in the panel. */
+export function saveFailure(error: unknown): string {
+  if (!(error instanceof ApiError)) return 'Pas enregistré, réessaie'
+  if (mayPassLater(error)) return 'Capi ne répond pas, réessaie'
+  if (error.status === LOCKED)
+    return 'Données verrouillées : reconnecte-toi avec ton mot de passe'
+  return `Pas enregistré (erreur ${error.status})`
+}
+
 const TIMEOUT_MS = 10_000
 /** A 401 of these is their real answer, not an expired access token. */
 const NO_RENEWAL = ['/api/auth/login', '/api/auth/second-factor']

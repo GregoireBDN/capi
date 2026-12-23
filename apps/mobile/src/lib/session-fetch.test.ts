@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createSessionFetch } from './session-fetch'
+import {
+  ApiError,
+  createSessionFetch,
+  saveFailure,
+  sendAgain,
+} from './session-fetch'
 
 const ORIGIN = 'https://capi.test'
 const REFRESH = `${ORIGIN}/api/auth/refresh`
@@ -101,4 +106,43 @@ describe('createSessionFetch', () => {
     await vi.advanceTimersByTimeAsync(10_000)
     await answer
   })
+})
+
+describe('sendAgain', () => {
+  const NOW = [0, 0]
+
+  it('sends again what got no answer', async () => {
+    const call = vi
+      .fn<() => Promise<string>>()
+      .mockRejectedValueOnce(new ApiError(0))
+      .mockRejectedValueOnce(new ApiError(502))
+      .mockResolvedValue('saved')
+    await expect(sendAgain(call, NOW)).resolves.toBe('saved')
+    expect(call).toHaveBeenCalledTimes(3)
+  })
+
+  it('stops after the last wait', async () => {
+    const call = vi.fn(() => Promise.reject(new ApiError(0)))
+    await expect(sendAgain(call, NOW)).rejects.toMatchObject({ status: 0 })
+    expect(call).toHaveBeenCalledTimes(3)
+  })
+
+  it('never sends again what was refused', async () => {
+    const call = vi.fn(() => Promise.reject(new ApiError(400)))
+    await expect(sendAgain(call, NOW)).rejects.toMatchObject({ status: 400 })
+    expect(call).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('saveFailure', () => {
+  it.each([
+    [new ApiError(0), 'Capi ne répond pas, réessaie'],
+    [new ApiError(503), 'Capi ne répond pas, réessaie'],
+    [
+      new ApiError(423),
+      'Données verrouillées : reconnecte-toi avec ton mot de passe',
+    ],
+    [new ApiError(400), 'Pas enregistré (erreur 400)'],
+    [new TypeError('bug'), 'Pas enregistré, réessaie'],
+  ])('says %s', (error, text) => expect(saveFailure(error)).toBe(text))
 })

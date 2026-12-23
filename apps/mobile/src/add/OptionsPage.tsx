@@ -64,6 +64,8 @@ export function OptionsPage({
             accessibilityLabel="Exceptionnelle"
             value={draft.isOneOff}
             trackColor={{ true: theme.primary }}
+            // React Native puts it at the top of its row by itself.
+            style={{ alignSelf: 'center' }}
             onValueChange={(isOneOff) => {
               haptic.key()
               onChange({ isOneOff })
