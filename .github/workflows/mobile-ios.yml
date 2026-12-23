@@ -33,9 +33,11 @@ env:
 jobs:
   iphone:
     name: iPhone screenshots
-    # Xcode 27: the iOS this Expo SDK is made for. Free on a public repository.
-    runs-on: xcode-27
-    timeout-minutes: 45
+    # Free on a public repository. Not the `xcode-27` runner: a started
+    # simulator keeps it at a load of 400 and more, and no screen comes up
+    # (actions/runner-images#15553).
+    runs-on: macos-26
+    timeout-minutes: 60
     env:
       # Demo data on this runner only, see e2e/backend.sh.
       EXPO_PUBLIC_API_URL: http://localhost:4000
