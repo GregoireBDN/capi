@@ -5,7 +5,6 @@ export {
   classifyRows,
   computeDedupeHashes,
   KEYED_HASH_PREFIX,
-  normalizeLabelForHash,
   rekeyDedupeHashes,
   significantTokens,
   tokenOverlap,

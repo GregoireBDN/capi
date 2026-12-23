@@ -38,9 +38,10 @@ const transaction = z.object({
   status: z.string().nullish(),
   credit_debit_indicator: z.string().nullish(),
   transaction_amount: amount,
+  /** The day it was made: the « Date » of a CIC export (#1311). */
+  transaction_date: z.string().nullish(),
   booking_date: z.string().nullish(),
   value_date: z.string().nullish(),
-  transaction_date: z.string().nullish(),
   /** The amount itself, or wrapped: both shapes are documented. */
   balance_after_transaction: z
     .union([amount, z.object({ balance_amount: amount })])

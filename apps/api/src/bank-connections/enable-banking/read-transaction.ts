@@ -18,7 +18,8 @@ export function readTransaction(
   if (transaction.status === PENDING) return { pending: true }
   if (transaction.status !== BOOKED) return { unreadable: 'status' }
 
-  const bookingDate = transaction.booking_date
+  // The booking date is often a day later than the bank's own export (#1311).
+  const bookingDate = transaction.transaction_date ?? transaction.booking_date
   if (!bookingDate || !isCalendarDate(bookingDate)) {
     return { unreadable: 'date' }
   }
@@ -27,20 +28,16 @@ export function readTransaction(
   const label = labelOf(transaction)
   if (label === '') return { unreadable: 'label' }
 
+  const valueDate = transaction.value_date
   return {
     operation: {
       bookingDate,
-      valueDate: dayOrNull(transaction.value_date),
-      transactionDate: dayOrNull(transaction.transaction_date),
+      valueDate: valueDate && isCalendarDate(valueDate) ? valueDate : null,
       amountCents,
       balanceAfterCents: balanceAfter(transaction),
       label,
     },
   }
-}
-
-function dayOrNull(day: string | null | undefined): string | null {
-  return day && isCalendarDate(day) ? day : null
 }
 
 /** The amount comes without a sign: the indicator gives the direction. */

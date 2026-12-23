@@ -28,8 +28,6 @@ It prints an address. Open it, sign in at the bank and accept. The browser ends 
 | Unreadable             | 0                            | the reason is beside the count; the adapter needs a fix             |
 | With a running balance | all, and « balances follow » | the continuity check cannot run on synced rows                      |
 
-The second block says why the same operation looks different in the two sources, on « sure pairs » (an amount each source has exactly once): the days between the export's date and the connection's, how far the labels are, and what the comparison would give with each of the provider's dates. The date to keep is the one that is the export's « Date » on nearly every pair.
-
 Write the counts on #1311, never a label or an amount. To stop everything, delete the application in the control panel and the key file.
 
 `UNEXPECTED_ANSWER <field>` means the provider's answer is not shaped as documented; the field's name is safe to share.
