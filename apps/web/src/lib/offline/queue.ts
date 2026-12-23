@@ -70,6 +70,10 @@ export function setQueueOwner(userId: string | null): void {
   owner = userId
 }
 
+export function queueOwner(): string | null {
+  return owner
+}
+
 function requireOwner(): string {
   if (!owner) throw new Error('No signed-in user')
   return owner

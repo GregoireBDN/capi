@@ -7,9 +7,12 @@
  */
 
 const DB_NAME = 'capi-offline'
-const DB_VERSION = 1
+const DB_VERSION = 2
 const KEYS = 'keys'
 const ENTRIES = 'entries'
+/** What adding shows without a connection (#1294), one row per user. */
+const LISTS = 'lists'
+const STORES = [KEYS, ENTRIES, LISTS]
 const BY_USER = 'by-user'
 const IV_BYTES = 12
 
@@ -39,11 +42,16 @@ let opened: Promise<IDBDatabase> | undefined
 function openDatabase(): Promise<IDBDatabase> {
   opened ??= new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION)
-    request.onupgradeneeded = () => {
-      request.result.createObjectStore(KEYS, { keyPath: 'userId' })
-      request.result
-        .createObjectStore(ENTRIES, { keyPath: 'id' })
-        .createIndex(BY_USER, 'userId')
+    request.onupgradeneeded = ({ oldVersion }) => {
+      if (oldVersion < 1) {
+        request.result.createObjectStore(KEYS, { keyPath: 'userId' })
+        request.result
+          .createObjectStore(ENTRIES, { keyPath: 'id' })
+          .createIndex(BY_USER, 'userId')
+      }
+      if (oldVersion < 2) {
+        request.result.createObjectStore(LISTS, { keyPath: 'userId' })
+      }
     }
     request.onsuccess = () => {
       const db = request.result
@@ -73,7 +81,7 @@ function result<T>(request: IDBRequest<T>): Promise<T> {
 /** Runs `work` in one transaction and waits until it is on the disk. */
 async function write<T>(work: (tx: IDBTransaction) => Promise<T>): Promise<T> {
   const db = await openDatabase()
-  const tx = db.transaction([KEYS, ENTRIES], 'readwrite')
+  const tx = db.transaction(STORES, 'readwrite')
   const done = new Promise<void>((resolve, reject) => {
     tx.oncomplete = () => resolve()
     tx.onabort = () => reject(tx.error ?? new Error('indexedDB'))
@@ -211,12 +219,47 @@ export function removeUnchanged(id: string, version: number): Promise<boolean> {
   })
 }
 
-/** Forgets the user on this phone: their entries, then their key. */
+/** Forgets the user on this phone: their entries, lists and key. */
 export function wipe(userId: string): Promise<void> {
   return write(async (tx) => {
     const store = tx.objectStore(ENTRIES)
     const ids = await result(store.index(BY_USER).getAllKeys(userId))
     for (const id of ids) store.delete(id)
+    tx.objectStore(LISTS).delete(userId)
     tx.objectStore(KEYS).delete(userId)
+  })
+}
+
+/** Binds the lists to their user, apart from any entry. */
+const LISTS_ID = 'lists'
+
+/** Keeps the lists of `userId`, the last user to open Capi: only theirs. */
+export async function writeLists(userId: string, value: unknown) {
+  const key = await ensureKey(userId)
+  const lists = await seal(key, { userId, id: LISTS_ID, version: 1 }, value)
+  await write(async (tx) => {
+    const store = tx.objectStore(LISTS)
+    await result(store.clear())
+    store.put(lists)
+  })
+}
+
+/** The lists kept and whose they are; undefined when there are none. */
+export async function readLists<T>() {
+  const db = await openDatabase()
+  const all = await result<StoredEntry[]>(
+    db.transaction(LISTS).objectStore(LISTS).getAll(),
+  )
+  const stored = all.at(0)
+  const key = stored && (await readKey(stored.userId))
+  if (!key) return undefined
+  const { value } = await unseal<T>(key, stored)
+  return { userId: stored.userId, value }
+}
+
+/** Nobody is signed in any more: adding offline closes, entries stay. */
+export function clearLists(): Promise<void> {
+  return write(async (tx) => {
+    await result(tx.objectStore(LISTS).clear())
   })
 }

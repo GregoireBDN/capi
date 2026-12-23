@@ -8,6 +8,7 @@ import { Amount, TransactionEditor } from '#/components/transactions'
 import { currentDay } from '#/lib/calendar'
 import { removeEntry } from '#/lib/offline/queue'
 import type { PendingEntry, Refusal } from '#/lib/offline/queue'
+import { useSavedLists } from '#/lib/offline/use-saved-lists'
 import { formatShortDay } from '#/lib/period'
 import { categoriesQuery } from '#/lib/queries'
 import { pendingQuery } from './pending-query'
@@ -28,7 +29,9 @@ function refusalText({ message }: Refusal): string {
 export function PendingEntries({ userId }: { userId: string }) {
   const titleId = useId()
   const pending = useQuery(pendingQuery(userId)).data ?? []
-  const categories = useQuery(categoriesQuery).data ?? []
+  const known = useQuery(categoriesQuery).data
+  const saved = useSavedLists(pending.length > 0 && !known)
+  const categories = known ?? saved?.categories ?? []
   const [editing, setEditing] = useState<PendingEntry | null>(null)
   const [removing, setRemoving] = useState<PendingEntry | null>(null)
   if (pending.length === 0) return null

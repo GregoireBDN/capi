@@ -66,6 +66,23 @@ async function addExpense(page: Page, label: string) {
   await sheet.getByRole('button', { name: 'Ajouter', exact: true }).click()
 }
 
+/** The names of categories and accounts kept on the phone: 1 once there. */
+const listsKept = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        const open = indexedDB.open('capi-offline')
+        open.onsuccess = () => {
+          const lists = open.result.transaction('lists').objectStore('lists')
+          const count = lists.count()
+          count.onsuccess = () => {
+            open.result.close()
+            resolve(count.result)
+          }
+        }
+      }),
+  )
+
 const pending = (page: Page) => page.getByRole('region', { name: 'En attente' })
 
 async function rowsNamed(page: Page, label: string): Promise<number> {
@@ -88,6 +105,38 @@ test('kept offline, then sent once when the network is back', async ({
   await context.setOffline(false)
   await expect(pending(page)).toBeHidden({ timeout: 20_000 })
   expect(await rowsNamed(page, label)).toBe(1)
+})
+
+test('categories and accounts are there on a page that never loaded them', async ({
+  page,
+  context,
+}) => {
+  await page.context().addCookies(session)
+  // Kept in the background, a second after the page opened.
+  const asked = page.waitForResponse((response) =>
+    response.url().includes('/manual/suggestions'),
+  )
+  await page.goto('/dashboard')
+  await asked
+  await expect.poll(() => listsKept(page)).toBe(1)
+  // Opened again: nothing in memory, only what the phone kept.
+  await page.route('**/api/{categories,accounts}', (route) => route.abort())
+  await page.route('**/manual/suggestions**', (route) => route.abort())
+  await page.reload()
+  await expect(
+    page.getByRole('heading', { name: 'Tableau de bord' }),
+  ).toBeVisible()
+  await context.setOffline(true)
+  await page
+    .getByRole('button', { name: 'Ajouter', exact: true })
+    .last()
+    .click()
+  const sheet = page.getByRole('dialog')
+  await sheet.getByRole('textbox', { name: 'Montant' }).fill('5')
+  await sheet.getByRole('radio', { name: 'Courses', exact: true }).click()
+  await expect(
+    sheet.getByRole('radio', { name: /Compte courant/ }),
+  ).toBeVisible()
 })
 
 test('one row when only the answer was lost', async ({ page }) => {
