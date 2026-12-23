@@ -22,7 +22,7 @@ import { useAccountTypeShown } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
 import { ELEMENTS } from './catalogue'
 import { NoBudgetYet } from './NoBudgetYet'
-import { reorder, useSortable } from './sortable'
+import { reorder, useSortable } from '#/components/shared'
 
 /** Shown or hidden: an eye, open in the primary colour, crossed out greyed. */
 export function IconToggle({

@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1873, "lines": 276151 },
+  "sources": { "files": 1874, "lines": 276253 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -413,7 +413,7 @@
   },
   "functions": {
     "long": {
-      "count": 106,
+      "count": 104,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           174
@@ -587,10 +587,6 @@
         "apps/web/src/components/crypto/HoldingEditor.tsx HoldingEditor": [405],
         "apps/web/src/components/crypto/WalletAccount.tsx useWalletKeysDetail": [
           172
-        ],
-        "apps/web/src/components/dashboard/layout/sortable.ts start": [83],
-        "apps/web/src/components/dashboard/layout/sortable.ts useSortable": [
-          169
         ],
         "apps/web/src/components/drive/DrivePicker.tsx useDrivePicker": [142],
         "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx CreateEnvelopeSheet": [
@@ -947,7 +943,7 @@
       }
     },
     "complex": {
-      "count": 124,
+      "count": 123,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1123,9 +1119,6 @@
           60
         ],
         "apps/web/src/components/envelopes/EnvelopeEditor.tsx EnvelopeEditor": [
-          16
-        ],
-        "apps/web/src/components/envelopes/EstimateLineSheet.tsx EstimateLineSheet": [
           16
         ],
         "apps/web/src/components/envelopes/MoveSheet.tsx MoveSheet": [25],
@@ -1978,5 +1971,5 @@
     }
   },
   "updatedOn": "2026-12-23",
-  "updatedAt": "eb2027e"
+  "updatedAt": "8d55fcc"
 }

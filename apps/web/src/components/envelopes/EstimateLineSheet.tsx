@@ -2,14 +2,10 @@ import { Button, Field, FieldError, FieldLabel, Input } from '@capi/ui'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { CategoryIcon, EnvelopeDetailDto } from '#/api/types.gen'
-import {
-  AmountField,
-  LARGE_AMOUNT_CENTS,
-  centsToInput,
-  parseEurosToCents,
-} from '#/components/amount'
+import { centsToInput, parseEurosToCents } from '#/components/amount'
 import { IconBadgeField } from '#/components/categories'
 import { FormSheetMoreActions } from '#/components/sheets'
+import { AmountStepper } from './AmountStepper'
 import { EnvelopeSheet } from './EnvelopeSheet'
 import { LinePayments } from './LinePayments'
 import { MinusIcon, PlusIcon, Trash2Icon } from 'lucide-react'
@@ -135,41 +131,14 @@ export function EstimateLineSheet({
       </div>
       <Field data-invalid={tried && !!amountError}>
         <FieldLabel htmlFor={`${id}-amount`}>Montant</FieldLabel>
-        <div className="flex items-center gap-2">
-          <RoundKey
-            label="− 10 €"
-            tone="light"
-            color={lineColor(position)}
-            disabled={(cents ?? 0) <= LINE_STEP_CENTS}
-            onClick={() =>
-              setAmount(
-                centsToInput(
-                  Math.max(LINE_STEP_CENTS, (cents ?? 0) - LINE_STEP_CENTS),
-                ),
-              )
-            }
-          >
-            <MinusIcon />
-          </RoundKey>
-          <AmountField
-            id={`${id}-amount`}
-            groupClassName="flex-1"
-            maxCents={LARGE_AMOUNT_CENTS}
-            placeholder="0"
-            value={amount}
-            onValueChange={(typed) => setAmount(typed)}
-          />
-          <RoundKey
-            label="+ 10 €"
-            tone="filled"
-            color={lineColor(position)}
-            onClick={() =>
-              setAmount(centsToInput((cents ?? 0) + LINE_STEP_CENTS))
-            }
-          >
-            <PlusIcon />
-          </RoundKey>
-        </div>
+        <AmountStepper
+          id={`${id}-amount`}
+          stepCents={LINE_STEP_CENTS}
+          minCents={LINE_STEP_CENTS}
+          color={lineColor(position)}
+          value={amount}
+          onChange={setAmount}
+        />
         {tried && amountError && <FieldError>{amountError}</FieldError>}
       </Field>
       <LinePayments envelope={envelope} line={stored} />

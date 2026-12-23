@@ -1,17 +1,19 @@
-import { CheckIcon, FlagIcon, PlusIcon } from 'lucide-react'
+import { CheckIcon, FlagIcon, GripVerticalIcon, PlusIcon } from 'lucide-react'
+import { useId } from 'react'
 import type { ReserveDto } from '#/api/types.gen'
 import { EnvelopeIcon, envelopeColor } from '#/components/envelopes'
 import { formatWholeEuros } from '#/lib/money'
 import { cn } from '@capi/ui/lib/utils'
 import { fillRatio, fullText } from './format'
+import { useReservesOrder } from './use-reserves-order'
 
 /**
  * The reserves (#1075; « L · La course », #1095): one card per reserve in
  * the plan's order: its name and its part of the month « +102 € », « held
  * / target » on the right, then its lane: its icon stands as far as it
  * holds towards the flag of its target (a check once full), and the month
- * it arrives under it (late in `chart-over`). A tap sets its part. Then
- * « Nouvelle réserve », a bare button.
+ * it arrives under it (late in `chart-over`). A tap sets its part, its
+ * handle moves it (#1274). Then « Nouvelle réserve », a bare button.
  */
 export function Tubes({
   reserves,
@@ -24,19 +26,57 @@ export function Tubes({
   onShare: (reserve: ReserveDto) => void
   onCreate: () => void
 }) {
+  const helpId = useId()
+  const { sortable, canMove, announced } = useReservesOrder(reserves)
   return (
     <div className="space-y-3">
-      <ol className="space-y-2" aria-label="Réserves">
-        {reserves.map((reserve) => (
-          <li key={reserve.envelopeId}>
-            <ReserveRow
-              reserve={reserve}
-              currentMonth={currentMonth}
-              onClick={() => onShare(reserve)}
-            />
-          </li>
-        ))}
+      <p id={helpId} className="sr-only">
+        Glissez pour changer l’ordre, ou flèches haut et bas.
+      </p>
+      <ol
+        className={cn('space-y-2', sortable.dragging && 'select-none')}
+        aria-label="Réserves"
+      >
+        {reserves.map((reserve, index) => {
+          const moves = canMove(index)
+          const row = moves ? sortable.item(index) : undefined
+          return (
+            <li
+              key={reserve.envelopeId}
+              ref={row?.ref}
+              style={row?.style}
+              className={cn(
+                'card-surface relative rounded-2xl transition-shadow',
+                row?.dragging && 'shadow-glass-lg ring-primary/50 ring-2',
+              )}
+            >
+              {moves && (
+                <button
+                  type="button"
+                  aria-label={`Déplacer ${reserve.name}, ${index + 1}`}
+                  aria-describedby={helpId}
+                  {...sortable.handle(index)}
+                  className={cn(
+                    'text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute top-[5px] left-0 z-10 grid h-[44px] w-[44px] cursor-grab touch-none place-items-center rounded-2xl outline-none focus-visible:ring-2 [&_svg]:size-[20px]',
+                    row?.dragging && 'text-primary cursor-grabbing',
+                  )}
+                >
+                  <GripVerticalIcon aria-hidden />
+                </button>
+              )}
+              <ReserveRow
+                reserve={reserve}
+                currentMonth={currentMonth}
+                handled={moves}
+                onClick={() => onShare(reserve)}
+              />
+            </li>
+          )
+        })}
       </ol>
+      <p className="sr-only" aria-live="polite">
+        {announced}
+      </p>
       <button
         type="button"
         onClick={onCreate}
@@ -55,10 +95,13 @@ const RUNNER = '2.25rem'
 function ReserveRow({
   reserve,
   currentMonth,
+  handled,
   onClick,
 }: {
   reserve: ReserveDto
   currentMonth: string
+  /** Room beside the name for the handle that moves it. */
+  handled: boolean
   onClick: () => void
 }) {
   const color = envelopeColor(reserve)
@@ -77,9 +120,12 @@ function ReserveRow({
       type="button"
       onClick={onClick}
       aria-label={`${label}. Régler`}
-      className="card-surface focus-visible:ring-ring block w-full space-y-2 rounded-2xl px-3 pt-2.5 pb-3 text-left outline-none focus-visible:ring-2"
+      className="focus-visible:ring-ring block w-full space-y-2 rounded-2xl px-3 pt-2.5 pb-3 text-left outline-none focus-visible:ring-2"
     >
-      <span aria-hidden="true" className="flex items-baseline gap-2">
+      <span
+        aria-hidden="true"
+        className={cn('flex items-baseline gap-2', handled && 'pl-[22px]')}
+      >
         <span className="min-w-0 flex-1 truncate text-sm font-semibold">
           {reserve.name}
         </span>

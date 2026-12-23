@@ -7,10 +7,10 @@ import type { ReservesDto } from '#/api/types.gen'
 import {
   ChoiceList,
   EnvelopeAvatar,
-  EnvelopeSheet,
   createEnvelope,
   envelopeErrorMessage,
 } from '#/components/envelopes'
+import { HalfFormSheet } from '#/components/sheets'
 import { formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { CUSHION_MONTHS, cushionTarget } from './format'
@@ -66,11 +66,11 @@ export function CushionSheet({
   })
 
   return (
-    <EnvelopeSheet
+    <HalfFormSheet
       open={open}
-      onOpenChange={(next) => !next && onClose()}
+      onClose={onClose}
       title="Matelas"
-      actionLabel="Enregistrer"
+      description="La réserve remplie en premier"
       loading={save.isPending}
       onSubmit={() => save.mutate()}
     >
@@ -97,6 +97,6 @@ export function CushionSheet({
           })),
         ]}
       />
-    </EnvelopeSheet>
+    </HalfFormSheet>
   )
 }

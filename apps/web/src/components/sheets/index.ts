@@ -12,4 +12,5 @@ export {
   FormSheetSave,
   SheetScroll,
 } from './form-sheet'
+export { HalfFormSheet } from './half-form-sheet'
 export { StepFrame, StepFrameBody } from './step-frame'

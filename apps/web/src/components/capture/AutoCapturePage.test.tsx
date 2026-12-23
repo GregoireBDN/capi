@@ -13,6 +13,7 @@ import { AutoCapturePage } from './AutoCapturePage'
 const api = vi.hoisted(() => ({
   tokens: [] as { id: string; name: string; scope: string }[],
   move: vi.fn(() => Promise.resolve()),
+  forget: vi.fn(() => Promise.resolve()),
 }))
 
 vi.mock('#/components/access-tokens', () => ({
@@ -66,7 +67,7 @@ vi.mock('./queries', () => ({
       Promise.resolve([{ id: 'c1', name: 'Visa test', accountId: 'a1' }]),
   },
   moveCard: api.move,
-  forgetCard: vi.fn(),
+  forgetCard: api.forget,
   refreshAfterCapture: () => Promise.resolve(),
 }))
 
@@ -82,6 +83,7 @@ describe('AutoCapturePage (#1018)', () => {
   beforeEach(() => {
     api.tokens = []
     api.move.mockClear()
+    api.forget.mockClear()
   })
 
   it('says whether a capture key is active', async () => {
@@ -118,13 +120,40 @@ describe('AutoCapturePage (#1018)', () => {
     expect(dialog).toHaveTextContent('Capi · capture')
   })
 
-  it('moves a card to another account a card draws on', async () => {
+  it('moves a card to another account a card draws on (#1287)', async () => {
     setup()
-    fireEvent.click(await screen.findByRole('button', { name: /Visa test/ }))
-    const dialog = screen.getByRole('dialog', { name: 'Visa test' })
+    const dialog = await openCard()
     // A savings account is no card's.
     expect(within(dialog).queryByRole('radio', { name: 'Livret' })).toBeNull()
+    expect(within(dialog).getByRole('radio', { name: 'Courant' })).toBeChecked()
     fireEvent.click(within(dialog).getByRole('radio', { name: 'Titres' }))
+    // Nothing moves before « Enregistrer ».
+    expect(api.move).not.toHaveBeenCalled()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
     await waitFor(() => expect(api.move).toHaveBeenCalledWith('c1', 'a2'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('closes without a call when the account did not change', async () => {
+    setup()
+    const dialog = await openCard()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(api.move).not.toHaveBeenCalled()
+  })
+
+  it('forgets a card', async () => {
+    setup()
+    const dialog = await openCard()
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Oublier la carte' }),
+    )
+    await waitFor(() => expect(api.forget).toHaveBeenCalledWith('c1'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 })
+
+async function openCard() {
+  fireEvent.click(await screen.findByRole('button', { name: /Visa test/ }))
+  return screen.getByRole('dialog', { name: 'Visa test' })
+}
