@@ -18,8 +18,8 @@ import { CategoryField } from './CategoryPicker'
 import { categoryErrorMessage } from './errors'
 import {
   afterCategoriesChanged,
+  categoryUsageQuery,
   deleteCategory,
-  fetchCategoryUsage,
 } from './queries'
 
 interface DeleteCategoryDialogProps {
@@ -69,12 +69,7 @@ export function DeleteCategoryDialog({
   const id = useId()
   const [target, setTarget] = useState('')
 
-  const usage = useQuery({
-    queryKey: ['categories', 'usage', category?.id],
-    queryFn: () => fetchCategoryUsage(category!.id),
-    enabled: category !== null,
-    staleTime: 0,
-  })
+  const usage = useQuery(categoryUsageQuery(category?.id))
 
   const targets = categories.filter(
     (c) => c.kind === category?.kind && c.id !== category.id && !c.archivedAt,

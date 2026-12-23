@@ -1,7 +1,7 @@
 import { Button, SheetBar, SheetBarAction } from '@capi/ui'
 import type { SheetBarActionProps } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
-import { CheckIcon } from 'lucide-react'
+import { CheckIcon, PlusIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
 
@@ -124,26 +124,31 @@ export interface FormSheetSecondKey {
   label: string
   /** For screen readers, when the word alone is not enough. */
   name?: string
-  variant: 'danger' | 'success'
+  variant: 'danger' | 'success' | 'secondary'
   disabled?: boolean
   onClick: () => void
 }
 
 /**
  * The bottom of an edit (#1246, #1253, #1254), under what scrolls: ✓
- * « Enregistrer » across, then the `second` key under it (« Supprimer »),
- * put away while the keyboard is open.
+ * « Enregistrer » across (+ « Ajouter » when `adding`), then the `second`
+ * key under it (« Supprimer »), or two that share the line while their words
+ * fit (« Archiver », « Supprimer », #1286), put away while the keyboard is
+ * open.
  */
 export function FormSheetSave({
+  adding = false,
   disabled,
   loading,
   second,
 }: {
+  adding?: boolean
   disabled: boolean
   loading: boolean
-  second?: FormSheetSecondKey
+  second?: FormSheetSecondKey | readonly FormSheetSecondKey[]
 }) {
-  const SecondIcon = second?.icon
+  const MainIcon = adding ? PlusIcon : CheckIcon
+  const seconds = second ? [second].flat() : []
   return (
     <div className="flex shrink-0 flex-col gap-1 px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] group-data-keyboard-open/sheet:pb-2">
       <Button
@@ -152,22 +157,27 @@ export function FormSheetSave({
         loading={loading}
         className="h-[52px] w-full rounded-full text-[17px] font-semibold [&_svg]:size-[20px]"
       >
-        {!loading && <CheckIcon aria-hidden strokeWidth={2.6} />}
-        Enregistrer
+        {!loading && <MainIcon aria-hidden strokeWidth={2.6} />}
+        {adding ? 'Ajouter' : 'Enregistrer'}
       </Button>
-      {second && SecondIcon && (
-        <Button
-          type="button"
-          variant={second.variant}
-          ghost={second.variant === 'danger'}
-          aria-label={second.name}
-          disabled={second.disabled || loading}
-          onClick={second.onClick}
-          className="h-[48px] w-full rounded-full text-[17px] font-semibold group-data-keyboard-open/sheet:hidden [&_svg]:size-[20px]"
-        >
-          <SecondIcon aria-hidden />
-          {second.label}
-        </Button>
+      {seconds.length > 0 && (
+        <div className="flex flex-wrap gap-x-2 gap-y-1 group-data-keyboard-open/sheet:hidden">
+          {seconds.map(({ icon: SecondIcon, ...key }) => (
+            <Button
+              key={key.label}
+              type="button"
+              variant={key.variant}
+              ghost={key.variant !== 'success'}
+              aria-label={key.name}
+              disabled={key.disabled || loading}
+              onClick={key.onClick}
+              className="h-[48px] min-w-max flex-1 rounded-full text-[17px] font-semibold whitespace-nowrap [&_svg]:size-[20px]"
+            >
+              <SecondIcon aria-hidden />
+              {key.label}
+            </Button>
+          ))}
+        </div>
       )}
     </div>
   )
