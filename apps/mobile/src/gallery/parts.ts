@@ -3,6 +3,7 @@ import { Calendars, Curves } from './Charts'
 import { Buttons, Choosing } from './Controls'
 import { Amounts, Colours } from './Figures'
 import { Bars, Rows } from './Lists'
+import { Navigation } from './Navigation'
 import { Panels } from './Panels'
 import { Empties, Errors } from './States'
 
@@ -18,5 +19,6 @@ export const PARTS: Record<string, { title: string; Part: ComponentType }> = {
   erreurs: { title: 'Erreurs', Part: Errors },
   courbes: { title: 'Courbes', Part: Curves },
   calendrier: { title: 'Calendrier', Part: Calendars },
+  navigation: { title: 'Navigation', Part: Navigation },
   panneaux: { title: 'Panneaux', Part: Panels },
 }
