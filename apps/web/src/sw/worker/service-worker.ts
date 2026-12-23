@@ -12,6 +12,8 @@
  * anything (it is registered as a classic script).
  */
 import {
+  answeredWithin,
+  NAVIGATION_TIMEOUT_MS,
   OFFLINE_URL,
   routeRequest,
   shellCacheName,
@@ -100,7 +102,7 @@ self.addEventListener('fetch', (event) => {
       (async () => {
         try {
           // Never cached: server-rendered pages may contain financial data.
-          return await fetch(request)
+          return await answeredWithin(fetch(request), NAVIGATION_TIMEOUT_MS)
         } catch {
           const cache = await caches.open(CACHE)
           return (await cache.match(OFFLINE_URL)) ?? Response.error()

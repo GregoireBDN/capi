@@ -1,9 +1,9 @@
-import { Button, cn } from '@capi/ui'
+import { Button } from '@capi/ui'
 import { useEffect, useRef } from 'react'
 import type { CategoryDto, TransactionDto } from '#/api/types.gen'
 import { formatListDay } from '#/lib/calendar'
-import { formatCents } from '#/lib/money'
 import { groupByDay } from './changes'
+import { DayHeading } from './DayHeading'
 import { TransactionRow } from './TransactionRow'
 import type { TransactionRowActions } from './TransactionRow'
 
@@ -95,25 +95,9 @@ export function TransactionList({
         <div className="space-y-4">
           {groupByDay(items).map((group) => {
             const heading = formatListDay(group.date, manyMonths)
-            // One row: its amount already says the day's net.
-            const showTotal = group.hasTotal && group.items.length > 1
             return (
               <section key={group.date} aria-label={heading}>
-                <h2 className="text-muted-foreground flex items-baseline justify-between gap-3 px-2 pb-1.5 text-xs font-semibold">
-                  <time dateTime={group.date}>{heading}</time>
-                  {showTotal && (
-                    <span
-                      className={cn(
-                        'whitespace-nowrap tabular-nums',
-                        group.totalCents > 0 && 'text-chart-delta-good',
-                      )}
-                      title="Total du jour, mouvements internes exclus"
-                    >
-                      {group.totalCents > 0 ? '+' : ''}
-                      {formatCents(group.totalCents)}
-                    </span>
-                  )}
-                </h2>
+                <DayHeading group={group} heading={heading} />
                 <ul className={LIST_CARD}>{group.items.map(row)}</ul>
               </section>
             )

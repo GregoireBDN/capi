@@ -47,6 +47,32 @@ export function RouteError({ error }: ErrorComponentProps) {
           Réessayer
         </Button>
       }
+      secondary={offline && <OpenOffline />}
     />
+  )
+}
+
+/**
+ * Capi without a connection (#1295) opens on a full load, which the service
+ * worker answers: nothing to offer without one.
+ */
+function OpenOffline() {
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    setReady(
+      'serviceWorker' in navigator &&
+        navigator.serviceWorker.controller !== null,
+    )
+  }, [])
+  if (!ready) return null
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      outline
+      onClick={() => window.location.reload()}
+    >
+      Continuer hors ligne
+    </Button>
   )
 }

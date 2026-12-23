@@ -1,10 +1,11 @@
 import type { AccountDto, CategoryDto } from '#/api/types.gen'
+import type { KeptFigures } from './figures'
 import { clearLists, readLists, writeLists } from './store'
 
 /**
  * What adding an expense shows, kept encrypted on the phone so it opens
- * without a connection (#1294): names, icons and colours only. Never a
- * balance, a transaction, a label or a contact.
+ * without a connection (#1294): names, icons and colours only. The figures
+ * beside them are what Capi shows opened without one (#1295, `figures.ts`).
  */
 export interface AddLists {
   categories: Pick<
@@ -14,6 +15,8 @@ export interface AddLists {
   accounts: Pick<AccountDto, 'id' | 'name' | 'type'>[]
   /** The ids of the categories used most, first. */
   mostUsed: { expense: string[]; income: string[] }
+  /** Missing until they were read once. */
+  figures?: KeptFigures
 }
 
 /** Picks what is kept, field by field: a new field is never kept unseen. */
