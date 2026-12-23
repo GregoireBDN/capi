@@ -8,5 +8,7 @@
 **/.env
 **/.env.*
 !**/.env.example
+# The phone app is in no image: its packages (React Native) are not installed.
+apps/mobile
 # Real bank exports: never part of a build context.
 data

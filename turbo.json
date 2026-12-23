@@ -17,6 +17,11 @@
       "inputs": ["openapi.json", "openapi-ts.config.ts"],
       "outputs": ["src/api/**"]
     },
+    "@capi/mobile#generate": {
+      "dependsOn": ["@capi/api#generate"],
+      "inputs": ["openapi.json", "openapi-ts.config.ts"],
+      "outputs": ["src/api/**"]
+    },
     "@capi/mcp#generate": {
       "dependsOn": ["@capi/api#generate"],
       "inputs": ["openapi.json", "openapi-ts.config.ts"],

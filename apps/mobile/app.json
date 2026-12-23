@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Capi",
+    "slug": "capi",
+    "version": "0.0.1",
+    "scheme": "capi",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#eef1f6",
+    "ios": { "supportsTablet": false },
+    "plugins": ["expo-router", "expo-font"],
+    "web": { "output": "single" }
+  }
+}

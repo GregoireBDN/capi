@@ -1,0 +1,7 @@
+# Generated from apps/api/openapi.json by `pnpm generate`
+src/api/
+
+.expo/
+expo-env.d.ts
+ios/
+android/

@@ -8704,6 +8704,71 @@
         ]
       }
     },
+    "/api/bank-connections/{id}/accounts/{connectedAccountId}/sync": {
+      "post": {
+        "description": "Reads whole days up to yesterday, from a few days before the last one read, and previews them like a file: nothing is written in the account until `POST /imports/{id}/commit`. Replaces the last such preview never confirmed.",
+        "operationId": "BankSyncController_sync",
+        "parameters": [
+          {
+            "name": "connectedAccountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankSyncDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "It feeds no account."
+          },
+          "502": {
+            "description": ""
+          },
+          "503": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Read a bank account into an import to confirm",
+        "tags": [
+          "Bank connections"
+        ]
+      }
+    },
     "/api/data-export/summary": {
       "get": {
         "operationId": "DataExportController_summary",
@@ -26726,6 +26791,762 @@
           "consentEnded"
         ]
       },
+      "BankSyncState": {
+        "type": "string",
+        "enum": [
+          "to_confirm",
+          "up_to_date",
+          "consent_ended"
+        ],
+        "description": "`to_confirm`: a pending import holds what was read, to commit like a file’s; `up_to_date`: nothing the account does not have; `consent_ended`: to renew, nothing was read."
+      },
+      "ImportSource": {
+        "type": "string",
+        "enum": [
+          "cic_csv",
+          "spreadsheet",
+          "standard_csv",
+          "csv_profile",
+          "cic_pdf",
+          "bank_connection"
+        ]
+      },
+      "ImportStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "committed"
+        ],
+        "description": "`pending`: previewed, nothing written yet."
+      },
+      "ImportCountsDto": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "integer",
+            "description": "Parsed rows."
+          },
+          "new": {
+            "type": "integer",
+            "description": "Rows classified as new."
+          },
+          "duplicates": {
+            "type": "integer",
+            "description": "Rows already stored. Once committed, also counts rows that another import stored in the meantime."
+          },
+          "conflicts": {
+            "type": "integer",
+            "description": "Probable duplicates of a transaction from another source."
+          },
+          "issues": {
+            "type": "integer",
+            "description": "Lines that could not be parsed."
+          },
+          "inserted": {
+            "type": "integer",
+            "description": "Transactions written (0 while pending)."
+          },
+          "skipped": {
+            "type": "integer",
+            "description": "Conflicts left out (0 while pending)."
+          }
+        },
+        "required": [
+          "rows",
+          "new",
+          "duplicates",
+          "conflicts",
+          "issues",
+          "inserted",
+          "skipped"
+        ]
+      },
+      "AlreadyImportedDto": {
+        "type": "object",
+        "properties": {
+          "importId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "committedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "importId",
+          "committedAt"
+        ]
+      },
+      "ContinuityGapDto": {
+        "type": "object",
+        "properties": {
+          "lineNumber": {
+            "type": "integer"
+          },
+          "expectedCents": {
+            "type": "integer",
+            "description": "Balance the row should have had."
+          },
+          "actualCents": {
+            "type": "integer",
+            "description": "Balance the file gives."
+          },
+          "fromDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Missing rows are between fromDate and toDate (inclusive); null for an opening mismatch."
+          },
+          "toDate": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "lineNumber",
+          "expectedCents",
+          "actualCents",
+          "fromDate",
+          "toDate"
+        ]
+      },
+      "ContinuityReportDto": {
+        "type": "object",
+        "properties": {
+          "checked": {
+            "type": "boolean",
+            "description": "False when no balance could be compared."
+          },
+          "ok": {
+            "type": "boolean",
+            "description": "No gap and no opening mismatch (meaningful when checked)."
+          },
+          "order": {
+            "type": "string",
+            "enum": [
+              "ascending",
+              "descending",
+              "unknown"
+            ]
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContinuityGapDto"
+            }
+          },
+          "openingMismatch": {
+            "nullable": true,
+            "description": "The first balance of the file does not follow the balance already stored for the previous day.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContinuityGapDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "checked",
+          "ok",
+          "order",
+          "gaps",
+          "openingMismatch"
+        ]
+      },
+      "IssueCellField": {
+        "type": "string",
+        "enum": [
+          "date",
+          "valueDate",
+          "amount",
+          "debit",
+          "credit",
+          "label",
+          "balance"
+        ],
+        "description": "The field the column is read as; null for a column the format ignores. Tells which cell made the line unreadable."
+      },
+      "IssueCellDto": {
+        "type": "object",
+        "properties": {
+          "column": {
+            "type": "string",
+            "description": "Header column of the cell; empty past the header’s end."
+          },
+          "value": {
+            "type": "string",
+            "description": "The cell as written."
+          },
+          "field": {
+            "nullable": true,
+            "description": "The field the column is read as; null for a column the format ignores. Tells which cell made the line unreadable.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IssueCellField"
+              }
+            ]
+          }
+        },
+        "required": [
+          "column",
+          "value",
+          "field"
+        ]
+      },
+      "IssueDraftDto": {
+        "type": "object",
+        "properties": {
+          "bookingDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "valueDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "amountCents": {
+            "type": "integer",
+            "nullable": true
+          },
+          "balanceAfterCents": {
+            "type": "integer",
+            "nullable": true
+          },
+          "rawLabel": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "bookingDate",
+          "valueDate",
+          "amountCents",
+          "balanceAfterCents",
+          "rawLabel"
+        ]
+      },
+      "ParseIssueDto": {
+        "type": "object",
+        "properties": {
+          "lineNumber": {
+            "type": "integer",
+            "description": "1-based line in the file."
+          },
+          "message": {
+            "type": "string",
+            "description": "Why the line was not read; names no cell."
+          },
+          "cells": {
+            "nullable": true,
+            "description": "The line’s cells as written (#433); null when the line could not be split (an unclosed quote) or for previews made before.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IssueCellDto"
+            }
+          },
+          "draft": {
+            "nullable": true,
+            "description": "What could be read from the line, to start the fix from; null when nothing could.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IssueDraftDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "lineNumber",
+          "message",
+          "cells",
+          "draft"
+        ]
+      },
+      "ImportRowStatus": {
+        "type": "string",
+        "enum": [
+          "new",
+          "duplicate",
+          "conflict"
+        ]
+      },
+      "ExistingTransactionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bookingDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "amountCents": {
+            "type": "integer"
+          },
+          "rawLabel": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "bookingDate",
+          "amountCents",
+          "rawLabel"
+        ]
+      },
+      "ExpectedChargeLinkDto": {
+        "type": "object",
+        "properties": {
+          "recurringItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The subscription’s name."
+          },
+          "on": {
+            "type": "string",
+            "format": "date",
+            "description": "The occurrence’s day."
+          }
+        },
+        "required": [
+          "recurringItemId",
+          "name",
+          "on"
+        ]
+      },
+      "ManualMatchReason": {
+        "type": "string",
+        "enum": [
+          "exact",
+          "close",
+          "foreign",
+          "expected"
+        ],
+        "description": "Why the row replaces it (#1019), on a row’s `manualMatch` only: `exact` (same amount), `close` (a captured payment of the same merchant, close amount: a tip), `foreign` (captured in another currency, same merchant: the bank’s euros win), `expected` (an expected charge). Null elsewhere and on older previews."
+      },
+      "ForeignAmountDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string",
+            "description": "The amount as typed, signed, exact decimal (`-18.990`)."
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 code, never EUR."
+          }
+        },
+        "required": [
+          "amount",
+          "currency"
+        ]
+      },
+      "ManualExpenseMatchDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bookingDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "amountCents": {
+            "type": "integer",
+            "description": "Signed cents."
+          },
+          "rawLabel": {
+            "type": "string"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "expected": {
+            "nullable": true,
+            "description": "An expected charge (#661): its subscription and occurrence. `amountCents` is the expected amount; a matched row carries the bank’s.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExpectedChargeLinkDto"
+              }
+            ]
+          },
+          "reason": {
+            "nullable": true,
+            "description": "Why the row replaces it (#1019), on a row’s `manualMatch` only: `exact` (same amount), `close` (a captured payment of the same merchant, close amount: a tip), `foreign` (captured in another currency, same merchant: the bank’s euros win), `expected` (an expected charge). Null elsewhere and on older previews.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ManualMatchReason"
+              }
+            ]
+          },
+          "captured": {
+            "type": "boolean",
+            "description": "Captured on the phone (#1017)."
+          },
+          "foreign": {
+            "nullable": true,
+            "description": "Captured in another currency: the amount as typed (`amountCents` is then 0).",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ForeignAmountDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "bookingDate",
+          "amountCents",
+          "rawLabel",
+          "categoryId",
+          "expected"
+        ]
+      },
+      "ImportPreviewRowDto": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "description": "0-based row index, referenced by the commit body."
+          },
+          "lineNumber": {
+            "type": "integer"
+          },
+          "bookingDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "valueDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "amountCents": {
+            "type": "integer",
+            "description": "Signed cents."
+          },
+          "balanceAfterCents": {
+            "type": "integer",
+            "nullable": true
+          },
+          "rawLabel": {
+            "type": "string"
+          },
+          "merchant": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImportRowStatus"
+              }
+            ]
+          },
+          "conflictReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "existing": {
+            "nullable": true,
+            "description": "The stored transaction this row duplicates or conflicts with, as it was when previewed.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExistingTransactionDto"
+              }
+            ]
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Proposed by the rules, or the category of the manual expense the row replaces; null when neither applies."
+          },
+          "ruleId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransactionKind"
+              }
+            ]
+          },
+          "needsReview": {
+            "type": "boolean",
+            "description": "No rule matched: the transaction goes to the review queue."
+          },
+          "manualMatch": {
+            "nullable": true,
+            "description": "Expense noted by hand that this new row replaces on commit (same account and amount, booked a few days apart): the row keeps its category and note.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ManualExpenseMatchDto"
+              }
+            ]
+          },
+          "fixedFrom": {
+            "nullable": true,
+            "description": "The unreadable line this row was typed in place of in the preview (#433), with its reason and cells; null for rows read from the file.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ParseIssueDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "index",
+          "lineNumber",
+          "bookingDate",
+          "valueDate",
+          "amountCents",
+          "balanceAfterCents",
+          "rawLabel",
+          "merchant",
+          "status",
+          "conflictReason",
+          "existing",
+          "categoryId",
+          "ruleId",
+          "kind",
+          "needsReview",
+          "manualMatch",
+          "fixedFrom"
+        ]
+      },
+      "ImportPreviewDto": {
+        "type": "object",
+        "properties": {
+          "previousBalanceCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Stored balance the file continues from."
+          },
+          "continuity": {
+            "$ref": "#/components/schemas/ContinuityReportDto"
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParseIssueDto"
+            }
+          },
+          "ignoredColumns": {
+            "description": "Header columns the file’s format does not read, by name: listed, never imported.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportPreviewRowDto"
+            }
+          },
+          "unmatchedManual": {
+            "description": "Expenses noted by hand in the file’s period that no row replaces: kept and flagged for review on commit.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManualExpenseMatchDto"
+            }
+          },
+          "missingExpected": {
+            "description": "Expected charges (#661) whose day and window the file covers without their bank row: « résilié ? » (`expectedDecisions` on commit; kept and flagged for review by default).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManualExpenseMatchDto"
+            }
+          }
+        },
+        "required": [
+          "previousBalanceCents",
+          "continuity",
+          "issues",
+          "ignoredColumns",
+          "rows",
+          "unmatchedManual",
+          "missingExpected"
+        ]
+      },
+      "ImportUndoImpactDto": {
+        "type": "object",
+        "properties": {
+          "editedCount": {
+            "type": "integer",
+            "description": "Rows edited by hand that undoing deletes with their edits: filed by hand (not by a rule), kind changed, note, split, corrected amount or date, transfer link set by hand, one-off flag, prepaid subscription link. Absorbed rows are left out."
+          },
+          "absorbedManualCount": {
+            "type": "integer",
+            "description": "Manual transactions absorbed by reconciliation: undoing puts them back as manual transactions."
+          }
+        },
+        "required": [
+          "editedCount",
+          "absorbedManualCount"
+        ]
+      },
+      "ImportDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountName": {
+            "type": "string"
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImportSource"
+              }
+            ]
+          },
+          "profileId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The import profile the file was read with (`csv_profile`)."
+          },
+          "profileName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Its name; null for other sources or once deleted."
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "status": {
+            "description": "`pending`: previewed, nothing written yet.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImportStatus"
+              }
+            ]
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "counts": {
+            "$ref": "#/components/schemas/ImportCountsDto"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "committedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "alreadyImported": {
+            "nullable": true,
+            "description": "Another committed import of this account has the same file (same SHA-256).",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlreadyImportedDto"
+              }
+            ]
+          },
+          "preview": {
+            "nullable": true,
+            "description": "Rows to review; null once committed.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImportPreviewDto"
+              }
+            ]
+          },
+          "undo": {
+            "nullable": true,
+            "description": "What undoing a committed import deletes and puts back (#371); null while pending.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImportUndoImpactDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "accountId",
+          "accountName",
+          "source",
+          "profileId",
+          "profileName",
+          "fileName",
+          "status",
+          "periodStart",
+          "periodEnd",
+          "counts",
+          "createdAt",
+          "committedAt",
+          "alreadyImported",
+          "preview",
+          "undo"
+        ]
+      },
+      "BankSyncDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "description": "`to_confirm`: a pending import holds what was read, to commit like a file’s; `up_to_date`: nothing the account does not have; `consent_ended`: to renew, nothing was read.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BankSyncState"
+              }
+            ]
+          },
+          "import": {
+            "nullable": true,
+            "description": "The pending import, only when there is one to confirm.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImportDetailDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "import"
+        ]
+      },
       "DataExportSummaryDto": {
         "type": "object",
         "properties": {
@@ -27940,725 +28761,6 @@
         "required": [
           "file",
           "accountId"
-        ]
-      },
-      "ImportSource": {
-        "type": "string",
-        "enum": [
-          "cic_csv",
-          "spreadsheet",
-          "standard_csv",
-          "csv_profile",
-          "cic_pdf"
-        ]
-      },
-      "ImportStatus": {
-        "type": "string",
-        "enum": [
-          "pending",
-          "committed"
-        ],
-        "description": "`pending`: previewed, nothing written yet."
-      },
-      "ImportCountsDto": {
-        "type": "object",
-        "properties": {
-          "rows": {
-            "type": "integer",
-            "description": "Parsed rows."
-          },
-          "new": {
-            "type": "integer",
-            "description": "Rows classified as new."
-          },
-          "duplicates": {
-            "type": "integer",
-            "description": "Rows already stored. Once committed, also counts rows that another import stored in the meantime."
-          },
-          "conflicts": {
-            "type": "integer",
-            "description": "Probable duplicates of a transaction from another source."
-          },
-          "issues": {
-            "type": "integer",
-            "description": "Lines that could not be parsed."
-          },
-          "inserted": {
-            "type": "integer",
-            "description": "Transactions written (0 while pending)."
-          },
-          "skipped": {
-            "type": "integer",
-            "description": "Conflicts left out (0 while pending)."
-          }
-        },
-        "required": [
-          "rows",
-          "new",
-          "duplicates",
-          "conflicts",
-          "issues",
-          "inserted",
-          "skipped"
-        ]
-      },
-      "AlreadyImportedDto": {
-        "type": "object",
-        "properties": {
-          "importId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "committedAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "importId",
-          "committedAt"
-        ]
-      },
-      "ContinuityGapDto": {
-        "type": "object",
-        "properties": {
-          "lineNumber": {
-            "type": "integer"
-          },
-          "expectedCents": {
-            "type": "integer",
-            "description": "Balance the row should have had."
-          },
-          "actualCents": {
-            "type": "integer",
-            "description": "Balance the file gives."
-          },
-          "fromDate": {
-            "type": "string",
-            "format": "date",
-            "nullable": true,
-            "description": "Missing rows are between fromDate and toDate (inclusive); null for an opening mismatch."
-          },
-          "toDate": {
-            "type": "string",
-            "format": "date"
-          }
-        },
-        "required": [
-          "lineNumber",
-          "expectedCents",
-          "actualCents",
-          "fromDate",
-          "toDate"
-        ]
-      },
-      "ContinuityReportDto": {
-        "type": "object",
-        "properties": {
-          "checked": {
-            "type": "boolean",
-            "description": "False when no balance could be compared."
-          },
-          "ok": {
-            "type": "boolean",
-            "description": "No gap and no opening mismatch (meaningful when checked)."
-          },
-          "order": {
-            "type": "string",
-            "enum": [
-              "ascending",
-              "descending",
-              "unknown"
-            ]
-          },
-          "gaps": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ContinuityGapDto"
-            }
-          },
-          "openingMismatch": {
-            "nullable": true,
-            "description": "The first balance of the file does not follow the balance already stored for the previous day.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ContinuityGapDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "checked",
-          "ok",
-          "order",
-          "gaps",
-          "openingMismatch"
-        ]
-      },
-      "IssueCellField": {
-        "type": "string",
-        "enum": [
-          "date",
-          "valueDate",
-          "amount",
-          "debit",
-          "credit",
-          "label",
-          "balance"
-        ],
-        "description": "The field the column is read as; null for a column the format ignores. Tells which cell made the line unreadable."
-      },
-      "IssueCellDto": {
-        "type": "object",
-        "properties": {
-          "column": {
-            "type": "string",
-            "description": "Header column of the cell; empty past the header’s end."
-          },
-          "value": {
-            "type": "string",
-            "description": "The cell as written."
-          },
-          "field": {
-            "nullable": true,
-            "description": "The field the column is read as; null for a column the format ignores. Tells which cell made the line unreadable.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/IssueCellField"
-              }
-            ]
-          }
-        },
-        "required": [
-          "column",
-          "value",
-          "field"
-        ]
-      },
-      "IssueDraftDto": {
-        "type": "object",
-        "properties": {
-          "bookingDate": {
-            "type": "string",
-            "format": "date",
-            "nullable": true
-          },
-          "valueDate": {
-            "type": "string",
-            "format": "date",
-            "nullable": true
-          },
-          "amountCents": {
-            "type": "integer",
-            "nullable": true
-          },
-          "balanceAfterCents": {
-            "type": "integer",
-            "nullable": true
-          },
-          "rawLabel": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "bookingDate",
-          "valueDate",
-          "amountCents",
-          "balanceAfterCents",
-          "rawLabel"
-        ]
-      },
-      "ParseIssueDto": {
-        "type": "object",
-        "properties": {
-          "lineNumber": {
-            "type": "integer",
-            "description": "1-based line in the file."
-          },
-          "message": {
-            "type": "string",
-            "description": "Why the line was not read; names no cell."
-          },
-          "cells": {
-            "nullable": true,
-            "description": "The line’s cells as written (#433); null when the line could not be split (an unclosed quote) or for previews made before.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/IssueCellDto"
-            }
-          },
-          "draft": {
-            "nullable": true,
-            "description": "What could be read from the line, to start the fix from; null when nothing could.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/IssueDraftDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "lineNumber",
-          "message",
-          "cells",
-          "draft"
-        ]
-      },
-      "ImportRowStatus": {
-        "type": "string",
-        "enum": [
-          "new",
-          "duplicate",
-          "conflict"
-        ]
-      },
-      "ExistingTransactionDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "bookingDate": {
-            "type": "string",
-            "format": "date"
-          },
-          "amountCents": {
-            "type": "integer"
-          },
-          "rawLabel": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "bookingDate",
-          "amountCents",
-          "rawLabel"
-        ]
-      },
-      "ExpectedChargeLinkDto": {
-        "type": "object",
-        "properties": {
-          "recurringItemId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string",
-            "description": "The subscription’s name."
-          },
-          "on": {
-            "type": "string",
-            "format": "date",
-            "description": "The occurrence’s day."
-          }
-        },
-        "required": [
-          "recurringItemId",
-          "name",
-          "on"
-        ]
-      },
-      "ManualMatchReason": {
-        "type": "string",
-        "enum": [
-          "exact",
-          "close",
-          "foreign",
-          "expected"
-        ],
-        "description": "Why the row replaces it (#1019), on a row’s `manualMatch` only: `exact` (same amount), `close` (a captured payment of the same merchant, close amount: a tip), `foreign` (captured in another currency, same merchant: the bank’s euros win), `expected` (an expected charge). Null elsewhere and on older previews."
-      },
-      "ForeignAmountDto": {
-        "type": "object",
-        "properties": {
-          "amount": {
-            "type": "string",
-            "description": "The amount as typed, signed, exact decimal (`-18.990`)."
-          },
-          "currency": {
-            "type": "string",
-            "description": "ISO 4217 code, never EUR."
-          }
-        },
-        "required": [
-          "amount",
-          "currency"
-        ]
-      },
-      "ManualExpenseMatchDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "bookingDate": {
-            "type": "string",
-            "format": "date"
-          },
-          "amountCents": {
-            "type": "integer",
-            "description": "Signed cents."
-          },
-          "rawLabel": {
-            "type": "string"
-          },
-          "categoryId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "expected": {
-            "nullable": true,
-            "description": "An expected charge (#661): its subscription and occurrence. `amountCents` is the expected amount; a matched row carries the bank’s.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ExpectedChargeLinkDto"
-              }
-            ]
-          },
-          "reason": {
-            "nullable": true,
-            "description": "Why the row replaces it (#1019), on a row’s `manualMatch` only: `exact` (same amount), `close` (a captured payment of the same merchant, close amount: a tip), `foreign` (captured in another currency, same merchant: the bank’s euros win), `expected` (an expected charge). Null elsewhere and on older previews.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ManualMatchReason"
-              }
-            ]
-          },
-          "captured": {
-            "type": "boolean",
-            "description": "Captured on the phone (#1017)."
-          },
-          "foreign": {
-            "nullable": true,
-            "description": "Captured in another currency: the amount as typed (`amountCents` is then 0).",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ForeignAmountDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "bookingDate",
-          "amountCents",
-          "rawLabel",
-          "categoryId",
-          "expected"
-        ]
-      },
-      "ImportPreviewRowDto": {
-        "type": "object",
-        "properties": {
-          "index": {
-            "type": "integer",
-            "description": "0-based row index, referenced by the commit body."
-          },
-          "lineNumber": {
-            "type": "integer"
-          },
-          "bookingDate": {
-            "type": "string",
-            "format": "date"
-          },
-          "valueDate": {
-            "type": "string",
-            "format": "date",
-            "nullable": true
-          },
-          "amountCents": {
-            "type": "integer",
-            "description": "Signed cents."
-          },
-          "balanceAfterCents": {
-            "type": "integer",
-            "nullable": true
-          },
-          "rawLabel": {
-            "type": "string"
-          },
-          "merchant": {
-            "type": "string",
-            "nullable": true
-          },
-          "status": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ImportRowStatus"
-              }
-            ]
-          },
-          "conflictReason": {
-            "type": "string",
-            "nullable": true
-          },
-          "existing": {
-            "nullable": true,
-            "description": "The stored transaction this row duplicates or conflicts with, as it was when previewed.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ExistingTransactionDto"
-              }
-            ]
-          },
-          "categoryId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true,
-            "description": "Proposed by the rules, or the category of the manual expense the row replaces; null when neither applies."
-          },
-          "ruleId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "kind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/TransactionKind"
-              }
-            ]
-          },
-          "needsReview": {
-            "type": "boolean",
-            "description": "No rule matched: the transaction goes to the review queue."
-          },
-          "manualMatch": {
-            "nullable": true,
-            "description": "Expense noted by hand that this new row replaces on commit (same account and amount, booked a few days apart): the row keeps its category and note.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ManualExpenseMatchDto"
-              }
-            ]
-          },
-          "fixedFrom": {
-            "nullable": true,
-            "description": "The unreadable line this row was typed in place of in the preview (#433), with its reason and cells; null for rows read from the file.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ParseIssueDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "index",
-          "lineNumber",
-          "bookingDate",
-          "valueDate",
-          "amountCents",
-          "balanceAfterCents",
-          "rawLabel",
-          "merchant",
-          "status",
-          "conflictReason",
-          "existing",
-          "categoryId",
-          "ruleId",
-          "kind",
-          "needsReview",
-          "manualMatch",
-          "fixedFrom"
-        ]
-      },
-      "ImportPreviewDto": {
-        "type": "object",
-        "properties": {
-          "previousBalanceCents": {
-            "type": "integer",
-            "nullable": true,
-            "description": "Stored balance the file continues from."
-          },
-          "continuity": {
-            "$ref": "#/components/schemas/ContinuityReportDto"
-          },
-          "issues": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ParseIssueDto"
-            }
-          },
-          "ignoredColumns": {
-            "description": "Header columns the file’s format does not read, by name: listed, never imported.",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "rows": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ImportPreviewRowDto"
-            }
-          },
-          "unmatchedManual": {
-            "description": "Expenses noted by hand in the file’s period that no row replaces: kept and flagged for review on commit.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ManualExpenseMatchDto"
-            }
-          },
-          "missingExpected": {
-            "description": "Expected charges (#661) whose day and window the file covers without their bank row: « résilié ? » (`expectedDecisions` on commit; kept and flagged for review by default).",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ManualExpenseMatchDto"
-            }
-          }
-        },
-        "required": [
-          "previousBalanceCents",
-          "continuity",
-          "issues",
-          "ignoredColumns",
-          "rows",
-          "unmatchedManual",
-          "missingExpected"
-        ]
-      },
-      "ImportUndoImpactDto": {
-        "type": "object",
-        "properties": {
-          "editedCount": {
-            "type": "integer",
-            "description": "Rows edited by hand that undoing deletes with their edits: filed by hand (not by a rule), kind changed, note, split, corrected amount or date, transfer link set by hand, one-off flag, prepaid subscription link. Absorbed rows are left out."
-          },
-          "absorbedManualCount": {
-            "type": "integer",
-            "description": "Manual transactions absorbed by reconciliation: undoing puts them back as manual transactions."
-          }
-        },
-        "required": [
-          "editedCount",
-          "absorbedManualCount"
-        ]
-      },
-      "ImportDetailDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "accountId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "accountName": {
-            "type": "string"
-          },
-          "source": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ImportSource"
-              }
-            ]
-          },
-          "profileId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true,
-            "description": "The import profile the file was read with (`csv_profile`)."
-          },
-          "profileName": {
-            "type": "string",
-            "nullable": true,
-            "description": "Its name; null for other sources or once deleted."
-          },
-          "fileName": {
-            "type": "string"
-          },
-          "status": {
-            "description": "`pending`: previewed, nothing written yet.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ImportStatus"
-              }
-            ]
-          },
-          "periodStart": {
-            "type": "string",
-            "format": "date",
-            "nullable": true
-          },
-          "periodEnd": {
-            "type": "string",
-            "format": "date",
-            "nullable": true
-          },
-          "counts": {
-            "$ref": "#/components/schemas/ImportCountsDto"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "committedAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "alreadyImported": {
-            "nullable": true,
-            "description": "Another committed import of this account has the same file (same SHA-256).",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AlreadyImportedDto"
-              }
-            ]
-          },
-          "preview": {
-            "nullable": true,
-            "description": "Rows to review; null once committed.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ImportPreviewDto"
-              }
-            ]
-          },
-          "undo": {
-            "nullable": true,
-            "description": "What undoing a committed import deletes and puts back (#371); null while pending.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ImportUndoImpactDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "accountId",
-          "accountName",
-          "source",
-          "profileId",
-          "profileName",
-          "fileName",
-          "status",
-          "periodStart",
-          "periodEnd",
-          "counts",
-          "createdAt",
-          "committedAt",
-          "alreadyImported",
-          "preview",
-          "undo"
         ]
       },
       "IdentifyBodyDto": {

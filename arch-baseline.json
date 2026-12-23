@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1963, "lines": 282104 },
+  "sources": { "files": 1967, "lines": 282429 },
   "api": {
     "domains": 46,
     "mutualPairs": [],
@@ -306,7 +306,7 @@
       "apps/api/src/recurring/recurring.service.ts": 429,
       "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 559,
       "packages/ui/src/components/sidebar.tsx": 590,
-      "apps/api/src/imports/imports.service.ts": 568,
+      "apps/api/src/imports/imports.service.ts": 565,
       "apps/api/src/owed/linked/linked.service.ts": 600,
       "apps/api/src/envelopes/envelopes.service.ts": 546,
       "apps/web/src/components/crypto/AddCryptoSheet.tsx": 587,
@@ -330,6 +330,7 @@
       "apps/web/src/components/dashboard/layout/DashboardEditor.tsx": 411,
       "apps/api/src/envelopes/dto/envelope.dto.ts": 527,
       "apps/api/src/crypto/dto/crypto.dto.ts": 557,
+      "apps/web/src/components/accounts/AccountEditor.tsx": 519,
       "apps/api/src/investments/investments.service.ts": 568,
       "apps/api/src/crypto/cost-basis.ts": 565,
       "apps/api/src/transactions/dto/transaction.dto.ts": 408,
@@ -409,7 +410,7 @@
   },
   "functions": {
     "long": {
-      "count": 99,
+      "count": 100,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           174
@@ -568,6 +569,9 @@
         "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
           466
         ],
+        "apps/web/src/components/accounts/AccountEditor.tsx AccountEditor": [
+          364
+        ],
         "apps/web/src/components/auth/use-reauthentication.ts useReauthentication": [
           87
         ],
@@ -618,7 +622,7 @@
       }
     },
     "manyParams": {
-      "count": 168,
+      "count": 167,
       "items": {
         "apps/api/src/accounts/balance-history.ts balanceHistory": [4],
         "apps/api/src/auth/admin-audit.ts recordAdminAction": [4],
@@ -789,7 +793,6 @@
         "apps/api/src/imports/history/bootstrap-rules.ts proposeRules": [4],
         "apps/api/src/imports/history/history-csv.parser.ts matchColumns": [5],
         "apps/api/src/imports/history/history-import.ts upsertSnapshots": [5],
-        "apps/api/src/imports/imports.service.ts ImportsService.classify": [4],
         "apps/api/src/common/labels/label.ts result": [4],
         "apps/api/src/imports/profiles/parse-with-profile.ts debitCredit": [4],
         "apps/api/src/imports/profiles/read-table.ts tableOf": [4],
@@ -927,7 +930,7 @@
       }
     },
     "complex": {
-      "count": 114,
+      "count": 115,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1056,6 +1059,9 @@
         "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
           73
         ],
+        "apps/web/src/components/accounts/AccountEditor.tsx AccountEditor": [
+          31
+        ],
         "apps/web/src/components/accounts/BalanceOnlyAccount.tsx BalanceOnlyAccount": [
           18
         ],
@@ -1146,9 +1152,9 @@
     }
   },
   "duplication": {
-    "clones": 184,
-    "duplicatedLines": 2209,
-    "percentage": 0.78,
+    "clones": 189,
+    "duplicatedLines": 2252,
+    "percentage": 0.8,
     "list": [
       "packages/ui/src/components/sidebar-context.tsx:226-262 = packages/ui/src/components/sidebar.tsx:17-53 (37)",
       "apps/api/src/common/csv.ts:15-44 = apps/web/src/lib/csv.ts:12-41 (30)",
@@ -1178,12 +1184,13 @@
       "apps/api/src/common/encryption/shared-text.ts:141-160 = apps/api/src/common/encryption/user-text.ts:228-243 (16)",
       "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts:529-544 = apps/api/src/crypto/imports/import-store.ts:114-129 (16)",
       "apps/api/src/positions/dto/positions.dto.ts:120-135 = apps/api/src/positions/dto/positions.dto.ts:165-180 (16)",
-      "apps/web/src/components/accounts/AccountEditor.tsx:272-287 = apps/web/src/components/accounts/AddInvestmentSheet.tsx:384-399 (16)",
+      "apps/web/src/components/accounts/AccountEditor.tsx:488-503 = apps/web/src/components/accounts/AddInvestmentSheet.tsx:384-399 (16)",
       "apps/web/src/components/owed/LinkedClaim.tsx:215-230 = apps/web/src/components/owed/PendingClaim.tsx:311-326 (16)",
       "apps/web/src/routes/_app/savings.tsx:1-15 = apps/web/src/routes/_app/spending.tsx:1-16 (16)",
       "packages/ui/src/components/chart/line-chart.tsx:217-232 = packages/ui/src/components/chart/line-chart.tsx:364-379 (16)",
       "apps/api/src/forecast/forecast.service.ts:319-333 = apps/api/src/forecast/forecast.service.ts:372-386 (15)",
       "apps/api/src/transactions/dto/transaction.dto.ts:74-88 = apps/api/src/transactions/dto/transaction.dto.ts:117-131 (15)",
+      "apps/web/src/components/accounts/AccountEditor.tsx:350-364 = apps/web/src/components/accounts/AddInvestmentSheet.tsx:274-288 (15)",
       "apps/web/src/components/auth/GoogleStep.tsx:47-61 = apps/web/src/components/auth/InvitationSignUp.tsx:164-178 (15)",
       "packages/ui/src/components/chart/bar-chart.tsx:189-203 = packages/ui/src/components/chart/line-chart.tsx:338-352 (15)",
       "packages/ui/src/components/item-list.tsx:184-198 = packages/ui/src/components/item-list.tsx:212-226 (15)",
@@ -1302,10 +1309,12 @@
       "apps/mcp/src/tools/owed-writes.ts:33-45 = apps/web/src/components/owed/shares.ts:11-18 (8)",
       "apps/web/src/components/account-core/InvestmentSummary.tsx:32-39 = apps/web/src/components/positions/PeaFacts.tsx:38-45 (8)",
       "apps/web/src/components/account-core/queries.ts:199-206 = apps/web/src/components/account-core/queries.ts:212-219 (8)",
+      "apps/web/src/components/accounts/AccountEditorParts.tsx:87-94 = apps/web/src/components/accounts/AddInvestmentSheet.tsx:314-321 (8)",
+      "apps/web/src/components/accounts/AccountEditorParts.tsx:99-106 = apps/web/src/components/accounts/AddInvestmentSheet.tsx:326-333 (8)",
       "apps/web/src/components/dates/calendar-days.ts:12-19 = apps/web/src/lib/calendar.ts:38-45 (8)",
       "apps/web/src/components/payslips/SalaryPage.tsx:74-81 = apps/web/src/components/year-review/YearReviewPage.tsx:66-73 (8)",
       "apps/web/src/components/settings/ThemeChoice.tsx:2-9 = apps/web/src/components/settings/ThemeTiles.tsx:4-11 (8)",
-      "apps/web/src/components/subscriptions/NewSubscriptionRows.tsx:133-140 = apps/web/src/components/subscriptions/RecurringSettings.tsx:83-90 (8)",
+      "apps/web/src/components/subscriptions/NewSubscriptionRows.tsx:179-186 = apps/web/src/components/subscriptions/RecurringSettings.tsx:83-90 (8)",
       "apps/web/src/lib/money.ts:16-26 = packages/ui/src/components/chart/format.ts:74-81 (8)",
       "packages/ui/src/components/chart/line-chart.tsx:208-216 = packages/ui/src/components/chart/line-chart.tsx:355-362 (8)",
       "apps/api/src/auth/auth.service.ts:112-120 = apps/api/src/auth/second-factor/second-factor.service.ts:94-100 (7)",
@@ -1329,6 +1338,8 @@
       "apps/api/src/imports/dedupe/dedupe.ts:343-348 = apps/api/src/imports/reconcile/manual-match.ts:292-297 (6)",
       "apps/api/src/positions/dividends.service.ts:57-62 = apps/api/src/positions/dividends.service.ts:75-80 (6)",
       "apps/api/src/recurring/detect.rules.ts:385-390 = apps/api/src/recurring/item-dto.ts:75-80 (6)",
+      "apps/web/src/components/accounts/AddInvestmentSheet.tsx:72-77 = apps/web/src/components/accounts/account-form.tsx:191-196 (6)",
+      "apps/web/src/components/accounts/AddInvestmentSheet.tsx:80-85 = apps/web/src/components/accounts/account-form.tsx:221-226 (6)",
       "apps/web/src/components/capture/AutoCapturePage.tsx:115-120 = apps/web/src/components/capture/CapturePage.tsx:128-133 (6)",
       "apps/web/src/components/owed/recap-icons.ts:32-37 = apps/web/src/components/owed/recap-image.ts:172-177 (6)",
       "apps/web/src/components/owed/ReceivableParts.tsx:172-177 = apps/web/src/components/owed/ReceivableSheet.tsx:505-510 (6)",
@@ -1927,5 +1938,5 @@
     }
   },
   "updatedOn": "2026-12-23",
-  "updatedAt": "4c8bce7"
+  "updatedAt": "2a34f10"
 }
