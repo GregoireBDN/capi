@@ -13,7 +13,8 @@ tags:
 - tapOn: 'Compte démo'
 - extendedWaitUntil:
     visible: 'Tableau de bord'
-    timeout: 30000
+    # The first sign-in on a new API is slow on a runner.
+    timeout: 90000
 - extendedWaitUntil:
     visible: 'Budgets suivis'
     timeout: 30000

@@ -14,7 +14,7 @@ appId: ${APP_ID}
       SEEN: Couleurs
 - scroll
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/galerie-couleurs-suite
+- takeScreenshot: galerie-couleurs-suite
 - runFlow:
     file: galerie-partie.yaml
     env:
@@ -22,7 +22,7 @@ appId: ${APP_ID}
       SEEN: Montants
 - scroll
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/galerie-montants-suite
+- takeScreenshot: galerie-montants-suite
 - runFlow:
     file: galerie-partie.yaml
     env:
@@ -30,7 +30,7 @@ appId: ${APP_ID}
       SEEN: Lignes
 - scroll
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/galerie-lignes-suite
+- takeScreenshot: galerie-lignes-suite
 - runFlow:
     file: galerie-partie.yaml
     env:
@@ -38,7 +38,7 @@ appId: ${APP_ID}
       SEEN: Barres
 - scroll
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/galerie-barres-suite
+- takeScreenshot: galerie-barres-suite
 - runFlow:
     file: galerie-partie.yaml
     env:
@@ -46,7 +46,7 @@ appId: ${APP_ID}
       SEEN: Boutons
 - scroll
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/galerie-boutons-suite
+- takeScreenshot: galerie-boutons-suite
 - runFlow:
     file: galerie-partie.yaml
     env:
@@ -54,7 +54,7 @@ appId: ${APP_ID}
       SEEN: Choix
 - scroll
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/galerie-choix-suite
+- takeScreenshot: galerie-choix-suite
 - runFlow:
     file: galerie-partie.yaml
     env:
@@ -62,7 +62,7 @@ appId: ${APP_ID}
       SEEN: Vides
 - scroll
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/galerie-vides-suite
+- takeScreenshot: galerie-vides-suite
 - runFlow:
     file: galerie-partie.yaml
     env:
@@ -70,7 +70,7 @@ appId: ${APP_ID}
       SEEN: Erreurs
 - scroll
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/galerie-erreurs-suite
+- takeScreenshot: galerie-erreurs-suite
 - runFlow:
     file: galerie-partie.yaml
     env:
@@ -78,7 +78,7 @@ appId: ${APP_ID}
       SEEN: Courbes
 - scroll
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/galerie-courbes-suite
+- takeScreenshot: galerie-courbes-suite
 - runFlow:
     file: galerie-partie.yaml
     env:
@@ -86,7 +86,7 @@ appId: ${APP_ID}
       SEEN: Calendrier
 - scroll
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/galerie-calendrier-suite
+- takeScreenshot: galerie-calendrier-suite
 - runFlow:
     file: galerie-partie.yaml
     env:

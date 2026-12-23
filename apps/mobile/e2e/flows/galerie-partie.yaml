@@ -15,4 +15,4 @@ tags:
     visible: ${SEEN}
     timeout: 20000
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/galerie-${ADDRESS}
+- takeScreenshot: galerie-${ADDRESS}

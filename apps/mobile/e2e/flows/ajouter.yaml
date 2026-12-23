@@ -11,25 +11,25 @@ appId: ${APP_ID}
     visible: ','
     timeout: 15000
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/ajouter-1-montant
+- takeScreenshot: ajouter-1-montant
 - inputText: '12,50'
 - tapOn: 'Toutes les catégories'
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/ajouter-2-categories
+- takeScreenshot: ajouter-2-categories
 - tapOn: 'Courses'
 - extendedWaitUntil:
     visible: 'Payé par'
     timeout: 10000
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/ajouter-3-jour
+- takeScreenshot: ajouter-3-jour
 - tapOn: 'Suivant'
 - extendedWaitUntil:
     visible: 'Exceptionnelle'
     timeout: 10000
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/ajouter-4-reglages
+- takeScreenshot: ajouter-4-reglages
 - tapOn: 'Ajouter'
 - extendedWaitUntil:
     visible: '12,50.*Courses'
     timeout: 15000
-- takeScreenshot: ${SHOTS}/ajouter-5-enregistree
+- takeScreenshot: ajouter-5-enregistree

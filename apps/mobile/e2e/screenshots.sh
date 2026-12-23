@@ -18,18 +18,16 @@ limit() { perl -e 'alarm shift; exec @ARGV or die "$!"' "$@"; }
 echo "Creating the $model"
 phone=$(xcrun simctl create capi-screenshots "$model")
 trap 'xcrun simctl delete "$phone" >/dev/null 2>&1 || true' EXIT
-boot() {
-  echo "Starting it"
-  xcrun simctl boot "$phone"
-  limit 420 xcrun simctl bootstatus "$phone"
-}
 
-# A French iPhone (the comma on the amount's keyboard), read at its next start.
-boot
-xcrun simctl spawn "$phone" defaults write -g AppleLanguages -array fr-FR
-xcrun simctl spawn "$phone" defaults write -g AppleLocale -string fr_FR
-xcrun simctl shutdown "$phone"
-boot
+# A French iPhone (the comma on the amount's keyboard). Written before its first
+# start: a restart takes minutes on a runner.
+settings="$HOME/Library/Developer/CoreSimulator/Devices/$phone/data/Library/Preferences"
+mkdir -p "$settings"
+defaults write "$settings/.GlobalPreferences" AppleLanguages -array fr-FR
+defaults write "$settings/.GlobalPreferences" AppleLocale -string fr_FR
+echo "Starting it"
+xcrun simctl boot "$phone"
+limit 600 xcrun simctl bootstatus "$phone"
 xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged \
   --batteryLevel 100 --wifiBars 3 --cellularBars 4
 
@@ -42,8 +40,10 @@ for mode in light dark; do
   xcrun simctl ui "$phone" appearance "$mode"
   mkdir -p "$shots/$mode"
   echo "Playing the flows, $mode"
-  limit 720 maestro --device "$phone" test -e APP_ID="$app_id" -e SHOTS="$shots/$mode" \
-    --debug-output "$work/maestro-$mode" --flatten-debug-output flows || failed=1
+  limit 720 maestro --device "$phone" test -e APP_ID="$app_id" \
+    --test-output-dir "$work/maestro-$mode" flows || failed=1
+  find "$work/maestro-$mode" -path '*takeScreenshot*' -name '*.png' \
+    -exec cp {} "$shots/$mode/" \;
   if [ "$failed" = 1 ]; then
     # What was on screen, and why the app stopped if it did.
     xcrun simctl io "$phone" screenshot "$shots/$mode/echec.png" || true

@@ -89,6 +89,6 @@ Expo Go runs one SDK, so the SDK is moved for the whole app at once (#1348). The
 
 ### Adding a screen to the screenshots
 
-A flow is a file of `apps/mobile/e2e/flows/` ([Maestro](https://docs.maestro.dev)): it starts with `runFlow: sign-in.yaml`, goes to the screen by what is written on it (a text or an `accessibilityLabel`, the whole of it) and ends each stop with `takeScreenshot: ${SHOTS}/<screen>-<n>-<what>`. Wait with `extendedWaitUntil`, never a fixed pause. Each flow is played in light then dark mode by itself. A new part of the [gallery](#gallery) is a few lines in `galerie.yaml`.
+A flow is a file of `apps/mobile/e2e/flows/` ([Maestro](https://docs.maestro.dev)): it starts with `runFlow: sign-in.yaml`, goes to the screen by what is written on it (a text or an `accessibilityLabel`, the whole of it) and ends each stop with `takeScreenshot: <screen>-<n>-<what>`. Wait with `extendedWaitUntil`, never a fixed pause. Each flow is played in light then dark mode by itself. A new part of the [gallery](#gallery) is a few lines in `galerie.yaml`.
 
 The scripts of `apps/mobile/e2e/` are what the workflow runs, and run on any Mac with Xcode, an iOS simulator, Homebrew's `postgresql@17` and Maestro. The app is a release build with its JavaScript inside, not Expo Go. Its native part is kept in a cache under Expo's fingerprint, so only a change of a native module or of `app.json` pays for a full Xcode build.
