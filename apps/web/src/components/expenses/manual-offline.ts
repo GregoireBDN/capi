@@ -1,5 +1,5 @@
 import { toast } from 'sonner'
-import { isOffline } from '#/lib/network-error'
+import { isOffline, onOfflinePage } from '#/lib/network-error'
 import { editEntry, keepEntry, newEntryKey } from '#/lib/offline/queue'
 import type { PendingEntry, PendingFields } from '#/lib/offline/queue'
 import { unreachable } from '#/lib/offline/send'
@@ -83,6 +83,8 @@ export async function correctPending(
 }
 
 export function announceKept() {
+  // There, « En attente » shows it as the sheet closes (#1295).
+  if (onOfflinePage()) return
   toast.success('Gardée sur ce téléphone', {
     description: 'Envoyée dès que Capi retrouve la connexion.',
   })

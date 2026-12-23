@@ -21,6 +21,7 @@ import { ManualAmountStep } from './ManualAmountStep'
 import { ManualCategoryStep } from './ManualCategoryStep'
 import { ManualDetailsStep } from './ManualDetailsStep'
 import { FormSheetSave } from '#/components/sheets'
+import { onOfflinePage } from '#/lib/network-error'
 import { ManualEditOverview } from './ManualEditOverview'
 import { ManualOptionsStep } from './ManualOptionsStep'
 import { ManualRecap, ManualRecapBlock } from './ManualSheetBar'
@@ -387,7 +388,7 @@ function OptionsStep<TDetour extends string>(props: StepProps<TDetour>) {
         )
       }
       bankLocked={bank && !view.legacyCorrected}
-      receipt={receiptOf(props)}
+      receipt={onOfflinePage() ? null : receiptOf(props)}
       label={{
         id: view.id,
         bankLabel: bank ? item.rawLabel : null,

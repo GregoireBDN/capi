@@ -12,9 +12,23 @@ const NETWORK_ERROR_MESSAGES = [
   'network request failed',
 ]
 
-/** Whether the browser says it has no network at all. */
+/** On `<html>` of `offline.html`, which opens when the server can't (#1295). */
+export const OFFLINE_PAGE_ATTRIBUTE = 'data-offline-page'
+
+/**
+ * Whether the browser says it has no network at all, or this is the page
+ * shown because the server could not be reached.
+ */
 export function isOffline(): boolean {
-  return typeof navigator !== 'undefined' && navigator.onLine === false
+  if (typeof navigator === 'undefined') return false
+  return navigator.onLine === false || onOfflinePage()
+}
+
+export function onOfflinePage(): boolean {
+  return (
+    typeof document !== 'undefined' &&
+    document.documentElement.hasAttribute(OFFLINE_PAGE_ATTRIBUTE)
+  )
 }
 
 /**

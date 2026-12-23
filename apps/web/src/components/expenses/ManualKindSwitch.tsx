@@ -4,6 +4,7 @@ import type { LucideIcon } from 'lucide-react'
 import { createContext, useContext } from 'react'
 import type { ReactNode } from 'react'
 import type { TransactionKind } from '#/api/types.gen'
+import { onOfflinePage } from '#/lib/network-error'
 import type { Step } from './manual-steps'
 
 /**
@@ -57,13 +58,17 @@ function ManualKindSwitch({
   kind: TransactionKind
   onChange: (kind: TransactionKind) => void
 }) {
+  // A transfer takes several API calls: not offered there (#1295).
+  const kinds = onOfflinePage()
+    ? KINDS.filter((each) => each.kind !== 'transfer')
+    : KINDS
   return (
     <div
       role="radiogroup"
       aria-label="Type d’opération"
       className="flex items-center gap-[6px] max-[359px]:gap-[4px]"
     >
-      {KINDS.map(({ kind: each, label, icon: Icon }) => {
+      {kinds.map(({ kind: each, label, icon: Icon }) => {
         const chosen = each === kind
         return (
           <button

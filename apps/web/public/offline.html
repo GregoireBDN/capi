@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" data-offline-page>
   <head>
     <meta charset="utf-8" />
     <meta
@@ -21,9 +21,10 @@
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <!--
       Served by the service worker when a page cannot be reached. Static on
-      purpose: no data, no external resources (only the precached illustration).
+      purpose: no data. `/offline.js` (production builds) then opens the add
+      screen in its place when a user of this phone can use it (#1295).
     -->
-    <style>
+    <style id="static-style">
       :root {
         color-scheme: light dark;
         --bg: #eef1f6;
@@ -93,7 +94,7 @@
     </style>
   </head>
   <body>
-    <main>
+    <main id="static-screen">
       <picture>
         <source
           srcset="/errors/offline-dark.svg"
@@ -108,7 +109,11 @@
       document
         .getElementById('retry')
         .addEventListener('click', () => location.reload())
-      window.addEventListener('online', () => location.reload())
+      // The add screen leaves by itself, once nothing is being typed.
+      window.addEventListener('online', () => {
+        if (document.getElementById('static-screen')) location.reload()
+      })
     </script>
+    <script type="module" src="/offline.js"></script>
   </body>
 </html>
