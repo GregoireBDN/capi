@@ -20,6 +20,9 @@ import { addMonths } from '#/common/calendar'
 import { ExpectedChargesJob } from '#/recurring/expected-charges.job'
 import { RecurringService } from '#/recurring/recurring.service'
 import { switchEveryModuleOn } from '#/database/request-scope/module-switches'
+import { AlertsService } from '#/notifications/alerts/alerts.service'
+import { SubscriptionAlerts } from '#/notifications/alerts/subscription-alerts'
+import type { ReminderContext } from '#/notifications/notification-hooks'
 import { NotificationsService } from '#/notifications/notifications.service'
 import { ContactChargesJob } from '#/owed/contact-charges.job'
 import { bankRows } from '#/transactions/testing/bank-rows'
@@ -445,6 +448,186 @@ describe.skipIf(!process.env.DATABASE_URL)(
           .get(ContactChargesJob)
           .run(new Date('2027-02-01T09:00:00Z'))
         expect(written).toBe(2)
+      })
+    })
+
+    /**
+     * What each alert of #725 looks at, with a text under the key beside
+     * it: two budgets (one over, one nearly), a confirmed subscription whose
+     * charge of December 5 (written by the detection) did not come by the
+     * 11th, a suggested one, a prepaid plan to
+     * renew in January, an envelope filled and one due, and every kind on.
+     */
+    async function thingsToTell(owner: Owner) {
+      const { tx, accountId } = owner
+      await switchEveryModuleOn(tx)
+      const [food, outings] = await tx
+        .insert(schema.categoriesTable)
+        .values([
+          { slug: 'job_food', name: 'Courses', kind: 'expense' },
+          { slug: 'job_outings', name: 'Sorties', kind: 'expense' },
+        ])
+        .returning()
+      const categoryId = food.id
+      await tx.insert(schema.budgetsTable).values(
+        [
+          { categoryId, monthlyTargetCents: 30_000 },
+          { categoryId: outings.id, monthlyTargetCents: 40_000 },
+        ].map((budget) => ({
+          ...budget,
+          effectiveFrom: '2026-11-01',
+          note: NOTE,
+        })),
+      )
+      await subscription(owner)
+      await tx
+        .update(schema.recurringItemsTable)
+        .set({ categoryId: outings.id })
+      const spent = (
+        bookingDate: string,
+        amountCents: number,
+        category: string | null,
+        dedupeHash: string,
+      ) => ({
+        accountId,
+        bookingDate,
+        amountCents,
+        rawLabel: 'CARTE MAGASINFAKEZ',
+        kind: 'expense' as const,
+        categoryId: category,
+        dedupeHash,
+      })
+      const [plan] = await tx
+        .insert(schema.transactionsTable)
+        .values(
+          await bankRows(tx, [
+            spent('2026-12-03', -35_000, categoryId, 'job-alert-1'),
+            spent('2026-12-11', -33_000, outings.id, 'job-alert-2'),
+            {
+              ...spent('2026-01-02', -12_000, null, 'job-alert-3'),
+              rawLabel: 'CARTE ASSURFAKEZ ANNUEL',
+            },
+            ...Array.from({ length: 5 }, (_, i) => ({
+              ...spent(
+                addMonths('2026-12-08', i - 4),
+                -2_099,
+                null,
+                `job-alert-series-${i}`,
+              ),
+              rawLabel: 'PRLV SEPA SALLEFAKEZ MENSUEL',
+            })),
+          ]),
+        )
+        .returning({ id: schema.transactionsTable.id })
+        .then((rows) => [rows[2]])
+      const recurring = new RecurringService({ db: tx } as never)
+      await recurring.declarePrepaid({ transactionId: plan.id, termMonths: 12 })
+      await recurring.detect('2026-12-11')
+      const [filled, due] = await tx
+        .insert(schema.envelopesTable)
+        .values([
+          { name: 'Vacances', targetCents: 10_000 },
+          { name: 'Cadeaux', targetCents: 50_000, dueDate: '2026-12-20' },
+        ])
+        .returning({ id: schema.envelopesTable.id })
+      await tx.insert(schema.envelopeMovementsTable).values(
+        [filled, due].map((envelope) => ({
+          envelopeId: envelope.id,
+          accountId,
+          amountCents: 10_000,
+          onDate: '2026-12-01',
+          reason: 'start' as const,
+          note: NOTE,
+        })),
+      )
+      await tx
+        .insert(schema.notificationSettingsTable)
+        .values(
+          (
+            [
+              'budget_almost_reached',
+              'ahead_of_month',
+              'envelope_filled',
+              'envelope_due',
+              'expected_not_arrived',
+              'subscription_detected',
+            ] as const
+          ).map((kind) => ({ kind, enabled: true, channel: 'push' as const })),
+        )
+    }
+
+    /** The kinds a run of the alerts tells, as the job, the user away. */
+    async function alertsTold(owner: Owner, now: Date) {
+      const notify = vi.spyOn(app.get(NotificationsService), 'notify')
+      const warn = vi.spyOn(Logger.prototype, 'warn')
+      try {
+        await app
+          .get(DatabaseService)
+          .asOwner(owner.id, () => app.get(AlertsService).check(now))
+        expect(warn).not.toHaveBeenCalled()
+        return notify.mock.calls
+          .map(([kind, message]) => `${kind}: ${message.body}`)
+          .sort()
+      } finally {
+        notify.mockRestore()
+        warn.mockRestore()
+      }
+    }
+
+    const DECEMBER_12 = new Date('2026-12-12T09:00:00Z')
+
+    it('the budget and subscription alerts go for a moved user (#1373)', async () => {
+      await asOwner(async (owner) => {
+        await thingsToTell(owner)
+        const cookie = cookieOf(await login())
+        await call('GET', '/api/transactions', { cookie })
+        expect((await keysOf(owner.tx, owner.id)).movedAt).not.toBeNull()
+        const [stored] = await owner.tx.execute<{ name: string }>(
+          sql`select name from envelopes limit 1`,
+        )
+        expect(stored.name).toMatch(/^ut:v1:/)
+
+        // Told while the user was there, before the night's run.
+        await owner.tx
+          .insert(schema.notificationAlertsTable)
+          .values({ kind: 'month_end_below_threshold', subject: '2026-12' })
+
+        // Names of categories only: an envelope's is under the key.
+        expect(await alertsTold(owner, DECEMBER_12)).toEqual([
+          'ahead_of_month: Tu dépenses plus vite que le mois',
+          'budget_almost_reached: Sorties : budget presque atteint',
+          'budget_over: Budget Courses dépassé',
+          'envelope_due: Une enveloppe : il reste 8 jours',
+          'envelope_filled: Une enveloppe a atteint son objectif',
+          'expected_not_arrived: Sorties : pas encore passé',
+          'prepaid_renewal: Un renouvellement dans 21 j',
+          'subscription_detected: Un abonnement détecté',
+        ])
+        // Told once. The forecast needs the bank labels: a job says
+        // nothing of it, and forgets nothing either.
+        expect(await alertsTold(owner, DECEMBER_12)).toEqual([])
+        const kept = await owner.tx
+          .select({ subject: schema.notificationAlertsTable.subject })
+          .from(schema.notificationAlertsTable)
+          .where(
+            eq(
+              schema.notificationAlertsTable.kind,
+              'month_end_below_threshold',
+            ),
+          )
+        expect(kept).toEqual([{ subject: '2026-12' }])
+
+        const evening = await app
+          .get(DatabaseService)
+          .asOwner(owner.id, () =>
+            app
+              .get(SubscriptionAlerts)
+              .debitTomorrow({ today: '2026-12-04' } as ReminderContext),
+          )
+        expect(evening).toMatchObject({
+          occurrence: '2026-12-05',
+          message: { body: 'Demain : Sorties' },
+        })
       })
     })
 
