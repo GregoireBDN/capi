@@ -1,6 +1,8 @@
-import { SheetBar, SheetBarAction } from '@capi/ui'
+import { Button, SheetBar, SheetBarAction } from '@capi/ui'
 import type { SheetBarActionProps } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
+import { CheckIcon } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
 
 /*
@@ -113,5 +115,60 @@ export function SheetScroll({ className, ...props }: ComponentProps<'div'>) {
       )}
       {...props}
     />
+  )
+}
+
+/** The key under « Enregistrer »: always an icon and a word. */
+export interface FormSheetSecondKey {
+  icon: LucideIcon
+  label: string
+  /** For screen readers, when the word alone is not enough. */
+  name?: string
+  variant: 'danger' | 'success'
+  disabled?: boolean
+  onClick: () => void
+}
+
+/**
+ * The bottom of an edit (#1246, #1253, #1254), under what scrolls: ✓
+ * « Enregistrer » across, then the `second` key under it (« Supprimer »),
+ * put away while the keyboard is open.
+ */
+export function FormSheetSave({
+  disabled,
+  loading,
+  second,
+}: {
+  disabled: boolean
+  loading: boolean
+  second?: FormSheetSecondKey
+}) {
+  const SecondIcon = second?.icon
+  return (
+    <div className="flex shrink-0 flex-col gap-1 px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] group-data-keyboard-open/sheet:pb-2">
+      <Button
+        type="submit"
+        disabled={disabled}
+        loading={loading}
+        className="h-[52px] w-full rounded-full text-[17px] font-semibold [&_svg]:size-[20px]"
+      >
+        {!loading && <CheckIcon aria-hidden strokeWidth={2.6} />}
+        Enregistrer
+      </Button>
+      {second && SecondIcon && (
+        <Button
+          type="button"
+          variant={second.variant}
+          ghost={second.variant === 'danger'}
+          aria-label={second.name}
+          disabled={second.disabled || loading}
+          onClick={second.onClick}
+          className="h-[48px] w-full rounded-full text-[17px] font-semibold group-data-keyboard-open/sheet:hidden [&_svg]:size-[20px]"
+        >
+          <SecondIcon aria-hidden />
+          {second.label}
+        </Button>
+      )}
+    </div>
   )
 }

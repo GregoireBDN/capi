@@ -19,9 +19,15 @@ export function quoted(text: string): string {
   return `«\u00a0${text}\u00a0»`
 }
 
+/** What names a rule: its keyword and its category. */
+export type NamedRule = Pick<
+  CategorizationRuleDto,
+  'labelPattern' | 'categoryId'
+>
+
 /** `« UBER » → Transport`: a rule named in a sentence. */
 export function ruleName(
-  rule: Pick<CategorizationRuleDto, 'labelPattern' | 'categoryId'> | undefined,
+  rule: NamedRule | undefined,
   categories: readonly CategoryDto[],
 ): string {
   if (!rule) return 'une règle supprimée'

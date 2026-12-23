@@ -182,16 +182,6 @@ function nbsp(text: string): string {
   return text.replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»')
 }
 
-/** The editor's step shown, from its steps' bar (« 2. Catégorie »). */
-function stepHeading(sheet: HTMLElement): string | null {
-  return (
-    within(sheet)
-      .getAllByRole('button')
-      .find((button) => button.getAttribute('aria-current') === 'step')
-      ?.getAttribute('aria-label') ?? null
-  )
-}
-
 /** The action of the last success toast, as a callback. */
 function lastToastAction(): () => void {
   const options = toast.success.mock.calls.at(-1)?.[1] as {
@@ -248,6 +238,9 @@ beforeEach(() => {
   )
   api.categorizationRulesControllerPreview.mockImplementation(() =>
     ok(EMPTY_PREVIEW),
+  )
+  api.categorizationRulesControllerMatches.mockImplementation(() =>
+    ok({ since: '2025-11-19', total: 0, transactions: [] }),
   )
   api.categorizationRulesControllerUpdate.mockImplementation(
     ({ path, body }: { path: { id: string }; body: object }) =>
@@ -347,7 +340,7 @@ describe('RulesPage', () => {
     )
   })
 
-  it('creates a rule in three steps, with the matches shown before saving', async () => {
+  it('creates a rule on one screen, with the matches shown before saving', async () => {
     const matches: CategorizationRuleMatchesDto = {
       since: '2025-11-19',
       total: 2,
@@ -388,34 +381,30 @@ describe('RulesPage', () => {
       (await screen.findAllByRole('button', { name: 'Nouvelle règle' }))[0],
     )
     const sheet = await screen.findByRole('dialog')
-    expect(stepHeading(sheet)).toBe('1. Opérations')
-    const next = within(sheet).getByRole('button', { name: 'Suivant' })
-    expect(next).toHaveProperty('disabled', true)
+    const save = within(sheet).getByRole('button', { name: 'Enregistrer' })
+    expect(save).toHaveProperty('disabled', true)
+    // A new rule has nothing to delete.
+    expect(
+      within(sheet).queryByRole('button', { name: 'Supprimer la règle' }),
+    ).toBeNull()
 
-    // Step 1: the text, the matches listed live.
+    // The word, the matches listed live.
     await user.type(
       within(sheet).getByLabelText('Le libellé contient'),
       'CAFE DU COIN',
     )
     const found = await within(sheet).findByRole(
       'region',
-      { name: 'Opérations reconnues' },
+      { name: 'Opérations' },
       { timeout: 2000 },
     )
-    expect(found.textContent).toContain('2 opérations sur 12 mois')
-    // The matches come right under the field, « Avancé » after them.
-    const advancedToggle = within(sheet).getByRole('button', { name: /Avancé/ })
-    expect(
-      found.compareDocumentPosition(advancedToggle) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
-    expect(
-      within(sheet)
-        .getByLabelText('Le libellé contient')
-        .getAttribute('placeholder'),
-    ).toBe('Ex. : UBER EATS')
+    expect(found.textContent).toContain('2 sur 12 mois')
     expect(found.textContent).toContain('CB CAFE DU COIN 0311')
-    expect(found.textContent).toContain('classée à la main, ne changera pas')
+    expect(
+      within(found).getByRole('img', {
+        name: 'classée à la main, ne changera pas',
+      }),
+    ).toBeTruthy()
     expect(api.categorizationRulesControllerMatches).toHaveBeenLastCalledWith(
       expect.objectContaining({
         body: {
@@ -427,16 +416,20 @@ describe('RulesPage', () => {
         },
       }),
     )
-    await user.click(next)
 
-    // Step 2: a category of the picker moves on.
-    expect(stepHeading(sheet)).toBe('2. Catégorie')
+    // The category, on its own screen; a pick comes back.
+    await user.click(
+      within(sheet).getByRole('button', {
+        name: 'Classer dans : choisir une catégorie',
+      }),
+    )
     await pickCategory(user, 'Cafés')
-
-    // Step 3: the sentence and what changes, then save.
-    expect(stepHeading(sheet)).toBe('3. Vérifier')
-    expect(sheet.textContent).toContain('Libellé contient « CAFE DU COIN »')
-    await within(sheet).findByRole('region', { name: 'Ce qui change' })
+    expect(
+      within(sheet).getByRole('button', { name: 'Classer dans : Cafés' }),
+    ).toBeTruthy()
+    await waitFor(() =>
+      expect(api.categorizationRulesControllerPreview).toHaveBeenCalled(),
+    )
     expect(api.categorizationRulesControllerPreview).toHaveBeenCalledWith(
       expect.objectContaining({
         body: expect.objectContaining({
@@ -474,7 +467,7 @@ describe('RulesPage', () => {
     )
   })
 
-  it('opens an edit on its last step and fixes a conflict from the preview', async () => {
+  it('fixes an overlap from the editor, saved with the rule', async () => {
     api.categorizationRulesControllerPreview.mockImplementation(() =>
       ok({
         ...EMPTY_PREVIEW,
@@ -493,19 +486,18 @@ describe('RulesPage', () => {
       }),
     )
     const sheet = await screen.findByRole('dialog')
-    expect(stepHeading(sheet)).toBe('3. Vérifier')
     const overlaps = await within(sheet).findByRole('region', {
-      name: 'Règles qui se recouvrent',
+      name: 'Se recouvrent',
     })
     expect(overlaps.textContent).toContain(
       nbsp(
-        '3 opérations correspondent aussi à la règle « FAKEMART EXPRESS » → Cafés, qui l’emporte.',
+        '3 opérations correspondent aussi à la règle « FAKEMART » → Courses : « FAKEMART EXPRESS » → Cafés l’emporte.',
       ),
     )
 
     await user.click(
       within(overlaps).getByRole('button', {
-        name: 'Faire gagner cette règle',
+        name: nbsp('Faire gagner « FAKEMART »'),
       }),
     )
     await waitFor(() =>
@@ -547,7 +539,67 @@ describe('RulesPage', () => {
     )
   })
 
-  it('goes back to a step from the review, and keeps the advanced conditions folded', async () => {
+  it('shows what saving moves first, from its category to the new one', async () => {
+    const transaction = {
+      accountId: ACCOUNT.id,
+      merchant: null,
+      amountCents: -450,
+    }
+    api.categorizationRulesControllerMatches.mockImplementation(() =>
+      ok({
+        since: '2025-11-19',
+        total: 9,
+        transactions: [
+          {
+            ...transaction,
+            id: 't1',
+            rawLabel: 'CB FAKEMART 0311',
+            bookingDate: '2026-11-03',
+            categoryId: GROCERIES.id,
+            manual: false,
+          },
+        ],
+      }),
+    )
+    api.categorizationRulesControllerPreview.mockImplementation(() =>
+      ok({
+        ...EMPTY_PREVIEW,
+        changed: 4,
+        transactions: [
+          {
+            ...transaction,
+            id: 't2',
+            rawLabel: 'CB FAKEMART 0101',
+            bookingDate: '2026-01-01',
+            categoryId: CAFES.id,
+            nextCategoryId: GROCERIES.id,
+          },
+        ],
+      }),
+    )
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Libellé contient « FAKEMART » → Courses',
+      }),
+    )
+    const sheet = await screen.findByRole('dialog')
+    const operations = await within(sheet).findByRole('region', {
+      name: 'Opérations',
+    })
+    await waitFor(() => expect(operations.textContent).toContain('4 changent'))
+    const [first, second] = within(operations).getAllByRole('listitem')
+    expect(
+      within(first)
+        .getAllByRole('img')
+        .map((img) => img.getAttribute('aria-label')),
+    ).toEqual(['Cafés', 'devient', 'Courses'])
+    expect(second.textContent).toContain('CB FAKEMART 0311')
+  })
+
+  it('opens a setting of « Avancé » on its own screen and comes back', async () => {
     api.categorizationRulesControllerMatches.mockImplementation(() =>
       ok({ since: '2025-11-19', total: 0, transactions: [] }),
     )
@@ -560,41 +612,40 @@ describe('RulesPage', () => {
       }),
     )
     const sheet = await screen.findByRole('dialog')
-    // The review's section, not the steps' bar (« 1. Opérations, fait »).
-    await user.click(
-      within(sheet)
-        .getAllByRole('button', { name: /Opérations/ })
-        .find((button) => !button.closest('[data-slot=sheet-steps]'))!,
-    )
-    expect(stepHeading(sheet)).toBe('1. Opérations')
-    const advanced = within(sheet).getByRole('button', { name: /Avancé/ })
-    expect(advanced.getAttribute('aria-expanded')).toBe('false')
-    expect(advanced.textContent).toContain('compte Compte test')
-    expect(within(sheet).queryByLabelText('Au moins')).toBeNull()
-    await user.click(advanced)
-    // -50 € to -1 €: money out from 1 to 50 €, typed unsigned (#326).
-    expect(within(sheet).getByLabelText('Au moins')).toHaveProperty(
-      'value',
-      '1',
-    )
-    expect(within(sheet).getByLabelText('Au plus')).toHaveProperty(
-      'value',
-      '50',
-    )
-    expect(within(sheet).getByRole('radio', { name: 'Sortie' })).toBeChecked()
+    const inSheet = within(sheet)
     expect(
-      await within(sheet).findByText(
-        'Aucune opération sur 12 mois',
-        {},
-        {
-          timeout: 2000,
-        },
-      ),
-    ).toBeTruthy()
+      inSheet.getByRole('button', { name: /^Compte/ }).textContent,
+    ).toContain('Compte test')
 
-    // The category is known: « Suivant » goes straight back to the review.
-    await user.click(within(sheet).getByRole('button', { name: 'Suivant' }))
-    expect(stepHeading(sheet)).toBe('3. Vérifier')
+    await user.click(inSheet.getByRole('button', { name: /^Montant/ }))
+    // -50 € to -1 €: money out from 1 to 50 €, typed unsigned (#326).
+    expect(inSheet.getByLabelText('Au moins')).toHaveProperty('value', '1')
+    expect(inSheet.getByLabelText('Au plus')).toHaveProperty('value', '50')
+    expect(inSheet.getByRole('radio', { name: 'Sortie' })).toBeChecked()
+
+    // A range that makes no sense stays on its screen, with why.
+    await user.clear(inSheet.getByLabelText('Au moins'))
+    await user.type(inSheet.getByLabelText('Au moins'), '80')
+    await user.click(inSheet.getByRole('button', { name: 'OK' }))
+    expect(sheet.textContent).toContain('Le minimum dépasse le maximum.')
+
+    await user.clear(inSheet.getByLabelText('Au moins'))
+    await user.click(inSheet.getByRole('button', { name: 'OK' }))
+    // A choice in a list comes back by itself.
+    await user.click(inSheet.getByRole('button', { name: /^Compte/ }))
+    await user.click(inSheet.getByRole('radio', { name: 'Tous les comptes' }))
+    await user.click(inSheet.getByRole('button', { name: 'Enregistrer' }))
+    await waitFor(() =>
+      expect(api.categorizationRulesControllerUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          body: expect.objectContaining({
+            accountId: null,
+            minAmountCents: -5_000,
+            maxAmountCents: 0,
+          }),
+        }),
+      ),
+    )
   })
 
   it('shows why the preview failed', async () => {
@@ -683,7 +734,10 @@ describe('RulesPage', () => {
     await user.click(screen.getByText('Ordre d’évaluation'))
     await user.click(rows[1])
     const sheet = await screen.findByRole('dialog')
-    expect(stepHeading(sheet)).toBe('3. Vérifier')
+    expect(within(sheet).getByLabelText('Le libellé contient')).toHaveProperty(
+      'value',
+      'FAKEMART',
+    )
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 

@@ -9,6 +9,7 @@ export {
   FORM_SHEET_SIDE,
   FormSheetBody,
   FormSheetMoreActions,
+  FormSheetSave,
   SheetScroll,
 } from './form-sheet'
 export { StepFrame, StepFrameBody } from './step-frame'

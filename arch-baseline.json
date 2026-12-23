@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1862, "lines": 275714 },
+  "sources": { "files": 1864, "lines": 275738 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -331,7 +331,6 @@
       "apps/api/src/investments/investments.service.ts": 568,
       "apps/api/src/crypto/cost-basis.ts": 565,
       "apps/api/src/transactions/dto/transaction.dto.ts": 408,
-      "apps/web/src/components/rules/RuleEditorSheet.tsx": 512,
       "apps/api/src/imports/dto/import.dto.ts": 435,
       "apps/api/src/spending/spending.service.ts": 583,
       "apps/api/src/positions/positions.service.ts": 571,
@@ -414,7 +413,7 @@
   },
   "functions": {
     "long": {
-      "count": 108,
+      "count": 107,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           174
@@ -613,9 +612,6 @@
         ],
         "apps/web/src/components/rules/EvaluationOrder.tsx EvaluationOrder › map callback": [
           84
-        ],
-        "apps/web/src/components/rules/RuleEditorSheet.tsx RuleEditorSheet": [
-          390
         ],
         "apps/web/src/components/rules/use-drag-order.ts useDragOrder": [120],
         "apps/web/src/components/rules/use-rule-actions.ts useRuleActions": [
@@ -954,7 +950,7 @@
       }
     },
     "complex": {
-      "count": 128,
+      "count": 127,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1165,9 +1161,6 @@
           44
         ],
         "apps/web/src/components/positions/LineEditor.tsx LineEditor": [17],
-        "apps/web/src/components/rules/RuleEditorSheet.tsx RuleEditorSheet": [
-          47
-        ],
         "apps/web/src/components/rules/rule-form.ts amountFieldsOf": [20],
         "apps/web/src/components/security/SecurityPage.tsx SecurityPage": [30],
         "apps/web/src/components/subscriptions/AddPrepaidSheet.tsx AddPrepaidSheet": [
@@ -1997,5 +1990,5 @@
     }
   },
   "updatedOn": "2026-12-23",
-  "updatedAt": "e525c47"
+  "updatedAt": "270dbd4"
 }
