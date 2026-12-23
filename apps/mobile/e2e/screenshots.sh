@@ -56,4 +56,5 @@ for mode in light dark; do
 done
 
 node gallery.mjs "$shots"
+./log-captures.sh "$shots" || true
 exit "$failed"
