@@ -99,7 +99,7 @@ export function ManualTransactionSheet({
   item,
   actions,
   startOnCategory = false,
-  startSharing = false,
+  paidBy: startPaidBy,
   pending,
 }: TransactionEditorProps) {
   const queryClient = useQueryClient()
@@ -117,7 +117,7 @@ export function ManualTransactionSheet({
   const { kind, direction, amount, categoryId, date, label, accountId } =
     manual.fields
   const { setAmount, setCategoryId, setAccountId } = manual
-  const flow = useManualFlow<EditDetour>()
+  const flow = useManualFlow<EditDetour>(date)
   const { step, setStep, detour, setDetour, submitted, setSubmitted } = flow
   const { payer, share, partPeople, partTyped } = flow
   const { toAccountId, receiptFile, detachReceipt } = flow
@@ -145,19 +145,11 @@ export function ManualTransactionSheet({
     manual.reset(start)
     flow.resetFlow(item, {
       onCategory: startOnCategory,
-      sharing: startSharing,
+      paidBy: startPaidBy,
       pending: pending !== undefined,
     })
     // Only on opening: an edit applied by a detour must not reset the form.
   }, [open])
-
-  // Paid for someone (#710): its options open on who shares it, once.
-  useEffect(() => {
-    if (step !== 'options' || !flow.shareOnOptions.current) return
-    flow.shareOnOptions.current = false
-    if (kind === 'expense' && payer === null) setDetour('share')
-    // Only when the step changes: a later return to the options stays there.
-  }, [step])
 
   useManualDefaults({
     active: open && !editing,

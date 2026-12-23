@@ -1,17 +1,29 @@
 import { cn } from '@capi/ui'
-import { MyPartFields, PeoplePicker, ShareFields } from '#/components/owed'
-import type { Person, ShareDraft } from '#/components/owed'
+import {
+  MyPartFields,
+  owedText,
+  PeoplePicker,
+  RepeatChoice,
+  ShareFields,
+} from '#/components/owed'
+import type { Person, Repeat, ShareDraft } from '#/components/owed'
 import { formatCents } from '#/lib/money'
 import type { AddDetour } from './manual-steps'
 
 type Contacts = Parameters<typeof PeoplePicker>[0]['contacts']
 
-/** « Ma part » of what someone else paid: how many we were, or typed. */
-interface MyPart {
-  people: number | null
-  onPeopleChange: (people: number | null) => void
-  typed: string
-  onTypedChange: (typed: string) => void
+/**
+ * « Ma part » of what someone else paid: how many we were, or typed, and
+ * whether it comes back every month (#1027).
+ */
+interface Part {
+  payer: Person | null
+  partPeople: number | null
+  setPartPeople: (people: number | null) => void
+  partTyped: string
+  setPartTyped: (typed: string) => void
+  repeat: Repeat
+  date: string
   cents: number
 }
 
@@ -23,7 +35,7 @@ function MyPartScreen({
 }: {
   payer: Person
   billCents: number
-  part: MyPart
+  part: Part
 }) {
   const over = part.cents > billCents
   return (
@@ -33,11 +45,12 @@ function MyPartScreen({
       </p>
       <MyPartFields
         billCents={billCents}
-        people={part.people}
-        onPeopleChange={part.onPeopleChange}
-        typed={part.typed}
-        onTypedChange={part.onTypedChange}
+        people={part.partPeople}
+        onPeopleChange={part.setPartPeople}
+        typed={part.partTyped}
+        onTypedChange={part.setPartTyped}
       />
+      <RepeatChoice repeat={part.repeat} date={part.date} />
       <div
         aria-live="polite"
         className={cn(
@@ -54,7 +67,9 @@ function MyPartScreen({
             over && 'text-destructive',
           )}
         >
-          {over ? 'plus que l’addition' : formatCents(part.cents)}
+          {over
+            ? 'plus que l’addition'
+            : owedText(part.cents, part.repeat.monthly)}
         </span>
       </div>
     </>
@@ -65,11 +80,15 @@ interface ManualAddDetourProps {
   detour: AddDetour
   contacts: Contacts
   totalCents: number
-  payer: Person | null
-  onPayer: (person: Person) => void
-  share: ShareDraft
-  onShareChange: (share: ShareDraft) => void
-  part: MyPart
+  /** My part of what someone else paid. */
+  myPart: number
+  date: string
+  flow: Omit<Part, 'date' | 'cents'> & {
+    setPayer: (person: Person) => void
+    setDetour: (detour: null) => void
+    share: ShareDraft
+    setShare: (share: ShareDraft) => void
+  }
 }
 
 /** A screen of adding an expense: who paid, who shares it, my part. */
@@ -77,12 +96,11 @@ export function ManualAddDetour({
   detour,
   contacts,
   totalCents,
-  payer,
-  onPayer,
-  share,
-  onShareChange,
-  part,
+  myPart,
+  date,
+  flow,
 }: ManualAddDetourProps) {
+  const { payer } = flow
   return (
     <div
       data-sheet-scroll=""
@@ -94,19 +112,26 @@ export function ManualAddDetour({
           label="Qui a payé ?"
           contacts={contacts}
           chosen={payer ? [payer] : []}
-          onPick={onPayer}
+          onPick={(person) => {
+            flow.setPayer(person)
+            flow.setDetour(null)
+          }}
         />
       )}
       {detour === 'share' && (
         <ShareFields
           totalCents={totalCents}
-          draft={share}
-          onChange={onShareChange}
+          draft={flow.share}
+          onChange={flow.setShare}
           contacts={contacts}
         />
       )}
       {detour === 'mine' && payer && (
-        <MyPartScreen payer={payer} billCents={totalCents} part={part} />
+        <MyPartScreen
+          payer={payer}
+          billCents={totalCents}
+          part={{ ...flow, date, cents: myPart }}
+        />
       )}
     </div>
   )

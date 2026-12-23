@@ -8,7 +8,7 @@ import { SectionTitle } from '#/components/shared'
 import { LoadError } from '#/components/errors'
 import { LinkRequestCard } from './LinkSheets'
 import { PersonCard } from './PersonCard'
-import { PaidForMeSheet } from './PaidForMeSheet'
+import { PaidForMeEditor } from './paid-for-me-slot'
 import { personLines } from './PersonRow'
 import { owedSummaryQuery } from './queries'
 
@@ -51,7 +51,7 @@ export function OwedPage() {
         <People summary={summary.data} onAdd={() => setAdding(true)} />
       )}
 
-      <PaidForMeSheet open={adding} onOpenChange={setAdding} />
+      <PaidForMeEditor open={adding} onOpenChange={setAdding} />
     </div>
   )
 }

@@ -20,6 +20,7 @@ import { ManualAddDetour } from './ManualAddDetour'
 import { ManualAmountStep } from './ManualAmountStep'
 import { ManualCategoryStep } from './ManualCategoryStep'
 import { ManualDetailsStep } from './ManualDetailsStep'
+import { owedText } from '#/components/owed'
 import { FormSheetSave } from '#/components/sheets'
 import { onOfflinePage } from '#/lib/network-error'
 import { ManualEditOverview } from './ManualEditOverview'
@@ -95,7 +96,11 @@ function Recap<TDetour extends string>({
   manual,
   derived,
   withDay,
-}: Omit<StepProps<TDetour>, 'flow'> & { withDay: boolean }) {
+  withPayer = true,
+}: Omit<StepProps<TDetour>, 'flow'> & {
+  withDay: boolean
+  withPayer?: boolean
+}) {
   const { view } = derived
   const { otherPayer } = derived.shared
   const { item } = view
@@ -107,7 +112,7 @@ function Recap<TDetour extends string>({
       parts={[
         view.categoryText,
         bank ? displayLabel(item) : label.trim() || null,
-        otherPayer ? `payé par ${otherPayer.name}` : null,
+        withPayer && otherPayer ? `payé par ${otherPayer.name}` : null,
         withDay && date ? formatCalendarDate(date) : null,
       ]}
     />
@@ -131,31 +136,20 @@ function RecapBlock<TDetour extends string>(
 
 /** Adding's own screens: who paid, who shares it, my part (#398). */
 function AddDetourScreen<TDetour extends string>({
+  manual,
   flow,
   derived,
 }: StepProps<TDetour>) {
-  const { detour, setDetour, payer, setPayer, share } = flow
-  const { typedCents, myPart } = derived.shared
+  const { detour } = flow
   if (detour === null || !isAddDetour(detour)) return null
   return (
     <ManualAddDetour
       detour={detour}
       contacts={derived.view.contacts}
-      totalCents={typedCents}
-      payer={payer}
-      onPayer={(person) => {
-        setPayer(person)
-        setDetour(null)
-      }}
-      share={share}
-      onShareChange={flow.setShare}
-      part={{
-        people: flow.partPeople,
-        onPeopleChange: flow.setPartPeople,
-        typed: flow.partTyped,
-        onTypedChange: flow.setPartTyped,
-        cents: myPart,
-      }}
+      totalCents={derived.shared.typedCents}
+      myPart={derived.shared.myPart}
+      date={manual.fields.date}
+      flow={flow}
     />
   )
 }
@@ -204,7 +198,9 @@ function AmountStep<TDetour extends string>(props: StepProps<TDetour>) {
       id={view.id}
       // Adding, the category comes after: said once it is chosen (or an
       // envelope's), never the default one.
-      recap={categoryKnown && <Recap {...props} withDay={false} />}
+      recap={
+        categoryKnown && <Recap {...props} withDay={false} withPayer={false} />
+      }
       amount={amount}
       onAmountChange={manual.setAmount}
       amountRef={view.amountRef}
@@ -225,7 +221,7 @@ function AmountStep<TDetour extends string>(props: StepProps<TDetour>) {
           : null,
         categoryName: categoryKnown ? (chosenCategory?.name ?? null) : null,
       })}
-      payerName={derived.shared.otherPayer?.name ?? null}
+      signFixed={derived.shared.paidByOther}
       voucherGauge={view.voucherGauge}
       onBlur={view.on.amountBlur}
       shortcuts={
@@ -332,7 +328,10 @@ function shareOf<TDetour extends string>({
   if (!derived.view.canShare) return null
   const { otherPayer, myPart, sharing, sharedNames } = derived.shared
   return {
-    paidBy: otherPayer ? { name: otherPayer.name, partCents: myPart } : null,
+    paidBy: otherPayer && {
+      name: otherPayer.name,
+      part: owedText(myPart, flow.repeat.monthly),
+    },
     sharedNames: sharing ? sharedNames : null,
     invalid: derived.shared.shareError,
     showError: flow.submitted,
@@ -377,6 +376,8 @@ function OptionsStep<TDetour extends string>(props: StepProps<TDetour>) {
   const { item } = view
   const editing = item !== undefined
   const bank = item !== undefined && !item.manual
+  // « Chaque mois » (#1027) keeps its label only: Capi writes each debt.
+  const monthly = derived.shared.paidByOther && flow.repeat.monthly
   return (
     <ManualOptionsStep
       id={view.id}
@@ -388,7 +389,7 @@ function OptionsStep<TDetour extends string>(props: StepProps<TDetour>) {
         )
       }
       bankLocked={bank && !view.legacyCorrected}
-      receipt={onOfflinePage() ? null : receiptOf(props)}
+      receipt={onOfflinePage() || monthly ? null : receiptOf(props)}
       label={{
         id: view.id,
         bankLabel: bank ? item.rawLabel : null,
@@ -400,6 +401,7 @@ function OptionsStep<TDetour extends string>(props: StepProps<TDetour>) {
       restore={view.restore}
       share={shareOf(props)}
       editRows={view.editRows}
+      monthly={monthly}
       settings={{
         isOneOff,
         onOneOffChange: manual.setIsOneOff,

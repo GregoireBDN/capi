@@ -40,8 +40,6 @@ interface AmountHintsProps {
   error: string | null
   split: boolean
   signHint: string | null
-  /** Who paid, when someone else did. */
-  payerName: string | null
   voucherGauge: ReactNode
 }
 
@@ -50,7 +48,6 @@ function AmountHints({
   error,
   split,
   signHint,
-  payerName,
   voucherGauge,
 }: AmountHintsProps) {
   if (error) {
@@ -70,11 +67,6 @@ function AmountHints({
   return (
     <>
       {signHint && <p className="text-muted-foreground text-xs">{signHint}</p>}
-      {payerName && (
-        <p className="text-muted-foreground text-xs">
-          L’addition payée par {payerName} : ma part se règle dans les options.
-        </p>
-      )}
       {voucherGauge && (
         <div className="mx-auto w-full max-w-64 pt-1">{voucherGauge}</div>
       )}
@@ -89,6 +81,8 @@ interface ManualAmountStepProps extends Omit<AmountHintsProps, 'error'> {
   direction: MoneyDirection
   onToggleDirection: () => void
   sign: string
+  /** What someone else paid (#1270): always an expense. */
+  signFixed: boolean
   /** Adding a transfer: no sign, its accounts say the way. */
   transferAdd: boolean
   showError: boolean
@@ -133,7 +127,7 @@ export function ManualAmountStep(props: ManualAmountStepProps) {
         )}
       >
         {!props.transferAdd &&
-          (split ? (
+          (split || props.signFixed ? (
             <span aria-hidden>{sign}</span>
           ) : (
             <SignButton
@@ -177,7 +171,6 @@ export function ManualAmountStep(props: ManualAmountStepProps) {
         error={showError ? props.error : null}
         split={split}
         signHint={props.signHint}
-        payerName={props.payerName}
         voucherGauge={props.voucherGauge}
       />
       {props.shortcuts && <div className="-mx-4 pt-2">{props.shortcuts}</div>}

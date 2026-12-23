@@ -16,6 +16,8 @@ export interface Repeat {
   firstDay: string
   /** `firstDay` when it is next month's, else undefined. */
   later: string | undefined
+  /** « Une fois » again. */
+  reset: () => void
 }
 
 export function useRepeat(date: string): Repeat {
@@ -30,6 +32,10 @@ export function useRepeat(date: string): Repeat {
     setStartsNext,
     firstDay: later ?? date,
     later,
+    reset: () => {
+      setMonthly(false)
+      setStartsNext(false)
+    },
   }
 }
 

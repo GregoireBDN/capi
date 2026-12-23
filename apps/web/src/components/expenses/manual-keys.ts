@@ -48,7 +48,7 @@ export function useManualKeys({
   const formRef = useRef<HTMLFormElement>(null)
   /** The last tap in the sheet: a blur it caused is not a keyboard's ✓. */
   const lastTap = useRef<{ target: Element; at: number } | null>(null)
-  const onAmount = at.step === 'amount' && !at.split
+  const onAmount = at.step === 'amount' && !at.split && at.detour === null
 
   function focusStep() {
     if (onAmount) amountRef.current?.focus({ preventScroll: true })
