@@ -2,40 +2,26 @@ import {
   Button,
   cn,
   ConfirmDialog,
-  DateField,
   Field,
-  FieldDescription,
-  FieldError,
   FieldLabel,
   NativeSelect,
   NativeSelectOption,
-  Sheet,
-  SheetBar,
-  SheetBarAction,
-  SheetContent,
-  useIsMobile,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CoinsIcon, InfoIcon, PencilIcon, PlusIcon } from 'lucide-react'
+import {
+  CoinsIcon,
+  InfoIcon,
+  PencilIcon,
+  PlusIcon,
+  Trash2Icon,
+} from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { DividendDto, DividendsDto } from '#/api/types.gen'
 import type { AccountDetail } from '#/components/account-core'
 import { todayInParis } from '#/components/dates'
-import {
-  centsToInput,
-  parseAmountToCents,
-  AmountField,
-  LARGE_AMOUNT_CENTS,
-} from '#/components/amount'
-import {
-  editorSide,
-  FORM_SHEET_FORM,
-  FORM_SHEET_SCREEN,
-  FORM_SHEET_SIDE,
-  FormSheetBody,
-  FormSheetMoreActions,
-} from '#/components/sheets'
+import { centsToInput, parseAmountToCents } from '#/components/amount'
+import { AmountDateSheet, useWhileOpen } from '#/components/sheets'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { DIVIDED_LIST, ROW_BUTTON } from '#/lib/row-list'
@@ -220,7 +206,7 @@ export function DividendSheet({
   open,
   onOpenChange,
   accountId,
-  dividend,
+  dividend: opened,
   today,
 }: {
   open: boolean
@@ -230,10 +216,10 @@ export function DividendSheet({
   dividend?: DividendDto
   today: string
 }) {
-  const isMobile = useIsMobile()
   const queryClient = useQueryClient()
   const id = useId()
-  const positions = useQuery({ ...positionsQuery(accountId), enabled: open })
+  const dividend = useWhileOpen(open, opened)
+  const options = useDividendLines(accountId, open, dividend)
   const [paidOn, setPaidOn] = useState(today)
   const [amount, setAmount] = useState('')
   const [isin, setIsin] = useState('')
@@ -241,26 +227,12 @@ export function DividendSheet({
 
   useEffect(() => {
     if (!open) return
-    setPaidOn(dividend?.paidOn ?? today)
-    setAmount(dividend ? centsToInput(dividend.amountCents) : '')
-    setIsin(dividend?.isin ?? '')
-  }, [open, dividend, today])
+    setPaidOn(opened?.paidOn ?? today)
+    setAmount(opened ? centsToInput(opened.amountCents) : '')
+    setIsin(opened?.isin ?? '')
+  }, [open, opened, today])
 
   const errors = dividendErrors({ paidOn, amount }, today)
-  const valid = Object.keys(errors).length === 0
-  // An error shows once something is typed: an empty new form isn't wrong.
-  const shownAmount = amount.trim() === '' ? undefined : errors.amount
-
-  // The account's lines, and the dividend's own security if it was sold.
-  const lines = positions.data?.lines ?? []
-  const options = lines.map((line) => ({ isin: line.isin, name: line.name }))
-  if (
-    dividend?.isin &&
-    dividend.securityName &&
-    !options.some((option) => option.isin === dividend.isin)
-  ) {
-    options.push({ isin: dividend.isin, name: dividend.securityName })
-  }
 
   const done = (saved: DividendsDto, message: string) => {
     queryClient.setQueryData(positionKeys.dividends(accountId), saved)
@@ -293,93 +265,50 @@ export function DividendSheet({
 
   return (
     <>
-      <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent
-          side={editorSide(isMobile)}
-          className={isMobile ? FORM_SHEET_SCREEN : FORM_SHEET_SIDE}
-        >
-          <SheetBar
-            title={dividend ? 'Modifier le dividende' : 'Ajouter un dividende'}
-            description="Le montant net reçu, d’après l’avis de votre courtier."
-            action={
-              <SheetBarAction
-                type="submit"
-                form={`${id}-form`}
-                label="Enregistrer"
-                loading={save.isPending}
-                disabled={!valid}
-              />
-            }
-          />
-          <form
-            id={`${id}-form`}
-            noValidate
-            className={FORM_SHEET_FORM}
-            onSubmit={(event) => {
-              event.preventDefault()
-              if (valid) save.mutate()
-            }}
+      <AmountDateSheet
+        open={open}
+        onClose={() => onOpenChange(false)}
+        title={dividend ? 'Modifier le dividende' : 'Ajouter un dividende'}
+        description="Le montant net reçu, d’après l’avis de votre courtier."
+        amount={{
+          label: 'Montant net',
+          value: amount,
+          onChange: setAmount,
+          // An empty new form isn't wrong.
+          error: amount.trim() === '' ? undefined : errors.amount,
+        }}
+        day={{ value: paidOn, onChange: setPaidOn }}
+        today={today}
+        disabled={Object.keys(errors).length > 0}
+        loading={save.isPending}
+        second={
+          dividend && {
+            icon: Trash2Icon,
+            label: 'Supprimer',
+            name: 'Supprimer le dividende',
+            variant: 'danger',
+            onClick: () => setConfirmOpen(true),
+          }
+        }
+        onSubmit={() => save.mutate()}
+      >
+        <Field>
+          <FieldLabel htmlFor={`${id}-line`}>Ligne</FieldLabel>
+          <NativeSelect
+            id={`${id}-line`}
+            className="w-full"
+            value={isin}
+            onChange={(event) => setIsin(event.target.value)}
           >
-            <FormSheetBody>
-              <Field data-invalid={errors.paidOn !== undefined}>
-                <FieldLabel htmlFor={`${id}-date`}>Date</FieldLabel>
-                <DateField
-                  id={`${id}-date`}
-                  title="Date du dividende"
-                  max={today}
-                  value={paidOn}
-                  aria-invalid={errors.paidOn !== undefined}
-                  onChange={setPaidOn}
-                />
-                {errors.paidOn && <FieldError>{errors.paidOn}</FieldError>}
-              </Field>
-              <Field data-invalid={shownAmount !== undefined}>
-                <FieldLabel htmlFor={`${id}-amount`}>Montant net</FieldLabel>
-                <AmountField
-                  id={`${id}-amount`}
-                  maxCents={LARGE_AMOUNT_CENTS}
-                  placeholder="12,34"
-                  value={amount}
-                  aria-invalid={shownAmount !== undefined}
-                  onValueChange={(typed) => setAmount(typed)}
-                />
-                {shownAmount && <FieldError>{shownAmount}</FieldError>}
-              </Field>
-              <Field>
-                <FieldLabel htmlFor={`${id}-line`}>Ligne</FieldLabel>
-                <NativeSelect
-                  id={`${id}-line`}
-                  className="w-full"
-                  value={isin}
-                  onChange={(event) => setIsin(event.target.value)}
-                >
-                  <NativeSelectOption value="">Non précisée</NativeSelectOption>
-                  {options.map((option) => (
-                    <NativeSelectOption key={option.isin} value={option.isin}>
-                      {shortName(option.name)}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-                <FieldDescription>
-                  Le titre qui l’a versé, si vous voulez le garder.
-                </FieldDescription>
-              </Field>
-              {dividend && (
-                <FormSheetMoreActions>
-                  <Button
-                    type="button"
-                    variant="danger"
-                    outline
-                    onClick={() => setConfirmOpen(true)}
-                  >
-                    Supprimer le dividende
-                  </Button>
-                </FormSheetMoreActions>
-              )}
-            </FormSheetBody>
-          </form>
-        </SheetContent>
-      </Sheet>
+            <NativeSelectOption value="">Non précisée</NativeSelectOption>
+            {options.map((option) => (
+              <NativeSelectOption key={option.isin} value={option.isin}>
+                {shortName(option.name)}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </Field>
+      </AmountDateSheet>
       {dividend && (
         <ConfirmDialog
           open={confirmOpen}
@@ -394,4 +323,25 @@ export function DividendSheet({
       )}
     </>
   )
+}
+
+/** The account's lines, and the dividend's own security if it was sold. */
+function useDividendLines(
+  accountId: string,
+  enabled: boolean,
+  dividend: DividendDto | undefined,
+): { isin: string; name: string }[] {
+  const positions = useQuery({ ...positionsQuery(accountId), enabled })
+  const lines = (positions.data?.lines ?? []).map(({ isin, name }) => ({
+    isin,
+    name,
+  }))
+  if (
+    dividend?.isin &&
+    dividend.securityName &&
+    !lines.some((line) => line.isin === dividend.isin)
+  ) {
+    lines.push({ isin: dividend.isin, name: dividend.securityName })
+  }
+  return lines
 }

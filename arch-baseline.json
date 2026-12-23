@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1873, "lines": 276151 },
+  "sources": { "files": 1876, "lines": 276001 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -207,7 +207,7 @@
       "account-core": { "in": 7, "out": 5 },
       "accounts": { "in": 3, "out": 17 },
       "admin-users": { "in": 0, "out": 4 },
-      "amount": { "in": 18, "out": 0 },
+      "amount": { "in": 19, "out": 0 },
       "app-nav": { "in": 0, "out": 7 },
       "app-shell": { "in": 30, "out": 1 },
       "auth": { "in": 14, "out": 4 },
@@ -255,7 +255,7 @@
       "settings": { "in": 6, "out": 1 },
       "shared": { "in": 33, "out": 0 },
       "shared-budget": { "in": 3, "out": 7 },
-      "sheets": { "in": 25, "out": 0 },
+      "sheets": { "in": 25, "out": 1 },
       "spending": { "in": 1, "out": 0 },
       "subscriptions": { "in": 8, "out": 8 },
       "todos": { "in": 1, "out": 3 },
@@ -636,7 +636,7 @@
       }
     },
     "manyParams": {
-      "count": 169,
+      "count": 168,
       "items": {
         "apps/api/src/accounts/balance-history.ts balanceHistory": [4],
         "apps/api/src/auth/admin-audit.ts recordAdminAction": [4],
@@ -919,7 +919,6 @@
         "apps/mcp/src/tools/preview-id.ts mac": [4],
         "apps/mcp/src/tools/preview-id.ts makePreviewId": [4],
         "apps/mcp/src/tools/savings.ts line": [4],
-        "apps/web/src/components/accounts/SnapshotEditor.tsx validate": [5],
         "apps/web/src/components/budget/queries.ts saveBudget": [5],
         "apps/web/src/components/import/format.ts withValue": [4],
         "apps/web/src/components/subscriptions/queries.ts undoableRecurringToast": [
@@ -946,7 +945,7 @@
       }
     },
     "complex": {
-      "count": 124,
+      "count": 122,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1083,12 +1082,6 @@
         ],
         "apps/web/src/components/accounts/CashAccount.tsx useImportsDetail": [
           21
-        ],
-        "apps/web/src/components/accounts/InvestedSheet.tsx InvestedSheet": [
-          34
-        ],
-        "apps/web/src/components/accounts/SnapshotEditor.tsx SnapshotEditor": [
-          24
         ],
         "apps/web/src/components/admin-users/UserSheet.tsx UserDetail": [16],
         "apps/web/src/components/budget/BudgetEditor.tsx BudgetEditor": [23],
@@ -1977,5 +1970,5 @@
     }
   },
   "updatedOn": "2026-12-23",
-  "updatedAt": "eb2027e"
+  "updatedAt": "8602451"
 }
