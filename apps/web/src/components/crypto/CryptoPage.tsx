@@ -1,14 +1,5 @@
 import { PageHeader, PageTile } from '#/components/app-shell'
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-  Button,
-  Card,
-  CardContent,
-  EmptyState,
-  ItemRow,
-} from '@capi/ui'
+import { Button, Card, CardContent, EmptyState, ItemRow } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CoinsIcon, PlusIcon, RefreshCwIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -30,6 +21,7 @@ import { PortfolioSkeleton } from './skeletons'
 import { splitParts } from './wallet-assets'
 import { CoinLogo } from './CoinLogo'
 import { VividCard } from '#/components/shared'
+import { LoadError } from '#/components/errors'
 import { PortfolioBusy } from './PortfolioBusy'
 import { AccountsCard } from './CryptoAccountsCard'
 import { PortfolioSummary } from './PortfolioSummary'
@@ -201,14 +193,10 @@ export function CryptoPage() {
       {portfolio.isPending && <PortfolioSkeleton />}
 
       {portfolio.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Impossible de charger vos cryptos.</AlertTitle>
-          <AlertDescription>
-            <Button size="sm" outline onClick={() => void portfolio.refetch()}>
-              Réessayer
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <LoadError
+          error={portfolio.error}
+          onRetry={() => portfolio.refetch()}
+        />
       )}
 
       {data && accounts.length === 0 && (

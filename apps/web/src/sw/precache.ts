@@ -24,6 +24,10 @@ export const PUBLIC_SHELL_FILES = [
   'brand/capi-nom-clair.svg',
   'brand/capi-mark.svg',
   'brand/capi-mark-clair.svg',
+  // The offline screen's illustration (#1296), in the app and in
+  // `offline.html`; the other errors have a server to load theirs from.
+  'errors/offline.svg',
+  'errors/offline-dark.svg',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',

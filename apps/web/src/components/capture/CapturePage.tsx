@@ -11,6 +11,7 @@ import { manualSuggestionsQuery } from '#/components/categories'
 import { useAuth } from '#/lib/auth-context'
 import { currentDay } from '#/lib/calendar'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
+import { LoadError } from '#/components/errors'
 import { cardAccounts } from './AccountChoice'
 import { CaptureLine } from './CaptureLine'
 import { CaptureSheet } from './CaptureSheet'
@@ -97,9 +98,7 @@ export function CapturePage() {
           aria-label="Chargement"
         />
       ) : inbox.isError ? (
-        <p className="text-destructive text-sm">
-          Impossible de charger les paiements à confirmer.
-        </p>
+        <LoadError error={inbox.error} onRetry={() => inbox.refetch()} />
       ) : lines.length === 0 ? (
         <EmptyInbox hasKey={hasKey} onKey={() => setKeyOpen(true)} />
       ) : (

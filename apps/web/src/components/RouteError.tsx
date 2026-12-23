@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from '@tanstack/react-router'
 import type { ErrorComponentProps } from '@tanstack/react-router'
-import { TriangleAlert, WifiOff } from 'lucide-react'
 import { Button } from '@capi/ui'
-import { isNetworkError } from '#/lib/network-error'
+import { ErrorScreen, errorKindOf } from '#/components/errors'
 
 /**
  * Router error component (`defaultErrorComponent`): shown when a route guard
@@ -18,7 +17,8 @@ import { isNetworkError } from '#/lib/network-error'
 export function RouteError({ error }: ErrorComponentProps) {
   const router = useRouter()
   const [retrying, setRetrying] = useState(false)
-  const offline = isNetworkError(error)
+  const kind = errorKindOf(error)
+  const offline = kind === 'offline'
 
   const retry = () => {
     setRetrying(true)
@@ -38,27 +38,15 @@ export function RouteError({ error }: ErrorComponentProps) {
     }
   }, [offline, router])
 
-  const Icon = offline ? WifiOff : TriangleAlert
-
   return (
-    <div
-      role="alert"
-      className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-12 text-center"
-    >
-      <span className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
-        <Icon className="size-6" aria-hidden />
-      </span>
-      <h1 className="text-xl font-semibold tracking-tight">
-        {offline ? 'Hors ligne' : 'Une erreur est survenue'}
-      </h1>
-      <p className="max-w-[22rem] text-muted-foreground">
-        {offline
-          ? 'Reconnectez-vous pour voir vos finances. La page se rechargera dès le retour du réseau.'
-          : 'Cette page n’a pas pu se charger.'}
-      </p>
-      <Button type="button" onClick={retry} disabled={retrying}>
-        Réessayer
-      </Button>
-    </div>
+    <ErrorScreen
+      kind={kind}
+      heading="h1"
+      action={
+        <Button type="button" size="lg" onClick={retry} loading={retrying}>
+          Réessayer
+        </Button>
+      }
+    />
   )
 }

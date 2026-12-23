@@ -1,11 +1,4 @@
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-  Button,
-  EmptyState,
-  Skeleton,
-} from '@capi/ui'
+import { Button, EmptyState, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { LandmarkIcon } from 'lucide-react'
@@ -18,6 +11,7 @@ import {
 } from '#/components/dashboard'
 import { currentMonth } from '#/lib/calendar'
 import { ROUTES } from '#/lib/routes'
+import { LoadError } from '#/components/errors'
 import { Breakdown } from './Breakdown'
 import { HistoryTop, pointTitle } from './HistoryTop'
 import { NET_WORTH_HISTORY_MONTHS, netWorthSeries } from './net-worth'
@@ -104,22 +98,10 @@ export function NetWorthPage({ period, onPeriodChange }: NetWorthPageProps) {
       />
 
       {failed ? (
-        <Alert variant="destructive">
-          <AlertTitle>Impossible de charger le patrimoine.</AlertTitle>
-          <AlertDescription>
-            <Button
-              outline
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                void overview.refetch()
-                void history.refetch()
-              }}
-            >
-              Réessayer
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <LoadError
+          error={overview.error ?? history.error}
+          onRetry={() => Promise.all([overview.refetch(), history.refetch()])}
+        />
       ) : !overview.data || !months || !coverage ? (
         <PageSkeleton />
       ) : !selected ? (

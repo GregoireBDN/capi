@@ -1,10 +1,12 @@
-import { AnswerFigure, Badge, Skeleton } from '@capi/ui'
+import { Link } from '@tanstack/react-router'
+import { Button, AnswerFigure, Badge, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { ListPlusIcon, PencilIcon } from 'lucide-react'
 import { useState } from 'react'
 import { PageHeader, PageTile } from '#/components/app-shell'
 import { formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
+import { LoadError } from '#/components/errors'
 import { EnvelopeIcon } from './EnvelopeAvatar'
 import { EnvelopeEditor } from './EnvelopeEditor'
 import {
@@ -19,7 +21,7 @@ import { EnvelopeProgress, heroCents } from './EstimateProgress'
 import { dueText, envelopeColor, pagePlanText } from './format'
 import { AddWithdrawSheet } from './AddWithdrawSheet'
 import type { AddOrWithdraw } from './AddWithdrawSheet'
-import { envelopeErrorMessage, envelopeQuery } from './queries'
+import { envelopeQuery } from './queries'
 
 const BACK = { label: 'Réserves', to: ROUTES.reserves } as const
 
@@ -49,9 +51,16 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
     return (
       <div className="@container space-y-6">
         <PageHeader title="Enveloppe" back={BACK} />
-        <p className="text-destructive text-sm">
-          {envelopeErrorMessage(detail.error)}
-        </p>
+        <LoadError
+          error={detail.error}
+          onRetry={() => detail.refetch()}
+          goneTitle="Enveloppe introuvable"
+          fallback={
+            <Button asChild size="lg">
+              <Link to={ROUTES.reserves}>Mes réserves</Link>
+            </Button>
+          }
+        />
       </div>
     )
   }

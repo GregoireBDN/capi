@@ -19,6 +19,7 @@ import { PageHeader } from '#/components/app-shell'
 import { TRANSACTION_KINDS } from '#/components/shared'
 import { plural } from '#/lib/plural'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
+import { LoadError } from '#/components/errors'
 import { ruleErrorMessage } from './errors'
 import {
   afterTransactionsChanged,
@@ -149,9 +150,7 @@ export function RulesPage() {
         </div>
       )}
       {rules.isError && (
-        <p role="alert" className="text-destructive text-sm">
-          {ruleErrorMessage(rules.error)}
-        </p>
+        <LoadError error={rules.error} onRetry={() => rules.refetch()} />
       )}
 
       {rules.isSuccess && list.length === 0 && (

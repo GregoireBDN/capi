@@ -7,16 +7,12 @@ import { useAuth } from '#/lib/auth-context'
 import { forgetCurrentUser } from '#/lib/current-user'
 import { newProof } from '#/lib/proof-of-work'
 import { useSignOut } from '#/lib/use-sign-out'
+import { ErrorScreen } from '#/components/errors'
 import { ROUTES } from '#/lib/routes'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { AuthFooter, AuthFrame, AuthPanel } from '#/components/auth'
 import { Button, Spinner, cn } from '@capi/ui'
-import {
-  CheckCircle2Icon,
-  MailIcon,
-  RefreshCwIcon,
-  TriangleAlertIcon,
-} from 'lucide-react'
+import { CheckCircle2Icon, MailIcon, RefreshCwIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
@@ -157,15 +153,7 @@ function VerifyEmailPage() {
     return (
       <AuthFrame>
         <AuthPanel>
-          <StatusIcon tone="danger">
-            <TriangleAlertIcon />
-          </StatusIcon>
-          <h1 className="font-heading text-center text-lg font-semibold">
-            Lien invalide
-          </h1>
-          <p className="text-muted-foreground text-center text-sm text-balance">
-            Ce lien a expiré ou a déjà servi.
-          </p>
+          <ErrorScreen kind="link" heading="h1" className="p-0" />
           {resend}
           {home}
         </AuthPanel>
