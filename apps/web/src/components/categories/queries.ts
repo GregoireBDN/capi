@@ -23,8 +23,20 @@ export const updateCategory = (id: string, body: UpdateCategoryDto) =>
     categoriesControllerUpdate({ path: { id }, body, throwOnError: false }),
   )
 
-export const fetchCategoryUsage = (id: string) =>
-  unwrap(categoriesControllerUsage({ path: { id }, throwOnError: false }))
+/** What uses a category; off without a category. */
+export const categoryUsageQuery = (id: string | undefined) =>
+  queryOptions({
+    queryKey: ['categories', 'usage', id] as const,
+    queryFn: () =>
+      unwrap(
+        categoriesControllerUsage({
+          path: { id: id! },
+          throwOnError: false,
+        }),
+      ),
+    enabled: id !== undefined,
+    staleTime: 0,
+  })
 
 export const deleteCategory = (id: string, reassignTo?: string) =>
   unwrap(
