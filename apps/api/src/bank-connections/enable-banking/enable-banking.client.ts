@@ -120,7 +120,10 @@ async function failureOf(response: Response): Promise<BankConnectorError> {
   const parsed = errorAnswer.safeParse(await jsonOf(response))
   const code = parsed.success ? parsed.data.error : null
   const known = code ? REASONS[code] : undefined
-  return new BankConnectorError(known ?? reasonOfStatus(response.status), code)
+  return new BankConnectorError(
+    known ?? reasonOfStatus(response.status),
+    code ?? `HTTP_${response.status}`,
+  )
 }
 
 function reasonOfStatus(status: number): BankConnectorFailure {
