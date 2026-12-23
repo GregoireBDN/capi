@@ -57,6 +57,7 @@ export interface DayRange {
 
 /** A booked operation, the same whoever provides it. */
 export interface BankOperation {
+  /** The day the bank's own export gives it, whatever the provider calls it. */
   bookingDate: string
   valueDate: string | null
   /** Signed integer cents: money out is negative. */

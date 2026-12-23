@@ -18,7 +18,8 @@ export function readTransaction(
   if (transaction.status === PENDING) return { pending: true }
   if (transaction.status !== BOOKED) return { unreadable: 'status' }
 
-  const bookingDate = transaction.booking_date
+  // The booking date is often a day later than the bank's own export (#1311).
+  const bookingDate = transaction.transaction_date ?? transaction.booking_date
   if (!bookingDate || !isCalendarDate(bookingDate)) {
     return { unreadable: 'date' }
   }
