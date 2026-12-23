@@ -1,79 +1,98 @@
+import { createContext, useContext } from 'react'
 import { useColorScheme } from 'react-native'
+import { colors } from './tokens'
 
-/** The tokens of DESIGN.md the trial uses (direction E, light and dark). */
-const light = {
-  dark: false,
-  background: '#eef1f6',
-  foreground: '#14161c',
-  primary: '#2f63e1',
-  onPrimary: '#f8f8f8',
-  card: '#ffffff',
-  panel: '#e6eefe',
-  panelCard: '#ffffff',
-  panelMuted: '#565d70',
-  muted: '#646a7a',
-  fill: '#14161c0d',
-  skeleton: '#e2e5ea',
-  destructive: '#bd3748',
-  good: '#006300',
-  bad: '#5d6373',
-  over: '#d98a2b',
-  amber: '#b45309',
-  income: '#1baf7a',
-  expense: '#eb6834',
-  chart1: '#2a78d6',
-  chart2: '#eb6834',
-  chart3: '#1baf7a',
-  chart4: '#eda100',
-  chart5: '#e87ba4',
-  chart6: '#008300',
-  chart7: '#6250d6',
-  chart8: '#e34948',
-  onChart: '#14161c',
-  shadow: '0 1px 2px #0f172a0d, 0 8px 20px -14px #0f172a40',
-  floating: '0 16px 40px -12px #0f172a4d',
+/** What the content sits on: it decides the colour of what is laid on it. */
+export type Surface = 'page' | 'panel' | 'panelCard'
+export const SurfaceContext = createContext<Surface>('page')
+
+type Tokens = typeof colors.light
+
+/**
+ * The colours of a theme by what they are for, from the tokens of DESIGN.md.
+ * Only the shadows and the amber of a hurried budget are written here:
+ * DESIGN.md gives them in words.
+ */
+function themeOf(c: Tokens, dark: boolean) {
+  return {
+    dark,
+    background: c.background,
+    foreground: c.foreground,
+    primary: c.primary,
+    onPrimary: c.primaryForeground,
+    /** The primary at 9 %: the month's ‹ ›, a pill. */
+    band: c.monthBand,
+    card: c.card,
+    panel: c.panel,
+    panelCard: c.panelCard,
+    panelMuted: c.panelMutedForeground,
+    /** Secondary text. */
+    muted: c.mutedForeground,
+    /** The empty part of a bar; on graphite the grey would not be seen. */
+    track: dark ? c.border : c.muted,
+    fill: c.glassFill,
+    /** A quiet key or a tile not chosen. */
+    control: c.glassFill,
+    skeleton: c.muted,
+    destructive: c.destructive,
+    warning: c.warning,
+    onWarning: c.warningForeground,
+    good: c.chartDeltaGood,
+    bad: c.chartDeltaBad,
+    over: c.chartOver,
+    target: c.chartTarget,
+    amber: dark ? '#fcd34d' : '#b45309',
+    income: c.chartIncome,
+    expense: c.chartExpense,
+    savings: c.chartSavings,
+    chart1: c.chart1,
+    chart2: c.chart2,
+    chart3: c.chart3,
+    chart4: c.chart4,
+    chart5: c.chart5,
+    chart6: c.chart6,
+    chart7: c.chart7,
+    chart8: c.chart8,
+    onChart: dark ? c.background : c.foreground,
+    shadow: dark
+      ? '0 10px 24px -14px #000000cc'
+      : '0 1px 2px #0f172a0d, 0 8px 20px -14px #0f172a40',
+    floating: dark
+      ? '0 0 0 1px #ffffff14, 0 16px 40px -12px #000000b3'
+      : '0 16px 40px -12px #0f172a4d',
+  }
 }
 
-export type Theme = { [K in keyof typeof light]: (typeof light)[K] }
-type Colors = {
-  [K in keyof Theme as Theme[K] extends string ? K : never]: string
+export type Theme = ReturnType<typeof themeOf>
+/** The names of a theme's colours. */
+export type Tone = Exclude<keyof Theme, 'dark' | 'shadow' | 'floating'>
+
+/** The same names on a panel: its own white cards and greys (#1251). */
+function onPanel(theme: Theme, c: Tokens): Theme {
+  return {
+    ...theme,
+    background: c.panel,
+    card: c.panelCard,
+    muted: c.panelMutedForeground,
+    track: c.panelMuted,
+    skeleton: c.panelMuted,
+    control: c.panelCard,
+  }
 }
 
-const dark: Colors & { dark: boolean } = {
-  ...light,
-  dark: true,
-  background: '#0b0d14',
-  foreground: '#eef0f5',
-  primary: '#5b8cff',
-  onPrimary: '#0b0d14',
-  card: '#171a26',
-  panel: '#121a33',
-  panelCard: '#1f2949',
-  panelMuted: '#a6aec5',
-  muted: '#9096a8',
-  fill: '#eef0f512',
-  skeleton: '#1d1f27',
-  destructive: '#ff6367',
-  good: '#3fbf6a',
-  bad: '#b9bfcc',
-  over: '#e0973a',
-  amber: '#fcd34d',
-  income: '#199e70',
-  expense: '#d95926',
-  chart1: '#3987e5',
-  chart2: '#d95926',
-  chart3: '#199e70',
-  chart4: '#c98500',
-  chart5: '#d55181',
-  chart7: '#9085e9',
-  chart8: '#e66767',
-  onChart: '#0b0d14',
-  shadow: '0 10px 24px -14px #000000cc',
-  floating: '0 0 0 1px #ffffff14, 0 16px 40px -12px #000000b3',
+function surfacesOf(c: Tokens, dark: boolean): Record<Surface, Theme> {
+  const page = themeOf(c, dark)
+  const panel = onPanel(page, c)
+  return { page, panel, panelCard: { ...panel, control: page.fill } }
 }
 
+const light = surfacesOf(colors.light, false)
+const dark = surfacesOf(colors.dark, true)
+
+/** The colours where it is called: a panel gives its own by the same names. */
 export function useTheme(): Theme {
-  return useColorScheme() === 'dark' ? dark : light
+  const surface = useContext(SurfaceContext)
+  return (useColorScheme() === 'dark' ? dark : light)[surface]
 }
 
 const channels = (hex: string) =>
@@ -92,6 +111,6 @@ export function mix(color: string, base: string, share: number): string {
 export const ink = (color: string, theme: Theme) =>
   theme.dark ? mix(color, '#ffffff', 0.8) : mix(color, '#000000', 0.88)
 
-/** The pale disc or fill of a colour (`flat-fill`). */
+/** The pale disc or fill of a colour. */
 export const pale = (color: string, base: string, theme: Theme) =>
   mix(color, base, theme.dark ? 0.24 : 0.16)

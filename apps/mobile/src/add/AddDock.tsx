@@ -1,0 +1,73 @@
+import {
+  CalendarDays,
+  Euro,
+  LayoutGrid,
+  SlidersHorizontal,
+} from 'lucide-react-native'
+import { useTheme } from '#/lib/theme'
+import { Press } from '#/ui/Press'
+import { StepDock } from '#/ui/StepDock'
+import { T } from '#/ui/T'
+
+const STEPS = [
+  { label: 'Montant', icon: Euro },
+  { label: 'Jour et compte', icon: CalendarDays },
+  { label: 'Réglages', icon: SlidersHorizontal },
+]
+export const LAST_STEP = STEPS.length - 1
+
+/** The steps of an expense, and every category a tap away on the first. */
+export function AddDock({
+  step,
+  ready,
+  busy,
+  showAll,
+  onToggleAll,
+  onStep,
+  onNext,
+}: {
+  step: number
+  /** The amount and the category are there. */
+  ready: boolean
+  busy: boolean
+  showAll: boolean
+  onToggleAll: () => void
+  onStep: (step: number) => void
+  onNext: () => void
+}) {
+  const theme = useTheme()
+  return (
+    <StepDock
+      steps={STEPS}
+      step={step}
+      ready={ready}
+      busy={busy}
+      doneLabel="Ajouter"
+      onStep={onStep}
+      onNext={onNext}
+      above={
+        step === 0 && (
+          <Press
+            sink={0.98}
+            onPress={onToggleAll}
+            style={{
+              minHeight: 50,
+              borderRadius: 25,
+              flexDirection: 'row',
+              gap: 10,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: theme.panelCard,
+              boxShadow: theme.floating,
+            }}
+          >
+            <LayoutGrid size={19} color={theme.primary} />
+            <T size={17} weight={600} color={theme.primary}>
+              {showAll ? 'Mes raccourcis' : 'Toutes les catégories'}
+            </T>
+          </Press>
+        )
+      }
+    />
+  )
+}

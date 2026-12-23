@@ -4,8 +4,8 @@ import { wholeEuros } from '#/lib/money'
 import { useTheme } from '#/lib/theme'
 import type { DashboardOverviewDto, DashboardWidgetDto } from '#/api/types.gen'
 import { Disc } from '#/ui/Disc'
-import { T } from '#/ui/T'
-import { SectionTitle } from './SectionTitle'
+import { Row } from '#/ui/Row'
+import { SectionTitle } from '#/ui/SectionTitle'
 
 /** « Soldes »: a card an account. */
 export function BalancesSection({
@@ -25,29 +25,17 @@ export function BalancesSection({
       {accounts.map((account) => {
         const { icon, tone } = ACCOUNT_ICONS[account.type]
         return (
-          <View
+          <Row
             key={account.id}
-            style={{
-              minHeight: 64,
-              borderRadius: 30,
-              paddingHorizontal: 14,
-              gap: 13,
-              flexDirection: 'row',
-              alignItems: 'center',
-              backgroundColor: theme.card,
-              boxShadow: theme.shadow,
-            }}
-          >
-            <Disc icon={icon} color={theme[tone] as string} />
-            <T weight={500} numberOfLines={2} style={{ flex: 1 }}>
-              {account.name}
-            </T>
-            <T weight={600} tabular>
-              {account.balanceCents === null
+            card
+            leading={<Disc icon={icon} color={theme[tone]} />}
+            title={account.name}
+            amount={
+              account.balanceCents === null
                 ? '—'
-                : wholeEuros(account.balanceCents)}
-            </T>
-          </View>
+                : wholeEuros(account.balanceCents)
+            }
+          />
         )
       })}
     </View>
