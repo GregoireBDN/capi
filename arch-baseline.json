@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1874, "lines": 276253 },
+  "sources": { "files": 1880, "lines": 276704 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -213,7 +213,7 @@
       "auth": { "in": 14, "out": 4 },
       "brand": { "in": 2, "out": 0 },
       "budget": { "in": 5, "out": 11 },
-      "capture": { "in": 0, "out": 8 },
+      "capture": { "in": 0, "out": 9 },
       "categories": { "in": 13, "out": 4 },
       "crypto": { "in": 3, "out": 10 },
       "dashboard": { "in": 3, "out": 15 },
@@ -222,7 +222,7 @@
       "dates": { "in": 6, "out": 0 },
       "documents": { "in": 5, "out": 7 },
       "drive": { "in": 3, "out": 1 },
-      "envelopes": { "in": 8, "out": 6 },
+      "envelopes": { "in": 9, "out": 6 },
       "errors": { "in": 20, "out": 0 },
       "expenses": { "in": 5, "out": 9 },
       "forecast": { "in": 1, "out": 7 },
@@ -256,11 +256,11 @@
       "settings": { "in": 6, "out": 1 },
       "shared": { "in": 34, "out": 0 },
       "shared-budget": { "in": 3, "out": 7 },
-      "sheets": { "in": 25, "out": 0 },
+      "sheets": { "in": 26, "out": 0 },
       "spending": { "in": 1, "out": 0 },
       "subscriptions": { "in": 8, "out": 8 },
       "todos": { "in": 1, "out": 3 },
-      "transactions": { "in": 8, "out": 10 },
+      "transactions": { "in": 8, "out": 11 },
       "vivid-row": { "in": 3, "out": 0 },
       "welcome": { "in": 0, "out": 1 },
       "year-ahead": { "in": 0, "out": 6 },
@@ -303,7 +303,7 @@
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 568,
       "apps/api/src/recurring/recurring.service.ts": 429,
-      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 572,
+      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 567,
       "packages/ui/src/components/sidebar.tsx": 590,
       "apps/api/src/imports/imports.service.ts": 568,
       "apps/api/src/owed/linked/linked.service.ts": 600,
@@ -413,7 +413,7 @@
   },
   "functions": {
     "long": {
-      "count": 104,
+      "count": 103,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           174
@@ -593,7 +593,7 @@
           506
         ],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
-          481
+          476
         ],
         "apps/web/src/components/import/ProfileMappingForm.tsx ProfileMappingForm": [
           352
@@ -602,7 +602,6 @@
         "apps/web/src/components/owed/ReceivableSheet.tsx ReceivableContent": [
           348
         ],
-        "apps/web/src/components/owed/RepaymentScreen.tsx RepaymentForm": [321],
         "apps/web/src/components/payslips/PayslipEditor.tsx PayslipEditor": [
           418
         ],
@@ -943,7 +942,7 @@
       }
     },
     "complex": {
-      "count": 123,
+      "count": 122,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1142,7 +1141,6 @@
         "apps/web/src/components/owed/ReceivableSheet.tsx ReceivableContent": [
           34
         ],
-        "apps/web/src/components/owed/RepaymentScreen.tsx RepaymentForm": [19],
         "apps/web/src/components/owed/queries.ts owedErrorMessage": [22],
         "apps/web/src/components/payslips/PayslipEditor.tsx PayslipEditor": [
           44
@@ -1971,5 +1969,5 @@
     }
   },
   "updatedOn": "2026-12-23",
-  "updatedAt": "8d55fcc"
+  "updatedAt": "5855ca9"
 }

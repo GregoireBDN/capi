@@ -1,18 +1,36 @@
-import { Button, CategoryIcon, Checkbox, cn, Skeleton } from '@capi/ui'
-import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import {
+  Button,
+  CategoryIcon,
+  cn,
+  EmptyState,
+  IconDisc,
+  Skeleton,
+} from '@capi/ui'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import {
+  CalendarClockIcon,
+  CheckIcon,
+  HandshakeIcon,
+  Undo2Icon,
+  UnlinkIcon,
+} from 'lucide-react'
+import { useState } from 'react'
+import type { ReactNode } from 'react'
 import type { RepaymentOptionsDto, TransactionDto } from '#/api/types.gen'
 import {
-  AmountField,
-  centsToInput,
-  parseEurosToCents,
-} from '#/components/amount'
-import { CHIP_CLASS, CHIP_ON } from '#/components/shared'
-import type { RepaymentDraft, RepaymentLinkItem } from './repayment-draft'
-import { formatCalendarDate, formatCents } from '#/lib/money'
+  FORM_SHEET_KEY,
+  FormSheetFooter,
+  SheetScroll,
+} from '#/components/sheets'
 import { ContactAvatar } from './ContactAvatar'
-import { PayAheadSection } from './PayAheadSection'
+import { shortCents } from './DebtArrows'
 import { owedErrorMessage, repaymentOptionsQuery } from './queries'
+import type { RepaymentDraft } from './repayment-draft'
+import { useRepaymentForm } from './repayment-form'
+import type { RepaymentForm } from './repayment-form'
+import { RepaymentPerson } from './RepaymentPerson'
+
+const BODY = 'space-y-3 px-4 pt-3 pb-4'
 
 /** Title of the screen in the transaction editor. */
 export function repaymentTitle(item: TransactionDto): string {
@@ -21,389 +39,253 @@ export function repaymentTitle(item: TransactionDto): string {
   return item.amountCents > 0 ? 'On me rembourse' : 'Je rembourse'
 }
 
-/**
- * Links a transfer to what it repays (#359, owner's « A. Liste cochée »):
- * money in repays what people owe the owner, money out what he owes. One
- * screen: who (the person whose bank words match the label first), their
- * open items oldest first with the suggestion ticked and an amount for each
- * ticked one (what is left by default), then what is linked, what stays in
- * the transfer's category and what they owe before → after. « Lier » is off
- * past the transfer or past what is left on an item.
- *
- * In the editor's draft (#435): « Lier » and « Délier » change only what
- * « Enregistrer » will send, said here until then.
- */
-export function RepaymentScreen({
-  item,
-  draft,
-  onChange,
-  onDone,
-}: {
+interface ScreenProps {
   /** The transaction as saved: its repayments, its category. */
   item: TransactionDto
   draft: RepaymentDraft
   onChange: (draft: RepaymentDraft) => void
   onDone: () => void
-}) {
+}
+
+/**
+ * Links a transfer to what it repays (#359, #1261): money in repays what
+ * people owe the owner, money out what he owes. A white card per person, the
+ * one whose bank words match the label open on what is left to repay, the
+ * suggestion ticked; beside the name what is owed goes down with each tick.
+ * Their shared charges still to come (#1038) are lines like the others.
+ * « Marquer 45 € remboursés » stays under what scrolls (« Lier » said nothing
+ * to the owner, 2026-12-23).
+ *
+ * In the editor's draft (#435): it and « Retirer » change only what
+ * « Enregistrer » will send.
+ */
+export function RepaymentScreen(props: ScreenProps) {
   const [contactId, setContactId] = useState<string | null>(null)
-  const options = useQuery(repaymentOptionsQuery(item.id, contactId))
+  const options = useQuery({
+    ...repaymentOptionsQuery(props.item.id, contactId),
+    // The cards stay in place while another person's lines load.
+    placeholderData: keepPreviousData,
+  })
 
   if (options.isPending) {
     return (
-      <div className="space-y-2" aria-busy="true" aria-label="Chargement">
-        <Skeleton className="h-11 w-full rounded-full" />
-        <Skeleton className="h-32 w-full rounded-xl" />
-      </div>
+      <SheetScroll className={BODY}>
+        <div className="space-y-3" aria-busy="true" aria-label="Chargement">
+          <Skeleton className="rounded-card h-[72px] w-full" />
+          <Skeleton className="rounded-card h-32 w-full" />
+        </div>
+      </SheetScroll>
     )
   }
   if (options.isError) {
     return (
-      <p className="text-destructive text-sm">
-        {owedErrorMessage(options.error)}
-      </p>
+      <SheetScroll className={BODY}>
+        <p className="text-destructive text-sm">
+          {owedErrorMessage(options.error)}
+        </p>
+      </SheetScroll>
     )
   }
   return (
-    <>
-      <RepaymentForm
-        // A new person starts from their own suggestion.
-        key={options.data.contactId ?? 'nobody'}
-        item={item}
-        options={options.data}
-        draft={draft}
-        onChange={onChange}
-        onPick={setContactId}
-        onDone={onDone}
-      />
-      <PayAheadSection
-        key={`ahead-${options.data.contactId ?? 'nobody'}`}
-        options={options.data}
-        draft={draft}
-        onChange={onChange}
-        onDone={onDone}
-      />
-    </>
+    <RepaymentFields
+      // A new person starts from their own suggestion.
+      key={options.data.contactId ?? 'nobody'}
+      {...props}
+      options={options.data}
+      onPick={setContactId}
+    />
   )
 }
 
-function RepaymentForm({
+function RepaymentFields({
   item,
   options,
   draft,
   onChange,
   onPick,
   onDone,
-}: {
-  item: TransactionDto
+}: ScreenProps & {
   options: RepaymentOptionsDto
-  draft: RepaymentDraft
-  onChange: (draft: RepaymentDraft) => void
   onPick: (contactId: string) => void
-  onDone: () => void
 }) {
-  const owedToMe = options.direction === 'owed_to_me'
-  const pending = draft.link?.items ?? []
-  const shownIds = new Set(options.items.map((entry) => entry.id))
-  /** What the draft links to items not on this person's list. */
-  const pendingElsewhere = pending
-    .filter((p) => !shownIds.has(p.receivableId))
-    .reduce((sum, p) => sum + p.amountCents, 0)
-  const unlinked = item.repayments.filter((r) => draft.unlink.includes(r.id))
-  /** What unlinking gives back, in all and on each item. */
-  const freed = unlinked.reduce((sum, r) => sum + r.amountCents, 0)
-  const freedOn = (id: string) =>
-    unlinked
-      .filter((r) => r.receivableId === id)
-      .reduce((sum, r) => sum + r.amountCents, 0)
-  const leftOn = (id: string) =>
-    (options.items.find((e) => e.id === id)?.leftCents ?? 0) + freedOn(id)
-  const available = options.availableCents + freed - pendingElsewhere
-  // This person's items already in the draft start ticked with their amount.
-  const pendingHere = pending.filter((p) => shownIds.has(p.receivableId))
-
-  const [checked, setChecked] = useState<Set<string>>(
-    () =>
-      new Set(
-        pendingHere.length > 0
-          ? pendingHere.map((p) => p.receivableId)
-          : options.suggestion.map((s) => s.receivableId),
-      ),
-  )
-  const [texts, setTexts] = useState<Record<string, string>>(() =>
-    Object.fromEntries(
-      options.items.map((entry) => {
-        const chosen =
-          pendingHere.find((p) => p.receivableId === entry.id)?.amountCents ??
-          options.suggestion.find((s) => s.receivableId === entry.id)
-            ?.amountCents
-        return [entry.id, centsToInput(chosen ?? entry.leftCents)]
-      }),
-    ),
-  )
-  useEffect(() => {
-    // Nothing for this person: nothing ticked.
-    if (options.items.length === 0) setChecked(new Set())
-  }, [options.items.length])
-
-  const amountOf = (id: string) =>
-    checked.has(id) ? (parseEurosToCents(texts[id] ?? '') ?? 0) : 0
-  const linked = options.items.reduce((sum, e) => sum + amountOf(e.id), 0)
-  const overItem = (id: string) => amountOf(id) > leftOn(id)
-  const anyEmpty = [...checked].some((id) => amountOf(id) <= 0)
-  const rest = available - linked
-  const person = options.contacts.find((c) => c.id === options.contactId)
-  const ok =
-    linked > 0 &&
-    rest >= 0 &&
-    !anyEmpty &&
-    !options.items.some((e) => overItem(e.id))
-
-  /** « Lier »: this person's ticked items replace theirs in the draft. */
-  function link() {
-    const items: RepaymentLinkItem[] = [
-      ...pending.filter((p) => !shownIds.has(p.receivableId)),
-      ...options.items
-        .filter((e) => checked.has(e.id))
-        .map((e) => ({
-          receivableId: e.id,
-          amountCents: amountOf(e.id),
-          contactName: person?.name ?? '',
-          label: e.label,
-        })),
-    ]
-    onChange({
-      ...draft,
-      link: {
-        ...(options.splitId ? { splitId: options.splitId } : {}),
-        items,
-      },
-    })
-    onDone()
-  }
-
-  function dropPending(receivableId: string) {
-    const items = pending.filter((p) => p.receivableId !== receivableId)
-    onChange({
-      ...draft,
-      link: items.length > 0 && draft.link ? { ...draft.link, items } : null,
-    })
-  }
-
-  function toggleUnlink(paymentId: string) {
-    onChange({
-      ...draft,
-      unlink: draft.unlink.includes(paymentId)
-        ? draft.unlink.filter((id) => id !== paymentId)
-        : [...draft.unlink, paymentId],
-    })
-  }
-
-  const category = item.category?.name ?? 'sa catégorie'
+  const form = useRepaymentForm({ item, options, draft })
+  const { contacts, direction } = options
   return (
-    <div className="space-y-4">
-      {(item.repayments.length > 0 || pending.length > 0) && (
-        <ul className="space-y-1 text-sm">
-          {item.repayments.map((repayment) => {
-            const dropped = draft.unlink.includes(repayment.id)
-            return (
-              <li
-                key={repayment.id}
-                className="flex min-h-11 flex-wrap items-center gap-x-3"
-              >
-                <span
-                  className={cn(
-                    'min-w-0 flex-1 break-normal',
-                    dropped && 'text-muted-foreground line-through',
-                  )}
-                >
-                  {dropped ? 'Sera délié' : 'Déjà lié'} :{' '}
-                  {formatCents(repayment.amountCents)} · {repayment.contactName}
-                </span>
-                <Button
-                  type="button"
-                  size="sm"
-                  ghost
-                  variant="secondary"
-                  onClick={() => toggleUnlink(repayment.id)}
-                >
-                  {dropped ? 'Garder' : 'Délier'}
-                </Button>
-              </li>
-            )
-          })}
-          {pending.map((entry) => (
-            <li
-              key={entry.receivableId}
-              className="flex min-h-11 flex-wrap items-center gap-x-3"
-            >
-              <span className="min-w-0 flex-1 break-normal">
-                À lier : {formatCents(entry.amountCents)} · {entry.label}
-                {entry.contactName ? ` (${entry.contactName})` : ''}
-              </span>
-              <Button
-                type="button"
-                size="sm"
-                ghost
-                variant="secondary"
-                onClick={() => dropPending(entry.receivableId)}
-              >
-                Retirer
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {options.contacts.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          {owedToMe
-            ? 'Personne ne vous doit rien pour le moment : partagez d’abord une dépense (« J’ai payé pour quelqu’un »).'
-            : 'Vous ne devez rien pour le moment : notez d’abord ce qu’on a payé pour vous (« Quelqu’un a payé pour moi »).'}
-        </p>
-      ) : (
-        <>
-          <div className="space-y-2">
-            <p className="text-muted-foreground text-xs font-medium">
-              {owedToMe ? 'De qui ?' : 'À qui ?'}
-              {person && options.contacts[0]?.matched && person.matched
-                ? ` (${person.name}, d’après le libellé)`
-                : ''}
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {options.contacts.map((contact) => (
-                <button
-                  key={contact.id}
-                  type="button"
-                  aria-pressed={contact.id === options.contactId}
-                  data-state={contact.id === options.contactId ? 'on' : 'off'}
-                  onClick={() => onPick(contact.id)}
-                  className={cn(
-                    CHIP_CLASS,
-                    CHIP_ON,
-                    'inline-flex max-w-full items-center gap-1.5 pl-1',
-                  )}
-                >
-                  <ContactAvatar
-                    name={contact.name}
-                    size="sm"
-                    className="size-6"
-                  />
-                  <span className="truncate">{contact.name}</span>
-                  <span className="text-muted-foreground text-xs tabular-nums">
-                    {formatCents(contact.owedCents)}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {options.items.length > 0 && (
-            <>
-              <p className="text-muted-foreground text-xs">
-                Proposé : au plus près de {formatCents(available)}, les plus
-                anciennes d’abord.
-              </p>
-              <ul className="space-y-1">
-                {options.items.map((entry) => {
-                  const on = checked.has(entry.id)
-                  const over = overItem(entry.id)
-                  const id = `repay-${entry.id}`
-                  return (
-                    <li
-                      key={entry.id}
-                      className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5"
-                    >
-                      <label
-                        htmlFor={id}
-                        className="flex min-h-11 min-w-[11rem] flex-1 items-center gap-3"
-                      >
-                        <Checkbox
-                          id={id}
-                          checked={on}
-                          onCheckedChange={() =>
-                            setChecked((before) => {
-                              const next = new Set(before)
-                              if (next.has(entry.id)) next.delete(entry.id)
-                              else next.add(entry.id)
-                              return next
-                            })
-                          }
-                        />
-                        {entry.category && (
-                          <CategoryIcon
-                            icon={entry.category.icon}
-                            color={entry.category.color}
-                            size="sm"
-                          />
-                        )}
-                        <span className="min-w-0 flex-1 text-sm">
-                          <span className="block font-medium break-normal">
-                            {entry.label}
-                          </span>
-                          <span
-                            className={cn(
-                              'block text-xs',
-                              over
-                                ? 'text-destructive'
-                                : 'text-muted-foreground',
-                            )}
-                          >
-                            {formatCalendarDate(entry.bookingDate)} · reste{' '}
-                            {formatCents(leftOn(entry.id))}
-                          </span>
-                        </span>
-                      </label>
-                      {on && (
-                        <AmountField
-                          aria-label={`Montant pour ${entry.label}`}
-                          groupClassName="ml-auto w-[6.5rem]"
-                          className="text-right"
-                          aria-invalid={over || undefined}
-                          value={texts[entry.id] ?? ''}
-                          onValueChange={(text) =>
-                            setTexts((before) => ({
-                              ...before,
-                              [entry.id]: text,
-                            }))
-                          }
-                        />
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
-            </>
-          )}
-        </>
-      )}
-
-      <div className="space-y-2 pt-3" aria-live="polite">
-        {rest >= 0 ? (
-          <p className="text-sm tabular-nums">
-            <span className="font-medium">{formatCents(linked)} liés</span>
-            {rest > 0 && (
-              <span className="text-muted-foreground">
-                {' '}
-                · {formatCents(rest)} restent en {category}
-              </span>
-            )}
-          </p>
+    <>
+      <SheetScroll className={BODY}>
+        <LinkedNow
+          item={item}
+          options={options}
+          draft={draft}
+          onChange={onChange}
+        />
+        {contacts.length === 0 ? (
+          <EmptyState
+            icon={<HandshakeIcon />}
+            title={
+              direction === 'owed_to_me'
+                ? 'Personne ne vous doit rien'
+                : 'Vous ne devez rien'
+            }
+          />
         ) : (
-          <p className="text-destructive text-sm font-medium tabular-nums">
-            {formatCents(-rest)} de plus que le virement
-          </p>
+          <ul className="space-y-3">
+            {contacts.map((contact) => (
+              <RepaymentPerson
+                key={contact.id}
+                contact={contact}
+                direction={direction}
+                form={contact.id === options.contactId ? form : null}
+                onOpen={() => onPick(contact.id)}
+              />
+            ))}
+          </ul>
         )}
-        {person && (
-          <p className="text-muted-foreground text-xs tabular-nums">
-            {owedToMe
-              ? `${person.name} vous doit ${formatCents(person.owedCents)} → ${formatCents(Math.max(0, person.owedCents - linked))}`
-              : `Vous devez à ${person.name} ${formatCents(person.owedCents)} → ${formatCents(Math.max(0, person.owedCents - linked))}`}
-          </p>
+      </SheetScroll>
+      {contacts.length > 0 && (
+        <FormSheetFooter>
+          <Rest cents={form.rest} category={item.category} />
+          <Button
+            type="button"
+            disabled={!form.ok}
+            className={FORM_SHEET_KEY}
+            onClick={() => {
+              onChange(form.linked())
+              onDone()
+            }}
+          >
+            {!form.clears && <CheckIcon aria-hidden strokeWidth={2.6} />}
+            <span aria-live="polite">{keyText(form)}</span>
+          </Button>
+        </FormSheetFooter>
+      )}
+    </>
+  )
+}
+
+/** The key says what it does, or why it can't. */
+function keyText({ rest, clears, total }: RepaymentForm): string {
+  if (rest < 0) return `${shortCents(-rest)} de trop`
+  if (clears) return 'Retirer le remboursement'
+  return total > 0
+    ? `Marquer ${shortCents(total)} remboursés`
+    : 'Marquer remboursé'
+}
+
+/** What of the transfer stays in its own category. */
+function Rest({
+  cents,
+  category,
+}: {
+  cents: number
+  category: TransactionDto['category']
+}) {
+  if (cents <= 0) return null
+  return (
+    <p className="text-muted-foreground flex min-w-0 items-center justify-center gap-1.5 pb-1 text-xs">
+      {category && (
+        <CategoryIcon icon={category.icon} color={category.color} size="sm" />
+      )}
+      <span className="shrink-0 font-semibold tabular-nums">
+        {shortCents(cents)}
+      </span>
+      <span className="truncate">en {category?.name ?? 'sa catégorie'}</span>
+    </p>
+  )
+}
+
+const toggled = (ids: readonly string[], id: string) =>
+  ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]
+
+/** What the transfer repays or paid ahead (#1038) already, each to take off. */
+function LinkedNow({
+  item,
+  options,
+  draft,
+  onChange,
+}: Omit<ScreenProps, 'onDone'> & { options: RepaymentOptionsDto }) {
+  const { unlink, unlinkAdvances } = draft
+  if (item.repayments.length === 0 && options.advances.length === 0) return null
+  return (
+    <ul className="card-surface rounded-card p-1.5" aria-label="Déjà remboursé">
+      {item.repayments.map((repayment) => (
+        <LinkedRow
+          key={repayment.id}
+          leading={
+            <ContactAvatar
+              name={repayment.contactName}
+              className="size-[32px] text-[13px]"
+            />
+          }
+          name={repayment.contactName}
+          cents={repayment.amountCents}
+          dropped={unlink.includes(repayment.id)}
+          onToggle={() =>
+            onChange({ ...draft, unlink: toggled(unlink, repayment.id) })
+          }
+        />
+      ))}
+      {options.advances.map((advance) => (
+        <LinkedRow
+          key={advance.id}
+          leading={
+            <IconDisc>
+              <CalendarClockIcon />
+            </IconDisc>
+          }
+          name={advance.name}
+          cents={advance.amountCents}
+          dropped={unlinkAdvances.includes(advance.id)}
+          onToggle={() =>
+            onChange({
+              ...draft,
+              unlinkAdvances: toggled(unlinkAdvances, advance.id),
+            })
+          }
+        />
+      ))}
+    </ul>
+  )
+}
+
+function LinkedRow({
+  leading,
+  name,
+  cents,
+  dropped,
+  onToggle,
+}: {
+  leading: ReactNode
+  name: string
+  cents: number
+  dropped: boolean
+  onToggle: () => void
+}) {
+  const KeyIcon = dropped ? Undo2Icon : UnlinkIcon
+  return (
+    <li className="flex min-h-12 items-center gap-3 pl-2">
+      {leading}
+      <span
+        className={cn(
+          'flex min-w-0 flex-1 items-center gap-2 text-sm font-medium',
+          dropped && 'text-muted-foreground line-through',
         )}
-        <Button type="button" className="w-full" disabled={!ok} onClick={link}>
-          Lier
-        </Button>
-      </div>
-    </div>
+      >
+        <span className="min-w-0 flex-1 truncate">{name}</span>
+        <span className="font-semibold tabular-nums">{shortCents(cents)}</span>
+      </span>
+      <Button
+        type="button"
+        size="sm"
+        ghost
+        variant="secondary"
+        className="shrink-0"
+        aria-label={`${dropped ? 'Garder' : 'Retirer'} ${shortCents(cents)} · ${name}`}
+        onClick={onToggle}
+      >
+        <KeyIcon aria-hidden />
+        {dropped ? 'Garder' : 'Retirer'}
+      </Button>
+    </li>
   )
 }

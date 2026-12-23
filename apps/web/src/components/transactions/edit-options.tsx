@@ -24,6 +24,7 @@ import { contactsQuery, owedSummaryQuery, ShareFields } from '#/components/owed'
 import { FuelFillRows } from '#/components/fuel'
 import { EnvelopeScreen } from '#/components/envelopes/EnvelopeScreen'
 import { envelopesQuery } from '#/components/envelopes/queries'
+import { SheetScroll } from '#/components/sheets'
 import { FollowScreen, followLabel } from '#/components/subscriptions'
 import { formatCents } from '#/lib/money'
 import { useModuleParts, useModuleQuery } from '#/lib/modules'
@@ -33,7 +34,7 @@ import type { TransactionChanges } from './changes'
 import { draftSplitError } from './edit-draft'
 import type { EditDraft } from './edit-draft'
 import { counterpartLabel } from '#/components/shared'
-import { SplitEditor } from './SplitEditor'
+import { SplitDetour } from './SplitDetour'
 import { CounterpartScreen } from './CounterpartScreen'
 
 /**
@@ -289,20 +290,30 @@ export function EditOptionRows({
 }
 
 /**
- * One detour's screen, in the editor's scrolling body: it changes the draft
- * (#435), nothing is saved before « Enregistrer ».
+ * One detour's screen under the editor's bar: it changes the draft (#435),
+ * nothing is saved before « Enregistrer ». A repayment (#1261) lays itself
+ * out, its « Lier » staying under what scrolls; the others scroll whole.
  */
-export function EditDetourScreen({
-  detour,
-  item,
-  saved,
-  categories,
-  draft,
-  initial,
-  showErrors,
-  onDraftChange,
-  onDone,
-}: {
+export function EditDetourScreen(props: EditDetourProps) {
+  if (props.detour === 'repayment') {
+    const { saved, draft, onDraftChange, onDone } = props
+    return (
+      <RepaymentScreen
+        item={saved}
+        draft={draft.repayment}
+        onChange={(repayment) => onDraftChange({ ...draft, repayment })}
+        onDone={onDone}
+      />
+    )
+  }
+  return (
+    <SheetScroll className="px-4 pt-3 pb-6">
+      <DetourFields {...props} detour={props.detour} />
+    </SheetScroll>
+  )
+}
+
+interface EditDetourProps {
   detour: EditDetour
   /** The transaction as the draft has it (kind, amount, day). */
   item: TransactionDto
@@ -317,7 +328,18 @@ export function EditDetourScreen({
   onDraftChange: (draft: EditDraft) => void
   /** Back to « Options ». */
   onDone: () => void
-}) {
+}
+
+function DetourFields({
+  detour,
+  item,
+  categories,
+  draft,
+  initial,
+  showErrors,
+  onDraftChange,
+  onDone,
+}: EditDetourProps & { detour: Exclude<EditDetour, 'repayment'> }) {
   const contacts = useQuery({ ...contactsQuery(), enabled: detour === 'share' })
   switch (detour) {
     case 'counterpart':
@@ -348,15 +370,6 @@ export function EditDetourScreen({
           contacts={contacts.data ?? []}
         />
       )
-    case 'repayment':
-      return (
-        <RepaymentScreen
-          item={saved}
-          draft={draft.repayment}
-          onChange={(repayment) => onDraftChange({ ...draft, repayment })}
-          onDone={onDone}
-        />
-      )
     case 'prepaid':
       return (
         <FollowScreen
@@ -384,29 +397,16 @@ export function EditDetourScreen({
           onDone={onDone}
         />
       )
-    case 'split': {
-      const changed =
-        JSON.stringify(draft.splits) !== JSON.stringify(initial.splits)
-      // Changed as typed (#435): ‹ keeps it, ✓ saves it with the rest.
+    case 'split':
       return (
-        <SplitEditor
+        <SplitDetour
           item={item}
-          parts={draft.splits}
           categories={categories}
-          showError={showErrors}
-          onChange={(splits) => onDraftChange({ ...draft, splits })}
-          onReset={
-            changed
-              ? () => onDraftChange({ ...draft, splits: initial.splits })
-              : undefined
-          }
-          onUnsplit={
-            initial.splits.length > 0 && draft.splits.length > 0
-              ? () => onDraftChange({ ...draft, splits: [] })
-              : undefined
-          }
+          draft={draft}
+          initial={initial}
+          showErrors={showErrors}
+          onDraftChange={onDraftChange}
         />
       )
-    }
   }
 }
