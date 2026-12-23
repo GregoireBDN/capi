@@ -6,6 +6,7 @@ import {
   useIsMobile,
 } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
+import { createContext, useContext, useEffect, useRef } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import {
   EDITOR_STEADY_HEIGHT,
@@ -31,12 +32,63 @@ const TALL = cn(
   EDITOR_STEADY_HEIGHT,
 )
 
+/** Whether the form is a page of a panel already open (`PanelPage`). */
+const PanelPageContext = createContext(false)
+
+/**
+ * A `HalfFormSheet` in here takes the place of what the open panel shows,
+ * with ‹ to go back to it: never a panel over a panel (the owner, #1279).
+ */
+export function PanelPage({ children }: { children: ReactNode }) {
+  return <PanelPageContext value={true}>{children}</PanelPageContext>
+}
+
+/**
+ * The half panel itself: as tall as what it holds, a modal on a computer.
+ * `isMobile` comes from what stays mounted while the panel is closed:
+ * `useIsMobile` says « computer » on its first render.
+ */
+export function HalfSheetContent({
+  isMobile,
+  tall = false,
+  children,
+}: {
+  isMobile: boolean
+  /** One steady height, for a list with a search. */
+  tall?: boolean
+  children: ReactNode
+}) {
+  return (
+    <SheetContent
+      side={isMobile ? 'bottom' : 'center'}
+      // On a phone the panel itself takes the focus: no keyboard (#385), no
+      // row or key ringed as if it were chosen. A computer goes to the
+      // first field, to type at once.
+      onOpenAutoFocus={(event) => {
+        event.preventDefault()
+        const panel = event.currentTarget as HTMLElement | null
+        const field = isMobile ? null : panel?.querySelector('input')
+        ;(field ?? panel)?.focus()
+      }}
+      className={cn(
+        'gap-0 overflow-hidden outline-none data-[side=bottom]:pb-0',
+        tall
+          ? TALL
+          : 'data-[side=bottom]:max-h-[calc(90svh-var(--keyboard-inset,0px))]',
+      )}
+    >
+      {children}
+    </SheetContent>
+  )
+}
+
 /**
  * A short form (#1274: one amount or four rows were lost in a full screen):
  * on a phone a bottom sheet as tall as what it holds, over the page; a
  * centred modal elsewhere. « Enregistrer » across the bottom, the `second`
  * keys under it. `onBack` puts a ‹ before the title; `page` takes the form's
- * place (#1265), never a panel over a panel (#1279).
+ * place (#1265), never a panel over a panel (#1279). In a `PanelPage`, the
+ * same form without a panel of its own.
  */
 export function HalfFormSheet({
   open,
@@ -65,48 +117,55 @@ export function HalfFormSheet({
   children: ReactNode
 }) {
   const isMobile = useIsMobile()
+  const inPanel = useContext(PanelPageContext)
   function submit(event: FormEvent) {
     event.preventDefault()
     if (!disabled && !loading) onSubmit()
   }
+  const shown = (
+    <>
+      <SheetBar
+        title={page ? page.title : title}
+        onBack={
+          page ? page.onBack : (onBack ?? (inPanel ? onClose : undefined))
+        }
+      />
+      <SheetDescription className="sr-only">{description}</SheetDescription>
+      {page ? (
+        page.content
+      ) : (
+        <form noValidate onSubmit={submit} className={FORM_SHEET_FORM}>
+          <FormSheetBody className="pt-1 pb-2">
+            {inPanel && <FocusFirstField />}
+            {children}
+          </FormSheetBody>
+          <FormSheetSave
+            disabled={disabled}
+            loading={loading}
+            second={second}
+          />
+        </form>
+      )}
+    </>
+  )
+  if (inPanel) return open ? shown : null
   return (
     <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
-      <SheetContent
-        side={isMobile ? 'bottom' : 'center'}
-        // On a phone the panel itself takes the focus: no keyboard (#385), no
-        // row or key ringed as if it were chosen. A computer goes to the
-        // first field, to type at once.
-        onOpenAutoFocus={(event) => {
-          event.preventDefault()
-          const panel = event.currentTarget as HTMLElement | null
-          const field = isMobile ? null : panel?.querySelector('input')
-          ;(field ?? panel)?.focus()
-        }}
-        className={cn(
-          'gap-0 overflow-hidden outline-none data-[side=bottom]:pb-0',
-          page?.tall
-            ? TALL
-            : 'data-[side=bottom]:max-h-[calc(90svh-var(--keyboard-inset,0px))]',
-        )}
-      >
-        <SheetBar
-          title={page ? page.title : title}
-          onBack={page ? page.onBack : onBack}
-        />
-        <SheetDescription className="sr-only">{description}</SheetDescription>
-        {page ? (
-          page.content
-        ) : (
-          <form noValidate onSubmit={submit} className={FORM_SHEET_FORM}>
-            <FormSheetBody className="pt-1 pb-2">{children}</FormSheetBody>
-            <FormSheetSave
-              disabled={disabled}
-              loading={loading}
-              second={second}
-            />
-          </form>
-        )}
-      </SheetContent>
+      <HalfSheetContent isMobile={isMobile} tall={page?.tall}>
+        {shown}
+      </HalfSheetContent>
     </Sheet>
   )
+}
+
+/** The panel is open already: on a computer, its new page's first field. */
+function FocusFirstField() {
+  const mark = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    const panel = mark.current?.closest<HTMLElement>('[data-side]')
+    const field =
+      panel?.dataset.side === 'bottom' ? null : panel?.querySelector('input')
+    ;(field ?? panel)?.focus()
+  }, [])
+  return <span ref={mark} hidden />
 }

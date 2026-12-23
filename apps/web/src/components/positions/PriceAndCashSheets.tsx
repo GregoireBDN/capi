@@ -1,41 +1,24 @@
-import {
-  DateField,
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-  Input,
-  Sheet,
-  SheetBar,
-  SheetBarAction,
-  SheetContent,
-  useIsMobile,
-} from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import type { PositionLineDto } from '#/api/types.gen'
-import {
-  centsToInput,
-  parseAmountToCents,
-  AmountField,
-  LARGE_AMOUNT_CENTS,
-} from '#/components/amount'
+import { centsToInput, parseAmountToCents } from '#/components/amount'
 import {
   decimalToInput,
   formatPrice,
   parsePriceInput,
 } from '#/components/crypto'
-import {
-  editorSide,
-  FORM_SHEET_FORM,
-  FORM_SHEET_SCREEN,
-  FORM_SHEET_SIDE,
-  FormSheetBody,
-} from '#/components/sheets'
+import { todayInParis } from '#/components/dates'
+import { AmountDateSheet, useWhileOpen } from '#/components/sheets'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { shortName } from './lines'
 import { afterPositionsChanged, setCash, setPrice } from './queries'
+
+/** The typed price as an exact decimal string, null unless above zero. */
+function readPrice(text: string): string | null {
+  const price = parsePriceInput(text)
+  return price !== null && /[1-9]/.test(price) ? price : null
+}
 
 /** The price of one security on a day, typed by hand (« manuel »). */
 export function PriceSheet({
@@ -49,32 +32,23 @@ export function PriceSheet({
   line: PositionLineDto | null
   today: string
 }) {
-  const isMobile = useIsMobile()
   const queryClient = useQueryClient()
-  const id = useId()
-  const [price, setPriceText] = useState('')
+  const [text, setText] = useState('')
   const [day, setDay] = useState(today)
+  const shown = useWhileOpen(open, line)
 
   useEffect(() => {
     if (!open) return
-    setPriceText(line?.priceEur ? decimalToInput(line.priceEur) : '')
+    setText(line?.priceEur ? decimalToInput(line.priceEur) : '')
     setDay(today)
   }, [open, line, today])
 
-  const parsed = parsePriceInput(price)
-  const priceError =
-    price.trim() !== '' && (parsed === null || !/[1-9]/.test(parsed))
-      ? 'Cours invalide (ex. 498,32)'
-      : undefined
-  const dayError = day > today ? 'Pas de cours dans le futur' : undefined
-  const valid =
-    parsed !== null && /[1-9]/.test(parsed) && !dayError && day !== ''
-
+  const price = readPrice(text)
   const save = useMutation({
-    mutationFn: () => setPrice(line!.isin, day, parsed!),
+    mutationFn: () => setPrice(line!.isin, day, price!),
     onSuccess: async () => {
       toast.success(
-        `${shortName(line!.name)} : ${formatPrice(parsed!)} au ${formatCalendarDate(day)}`,
+        `${shortName(line!.name)} : ${formatPrice(price!)} au ${formatCalendarDate(day)}`,
       )
       onOpenChange(false)
       await afterPositionsChanged(queryClient)
@@ -83,71 +57,31 @@ export function PriceSheet({
   })
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side={editorSide(isMobile)}
-        className={isMobile ? FORM_SHEET_SCREEN : FORM_SHEET_SIDE}
-      >
-        <SheetBar
-          title={line ? `Cours de ${shortName(line.name)}` : 'Cours'}
-          description="Le cours d’une part en euros, d’après votre espace client ou un site de bourse."
-          action={
-            <SheetBarAction
-              type="submit"
-              form={`${id}-form`}
-              label="Enregistrer"
-              loading={save.isPending}
-              disabled={!valid}
-            />
-          }
-        />
-        <form
-          id={`${id}-form`}
-          noValidate
-          className={FORM_SHEET_FORM}
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (valid) save.mutate()
-          }}
-        >
-          <FormSheetBody>
-            <Field data-invalid={priceError !== undefined}>
-              <FieldLabel htmlFor={`${id}-price`}>Cours</FieldLabel>
-              <Input
-                id={`${id}-price`}
-                inputMode="decimal"
-                autoComplete="off"
-                placeholder="498,32"
-                value={price}
-                aria-invalid={priceError !== undefined}
-                onChange={(event) => setPriceText(event.target.value)}
-              />
-              {priceError ? (
-                <FieldError>{priceError}</FieldError>
-              ) : (
-                <FieldDescription>En euros, par part.</FieldDescription>
-              )}
-            </Field>
-            <Field data-invalid={dayError !== undefined}>
-              <FieldLabel htmlFor={`${id}-day`}>Date</FieldLabel>
-              <DateField
-                id={`${id}-day`}
-                title="Date"
-                max={today}
-                value={day}
-                aria-invalid={dayError !== undefined}
-                onChange={setDay}
-              />
-              {dayError && <FieldError>{dayError}</FieldError>}
-            </Field>
-          </FormSheetBody>
-        </form>
-      </SheetContent>
-    </Sheet>
+    <AmountDateSheet
+      open={open}
+      onClose={() => onOpenChange(false)}
+      title={shown ? `Cours de ${shortName(shown.name)}` : 'Cours'}
+      description="Le cours d’une part en euros, d’après votre espace client ou un site de bourse."
+      amount={{
+        kind: 'price',
+        label: 'Cours d’une part',
+        value: text,
+        onChange: setText,
+        error:
+          text.trim() !== '' && price === null
+            ? 'Cours invalide (ex. 498,32)'
+            : undefined,
+      }}
+      day={{ value: day, onChange: setDay }}
+      today={today}
+      disabled={price === null}
+      loading={save.isPending}
+      onSubmit={() => save.mutate()}
+    />
   )
 }
 
-/** « Liquidités » as of today. */
+/** « Liquidités » as of today: the API dates them, so no day to choose. */
 export function CashSheet({
   open,
   onOpenChange,
@@ -159,9 +93,7 @@ export function CashSheet({
   accountId: string
   cashCents: number
 }) {
-  const isMobile = useIsMobile()
   const queryClient = useQueryClient()
-  const id = useId()
   const [text, setText] = useState('')
 
   useEffect(() => {
@@ -169,8 +101,6 @@ export function CashSheet({
   }, [open, cashCents])
 
   const cents = parseAmountToCents(text)
-  const valid = cents !== null && cents >= 0
-
   const save = useMutation({
     mutationFn: () => setCash(accountId, cents!),
     onSuccess: async (saved) => {
@@ -182,47 +112,20 @@ export function CashSheet({
   })
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side={editorSide(isMobile)}
-        className={isMobile ? FORM_SHEET_SCREEN : FORM_SHEET_SIDE}
-      >
-        <SheetBar
-          title="Liquidités"
-          description="L’argent du compte qui n’est pas investi, aujourd’hui."
-          action={
-            <SheetBarAction
-              type="submit"
-              form={`${id}-form`}
-              label="Enregistrer"
-              loading={save.isPending}
-              disabled={!valid}
-            />
-          }
-        />
-        <form
-          id={`${id}-form`}
-          noValidate
-          className={FORM_SHEET_FORM}
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (valid) save.mutate()
-          }}
-        >
-          <FormSheetBody>
-            <Field>
-              <FieldLabel htmlFor={`${id}-cash`}>Montant</FieldLabel>
-              <AmountField
-                id={`${id}-cash`}
-                maxCents={LARGE_AMOUNT_CENTS}
-                placeholder="0,00"
-                value={text}
-                onValueChange={(typed) => setText(typed)}
-              />
-            </Field>
-          </FormSheetBody>
-        </form>
-      </SheetContent>
-    </Sheet>
+    <AmountDateSheet
+      open={open}
+      onClose={() => onOpenChange(false)}
+      title="Liquidités"
+      description="L’argent du compte qui n’est pas investi, aujourd’hui."
+      amount={{
+        label: 'Pas investi aujourd’hui',
+        value: text,
+        onChange: setText,
+      }}
+      today={todayInParis()}
+      disabled={cents === null || cents < 0}
+      loading={save.isPending}
+      onSubmit={() => save.mutate()}
+    />
   )
 }
