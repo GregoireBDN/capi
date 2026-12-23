@@ -6,7 +6,7 @@ import { crossOriginHeaders, serializeCsp } from '../src/lib/security-headers'
 /**
  * Headers of the static offline page (`public/offline.html`, served by Nitro
  * and precached by the service worker, which replays them when it shows the
- * page). It loads nothing but the precached logo and favicon, so its inline
+ * page). It loads nothing but the precached illustration and favicon, so its inline
  * `<style>` and `<script>` are allowed by their hashes, computed from the file
  * at build time, and nothing else.
  */

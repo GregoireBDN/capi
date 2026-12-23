@@ -521,7 +521,7 @@ describe('CryptoPage', () => {
       )
       expect(text(summary.textContent)).toContain('7 691 €')
       expect(
-        screen.queryByText('Impossible de charger vos cryptos.'),
+        screen.queryByRole('button', { name: 'Réessayer' }),
       ).toBeNull()
       expect(toast.error).not.toHaveBeenCalled()
     })

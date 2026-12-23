@@ -15,6 +15,7 @@ import {
   AuthFrame,
   AuthPanel,
 } from '#/components/auth'
+import { ErrorScreen } from '#/components/errors'
 import { ROUTES } from '#/lib/routes'
 import {
   Button,
@@ -52,6 +53,8 @@ function ResetPasswordPage() {
   const { token } = Route.useSearch()
   const navigate = useNavigate()
   const [done, setDone] = useState(false)
+  // Refused by the API: used, expired or replaced by a newer one.
+  const [linkExpired, setLinkExpired] = useState(false)
   // #745: the account has a data key; without the recovery key its
   // encrypted text is lost, said before anything happens.
   const [recovery, setRecovery] = useState<'ask' | 'without' | null>(null)
@@ -97,7 +100,11 @@ function ResetPasswordPage() {
         setRecoveryError('Ce n’est pas la bonne clé.')
         return
       }
-      toast.error(getErrorMessage(res.error))
+      if (messages.includes(INVALID_LINK)) {
+        setLinkExpired(true)
+        return
+      }
+      toast.error('Une erreur est survenue')
       return
     }
 
@@ -106,13 +113,11 @@ function ResetPasswordPage() {
     setTimeout(() => navigate({ to: ROUTES.auth }), 2000)
   }
 
-  if (!token) {
+  if (!token || linkExpired) {
     return (
       <AuthFrame>
-        <AuthPanel title="Lien invalide">
-          <p className="text-muted-foreground text-center text-sm text-balance">
-            Ce lien a expiré ou a déjà servi.
-          </p>
+        <AuthPanel>
+          <ErrorScreen kind="link" heading="h1" className="p-0" />
           <Button asChild size="lg" fullWidth>
             <a href={ROUTES.auth}>Retour à la connexion</a>
           </Button>
@@ -263,6 +268,7 @@ function ResetPasswordPage() {
   )
 }
 
+const INVALID_LINK = 'Invalid or expired token'
 const RECOVERY_KEY_NEEDED = 'Recovery key needed'
 const WRONG_RECOVERY_KEY = 'Wrong recovery key'
 
@@ -274,11 +280,3 @@ function apiMessages(error: unknown): unknown[] {
   return Array.isArray(message) ? message : [message]
 }
 
-/** French message for a refused reset (API messages stay untranslated). */
-function getErrorMessage(error: unknown): string {
-  const messages = apiMessages(error)
-  if (messages.includes('Invalid or expired token')) {
-    return 'Lien invalide, expiré ou déjà utilisé. Demandez-en un nouveau.'
-  }
-  return 'Une erreur est survenue'
-}

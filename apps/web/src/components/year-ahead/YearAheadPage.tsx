@@ -1,12 +1,4 @@
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-  Button,
-  EmptyState,
-  ItemRow,
-  Skeleton,
-} from '@capi/ui'
+import { EmptyState, ItemRow, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { CalendarRangeIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -25,6 +17,7 @@ import { currentDay, formatMonth } from '#/lib/calendar'
 import { ModuleGate } from '#/lib/modules'
 import { formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
+import { LoadError } from '#/components/errors'
 import { SetAsideCard } from './SetAsideCard'
 import { YearGrid } from './YearGrid'
 
@@ -53,14 +46,7 @@ export function YearAheadPage() {
         </div>
       )}
       {list.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Impossible de charger l’année qui vient.</AlertTitle>
-          <AlertDescription>
-            <Button size="sm" outline onClick={() => void list.refetch()}>
-              Réessayer
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <LoadError error={list.error} onRetry={() => list.refetch()} />
       )}
       {year &&
         (year.totalCents === 0 ? (

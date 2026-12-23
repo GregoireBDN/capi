@@ -1,13 +1,4 @@
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-  Button,
-  EmptyState,
-  Skeleton,
-  ItemRow,
-  Meter,
-} from '@capi/ui'
+import { Button, EmptyState, Skeleton, ItemRow, Meter } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { CalendarRangeIcon, NotebookPenIcon } from 'lucide-react'
@@ -19,6 +10,7 @@ import { formatShortDay } from '#/lib/period'
 import { ROUTES } from '#/lib/routes'
 import { MonthTitleLabel, YearTitleKeys } from '#/components/month'
 import { GapBars, SectionTitle } from '#/components/shared'
+import { LoadError } from '#/components/errors'
 import { yearReviewQuery } from './queries'
 import { Increase, Tiles } from './YearCards'
 import { MonthGrid } from './MonthGrid'
@@ -74,19 +66,7 @@ export function YearReviewPage({ year, onYearChange }: YearReviewPageProps) {
         }
       />
       {query.isError && !data ? (
-        <Alert variant="destructive">
-          <AlertTitle>Impossible de charger le bilan de l’année.</AlertTitle>
-          <AlertDescription>
-            <Button
-              outline
-              variant="secondary"
-              size="sm"
-              onClick={() => void query.refetch()}
-            >
-              Réessayer
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <LoadError error={query.error} onRetry={() => query.refetch()} />
       ) : !data ? (
         <div className="space-y-4" aria-busy>
           <Skeleton className="h-36 rounded-[var(--radius-card)]" />

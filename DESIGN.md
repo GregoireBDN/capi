@@ -311,6 +311,7 @@ Motion is short and physical, like iOS. The `Sidebar`'s sheet, where it is used,
 - **Names that stay:** Comptes, Opérations, Budget, Bilans (Bilan, Bilan de l'année), Patrimoine (Comptes · Épargne), Enveloppes, Dépenses partagées, Relevés, Réglages. One word per concept.
 - **Actions** are verbs naming the result (« Enregistrer », « Importer », « Compenser », « Résilier »), never « OK ».
 - **Empty states:** « Grande pastille »: a big tinted disc with the icon, a few words, one primary action, at most one small ghost second way; never a sentence (`EmptyState`).
+- **Errors:** one unDraw scene per kind of error in the primary colour, a few words, one button (`ErrorScreen`, `LoadError` in `apps/web/src/components/errors/`); never a red alert for a whole page.
 - **Numbers and dates:** `1 234,56 €`, « 16 nov. », « Nov. 2026 » on a phone; amounts in cents until displayed; dates are calendar days, never shifted by a time zone.
 
 ## Components

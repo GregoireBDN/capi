@@ -1,8 +1,6 @@
+import { ErrorScreen, HomeLink } from '#/components/errors'
+
+/** An address that leads nowhere: `/` then goes home, or to the sign-in. */
 export default function NotFound() {
-  return (
-    <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-foreground">
-      <span className="text-4xl font-semibold text-foreground">404</span>
-      <p>Page introuvable</p>
-    </div>
-  )
+  return <ErrorScreen kind="page" heading="h1" action={<HomeLink />} />
 }

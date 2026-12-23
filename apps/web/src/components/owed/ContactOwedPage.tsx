@@ -1,10 +1,12 @@
-import { Skeleton } from '@capi/ui'
+import { Link } from '@tanstack/react-router'
+import { Button, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link2Icon, ReceiptTextIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { ContactOwedDto, ReceivableDto } from '#/api/types.gen'
 import { PageHeader, PageTile } from '#/components/app-shell'
 import { ROUTES } from '#/lib/routes'
+import { LoadError } from '#/components/errors'
 import { AutomaticCard } from './AutomaticCard'
 import { contactColor, initialsOf } from './ContactAvatar'
 import { contactPhotoQuery } from './contact-photo'
@@ -16,7 +18,7 @@ import { PayAheadSheet } from './PayAheadSheet'
 import { PaidForMeSheet } from './PaidForMeSheet'
 import { PendingClaimSheet } from './PendingClaim'
 import { PersonSummary } from './PersonSummary'
-import { contactOwedQuery, owedErrorMessage } from './queries'
+import { contactOwedQuery } from './queries'
 import { ReceivableSheet } from './ReceivableSheet'
 import { SharedMonthlyCard } from './SharedMonthlyCard'
 
@@ -59,9 +61,16 @@ export function ContactOwedPage({ contactId }: { contactId: string }) {
     return (
       <div className="@container space-y-6">
         <PageHeader title="Contact" back={back} />
-        <p className="text-destructive text-sm">
-          {owedErrorMessage(detail.error)}
-        </p>
+        <LoadError
+          error={detail.error}
+          onRetry={() => detail.refetch()}
+          goneTitle="Contact introuvable"
+          fallback={
+            <Button asChild size="lg">
+              <Link to={ROUTES.owed}>Dépenses partagées</Link>
+            </Button>
+          }
+        />
       </div>
     )
   }

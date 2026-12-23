@@ -30,6 +30,7 @@ import { formatShortDay } from '#/components/subscriptions'
 import { formatCents } from '#/lib/money'
 import { accountsQuery, isImportedAccount } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
+import { LoadError } from '#/components/errors'
 import { ForecastCurve } from './ForecastCurve'
 import { ForecastItems } from './ForecastItems'
 import { ForecastSettings } from './ForecastSettings'
@@ -200,19 +201,7 @@ export function ForecastPage() {
       {forecast.isPending && <ForecastSkeleton />}
 
       {forecast.isError && !data && (
-        <Alert variant="destructive">
-          <AlertTitle>Impossible de calculer la prévision.</AlertTitle>
-          <AlertDescription>
-            <Button
-              outline
-              variant="secondary"
-              size="sm"
-              onClick={() => void forecast.refetch()}
-            >
-              Réessayer
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <LoadError error={forecast.error} onRetry={() => forecast.refetch()} />
       )}
 
       {data && data.accounts.length === 0 && <NoAccount />}

@@ -1,11 +1,4 @@
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-  Button,
-  Skeleton,
-  EmptyState,
-} from '@capi/ui'
+import { Button, Skeleton, EmptyState } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
@@ -32,6 +25,7 @@ import { AddExpenseAction } from './layout/AddExpenseAction'
 import { MonthFlowsElement } from './layout/MonthFlowsElement'
 import { DashboardEditor } from './layout/DashboardEditor'
 import { useModules } from '#/lib/modules'
+import { LoadError } from '#/components/errors'
 import { isElementShown, RETIRED } from './layout/catalogue'
 import { dashboardLayoutQuery } from './layout/queries'
 import { DayCalendar } from './DayCalendar'
@@ -131,19 +125,7 @@ export function DashboardPage({ banner }: { banner?: ReactNode }) {
 
       {/* A failed background refetch keeps showing the last figures. */}
       {overview.isError && !data && (
-        <Alert variant="destructive">
-          <AlertTitle>Impossible de charger le tableau de bord.</AlertTitle>
-          <AlertDescription>
-            <Button
-              outline
-              variant="secondary"
-              size="sm"
-              onClick={() => void overview.refetch()}
-            >
-              Réessayer
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <LoadError error={overview.error} onRetry={() => overview.refetch()} />
       )}
 
       {isEmpty && (
