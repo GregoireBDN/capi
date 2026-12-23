@@ -16,12 +16,17 @@ describe('readTransaction', () => {
       operation: {
         bookingDate: '2026-12-01',
         valueDate: '2026-12-02',
-        transactionDate: null,
         amountCents: -1250,
         balanceAfterCents: null,
         label: 'PAIEMENT CB 0112 PARIS BOULANGERIE FICTIVE',
       },
     })
+  })
+
+  it('dates it like the bank’s export: the day it was made', () => {
+    expect(
+      readTransaction(transaction({ transaction_date: '2026-11-30' })),
+    ).toMatchObject({ operation: { bookingDate: '2026-11-30' } })
   })
 
   it.each([
@@ -48,6 +53,7 @@ describe('readTransaction', () => {
     [{ status: null }, { unreadable: 'status' }],
     [{ booking_date: null }, { unreadable: 'date' }],
     [{ booking_date: '2026-02-30' }, { unreadable: 'date' }],
+    [{ transaction_date: '2026-02-30' }, { unreadable: 'date' }],
     [{ credit_debit_indicator: null }, { unreadable: 'amount' }],
     [{ remittance_information: [' '] }, { unreadable: 'label' }],
   ])('leaves out %o', (changes, expected) => {
