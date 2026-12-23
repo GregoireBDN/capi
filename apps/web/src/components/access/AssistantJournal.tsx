@@ -143,13 +143,13 @@ function Days({
   )
 }
 
-/** « 5 actions cette semaine », « Rien cette semaine ». */
+/** « 5 cette semaine », « Rien cette semaine »: whole on a 320px phone. */
 function weekLine(entries: readonly JournalEntry[], now: Date): string {
   const week = entries.filter(
     (entry) => now.getTime() - Date.parse(entry.createdAt) < 7 * DAY_MS,
   ).length
   if (week === 0) return 'Rien cette semaine'
-  return `${week} ${week > 1 ? 'actions' : 'action'} cette semaine`
+  return `${week} cette semaine`
 }
 
 /**

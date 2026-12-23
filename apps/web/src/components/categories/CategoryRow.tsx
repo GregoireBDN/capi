@@ -25,7 +25,7 @@ import { toast } from 'sonner'
 import type { CategoryDto, UpdateCategoryDto } from '#/api/types.gen'
 import { CategoryAvatar } from './category-icons'
 import { ColorPalette } from './ColorPalette'
-import { IconPicker } from './IconPicker'
+import { IconBadgeField } from './IconBadgeField'
 import { categoryErrorMessage } from './errors'
 import { DEFAULT_CATEGORY_COLOR } from './palette'
 import { afterCategoriesChanged, updateCategory } from './queries'
@@ -106,6 +106,20 @@ export function CategoryRow({ category, onDelete }: CategoryRowProps) {
           align="start"
           className="max-h-[min(30rem,var(--radix-popover-content-available-height))] w-[min(20rem,calc(100vw-2rem))] space-y-3 overflow-y-auto"
         >
+          <div className="flex items-center gap-4">
+            <IconBadgeField
+              value={category.icon}
+              color={color}
+              label={`Icône de ${category.name}`}
+              disabled={update.isPending}
+              onChange={(next) => {
+                if (next !== category.icon) update.mutate({ icon: next })
+              }}
+            />
+            <p className="min-w-0 flex-1 text-base font-semibold break-words hyphens-auto">
+              {category.name}
+            </p>
+          </div>
           <section className="space-y-2">
             <h3 className="text-muted-foreground text-xs font-medium">
               Couleur
@@ -116,19 +130,6 @@ export function CategoryRow({ category, onDelete }: CategoryRowProps) {
               disabled={update.isPending}
               onChange={(next) => {
                 if (next !== category.color) update.mutate({ color: next })
-              }}
-            />
-          </section>
-          <section className="space-y-2">
-            <h3 className="text-muted-foreground text-xs font-medium">Icône</h3>
-            <IconPicker
-              value={category.icon}
-              color={color}
-              label={`Icône de ${category.name}`}
-              disabled={update.isPending}
-              onChange={(next) => {
-                setColorOpen(false)
-                if (next !== category.icon) update.mutate({ icon: next })
               }}
             />
           </section>

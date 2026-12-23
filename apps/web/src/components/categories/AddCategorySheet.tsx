@@ -16,7 +16,7 @@ import type { CategoryIcon, TransactionKind } from '#/api/types.gen'
 import { KIND_GROUP_LABELS, TRANSACTION_KINDS } from '#/components/shared'
 import { DEFAULT_CATEGORY_ICON } from './category-icons'
 import { ColorPalette } from './ColorPalette'
-import { IconPicker } from './IconPicker'
+import { IconBadgeField } from './IconBadgeField'
 import { categoryErrorMessage } from './errors'
 import { DEFAULT_CATEGORY_COLOR } from './palette'
 import { afterCategoriesChanged, createCategory } from './queries'
@@ -103,18 +103,21 @@ export function AddCategorySheet({
             onSubmit={submit}
             className="space-y-4 px-4 pb-6"
           >
-            <Field data-invalid={showError}>
-              <FieldLabel htmlFor={`${id}-name`}>Nom</FieldLabel>
-              <Input
-                id={`${id}-name`}
-                autoComplete="off"
-                maxLength={NAME_MAX}
-                value={name}
-                aria-invalid={showError}
-                onChange={(event) => setName(event.target.value)}
-              />
-              {showError && <FieldError>{nameError}</FieldError>}
-            </Field>
+            <div className="flex items-center gap-4">
+              <IconBadgeField value={icon} onChange={setIcon} color={color} />
+              <Field className="flex-1" data-invalid={showError}>
+                <FieldLabel htmlFor={`${id}-name`}>Nom</FieldLabel>
+                <Input
+                  id={`${id}-name`}
+                  autoComplete="off"
+                  maxLength={NAME_MAX}
+                  value={name}
+                  aria-invalid={showError}
+                  onChange={(event) => setName(event.target.value)}
+                />
+                {showError && <FieldError>{nameError}</FieldError>}
+              </Field>
+            </div>
             <Field>
               <FieldLabel htmlFor={`${id}-kind`}>Type</FieldLabel>
               <NativeSelect
@@ -138,15 +141,6 @@ export function AddCategorySheet({
                 value={color}
                 onChange={setColor}
                 label="Couleur de la nouvelle catégorie"
-              />
-            </Field>
-            <Field>
-              <FieldLabel id={`${id}-icon`}>Icône</FieldLabel>
-              <IconPicker
-                value={icon}
-                onChange={setIcon}
-                color={color}
-                label="Icône de la nouvelle catégorie"
               />
             </Field>
           </form>

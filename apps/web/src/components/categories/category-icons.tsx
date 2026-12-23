@@ -1,5 +1,6 @@
 import {
   CATEGORY_ICON_NAMES,
+  CATEGORY_ICONS,
   categoryIconComponent as sharedIconComponent,
   IconDisc,
 } from '@capi/ui'
@@ -14,6 +15,21 @@ export { CATEGORY_ICONS } from '@capi/ui'
 
 /** Icon keys in the order the picker shows them. */
 export const CATEGORY_ICON_KEYS: readonly CategoryIcon[] = CATEGORY_ICON_NAMES
+
+function normalized(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim()
+}
+
+/** The icons whose French name or key holds the text; all of them for ''. */
+export function searchCategoryIcons(query: string): readonly CategoryIcon[] {
+  const needle = normalized(query)
+  if (!needle) return CATEGORY_ICON_KEYS
+  return CATEGORY_ICON_KEYS.filter(
+    (icon) =>
+      normalized(CATEGORY_ICONS[icon].label).includes(needle) ||
+      icon.includes(needle),
+  )
+}
 
 /** Icon given to a new category until one is chosen. */
 export const DEFAULT_CATEGORY_ICON: CategoryIcon = 'tag'
