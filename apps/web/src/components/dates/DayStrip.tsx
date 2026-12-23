@@ -1,3 +1,4 @@
+import { addDays, daysBetween } from '@capi/shared/days'
 import { Button, Calendar, cn } from '@capi/ui'
 import {
   CalendarIcon,
@@ -14,13 +15,6 @@ import { longDay, shortDay, WeekDay } from './WeekDay'
 function toDate(day: string): Date {
   const [year, month, date] = day.split('-').map(Number)
   return new Date(Date.UTC(year, month - 1, date))
-}
-
-/** `day` moved by `days` calendar days. */
-export function addDays(day: string, days: number): string {
-  const date = toDate(day)
-  date.setUTCDate(date.getUTCDate() + days)
-  return date.toISOString().slice(0, 10)
 }
 
 /** A calendar day as the date picker's local midnight (no time zone shift). */
@@ -52,13 +46,6 @@ const MONTH_YEAR = new Intl.DateTimeFormat('fr-FR', {
   month: 'long',
   year: 'numeric',
 })
-
-/** Whole days from `earlier` to `later`. */
-function daysBetween(earlier: string, later: string): number {
-  return Math.round(
-    (toDate(later).getTime() - toDate(earlier).getTime()) / 86_400_000,
-  )
-}
 
 const format = (options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat('fr-FR', { ...options, timeZone: 'UTC' })

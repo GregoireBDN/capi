@@ -12,7 +12,7 @@ import type {
   RecurringItemDto,
 } from '#/api/types.gen'
 import { forecast } from '#/components/forecast/test-fixtures'
-import { formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 import { DashboardPage } from './DashboardPage'
 
 const api = vi.hoisted(() => ({

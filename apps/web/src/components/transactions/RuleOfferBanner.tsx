@@ -2,7 +2,7 @@ import { Button } from '@capi/ui'
 import { SparklesIcon, XIcon } from 'lucide-react'
 import { useState } from 'react'
 import { CategoryBadge } from './CategoryBadge'
-import { displayLabel } from '#/components/shared'
+import { displayLabel } from '@capi/shared/transaction-labels'
 import { CorrectionRule } from './rule-slot'
 import type { RuleOffer } from './rule-slot'
 

@@ -10,9 +10,9 @@ import type { ReactNode } from 'react'
 import type { YearCategoryDto, YearReviewDto } from '#/api/types.gen'
 import { SectionTitle } from '#/components/shared'
 import { SpendingCategoryIcon } from '#/components/spending'
-import { formatSignedWholeEuros, formatWholeEuros } from '#/lib/money'
+import { formatSignedWholeEuros, formatWholeEuros } from '@capi/shared/money'
 import { useModuleOn } from '#/lib/modules'
-import { formatShortDay } from '#/lib/period'
+import { formatShortDay } from '@capi/shared/period'
 import { ROUTES } from '#/lib/routes'
 
 /** The year review's cards after the categories (#666, E #1094). */

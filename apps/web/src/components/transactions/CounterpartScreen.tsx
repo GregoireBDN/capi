@@ -2,7 +2,7 @@ import { cn, SETTING_GROUP_CLASS, SETTING_ROW_CLASS } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { CheckIcon } from 'lucide-react'
 import type { AccountDto, TransactionDto } from '#/api/types.gen'
-import { counterpartLabel } from '#/components/shared'
+import { counterpartLabel } from '@capi/shared/transaction-labels'
 import { accountsQuery } from '#/lib/queries'
 
 /**

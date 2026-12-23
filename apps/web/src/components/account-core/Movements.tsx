@@ -12,11 +12,11 @@ import {
   investmentsControllerListMovements,
 } from '#/api'
 import type { AccountDto, InvestmentMovementDto } from '#/api/types.gen'
-import { formatCalendarDate, formatCents } from '#/lib/money'
-import { formatShortDay } from '#/lib/period'
+import { formatCalendarDate, formatCents } from '@capi/shared/money'
+import { formatShortDay } from '@capi/shared/period'
 import { accountsQuery, unwrap } from '#/lib/queries'
 import type { DetailScreen } from './AccountDetails'
-import { todayInParis } from '#/components/dates'
+import { currentDay } from '@capi/shared/calendar'
 
 const movementsKey = ['investments', 'movements'] as const
 
@@ -193,7 +193,7 @@ export function useMovementsDetail(accountId: string): DetailScreen | null {
     summary:
       unlinked > 0
         ? `${unlinked} à lier`
-        : `${items.length} · le dernier le ${formatShortDay(items[0].date, todayInParis().slice(0, 4))}`,
+        : `${items.length} · le dernier le ${formatShortDay(items[0].date, currentDay().slice(0, 4))}`,
     warning: unlinked > 0,
     description: (
       <>

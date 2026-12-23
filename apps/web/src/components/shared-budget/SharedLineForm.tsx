@@ -15,11 +15,11 @@ import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { SharedLineDto, SharedOperationDto } from '#/api/types.gen'
 import {
-  AmountField,
   centsToInput,
   parseEurosToCents,
   targetError,
-} from '#/components/amount'
+} from '@capi/shared/amounts'
+import { AmountField } from '#/components/amount'
 import { IconBadgeField } from '#/components/categories'
 import {
   editorSide,
@@ -27,8 +27,8 @@ import {
   FORM_SHEET_SIDE,
   FormSheetBody,
 } from '#/components/sheets'
-import { formatMonth } from '#/lib/calendar'
-import { formatCalendarDate, formatCents } from '#/lib/money'
+import { formatMonth } from '@capi/shared/calendar'
+import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import {
   afterSharedBudgetChanged,
   createSharedLine,

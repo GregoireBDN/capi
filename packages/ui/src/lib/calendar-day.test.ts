@@ -1,10 +1,10 @@
+import { currentDay } from '@capi/shared/calendar'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import {
   dayToLocalDate,
   formatCalendarDay,
   localDateToDay,
-  todayInParis,
 } from './calendar-day'
 
 const initialTimeZone = process.env.TZ
@@ -70,10 +70,10 @@ describe('calendar days for the date picker (#488)', () => {
   it('reads today in Europe/Paris, whatever the device’s zone', () => {
     process.env.TZ = 'America/Los_Angeles'
     // 23:30 UTC on 31 December is already 1 January in Paris.
-    expect(todayInParis(new Date('2026-12-31T23:30:00Z'))).toBe('2027-01-01')
+    expect(currentDay(new Date('2026-12-31T23:30:00Z'))).toBe('2027-01-01')
     // 22:30 UTC in summer is 00:30 the next day in Paris (UTC+2).
-    expect(todayInParis(new Date('2026-07-14T22:30:00Z'))).toBe('2026-07-15')
-    expect(todayInParis(new Date('2026-07-14T21:30:00Z'))).toBe('2026-07-14')
+    expect(currentDay(new Date('2026-07-14T22:30:00Z'))).toBe('2026-07-15')
+    expect(currentDay(new Date('2026-07-14T21:30:00Z'))).toBe('2026-07-14')
   })
 
   it('shows a day as dd/mm/yyyy', () => {

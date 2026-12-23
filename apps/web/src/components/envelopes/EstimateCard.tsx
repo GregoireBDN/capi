@@ -9,7 +9,7 @@ import type {
   EstimateLineInputDto,
 } from '#/api/types.gen'
 import { categoryIconComponent } from '#/components/categories'
-import { formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 import { HATCHED } from './EnvelopeAvatar'
 import {
   afterEnvelopesChanged,

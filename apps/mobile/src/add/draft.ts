@@ -1,3 +1,4 @@
+import { typedAmount } from '@capi/shared/amounts'
 import type {
   AccountDto,
   CategoryDto,
@@ -19,6 +20,14 @@ export interface Shortcut {
   /** A usual label, or null for a category on its own. */
   label: string | null
   category: CategoryDto
+}
+
+/**
+ * What the amount field keeps of `text`, without the zeros typed before a
+ * figure (« 05 » is « 5 »); null when it is not an amount.
+ */
+export function typedText(text: string): string | null {
+  return typedAmount(text)?.replace(/^0+(?=\d)/, '') ?? null
 }
 
 const SHORTCUTS = 8

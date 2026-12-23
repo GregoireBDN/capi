@@ -7,9 +7,9 @@ import type {
 } from '#/api/types.gen'
 
 import { maskAmount } from '@capi/ui/lib/discreet'
-import { todayInParis } from '#/components/dates'
-import { formatCents } from '#/lib/money'
-import { formatShortDay } from '#/lib/period'
+import { currentDay } from '@capi/shared/calendar'
+import { formatCents } from '@capi/shared/money'
+import { formatShortDay } from '@capi/shared/period'
 
 /*
  * Words of « À préciser » (#373): one question per movement the app could
@@ -29,12 +29,12 @@ export function coins(item: { quantity: string; symbol: string }): string {
 }
 
 function day(iso: string): string {
-  return todayInParis(new Date(iso))
+  return currentDay(new Date(iso))
 }
 
 /** « 3 févr. », with the year when it is not this one. */
 function shortDay(iso: string, now: Date = new Date()): string {
-  return formatShortDay(day(iso), todayInParis(now).slice(0, 4))
+  return formatShortDay(day(iso), currentDay(now).slice(0, 4))
 }
 
 /** « D’où viennent ces 0,1 BTC ? » */

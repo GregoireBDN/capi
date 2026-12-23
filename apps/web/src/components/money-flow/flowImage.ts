@@ -1,4 +1,4 @@
-import { formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 import type { FlowItem } from './FlowChart'
 import { labelY, layoutDeep, ribbonPath } from './layout'
 import type { PlacedNode } from './layout'

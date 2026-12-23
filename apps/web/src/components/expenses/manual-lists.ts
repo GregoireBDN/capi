@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import type { TransactionDto, TransactionKind } from '#/api/types.gen'
 import { manualSuggestionsQuery } from '#/components/categories'
-import { pickableCategories } from '#/lib/categories'
+import { pickableCategories } from '@capi/shared/categories'
 import { useSavedLists } from '#/lib/offline/use-saved-lists'
 import { accountsQuery, categoriesQuery, isTransactional } from '#/lib/queries'
 

@@ -1,8 +1,8 @@
 import { cn, wholeEuros } from '@capi/ui'
 import { CheckIcon, ChevronRightIcon, ReceiptTextIcon } from 'lucide-react'
 import type { PayslipDto } from '#/api/types.gen'
-import { formatWholeEuros } from '#/lib/money'
-import { formatShortDay } from '#/lib/period'
+import { formatWholeEuros } from '@capi/shared/money'
+import { formatShortDay } from '@capi/shared/period'
 import { eurosInWords } from './amount-in-words'
 import { barOf } from './payslip-cascade'
 

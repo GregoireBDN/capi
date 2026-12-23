@@ -20,7 +20,7 @@ import type {
 import { CategoryPicker } from '#/components/categories'
 import { EDITOR_STEADY_HEIGHT, editorSide } from '#/components/sheets'
 import { Amount } from '#/components/transactions'
-import { formatShortDay } from '#/lib/period'
+import { formatShortDay } from '@capi/shared/period'
 import { AccountChoice } from './AccountChoice'
 import { captureKind, foreignAmount, SOURCE_LABELS } from './capture-view'
 import { SOURCE_ICONS } from './source-icons'

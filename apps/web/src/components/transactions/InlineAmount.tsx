@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import {
-  AmountField,
   centsToInput,
-  parseEurosToCents,
   expenseAmountError,
-} from '#/components/amount'
+  parseEurosToCents,
+} from '@capi/shared/amounts'
+import { AmountField } from '#/components/amount'
 import type { TransactionDto } from '#/api/types.gen'
-import { displayLabel } from '#/components/shared'
+import { displayLabel } from '@capi/shared/transaction-labels'
 
 export function InlineAmount({
   item,

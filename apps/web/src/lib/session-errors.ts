@@ -1,4 +1,4 @@
-import { SECOND_MS } from '#/lib/durations'
+import { SECOND_MS } from '@capi/shared/durations'
 /**
  * Telling « signed out » apart from « could not check » (#292).
  *

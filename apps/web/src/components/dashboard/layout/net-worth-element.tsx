@@ -6,8 +6,8 @@ import type {
   DashboardOverviewDto,
   DashboardWidgetDto,
 } from '#/api/types.gen'
-import { formatShortMonth } from '#/lib/calendar'
-import { formatSignedWholeEuros, formatWholeEuros } from '#/lib/money'
+import { formatShortMonth } from '@capi/shared/calendar'
+import { formatSignedWholeEuros, formatWholeEuros } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 import { TouchCurve } from '#/components/shared'
 import { dashboardHistoryQuery } from '../queries'

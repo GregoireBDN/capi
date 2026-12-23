@@ -1,15 +1,15 @@
 import { cn, FieldError } from '@capi/ui'
 import { FileTextIcon } from 'lucide-react'
 import type { AccountDto } from '#/api/types.gen'
+import { LARGE_AMOUNT_CENTS } from '@capi/shared/amounts'
 import {
   CardAmountField,
-  LARGE_AMOUNT_CENTS,
   ON_CARD_FIELD,
   useSignedText,
 } from '#/components/amount'
 import { CRYPTO_SOURCE_LABELS } from '#/components/crypto'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 import {
   institutionPlaceholder,
   isGiftCardType,

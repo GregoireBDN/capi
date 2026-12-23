@@ -17,7 +17,7 @@ import type { LucideIcon } from 'lucide-react'
 import type { NavTileTone } from '@capi/ui'
 import { moduleOfPath } from '@capi/shared/modules'
 import type { ModuleId } from '@capi/shared/modules'
-import { isMonth } from '#/lib/calendar'
+import { isMonth } from '@capi/shared/calendar'
 import { ROUTES } from '#/lib/routes'
 
 export interface NavItem {

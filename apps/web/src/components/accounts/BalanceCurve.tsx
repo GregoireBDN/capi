@@ -2,8 +2,8 @@ import { Card } from '@capi/ui'
 import type { BalanceHistoryDto } from '#/api/types.gen'
 import { TouchCurve } from '#/components/shared'
 import type { CurvePoint } from '#/components/shared'
-import { formatShortMonth } from '#/lib/calendar'
-import { formatShortDay } from '#/lib/period'
+import { formatShortMonth } from '@capi/shared/calendar'
+import { formatShortDay } from '@capi/shared/period'
 
 /**
  * The balance at each month end of the history, then its last known day

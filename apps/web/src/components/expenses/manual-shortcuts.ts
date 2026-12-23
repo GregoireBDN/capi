@@ -4,7 +4,7 @@ import type { manualChoices } from './manual-choices'
 import type { useManualFields, useManualFlow } from './manual-editor-state'
 import type { useManualLists } from './manual-lists'
 import type { Step } from './manual-steps'
-import { expenseAmountError } from '#/components/amount'
+import { expenseAmountError } from '@capi/shared/amounts'
 
 /** Shortcuts under the amount: two lines of four (the search in the dock). */
 const SHORTCUTS_MAX = 8

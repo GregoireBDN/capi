@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type { RecurringItemDto } from '#/api/types.gen'
-import { parseEurosToCents } from '#/components/amount'
+import { parseEurosToCents } from '@capi/shared/amounts'
 import { afterOwedChanged, setRecurringShare } from '#/components/owed'
 import { formatDayMonth } from './format'
 import { shareOf } from './new-subscription'

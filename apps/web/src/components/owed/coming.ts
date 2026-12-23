@@ -1,5 +1,5 @@
 import type { ContactOwedDto } from '#/api/types.gen'
-import { currentDay, monthOf } from '#/lib/calendar'
+import { currentDay, monthOf } from '@capi/shared/calendar'
 import { toCome } from './PaidAhead'
 
 /** What comes later and the day of the last of it, or nothing. */

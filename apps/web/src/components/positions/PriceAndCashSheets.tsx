@@ -2,15 +2,15 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import type { PositionLineDto } from '#/api/types.gen'
-import { centsToInput, parseAmountToCents } from '#/components/amount'
+import { centsToInput, parseAmountToCents } from '@capi/shared/amounts'
 import {
   decimalToInput,
   formatPrice,
   parsePriceInput,
 } from '#/components/crypto'
-import { todayInParis } from '#/components/dates'
+import { currentDay } from '@capi/shared/calendar'
 import { AmountDateSheet, useWhileOpen } from '#/components/sheets'
-import { formatCalendarDate, formatCents } from '#/lib/money'
+import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import { shortName } from './lines'
 import { afterPositionsChanged, setCash, setPrice } from './queries'
 
@@ -122,7 +122,7 @@ export function CashSheet({
         value: text,
         onChange: setText,
       }}
-      today={todayInParis()}
+      today={currentDay()}
       disabled={cents === null || cents < 0}
       loading={save.isPending}
       onSubmit={() => save.mutate()}

@@ -5,11 +5,12 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { AccountDto } from '#/api/types.gen'
 import { accountPageLead, PageHeader, PageTile } from '#/components/app-shell'
-import { plural } from '#/lib/plural'
+import { plural } from '@capi/shared/plural'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
 import { LoadError } from '#/components/errors'
 import { AccountLine, ofAccount, useAllAccountsAction } from './AccountFilter'
-import { groupItems, todayInParis } from './format'
+import { currentDay } from '@capi/shared/calendar'
+import { groupItems } from './format'
 import {
   afterRecurringChanged,
   detectRecurring,
@@ -52,7 +53,7 @@ function pageLead(account: AccountDto | undefined) {
  * `accountId` (from an account's page) keeps that account's only (#1277).
  */
 export function SubscriptionsPage({ accountId }: { accountId?: string } = {}) {
-  const today = todayInParis()
+  const today = currentDay()
   const queryClient = useQueryClient()
   const list = useQuery(recurringListQuery)
   const categories = useQuery(categoriesQuery)

@@ -7,8 +7,8 @@ import {
   useIsMobile,
 } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
-import { formatMonth, ofMonth } from '#/lib/calendar'
-import { plural } from '#/lib/plural'
+import { formatMonth, ofMonth } from '@capi/shared/calendar'
+import { plural } from '@capi/shared/plural'
 import { PreparedLine } from './PreparedLine'
 import { SuggestionRow, useSuggestionDrafts } from './suggestion-drafts'
 import { budgetErrorMessage } from './errors'

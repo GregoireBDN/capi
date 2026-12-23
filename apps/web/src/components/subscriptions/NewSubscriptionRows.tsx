@@ -15,16 +15,16 @@ import {
   UsersIcon,
 } from 'lucide-react'
 import type { AccountDto, CategoryDto, ContactDto } from '#/api/types.gen'
-import { parseEurosToCents } from '#/components/amount'
-import { displayLabel } from '#/components/shared'
+import { parseEurosToCents } from '@capi/shared/amounts'
+import { displayLabel } from '@capi/shared/transaction-labels'
 import {
   BARE_DATE,
   BareAmountField,
   FieldLine,
   WHOLE_VALUE,
 } from '#/components/sheets'
-import { formatCents } from '#/lib/money'
-import { addDays } from './format'
+import { formatCents } from '@capi/shared/money'
+import { addDays } from '@capi/shared/days'
 import { shareWrong } from './new-subscription'
 import type { NewSubscription } from './new-subscription'
 import { RHYTHM_LABELS } from './RhythmList'

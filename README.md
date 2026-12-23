@@ -138,7 +138,7 @@ apps/
   ui-docs/   Storybook v9 for @capi/ui, port 6006
   mcp/       local MCP server (stdio) for Claude, read-only, over the API
 packages/
-  shared/              @capi/shared — shared Zod schemas
+  shared/              @capi/shared — shared Zod schemas and rules
   ui/                  @capi/ui — Radix + Tailwind components
   config-typescript/   shared TS configs (base / nestjs / react)
 docs/                  project documentation (roadmap, ...)

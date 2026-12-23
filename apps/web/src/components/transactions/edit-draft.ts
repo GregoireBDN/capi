@@ -8,7 +8,7 @@ import type {
   UpdateManualTransactionDto,
   UpdateTransactionDto,
 } from '#/api/types.gen'
-import { centsToInput, parseEurosToCents } from '#/components/amount'
+import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import {
   draftOf as shareDraftOf,
   NO_REPAYMENT_CHANGE,

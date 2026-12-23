@@ -1,4 +1,4 @@
-import { maskAmount } from '@capi/ui/lib/discreet'
+import { maskAmount } from './discreet'
 
 const euros = new Intl.NumberFormat('fr-FR', {
   style: 'currency',
@@ -38,16 +38,24 @@ export function formatWholeEuros(cents: number): string {
   return maskAmount(formatUnsignedZero(wholeEuros, Math.round(cents / 100)))
 }
 
-const signedWholeEuros = new Intl.NumberFormat('fr-FR', {
-  style: 'currency',
-  currency: 'EUR',
-  maximumFractionDigits: 0,
-  signDisplay: 'exceptZero',
-})
-
-/** A change in whole euros: `+1 120 €`, `−60 €`, `0 €`. */
+/**
+ * A change in whole euros: `+1 120 €`, `-60 €`, `0 €`. The « + » is written
+ * here: the iPhone's JavaScript engine (Hermes) ignores `signDisplay`.
+ */
 export function formatSignedWholeEuros(cents: number): string {
-  return maskAmount(signedWholeEuros.format(cents / 100))
+  const size = Math.round(Math.abs(cents) / 100)
+  const sign = size === 0 ? '' : cents > 0 ? '+' : '-'
+  return maskAmount(sign + wholeEuros.format(size))
+}
+
+/**
+ * Compact but exact amount for the meters: `36 €` for a whole euro,
+ * `44,59 €` otherwise (rounding would hide a 0,10 € overrun).
+ */
+export function formatBudgetAmount(cents: number): string {
+  return maskAmount(
+    formatUnsignedZero(cents % 100 === 0 ? wholeEuros : euros, cents / 100),
+  )
 }
 
 const calendarDate = new Intl.DateTimeFormat('fr-FR', {

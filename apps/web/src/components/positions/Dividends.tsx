@@ -13,12 +13,12 @@ import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { DividendDto, DividendsDto } from '#/api/types.gen'
 import type { AccountDetail } from '#/components/account-core'
-import { todayInParis } from '#/components/dates'
-import { centsToInput, parseAmountToCents } from '#/components/amount'
+import { currentDay } from '@capi/shared/calendar'
+import { centsToInput, parseAmountToCents } from '@capi/shared/amounts'
 import { DatedAmountList } from '#/components/shared'
 import { AmountDateSheet } from '#/components/sheets'
-import { formatCalendarDate, formatCents } from '#/lib/money'
-import { formatShortDay } from '#/lib/period'
+import { formatCalendarDate, formatCents } from '@capi/shared/money'
+import { formatShortDay } from '@capi/shared/period'
 import { shortName } from './lines'
 import {
   createDividend,
@@ -93,7 +93,7 @@ export function useDividendsDetail({
       onOpenChange={(open) => !open && back()}
       accountId={accountId}
       dividend={dividend}
-      today={todayInParis()}
+      today={currentDay()}
     />
   )
   const latest = data.dividends.at(0)
@@ -102,7 +102,7 @@ export function useDividendsDetail({
     icon: CoinsIcon,
     label: 'Dividendes',
     summary: latest
-      ? `${data.dividends.length} · dernier le ${formatShortDay(latest.paidOn, todayInParis().slice(0, 4))}`
+      ? `${data.dividends.length} · dernier le ${formatShortDay(latest.paidOn, currentDay().slice(0, 4))}`
       : 'aucun',
     description:
       'Ce que vos lignes vous ont versé, d’après les avis de votre courtier. Pour information : ils ne changent ni la valeur ni le montant investi.',

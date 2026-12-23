@@ -5,8 +5,16 @@
  * Dates are calendar values formatted in UTC, so no time zone shifts them.
  */
 
-import type { MonthPeriodDto } from '#/api/types.gen'
 import { formatMonth } from './calendar'
+
+/** What these rules read of the API's `MonthPeriodDto`. */
+export interface MonthPeriod {
+  month: string
+  dataUntil: string | null
+  status: 'complete' | 'partial' | 'empty'
+  throughDay: number | null
+  previousUntil: string | null
+}
 
 const dayMonth = new Intl.DateTimeFormat('fr-FR', {
   day: 'numeric',
@@ -45,7 +53,7 @@ export function formatShortDay(date: string, referenceYear?: string): string {
  * Days of the previous month a partial month is compared with: "1–3 oct.",
  * "1er oct." for a single day. Null when the month is not partial.
  */
-export function comparedDays(period: MonthPeriodDto): string | null {
+export function comparedDays(period: MonthPeriod): string | null {
   if (period.status !== 'partial' || period.previousUntil === null) return null
   const day = Number(period.previousUntil.slice(8, 10))
   const month = shortMonth.format(utc(period.previousUntil))
@@ -69,7 +77,7 @@ function monthWord(month: string): string {
  * or null when there is no data at all (the page shows its empty state).
  */
 export function describePeriod(
-  period: MonthPeriodDto,
+  period: MonthPeriod,
   currentMonth: string,
 ): string | null {
   const { dataUntil } = period
@@ -97,7 +105,7 @@ export function describePeriod(
 }
 
 /** Whether the month can be compared with the previous one at all. */
-export function isComparable(period: MonthPeriodDto): boolean {
+export function isComparable(period: MonthPeriod): boolean {
   return period.status !== 'empty'
 }
 
@@ -105,10 +113,7 @@ export function isComparable(period: MonthPeriodDto): boolean {
  * What a delta is "vs": the same first days while the month is partial
  * ("vs 1–3 oct."), else `fallback` (e.g. "vs mois précédent").
  */
-export function comparisonLabel(
-  period: MonthPeriodDto,
-  fallback: string,
-): string {
+export function comparisonLabel(period: MonthPeriod, fallback: string): string {
   const days = comparedDays(period)
   return days === null ? fallback : `vs ${days}`
 }
@@ -129,7 +134,7 @@ export type PeriodPillText = {
  * for a complete month or no data at all.
  */
 export function periodPill(
-  period: MonthPeriodDto,
+  period: MonthPeriod,
   currentMonth: string,
 ): PeriodPillText | null {
   const words = describePeriod(period, currentMonth)

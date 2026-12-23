@@ -33,8 +33,8 @@ import {
   FORM_SHEET_SCREEN,
   SheetScroll,
 } from '#/components/sheets'
-import { formatCents, formatWholeEuros } from '#/lib/money'
-import { formatShortDay } from '#/lib/period'
+import { formatCents, formatWholeEuros } from '@capi/shared/money'
+import { formatShortDay } from '@capi/shared/period'
 import { cascadeOf, formatRate } from './payslip-cascade'
 import type { CascadeGroup } from './payslip-cascade'
 import {

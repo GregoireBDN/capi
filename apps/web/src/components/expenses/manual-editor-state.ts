@@ -5,8 +5,8 @@ import type {
   TransactionKind,
 } from '#/api/types.gen'
 import { EMPTY_SHARE, useRepeat } from '#/components/owed'
-import { centsToInput } from '#/components/amount'
-import { currentDay } from '#/lib/calendar'
+import { centsToInput } from '@capi/shared/amounts'
+import { currentDay } from '@capi/shared/calendar'
 import type { PendingFields } from '#/lib/offline/queue'
 import type { Person, ShareDraft } from '#/components/owed'
 import { defaultDirection, openingStep } from './manual-steps'

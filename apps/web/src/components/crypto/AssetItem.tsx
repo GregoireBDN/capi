@@ -14,7 +14,7 @@ import {
   formatCents,
   formatSignedWholeEuros,
   formatWholeEuros,
-} from '#/lib/money'
+} from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 import { VividCard } from '#/components/shared'
 import { CoinLogo } from './CoinLogo'

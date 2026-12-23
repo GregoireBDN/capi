@@ -6,7 +6,7 @@ import {
   HIDDEN_AMOUNT,
   setDiscreet,
 } from '@capi/ui/lib/discreet'
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 import { DiscreetToggle } from './DiscreetToggle'
 
 describe('DiscreetToggle (#888)', () => {

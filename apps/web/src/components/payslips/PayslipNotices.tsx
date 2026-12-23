@@ -1,6 +1,6 @@
 import { TriangleAlertIcon } from 'lucide-react'
 import type { PayslipDto } from '#/api/types.gen'
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 import { PayBar } from './PayBar'
 
 export function Notice({ children }: { children: React.ReactNode }) {

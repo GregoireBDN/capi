@@ -16,7 +16,7 @@ import { paidAhead } from './PaidAhead'
 import { payAheadQuery } from './PayAheadSheet'
 import { RepaymentRequest } from './RepaymentRequest'
 import { comingLines, defaultTicks, transferRecap } from './transfer-recap'
-import { currentMonth } from '#/lib/calendar'
+import { currentMonth } from '@capi/shared/calendar'
 
 /**
  * The top of a person's page as the picture sent to them (#1213, the

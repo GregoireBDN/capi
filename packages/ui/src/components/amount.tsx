@@ -2,7 +2,7 @@ import * as React from 'react'
 
 import { cn } from '../lib/utils'
 import { useDiscreet } from '../lib/discreet'
-import { formatEuros, formatWholeEuros } from './chart/format'
+import { amountText } from '@capi/shared/amount-text'
 
 /* ============================================================================
  * TYPES
@@ -37,31 +37,6 @@ type AmountProps = Omit<React.ComponentProps<'span'>, 'children'> & {
  * HELPERS
  * ========================================================================= */
 
-/**
- * The typographic minus (U+2212), as the money-owed pages write it: as wide
- * as « + » in tabular figures, unlike the hyphen `Intl` prints.
- */
-const MINUS = '\u2212'
-
-/** « +12,50 € », « −12,50 € » or « 12,50 € », masked in discreet mode. */
-function formatAmount(
-  cents: number,
-  {
-    sign = 'always',
-    whole = false,
-  }: { sign?: AmountProps['sign']; whole?: AmountProps['whole'] } = {},
-): string {
-  const round = whole === true || (whole === 'auto' && cents % 100 === 0)
-  const format = round ? formatWholeEuros : formatEuros
-  const size = format(Math.abs(cents))
-  const zero = round ? Math.round(cents / 100) === 0 : cents === 0
-  if (sign === 'none' || zero) return size
-  // `format` already masked it: a hidden amount carries no sign either.
-  if (!/\d/.test(size)) return size
-  if (cents < 0) return `${MINUS}${size}`
-  return sign === 'always' ? `+${size}` : size
-}
-
 const TONE: Record<Exclude<AmountTone, 'auto'>, string> = {
   plain: '',
   good: 'text-chart-delta-good',
@@ -93,7 +68,7 @@ function Amount({
 }: AmountProps) {
   // Re-renders when discreet mode is switched.
   useDiscreet()
-  const text = formatAmount(cents, { sign, whole })
+  const text = amountText(cents, { sign, whole })
   const resolved =
     tone === 'auto' ? (cents > 0 && sign !== 'none' ? 'good' : 'plain') : tone
   return (
@@ -116,4 +91,4 @@ function Amount({
  * EXPORTS
  * ========================================================================= */
 
-export { Amount, formatAmount, type AmountProps, type AmountTone }
+export { Amount, type AmountProps, type AmountTone }

@@ -4,7 +4,7 @@ import type {
   TransactionSort,
 } from '#/api/types.gen'
 import { ALL_MONTHS } from '#/components/shared'
-import { currentMonth, isMonth } from '#/lib/calendar'
+import { currentMonth, isMonth } from '@capi/shared/calendar'
 
 /**
  * Filters of the transactions page, kept in the URL search params so a

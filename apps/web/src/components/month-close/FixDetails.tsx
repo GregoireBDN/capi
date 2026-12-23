@@ -12,8 +12,8 @@ import type { AcknowledgeableStep, MonthCloseDto } from '#/api/types.gen'
 import { isValuedByHand, UpdateValueButton } from '#/components/accounts'
 import { accountLinkSearch } from '#/components/account-core'
 import { ReceiptViewer } from '#/components/documents'
-import { formatCents } from '#/lib/money'
-import { formatShortDay } from '#/lib/period'
+import { formatCents } from '@capi/shared/money'
+import { formatShortDay } from '@capi/shared/period'
 import { ROUTES } from '#/lib/routes'
 
 /**

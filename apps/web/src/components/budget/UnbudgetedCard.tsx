@@ -10,7 +10,7 @@ import { Link } from '@tanstack/react-router'
 import { ChevronRightIcon, CircleHelpIcon, PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { UnbudgetedSpendingDto } from '#/api/types.gen'
-import { formatCents, formatWholeEuros } from '#/lib/money'
+import { formatCents, formatWholeEuros } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 
 interface UnbudgetedCardProps {

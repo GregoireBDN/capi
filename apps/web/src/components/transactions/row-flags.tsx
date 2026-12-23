@@ -22,7 +22,7 @@ import { envelopesQuery } from '#/components/envelopes/queries'
 import { OWE_TONE, OWED_TONE, othersPartCents } from '#/components/owed'
 import { useModuleParts, useModuleQuery } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 
 /** A round tile tinted with its own text colour. */
 const TINT: CSSProperties = {

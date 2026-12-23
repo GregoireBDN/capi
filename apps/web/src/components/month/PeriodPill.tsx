@@ -1,7 +1,7 @@
 import { FigurePill } from '@capi/ui'
 import type { MonthPeriodDto } from '#/api/types.gen'
-import { currentMonth } from '#/lib/calendar'
-import { periodPill } from '#/lib/period'
+import { currentMonth } from '@capi/shared/calendar'
+import { periodPill } from '@capi/shared/period'
 
 /**
  * How far the month's figures go, under the page's big figure (#1089):

@@ -1,5 +1,5 @@
 import type { ModuleId } from '@capi/shared/modules'
-import { formatMonth, isMonth } from '#/lib/calendar'
+import { formatMonth, isMonth } from '@capi/shared/calendar'
 import type { AssistantId } from './assistants'
 
 /**

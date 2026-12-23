@@ -4,7 +4,7 @@ import { UserRoundIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { AccountDto, TransactionDto } from '#/api/types.gen'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 
 /**
  * Quick-entry fields of `ManualTransactionSheet` (#196, #245): chips and

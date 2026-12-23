@@ -9,7 +9,7 @@ import {
 import { useEffect, useId, useState } from 'react'
 import type { AccountDto } from '#/api/types.gen'
 import { AmountField } from '#/components/amount'
-import type { AmountSign } from '#/components/amount'
+import type { AmountSign } from '@capi/shared/amounts'
 import { parseThreshold, THRESHOLD_LIMIT, thresholdToInput } from './threshold'
 
 interface ForecastSettingsProps {

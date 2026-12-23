@@ -9,8 +9,8 @@ import {
   dashboardOverviewQuery,
   readTrackedBudgets,
 } from '#/components/dashboard'
-import { displayLabel } from '#/components/shared'
-import { currentMonth } from '#/lib/calendar'
+import { displayLabel } from '@capi/shared/transaction-labels'
+import { currentMonth } from '@capi/shared/calendar'
 import type {
   KeptBudget,
   KeptFigures,

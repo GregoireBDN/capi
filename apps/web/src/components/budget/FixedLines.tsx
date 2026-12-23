@@ -5,7 +5,7 @@ import type {
   BudgetLineDto,
 } from '#/api/types.gen'
 import { OverPill } from '#/components/vivid-row'
-import { formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 import { SectionTitle } from '#/components/shared'
 
 /**

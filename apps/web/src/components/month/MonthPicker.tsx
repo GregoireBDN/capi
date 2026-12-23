@@ -8,7 +8,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { currentMonth, formatMonth, shiftMonth } from '#/lib/calendar'
+import { currentMonth, formatMonth, shiftMonth } from '@capi/shared/calendar'
 import { coverageQuery } from './coverage'
 
 /** Oldest year the picker offers when there is no data before it. */

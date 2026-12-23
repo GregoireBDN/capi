@@ -28,7 +28,7 @@ import {
 import { useEffect, useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { ValuedHoldingDto } from '#/api/types.gen'
-import { centsToInput, parseAmountToCents } from '#/components/amount'
+import { centsToInput, parseAmountToCents } from '@capi/shared/amounts'
 import {
   FORM_SHEET_FORM,
   FORM_SHEET_SIDE,

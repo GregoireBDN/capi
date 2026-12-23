@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { CategoryDto, RecurringItemDto } from '#/api/types.gen'
+import { addMonths } from '@capi/shared/days'
+import { currentDay } from '@capi/shared/calendar'
 import {
-  addMonths,
   formatChargeCount,
   describeSchedule,
   formatChargedAfterEnd,
@@ -12,7 +13,6 @@ import {
   prepaidMonthlyCents,
   formatRelativeDay,
   groupItems,
-  todayInParis,
   upcomingDebits,
 } from './format'
 import { usualCategoryIds } from './usual-categories'
@@ -23,7 +23,7 @@ const text = (value: string | null) => value?.replace(/\s/g, ' ') ?? null
 
 describe('subscriptions format helpers', () => {
   it('reads today in Europe/Paris', () => {
-    expect(todayInParis(new Date('2026-10-31T23:30:00Z'))).toBe('2026-11-01')
+    expect(currentDay(new Date('2026-10-31T23:30:00Z'))).toBe('2026-11-01')
   })
 
   it('formats relative days', () => {

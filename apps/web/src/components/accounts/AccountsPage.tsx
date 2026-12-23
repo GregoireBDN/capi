@@ -17,10 +17,11 @@ import { ROUTES } from '#/lib/routes'
 import { AccountEditor } from './AccountEditor'
 import { AddInvestmentSheet } from './AddInvestmentSheet'
 import { InvestmentsHeader, InvestmentsTools } from './InvestmentsHeader'
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 import { BALANCE_ONLY_STALE_AFTER_DAYS } from './BalanceOnlyAccount'
 import { BalancesSheet, balanceOnlyAccounts } from './BalancesSheet'
-import { daysBetween, todayInParis } from '#/components/dates'
+import { daysBetween } from '@capi/shared/days'
+import { currentDay } from '@capi/shared/calendar'
 import { AccountList } from './AccountList'
 import type { AccountListItem } from './AccountList'
 import { cryptoRow } from './crypto-row'
@@ -56,7 +57,7 @@ function listItem(
 function balanceDue(account: AccountDto): boolean {
   return (
     account.balanceDate === null ||
-    daysBetween(account.balanceDate, todayInParis()) >
+    daysBetween(account.balanceDate, currentDay()) >
       BALANCE_ONLY_STALE_AFTER_DAYS
   )
 }

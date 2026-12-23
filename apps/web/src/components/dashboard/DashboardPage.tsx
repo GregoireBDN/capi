@@ -11,7 +11,7 @@ import type { ReactNode } from 'react'
 import type { DashboardOverviewDto, DashboardWidgetDto } from '#/api/types.gen'
 import { NewAccountButton } from '#/components/accounts/AccountEditor'
 import { PageHeader, useRegisterPageAction } from '#/components/app-shell'
-import { currentDay } from '#/lib/calendar'
+import { currentDay } from '@capi/shared/calendar'
 import { ROUTES } from '#/lib/routes'
 import {
   BalancesElement,

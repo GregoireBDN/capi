@@ -1,6 +1,6 @@
 import { Button } from '@capi/ui'
 import type { ImportPreviewRowDto } from '#/api'
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 import { formatDate, formatShortDay } from './format'
 
 type Match = NonNullable<ImportPreviewRowDto['manualMatch']>

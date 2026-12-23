@@ -1,5 +1,5 @@
 // Lengths of time in milliseconds, for timers, cache lifetimes and instants.
-// Calendar dates (`YYYY-MM-DD`) move by days with `lib/calendar`, never by
+// Calendar dates (`YYYY-MM-DD`) move by days with `days.ts`, never by
 // adding milliseconds across a time zone change.
 
 export const SECOND_MS = 1_000

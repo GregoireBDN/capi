@@ -19,8 +19,8 @@ import type {
   ValuedHoldingDto,
 } from '#/api/types.gen'
 import { DashboardCardHeader } from '#/components/shared'
-import { formatCents } from '#/lib/money'
-import { plural } from '#/lib/plural'
+import { formatCents } from '@capi/shared/money'
+import { plural } from '@capi/shared/plural'
 import { AssetBadge } from './AssetBadge'
 import { holdingErrorMessage } from './errors'
 import { formatPrice, formatPriceAge, formatQuantity } from './format'

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { currentMonth, isMonth, shiftMonth } from '#/lib/calendar'
+import { currentMonth, isMonth, shiftMonth } from '@capi/shared/calendar'
 
 /** `?month=YYYY-MM` (absent = the previous month, as Bilans); invalid values are dropped. */
 const searchSchema = z.object({

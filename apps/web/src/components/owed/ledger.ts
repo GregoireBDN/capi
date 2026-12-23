@@ -1,4 +1,4 @@
-import { monthOf } from '#/lib/calendar'
+import { monthOf } from '@capi/shared/calendar'
 import type {
   ContactOwedDto,
   ExpectedRepaymentDto,

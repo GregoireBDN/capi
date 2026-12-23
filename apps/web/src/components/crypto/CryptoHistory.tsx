@@ -12,7 +12,7 @@ import { useState } from 'react'
 import type { AccountPerformanceDto } from '#/api/types.gen'
 import { historyPoints } from '#/components/account-core'
 import { DashboardCardHeader } from '#/components/shared'
-import { formatCalendarDate } from '#/lib/money'
+import { formatCalendarDate } from '@capi/shared/money'
 import { chartRanges, monthsBefore, RANGE_LABELS } from './wallet-assets'
 import type { Range } from './wallet-assets'
 

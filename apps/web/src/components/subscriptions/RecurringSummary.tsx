@@ -1,6 +1,6 @@
 import type { RecurringItemDto } from '#/api/types.gen'
 import { useId } from 'react'
-import { formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 import { sectionHeadingId } from './RecurringList'
 import { walletFill } from './wallet'
 import { SECTIONS } from './sections'

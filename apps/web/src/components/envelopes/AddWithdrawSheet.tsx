@@ -3,12 +3,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { EnvelopeDetailDto } from '#/api/types.gen'
-import {
-  AmountField,
-  centsToInput,
-  parseEurosToCents,
-} from '#/components/amount'
-import { formatCents } from '#/lib/money'
+import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
+import { AmountField } from '#/components/amount'
+import { formatCents } from '@capi/shared/money'
 import { accountsQuery } from '#/lib/queries'
 import { AccountChoice } from './AccountChoice'
 import { EnvelopeSheet } from './EnvelopeSheet'

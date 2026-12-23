@@ -11,7 +11,7 @@ import {
   Svg,
 } from 'react-native-svg'
 import { curvePoints, linePath, nearestPoint } from '#/lib/chart'
-import { wholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 import { useTheme } from '#/lib/theme'
 import { adjustable, useFinger } from './use-finger'
 
@@ -64,7 +64,7 @@ export function TouchCurve({
         {...adjustable(shown, count, onActive)}
         accessibilityLabel={label}
         accessibilityValue={{
-          text: `${points[shown].label}, ${wholeEuros(points[shown].cents)}`,
+          text: `${points[shown].label}, ${formatWholeEuros(points[shown].cents)}`,
         }}
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
         style={{ height: HEIGHT }}
