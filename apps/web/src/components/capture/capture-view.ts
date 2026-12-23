@@ -11,6 +11,7 @@ export const SOURCE_LABELS: Record<CaptureSource, string> = {
   screenshot: 'Capture d’écran',
   photo: 'Photo',
   claude: 'Claude',
+  offline: 'Hors ligne',
 }
 
 /** Money back (a leading `-` when captured) is income; the rest an expense. */

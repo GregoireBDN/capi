@@ -15,6 +15,10 @@ import { TransactionsService } from './transactions.service'
     TransactionExtensions,
   ],
   // The modules built on transactions fill its extensions (#1150).
-  exports: [TransactionsService, TransactionExtensions],
+  exports: [
+    TransactionsService,
+    ManualTransactionsService,
+    TransactionExtensions,
+  ],
 })
 export class TransactionsModule {}

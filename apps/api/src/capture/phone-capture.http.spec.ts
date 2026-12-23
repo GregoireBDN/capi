@@ -12,6 +12,7 @@ import { AccessTokensService } from '#/auth/access-tokens/access-tokens.service'
 import { JwtGuard } from '#/auth/guards/jwt.guard'
 import { CaptureController } from './capture.controller'
 import { CaptureService } from './capture.service'
+import { OfflineEntryService } from './offline-entry.service'
 import { PhoneCaptureService } from './phone-capture.service'
 import { PHONE_KEY_ERRORS } from './phone-errors.filter'
 
@@ -57,6 +58,7 @@ describe('POST /api/capture/phone (HTTP)', () => {
           },
         },
         { provide: CaptureService, useValue: capture },
+        { provide: OfflineEntryService, useValue: {} },
         { provide: PhoneCaptureService, useValue: phone },
         {
           provide: PinoLogger,

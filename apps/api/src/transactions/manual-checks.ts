@@ -10,6 +10,7 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import type { TransactionKind } from '#/database/schema/domain-enums'
+import type { MoneyDirection } from './dto/manual-transaction.dto'
 import { assertNoSettledShare } from './settled-shares'
 
 type Db = PostgresJsDatabase<typeof schema>
@@ -229,4 +230,9 @@ export function groupLabels(
     }
   }
   return [...groups.values()]
+}
+
+/** Sign of the amount when no direction is sent. */
+export function defaultDirection(kind: TransactionKind): MoneyDirection {
+  return kind === 'income' ? 'in' : 'out'
 }
