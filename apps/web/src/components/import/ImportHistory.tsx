@@ -18,6 +18,7 @@ import { toast } from 'sonner'
 import { importsControllerFindOne, importsControllerRemove } from '#/api'
 import type { AccountDto, ImportDetailDto, ImportSummaryDto } from '#/api'
 import { currentDay } from '#/lib/calendar'
+import { bankConnectionsQuery, bankKeys } from '#/components/bank-connections'
 import { importKeys, importsQuery, unwrap } from './api'
 import { genericErrorMessage } from './errors'
 import { plural, undoDescription } from './format'
@@ -71,6 +72,11 @@ export function ImportHistory({
 }: ImportHistoryProps) {
   const queryClient = useQueryClient()
   const history = useQuery(importsQuery)
+  const banks = useQuery(bankConnectionsQuery)
+  const isFed = (id: string) =>
+    (banks.data?.connections ?? []).some(({ accounts: opened }) =>
+      opened.some(({ accountId }) => accountId === id),
+    )
   // The detail of the import to undo: it counts what undoing loses (#371).
   const [toUndo, setToUndo] = useState<ImportDetailDto | null>(null)
   // The account whose imports are open in the sheet.
@@ -81,6 +87,7 @@ export function ImportHistory({
     Promise.all([
       queryClient.invalidateQueries({ queryKey: importKeys.imports }),
       queryClient.invalidateQueries({ queryKey: importKeys.accounts }),
+      queryClient.invalidateQueries({ queryKey: bankKeys.all }),
     ])
 
   const remove = useMutation({
@@ -211,6 +218,7 @@ export function ImportHistory({
                 group={group}
                 today={today}
                 activeId={activeId}
+                fed={isFed(group.id)}
                 onOpen={() => setOpenId(group.id)}
               />
             </li>

@@ -43,6 +43,7 @@ import { Route as AppTodoRouteImport } from './routes/_app/todo'
 import { Route as AppTransactionsRouteImport } from './routes/_app/transactions'
 import { Route as AppYearReviewRouteImport } from './routes/_app/year-review'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
+import { Route as ImportBankRouteImport } from './routes/import.bank'
 import { Route as OauthAuthorizeRouteImport } from './routes/oauth.authorize'
 import { Route as AppSettingsCategoriesRouteImport } from './routes/_app/_settings/categories'
 import { Route as AppSettingsProfileRouteImport } from './routes/_app/_settings/profile'
@@ -240,6 +241,11 @@ const ApiSplatRoute = ApiSplatRouteImport.update({
   path: '/api/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ImportBankRoute = ImportBankRouteImport.update({
+  id: '/import/bank',
+  path: '/import/bank',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OauthAuthorizeRoute = OauthAuthorizeRouteImport.update({
   id: '/oauth/authorize',
   path: '/oauth/authorize',
@@ -427,6 +433,7 @@ export interface FileRoutesByFullPath {
   '/transactions': typeof AppTransactionsRoute
   '/year-review': typeof AppYearReviewRoute
   '/api/$': typeof ApiSplatRoute
+  '/import/bank': typeof ImportBankRoute
   '/oauth/authorize': typeof OauthAuthorizeRoute
   '/categories': typeof AppSettingsCategoriesRoute
   '/profile': typeof AppSettingsProfileRoute
@@ -489,6 +496,7 @@ export interface FileRoutesByTo {
   '/transactions': typeof AppTransactionsRoute
   '/year-review': typeof AppYearReviewRoute
   '/api/$': typeof ApiSplatRoute
+  '/import/bank': typeof ImportBankRoute
   '/oauth/authorize': typeof OauthAuthorizeRoute
   '/categories': typeof AppSettingsCategoriesRoute
   '/profile': typeof AppSettingsProfileRoute
@@ -554,6 +562,7 @@ export interface FileRoutesById {
   '/_app/transactions': typeof AppTransactionsRoute
   '/_app/year-review': typeof AppYearReviewRoute
   '/api/$': typeof ApiSplatRoute
+  '/import/bank': typeof ImportBankRoute
   '/oauth/authorize': typeof OauthAuthorizeRoute
   '/_app/_settings/categories': typeof AppSettingsCategoriesRoute
   '/_app/_settings/profile': typeof AppSettingsProfileRoute
@@ -618,6 +627,7 @@ export interface FileRouteTypes {
     | '/transactions'
     | '/year-review'
     | '/api/$'
+    | '/import/bank'
     | '/oauth/authorize'
     | '/categories'
     | '/profile'
@@ -680,6 +690,7 @@ export interface FileRouteTypes {
     | '/transactions'
     | '/year-review'
     | '/api/$'
+    | '/import/bank'
     | '/oauth/authorize'
     | '/categories'
     | '/profile'
@@ -744,6 +755,7 @@ export interface FileRouteTypes {
     | '/_app/transactions'
     | '/_app/year-review'
     | '/api/$'
+    | '/import/bank'
     | '/oauth/authorize'
     | '/_app/_settings/categories'
     | '/_app/_settings/profile'
@@ -788,6 +800,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   ApiSplatRoute: typeof ApiSplatRoute
+  ImportBankRoute: typeof ImportBankRoute
   OauthAuthorizeRoute: typeof OauthAuthorizeRoute
 }
 
@@ -1029,6 +1042,13 @@ declare module '@tanstack/react-router' {
       path: '/api/$'
       fullPath: '/api/$'
       preLoaderRoute: typeof ApiSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/import/bank': {
+      id: '/import/bank'
+      path: '/import/bank'
+      fullPath: '/import/bank'
+      preLoaderRoute: typeof ImportBankRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/oauth/authorize': {
@@ -1358,6 +1378,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   ApiSplatRoute: ApiSplatRoute,
+  ImportBankRoute: ImportBankRoute,
   OauthAuthorizeRoute: OauthAuthorizeRoute,
 }
 export const routeTree = rootRouteImport

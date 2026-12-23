@@ -75,3 +75,19 @@ function isStagingDatabase(
     STAGING_DATABASE_PATTERN.test(name)
   )
 }
+
+/**
+ * Whether the running API is on a demo database: the `_staging` one named by
+ * `stagingDatabase`, never `finances`. What only the demo offers (its
+ * sign-in, #608, its bank, #1314) also asks this.
+ */
+export function isDemoDatabase(
+  databaseUrl: string,
+  stagingDatabase: string | undefined,
+): boolean {
+  const name = databaseNameOf(databaseUrl)
+  return (
+    isStagingDatabase(name, stagingDatabase) &&
+    !PROTECTED_DATABASE_NAMES.has(name.toLowerCase())
+  )
+}

@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { ConsentCard, authorizeParams } from '#/components/oauth'
-import { requireUserForConsent } from '#/lib/auth-guard'
+import { requireUserForReturn } from '#/lib/auth-guard'
 
 /**
  * OAuth consent page of the remote MCP connection (#78, ADR 0003): the
@@ -11,7 +11,7 @@ import { requireUserForConsent } from '#/lib/auth-guard'
 export const Route = createFileRoute('/oauth/authorize')({
   validateSearch: authorizeParams,
   beforeLoad: async ({ location }) => ({
-    user: await requireUserForConsent(location.href),
+    user: await requireUserForReturn(location.href),
   }),
   head: () => ({ meta: [{ title: 'Connecter une application · Capi' }] }),
   component: AuthorizePage,

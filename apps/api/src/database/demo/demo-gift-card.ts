@@ -7,6 +7,7 @@ import type * as schema from '#/database/schema'
 import { categoriesTable, transactionsTable } from '#/database/schema'
 import { seedAssistantJournal } from './demo-assistant'
 import { seedDemoCaptures } from './demo-capture'
+import { seedDemoBankConnection } from './demo-connected-bank'
 
 type DemoDb = PostgresJsDatabase<typeof schema>
 
@@ -67,7 +68,8 @@ export async function seedDemoGiftCard(
 
 /**
  * The owner's last demo rows: what « Claude sur Mac » wrote (#1058) and a
- * gift card being spent (#941) and payments captured on the phone (#1017).
+ * gift card being spent (#941), payments captured on the phone (#1017) and
+ * a connected bank (#1314).
  */
 export async function seedOwnerExtras(
   db: DemoDb,
@@ -76,4 +78,5 @@ export async function seedOwnerExtras(
   await seedAssistantJournal(db, userId)
   await seedDemoGiftCard(db, userId)
   await seedDemoCaptures(db, userId)
+  await seedDemoBankConnection(db, userId)
 }

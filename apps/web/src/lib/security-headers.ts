@@ -176,7 +176,9 @@ export function keepsOpener(url: URL): boolean {
   return (
     url.pathname === OAUTH_AUTHORIZE_PATH ||
     (url.pathname === '/auth' &&
-      safeReturnPath(url.searchParams.get('redirect')) !== null)
+      safeReturnPath(url.searchParams.get('redirect'))?.startsWith(
+        OAUTH_AUTHORIZE_PATH,
+      ) === true)
   )
 }
 

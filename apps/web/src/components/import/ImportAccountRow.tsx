@@ -1,5 +1,5 @@
 import { Card, cn, IconDisc, ItemRow, SheetDescription } from '@capi/ui'
-import { CheckIcon, HourglassIcon } from 'lucide-react'
+import { CheckIcon, HourglassIcon, LinkIcon } from 'lucide-react'
 import type { AccountType, ImportSummaryDto } from '#/api'
 import { currentDay } from '#/lib/calendar'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
@@ -19,6 +19,8 @@ interface AccountCardProps {
   group: AccountImports
   today: string
   activeId?: string
+  /** A connected bank updates it (#1314). */
+  fed?: boolean
   onOpen: () => void
 }
 
@@ -32,6 +34,7 @@ export function ImportAccountCard({
   group,
   today,
   activeId,
+  fed = false,
   onOpen,
 }: AccountCardProps) {
   const icon = ACCOUNT_TYPE_ICONS[group.type]
@@ -53,6 +56,14 @@ export function ImportAccountCard({
             `Manque ${missing.join(', ')}`
           ) : (
             <ImportStatus group={group} today={today} activeId={activeId} />
+          )
+        }
+        trailing={
+          fed && (
+            <LinkIcon
+              aria-label="Reliée à la banque"
+              className="text-primary size-4 shrink-0"
+            />
           )
         }
         onClick={onOpen}
