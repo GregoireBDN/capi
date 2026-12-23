@@ -10,6 +10,7 @@ import { haptic } from '#/lib/haptics'
 import { signedIn } from '#/lib/queries'
 import { ApiError } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
+import { STRIP } from '#/nav/ServerStrip'
 import type { SecondFactorChallengeDto } from '#/api/types.gen'
 import { Button } from '#/ui/Button'
 import { face, T } from '#/ui/T'
@@ -86,6 +87,7 @@ export default function SignIn() {
   return (
     <KeyboardAvoidingView
       behavior="padding"
+      keyboardVerticalOffset={STRIP}
       style={{ flex: 1, backgroundColor: theme.background }}
     >
       <ScrollView

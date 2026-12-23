@@ -1,0 +1,72 @@
+import { useQuery } from '@tanstack/react-query'
+import { router } from 'expo-router'
+import type { BottomTabBarProps } from 'expo-router/js-tabs'
+import {
+  ArrowRightLeft,
+  ChartPie,
+  House,
+  LayoutGrid,
+} from 'lucide-react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { haptic } from '#/lib/haptics'
+import { reviewCountQuery, todosQuery } from '#/lib/queries'
+import { TabBar } from '#/ui/TabBar'
+import type { Place } from '#/ui/TabBar'
+
+/** The four places by the name of their route, and what waits in them. */
+function usePlaces(): Place[] {
+  const review = useQuery(reviewCountQuery).data?.count
+  const todos = useQuery(todosQuery).data?.todos.length
+  return [
+    { key: 'index', label: 'Accueil', icon: House },
+    { key: 'budget', label: 'Budget', icon: ChartPie },
+    {
+      key: 'transactions',
+      label: 'Opérations',
+      icon: ArrowRightLeft,
+      count: review,
+      countLabel: 'à revoir',
+    },
+    {
+      key: '(menu)',
+      label: 'Menu',
+      icon: LayoutGrid,
+      count: todos,
+      countLabel: 'à faire',
+    },
+  ]
+}
+
+export function AppTabBar({
+  state,
+  emitter,
+  navigateToTab,
+}: BottomTabBarProps) {
+  const { bottom } = useSafeAreaInsets()
+  const current = state.routes[state.index]
+  const go = (name: string) => {
+    const route = state.routes.find((own) => own.name === name)
+    if (!route) return
+    // On the current tab, this alone goes back to its first page or its top.
+    const event = emitter.emit({
+      type: 'tabPress',
+      target: route.key,
+      canPreventDefault: true,
+    })
+    if (route.key === current.key || event.defaultPrevented) return
+    haptic.choice()
+    navigateToTab(route.key)
+  }
+  return (
+    <TabBar
+      places={usePlaces()}
+      current={current.name}
+      safeBottom={bottom}
+      onPlace={go}
+      onAdd={() => {
+        haptic.open()
+        router.push('/ajouter')
+      }}
+    />
+  )
+}

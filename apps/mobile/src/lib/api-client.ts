@@ -7,7 +7,7 @@ import { ApiError, createSessionFetch } from './session-fetch'
  * origin (its proxy forwards `/api`) and the same session cookies, kept by
  * the phone. Staging (demo data) unless `EXPO_PUBLIC_API_URL` says otherwise.
  */
-const ORIGIN =
+export const ORIGIN =
   Platform.OS === 'web'
     ? ''
     : (process.env.EXPO_PUBLIC_API_URL ?? 'https://capi-staging.gbodin.cloud')

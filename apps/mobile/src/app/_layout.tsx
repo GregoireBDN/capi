@@ -1,21 +1,39 @@
-import { QueryClientProvider } from '@tanstack/react-query'
+import { focusManager, QueryClientProvider } from '@tanstack/react-query'
 import { useFonts } from 'expo-font'
 import { Stack, usePathname } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
-import { useWindowDimensions, View } from 'react-native'
+import { useEffect } from 'react'
+import { AppState, Platform, useWindowDimensions, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { applyTheme, restoreDevice } from '#/lib/device'
 import { GALLERY } from '#/lib/gallery'
 import { queryClient, useMe } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
+import { SERVER, ServerStrip } from '#/nav/ServerStrip'
 import { MONTHS_HEIGHT } from '#/ui/ask-month'
 import { LoadError } from '#/ui/LoadError'
 import { panelOptions, TALL } from '#/ui/Sheet'
+
+restoreDevice()
+
+/** Coming back to the app reads again what is no longer fresh. */
+function useReadAgainOnReturn() {
+  useEffect(() => {
+    if (Platform.OS === 'web') return
+    const state = AppState.addEventListener('change', (now) =>
+      focusManager.setFocused(now === 'active'),
+    )
+    return () => state.remove()
+  }, [])
+}
 
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <QueryClientProvider client={queryClient}>
-        <Screens />
+        <ServerStrip>
+          <Screens />
+        </ServerStrip>
       </QueryClientProvider>
     </GestureHandlerRootView>
   )
@@ -24,6 +42,12 @@ export default function RootLayout() {
 function Screens() {
   const theme = useTheme()
   const me = useMe()
+  useReadAgainOnReturn()
+  // The account's choice, made here or on another device.
+  const chosen = me.data?.theme
+  useEffect(() => {
+    if (chosen) applyTheme(chosen)
+  }, [chosen])
   const [fonts] = useFonts({
     'InstrumentSans-Regular': require('../../assets/fonts/InstrumentSans-Regular.ttf'),
     'InstrumentSans-Medium': require('../../assets/fonts/InstrumentSans-Medium.ttf'),
@@ -47,7 +71,7 @@ function Screens() {
   const signedIn = Boolean(me.data)
   return (
     <>
-      <StatusBar style="auto" />
+      <StatusBar style={SERVER ? 'light' : 'auto'} />
       <Stack
         screenOptions={{
           headerShown: false,
@@ -55,7 +79,8 @@ function Screens() {
         }}
       >
         <Stack.Protected guard={signedIn}>
-          <Stack.Screen name="index" />
+          <Stack.Screen name="(onglets)" />
+          <Stack.Screen name="dashboard" />
           <Stack.Screen name="ajouter" options={panelOptions(theme)} />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn}>
