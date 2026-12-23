@@ -53,6 +53,8 @@ export function ManualSheetFrame({
         // envelope's « + »): the keyboard comes up at once.
         focus={focusStep}
         focusOnPhone
+        // Adding: one height from the first screen to the last (#1270).
+        steady={discard === null}
         // An edit asks by itself, about every change and not only the typed.
         unsaved={discard ? false : undefined}
         size="h-[min(34rem,calc(100svh-2rem))] sm:max-w-md"

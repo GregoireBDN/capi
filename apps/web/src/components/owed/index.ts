@@ -3,18 +3,19 @@
 export { ContactAvatar, useContactPhoto } from './ContactAvatar'
 export { ContactsSettings } from './ContactsSettings'
 export { OWE_TONE, OWED_TONE } from './DebtArrows'
+export { announceDebt } from './announce-debt'
+export { owedText, saveDebt } from './contact-charges'
 export { validateOwedSearch } from './format'
 export { OwedPage } from './OwedPage'
 export { MyPartFields } from './MyPartFields'
+export { PaidForMeProvider } from './paid-for-me-slot'
 export { PeoplePicker, type Person, personRef } from './PeoplePicker'
 export {
   afterOwedChanged,
   contactsQuery,
   createContact,
-  createDebt,
   owedErrorMessage,
   owedSummaryQuery,
-  removeReceivable,
   replaceShares,
   setRecurringShare,
   useShareContacts,
@@ -26,6 +27,7 @@ export {
   repaymentUndo,
 } from './repayment-draft'
 export type { RepaymentDraft } from './repayment-draft'
+export { type Repeat, RepeatChoice, useRepeat } from './RepeatChoice'
 export { RepaymentSuggestionsIfOn } from './RepaymentSuggestions'
 export { myPartCents, othersPartCents } from './shares'
 export {

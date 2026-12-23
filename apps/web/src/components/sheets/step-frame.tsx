@@ -8,6 +8,7 @@ import {
 } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import type { ComponentProps, ReactNode, Ref } from 'react'
+import { EDITOR_STEADY_HEIGHT } from './form-sheet'
 
 /*
  * The frame of a stepped editor (#1237): one place for what six editors
@@ -31,6 +32,7 @@ export function StepFrame({
   onOpenChange,
   focus,
   focusOnPhone = false,
+  steady = false,
   size = STEP_FRAME_SIZE,
   handlers,
   unsaved,
@@ -45,6 +47,11 @@ export function StepFrame({
    */
   focus?: () => void
   focusOnPhone?: boolean
+  /**
+   * On a phone, one height for every screen, those without steps too
+   * (#1270); a computer's dialog always keeps its own.
+   */
+  steady?: boolean
   /** The default, or another height and width of the dialog. */
   size?: string
   handlers?: FrameHandlers
@@ -63,6 +70,7 @@ export function StepFrame({
     <Sheet open={open} onOpenChange={onOpenChange} unsaved={unsaved}>
       <SheetContent
         side="editor"
+        className={steady ? EDITOR_STEADY_HEIGHT : undefined}
         {...handlers}
         onOpenAutoFocus={focusOnPhone ? onOpenAutoFocus : undefined}
       >
