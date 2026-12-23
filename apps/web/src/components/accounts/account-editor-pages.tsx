@@ -24,7 +24,7 @@ const EVERYDAY: readonly AccountType[] = [
   'gift_card',
 ]
 
-/** One group of the grid: a tile per type, in its colour. */
+/** One group of the list: a key per type, one a line, in its colour. */
 function TypeGroup({
   title,
   options,
@@ -36,9 +36,9 @@ function TypeGroup({
 }) {
   if (options.length === 0) return null
   return (
-    <section aria-label={title} className="space-y-2">
+    <section aria-label={title} className="space-y-1.5">
       <h3 className="px-1 text-[15px] font-semibold">{title}</h3>
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid gap-[6px]">
         {options.map(({ type, label }) => {
           const { icon: Icon, color } = ACCOUNT_TYPE_ICONS[type]
           return (
@@ -46,9 +46,9 @@ function TypeGroup({
               key={type}
               type="button"
               onClick={() => onPick(type)}
-              className="card-surface rounded-card focus-visible:ring-ring/50 flex min-h-[60px] items-center gap-2.5 px-3 text-left text-[15px] leading-tight font-medium break-normal transition-transform outline-none last:odd:col-span-2 focus-visible:ring-[3px] active:scale-[0.97] max-[359px]:gap-2 max-[359px]:px-2 max-[359px]:text-[13px]"
+              className="card-surface rounded-card focus-visible:ring-ring/50 flex min-h-[48px] items-center gap-3 px-3 text-left text-[16px] leading-tight font-medium transition-transform outline-none focus-visible:ring-[3px] active:scale-[0.98]"
             >
-              <IconDisc color={color} tone="tint" size="lg">
+              <IconDisc color={color} tone="tint">
                 <Icon />
               </IconDisc>
               {label}
@@ -72,7 +72,7 @@ export function AccountTypePage({
   const shown = useAccountTypeShown()
   const options = ACCOUNT_TYPE_OPTIONS.filter(({ type }) => shown(type))
   return (
-    <SheetScroll className="space-y-5 px-4 pt-1.5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+    <SheetScroll className="space-y-3 px-4 pt-1 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
       <TypeGroup
         title="Au quotidien"
         options={options.filter(({ type }) => EVERYDAY.includes(type))}

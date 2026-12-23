@@ -91,7 +91,7 @@ function renderWithClient(ui: React.ReactNode) {
   render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>)
 }
 
-/** Picks a type in the grid a new account starts from (#1276). */
+/** Picks a type in the list a new account starts from (#1276). */
 async function pickType(user: UserEvent, label: string) {
   await user.click(await screen.findByRole('button', { name: label }))
 }

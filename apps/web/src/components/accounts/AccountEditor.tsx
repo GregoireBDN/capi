@@ -32,7 +32,7 @@ interface AccountEditorProps {
   onOpenChange: (open: boolean) => void
   /** Rename or archive this account, or create one when undefined. */
   account?: AccountDto
-  /** The type when creating: the grid of types is skipped. */
+  /** The type when creating: the list of types is skipped. */
   defaultType?: AccountType
   /** The page it is opened on: the new account page's way back (#324). */
   from?: AccountOrigin
@@ -102,7 +102,7 @@ function useAccountForm({
 /**
  * The one form of an account, new or edited (#1276): a half panel with the
  * account's coloured card (its name, its bank, its balance), then a white card
- * of rows. A new account starts from the grid of types, ‹ goes back to it;
+ * of rows. A new account starts from the list of types, ‹ goes back to it;
  * « Archiver » and « Supprimer » are pages of the same panel too. A new PEA,
  * life insurance or employee savings account can take its current value right
  * away; a new account then opens its page (crypto: to add the first holdings).
