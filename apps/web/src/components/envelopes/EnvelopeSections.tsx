@@ -6,8 +6,8 @@ import {
 } from 'lucide-react'
 import type { EnvelopeDetailDto } from '#/api/types.gen'
 import { SectionTitle } from '#/components/shared'
-import { formatWholeEuros } from '#/lib/money'
-import { plural } from '#/lib/plural'
+import { formatWholeEuros } from '@capi/shared/money'
+import { plural } from '@capi/shared/plural'
 import type { AddOrWithdraw } from './AddWithdrawSheet'
 
 const RING_RADIUS = 15.9

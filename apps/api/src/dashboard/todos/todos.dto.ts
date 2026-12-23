@@ -10,7 +10,7 @@ export class TodoDto {
     enum: TODO_KINDS,
     enumName: 'TodoKind',
     description:
-      '`import` (bank data stale or none yet), `close` (last month to close), `budget` (the current month has no budget), `review` (transactions to review), `capture` (payments captured on the phone, waiting in « À confirmer », #1017), `repayment` (transfers that look like a repayment), `renewal` (a prepaid plan renewing soon), `subscriptions` (detected recurring items to confirm), `values` (investment values to update), `balances` (« Solde seul » balances to type, #775).',
+      '`bank_consent` (a bank connection to renew, #1315), `import` (bank data stale or none yet), `close` (last month to close), `budget` (the current month has no budget), `review` (transactions to review), `capture` (payments captured on the phone, waiting in « À confirmer », #1017), `repayment` (transfers that look like a repayment), `renewal` (a prepaid plan renewing soon), `subscriptions` (detected recurring items to confirm), `values` (investment values to update), `balances` (« Solde seul » balances to type, #775).',
   })
   kind!: TodoKind
 
@@ -65,11 +65,15 @@ export class TodoDto {
   @ApiPropertyOptional({
     type: String,
     format: 'uuid',
-    description: '`renewal`: the recurring item.',
+    description:
+      '`renewal`: the recurring item; `bank_consent`: the connection.',
   })
   id?: string
 
-  @ApiPropertyOptional({ type: String, description: '`renewal`: its name.' })
+  @ApiPropertyOptional({
+    type: String,
+    description: '`renewal`: its name; `bank_consent`: the bank’s.',
+  })
   name?: string
 
   @ApiPropertyOptional({
@@ -78,6 +82,19 @@ export class TodoDto {
     description: '`renewal`: the day it renews.',
   })
   renewalDate?: string
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date',
+    description: '`bank_consent`: the last day of the consent.',
+  })
+  endsOn?: string
+
+  @ApiPropertyOptional({
+    type: Boolean,
+    description: '`bank_consent`: over already, the account is not read.',
+  })
+  ended?: boolean
 }
 
 export class TodosDto {

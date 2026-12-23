@@ -5,7 +5,7 @@ import type {
   SharedLineDto,
   SharedMemberMonthDto,
 } from '#/api/types.gen'
-import { formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 import { LeftAmount, OverPill, VividBlock } from '#/components/vivid-row'
 import { DuoBar, MEMBER_COLOR } from './DuoBar'
 

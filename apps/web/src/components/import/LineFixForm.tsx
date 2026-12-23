@@ -13,12 +13,12 @@ import { useId, useState } from 'react'
 import { importsControllerFixLine } from '#/api'
 import type { ImportDetailDto } from '#/api'
 import {
-  AmountField,
   LARGE_AMOUNT_CENTS,
   signedCents,
   splitSignedCents,
-} from '#/components/amount'
-import type { AmountSign } from '#/components/amount'
+} from '@capi/shared/amounts'
+import { AmountField } from '#/components/amount'
+import type { AmountSign } from '@capi/shared/amounts'
 import { importKeys, unwrap } from './api'
 import { fixLineErrorMessage } from './errors'
 import type { FileValues, FixField } from './format'

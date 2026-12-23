@@ -1,5 +1,5 @@
 import type { PositionLineDto, PositionsDto } from '#/api/types.gen'
-import { formatShortDay } from '#/lib/period'
+import { formatShortDay } from '@capi/shared/period'
 
 /** The palette colour of the n-th line (largest first), like a chart series. */
 export function lineColor(index: number): string {

@@ -4,7 +4,7 @@ import { MinusIcon, PlusIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import type { AccountEnvelopesDto } from '#/api/types.gen'
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 import { EnvelopeAvatar } from './EnvelopeAvatar'
 import { EnvelopeSheet } from './EnvelopeSheet'
 import {

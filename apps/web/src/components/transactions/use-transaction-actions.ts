@@ -25,13 +25,13 @@ import {
   scheduleReviewCountRefresh,
 } from '#/lib/review-count'
 import { describeBulkChange } from './bulk-change-text'
-import { applyChanges } from './changes'
+import { applyChanges } from '@capi/shared/transaction-changes'
 import type { BulkChanges, TransactionChanges } from './changes'
 import {
-  KIND_LABELS,
   counterpartLabel,
   displayLabel,
-} from '#/components/shared'
+  KIND_LABELS,
+} from '@capi/shared/transaction-labels'
 import {
   afterTransactionsChanged,
   dropFromReviewLists,

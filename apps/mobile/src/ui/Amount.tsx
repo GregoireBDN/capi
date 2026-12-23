@@ -1,5 +1,5 @@
-import { amountText } from '#/lib/amount-text'
-import type { AmountFormat } from '#/lib/amount-text'
+import { amountText } from '@capi/shared/amount-text'
+import type { AmountFormat } from '@capi/shared/amount-text'
 import { useTheme } from '#/lib/theme'
 import { T, TIGHT_TEXT } from './T'
 import type { TProps } from './T'

@@ -7,8 +7,8 @@ import type {
 } from '#/api/types.gen'
 import { accountLinkSearch } from '#/components/account-core'
 import { formatQuantity } from '#/components/crypto'
-import { formatCents } from '#/lib/money'
-import { formatShortDay } from '#/lib/period'
+import { formatCents } from '@capi/shared/money'
+import { formatShortDay } from '@capi/shared/period'
 import { ROUTES } from '#/lib/routes'
 
 /** The integrity query as the step needs it (#427). */

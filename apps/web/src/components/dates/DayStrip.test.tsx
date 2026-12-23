@@ -2,13 +2,8 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
-import {
-  addDays,
-  DayStrip,
-  daysThatFit,
-  pageEndFor,
-  spokenDay,
-} from './DayStrip'
+import { addDays } from '@capi/shared/days'
+import { DayStrip, daysThatFit, pageEndFor, spokenDay } from './DayStrip'
 import { longDay } from './WeekDay'
 
 describe('day strip arithmetic', () => {

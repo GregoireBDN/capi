@@ -1,3 +1,4 @@
+import type { ConsentToRenew } from '#/bank-connections'
 import { daysBetween } from '#/common/calendar'
 /**
  * The dashboard's « À faire » (#405, #495), moved from the web app to the API
@@ -24,6 +25,13 @@ export function isBankDataStale(
 
 export type Todo =
   | { kind: 'import'; dataUntil: string | null; ageDays: number | null }
+  | {
+      kind: 'bank_consent'
+      id: string
+      name: string
+      endsOn: string
+      ended: boolean
+    }
   | { kind: 'close'; month: string; missing: number }
   | { kind: 'budget'; month: string }
   | { kind: 'review'; count: number }
@@ -42,6 +50,7 @@ export type Todo =
 export type TodoKind = Todo['kind']
 
 export const TODO_KINDS: readonly TodoKind[] = [
+  'bank_consent',
   'import',
   'close',
   'budget',
@@ -61,6 +70,8 @@ export interface TodoInput {
   dataUntil: string | null
   /** Whether the owner has an account fed by imports. */
   hasBankAccount: boolean
+  /** Bank consents over or about to be (#1315), soonest first. */
+  consents: ConsentToRenew[]
   /**
    * The month before the current one: closed or not, its accounts left to
    * update and whether the month after it (the current one) has a budget.
@@ -90,10 +101,14 @@ export interface TodoInput {
   staleBalances: number
 }
 
+function consentTodo({ id, bankName, endsOn, ended }: ConsentToRenew): Todo {
+  return { kind: 'bank_consent', id, name: bankName, endsOn, ended }
+}
+
 /**
  * The things to do, most pressing first: typed balances due (« Mes
- * soldes », #775) and a stale import (every figure
- * below depends on it), last month to close, then the current month's
+ * soldes », #775), a bank consent to renew (#1315) and a stale import
+ * (every figure below depends on them), last month to close, then the current month's
  * budget once it is, the review queue, the payments captured on the phone
  * (« À confirmer »), repayments to link, prepaid renewals,
  * detected subscriptions to check and investment values to update. Empty
@@ -105,6 +120,8 @@ export function buildTodos(input: TodoInput): Todo[] {
   if (input.staleBalances > 0) {
     todos.push({ kind: 'balances', count: input.staleBalances })
   }
+  // Then what stops a connected account: without its consent it is not read.
+  todos.push(...input.consents.map(consentTodo))
   if (input.hasBankAccount) {
     if (input.dataUntil === null) {
       todos.push({ kind: 'import', dataUntil: null, ageDays: null })

@@ -1,6 +1,6 @@
 import { cn, SplitBar } from '@capi/ui'
 import type { PayslipDto } from '#/api/types.gen'
-import { formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 import { barOf } from './payslip-cascade'
 import { PAY_COLOURS } from './PayslipSheet'
 

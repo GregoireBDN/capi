@@ -3,7 +3,7 @@ import { QueryClientContext, useQuery } from '@tanstack/react-query'
 import { useContext } from 'react'
 import { useTodos } from '#/components/todos'
 import { owedSummaryQuery } from '#/components/owed'
-import { formatCents, formatWholeEuros } from '#/lib/money'
+import { formatCents, formatWholeEuros } from '@capi/shared/money'
 import {
   ListChecksIcon,
   PanelLeftCloseIcon,
@@ -27,7 +27,7 @@ import {
   useSidebar,
 } from '@capi/ui'
 import { REVIEW_SEARCH } from '#/components/shared'
-import { plural } from '#/lib/plural'
+import { plural } from '@capi/shared/plural'
 import { useReviewCount } from '#/lib/review-count'
 import { ROUTES } from '#/lib/routes'
 import { isAdminAccount } from '#/lib/admin-account'

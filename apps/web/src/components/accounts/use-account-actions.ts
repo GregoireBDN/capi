@@ -13,9 +13,10 @@ import {
   updateAccount,
 } from '#/components/account-core'
 import type { AccountOrigin } from '#/components/account-core'
-import { parseAmountToCents } from '#/components/amount'
+import { parseAmountToCents } from '@capi/shared/amounts'
 import { walletKeyErrorMessage } from '#/components/crypto'
-import { previousDay, todayInParis } from '#/components/dates'
+import { previousDay } from '@capi/shared/days'
+import { currentDay } from '@capi/shared/calendar'
 import { ROUTES } from '#/lib/routes'
 import {
   createBody,
@@ -41,7 +42,7 @@ async function saveStart(created: AccountDto, values: FormValues) {
   try {
     await saveSnapshot(
       created.id,
-      byBalance ? previousDay(todayInParis()) : values.date,
+      byBalance ? previousDay(currentDay()) : values.date,
       {
         valueCents: parseAmountToCents(values.value)!,
         contributionsCents:

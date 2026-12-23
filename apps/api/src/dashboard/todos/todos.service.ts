@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import { count, eq } from 'drizzle-orm'
 import { isImportedAccount } from '#/accounts'
+import { consentsToRenew } from '#/bank-connections'
 import { isJobWithoutText } from '#/common/encryption/user-text'
 import { coverageSummary } from '#/coverage'
 import { DatabaseService } from '#/database/database.service'
@@ -91,15 +92,15 @@ export class TodosService {
   private async facts(now: Date) {
     const today = parisToday(now)
     const previousMonth = shiftMonth(parisMonth(now), -1)
-    const [modules, overview, closing, coverage, toConfirm] = await Promise.all(
-      [
+    const [modules, overview, closing, coverage, toConfirm, consents] =
+      await Promise.all([
         ownModuleStates(this.database.db),
         this.dashboard.overview(undefined, { now }),
         this.dashboard.closing(previousMonth, now),
         coverageSummary(this.database.db, now),
         this.toConfirmCount(),
-      ],
-    )
+        consentsToRenew(this.database.db, now),
+      ])
     return {
       today,
       modules,
@@ -111,6 +112,7 @@ export class TodosService {
         : null,
       reviewCount: overview.reviewCount,
       toConfirm,
+      consents,
       staleValues: overview.accounts.filter(
         (account) => account.group === 'investments' && account.stale,
       ).length,

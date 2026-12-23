@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { CategoryDto, TransactionDto } from '#/api/types.gen'
 import { CategoryAvatar } from '#/components/categories'
 import { TransactionEditor } from './editor-slot'
-import { formatCalendarDate } from '#/lib/money'
+import { formatCalendarDate } from '@capi/shared/money'
 import { Amount } from './Amount'
 import { CategoryMenu } from './CategoryMenu'
 import type { TransactionChanges } from './changes'
@@ -13,7 +13,7 @@ import {
   counterpartLabel,
   displayLabel,
   secondaryLabel,
-} from '#/components/shared'
+} from '@capi/shared/transaction-labels'
 import {
   PrepaidSuggestionButtonIfOn,
   PrepaidSuggestionPillIfOn,

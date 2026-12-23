@@ -1,19 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type { CategoryDto } from '#/api/types.gen'
 import { pickableCategories } from './categories'
 
-function category(id: string, archivedAt: string | null): CategoryDto {
-  return {
-    id,
-    slug: id,
-    name: id,
-    kind: 'expense',
-    color: null,
-    icon: null,
-    archivedAt,
-    createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z',
-  }
+function category(
+  id: string,
+  archivedAt: string | null,
+): { id: string; archivedAt: string | null } {
+  return { id, archivedAt }
 }
 
 describe('pickableCategories', () => {

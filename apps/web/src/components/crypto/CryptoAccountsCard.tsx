@@ -13,7 +13,7 @@ import {
 import type { CryptoPortfolioDto, PortfolioAccountDto } from '#/api/types.gen'
 import { SectionTitle } from '#/components/shared'
 import { accountLinkSearch } from '#/components/account-core'
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 import { accountFreshness } from './portfolio-view'
 

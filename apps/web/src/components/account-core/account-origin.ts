@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { PageBackLink } from '#/components/app-shell'
-import { isMonth } from '#/lib/calendar'
+import { isMonth } from '@capi/shared/calendar'
 import { REVIEW_SEARCH } from '#/components/shared'
 import { ROUTES } from '#/lib/routes'
 

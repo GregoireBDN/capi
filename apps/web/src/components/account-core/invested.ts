@@ -4,8 +4,8 @@ import type {
   InvestedBaseDto,
   UnknownCostDto,
 } from '#/api/types.gen'
-import { formatCalendarDate } from '#/lib/money'
-import { plural } from '#/lib/plural'
+import { formatCalendarDate } from '@capi/shared/money'
+import { plural } from '@capi/shared/plural'
 
 /** The account's invested base, when it has one. */
 export function investedBaseOf(

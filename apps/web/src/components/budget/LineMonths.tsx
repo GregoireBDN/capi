@@ -1,6 +1,6 @@
 import { formatMonthLong, formatMonthShort, Meter } from '@capi/ui'
 import type { BudgetHistoryCellDto } from '#/api/types.gen'
-import { formatCents, formatWholeEuros } from '#/lib/money'
+import { formatCents, formatWholeEuros } from '@capi/shared/money'
 
 /** The months before the current one that the sheet shows. */
 const BEFORE = 4

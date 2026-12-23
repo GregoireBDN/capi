@@ -38,7 +38,7 @@ import {
   historyPoints,
 } from '#/components/account-core'
 import type { AccountDetail } from '#/components/account-core'
-import { plural } from '#/lib/plural'
+import { plural } from '@capi/shared/plural'
 import {
   AddWalletKeySheet,
   keyScanText,

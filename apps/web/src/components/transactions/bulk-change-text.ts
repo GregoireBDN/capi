@@ -1,6 +1,6 @@
 import type { CategoryDto } from '#/api/types.gen'
-import { KIND_LABELS } from '#/components/shared'
-import { plural } from '#/lib/plural'
+import { KIND_LABELS } from '@capi/shared/transaction-labels'
+import { plural } from '@capi/shared/plural'
 import type { BulkChanges } from './changes'
 
 /** The toast of a change applied to a selection: « 3 opérations validées ». */

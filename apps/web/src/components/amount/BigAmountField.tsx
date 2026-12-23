@@ -1,5 +1,5 @@
 import { cn } from '@capi/ui'
-import { readAmountInput } from './signed-amount'
+import { readAmountInput } from '@capi/shared/amounts'
 
 /** The figure's size: smaller as it grows, so it stays between its keys. */
 function figureSize(length: number): string {

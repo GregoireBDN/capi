@@ -1,5 +1,5 @@
 import { cn } from '@capi/ui'
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 
 /**
  * An amount, marked when it is an estimated month end (#939: no statement

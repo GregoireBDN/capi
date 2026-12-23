@@ -23,7 +23,7 @@ export function BigFigure({
   children,
 }: {
   label?: string
-  /** Already written: `wholeEuros(cents)`. */
+  /** Already written: `formatWholeEuros(cents)`. */
   value: string
   tone?: 'plain' | 'good' | 'bad'
   size?: keyof typeof SIZES

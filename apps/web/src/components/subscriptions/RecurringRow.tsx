@@ -8,10 +8,10 @@ import {
   UsersIcon,
 } from 'lucide-react'
 import type { RecurringItemDto } from '#/api/types.gen'
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
+import { daysBetween } from '@capi/shared/days'
 import {
   CADENCE_UNITS,
-  daysBetween,
   formatChargedAfterEnd,
   formatDayMonth,
   formatEnd,

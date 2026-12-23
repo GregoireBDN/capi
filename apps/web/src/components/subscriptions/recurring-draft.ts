@@ -4,7 +4,7 @@ import type {
   RecurringItemDto,
   UpdateRecurringItemDto,
 } from '#/api/types.gen'
-import { centsToInput, parseEurosToCents } from '#/components/amount'
+import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import { CADENCE_PER_YEAR, prepaidMonthlyCents } from './format'
 import { sectionOf } from './SectionChoice'
 import type { RecurringSection } from './SectionChoice'

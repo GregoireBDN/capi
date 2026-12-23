@@ -14,6 +14,7 @@
     "generate": "openapi-ts"
   },
   "dependencies": {
+    "@capi/shared": "workspace:*",
     "@react-native-community/datetimepicker": "9.2.1",
     "@tanstack/react-query": "^5.107.1",
     "expo": "58.1.3",

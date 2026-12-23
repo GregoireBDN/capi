@@ -29,8 +29,8 @@ import type { CategoryHabit } from './CategoryPickerList'
 import { CategorySearch, DOCKED } from './CategorySearch'
 import { manualSuggestionsQuery } from './queries'
 import { EDITOR_STEADY_HEIGHT, editorSide } from '#/components/sheets'
-import { TRANSACTION_KINDS } from '#/components/shared'
-import { pickableCategories } from '#/lib/categories'
+import { TRANSACTION_KINDS } from '@capi/shared/transaction-labels'
+import { pickableCategories } from '@capi/shared/categories'
 
 /*
  * The kind and category picker (#396, the owner's « A. Tuiles »): the kinds

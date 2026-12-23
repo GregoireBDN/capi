@@ -9,8 +9,8 @@ import type {
   TransactionDto,
   TransactionKind,
 } from '#/api/types.gen'
-import { addDays } from '#/components/dates'
-import { formatCalendarDate } from '#/lib/money'
+import { addDays } from '@capi/shared/days'
+import { formatCalendarDate } from '@capi/shared/money'
 
 /**
  * The steps, screens and words of `ManualTransactionSheet`. Pure values

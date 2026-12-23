@@ -23,7 +23,7 @@ import {
   formatMonth,
   formatShortMonth,
   shiftMonth,
-} from '#/lib/calendar'
+} from '@capi/shared/calendar'
 import { useMonthKeys } from './MonthNavigator'
 import { MonthPickerPanel } from './MonthPicker'
 import type { WholeYearEntry } from './MonthPicker'

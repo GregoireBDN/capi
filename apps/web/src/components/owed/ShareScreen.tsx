@@ -1,12 +1,9 @@
 import { Button, cn, SegmentedControl, SegmentedControlItem } from '@capi/ui'
 import { XIcon } from 'lucide-react'
 import type { ContactDto, TransactionDto } from '#/api/types.gen'
-import {
-  AmountField,
-  centsToInput,
-  parseEurosToCents,
-} from '#/components/amount'
-import { formatCents } from '#/lib/money'
+import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
+import { AmountField } from '#/components/amount'
+import { formatCents } from '@capi/shared/money'
 import { ContactAvatar } from './ContactAvatar'
 import { PeoplePicker, personRef, samePerson } from './PeoplePicker'
 import type { Person } from './PeoplePicker'

@@ -7,7 +7,7 @@ import {
   SplitBar,
 } from '@capi/ui'
 import { PencilIcon } from 'lucide-react'
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 
 /**
  * The figures of an investment account's summary (#360): « Investi » as a

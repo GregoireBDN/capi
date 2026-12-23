@@ -1,6 +1,6 @@
 import { cn } from '@capi/ui'
-import { readAmountInput } from './signed-amount'
-import type { AmountSign } from './signed-amount'
+import { readAmountInput } from '@capi/shared/amounts'
+import type { AmountSign } from '@capi/shared/amounts'
 
 /** A field on a coloured card: a paler patch of its colour. */
 export const ON_CARD_FIELD =

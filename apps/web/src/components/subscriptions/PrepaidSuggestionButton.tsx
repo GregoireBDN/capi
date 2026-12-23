@@ -4,7 +4,7 @@ import { CalendarClockIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import type { TransactionDto } from '#/api/types.gen'
 import { withModule } from '#/lib/modules'
-import { formatCalendarDate } from '#/lib/money'
+import { formatCalendarDate } from '@capi/shared/money'
 import {
   declarePrepaid,
   recurringErrorMessage,

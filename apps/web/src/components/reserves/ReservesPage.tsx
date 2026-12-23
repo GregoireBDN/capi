@@ -21,7 +21,7 @@ import {
   envelopeColor,
 } from '#/components/envelopes'
 import { SectionTitle } from '#/components/shared'
-import { formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 import { LoadError } from '#/components/errors'
 import { cushionMonths, cushionSpan } from './format'

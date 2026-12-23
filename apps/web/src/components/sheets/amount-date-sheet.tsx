@@ -10,11 +10,8 @@ import {
 } from '@capi/ui'
 import { useId } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
-import {
-  AmountField,
-  LARGE_AMOUNT_CENTS,
-  useSignedText,
-} from '#/components/amount'
+import { LARGE_AMOUNT_CENTS } from '@capi/shared/amounts'
+import { AmountField, useSignedText } from '#/components/amount'
 import { HalfFormSheet } from './half-form-sheet'
 
 interface AmountEntry {

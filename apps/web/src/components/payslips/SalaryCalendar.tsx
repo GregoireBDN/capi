@@ -8,8 +8,8 @@ import type {
   PayslipYearDto,
   SalaryMonthDto,
 } from '#/api/types.gen'
-import { formatWholeEuros } from '#/lib/money'
-import { formatShortDay } from '#/lib/period'
+import { formatWholeEuros } from '@capi/shared/money'
+import { formatShortDay } from '@capi/shared/period'
 import { barOf } from './payslip-cascade'
 import { PAY_COLOURS } from './PayslipSheet'
 import {

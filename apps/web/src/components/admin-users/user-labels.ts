@@ -1,5 +1,5 @@
 import type { AdminUserDto } from '#/api/types.gen'
-import { DAY_MS } from '#/lib/durations'
+import { DAY_MS } from '@capi/shared/durations'
 
 const parisDay = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' })
 const shortDate = new Intl.DateTimeFormat('fr-FR', {

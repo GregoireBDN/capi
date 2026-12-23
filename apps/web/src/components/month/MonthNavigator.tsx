@@ -14,11 +14,11 @@ import {
   formatMonth,
   formatShortMonth,
   shiftMonth,
-} from '#/lib/calendar'
+} from '@capi/shared/calendar'
 import { useInShell, usePageMonthSlot } from '#/components/app-shell'
 import { closedMonthsQuery } from './closed-months'
 import { useModuleQuery } from '#/lib/modules'
-import { monthState } from '#/lib/month-state'
+import { monthState } from '@capi/shared/month-state'
 import { coverageQuery } from './coverage'
 import { isMonthKey } from './month-keys'
 import { MonthPickerPanel } from './MonthPicker'

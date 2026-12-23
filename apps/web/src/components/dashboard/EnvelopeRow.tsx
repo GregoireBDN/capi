@@ -1,9 +1,8 @@
 import { CategoryIcon, cn, Meter } from '@capi/ui'
 import { maskAmount } from '@capi/ui/lib/discreet'
 import type { EnvelopeDto } from '#/api/types.gen'
-import { formatBudgetAmount } from '#/components/budget'
+import { formatBudgetAmount, formatWholeEuros } from '@capi/shared/money'
 import { LeftAmount, OverPill } from '#/components/vivid-row'
-import { formatWholeEuros } from '#/lib/money'
 
 /** What a row shows of a budget: all the phone keeps of it offline (#1295). */
 type EnvelopeLine = Pick<

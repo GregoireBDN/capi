@@ -11,7 +11,7 @@ import {
   envelopeErrorMessage,
 } from '#/components/envelopes'
 import { HalfFormSheet } from '#/components/sheets'
-import { formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 import { CUSHION_MONTHS, cushionTarget } from './format'
 import { afterReservesChanged, setReservesCushion } from './queries'

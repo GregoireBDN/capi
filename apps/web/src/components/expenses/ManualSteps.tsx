@@ -10,8 +10,8 @@ import {
   displayLabel,
   KIND_LABELS,
   TRANSACTION_KINDS,
-} from '#/components/shared'
-import { formatCalendarDate } from '#/lib/money'
+} from '@capi/shared/transaction-labels'
+import { formatCalendarDate } from '@capi/shared/money'
 import type { manualAccounts, manualShare } from './manual-checks'
 import type { useManualFields, useManualFlow } from './manual-editor-state'
 import type { useManualLists } from './manual-lists'

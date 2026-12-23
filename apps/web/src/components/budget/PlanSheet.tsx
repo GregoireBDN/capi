@@ -18,13 +18,17 @@ import {
 } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { CategoryDto } from '#/api/types.gen'
-import { targetError } from '#/components/amount'
+import { targetError } from '@capi/shared/amounts'
 import { CategoryPicker } from '#/components/categories'
 import { AmountStepper } from '#/components/envelopes'
 import { MonthPickerPanel } from '#/components/month'
 import { HalfFormSheet, SheetScroll } from '#/components/sheets'
 import type { HalfSheetPage } from '#/components/sheets'
-import { currentMonth, formatShortMonth, shiftMonth } from '#/lib/calendar'
+import {
+  currentMonth,
+  formatShortMonth,
+  shiftMonth,
+} from '@capi/shared/calendar'
 import { ROUTES } from '#/lib/routes'
 import { usePlanDraft, usePlanMutations } from './plan-form'
 import type { Plan, PlanCategory, PlanDraft, PlanPage } from './plan-form'

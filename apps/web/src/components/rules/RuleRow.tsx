@@ -5,7 +5,7 @@ import type {
   CategorizationRuleDto,
   CategoryDto,
 } from '#/api/types.gen'
-import { plural } from '#/lib/plural'
+import { plural } from '@capi/shared/plural'
 import { describeConditions, MATCH_TYPE_LABELS } from './describe'
 
 interface RuleRowProps {

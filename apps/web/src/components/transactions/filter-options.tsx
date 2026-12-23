@@ -26,10 +26,10 @@ import type {
   TransactionSort,
 } from '#/api/types.gen'
 import {
-  ACCOUNT_TYPE_ICONS,
   KIND_GROUP_LABELS,
   TRANSACTION_KINDS,
-} from '#/components/shared'
+} from '@capi/shared/transaction-labels'
+import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
 import { KIND_TILES } from '#/components/categories'
 import { SORT_LABELS, SORTS, UNCATEGORIZED } from './search'
 

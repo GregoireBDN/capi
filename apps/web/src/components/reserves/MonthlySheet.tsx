@@ -16,7 +16,7 @@ import {
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { ReserveDto, ReservesDto } from '#/api/types.gen'
-import { centsToInput, parseEurosToCents } from '#/components/amount'
+import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import {
   AmountStepper,
   EnvelopeAvatar,
@@ -25,7 +25,7 @@ import {
 } from '#/components/envelopes'
 import { saveTarget } from '#/components/savings'
 import { HalfFormSheet } from '#/components/sheets'
-import { formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 import {
   afterReservesChanged,

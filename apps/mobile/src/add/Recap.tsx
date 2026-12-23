@@ -1,5 +1,6 @@
 import { View } from 'react-native'
-import { exactEuros, typedCents } from '#/lib/money'
+import { typedCents } from '@capi/shared/amounts'
+import { formatCents } from '@capi/shared/money'
 import { categoryIcon } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
 import type { CategoryDto } from '#/api/types.gen'
@@ -19,7 +20,7 @@ export function Recap({
   return (
     <View style={{ alignItems: 'center', gap: 6, paddingBottom: 6 }}>
       <T size={34} weight={700} tabular>
-        {exactEuros(-(typedCents(draft.amount) ?? 0))}
+        {formatCents(-(typedCents(draft.amount) ?? 0))}
       </T>
       {category && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

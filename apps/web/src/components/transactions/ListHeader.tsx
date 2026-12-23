@@ -1,7 +1,7 @@
 import { Button, Checkbox } from '@capi/ui'
 import { CheckIcon } from 'lucide-react'
 import type { TransactionSort } from '#/api/types.gen'
-import { plural } from '#/lib/plural'
+import { plural } from '@capi/shared/plural'
 import { SortSelect } from './SortSelect'
 
 interface ListHeaderProps {

@@ -11,7 +11,7 @@ import type { AccountDto, AccountType } from '#/api/types.gen'
 import type { AccountOrigin } from '#/components/account-core'
 import { useRegisterPageAction } from '#/components/app-shell'
 import { CryptoSourceFields } from '#/components/crypto'
-import { todayInParis } from '#/components/dates'
+import { currentDay } from '@capi/shared/calendar'
 import { HalfFormSheet } from '#/components/sheets'
 import type { HalfSheetPage } from '#/components/sheets'
 import { ArchiveAccountPage, AccountTypePage } from './account-editor-pages'
@@ -51,7 +51,7 @@ function useAccountForm({
   account: AccountDto | undefined
   defaultType: AccountType
 }) {
-  const today = todayInParis()
+  const today = currentDay()
   const [values, setValues] = useState<FormValues>(() =>
     initialValues(account, defaultType, today),
   )
@@ -61,7 +61,7 @@ function useAccountForm({
 
   useEffect(() => {
     if (!open) return
-    setValues(initialValues(account, defaultType, todayInParis()))
+    setValues(initialValues(account, defaultType, currentDay()))
     setNameTouched(false)
     setSubmitted(false)
     setKeyError(undefined)

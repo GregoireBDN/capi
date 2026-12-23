@@ -11,7 +11,7 @@ import type {
   DashboardWidgetDto,
 } from '#/api/types.gen'
 import { AccountTypeBadge } from '#/components/transactions'
-import { formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 import {
   ElementCard,

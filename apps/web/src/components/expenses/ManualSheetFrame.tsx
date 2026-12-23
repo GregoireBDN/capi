@@ -3,7 +3,7 @@ import type { ReactNode, RefObject } from 'react'
 import type { TransactionDto } from '#/api/types.gen'
 import { ReceiptViewer } from '#/components/documents'
 import { StepFrame } from '#/components/sheets'
-import { formatCalendarDate, formatCents } from '#/lib/money'
+import { formatCalendarDate, formatCents } from '@capi/shared/money'
 
 /** A yes/no dialog of the editor: shown while `open`. */
 type ConfirmProps = {

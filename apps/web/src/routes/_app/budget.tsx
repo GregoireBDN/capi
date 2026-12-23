@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useCallback } from 'react'
 import { z } from 'zod'
 import { BudgetPage } from '#/components/budget/BudgetPage'
-import { isMonth } from '#/lib/calendar'
+import { isMonth } from '@capi/shared/calendar'
 
 /** `?month=YYYY-MM` (absent = current month); invalid values are dropped. */
 const searchSchema = z.object({

@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { View } from 'react-native'
-import { monthEnd } from '#/lib/days'
-import { signedWholeEuros, wholeEuros } from '#/lib/money'
+import { formatShortMonth } from '@capi/shared/calendar'
+import { formatSignedWholeEuros, formatWholeEuros } from '@capi/shared/money'
 import { historyQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import type {
@@ -31,7 +31,9 @@ function pointsOf(
         : mine.length > 0
           ? mine.reduce((sum, a) => sum + a.balanceCents, 0)
           : null
-    return cents === null ? [] : [{ cents, label: monthEnd(month.month) }]
+    return cents === null
+      ? []
+      : [{ cents, label: `Fin ${formatShortMonth(month.month)}` }]
   })
   const now =
     accountIds === null
@@ -60,7 +62,7 @@ export function NetWorthSection({
     <View style={{ gap: 8 }}>
       <SectionTitle>Patrimoine</SectionTitle>
       <BigFigure
-        value={wholeEuros(shown.cents)}
+        value={formatWholeEuros(shown.cents)}
         aside={
           <View style={{ alignItems: 'flex-end' }}>
             {points.length > 1 && (
@@ -69,7 +71,7 @@ export function NetWorthSection({
                 tabular
                 color={gain >= 0 ? theme.good : theme.bad}
               >
-                {signedWholeEuros(gain)}
+                {formatSignedWholeEuros(gain)}
               </T>
             )}
             <T size={16.5} weight={500} color={theme.muted}>

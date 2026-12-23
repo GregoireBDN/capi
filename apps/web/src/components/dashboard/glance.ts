@@ -34,6 +34,13 @@ export function isStale(dataUntil: string | null, today: string): boolean {
  */
 export type Todo =
   | { kind: 'import'; dataUntil: string | null; ageDays: number | null }
+  | {
+      kind: 'bank_consent'
+      id: string
+      name: string
+      endsOn: string
+      ended: boolean
+    }
   | { kind: 'close'; month: string; missing: number }
   | { kind: 'budget'; month: string }
   | { kind: 'review'; count: number }

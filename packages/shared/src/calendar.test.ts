@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  currentDay,
   currentMonth,
   formatDay,
   formatMonth,
@@ -16,6 +17,12 @@ describe('calendar', () => {
     expect(currentMonth(new Date('2026-03-31T22:30:00Z'))).toBe('2026-04')
     expect(currentMonth(new Date('2026-03-31T21:30:00Z'))).toBe('2026-03')
     expect(currentMonth(new Date('2026-12-31T23:00:00Z'))).toBe('2027-01')
+  })
+
+  it('reads today in Europe/Paris, not in UTC', () => {
+    expect(currentDay(new Date('2026-06-30T22:30:00Z'))).toBe('2026-07-01')
+    expect(currentDay(new Date('2026-12-31T22:30:00Z'))).toBe('2026-12-31')
+    expect(currentDay(new Date('2026-12-31T23:30:00Z'))).toBe('2027-01-01')
   })
 
   it('moves across years', () => {

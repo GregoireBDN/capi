@@ -19,7 +19,7 @@ import type {
 import { ROUTES } from '#/lib/routes'
 import { CategoryField } from '#/components/categories'
 import { formatDate } from './format'
-import { monthOf } from '#/lib/calendar'
+import { monthOf } from '@capi/shared/calendar'
 
 /** The four kinds of lines of a preview (#433), each with its colours. */
 export type LineKind = 'invalid' | 'conflict' | 'new' | 'duplicate'

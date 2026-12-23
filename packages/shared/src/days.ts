@@ -1,19 +1,10 @@
-import { APP_TIME_ZONE } from '#/lib/calendar'
-import { DAY_MS } from '#/lib/durations'
+import { DAY_MS } from './durations'
 
-const parisDay = new Intl.DateTimeFormat('en-CA', {
-  timeZone: APP_TIME_ZONE,
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-})
-
-/** Today's calendar day in Europe/Paris (`YYYY-MM-DD`). */
-export function todayInParis(now: Date = new Date()): string {
-  const parts = parisDay.formatToParts(now)
-  const part = (type: string) => parts.find((p) => p.type === type)!.value
-  return `${part('year')}-${part('month')}-${part('day')}`
-}
+/**
+ * Calendar days (`YYYY-MM-DD`): moving and counting them, always in UTC so no
+ * time zone or clock change can shift one. Today is `currentDay()` and the
+ * names shown are in `calendar.ts`.
+ */
 
 /** `YYYY-MM-DD` naming a day that exists, or null. */
 function calendarDate(year: number, month: number, day: number): string | null {
@@ -37,9 +28,27 @@ export function parseFrenchDate(text: string): string | null {
   return calendarDate(Number(match[3]), Number(match[2]), Number(match[1]))
 }
 
-const utcMidnight = (date: string) => {
+/** The instant a calendar day is formatted at (`timeZone: 'UTC'`). */
+export function utcMidnight(date: string): number {
   const [year, month, day] = date.split('-').map(Number)
   return Date.UTC(year, month - 1, day)
+}
+
+/** `date` moved by `days` calendar days. */
+export function addDays(date: string, days: number): string {
+  return new Date(utcMidnight(date) + days * DAY_MS).toISOString().slice(0, 10)
+}
+
+/** `date` + `months`, the day clamped to the month length (Jan 31 → Feb 28). */
+export function addMonths(date: string, months: number): string {
+  const [year, month, day] = date.split('-').map(Number)
+  const index = year * 12 + (month - 1) + months
+  const nextYear = Math.floor(index / 12)
+  const nextMonth = index % 12
+  const length = new Date(Date.UTC(nextYear, nextMonth + 1, 0)).getUTCDate()
+  return new Date(Date.UTC(nextYear, nextMonth, Math.min(day, length)))
+    .toISOString()
+    .slice(0, 10)
 }
 
 /** Whole days from `from` to `to`. */
@@ -61,10 +70,7 @@ export function isOutOfDate(dataUntil: string | null, today: string): boolean {
   return dataUntil === null || dataUntil < previousMonthEnd(today)
 }
 
-/** `YYYY-MM-DD` one calendar day before `day`, without time zones. */
+/** The calendar day before `day`. */
 export function previousDay(day: string): string {
-  const [year, month, date] = day.split('-').map(Number)
-  return new Date(Date.UTC(year, month - 1, date - 1))
-    .toISOString()
-    .slice(0, 10)
+  return addDays(day, -1)
 }

@@ -5,8 +5,7 @@
  * instant is shown as its day in Europe/Paris.
  */
 
-import { shiftMonth } from './calendar'
-import { monthOf } from '#/lib/calendar'
+import { monthOf, shiftMonth } from './calendar'
 import { formatShortDay } from './period'
 
 export type MonthState =

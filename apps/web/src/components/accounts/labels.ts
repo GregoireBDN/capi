@@ -1,6 +1,6 @@
 import type { AccountDto, AccountType } from '#/api/types.gen'
 import { ACCOUNT_TYPE_LABELS } from '#/components/shared'
-import { formatCalendarDate } from '#/lib/money'
+import { formatCalendarDate } from '@capi/shared/money'
 import { useAccountTypeShown } from '#/lib/modules'
 
 /**

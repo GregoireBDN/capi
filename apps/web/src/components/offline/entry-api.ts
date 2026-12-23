@@ -4,7 +4,7 @@ import {
   transactionsControllerRemoveManual,
 } from '#/api'
 import { updateManualExpense } from '#/components/transactions'
-import { SECOND_MS } from '#/lib/durations'
+import { SECOND_MS } from '@capi/shared/durations'
 import type { EntryApi } from '#/lib/offline/send'
 import { unwrap } from '#/lib/queries'
 

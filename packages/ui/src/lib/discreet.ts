@@ -1,13 +1,21 @@
+import {
+  applyDiscreet,
+  isDiscreet,
+  subscribeDiscreet,
+} from '@capi/shared/discreet'
 import { useSyncExternalStore } from 'react'
+
+export { HIDDEN_AMOUNT, isDiscreet, maskAmount } from '@capi/shared/discreet'
 
 /**
  * « Mode discret » (#888): one eye that hides every amount on screen, for
  * opening Capi in public or showing it to someone.
  *
  * Remembered on this device only (`localStorage`), never sent to the server;
- * off by default. Every money formatter (`apps/web/src/lib/money.ts`, the
- * charts' `chart/format.ts`, a few local ones) prints `HIDDEN_AMOUNT` instead,
- * always the same length so it tells nothing.
+ * off by default. Every money formatter (`@capi/shared/money`, the charts'
+ * `chart/format.ts`, a few local ones) prints `HIDDEN_AMOUNT` instead, always
+ * the same length so it tells nothing. Whether it is on lives in
+ * `@capi/shared/discreet`, which the formatters read.
  *
  * Before hydration the inline script `DISCREET_INIT_SCRIPT` (web) marks
  * `<html data-discreet>`, and the shell stays invisible until the app has
@@ -18,23 +26,6 @@ import { useSyncExternalStore } from 'react'
 
 /** The `localStorage` key, also read by the web's inline script. */
 export const DISCREET_STORAGE_KEY = 'capi.discreet'
-
-/**
- * What an amount reads while the mode is on: a round pill under a real blur
- * in a translucent grey (« Brume douce », the owner's choice 2026-12-11,
- * after blurred figures looked square), always the same length, without « € ». U+E000 is drawn by
- * the picture font of `globals.css` (`fonts/capi-hidden-amount.woff2`,
- * `scripts/hidden-amount-font.py`); a screen reader says nothing for it.
- */
-export const HIDDEN_AMOUNT = '\uE000'
-
-let discreet = false
-const listeners = new Set<() => void>()
-
-/** Whether amounts are hidden right now. */
-export function isDiscreet(): boolean {
-  return discreet
-}
 
 function mark(on: boolean) {
   if (typeof document === 'undefined') return
@@ -54,9 +45,7 @@ export function setDiscreet(on: boolean): void {
 
 function apply(on: boolean) {
   mark(on)
-  if (on === discreet) return
-  discreet = on
-  for (const listener of listeners) listener()
+  applyDiscreet(on)
 }
 
 /** Reads the device's choice once the app runs in the browser. */
@@ -70,17 +59,7 @@ export function loadDiscreet(): void {
   apply(on)
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-  return () => listeners.delete(listener)
-}
-
 /** The mode, re-rendering on change; always off on the server. */
 export function useDiscreet(): boolean {
-  return useSyncExternalStore(subscribe, isDiscreet, () => false)
-}
-
-/** `text` while the mode is off, `HIDDEN_AMOUNT` while it is on. */
-export function maskAmount(text: string): string {
-  return discreet ? HIDDEN_AMOUNT : text
+  return useSyncExternalStore(subscribeDiscreet, isDiscreet, () => false)
 }

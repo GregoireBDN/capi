@@ -2,7 +2,8 @@ import { ChevronLeft, ChevronRight } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { haptic } from '#/lib/haptics'
-import { monthName, monthsOf, shiftMonth, yearOf } from '#/lib/months'
+import { formatMonth, shiftMonth } from '@capi/shared/calendar'
+import { monthsOf, yearOf } from '#/lib/months'
 import { Button } from './Button'
 import { Press } from './Press'
 import { RoundKey } from './RoundKey'
@@ -36,7 +37,7 @@ export function MonthBar({
       />
       <Press
         sink={0.97}
-        accessibilityLabel={`${monthName(month)}, choisir un mois`}
+        accessibilityLabel={`${formatMonth(month)}, choisir un mois`}
         onPress={onOpen}
         style={{
           flex: 1,
@@ -52,7 +53,7 @@ export function MonthBar({
           adjustsFontSizeToFit
           maxFontSizeMultiplier={TIGHT_TEXT}
         >
-          {monthName(month)}
+          {formatMonth(month)}
         </T>
       </Press>
       <RoundKey
@@ -127,7 +128,7 @@ export function MonthPicker({
       <YearCalendar
         months={monthsOf(year).map((own) => ({
           month: own,
-          label: monthName(own),
+          label: formatMonth(own),
           empty: own > max || (own <= current && !withData.has(own)),
           current: own === current,
           chosen: own === month,

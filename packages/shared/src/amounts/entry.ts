@@ -29,7 +29,7 @@ export type AmountKey =
 const TYPED = /^(\d*)(?:,(\d{0,2}))?$/
 
 /** Cents of an amount as typed, or null when it is not one. */
-function typedCents(amount: string): number | null {
+export function typedCents(amount: string): number | null {
   const match = TYPED.exec(amount)
   if (!match) return null
   const euros = Number(match[1] || '0')
