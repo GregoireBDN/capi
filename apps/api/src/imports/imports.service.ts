@@ -5,10 +5,9 @@ import {
   NotFoundException,
   Optional,
 } from '@nestjs/common'
-import { and, desc, eq, getTableColumns, isNull, lt } from 'drizzle-orm'
-import { createHash } from 'node:crypto'
+import { desc, eq, getTableColumns } from 'drizzle-orm'
+import { createHash, randomUUID } from 'node:crypto'
 import { currentDedupeKey } from '#/common/encryption/user-text'
-import { isImportedAccount } from '#/accounts'
 import { AfterImportHooks } from '#/common/hooks/after-import'
 import { CategorizationRulesService } from '#/categories'
 import { DatabaseService } from '#/database/database.service'
@@ -33,7 +32,12 @@ import { restoreAbsorbedManual } from '#/imports/undo/import-undo'
 import { deletePaymentsOfShares } from '#/owed'
 import { SharedBudgetsService } from '#/shared-budgets'
 import { linkMatchingTransfers } from '#/transactions'
-import { buildPreview, periodOf } from '#/imports/preview/build-preview'
+import {
+  buildPreview,
+  type ImportPeriod,
+  periodOf,
+  toParsedRow,
+} from '#/imports/preview/build-preview'
 import type {
   ImportPreviewData,
   PreviewRow,
@@ -55,6 +59,9 @@ import {
   rowsForCommit,
   settleManualExpenses,
 } from './commit-writes'
+import { advanceFeed, rewindFeed } from './connections/connection-feed'
+import type { ConnectionRead } from './connections/connection-imports'
+import { accountForImport } from './importable-account'
 import { identifyStatements } from './identify-statements'
 import {
   accountName,
@@ -64,6 +71,7 @@ import {
   toSummary,
   type Tx,
 } from './import-detail'
+import { discardConnectionPreviews, storePending } from './pending-imports'
 import { transactionValues } from './transaction-values'
 import {
   BANK_READERS,
@@ -71,11 +79,6 @@ import {
   parseWith,
   readerFor,
 } from './upload-reading'
-
-/** Pending previews older than this are discarded when the next one is made. */
-export const PENDING_PREVIEW_TTL_MS = 24 * 60 * 60 * 1000
-
-const FILE_NAME_MAX = 255
 
 export interface PreviewImportInput {
   accountId: string
@@ -87,6 +90,13 @@ export interface PreviewImportInput {
   buffer: Buffer
   /** A statement PDF of several accounts: the one to read (#793). */
   statement?: number
+}
+
+/** The lines of an import and the days they cover. */
+interface ImportLines {
+  rows: ParsedRow[]
+  issues: ParseIssue[]
+  period: ImportPeriod
 }
 
 const { preview: _preview, ...importColumns } = getTableColumns(importsTable)
@@ -120,7 +130,7 @@ export class ImportsService {
    * a pending import. No transaction is written.
    */
   async preview(input: PreviewImportInput): Promise<ImportDetailDto> {
-    const account = await this.findAccountForImport(input.accountId)
+    const account = await accountForImport(this.db, input.accountId)
     const { reader, file } = await readerFor(input, this.profilesService)
     const source = reader.format
     const parsed = parseWith(reader, {
@@ -130,14 +140,13 @@ export class ImportsService {
     })
     const profileId = parsed.profileId ?? null
     const fileHash = createHash('sha256').update(input.buffer).digest('hex')
-    const { periodStart, periodEnd } = periodOf(parsed.rows)
+    const period = periodOf(parsed.rows)
 
-    const { preview, counts } = await this.classify(
-      this.db,
-      account.id,
-      parsed.rows,
-      parsed.issues,
-    )
+    const { preview, counts } = await this.classify(this.db, account.id, {
+      rows: parsed.rows,
+      issues: parsed.issues,
+      period,
+    })
     preview.ignoredColumns = parsed.ignoredColumns ?? []
     if (parsed.number) {
       // Learnt by the account on commit; the number itself is dropped here.
@@ -145,34 +154,70 @@ export class ImportsService {
     }
 
     const created = await this.db.transaction(async (tx) => {
-      await this.discardStalePreviews(tx)
       if (profileId) {
         await tx
           .update(importProfilesTable)
           .set({ lastUsedAt: new Date() })
           .where(eq(importProfilesTable.id, profileId))
       }
-      const [row] = await tx
-        .insert(importsTable)
-        .values({
+      return storePending(
+        tx,
+        {
           accountId: account.id,
           source,
           profileId,
-          fileName: cleanFileName(input.fileName),
+          fileName: input.fileName,
           fileHash,
-          periodStart,
-          periodEnd,
-          rowCount: counts.rows,
-          newCount: counts.new,
-          duplicateCount: counts.duplicates,
-          conflictCount: counts.conflicts,
-          issueCount: counts.issues,
-          preview,
-        })
-        .returning()
-      return row
+          ...period,
+        },
+        { preview, counts },
+      )
     })
     return toDetail(this.db, created, account.name)
+  }
+
+  /**
+   * The preview of what a bank connection read (#1313), like a file's; null
+   * when there is nothing to confirm: every row is stored already, and no
+   * expected charge is missing. The days then count as read at once. It
+   * takes the place of the account's last such preview, never confirmed.
+   */
+  async previewConnection(
+    input: ConnectionRead,
+  ): Promise<ImportDetailDto | null> {
+    const account = await accountForImport(this.db, input.accountId)
+    const { rows, issues, days } = input
+    const period = { periodStart: days.from, periodEnd: days.to }
+    return this.db.transaction(async (tx) => {
+      const { preview, counts } = await this.classify(tx, account.id, {
+        rows,
+        issues,
+        period,
+      })
+      await discardConnectionPreviews(tx, account.id)
+      if (
+        counts.duplicates === counts.rows &&
+        counts.issues === 0 &&
+        !preview.missingExpected?.length
+      ) {
+        await advanceFeed(tx, account.id, days.to)
+        return null
+      }
+      const created = await storePending(
+        tx,
+        {
+          accountId: account.id,
+          source: 'bank_connection',
+          profileId: null,
+          fileName: input.bankName,
+          // No file to spot again: each read is its own.
+          fileHash: createHash('sha256').update(randomUUID()).digest('hex'),
+          ...period,
+        },
+        { preview, counts },
+      )
+      return toDetail(tx, created, account.name)
+    })
   }
 
   /**
@@ -225,6 +270,9 @@ export class ImportsService {
         })
         .where(eq(importsTable.id, id))
         .returning()
+      if (record.source === 'bank_connection') {
+        await advanceFeed(tx, record.accountId, record.periodEnd!)
+      }
       return toDetail(tx, committed, await accountName(tx, committed.accountId))
     })
     await this.afterImport?.run()
@@ -343,17 +391,18 @@ export class ImportsService {
       if (restore) issues.push(restore)
       issues.sort((a, b) => a.lineNumber - b.lineNumber)
 
-      const { preview, counts } = await this.classify(
-        tx,
-        record.accountId,
+      // A connection's days are the ones read, whatever is typed (#1313).
+      const { periodStart, periodEnd } =
+        record.source === 'bank_connection' ? record : periodOf(rows)
+      const { preview, counts } = await this.classify(tx, record.accountId, {
         rows,
         issues,
-      )
+        period: { periodStart, periodEnd },
+      })
       preview.ignoredColumns = current.ignoredColumns ?? []
       for (const row of preview.rows) {
         row.fixedFrom = fixedFrom.get(row.lineNumber) ?? null
       }
-      const { periodStart, periodEnd } = periodOf(rows)
       const [updated] = await tx
         .update(importsTable)
         .set({
@@ -380,10 +429,9 @@ export class ImportsService {
   private async classify(
     executor: Executor,
     accountId: string,
-    rows: ParsedRow[],
-    issues: ParseIssue[],
+    { rows, issues, period }: ImportLines,
   ) {
-    const { periodStart, periodEnd } = periodOf(rows)
+    const { periodStart, periodEnd } = period
     const [existing, manual, previousBalanceCents, ruleSet] = await Promise.all(
       [
         periodStart && periodEnd
@@ -402,6 +450,7 @@ export class ImportsService {
       accountId,
       rows,
       issues,
+      period,
       existing,
       previousBalanceCents,
       ruleSet,
@@ -453,7 +502,7 @@ export class ImportsService {
   async remove(id: string): Promise<DeleteImportResultDto> {
     const result = await this.db.transaction(async (tx) => {
       const [record] = await tx
-        .select({ id: importsTable.id, committedAt: importsTable.committedAt })
+        .select(importColumns)
         .from(importsTable)
         .where(eq(importsTable.id, id))
         .for('update')
@@ -477,6 +526,9 @@ export class ImportsService {
         .where(eq(transactionsTable.importId, id))
         .returning({ id: transactionsTable.id })
       await tx.delete(importsTable).where(eq(importsTable.id, id))
+      if (record.committedAt && record.source === 'bank_connection') {
+        await rewindFeed(tx, record.accountId, record.periodStart!)
+      }
       return {
         id,
         result: record.committedAt
@@ -489,28 +541,6 @@ export class ImportsService {
     // Removed transactions may end or shorten recurring series.
     if (result.result === 'undone') this.recurringService?.detectInBackground()
     return result
-  }
-
-  // --- Helpers --------------------------------------------------------------
-
-  private async findAccountForImport(accountId: string) {
-    const [account] = await this.db
-      .select()
-      .from(accountsTable)
-      .where(eq(accountsTable.id, accountId))
-      .limit(1)
-    if (!account) {
-      throw new BadRequestException('accountId does not match any account')
-    }
-    if (!isImportedAccount(account)) {
-      throw new BadRequestException(
-        'Bank exports can only be imported into a checking or savings account fed by imports (not « Solde seul »)',
-      )
-    }
-    if (account.archivedAt) {
-      throw new BadRequestException('Cannot import into an archived account')
-    }
-    return account
   }
 
   /**
@@ -532,37 +562,4 @@ export class ImportsService {
     }
     return identifyStatements(this.db, pages)
   }
-
-  /** Lazy clean-up: pending previews nobody committed within the TTL. */
-  private async discardStalePreviews(executor: Executor): Promise<void> {
-    await executor
-      .delete(importsTable)
-      .where(
-        and(
-          isNull(importsTable.committedAt),
-          lt(
-            importsTable.createdAt,
-            new Date(Date.now() - PENDING_PREVIEW_TTL_MS),
-          ),
-        ),
-      )
-  }
-}
-
-/** A preview row back to the parsed row it was built from. */
-function toParsedRow(row: PreviewRow): ParsedRow {
-  return {
-    lineNumber: row.lineNumber,
-    bookingDate: row.bookingDate,
-    valueDate: row.valueDate,
-    amountCents: row.amountCents,
-    balanceAfterCents: row.balanceAfterCents,
-    rawLabel: row.rawLabel,
-  }
-}
-
-/** Base name only (browsers may send a path), bounded to the column size. */
-function cleanFileName(fileName: string): string {
-  const base = fileName.split(/[\\/]/).pop()?.trim() ?? ''
-  return (base === '' ? 'upload.csv' : base).slice(0, FILE_NAME_MAX)
 }

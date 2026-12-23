@@ -1,5 +1,11 @@
 import type { DatabaseService } from '#/database/database.service'
-import type { BankConnector, ConnectedAccount } from '../bank-connector'
+import type {
+  BankConnector,
+  BankOperation,
+  ConnectedAccount,
+  DayRange,
+  OperationsRead,
+} from '../bank-connector'
 import { BankConsents } from '../bank-consents'
 import { BankProviders } from '../bank-providers'
 
@@ -9,6 +15,11 @@ export class FakeBank implements BankConnector {
   asked: { state: string; redirectUrl: string; validUntil: Date } | null = null
   /** What the bank opens at the next consent. */
   accounts: ConnectedAccount[] = [connectedAccount()]
+  /** What the bank account holds, whatever the days. */
+  operations: BankOperation[] = []
+  unreadable: OperationsRead['unreadable'] = {}
+  /** The days last asked for. */
+  read: DayRange | null = null
   /** Consents ended, in order. */
   ended: string[] = []
   /** Thrown by the next calls when set. */
@@ -37,8 +48,15 @@ export class FakeBank implements BankConnector {
     })
   }
 
-  readOperations() {
-    return this.answer({ operations: [], pending: 0, unreadable: {} })
+  readOperations(_account: string, days: DayRange): Promise<OperationsRead> {
+    this.read = days
+    return this.answer({
+      operations: this.operations.filter(
+        ({ bookingDate }) => bookingDate >= days.from && bookingDate <= days.to,
+      ),
+      pending: 0,
+      unreadable: this.unreadable,
+    })
   }
 
   async endConsent(consent: string) {

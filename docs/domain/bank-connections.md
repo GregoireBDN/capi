@@ -4,7 +4,7 @@ A bank account read through a provider instead of a file ([ADR 0014](../adr/0014
 
 ## In short
 
-- **Built**: the `BankConnector` port, its contract spec and the Enable Banking adapter (#1310), a trial command (`bank:try`, [runbook](../runbooks/bank-connection-trial.md)), and the connections kept in Capi (#1312). **Not yet**: reading operations into an import (#1313), the screens (#1314).
+- **Built**: the `BankConnector` port, its contract spec and the Enable Banking adapter (#1310), a trial command (`bank:try`, [runbook](../runbooks/bank-connection-trial.md)), the connections kept in Capi (#1312) and reading an account into an import to confirm (#1313). **Not yet**: the screens (#1314).
 - Capi never sees a bank password: the user signs in on the bank's page. The provider's references are secrets, encrypted (`encryptedText`), never returned, logged or exported.
 - **Off without a provider's key.** Enable Banking serves the one account named by `ENABLE_BANKING_USER_EMAIL`: its free use is for one's own accounts. To everyone else it does not exist (`available: false`, 404).
 - **An account has one feed**, whatever the provider (`bank_connection_accounts_one_feed`).
@@ -23,6 +23,27 @@ Session only, never an access token.
 ## Feeds
 
 `PUT /api/bank-connections/:id/accounts/:connectedAccountId` with an `accountId`, or null for none. The account must take imports (checking or savings, not « Solde seul », not archived) and be in euros. It is taken from the connection that fed it, with `last_read_on`, in one transaction. No transaction names its connection, so moving or ending one leaves them as they are. An account deleted or turned « Solde seul » is fed no more (triggers).
+
+## Bringing an account up to date (#1313)
+
+`POST /api/bank-connections/:id/accounts/:connectedAccountId/sync`, session only. A read is an import (`source = 'bank_connection'`) whose rows come from the connector: same dedupe, reconciliation, rules, preview, commit and undo ([imports](imports.md)). It answers with a `state`:
+
+- `to_confirm`, with the pending import. It replaces the account's last read never confirmed. What could not be read is in its `issues`, to type like a file's unreadable line.
+- `up_to_date`: the account has every operation already, and no expected charge is missing. No import is made.
+- `consent_ended`: nothing was read, the consent must be renewed. The connection is kept as `ended`.
+- A provider that refuses or does not answer: 502 or 503, nothing changed.
+
+**Which days.** Whole days up to yesterday (Europe/Paris), from 7 days before `last_read_on`: an operation can be booked days after it was made. A feed that never read starts 7 days before the last day the account's imports cover, never later than the day they were imported (a file may hold a debit booked ahead); an account without imports gets 90 days.
+
+**`last_read_on`** moves when the import is confirmed, or at once when there is nothing to confirm, so an abandoned preview loses nothing. Undoing a read moves it back before the first day of that read: those days are read again. An import's period is the days read, not its rows' (`imports_connection_days`). The pages that compare months count `last_read_on` as known days (`coverage/`), quiet ones included.
+
+**Limits.**
+
+- Days a CSV brought come back as probable duplicates, left out unless the user says otherwise. They show again at each read until the 7 days have passed them.
+- No running balance comes with the operations, so the continuity check says nothing on them. The account's balance is the last known one plus what follows; importing a statement from time to time checks it. The provider's own balance is not read: which day and which operations it counts is not documented, and was not tried on CIC.
+- An operation whose date or label the bank changes between two reads comes back as new or as a probable duplicate. In the preview, never silently.
+
+In code: `BankSyncService` reads and hands over to `ConnectionImports` (`imports/connections/`), which the imports module fills when it starts, so the connections never import the import service.
 
 ## Changing provider
 
