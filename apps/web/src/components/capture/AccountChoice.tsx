@@ -19,7 +19,7 @@ export function cardAccounts(accounts: readonly AccountDto[]): AccountDto[] {
 /**
  * Which account a card pays from (#1018), one tap: a pill per open
  * account, its type's icon and its name, the chosen one filled; one row
- * that scrolls sideways when they do not fit (`wrap` lets them wrap).
+ * that scrolls sideways when they do not fit.
  */
 export function AccountChoice({
   label,
@@ -27,7 +27,6 @@ export function AccountChoice({
   value,
   onChange,
   disabled = false,
-  wrap = false,
 }: {
   /** Accessible name of the group (« Compte de la carte Visa »). */
   label: string
@@ -35,18 +34,12 @@ export function AccountChoice({
   value: string | null
   onChange: (accountId: string) => void
   disabled?: boolean
-  wrap?: boolean
 }) {
   return (
     <div
       role="radiogroup"
       aria-label={label}
-      className={cn(
-        'flex gap-2',
-        wrap
-          ? 'flex-wrap'
-          : '-mx-4 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
-      )}
+      className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {accounts.map((account) => {
         const { icon: Icon, color } = ACCOUNT_TYPE_ICONS[account.type]

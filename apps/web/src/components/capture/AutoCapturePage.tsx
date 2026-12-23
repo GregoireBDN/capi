@@ -1,31 +1,25 @@
-import { Button, IconDisc, ItemRow } from '@capi/ui'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { IconDisc, ItemRow } from '@capi/ui'
+import { useQuery } from '@tanstack/react-query'
 import {
   CreditCardIcon,
   ImageIcon,
   KeyRoundIcon,
   MicIcon,
   SmartphoneNfcIcon,
-  Trash2Icon,
   ZapIcon,
   ZapOffIcon,
 } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
-import type { AccountDto, CaptureCardDto } from '#/api/types.gen'
-import { ConnectSheet, StepDialog } from '#/components/access'
+import type { CaptureCardDto } from '#/api/types.gen'
+import { ConnectSheet } from '#/components/access'
 import { accessTokensQuery } from '#/components/access-tokens'
 import { PageHeader } from '#/components/app-shell'
 import { SectionTitle } from '#/components/shared'
 import { useAuth } from '#/lib/auth-context'
 import { accountsQuery } from '#/lib/queries'
-import { AccountChoice, cardAccounts } from './AccountChoice'
-import {
-  captureCardsQuery,
-  forgetCard,
-  moveCard,
-  refreshAfterCapture,
-} from './queries'
+import { cardAccounts } from './AccountChoice'
+import { CardSheet } from './CardSheet'
+import { captureCardsQuery } from './queries'
 import { ApplePaySheet, ImageSheet, SiriSheet } from './ShortcutSheets'
 
 type Opened = 'apple_pay' | 'siri' | 'image' | null
@@ -185,82 +179,5 @@ function InstallRow({
         onClick={onClick}
       />
     </li>
-  )
-}
-
-/**
- * A card the shortcut named: the account it pays from, one tap to move it
- * (its lines still « à confirmer » follow), or forget it (its next payment
- * asks again).
- */
-function CardSheet({
-  card,
-  accounts,
-  onClose,
-}: {
-  card: CaptureCardDto | null
-  accounts: readonly AccountDto[]
-  onClose: () => void
-}) {
-  const queryClient = useQueryClient()
-  const move = useMutation({
-    mutationFn: ({ id, accountId }: { id: string; accountId: string }) =>
-      moveCard(id, accountId),
-    onSuccess: async () => {
-      onClose()
-      await refreshAfterCapture(queryClient)
-      toast.success('Carte déplacée')
-    },
-    onError: () => toast.error('Impossible de déplacer cette carte.'),
-  })
-  const forget = useMutation({
-    mutationFn: (id: string) => forgetCard(id),
-    onSuccess: async () => {
-      onClose()
-      await refreshAfterCapture(queryClient)
-      toast.success('Carte oubliée')
-    },
-    onError: () => toast.error('Impossible d’oublier cette carte.'),
-  })
-  const busy = move.isPending || forget.isPending
-  return (
-    <StepDialog
-      open={card !== null}
-      onOpenChange={(next) => {
-        if (!next) onClose()
-      }}
-      label={card?.name ?? 'Carte'}
-      description="Le compte de cette carte."
-      title={card?.name ?? ''}
-      action={
-        card && (
-          <Button
-            type="button"
-            variant="danger"
-            ghost
-            className="min-h-11 flex-1"
-            iconStart={<Trash2Icon />}
-            disabled={busy}
-            onClick={() => forget.mutate(card.id)}
-          >
-            Oublier la carte
-          </Button>
-        )
-      }
-    >
-      {card && (
-        <AccountChoice
-          label={`Compte de la carte ${card.name}`}
-          accounts={accounts}
-          value={card.accountId}
-          disabled={busy}
-          wrap
-          onChange={(accountId) => {
-            if (accountId !== card.accountId)
-              move.mutate({ id: card.id, accountId })
-          }}
-        />
-      )}
-    </StepDialog>
   )
 }
