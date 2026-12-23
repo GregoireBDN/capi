@@ -20,3 +20,4 @@ Each ADR states its **status** (Proposed, Accepted, Superseded by NNNN), the **c
 | [0012](0012-sign-in-with-google.md)              | Signing in with Google, then Face ID or the password               | Accepted |
 | [0013](0013-modules.md)                          | Modules: a core everyone has, modules each user switches on        | Accepted |
 | [0014](0014-bank-connections.md)                 | Bank connections: one connector port, the provider swappable       | Proposed |
+| [0015](0015-expo-app.md)                         | The phone app redone with Expo, on the unchanged API               | Accepted |

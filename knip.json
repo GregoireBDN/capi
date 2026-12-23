@@ -28,6 +28,9 @@
       "drizzle": false,
       "ignoreDependencies": ["pino-pretty"]
     },
+    "apps/mobile": {
+      "ignoreDependencies": ["expo-system-ui", "expo-updates"]
+    },
     "apps/web": {
       "entry": [
         "src/sw/worker/service-worker.ts",

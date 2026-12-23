@@ -134,6 +134,7 @@ pnpm + Turborepo:
 - `apps/web` — React 19 + TanStack Start (SSR), port 3000
 - `apps/ui-docs` — Storybook v9 for `@capi/ui`, port 6006
 - `apps/mcp` — `@capi/mcp`, local MCP server (stdio)
+- `apps/mobile` — `@capi/mobile`, the Expo phone app being built ([ADR 0015](docs/adr/0015-expo-app.md)); the API and the web app stay. Conventions: [`docs/domain/mobile-app.md`](docs/domain/mobile-app.md)
 - `packages/shared` (`@capi/shared`, Zod schemas), `packages/ui` (`@capi/ui`, Radix + Tailwind components), `packages/config-typescript`
 
 ## Commands
@@ -153,7 +154,7 @@ cd apps/api && pnpm vitest run src/auth/auth.service.spec.ts   # one test (same 
 
 ## Typed API client
 
-The web app talks to the API only through the **generated client** (`apps/web/src/api/`): never hand-write fetch calls or edit the output. After changing DTOs or controllers (annotated with `@nestjs/swagger`), run `pnpm generate`. Swagger is served outside production only (#180). Details: [`docs/architecture/typed-api-client.md`](docs/architecture/typed-api-client.md).
+The web app talks to the API only through the **generated client** (`apps/web/src/api/`; the phone app has its own copy, `apps/mobile/src/api/`): never hand-write fetch calls or edit the output. After changing DTOs or controllers (annotated with `@nestjs/swagger`), run `pnpm generate`. Swagger is served outside production only (#180). Details: [`docs/architecture/typed-api-client.md`](docs/architecture/typed-api-client.md).
 
 ## API architecture (NestJS)
 

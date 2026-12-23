@@ -8,12 +8,13 @@ Moved word for word from `CLAUDE.md` by #692, which keeps each rule in a line or
 
 ### Monorepo structure
 
-pnpm + Turborepo monorepo with four apps and three shared packages:
+pnpm + Turborepo monorepo with five apps and three shared packages:
 
 - `apps/api` — NestJS backend (Fastify adapter), port 4000, all routes prefixed with `/api`
 - `apps/web` — React 19 + TanStack Start (SSR), port 3000
 - `apps/ui-docs` — Storybook v9 for the `@capi/ui` component library, port 6006
 - `apps/mcp` — `@capi/mcp`, local MCP server (stdio) for Claude Desktop / Claude Code, see MCP server below
+- `apps/mobile` — `@capi/mobile`, the Expo phone app being built (ADR 0015, [`docs/domain/mobile-app.md`](../domain/mobile-app.md))
 - `packages/shared` — `@capi/shared`, shared Zod schemas used by both apps
 - `packages/ui` — `@capi/ui`, the Radix + Tailwind component library consumed by `apps/web` and documented by `apps/ui-docs`
 - `packages/config-typescript` — shared TypeScript configs (`base.json`, `nestjs.json`, `react.json`)
@@ -152,6 +153,7 @@ Copy `apps/api/.env.example` to `apps/api/.env` (`DATABASE_URL`, `JWT_SECRET`, `
 - **API domains whose tables reference each other** (#972, owner's choice): pairs that import each other only through foreign keys (`*.schema.ts` → `*.schema.ts`), counted apart and still ratcheted: they follow the data model, every table meeting in `database/schema`, not a dependency of the code.
 - **API domains importing `database` and imported by it**: the same pairs with `database`, which holds every domain's schema and the demo seed, counted apart.
 - **Web component folders importing each other**: the same for the folders of `apps/web/src/components`.
+- **Mobile folders importing each other** (#1326): the same for the folders of `apps/mobile/src`, which have no facade. Checked by the ratchet, not in the printed summary.
 - **Fan-in / fan-out**: per domain, how many other domains import it / it imports; a high fan-in domain must stay stable, a high fan-out one is fragile.
 - **Files over 400 / 600 / 800 lines**: source files longer than each threshold (CLAUDE.md's small-file goal).
 - **Imports past a facade** (#971): an import from outside an API domain or web component folder (another domain, a route, `app.module.ts`) to any of its files but `index.ts`; libraries (`common`, `config`, `database`) are open, and a `*.schema.ts` may be imported by another schema file or a library.
@@ -167,7 +169,7 @@ Copy `apps/api/.env.example` to `apps/api/.env` (`DATABASE_URL`, `JWT_SECRET`, `
 
 `pnpm arch:check`, the last step of `pnpm lint`, measures the same figures and compares them with `arch-baseline.json`, the list of today's exceptions (`scripts/arch/ratchet.mjs`, tested by `scripts/arch/arch.test.mjs`):
 
-- **Refused**: a new mutual import between API domains (or with `database`) or web component folders, a new import past a facade, a new file cycle, a file not in the baseline over 600 lines, a function not in the baseline over its limit (80 lines, component 300, 3 parameters, complexity 15), and any growth of a file or function the baseline lists. Functions are found by `file name`, not by line number.
+- **Refused**: a new mutual import between API domains (or with `database`) or web component or mobile folders, a new import past a facade, a new file cycle, a file not in the baseline over 600 lines, a function not in the baseline over its limit (80 lines, component 300, 3 parameters, complexity 15), and any growth of a file or function the baseline lists. Functions are found by `file name`, not by line number.
 - **Warned**: a file not in the baseline over 400 lines, and a rise of duplication, unused code or loose numbers (they become guards with C9).
 - **Lowered**: a figure that went down fails too, until `pnpm arch:check --update` lowers the baseline in the same PR. `--update` never adds or raises an exception.
 
