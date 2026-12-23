@@ -25,7 +25,7 @@ import { FuelFillRows } from '#/components/fuel'
 import { EnvelopeScreen } from '#/components/envelopes/EnvelopeScreen'
 import { envelopesQuery } from '#/components/envelopes/queries'
 import { SheetScroll } from '#/components/sheets'
-import { FollowScreen, followLabel } from '#/components/subscriptions'
+import { followLabel } from '#/components/subscriptions'
 import { formatCents } from '#/lib/money'
 import { useModuleParts, useModuleQuery } from '#/lib/modules'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
@@ -35,6 +35,7 @@ import { draftSplitError } from './edit-draft'
 import type { EditDraft } from './edit-draft'
 import { counterpartLabel } from '#/components/shared'
 import { SplitDetour } from './SplitDetour'
+import { FollowDetour } from './FollowDetour'
 import { CounterpartScreen } from './CounterpartScreen'
 
 /**
@@ -291,8 +292,9 @@ export function EditOptionRows({
 
 /**
  * One detour's screen under the editor's bar: it changes the draft (#435),
- * nothing is saved before « Enregistrer ». A repayment (#1261) lays itself
- * out, its « Lier » staying under what scrolls; the others scroll whole.
+ * nothing is saved before « Enregistrer ». A repayment (#1261) and a
+ * subscription (#1263) lay themselves out, their key staying under what
+ * scrolls; the others scroll whole.
  */
 export function EditDetourScreen(props: EditDetourProps) {
   if (props.detour === 'repayment') {
@@ -306,6 +308,7 @@ export function EditDetourScreen(props: EditDetourProps) {
       />
     )
   }
+  if (props.detour === 'prepaid') return <FollowDetour {...props} />
   return (
     <SheetScroll className="px-4 pt-3 pb-6">
       <DetourFields {...props} detour={props.detour} />
@@ -339,7 +342,7 @@ function DetourFields({
   showErrors,
   onDraftChange,
   onDone,
-}: EditDetourProps & { detour: Exclude<EditDetour, 'repayment'> }) {
+}: EditDetourProps & { detour: Exclude<EditDetour, 'repayment' | 'prepaid'> }) {
   const contacts = useQuery({ ...contactsQuery(), enabled: detour === 'share' })
   switch (detour) {
     case 'counterpart':
@@ -368,24 +371,6 @@ function DetourFields({
           draft={draft.share}
           onChange={(share) => onDraftChange({ ...draft, share })}
           contacts={contacts.data ?? []}
-        />
-      )
-    case 'prepaid':
-      return (
-        <FollowScreen
-          item={item}
-          value={{
-            cadence: draft.recurringCadence,
-            termMonths: draft.prepaidTermMonths,
-          }}
-          onChange={({ cadence, termMonths }) => {
-            onDraftChange({
-              ...draft,
-              recurringCadence: cadence,
-              prepaidTermMonths: termMonths,
-            })
-            onDone()
-          }}
         />
       )
     case 'envelope':
