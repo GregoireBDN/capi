@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect'
 import { router } from 'expo-router'
-import { LogOut, Plus } from 'lucide-react-native'
+import { LogOut, Plus, Shapes } from 'lucide-react-native'
 import { useState } from 'react'
 import { Alert, Platform, RefreshControl, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -10,12 +10,15 @@ import { BudgetsSection } from '#/home/Budgets'
 import { MonthSection } from '#/home/Month'
 import { NetWorthSection } from '#/home/NetWorth'
 import { dayNumber, shortMonth, today, weekday } from '#/lib/days'
+import { GALLERY } from '#/lib/gallery'
 import { haptic } from '#/lib/haptics'
 import { layoutQuery, overviewQuery, refreshAll, signOut } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import type { DashboardOverviewDto, DashboardWidgetDto } from '#/api/types.gen'
-import { Offline } from '#/ui/Offline'
+import { Button } from '#/ui/Button'
+import { LoadError } from '#/ui/LoadError'
 import { Press } from '#/ui/Press'
+import { RoundKey } from '#/ui/RoundKey'
 import { T } from '#/ui/T'
 import { Toaster } from '#/ui/Toast'
 
@@ -50,7 +53,8 @@ export default function Home() {
 
   if (overview.isError && !overview.data)
     return (
-      <Offline
+      <LoadError
+        error={overview.error}
         busy={overview.isFetching}
         onRetry={() => void overview.refetch()}
       />
@@ -91,6 +95,14 @@ export default function Home() {
             ))
         ) : (
           <Skeleton />
+        )}
+        {GALLERY && (
+          <Button
+            kind="quiet"
+            icon={Shapes}
+            label="Galerie"
+            onPress={() => router.push('/galerie')}
+          />
         )}
       </ScrollView>
       <AddKey />
@@ -160,21 +172,12 @@ function Header() {
           {weekday(day)}
         </T>
       </View>
-      <Press
-        accessibilityLabel="Se déconnecter"
+      <RoundKey
+        kind="card"
+        label="Se déconnecter"
+        icon={LogOut}
         onPress={confirmSignOut}
-        style={{
-          width: 44,
-          height: 44,
-          borderRadius: 22,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: theme.card,
-          boxShadow: theme.shadow,
-        }}
-      >
-        <LogOut size={18} color={theme.foreground} />
-      </Press>
+      />
     </View>
   )
 }

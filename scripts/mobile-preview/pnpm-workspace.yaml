@@ -1,0 +1,12 @@
+# Its own workspace: eas-cli's packages stay out of the app's lockfile.
+# Same supply-chain settings as the root pnpm-workspace.yaml (#156).
+packages: []
+minimumReleaseAge: 10080
+trustPolicy: no-downgrade
+blockExoticSubdeps: true
+overrides:
+  # Patched releases of what eas-cli pins (high advisories).
+  plist: 5.0.1
+  semver@7: ^7.8.6
+  tar: ^8.0.2
+  ws: ^8.23.0
