@@ -5,6 +5,7 @@
       "entry": [
         "scripts/*.mjs",
         "scripts/arch/*.test.mjs",
+        "scripts/mobile-preview/*.mjs",
         ".claude/hooks/*.mjs",
         "docs/security/pentest/**/*.{js,mjs}"
       ],
@@ -15,7 +16,7 @@
         "k6",
         "lint-staged"
       ],
-      "ignoreBinaries": ["eslint"]
+      "ignoreBinaries": ["eslint", "expo"]
     },
     "apps/api": {
       "entry": [

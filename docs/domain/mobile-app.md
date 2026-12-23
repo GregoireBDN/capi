@@ -85,10 +85,10 @@ Expo Go runs one SDK, so the SDK is moved for the whole app at once (#1348). The
 
 - `pnpm --filter @capi/mobile test`: the plain logic, in Node (`src/**/*.test.ts`, no React Native).
 - **iPhone screenshots** (#1327, `mobile-ios.yml`): a pull request that changes `apps/mobile/` is built for iOS and played on a simulator, against its own API with demo data. An app that does not build, crashes at start or loses a screen fails the check. The run's summary links one page with every screenshot, light and dark.
-- A pull request that changes `apps/mobile/` gets the `visuel` label: the owner tries it on his iPhone before the merge. Its preview has no screen to try, but its API and fresh demo data serve the app: `EXPO_PUBLIC_API_URL=https://capi-pr-<n>.gbodin.cloud`.
+- A pull request that changes `apps/mobile/` gets the `visuel` label: the owner tries it on his iPhone before the merge, with his computer off. Its app is published for Expo Go with a QR code on the pull request, and talks to the pull request's own preview, with fresh demo data ([mobile previews](../runbooks/mobile-previews.md), #1328).
 
 ### Adding a screen to the screenshots
 
-A flow is a file of `apps/mobile/e2e/flows/` ([Maestro](https://docs.maestro.dev)): it starts with `runFlow: sign-in.yaml`, goes to the screen by what is written on it (a text or an `accessibilityLabel`, the whole of it) and ends each stop with `takeScreenshot: ${SHOTS}/<screen>-<n>-<what>`. Wait with `extendedWaitUntil`, never a fixed pause. Each flow is played in light then dark mode by itself.
+A flow is a file of `apps/mobile/e2e/flows/` ([Maestro](https://docs.maestro.dev)): it starts with `runFlow: sign-in.yaml`, goes to the screen by what is written on it (a text or an `accessibilityLabel`, the whole of it) and ends each stop with `takeScreenshot: ${SHOTS}/<screen>-<n>-<what>`. Wait with `extendedWaitUntil`, never a fixed pause. Each flow is played in light then dark mode by itself. A new part of the [gallery](#gallery) is a few lines in `galerie.yaml`.
 
 The scripts of `apps/mobile/e2e/` are what the workflow runs, and run on any Mac with Xcode, an iOS simulator, Homebrew's `postgresql@17` and Maestro. The app is a release build with its JavaScript inside, not Expo Go. Its native part is kept in a cache under Expo's fingerprint, so only a change of a native module or of `app.json` pays for a full Xcode build.
