@@ -4,11 +4,9 @@ import { formatCents } from '#/lib/money'
 import { PREPAID_TERMS, prepaidMonthlyCents } from './format'
 
 interface PrepaidTermControlProps {
-  /** Term in months, null for « Non » (only offered with `allowNone`). */
+  /** Term in months, null while none is chosen. */
   value: number | null
-  onChange: (value: number | null) => void
-  /** Offers « Non »: an item charged every period. */
-  allowNone?: boolean
+  onChange: (value: number) => void
   /** The upfront payment, positive cents: each term shows its monthly cost. */
   amountCents?: number
   label?: string
@@ -19,12 +17,11 @@ interface PrepaidTermControlProps {
 /**
  * The term of a prepaid subscription (#314, as a list since #398): 12, 24
  * or 36 months (a term set otherwise is offered too), one row each with
- * what it comes to per month; « Non » first when offered.
+ * what it comes to per month.
  */
 export function PrepaidTermControl({
   value,
   onChange,
-  allowNone = false,
   amountCents,
   label = 'Payé d’avance pour',
   detail,
@@ -37,10 +34,7 @@ export function PrepaidTermControl({
   }
   return (
     <div className="space-y-2">
-      <p
-        id={`${id}-label`}
-        className="text-muted-foreground px-1 text-xs font-semibold tracking-wide uppercase"
-      >
+      <p id={`${id}-label`} className="px-1 text-[15px] font-semibold">
         {label}
       </p>
       <div
@@ -48,16 +42,9 @@ export function PrepaidTermControl({
         aria-labelledby={`${id}-label`}
         className="card-surface overflow-hidden rounded-card py-1"
       >
-        {allowNone && (
-          <OptionRow
-            selected={value === null}
-            label="Non"
-            detail="Prélevé à chaque période"
-            onClick={() => onChange(null)}
-          />
-        )}
         {terms.map((term) => (
           <OptionRow
+            tone="tint"
             key={term}
             selected={value === term}
             label={
@@ -66,7 +53,7 @@ export function PrepaidTermControl({
               ) : (
                 <span className="flex items-baseline justify-between gap-3">
                   <span>{term} mois</span>
-                  <span className="text-muted-foreground text-[15px] font-normal tabular-nums">
+                  <span className="text-[15px] font-normal tabular-nums opacity-80">
                     {formatCents(prepaidMonthlyCents(amountCents, term))} / mois
                   </span>
                 </span>

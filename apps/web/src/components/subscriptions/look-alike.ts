@@ -1,4 +1,4 @@
-import { SECTION_COLORS } from './SectionTiles'
+import { SECTION_COLORS } from './SectionChoice'
 
 /** The look-alike's category colour, pale, behind its name. */
 export function lookAlikeTint(item: { categoryColor: string | null }) {

@@ -45,10 +45,7 @@ export function FollowScreen({
   return (
     <div className="space-y-5">
       <div className="space-y-2">
-        <p
-          id={`${id}-label`}
-          className="text-muted-foreground px-1 text-xs font-semibold tracking-wide uppercase"
-        >
+        <p id={`${id}-label`} className="px-1 text-[15px] font-semibold">
           Revient
         </p>
         <div
@@ -57,12 +54,14 @@ export function FollowScreen({
           className="card-surface overflow-hidden rounded-card py-1"
         >
           <OptionRow
+            tone="tint"
             selected={value.cadence === null && value.termMonths === null}
             label="Non"
             onClick={() => onChange({ cadence: null, termMonths: null })}
           />
           {CADENCES.map((cadence) => (
             <OptionRow
+              tone="tint"
               key={cadence.value}
               selected={value.cadence === cadence.value}
               label={

@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { IconField } from './IconField'
+import { IconSheet } from './IconSheet'
 import { markOf, SubscriptionMark } from './SubscriptionMark'
 
 describe('markOf (#1217)', () => {
@@ -47,11 +47,13 @@ describe('SubscriptionMark', () => {
   })
 })
 
-describe('IconField', () => {
+describe('IconSheet', () => {
   it('picks a category icon from the sheet', async () => {
     const onChange = vi.fn()
     render(
-      <IconField
+      <IconSheet
+        open
+        onOpenChange={() => {}}
         name="Canal+"
         value={null}
         color="red"
@@ -59,7 +61,6 @@ describe('IconField', () => {
         onChange={onChange}
       />,
     )
-    await userEvent.click(screen.getByRole('button', { name: /Icône/ }))
     await userEvent.type(
       screen.getByRole('searchbox', { name: /Chercher/ }),
       'télé',
@@ -71,7 +72,9 @@ describe('IconField', () => {
   it('suggests the logo found from the name', async () => {
     const onChange = vi.fn()
     render(
-      <IconField
+      <IconSheet
+        open
+        onOpenChange={() => {}}
         name="Spotify Famille"
         value="monogram"
         color="red"
@@ -79,7 +82,6 @@ describe('IconField', () => {
         onChange={onChange}
       />,
     )
-    await userEvent.click(screen.getByRole('button', { name: /Icône/ }))
     const [first] = screen.getAllByRole('button', { name: 'Spotify' })
     await userEvent.click(first)
     expect(onChange).toHaveBeenCalledWith('brand:spotify')
