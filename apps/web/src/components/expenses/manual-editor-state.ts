@@ -4,7 +4,7 @@ import type {
   TransactionDto,
   TransactionKind,
 } from '#/api/types.gen'
-import { EMPTY_SHARE } from '#/components/owed'
+import { EMPTY_SHARE, useRepeat } from '#/components/owed'
 import { centsToInput } from '#/components/amount'
 import { currentDay } from '#/lib/calendar'
 import type { PendingFields } from '#/lib/offline/queue'
@@ -128,7 +128,7 @@ export function useManualFields(initialKind: TransactionKind) {
 }
 
 /** What adding something else than the owner's own expense holds (#398). */
-function useAddState() {
+function useAddState(date: string) {
   /**
    * Adding an expense (#398): who paid when it was not the owner (« Payé
    * pour moi »: he owes his part), else who shares it with him.
@@ -140,16 +140,16 @@ function useAddState() {
   const [partTyped, setPartTyped] = useState('')
   /** Adding a transfer (#398): the account it goes to (« Vers »). */
   const [toAccountId, setToAccountId] = useState('')
-  /** « J’ai payé pour quelqu’un » still to open on reaching the options. */
-  const shareOnOptions = useRef(false)
+  /** « Chaque mois » (#1027): what someone else paid comes back. */
+  const repeat = useRepeat(date)
 
-  function resetAdd(startSharing: boolean) {
-    setPayer(null)
+  function resetAdd(paidBy: Person | null) {
+    setPayer(paidBy)
     setShare(EMPTY_SHARE)
     setPartPeople(2)
     setPartTyped('')
     setToAccountId('')
-    shareOnOptions.current = startSharing
+    repeat.reset()
   }
 
   return {
@@ -163,7 +163,7 @@ function useAddState() {
     setPartTyped,
     toAccountId,
     setToAccountId,
-    shareOnOptions,
+    repeat,
     resetAdd,
   }
 }
@@ -195,9 +195,9 @@ function useReceiptState() {
 
 /**
  * Where the editor stands: its step, its screen (`TDetour`: an edit's
- * option screens), its dialogs.
+ * option screens), its dialogs. `date`: the operation's day.
  */
-export function useManualFlow<TDetour extends string>() {
+export function useManualFlow<TDetour extends string>(date: string) {
   const [step, setStep] = useState<Step>('amount')
   /** Adding: the category step was passed (its choice can be recapped). */
   const [categoryPicked, setCategoryPicked] = useState(false)
@@ -213,20 +213,25 @@ export function useManualFlow<TDetour extends string>() {
   /** « Abandonner les modifications ? », and where to go once dropped. */
   const [discardOpen, setDiscardOpen] = useState(false)
   const afterDiscard = useRef<(() => void) | null>(null)
-  const add = useAddState()
+  const add = useAddState(date)
   const receipt = useReceiptState()
 
   /** A fresh editor for `item` (none: adding), on every opening. */
   function resetFlow(
     item: TransactionDto | undefined,
-    start: { onCategory: boolean; sharing: boolean; pending?: boolean },
+    start: {
+      onCategory: boolean
+      /** Someone else paid (#1270): asked first when not known yet. */
+      paidBy?: { person: Person | null }
+      pending?: boolean
+    },
   ) {
     setDiscardOpen(false)
     afterDiscard.current = null
     setStep(start.pending ? 'options' : openingStep(item, start.onCategory))
     setCategoryPicked(start.pending ?? false)
-    setDetour(null)
-    add.resetAdd(!item && start.sharing)
+    setDetour(start.paidBy?.person === null ? 'payer' : null)
+    add.resetAdd(start.paidBy?.person ?? null)
     setPickingDay(false)
     setQuickFile(Boolean(item) && start.onCategory)
     receipt.resetReceipt()

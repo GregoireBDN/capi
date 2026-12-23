@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { ComponentType } from 'react'
 import type { TransactionDto, TransactionKind } from '#/api/types.gen'
+import type { Person } from '#/components/owed'
 import type { PendingEntry } from '#/lib/offline/queue'
 import type { TransactionEditActions } from './edit-options'
 
@@ -35,11 +36,10 @@ export interface TransactionEditorProps {
    */
   startOnCategory?: boolean
   /**
-   * Adding an expense paid for someone (the « + » sheet's « J’ai payé pour
-   * quelqu’un », #710): once its options are reached, « J’ai payé pour
-   * quelqu’un » opens by itself.
+   * Adding what someone else paid (#1270, « Quelqu’un a payé pour moi »):
+   * who paid, asked first when not known yet.
    */
-  startSharing?: boolean
+  paidBy?: { person: Person | null }
   /**
    * An entry still on the phone to correct (#1294), instead of adding one:
    * opens on « Options », which also hold « Supprimer ».

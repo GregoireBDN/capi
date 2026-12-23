@@ -7,13 +7,13 @@ import type {
   TransactionKind,
 } from '#/api/types.gen'
 import {
-  createDebt,
+  announceDebt,
   personRef,
-  removeReceivable,
   replaceShares,
+  saveDebt,
   sharesOf,
 } from '#/components/owed'
-import type { Person, ShareDraft } from '#/components/owed'
+import type { Person, Repeat, ShareDraft } from '#/components/owed'
 import { formatCents } from '#/lib/money'
 import { UNDO_TOAST_MS } from './manual-steps'
 import {
@@ -29,6 +29,13 @@ import { updateManualExpense } from '#/components/transactions'
  * the toast that undoes it.
  */
 
+/** Who paid, the owner's part, and « Chaque mois » (#1027). */
+interface PaidBy {
+  payer: Person
+  partCents: number
+  repeat: Pick<Repeat, 'monthly' | 'firstDay' | 'later'>
+}
+
 /** What the sheet adds. */
 export interface ManualAdd {
   amountCents: number
@@ -41,7 +48,7 @@ export interface ManualAdd {
   isOneOff: boolean
   note: string
   /** Someone else paid (#398): the owner's part, owed to them. */
-  paidBy: { payer: Person; partCents: number } | null
+  paidBy: PaidBy | null
   /** Adding a transfer (#398): the account it goes to, and whether it is a cash one. */
   transferTo: { accountId: string; transactional: boolean } | null
   /** Shared with contacts (#398). */
@@ -50,7 +57,8 @@ export interface ManualAdd {
 
 /** What was added: the row shown, and every row the undo deletes. */
 export interface ManualAdded {
-  saved: TransactionDto
+  /** Null for « Chaque mois »: Capi writes the debts (#1027). */
+  saved: TransactionDto | null
   sides: string[]
 }
 
@@ -105,21 +113,24 @@ async function addTransfer(
 
 /**
  * Someone else paid (#398): the owner's part, owed to them, without an
- * account (« Quelqu’un a payé pour moi », #359).
+ * account (« Quelqu’un a payé pour moi », #359); « Chaque mois », the same
+ * again every month, which keeps no note nor one-off flag.
  */
 async function addPaidByOther(
   add: ManualAdd,
-  { payer, partCents }: { payer: Person; partCents: number },
+  { payer, partCents, repeat }: PaidBy,
 ): Promise<ManualAdded> {
-  const created = await createDebt({
+  const body = {
     ...personRef(payer),
     billCents: add.amountCents,
     partCents,
     categoryId: add.categoryId,
-    bookingDate: add.date,
+    bookingDate: repeat.firstDay,
     ...(add.label.trim() ? { label: add.label.trim() } : {}),
-    ...(add.note.trim() ? { note: add.note.trim() } : {}),
-  })
+    ...(add.note.trim() && !repeat.monthly ? { note: add.note.trim() } : {}),
+  }
+  const created = await saveDebt(body, repeat.monthly)
+  if (!created) return { saved: null, sides: [] }
   if (add.isOneOff) {
     await updateManualExpense(created.id, { isOneOff: add.isOneOff })
   }
@@ -185,21 +196,19 @@ export function announceAdded(
   words: AddedWords,
 ) {
   const { saved, sides } = added
+  if (add.paidBy) {
+    const { payer, partCents: mine, repeat } = add.paidBy
+    const { name } = payer
+    const { later } = repeat
+    announceDebt({ queryClient, transaction: saved, name, mine, later })
+    return
+  }
+  if (!saved) return
   if (add.transferTo) {
     undoToast(
       queryClient,
       `Virement ajouté : ${formatCents(Math.abs(saved.amountCents))} de ${words.from ?? '…'} vers ${words.to ?? '…'}`,
       () => Promise.all(sides.map((side) => deleteManualExpense(side))),
-    )
-    return
-  }
-  if (add.paidBy) {
-    const debt = saved.shares.find((s) => s.direction === 'i_owe')
-    // Removing what the owner owes removes its expense too.
-    undoToast(
-      queryClient,
-      `Vous devez ${formatCents(add.paidBy.partCents)} à ${add.paidBy.payer.name}`,
-      () => (debt ? removeReceivable(debt.id) : deleteManualExpense(saved.id)),
     )
     return
   }

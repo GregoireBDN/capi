@@ -23,17 +23,21 @@ export function AccountRows({
   accounts,
   value,
   onChange,
+  first,
   children,
 }: {
   labelId: string
   accounts: readonly Pick<AccountDto, 'id' | 'name' | 'type' | 'balanceCents'>[]
   value: string
   onChange: (accountId: string) => void
+  /** Above the accounts. */
+  first?: ReactNode
   children?: ReactNode
 }) {
   return (
     <div className="card-surface rounded-card overflow-hidden py-1.5">
       <div role="radiogroup" aria-labelledby={labelId} className="space-y-1">
+        {first}
         {accounts.map((account) => {
           const { icon: Icon, className } = ACCOUNT_TYPE_ICONS[account.type]
           return (
