@@ -83,6 +83,7 @@ export class EnableBankingConnector implements BankConnector {
           ? [
               {
                 ref: account.uid,
+                stableRef: account.identification_hash ?? null,
                 kind: ACCOUNT_KINDS[account.cash_account_type] ?? 'other',
                 currency: account.currency,
               },

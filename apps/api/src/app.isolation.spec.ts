@@ -397,6 +397,7 @@ describe.skipIf(!process.env.DATABASE_URL).each([
             categories: 'categories',
             'categorization-rules': 'categorization_rules',
             imports: 'imports',
+            'bank-connections': 'bank_connections',
             'import-profiles': 'import_profiles',
             recurring: 'recurring_items',
             contacts: 'contacts',
@@ -460,6 +461,8 @@ describe.skipIf(!process.env.DATABASE_URL).each([
           return firstOf('crypto_wallet_keys')?.id as string
         case 'tokenId':
           return firstOf('crypto_wallet_tokens')?.id as string
+        case 'connectedAccountId':
+          return firstOf('bank_connection_accounts')?.id as string
         case 'dividendId':
           return firstOf('dividends')?.id as string
         case 'lineNumber':
@@ -910,6 +913,24 @@ async function seedMissingRows(tx: Tx, userId: string) {
     publicKey: '0x000000000000000000000000000000000000dEaD',
     publicKeyHash: walletKeyHash('0x000000000000000000000000000000000000dEaD'),
     chains: ['ethereum'],
+  })
+  // A bank connection (#1312) and the account it opens.
+  const [connection] = await tx
+    .insert(schema.bankConnectionsTable)
+    .values({
+      provider: 'synthetic',
+      bankName: 'Banque fictive',
+      bankCountry: 'FR',
+      state: 'active',
+      consentRef: 'consent-b',
+      validUntil: new Date(Date.now() + 86_400_000),
+    })
+    .returning({ id: schema.bankConnectionsTable.id })
+  await tx.insert(schema.bankConnectionAccountsTable).values({
+    connectionId: connection.id,
+    accountRef: 'account-b',
+    kind: 'checking',
+    currency: 'EUR',
   })
   // A vault document (#789): its file is not on disk, its key sealed.
   await tx.insert(schema.documentsTable).values({

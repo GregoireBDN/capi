@@ -18,6 +18,7 @@ Every secret of the production server, where it lives, and how to change it (#56
 | `APP_DB_PASSWORD`                    | API (`capi_app`, #557)              | set on the role by `migrate` at the next deploy            |
 | `SMTP_PASSWORD`                      | API (Resend, infra #31)             | emails fail until the new one is in                        |
 | `VAPID_*` or the `web_push_keys` row | API (Web Push, #721)                | every phone must allow notifications again: avoid          |
+| `ENABLE_BANKING_PRIVATE_KEY`         | API (bank connections, #1312)       | each bank consent must be given again                      |
 | Tailscale keys, restic password      | server (infra repo)                 | see the infra repo's runbooks                              |
 
 ## `DATA_ENCRYPTION_KEYS`
@@ -60,6 +61,10 @@ Rotate it as above at once. Old backups stay readable with the old key: whoever 
 ## SMTP
 
 Create a new API key at the provider (Resend), put it in `SMTP_PASSWORD`, redeploy, then revoke the old key. Check: send yourself a password reset.
+
+## Bank connections
+
+`ENABLE_BANKING_PRIVATE_KEY` is the application's `.pem` file in base64 on one line. End the connections in Capi first: a consent belongs to its application. Make a new application at the provider, set its id and key, redeploy, delete the old application, then connect the bank again ([bank connections](../domain/bank-connections.md#setting-a-provider-up)).
 
 ## Rehearsal
 

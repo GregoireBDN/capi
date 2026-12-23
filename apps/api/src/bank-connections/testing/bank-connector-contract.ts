@@ -65,6 +65,14 @@ export function describeBankConnector(
       expect(consent.accounts.length).toBeGreaterThan(0)
     })
 
+    it('names an account the same way from one consent to the next', async () => {
+      const first = await connected()
+      const second = await connected()
+      const stable = (c: typeof first) =>
+        c.consent.accounts.map((account) => account.stableRef)
+      expect(stable(second)).toEqual(stable(first))
+    })
+
     it('reads whole signed cents, calendar dates and one-line labels', async () => {
       const { connector, consent } = await connected()
       const read = await connector.readOperations(consent.accounts[0].ref, days)

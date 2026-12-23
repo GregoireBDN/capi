@@ -74,7 +74,12 @@ export function enableBankingAnswer({ method, url }: FakeCall): FakeAnswer {
         session_id: 'session-1',
         access: { valid_until: '2027-01-31T00:00:00.000000+00:00' },
         accounts: [
-          { uid: 'account-1', cash_account_type: 'CACC', currency: 'EUR' },
+          {
+            uid: 'account-1',
+            identification_hash: 'hash-1',
+            cash_account_type: 'CACC',
+            currency: 'EUR',
+          },
           { uid: null, cash_account_type: 'SVGS', currency: 'EUR' },
         ],
       },

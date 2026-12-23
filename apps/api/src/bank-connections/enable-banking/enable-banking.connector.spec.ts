@@ -88,7 +88,12 @@ describe('EnableBankingConnector', () => {
     ])
     const { accounts } = await connector.finishConsent('code-1')
     expect(accounts).toEqual([
-      { ref: 'account-1', kind: 'checking', currency: 'EUR' },
+      {
+        ref: 'account-1',
+        stableRef: 'hash-1',
+        kind: 'checking',
+        currency: 'EUR',
+      },
     ])
   })
 

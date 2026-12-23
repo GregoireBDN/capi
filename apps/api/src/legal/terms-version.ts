@@ -6,4 +6,4 @@
  * older one is shown the change once at their next visit
  * (`POST /api/profile/terms`). A change to the privacy policy alone keeps it.
  */
-export const TERMS_VERSION = '2026-12-05'
+export const TERMS_VERSION = '2026-12-23'

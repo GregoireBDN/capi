@@ -8383,6 +8383,327 @@
         ]
       }
     },
+    "/api/bank-connections": {
+      "get": {
+        "operationId": "BankConnectionsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankConnectionsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Bank connections and the accounts they feed",
+        "tags": [
+          "Bank connections"
+        ]
+      },
+      "post": {
+        "description": "Answers with the bank’s page to open. The bank then sends the user back with a `state` and a `code`, good for an hour.",
+        "operationId": "BankConnectionsController_start",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankConsentStartedDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": "No such provider for this user."
+          },
+          "409": {
+            "description": "The provider has no such bank."
+          },
+          "502": {
+            "description": ""
+          },
+          "503": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Ask for a consent",
+        "tags": [
+          "Bank connections"
+        ]
+      }
+    },
+    "/api/bank-connections/banks": {
+      "get": {
+        "operationId": "BankConnectionsController_banks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConnectableBankDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "502": {
+            "description": ""
+          },
+          "503": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "French banks that can be connected",
+        "tags": [
+          "Bank connections"
+        ]
+      }
+    },
+    "/api/bank-connections/finish": {
+      "post": {
+        "operationId": "BankConnectionsController_finish",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankConnectionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": "Not asked for, too old or used."
+          },
+          "409": {
+            "description": "The consent is already over."
+          },
+          "502": {
+            "description": ""
+          },
+          "503": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Save the consent the bank came back with",
+        "tags": [
+          "Bank connections"
+        ]
+      }
+    },
+    "/api/bank-connections/{id}/renew": {
+      "post": {
+        "description": "The current consent stays until the bank answers. Accounts known from it keep what they feed.",
+        "operationId": "BankConnectionsController_renew",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankConsentStartedDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "The provider has no such bank."
+          },
+          "502": {
+            "description": ""
+          },
+          "503": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Ask for a new consent for a connection",
+        "tags": [
+          "Bank connections"
+        ]
+      }
+    },
+    "/api/bank-connections/{id}/accounts/{connectedAccountId}": {
+      "put": {
+        "operationId": "BankConnectionsController_feed",
+        "parameters": [
+          {
+            "name": "connectedAccountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "The account takes no import, or the bank’s is not in euros."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Choose the account a bank account feeds",
+        "tags": [
+          "Bank connections"
+        ]
+      }
+    },
+    "/api/bank-connections/{id}": {
+      "delete": {
+        "description": "The consent ends at the provider; what was imported stays.",
+        "operationId": "BankConnectionsController_end",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankConnectionEndedDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": ""
+          },
+          "503": {
+            "description": "The provider does not answer: nothing changed, try again."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "End a connection",
+        "tags": [
+          "Bank connections"
+        ]
+      }
+    },
     "/api/data-export/summary": {
       "get": {
         "operationId": "DataExportController_summary",
@@ -26228,6 +26549,182 @@
             ]
           }
         }
+      },
+      "BankConnectionState": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "active",
+          "ended"
+        ],
+        "description": "`pending`: the bank has not answered; `active`; `ended`: the consent is over, to renew."
+      },
+      "ConnectedAccountKind": {
+        "type": "string",
+        "enum": [
+          "checking",
+          "savings",
+          "card",
+          "other"
+        ]
+      },
+      "ConnectedBankAccountDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConnectedAccountKind"
+              }
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "example": "EUR"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The Capi account it feeds; null: none."
+          },
+          "lastReadOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The last whole day read into that account."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "currency",
+          "accountId",
+          "lastReadOn"
+        ]
+      },
+      "BankConnectionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "provider": {
+            "type": "string",
+            "example": "enable_banking"
+          },
+          "bankName": {
+            "type": "string"
+          },
+          "bankCountry": {
+            "type": "string",
+            "example": "FR"
+          },
+          "state": {
+            "description": "`pending`: the bank has not answered; `active`; `ended`: the consent is over, to renew.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BankConnectionState"
+              }
+            ]
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConnectedBankAccountDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "provider",
+          "bankName",
+          "bankCountry",
+          "state",
+          "validUntil",
+          "accounts"
+        ]
+      },
+      "BankConnectionsDto": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "A provider is set up on this server for this user."
+          },
+          "connections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BankConnectionDto"
+            }
+          }
+        },
+        "required": [
+          "available",
+          "connections"
+        ]
+      },
+      "ConnectableBankDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "example": "enable_banking"
+          },
+          "name": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string",
+            "description": "ISO 3166 code.",
+            "example": "FR"
+          },
+          "maxConsentDays": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The longest consent the bank gives, when it says so."
+          }
+        },
+        "required": [
+          "provider",
+          "name",
+          "country",
+          "maxConsentDays"
+        ]
+      },
+      "BankConsentStartedDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The page where the user signs in at their bank."
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "BankConnectionEndedDto": {
+        "type": "object",
+        "properties": {
+          "consentEnded": {
+            "type": "boolean",
+            "description": "The provider ended the consent too. False: Capi forgot it and can read nothing more, but the user may also revoke it at their bank."
+          }
+        },
+        "required": [
+          "consentEnded"
+        ]
       },
       "DataExportSummaryDto": {
         "type": "object",
