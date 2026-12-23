@@ -23,7 +23,6 @@ import { BulkActionsBar } from './BulkActionsBar'
 import { leavesReview } from './changes'
 import type { BulkChanges } from './changes'
 import { transactionListQuery, transactionSummaryQuery } from './queries'
-import { RuleFromCorrectionDialog } from './RuleFromCorrectionDialog'
 import { RuleOfferBanner } from './RuleOfferBanner'
 import { activeFilterCount, compactSearch, toFilters } from './search'
 import { ALL_MONTHS } from '#/components/shared'
@@ -218,7 +217,6 @@ export function TransactionsPage({
   const categoryList = categories.data ?? []
   const actions = useTransactionActions(categoryList)
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
-  const [ruleDialogOpen, setRuleDialogOpen] = useState(false)
   const [bulkBusy, setBulkBusy] = useState(false)
   // The kind is chosen before adding (#398).
   const [addKind, setAddKind] = useState<TransactionKind | null>(null)
@@ -292,7 +290,6 @@ export function TransactionsPage({
       {actions.offer && (
         <RuleOfferBanner
           offer={actions.offer}
-          onCreateRule={() => setRuleDialogOpen(true)}
           onDismiss={() => actions.setOffer(null)}
         />
       )}
@@ -449,16 +446,6 @@ export function TransactionsPage({
       {reviewing && staleValues}
       {/* What the imports brought for the envelopes (#430). */}
       {reviewing && <OffersCardIfOn />}
-
-      {actions.offer && (
-        <RuleFromCorrectionDialog
-          open={ruleDialogOpen}
-          onOpenChange={setRuleDialogOpen}
-          transaction={actions.offer.transaction}
-          category={actions.offer.category}
-          onCreated={({ updated }) => actions.onRuleCreated(updated)}
-        />
-      )}
     </div>
   )
 }
