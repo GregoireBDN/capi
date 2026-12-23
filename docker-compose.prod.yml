@@ -187,6 +187,10 @@ services:
       # Trip km from two addresses (#1125): IGN's Géoplateforme, key-less.
       ROUTING_API_ENABLED: ${ROUTING_API_ENABLED:-true}
       ROUTING_API_URL: ${ROUTING_API_URL:-https://data.geopf.fr}
+      # Bank connections (#1312, ADR 0014): all three or none, off when empty.
+      ENABLE_BANKING_APPLICATION_ID: ${ENABLE_BANKING_APPLICATION_ID:-}
+      ENABLE_BANKING_PRIVATE_KEY: ${ENABLE_BANKING_PRIVATE_KEY:-}
+      ENABLE_BANKING_USER_EMAIL: ${ENABLE_BANKING_USER_EMAIL:-}
       PRICE_API_ENABLED: ${PRICE_API_ENABLED:-true}
       PRICE_API_URL: ${PRICE_API_URL:-https://api.coingecko.com/api/v3}
       PRICE_CACHE_TTL_SECONDS: ${PRICE_CACHE_TTL_SECONDS:-600}

@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common'
 import { and, eq, isNull, lt, ne, or, sql } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
+import { BankConsents } from '#/bank-connections'
 import { DocumentStorage } from '#/documents'
 import {
   acceptedTerms,
@@ -30,6 +31,7 @@ export class UserService {
   constructor(
     private readonly db: DatabaseService,
     private readonly documents: DocumentStorage,
+    private readonly bankConsents: BankConsents,
   ) {}
 
   async findOne(id: string): Promise<PublicUser> {
@@ -101,7 +103,9 @@ export class UserService {
    * each identity table points at `users` with `ON DELETE CASCADE` (checked
    * by `owner.spec.ts`), repayments included, in one statement
    * of the request's transaction. Their vault's files (#789), the only
-   * thing of theirs outside the database, are removed right after. Refused (409) to the last admin while other users exist, also
+   * thing of theirs outside the database, are removed right after, and
+   * their bank consents ended at the provider (#1312) as far as it answers:
+   * they lapse by themselves otherwise. Refused (409) to the last admin while other users exist, also
    * by the database (`users_keep_an_admin`). Sign-up doesn't reopen even
    * when this was the last account (`instance_claim`).
    */
@@ -127,6 +131,7 @@ export class UserService {
         throw new ConflictException(LAST_ADMIN_ERROR)
     }
 
+    const consents = await this.bankConsents.openOf(id)
     try {
       // Its own savepoint: a refusal must not abort the request's
       // transaction (#557).
@@ -139,6 +144,7 @@ export class UserService {
       throw error
     }
     await this.documents.removeUser(id)
+    await this.bankConsents.end(consents)
   }
 }
 

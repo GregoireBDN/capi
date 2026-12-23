@@ -90,7 +90,7 @@ Quantities and prices are **exact decimal strings** (`apps/api/src/common/decima
 - **CIC CSV**: `;` separator, **Windows-1252** (decode explicitly), decimal comma, `dd/mm/yyyy`, columns `Date` / `Date de valeur` / `Débit` / `Crédit` / `Libellé` / `Solde`. `Solde` checks continuity; it is not part of the dedupe hash.
 - Other files: an import profile, the CIC parser or the standard CSV format (#431, [ADR 0007](docs/adr/0007-import-profiles.md)); unknown columns and invalid lines are listed in the preview, never imported silently.
 
-Details: [`docs/domain/imports.md`](docs/domain/imports.md), [`docs/domain/import-formats.md`](docs/domain/import-formats.md).
+Details: [`docs/domain/imports.md`](docs/domain/imports.md), [`docs/domain/import-formats.md`](docs/domain/import-formats.md), bank connections: [`docs/domain/bank-connections.md`](docs/domain/bank-connections.md).
 
 ### Categorization
 

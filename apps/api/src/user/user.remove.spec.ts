@@ -17,12 +17,20 @@ import {
 import { seedAssistantJournal } from '#/database/demo/demo-assistant'
 import { setOwner } from '#/database/owner-scope'
 import * as schema from '#/database/schema'
-import {
-  instanceClaimTable,
-  usersTable,
-} from '#/database/schema'
+import { instanceClaimTable, usersTable } from '#/database/schema'
+import { FakeBank, fakeConsents } from '#/bank-connections/testing/fake-bank'
 import { UserService } from './user.service'
 import { acceptedTerms } from '#/user/user.schema'
+
+/** The service on `tx`, `bank` holding the bank consents (#1312). */
+function userService(tx: Tx, bank = new FakeBank('synthetic')) {
+  const database = { db: tx } as unknown as DatabaseService
+  return new UserService(
+    database,
+    new DocumentStorage(),
+    fakeConsents(database, [bank]).consents,
+  )
+}
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -122,6 +130,24 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
       where a.user_id = ${friend} and a.type = 'checking'
       limit 1
     `)
+    // A bank connection and the account it opens (#1312).
+    const [connection] = await tx
+      .insert(schema.bankConnectionsTable)
+      .values({
+        provider: 'synthetic',
+        bankName: 'Banque fictive',
+        bankCountry: 'FR',
+        state: 'active',
+        consentRef: 'consentement-fictif',
+        validUntil: sql`now() + interval '1 day'`,
+      })
+      .returning({ id: schema.bankConnectionsTable.id })
+    await tx.insert(schema.bankConnectionAccountsTable).values({
+      connectionId: connection.id,
+      accountRef: 'compte-fictif',
+      kind: 'checking',
+      currency: 'EUR',
+    })
     // A user's own crypto price and ticker alias (#821).
     await tx.execute(sql`
       insert into crypto_manual_prices (user_id, asset_id, price_eur, set_at)
@@ -329,11 +355,9 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
       // As the API runs the request: the friend's scope, as capi_app.
       await setOwner(tx, friend.id)
       await tx.execute(sql.raw(`set local role ${APP_ROLE}`))
-      const service = new UserService(
-        { db: tx } as unknown as DatabaseService,
-        new DocumentStorage(),
-      )
-      await service.remove(friend.id)
+      const bank = new FakeBank('synthetic')
+      await userService(tx, bank).remove(friend.id)
+      expect(bank.ended).toEqual(['consentement-fictif'])
 
       const friendAfter = await rowsPerTable(tx, friend.id)
       expect(Object.entries(friendAfter).filter(([, n]) => n > 0)).toEqual([])
@@ -378,10 +402,7 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
       await emptyInstance(tx)
       const admin = await newUser(tx, 'admin@capi.test', 'admin')
       const friend = await newUser(tx, 'ami@capi.test', 'user')
-      const service = new UserService(
-        { db: tx } as unknown as DatabaseService,
-        new DocumentStorage(),
-      )
+      const service = userService(tx)
 
       await expect(service.remove(admin)).rejects.toThrow(ConflictException)
       // Whatever the write path: the database refuses it too.
@@ -408,10 +429,7 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
       const first = await newUser(tx, 'admin@capi.test', 'admin')
       await newUser(tx, 'admin2@capi.test', 'admin')
       await newUser(tx, 'ami@capi.test', 'user')
-      const service = new UserService(
-        { db: tx } as unknown as DatabaseService,
-        new DocumentStorage(),
-      )
+      const service = userService(tx)
       await service.remove(first)
       expect(await tx.select().from(usersTable)).toHaveLength(2)
     })
@@ -424,10 +442,7 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
       const first = await newUser(tx, 'premier@capi.test', 'admin')
       expect(await tx.select().from(instanceClaimTable)).toHaveLength(1)
 
-      await new UserService(
-        { db: tx } as unknown as DatabaseService,
-        new DocumentStorage(),
-      ).remove(first)
+      await userService(tx).remove(first)
       expect(await tx.select().from(usersTable)).toEqual([])
       expect(await tx.select().from(instanceClaimTable)).toHaveLength(1)
       // Whoever comes next is refused by the database itself.
