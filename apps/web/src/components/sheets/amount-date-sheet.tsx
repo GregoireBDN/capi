@@ -114,7 +114,6 @@ export function AmountDateSheet({
   amount,
   day,
   today,
-  note,
   disabled = false,
   children,
   ...sheet
@@ -124,8 +123,6 @@ export function AmountDateSheet({
   day?: DayEntry
   /** Today in Europe/Paris: the latest day offered. */
   today: string
-  /** One line above the fields, only when it changes what is typed. */
-  note?: ReactNode
   children?: ReactNode
 }) {
   const id = useId()
@@ -137,7 +134,6 @@ export function AmountDateSheet({
       {...sheet}
       disabled={disabled || error !== undefined || wrongDay !== undefined}
     >
-      {note && <p className="text-muted-foreground text-sm">{note}</p>}
       <Field data-invalid={error !== undefined}>
         <FieldLabel htmlFor={`${id}-amount`}>{label}</FieldLabel>
         <AmountInput

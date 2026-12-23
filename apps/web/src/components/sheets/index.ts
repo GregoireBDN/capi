@@ -13,6 +13,6 @@ export {
   FormSheetSave,
   SheetScroll,
 } from './form-sheet'
-export { HalfFormSheet } from './half-form-sheet'
+export { HalfFormSheet, HalfSheetContent, PanelPage } from './half-form-sheet'
 export { StepFrame, StepFrameBody } from './step-frame'
 export { useWhileOpen } from './use-while-open'

@@ -18,7 +18,7 @@ import {
   parseAmountToCents,
 } from '#/components/amount'
 import type { SnapshotDto } from '#/api/types.gen'
-import { AmountDateSheet, useWhileOpen } from '#/components/sheets'
+import { AmountDateSheet } from '#/components/sheets'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import {
   snapshotErrorMessage,
@@ -48,17 +48,6 @@ interface SnapshotEditorProps {
    * zero allowed (an overdraft).
    */
   balance?: boolean
-}
-
-/**
- * Said above the fields: a PEA's value from its lines (#413) and an estimated
- * month end (#939) are replaced by typing the day's value, never deleted.
- */
-const REPLACED_NOTES: Partial<Record<SnapshotDto['source'], string>> = {
-  computed:
-    'Calculée d’après vos lignes : en saisir une autre la remplace pour ce jour.',
-  estimated:
-    'Estimée d’après la dernière valeur : saisir celle du relevé la remplace.',
 }
 
 /** The panel's words, for a value or a « Solde seul » balance. */
@@ -156,27 +145,33 @@ function useSnapshotWrites(
  * an occasional update), in the investments' half panel (#1279).
  */
 export function SnapshotEditor(props: SnapshotEditorProps) {
-  const { open, onOpenChange, today, withContributions, accountName } = props
+  const {
+    open,
+    onOpenChange,
+    today,
+    withContributions,
+    accountName,
+    snapshot,
+  } = props
   const words = props.balance ? WORDS.balance : WORDS.value
-  const snapshot = useWhileOpen(open, props.snapshot)
   const [draft, setDraft] = useState<Draft>(() => draftOf(props))
   const [confirmOpen, setConfirmOpen] = useState(false)
   const set = (change: Partial<Draft>) =>
     setDraft((before) => ({ ...before, ...change }))
 
   // Fresh form on every opening.
-  const { snapshot: opened, defaultContributionsCents } = props
+  const { defaultContributionsCents } = props
   useEffect(() => {
     if (!open) return
-    setDraft(draftOf({ snapshot: opened, defaultContributionsCents, today }))
-  }, [open, opened, today, defaultContributionsCents])
+    setDraft(draftOf({ snapshot, defaultContributionsCents, today }))
+  }, [open, snapshot, today, defaultContributionsCents])
 
   const close = () => {
     setConfirmOpen(false)
     onOpenChange(false)
   }
   const { save, remove } = useSnapshotWrites(
-    { ...props, snapshot, onOpenChange: close },
+    { ...props, onOpenChange: close },
     words,
   )
   const cents = parseAmountToCents(draft.value)
@@ -198,7 +193,6 @@ export function SnapshotEditor(props: SnapshotEditorProps) {
               : words.add
         }
         description={words.description}
-        note={snapshot && REPLACED_NOTES[snapshot.source]}
         amount={{
           kind: words.kind,
           label: words.label,

@@ -14,7 +14,6 @@ import { AmountDateSheet } from '#/components/sheets'
 import {
   accountErrorMessage,
   investedBaseOf,
-  investedSourceText,
   clearInvestedBase,
   setInvestedBase,
 } from '#/components/account-core'
@@ -65,20 +64,10 @@ export function InvestedSheet({
   open: boolean
   onOpenChange: (open: boolean) => void
   account: AccountDto
-  performance: Pick<
-    AccountPerformanceDto,
-    | 'contributionsCents'
-    | 'contributionsDate'
-    | 'contributionsSource'
-    | 'investedBase'
-    | 'linkedTransfersCount'
-    | 'unknownCostCount'
-    | 'valueDate'
-  >
+  performance: Pick<AccountPerformanceDto, 'contributionsCents' | 'valueDate'>
 }) {
   const today = todayInParis()
   const current = investedBaseOf(account)
-  const source = investedSourceText(account, performance)
   const [amount, setAmount] = useState('')
   const [on, setOn] = useState(today)
 
@@ -104,11 +93,6 @@ export function InvestedSheet({
           : 'Renseigner le montant investi'
       }
       description="Le total versé moins les retraits, au jour choisi. Les virements liés ensuite s’y ajoutent."
-      // What the summary no longer says (#413): where it comes from now.
-      note={
-        source &&
-        `Aujourd’hui : ${source.charAt(0).toLowerCase()}${source.slice(1)}`
-      }
       amount={{
         label: 'Versements moins retraits',
         value: amount,

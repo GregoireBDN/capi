@@ -21,7 +21,7 @@ import type { DividendDto, DividendsDto } from '#/api/types.gen'
 import type { AccountDetail } from '#/components/account-core'
 import { todayInParis } from '#/components/dates'
 import { centsToInput, parseAmountToCents } from '#/components/amount'
-import { AmountDateSheet, useWhileOpen } from '#/components/sheets'
+import { AmountDateSheet } from '#/components/sheets'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { DIVIDED_LIST, ROW_BUTTON } from '#/lib/row-list'
@@ -74,27 +74,34 @@ export function SecuritiesFacts({ accountId }: { accountId: string }) {
 }
 
 /**
- * « Dividendes » (#414): a row of « Plus d’informations » whose screen lists
+ * « Dividendes » (#414): a row of « Plus d’informations » whose panel lists
  * them newest first with their totals, a tap opening one to correct or
  * delete, and adding one. Absent on an archived account without any.
  */
 export function useDividendsDetail({
   accountId,
   enabled,
-  onAdd,
-  onEdit,
+  writable,
 }: {
   accountId: string
   /** Only a compte-titres has dividends. */
   enabled: boolean
-  /** Absent when the account can't be changed (archived). */
-  onAdd?: () => void
-  onEdit?: (dividend: DividendDto) => void
+  /** Not on an archived account. */
+  writable: boolean
 }): AccountDetail | null {
   const dividends = useQuery({ ...dividendsQuery(accountId), enabled })
   const data = dividends.data
   if (!enabled || !data) return null
-  if (data.dividends.length === 0 && !onAdd) return null
+  if (data.dividends.length === 0 && !writable) return null
+  const editor = (back: () => void, dividend?: DividendDto) => (
+    <DividendSheet
+      open
+      onOpenChange={(open) => !open && back()}
+      accountId={accountId}
+      dividend={dividend}
+      today={todayInParis()}
+    />
+  )
   const latest = data.dividends.at(0)
   return {
     id: 'dividends',
@@ -105,7 +112,17 @@ export function useDividendsDetail({
       : 'aucun',
     description:
       'Ce que vos lignes vous ont versé, d’après les avis de votre courtier. Pour information : ils ne changent ni la valeur ni le montant investi.',
-    content: <DividendList data={data} onAdd={onAdd} onEdit={onEdit} />,
+    content: (panel) => (
+      <DividendList
+        data={data}
+        onAdd={writable ? () => panel.edit((back) => editor(back)) : undefined}
+        onEdit={
+          writable
+            ? (dividend) => panel.edit((back) => editor(back, dividend))
+            : undefined
+        }
+      />
+    ),
   }
 }
 
@@ -206,7 +223,7 @@ export function DividendSheet({
   open,
   onOpenChange,
   accountId,
-  dividend: opened,
+  dividend,
   today,
 }: {
   open: boolean
@@ -218,7 +235,6 @@ export function DividendSheet({
 }) {
   const queryClient = useQueryClient()
   const id = useId()
-  const dividend = useWhileOpen(open, opened)
   const options = useDividendLines(accountId, open, dividend)
   const [paidOn, setPaidOn] = useState(today)
   const [amount, setAmount] = useState('')
@@ -227,10 +243,10 @@ export function DividendSheet({
 
   useEffect(() => {
     if (!open) return
-    setPaidOn(opened?.paidOn ?? today)
-    setAmount(opened ? centsToInput(opened.amountCents) : '')
-    setIsin(opened?.isin ?? '')
-  }, [open, opened, today])
+    setPaidOn(dividend?.paidOn ?? today)
+    setAmount(dividend ? centsToInput(dividend.amountCents) : '')
+    setIsin(dividend?.isin ?? '')
+  }, [open, dividend, today])
 
   const errors = dividendErrors({ paidOn, amount }, today)
 
