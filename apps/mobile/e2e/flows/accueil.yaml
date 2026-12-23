@@ -1,0 +1,7 @@
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- takeScreenshot: ${SHOTS}/accueil-1
+- scroll
+- waitForAnimationToEnd
+- takeScreenshot: ${SHOTS}/accueil-2

@@ -1,0 +1,35 @@
+# Adding an expense: each step, the first with the keyboard open.
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Ajouter une dépense'
+- extendedWaitUntil:
+    visible: 'Choisis une catégorie'
+    timeout: 15000
+# The comma is a key of the French keyboard: seeing it is seeing the keyboard.
+- extendedWaitUntil:
+    visible: ','
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: ${SHOTS}/ajouter-1-montant
+- inputText: '12,50'
+- tapOn: 'Toutes les catégories'
+- waitForAnimationToEnd
+- takeScreenshot: ${SHOTS}/ajouter-2-categories
+- tapOn: 'Courses'
+- extendedWaitUntil:
+    visible: 'Payé par'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: ${SHOTS}/ajouter-3-jour
+- tapOn: 'Suivant'
+- extendedWaitUntil:
+    visible: 'Exceptionnelle'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: ${SHOTS}/ajouter-4-reglages
+- tapOn: 'Ajouter'
+- extendedWaitUntil:
+    visible: '12,50.*Courses'
+    timeout: 15000
+- takeScreenshot: ${SHOTS}/ajouter-5-enregistree
