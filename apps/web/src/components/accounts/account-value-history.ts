@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type {
   AccountDto,
   AccountPerformanceDto,
@@ -18,8 +19,7 @@ export function accountValueHistory(
   account: AccountDto,
   performance: AccountPerformanceDto,
   handlers: {
-    onEdit?: (snapshot: SnapshotDto) => void
-    onAdd?: () => void
+    editor?: (back: () => void, snapshot?: SnapshotDto) => ReactNode
     onPaste?: () => void
   },
 ) {
@@ -42,8 +42,7 @@ export function accountValueHistory(
           ]),
         )
       : undefined,
-    onEdit: handlers.onEdit,
-    onAdd: handlers.onAdd,
+    editor: handlers.editor,
     onPaste: mealVoucher ? undefined : handlers.onPaste,
   })
 }

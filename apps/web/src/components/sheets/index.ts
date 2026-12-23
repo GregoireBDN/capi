@@ -1,5 +1,6 @@
 // Public surface of components/sheets: what the rest of the app uses.
 // Import it through this file only; its other files are internal (#971).
+export { AmountDateSheet } from './amount-date-sheet'
 export {
   EDITOR_STEADY_HEIGHT,
   EditorHeader,
@@ -14,5 +15,11 @@ export {
   FormSheetSave,
   SheetScroll,
 } from './form-sheet'
-export { HalfFormSheet, type HalfSheetPage } from './half-form-sheet'
+export {
+  HalfFormSheet,
+  type HalfSheetPage,
+  HalfSheetContent,
+} from './half-form-sheet'
+export { PanelPages } from './panel-pages'
 export { StepFrame, StepFrameBody } from './step-frame'
+export { useWhileOpen } from './use-while-open'

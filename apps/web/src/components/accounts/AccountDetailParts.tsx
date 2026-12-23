@@ -13,11 +13,7 @@ import {
   LineChartIcon,
 } from 'lucide-react'
 import { useState } from 'react'
-import type {
-  DividendDto,
-  AccountDto,
-  AccountPerformanceDto,
-} from '#/api/types.gen'
+import type { AccountDto, AccountPerformanceDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
 import { AccountLogo } from '#/components/shared'
 import type { PageBackLink, PageAction } from '#/components/app-shell'
@@ -127,15 +123,11 @@ export function InvestmentDetails({
   performance,
   writable,
   valueHistory,
-  onAddDividend,
-  onEditDividend,
 }: {
   account: AccountDto
   performance: AccountPerformanceDto
   writable: boolean
   valueHistory: AccountDetail | null
-  onAddDividend: () => void
-  onEditDividend: (dividend: DividendDto) => void
 }) {
   const transfers = useLinkedTransfersDetail({
     accountId: account.id,
@@ -149,8 +141,7 @@ export function InvestmentDetails({
   const dividends = useDividendsDetail({
     accountId: account.id,
     enabled: account.type === 'securities',
-    onAdd: writable ? onAddDividend : undefined,
-    onEdit: writable ? onEditDividend : undefined,
+    writable,
   })
   return (
     <AccountDetails items={[transfers, statements, dividends, valueHistory]} />

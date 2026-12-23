@@ -4,19 +4,30 @@ import {
   ItemRow,
   Sheet,
   SheetContent,
+  SheetDescription,
   useIsMobile,
 } from '@capi/ui'
 import type { LucideIcon } from 'lucide-react'
-import { useState } from 'react'
-import type { ReactElement, ReactNode } from 'react'
+import { useCallback, useRef, useState } from 'react'
+import type { ComponentProps, ReactElement, ReactNode } from 'react'
 import {
   EditorHeader,
   editorSide,
   FORM_SHEET_SCREEN,
   FORM_SHEET_SIDE,
+  HalfSheetContent,
+  PanelPages,
   SheetScroll,
 } from '#/components/sheets'
 import { SectionTitle } from '#/components/shared'
+
+/** What a panel whose rows are edited can do (#1279). */
+export interface DetailPanel {
+  /** Shows an editor in place of the panel's content, ‹ coming back to it. */
+  edit: (editor: (back: () => void) => ReactNode) => void
+  /** Closes the panel, before another one opens. */
+  close: () => void
+}
 
 /** One row of « Plus d’informations » (#447). */
 interface DetailRow {
@@ -34,8 +45,11 @@ interface DetailRow {
 export interface DetailScreen extends DetailRow {
   /** Under the screen's title. */
   description?: ReactNode
-  /** The screen's body. */
-  content: ReactNode
+  /**
+   * The screen's body; a function when its rows are edited: it is then a half
+   * panel, whose editor takes its place (never a panel over a panel, #1279).
+   */
+  content: ReactNode | ((panel: DetailPanel) => ReactNode)
 }
 
 /** A row that goes to a page which already shows it all (#1277). */
@@ -64,11 +78,13 @@ export function AccountDetails({
 }: {
   items: (AccountDetail | false | null | undefined)[]
 }) {
-  const isMobile = useIsMobile()
   // The last row opened stays while its screen closes (no empty frame).
   const [opened, setOpened] = useState<{ id: string; open: boolean } | null>(
     null,
   )
+  // Read here, mounted with the page: a panel would open as a modal first.
+  const isMobile = useIsMobile()
+  const close = () => setOpened((was) => was && { ...was, open: false })
   const shown = items.filter((item): item is AccountDetail => !!item)
   if (shown.length === 0) return null
   const current = shown.filter(isScreen).find((item) => item.id === opened?.id)
@@ -127,27 +143,93 @@ export function AccountDetails({
 
       <Sheet
         open={opened?.open === true && current !== undefined}
-        onOpenChange={(next) =>
-          !next && setOpened((was) => was && { ...was, open: false })
-        }
+        onOpenChange={(next) => !next && close()}
       >
-        <SheetContent
-          side={editorSide(isMobile)}
-          className={isMobile ? FORM_SHEET_SCREEN : FORM_SHEET_SIDE}
-        >
-          {current && (
-            <>
-              <EditorHeader
-                title={current.label}
-                description={current.description}
-              />
-              <SheetScroll className="space-y-4 px-4 pb-6">
-                {current.content}
-              </SheetScroll>
-            </>
-          )}
-        </SheetContent>
+        {current &&
+          (typeof current.content === 'function' ? (
+            <EditableDetail
+              isMobile={isMobile}
+              item={current}
+              content={current.content}
+              onClose={close}
+            />
+          ) : (
+            <ReadDetail item={current} isMobile={isMobile}>
+              {current.content}
+            </ReadDetail>
+          ))}
       </Sheet>
     </section>
+  )
+}
+
+/** A panel only read: the whole screen on a phone. */
+function ReadDetail({
+  item,
+  isMobile,
+  children,
+}: {
+  item: DetailScreen
+  isMobile: boolean
+  children: ReactNode
+}) {
+  return (
+    <SheetContent
+      side={editorSide(isMobile)}
+      className={isMobile ? FORM_SHEET_SCREEN : FORM_SHEET_SIDE}
+    >
+      <EditorHeader title={item.label} description={item.description} />
+      <SheetScroll className="space-y-4 px-4 pb-6">{children}</SheetScroll>
+    </SheetContent>
+  )
+}
+
+/** A panel whose rows are edited: a half panel, the editor in its place. */
+function EditableDetail({
+  isMobile,
+  ...pages
+}: ComponentProps<typeof EditablePages> & { isMobile: boolean }) {
+  return (
+    <HalfSheetContent isMobile={isMobile}>
+      <EditablePages {...pages} />
+    </HalfSheetContent>
+  )
+}
+
+/** Mounted with the panel, so each opening starts on the list. */
+function EditablePages({
+  item,
+  content,
+  onClose,
+}: {
+  item: DetailScreen
+  content: (panel: DetailPanel) => ReactNode
+  onClose: () => void
+}) {
+  // Coming back from an editor, the list is where it was.
+  const scroll = useRef(0)
+  const restore = useCallback((list: HTMLDivElement | null) => {
+    if (list) list.scrollTop = scroll.current
+  }, [])
+  return (
+    <PanelPages>
+      {(edit) => (
+        <>
+          <EditorHeader title={item.label} />
+          <SheetDescription className="sr-only">
+            {item.description}
+          </SheetDescription>
+          <SheetScroll
+            ref={restore}
+            onScroll={(event) => {
+              scroll.current = event.currentTarget.scrollTop
+            }}
+            className="space-y-4 px-4 pt-1 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
+          >
+            {content({ edit, close: onClose })}
+          </SheetScroll>
+        </>
+      )}
+    </PanelPages>
   )
 }

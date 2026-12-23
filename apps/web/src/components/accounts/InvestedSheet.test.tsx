@@ -68,11 +68,6 @@ function renderSheet(props: {
         performance={{
           contributionsCents: props.contributionsCents ?? null,
           valueDate: '2026-10-31',
-          contributionsDate: null,
-          contributionsSource: null,
-          investedBase: null,
-          linkedTransfersCount: 0,
-          unknownCostCount: 0,
         }}
       />
     </QueryClientProvider>,
@@ -97,36 +92,24 @@ describe('InvestedSheet', () => {
     vi.useRealTimers()
   })
 
-  it('takes the amount, then the day, with « Annuler » (#360)', async () => {
+  it('takes the amount and the day at once, with « Annuler » (#360, #1279)', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     const onOpenChange = vi.fn()
     renderSheet({ account: account(), onOpenChange })
 
-    // Step 1: greyed out until an amount is typed.
-    expect(screen.getByRole('button', { name: '1. Montant' })).toHaveAttribute(
-      'aria-current',
-      'step',
-    )
-    const next = screen.getByRole('button', { name: 'Suivant' })
-    expect(next).toBeDisabled()
+    // Greyed out until an amount is typed.
+    const save = screen.getByRole('button', { name: 'Enregistrer' })
+    expect(save).toBeDisabled()
     await user.type(
-      screen.getByRole('textbox', { name: 'Montant investi' }),
+      screen.getByRole('textbox', { name: 'Versements moins retraits' }),
       '13 800',
     )
-    await user.click(next)
 
-    // Step 2: the latest value's day by default, today or another.
-    expect(screen.getByRole('button', { name: '2. Date' })).toHaveAttribute(
-      'aria-current',
-      'step',
-    )
-    expect(
-      screen.getByRole('radio', { name: 'Dernière valeur, 31 oct. 2026' }),
-    ).toBeChecked()
-    expect(screen.getByText(/au 31 oct\. 2026/)).toBeInTheDocument()
-    await user.click(screen.getByRole('radio', { name: 'Autre' }))
-    await pickDay(user, screen.getByLabelText('Investi au'), '2026-01-02')
-    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    // The latest value's day by default, or another.
+    const day = screen.getByLabelText('Investi au')
+    expect(day).toHaveTextContent('31/10/2026')
+    await pickDay(user, day, '2026-01-02')
+    await user.click(save)
 
     await waitFor(() =>
       expect(
@@ -170,9 +153,9 @@ describe('InvestedSheet', () => {
     })
 
     expect(
-      screen.getByRole('textbox', { name: 'Montant investi' }),
+      screen.getByRole('textbox', { name: 'Versements moins retraits' }),
     ).toHaveValue('5000')
-    expect(screen.getByText(/versements nets/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Investi au')).toHaveTextContent('30/06/2026')
     await user.click(
       screen.getByRole('button', { name: 'Retirer le montant investi' }),
     )

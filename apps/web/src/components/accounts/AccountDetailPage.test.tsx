@@ -711,15 +711,6 @@ describe('AccountDetailPage', () => {
     expect(text(alert.textContent)).toContain(
       'Valeur du 6 août 2026, il y a 92 jours',
     )
-    // Said in the invested amount's editor (#413), not under the summary.
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Modifier le montant investi' }),
-    )
-    expect(
-      await screen.findByText(
-        'Aujourd’hui : saisi sur la valeur du 31 déc. 2025',
-      ),
-    ).toBeInTheDocument()
   })
 
   it('adds a value, offering no future date and refusing a bad amount', async () => {
@@ -793,8 +784,8 @@ describe('AccountDetailPage', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     renderPage()
 
-    // From the values' own screen (#420, #447), which stays open behind
-    // the editor.
+    // From the values' own panel (#420, #447): the editor takes its place,
+    // never a panel over a panel (#1279).
     const history = await openDetail('Historique des valeurs', user)
     await user.click(
       within(history).getByRole('button', {
@@ -804,6 +795,14 @@ describe('AccountDetailPage', () => {
     let dialog = await screen.findByRole('dialog', {
       name: /^Valeur du/,
     })
+    expect(screen.getAllByRole('dialog', { hidden: true })).toHaveLength(1)
+    await user.click(within(dialog).getByRole('button', { name: 'Retour' }))
+    await user.click(
+      within(
+        await screen.findByRole('dialog', { name: 'Historique des valeurs' }),
+      ).getByRole('button', { name: 'Modifier la valeur du 30 juin 2026' }),
+    )
+    dialog = await screen.findByRole('dialog', { name: /^Valeur du/ })
     expect(within(dialog).queryByLabelText('Date')).not.toBeInTheDocument()
     // Opened at once: the value has one.
     const contributions = within(dialog).getByLabelText('Investi à cette date')
