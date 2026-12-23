@@ -106,16 +106,20 @@ export function CategoryRow({ category, onDelete }: CategoryRowProps) {
           align="start"
           className="max-h-[min(30rem,var(--radix-popover-content-available-height))] w-[min(20rem,calc(100vw-2rem))] space-y-3 overflow-y-auto"
         >
-          <IconBadgeField
-            className="mx-auto mt-1 block"
-            value={category.icon}
-            color={color}
-            label={`Icône de ${category.name}`}
-            disabled={update.isPending}
-            onChange={(next) => {
-              if (next !== category.icon) update.mutate({ icon: next })
-            }}
-          />
+          <div className="flex items-center gap-4">
+            <IconBadgeField
+              value={category.icon}
+              color={color}
+              label={`Icône de ${category.name}`}
+              disabled={update.isPending}
+              onChange={(next) => {
+                if (next !== category.icon) update.mutate({ icon: next })
+              }}
+            />
+            <p className="min-w-0 flex-1 text-base font-semibold break-words hyphens-auto">
+              {category.name}
+            </p>
+          </div>
           <section className="space-y-2">
             <h3 className="text-muted-foreground text-xs font-medium">
               Couleur
