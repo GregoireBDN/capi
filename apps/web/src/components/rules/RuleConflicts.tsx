@@ -1,13 +1,12 @@
-import { Button, CategoryIcon, cn } from '@capi/ui'
-import { ArrowUpDownIcon, CheckIcon, ChevronDownIcon } from 'lucide-react'
+import { Button } from '@capi/ui'
+import { ChevronDownIcon } from 'lucide-react'
 import { useState } from 'react'
 import type {
   CategorizationRuleConflictDto,
   CategorizationRuleDto,
   CategoryDto,
 } from '#/api/types.gen'
-import { plural } from '#/lib/plural'
-import { quoted, ruleName } from './describe'
+import { RuleOverlap } from './RuleOverlap'
 
 /** Conflicts shown before « Voir les autres ». */
 const SHOWN = 3
@@ -56,44 +55,16 @@ export function RuleConflicts({
           const winner = byId.get(conflict.winnerRuleId)!
           const loser = byId.get(conflict.loserRuleId)!
           return (
-            <li
+            <RuleOverlap
               key={`${conflict.winnerRuleId}:${conflict.loserRuleId}`}
-              className="card-surface rounded-card space-y-2 p-3"
-            >
-              <p className="sr-only">
-                {plural(
-                  conflict.count,
-                  'opération correspond',
-                  'opérations correspondent',
-                )}{' '}
-                aussi à la règle {ruleName(loser, categories)} :{' '}
-                {ruleName(winner, categories)} l’emporte.
-              </p>
-              <div aria-hidden className="flex items-center gap-3">
-                <div className="min-w-0 flex-1">
-                  <ConflictLine rule={winner} categories={categories} wins />
-                  <ConflictLine rule={loser} categories={categories} />
-                </div>
-                <span className="text-muted-foreground shrink-0 text-right text-xs tabular-nums">
-                  <span className="text-foreground block text-base font-semibold">
-                    {conflict.count}
-                  </span>
-                  op.
-                </span>
-              </div>
-              <Button
-                variant="secondary"
-                outline
-                size="sm"
-                className="w-full"
-                iconStart={<ArrowUpDownIcon />}
-                loading={pendingRuleId === loser.id}
-                disabled={pendingRuleId !== null}
-                onClick={() => onPrefer(loser, winner)}
-              >
-                Faire gagner {quoted(loser.labelPattern)}
-              </Button>
-            </li>
+              winner={winner}
+              loser={loser}
+              count={conflict.count}
+              categories={categories}
+              pending={pendingRuleId === loser.id}
+              disabled={pendingRuleId !== null}
+              onPrefer={() => onPrefer(loser, winner)}
+            />
           )
         })}
       </ul>
@@ -109,34 +80,5 @@ export function RuleConflicts({
         </Button>
       )}
     </section>
-  )
-}
-
-/** A rule of a conflict: its category's icon and its keyword, ✓ if it wins. */
-function ConflictLine({
-  rule,
-  categories,
-  wins = false,
-}: {
-  rule: CategorizationRuleDto
-  categories: readonly CategoryDto[]
-  wins?: boolean
-}) {
-  const category = categories.find((c) => c.id === rule.categoryId)
-  return (
-    <span
-      className={cn(
-        'flex min-h-9 items-center gap-2.5',
-        !wins && 'text-muted-foreground',
-      )}
-    >
-      {category && (
-        <CategoryIcon icon={category.icon} color={category.color} size="sm" />
-      )}
-      <span className={cn('min-w-0 truncate', wins && 'font-semibold')}>
-        {rule.labelPattern}
-      </span>
-      {wins && <CheckIcon className="text-success size-[0.8rem] shrink-0" />}
-    </span>
   )
 }
