@@ -4,14 +4,15 @@ import {
   Sheet,
   SheetContent,
   useIsMobile,
+  useUnsavedGuard,
 } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import type { ComponentProps, ReactNode, Ref } from 'react'
 
 /*
  * The frame of a stepped editor (#1237): one place for what six editors
- * each wrote. On a phone, a panel taking the whole screen (`side="screen"`,
- * #385, #1212); on a computer, a centred dialog of steady height, so it never
+ * each wrote. On a phone, a panel from the bottom, almost as tall as the
+ * screen (`side="editor"`, #1212, #1308); on a computer, a centred dialog of steady height, so it never
  * jumps as the steps change. The bar (`SheetBar`), the body and any `<form>`
  * are the editor's children.
  */
@@ -32,6 +33,7 @@ export function StepFrame({
   focusOnPhone = false,
   size = STEP_FRAME_SIZE,
   handlers,
+  unsaved,
   children,
 }: {
   open: boolean
@@ -46,18 +48,21 @@ export function StepFrame({
   /** The default, or another height and width of the dialog. */
   size?: string
   handlers?: FrameHandlers
+  /** Whether closing asks first (`Sheet`): by default, once one has typed. */
+  unsaved?: boolean
   children: ReactNode
 }) {
   const isMobile = useIsMobile()
+  const guard = useUnsavedGuard({ onOpenChange, unsaved })
   function onOpenAutoFocus(event: Event) {
     if (!focus) return
     event.preventDefault()
     focus()
   }
   return isMobile ? (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={onOpenChange} unsaved={unsaved}>
       <SheetContent
-        side="screen"
+        side="editor"
         {...handlers}
         onOpenAutoFocus={focusOnPhone ? onOpenAutoFocus : undefined}
       >
@@ -65,8 +70,9 @@ export function StepFrame({
       </SheetContent>
     </Sheet>
   ) : (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={guard.requestChange}>
       <DialogContent
+        ref={guard.setPanel}
         data-slot="step-frame-dialog"
         className={cn('flex flex-col gap-0 overflow-hidden p-0', size)}
         onKeyDown={handlers?.onKeyDown}
@@ -74,6 +80,7 @@ export function StepFrame({
       >
         {children}
       </DialogContent>
+      {guard.question}
     </Dialog>
   )
 }

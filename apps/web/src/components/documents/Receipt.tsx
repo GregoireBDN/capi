@@ -353,7 +353,8 @@ export function ReceiptViewer({
         side={editorSide(isMobile)}
         className={cn(
           'gap-0',
-          !isMobile && 'data-[side=center]:h-[calc(100svh-2rem)]',
+          // As tall as a panel goes, from before the document is drawn.
+          'data-[side=center]:h-[calc(100svh-2rem)] data-[side=editor]:h-(--panel-most)',
         )}
       >
         <EditorHeader title={title} />

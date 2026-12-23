@@ -56,7 +56,7 @@ interface RuleEditorProps {
  * word, an arrow, its category; then what it catches and changes, the rules
  * it overlaps with, « Avancé » as rows; « Enregistrer » at the bottom with
  * the bin beside it. A choice (category, account…) opens its own screen
- * with ‹. The whole screen on phones, a modal otherwise.
+ * with ‹. From the bottom on phones, a modal otherwise.
  */
 export function RuleEditorSheet({
   open,

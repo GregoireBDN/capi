@@ -7,7 +7,7 @@ import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 
 /*
  * A PDF of the vault shown inside Capi (#842, the owner's ask): its pages
- * drawn by pdf.js in a full-screen sheet, so he never leaves the app. The
+ * drawn by pdf.js in a sheet over the page, so he never leaves the app. The
  * file comes from the same-origin `/api/documents/:id/file` (no-store, never
  * cached by the service worker); pdf.js and its worker load only when a PDF
  * is opened. pdf.js 6 needs no eval; `useWasm: false` keeps it off
@@ -56,7 +56,8 @@ export function PdfViewer({
         side={editorSide(isMobile)}
         className={cn(
           'gap-0',
-          !isMobile && 'data-[side=center]:h-[calc(100svh-2rem)]',
+          // As tall as a panel goes, from before the document is drawn.
+          'data-[side=center]:h-[calc(100svh-2rem)] data-[side=editor]:h-(--panel-most)',
         )}
       >
         <EditorHeader

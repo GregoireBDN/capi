@@ -2,6 +2,7 @@ import { cn } from '@capi/ui'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { PanelPage } from './half-form-sheet'
+import { holdHeight, panelOf } from './held-height'
 
 /**
  * A half panel of two pages (#1279): its list, and the form of the row that
@@ -49,29 +50,5 @@ export function PanelPages({
         children((open) => turn(open(() => turn(null))))
       )}
     </div>
-  )
-}
-
-function panelOf(element: HTMLElement | null) {
-  return element?.closest<HTMLElement>('[data-side]') ?? null
-}
-
-/**
- * Keeps the panel at least as tall as it was, less while the keyboard takes
- * its room; a taller page makes it grow smoothly.
- */
-function holdHeight(panel: HTMLElement, height: number) {
-  // The heights a half panel never passes (`HalfSheetContent`, `Sheet`).
-  const most =
-    panel.dataset.side === 'bottom'
-      ? '90svh - var(--keyboard-inset, 0px)'
-      : '100svh - 2rem'
-  panel.style.minHeight = `min(${height}px, calc(${most}))`
-  const grown = panel.offsetHeight
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (grown <= height || still) return
-  panel.animate(
-    { height: [`${height}px`, `${grown}px`] },
-    { duration: 250, easing: 'ease-out' },
   )
 }

@@ -17,7 +17,7 @@ const DOCK_ROOM_TYPING = '100px'
 
 /**
  * Sheet Dock
- * A step's own tools (a search) in the bottom dock of a full-screen
+ * A step's own tools (a search) in the bottom dock of a phone's
  * stepped editor, above its pill (#1212, the owner's « A · Dock en bas »):
  * under the thumb, and above the keyboard while one types in them. Where
  * there is no dock (a modal on a computer), they stay where they are

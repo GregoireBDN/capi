@@ -69,7 +69,7 @@ const isScreen = (item: AccountDetail): item is DetailScreen =>
  * the panels of an account read now and then, as rows at the end of its
  * page (its badge, the name, what it holds in a few words under it, ›; like
  * the wallet's keys, #294), each going to its page (`link`) or opening its own
- * screen: the whole screen on a phone, a centred window elsewhere (#385,
+ * screen: from the bottom on a phone, a centred window elsewhere (#385,
  * #394). The page itself keeps what is read every time. Absent items
  * (`false`, `null`) are left out; with none, nothing shows.
  */
@@ -163,7 +163,7 @@ export function AccountDetails({
   )
 }
 
-/** A panel only read: the whole screen on a phone. */
+/** A panel only read. */
 function ReadDetail({
   item,
   isMobile,

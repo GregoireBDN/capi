@@ -1,4 +1,5 @@
 import { Sheet, SheetContent, useIsMobile } from '@capi/ui'
+import { cn } from '@capi/ui/lib/utils'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
@@ -9,7 +10,7 @@ import {
 import {
   EditorHeader,
   editorSide,
-  FORM_SHEET_SCREEN,
+  EDITOR_STEADY_HEIGHT,
 } from '#/components/sheets'
 import { useModuleQuery } from '#/lib/modules'
 import { unwrap } from '#/lib/queries'
@@ -211,11 +212,10 @@ export function useDrivePicker({
       <Sheet open={opened} onOpenChange={setOpened}>
         <SheetContent
           side={editorSide(isMobile)}
-          className={
-            isMobile
-              ? FORM_SHEET_SCREEN
-              : 'h-[min(40rem,calc(100svh-2rem))] gap-0 sm:max-w-2xl'
-          }
+          className={cn(
+            EDITOR_STEADY_HEIGHT,
+            'gap-0 data-[side=center]:sm:max-w-2xl',
+          )}
         >
           <EditorHeader title="Google Drive" />
           {opened && (

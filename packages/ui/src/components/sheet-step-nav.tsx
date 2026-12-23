@@ -10,14 +10,14 @@ import { PANEL_CLOSE } from './panel-close'
 const PILL_ROOM_TYPING = '76px'
 
 /**
- * Where a stepped editor's ‹ and main action go (#891, #1041): a full-screen
- * panel (phones) keeps them in a pill at its bottom (`SheetStepNav`), a modal
+ * Where a stepped editor's ‹ and main action go (#891, #1041): an
+ * editor on a phone keeps them in a pill at its bottom (`SheetStepNav`), a modal
  * puts them around the steps (`SheetStepRail`).
  */
-export function isFullScreenPanel(bar: HTMLElement | null): boolean {
+export function isEditorPanel(bar: HTMLElement | null): boolean {
   return (
     bar?.closest<HTMLElement>('[data-slot=sheet-content]')?.dataset['side'] ===
-    'screen'
+    'editor'
   )
 }
 

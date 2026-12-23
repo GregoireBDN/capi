@@ -15,6 +15,7 @@ import {
   FormSheetSave,
 } from './form-sheet'
 import type { FormSheetSecondKey } from './form-sheet'
+import { useHeldHeight } from './held-height'
 
 /** A list or a calendar shown in place of the form, in the same panel. */
 export interface HalfSheetPage {
@@ -152,9 +153,33 @@ export function HalfFormSheet({
   return (
     <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
       <HalfSheetContent isMobile={isMobile} tall={page?.tall}>
-        {shown}
+        <PagedForm page={page}>{shown}</PagedForm>
       </HalfSheetContent>
     </Sheet>
+  )
+}
+
+/**
+ * The form and the page taking its place: one height for both, and what was
+ * typed in the form still counts while its page is shown (`typed-fields.ts`).
+ */
+function PagedForm({
+  page,
+  children,
+}: {
+  page?: HalfSheetPage
+  children: ReactNode
+}) {
+  const frame = useRef<HTMLDivElement>(null)
+  useHeldHeight(frame, page ? (page.tall ? 'tall' : 'page') : 'form')
+  return (
+    <div
+      ref={frame}
+      data-keeps-fields=""
+      className="flex min-h-0 flex-1 flex-col"
+    >
+      {children}
+    </div>
   )
 }
 

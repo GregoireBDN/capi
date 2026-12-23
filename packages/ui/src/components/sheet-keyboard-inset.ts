@@ -13,16 +13,19 @@ import {
   scrollParentWithin,
 } from './sheet-keyboard'
 
-type Mode = 'sheet' | 'screen'
+type Mode = 'sheet' | 'editor'
 
 /**
  * When the keyboard is measured again after a field gains or loses focus:
  * iOS (26, the installed app above all) sometimes sends no `resize` of the
  * visual viewport as the keyboard comes up, or sends it before the keyboard
- * has its final height; a full-screen editor then stayed under the keyboard,
+ * has its final height; an editor then stayed under the keyboard,
  * its dock and pill hidden (the owner, #1212).
  */
 const REMEASURE_MS = [80, 200, 400, 700] as const
+
+/** How long an editor takes to give the keyboard its room (`EDITOR_PANEL`). */
+const RESIZE_MS = 350
 
 function isStandalone() {
   return (
@@ -39,7 +42,7 @@ function revealFocus(node: HTMLElement, mode: Mode, viewport: VisualViewport) {
   if (!scroller) return
   const box = scroller.getBoundingClientRect()
   const field = focused.getBoundingClientRect()
-  if (mode === 'screen') {
+  if (mode === 'editor') {
     // Only a field the keyboard hides is scrolled, just above it.
     const accessory =
       parseFloat(node.style.getPropertyValue('--keyboard-accessory')) || 0
@@ -62,12 +65,19 @@ function revealFocus(node: HTMLElement, mode: Mode, viewport: VisualViewport) {
 }
 
 /**
- * A full-screen editor (#385): as a field is tapped, before the keyboard
+ * An editor (#385): as a field is tapped, before the keyboard
  * comes up, its body gets room at its end and a field low on the screen is
  * brought up into the part the keyboard leaves free. iOS then finds the
  * field in view and does not pan the whole page to reveal it.
  */
 function expectKeyboard(node: HTMLElement, field: HTMLElement) {
+  const visibleBottom = window.innerHeight * FREE_ABOVE_KEYBOARD_SHARE
+  // A short panel lies whole below the part left free (#1308): scrolling
+  // inside it brings nothing up, it rises with the keyboard instead.
+  if (node.getBoundingClientRect().top + field.offsetHeight > visibleBottom)
+    return
+  // The room added at its end must not make it taller meanwhile.
+  node.style.setProperty('--held-height', `${node.offsetHeight}px`)
   node.toggleAttribute('data-keyboard-expected', true)
   const scroller = scrollParentWithin<HTMLElement>(field, node)
   if (!scroller) return
@@ -77,9 +87,7 @@ function expectKeyboard(node: HTMLElement, field: HTMLElement) {
     scrollTop: scroller.scrollTop,
     focusTop: rect.top - box.top,
     focusBottom: rect.bottom - box.top,
-    visibleHeight:
-      Math.min(box.bottom, window.innerHeight * FREE_ABOVE_KEYBOARD_SHARE) -
-      box.top,
+    visibleHeight: Math.min(box.bottom, visibleBottom) - box.top,
   })
 }
 
@@ -102,13 +110,11 @@ function trackKeyboard(
     node.style.setProperty('--keyboard-inset', `${inset}px`)
     const open = isKeyboardOpen(inset)
     node.toggleAttribute('data-keyboard-open', open)
-    // A full-screen editor fits the visible area while the keyboard is
-    // open: its end, under the keyboard, is never seen, and if iOS still
-    // pans the page, the editor follows so nothing shows above or below.
-    if (mode === 'screen') {
-      const top = open ? Math.round(viewport.offsetTop) : 0
+    // An editor is never taller than the visible area while the keyboard is
+    // open (`--panel-most`); if iOS still pans the page, `--keyboard-inset`
+    // keeps its end on the keyboard.
+    if (mode === 'editor') {
       const height = open ? viewport.height : window.innerHeight
-      node.style.setProperty('--viewport-top', `${top}px`)
       node.style.setProperty('--viewport-height', `${Math.round(height)}px`)
     }
     // The keyboard opened or changed height (decimal → text): the sheet was
@@ -116,7 +122,15 @@ function trackKeyboard(
     // viewport, so the user's own scrolling is left alone.
     if (open && (!wasOpen || (resized && inset !== lastInset))) {
       cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => revealFocus(node, mode, viewport))
+      const start = performance.now()
+      // All along the panel's own move: its body, still tall as it starts,
+      // cannot scroll far enough to bring its last field up (#1308).
+      const reveal = () => {
+        revealFocus(node, mode, viewport)
+        if (mode === 'editor' && performance.now() - start < RESIZE_MS)
+          frame = requestAnimationFrame(reveal)
+      }
+      frame = requestAnimationFrame(reveal)
     }
     wasOpen = open
     lastInset = inset
@@ -129,7 +143,7 @@ function trackKeyboard(
     const field = event.target
     if (!(field instanceof HTMLElement) || !opensKeyboard(field)) return
     remeasure()
-    if (mode === 'screen' && !wasOpen) expectKeyboard(node, field)
+    if (mode === 'editor' && !wasOpen) expectKeyboard(node, field)
   }
   const onFocusOut = (event: FocusEvent) => {
     remeasure()
