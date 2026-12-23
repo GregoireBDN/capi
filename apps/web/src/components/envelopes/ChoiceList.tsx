@@ -40,13 +40,13 @@ export function ChoiceList({
             onClick={() => onChange(choice.id)}
             className={cn(
               SETTING_ROW_CLASS,
-              'gap-2.5 disabled:opacity-50',
+              'min-h-[52px] gap-2.5 text-[16px] disabled:opacity-50',
               current &&
                 'bg-[color-mix(in_srgb,var(--primary)_8%,var(--card))]',
             )}
           >
             {choice.icon}
-            <span className="min-w-0 flex-1 truncate py-2 text-left">
+            <span className="line-clamp-2 min-w-0 flex-1 text-left leading-tight break-normal">
               {choice.label}
             </span>
             {choice.value !== undefined && (

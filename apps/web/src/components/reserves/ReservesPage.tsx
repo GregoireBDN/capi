@@ -2,14 +2,13 @@ import { Button, Card, CardContent, Meter, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
-  ArrowDownUpIcon,
   ChevronRightIcon,
   MailPlusIcon,
   PiggyBankIcon,
   ShieldIcon,
 } from 'lucide-react'
 import { useState } from 'react'
-import type { ReserveDto, ReservesDto } from '#/api/types.gen'
+import type { ReservesDto } from '#/api/types.gen'
 import {
   PageHeader,
   menuPageLead,
@@ -27,11 +26,10 @@ import { ROUTES } from '#/lib/routes'
 import { cushionMonths, cushionSpan } from './format'
 import { PlanHead } from './PlanHead'
 import { ReservesEmpty } from './ReservesEmpty'
-import { ShareSheet } from './ShareSheet'
 import { CushionSheet } from './CushionSheet'
 import { Tubes } from './Tubes'
 import { MonthlySheet } from './MonthlySheet'
-import { OrderSheet } from './OrderSheet'
+import type { MonthlyTarget } from './MonthlySheet'
 import { reservesQuery } from './queries'
 
 /**
@@ -44,10 +42,8 @@ import { reservesQuery } from './queries'
 export function ReservesPage() {
   const plan = useQuery(reservesQuery)
   const [creating, setCreating] = useState(false)
-  const [ordering, setOrdering] = useState(false)
-  const [monthly, setMonthly] = useState(false)
+  const [monthly, setMonthly] = useState<MonthlyTarget | null>(null)
   const [cushion, setCushion] = useState(false)
-  const [sharing, setSharing] = useState<ReserveDto | null>(null)
   const data = plan.data
 
   useRegisterPageAction({
@@ -70,15 +66,6 @@ export function ReservesPage() {
                   icon: <ShieldIcon />,
                   onSelect: () => setCushion(true),
                 },
-                ...(data.reserves.length > 1
-                  ? [
-                      {
-                        label: 'Ordre',
-                        icon: <ArrowDownUpIcon />,
-                        onSelect: () => setOrdering(true),
-                      },
-                    ]
-                  : []),
               ]
             : []
         }
@@ -110,13 +97,13 @@ export function ReservesPage() {
 
       {data && data.reserves.length > 0 && (
         <>
-          <PlanHead plan={data} onMonthly={() => setMonthly(true)} />
+          <PlanHead plan={data} onMonthly={() => setMonthly('month')} />
           <section aria-labelledby="reserves-list" className="space-y-1.5">
             <SectionTitle id="reserves-list" title="Réserves" />
             <Tubes
               reserves={data.reserves}
               currentMonth={data.currentMonth}
-              onShare={setSharing}
+              onShare={setMonthly}
               onCreate={() => setCreating(true)}
             />
           </section>
@@ -130,20 +117,14 @@ export function ReservesPage() {
       {data && (
         <>
           <MonthlySheet
-            open={monthly}
-            onClose={() => setMonthly(false)}
+            target={monthly}
+            onClose={() => setMonthly(null)}
             plan={data}
           />
           <CushionSheet
             open={cushion}
             onClose={() => setCushion(false)}
             plan={data}
-          />
-          <ShareSheet reserve={sharing} onClose={() => setSharing(null)} />
-          <OrderSheet
-            open={ordering}
-            onClose={() => setOrdering(false)}
-            reserves={data.reserves}
           />
         </>
       )}

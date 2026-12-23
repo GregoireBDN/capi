@@ -25,13 +25,13 @@ import type {
   DashboardWidgetDto,
   DashboardWidgetType,
 } from '#/api/types.gen'
+import { reorder, useSortable } from '#/components/shared'
 import { SheetScroll, editorSide } from '#/components/sheets'
 import { AccountTypeBadge } from '#/components/transactions'
 import { accountsQuery } from '#/lib/queries'
 import { ELEMENTS, newElement } from './catalogue'
 import { missingElements, useEditedLayout } from './module-elements'
 import { resetDashboardLayout, saveDashboardLayout } from './queries'
-import { reorder, useSortable } from './sortable'
 import { ElementSettings, IconToggle } from './ElementSettings'
 
 /** An element's badge: its icon on its tone. */
