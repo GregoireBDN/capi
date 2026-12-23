@@ -12,9 +12,17 @@ shots=${SHOTS_DIR:?where to put the screenshots}
 model=${IPHONE:-iPhone 17}
 mkdir -p "$work" "$shots"
 
+# A step that hangs fails the run while its logs can still be read.
+limit() { perl -e 'alarm shift; exec @ARGV or die "$!"' "$@"; }
+
+echo "Creating the $model"
 phone=$(xcrun simctl create capi-screenshots "$model")
 trap 'xcrun simctl delete "$phone" >/dev/null 2>&1 || true' EXIT
-boot() { xcrun simctl boot "$phone" && xcrun simctl bootstatus "$phone" >/dev/null; }
+boot() {
+  echo "Starting it"
+  xcrun simctl boot "$phone"
+  limit 420 xcrun simctl bootstatus "$phone"
+}
 
 # A French iPhone (the comma on the amount's keyboard), read at its next start.
 boot
@@ -25,14 +33,16 @@ boot
 xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged \
   --batteryLevel 100 --wifiBars 3 --cellularBars 4
 
-xcrun simctl install "$phone" "$app"
+echo "Installing Capi"
+limit 120 xcrun simctl install "$phone" "$app"
 app_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
 
 failed=0
 for mode in light dark; do
   xcrun simctl ui "$phone" appearance "$mode"
   mkdir -p "$shots/$mode"
-  maestro --device "$phone" test -e APP_ID="$app_id" -e SHOTS="$shots/$mode" \
+  echo "Playing the flows, $mode"
+  limit 720 maestro --device "$phone" test -e APP_ID="$app_id" -e SHOTS="$shots/$mode" \
     --debug-output "$work/maestro-$mode" --flatten-debug-output flows || failed=1
   if [ "$failed" = 1 ]; then
     # What was on screen, and why the app stopped if it did.
