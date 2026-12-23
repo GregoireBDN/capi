@@ -7,9 +7,9 @@ import type {
   AccountPerformanceDto,
   InvestedBaseDto,
 } from '#/api/types.gen'
-import { centsToInput, parseAmountToCents } from '#/components/amount'
+import { centsToInput, parseAmountToCents } from '@capi/shared/amounts'
 import { afterHoldingsChanged } from '#/components/crypto'
-import { todayInParis } from '#/components/dates'
+import { currentDay } from '@capi/shared/calendar'
 import { AmountDateSheet } from '#/components/sheets'
 import {
   accountErrorMessage,
@@ -66,7 +66,7 @@ export function InvestedSheet({
   account: AccountDto
   performance: Pick<AccountPerformanceDto, 'contributionsCents' | 'valueDate'>
 }) {
-  const today = todayInParis()
+  const today = currentDay()
   const current = investedBaseOf(account)
   const [amount, setAmount] = useState('')
   const [on, setOn] = useState(today)

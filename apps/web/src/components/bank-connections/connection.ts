@@ -4,8 +4,8 @@ import type {
   ConnectableBankDto,
   ConnectedBankAccountDto,
 } from '#/api'
-import { currentDay } from '#/lib/calendar'
-import { DAY_MS } from '#/lib/durations'
+import { currentDay } from '@capi/shared/calendar'
+import { DAY_MS } from '@capi/shared/durations'
 
 /** From here on the days are amber (#1315 warns on the same day). */
 const SOON_DAYS = 7

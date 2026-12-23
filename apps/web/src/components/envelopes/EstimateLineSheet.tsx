@@ -2,14 +2,14 @@ import { Button, Field, FieldError, FieldLabel, Input } from '@capi/ui'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { CategoryIcon, EnvelopeDetailDto } from '#/api/types.gen'
-import { centsToInput, parseEurosToCents } from '#/components/amount'
+import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import { IconBadgeField } from '#/components/categories'
 import { FormSheetMoreActions } from '#/components/sheets'
 import { AmountStepper } from './AmountStepper'
 import { EnvelopeSheet } from './EnvelopeSheet'
 import { LinePayments } from './LinePayments'
 import { MinusIcon, PlusIcon, Trash2Icon } from 'lucide-react'
-import { formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 import {
   draftOf,
   LINE_STEP_CENTS,

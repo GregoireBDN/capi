@@ -1,6 +1,6 @@
 import type { ImportSummaryDto } from '#/api'
-import { shiftMonth, monthOf } from '#/lib/calendar'
-import { DAY_MS } from '#/lib/durations'
+import { monthOf, shiftMonth } from '@capi/shared/calendar'
+import { DAY_MS } from '@capi/shared/durations'
 
 /**
  * One month of an account's strip on Relevés (#540):

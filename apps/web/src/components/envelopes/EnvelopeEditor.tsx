@@ -16,11 +16,11 @@ import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { CategoryIcon, EnvelopeSummaryDto } from '#/api/types.gen'
 import {
-  AmountField,
-  LARGE_AMOUNT_CENTS,
   centsToInput,
+  LARGE_AMOUNT_CENTS,
   parseEurosToCents,
-} from '#/components/amount'
+} from '@capi/shared/amounts'
+import { AmountField } from '#/components/amount'
 import {
   CategoryAvatar,
   ColorPalette,

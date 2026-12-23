@@ -1,6 +1,6 @@
 import type { PortfolioAccountDto } from '#/api/types.gen'
 import { formatPriceAge } from './format'
-import { DAY_MS } from '#/lib/durations'
+import { DAY_MS } from '@capi/shared/durations'
 
 /*
  * What the Crypto page (#295) says about its figures and accounts: pure

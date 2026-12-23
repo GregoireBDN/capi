@@ -3,8 +3,8 @@ import type {
   EnvelopeDetailDto,
   EnvelopeSummaryDto,
 } from '#/api/types.gen'
-import { formatCalendarDate, formatWholeEuros } from '#/lib/money'
-import { plural } from '#/lib/plural'
+import { formatCalendarDate, formatWholeEuros } from '@capi/shared/money'
+import { plural } from '@capi/shared/plural'
 
 /** What an envelope without a colour is drawn in. */
 export const DEFAULT_ENVELOPE_COLOR = 'var(--primary)'

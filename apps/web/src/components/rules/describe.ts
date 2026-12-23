@@ -3,7 +3,7 @@ import type {
   CategorizationRuleDto,
   CategoryDto,
 } from '#/api/types.gen'
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 
 /** How a rule's pattern is matched, as the start of its sentence. */
 export const MATCH_TYPE_LABELS: Record<

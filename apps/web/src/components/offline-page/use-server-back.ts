@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { SECOND_MS } from '#/lib/durations'
+import { SECOND_MS } from '@capi/shared/durations'
 
 const EVERY_MS = 10 * SECOND_MS
 const TIMEOUT_MS = 5 * SECOND_MS

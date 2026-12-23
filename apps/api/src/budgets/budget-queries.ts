@@ -8,7 +8,7 @@ import {
   transactionLinesView,
 } from '#/database/schema'
 import { monthStart, shiftMonth } from '#/common/calendar'
-import type { BudgetRow } from './budget-math'
+import type { BudgetRow, TargetRow } from './budget-math'
 import type { BudgetPrepaidDto } from './dto/budget.dto'
 import type { IncomeCredit } from './income'
 
@@ -102,6 +102,21 @@ export function budgetRows(
 ): Promise<BudgetRow[]> {
   return executor
     .select(budgetColumns)
+    .from(budgetsTable)
+    .where(lte(budgetsTable.effectiveFrom, monthStart(last)))
+}
+
+/** The same rows without their note, which a job cannot read (#1368). */
+export function targetRows(
+  executor: Executor,
+  last: string,
+): Promise<TargetRow[]> {
+  return executor
+    .select({
+      categoryId: budgetsTable.categoryId,
+      effectiveFrom: budgetsTable.effectiveFrom,
+      monthlyTargetCents: budgetsTable.monthlyTargetCents,
+    })
     .from(budgetsTable)
     .where(lte(budgetsTable.effectiveFrom, monthStart(last)))
 }

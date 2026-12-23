@@ -1,7 +1,7 @@
 import { eq, type SQL, sql } from 'drizzle-orm'
 import { randomUUID } from 'node:crypto'
 import { addMonths, daysInMonth, maxDate, monthOf } from '#/common/calendar'
-import { currentTextKeys } from '#/common/encryption/user-text'
+import { isJobWithoutText } from '#/common/encryption/user-text'
 import {
   contactChargesTable,
   receivablesTable,
@@ -170,10 +170,9 @@ export async function writeDueContactCharges(
     sql`select pg_advisory_xact_lock(hashtext('contact_charges_debts'))`,
   )
   const c = contactChargesTable
-  // A job reads no name of a moved user (#839): it writes from the copies
-  // (the name reads « Verrouillé » then).
-  const keys = currentTextKeys()
-  const job = !!keys?.job && keys.encrypted
+  // A job reads no name of a moved user (#839, reading one throws): it
+  // writes from the copies.
+  const job = isJobWithoutText()
   const charges: DueCharge[] = await tx
     .select({
       id: c.id,
@@ -187,7 +186,7 @@ export async function writeDueContactCharges(
       chargedThrough: c.chargedThrough,
       rawLabelCopy: c.expectedRawLabel,
       merchantCopy: c.expectedMerchant,
-      name: c.name,
+      name: job ? sql<string>`''` : c.name,
     })
     .from(c)
     .where(chargeId === undefined ? undefined : eq(c.id, chargeId))

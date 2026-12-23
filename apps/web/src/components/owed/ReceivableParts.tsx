@@ -3,14 +3,11 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { transactionsControllerList } from '#/api'
 import type { ReceivableDto, TransactionDto } from '#/api/types.gen'
-import {
-  AmountField,
-  centsToInput,
-  parseEurosToCents,
-} from '#/components/amount'
-import { displayLabel } from '#/components/shared'
-import { currentDay } from '#/lib/calendar'
-import { formatCalendarDate, formatCents } from '#/lib/money'
+import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
+import { AmountField } from '#/components/amount'
+import { displayLabel } from '@capi/shared/transaction-labels'
+import { currentDay } from '@capi/shared/calendar'
+import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import { unwrap } from '#/lib/queries'
 
 /** What is still free on a transfer: not linked, not shared. */

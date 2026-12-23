@@ -1,7 +1,7 @@
 import { YearCalendar } from '@capi/ui'
 import type { YearAheadMonth } from '#/components/subscriptions'
-import { formatMonth } from '#/lib/calendar'
-import { formatWholeEuros } from '#/lib/money'
+import { formatMonth } from '@capi/shared/calendar'
+import { formatWholeEuros } from '@capi/shared/money'
 
 /**
  * What each month to come asks for (#1250, drawn by the common calendar

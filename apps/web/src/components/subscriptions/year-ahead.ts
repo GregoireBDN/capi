@@ -1,6 +1,6 @@
 import type { RecurringItemDto } from '#/api/types.gen'
-import { shiftMonth } from '#/lib/calendar'
-import { addMonths } from './format'
+import { shiftMonth } from '@capi/shared/calendar'
+import { addMonths } from '@capi/shared/days'
 
 /** The window of « L'année qui vient »: the months after the current one. */
 export const YEAR_AHEAD_MONTHS = 12

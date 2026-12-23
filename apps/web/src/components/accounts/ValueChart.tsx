@@ -2,7 +2,7 @@ import { AreaChart, Button, Card, CardContent, EmptyState } from '@capi/ui'
 import { LineChartIcon, PlusIcon } from 'lucide-react'
 import type { ChartConfig } from '@capi/ui'
 import type { SnapshotDto } from '#/api/types.gen'
-import { formatCalendarDate } from '#/lib/money'
+import { formatCalendarDate } from '@capi/shared/money'
 import { SectionTitle } from '#/components/shared'
 
 const investmentConfig = {

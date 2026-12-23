@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { MonthClosePage } from '#/components/month-close/MonthClosePage'
-import { currentMonth, isMonth, shiftMonth } from '#/lib/calendar'
+import { currentMonth, isMonth, shiftMonth } from '@capi/shared/calendar'
 
 /** `?month=YYYY-MM` (absent = the previous month); invalid values are dropped. */
 const searchSchema = z.object({

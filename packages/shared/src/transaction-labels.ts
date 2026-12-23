@@ -1,4 +1,5 @@
-import type { TransactionDto, TransactionKind } from '#/api/types.gen'
+/** The API's `TransactionKind`. */
+export type TransactionKind = 'expense' | 'income' | 'transfer'
 
 /** Kinds in display order. */
 export const TRANSACTION_KINDS: readonly TransactionKind[] = [
@@ -73,8 +74,8 @@ export function secondaryLabel(transaction: {
 }
 
 /** « Vers » for money out, « Depuis » for money in (a transfer's link, #296). */
-export function counterpartLabel(
-  item: Pick<TransactionDto, 'amountCents'>,
-): 'Vers' | 'Depuis' {
+export function counterpartLabel(item: {
+  amountCents: number
+}): 'Vers' | 'Depuis' {
   return item.amountCents < 0 ? 'Vers' : 'Depuis'
 }

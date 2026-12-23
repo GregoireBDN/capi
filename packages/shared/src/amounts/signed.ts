@@ -5,9 +5,9 @@
  * `parseEurosToCents`: never through a float.
  */
 
-import { centsToInput } from './statement-amount'
+import { centsToInput } from './statement'
 import { parseEurosToCents } from './euros'
-import { MAX_AMOUNT_CENTS, typedAmount } from './amount-entry'
+import { MAX_AMOUNT_CENTS, typedAmount } from './entry'
 
 /** `out` is money out (negative), `in` money in (positive). */
 export type AmountSign = 'out' | 'in'

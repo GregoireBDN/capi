@@ -1,7 +1,7 @@
 import { Button, CategoryIcon, cn } from '@capi/ui'
 import { ArrowUpDownIcon, CheckIcon } from 'lucide-react'
 import type { CategoryDto } from '#/api/types.gen'
-import { plural } from '#/lib/plural'
+import { plural } from '@capi/shared/plural'
 import { quoted, ruleName } from './describe'
 import type { NamedRule } from './describe'
 

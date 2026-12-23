@@ -15,8 +15,8 @@ import type { HistoryMonthDto, MonthPeriodDto } from '#/api/types.gen'
 import { PeriodLabelNote } from '#/components/month'
 import { PillChoice } from '#/components/shared'
 import { TypeSquares } from './TypeSquares'
-import { currentMonth } from '#/lib/calendar'
-import { formatSignedWholeEuros as formatSignedWhole } from '#/lib/money'
+import { currentMonth } from '@capi/shared/calendar'
+import { formatSignedWholeEuros as formatSignedWhole } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 import {
   NET_WORTH_PERIOD_LABELS,

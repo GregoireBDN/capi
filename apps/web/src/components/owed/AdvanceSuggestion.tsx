@@ -12,7 +12,7 @@ import type {
   RepaymentSuggestionDto,
 } from '#/api/types.gen'
 import { unwrap } from '#/lib/queries'
-import { formatCalendarDate, formatCents } from '#/lib/money'
+import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import { ContactAvatar } from './ContactAvatar'
 import { OWED_TONE } from './DebtArrows'
 import { afterOwedChanged, owedErrorMessage, UNDO_TOAST_MS } from './queries'

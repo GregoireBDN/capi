@@ -13,7 +13,7 @@ import type {
   BudgetIncomeLineDto,
   BudgetPlanDto,
 } from '#/api/types.gen'
-import { formatCents, formatWholeEuros } from '#/lib/money'
+import { formatCents, formatWholeEuros } from '@capi/shared/money'
 import { VividBlock } from '#/components/vivid-row'
 import { AddPill, SectionTitle } from '#/components/shared'
 

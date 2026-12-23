@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
-import { MINUTE_MS } from '#/lib/durations'
+import { MINUTE_MS } from '@capi/shared/durations'
 import {
   userKeysControllerConfirmRecoveryKey,
   userKeysControllerCreateRecoveryKey,

@@ -78,7 +78,9 @@ export interface ModuleManifest {
 }
 
 /** A manifest, checked against `ModuleManifest`. */
-export function defineModule<const M extends ModuleManifest>(manifest: M): M {
+export function defineModule<const TModule extends ModuleManifest>(
+  manifest: TModule,
+): TModule {
   return manifest
 }
 

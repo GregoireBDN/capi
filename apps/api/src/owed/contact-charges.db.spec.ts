@@ -5,6 +5,7 @@ import { and, eq, isNotNull } from 'drizzle-orm'
 import { drizzle, PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { TextLockedError, withTextKeys } from '#/common/encryption/user-text'
 import * as schema from '#/database/schema'
 import {
   categoriesTable,
@@ -187,6 +188,23 @@ describe.skipIf(!process.env.DATABASE_URL)(
             share: null,
           }),
         ])
+      }))
+
+    it('a job keeps its debts when it cannot read a linked claim (#1368)', () =>
+      withFixture(async (f) => {
+        const charge = await gym(f)
+        const linked = {
+          sync: () => Promise.reject(new TextLockedError()),
+        } as unknown as LinkedService
+        const job = new ContactChargesJob({ db: f.tx } as never, linked)
+        const run = (asJob: boolean) =>
+          withTextKeys(
+            { userId: 'spec', textKey: null, encrypted: false, job: asJob },
+            () => job.runForOwner('2026-11-05'),
+          )
+        await expect(run(false)).rejects.toThrow(TextLockedError)
+        expect(await run(true)).toBe(1)
+        expect(await f.debts(charge.id)).toHaveLength(2)
       }))
 
     it('writes each month on its day, once, whatever the runs', () =>

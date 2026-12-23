@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type { CategorizationRuleDto } from '#/api/types.gen'
 import { UNDO_TOAST_MS } from '#/components/transactions'
-import { plural } from '#/lib/plural'
+import { plural } from '@capi/shared/plural'
 import { ruleErrorMessage } from './errors'
 import {
   afterTransactionsChanged,

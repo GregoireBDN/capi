@@ -4,12 +4,12 @@ import { PlusIcon, ReceiptIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { AccountDto, TransactionDto } from '#/api/types.gen'
 import { CategoryAvatar } from '#/components/categories'
-import { daysBetween } from '#/components/dates'
+import { daysBetween } from '@capi/shared/days'
 import { ManualTransactionSheet } from '#/components/expenses'
-import { displayLabel } from '#/components/shared'
+import { displayLabel } from '@capi/shared/transaction-labels'
 import { Amount, transactionListQuery } from '#/components/transactions'
-import { formatCents, formatWholeEuros } from '#/lib/money'
-import { formatShortDay } from '#/lib/period'
+import { formatCents, formatWholeEuros } from '@capi/shared/money'
+import { formatShortDay } from '@capi/shared/period'
 
 /** Rows of the card's purchases shown on its page (a card has a few). */
 const ROWS = 20

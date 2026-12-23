@@ -1,4 +1,4 @@
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 
 /**
  * The net position with someone owed both ways (#484), after a colon

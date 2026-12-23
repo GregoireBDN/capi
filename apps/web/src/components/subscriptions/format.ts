@@ -1,7 +1,6 @@
 import type { RecurringCadence, RecurringItemDto } from '#/api/types.gen'
-import { DAY_MS } from '#/lib/durations'
-import { APP_TIME_ZONE } from '#/lib/calendar'
-import { formatCents } from '#/lib/money'
+import { addDays, addMonths, daysBetween, utcMidnight } from '@capi/shared/days'
+import { formatCents } from '@capi/shared/money'
 
 /**
  * Display helpers of the subscriptions page. Dates are `YYYY-MM-DD` calendar
@@ -37,47 +36,6 @@ export const HIGH_CONFIDENCE = 0.8
 
 /** Days of the upcoming debits timeline. */
 const UPCOMING_DAYS = 30
-
-const parisDate = new Intl.DateTimeFormat('en-CA', {
-  timeZone: APP_TIME_ZONE,
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-})
-
-/** Today's date in Europe/Paris (`2026-11-06`). */
-export function todayInParis(now: Date = new Date()): string {
-  const parts = parisDate.formatToParts(now)
-  const get = (type: string) => parts.find((part) => part.type === type)!.value
-  return `${get('year')}-${get('month')}-${get('day')}`
-}
-
-function toUtc(date: string): number {
-  const [year, month, day] = date.split('-').map(Number)
-  return Date.UTC(year, month - 1, day)
-}
-
-function fromUtc(ms: number): string {
-  return new Date(ms).toISOString().slice(0, 10)
-}
-
-export function daysBetween(from: string, to: string): number {
-  return Math.round((toUtc(to) - toUtc(from)) / DAY_MS)
-}
-
-export function addDays(date: string, days: number): string {
-  return fromUtc(toUtc(date) + days * DAY_MS)
-}
-
-/** `date` + `months`, the day clamped to the month length (Jan 31 → Feb 28). */
-export function addMonths(date: string, months: number): string {
-  const [year, month, day] = date.split('-').map(Number)
-  const index = year * 12 + (month - 1) + months
-  const nextYear = Math.floor(index / 12)
-  const nextMonth = index % 12
-  const length = new Date(Date.UTC(nextYear, nextMonth + 1, 0)).getUTCDate()
-  return fromUtc(Date.UTC(nextYear, nextMonth, Math.min(day, length)))
-}
 
 /** The date one period after `date`. */
 function nextPeriod(date: string, cadence: RecurringCadence): string {
@@ -160,7 +118,7 @@ const dayMonth = new Intl.DateTimeFormat('fr-FR', {
  * `today`.
  */
 export function formatDayMonth(date: string, today: string): string {
-  const formatted = dayMonth.format(new Date(toUtc(date)))
+  const formatted = dayMonth.format(new Date(utcMidnight(date)))
   // "1er déc.", as French writes the first of the month.
   const day = date.endsWith('-01')
     ? formatted.replace(/^1(?=\s)/, '1er')
@@ -192,7 +150,7 @@ export function formatChargedAfterEnd(
 
 /** `2026-11-09` → "lun. 9 nov.". */
 export function formatShortDay(date: string): string {
-  return shortDay.format(new Date(toUtc(date)))
+  return shortDay.format(new Date(utcMidnight(date)))
 }
 
 const monthName = new Intl.DateTimeFormat('fr-FR', {
@@ -214,7 +172,7 @@ export function formatPriceChange(
   const sign = item.priceChangeCents > 0 ? '+' : '−'
   const amount = `${sign}${formatCents(Math.abs(item.priceChangeCents))}`
   if (!item.priceChangedOn) return amount
-  const month = monthName.format(new Date(toUtc(item.priceChangedOn)))
+  const month = monthName.format(new Date(utcMidnight(item.priceChangedOn)))
   const year = item.priceChangedOn.slice(0, 4)
   return `${amount} depuis ${month}${year === today.slice(0, 4) ? '' : ` ${year}`}`
 }
@@ -374,7 +332,7 @@ const weekday = new Intl.DateTimeFormat('fr-FR', {
 
 /** "août", "septembre 2025" when it is not the year of `today`. */
 function formatMonth(date: string, today: string): string {
-  const month = longMonth.format(new Date(toUtc(date)))
+  const month = longMonth.format(new Date(utcMidnight(date)))
   return date.slice(0, 4) === today.slice(0, 4)
     ? month
     : `${month} ${date.slice(0, 4)}`
@@ -400,7 +358,7 @@ export function describeSchedule(
   if (item.termMonths) return `tous les ${item.termMonths} mois, payé d’avance`
   switch (item.cadence) {
     case 'weekly':
-      return `chaque ${weekday.format(new Date(toUtc(date)))}`
+      return `chaque ${weekday.format(new Date(utcMidnight(date)))}`
     case 'monthly':
       return isLastDayOfMonth(date)
         ? 'en fin de mois'

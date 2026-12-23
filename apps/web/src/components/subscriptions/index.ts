@@ -2,7 +2,6 @@
 // Import it through this file only; its other files are internal (#971).
 export { followLabel, FollowScreen } from './FollowScreen'
 export {
-  addMonths,
   formatAmountPerPeriod,
   formatRelativeDay,
   formatShortDay,

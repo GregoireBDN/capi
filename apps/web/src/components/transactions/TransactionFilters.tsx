@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { AccountDto, CategoryDto, TransactionKind } from '#/api/types.gen'
-import { plural } from '#/lib/plural'
+import { plural } from '@capi/shared/plural'
 import { FilterOptionsList, filterValue, LIST_FILTERS } from './filter-options'
 import type { ListFilter } from './filter-options'
 import { FiltersPanel } from './FiltersPanel'

@@ -20,7 +20,7 @@ import type { ReactNode } from 'react'
 import type { TransactionDto } from '#/api/types.gen'
 import { ReceiptFieldIfOn } from '#/components/documents'
 import { FormSheetMoreActions } from '#/components/sheets'
-import { formatCalendarDate, formatCents } from '#/lib/money'
+import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import { LABEL_MAX, NOTE_MAX } from './manual-steps'
 
 /**

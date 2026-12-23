@@ -1,6 +1,6 @@
 import type { RecurringItemDto } from '#/api/types.gen'
 import { NO_CATEGORY } from '#/components/categories'
-import { daysBetween } from './format'
+import { daysBetween } from '@capi/shared/days'
 import { SubscriptionMark } from './SubscriptionMark'
 
 type AvatarItem = Pick<

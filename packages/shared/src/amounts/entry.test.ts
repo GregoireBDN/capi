@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { AmountKey } from './amount-entry'
-import { amountKeyOf, pressAmountKey, typedAmount } from './amount-entry'
+import type { AmountKey } from './entry'
+import { amountKeyOf, pressAmountKey, typedAmount, typedCents } from './entry'
 
 const press = (keys: readonly AmountKey[], start = '') =>
   keys.reduce(pressAmountKey, start)
@@ -55,5 +55,18 @@ describe('typedAmount', () => {
     expect(typedAmount('1,2,3')).toBeNull()
     expect(typedAmount('abc')).toBeNull()
     expect(typedAmount('1000000,01')).toBeNull()
+  })
+})
+
+describe('typedCents', () => {
+  it.each([
+    ['', 0],
+    ['12,', 1200],
+    ['12,5', 1250],
+    // 1.15 * 100 is not 115 as a float.
+    ['1,15', 115],
+    ['1,234', null],
+  ])('reads « %s » as %s cents', (text, cents) => {
+    expect(typedCents(text)).toBe(cents)
   })
 })

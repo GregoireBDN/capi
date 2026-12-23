@@ -10,7 +10,7 @@ import type {
   TransactionDto,
 } from '#/api/types.gen'
 import { ManualTransactionSheet } from '#/components/expenses/ManualTransactionSheet'
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 import { referenceKeys } from '#/lib/queries'
 import { MonthEnvelopes } from './MonthEnvelopes'
 

@@ -14,7 +14,7 @@ import type {
   ImportPreviewDto,
   ManualExpenseMatchDto,
 } from '#/api'
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 import { formatDate } from './format'
 
 const DECISIONS: {

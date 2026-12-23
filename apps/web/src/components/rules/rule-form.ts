@@ -5,8 +5,8 @@ import type {
   RuleMatchType,
   TransactionKind,
 } from '#/api/types.gen'
-import type { AmountSign } from '#/components/amount'
-import { centsToInput, parseEurosToCents } from '#/components/amount'
+import type { AmountSign } from '@capi/shared/amounts'
+import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 
 /** Bounds of a rule's amount condition, signed cents (null = none). */
 interface AmountBounds {

@@ -29,17 +29,3 @@ export function formatCalendarDay(day: string): string {
   const [year, month, date] = day.split('-')
   return `${date}/${month}/${year}`
 }
-
-const parisDay = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Europe/Paris',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-})
-
-/** Today in Europe/Paris, the app's time zone, e.g. `2026-11-13`. */
-export function todayInParis(now: Date = new Date()): string {
-  const parts = parisDay.formatToParts(now)
-  const part = (type: string) => parts.find((p) => p.type === type)?.value
-  return `${part('year')}-${part('month')}-${part('day')}`
-}

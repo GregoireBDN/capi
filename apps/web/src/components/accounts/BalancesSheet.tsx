@@ -9,12 +9,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { AccountDto } from '#/api/types.gen'
-import {
-  AmountField,
-  LARGE_AMOUNT_CENTS,
-  useSignedText,
-  parseAmountToCents,
-} from '#/components/amount'
+import { LARGE_AMOUNT_CENTS, parseAmountToCents } from '@capi/shared/amounts'
+import { AmountField, useSignedText } from '#/components/amount'
 import {
   editorSide,
   FORM_SHEET_FORM,
@@ -22,10 +18,10 @@ import {
   FORM_SHEET_SIDE,
   FormSheetBody,
 } from '#/components/sheets'
-import { formatCents } from '#/lib/money'
-import { formatShortDay } from '#/lib/period'
-import { plural } from '#/lib/plural'
-import { todayInParis } from '#/components/dates'
+import { formatCents } from '@capi/shared/money'
+import { formatShortDay } from '@capi/shared/period'
+import { plural } from '@capi/shared/plural'
+import { currentDay } from '@capi/shared/calendar'
 import {
   snapshotErrorMessage,
   afterAccountsChanged,
@@ -60,7 +56,7 @@ export function BalancesSheet({
   const isMobile = useIsMobile()
   const queryClient = useQueryClient()
   const id = useId()
-  const today = todayInParis()
+  const today = currentDay()
   const [typed, setTyped] = useState<Record<string, string>>({})
   const [submitted, setSubmitted] = useState(false)
 

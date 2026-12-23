@@ -5,8 +5,8 @@ import type { CryptoPortfolioDto, DashboardHistoryDto } from '#/api/types.gen'
 import { dashboardHistoryQuery } from '#/components/dashboard'
 import { PillChoice, TouchCurve } from '#/components/shared'
 import type { CurvePoint } from '#/components/shared'
-import { formatShortMonth } from '#/lib/calendar'
-import { formatSignedWholeEuros, formatWholeEuros } from '#/lib/money'
+import { formatShortMonth } from '@capi/shared/calendar'
+import { formatSignedWholeEuros, formatWholeEuros } from '@capi/shared/money'
 import { CryptoHero, SinceBoughtChip } from './CryptoHero'
 
 const PERIODS = [

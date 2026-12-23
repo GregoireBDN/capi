@@ -7,7 +7,7 @@ import {
   formatShortDay,
   RecurringCategoryIcon,
 } from '#/components/subscriptions'
-import { formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 
 function ItemCard({ item }: { item: ForecastItemDto }) {
   const late = item.expectedDate !== item.date

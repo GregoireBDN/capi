@@ -9,7 +9,7 @@ import {
   dashboardHistoryQuery,
   dashboardOverviewQuery,
 } from '#/components/dashboard'
-import { currentMonth } from '#/lib/calendar'
+import { currentMonth } from '@capi/shared/calendar'
 import { ROUTES } from '#/lib/routes'
 import { LoadError } from '#/components/errors'
 import { Breakdown } from './Breakdown'

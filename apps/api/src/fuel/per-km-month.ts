@@ -1,5 +1,6 @@
-import { and, asc, eq, gte, inArray, lt } from 'drizzle-orm'
+import { and, asc, eq, gte, inArray, lt, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
+import { isJobWithoutText } from '#/common/encryption/user-text'
 import { addMonths, monthOf } from '#/common/calendar'
 import type * as schema from '#/database/schema'
 import {
@@ -52,7 +53,7 @@ interface MonthExceptionRows {
   away: { id: string; driver: FuelDriver }[]
 }
 
-/** The share's habitual trips. */
+/** The share's habitual trips; a job cannot read their names (#1368). */
 export async function shareHabits(
   executor: Executor,
   shareId: string,
@@ -61,7 +62,7 @@ export async function shareHabits(
   return executor
     .select({
       id: h.id,
-      name: h.name,
+      name: isJobWithoutText() ? sql<string>`''` : h.name,
       driver: h.driver,
       carId: h.carId,
       km: h.km,

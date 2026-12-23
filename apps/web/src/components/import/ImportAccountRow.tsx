@@ -1,7 +1,7 @@
 import { Card, cn, IconDisc, ItemRow, SheetDescription } from '@capi/ui'
 import { CheckIcon, HourglassIcon, LinkIcon } from 'lucide-react'
 import type { AccountType, ImportSummaryDto } from '#/api'
-import { currentDay } from '#/lib/calendar'
+import { currentDay } from '@capi/shared/calendar'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
 import { BalanceGaps } from './BalanceGaps'
 import { formatShortDay } from './format'

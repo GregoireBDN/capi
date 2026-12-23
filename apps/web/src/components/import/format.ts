@@ -1,7 +1,7 @@
 import type { ParseIssueDto } from '#/api'
-import { monthOf } from '#/lib/calendar'
+import { monthOf } from '@capi/shared/calendar'
 import { format, parseISO } from 'date-fns'
-import { plural } from '#/lib/plural'
+import { plural } from '@capi/shared/plural'
 
 export { plural }
 

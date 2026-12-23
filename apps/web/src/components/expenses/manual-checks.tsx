@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import type { AccountDto, TransactionDto } from '#/api/types.gen'
-import { parseEurosToCents } from '#/components/amount'
+import { parseEurosToCents } from '@capi/shared/amounts'
 import { myPartCents, shareValid } from '#/components/owed'
 import type { Person, Repeat, ShareDraft } from '#/components/owed'
 import { isTransactional } from '#/lib/queries'

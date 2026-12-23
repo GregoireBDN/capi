@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { View } from 'react-native'
 import { haptic } from '#/lib/haptics'
-import { signedWholeEuros, wholeEuros } from '#/lib/money'
-import { monthName, monthShort, monthsOf, shiftMonth } from '#/lib/months'
+import { formatSignedWholeEuros, formatWholeEuros } from '@capi/shared/money'
+import { formatMonth, shiftMonth } from '@capi/shared/calendar'
+import { monthShort, monthsOf } from '#/lib/months'
 import { useTheme } from '#/lib/theme'
 import { BigFigure } from '#/ui/BigFigure'
 import { Card } from '#/ui/Card'
@@ -31,7 +32,7 @@ export function Curves() {
   const [net, setNet] = useState<number | null>(null)
   const points = WORTH.map((euros, i) => ({
     cents: euros * HUNDRED,
-    label: monthName(shiftMonth(NOW, i - WORTH.length + 1)),
+    label: formatMonth(shiftMonth(NOW, i - WORTH.length + 1)),
   }))
   const shown = points[point ?? points.length - 1]
   const months = monthsOf(2026)
@@ -39,7 +40,7 @@ export function Curves() {
   return (
     <>
       <Shown title="Courbe">
-        <BigFigure label={shown.label} value={wholeEuros(shown.cents)} />
+        <BigFigure label={shown.label} value={formatWholeEuros(shown.cents)} />
         <Card style={{ paddingVertical: 18, paddingHorizontal: 16 }}>
           <TouchCurve
             label="Patrimoine"
@@ -54,10 +55,10 @@ export function Curves() {
           <Legend
             items={[
               {
-                label: monthName(months[at]),
+                label: formatMonth(months[at]),
                 color: theme.expense,
                 marker: 'out',
-                amount: wholeEuros(SPENT[at] * HUNDRED),
+                amount: formatWholeEuros(SPENT[at] * HUNDRED),
               },
             ]}
           />
@@ -68,7 +69,7 @@ export function Curves() {
             columns={months.map((own, i) => ({
               key: own,
               short: monthShort(own),
-              label: `${monthName(own)}, ${wholeEuros(SPENT[i] * HUNDRED)}`,
+              label: `${formatMonth(own)}, ${formatWholeEuros(SPENT[i] * HUNDRED)}`,
               bars: [{ cents: SPENT[i] * HUNDRED, color: theme.expense }],
               unfinished: own === NOW,
             }))}
@@ -82,7 +83,9 @@ export function Curves() {
               {
                 label: 'Épargné',
                 color: theme.savings,
-                amount: signedWholeEuros(NET[net ?? NET.length - 1] * HUNDRED),
+                amount: formatSignedWholeEuros(
+                  NET[net ?? NET.length - 1] * HUNDRED,
+                ),
               },
             ]}
           />
@@ -95,7 +98,7 @@ export function Curves() {
               return {
                 key: own,
                 short: monthShort(own),
-                label: `${monthName(own)}, ${signedWholeEuros(euros * HUNDRED)}`,
+                label: `${formatMonth(own)}, ${formatSignedWholeEuros(euros * HUNDRED)}`,
                 bars: [
                   {
                     cents: euros * HUNDRED,
@@ -145,8 +148,8 @@ export function Calendars() {
           ringTotal={2_400}
           months={monthsOf(2026).map((own, i) => ({
             month: own,
-            label: `${monthName(own)} : ${SPENT[i]} €`,
-            amount: wholeEuros(SPENT[i] * HUNDRED),
+            label: `${formatMonth(own)} : ${SPENT[i]} €`,
+            amount: formatWholeEuros(SPENT[i] * HUNDRED),
             ring: [{ value: SPENT[i], color: theme.expense }],
             current: own === NOW,
             chosen: own === chosen,
@@ -160,7 +163,7 @@ export function Calendars() {
             ringTotal={HUNDRED}
             months={monthsOf(2027).map((own, i) => ({
               month: own,
-              label: monthName(own),
+              label: formatMonth(own),
               empty: i >= MARKS.length,
               mark: MARKS[i],
               ring: [

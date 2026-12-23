@@ -13,7 +13,7 @@ import type {
   UpdateCategoryDto,
 } from '#/api/types.gen'
 import { unwrap } from '#/lib/queries'
-import { MINUTE_MS } from '#/lib/durations'
+import { MINUTE_MS } from '@capi/shared/durations'
 
 export const createCategory = (body: CreateCategoryDto) =>
   unwrap(categoriesControllerCreate({ body, throwOnError: false }))

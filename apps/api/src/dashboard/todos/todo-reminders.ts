@@ -11,7 +11,7 @@ import { TodosService } from './todos.service'
 
 /**
  * Reminders from the dashboard's « À faire » (#724): each reads the same
- * list (`buildTodos`), so the dashboard and the notification never
+ * list (`buildTodos`, by `TodosService.forReminders`), so the dashboard and the notification never
  * disagree, and goes once per occurrence (a statement gap, a month, a
  * count that grew). Texts never carry an amount, a balance, a bank label,
  * an account number or a contact's name.
@@ -187,7 +187,7 @@ export class TodoReminders implements OnModuleInit {
   onModuleInit(): void {
     for (const [kind, write] of Object.entries(TODO_REMINDERS)) {
       this.notifications.registerReminder(kind, async (context) => {
-        const { todos } = await this.todos.list(context.now)
+        const { todos } = await this.todos.forReminders(context.now)
         return write(todos, context)
       })
     }

@@ -25,7 +25,7 @@ import {
   WalletAccount,
 } from '#/components/crypto'
 import { ManualTransactionSheet } from '#/components/expenses'
-import { formatShortDay } from '#/lib/period'
+import { formatShortDay } from '@capi/shared/period'
 import { ROUTES } from '#/lib/routes'
 import {
   accountBackLink,
@@ -38,7 +38,7 @@ import {
 import type { AccountSearch } from '#/components/account-core'
 import { BalanceOnlyAccount } from './BalanceOnlyAccount'
 import { CashAccount } from './CashAccount'
-import { todayInParis } from '#/components/dates'
+import { currentDay } from '@capi/shared/calendar'
 import { InvestedSheet } from './InvestedSheet'
 import { isInvestmentType } from './labels'
 import { GiftCardAccount } from './GiftCardAccount'
@@ -115,7 +115,7 @@ export function AccountDetailPage({
   const withPositions = pea || securities
   const positions = usePositions(accountId, withPositions)
   const navigate = useNavigate()
-  const today = todayInParis()
+  const today = currentDay()
   const walletRefresh = useWalletRefresh(accountId)
 
   if (account.isPending || performance.isPending) {

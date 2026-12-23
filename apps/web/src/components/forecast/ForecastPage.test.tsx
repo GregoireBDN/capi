@@ -12,7 +12,7 @@ import {
   vi,
 } from 'vitest'
 import type { AccountDto } from '#/api/types.gen'
-import { formatCents, formatWholeEuros } from '#/lib/money'
+import { formatCents, formatWholeEuros } from '@capi/shared/money'
 import { ForecastPage } from './ForecastPage'
 import { forecast, FORECAST_CHECKING_ID, forecastItem } from './test-fixtures'
 import { THRESHOLD_STORAGE_KEY } from './threshold'

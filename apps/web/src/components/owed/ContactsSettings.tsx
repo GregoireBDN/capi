@@ -22,7 +22,7 @@ import {
   FORM_SHEET_SCREEN,
   FORM_SHEET_SIDE,
 } from '#/components/sheets'
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 import { ContactAvatar } from './ContactAvatar'
 import { ContactForm } from './ContactForm'
 import { contactsQuery } from './queries'

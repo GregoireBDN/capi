@@ -5,7 +5,7 @@ import type { MoneyFlowDto } from '#/api/types.gen'
 import { BLOCK_LOOKS, partName, SOURCE_LOOKS } from './blocks'
 import { FlowChart } from './FlowChart'
 import { flowImage } from './flowImage'
-import { formatMonth } from '#/lib/calendar'
+import { formatMonth } from '@capi/shared/calendar'
 
 /** The width the landscape chart is drawn at, then scaled. */
 const DRAWN = 960

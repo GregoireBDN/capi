@@ -24,6 +24,7 @@ import {
   NoticeExtensions,
   type ReminderMessage,
 } from './notification-hooks'
+import { isReminderTime, ownerIsAdmin, remind } from './reminder-run'
 import { assertSafeMessage } from './notification-text'
 import { unsubscribeUrl } from './unsubscribe'
 import {
@@ -171,87 +172,38 @@ export class NotificationsService {
    * once a day, for the current owner: on its days at its time, a monthly
    * one from its day of the month on (#724), a digest one at the digest's
    * time (#724). A reminder whose message is not written yet
-   * (`registerReminder`) is skipped.
+   * (`registerReminder`) is skipped. Each goes in a savepoint of its own:
+   * one that fails is tried again at the next run, the others go (#1368).
+   * An admin account (#704) has nothing to be reminded of.
    */
   async runReminders(now: Date = new Date()): Promise<number> {
+    if (await ownerIsAdmin(this.database.db)) return 0
     const clock = parisClock(now)
-    let digestMinute: number | null = null
+    const { digestMinute } = await this.preferences()
     let queued = 0
     for (const [kind, definition] of Object.entries(this.kinds)) {
       const write = this.reminders.get(kind)
       if (!write || (!definition.reminder && !definition.atDigest)) continue
       const setting = await this.setting(kind, definition)
       if (!setting.enabled || setting.lastRemindedOn === clock.date) continue
-      if (definition.reminder) {
-        if (
-          setting.remindAtMinute === null ||
-          setting.remindDays === null ||
-          clock.minute < setting.remindAtMinute
-        ) {
-          continue
-        }
-        if (setting.remindDayOfMonth !== null) {
-          if (Number(clock.date.slice(8, 10)) < setting.remindDayOfMonth) {
-            continue
-          }
-        } else if ((setting.remindDays & (1 << clock.weekday)) === 0) {
-          continue
-        }
-      } else {
-        digestMinute ??= (await this.preferences()).digestMinute
-        if (clock.minute < digestMinute) continue
-      }
-      await this.database.db
-        .insert(notificationSettingsTable)
-        .values({
-          kind,
-          enabled: setting.enabled,
-          channel: setting.channel,
-          remindAtMinute: definition.reminder ? setting.remindAtMinute : null,
-          remindDays: definition.reminder ? setting.remindDays : null,
-          lastRemindedOn: clock.date,
-        })
-        .onConflictDoUpdate({
-          target: [
-            notificationSettingsTable.userId,
-            notificationSettingsTable.kind,
-          ],
-          set: { lastRemindedOn: clock.date },
-        })
-      const outcome = await write({
-        today: clock.date,
-        now,
-        onlyIfNothingNoted: setting.onlyIfNothingNoted,
-        staleAfterDays: setting.staleAfterDays,
-        minCount: setting.minCount,
-        lastOccurrence: setting.lastOccurrence,
-      })
-      const { message, occurrence } =
-        outcome !== null && 'occurrence' in outcome
-          ? outcome
-          : { message: outcome, occurrence: null }
-      let remember = occurrence
-      // The same occurrence as last time went already.
-      if (
-        message &&
-        (occurrence === null || occurrence !== setting.lastOccurrence)
-      ) {
-        // A reminder goes at its own time; a digest one waits like any other.
-        const result = await this.notify(
-          kind,
-          message,
-          now,
-          definition.reminder ? { reminderOn: clock.date } : {},
+      const due = definition.reminder
+        ? isReminderTime(setting, clock)
+        : clock.minute >= digestMinute
+      if (!due) continue
+      try {
+        const went = await this.database.db.transaction(() =>
+          remind(
+            this.database.db,
+            { kind, definition, setting, write },
+            {
+              now,
+              notify: this.notify.bind(this),
+            },
+          ),
         )
-        if (result === 'queued' || result === 'sent') queued++
-        // Not sent (quiet hours): the same occurrence may go another day.
-        else remember = null
-      }
-      if (remember !== null && remember !== setting.lastOccurrence) {
-        await this.database.db
-          .update(notificationSettingsTable)
-          .set({ lastOccurrence: remember })
-          .where(eq(notificationSettingsTable.kind, kind))
+        if (went) queued++
+      } catch (error) {
+        this.logger.warn(`Reminder ${kind} failed (${(error as Error).name})`)
       }
     }
     return queued

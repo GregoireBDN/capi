@@ -10,7 +10,7 @@ import {
   bankSyncControllerSync,
 } from '#/api'
 import type { ConnectableBankDto } from '#/api'
-import { MINUTE_MS } from '#/lib/durations'
+import { MINUTE_MS } from '@capi/shared/durations'
 import { ApiRequestError, unwrap } from '#/lib/queries'
 
 export const bankKeys = {

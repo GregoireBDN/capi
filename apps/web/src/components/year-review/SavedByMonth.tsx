@@ -1,7 +1,7 @@
 import { YearCalendar } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
 import type { YearMonthDto } from '#/api/types.gen'
-import { formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 
 const longName = new Intl.DateTimeFormat('fr-FR', {

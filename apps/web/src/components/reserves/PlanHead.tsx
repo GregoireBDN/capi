@@ -1,7 +1,7 @@
 import { AnswerFigure } from '@capi/ui'
 import { ChevronRightIcon } from 'lucide-react'
 import type { ReservesDto } from '#/api/types.gen'
-import { formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 
 /**
  * The top of Réserves with « L · La course » (the owner, #1095): what all

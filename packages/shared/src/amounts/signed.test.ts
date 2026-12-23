@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readAmountInput, signedCents, splitSignedCents } from './signed-amount'
+import { readAmountInput, signedCents, splitSignedCents } from './signed'
 
 describe('readAmountInput', () => {
   it('keeps an unsigned amount as typed', () => {

@@ -17,7 +17,7 @@ import {
   FormSheetFooter,
   HalfSheetContent,
 } from '#/components/sheets'
-import { formatShortDay } from '#/lib/period'
+import { formatShortDay } from '@capi/shared/period'
 import { consentLeft, feedsOf, suggestFeeds } from './connection'
 import { FeedRows } from './FeedRows'
 import { ConsentDays } from './parts'

@@ -4,7 +4,6 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import {
   type AccountWithBalance,
   AccountsService,
-  isBankAccount,
   isTransactionalAccount,
 } from '#/accounts/accounts.service'
 import { BudgetsService } from '#/budgets/budgets.service'
@@ -32,8 +31,8 @@ import {
   type MonthReviewDto,
   REVIEW_TOP_CATEGORIES,
   type ReviewCategoryDto,
-  type ReviewMissingAccountDto,
 } from './dto/review.dto'
+import { missingAccounts, monthClosedAt } from './closing'
 import {
   daysBetween,
   monthEnd,
@@ -274,7 +273,7 @@ export class DashboardService {
       imports,
       latest,
       nextMonthBudgeted,
-      monthClose,
+      closedAt,
     ] = await Promise.all([
       resolvePeriod(executor, shown, { now }),
       this.accounts.list({ asOf: netWorthDate }, executor),
@@ -285,11 +284,7 @@ export class DashboardService {
       lastImportDayByAccount(executor),
       this.accounts.list({}, executor),
       this.budgets.hasBudget(shiftMonth(shown, 1), executor),
-      executor
-        .select({ closedAt: schema.monthClosesTable.closedAt })
-        .from(schema.monthClosesTable)
-        .where(eq(schema.monthClosesTable.month, shown))
-        .limit(1),
+      monthClosedAt(executor, shown),
     ])
 
     const endCents = sumBalances(endAccounts)
@@ -299,33 +294,7 @@ export class DashboardService {
         ? null
         : endCents - previousEndCents
 
-    // A meal-voucher card is entered by hand: nothing to import (#298).
-    // A crypto account's month end is computed by its daily close (#366):
-    // nothing to type.
-    const missing: ReviewMissingAccountDto[] = latest.flatMap((account) => {
-      if (isTransactionalAccount(account) && !isBankAccount(account)) return []
-      if (account.type === 'crypto') return []
-      // A « Solde seul » account is up to date by its typed balance (#775).
-      const cash = isTransactionalAccount(account) && !account.balanceOnly
-      const lastDate = cash
-        ? (coverage.get(account.id) ?? null)
-        : account.balanceDate
-      const importedAfter = (imports.get(account.id) ?? '') > end
-      const upToDate =
-        (lastDate !== null && lastDate >= end) || (cash && importedAfter)
-      return upToDate
-        ? []
-        : [
-            {
-              id: account.id,
-              name: account.name,
-              type: account.type,
-              group: isTransactionalAccount(account) ? 'cash' : 'investments',
-              lastDate,
-              balanceOnly: account.balanceOnly,
-            },
-          ]
-    })
+    const missing = missingAccounts(latest, { end, coverage, imports })
 
     const lines: ReviewCategoryDto[] = budget.items.map((item) => ({
       categoryId: item.categoryId,
@@ -345,7 +314,7 @@ export class DashboardService {
       nextMonth: shiftMonth(shown, 1),
       period,
       closed: period.status === 'complete' && missing.length === 0,
-      closedAt: monthClose[0]?.closedAt?.toISOString() ?? null,
+      closedAt: closedAt?.toISOString() ?? null,
       nextMonthBudgeted,
       netWorth: {
         date: netWorthDate,
@@ -373,6 +342,31 @@ export class DashboardService {
           .slice(0, REVIEW_TOP_CATEGORIES),
       },
       missing,
+    }
+  }
+
+  /**
+   * What « À faire » reads of the month before the current one: closed or
+   * not, its accounts left to update and whether the month after it has a
+   * budget. The same as `review`, without any text a job cannot read (#1368).
+   */
+  async closing(
+    month: string,
+    now: Date,
+  ): Promise<{ closed: boolean; missing: number; nextMonthBudgeted: boolean }> {
+    const [accounts, coverage, imports, nextMonthBudgeted, closedAt] =
+      await Promise.all([
+        this.accounts.list({}, this.db),
+        dataUntilByAccount(this.db, now),
+        lastImportDayByAccount(this.db),
+        this.budgets.hasBudget(shiftMonth(month, 1), this.db),
+        monthClosedAt(this.db, month),
+      ])
+    const end = monthEnd(month)
+    return {
+      closed: closedAt !== null,
+      missing: missingAccounts(accounts, { end, coverage, imports }).length,
+      nextMonthBudgeted,
     }
   }
 

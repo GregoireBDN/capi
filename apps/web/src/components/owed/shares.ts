@@ -1,4 +1,4 @@
-import { parseEurosToCents } from '#/components/amount'
+import { parseEurosToCents } from '@capi/shared/amounts'
 
 /**
  * Share arithmetic of #359, as the API does it: integer cents, a division

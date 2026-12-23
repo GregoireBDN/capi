@@ -1,5 +1,5 @@
 import type { BudgetPreparedDto } from '#/api/types.gen'
-import { formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 import { useModuleOn } from '#/lib/modules'
 import { FixedChargeList } from './FixedChargeList'
 

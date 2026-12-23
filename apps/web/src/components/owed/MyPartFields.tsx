@@ -7,8 +7,8 @@ import {
   UsersIcon,
 } from 'lucide-react'
 import { useId, useRef } from 'react'
-import { centsToInput, typedAmount } from '#/components/amount'
-import { formatCents } from '#/lib/money'
+import { centsToInput, typedAmount } from '@capi/shared/amounts'
+import { formatCents } from '@capi/shared/money'
 import { ContactAvatar } from './ContactAvatar'
 import { myPartCents } from './shares'
 

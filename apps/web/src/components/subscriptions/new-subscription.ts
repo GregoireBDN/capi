@@ -4,14 +4,10 @@ import type {
   SetRecurringShareDto,
   TransactionDto,
 } from '#/api/types.gen'
-import { centsToInput, parseEurosToCents } from '#/components/amount'
-import { displayLabel } from '#/components/shared'
-import {
-  addDays,
-  addMonths,
-  CADENCE_PER_YEAR,
-  prepaidMonthlyCents,
-} from './format'
+import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
+import { displayLabel } from '@capi/shared/transaction-labels'
+import { addDays, addMonths } from '@capi/shared/days'
+import { CADENCE_PER_YEAR, prepaidMonthlyCents } from './format'
 
 export const NAME_MAX = 255
 /** The term offered first: a year. */

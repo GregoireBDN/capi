@@ -21,14 +21,14 @@ import type { AccountDto, TransactionDto } from '#/api/types.gen'
 import { CategoryAvatar } from '#/components/categories'
 import { ManualTransactionSheet } from '#/components/expenses'
 import { Amount, transactionListQuery } from '#/components/transactions'
+import { displayLabel } from '@capi/shared/transaction-labels'
 import {
   ActionPill,
   ALL_MONTHS,
-  displayLabel,
   SectionTitle,
   SeePill,
 } from '#/components/shared'
-import { formatCalendarDate, formatCents } from '#/lib/money'
+import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import { categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
 

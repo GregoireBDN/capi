@@ -1,6 +1,6 @@
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-react-native'
 import { View } from 'react-native'
-import { signedWholeEuros, wholeEuros } from '#/lib/money'
+import { formatSignedWholeEuros, formatWholeEuros } from '@capi/shared/money'
 import { useTheme } from '#/lib/theme'
 import type { DashboardOverviewDto } from '#/api/types.gen'
 import { BigFigure } from '#/ui/BigFigure'
@@ -17,7 +17,7 @@ export function MonthSection({ overview }: { overview: DashboardOverviewDto }) {
       <SectionTitle>Le mois</SectionTitle>
       <BigFigure
         size="card"
-        value={signedWholeEuros(netCents)}
+        value={formatSignedWholeEuros(netCents)}
         tone={netCents > 0 ? 'good' : 'plain'}
       />
       <View style={{ flexDirection: 'row', gap: 4, minHeight: 48 }}>
@@ -49,7 +49,7 @@ function Part({
   return (
     <View
       accessible
-      accessibilityLabel={`${label} ${wholeEuros(cents)}`}
+      accessibilityLabel={`${label} ${formatWholeEuros(cents)}`}
       style={{
         flexGrow: Math.max(cents, 1),
         flexBasis: 0,
@@ -64,7 +64,7 @@ function Part({
     >
       <Icon size={18} color={theme.onChart} strokeWidth={2.4} />
       <T weight={700} tabular color={theme.onChart} numberOfLines={1}>
-        {wholeEuros(cents)}
+        {formatWholeEuros(cents)}
       </T>
     </View>
   )

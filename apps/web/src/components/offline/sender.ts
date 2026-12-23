@@ -1,4 +1,4 @@
-import { MINUTE_MS, SECOND_MS } from '#/lib/durations'
+import { MINUTE_MS, SECOND_MS } from '@capi/shared/durations'
 import { isOffline } from '#/lib/network-error'
 import { sendPending } from '#/lib/offline/send'
 import type { SendReport } from '#/lib/offline/send'

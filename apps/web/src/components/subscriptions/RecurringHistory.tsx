@@ -3,7 +3,7 @@ import { TrendingDownIcon, TrendingUpIcon } from 'lucide-react'
 import { useId } from 'react'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { ALL_MONTHS, SectionTitle, SeePill } from '#/components/shared'
-import { formatCents } from '#/lib/money'
+import { formatCents } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 import { formatDayMonth } from './format'
 

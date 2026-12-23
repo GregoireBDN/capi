@@ -1,6 +1,5 @@
 import { cn } from '@capi/ui'
-import { formatWholeEuros } from '#/lib/money'
-import { formatBudgetAmount } from './amount'
+import { formatBudgetAmount, formatWholeEuros } from '@capi/shared/money'
 
 /**
  * The month's budget as one thick bar that says it (the owner's « A · Barre

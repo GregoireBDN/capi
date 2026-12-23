@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import type { MonthPeriodDto } from '#/api/types.gen'
 import {
   comparedDays,
   comparisonLabel,
@@ -8,16 +7,15 @@ import {
   isComparable,
   periodPill,
 } from './period'
+import type { MonthPeriod } from './period'
 
-function period(overrides: Partial<MonthPeriodDto> = {}): MonthPeriodDto {
+function period(overrides: Partial<MonthPeriod> = {}): MonthPeriod {
   return {
     month: '2026-11',
     dataUntil: '2026-11-03',
     status: 'partial',
     throughDay: 3,
-    previousMonth: '2026-10',
     previousUntil: '2026-10-03',
-    defaultMonth: '2026-11',
     ...overrides,
   }
 }
@@ -54,9 +52,7 @@ describe('period labels', () => {
           month: '2026-10',
           dataUntil: '2026-10-28',
           throughDay: 28,
-          previousMonth: '2026-09',
           previousUntil: '2026-09-28',
-          defaultMonth: '2026-10',
         }),
         '2026-11',
       ),

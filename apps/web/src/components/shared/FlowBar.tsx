@@ -1,6 +1,6 @@
 import { cn } from '@capi/ui'
 import { ArrowDownLeftIcon, ArrowUpRightIcon } from 'lucide-react'
-import { formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '@capi/shared/money'
 
 /**
  * One thick bar where money coming in and money going out pull against each

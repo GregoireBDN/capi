@@ -7,8 +7,8 @@ import {
   InputGroupText,
 } from '@capi/ui'
 import type { ComponentProps } from 'react'
-import { readAmountInput } from './signed-amount'
-import type { AmountSign } from './signed-amount'
+import { readAmountInput } from '@capi/shared/amounts'
+import type { AmountSign } from '@capi/shared/amounts'
 
 type InputProps = Omit<
   ComponentProps<typeof InputGroupInput>,
