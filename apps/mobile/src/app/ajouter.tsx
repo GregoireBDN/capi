@@ -20,7 +20,7 @@ import {
   removeExpense,
   suggestionsQuery,
 } from '#/lib/queries'
-import { useTheme } from '#/lib/theme'
+import { Sheet } from '#/ui/Sheet'
 import { toast } from '#/ui/Toast'
 
 const announce = (id: string, text: string) =>
@@ -43,7 +43,6 @@ const announce = (id: string, text: string) =>
  * slide: the amount and its category, the day and the account, the rest.
  */
 export default function Add() {
-  const theme = useTheme()
   const { width } = useWindowDimensions()
   const params = useLocalSearchParams<{ categoryId?: string }>()
   const today = todayInParis()
@@ -149,7 +148,7 @@ export default function Add() {
 
   const shown = { ...draft, accountId: account?.id ?? null }
   return (
-    <View style={{ flex: 1, backgroundColor: theme.panel }}>
+    <Sheet>
       <ScrollView
         ref={pager}
         horizontal
@@ -208,6 +207,6 @@ export default function Add() {
           setShowAll(true)
         }}
       />
-    </View>
+    </Sheet>
   )
 }
