@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react'
 import { Text } from 'react-native'
 import type { TextProps, TextStyle } from 'react-native'
 import { useTheme } from '#/lib/theme'
+import { hiddenIn } from './HiddenAmount'
 
 const FACES = {
   400: 'InstrumentSans-Regular',
@@ -43,9 +44,11 @@ export function T({
   const theme = useTheme()
   const most = props.allowFontScaling === false ? 1 : maxFontSizeMultiplier
   const drawn = size * Math.min(useContext(TextScaleContext), most)
+  const hidden = hiddenIn(props.children, drawn)
   return (
     <Text
       maxFontSizeMultiplier={maxFontSizeMultiplier}
+      accessibilityLabel={hidden?.spoken}
       {...props}
       style={[
         {
@@ -57,6 +60,8 @@ export function T({
         },
         style,
       ]}
-    />
+    >
+      {hidden ? hidden.drawn : props.children}
+    </Text>
   )
 }

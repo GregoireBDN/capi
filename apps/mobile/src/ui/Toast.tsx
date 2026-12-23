@@ -1,7 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { View } from 'react-native'
 import Animated, { FadeOutDown, SlideInDown } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTheme } from '#/lib/theme'
 import { Press } from './Press'
 import { T } from './T'
@@ -21,10 +20,9 @@ export function toast(message: Message | null) {
 
 const SHOWN_MS = 6_000
 
-/** What was just done, with its undo, above the bottom key. */
-export function Toaster() {
+/** What was just done, with its undo, above what the bottom bar covers. */
+export function Toaster({ above }: { above: number }) {
   const theme = useTheme()
-  const { bottom } = useSafeAreaInsets()
   const message = useSyncExternalStore(
     (listener) => {
       listeners.add(listener)
@@ -48,7 +46,7 @@ export function Toaster() {
         position: 'absolute',
         left: 16,
         right: 16,
-        bottom: Math.max(bottom, 16) + 84,
+        bottom: above + 12,
       }}
     >
       <View

@@ -1,0 +1,46 @@
+# The tab bar, the Menu, a page not built yet and « Mode discret ».
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Budget'
+- extendedWaitUntil:
+    visible: 'Ouvrir sur le web'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: ${SHOTS}/onglets-1-budget
+- tapOn: 'Opérations.*'
+- extendedWaitUntil:
+    visible: 'Ouvrir sur le web'
+    timeout: 10000
+- tapOn: 'Menu.*'
+- extendedWaitUntil:
+    visible: 'Abonnements'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: ${SHOTS}/onglets-2-menu
+- tapOn: 'Abonnements'
+- extendedWaitUntil:
+    visible: 'Bientôt dans l’app'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: ${SHOTS}/onglets-3-page
+# The iPhone's own way back: a finger from the left edge.
+- swipe:
+    start: 1%, 50%
+    end: 90%, 50%
+- extendedWaitUntil:
+    visible: 'Patrimoine'
+    timeout: 10000
+- tapOn: '.*Réglages · Apparence.*'
+- extendedWaitUntil:
+    visible: 'Se déconnecter'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: ${SHOTS}/onglets-4-reglages
+- tapOn: 'Accueil'
+- tapOn: 'Masquer les montants'
+- extendedWaitUntil:
+    visible: 'Afficher les montants'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: ${SHOTS}/onglets-5-discret
