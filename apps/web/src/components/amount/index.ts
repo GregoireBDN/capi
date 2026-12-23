@@ -8,6 +8,7 @@ export {
 } from './amount-entry'
 export { AmountField } from './AmountField'
 export { BigAmountField } from './BigAmountField'
+export { CardAmountField, ON_CARD_FIELD } from './CardAmountField'
 export { parseEurosToCents, targetError } from './euros'
 export {
   type AmountSign,

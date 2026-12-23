@@ -3,7 +3,6 @@ import {
   cn,
   DateField,
   SETTING_GROUP_CLASS,
-  SettingDisc,
   SettingRow,
 } from '@capi/ui'
 import {
@@ -15,11 +14,15 @@ import {
   TagIcon,
   UsersIcon,
 } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
 import type { AccountDto, CategoryDto, ContactDto } from '#/api/types.gen'
-import { AmountField, parseEurosToCents } from '#/components/amount'
+import { parseEurosToCents } from '#/components/amount'
 import { displayLabel } from '#/components/shared'
+import {
+  BARE_DATE,
+  BareAmountField,
+  FieldLine,
+  WHOLE_VALUE,
+} from '#/components/sheets'
 import { formatCents } from '#/lib/money'
 import { addDays } from './format'
 import { shareWrong } from './new-subscription'
@@ -36,55 +39,6 @@ export type NewSubscriptionPage =
   | 'account'
   | 'category'
   | 'share'
-
-/** Under 360px a value goes whole under its label, never cut. */
-const WHOLE_VALUE =
-  'max-[359px]:[&_[data-slot=setting-value]]:basis-auto max-[359px]:[&_[data-slot=setting-value]]:text-left'
-
-/** A field that reads as the row's value: no box, on the right. */
-const BARE =
-  'h-[44px] w-full rounded-lg border-0 bg-transparent bg-none px-1 text-[16px] shadow-none md:text-[16px]'
-
-/** A setting whose field is in the row. */
-function FieldLine({
-  icon,
-  color,
-  label,
-  htmlFor,
-  stacks = false,
-  children,
-}: {
-  icon: LucideIcon
-  color: string
-  label: string
-  htmlFor: string
-  /** Under 360px the field goes whole under its label. */
-  stacks?: boolean
-  children: ReactNode
-}) {
-  return (
-    <div className="flex min-h-[56px] items-center gap-3 px-3 text-[16px]">
-      <SettingDisc icon={icon} color={color} />
-      <div
-        className={cn(
-          'flex min-w-0 flex-1 items-center gap-x-3',
-          stacks && 'max-[359px]:flex-col max-[359px]:items-stretch',
-        )}
-      >
-        <label
-          htmlFor={htmlFor}
-          className={cn(
-            'shrink-0 py-2 break-normal',
-            stacks && 'max-[359px]:pb-0',
-          )}
-        >
-          {label}
-        </label>
-        <div className="min-w-0 flex-1">{children}</div>
-      </div>
-    </div>
-  )
-}
 
 /** « Camille · 5,00 € », what the row « Partager » says. */
 function shareText(
@@ -162,8 +116,8 @@ export function ChargeRows({
           today={today}
           title="1er prélèvement"
           className={cn(
-            BARE,
-            'justify-end max-[359px]:justify-start max-[359px]:px-0 [&_svg]:hidden',
+            BARE_DATE,
+            'max-[359px]:justify-start max-[359px]:px-0',
           )}
         />
       </FieldLine>
@@ -202,14 +156,8 @@ export function ChargeRows({
         label="Crédit restant"
         htmlFor={`${id}-credit`}
       >
-        <AmountField
+        <BareAmountField
           id={`${id}-credit`}
-          placeholder="0,00"
-          groupClassName={cn(
-            BARE,
-            'not-focus-within:bg-transparent! not-focus-within:shadow-none! [&_[data-slot=input-group-addon]]:pr-0',
-          )}
-          className="h-full px-1 text-right text-[16px] md:text-[16px]"
           value={draft.credit}
           onValueChange={(credit) => onChange({ credit })}
         />
