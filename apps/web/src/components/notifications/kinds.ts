@@ -12,6 +12,7 @@ import {
   GaugeIcon,
   HandCoinsIcon,
   KeyRoundIcon,
+  LandmarkIcon,
   LinkIcon,
   ListChecksIcon,
   LogInIcon,
@@ -75,6 +76,12 @@ export const KINDS: Record<string, KindCopy> = {
     title: 'Relevé à importer',
     icon: UploadIcon,
     example: 'Dernier relevé au 20 novembre',
+  },
+  bank_consent: {
+    title: 'Connexion à la banque',
+    when: '7 jours avant la fin',
+    icon: LandmarkIcon,
+    example: 'À renouveler d’ici 7 jours',
   },
   close_month: {
     title: 'Clôturer le mois',

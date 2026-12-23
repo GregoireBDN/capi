@@ -6,6 +6,7 @@ import {
   FileUpIcon,
   HandshakeIcon,
   InboxIcon,
+  LandmarkIcon,
   LineChartIcon,
   NotebookPenIcon,
   PencilLineIcon,
@@ -117,6 +118,18 @@ function view(todo: Todo, today: string): TodoView {
           todo.dataUntil === null
             ? undefined
             : formatShortDay(todo.dataUntil, year),
+        link: <Link to={ROUTES.import} />,
+      }
+    // A bank connection to renew (#1315): the bank asks for it again.
+    case 'bank_consent':
+      return {
+        key: `bank-consent-${todo.id}`,
+        icon: <LandmarkIcon />,
+        tone: 'warning',
+        title: todo.name,
+        aside: todo.ended
+          ? 'À renouveler'
+          : `Jusqu’au ${formatShortDay(todo.endsOn, year)}`,
         link: <Link to={ROUTES.import} />,
       }
     case 'close':

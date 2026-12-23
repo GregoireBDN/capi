@@ -123,6 +123,8 @@ export const NOTIFICATION_KINDS: Readonly<
     reminder: { defaultAtMinute: 10 * 60, defaultDays: SATURDAY },
     staleAfterDays: 7,
   }),
+  // #1315: a week before a bank consent ends, and once it did.
+  bank_consent: later('reminders', true, { live: true }),
   close_month: later('reminders', true, {
     live: true,
     reminder: {

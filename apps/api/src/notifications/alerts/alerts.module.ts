@@ -5,6 +5,7 @@ import { ForecastModule } from '#/forecast'
 import { RecurringModule } from '#/recurring'
 import { NotificationsModule } from '../notifications.module'
 import { BudgetAlerts } from './budget-alerts'
+import { BankConsentAlerts } from './bank-consent-alerts'
 import { GiftCardAlerts } from './gift-card-alerts'
 import { SubscriptionAlerts } from './subscription-alerts'
 
@@ -20,6 +21,11 @@ import { SubscriptionAlerts } from './subscription-alerts'
     EnvelopesModule,
     RecurringModule,
   ],
-  providers: [BudgetAlerts, SubscriptionAlerts, GiftCardAlerts],
+  providers: [
+    BudgetAlerts,
+    SubscriptionAlerts,
+    GiftCardAlerts,
+    BankConsentAlerts,
+  ],
 })
 export class AlertsModule {}

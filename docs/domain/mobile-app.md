@@ -15,15 +15,15 @@ pnpm --filter @capi/mobile start   # then scan the QR code with the iPhone
 
 ## Folders
 
-| Folder         | What it holds                                                                      |
-| -------------- | ---------------------------------------------------------------------------------- |
-| `src/app/`     | The routes (Expo Router): one file per screen, with a French address as on the web |
-| `src/nav/`     | The tab bar, the page headers, the strip of the server, the pages to come          |
-| `src/<area>`   | The parts of a screen (`home`, `add`)                                              |
-| `src/ui/`      | The shared components, all of them in the [gallery](#gallery)                      |
-| `src/gallery/` | The gallery's examples, made-up figures only                                       |
-| `src/lib/`     | The phone's own services: session, queries, words for a day, theme, haptics        |
-| `src/api/`     | The generated client, never edited (`pnpm generate`)                               |
+| Folder         | What it holds                                                               |
+| -------------- | --------------------------------------------------------------------------- |
+| `src/app/`     | The routes (Expo Router): one file per screen, at the web app's address     |
+| `src/nav/`     | The tab bar, the page headers, the strip of the server, the pages to come   |
+| `src/<area>`   | The parts of a screen (`home`, `add`)                                       |
+| `src/ui/`      | The shared components, all of them in the [gallery](#gallery)               |
+| `src/gallery/` | The gallery's examples, made-up figures only                                |
+| `src/lib/`     | The phone's own services: session, queries, words for a day, theme, haptics |
+| `src/api/`     | The generated client, never edited (`pnpm generate`)                        |
 
 `#/` is `src/`. A folder never imports one that imports it back, and the size limits of the `capi-propre` skill apply (`pnpm arch:check`).
 

@@ -51,6 +51,29 @@ const TODOS: Todo[] = [
 ] as Todo[]
 
 describe('TodoList (#949)', () => {
+  it('asks to renew a bank connection, on Relevés (#1315)', () => {
+    const consent = {
+      kind: 'bank_consent',
+      name: 'Banque fictive',
+      endsOn: '2026-11-26',
+    } as const
+    render(
+      <TodoList
+        today="2026-11-21"
+        todos={[
+          { ...consent, id: 'a', ended: false },
+          { ...consent, id: 'b', ended: true },
+        ]}
+      />,
+    )
+    const links = screen.getAllByRole('link')
+    expect(links.map((link) => link.textContent.replace(/\s/g, ' '))).toEqual([
+      'Banque fictiveJusqu’au 26 nov.',
+      'Banque fictiveÀ renouveler',
+    ])
+    expect(links[0].getAttribute('href')).toBe('/import')
+  })
+
   it('lists every task in the API’s order, one card each, opening its page', () => {
     render(<TodoList todos={TODOS} today="2026-11-21" />)
     const list = screen.getByRole('list', { name: 'À faire' })

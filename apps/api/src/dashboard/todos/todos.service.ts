@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import { count, eq } from 'drizzle-orm'
 import { isImportedAccount } from '#/accounts'
+import { consentsToRenew } from '#/bank-connections'
 import { coverageSummary } from '#/coverage'
 import { DatabaseService } from '#/database/database.service'
 import { ownModuleStates } from '#/database/request-scope/module-switches'
@@ -39,23 +40,32 @@ export class TodosService {
     const today = parisToday(now)
     const previousMonth = shiftMonth(parisMonth(now), -1)
     const modules = await ownModuleStates(this.database.db)
-    const [overview, previous, coverage, repayments, recurring, toConfirm] =
-      await Promise.all([
-        this.dashboard.overview(undefined, { now }),
-        this.dashboard.review(previousMonth, { now }),
-        coverageSummary(this.database.db, now),
-        modules['shared-expenses']
-          ? this.owed.repaymentSuggestions(now)
-          : Promise.resolve([]),
-        modules.subscriptions
-          ? this.recurring.list(undefined, today)
-          : Promise.resolve([]),
-        this.toConfirmCount(),
-      ])
+    const [
+      overview,
+      previous,
+      coverage,
+      repayments,
+      recurring,
+      toConfirm,
+      consents,
+    ] = await Promise.all([
+      this.dashboard.overview(undefined, { now }),
+      this.dashboard.review(previousMonth, { now }),
+      coverageSummary(this.database.db, now),
+      modules['shared-expenses']
+        ? this.owed.repaymentSuggestions(now)
+        : Promise.resolve([]),
+      modules.subscriptions
+        ? this.recurring.list(undefined, today)
+        : Promise.resolve([]),
+      this.toConfirmCount(),
+      consentsToRenew(this.database.db, now),
+    ])
     const todos = buildTodos({
       today,
       dataUntil: coverage.dataUntil,
       hasBankAccount: overview.accounts.some(isImportedAccount),
+      consents,
       // Only a month that has data can be closed.
       previous: coverage.months.includes(previousMonth)
         ? {
