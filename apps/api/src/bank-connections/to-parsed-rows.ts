@@ -6,9 +6,12 @@ import type { BankOperation } from './bank-connector'
  * reconciliation and rules run on them unchanged (ADR 0014).
  */
 export function toParsedRows(operations: BankOperation[]): ParsedRow[] {
-  return operations.map(({ label, ...operation }, index) => ({
+  return operations.map((operation, index) => ({
     lineNumber: index + 1,
-    ...operation,
-    rawLabel: label,
+    bookingDate: operation.bookingDate,
+    valueDate: operation.valueDate,
+    amountCents: operation.amountCents,
+    balanceAfterCents: operation.balanceAfterCents,
+    rawLabel: operation.label,
   }))
 }
