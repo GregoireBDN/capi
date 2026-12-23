@@ -11131,6 +11131,50 @@
         ]
       }
     },
+    "/api/capture/offline": {
+      "post": {
+        "description": "An expense or income added in the app while the server could not be reached (#1293), with the fields of `POST /api/transactions/manual` and the phone’s key. Sending a key again gives back its row and creates nothing. An entry whose bank row was already imported (same account and amount, a few days apart) waits in « À confirmer ».",
+        "operationId": "CaptureController_sendOffline",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfflineEntryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfflineEntryResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "As `POST /api/transactions/manual`: unknown category, closed account, future day, over the daily cap, or invalid body. The phone keeps the entry to correct it."
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Send an entry noted without a connection",
+        "tags": [
+          "Capture"
+        ]
+      }
+    },
     "/api/capture/phone": {
       "post": {
         "description": "For the iPhone shortcut (#1018): a phrase said to Siri or typed (« 8 € café »), or the Apple Pay automation’s text (amount, merchant, card, one per line). Read without floats, noted as one line « à confirmer »; a known card lands on its account. The answer’s `noted` is French, for the phone to show; so are the 400 messages. With a capture key (which reads nothing, #1224), an image’s answer only says how many payments were read: `id` null, `skipped` 0, never which were already in Capi.",
@@ -29372,7 +29416,8 @@
           "dictation",
           "screenshot",
           "photo",
-          "claude"
+          "claude",
+          "offline"
         ]
       },
       "CaptureLineDto": {
@@ -29570,6 +29615,98 @@
             "description": "The account the payment came from (#1018). With a card, the card is placed there: its other waiting lines move too, and its next payments land there."
           }
         }
+      },
+      "OfflineEntryDto": {
+        "type": "object",
+        "properties": {
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000000,
+            "example": 1250,
+            "description": "Amount, positive integer cents; `direction` gives the sign."
+          },
+          "direction": {
+            "description": "Money out of the account or in. Default: `in` for income, `out` otherwise.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDirection"
+              }
+            ]
+          },
+          "kind": {
+            "description": "The category’s kind when there is a category (#368: another kind is refused, 400), else this kind, default `expense`. `transfer` = move between own accounts, never income or expense.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransactionKind"
+              }
+            ]
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Category. Without one the transaction goes to the review queue and needs a label."
+          },
+          "bookingDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-13",
+            "description": "Day of the transaction. Default: today in Europe/Paris."
+          },
+          "label": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255,
+            "description": "Free text. Default: the category name."
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A checking or savings account. Default: the first checking account."
+          },
+          "isOneOff": {
+            "type": "boolean",
+            "description": "Exceptional, excluded from averages. Default: false."
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000
+          },
+          "key": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 100,
+            "description": "The phone’s own key for this entry: sending it again creates nothing more."
+          }
+        },
+        "required": [
+          "amountCents",
+          "key"
+        ]
+      },
+      "OfflineEntryResultDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created": {
+            "type": "boolean",
+            "description": "False when the key was already sent: nothing new was written."
+          },
+          "toConfirm": {
+            "type": "boolean",
+            "description": "True when the entry waits in « À confirmer »: the statement already holds a row like it."
+          }
+        },
+        "required": [
+          "id",
+          "created",
+          "toConfirm"
+        ]
       },
       "PhoneCaptureSource": {
         "type": "string",

@@ -22,7 +22,7 @@ const CAPTURE_LINES_MAX = 20
 export const CAPTURE_MERCHANT_MAX = 255
 const CAPTURE_CARD_MAX = 100
 /** Same characters as the database rule `transactions_capture_key_form`. */
-const CAPTURE_KEY_PATTERN = /^[A-Za-z0-9_.:-]{8,100}$/
+export const CAPTURE_KEY_PATTERN = /^[A-Za-z0-9_.:-]{8,100}$/
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value

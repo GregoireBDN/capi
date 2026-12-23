@@ -890,6 +890,13 @@
       "when": 1797754942908,
       "tag": "0126_contact_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 127,
+      "version": "7",
+      "when": 1798005638205,
+      "tag": "0127_offline_entries",
+      "breakpoints": true
     }
   ]
 }

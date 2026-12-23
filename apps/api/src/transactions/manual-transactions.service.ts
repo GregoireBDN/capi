@@ -27,6 +27,7 @@ import {
   type UpdateManualTransactionDto,
 } from './dto/manual-transaction.dto'
 import { assertKindOfCategory } from './category-kind'
+import { type SentLater, sentLaterColumns } from './sent-later'
 import { rankSuggestions, type SuggestionGroup } from './manual-suggestions'
 import type { TransactionDto } from './dto/transaction.dto'
 import { TransactionsService } from './transactions.service'
@@ -95,6 +96,7 @@ export class ManualTransactionsService {
   async create(
     dto: CreateManualTransactionDto,
     now: Date = new Date(),
+    later?: SentLater,
   ): Promise<TransactionDto> {
     const id = await this.db.transaction(async (tx) => {
       const category = dto.categoryId
@@ -114,18 +116,12 @@ export class ManualTransactionsService {
         dto.amountCents,
         dto.direction ?? defaultDirection(kind),
       )
-      await checkCardLimits(tx, {
-        accountId,
-        bookingDate,
-        amountCents,
-        kind,
-      })
+      const placed = { accountId, bookingDate, amountCents }
+      await checkCardLimits(tx, { ...placed, kind })
       const [row] = await tx
         .insert(transactionsTable)
         .values({
-          accountId,
-          bookingDate,
-          amountCents,
+          ...placed,
           rawLabel: label,
           kind,
           categoryId: category?.id ?? null,
@@ -134,6 +130,7 @@ export class ManualTransactionsService {
           note: dto.note ?? null,
           manual: true,
           dedupeHash: manualDedupeHash(),
+          ...(await sentLaterColumns(tx, later, placed)),
         })
         .returning({ id: transactionsTable.id })
       return row.id

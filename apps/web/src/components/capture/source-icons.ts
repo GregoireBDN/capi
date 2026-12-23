@@ -1,5 +1,6 @@
 import {
   CameraIcon,
+  CloudOffIcon,
   ImageIcon,
   MicIcon,
   SmartphoneNfcIcon,
@@ -15,4 +16,5 @@ export const SOURCE_ICONS: Record<CaptureSource, LucideIcon> = {
   screenshot: ImageIcon,
   photo: CameraIcon,
   claude: SparklesIcon,
+  offline: CloudOffIcon,
 }

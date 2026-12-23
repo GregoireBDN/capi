@@ -13,7 +13,8 @@ import { userText } from '#/database/schema/encrypted'
 
 /**
  * How a payment was captured on the phone (#1017): the Apple Pay shortcut,
- * dictation (Siri), a screenshot or a photo read by the app, or Claude.
+ * dictation (Siri), a screenshot or a photo read by the app, Claude, or an
+ * expense noted in the app without a connection and sent later (#1293).
  */
 export const CAPTURE_SOURCES = [
   'apple_pay',
@@ -21,6 +22,7 @@ export const CAPTURE_SOURCES = [
   'screenshot',
   'photo',
   'claude',
+  'offline',
 ] as const
 export type CaptureSource = (typeof CAPTURE_SOURCES)[number]
 
