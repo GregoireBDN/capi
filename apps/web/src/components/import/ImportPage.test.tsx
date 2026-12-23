@@ -22,6 +22,7 @@ import { pickDay } from '#/test/date-field'
 const api = vi.hoisted(() => ({
   accountsControllerList: vi.fn(),
   accountsControllerCreate: vi.fn(),
+  accountsControllerBalanceHistory: vi.fn(),
   categoriesControllerList: vi.fn(),
   importsControllerList: vi.fn(),
   importsControllerPreview: vi.fn(),
@@ -63,18 +64,22 @@ vi.mock('sonner', () => ({ toast }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
     to,
+    params,
     search,
     children,
+    ...props
   }: {
     to: string
+    params?: { accountId?: string }
     search?: Record<string, string | boolean>
     children: ReactNode
   }) => (
     <a
+      {...props}
       href={
         search
           ? `${to}?${new URLSearchParams(Object.entries(search).map(([k, v]) => [k, String(v)]))}`
-          : to
+          : to.replace('$accountId', params?.accountId ?? '')
       }
     >
       {children}
@@ -88,11 +93,14 @@ function csv(name = 'export.csv', type = 'text/csv') {
   })
 }
 
-function setup({ assistant = true } = {}) {
+function setup({
+  assistant = true,
+  accountId,
+}: { assistant?: boolean; accountId?: string } = {}) {
   const user = userEvent.setup({ applyAccept: false })
   renderWithClient(
     assistant ? (
-      <ImportPage />
+      <ImportPage accountId={accountId} />
     ) : (
       <AssistantOff>
         <ImportPage />
@@ -120,6 +128,9 @@ beforeEach(() => {
   api.categoriesControllerList.mockResolvedValue(ok(categories))
   api.importsControllerList.mockResolvedValue(ok([]))
   api.importProfilesControllerList.mockResolvedValue(ok([]))
+  api.accountsControllerBalanceHistory.mockResolvedValue(
+    ok({ to: '2026-02-28', gaps: [] }),
+  )
 })
 
 describe('ImportPage — first account', () => {
@@ -921,7 +932,9 @@ async function openUndo(user: ReturnType<typeof userEvent.setup>) {
   const item = await screen.findByRole('listitem', {
     name: 'Import old-export.csv',
   })
-  expect(item).toHaveTextContent(/^1 → 28 févr\.( 2026)?\+12Annuler$/)
+  expect(item).toHaveTextContent(
+    /^1 → 28 févr\.( 2026)?\+12 · importé le 1 marsAnnuler$/,
+  )
   await user.click(
     within(item).getByRole('button', {
       name: 'Annuler l’import old-export.csv',
@@ -950,6 +963,54 @@ describe('ImportPage — history', () => {
       'current',
     ])
     vi.useRealTimers()
+  })
+
+  it('opened from an account, lists it first, the way back to it (#1277)', async () => {
+    api.accountsControllerList.mockResolvedValue(
+      ok([account, { ...account, id: 'other-account', name: 'Livret test' }]),
+    )
+    api.importsControllerList.mockResolvedValue(ok([committedSummary]))
+    setup({ accountId: 'other-account' })
+    const list = await screen.findByRole('region', {
+      name: 'Imports par compte',
+    })
+    expect(
+      within(list)
+        .getAllByRole('button')
+        .map((button) => button.getAttribute('aria-label')),
+    ).toEqual(['Livret test', 'Compte test'])
+    expect(
+      screen.getByRole('link', { name: 'Retour à Livret test' }),
+    ).toHaveAttribute('href', '/accounts/other-account')
+  })
+
+  it('says between which days transactions are missing (#1277)', async () => {
+    api.importsControllerList.mockResolvedValue(ok([committedSummary]))
+    api.accountsControllerBalanceHistory.mockResolvedValue(
+      ok({
+        to: '2026-02-28',
+        gaps: [
+          {
+            fromDate: '2026-02-10',
+            toDate: '2026-02-14',
+            differenceCents: -4_200,
+          },
+        ],
+      }),
+    )
+    setup()
+    const gaps = await screen.findByRole('region', {
+      name: 'Écarts de solde de Compte test',
+    })
+    expect(gaps).toHaveTextContent('1 écart de solde')
+    expect(gaps).toHaveTextContent(/10 févr.* – 14 févr/)
+    expect(gaps).toHaveTextContent(/-42,00/)
+  })
+
+  it('says when no transaction is missing, once something is imported', async () => {
+    api.importsControllerList.mockResolvedValue(ok([committedSummary]))
+    setup()
+    expect(await screen.findByText('Rien ne manque')).toBeInTheDocument()
   })
 
   it('opens every account on a computer, its imports and « Annuler » in place', async () => {

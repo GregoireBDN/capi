@@ -12,7 +12,7 @@ import {
   SheetTitle,
   Skeleton,
 } from '@capi/ui'
-import { FileCheckIcon, HourglassIcon, Trash2Icon } from 'lucide-react'
+import { HourglassIcon, Trash2Icon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { importsControllerFindOne, importsControllerRemove } from '#/api'
@@ -20,7 +20,9 @@ import type { AccountDto, ImportDetailDto, ImportSummaryDto } from '#/api'
 import { currentDay } from '#/lib/calendar'
 import { importKeys, importsQuery, unwrap } from './api'
 import { genericErrorMessage } from './errors'
-import { formatShortPeriod, plural, undoDescription } from './format'
+import { plural, undoDescription } from './format'
+import { ImportLine } from './ImportLine'
+import { BalanceGaps } from './BalanceGaps'
 import { AccountMonths } from './MonthStrip'
 
 import {
@@ -34,6 +36,8 @@ import type { AccountImports } from './ImportAccountRow'
 interface ImportHistoryProps {
   /** The bank accounts, one card each (#540). */
   accounts: readonly AccountDto[]
+  /** The account the page was opened from: listed first (#1277). */
+  firstId?: string
   /** Reopens a pending import's preview. */
   onResume: (detail: ImportDetailDto) => void
   /** Id of the import currently previewed, whose actions are hidden. */
@@ -61,6 +65,7 @@ function useWideScreen(): boolean {
 
 export function ImportHistory({
   accounts,
+  firstId,
   onResume,
   activeId,
 }: ImportHistoryProps) {
@@ -164,7 +169,7 @@ export function ImportHistory({
   }
 
   const today = currentDay()
-  const groups = groupByAccount(accounts, history.data)
+  const groups = groupByAccount(accounts, history.data, firstId)
 
   const busyId = remove.isPending
     ? remove.variables.id
@@ -315,12 +320,16 @@ function ImportsBody({
   const pending = group.imports.filter(
     (i) => i.status === 'pending' && i.id !== activeId,
   )
-  const thisYear = today.slice(0, 4)
   const shown = limit && !all ? committed.slice(0, limit) : committed
   const hidden = committed.length - shown.length
   return (
     <div className="space-y-4">
-      {months && <AccountMonths group={group} today={today} />}
+      {months && (
+        <>
+          <AccountMonths group={group} today={today} />
+          <BalanceGaps group={group} today={today} />
+        </>
+      )}
 
       {pending.map((item) => (
         <div
@@ -364,40 +373,13 @@ function ImportsBody({
       ) : (
         <ul className="space-y-2">
           {shown.map((item) => (
-            <li
+            <ImportLine
               key={item.id}
-              aria-label={`Import ${item.fileName}`}
-              className="card-surface rounded-control flex items-center gap-2.5 py-1.5 pr-1 pl-2"
-            >
-              <span
-                aria-hidden
-                className="bg-success/15 text-success-foreground dark:text-success grid size-8 shrink-0 place-items-center rounded-full"
-              >
-                <FileCheckIcon className="size-4" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm leading-tight font-medium">
-                  {formatShortPeriod(
-                    item.periodStart,
-                    item.periodEnd,
-                    thisYear,
-                  )}
-                </span>
-                <span className="text-muted-foreground text-xs tabular-nums">
-                  +{item.counts.inserted}
-                </span>
-              </span>
-              <Button
-                size="sm"
-                variant="danger"
-                ghost
-                aria-label={`Annuler l’import ${item.fileName}`}
-                disabled={busyId === item.id}
-                onClick={() => onUndo(item)}
-              >
-                Annuler
-              </Button>
-            </li>
+              item={item}
+              today={today}
+              busy={busyId === item.id}
+              onUndo={() => onUndo(item)}
+            />
           ))}
         </ul>
       )}

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { Zone } from './BandCard'
+import { ofAccount } from './AccountFilter'
 import { EndedSection } from './EndedSection'
 import type { RecurringGroups } from './format'
 import { unfollowedQuery } from './queries'
@@ -26,6 +27,7 @@ const GROUP_OF = {
 export function RecurringZones({
   groups,
   items,
+  accountId,
   today,
   maxMonthlyCents,
   onEdit,
@@ -33,12 +35,17 @@ export function RecurringZones({
 }: {
   groups: RecurringGroups
   items: readonly RecurringItemDto[]
+  /** Set when the page is filtered on an account (#1277). */
+  accountId?: string
   today: string
   maxMonthlyCents: number
   onEdit: (item: RecurringItemDto) => void
   onEnd: (item: RecurringItemDto) => void
 }) {
-  const unfollowedCount = useQuery(unfollowedQuery).data?.length ?? 0
+  const unfollowedCount = ofAccount(
+    useQuery(unfollowedQuery).data ?? [],
+    accountId,
+  ).length
   const todo =
     dueRenewals(items).length + groups.suggestions.length + unfollowedCount
   const debits =
@@ -61,7 +68,7 @@ export function RecurringZones({
               onEdit={onEdit}
             />
           )}
-          <UnfollowedSection today={today} />
+          <UnfollowedSection today={today} accountId={accountId} />
         </Zone>
       )}
 

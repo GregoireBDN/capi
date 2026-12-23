@@ -15,7 +15,7 @@ import type { AccountDto, InvestmentMovementDto } from '#/api/types.gen'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { accountsQuery, unwrap } from '#/lib/queries'
-import type { AccountDetail } from './AccountDetails'
+import type { DetailScreen } from './AccountDetails'
 import { todayInParis } from '#/components/dates'
 
 const movementsKey = ['investments', 'movements'] as const
@@ -179,7 +179,7 @@ function MovementList({
  * d’informations » (#447), in amber while one waits to be linked; absent
  * while there is none.
  */
-export function useMovementsDetail(accountId: string): AccountDetail | null {
+export function useMovementsDetail(accountId: string): DetailScreen | null {
   const movements = useQuery(movementsQuery(accountId))
   const items = movements.data?.items ?? []
   if (items.length === 0) return null

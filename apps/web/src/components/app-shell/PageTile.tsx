@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { PageBackLink } from './PageBack'
 import { TileBackBadge } from '#/components/shared'
+import { ROUTES } from '#/lib/routes'
 
 /**
  * A page's picture before its title (`PageHeader` `leading`): its tab bar
@@ -49,6 +50,21 @@ export function PageTile({
 export function menuPageLead(icon: ReactNode) {
   return {
     back: { label: 'Menu', to: '/menu' } satisfies PageBackLink,
+    leading: <PageTile icon={icon} back />,
+  }
+}
+
+/** The same for a page opened from an account: its tile goes back to it (#1277). */
+export function accountPageLead(
+  icon: ReactNode,
+  account: { id: string; name: string },
+) {
+  return {
+    back: {
+      label: account.name,
+      to: ROUTES.account,
+      params: { accountId: account.id },
+    } satisfies PageBackLink,
     leading: <PageTile icon={icon} back />,
   }
 }
