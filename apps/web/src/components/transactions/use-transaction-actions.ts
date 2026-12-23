@@ -19,11 +19,9 @@ import {
 } from './manual-queries'
 import { afterOwedChanged } from '#/components/owed'
 import { afterPrepaidChanged } from '#/components/subscriptions'
-import { plural } from '#/lib/plural'
 import { accountsQuery } from '#/lib/queries'
 import {
   adjustReviewCount,
-  refreshReviewCount,
   scheduleReviewCountRefresh,
 } from '#/lib/review-count'
 import { describeBulkChange } from './bulk-change-text'
@@ -49,7 +47,7 @@ import {
   transactionEditErrorMessage,
 } from './edits'
 import { restoreTransactions } from './restore'
-import type { RuleOffer } from './RuleOfferBanner'
+import type { RuleOffer } from './rule-slot'
 
 /** How long a toast offering "Annuler" stays up (Sonner's default is 4 s). */
 export const UNDO_TOAST_MS = 8000
@@ -400,16 +398,6 @@ export function useTransactionActions(categories: readonly CategoryDto[]) {
     return true
   }
 
-  /** A rule was created and applied: everything may have moved. */
-  function onRuleCreated(updated: number) {
-    setOffer(null)
-    toast.success(
-      `Règle créée : ${plural(updated, 'opération recatégorisée', 'opérations recatégorisées')}`,
-    )
-    void queryClient.invalidateQueries({ queryKey: transactionKeys.all })
-    void refreshReviewCount()
-  }
-
   return {
     update,
     updateMany,
@@ -417,6 +405,5 @@ export function useTransactionActions(categories: readonly CategoryDto[]) {
     saveEdit,
     offer,
     setOffer,
-    onRuleCreated,
   }
 }

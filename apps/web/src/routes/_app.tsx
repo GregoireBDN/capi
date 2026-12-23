@@ -21,8 +21,12 @@ import { isAdminAccount, isAdminPage } from '#/lib/admin-account'
 import { requireUser } from '#/lib/auth-guard'
 import { fetchModules, requireModuleOf } from '#/lib/module-guard'
 import { ManualTransactionSheet } from '#/components/expenses'
+import { CorrectionRuleSheet } from '#/components/rules'
+import {
+  CorrectionRuleProvider,
+  TransactionEditorProvider,
+} from '#/components/transactions'
 import { PaidForMeProvider } from '#/components/owed'
-import { TransactionEditorProvider } from '#/components/transactions'
 import { ModulesProvider } from '#/lib/modules'
 import { ROUTES } from '#/lib/routes'
 import { readSidebarOpen } from '#/lib/sidebar-state'
@@ -141,7 +145,10 @@ function AppLayout() {
                       tabIndex={-1}
                       className="mx-auto w-full max-w-5xl px-4 pt-2.5 pb-[calc(2.5rem+var(--page-safe-bottom))] outline-none sm:px-6 md:pt-5"
                     >
-                      <Outlet />
+                      {/* The rule panel a correction opens (#1264). */}
+                      <CorrectionRuleProvider value={CorrectionRuleSheet}>
+                        <Outlet />
+                      </CorrectionRuleProvider>
                     </div>
                   </div>
                   {/* The phone's navigation, a capsule floating over the end of

@@ -1,12 +1,10 @@
 import { Button, EmptyState, Skeleton } from '@capi/ui'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { ArrowLeftRightIcon, FileUpIcon } from 'lucide-react'
-import { useState } from 'react'
 import type { AccountDto } from '#/api/types.gen'
 import { SectionTitle, SeePill } from '#/components/shared'
 import {
   transactionListQuery,
-  RuleFromCorrectionDialog,
   RuleOfferBanner,
   TransactionList,
   useTransactionActions,
@@ -33,7 +31,6 @@ export function LatestTransactions({
   )
   const categoryList = categories.data ?? []
   const actions = useTransactionActions(categoryList)
-  const [ruleDialogOpen, setRuleDialogOpen] = useState(false)
   const items = (list.data?.pages[0]?.items ?? []).slice(0, LATEST_TRANSACTIONS)
   const total = list.data?.pages[0]?.total ?? 0
 
@@ -95,7 +92,6 @@ export function LatestTransactions({
             {actions.offer && (
               <RuleOfferBanner
                 offer={actions.offer}
-                onCreateRule={() => setRuleDialogOpen(true)}
                 onDismiss={() => actions.setOffer(null)}
               />
             )}
@@ -124,15 +120,6 @@ export function LatestTransactions({
           </div>
         )}
       </div>
-      {actions.offer && (
-        <RuleFromCorrectionDialog
-          open={ruleDialogOpen}
-          onOpenChange={setRuleDialogOpen}
-          transaction={actions.offer.transaction}
-          category={actions.offer.category}
-          onCreated={({ updated }) => actions.onRuleCreated(updated)}
-        />
-      )}
     </section>
   )
 }
