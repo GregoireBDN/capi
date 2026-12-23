@@ -3,6 +3,7 @@
 export { ACCOUNT_TYPE_ICONS, ACCOUNT_TYPE_LABELS } from './account-types'
 export { CHIP_CLASS, CHIP_ON } from './chips'
 export { dashboardKeys } from './dashboard-keys'
+export { DatedAmountList } from './DatedAmountList'
 export { EstimatedCents } from './EstimatedCents'
 export { ActionPill, SeePill } from './SectionTitle'
 export { AccountLogo } from './AccountLogo'

@@ -90,32 +90,32 @@ export function valueHistoryDetail({
     content: (panel) => (
       <>
         {(editor || onPaste) && (
-          <div className="@container">
-            <div className="grid gap-2 @md:grid-cols-2">
-              {editor && (
-                <Button
-                  outline
-                  variant="secondary"
-                  iconStart={<PlusIcon />}
-                  onClick={() => panel.edit((back) => editor(back))}
-                >
-                  {words.add}
-                </Button>
-              )}
-              {onPaste && (
-                <Button
-                  outline
-                  variant="secondary"
-                  iconStart={<ClipboardPasteIcon />}
-                  onClick={() => {
-                    panel.close()
-                    onPaste()
-                  }}
-                >
-                  Coller un historique
-                </Button>
-              )}
-            </div>
+          <div className="flex gap-2">
+            {editor && (
+              <Button
+                className="flex-1"
+                iconStart={<PlusIcon />}
+                aria-label={words.add}
+                onClick={() => panel.edit((back) => editor(back))}
+              >
+                Ajouter
+              </Button>
+            )}
+            {onPaste && (
+              <Button
+                outline
+                variant="secondary"
+                className="flex-1"
+                iconStart={<ClipboardPasteIcon />}
+                aria-label="Coller un historique"
+                onClick={() => {
+                  panel.close()
+                  onPaste()
+                }}
+              >
+                Coller
+              </Button>
+            )}
           </div>
         )}
         {snapshots.length > 0 && (

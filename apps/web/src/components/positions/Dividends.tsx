@@ -8,23 +8,17 @@ import {
   NativeSelectOption,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  CoinsIcon,
-  InfoIcon,
-  PencilIcon,
-  PlusIcon,
-  Trash2Icon,
-} from 'lucide-react'
+import { CoinsIcon, InfoIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { DividendDto, DividendsDto } from '#/api/types.gen'
 import type { AccountDetail } from '#/components/account-core'
 import { todayInParis } from '#/components/dates'
 import { centsToInput, parseAmountToCents } from '#/components/amount'
+import { DatedAmountList } from '#/components/shared'
 import { AmountDateSheet } from '#/components/sheets'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
-import { DIVIDED_LIST, ROW_BUTTON } from '#/lib/row-list'
 import { shortName } from './lines'
 import {
   createDividend,
@@ -138,13 +132,7 @@ function DividendList({
   return (
     <>
       {onAdd && (
-        <Button
-          outline
-          variant="secondary"
-          className="w-full"
-          iconStart={<PlusIcon />}
-          onClick={onAdd}
-        >
+        <Button className="w-full" iconStart={<PlusIcon />} onClick={onAdd}>
           Ajouter un dividende
         </Button>
       )}
@@ -164,57 +152,23 @@ function DividendList({
               </dd>
             </div>
           </dl>
-          <ul className={DIVIDED_LIST} aria-label="Dividendes">
-            {data.dividends.map((dividend) => {
-              const row =
-                'flex items-center gap-3 px-2 py-2.5 text-left text-sm'
-              const details = <DividendDetails dividend={dividend} />
-              return (
-                <li key={dividend.id}>
-                  {onEdit ? (
-                    <button
-                      type="button"
-                      aria-label={`Modifier le dividende du ${formatCalendarDate(dividend.paidOn)}`}
-                      onClick={() => onEdit(dividend)}
-                      className={cn(ROW_BUTTON, row)}
-                    >
-                      {details}
-                      <PencilIcon
-                        aria-hidden
-                        className="text-muted-foreground size-4 shrink-0"
-                      />
-                    </button>
-                  ) : (
-                    <div className={row}>{details}</div>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
+          <DatedAmountList
+            label="Dividendes"
+            rows={data.dividends.map((dividend) => ({
+              id: dividend.id,
+              day: formatCalendarDate(dividend.paidOn),
+              note: dividend.securityName && shortName(dividend.securityName),
+              amount: formatCents(dividend.amountCents),
+              editName: `Modifier le dividende du ${formatCalendarDate(dividend.paidOn)}`,
+            }))}
+            onEdit={
+              onEdit &&
+              ((id) => onEdit(data.dividends.find((d) => d.id === id)!))
+            }
+          />
         </>
       )}
     </>
-  )
-}
-
-function DividendDetails({ dividend }: { dividend: DividendDto }) {
-  return (
-    // The amount goes under the date when both don't fit side by side.
-    <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-3 gap-y-1">
-      <div className="min-w-[7rem] flex-1">
-        <p className="font-medium whitespace-nowrap">
-          {formatCalendarDate(dividend.paidOn)}
-        </p>
-        {dividend.securityName && (
-          <p className="text-muted-foreground text-xs break-normal">
-            {shortName(dividend.securityName)}
-          </p>
-        )}
-      </div>
-      <p className="ml-auto font-medium whitespace-nowrap tabular-nums">
-        {formatCents(dividend.amountCents)}
-      </p>
-    </div>
   )
 }
 
