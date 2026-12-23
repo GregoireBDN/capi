@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
-import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import { AccountsService } from '#/accounts/accounts.service'
 import { DatabaseService } from '#/database/database.service'
 import { envelopeCategoriesTable, type SelectEnvelope } from '#/database/schema'
@@ -43,6 +43,7 @@ import {
   findTransaction,
   holdings,
   key,
+  listEnvelopes,
   lockAccount,
   m,
   setCategories,
@@ -84,16 +85,7 @@ export class EnvelopesService {
       executor = this.db,
     }: { now?: Date; executor?: Executor } = {},
   ): Promise<EnvelopeSummaryDto[]> {
-    const envelopes = await executor
-      .select()
-      .from(e)
-      .where(includeArchived ? undefined : isNull(e.archivedAt))
-      .orderBy(
-        sql`${e.archivedAt} is not null`,
-        sql`${e.dueDate} asc nulls last`,
-        asc(e.createdAt),
-        asc(e.id),
-      )
+    const envelopes = await listEnvelopes(executor, includeArchived)
     return this.toDtos(envelopes, now, executor)
   }
 

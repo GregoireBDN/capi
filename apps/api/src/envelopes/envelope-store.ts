@@ -1,7 +1,16 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common'
-import { and, eq, inArray, sql } from 'drizzle-orm'
+import {
+  and,
+  asc,
+  eq,
+  getTableColumns,
+  inArray,
+  isNull,
+  sql,
+} from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import * as schema from '#/database/schema'
+import { blankInJob } from '#/database/schema/encrypted'
 import {
   accountsTable,
   categoriesTable,
@@ -106,6 +115,26 @@ export async function holdings(
     .where(accountId ? eq(m.accountId, accountId) : undefined)
     .groupBy(m.envelopeId, m.accountId)
   return new Map(rows.map((r) => [key(r.envelopeId, r.accountId), r.cents]))
+}
+
+/**
+ * Active envelopes by due date (none last), then the archived ones if
+ * asked. A job reads them without their name (#1373).
+ */
+export function listEnvelopes(
+  executor: Executor,
+  includeArchived: boolean,
+): Promise<SelectEnvelope[]> {
+  return executor
+    .select({ ...getTableColumns(e), name: blankInJob(e.name) })
+    .from(e)
+    .where(includeArchived ? undefined : isNull(e.archivedAt))
+    .orderBy(
+      sql`${e.archivedAt} is not null`,
+      sql`${e.dueDate} asc nulls last`,
+      asc(e.createdAt),
+      asc(e.id),
+    )
 }
 
 /** An account's split key, biggest share first. */

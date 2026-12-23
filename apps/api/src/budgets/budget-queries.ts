@@ -1,6 +1,7 @@
 import { and, eq, gte, lt, lte, type SQL, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type * as schema from '#/database/schema'
+import { blankInJob } from '#/database/schema/encrypted'
 import {
   budgetsTable,
   categoriesTable,
@@ -95,13 +96,16 @@ function expenseLinesIn(first: string, last: string): SQL | undefined {
   )
 }
 
-/** Every budget row that can be in effect up to `last` (a small table). */
+/**
+ * Every budget row that can be in effect up to `last` (a small table). A
+ * job reads them without their note (#1373).
+ */
 export function budgetRows(
   executor: Executor,
   last: string,
 ): Promise<BudgetRow[]> {
   return executor
-    .select(budgetColumns)
+    .select({ ...budgetColumns, note: blankInJob(budgetsTable.note) })
     .from(budgetsTable)
     .where(lte(budgetsTable.effectiveFrom, monthStart(last)))
 }
@@ -197,7 +201,7 @@ export async function incomeCredits(
   const rows = await executor
     .select({
       categoryId: r.categoryId,
-      name: r.name,
+      name: blankInJob(r.name),
       cadence: sql<
         IncomeCredit['cadence']
       >`coalesce(${r.cadenceOverride}, ${r.cadence})`,
@@ -226,7 +230,7 @@ export async function prepaid(
     .select({
       categoryId: t.categoryId,
       recurringItemId: recurringItemsTable.id,
-      name: recurringItemsTable.name,
+      name: blankInJob(recurringItemsTable.name),
       termMonths: recurringItemsTable.termMonths,
       amountCents: spentSum(),
     })

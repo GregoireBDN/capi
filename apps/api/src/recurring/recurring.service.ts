@@ -34,7 +34,7 @@ import {
   linkLatestDebit,
   prepaidFromCadence,
 } from './prepaid-links'
-import { assertCategory, readItems } from './recurring-items'
+import { assertCategory, listItems, readItems } from './recurring-items'
 import { summaryOf } from './summary'
 import {
   checkUpdate,
@@ -177,7 +177,7 @@ export class RecurringService {
     status?: RecurringStatus,
     today: string = parisToday(),
   ): Promise<RecurringItemDto[]> {
-    return readItems(
+    return listItems(
       this.db,
       status ? eq(recurringItemsTable.status, status) : undefined,
       today,

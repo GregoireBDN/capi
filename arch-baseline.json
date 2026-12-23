@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 2054, "lines": 289592 },
+  "sources": { "files": 2054, "lines": 289708 },
   "api": {
     "domains": 46,
     "mutualPairs": [],
@@ -308,7 +308,7 @@
       "packages/ui/src/components/sidebar.tsx": 590,
       "apps/api/src/imports/imports.service.ts": 565,
       "apps/api/src/owed/linked/linked.service.ts": 600,
-      "apps/api/src/envelopes/envelopes.service.ts": 546,
+      "apps/api/src/envelopes/envelopes.service.ts": 538,
       "apps/web/src/components/crypto/AddCryptoSheet.tsx": 587,
       "apps/web/src/components/crypto/WalletAccount.tsx": 527,
       "apps/api/src/transactions/transactions.service.ts": 540,
@@ -1917,6 +1917,6 @@
     }
   },
   "updatedOn": "2026-12-23",
-  "updatedAt": "e59648a",
+  "updatedAt": "9b130f9",
   "mobile": { "mutualPairs": [], "fileCycles": [] }
 }

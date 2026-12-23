@@ -55,7 +55,11 @@ export interface AlertItem {
  * one notification for what started to hold since the last check.
  */
 export interface AlertKind {
-  check(context: AlertContext): Promise<AlertItem[]>
+  /**
+   * What holds now, or null when this run cannot tell (a job that would
+   * need a text under the user's key, #1373): nothing is told nor forgotten.
+   */
+  check(context: AlertContext): Promise<AlertItem[] | null>
   message(items: readonly AlertItem[]): NotificationMessage
   /**
    * Its notification still waiting (quiet hours, digest) is dropped once a
@@ -147,9 +151,10 @@ export class AlertsService {
       }
       try {
         // Its own savepoint: a check that fails leaves the others running.
-        const went = await this.database.db.transaction(async () =>
-          this.remember(kind, await alert.check(context), now, alert),
-        )
+        const went = await this.database.db.transaction(async () => {
+          const items = await alert.check(context)
+          return items !== null && this.remember(kind, items, now, alert)
+        })
         if (went) told++
       } catch (error) {
         this.logger.warn(`alert ${kind} failed (${(error as Error).name})`)
