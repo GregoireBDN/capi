@@ -1198,7 +1198,7 @@ describe('ManualTransactionSheet (editing)', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Fermer' }))
     expect(onOpenChange).toHaveBeenCalledWith(false)
     expect(
-      screen.queryByRole('dialog', { name: 'Abandonner les modifications ?' }),
+      screen.queryByRole('dialog', { name: /^Abandonner les modifications/ }),
     ).not.toBeInTheDocument()
   })
 

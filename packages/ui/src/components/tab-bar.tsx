@@ -8,7 +8,14 @@ import { NotificationCount } from './notification-badge'
  * TYPES
  * ========================================================================= */
 
-type TabBarProps = React.ComponentProps<'nav'>
+type TabBarProps = React.ComponentProps<'nav'> & {
+  /**
+   * How many equal places the capsule has: 5, or fewer where less can be
+   * reached (Capi without a connection, #1295), the capsule then as much
+   * shorter.
+   */
+  places?: number
+}
 
 type TabBarLinkProps = Omit<React.ComponentProps<'a'>, 'children'> & {
   /** The tab's icon (a lucide icon element). */
@@ -37,6 +44,9 @@ type TabBarActionProps = Omit<React.ComponentProps<'button'>, 'children'> & {
  * STYLE
  * ========================================================================= */
 
+/** The widest a place gets: 360px for the five of the app. */
+const PLACE_PX = 72
+
 /** An iOS-like spring: a slight overshoot (about 3%), then rest (#709). */
 const SPRING = 'cubic-bezier(0.3,1.22,0.5,1)'
 /** The same, spaced as CSS expects it in an inline style. */
@@ -60,7 +70,7 @@ const SPRING_EASE = SPRING.replaceAll(',', ', ')
  * `nav` an `aria-label`. Marked as a bottom bar: toasts rise above it
  * (`toast-clearance`).
  */
-function TabBar({ className, children, ...props }: TabBarProps) {
+function TabBar({ className, children, places = 5, ...props }: TabBarProps) {
   const items = React.Children.toArray(children).filter(React.isValidElement)
   const current = items.findIndex(
     (item) => (item.props as { active?: boolean }).active === true,
@@ -77,15 +87,20 @@ function TabBar({ className, children, ...props }: TabBarProps) {
       <TabBarEdge />
       <ul
         data-sticky-bottom-bar
-        className="glass-lens pointer-events-auto relative mx-auto grid h-[52px] w-[calc(100%-2.75rem)] max-w-[360px] grid-cols-5 items-center rounded-full px-[4px] @max-[22rem]/tab-bar:w-[calc(100%-1rem)] @max-[22rem]/tab-bar:px-[3px]"
+        className="glass-lens pointer-events-auto relative mx-auto grid h-[52px] w-[calc(100%-2.75rem)] items-center rounded-full px-[4px] @max-[22rem]/tab-bar:w-[calc(100%-1rem)] @max-[22rem]/tab-bar:px-[3px]"
+        style={{
+          maxWidth: places * PLACE_PX,
+          gridTemplateColumns: `repeat(${places}, minmax(0, 1fr))`,
+        }}
       >
         {current >= 0 && (
-          // The pill behind the current place, one fifth wide, moved by its slot.
+          // The pill behind the current place, as wide as it, moved by its slot.
           <span
             aria-hidden
             data-slot="tab-bar-pill"
-            className="pointer-events-none absolute inset-y-[4px] left-[4px] w-[calc((100%-8px)/5)] @max-[22rem]/tab-bar:left-[3px] @max-[22rem]/tab-bar:w-[calc((100%-6px)/5)] transition-transform duration-[420ms] motion-reduce:transition-none"
+            className="pointer-events-none absolute inset-y-[4px] left-[4px] w-[calc((100%-8px)/var(--places))] @max-[22rem]/tab-bar:left-[3px] @max-[22rem]/tab-bar:w-[calc((100%-6px)/var(--places))] transition-transform duration-[420ms] motion-reduce:transition-none"
             style={{
+              ['--places' as string]: places,
               transform: `translateX(${current * 100}%)`,
               transitionTimingFunction: SPRING_EASE,
               willChange: 'transform',

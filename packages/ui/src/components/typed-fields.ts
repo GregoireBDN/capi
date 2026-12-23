@@ -35,6 +35,14 @@ function isStepped(panel: HTMLElement): boolean {
 }
 
 /**
+ * Whether fields no longer shown still count: the steps of an editor, or a
+ * form whose place a page takes for a while (`data-keeps-fields`).
+ */
+function keepsFields(panel: HTMLElement): boolean {
+  return isStepped(panel) || panel.querySelector('[data-keeps-fields]') !== null
+}
+
+/**
  * Follows the fields of `panel`. `unsaved()` says whether one holds something
  * else than when it was entered; submitting a form counts as saving it,
  * except in a stepped editor, where it only goes to the next step.
@@ -61,13 +69,13 @@ export function followTypedFields(panel: HTMLElement) {
   panel.addEventListener('submit', onSubmit)
   return {
     unsaved(): boolean {
-      const stepped = isStepped(panel)
+      const kept = keepsFields(panel)
       return [...fields].some(([field, { before, last }]) => {
         // Only what was typed counts: a value the app itself set (a default
         // after a choice, a form emptied once saved) is not lost by closing.
         if (last === before) return false
         if (field.isConnected) return field.value !== before
-        return stepped
+        return kept
       })
     },
     stop() {

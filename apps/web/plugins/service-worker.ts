@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { build } from 'vite'
 import type { Plugin } from 'vite'
+import { offlineLoader } from './offline-loader'
 import {
   PUBLIC_SHELL_FILES,
   buildPrecacheManifest,
@@ -10,6 +11,7 @@ import {
 } from '../src/sw/precache'
 
 const SW_FILE_NAME = 'sw.js'
+const OFFLINE_LOADER_FILE = 'offline.js'
 const MANIFEST_PLACEHOLDER = '__SW_MANIFEST__'
 /** Global replaced by the build id in the app and in the worker (#676). */
 const BUILD_ID_GLOBAL = '__CAPI_BUILD_ID__'
@@ -81,6 +83,13 @@ function serviceWorkerBundle(buildId: string): Plugin {
         )
       }
 
+      const loader = offlineLoader(Object.values(bundle))
+      this.emitFile({
+        type: 'asset',
+        fileName: OFFLINE_LOADER_FILE,
+        source: loader,
+      })
+
       const assets = Object.values(bundle)
         .filter((file) => isShellAsset(file.fileName, SW_FILE_NAME))
         .map((file) => ({
@@ -95,7 +104,11 @@ function serviceWorkerBundle(buildId: string): Plugin {
       )
 
       const manifest = buildPrecacheManifest(
-        [...assets, ...publicFiles],
+        [
+          ...assets,
+          ...publicFiles,
+          { fileName: OFFLINE_LOADER_FILE, content: loader },
+        ],
         swSource,
       )
       this.emitFile({

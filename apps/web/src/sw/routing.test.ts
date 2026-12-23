@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  answeredWithin,
   OFFLINE_URL,
   routeRequest,
   shellCacheName,
@@ -104,5 +105,21 @@ describe('staleCaches', () => {
     expect(staleCaches(['finances-shell-old456', current], current)).toEqual([
       'finances-shell-old456',
     ])
+  })
+})
+
+describe('answeredWithin (#1295)', () => {
+  it('gives the answer, or its own failure', async () => {
+    await expect(answeredWithin(Promise.resolve('page'), 50)).resolves.toBe(
+      'page',
+    )
+    await expect(
+      answeredWithin(Promise.reject(new TypeError('Load failed')), 50),
+    ).rejects.toThrow('Load failed')
+  })
+
+  it('gives up on a server that never answers', async () => {
+    const never = new Promise(() => undefined)
+    await expect(answeredWithin(never, 5)).rejects.toThrow('No answer')
   })
 })

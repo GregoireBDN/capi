@@ -13,12 +13,7 @@ import {
   ArrowDownUpIcon,
 } from 'lucide-react'
 import { useState } from 'react'
-import type {
-  DividendDto,
-  PositionLineDto,
-  SnapshotDto,
-  TransactionKind,
-} from '#/api/types.gen'
+import type { PositionLineDto, TransactionKind } from '#/api/types.gen'
 import { PageBack } from '#/components/app-shell'
 import type { PageAction } from '#/components/app-shell'
 import {
@@ -72,8 +67,6 @@ import {
   StaleValueAlert,
 } from './AccountDetailParts'
 
-type EditorState = { open: false } | { open: true; snapshot?: SnapshotDto }
-
 /**
  * One account, under one header (name, institution, archived badge) whose
  * page actions are the account's main ones. Investment accounts: their value
@@ -97,7 +90,7 @@ export function AccountDetailPage({
   const back = accountBackLink(origin)
   const account = useQuery(accountQuery(accountId))
   const performance = useQuery(performanceQuery(accountId))
-  const [editor, setEditor] = useState<EditorState>({ open: false })
+  const [addingValue, setAddingValue] = useState(false)
   const [pasteOpen, setPasteOpen] = useState(false)
   // An exchange's export, from the page's menu (#447).
   const [exportOpen, setExportOpen] = useState(false)
@@ -116,10 +109,7 @@ export function AccountDetailPage({
   const [priceLine, setPriceLine] = useState<PositionLineDto | null>(null)
   const [cashOpen, setCashOpen] = useState(false)
   // A compte-titres' dividends (#414).
-  const [dividendEditor, setDividendEditor] = useState<{
-    open: boolean
-    dividend?: DividendDto
-  }>({ open: false })
+  const [addingDividend, setAddingDividend] = useState(false)
   const pea = account.data?.type === 'brokerage'
   const securities = account.data?.type === 'securities'
   const withPositions = pea || securities
@@ -170,7 +160,19 @@ export function AccountDetailPage({
   const mealVoucher = current.type === 'meal_voucher'
   // « Solde seul » (#775): followed by its typed balances, no import.
   const balanceOnly = current.balanceOnly
-  const openAdd = () => setEditor({ open: true })
+  const openAdd = () => setAddingValue(true)
+  const snapshotEditor = {
+    accountId: current.id,
+    today,
+    withContributions: investment,
+    balance: balanceOnly,
+    // A new value carries the invested amount only while it is typed on the
+    // values: a base counts from its own day (#360).
+    defaultContributionsCents:
+      data.investedBase || data.contributionsSource === 'links'
+        ? null
+        : data.contributionsCents,
+  }
   // The chart's contributions: from the linked transfers when they make them.
   const chartSnapshots = data.snapshots.map((snapshot, i) => ({
     ...snapshot,
@@ -200,8 +202,14 @@ export function AccountDetailPage({
     data,
     writable
       ? {
-          onEdit: (snapshot) => setEditor({ open: true, snapshot }),
-          onAdd: openAdd,
+          editor: (toList, snapshot) => (
+            <SnapshotEditor
+              {...snapshotEditor}
+              open
+              onOpenChange={(open) => !open && toList()}
+              snapshot={snapshot}
+            />
+          ),
           onPaste: () => setPasteOpen(true),
         }
       : {},
@@ -266,7 +274,7 @@ export function AccountDetailPage({
                       {
                         label: 'Ajouter un dividende',
                         icon: <CoinsIcon />,
-                        onSelect: () => setDividendEditor({ open: true }),
+                        onSelect: () => setAddingDividend(true),
                       },
                     ]
                   : []),
@@ -454,10 +462,6 @@ export function AccountDetailPage({
           performance={data}
           writable={writable}
           valueHistory={valueHistory}
-          onAddDividend={() => setDividendEditor({ open: true })}
-          onEditDividend={(dividend) =>
-            setDividendEditor({ open: true, dividend })
-          }
         />
       )}
       {crypto && <CryptoDetails account={current} writable={writable} />}
@@ -467,20 +471,9 @@ export function AccountDetailPage({
           {/* A crypto account's values are never typed (#366). */}
           {!crypto && (
             <SnapshotEditor
-              open={editor.open}
-              onOpenChange={(open) => !open && setEditor({ open: false })}
-              accountId={current.id}
-              today={today}
-              withContributions={investment}
-              balance={balanceOnly}
-              snapshot={editor.open ? editor.snapshot : undefined}
-              // A new value carries the invested amount only while it is
-              // typed on the values: a base counts from its own day (#360).
-              defaultContributionsCents={
-                data.investedBase || data.contributionsSource === 'links'
-                  ? null
-                  : data.contributionsCents
-              }
+              {...snapshotEditor}
+              open={addingValue}
+              onOpenChange={setAddingValue}
             />
           )}
           {exchange && (
@@ -492,14 +485,9 @@ export function AccountDetailPage({
           )}
           {securities && (
             <DividendSheet
-              open={dividendEditor.open}
-              onOpenChange={(open) =>
-                !open && setDividendEditor({ open: false })
-              }
+              open={addingDividend}
+              onOpenChange={setAddingDividend}
               accountId={current.id}
-              dividend={
-                dividendEditor.open ? dividendEditor.dividend : undefined
-              }
               today={today}
             />
           )}

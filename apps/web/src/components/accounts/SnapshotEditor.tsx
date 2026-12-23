@@ -1,20 +1,14 @@
 import {
   Button,
   ConfirmDialog,
-  DateField,
   Field,
-  FieldDescription,
   FieldError,
   FieldLabel,
-  Sheet,
-  SheetBar,
-  SheetBarAction,
-  SheetContent,
   Textarea,
-  useIsMobile,
 } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useId, useRef, useState } from 'react'
+import { ChevronDownIcon, Trash2Icon } from 'lucide-react'
+import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import {
   AmountField,
@@ -23,16 +17,8 @@ import {
   centsToInput,
   parseAmountToCents,
 } from '#/components/amount'
-import { ChevronDownIcon } from 'lucide-react'
 import type { SnapshotDto } from '#/api/types.gen'
-import {
-  editorSide,
-  FORM_SHEET_SCREEN,
-  FORM_SHEET_FORM,
-  FORM_SHEET_SIDE,
-  FormSheetBody,
-  FormSheetMoreActions,
-} from '#/components/sheets'
+import { AmountDateSheet } from '#/components/sheets'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import {
   snapshotErrorMessage,
@@ -64,323 +50,274 @@ interface SnapshotEditorProps {
   balance?: boolean
 }
 
-interface FormErrors {
-  date?: string
-  value?: string
-  contributions?: string
+/** The panel's words, for a value or a « Solde seul » balance. */
+const WORDS = {
+  value: {
+    label: 'Valeur',
+    add: 'Ajouter une valeur',
+    remove: 'Supprimer cette valeur',
+    removeTitle: 'Supprimer la valeur',
+    removed: 'supprimée',
+    description:
+      'Valeur du compte en fin de journée, d’après un relevé ou votre espace client.',
+    kind: 'euros',
+  },
+  balance: {
+    label: 'Solde',
+    add: 'Mettre à jour le solde',
+    remove: 'Supprimer ce solde',
+    removeTitle: 'Supprimer le solde',
+    removed: 'supprimé',
+    description: 'Le solde du compte, tel que votre banque l’affiche.',
+    kind: 'signed',
+  },
+} as const
+
+type Words = (typeof WORDS)[keyof typeof WORDS]
+
+/** The fields as typed. */
+interface Draft {
+  date: string
+  value: string
+  contributions: string
+  note: string
 }
 
-const DESCRIPTION =
-  'Valeur du compte en fin de journée, d’après un relevé ou votre espace client.'
+const textOf = (cents: number | null | undefined) =>
+  cents === null || cents === undefined ? '' : centsToInput(cents)
 
-const BALANCE_DESCRIPTION =
-  'Le solde du compte, tel que votre banque l’affiche.'
-
-/**
- * What the sheet says under its title. A PEA's value from its lines (#413)
- * and an estimated month end (#939) are replaced by typing the day's value,
- * never deleted.
- */
-const REPLACED_DESCRIPTIONS: Partial<Record<SnapshotDto['source'], string>> = {
-  computed:
-    'Calculée d’après vos lignes : en saisir une autre la remplace pour ce jour.',
-  estimated:
-    'Estimée d’après la dernière valeur : saisir celle du relevé la remplace.',
+function draftOf({
+  snapshot,
+  defaultContributionsCents,
+  today,
+}: Pick<
+  SnapshotEditorProps,
+  'snapshot' | 'defaultContributionsCents' | 'today'
+>): Draft {
+  return {
+    date: snapshot?.date ?? today,
+    value: textOf(snapshot?.valueCents),
+    contributions: textOf(
+      snapshot ? snapshot.contributionsCents : defaultContributionsCents,
+    ),
+    note: snapshot?.note ?? '',
+  }
 }
 
-function sheetDescription(
-  source: SnapshotDto['source'] | undefined,
-  balance: boolean,
-): string {
-  const replaced = source && REPLACED_DESCRIPTIONS[source]
-  if (replaced) return replaced
-  return balance ? BALANCE_DESCRIPTION : DESCRIPTION
-}
-
-function validate(
-  date: string,
-  value: string,
-  contributions: string,
-  today: string,
-  balance = false,
-): FormErrors {
-  const errors: FormErrors = {}
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) errors.date = 'Indiquez une date'
-  else if (date > today) errors.date = 'La date ne peut pas être dans le futur'
-  const valueCents = parseAmountToCents(value)
-  if (value.trim() === '')
-    errors.value = balance ? 'Indiquez le solde' : 'Indiquez la valeur'
-  else if (valueCents === null)
-    errors.value = 'Montant invalide (ex. 12 345,67)'
-  else if (valueCents < 0 && !balance)
-    errors.value = 'La valeur ne peut pas être négative'
-  if (contributions.trim() !== '' && parseAmountToCents(contributions) === null)
-    errors.contributions = 'Montant invalide (ex. 10 000)'
-  return errors
+function useSnapshotWrites(
+  { accountId, snapshot, withContributions, onOpenChange }: SnapshotEditorProps,
+  words: Words,
+) {
+  const queryClient = useQueryClient()
+  const done = async (message: string) => {
+    toast.success(message)
+    onOpenChange(false)
+    await afterSnapshotsChanged(queryClient)
+  }
+  const onError = (error: unknown) => toast.error(snapshotErrorMessage(error))
+  const save = useMutation({
+    mutationFn: ({ date, value, contributions, note }: Draft) =>
+      saveSnapshot(accountId, date, {
+        valueCents: parseAmountToCents(value)!,
+        // Cash accounts do not show the field: keep what the day had.
+        contributionsCents: withContributions
+          ? parseAmountToCents(contributions)
+          : (snapshot?.contributionsCents ?? null),
+        note: note.trim() || null,
+      }),
+    onSuccess: (saved) =>
+      done(
+        `${words.label} du ${formatCalendarDate(saved.date)} : ${formatCents(saved.valueCents)}`,
+      ),
+    onError,
+  })
+  const remove = useMutation({
+    mutationFn: ({ date }: SnapshotDto) => removeSnapshot(accountId, date),
+    onSuccess: (_removed, { date }) =>
+      done(`${words.label} du ${formatCalendarDate(date)} ${words.removed}`),
+    onError,
+  })
+  return { save, remove }
 }
 
 /**
  * Adds, corrects or deletes the value of an account on one day (a statement,
- * an occasional update). A bottom sheet on phones, a side sheet otherwise.
+ * an occasional update), in the investments' half panel (#1279).
  */
-export function SnapshotEditor({
-  open,
-  onOpenChange,
-  accountId,
-  today,
-  withContributions,
-  snapshot,
-  defaultContributionsCents,
-  accountName,
-  balance = false,
-}: SnapshotEditorProps) {
-  const isMobile = useIsMobile()
-  const queryClient = useQueryClient()
-  const id = useId()
-  const [date, setDate] = useState('')
-  const [value, setValue] = useState('')
-  const valueField = useSignedText(value, setValue)
-  const [contributions, setContributions] = useState('')
-  const contributionsField = useSignedText(contributions, setContributions)
-  const [note, setNote] = useState('')
-  // « Investi à cette date », for the statements that print it (#360).
-  const [more, setMore] = useState(false)
-  const [submitted, setSubmitted] = useState(false)
+export function SnapshotEditor(props: SnapshotEditorProps) {
+  const {
+    open,
+    onOpenChange,
+    today,
+    withContributions,
+    accountName,
+    snapshot,
+  } = props
+  const words = props.balance ? WORDS.balance : WORDS.value
+  const [draft, setDraft] = useState<Draft>(() => draftOf(props))
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const valueRef = useRef<HTMLInputElement>(null)
+  const set = (change: Partial<Draft>) =>
+    setDraft((before) => ({ ...before, ...change }))
 
   // Fresh form on every opening.
+  const { defaultContributionsCents } = props
   useEffect(() => {
     if (!open) return
-    setDate(snapshot?.date ?? today)
-    setValue(snapshot ? centsToInput(snapshot.valueCents) : '')
-    const knownContributions = snapshot
-      ? snapshot.contributionsCents
-      : defaultContributionsCents
-    setContributions(
-      knownContributions === null || knownContributions === undefined
-        ? ''
-        : centsToInput(knownContributions),
-    )
-    setNote(snapshot?.note ?? '')
-    setMore(snapshot?.contributionsCents != null)
-    setSubmitted(false)
+    setDraft(draftOf({ snapshot, defaultContributionsCents, today }))
   }, [open, snapshot, today, defaultContributionsCents])
 
-  const errors = validate(
-    date,
-    value,
-    withContributions ? contributions : '',
-    today,
-    balance,
-  )
-  const valid = Object.keys(errors).length === 0
-
-  const save = useMutation({
-    mutationFn: () =>
-      saveSnapshot(accountId, date, {
-        valueCents: parseAmountToCents(value)!,
-        // Cash accounts do not show the field: keep what the day had.
-        contributionsCents: !withContributions
-          ? (snapshot?.contributionsCents ?? null)
-          : contributions.trim() === ''
-            ? null
-            : parseAmountToCents(contributions),
-        note: note.trim() || null,
-      }),
-    onSuccess: async (saved) => {
-      toast.success(
-        `${balance ? 'Solde' : 'Valeur'} du ${formatCalendarDate(saved.date)} : ${formatCents(saved.valueCents)}`,
-      )
-      onOpenChange(false)
-      await afterSnapshotsChanged(queryClient)
-    },
-    onError: (error) => toast.error(snapshotErrorMessage(error)),
-  })
-
-  const remove = useMutation({
-    mutationFn: () => removeSnapshot(accountId, snapshot!.date),
-    onSuccess: async () => {
-      toast.success(
-        `${balance ? 'Solde' : 'Valeur'} du ${formatCalendarDate(snapshot!.date)} supprimé${balance ? '' : 'e'}`,
-      )
-      setConfirmOpen(false)
-      onOpenChange(false)
-      await afterSnapshotsChanged(queryClient)
-    },
-    onError: (error) => toast.error(snapshotErrorMessage(error)),
-  })
-
-  function submit(event: React.FormEvent) {
-    event.preventDefault()
-    setSubmitted(true)
-    if (valid) save.mutate()
+  const close = () => {
+    setConfirmOpen(false)
+    onOpenChange(false)
   }
-
-  const shown = submitted ? errors : {}
-  // Only a typed value is deleted (#413, #939).
-  const deletable = snapshot?.source === 'typed'
-  const word = balance ? 'Solde' : 'Valeur'
-  const title = snapshot
-    ? `${word} du ${formatCalendarDate(snapshot.date)}`
-    : accountName
-      ? `Mettre à jour « ${accountName} »`
-      : balance
-        ? 'Mettre à jour le solde'
-        : 'Ajouter une valeur'
+  const { save, remove } = useSnapshotWrites(
+    { ...props, onOpenChange: close },
+    words,
+  )
+  const cents = parseAmountToCents(draft.value)
+  const wrongContributions =
+    withContributions &&
+    draft.contributions.trim() !== '' &&
+    parseAmountToCents(draft.contributions) === null
 
   return (
     <>
-      <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent
-          side={editorSide(isMobile)}
-          className={isMobile ? FORM_SHEET_SCREEN : FORM_SHEET_SIDE}
-          // A new value is what is typed: the date is today's.
-          // A new value is what is typed: the date is today's. Not on a
-          // phone, which opens without the keyboard (#385).
-          onOpenAutoFocus={(event) => {
-            if (snapshot || isMobile) return
-            event.preventDefault()
-            valueRef.current?.focus()
-          }}
-        >
-          <SheetBar
-            title={title}
-            description={sheetDescription(snapshot?.source, balance)}
-            action={
-              <SheetBarAction
-                type="submit"
-                form={`${id}-form`}
-                label="Enregistrer"
-                loading={save.isPending}
-                disabled={value.trim() === ''}
-              />
-            }
-          />
-          <form
-            id={`${id}-form`}
-            noValidate
-            onSubmit={submit}
-            className={FORM_SHEET_FORM}
-          >
-            <FormSheetBody>
-              {!snapshot && (
-                <Field data-invalid={shown.date !== undefined}>
-                  <FieldLabel htmlFor={`${id}-date`}>Date</FieldLabel>
-                  <DateField
-                    id={`${id}-date`}
-                    title="Date"
-                    max={today}
-                    value={date}
-                    aria-invalid={shown.date !== undefined}
-                    onChange={setDate}
-                  />
-                  {shown.date && <FieldError>{shown.date}</FieldError>}
-                </Field>
-              )}
-              <Field data-invalid={shown.value !== undefined}>
-                <FieldLabel htmlFor={`${id}-value`}>{word}</FieldLabel>
-                {balance ? (
-                  // An overdraft is a balance too (#775): ± in the field.
-                  <AmountField
-                    maxCents={LARGE_AMOUNT_CENTS}
-                    ref={valueRef}
-                    id={`${id}-value`}
-                    placeholder="12 345,67"
-                    aria-invalid={shown.value !== undefined}
-                    {...valueField}
-                  />
-                ) : (
-                  <AmountField
-                    maxCents={LARGE_AMOUNT_CENTS}
-                    ref={valueRef}
-                    id={`${id}-value`}
-                    placeholder="12 345,67"
-                    value={value}
-                    aria-invalid={shown.value !== undefined}
-                    onValueChange={(typed) => setValue(typed)}
-                  />
-                )}
-                {shown.value && <FieldError>{shown.value}</FieldError>}
-              </Field>
-              {withContributions && !more && (
-                <Button
-                  type="button"
-                  ghost
-                  variant="secondary"
-                  className="self-start"
-                  iconEnd={<ChevronDownIcon aria-hidden />}
-                  onClick={() => setMore(true)}
-                >
-                  Plus d’options
-                </Button>
-              )}
-              {withContributions && more && (
-                <Field data-invalid={shown.contributions !== undefined}>
-                  <FieldLabel htmlFor={`${id}-contributions`}>
-                    Investi à cette date
-                  </FieldLabel>
-                  <AmountField
-                    maxCents={LARGE_AMOUNT_CENTS}
-                    id={`${id}-contributions`}
-                    placeholder="10 000"
-                    aria-invalid={shown.contributions !== undefined}
-                    {...contributionsField}
-                  />
-                  {shown.contributions ? (
-                    <FieldError>{shown.contributions}</FieldError>
-                  ) : (
-                    <FieldDescription>
-                      Si le relevé l’indique (« versements nets »). Le montant
-                      investi se renseigne d’abord depuis la page du compte.
-                    </FieldDescription>
-                  )}
-                </Field>
-              )}
-              {/* Opened away from the account page: the value, quickly. */}
-              {(snapshot || (!accountName && !balance)) && (
-                <Field>
-                  <FieldLabel htmlFor={`${id}-note`}>Note</FieldLabel>
-                  <Textarea
-                    id={`${id}-note`}
-                    rows={2}
-                    maxLength={NOTE_MAX}
-                    value={note}
-                    onChange={(event) => setNote(event.target.value)}
-                  />
-                  <FieldDescription>
-                    Facultative, par ex. « relevé annuel ».
-                  </FieldDescription>
-                </Field>
-              )}
-              {deletable && (
-                <FormSheetMoreActions>
-                  <Button
-                    type="button"
-                    variant="danger"
-                    outline
-                    onClick={() => setConfirmOpen(true)}
-                  >
-                    {balance ? 'Supprimer ce solde' : 'Supprimer cette valeur'}
-                  </Button>
-                </FormSheetMoreActions>
-              )}
-            </FormSheetBody>
-          </form>
-        </SheetContent>
-      </Sheet>
+      <AmountDateSheet
+        open={open}
+        onClose={() => onOpenChange(false)}
+        title={
+          snapshot
+            ? `${words.label} du ${formatCalendarDate(snapshot.date)}`
+            : accountName
+              ? `Mettre à jour « ${accountName} »`
+              : words.add
+        }
+        description={words.description}
+        amount={{
+          kind: words.kind,
+          label: words.label,
+          value: draft.value,
+          onChange: (value) => set({ value }),
+          error:
+            draft.value.trim() !== '' && cents === null
+              ? 'Montant invalide (ex. 12 345,67)'
+              : undefined,
+        }}
+        // A value corrected keeps its day, said in the title.
+        day={
+          snapshot
+            ? undefined
+            : { value: draft.date, onChange: (date) => set({ date }) }
+        }
+        today={today}
+        disabled={cents === null || wrongContributions}
+        loading={save.isPending}
+        // Only a typed value is deleted (#413, #939).
+        second={
+          snapshot?.source === 'typed'
+            ? {
+                icon: Trash2Icon,
+                label: 'Supprimer',
+                name: words.remove,
+                variant: 'danger',
+                onClick: () => setConfirmOpen(true),
+              }
+            : undefined
+        }
+        onSubmit={() => save.mutate(draft)}
+      >
+        <MoreFields
+          // Open at once on a value that has one of them.
+          startOpen={Boolean(snapshot?.note) || hasContributions(snapshot)}
+          withContributions={withContributions}
+          wrongContributions={wrongContributions}
+          draft={draft}
+          set={set}
+        />
+      </AmountDateSheet>
       {snapshot && (
         <ConfirmDialog
           open={confirmOpen}
           onOpenChange={setConfirmOpen}
-          title={`Supprimer ${balance ? 'le solde' : 'la valeur'} du ${formatCalendarDate(snapshot.date)} ?`}
-          description="Le solde et l’historique du compte seront recalculés sans elle."
+          title={`${words.removeTitle} du ${formatCalendarDate(snapshot.date)} ?`}
+          description="Le solde et l’historique du compte seront recalculés."
           confirmLabel="Supprimer"
           variant="danger"
           loading={remove.isPending}
-          onConfirm={() => remove.mutate()}
+          onConfirm={() => remove.mutate(snapshot)}
         />
       )}
+    </>
+  )
+}
+
+const hasContributions = (snapshot: SnapshotDto | undefined) =>
+  snapshot !== undefined && snapshot.contributionsCents !== null
+
+/**
+ * « Plus d’options »: the invested amount some statements print (#360) and a
+ * note, out of the way of the value.
+ */
+function MoreFields({
+  startOpen,
+  withContributions,
+  wrongContributions,
+  draft,
+  set,
+}: {
+  startOpen: boolean
+  withContributions: boolean
+  wrongContributions: boolean
+  draft: Draft
+  set: (change: Partial<Draft>) => void
+}) {
+  const id = useId()
+  const [open, setOpen] = useState(startOpen)
+  const contributions = useSignedText(draft.contributions, (typed) =>
+    set({ contributions: typed }),
+  )
+  if (!open)
+    return (
+      <Button
+        type="button"
+        ghost
+        variant="secondary"
+        className="min-h-11 self-start"
+        iconEnd={<ChevronDownIcon aria-hidden />}
+        onClick={() => setOpen(true)}
+      >
+        Plus d’options
+      </Button>
+    )
+  return (
+    <>
+      {withContributions && (
+        <Field data-invalid={wrongContributions}>
+          <FieldLabel htmlFor={`${id}-contributions`}>
+            Investi à cette date
+          </FieldLabel>
+          <AmountField
+            maxCents={LARGE_AMOUNT_CENTS}
+            id={`${id}-contributions`}
+            placeholder="10 000"
+            aria-invalid={wrongContributions}
+            {...contributions}
+          />
+          {wrongContributions && (
+            <FieldError>Montant invalide (ex. 10 000)</FieldError>
+          )}
+        </Field>
+      )}
+      <Field>
+        <FieldLabel htmlFor={`${id}-note`}>Note</FieldLabel>
+        <Textarea
+          id={`${id}-note`}
+          rows={2}
+          maxLength={NOTE_MAX}
+          value={draft.note}
+          onChange={(event) => set({ note: event.target.value })}
+        />
+      </Field>
     </>
   )
 }

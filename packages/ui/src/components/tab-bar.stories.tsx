@@ -108,3 +108,16 @@ export const Phone: Story = {
   render: () => <Bar />,
   globals: { viewport: { value: 'mobile', isRotated: false } },
 }
+
+/** Capi without a connection (#1295): three places, the capsule shorter. */
+export const ThreePlaces: Story = {
+  render: () => (
+    <div className="bg-background relative h-[240px]">
+      <TabBar aria-label="Navigation" places={3}>
+        <TabBarLink href="#" icon={<HouseIcon />} label="Accueil" active />
+        <TabBarAction icon={<PlusIcon />} label="Ajouter" />
+        <TabBarLink href="#" icon={<ArrowRightLeftIcon />} label="Opérations" />
+      </TabBar>
+    </div>
+  ),
+}

@@ -73,9 +73,12 @@ export function applyChanges(
   return next
 }
 
-export interface DayGroup {
+/** What grouping reads of an operation. */
+type DayItem = Pick<TransactionDto, 'bookingDate' | 'kind' | 'amountCents'>
+
+export interface DayGroup<T extends DayItem = TransactionDto> {
   date: string
-  items: TransactionDto[]
+  items: T[]
   /** Net of the day's loaded transactions, transfers excluded. */
   totalCents: number
   /** False when the day only holds transfers (no total to show). */
@@ -86,8 +89,10 @@ export interface DayGroup {
  * Consecutive transactions of the same booking date, in list order (the list
  * is sorted by date when grouped). Totals only cover what is loaded.
  */
-export function groupByDay(items: readonly TransactionDto[]): DayGroup[] {
-  const groups: DayGroup[] = []
+export function groupByDay<T extends DayItem>(
+  items: readonly T[],
+): DayGroup<T>[] {
+  const groups: DayGroup<T>[] = []
   for (const item of items) {
     let group = groups.at(-1)
     if (!group || group.date !== item.bookingDate) {
