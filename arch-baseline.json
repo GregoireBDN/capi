@@ -1339,7 +1339,7 @@
   "unused": {
     "files": { "count": 0, "list": [] },
     "exports": {
-      "count": 16,
+      "count": 9,
       "list": [
         "apps/api/src/capture/dto/phone-capture.dto.ts: PHONE_SOURCES",
         "apps/api/src/database/demo/demo-gift-card.ts: seedDemoGiftCard",
@@ -1349,14 +1349,7 @@
         "apps/api/src/imports/preview/build-preview.ts: countRows",
         "apps/api/src/imports/reconcile/manual-match.ts: CLOSE_AMOUNT_MIN_CENTS",
         "apps/api/src/imports/reconcile/manual-match.ts: CLOSE_AMOUNT_SHARE",
-        "apps/api/src/imports/reconcile/manual-match.ts: amountFit",
-        "deploy/preview-panel/server.mjs: clientAddress",
-        "deploy/preview-panel/server.mjs: fixLink",
-        "deploy/preview-panel/server.mjs: looksOf",
-        "deploy/preview-panel/server.mjs: readIndex",
-        "deploy/preview-panel/server.mjs: readRequest",
-        "deploy/preview-panel/server.mjs: renderPage",
-        "deploy/preview-panel/server.mjs: renderTestPage"
+        "apps/api/src/imports/reconcile/manual-match.ts: amountFit"
       ]
     },
     "types": {

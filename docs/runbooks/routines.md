@@ -108,7 +108,7 @@ One message: import the month's statements in Capi, then ask Claude for the « B
 
 ### The server is another project's
 
-Server health (disk, certificate, backups, server ≟ `infra` `main`) is checked by the « Serveur gbodin.cloud » Claude project, not here (#613 closed). What stays in `capi` is what runs from this repository: previews (`deploy/preview.sh`), staging and production deploys.
+Server health (disk, certificate, backups, server ≟ `infra` `main`) is checked by the « Serveur gbodin.cloud » Claude project, not here (#613 closed). What stays in `capi` is what runs from this repository: staging and production deploys; the previews run from [apercus](https://github.com/GregoireBDN/apercus).
 
 ## Change or stop a routine
 

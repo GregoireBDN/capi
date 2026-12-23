@@ -5,8 +5,8 @@
 #   check-compose-policy.sh [--allow-bind PATH]... [--json FILE] [-- COMPOSE-ARGS...]
 #
 # A merged commit's compose files run on the server as `deploy`, who is root
-# through Docker: deploy.sh (production, staging) and preview.sh (previews,
-# their settings panel) run this check before any `pull` / `up`, and CI runs
+# through Docker: deploy.sh (production, staging) runs this check, and
+# the previews' engine (GregoireBDN/apercus) its own copy, before any `pull` / `up`, and CI runs
 # it on every pull request (scripts/check-compose-policy.mjs). The server
 # keeps its own root-owned copy (COMPOSE_POLICY_SYSTEM_PATH below), installed
 # from the infra repo, which wins over the one next to the scripts.
