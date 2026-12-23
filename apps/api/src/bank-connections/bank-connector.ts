@@ -1,3 +1,5 @@
+import type { ConnectedAccountKind } from '#/database/schema/domain-enums'
+
 /**
  * The port every bank connection provider implements (ADR 0014, #1310): one
  * adapter per provider, and nothing outside it knows which one is used. A
@@ -45,7 +47,13 @@ export interface BankConsent {
 export interface ConnectedAccount {
   /** The provider's own reference, only good under this consent. */
   ref: string
-  kind: 'checking' | 'savings' | 'card' | 'other'
+  /**
+   * The same for one bank account from one consent to the next, so a renewed
+   * consent finds what each account feeds; null when the provider has none.
+   * A secret like `ref`, and not comparable between providers.
+   */
+  stableRef: string | null
+  kind: ConnectedAccountKind
   currency: string
 }
 

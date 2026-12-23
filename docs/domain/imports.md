@@ -93,7 +93,7 @@ Nothing is written before « Valider l’import »: a pending import changes not
 
 ## Bank connections (being built, #1309)
 
-A connection reads a bank account through a provider instead of a file ([ADR 0014](../adr/0014-bank-connections.md)). Nothing is stored or synced yet: `apps/api/src/bank-connections/` holds the `BankConnector` port, its contract spec, the Enable Banking adapter, `toParsedRows` (an operation as a file's row, so the pipeline above runs unchanged) and the trial command `bank:try` ([runbook](../runbooks/bank-connection-trial.md)). A new provider is one more adapter that passes `testing/bank-connector-contract.ts`; nothing outside its folder names it. An operation takes the date the bank's own export gives it (Enable Banking's operation date, not its booking date); its label is often worded differently, so a day already imported from a CSV comes back as probable duplicates ([trial](../adr/0014-bank-connections.md#result-of-the-trial-2026-12-23)).
+A connection reads a bank account through a provider instead of a file: [bank connections](bank-connections.md). Its operations become a file's rows (`toParsedRows`), so the pipeline above will run unchanged (#1313).
 
 ## Spreadsheet history import (one-shot)
 

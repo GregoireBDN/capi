@@ -8,11 +8,11 @@ The CNIL [list of processing that needs a DPIA](https://www.cnil.fr/fr/liste-tra
 
 ## Context
 
-A free, invitation-only web app run by a private person. Users import their own bank statements; nothing connects to a bank. Data: see [`register.md`](register.md). Hosting: one EU VPS, encrypted off-site backups; emails through Resend ([`processors.md`](processors.md)). Public on `capi.<domain>` only, admin on the tailnet (ADR 0010).
+A free, invitation-only web app run by a private person. Users import their own bank statements. One account, the controller's own, may also be read through a bank connection (#1312, ADR 0014): off until a provider's key is set, closed to every other user. Data: see [`register.md`](register.md). Hosting: one EU VPS, encrypted off-site backups; emails through Resend ([`processors.md`](processors.md)). Public on `capi.<domain>` only, admin on the tailnet (ADR 0010).
 
 ## Principles
 
-- **Purpose and minimisation**: only what the features need; no IBAN, no bank credentials, no identity document, no phone number. Import files are parsed, not stored. Notifications carry no amount or label (checked by the database, #721).
+- **Purpose and minimisation**: only what the features need; no IBAN, no bank credentials (a connection's user signs in on the bank's page), no identity document, no phone number. Import files are parsed, not stored. Notifications carry no amount or label (checked by the database, #721).
 - **Legal bases**: contract for the service, consent for push, legitimate interest for security and invitations ([`register.md`](register.md)).
 - **Retention**: per entry in the register; backups 12 months after deletion (#551 may shorten it).
 - **Information and rights**: `/confidentialite` before sign-up; access, portability, rectification and erasure are self-service ([`rights.md`](rights.md)).
@@ -32,6 +32,7 @@ A free, invitation-only web app run by a private person. Users import their own 
 - **Account security**: passkeys, long passwords checked against a breached list (#567), per-account lockout (#565), a second step after the password for every account (#566: a code by email, an authenticator app or Face ID), sessions revocable from Réglages, short access tokens.
 - **Transport and edge**: TLS only, HSTS, strict CSP, no CDN or proxy reading the data (ADR 0010), the admin off the public internet.
 - **At rest**: server-side encryption of the most sensitive columns (#569), encrypted backups at another EU provider; operator access logged and shown to users (ADR 0011 A, #743); free text encrypted with each user's key before go-live (ADR 0011 B, #744).
+- **Bank connections** (#1312): read only, a consent the user gives at their bank, of limited length, ended from Capi or the bank; its references encrypted, never shown, exported or logged; no payment can be made with them.
 - **Logs**: never a label, an amount or a query string (#181), failed queries without their values.
 - **Exposure**: no analytics, no third-party script, no tracking pixel in emails.
 - **Detection and response**: monitoring and alerts (#570), the breach procedure ([`breach.md`](breach.md)), pentest before go-live (#572–#578).

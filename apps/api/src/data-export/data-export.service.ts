@@ -12,29 +12,9 @@ import {
   USER_TEXT_COLUMNS,
 } from '#/database/schema/encrypted'
 import { extraFiles, NOT_EXPORTED } from './account-and-shared'
+import { LEFT_OUT_COLUMNS } from './left-out-columns'
 import { zip, type ZipEntry } from './zip'
 import { parisToday } from '#/common/calendar'
-
-/**
- * Columns left out: `user_id` (the same on every row) and a wallet's public key,
- * which reveals its whole history (the owner keeps it in their wallet app).
- */
-const LEFT_OUT_COLUMNS: Record<string, readonly string[]> = {
-  crypto_wallet_keys: ['public_key', 'public_key_hash'],
-  // A keyed hash of the contact's name (#746), nothing readable.
-  contacts: ['name_index'],
-  // The merchant's keyed hash and the names' copies for the jobs (#839,
-  // #1027): names and merchants are exported in clear.
-  recurring_items: [
-    'merchant_key_index',
-    'expected_raw_label',
-    'expected_merchant',
-  ],
-  contact_charges: ['expected_raw_label', 'expected_merchant'],
-  // The vault's titles and keys are encrypted (#789): the PDFs themselves
-  // come in `documents/`, named by their title, when the vault is open.
-  documents: ['title', 'file_key', 'content_hash'],
-}
 
 /** A vault document in clear, for the archive (#789). */
 export interface ExportedDocument {

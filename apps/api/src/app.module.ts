@@ -12,6 +12,7 @@ import { AllExceptionsFilter } from '#/common/filters/all-exceptions.filter'
 import { AccountsModule } from '#/accounts'
 import { AuthModule, RemoteMcpModule } from '#/auth'
 import { env } from '#/config/env'
+import { BankConnectionsModule } from '#/bank-connections'
 import { BudgetsModule } from '#/budgets'
 import { SharedBudgetsModule } from '#/shared-budgets'
 import { CategoriesModule } from '#/categories'
@@ -83,6 +84,7 @@ import { ModulesModule } from '#/modules'
     CategoriesModule,
     AccountsModule,
     ImportsModule,
+    BankConnectionsModule,
     TransactionsModule,
     CaptureModule,
     TransactionEditModule,

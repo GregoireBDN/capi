@@ -28,6 +28,8 @@ export const sessionAnswer = z.object({
     z.object({
       /** Missing when the bank lists the account but does not open it. */
       uid: z.string().nullish(),
+      /** Matches one account between sessions, whoever authorised them. */
+      identification_hash: z.string().min(1).nullish(),
       cash_account_type: z.string(),
       currency: z.string(),
     }),
