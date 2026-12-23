@@ -106,7 +106,7 @@ export default function SignIn() {
         {step ? (
           <>
             <Button
-              quiet
+              kind="quiet"
               label="Code par email"
               onPress={() => void sendCode(step.token)}
               busy={busy}
@@ -157,7 +157,7 @@ export default function SignIn() {
               onSubmitEditing={() => void signIn({ email, password })}
             />
             <Button
-              quiet
+              kind="quiet"
               label="Se connecter"
               onPress={() => void signIn({ email: email.trim(), password })}
               busy={busy}

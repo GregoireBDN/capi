@@ -26,7 +26,7 @@ export interface Shortcut {
  * What the amount field keeps of `text`, without the zeros typed before a
  * figure (« 05 » is « 5 »); null when it is not an amount.
  */
-export function amountText(text: string): string | null {
+export function typedText(text: string): string | null {
   return typedAmount(text)?.replace(/^0+(?=\d)/, '') ?? null
 }
 

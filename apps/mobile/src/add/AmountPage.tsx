@@ -1,7 +1,7 @@
 import type { RefObject } from 'react'
 import { ScrollView, TextInput, View } from 'react-native'
 import type { TextInputInstance } from 'react-native'
-import { amountText } from './draft'
+import { typedText } from './draft'
 import { useTheme } from '#/lib/theme'
 import type { CategoryDto } from '#/api/types.gen'
 import { face, T } from '#/ui/T'
@@ -86,7 +86,7 @@ export function AmountPage({
             selectionColor={theme.primary}
             onFocus={onFocus}
             onChangeText={(text) => {
-              const next = amountText(text)
+              const next = typedText(text)
               if (next !== null) onAmount(next)
             }}
             style={[

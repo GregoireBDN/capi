@@ -1,0 +1,22 @@
+import type { ComponentType } from 'react'
+import { Calendars, Curves } from './Charts'
+import { Buttons, Choosing } from './Controls'
+import { Amounts, Colours } from './Figures'
+import { Bars, Rows } from './Lists'
+import { Panels } from './Panels'
+import { Empties, Errors } from './States'
+
+/** The pages of the gallery, by their address. */
+export const PARTS: Record<string, { title: string; Part: ComponentType }> = {
+  couleurs: { title: 'Couleurs', Part: Colours },
+  montants: { title: 'Montants', Part: Amounts },
+  lignes: { title: 'Lignes', Part: Rows },
+  barres: { title: 'Barres', Part: Bars },
+  boutons: { title: 'Boutons', Part: Buttons },
+  choix: { title: 'Choix', Part: Choosing },
+  vides: { title: 'Vides', Part: Empties },
+  erreurs: { title: 'Erreurs', Part: Errors },
+  courbes: { title: 'Courbes', Part: Curves },
+  calendrier: { title: 'Calendrier', Part: Calendars },
+  panneaux: { title: 'Panneaux', Part: Panels },
+}

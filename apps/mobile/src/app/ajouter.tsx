@@ -1,15 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useRef, useState } from 'react'
-import { Keyboard, ScrollView, useWindowDimensions, View } from 'react-native'
-import type { ScrollViewInstance, TextInputInstance } from 'react-native'
+import { Keyboard } from 'react-native'
+import type { TextInputInstance } from 'react-native'
+import { AddDock, LAST_STEP } from '#/add/AddDock'
 import { AmountPage } from '#/add/AmountPage'
 import { DayPage } from '#/add/DayPage'
-import { Dock, LAST_STEP } from '#/add/Dock'
 import { newKey, payingAccounts, shortcutsOf } from '#/add/draft'
 import type { Draft, Shortcut } from '#/add/draft'
 import { OptionsPage } from '#/add/OptionsPage'
-import { useKeyboardLift } from '#/add/use-keyboard-lift'
 import { currentDay } from '@capi/shared/calendar'
 import { haptic } from '#/lib/haptics'
 import { typedCents } from '@capi/shared/amounts'
@@ -22,7 +21,8 @@ import {
   suggestionsQuery,
 } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
-import { Sheet } from '#/ui/Sheet'
+import { PanelPages } from '#/ui/PanelPages'
+import { Sheet, useUnsaved } from '#/ui/Sheet'
 import { toast } from '#/ui/Toast'
 
 const announce = (id: string, text: string) =>
@@ -45,7 +45,6 @@ const announce = (id: string, text: string) =>
  * slide: the amount and its category, the day and the account, the rest.
  */
 export default function Add() {
-  const { width } = useWindowDimensions()
   const params = useLocalSearchParams<{ categoryId?: string }>()
   const today = currentDay()
   const [draft, setDraft] = useState<Draft>({
@@ -64,10 +63,8 @@ export default function Add() {
   const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const pager = useRef<ScrollViewInstance>(null)
   const input = useRef<TextInputInstance>(null)
   const key = useRef(newKey())
-  const lift = useKeyboardLift()
 
   const categories = useQuery(categoriesQuery).data ?? []
   const suggestions = useQuery(suggestionsQuery).data
@@ -81,8 +78,11 @@ export default function Add() {
     accounts.at(0)
   const cents = typedCents(draft.amount) ?? 0
   const ready = cents > 0 && draft.categoryId !== null
+  const letGo = useUnsaved(
+    cents > 0 || draft.label.trim() !== '' || draft.note.trim() !== '',
+  )
 
-  /** The page under the finger, or the one a key asked for. */
+  /** The page a finger slid to, or the one a key asked for. */
   function arrive(next: number) {
     if (next === step) return
     setStep(next)
@@ -90,11 +90,6 @@ export default function Add() {
     if (next === 0) input.current?.focus()
     else Keyboard.dismiss()
   }
-  function go(next: number) {
-    pager.current?.scrollTo({ x: next * width, animated: true })
-    arrive(next)
-  }
-
   function pick({ label, category: picked }: Shortcut) {
     haptic.choice()
     const typedByHand = !suggestions?.items.some((s) => s.label === draft.label)
@@ -102,7 +97,7 @@ export default function Add() {
       categoryId: picked.id,
       label: label ?? (typedByHand ? draft.label : ''),
     })
-    if (cents > 0) go(1)
+    if (cents > 0) arrive(1)
     else input.current?.focus()
   }
 
@@ -110,9 +105,9 @@ export default function Add() {
     if (!ready) {
       haptic.refused()
       setTried(true)
-      return go(0)
+      return arrive(0)
     }
-    if (step < LAST_STEP) return go(step + 1)
+    if (step < LAST_STEP) return arrive(step + 1)
     void save()
   }
 
@@ -134,6 +129,7 @@ export default function Add() {
         key: key.current,
       })
       haptic.done()
+      letGo()
       router.back()
       announce(
         saved.id,
@@ -151,56 +147,38 @@ export default function Add() {
   const shown = { ...draft, accountId: account?.id ?? null }
   return (
     <Sheet>
-      <ScrollView
-        ref={pager}
-        horizontal
-        pagingEnabled
-        scrollEnabled={ready}
-        bounces={false}
-        showsHorizontalScrollIndicator={false}
-        keyboardShouldPersistTaps="always"
-        onMomentumScrollEnd={(event) =>
-          arrive(Math.round(event.nativeEvent.contentOffset.x / width))
-        }
-      >
-        <View style={{ width }}>
-          <AmountPage
-            draft={draft}
-            input={input}
-            shortcuts={shortcuts}
-            all={all}
-            showAll={showAll}
-            tried={tried}
-            onAmount={(amount) => change({ amount })}
-            onPick={pick}
-            onFocus={() => setShowAll(false)}
-          />
-        </View>
-        <View style={{ width }}>
-          <DayPage
-            draft={shown}
-            category={category}
-            accounts={accounts}
-            today={today}
-            onChange={change}
-          />
-        </View>
-        <View style={{ width }}>
-          <OptionsPage
-            draft={shown}
-            category={category}
-            error={error}
-            onChange={change}
-          />
-        </View>
-      </ScrollView>
-      <Dock
+      <PanelPages step={step} onStep={arrive} locked={!ready}>
+        <AmountPage
+          draft={draft}
+          input={input}
+          shortcuts={shortcuts}
+          all={all}
+          showAll={showAll}
+          tried={tried}
+          onAmount={(amount) => change({ amount })}
+          onPick={pick}
+          onFocus={() => setShowAll(false)}
+        />
+        <DayPage
+          draft={shown}
+          category={category}
+          accounts={accounts}
+          today={today}
+          onChange={change}
+        />
+        <OptionsPage
+          draft={shown}
+          category={category}
+          error={error}
+          onChange={change}
+        />
+      </PanelPages>
+      <AddDock
         step={step}
         ready={ready}
         busy={busy}
-        lift={lift}
         showAll={showAll}
-        onStep={go}
+        onStep={arrive}
         onNext={advance}
         onToggleAll={() => {
           haptic.key()

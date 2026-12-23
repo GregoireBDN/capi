@@ -97,7 +97,7 @@ A rule both the web app and the phone app need has one source, a file of `packag
 
 | File                                        | Rules                                                                                   |
 | ------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `money`                                     | Cents as euros, whole, signed or compact; a calendar date                               |
+| `money`, `amount-text`                      | Cents as euros, whole, signed (« −12,50 € ») or compact; a calendar date                |
 | `amounts`                                   | Amounts typed or pasted, into integer cents and back                                    |
 | `calendar`, `days`, `durations`             | Today and this month in Europe/Paris, months and days named, moved and counted          |
 | `period`, `month-state`                     | How far a month's data goes and what it is compared with, in words                      |

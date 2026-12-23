@@ -1,10 +1,5 @@
-import {
-  Amount as AmountText,
-  CategoryIcon,
-  ItemListRow,
-  cn,
-  formatAmount,
-} from '@capi/ui'
+import { amountText } from '@capi/shared/amount-text'
+import { Amount as AmountText, CategoryIcon, ItemListRow, cn } from '@capi/ui'
 import {
   BanknoteIcon,
   CalendarClockIcon,
@@ -36,7 +31,7 @@ const ROW = 'rounded-2xl [&>svg:last-child]:hidden'
 
 /** « +12,50 € », « −56 € »: the sign always written. */
 function signedCents(cents: number): string {
-  return formatAmount(cents, { whole: 'auto' })
+  return amountText(cents, { whole: 'auto' })
 }
 
 /**

@@ -3,8 +3,9 @@ import { View } from 'react-native'
 import { formatSignedWholeEuros, formatWholeEuros } from '@capi/shared/money'
 import { useTheme } from '#/lib/theme'
 import type { DashboardOverviewDto } from '#/api/types.gen'
+import { BigFigure } from '#/ui/BigFigure'
+import { SectionTitle } from '#/ui/SectionTitle'
 import { T } from '#/ui/T'
-import { SectionTitle } from './SectionTitle'
 
 /** « Le mois »: what was kept, then money in against money out. */
 export function MonthSection({ overview }: { overview: DashboardOverviewDto }) {
@@ -14,15 +15,12 @@ export function MonthSection({ overview }: { overview: DashboardOverviewDto }) {
   return (
     <View style={{ gap: 6 }}>
       <SectionTitle>Le mois</SectionTitle>
-      <T
-        size={50}
-        weight="figure"
-        color={netCents > 0 ? theme.good : undefined}
-        style={{ paddingHorizontal: 5 }}
-      >
-        {formatSignedWholeEuros(netCents)}
-      </T>
-      <View style={{ flexDirection: 'row', gap: 4, height: 48 }}>
+      <BigFigure
+        size="card"
+        value={formatSignedWholeEuros(netCents)}
+        tone={netCents > 0 ? 'good' : 'plain'}
+      />
+      <View style={{ flexDirection: 'row', gap: 4, minHeight: 48 }}>
         <Part cents={incomeCents} color={theme.income} label="Revenus" />
         <Part
           cents={-expenseCents}
