@@ -2,8 +2,8 @@
 # Builds the app for the iPhone simulator, as it would be installed: release
 # mode, its own JavaScript inside, no Metro and no Expo Go. The slow part (Pods
 # and Xcode) depends only on the native side: the workflow keeps `$APP_PATH`
-# in a cache under Expo's fingerprint of it, and the JavaScript is put in on
-# every run.
+# in a cache under Expo's fingerprint of it, and `bundle-ios.sh` puts the
+# JavaScript in on every run.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -30,6 +30,4 @@ if [ ! -d "$app" ]; then
   cp -R "$work/build/Build/Products/Release-iphonesimulator/Capi.app" "$app"
 fi
 
-CI=1 npx expo export:embed --platform ios --dev false --bytecode true \
-  --entry-file "$(node -p "require.resolve('expo-router/entry')")" \
-  --bundle-output "$app/main.jsbundle" --assets-dest "$app"
+./e2e/bundle-ios.sh
