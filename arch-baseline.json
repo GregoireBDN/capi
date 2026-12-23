@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1920, "lines": 279189 },
+  "sources": { "files": 1920, "lines": 279208 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -1143,7 +1143,7 @@
           21
         ],
         "apps/web/src/components/subscriptions/SubscriptionsPage.tsx SubscriptionsPage": [
-          19
+          18
         ],
         "apps/web/src/components/transactions/TransactionRow.tsx TransactionRow": [
           43
@@ -1954,5 +1954,5 @@
     }
   },
   "updatedOn": "2026-12-23",
-  "updatedAt": "10b8b6b"
+  "updatedAt": "3ea19ad"
 }

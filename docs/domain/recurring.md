@@ -1,6 +1,6 @@
 # Recurring items (Abonnements)
 
-Abonnements is a page of its own at `/subscriptions`: a Menu tile on the phone, a sidebar entry under Budget on a computer (#942; Budget's second tab from #711 until then). Opened from an account's page (`?account=`, #1277), it keeps that account's items only (total, sections, « Pas suivis »), named on a pill whose ✕ shows them all, its « ‹ » going back to the account; « L'année qui vient » is left out then, its page counting every account.
+Abonnements is a page of its own at `/subscriptions`: a Menu tile on the phone, a sidebar entry under Budget on a computer (#942; Budget's second tab from #711 until then). Opened from an account's page (`?account=`, #1277), it keeps that account's items only (total, sections, « Pas suivis »), its name under the title with its type's icon, « Tous les comptes » in « ⋮ », « ‹ » going back to the account; « L'année qui vient » is left out then, its page counting every account.
 
 Feature details moved out of [`CLAUDE.md`](../../CLAUDE.md) (#422). The domain rules, workflow conventions and architecture there apply here too.
 

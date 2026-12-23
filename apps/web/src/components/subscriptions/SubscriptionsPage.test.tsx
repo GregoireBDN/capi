@@ -36,7 +36,9 @@ vi.mock('#/components/documents/queries', async (importOriginal) => ({
   ...vault,
 }))
 vi.mock('sonner', () => ({ toast }))
+const navigate = vi.hoisted(() => vi.fn())
 vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => navigate,
   Link: ({
     to,
     search,
@@ -209,7 +211,7 @@ describe('SubscriptionsPage', () => {
     )
     api.recurringControllerUnfollowed.mockImplementation(() => ok([]))
     api.accountsControllerList.mockImplementation(() =>
-      ok([{ id: 'other-account', name: 'Livret test' }]),
+      ok([{ id: 'other-account', name: 'Livret test', type: 'savings' }]),
     )
   })
 
@@ -278,11 +280,11 @@ describe('SubscriptionsPage', () => {
     expect(
       text(screen.getByRole('region', { name: 'Chaque mois' }).textContent),
     ).toContain('20 €')
-    expect(
-      await screen.findByRole('link', {
-        name: 'Retirer le filtre Livret test',
-      }),
-    ).toHaveAttribute('href', '/subscriptions?')
+    expect(await screen.findByText('Livret test')).toBeInTheDocument()
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Tous les comptes' }),
+    )
+    expect(navigate).toHaveBeenCalledWith({ to: '/subscriptions', search: {} })
   })
 
   it('never searches again because the filtered account has none (#1277)', async () => {

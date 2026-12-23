@@ -13,7 +13,7 @@ import { accountPageLead, PageHeader, PageTile } from '#/components/app-shell'
 import { plural } from '#/lib/plural'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
 import { LoadError } from '#/components/errors'
-import { AccountFilter, ofAccount } from './AccountFilter'
+import { AccountLine, ofAccount, useAllAccountsAction } from './AccountFilter'
 import { groupItems, todayInParis } from './format'
 import {
   afterRecurringChanged,
@@ -44,7 +44,10 @@ function PageSkeleton() {
 /** The page's tile, going back to the account it is filtered on (#1277). */
 function pageLead(account: AccountDto | undefined) {
   return account
-    ? accountPageLead(<CalendarSyncIcon />, account)
+    ? {
+        ...accountPageLead(<CalendarSyncIcon />, account),
+        description: <AccountLine account={account} />,
+      }
     : { leading: <PageTile icon={<CalendarSyncIcon />} /> }
 }
 
@@ -61,6 +64,7 @@ export function SubscriptionsPage({ accountId }: { accountId?: string } = {}) {
   const categories = useQuery(categoriesQuery)
   const accounts = useQuery({ ...accountsQuery, enabled: !!accountId })
   const account = accounts.data?.find((a) => a.id === accountId)
+  const allAccounts = useAllAccountsAction(accountId)
   const { onEdit, onEnd, panels } = useItemPanels(today)
   const [addingPrepaid, setAddingPrepaid] = useState(false)
   const [adding, setAdding] = useState(false)
@@ -139,6 +143,7 @@ export function SubscriptionsPage({ accountId }: { accountId?: string } = {}) {
         title="Abonnements"
         {...pageLead(account)}
         actions={[
+          ...allAccounts,
           {
             label: 'Ajouter un abonnement',
             icon: <PlusIcon />,
@@ -152,8 +157,6 @@ export function SubscriptionsPage({ accountId }: { accountId?: string } = {}) {
           },
         ]}
       />
-
-      {account && <AccountFilter name={account.name} />}
 
       {list.isPending && <PageSkeleton />}
 
