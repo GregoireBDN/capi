@@ -1,6 +1,6 @@
 import { Button, Sheet, SheetBar, SheetContent, useIsMobile } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
-import { Trash2Icon } from 'lucide-react'
+import { CheckIcon, Trash2Icon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { FormEvent, RefObject } from 'react'
 import type {
@@ -176,8 +176,9 @@ function RuleEditorForm({
           <div className="flex shrink-0 px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] group-data-keyboard-open/sheet:pb-2">
             <Button
               type="submit"
-              className="h-[52px] flex-1 rounded-full text-[17px] font-semibold"
+              className="h-[52px] flex-1 rounded-full text-[17px] font-semibold [&_svg]:size-[20px]"
             >
+              <CheckIcon aria-hidden strokeWidth={2.6} />
               OK
             </Button>
           </div>
@@ -202,23 +203,19 @@ function RuleEditorForm({
       <FormSheetSave
         disabled={!editor.complete}
         loading={editor.saving}
-        before={
-          rule && (
-            <Button
-              type="button"
-              variant="danger"
-              ghost
-              iconOnly
-              aria-label="Supprimer la règle"
-              className="size-[52px] shrink-0 rounded-full"
-              onClick={() => {
-                onClose()
-                onDelete(rule)
-              }}
-            >
-              <Trash2Icon aria-hidden />
-            </Button>
-          )
+        second={
+          rule
+            ? {
+                icon: Trash2Icon,
+                label: 'Supprimer',
+                name: 'Supprimer la règle',
+                variant: 'danger',
+                onClick: () => {
+                  onClose()
+                  onDelete(rule)
+                },
+              }
+            : undefined
         }
       />
     </form>
