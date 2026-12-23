@@ -48,7 +48,16 @@ export function HalfFormSheet({
     <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
       <SheetContent
         side={isMobile ? 'bottom' : 'center'}
-        className="gap-0 overflow-hidden data-[side=bottom]:max-h-[calc(90svh-var(--keyboard-inset,0px))] data-[side=bottom]:pb-0"
+        // On a phone the panel itself takes the focus: no keyboard (#385), no
+        // row or key ringed as if it were chosen. A computer goes to the
+        // first field, to type at once.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault()
+          const panel = event.currentTarget as HTMLElement | null
+          const field = isMobile ? null : panel?.querySelector('input')
+          ;(field ?? panel)?.focus()
+        }}
+        className="gap-0 overflow-hidden outline-none data-[side=bottom]:max-h-[calc(90svh-var(--keyboard-inset,0px))] data-[side=bottom]:pb-0"
       >
         <SheetBar title={title} onBack={onBack} />
         <SheetDescription className="sr-only">{description}</SheetDescription>

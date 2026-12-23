@@ -40,7 +40,9 @@ export function ChoiceList({
             onClick={() => onChange(choice.id)}
             className={cn(
               SETTING_ROW_CLASS,
-              'min-h-[52px] gap-2.5 text-[16px] disabled:opacity-50',
+              // A rounded tile inside the card, so the chosen one's tint and
+              // the focus ring follow its shape (the owner, 2026-12-23).
+              'rounded-control mx-1.5 min-h-[56px] w-[calc(100%-0.75rem)] gap-2.5 px-1.5 text-[16px] disabled:opacity-50',
               current &&
                 'bg-[color-mix(in_srgb,var(--primary)_8%,var(--card))]',
             )}

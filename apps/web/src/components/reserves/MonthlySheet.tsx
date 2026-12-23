@@ -231,7 +231,10 @@ function ShareRows({
           <button
             type="button"
             onClick={() => onOpen(reserve)}
-            className={cn(SETTING_ROW_CLASS, 'min-h-[52px] gap-2 text-[16px]')}
+            className={cn(
+              SETTING_ROW_CLASS,
+              'rounded-control mx-1.5 min-h-[56px] w-[calc(100%-0.75rem)] gap-2 px-1.5 text-[16px]',
+            )}
           >
             <EnvelopeAvatar envelope={reserve} />
             <span className="line-clamp-2 min-w-0 flex-1 leading-tight break-normal">
