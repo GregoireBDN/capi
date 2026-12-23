@@ -8,7 +8,7 @@ import {
   centsToInput,
   parseEurosToCents,
 } from '#/components/amount'
-import { IconField } from '#/components/categories'
+import { IconBadgeField } from '#/components/categories'
 import { FormSheetMoreActions } from '#/components/sheets'
 import { EnvelopeSheet } from './EnvelopeSheet'
 import { LinePayments } from './LinePayments'
@@ -114,18 +114,25 @@ export function EstimateLineSheet({
       loading={save.isPending}
       onSubmit={submit}
     >
-      <Field data-invalid={tried && !!labelError}>
-        <FieldLabel htmlFor={`${id}-label`}>Nom</FieldLabel>
-        <Input
-          id={`${id}-label`}
-          value={label}
-          maxLength={LABEL_MAX}
-          autoComplete="off"
-          placeholder="Logement"
-          onChange={(event) => setLabel(event.target.value)}
+      <div className="flex items-center gap-4">
+        <IconBadgeField
+          value={icon}
+          color={lineColor(position)}
+          onChange={setIcon}
         />
-        {tried && labelError && <FieldError>{labelError}</FieldError>}
-      </Field>
+        <Field className="flex-1" data-invalid={tried && !!labelError}>
+          <FieldLabel htmlFor={`${id}-label`}>Nom</FieldLabel>
+          <Input
+            id={`${id}-label`}
+            value={label}
+            maxLength={LABEL_MAX}
+            autoComplete="off"
+            placeholder="Logement"
+            onChange={(event) => setLabel(event.target.value)}
+          />
+          {tried && labelError && <FieldError>{labelError}</FieldError>}
+        </Field>
+      </div>
       <Field data-invalid={tried && !!amountError}>
         <FieldLabel htmlFor={`${id}-amount`}>Montant</FieldLabel>
         <div className="flex items-center gap-2">
@@ -166,7 +173,6 @@ export function EstimateLineSheet({
         {tried && amountError && <FieldError>{amountError}</FieldError>}
       </Field>
       <LinePayments envelope={envelope} line={stored} />
-      <IconField value={icon} color={lineColor(position)} onChange={setIcon} />
       {index !== null && (
         <FormSheetMoreActions>
           <Button

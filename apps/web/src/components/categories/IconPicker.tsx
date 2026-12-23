@@ -15,7 +15,7 @@ interface IconPickerProps {
 /**
  * The whole grid in the page (#266), for « Nouvelle enveloppe » only, whose
  * « Nom » step has the room (the owner likes it so). Every other form takes
- * `IconField` (#1260).
+ * `IconBadgeField` (#1260).
  */
 export function IconPicker({
   value,

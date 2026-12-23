@@ -24,12 +24,11 @@ import {
 import {
   CategoryAvatar,
   ColorPalette,
-  IconField,
+  IconBadgeField,
 } from '#/components/categories'
 import { FormSheetMoreActions } from '#/components/sheets'
 import { categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
-import { EnvelopeAvatar } from './EnvelopeAvatar'
 import { EnvelopeSheet } from './EnvelopeSheet'
 import { DEFAULT_ENVELOPE_COLOR } from './format'
 import {
@@ -150,8 +149,8 @@ export function EnvelopeEditor({
           if (!nameError && (envelope.estimate || !targetError)) save.mutate()
         }}
       >
-        <div className="flex items-center gap-3">
-          <EnvelopeAvatar envelope={{ icon, color }} size="lg" />
+        <div className="flex items-center gap-4">
+          <IconBadgeField value={icon} color={color} onChange={setIcon} />
           <Field className="flex-1" data-invalid={tried && !!nameError}>
             <FieldLabel htmlFor={`${id}-name`}>Nom</FieldLabel>
             <Input
@@ -164,7 +163,6 @@ export function EnvelopeEditor({
             {tried && nameError && <FieldError>{nameError}</FieldError>}
           </Field>
         </div>
-        <IconField value={icon} color={color} onChange={setIcon} />
         <ColorPalette label="Couleur" value={color} onChange={setColor} />
         {!envelope.estimate && (
           <Field data-invalid={tried && !!targetError}>

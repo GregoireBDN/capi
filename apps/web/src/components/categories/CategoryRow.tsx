@@ -25,7 +25,7 @@ import { toast } from 'sonner'
 import type { CategoryDto, UpdateCategoryDto } from '#/api/types.gen'
 import { CategoryAvatar } from './category-icons'
 import { ColorPalette } from './ColorPalette'
-import { IconField } from './IconField'
+import { IconBadgeField } from './IconBadgeField'
 import { categoryErrorMessage } from './errors'
 import { DEFAULT_CATEGORY_COLOR } from './palette'
 import { afterCategoriesChanged, updateCategory } from './queries'
@@ -106,6 +106,16 @@ export function CategoryRow({ category, onDelete }: CategoryRowProps) {
           align="start"
           className="max-h-[min(30rem,var(--radix-popover-content-available-height))] w-[min(20rem,calc(100vw-2rem))] space-y-3 overflow-y-auto"
         >
+          <IconBadgeField
+            className="mx-auto mt-1 block"
+            value={category.icon}
+            color={color}
+            label={`Icône de ${category.name}`}
+            disabled={update.isPending}
+            onChange={(next) => {
+              if (next !== category.icon) update.mutate({ icon: next })
+            }}
+          />
           <section className="space-y-2">
             <h3 className="text-muted-foreground text-xs font-medium">
               Couleur
@@ -119,15 +129,6 @@ export function CategoryRow({ category, onDelete }: CategoryRowProps) {
               }}
             />
           </section>
-          <IconField
-            value={category.icon}
-            color={color}
-            label={`Icône de ${category.name}`}
-            disabled={update.isPending}
-            onChange={(next) => {
-              if (next !== category.icon) update.mutate({ icon: next })
-            }}
-          />
         </PopoverContent>
       </Popover>
 

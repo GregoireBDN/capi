@@ -6,7 +6,6 @@ import {
   SheetContent,
   SheetDescription,
 } from '@capi/ui'
-import { ChevronRightIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 
@@ -27,41 +26,6 @@ export interface IconChoiceSection {
   choices: readonly IconChoice[]
   /** Draws each name under its disc (logos, suggestions). */
   labelled?: boolean
-}
-
-/** The « Icône » row of a form: the mark, the word, ›. It opens the sheet. */
-export function IconChoiceRow({
-  mark,
-  label,
-  disabled,
-  onClick,
-}: {
-  mark: ReactNode
-  /** Accessible name when « Icône » alone is not enough. */
-  label?: string
-  disabled?: boolean
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      aria-haspopup="dialog"
-      disabled={disabled}
-      onClick={onClick}
-      className={cn(
-        'card-surface flex min-h-[56px] w-full items-center gap-3 rounded-card px-3 text-left',
-        'focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px] disabled:opacity-50',
-      )}
-    >
-      {mark}
-      <span className="flex-1 text-sm font-medium">Icône</span>
-      <ChevronRightIcon
-        aria-hidden
-        className="text-muted-foreground size-[18px]"
-      />
-    </button>
-  )
 }
 
 /**

@@ -1,10 +1,7 @@
-import { CATEGORY_ICONS, isCategoryIconName } from '@capi/ui'
+import { CATEGORY_ICONS, cn, isCategoryIconName } from '@capi/ui'
+import { ChevronRightIcon } from 'lucide-react'
 import { useState } from 'react'
-import {
-  IconChoiceRow,
-  IconChoiceSheet,
-  searchCategoryIcons,
-} from '#/components/categories'
+import { IconChoiceSheet, searchCategoryIcons } from '#/components/categories'
 import type { IconChoice } from '#/components/categories'
 import { brandForName, searchBrands } from './brand-match'
 import { markOf, markValue, SubscriptionMark } from './SubscriptionMark'
@@ -42,10 +39,21 @@ export function IconField({
   })
   return (
     <>
-      <IconChoiceRow
-        mark={<SubscriptionMark name={name} color={color} choice={current} />}
+      <button
+        type="button"
         onClick={() => setOpen(true)}
-      />
+        className={cn(
+          'card-surface flex min-h-[56px] w-full items-center gap-3 rounded-card px-3 text-left',
+          'focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
+        )}
+      >
+        <SubscriptionMark name={name} color={color} choice={current} />
+        <span className="flex-1 text-sm font-medium">Icône</span>
+        <ChevronRightIcon
+          aria-hidden
+          className="text-muted-foreground size-[18px]"
+        />
+      </button>
       <IconChoiceSheet
         open={open}
         onOpenChange={setOpen}
