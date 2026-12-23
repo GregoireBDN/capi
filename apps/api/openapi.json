@@ -18269,6 +18269,14 @@
           "proof": {
             "type": "string",
             "description": "Solved proof of work (base64 JSON) of a challenge from `GET /api/auth/proof-of-work`. Required on sign-up, forgotten password and resend verification, and on sign-in after a failure."
+          },
+          "step": {
+            "type": "string",
+            "description": "The phone app (#1332): the step it came back from the provider with, instead of the browser’s cookie."
+          },
+          "verifier": {
+            "type": "string",
+            "description": "With `step`: the secret whose SHA-256 the phone app started the trip with."
           }
         },
         "required": [

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import { authControllerLogin, authControllerProofOfWorkChallenge } from '#/api'
 import type { ProofOfWorkChallengeDto } from '#/api'
 import { trustedScriptURL } from '#/lib/trusted-types'
+import { isProofOfWorkRequired } from '@capi/shared/proof-of-work'
 import { solveProofOfWork } from './solve'
 import workerUrl from './proof-of-work.worker.ts?worker&url'
 
@@ -103,19 +104,6 @@ export function useProofOfWork() {
 
   return { take, ready }
 }
-
-const apiMessage = (error: unknown) => JSON.stringify(error ?? '')
-
-/** The API refused the form for want of a valid proof of work. */
-export const isProofOfWorkRequired = (error: unknown) =>
-  apiMessage(error).includes('Proof of work required')
-
-/** The new password is in the API's list of leaked ones. */
-export const isBreachedPassword = (error: unknown) =>
-  apiMessage(error).includes('list of breached passwords')
-
-/** Shown under the password field (#567, the owner's mockup). */
-export const BREACHED_PASSWORD_LABEL = 'Trop connu, déjà fuité ailleurs'
 
 /**
  * A password sign-in (#567): sent with the proof already solved, if any; the

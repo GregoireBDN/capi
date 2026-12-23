@@ -13,6 +13,7 @@ Wrong, used, expired or revoked codes all get the same 400 (`Invalid or expired 
 **In the database**: an invited user has no password (`users_invited_without_password`), gets no session, passkey or access token (`user_must_be_active` triggers), and never goes back from `active` (`users_stay_active`); an invitation is used or revoked, never both, stays so (`invitations_stay_spent`), and a user has at most one live one (`invitations_one_live_per_user`).
 The forgotten-password flow ignores invited users and lets a passkey-only account (an invitation finished with Face ID) set its first password.
 **The page** (`/inscription`, `InvitationSignUp`, the owner's « B · Face ID d'abord »): the `AuthFrame` card with who invites and the locked email, « Créer avec Face ID » first, « Avec un mot de passe » opening name and password in the same card; without a valid code, « Sur invitation ».
+The phone app takes the same link pasted in its « Sur invitation » screen, with a password only ([phone app](mobile-app.md#signing-in-1332)).
 After it, `/bienvenue` offers a first account or a first import.
 **Demo**: `pnpm db:demo` adds a pending invitation from the demo owner (`DEMO_INVITATION`, `invitetest@finances.test`, code `demo-invitation`, 30 days), so a preview, which sends no email, can open `/inscription#code=demo-invitation`.
 `invitations` is an identity table (outside row-level security, ADR 0009).

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createCookieJar } from './cookie-jar'
 import {
   ApiError,
   createSessionFetch,
@@ -83,12 +84,14 @@ describe('createSessionFetch', () => {
     const { calls, send } = server({
       '/api/auth/login': [401],
       '/api/auth/second-factor/verify': [401],
+      '/api/auth/oidc/password': [401],
     })
     expect((await send(post('/api/auth/login'))).status).toBe(401)
     expect((await send(post('/api/auth/second-factor/verify'))).status).toBe(
       401,
     )
-    expect(calls).toHaveLength(2)
+    expect((await send(post('/api/auth/oidc/password'))).status).toBe(401)
+    expect(calls).toHaveLength(3)
   })
 
   it('gives up on a server that never answers', async () => {
@@ -105,6 +108,69 @@ describe('createSessionFetch', () => {
     ).rejects.toMatchObject({ status: 0 })
     await vi.advanceTimersByTimeAsync(10_000)
     await answer
+  })
+})
+
+describe('the session kept by the phone', () => {
+  /** Answers with the cookies given for the nth call; notes what it was sent. */
+  function setUp(answers: [status: number, setCookie?: string][]) {
+    const jar = createCookieJar({ read: () => null, write: () => undefined })
+    const sent: (string | null)[] = []
+    const inits: (RequestInit | undefined)[] = []
+    const send = createSessionFetch(
+      async (request, init) => {
+        sent.push(request.headers.get('cookie'))
+        inits.push(init)
+        const [status, setCookie] = answers.shift() ?? [500]
+        await Promise.resolve()
+        return new Response(null, {
+          status,
+          headers: setCookie ? { 'set-cookie': setCookie } : {},
+        })
+      },
+      REFRESH,
+      jar,
+    )
+    return { jar, sent, inits, send }
+  }
+  const get = () => new Request(`${ORIGIN}/api/accounts`)
+
+  it('sends the renewed cookies with the request sent again', async () => {
+    const { sent, inits, send } = setUp([
+      [200, 'token=old; Path=/, refresh_token=r1; Path=/'],
+      [401],
+      [200, 'token=new; Path=/, refresh_token=r2; Path=/'],
+      [200],
+    ])
+    await send(post('/api/auth/login'))
+    expect((await send(get())).status).toBe(200)
+    expect(sent).toEqual([
+      null,
+      'token=old; refresh_token=r1',
+      'token=old; refresh_token=r1',
+      'token=new; refresh_token=r2',
+    ])
+    // The system neither sends nor stores a cookie of its own.
+    expect(inits.every((init) => init?.credentials === 'omit')).toBe(true)
+  })
+
+  it('keeps the session when the renewal gets no answer', async () => {
+    const { jar, send } = setUp([
+      [200, 'refresh_token=r1; Path=/'],
+      [401],
+      [503],
+    ])
+    await send(post('/api/auth/login'))
+    await expect(send(get())).rejects.toMatchObject({ status: 503 })
+    expect(jar.header()).toBe('refresh_token=r1')
+  })
+
+  it('is not signed back in by an answer that comes after the sign-out', async () => {
+    const { jar, send } = setUp([[200, 'token=late; Path=/']])
+    const late = send(get())
+    jar.clear()
+    await late
+    expect(jar.header()).toBe('')
   })
 })
 
@@ -140,7 +206,7 @@ describe('saveFailure', () => {
     [new ApiError(503), 'Capi ne répond pas, réessaie'],
     [
       new ApiError(423),
-      'Données verrouillées : reconnecte-toi avec ton mot de passe',
+      'Données verrouillées : ouvre-les dans Menu › Réglages',
     ],
     [new ApiError(400), 'Pas enregistré (erreur 400)'],
     [new TypeError('bug'), 'Pas enregistré, réessaie'],

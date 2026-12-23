@@ -3,7 +3,12 @@ import { useRouter } from '@tanstack/react-router'
 import { CheckIcon } from 'lucide-react'
 import { Button } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
-import { MODULES, MODULE_GROUPS, MODULE_IDS } from '@capi/shared/modules'
+import {
+  MODULE_GROUPS,
+  MODULES,
+  modulesOf,
+  OFFERED_MODULES,
+} from '@capi/shared/modules'
 import type { ModuleId } from '@capi/shared/modules'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -12,19 +17,6 @@ import { ModulePicture, moduleColour } from '#/components/modules-settings'
 import { useModuleStates } from '#/lib/modules'
 
 const SAVE_ERROR = 'Les modules n’ont pas pu être enregistrés. Réessayez.'
-
-/** The modules offered: every one without a parent, in Réglages' order. */
-const OFFERED: readonly ModuleId[] = MODULE_GROUPS.flatMap(
-  (group) => group.modules,
-)
-
-/**
- * What choosing `offered` switches on: each with the modules under it
- * (Placements brings PEA, Assurance vie…), fine-tuned later in Réglages.
- */
-export function modulesOf(offered: ReadonlySet<ModuleId>): ModuleId[] {
-  return MODULE_IDS.filter((id) => offered.has(MODULES[id].dependsOn[0] ?? id))
-}
 
 /**
  * One module to tick: its picture in its section's colour and the need it
@@ -96,7 +88,7 @@ export function ModulesChoice({ onDone }: { onDone: () => void }) {
   const [chosen, setChosen] = useState<ReadonlySet<ModuleId>>(
     () =>
       new Set(
-        OFFERED.filter(
+        OFFERED_MODULES.filter(
           (id) =>
             loaded?.find((state) => state.id === id)?.enabled ??
             MODULES[id].defaultOn,

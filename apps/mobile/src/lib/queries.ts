@@ -1,4 +1,4 @@
-import './api-client'
+import { jar } from './api-client'
 import {
   QueryCache,
   QueryClient,
@@ -15,6 +15,7 @@ import {
   dashboardControllerOverview,
   dashboardLayoutControllerGet,
   modulesControllerList,
+  oidcControllerProviders,
   owedControllerSummary,
   profileControllerUpdate,
   todosControllerTodos,
@@ -22,9 +23,11 @@ import {
   transactionsControllerManualSuggestions,
   transactionsControllerRemoveManual,
   transactionsControllerReviewCount,
+  userKeysControllerStatus,
+  userKeysControllerUnlock,
 } from '#/api'
 import type { CreateManualTransactionDto, UserDto } from '#/api/types.gen'
-import { applyTheme } from './device'
+import { applyTheme, forgetDevice } from './device'
 import type { ThemeChoice } from './device'
 import type { IsOn } from './pages'
 import { isSignedOut, sendAgain } from './session-fetch'
@@ -38,7 +41,7 @@ const HISTORY_MONTHS = 13
 export const queryClient: QueryClient = new QueryClient({
   queryCache: new QueryCache({
     onError: (error) => {
-      if (isSignedOut(error)) queryClient.setQueryData(ME, null)
+      if (isSignedOut(error)) leave()
     },
   }),
   defaultOptions: {
@@ -48,6 +51,15 @@ export const queryClient: QueryClient = new QueryClient({
     },
   },
 })
+
+/** Nobody is signed in any more: nothing read under the session stays. */
+function leave() {
+  jar?.clear()
+  queryClient.removeQueries({
+    predicate: ({ queryKey }) => queryKey[0] !== 'me',
+  })
+  queryClient.setQueryData(ME, null)
+}
 
 /** What a call answers: the client throws an `ApiError` on anything else. */
 async function dataOf<T>(call: Promise<{ data: T }>): Promise<T> {
@@ -68,10 +80,36 @@ export const useMe = () =>
 
 export const signedIn = () => queryClient.refetchQueries({ queryKey: ME })
 
+/** The other ways in this server knows: Google, in production only. */
+export const providersQuery = queryOptions({
+  queryKey: ['providers'],
+  queryFn: () => dataOf(oidcControllerProviders<true>()),
+})
+
 export async function signOut() {
   await authControllerLogout<true>().catch(() => undefined)
-  queryClient.clear()
-  queryClient.setQueryData(ME, null)
+  leave()
+  forgetDevice()
+}
+
+/** Whether this session holds the data key (#745): without it, « Verrouillé ». */
+const dataKeyQuery = queryOptions({
+  queryKey: ['data-key'],
+  queryFn: () => dataOf(userKeysControllerStatus<true>()),
+})
+/** The account has a key and this session could not open it. */
+export function useDataLocked(): boolean {
+  const { data } = useQuery(dataKeyQuery)
+  return data !== undefined && data.hasKey && !data.unlocked
+}
+
+/** Opens the data with the password, then reads everything again in clear. */
+export async function openData(password: string) {
+  const status = await dataOf(
+    userKeysControllerUnlock<true>({ body: { password } }),
+  )
+  queryClient.setQueryData(dataKeyQuery.queryKey, status)
+  await queryClient.invalidateQueries()
 }
 
 export const layoutQuery = queryOptions({
@@ -160,6 +198,7 @@ const MOVED = [
   'todos',
   'review-count',
   'owed',
+  'data-key',
 ]
 
 /** Everything a transaction moves, and what waits, read again. */

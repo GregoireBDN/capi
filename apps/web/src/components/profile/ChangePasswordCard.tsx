@@ -1,7 +1,7 @@
 import {
   BREACHED_PASSWORD_LABEL,
   isBreachedPassword,
-} from '#/lib/proof-of-work'
+} from '@capi/shared/password'
 import {
   Alert,
   AlertDescription,

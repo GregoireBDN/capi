@@ -1,10 +1,12 @@
 import { focusManager, QueryClientProvider } from '@tanstack/react-query'
 import { useFonts } from 'expo-font'
-import { Stack, usePathname } from 'expo-router'
+import { router, Stack, usePathname } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
+import type { ReactNode } from 'react'
 import { AppState, Platform, useWindowDimensions, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { LockGate } from '#/auth/LockGate'
 import { applyTheme, restoreDevice } from '#/lib/device'
 import { GALLERY } from '#/lib/gallery'
 import { queryClient, useMe } from '#/lib/queries'
@@ -32,10 +34,31 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <QueryClientProvider client={queryClient}>
         <ServerStrip>
-          <Screens />
+          <Dressed>
+            <LockGate>
+              <Screens />
+            </LockGate>
+          </Dressed>
         </ServerStrip>
       </QueryClientProvider>
     </GestureHandlerRootView>
+  )
+}
+
+/** Capi's own letters, loaded before the first word is drawn. */
+function Dressed({ children }: { children: ReactNode }) {
+  const theme = useTheme()
+  const [fonts] = useFonts({
+    'InstrumentSans-Regular': require('../../assets/fonts/InstrumentSans-Regular.ttf'),
+    'InstrumentSans-Medium': require('../../assets/fonts/InstrumentSans-Medium.ttf'),
+    'InstrumentSans-SemiBold': require('../../assets/fonts/InstrumentSans-SemiBold.ttf'),
+    'InstrumentSans-Bold': require('../../assets/fonts/InstrumentSans-Bold.ttf'),
+    'InstrumentSans-Figure': require('../../assets/fonts/InstrumentSans-Figure.ttf'),
+  })
+  return fonts ? (
+    children
+  ) : (
+    <View style={{ flex: 1, backgroundColor: theme.background }} />
   )
 }
 
@@ -48,17 +71,16 @@ function Screens() {
   useEffect(() => {
     if (chosen) applyTheme(chosen)
   }, [chosen])
-  const [fonts] = useFonts({
-    'InstrumentSans-Regular': require('../../assets/fonts/InstrumentSans-Regular.ttf'),
-    'InstrumentSans-Medium': require('../../assets/fonts/InstrumentSans-Medium.ttf'),
-    'InstrumentSans-SemiBold': require('../../assets/fonts/InstrumentSans-SemiBold.ttf'),
-    'InstrumentSans-Bold': require('../../assets/fonts/InstrumentSans-Bold.ttf'),
-    'InstrumentSans-Figure': require('../../assets/fonts/InstrumentSans-Figure.ttf'),
-  })
+  // Until its email is verified, an account reads nothing (#567).
+  const waiting = Boolean(me.data && !me.data.emailVerifiedAt)
+  useEffect(() => {
+    // Left to itself, the router may open a panel once the sign-in is gone.
+    if (waiting) router.replace('/verification')
+  }, [waiting])
   const { height } = useWindowDimensions()
   // The gallery is looked at without a server.
   const inGallery = usePathname().startsWith('/galerie') && GALLERY
-  if (!fonts || (me.isPending && !inGallery))
+  if (me.isPending && !inGallery)
     return <View style={{ flex: 1, backgroundColor: theme.background }} />
   if (me.data === undefined && !inGallery)
     return (
@@ -68,7 +90,7 @@ function Screens() {
         busy={me.isFetching}
       />
     )
-  const signedIn = Boolean(me.data)
+  const signedIn = Boolean(me.data) && !waiting
   return (
     <>
       <StatusBar style={SERVER ? 'light' : 'auto'} />
@@ -81,10 +103,17 @@ function Screens() {
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="(onglets)" />
           <Stack.Screen name="dashboard" />
+          <Stack.Screen name="bienvenue" options={{ animation: 'fade' }} />
           <Stack.Screen name="ajouter" options={panelOptions(theme)} />
+          <Stack.Screen name="ouvrir" options={panelOptions(theme)} />
         </Stack.Protected>
-        <Stack.Protected guard={!signedIn}>
+        <Stack.Protected guard={waiting}>
+          <Stack.Screen name="verification" options={{ animation: 'fade' }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!me.data}>
           <Stack.Screen name="connexion" options={{ animation: 'fade' }} />
+          <Stack.Screen name="oubli" />
+          <Stack.Screen name="inscription" />
         </Stack.Protected>
         <Stack.Protected guard={signedIn || GALLERY}>
           <Stack.Screen

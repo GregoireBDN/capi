@@ -1,3 +1,4 @@
+import { proofText } from '@capi/shared/proof-of-work'
 import type { ProofOfWorkChallengeDto } from '#/api'
 
 /** How many hashes run at once: Web Crypto is asynchronous. */
@@ -29,15 +30,7 @@ export async function solveProofOfWork(
     )
     const found = hashes.findIndex((hash) => hex(hash) === challenge.challenge)
     if (found >= 0) {
-      return btoa(
-        JSON.stringify({
-          algorithm: challenge.algorithm,
-          challenge: challenge.challenge,
-          number: start + found,
-          salt: challenge.salt,
-          signature: challenge.signature,
-        }),
-      )
+      return btoa(proofText(challenge, start + found))
     }
   }
   throw new Error('Proof of work: no solution')

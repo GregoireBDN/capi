@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { isBreachedPassword, isProofOfWorkRequired } from './index'
+import { isBreachedPassword } from '@capi/shared/password'
+import { isProofOfWorkRequired } from '@capi/shared/proof-of-work'
 import { solveProofOfWork } from './solve'
 
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex')

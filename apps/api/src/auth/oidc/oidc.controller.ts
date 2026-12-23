@@ -51,13 +51,14 @@ import {
   OidcPasswordDto,
   OidcProvidersDto,
   OidcStartDto,
+  OidcStartQueryDto,
 } from './oidc.dto'
 import {
   OIDC_FLOW_TTL_SECONDS,
   OIDC_STEP_TTL_SECONDS,
   type CallbackOutcome,
-  OidcService,
-} from './oidc.service'
+} from './flow'
+import { OidcService } from './oidc.service'
 import { DRIVE_PICKER_CONFIG, type DrivePickerConfig } from './providers'
 
 /** The browser's cookies for the trip to the provider and the step after it. */
@@ -94,8 +95,23 @@ function driveLanding(back: string, state: 'ouvert' | 'erreur'): string {
   return `${path}${url.search}`
 }
 
+/** The phone app's sign-in screen (#1332), by its own scheme. */
+const APP_SIGN_IN = 'capi://connexion'
+
+/**
+ * The phone app has its own cookies, not the browser's: the step goes back
+ * in the address. Alone it opens nothing: it also takes the secret the app
+ * kept, and the password.
+ */
+function appLandingOf(outcome: CallbackOutcome): string {
+  if (outcome.kind === 'sign_in')
+    return `${APP_SIGN_IN}?etape=${outcome.stepToken}`
+  return `${APP_SIGN_IN}?google=${outcome.kind === 'unknown' ? 'inconnu' : 'erreur'}`
+}
+
 /** The web page each outcome lands on (relative: the web origin). */
 function landingOf(outcome: CallbackOutcome): string {
+  if ('app' in outcome && outcome.app) return appLandingOf(outcome)
   switch (outcome.kind) {
     case 'drive':
       return driveLanding(outcome.back, 'ouvert')
@@ -150,8 +166,12 @@ export class OidcController {
   @Get(':provider/start')
   @Throttle({ default: { ttl: THROTTLE_TTL, limit: THROTTLE_LIMITS.login } })
   @ApiExcludeEndpoint()
-  start(@Param('provider') provider: string, @Res() reply: FastifyReply): void {
-    const { url, flow } = this.oidc.start(provider, 'sign_in')
+  start(
+    @Param('provider') provider: string,
+    @Query() { app }: OidcStartQueryDto,
+    @Res() reply: FastifyReply,
+  ): void {
+    const { url, flow } = this.oidc.start(provider, 'sign_in', { app })
     void reply
       .header('Cache-Control', 'no-store')
       .cookie(OIDC_COOKIES.flow, flow, cookieOptions(OIDC_FLOW_TTL_SECONDS))
@@ -181,7 +201,9 @@ export class OidcController {
     @Res() reply: FastifyReply,
   ): Promise<void> {
     await this.oidc.refuseAdmin(user.sub)
-    const { url, flow } = this.oidc.start(provider, 'link', user.sub)
+    const { url, flow } = this.oidc.start(provider, 'link', {
+      userId: user.sub,
+    })
     await reply
       .cookie(OIDC_COOKIES.flow, flow, cookieOptions(OIDC_FLOW_TTL_SECONDS))
       .send({ url } satisfies OidcStartDto)
@@ -213,12 +235,10 @@ export class OidcController {
     if (provider !== 'google' || !this.drivePicker)
       throw new NotFoundException()
     await this.oidc.refuseAdmin(user.sub)
-    const { url, flow } = this.oidc.start(
-      provider,
-      'drive',
-      user.sub,
-      body.back,
-    )
+    const { url, flow } = this.oidc.start(provider, 'drive', {
+      userId: user.sub,
+      back: body.back,
+    })
     await reply
       .cookie(OIDC_COOKIES.flow, flow, cookieOptions(OIDC_FLOW_TTL_SECONDS))
       .send({ url } satisfies OidcStartDto)
@@ -247,7 +267,7 @@ export class OidcController {
     reply
       .header('Cache-Control', 'no-store')
       .clearCookie(OIDC_COOKIES.flow, clearOptions())
-    if (outcome.kind === 'sign_in')
+    if (outcome.kind === 'sign_in' && !outcome.app)
       reply.cookie(
         OIDC_COOKIES.step,
         outcome.stepToken,
@@ -278,7 +298,10 @@ export class OidcController {
     @RequestEdge() edge: Edge,
     @Headers('user-agent') userAgent?: string,
   ): Promise<void> {
-    const step = this.oidc.readStep(req.cookies?.[OIDC_COOKIES.step])
+    const step = this.oidc.readStep(
+      body.step ?? req.cookies?.[OIDC_COOKIES.step],
+      body.verifier,
+    )
     const email = await this.oidc.emailOf(step.userId)
     if (this.signInFailures.proofRequired(addressBucket(req.ip), email))
       this.proofOfWork.require(body.proof)

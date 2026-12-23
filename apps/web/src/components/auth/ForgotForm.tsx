@@ -1,8 +1,5 @@
-import {
-  PROOF_FAILED_MESSAGE,
-  isProofOfWorkRequired,
-  useProofOfWork,
-} from '#/lib/proof-of-work'
+import { isProofOfWorkRequired } from '@capi/shared/proof-of-work'
+import { PROOF_FAILED_MESSAGE, useProofOfWork } from '#/lib/proof-of-work'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { MailCheckIcon } from 'lucide-react'
 import { useState } from 'react'
