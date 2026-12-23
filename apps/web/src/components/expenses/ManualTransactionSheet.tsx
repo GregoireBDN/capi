@@ -2,9 +2,8 @@ import { FieldError } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
-import type { TransactionDto } from '#/api/types.gen'
 import { expenseAmountError } from '#/components/amount'
-import { useShareContacts, shareValid } from '#/components/owed'
+import { useShareContacts } from '#/components/owed'
 import { displayLabel } from '#/components/shared'
 import {
   detourTitle,
@@ -17,7 +16,6 @@ import {
   editBody,
   editDraftOf,
   fieldsOf,
-  signedCents,
 } from '#/components/transactions/edit-draft'
 import type {
   EditDraft,
@@ -32,6 +30,7 @@ import {
   deleteManualExpense,
 } from './queries'
 import {
+  editPreview,
   manualBody,
   manualExpenseErrorMessage,
 } from '#/components/transactions'
@@ -101,6 +100,7 @@ export function ManualTransactionSheet({
   actions,
   startOnCategory = false,
   startSharing = false,
+  pending,
 }: TransactionEditorProps) {
   const queryClient = useQueryClient()
   const id = useId()
@@ -136,13 +136,18 @@ export function ManualTransactionSheet({
       : addingFields(initialKind, {
           categoryId: initialCategoryId,
           accountId: initialAccountId,
+          pending: pending?.entry.fields,
         })
     setWas(item ? start : null)
     const options = item ? editDraftOf(item) : null
     setDraft(options)
     setInitialDraft(options)
     manual.reset(start)
-    flow.resetFlow(item, { onCategory: startOnCategory, sharing: startSharing })
+    flow.resetFlow(item, {
+      onCategory: startOnCategory,
+      sharing: startSharing,
+      pending: pending !== undefined,
+    })
     // Only on opening: an edit applied by a detour must not reset the form.
   }, [open])
 
@@ -227,6 +232,8 @@ export function ManualTransactionSheet({
     adding,
     names: { from: fromAccount?.name, to: toAccount?.name, sharedNames },
     owed: paidByOther || sharing,
+    pending: pending?.entry,
+    hasReceipt: receiptFile !== null,
     // The receipt on the operation just added (#889); refused, the
     // operation stays and the toast says so.
     afterAdd: async (transactionId) => {
@@ -265,29 +272,12 @@ export function ManualTransactionSheet({
     receiptFile !== null || (detachReceipt && item?.receiptId != null)
   const dirty = Object.keys(body).length > 0 || receiptChanged
   const [saving, setSaving] = useState(false)
-  /**
-   * The transaction as the draft has it (#435): what the options' screens
-   * show (its kind, amount, day and account as edited).
-   */
-  const preview: TransactionDto | undefined =
-    item && draft
-      ? {
-          ...item,
-          kind,
-          amountCents: signedCents(fields) ?? item.amountCents,
-          bookingDate: date || item.bookingDate,
-          accountId: paidBy ? item.accountId : accountId || item.accountId,
-        }
-      : undefined
-  // Shared while editing (#359): every part positive, the owner's too.
-  const editShareError =
-    preview !== undefined &&
-    draft !== null &&
-    draft.share.people.length > 0 &&
-    preview.kind === 'expense' &&
-    preview.amountCents < 0 &&
-    !split &&
-    !shareValid(draft.share, -preview.amountCents)
+  const { preview, shareError: editShareError } = editPreview({
+    item,
+    draft,
+    fields,
+    split,
+  })
   // A split started in the draft that does not add up yet (#435).
   const editSplitError =
     preview !== undefined && draft !== null
@@ -454,6 +444,7 @@ export function ManualTransactionSheet({
     labelError,
     voucherGauge,
     legacyCorrected,
+    pending,
     restore:
       legacyCorrected && draft
         ? {

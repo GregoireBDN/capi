@@ -7,11 +7,20 @@ import {
 } from '#/api'
 import type { CreateManualTransactionDto } from '#/api/types.gen'
 import { envelopeKeys } from '#/components/budget'
+import { SECOND_MS } from '#/lib/durations'
 import { unwrap } from '#/lib/queries'
+
+/** Some networks (a VPN down, iOS) hold a request instead of failing it. */
+const CREATE_TIMEOUT_MS = 10 * SECOND_MS
 
 export function createManualExpense(body: CreateManualTransactionDto) {
   return unwrap(
-    transactionsControllerCreateManual({ body, throwOnError: false }),
+    transactionsControllerCreateManual({
+      body,
+      throwOnError: false,
+      // Only an addition with a key can be sent again after giving up.
+      signal: body.key ? AbortSignal.timeout(CREATE_TIMEOUT_MS) : undefined,
+    }),
   )
 }
 

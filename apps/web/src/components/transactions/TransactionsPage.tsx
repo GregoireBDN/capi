@@ -20,7 +20,8 @@ import { accountsQuery, categoriesQuery, isTransactional } from '#/lib/queries'
 import { useKnownReviewCount } from '#/lib/review-count'
 import { ROUTES } from '#/lib/routes'
 import { BulkActionsBar } from './BulkActionsBar'
-import type { BulkChanges, TransactionChanges } from './changes'
+import { leavesReview } from './changes'
+import type { BulkChanges } from './changes'
 import { transactionListQuery, transactionSummaryQuery } from './queries'
 import { RuleFromCorrectionDialog } from './RuleFromCorrectionDialog'
 import { RuleOfferBanner } from './RuleOfferBanner'
@@ -50,6 +51,8 @@ interface TransactionsPageProps {
   ) => void
   /** In « À revoir », the investment values to update (from the route). */
   staleValues?: ReactNode
+  /** What waits on this phone to be sent (#1294), above the list. */
+  pending?: ReactNode
 }
 
 /** An empty state inside the list's card: the card is its frame. */
@@ -166,14 +169,6 @@ function ReviewDone({
   )
 }
 
-/** A change that takes a transaction out of « À revoir » (#322). */
-function leavesReview(changes: TransactionChanges | BulkChanges): boolean {
-  return (
-    changes.needsReview === false ||
-    (changes.categoryId != null && changes.needsReview === undefined)
-  )
-}
-
 /**
  * Opérations answers « Quelle opération, et est-elle juste ? » (#434, one
  * question per page): find a transaction and fix it. In E (2026-12-15, the
@@ -192,6 +187,7 @@ export function TransactionsPage({
   search,
   onSearchChange,
   staleValues,
+  pending,
 }: TransactionsPageProps) {
   // Without a month in the URL, the month the data stops in when the
   // current one has none yet (the coverage rule); the current month if the
@@ -308,6 +304,8 @@ export function TransactionsPage({
         categories={categoryList}
         reviewCount={reviewCount}
       />
+
+      {pending}
 
       {/* A search or filter's sum (#434): the month's totals are
           Mouvements'; transfers count in neither, so a list of them has no

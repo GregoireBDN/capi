@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { TransactionsPage } from '#/components/transactions/TransactionsPage'
+import { PendingEntries } from '#/components/offline'
 import { StaleValuesReminder } from '#/components/review'
 import { parseTransactionsSearch } from '#/components/transactions'
 
@@ -13,11 +14,13 @@ export const Route = createFileRoute('/_app/transactions')({
 function TransactionsRoute() {
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
+  const { user } = Route.useRouteContext()
   return (
     <TransactionsPage
       search={search}
       // The investment values to update, as the review queue had them.
       staleValues={<StaleValuesReminder />}
+      pending={<PendingEntries userId={user.id} />}
       onSearchChange={(next, options) =>
         void navigate({
           search: next,

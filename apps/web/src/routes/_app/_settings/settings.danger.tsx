@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { PageHeader } from '#/components/app-shell'
 import { DeleteAccountSteps } from '#/components/profile'
 import { useAuth } from '#/lib/auth-context'
+import { wipeQueue } from '#/lib/offline/queue'
 import { ROUTES } from '#/lib/routes'
 
 export const Route = createFileRoute('/_app/_settings/settings/danger')({
@@ -24,6 +25,7 @@ function DangerRoute() {
       <DeleteAccountSteps
         email={(user ?? guardUser).email}
         onDeleted={async () => {
+          await wipeQueue().catch(() => undefined)
           await logout()
           await navigate({ to: ROUTES.auth })
         }}

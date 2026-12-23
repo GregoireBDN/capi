@@ -7,6 +7,7 @@ export {
   type TransactionEditorProps,
   TransactionEditorProvider,
 } from './editor-slot'
+export { editPreview } from './edit-preview'
 export { AccountTypeBadge } from './filter-options'
 export {
   manualBody,

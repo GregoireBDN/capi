@@ -21,6 +21,8 @@ export function PhoneSignOut() {
   // The browser may hold the logout response while it clears its cache
   // (`Clear-Site-Data`): the row shows a spinner meanwhile.
   async function runSignOut() {
+    // Closed first: what waits to be sent may be asked about (#1294).
+    setConfirming(false)
     setPending(true)
     try {
       await signOut()

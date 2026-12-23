@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { ComponentType } from 'react'
 import type { TransactionDto, TransactionKind } from '#/api/types.gen'
+import type { PendingEntry } from '#/lib/offline/queue'
 import type { TransactionEditActions } from './edit-options'
 
 /**
@@ -39,6 +40,11 @@ export interface TransactionEditorProps {
    * quelqu’un » opens by itself.
    */
   startSharing?: boolean
+  /**
+   * An entry still on the phone to correct (#1294), instead of adding one:
+   * opens on « Options », which also hold « Supprimer ».
+   */
+  pending?: { entry: PendingEntry; onRemove: () => void }
 }
 
 const EditorContext =
