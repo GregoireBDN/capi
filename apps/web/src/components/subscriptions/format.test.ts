@@ -3,7 +3,6 @@ import type { CategoryDto, RecurringItemDto } from '#/api/types.gen'
 import {
   addMonths,
   formatChargeCount,
-  formatRunPeriod,
   describeSchedule,
   formatChargedAfterEnd,
   formatEnd,
@@ -209,30 +208,8 @@ describe('subscriptions format helpers', () => {
     expect(text(at('yearly', '2027-03-15'))).toBe('chaque année le 15 mars')
   })
 
-  it('describes runs of equal amounts and the charge count', () => {
+  it('describes the charge count', () => {
     const today = '2026-11-06'
-    expect(
-      text(
-        formatRunPeriod(
-          { from: '2026-08-07', to: '2026-11-07', count: 4 },
-          today,
-        ),
-      ),
-    ).toBe('août → nov. · 4 fois')
-    expect(
-      text(
-        formatRunPeriod(
-          { from: '2025-09-07', to: '2026-07-07', count: 11 },
-          today,
-        ),
-      ),
-    ).toBe('sept. 2025 → juil. · 11 fois')
-    expect(
-      formatRunPeriod(
-        { from: '2026-11-03', to: '2026-11-03', count: 1 },
-        today,
-      ),
-    ).toBe('nov. · 1 fois')
     expect(
       formatChargeCount(
         {

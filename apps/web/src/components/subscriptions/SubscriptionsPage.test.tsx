@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
-import { categoryField } from '#/test/category-picker'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -96,9 +95,13 @@ const items: RecurringItemDto[] = [
     yearlyCostCents: 15_588,
     monthlyEquivalentCents: 1_299,
     nextExpectedDate: '2026-11-11',
-    amountRuns: [
-      { amountCents: 1_299, from: '2026-03-12', to: '2026-10-12', count: 8 },
-      { amountCents: 1_099, from: '2025-11-12', to: '2026-02-12', count: 4 },
+    occurrences: [
+      { transactionId: 'i1-6', date: '2026-06-12', amountCents: 1_299 },
+      { transactionId: 'i1-5', date: '2026-05-12', amountCents: 1_299 },
+      { transactionId: 'i1-4', date: '2026-04-12', amountCents: 1_299 },
+      { transactionId: 'i1-3', date: '2026-03-12', amountCents: 1_299 },
+      { transactionId: 'i1-2', date: '2026-02-12', amountCents: 1_099 },
+      { transactionId: 'i1-1', date: '2026-01-12', amountCents: 1_099 },
     ],
   }),
   recurringItem({
@@ -516,37 +519,57 @@ describe('SubscriptionsPage', () => {
     )
     const dialog = await screen.findByRole('dialog')
     expect(
-      within(dialog).getByRole('link', { name: /Voir les opérations/ }),
+      within(dialog).getByRole('link', { name: 'Tout voir' }),
     ).toHaveAttribute(
       'href',
       '/transactions?month=all&q=Streamflix&account=a0000000-0000-4000-8000-000000000001',
     )
+    const button = (label: string | RegExp) =>
+      within(dialog).getByRole('button', { name: label })
     const name = within(dialog).getByLabelText('Nom')
     await user.clear(name)
+    // No name, nothing to save; the card keeps the item's.
+    expect(within(dialog).getByText('Indiquez un nom.')).toBeInTheDocument()
+    expect(button('Enregistrer')).toBeDisabled()
     await user.type(name, 'Streamflix Premium')
-    // A summary, and the prices grouped by run, not one line per charge.
-    expect(text(dialog.textContent)).toContain('12,99 € / mois')
-    const runs = within(dialog).getByRole('list', { name: 'Prix successifs' })
-    expect(text(runs.textContent)).toContain('mars → oct. · 8 fois12,99 €')
-    expect(text(runs.textContent)).toContain(
-      'nov. 2025 → févr. · 4 fois10,99 €',
-    )
-    // Cadence and category as chips.
-    expect(within(dialog).getByText('Détectée : mensuel')).toBeInTheDocument()
-    await user.click(within(dialog).getByRole('radio', { name: 'Annuel' }))
+    // Its card, then its latest charges with the price rise on its line.
+    const card = within(dialog).getByRole('region', { name: 'Résumé' })
+    expect(text(card.textContent)).toContain('Streamflix Premium')
+    expect(text(card.textContent)).toContain('12,99 €/ mois')
+    const charges = within(
+      within(dialog).getByRole('list', { name: 'Historique' }),
+    ).getAllByRole('listitem')
+    expect(charges.map((charge) => text(charge.textContent))).toEqual([
+      '12 juin12,99 €',
+      '12 mai12,99 €',
+      '12 avr.12,99 €',
+      '12 mars+2,00 €12,99 €',
+    ])
+    await user.type(within(dialog).getByLabelText('Notes'), 'Partagé')
+    expect(button(/^Catégorie/)).toHaveTextContent('Abonnements')
+    // Its rhythm, its section and its amount have a screen each (#1253).
+    await user.click(button(/^Rythme/))
     expect(
-      within(dialog).getByText('Détectée : mensuel (vous l’avez changée)'),
-    ).toBeInTheDocument()
-    expect(categoryField('Catégorie', dialog)).toHaveTextContent('Abonnements')
-    // Its section as tiles, its amount by hand (#767).
+      within(dialog).getByRole('radio', { name: /^Chaque mois\s*Détecté$/ }),
+    ).toBeChecked()
+    await user.click(
+      within(dialog).getByRole('radio', { name: 'Chaque année' }),
+    )
+    await user.click(button('Retour à Streamflix'))
+    expect(button(/^Rythme/)).toHaveTextContent('Chaque année')
+    await user.click(button(/^Rangé dans/))
     await user.click(within(dialog).getByRole('radio', { name: 'Variable' }))
+    expect(button(/^Rangé dans/)).toHaveTextContent('Variable')
+    await user.click(button(/^Montant/))
     const amount = within(dialog).getByLabelText('Montant')
     expect(amount).toHaveAttribute('placeholder', '12,99')
     await user.type(amount, '9,99')
-    await user.type(within(dialog).getByLabelText('Notes'), 'Partagé')
-    await user.click(
-      within(dialog).getByRole('button', { name: 'Enregistrer' }),
-    )
+    await user.click(button('Retour à Streamflix'))
+    // The card follows what is typed, before it is saved.
+    expect(
+      text(within(dialog).getByRole('region', { name: 'Résumé' }).textContent),
+    ).toContain('9,99 €/ an')
+    await user.click(button('Enregistrer'))
     await waitFor(() =>
       expect(api.recurringControllerUpdate).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -810,7 +833,7 @@ describe('SubscriptionsPage', () => {
     })
   })
 
-  it('shows a variable amount as bars of its latest charges', async () => {
+  it('lists the latest charges of a variable amount, never as price changes', async () => {
     api.recurringControllerList.mockImplementation(() =>
       ok([
         recurringItem({
@@ -835,18 +858,14 @@ describe('SubscriptionsPage', () => {
       await screen.findByRole('button', { name: 'Modifier Énergie test' }),
     )
     const history = within(await screen.findByRole('dialog')).getByRole(
-      'region',
+      'list',
       { name: 'Historique' },
     )
-    expect(text(history.textContent)).toContain('83,37 € le 3 nov.dernier')
-    const bars = within(history).getByRole('list', {
-      name: '3 derniers prélèvements',
-    })
-    expect(within(bars).getAllByRole('listitem')).toHaveLength(3)
-    expect(text(bars.textContent)).toContain('3 sept. : 55,80 €')
-    expect(text(history.textContent)).toContain(
-      'D’habitude ~ 60,95 €, de 48,67 € à 91,49 €, le 3 du mois',
-    )
+    expect(
+      within(history)
+        .getAllByRole('listitem')
+        .map((charge) => text(charge.textContent)),
+    ).toEqual(['3 nov.83,37 €', '3 oct.71,20 €', '3 sept.55,80 €'])
   })
 
   it('looks for recurring series on its own when nothing is found yet', async () => {

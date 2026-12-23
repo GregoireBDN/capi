@@ -1,152 +1,137 @@
-import { Button } from '@capi/ui'
-import { Link } from '@tanstack/react-router'
-import { ListIcon } from 'lucide-react'
+import { cn } from '@capi/ui'
+import { TrendingDownIcon, TrendingUpIcon } from 'lucide-react'
+import { useId } from 'react'
 import type { RecurringItemDto } from '#/api/types.gen'
-import { ALL_MONTHS } from '#/components/shared'
+import { ALL_MONTHS, SectionTitle, SeePill } from '#/components/shared'
 import { formatCents } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
-import {
-  describeSchedule,
-  formatChargeCount,
-  formatDayMonth,
-  formatRunPeriod,
-  formatShortMonth,
-} from './format'
+import { formatDayMonth } from './format'
+
+/** Charges listed: the others are behind « Tout voir ». */
+const CHARGES_SHOWN = 4
 
 /**
- * The history of a recurring item at the end of its editor (#279), in the
- * form that suits it: a variable amount as bars of its latest charges (the
- * latest one highlighted), a fixed one as its prices grouped by run
- * (« août → nov. · 4 fois · 14,99 € »), never one line per identical charge.
+ * The history of a recurring item at the end of its editor (#279, #1253):
+ * its latest charges, one a line. A fixed price says on its line when it
+ * changed; a variable amount has a bar of its section's colour instead.
  */
 export function RecurringHistory({
   item,
   today,
+  color,
 }: {
   item: RecurringItemDto
   today: string
+  /** Its section's colour. */
+  color: string
 }) {
-  const count = formatChargeCount(item, today)
+  const titleId = useId()
+  const charges = item.occurrences.slice(0, CHARGES_SHOWN)
+  if (charges.length === 0) return null
+  const variable = item.amountType === 'variable'
+  const max = Math.max(...charges.map((charge) => charge.amountCents), 1)
   return (
-    <section
-      aria-label="Historique"
-      className="card-surface space-y-1 rounded-card px-3 py-2 text-sm"
-    >
-      <p className="font-medium">Historique</p>
-      {item.amountType === 'variable' && item.occurrences.length > 1 ? (
-        <VariableBars item={item} today={today} />
-      ) : (
-        <PriceRuns item={item} today={today} />
-      )}
-      {count && <p className="text-muted-foreground text-xs">{count}</p>}
-      <Button size="sm" ghost variant="secondary" className="-ml-2" asChild>
-        <Link
-          to={ROUTES.transactions}
-          search={{
-            month: ALL_MONTHS,
-            q: item.searchText,
-            account: item.accountId,
-          }}
-        >
-          <ListIcon className="size-4" />
-          Voir les opérations
-        </Link>
-      </Button>
+    <section aria-labelledby={titleId}>
+      <SectionTitle
+        id={titleId}
+        title="Historique"
+        end={
+          <SeePill
+            label="Tout voir"
+            to={ROUTES.transactions}
+            search={{
+              month: ALL_MONTHS,
+              q: item.searchText,
+              account: item.accountId,
+            }}
+          />
+        }
+      />
+      <ul
+        aria-labelledby={titleId}
+        className="card-surface rounded-card space-y-3 p-4 text-[16px]"
+      >
+        {charges.map((charge, index) => (
+          <li key={charge.transactionId} className="flex items-center gap-3">
+            <span className="min-w-[74px] shrink-0">
+              {formatDayMonth(charge.date, today)}
+            </span>
+            <span className="flex min-w-0 flex-1 justify-end">
+              {variable ? (
+                <ChargeBar
+                  share={charge.amountCents / max}
+                  latest={index === 0}
+                  color={color}
+                />
+              ) : (
+                <PriceStep
+                  item={item}
+                  // The charge before it may be past the lines shown.
+                  previous={item.occurrences.at(index + 1)}
+                  amountCents={charge.amountCents}
+                />
+              )}
+            </span>
+            <span className="shrink-0 font-semibold whitespace-nowrap tabular-nums">
+              {formatCents(charge.amountCents)}
+            </span>
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }
 
-function VariableBars({
-  item,
-  today,
+/** A variable charge against the largest listed, the latest one strong. */
+function ChargeBar({
+  share,
+  latest,
+  color,
 }: {
-  item: RecurringItemDto
-  today: string
+  share: number
+  latest: boolean
+  color: string
 }) {
-  // Oldest first, left to right.
-  const charges = [...item.occurrences].reverse()
-  const max = Math.max(...charges.map((charge) => charge.amountCents), 1)
-  const latest = item.occurrences[0]
   return (
-    <>
-      <p className="flex flex-wrap items-baseline justify-between gap-x-2">
-        <span className="font-semibold tabular-nums">
-          {formatCents(latest.amountCents)} le{' '}
-          {formatDayMonth(latest.date, today)}
-        </span>
-        <span className="text-muted-foreground text-xs">dernier</span>
-      </p>
-      <ol
-        aria-label={`${charges.length} derniers prélèvements`}
-        className="flex h-16 items-end gap-1.5 pt-1"
-      >
-        {charges.map((charge, index) => (
-          <li
-            key={charge.transactionId}
-            className="flex h-full min-w-0 flex-1 flex-col justify-end"
-          >
-            <span className="sr-only">
-              {formatDayMonth(charge.date, today)} :{' '}
-              {formatCents(charge.amountCents)}
-            </span>
-            <span
-              aria-hidden="true"
-              data-latest={index === charges.length - 1}
-              className="bg-muted-foreground/30 data-[latest=true]:bg-primary block rounded-t-sm"
-              style={{
-                height: `${Math.max(8, Math.round((charge.amountCents / max) * 100))}%`,
-              }}
-            />
-          </li>
-        ))}
-      </ol>
-      <div
-        aria-hidden="true"
-        className="text-muted-foreground flex gap-1.5 text-xs"
-      >
-        {charges.map((charge) => (
-          <span
-            key={charge.transactionId}
-            className="min-w-0 flex-1 truncate text-center"
-          >
-            {formatShortMonth(charge.date, today)}
-          </span>
-        ))}
-      </div>
-      <p className="text-muted-foreground">
-        D’habitude ~ {formatCents(item.typicalAmountCents)}, de{' '}
-        {formatCents(item.minAmountCents)} à {formatCents(item.maxAmountCents)},{' '}
-        {describeSchedule(item)}
-      </p>
-    </>
+    <span aria-hidden className="h-2 w-full">
+      <span
+        className="block h-full rounded-full"
+        style={{
+          width: `${Math.round(share * 100)}%`,
+          backgroundColor: latest
+            ? color
+            : `color-mix(in srgb, ${color} 30%, var(--card))`,
+        }}
+      />
+    </span>
   )
 }
 
-function PriceRuns({ item, today }: { item: RecurringItemDto; today: string }) {
-  if (item.amountRuns.length === 0) {
-    return (
-      <p className="tabular-nums">
-        {formatCents(item.typicalAmountCents)} {describeSchedule(item)}
-      </p>
-    )
-  }
+/** « ↗ +1,50 € » on the charge whose price differs from the one before. */
+function PriceStep({
+  item,
+  previous,
+  amountCents,
+}: {
+  item: RecurringItemDto
+  previous: RecurringItemDto['occurrences'][number] | undefined
+  amountCents: number
+}) {
+  const change = previous ? amountCents - previous.amountCents : 0
+  if (change === 0) return null
+  const Icon = change > 0 ? TrendingUpIcon : TrendingDownIcon
+  // Paying more is bad news, being paid more is good news.
+  const worse = change > 0 === (item.direction === 'debit')
   return (
-    <>
-      <p className="text-muted-foreground text-xs">{describeSchedule(item)}</p>
-      <ol aria-label="Prix successifs" className="space-y-0.5">
-        {item.amountRuns.map((run, index) => (
-          <li
-            key={`${run.from}:${run.amountCents}`}
-            data-current={index === 0}
-            className="text-muted-foreground data-[current=true]:text-foreground flex flex-wrap justify-between gap-x-2 data-[current=true]:font-medium"
-          >
-            <span>{formatRunPeriod(run, today)}</span>
-            <span className="ml-auto whitespace-nowrap tabular-nums">
-              {formatCents(run.amountCents)}
-            </span>
-          </li>
-        ))}
-      </ol>
-    </>
+    <span
+      className={cn(
+        'flex items-center gap-1 text-[14px] font-semibold whitespace-nowrap tabular-nums',
+        worse ? 'text-destructive' : 'text-success',
+      )}
+    >
+      <Icon aria-hidden className="size-4 shrink-0 max-[359px]:hidden" />
+      {change > 0 ? '+' : '−'}
+      {formatCents(Math.abs(change))}
+    </span>
   )
 }

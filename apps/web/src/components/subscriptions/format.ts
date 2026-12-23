@@ -16,13 +16,6 @@ export const CADENCES: readonly RecurringCadence[] = [
   'yearly',
 ]
 
-export const CADENCE_LABELS: Record<RecurringCadence, string> = {
-  weekly: 'Hebdomadaire',
-  monthly: 'Mensuel',
-  quarterly: 'Trimestriel',
-  yearly: 'Annuel',
-}
-
 /** Suffix of an amount: "12,99 € / mois". */
 export const CADENCE_UNITS: Record<RecurringCadence, string> = {
   weekly: 'sem.',
@@ -31,12 +24,12 @@ export const CADENCE_UNITS: Record<RecurringCadence, string> = {
   yearly: 'an',
 }
 
-/** Chip labels of the cadence picker (four fit side by side at 320px). */
-export const CADENCE_SHORT_LABELS: Record<RecurringCadence, string> = {
-  weekly: 'Hebdo',
-  monthly: 'Mensuel',
-  quarterly: 'Trim.',
-  yearly: 'Annuel',
+/** How often it comes, in the editor's « Rythme » (#1253). */
+export const CADENCE_RHYTHMS: Record<RecurringCadence, string> = {
+  weekly: 'Chaque semaine',
+  monthly: 'Chaque mois',
+  quarterly: 'Chaque trimestre',
+  yearly: 'Chaque année',
 }
 
 /** Suggestions from this confidence are confirmed by "Tout confirmer". */
@@ -417,32 +410,6 @@ export function describeSchedule(
     case 'yearly':
       return `chaque année le ${formatDayMonth(date, date)}`
   }
-}
-
-const shortMonth = new Intl.DateTimeFormat('fr-FR', {
-  month: 'short',
-  timeZone: 'UTC',
-})
-
-/** "nov.", "sept. 2025" when it is not the year of `today`. */
-export function formatShortMonth(date: string, today: string): string {
-  const month = shortMonth.format(new Date(toUtc(date)))
-  return date.slice(0, 4) === today.slice(0, 4)
-    ? month
-    : `${month} ${date.slice(0, 4)}`
-}
-
-/**
- * A run of equal amounts: "août → nov. · 4 fois", "nov. · 1 fois",
- * "sept. 2025 → juil. · 11 fois".
- */
-export function formatRunPeriod(
-  run: Pick<RecurringItemDto['amountRuns'][number], 'from' | 'to' | 'count'>,
-  today: string,
-): string {
-  const from = formatShortMonth(run.from, today)
-  const to = formatShortMonth(run.to, today)
-  return `${from === to ? from : `${from} → ${to}`} · ${run.count} fois`
 }
 
 /** "15 prélèvements depuis septembre 2025" ("versements" for credits). */

@@ -264,7 +264,7 @@ export function AddPrepaidSheet({
           </p>
           <PrepaidTermControl
             value={termMonths}
-            onChange={(next) => setTermMonths(next ?? 12)}
+            onChange={setTermMonths}
             amountCents={amountCents}
             label="Payé d’avance pour"
           />

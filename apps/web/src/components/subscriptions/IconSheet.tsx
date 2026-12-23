@@ -9,66 +9,10 @@ import {
   SheetContent,
   SheetDescription,
 } from '@capi/ui'
-import { ChevronRightIcon } from 'lucide-react'
 import { useState } from 'react'
 import { brandForName, searchBrands } from './brand-match'
 import { markOf, markValue, SubscriptionMark } from './SubscriptionMark'
 import type { MarkChoice } from './SubscriptionMark'
-
-/**
- * « Icône » in the item's editor (#1217, « B · Une grille », the owner,
- * 2026-12-19): one row showing the mark, opening a sheet with one search
- * and one grid: the suggestions first (the initial, the logo found from the
- * name, the category's icon), then the logos, then the icons.
- */
-export function IconField({
-  name,
-  value,
-  color,
-  categoryIcon,
-  onChange,
-}: {
-  name: string
-  /** The stored choice being edited; null is automatic. */
-  value: string | null
-  color: string
-  /** The item's category icon, suggested first. */
-  categoryIcon: string | null
-  onChange: (value: string) => void
-}) {
-  const [open, setOpen] = useState(false)
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className={cn(
-          'card-surface flex min-h-[56px] w-full items-center gap-3 rounded-card px-3 text-left',
-          'focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
-        )}
-      >
-        <SubscriptionMark name={name} icon={value} color={color} />
-        <span className="flex-1 text-sm font-medium">Icône</span>
-        <ChevronRightIcon
-          aria-hidden
-          className="text-muted-foreground size-[18px]"
-        />
-      </button>
-      <IconSheet
-        open={open}
-        onOpenChange={setOpen}
-        name={name}
-        current={markOf(name, value)}
-        color={color}
-        categoryIcon={categoryIcon}
-        onPick={(choice) => {
-          onChange(markValue(choice))
-          setOpen(false)
-        }}
-      />
-    </>
-  )
-}
 
 function sameChoice(a: MarkChoice, b: MarkChoice): boolean {
   return markValue(a) === markValue(b)
@@ -102,23 +46,32 @@ function normalized(text: string): string {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim()
 }
 
-function IconSheet({
+/**
+ * The mark of an item (#1217, « B · Une grille », the owner, 2026-12-19),
+ * opened from its editor's card (#1253): one search and one grid, the
+ * suggestions first (the initial, the logo found from the name, the
+ * category's icon), then the logos, then the icons.
+ */
+export function IconSheet({
   open,
   onOpenChange,
   name,
-  current,
+  value,
   color,
   categoryIcon,
-  onPick,
+  onChange,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   name: string
-  current: MarkChoice
+  /** The stored choice being edited; null is automatic. */
+  value: string | null
   color: string
+  /** The item's category icon, suggested first. */
   categoryIcon: string | null
-  onPick: (choice: MarkChoice) => void
+  onChange: (value: string) => void
 }) {
+  const current = markOf(name, value)
   const [query, setQuery] = useState('')
   const needle = normalized(query)
   const logos: MarkChoice[] = searchBrands(query).map((brand) => ({
@@ -146,7 +99,10 @@ function IconSheet({
                   type="button"
                   aria-pressed={selected}
                   aria-label={labelOf(choice)}
-                  onClick={() => onPick(choice)}
+                  onClick={() => {
+                    onChange(markValue(choice))
+                    onOpenChange(false)
+                  }}
                   className="group flex w-full flex-col items-center gap-1 rounded-xl py-0.5 outline-none"
                 >
                   <span

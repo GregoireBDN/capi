@@ -1,18 +1,11 @@
 import {
-  Button,
   categoryIconComponent,
   cn,
   SETTING_GROUP_CLASS,
   SettingDisc,
   SettingRow,
 } from '@capi/ui'
-import {
-  CalendarDaysIcon,
-  CheckIcon,
-  SplitIcon,
-  TagIcon,
-  WalletIcon,
-} from 'lucide-react'
+import { CalendarDaysIcon, SplitIcon, TagIcon, WalletIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { AccountType, CategoryDto } from '#/api/types.gen'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
@@ -126,32 +119,6 @@ export function ManualEditOverview({
           onOpen={bank ? null : () => onOpen('details')}
         />
       </div>
-    </div>
-  )
-}
-
-/**
- * An edit's one action (#1246): ✓ « Enregistrer » under every screen,
- * whatever was changed on it.
- */
-export function ManualEditSave({
-  disabled,
-  loading,
-}: {
-  disabled: boolean
-  loading: boolean
-}) {
-  return (
-    <div className="shrink-0 px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] group-data-keyboard-open/sheet:pb-2">
-      <Button
-        type="submit"
-        disabled={disabled}
-        loading={loading}
-        className="h-[52px] w-full rounded-full text-[17px] font-semibold [&_svg]:size-[20px]"
-      >
-        {!loading && <CheckIcon aria-hidden strokeWidth={2.6} />}
-        Enregistrer
-      </Button>
     </div>
   )
 }

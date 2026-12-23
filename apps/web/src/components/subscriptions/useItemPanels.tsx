@@ -4,6 +4,8 @@ import type { RecurringItemDto } from '#/api/types.gen'
 import { categoriesQuery } from '#/lib/queries'
 import { AddSubscriptionSheet } from './AddSubscriptionSheet'
 import { EndRecurringSheet } from './EndRecurringSheet'
+import { recurringListQuery } from './queries'
+import { currentItem } from './recurring-draft'
 import { RecurringEditor } from './RecurringEditor'
 
 /**
@@ -13,6 +15,7 @@ import { RecurringEditor } from './RecurringEditor'
  */
 export function useItemPanels(today: string) {
   const categories = useQuery(categoriesQuery)
+  const list = useQuery(recurringListQuery)
   const [editing, setEditing] = useState<RecurringItemDto | null>(null)
   const [ending, setEnding] = useState<RecurringItemDto | null>(null)
   const [changingPlan, setChangingPlan] = useState<RecurringItemDto | null>(
@@ -21,7 +24,7 @@ export function useItemPanels(today: string) {
   const panels = (
     <>
       <RecurringEditor
-        item={editing}
+        item={currentItem(list.data, editing)}
         onOpenChange={(open) => {
           if (!open) setEditing(null)
         }}
