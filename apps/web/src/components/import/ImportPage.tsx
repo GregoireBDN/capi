@@ -28,7 +28,7 @@ import { ImportHistory } from './ImportHistory'
 import { ImportPreview } from './ImportPreview'
 import type { CommitOutcome } from './ImportPreview'
 import { ImportSuccess } from './ImportSuccess'
-import { UploadCard } from './UploadCard'
+import { UploadStep } from './UploadStep'
 import type { QueueItem } from './document-queue'
 import {
   PayslipStep,
@@ -50,12 +50,22 @@ function pageLead(accounts: AccountDto[] | undefined, accountId?: string) {
     : menuPageLead(<FileUpIcon />)
 }
 
+/** « Suivant » while others wait; after a bank's, no other file to import. */
+function anotherLabel({ source }: ImportDetailDto, hasNext: boolean) {
+  if (hasNext) return 'Suivant'
+  return source === 'bank_connection' ? 'Terminé' : undefined
+}
+
 /**
  * `/import`: account → upload → preview → commit, plus the import history.
  * `accountId` (from an account page) preselects the account, lists its
- * imports first and makes the account the way back (#1277).
+ * imports first and makes the account the way back (#1277). `bankId`: the
+ * bank just connected, whose panel opens (#1314).
  */
-export function ImportPage({ accountId }: { accountId?: string } = {}) {
+export function ImportPage({
+  accountId,
+  bankId,
+}: { accountId?: string; bankId?: string } = {}) {
   const accounts = useQuery(accountsQuery)
   const [step, setStep] = useState<Step>({ name: 'upload' })
   const { user } = useAuth()
@@ -76,16 +86,24 @@ export function ImportPage({ accountId }: { accountId?: string } = {}) {
     at: number
   } | null>(null)
   const current = queue?.items[queue.at]
-  const hasNext = queue !== null && queue.at + 1 < queue.items.length
+  /** Accounts read from a bank together (#1314), after the one shown. */
+  const [reads, setReads] = useState<ImportDetailDto[]>([])
+  const hasNext =
+    reads.length > 0 || (queue !== null && queue.at + 1 < queue.items.length)
 
   /** `file`: the file just dropped, kept to change its format (#433). */
   const openPreview = (detail: ImportDetailDto, file?: File) => {
     setStep({ name: 'preview', detail, file })
     scrollAppTo({ top: 0 })
   }
-  /** The next file of the drop, or back to the drop area. */
+  const openReads = ([first, ...others]: ImportDetailDto[]) => {
+    setReads(others)
+    openPreview(first)
+  }
+  /** The next account read or file of the drop, or back to the start. */
   const next = () => {
-    setQueue(hasNext ? { ...queue, at: queue.at + 1 } : null)
+    if (reads.length > 0) return openReads(reads)
+    setQueue(queue && hasNext ? { ...queue, at: queue.at + 1 } : null)
     setStep({ name: 'upload' })
     scrollAppTo({ top: 0 })
   }
@@ -102,7 +120,7 @@ export function ImportPage({ accountId }: { accountId?: string } = {}) {
           setStep({ name: 'done', outcome, file: step.file })
           scrollAppTo({ top: 0 })
         }}
-        onClosed={() => (queue ? next() : setStep({ name: 'upload' }))}
+        onClosed={next}
       />
     )
   } else if (step.name === 'done') {
@@ -110,8 +128,8 @@ export function ImportPage({ accountId }: { accountId?: string } = {}) {
       <ImportSuccess
         outcome={step.outcome}
         file={step.file}
-        anotherLabel={hasNext ? 'Suivant' : undefined}
-        onAnother={() => (queue ? next() : setStep({ name: 'upload' }))}
+        anotherLabel={anotherLabel(step.outcome.detail, hasNext)}
+        onAnother={next}
       />
     )
   } else if (current) {
@@ -142,9 +160,11 @@ export function ImportPage({ accountId }: { accountId?: string } = {}) {
     main = <AccountSetupForm />
   } else {
     main = (
-      <UploadCard
+      <UploadStep
         accounts={transactional}
         defaultAccountId={accountId}
+        bankId={bankId}
+        onReads={openReads}
         onPreview={openPreview}
         onQueue={(items) => {
           if (items.length > 0) setQueue({ items, at: 0 })

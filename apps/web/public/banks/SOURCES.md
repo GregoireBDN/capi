@@ -1,0 +1,15 @@
+# Bank logos
+
+Marks of the banks Capi can connect (#1314), 160 × 160 px, cropped to the mark and drawn on white. Taken on 2026-12-23 from Wikimedia Commons, where each file is marked public domain (too simple for copyright). They remain their owners' trademarks, shown only to name the bank.
+
+| File                    | Source on Commons                      |
+| ----------------------- | -------------------------------------- |
+| `bnp.png`               | `File:BNP Paribas.svg`                 |
+| `bourso.png`            | `File:Logo Boursorama 2026.svg`        |
+| `cic.png`               | `File:Logo CIC 2006.svg`               |
+| `credit-mutuel.png`     | `File:Crédit Mutuel.svg`               |
+| `la-banque-postale.png` | `File:Logo La Banque postale 2022.svg` |
+| `lcl.png`               | `File:LCL banque logo.svg`             |
+| `societe-generale.png`  | `File:Logo-SG-Société-Générale.svg`    |
+
+To add one, put its file here and its names in `components/bank-connections/bank-logos.ts`.

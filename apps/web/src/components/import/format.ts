@@ -65,6 +65,7 @@ const ISSUE_PARTS: [RegExp, string][] = [
   [/^Negative credit amount$/i, 'montant au crédit négatif'],
   [/^Invalid amount$/i, 'montant invalide'],
   [/^Missing amount$/i, 'montant manquant'],
+  [/^Unknown status$/i, 'opération que la banque n’a pas confirmée'],
 ]
 
 /** French text for a parse issue ("Invalid balance; Missing label"). */

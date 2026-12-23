@@ -8,8 +8,16 @@ describe('safeReturnPath', () => {
     ).toBe('/oauth/authorize?client_id=fin_cli_x&state=a%20b')
   })
 
+  it('keeps the page a bank comes back to', () => {
+    expect(safeReturnPath('/import/bank?state=s&code=c')).toBe(
+      '/import/bank?state=s&code=c',
+    )
+  })
+
   it.each([
     undefined,
+    '/import?bank=1',
+    '/import/bank/../../dashboard?x=1',
     '',
     '/dashboard',
     '/oauth/authorize',

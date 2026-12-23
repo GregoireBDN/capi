@@ -29,6 +29,7 @@ import {
   genericErrorMessage,
   uploadErrorMessage,
 } from './errors'
+import { bankKeys } from '#/components/bank-connections'
 import { envelopeKeys } from '#/components/budget'
 import { plural } from './format'
 import {
@@ -94,6 +95,7 @@ export function ImportPreview({
       queryClient.invalidateQueries({ queryKey: importKeys.imports }),
       queryClient.invalidateQueries({ queryKey: importKeys.accounts }),
       queryClient.invalidateQueries({ queryKey: envelopeKeys.all }),
+      queryClient.invalidateQueries({ queryKey: bankKeys.all }),
     ])
 
   const commit = useMutation({

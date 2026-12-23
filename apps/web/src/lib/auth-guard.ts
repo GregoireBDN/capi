@@ -17,7 +17,7 @@ export async function requireUser(): Promise<UserDto> {
 
 /**
  * Guard for the login page: signed-in users go straight to the dashboard, or
- * back to the OAuth consent page that sent them here (`?redirect=`, #78).
+ * back to the page that sent them here (`?redirect=`, #78, #1314).
  */
 export async function redirectIfAuthenticated(
   returnTo?: string,
@@ -29,10 +29,11 @@ export async function redirectIfAuthenticated(
 }
 
 /**
- * Guard for the OAuth consent page (#78): anonymous visitors sign in first
- * and come back to the same request.
+ * Guard for the pages another site sends the user to, the OAuth consent page
+ * (#78) and a bank's return (#1314): anonymous visitors sign in first and
+ * come back to the same request.
  */
-export async function requireUserForConsent(href: string): Promise<UserDto> {
+export async function requireUserForReturn(href: string): Promise<UserDto> {
   const user = await fetchCurrentUser()
   if (!user) {
     throw redirect({

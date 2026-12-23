@@ -8419,6 +8419,16 @@
         "description": "Answers with the bank’s page to open. The bank then sends the user back with a `state` and a `code`, good for an hour.",
         "operationId": "BankConnectionsController_start",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartBankConsentDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": "",
@@ -8506,6 +8516,16 @@
       "post": {
         "operationId": "BankConnectionsController_finish",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinishBankConsentDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -8626,6 +8646,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedAccountDto"
+              }
+            }
+          }
+        },
         "responses": {
           "204": {
             "description": ""
@@ -26775,6 +26805,29 @@
           "maxConsentDays"
         ]
       },
+      "StartBankConsentDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "bankName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "bankCountry": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$",
+            "example": "FR"
+          }
+        },
+        "required": [
+          "provider",
+          "bankName",
+          "bankCountry"
+        ]
+      },
       "BankConsentStartedDto": {
         "type": "object",
         "properties": {
@@ -26785,6 +26838,37 @@
         },
         "required": [
           "url"
+        ]
+      },
+      "FinishBankConsentDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "state",
+          "code"
+        ]
+      },
+      "FeedAccountDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The Capi account it feeds from now on, taken from any other connection; null: none."
+          }
+        },
+        "required": [
+          "accountId"
         ]
       },
       "BankConnectionEndedDto": {

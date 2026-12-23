@@ -21,6 +21,8 @@ import { pickDay } from '#/test/date-field'
 
 const api = vi.hoisted(() => ({
   accountsControllerList: vi.fn(),
+  bankConnectionsControllerList: vi.fn(),
+  bankSyncControllerSync: vi.fn(),
   accountsControllerCreate: vi.fn(),
   accountsControllerBalanceHistory: vi.fn(),
   categoriesControllerList: vi.fn(),
@@ -62,6 +64,7 @@ vi.mock('#/components/documents/queries', () => ({
 }))
 vi.mock('sonner', () => ({ toast }))
 vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => vi.fn(),
   Link: ({
     to,
     params,
@@ -128,6 +131,9 @@ beforeEach(() => {
   api.categoriesControllerList.mockResolvedValue(ok(categories))
   api.importsControllerList.mockResolvedValue(ok([]))
   api.importProfilesControllerList.mockResolvedValue(ok([]))
+  api.bankConnectionsControllerList.mockResolvedValue(
+    ok({ available: false, connections: [] }),
+  )
   api.accountsControllerBalanceHistory.mockResolvedValue(
     ok({ to: '2026-02-28', gaps: [] }),
   )
