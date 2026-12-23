@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1958, "lines": 281889 },
+  "sources": { "files": 1967, "lines": 282429 },
   "api": {
     "domains": 46,
     "mutualPairs": [],
@@ -306,7 +306,7 @@
       "apps/api/src/recurring/recurring.service.ts": 429,
       "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 559,
       "packages/ui/src/components/sidebar.tsx": 590,
-      "apps/api/src/imports/imports.service.ts": 568,
+      "apps/api/src/imports/imports.service.ts": 565,
       "apps/api/src/owed/linked/linked.service.ts": 600,
       "apps/api/src/envelopes/envelopes.service.ts": 546,
       "apps/web/src/components/crypto/AddCryptoSheet.tsx": 587,
@@ -622,7 +622,7 @@
       }
     },
     "manyParams": {
-      "count": 168,
+      "count": 167,
       "items": {
         "apps/api/src/accounts/balance-history.ts balanceHistory": [4],
         "apps/api/src/auth/admin-audit.ts recordAdminAction": [4],
@@ -793,7 +793,6 @@
         "apps/api/src/imports/history/bootstrap-rules.ts proposeRules": [4],
         "apps/api/src/imports/history/history-csv.parser.ts matchColumns": [5],
         "apps/api/src/imports/history/history-import.ts upsertSnapshots": [5],
-        "apps/api/src/imports/imports.service.ts ImportsService.classify": [4],
         "apps/api/src/common/labels/label.ts result": [4],
         "apps/api/src/imports/profiles/parse-with-profile.ts debitCredit": [4],
         "apps/api/src/imports/profiles/read-table.ts tableOf": [4],
@@ -1939,5 +1938,5 @@
     }
   },
   "updatedOn": "2026-12-23",
-  "updatedAt": "5ea990c"
+  "updatedAt": "2a34f10"
 }

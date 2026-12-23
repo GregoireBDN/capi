@@ -31,11 +31,8 @@ import {
   withBalances,
 } from '#/imports/testing/cic-csv-fixture'
 import type { ImportDetailDto } from './dto/import.dto'
-import {
-  ImportsService,
-  PENDING_PREVIEW_TTL_MS,
-  type PreviewImportInput,
-} from './imports.service'
+import { ImportsService, type PreviewImportInput } from './imports.service'
+import { PENDING_PREVIEW_TTL_MS } from './pending-imports'
 import { ImportProfilesService } from '#/imports/profiles/import-profiles.service'
 import { bankRows } from '#/transactions/testing/bank-rows'
 import {

@@ -2,6 +2,10 @@
 // Import it through this file only; its other files are internal (#971).
 export { checkContinuity } from './dedupe/continuity'
 export {
+  ConnectionImports,
+  ConnectionImportsModule,
+} from './connections/connection-imports'
+export {
   classifyRows,
   computeDedupeHashes,
   KEYED_HASH_PREFIX,
@@ -27,6 +31,7 @@ export {
 export { runHistoryImport } from './history/history-import'
 export { parseAccountMapping, parseCategoryOverrides } from './history/mapping'
 export { parseCicCsv, parseFrenchDate } from './parsers/cic-csv.parser'
+export { ImportDetailDto } from './dto/import.dto'
 export type { ParsedRow } from './parsers/parsed-row'
 export {
   isPdf,

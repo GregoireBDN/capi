@@ -35,6 +35,8 @@ export interface BuildPreviewInput {
   ruleSet: RuleSet
   /** Expenses noted by hand around the file's dates (`loadManualExpenses`). */
   manual?: StoredManualExpense[]
+  /** The days the rows cover, when known; by default from first to last. */
+  period?: ImportPeriod
   /** The user's dedupe key once their labels are under it (#747, `currentDedupeKey`). */
   dedupeKey?: Buffer | null
 }
@@ -116,7 +118,7 @@ export function buildPreview(input: BuildPreviewInput): {
         : null,
     }
   })
-  const { periodStart, periodEnd } = periodOf(rows)
+  const { periodStart, periodEnd } = input.period ?? periodOf(rows)
   const matchedIds = new Set(matches.flatMap((m) => (m ? [m.id] : [])))
 
   return {
@@ -188,11 +190,14 @@ export function countRows(rows: PreviewRow[], issues: number): PreviewCounts {
   return counts
 }
 
-/** First and last booking dates of the rows, or nulls when there are none. */
-export function periodOf(rows: Pick<ParsedRow, 'bookingDate'>[]): {
+/** The days an import covers; nulls when it has no rows to tell. */
+export interface ImportPeriod {
   periodStart: string | null
   periodEnd: string | null
-} {
+}
+
+/** First and last booking dates of the rows, or nulls when there are none. */
+export function periodOf(rows: Pick<ParsedRow, 'bookingDate'>[]): ImportPeriod {
   let periodStart: string | null = null
   let periodEnd: string | null = null
   for (const { bookingDate } of rows) {
@@ -238,5 +243,17 @@ function summarize(tx: ExistingTransaction): ExistingTransactionSummary {
     bookingDate: tx.bookingDate,
     amountCents: tx.amountCents,
     rawLabel: tx.rawLabel,
+  }
+}
+
+/** A preview row back to the parsed row it was built from. */
+export function toParsedRow(row: PreviewRow): ParsedRow {
+  return {
+    lineNumber: row.lineNumber,
+    bookingDate: row.bookingDate,
+    valueDate: row.valueDate,
+    amountCents: row.amountCents,
+    balanceAfterCents: row.balanceAfterCents,
+    rawLabel: row.rawLabel,
   }
 }

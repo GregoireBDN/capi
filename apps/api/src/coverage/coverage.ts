@@ -3,6 +3,7 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import * as schema from '#/database/schema'
 import {
   bankBookingDate,
+  bankConnectionAccountsTable,
   importsTable,
   transactionsTable,
 } from '#/database/schema'
@@ -19,7 +20,7 @@ export type Executor = Db | Tx
  *
  * For an account: the later of its latest booked transaction and the end of
  * its latest committed import (a statement may end on days without any
- * row), never after today in Europe/Paris (a deferred card debit can be
+ * row), or the last day its bank connection read (#1313), never after today in Europe/Paris (a deferred card debit can be
  * booked ahead). Overall: the latest of the accounts, so one account
  * imported less often (a savings account with a few transfers a year) does
  * not hold back the figures of the others. Investment accounts, valued by
@@ -33,7 +34,8 @@ export async function dataUntilByAccount(
 ): Promise<Map<string, string>> {
   const t = transactionsTable
   const i = importsTable
-  const [booked, imported] = await Promise.all([
+  const f = bankConnectionAccountsTable
+  const [booked, imported, read] = await Promise.all([
     executor
       .select({
         // Bank rows only: always on an account.
@@ -48,10 +50,17 @@ export async function dataUntilByAccount(
       .from(i)
       .where(and(isNotNull(i.committedAt), isNotNull(i.periodEnd)))
       .groupBy(i.accountId),
+    executor
+      .select({
+        accountId: sql<string>`${f.accountId}`.as('account_id'),
+        last: f.lastReadOn,
+      })
+      .from(f)
+      .where(isNotNull(f.lastReadOn)),
   ])
   const today = parisToday(now)
   const result = new Map<string, string>()
-  for (const { accountId, last } of [...booked, ...imported]) {
+  for (const { accountId, last } of [...booked, ...imported, ...read]) {
     if (last === null) continue
     const capped = last < today ? last : today
     const known = result.get(accountId)
@@ -88,7 +97,8 @@ export async function dataUntil(
 ): Promise<string | null> {
   const t = transactionsTable
   const i = importsTable
-  const [[booked], [imported]] = await Promise.all([
+  const f = bankConnectionAccountsTable
+  const [[booked], [imported], [read]] = await Promise.all([
     executor
       .select({ last: sql<string | null>`max(${bankBookingDate})` })
       .from(t)
@@ -107,8 +117,12 @@ export async function dataUntil(
           accountId === undefined ? undefined : eq(i.accountId, accountId),
         ),
       ),
+    executor
+      .select({ last: max(f.lastReadOn) })
+      .from(f)
+      .where(accountId === undefined ? undefined : eq(f.accountId, accountId)),
   ])
-  const candidates = [booked?.last, imported?.last].filter(
+  const candidates = [booked?.last, imported?.last, read?.last].filter(
     (day): day is string => typeof day === 'string',
   )
   if (candidates.length === 0) return null

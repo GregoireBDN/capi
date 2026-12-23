@@ -21,7 +21,8 @@ import { userJson } from '#/database/schema/encrypted'
 export const importSourceEnum = pgEnum('import_source', IMPORT_SOURCES)
 
 /**
- * One uploaded file. Created when the file is previewed; `committedAt` is set
+ * One uploaded file, or one read of a bank connection (#1313), its
+ * `periodStart` and `periodEnd` the days read. Created when the file is previewed; `committedAt` is set
  * once the user confirms and its transactions are written. Deleting an import
  * deletes its transactions (undo).
  *
@@ -74,6 +75,11 @@ export const importsTable = pgTable(
     check(
       'imports_profile_source',
       sql`${t.profileId} IS NULL OR ${t.source}::text = 'csv_profile'`,
+    ),
+    // The days a bank connection read (#1313): undoing it reads them again.
+    check(
+      'imports_connection_days',
+      sql`${t.source}::text <> 'bank_connection' OR (${t.periodStart} IS NOT NULL AND ${t.periodEnd} IS NOT NULL)`,
     ),
   ],
 )

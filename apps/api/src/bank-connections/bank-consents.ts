@@ -19,6 +19,13 @@ export interface OpenConsent {
   ref: string
 }
 
+/** The provider says the consent is over: the user must give it again. */
+export class BankConsentEndedException extends ConflictException {
+  constructor() {
+    super('The bank consent is over')
+  }
+}
+
 /** Calls to the providers, and what is said when one refuses. */
 @Injectable()
 export class BankConsents {
@@ -91,7 +98,7 @@ export class BankConsents {
 
 function httpError({ reason }: BankConnectorError): HttpException {
   if (reason === 'consent_ended') {
-    return new ConflictException('The bank consent is over')
+    return new BankConsentEndedException()
   }
   return reason === 'refused'
     ? new BadGatewayException('The bank provider refused')
