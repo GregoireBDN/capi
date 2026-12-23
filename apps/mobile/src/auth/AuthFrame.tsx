@@ -69,7 +69,16 @@ export function AuthFrame({
   const theme = useTheme()
   const insets = useSafeAreaInsets()
   return (
-    <View style={{ flex: 1, backgroundColor: theme.background }}>
+    <View
+      style={{ flex: 1, backgroundColor: theme.background }}
+      onLayout={({ nativeEvent: { layout } }) => {
+        // TEMPORARY (#1327)
+        if (process.env.EXPO_PUBLIC_PROBE)
+          void fetch(
+            `http://localhost:4000/api/probe/frame/${layout.width}x${layout.height}`,
+          ).catch(() => undefined)
+      }}
+    >
       <Lights />
       <KeyboardAvoidingView
         behavior="padding"

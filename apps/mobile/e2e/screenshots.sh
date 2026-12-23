@@ -33,7 +33,7 @@ xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged \
 
 # A new simulator works for itself first (indexes, caches), and nothing else
 # gets through: wait for the machine to be calm again.
-for minute in $(seq 10); do
+for minute in $(seq 4); do
   busy=$(sysctl -n vm.loadavg | awk '{ print int($2) }')
   echo "Load $busy after $minute min"
   [ "$busy" -lt 10 ] && break
@@ -44,50 +44,32 @@ echo "Installing Capi"
 limit 120 xcrun simctl install "$phone" "$app"
 app_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
 
-# A new simulator is slow for minutes: the first start of the app, seen when it
-# calls the API, happens before the flows and their time limits.
-echo "Opening Capi a first time"
-xcrun simctl launch "$phone" "$app_id"
-for second in $(seq 300); do
-  if grep -q '/api/auth/me' "$work/api.log"; then
-    echo "It called the API after $second s"
-    break
-  fi
-  sleep 1
-done
-xcrun simctl terminate "$phone" "$app_id" || true
-
-failed=0
-for mode in light dark; do
-  xcrun simctl ui "$phone" appearance "$mode"
-  mkdir -p "$shots/$mode"
-  echo "Playing the flows, $mode"
-  limit 720 maestro --device "$phone" test -e APP_ID="$app_id" \
-    --test-output-dir "$work/maestro-$mode" flows || failed=1
-  find "$work/maestro-$mode" -path '*takeScreenshot*' -name '*.png' \
-    -exec cp {} "$shots/$mode/" \;
-  if [ "$failed" = 1 ]; then
-    # What each flow saw when it failed, what is on screen, and why the app stopped if it did.
-    find "$work/maestro-$mode" -name '*.png' ! -path '*takeScreenshot*' |
-      sort | tail -n 6 | while read -r shot; do
-        cp "$shot" "$shots/$mode/echec-$(basename "$shot" | tr -cd '[:alnum:].-')"
-      done
-    xcrun simctl io "$phone" screenshot "$shots/$mode/echec.png" || true
-    xcrun simctl spawn "$phone" log show --last 5m --style compact \
-      --predicate 'process == "Capi" AND messageType >= error' \
-      >"$work/simulator-$mode.log" 2>&1 || true
-    echo "::group::The simulator and the API, at the end"
-    uptime
-    tail -n 60 "$work/simulator-$mode.log" | cut -c 1-400
-    # The API's log holds paths and statuses, never a figure (demo data here).
-    grep -o '"method":"[A-Z]*","url":"[^"]*"\|"statusCode":[0-9]*\|"responseTime":[0-9.]*' \
-      "$work/api.log" | tail -n 60 | paste -sd ' ' - || true
-    echo "::endgroup::"
-    cp "$HOME"/Library/Logs/DiagnosticReports/Capi-*.ips "$work/" 2>/dev/null || true
-    break
-  fi
-done
-
+# TEMPORARY (#1327): why the sign-in page stays blank. One try per variant.
+mkdir -p "$shots/light"
+xcrun simctl ui "$phone" appearance light
+try() { # name, gallery
+  echo "== $1"
+  (cd .. && EXPO_PUBLIC_PROBE="$1" EXPO_PUBLIC_GALLERY="$2" CI=1 npx expo export:embed --platform ios \
+    --dev false --bytecode true --reset-cache --entry-file "$(node -p "require.resolve('expo-router/entry')")" \
+    --bundle-output "$app/main.jsbundle" --assets-dest "$app" >"$work/bundle-$1.log" 2>&1) ||
+    tail -n 20 "$work/bundle-$1.log"
+  xcrun simctl terminate "$phone" "$app_id" 2>/dev/null || true
+  limit 120 xcrun simctl uninstall "$phone" "$app_id"
+  limit 120 xcrun simctl install "$phone" "$app"
+  xcrun simctl launch "$phone" "$app_id"
+  sleep 45
+  xcrun simctl io "$phone" screenshot "$shots/light/$1.png" || true
+  pid=$(pgrep -f 'Capi.app/Capi' | head -1)
+  sample "$pid" 2 -file "$work/sample-$1.log" >/dev/null 2>&1 || true
+  sed -n '/Call graph/,$p' "$work/sample-$1.log" | head -n 40 | cut -c 1-200
+  uptime
+}
+try gallery 1
+try nogallery ""
+try gallery2 1
+xcrun simctl spawn "$phone" log show --last 6m --style compact \
+  --predicate 'process == "Capi" AND (subsystem CONTAINS "react" OR messageType >= error)' 2>/dev/null | tail -n 60 | cut -c 1-400
+grep -o '"url":"[^"]*"\|"statusCode":[0-9]*' "$work/api.log" | uniq | paste -sd ' ' -
 node gallery.mjs "$shots"
 ./log-captures.sh "$shots" || true
-exit "$failed"
+exit 1

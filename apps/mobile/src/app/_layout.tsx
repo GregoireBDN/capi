@@ -18,6 +18,16 @@ import { panelOptions, TALL } from '#/ui/Sheet'
 
 restoreDevice()
 
+// TEMPORARY (#1327): what the app does on the simulator, in the API's log.
+const PROBE = process.env.EXPO_PUBLIC_PROBE
+const T0 = Date.now()
+function probe(text: string) {
+  if (PROBE)
+    void fetch(
+      `http://localhost:4000/api/probe/${PROBE}/${Date.now() - T0}/${encodeURIComponent(text)}`,
+    ).catch(() => undefined)
+}
+
 /** Coming back to the app reads again what is no longer fresh. */
 function useReadAgainOnReturn() {
   useEffect(() => {
@@ -65,6 +75,18 @@ function Dressed({ children }: { children: ReactNode }) {
 function Screens() {
   const theme = useTheme()
   const me = useMe()
+  const path = usePathname()
+  const state = `${me.status}-${me.fetchStatus}-${JSON.stringify(me.data)?.slice(0, 20)}-${String(me.error)}`
+  useEffect(() => {
+    probe(`me ${state}`)
+  }, [state])
+  useEffect(() => {
+    probe(`path ${path}`)
+  }, [path])
+  useEffect(() => {
+    const timer = setInterval(() => probe('alive'), 5000)
+    return () => clearInterval(timer)
+  }, [])
   useReadAgainOnReturn()
   // The account's choice, made here or on another device.
   const chosen = me.data?.theme
