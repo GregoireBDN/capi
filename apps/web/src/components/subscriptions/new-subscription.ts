@@ -6,7 +6,6 @@ import type {
 } from '#/api/types.gen'
 import { centsToInput, parseEurosToCents } from '#/components/amount'
 import { displayLabel } from '#/components/shared'
-import type { PlanCadence } from './ChargesStrip'
 import {
   addDays,
   addMonths,
@@ -17,6 +16,9 @@ import {
 export const NAME_MAX = 255
 /** The term offered first: a year. */
 export const DEFAULT_TERM = 12
+
+/** How often a plan is charged (#914). */
+export type PlanCadence = 'monthly' | 'weekly'
 
 /** How a subscription is paid (#1263): each period, or upfront for a term. */
 export type Rhythm = PlanCadence | 'prepaid'
@@ -84,6 +86,18 @@ export function shareOf(
   return draft.shareHow === 'half'
     ? { bps: 5_000 }
     : { amountCents: parseEurosToCents(draft.shareAmount) ?? 0 }
+}
+
+/** What a charge costs the owner once the contact's part is taken off. */
+export function ownPartCents(
+  amountCents: number,
+  share: Partial<NonNullable<ReturnType<typeof shareOf>>>,
+): number {
+  const part =
+    share.bps != null
+      ? Math.round((amountCents * share.bps) / 10_000)
+      : Math.min(share.amountCents ?? 0, amountCents)
+  return amountCents - part
 }
 
 /** Whether the contact's part is missing, or more than the price. */

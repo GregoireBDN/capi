@@ -4,6 +4,7 @@ import {
   isIncomplete,
   newSubscription,
   nextChargeOn,
+  ownPartCents,
   planFigures,
   shareWrong,
   withPayment,
@@ -171,5 +172,13 @@ describe('planFigures', () => {
       nextOn: '2028-10-31',
       yearlyCents: 9_000,
     })
+  })
+})
+
+describe('ownPartCents', () => {
+  it('takes off a rate or an amount, never more than the charge', () => {
+    expect(ownPartCents(1_199, { bps: 5_000 })).toBe(599)
+    expect(ownPartCents(1_299, { amountCents: 500 })).toBe(799)
+    expect(ownPartCents(300, { amountCents: 500 })).toBe(0)
   })
 })

@@ -4,9 +4,10 @@ import { CategoryPicker } from '#/components/categories'
 import { SheetScroll } from '#/components/sheets'
 import type { HalfSheetPage } from '#/components/sheets'
 import { withPayment } from './new-subscription'
-import type { NewSubscription } from './new-subscription'
+import type { NewSubscription, Rhythm } from './new-subscription'
 import type { NewSubscriptionPage } from './NewSubscriptionRows'
 import { PaymentPicker } from './PaymentPicker'
+import { RhythmList } from './RhythmList'
 import { SharePage } from './SharePage'
 import type { Choices } from './use-choices'
 
@@ -17,6 +18,10 @@ interface PageProps {
   categories: readonly CategoryDto[]
   today: string
   isMobile: boolean
+  /** A plan change is never paid upfront. */
+  changing: boolean
+  /** A rhythm picked: it says which page comes next. */
+  onRhythm: (rhythm: Rhythm) => void
   /** ‹ back to the form. */
   toForm: () => void
 }
@@ -80,6 +85,20 @@ export function pageOf(
   switch (page) {
     case null:
       return undefined
+    case 'rhythm':
+      return {
+        title: 'Rythme',
+        onBack,
+        content: (
+          <SheetScroll className="px-4 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <RhythmList
+              value={draft.rhythm}
+              onPick={props.onRhythm}
+              prepaid={!props.changing}
+            />
+          </SheetScroll>
+        ),
+      }
     case 'payment':
       return {
         title: 'Quel paiement ?',

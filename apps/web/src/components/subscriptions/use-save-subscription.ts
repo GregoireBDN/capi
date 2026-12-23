@@ -3,10 +3,9 @@ import { toast } from 'sonner'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { parseEurosToCents } from '#/components/amount'
 import { afterOwedChanged, setRecurringShare } from '#/components/owed'
-import type { PlanCadence } from './ChargesStrip'
 import { formatDayMonth } from './format'
 import { shareOf } from './new-subscription'
-import type { NewSubscription } from './new-subscription'
+import type { NewSubscription, PlanCadence } from './new-subscription'
 import {
   addErrorMessage,
   afterPrepaidChanged,

@@ -14,7 +14,7 @@ import { DEFAULT_TERM, planFigures } from './new-subscription'
 import type { Rhythm } from './new-subscription'
 import { PlanCard, PlanFigure } from './PlanCard'
 import { PrepaidTermControl } from './PrepaidTermControl'
-import { RhythmSwitch } from './RhythmSwitch'
+import { RhythmList } from './RhythmList'
 
 /** What the « Abonnement » screen chooses: one of the two, or neither. */
 export interface FollowChoice {
@@ -95,7 +95,7 @@ export function FollowScreen({
           }
           today={today}
         />
-        <RhythmSwitch value={rhythm} onChange={setRhythm} />
+        <RhythmList value={rhythm} onPick={setRhythm} />
         {prepaid && (
           <PrepaidTermControl
             value={termMonths}

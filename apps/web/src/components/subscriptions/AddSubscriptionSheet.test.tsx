@@ -136,10 +136,7 @@ describe('AddSubscriptionSheet', () => {
     await user.type(screen.getByLabelText('Sa part de chaque prélèvement'), '5')
     await user.click(button('Valider'))
     expect(text(button(/^Partager/).textContent)).toContain('Camille · 5,00 €')
-    // The bars come once the charges are not only the owner's.
-    expect(
-      screen.getByRole('figure', { name: 'Prochains prélèvements' }),
-    ).toBeInTheDocument()
+    expect(text(card().textContent)).toContain('Ma part 7,99 €')
 
     await user.click(save())
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
@@ -164,6 +161,7 @@ describe('AddSubscriptionSheet', () => {
 
   it('declares one paid upfront from its payment', async () => {
     const { user, onOpenChange } = setup()
+    await user.click(button(/^Rythme/))
     await user.click(screen.getByRole('radio', { name: 'Payé d’avance' }))
     await user.click(await screen.findByRole('button', { name: /^Hébergeur/ }))
     expect(screen.getByLabelText('Nom')).toHaveValue('Hébergeur Exemple')
@@ -185,6 +183,7 @@ describe('AddSubscriptionSheet', () => {
 
   it('goes back from the payments without one: nothing to save', async () => {
     const { user } = setup()
+    await user.click(button(/^Rythme/))
     await user.click(screen.getByRole('radio', { name: 'Payé d’avance' }))
     await user.click(button('Retour'))
     expect(button(/^Paiement/)).toHaveTextContent('Choisir')
@@ -201,7 +200,9 @@ describe('AddSubscriptionSheet', () => {
       }),
     )
     expect(screen.getByText('Changer d’offre')).toBeInTheDocument()
+    await user.click(button(/^Rythme/))
     expect(screen.queryByRole('radio', { name: 'Payé d’avance' })).toBeNull()
+    await user.click(button('Retour'))
     expect(screen.queryByRole('button', { name: /^Compte/ })).toBeNull()
     const price = screen.getByLabelText('Prix de chaque prélèvement')
     await user.clear(price)

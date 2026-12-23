@@ -8,6 +8,7 @@ import {
 } from '@capi/ui'
 import {
   CalendarIcon,
+  ClockIcon,
   GiftIcon,
   LandmarkIcon,
   ReceiptIcon,
@@ -23,12 +24,18 @@ import { formatCents } from '#/lib/money'
 import { addDays } from './format'
 import { shareWrong } from './new-subscription'
 import type { NewSubscription } from './new-subscription'
+import { RHYTHM_LABELS } from './RhythmList'
 
 /** A first charge may be up to a year back (a plan change) or ahead. */
 const DAYS_AROUND = 366
 
 /** The pages of « Nouvel abonnement », in its form's place. */
-export type NewSubscriptionPage = 'payment' | 'account' | 'category' | 'share'
+export type NewSubscriptionPage =
+  | 'rhythm'
+  | 'payment'
+  | 'account'
+  | 'category'
+  | 'share'
 
 /** Under 360px a value goes whole under its label, never cut. */
 const WHOLE_VALUE =
@@ -92,6 +99,26 @@ function shareText(
     : `${contact.name} · ${formatCents(parseEurosToCents(draft.shareAmount) ?? 0)}`
 }
 
+/** « Rythme », the first row: its choices are a page of the panel. */
+function RhythmRow({
+  draft,
+  onOpen,
+}: {
+  draft: NewSubscription
+  onOpen: (page: NewSubscriptionPage) => void
+}) {
+  return (
+    <SettingRow
+      className={WHOLE_VALUE}
+      icon={ClockIcon}
+      color="var(--chart-4)"
+      label="Rythme"
+      value={RHYTHM_LABELS[draft.rhythm]}
+      onClick={() => onOpen('rhythm')}
+    />
+  )
+}
+
 /** What is asked under the card of a charge that comes back (#914). */
 export function ChargeRows({
   id,
@@ -118,6 +145,7 @@ export function ChargeRows({
 }) {
   return (
     <div className={SETTING_GROUP_CLASS}>
+      <RhythmRow draft={draft} onOpen={onOpen} />
       <FieldLine
         icon={CalendarIcon}
         color="var(--chart-1)"
@@ -200,6 +228,7 @@ export function PaymentRowCard({
 }) {
   return (
     <div className={SETTING_GROUP_CLASS}>
+      <RhythmRow draft={draft} onOpen={onOpen} />
       <SettingRow
         className={WHOLE_VALUE}
         icon={ReceiptIcon}
