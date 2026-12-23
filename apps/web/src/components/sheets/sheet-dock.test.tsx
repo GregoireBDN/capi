@@ -8,7 +8,7 @@ const STEPS = [
   { key: 'details', label: 'Détails', icon: <span /> },
 ]
 
-function Editor({ side }: { side: 'screen' | 'center' }) {
+function Editor({ side }: { side: 'editor' | 'center' }) {
   return (
     <Sheet open>
       <SheetContent side={side} aria-describedby={undefined}>
@@ -28,7 +28,7 @@ function Editor({ side }: { side: 'screen' | 'center' }) {
 
 describe('bottom dock of a stepped editor (#1212, « A · Dock en bas »)', () => {
   it('puts the search and the steps under the thumb on a phone', async () => {
-    render(<Editor side="screen" />)
+    render(<Editor side="editor" />)
     const search = await screen.findByLabelText('Rechercher une catégorie')
     const dock = document.querySelector('[data-slot=sheet-step-nav]')
     expect(dock).toContainElement(search)

@@ -39,7 +39,7 @@ export interface AccountDetail {
  * the panels of an account read now and then, as rows at the end of its
  * page (its badge, the name, what it holds in a few words under it, ›; like
  * the wallet's keys, #294), each opening its own
- * screen: the whole screen on a phone, a centred window elsewhere (#385,
+ * screen: from the bottom on a phone, a centred window elsewhere (#385,
  * #394). The page itself keeps what is read every time. Absent items
  * (`false`, `null`) are left out; with none, nothing shows.
  */

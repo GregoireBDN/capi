@@ -110,12 +110,12 @@ export function ManualAmountStep(props: ManualAmountStepProps) {
   return (
     <div
       className={cn(
-        '@container flex flex-1 flex-col justify-center px-4 pt-2 pb-5 text-center group-data-[side=screen]/sheet:justify-start',
+        '@container flex flex-1 flex-col justify-center px-4 pt-2 pb-5 text-center group-data-[side=editor]/sheet:justify-start',
         // With the shortcuts, both rows clear « Toutes les catégories »
         // above the keyboard (#1231).
         props.shortcuts
-          ? 'group-data-[side=screen]/sheet:pt-0'
-          : 'group-data-[side=screen]/sheet:pt-8',
+          ? 'group-data-[side=editor]/sheet:pt-0'
+          : 'group-data-[side=editor]/sheet:pt-8',
       )}
     >
       {props.recap}

@@ -96,6 +96,7 @@ function OdometerField({
             setText(event.target.value.replace(/\D/g, '').slice(0, 7))
           }
           onBlur={commit}
+          data-saves-itself=""
           onKeyDown={(event) => {
             if (event.key === 'Enter') event.currentTarget.blur()
           }}

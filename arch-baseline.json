@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1881, "lines": 276856 },
+  "sources": { "files": 1899, "lines": 278428 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -319,7 +319,7 @@
       "apps/api/src/owed/owed.service.ts": 520,
       "apps/api/src/shared-budgets/shared-budgets.service.ts": 585,
       "apps/api/src/crypto/imports/crypto-imports.service.ts": 542,
-      "packages/ui/src/components/sheet.tsx": 421,
+      "packages/ui/src/components/sheet.tsx": 411,
       "apps/api/src/budgets/dto/budget.dto.ts": 457,
       "apps/api/src/recurring/dto/recurring.dto.ts": 449,
       "apps/api/src/categories/categorization-rules.service.ts": 546,
@@ -1967,5 +1967,5 @@
     }
   },
   "updatedOn": "2026-12-23",
-  "updatedAt": "9c56dfa"
+  "updatedAt": "6addd67"
 }

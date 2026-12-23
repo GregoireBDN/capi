@@ -4,11 +4,11 @@ Split into three files by #627, so a thread loads only the part it changes. The 
 
 The design system in short (tokens generated from `globals.css`, the look, the Do's and Don'ts) is [`DESIGN.md`](../../DESIGN.md) (#693); this file keeps the details and the owner's choices.
 
-| File                                           | What it holds                                                                                                                      |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| [`web-shell.md`](web-shell.md)                 | The authenticated layout, the header, the sidebar and navigation, page headers and actions, settings pages                         |
-| [`web-mobile-layout.md`](web-mobile-layout.md) | Month pages, amounts, dates, single choices, the category picker, one-hand use, full-screen panels, empty states, the mobile audit |
-| [`web-surfaces.md`](web-surfaces.md)           | The E look: utilities, fields, radii, buttons, chrome, cards and lists, fallbacks, contrast                                        |
+| File                                           | What it holds                                                                                                          |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| [`web-shell.md`](web-shell.md)                 | The authenticated layout, the header, the sidebar and navigation, page headers and actions, settings pages             |
+| [`web-mobile-layout.md`](web-mobile-layout.md) | Month pages, amounts, dates, single choices, the category picker, one-hand use, panels, empty states, the mobile audit |
+| [`web-surfaces.md`](web-surfaces.md)           | The E look: utilities, fields, radii, buttons, chrome, cards and lists, fallbacks, contrast                            |
 
 ## Authenticated layout and app shell
 

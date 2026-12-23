@@ -14,7 +14,7 @@ import {
 } from './panel-close'
 import { useScrolledUnder } from './sheet-scrolled'
 import {
-  isFullScreenPanel,
+  isEditorPanel,
   SheetStepNav,
   SheetStepRail,
   stepSummary,
@@ -73,9 +73,9 @@ function barRowClass({ back, stepped, grabbed }: BarShape) {
     back && !stepped ? 'pl-3' : 'pl-4',
     // Room between the title and a stepped editor's steps (#891).
     stepped && 'pb-4',
-    // A full-screen panel (#1212, « A · Alignée »): the buttons on the
-    // content's edges (22px), with more air above them.
-    'group-data-[side=screen]/sheet:pt-[16px] group-data-[side=screen]/sheet:pr-4 group-data-[side=screen]/sheet:pl-4',
+    // An editor (#1212, « A · Alignée »): the buttons on the content's
+    // edges (22px).
+    'group-data-[side=editor]/sheet:pr-4 group-data-[side=editor]/sheet:pl-4',
     // « B · Aérée » (#1165): the grabber, then 18px of air above the
     // title, the same side margins as the content.
     grabbed && 'pt-[33px] pr-4',
@@ -89,8 +89,8 @@ function showsClose({ back, stepped, grabbed }: BarShape) {
 
 /**
  * Sheet Bar
- * The top bar of a full-screen editor (`side="screen"`, #385, the owner's
- * « Ronds »): a round ✕ (or ‹ for a step back), the title in the middle,
+ * The top bar of an editor (`side="editor"`, #385, the owner's
+ * « Ronds »): a round ✕ on a computer (or ‹ for a step back), the title in the middle,
  * the main action as a round button (`SheetBarAction`), then the
  * description under it.
  */
@@ -111,14 +111,14 @@ function SheetBar({
   const stepped = steps !== undefined
   const [bar, setBar] = React.useState<HTMLDivElement | null>(null)
   // Where a stepped editor's ‹ and action go (the owner, 2026-12-12, #1041): a
-  // full-screen panel (phone) keeps the bottom pill, hidden while the
+  // phone's editor keeps the bottom pill, hidden while the
   // keyboard is open; a modal puts them around the steps, up here, so
   // nothing floats over its end (« Supprimer »).
-  const fullScreen = isFullScreenPanel(bar)
-  const inPill = stepped && fullScreen
-  // A full-screen panel's bar is flat (#1212): a fine line only once the
+  const editor = isEditorPanel(bar)
+  const inPill = stepped && editor
+  // An editor's bar is flat (#1212): a fine line only once the
   // content has scrolled under it.
-  const scrolled = useScrolledUnder(bar, fullScreen)
+  const scrolled = useScrolledUnder(bar, editor)
   // A bottom sheet: its grabber closes it, no ✕ here (#1165).
   const grabbed = React.useContext(SheetGrabbedContext)
   useRegisterPanelBar()
@@ -154,15 +154,11 @@ function SheetBar({
       data-scrolled={scrolled || undefined}
       className={cn(
         'relative z-10 shrink-0',
-        // On a full-screen editor the bar is flat (#1212, the owner's « B ·
-        // Fondu + trait »): the panel's own colour, no shadow; a fine line
-        // appears only while the content is scrolled under it.
-        'group-data-[side=screen]/sheet:bg-panel',
+        // On an editor the bar is flat (#1212, the owner's « B · Fondu +
+        // trait »): no shadow; a fine line appears only while the content
+        // is scrolled under it.
         'transition-shadow duration-150',
         'data-scrolled:shadow-[0_1px_0_color-mix(in_oklab,var(--foreground)_9%,transparent)]',
-        // Under the notch, the bar's colour reaches the top of the screen.
-        'group-data-[side=screen]/sheet:-mt-[env(safe-area-inset-top)]',
-        'group-data-[side=screen]/sheet:pt-[env(safe-area-inset-top)]',
         // Under a bottom sheet's grabber, the bar is where a finger takes it
         // down (#1165): no scrolling or selecting from here.
         grabbed && 'touch-none select-none',

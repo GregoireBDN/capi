@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 
-function Panel({ side, step }: { side: 'screen' | 'center'; step: number }) {
+function Panel({ side, step }: { side: 'editor' | 'center'; step: number }) {
   const [open, setOpen] = useState(true)
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -27,9 +27,9 @@ function scrollBody(top: number) {
   fireEvent.scroll(body)
 }
 
-describe('full-screen panel bar (#1212, « B · Fondu + trait »)', () => {
+describe('phone editor bar (#1212, « B · Fondu + trait »)', () => {
   it('draws its line only while the content is scrolled under it', () => {
-    render(<Panel side="screen" step={1} />)
+    render(<Panel side="editor" step={1} />)
     expect(bar()).not.toHaveAttribute('data-scrolled')
     scrollBody(120)
     expect(bar()).toHaveAttribute('data-scrolled')
@@ -38,10 +38,10 @@ describe('full-screen panel bar (#1212, « B · Fondu + trait »)', () => {
   })
 
   it('drops the line when the next step replaces the body', async () => {
-    const { rerender } = render(<Panel side="screen" step={1} />)
+    const { rerender } = render(<Panel side="editor" step={1} />)
     scrollBody(120)
     expect(bar()).toHaveAttribute('data-scrolled')
-    rerender(<Panel side="screen" step={2} />)
+    rerender(<Panel side="editor" step={2} />)
     await screen.findByText('Étape 2')
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(bar()).not.toHaveAttribute('data-scrolled')

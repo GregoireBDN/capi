@@ -108,7 +108,7 @@ export function nextPaidForMeStep(step: PaidForMeStep): PaidForMeStep {
  * label, then my part: « Moitié », « Parts égales » between n (me included,
  * rounded half to even) or « Montant », with « Je dois à Sam 30 € » live.
  * Only my part counts in my spending, in its category on its day; the bill
- * is kept beside it. The toast offers « Annuler ». The whole screen on a
+ * is kept beside it. The toast offers « Annuler ». From the bottom on a
  * phone, a centred modal elsewhere.
  */
 export function PaidForMeSheet({

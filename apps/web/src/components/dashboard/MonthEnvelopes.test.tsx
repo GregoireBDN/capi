@@ -1135,7 +1135,7 @@ describe('ManualTransactionSheet (editing)', () => {
     // ✕ asks first; « Continuer » keeps editing.
     await user.click(within(dialog).getByRole('button', { name: 'Fermer' }))
     const ask = await screen.findByRole('dialog', {
-      name: 'Abandonner les modifications ?',
+      name: /^Abandonner les modifications/,
     })
     await user.click(within(ask).getByRole('button', { name: 'Continuer' }))
     expect(onOpenChange).not.toHaveBeenCalled()
@@ -1145,7 +1145,7 @@ describe('ManualTransactionSheet (editing)', () => {
     await user.click(
       within(
         await screen.findByRole('dialog', {
-          name: 'Abandonner les modifications ?',
+          name: /^Abandonner les modifications/,
         }),
       ).getByRole('button', { name: 'Abandonner' }),
     )

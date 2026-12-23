@@ -343,7 +343,7 @@ function EditorContent(props: ContentProps) {
  * Edits a recurring item (#1253, the owner's « B · Carte couleur »): its
  * card in its section's colour (mark, name, amount), round keys for what
  * can be done with it, one card of settings, its history, and one
- * « Enregistrer ». The whole screen on a phone, a modal otherwise.
+ * « Enregistrer ». From the bottom on a phone, a modal otherwise.
  */
 export function RecurringEditor({ item, ...props }: RecurringEditorProps) {
   const isMobile = useIsMobile()

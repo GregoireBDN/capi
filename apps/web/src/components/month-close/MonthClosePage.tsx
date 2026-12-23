@@ -278,6 +278,7 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
                       placeholder="Ce qui a marqué le mois…"
                       onChange={(event) => setNotesDraft(event.target.value)}
                       onBlur={saveNotes}
+                      data-saves-itself=""
                     />
                   </SheetScroll>
                 </>

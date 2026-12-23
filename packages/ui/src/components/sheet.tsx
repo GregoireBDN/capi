@@ -8,6 +8,8 @@ import { cn } from '../lib/utils'
 import { usePageLock } from './page-lock'
 import { PanelBarContext, SheetGrabbedContext } from './panel-close'
 import { SheetCornerClose, SheetGrabber } from './sheet-grabber'
+import { EDITOR_PANEL } from './sheet-editor'
+import { UnsavedPanelContext, useUnsavedGuard } from './unsaved-guard'
 import {
   SheetBar,
   SheetBarAction,
@@ -24,18 +26,21 @@ import {
  * ========================================================================= */
 
 /**
- * `screen`: the whole screen on a phone (#385), for editors with typed
- * fields. The keyboard covers its end and never moves it; its actions are in
- * its top bar (`SheetBar`).
+ * `editor`: an editor with typed fields, on a phone (#1308): from the bottom,
+ * as tall as its content up to almost the whole screen, closed by its
+ * grabber. The keyboard covers its end and never moves a tall one.
  *
  * `center`: the same editor on a wider screen (#394), a modal in the middle
  * of the page rather than a panel beside it: its height follows its content
  * up to the window's, what is inside scrolls (a body marked
  * `data-sheet-scroll`, or the modal itself).
  */
-type SheetSide = 'top' | 'right' | 'bottom' | 'left' | 'screen' | 'center'
+type SheetSide = 'top' | 'right' | 'bottom' | 'left' | 'editor' | 'center'
 
-type SheetProps = React.ComponentProps<typeof SheetPrimitive.Root>
+type SheetProps = React.ComponentProps<typeof SheetPrimitive.Root> & {
+  /** Whether closing would lose something; by default, what was typed. */
+  unsaved?: boolean
+}
 type SheetTriggerProps = React.ComponentProps<typeof SheetPrimitive.Trigger>
 type SheetCloseProps = React.ComponentProps<typeof SheetPrimitive.Close>
 type SheetPortalProps = React.ComponentProps<typeof SheetPrimitive.Portal>
@@ -54,10 +59,23 @@ type SheetFooterProps = React.ComponentProps<'div'>
 /**
  * Sheet
  * Root component for sheet (drawer/slide-over) functionality
- * Built on Radix UI Dialog - provides modal drawer from screen edges
+ * Built on Radix UI Dialog - provides modal drawer from screen edges.
+ * Closing it with something typed and not saved asks first (#1308).
  */
-function Sheet({ ...props }: SheetProps) {
-  return <SheetPrimitive.Root data-slot="sheet" {...props} />
+function Sheet({ unsaved, onOpenChange, ...props }: SheetProps) {
+  const guard = useUnsavedGuard({ onOpenChange, unsaved })
+  // A sheet that opens and closes by itself (`SheetTrigger`) can't be held.
+  const held = props.open !== undefined
+  return (
+    <UnsavedPanelContext.Provider value={held ? guard.setPanel : null}>
+      <SheetPrimitive.Root
+        data-slot="sheet"
+        {...props}
+        onOpenChange={held ? guard.requestChange : onOpenChange}
+      />
+      {held && guard.question}
+    </UnsavedPanelContext.Provider>
+  )
 }
 
 /**
@@ -139,7 +157,7 @@ function SheetContent({
   className,
   children,
   side = 'right',
-  showCloseButton = side !== 'screen',
+  showCloseButton = true,
   ref,
   onInteractOutside,
   onOpenAutoFocus,
@@ -147,32 +165,29 @@ function SheetContent({
 }: SheetContentProps) {
   const [node, setNode] = React.useState<HTMLDivElement | null>(null)
   const [hasBar, setHasBar] = React.useState(false)
-  // A bottom sheet closes by its grabber, never a ✕ (#1165).
-  const grabbed = side === 'bottom' && showCloseButton
+  // A panel from the bottom closes by its grabber, never a ✕ (#1165, #1308).
+  const fromBottom = side === 'bottom' || side === 'editor'
+  const grabbed = fromBottom && showCloseButton
   useKeyboardInset(
     node,
-    side === 'bottom' ? 'sheet' : side === 'screen' ? 'screen' : null,
+    side === 'bottom' ? 'sheet' : side === 'editor' ? 'editor' : null,
   )
   // `node` is null while the sheet is closed (its content unmounted).
-  usePageLock(side === 'screen' && node !== null)
+  usePageLock(side === 'editor' && node !== null)
+  const guardPanel = React.useContext(UnsavedPanelContext)
   const setRefs = React.useCallback(
     (element: HTMLDivElement | null) => {
       setNode(element)
+      guardPanel?.(element)
       if (typeof ref === 'function') ref(element)
       else if (ref) ref.current = element
     },
-    [ref],
+    [ref, guardPanel],
   )
 
   return (
     <SheetPortal>
-      {/* A full-screen editor hides the page entirely, even while iOS
-          moves things around the keyboard. */}
-      <SheetOverlay
-        className={
-          side === 'screen' ? 'bg-panel backdrop-blur-none' : undefined
-        }
-      />
+      <SheetOverlay />
       <SheetPrimitive.Content
         ref={setRefs}
         data-slot="sheet-content"
@@ -188,9 +203,8 @@ function SheetContent({
 
             // Styling: a frosted panel (#509): translucent, blurred, sheen
             // on top, a large soft shadow, no line. Nothing inside it blurs
-            // again. The full-screen editor hides the page: opaque.
+            // again.
             'panel-surface text-popover-foreground',
-            'data-[side=screen]:bg-panel data-[side=screen]:backdrop-blur-none data-[side=screen]:shadow-none',
 
             // Typography
             'text-sm',
@@ -218,32 +232,8 @@ function SheetContent({
             // under the keyboard then (see keyboardAccessoryAllowance).
             'data-[side=bottom]:data-keyboard-open:pb-(--keyboard-accessory,84px)',
 
-            // Side: Screen (#385): the whole screen, the keyboard over its
-            // end; while it is open, the visible area above it (see
-            // useKeyboardInset).
-            // Sized by top and height, never `bottom`: it follows the keyboard
-            // smoothly, the dock riding up with it (#1228).
-            'data-[side=screen]:inset-x-0 data-[side=screen]:top-(--viewport-top,0px) data-[side=screen]:h-(--viewport-height,100%)',
-            'data-[side=screen]:data-keyboard-open:pb-0',
-            'data-[side=screen]:transition-[top,height,padding-bottom,opacity,transform] data-[side=screen]:duration-300 data-[side=screen]:ease-[cubic-bezier(0.32,0.72,0,1)]',
-            'data-[side=screen]:gap-0',
-            'data-[side=screen]:pt-[env(safe-area-inset-top)]',
-            'data-[side=screen]:pb-[env(safe-area-inset-bottom)]',
-            'data-[side=screen]:pl-[env(safe-area-inset-left)]',
-            'data-[side=screen]:pr-[env(safe-area-inset-right)]',
-            // From the tap on a field until the keyboard is up, the end of
-            // what scrolls (the sheet, or a body marked `data-sheet-scroll`)
-            // gets room for a field to be brought up, unseen; then room for
-            // the accessory bar floating over the visible area.
-            'data-[side=screen]:data-keyboard-expected:not-data-keyboard-open:data-sheet-scroll:pb-[60svh]',
-            'data-[side=screen]:data-keyboard-expected:not-data-keyboard-open:[&_[data-sheet-scroll]]:pb-[60svh]',
-            'data-[side=screen]:data-keyboard-open:data-sheet-scroll:pb-[calc(var(--keyboard-accessory,0px)+var(--dock-room-typing,var(--pill-room-typing,1rem)))]',
-            'data-[side=screen]:data-keyboard-open:[&_[data-sheet-scroll]]:pb-[calc(var(--keyboard-accessory,0px)+var(--dock-room-typing,var(--pill-room-typing,1rem)))]',
-
-            // A stepped editor's bottom pill (`SheetStepNav`, #891): what
-            // scrolls ends clear of it (and of a `SheetDock`, #1212).
-            'has-[[data-slot=sheet-step-nav]]:not-data-keyboard-open:[&_[data-sheet-scroll]]:pb-[calc(var(--dock-room,96px)+env(safe-area-inset-bottom))]',
-            'has-[[data-slot=sheet-step-nav]]:not-data-keyboard-open:data-sheet-scroll:pb-[calc(var(--dock-room,96px)+env(safe-area-inset-bottom))]',
+            // Side: Editor (#1308)
+            EDITOR_PANEL,
 
             // Side: Center (#394): a modal in the middle of the page, built
             // like a dialog (`DialogContent`), as tall as its content up to
@@ -298,7 +288,7 @@ function SheetContent({
             'data-[side=bottom]:data-open:slide-in-from-bottom-10',
             // Slid down by the finger: already off screen (#1165).
             'data-dragged-out:animate-none',
-            'data-[side=screen]:data-open:slide-in-from-bottom-10',
+            'data-[side=editor]:data-open:slide-in-from-bottom-10',
             'data-[side=center]:data-open:zoom-in-95',
             'data-[side=left]:data-open:slide-in-from-left-10',
             'data-[side=right]:data-open:slide-in-from-right-10',
@@ -308,7 +298,7 @@ function SheetContent({
             'data-closed:animate-out',
             'data-closed:fade-out-0',
             'data-[side=bottom]:data-closed:slide-out-to-bottom-10',
-            'data-[side=screen]:data-closed:slide-out-to-bottom-10',
+            'data-[side=editor]:data-closed:slide-out-to-bottom-10',
             'data-[side=center]:data-closed:zoom-out-95',
             'data-[side=left]:data-closed:slide-out-to-left-10',
             'data-[side=right]:data-closed:slide-out-to-right-10',
@@ -319,9 +309,9 @@ function SheetContent({
         {...props}
         onOpenAutoFocus={(event) => {
           onOpenAutoFocus?.(event)
-          // A full-screen editor opens without the keyboard: the panel
+          // An editor opens without the keyboard: the panel
           // itself takes the focus, not its first field (#385).
-          if (side === 'screen' && !event.defaultPrevented) {
+          if (side === 'editor' && !event.defaultPrevented) {
             event.preventDefault()
             node?.focus({ preventScroll: true })
           }

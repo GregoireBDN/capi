@@ -80,11 +80,11 @@ export function DashboardEditor({
       onOpenChange={(next) => {
         if (next || mayClose.current()) onOpenChange(next)
       }}
+      unsaved={false} // It asks by itself: its choices are taps.
     >
       <SheetContent
         side={editorSide(isMobile)}
-        className="flex flex-col gap-0 overflow-hidden data-[side=center]:h-[min(44rem,calc(100svh-2rem))]"
-        showCloseButton={false}
+        className="flex flex-col gap-0 overflow-hidden data-[side=editor]:h-(--panel-most) data-[side=center]:h-[min(44rem,calc(100svh-2rem))]"
       >
         {open && (
           <Editor
@@ -284,7 +284,7 @@ function Editor({
           setConfirming(false)
           onClose()
         }}
-        title="Abandonner les modifications ?"
+        title={'Abandonner les modifications\u00a0?'}
         confirmLabel="Abandonner"
         cancelLabel="Continuer"
         variant="danger"

@@ -1,7 +1,7 @@
 import * as React from 'react'
 
 /**
- * While a full-screen editor is open, the page behind it cannot scroll, not
+ * While a phone's editor is open, the page behind it cannot scroll, not
  * even when iOS scrolls the document to reveal a focused field (the classic
  * `position: fixed` body lock; `overflow: hidden` alone does not stop iOS):
  * only the visual viewport can still pan, and the editor follows it.

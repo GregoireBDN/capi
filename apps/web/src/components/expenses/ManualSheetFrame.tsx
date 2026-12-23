@@ -13,8 +13,8 @@ type ConfirmProps = {
 }
 
 /**
- * The frame of `ManualTransactionSheet`: a page of its own on phones
- * (#385), a dialog elsewhere, with its dialogs (« Abandonner les
+ * The frame of `ManualTransactionSheet`: a panel from the bottom on
+ * phones (#1308), a dialog elsewhere, with its dialogs (« Abandonner les
  * modifications ? », « Supprimer cette opération ? ») and the receipt
  * viewer (#889).
  */
@@ -53,6 +53,8 @@ export function ManualSheetFrame({
         // envelope's « + »): the keyboard comes up at once.
         focus={focusStep}
         focusOnPhone
+        // An edit asks by itself, about every change and not only the typed.
+        unsaved={discard ? false : undefined}
         size="h-[min(34rem,calc(100svh-2rem))] sm:max-w-md"
         handlers={{
           onKeyDown,
@@ -68,7 +70,7 @@ export function ManualSheetFrame({
         <ConfirmDialog
           open={discard.open}
           onOpenChange={discard.onOpenChange}
-          title="Abandonner les modifications ?"
+          title={'Abandonner les modifications\u00a0?'}
           description="Ce que vous avez changé n’est pas enregistré : l’opération reste comme avant."
           confirmLabel="Abandonner"
           cancelLabel="Continuer"

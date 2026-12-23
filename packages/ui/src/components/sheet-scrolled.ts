@@ -1,7 +1,7 @@
 import * as React from 'react'
 
 /**
- * Whether the content of the full-screen panel holding `bar` has scrolled
+ * Whether the content of the editor holding `bar` has scrolled
  * under it (#1212, the owner's « B · Fondu + trait »): the bar has the
  * panel's own colour and draws its fine line only then.
  *

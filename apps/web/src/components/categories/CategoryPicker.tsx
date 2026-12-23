@@ -274,7 +274,7 @@ type PickerSheetProps = Omit<CategoryPickerProps, 'autoFocusSearch'> & {
 }
 
 /**
- * The picker in its own panel (a field's), the whole screen on a phone, a
+ * The picker in its own panel (a field's), from the bottom on a phone, a
  * centred modal elsewhere: a tap picks and closes it.
  */
 export function CategoryPickerSheet({
