@@ -1,31 +1,23 @@
 import { Button } from '@capi/ui'
 import { SparklesIcon, XIcon } from 'lucide-react'
-import type { CategoryDto, TransactionDto } from '#/api/types.gen'
+import { useState } from 'react'
 import { CategoryBadge } from './CategoryBadge'
 import { displayLabel } from '#/components/shared'
-
-/** The correction a rule can be created from. */
-export interface RuleOffer {
-  transaction: TransactionDto
-  category: CategoryDto
-}
+import { CorrectionRule } from './rule-slot'
+import type { RuleOffer } from './rule-slot'
 
 interface RuleOfferBannerProps {
   offer: RuleOffer
-  /** Opens `RuleFromCorrectionDialog`. */
-  onCreateRule: () => void
+  /** Ignored, or its rule created: the banner goes. */
   onDismiss: () => void
 }
 
 /**
  * Sticky banner shown after a category correction, offering to turn it into a
- * rule for similar transactions.
+ * rule for similar transactions: opens the rule panel, filled in (#1264).
  */
-export function RuleOfferBanner({
-  offer,
-  onCreateRule,
-  onDismiss,
-}: RuleOfferBannerProps) {
+export function RuleOfferBanner({ offer, onDismiss }: RuleOfferBannerProps) {
+  const [creating, setCreating] = useState(false)
   return (
     <div
       role="region"
@@ -43,7 +35,7 @@ export function RuleOfferBanner({
           size="sm"
           iconStart={<SparklesIcon />}
           className="h-auto min-h-8 flex-1 py-1.5 whitespace-normal lg:flex-none"
-          onClick={onCreateRule}
+          onClick={() => setCreating(true)}
         >
           Créer une règle pour les opérations similaires
         </Button>
@@ -58,6 +50,12 @@ export function RuleOfferBanner({
           <XIcon />
         </Button>
       </div>
+      <CorrectionRule
+        open={creating}
+        onOpenChange={setCreating}
+        offer={offer}
+        onDone={onDismiss}
+      />
     </div>
   )
 }

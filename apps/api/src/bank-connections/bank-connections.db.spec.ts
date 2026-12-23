@@ -291,7 +291,11 @@ describe.skipIf(!process.env.DATABASE_URL)('Bank connections (#1312)', () => {
 
         await f.feeds.set(second.id, second.accounts[0].id, f.accountId)
 
-        const { connections } = await f.service.list(f.userId, NOW)
+        const list = await f.service.list(f.userId, NOW)
+        // Both were made in the test's one transaction, at the same instant.
+        const connections = [first.id, second.id].map(
+          (id) => list.connections.find((c) => c.id === id)!,
+        )
         expect(connections.map((c) => [c.provider, c.state])).toEqual([
           ['free_one', 'active'],
           ['paid_one', 'active'],
