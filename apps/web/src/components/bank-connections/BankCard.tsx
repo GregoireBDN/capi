@@ -48,7 +48,7 @@ export function BankCard({
         {left && <ConsentRing left={left} />}
         <ChevronRightIcon
           aria-hidden
-          className="text-muted-foreground size-4 shrink-0"
+          className="text-muted-foreground size-4 shrink-0 max-[359px]:hidden"
         />
       </button>
       <BankKey
@@ -72,7 +72,7 @@ function LastRead({
   const until = readUntil(connection)
   if (connection.state === 'ended') {
     return (
-      <span className="text-warning-foreground dark:text-warning flex items-center gap-1 text-xs whitespace-nowrap [&_svg]:size-3.5">
+      <span className="text-warning-foreground dark:text-warning flex items-center gap-1 text-xs whitespace-nowrap [&_svg]:size-3.5 [&_svg]:shrink-0">
         <TriangleAlertIcon aria-hidden />
         Accord terminé
       </span>
@@ -80,7 +80,7 @@ function LastRead({
   }
   if (!until) return null
   return (
-    <span className="text-muted-foreground flex items-center gap-1 text-xs whitespace-nowrap [&_svg]:size-3.5">
+    <span className="text-muted-foreground flex items-center gap-1 text-xs whitespace-nowrap [&_svg]:size-3.5 [&_svg]:shrink-0">
       <CheckIcon
         aria-label="À jour jusqu’au"
         className="text-success-foreground dark:text-success"
