@@ -2,11 +2,9 @@ import { SharedBudgetsCardIfOn } from '#/components/shared-budget'
 import {
   Button,
   ConfirmDialog,
-  Label,
   Sheet,
   SheetContent,
   Skeleton,
-  Textarea,
   useIsMobile,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -14,10 +12,9 @@ import {
   LockIcon,
   LockOpenIcon,
   NotebookPenIcon,
-  PencilLineIcon,
   TriangleAlertIcon,
 } from 'lucide-react'
-import { useEffect, useId, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import type {
   AcknowledgeableStep,
@@ -38,6 +35,8 @@ import { MonthBudget, TopCategories } from './MonthAnswer'
 import { SavingsGap } from './SavingsGap'
 import { useFixesLeft, MonthFixes } from './MonthFixes'
 import { Changes, MonthReport } from './MonthReport'
+import { MonthNote } from './MonthNote'
+import { dropDraft, monthWrites, noteToClose } from './month-note'
 import {
   closeMonth,
   integrityQuery,
@@ -62,16 +61,13 @@ function PageSkeleton() {
   )
 }
 
-const cleanNotes = (notes: string) =>
-  notes.trim() === '' ? null : notes.trim()
-
 /** « 2026-10 » → « octobre ». */
 const monthName = (month: string) =>
   formatMonth(month)
     .toLowerCase()
     .replace(/\s\d{4}$/, '')
 
-type PageSheet = 'notes' | 'report' | 'changes' | null
+type PageSheet = 'report' | 'changes' | null
 
 /**
  * « Bilan du mois » (#541, the owner's « La réponse d'abord »): the month's
@@ -85,14 +81,9 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
   const review = useQuery(monthCloseQuery(month))
   // A step of its own (#427), left to fix once its checks found something.
   const integrity = useQuery(integrityQuery(month))
-  const [notesDraft, setNotesDraft] = useState('')
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [sheet, setSheet] = useState<PageSheet>(null)
   const isMobile = useIsMobile()
-  const notesId = useId()
-  const savedNotes = review.data?.notes ?? null
-  // Follow the saved notes (another month, a close or a reopen).
-  useEffect(() => setNotesDraft(savedNotes ?? ''), [month, savedNotes])
 
   const store = (data: MonthCloseDto) => {
     queryClient.setQueryData(monthCloseKeys.month(data.month), data)
@@ -105,8 +96,10 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
     onError: (error) => toast.error(monthCloseErrorMessage(error)),
   })
   const close = useMutation({
-    mutationFn: () => closeMonth(month, cleanNotes(notesDraft)),
+    ...monthWrites(month),
+    mutationFn: () => closeMonth(month, noteToClose(queryClient, month)),
     onSuccess: (data) => {
+      dropDraft(queryClient, data.month)
       store(data)
       setConfirmOpen(false)
       toast.success('Mois clôturé.')
@@ -127,11 +120,6 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
     if (!data) return
     const others = data.acknowledged.filter((s) => s !== step)
     update.mutate({ acknowledged: seen ? [...others, step] : others })
-  }
-  const saveNotes = () => {
-    if (!data || data.status === 'closed') return
-    const notes = cleanNotes(notesDraft)
-    if (notes !== data.notes) update.mutate({ notes })
   }
 
   const integrityState = {
@@ -213,20 +201,12 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
           />
           <MoneyFlowLink month={month} />
           <SharedBudgetsCardIfOn month={month} />
+          <MonthNote review={data} onSaved={store} />
 
           <div
             data-sticky-bottom-bar
             className="glass-panel short-screen:py-2 rounded-card sticky bottom-[calc(1rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))] z-10 flex items-center gap-2 p-2"
           >
-            <Button
-              variant="secondary"
-              iconOnly
-              className="size-12 shrink-0 rounded-full"
-              aria-label={data.notes ? 'Note du mois, écrite' : 'Note du mois'}
-              onClick={() => setSheet('notes')}
-            >
-              <PencilLineIcon />
-            </Button>
             {data.status === 'closed' ? (
               <Button
                 variant="secondary"
@@ -262,26 +242,6 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
             onOpenChange={(open) => !open && setSheet(null)}
           >
             <SheetContent side={editorSide(isMobile)} className="gap-0">
-              {sheet === 'notes' && (
-                <>
-                  <EditorHeader title="Note du mois" />
-                  <SheetScroll className="space-y-1.5 px-4 pt-2 pb-6">
-                    <Label htmlFor={notesId} className="sr-only">
-                      Note du mois
-                    </Label>
-                    <Textarea
-                      id={notesId}
-                      value={notesDraft}
-                      maxLength={4000}
-                      rows={6}
-                      disabled={data.status === 'closed'}
-                      placeholder="Ce qui a marqué le mois…"
-                      onChange={(event) => setNotesDraft(event.target.value)}
-                      onBlur={saveNotes}
-                    />
-                  </SheetScroll>
-                </>
-              )}
               {sheet === 'report' && (
                 <>
                   <EditorHeader title="Rapport du mois" />
