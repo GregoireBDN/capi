@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common'
+import { Inject, Injectable, NotFoundException } from '@nestjs/common'
 import { eq } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
 import { usersTable } from '#/database/schema'
@@ -32,6 +32,14 @@ export class BankProviders {
     return this.providers
       .filter(({ onlyFor }) => !onlyFor || onlyFor.toLowerCase() === email)
       .map(({ connector }) => connector)
+  }
+
+  /** The connector `userId` may use by its id, else a 404. */
+  async openFor(userId: string, provider: string): Promise<BankConnector> {
+    const open = await this.openTo(userId)
+    const connector = open.find((c) => c.provider === provider)
+    if (!connector) throw new NotFoundException('No such bank provider')
+    return connector
   }
 
   /** A connector by its id, to end what it opened; undefined once removed. */

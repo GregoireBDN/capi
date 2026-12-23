@@ -1,460 +1,245 @@
-import { useRegisterPageAction } from '#/components/app-shell'
+import { Button } from '@capi/ui'
 import {
-  Button,
-  ChoiceTiles,
-  ConfirmDialog,
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-  FieldTitle,
-  Input,
-  NativeSelect,
-  Sheet,
-  SheetBar,
-  SheetBarAction,
-  SheetContent,
-  useIsMobile,
-} from '@capi/ui'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
-import { PlusIcon } from 'lucide-react'
+  ArchiveIcon,
+  ArchiveRestoreIcon,
+  PlusIcon,
+  Trash2Icon,
+} from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import type { ReactNode } from 'react'
-import { toast } from 'sonner'
-import { parseAmountToCents } from '@capi/shared/amounts'
-import { useSignedText } from '#/components/amount'
 import type { AccountDto, AccountType } from '#/api/types.gen'
-import {
-  CryptoSourceFields,
-  EMPTY_CRYPTO_SOURCE,
-  walletKeyErrorMessage,
-} from '#/components/crypto'
-import {
-  editorSide,
-  FORM_SHEET_SCREEN,
-  FORM_SHEET_FORM,
-  FORM_SHEET_SIDE,
-  FormSheetBody,
-} from '#/components/sheets'
-import { ROUTES } from '#/lib/routes'
-import {
-  accountLinkSearch,
-  accountErrorMessage,
-  afterAccountsChanged,
-  accountKeys,
-  afterSnapshotsChanged,
-  createAccount,
-  saveSnapshot,
-  updateAccount,
-} from '#/components/account-core'
 import type { AccountOrigin } from '#/components/account-core'
-import { previousDay } from '@capi/shared/days'
+import { useRegisterPageAction } from '#/components/app-shell'
+import { CryptoSourceFields } from '#/components/crypto'
 import { currentDay } from '@capi/shared/calendar'
-import { DeleteAccountScreen } from './DeleteAccountScreen'
+import { HalfFormSheet } from '#/components/sheets'
+import type { HalfSheetPage } from '#/components/sheets'
+import { ArchiveAccountPage, AccountTypePage } from './account-editor-pages'
 import {
-  FOLLOW_OPTIONS,
-  NAME_MAX,
-  optionOf,
+  initialValues,
   picksCryptoProvider,
-  createBody,
-  institutionPlaceholder,
-  isGiftCardType,
-  startsWithBalance,
-  startsWithValue,
   suggestedName,
-  takesFollow,
-  updateBody,
   validate,
 } from './account-form'
 import type { FormErrors, FormValues } from './account-form'
-import {
-  AccountTypeOptions,
-  CryptoSourceInfo,
-  EndSection,
-  StartingValueFields,
-} from './AccountEditorParts'
-import { GiftCardFields } from './GiftCardFields'
+import { AccountFormRows } from './AccountFormRows'
+import { AccountIdentityCard } from './AccountIdentityCard'
+import { DeleteAccountScreen } from './DeleteAccountScreen'
+import { useAccountActions, useCreateAccount } from './use-account-actions'
 
 interface AccountEditorProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   /** Rename or archive this account, or create one when undefined. */
   account?: AccountDto
-  /** Preselected type when creating. */
+  /** The type when creating: the list of types is skipped. */
   defaultType?: AccountType
   /** The page it is opened on: the new account page's way back (#324). */
   from?: AccountOrigin
 }
 
+/** What takes the form's place in the panel; null, the form itself. */
+type EditorPage = 'type' | 'archive' | 'delete' | null
+
+/** The form's values, new on every opening, and what is wrong with them. */
+function useAccountForm({
+  open,
+  account,
+  defaultType,
+}: {
+  open: boolean
+  account: AccountDto | undefined
+  defaultType: AccountType
+}) {
+  const today = currentDay()
+  const [values, setValues] = useState<FormValues>(() =>
+    initialValues(account, defaultType, today),
+  )
+  const [nameTouched, setNameTouched] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
+  const [keyError, setKeyError] = useState<string>()
+
+  useEffect(() => {
+    if (!open) return
+    setValues(initialValues(account, defaultType, currentDay()))
+    setNameTouched(false)
+    setSubmitted(false)
+    setKeyError(undefined)
+  }, [open, account, defaultType])
+
+  const errors = validate(values, today, account === undefined)
+  const shown: FormErrors = submitted
+    ? { ...errors, ...(keyError && { walletKeysError: keyError }) }
+    : {}
+
+  return {
+    today,
+    values,
+    shown,
+    setKeyError,
+    set: (patch: Partial<FormValues>) =>
+      setValues((current) => ({ ...current, ...patch })),
+    rename: (name: string) => {
+      setNameTouched(true)
+      setValues((current) => ({ ...current, name }))
+    },
+    /** Changes what the name is proposed from, and the name if not typed. */
+    choose: (patch: Partial<FormValues>) => {
+      if ('walletKeys' in patch || 'cryptoKind' in patch) setKeyError(undefined)
+      setValues((current) => {
+        const next = { ...current, ...patch }
+        return nameTouched ? next : { ...next, name: suggestedName(next) }
+      })
+    },
+    /** Shows what is wrong; true when nothing is. */
+    check: () => {
+      setSubmitted(true)
+      return Object.keys(errors).length === 0
+    },
+  }
+}
+
 /**
- * Creates an account of any type, or renames / archives / deletes one. A bottom sheet
- * on phones, a side sheet otherwise. A new PEA, life insurance or employee
- * savings account can take its current value right away; a new account then
- * opens its page (crypto: to add the first holdings).
+ * The one form of an account, new or edited (#1276): a half panel with the
+ * account's coloured card (its name, its bank, its balance), then a white card
+ * of rows. A new account starts from the list of types, ‹ goes back to it;
+ * « Archiver » and « Supprimer » are pages of the same panel too. A new PEA,
+ * life insurance or employee savings account can take its current value right
+ * away; a new account then opens its page (crypto: to add the first holdings).
  */
 export function AccountEditor({
   open,
   onOpenChange,
   account,
-  defaultType = 'checking',
+  defaultType,
   from = 'accounts',
 }: AccountEditorProps) {
-  const isMobile = useIsMobile()
-  const queryClient = useQueryClient()
-  const navigate = useNavigate()
   const id = useId()
   const creating = account === undefined
-  const today = currentDay()
-
-  const [values, setValues] = useState<FormValues>({
-    type: defaultType,
-    follow: 'imports',
-    name: '',
-    institution: '',
-    ...EMPTY_CRYPTO_SOURCE,
-    value: '',
-    date: today,
-    contributions: '',
-    expiresOn: '',
+  const firstPage = creating && !defaultType ? 'type' : null
+  const [page, setPage] = useState<EditorPage>(firstPage)
+  // Before the panel is drawn, or it would open at the last page's height.
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) setPage(firstPage)
+  }
+  const form = useAccountForm({
+    open,
+    account,
+    defaultType: defaultType ?? 'checking',
   })
-  const [nameTouched, setNameTouched] = useState(false)
-  const [submitted, setSubmitted] = useState(false)
-  /** The API refused the public key (checksum, already tracked…). */
-  const [keyError, setKeyError] = useState<string>()
-  const [confirmArchive, setConfirmArchive] = useState(false)
-  const [screen, setScreen] = useState<'edit' | 'delete'>('edit')
+  const { values, shown, today, set } = form
 
-  // Fresh form on every opening.
-  useEffect(() => {
-    if (!open) return
-    setValues({
-      type: account?.type ?? defaultType,
-      follow: account?.balanceOnly ? 'balance' : 'imports',
-      name: account?.name ?? optionOf(defaultType).defaultName,
-      institution: account?.institution ?? '',
-      ...EMPTY_CRYPTO_SOURCE,
-      value: '',
-      date: currentDay(),
-      contributions: '',
-      expiresOn: account?.expiresOn ?? '',
-    })
-    setNameTouched(false)
-    setSubmitted(false)
-    setKeyError(undefined)
-    setScreen('edit')
-  }, [open, account, defaultType])
+  const close = () => onOpenChange(false)
+  const create = useCreateAccount({
+    from,
+    onClose: close,
+    onKeyError: form.setKeyError,
+  })
+  const { save, archive, afterDelete } = useAccountActions(account, close)
 
-  const set = (patch: Partial<FormValues>) =>
-    setValues((current) => ({ ...current, ...patch }))
-  const contributionsField = useSignedText(values.contributions, (text) =>
-    set({ contributions: text }),
-  )
-  const balanceField = useSignedText(values.value, (text) =>
-    set({ value: text }),
-  )
-  const followsBalance = takesFollow(values.type) && values.follow === 'balance'
-
-  /** Changes what the name is proposed from, and the name if not typed. */
-  const choose = (patch: Partial<FormValues>) => {
-    if ('walletKeys' in patch || 'cryptoKind' in patch) setKeyError(undefined)
-    setValues((current) => {
-      const next = { ...current, ...patch }
-      return nameTouched ? next : { ...next, name: suggestedName(next) }
-    })
+  function submit() {
+    if (!form.check()) return
+    if (creating) create.mutate(values)
+    else save.mutate(values)
   }
 
-  const errors = validate(values, today, creating)
-  const valid = Object.keys(errors).length === 0
-  const shown: FormErrors = submitted
-    ? { ...errors, ...(keyError && { walletKeysError: keyError }) }
-    : {}
-
-  const create = useMutation({
-    mutationFn: async () => {
-      const created = await createAccount(createBody(values, followsBalance))
-      let valueSaved = true
-      if (startsWithValue(values.type) && values.value.trim() !== '') {
-        try {
-          await saveSnapshot(created.id, values.date, {
-            valueCents: parseAmountToCents(values.value)!,
-            contributionsCents:
-              values.contributions.trim() === ''
-                ? null
-                : parseAmountToCents(values.contributions),
-            note: null,
-          })
-        } catch {
-          valueSaved = false
-        }
-      }
-      if (startsWithBalance(values.type) && values.value.trim() !== '') {
-        try {
-          await saveSnapshot(created.id, previousDay(today), {
-            valueCents: parseAmountToCents(values.value)!,
-            contributionsCents: null,
-            note: null,
-          })
-        } catch {
-          valueSaved = false
-        }
-      }
-      return { created, valueSaved }
-    },
-    onSuccess: async ({ created, valueSaved }) => {
-      if (valueSaved) toast.success(`Compte « ${created.name} » créé`)
-      else
-        toast.warning(
-          startsWithBalance(created.type)
-            ? `Compte « ${created.name} » créé, mais son solde n’a pas pu être enregistré. Ajoutez-le depuis sa page.`
-            : `Compte « ${created.name} » créé, mais sa valeur n’a pas pu être enregistrée. Ajoutez-la depuis sa page.`,
-        )
-      onOpenChange(false)
-      await Promise.all([
-        afterAccountsChanged(queryClient),
-        afterSnapshotsChanged(queryClient),
-      ])
-      await navigate({
-        to: ROUTES.account,
-        params: { accountId: created.id },
-        search: accountLinkSearch(from),
-      })
-    },
-    onError: (error) => {
-      const message = walletKeyErrorMessage(error)
-      if (message) setKeyError(message)
-      toast.error(message ?? accountErrorMessage(error))
-    },
-  })
-
-  const rename = useMutation({
-    mutationFn: () =>
-      updateAccount(account!.id, updateBody(account!, values, followsBalance)),
-    onSuccess: async (saved) => {
-      toast.success(`Compte « ${saved.name} » enregistré`)
-      onOpenChange(false)
-      await afterAccountsChanged(queryClient)
-    },
-    onError: (error) => toast.error(accountErrorMessage(error)),
-  })
-
-  const archive = useMutation({
-    mutationFn: (archived: boolean) => updateAccount(account!.id, { archived }),
-    onSuccess: async (saved) => {
-      toast.success(
-        saved.archivedAt
-          ? `Compte « ${saved.name} » archivé`
-          : `Compte « ${saved.name} » réactivé`,
-      )
-      setConfirmArchive(false)
-      onOpenChange(false)
-      await afterAccountsChanged(queryClient)
-    },
-    onError: (error) => toast.error(accountErrorMessage(error)),
-  })
-
-  /** Leaves the deleted account's page, then refreshes everything it fed. */
-  async function afterDelete(deleted: AccountDto) {
-    onOpenChange(false)
-    await navigate({ to: ROUTES.accounts })
-    queryClient.removeQueries({ queryKey: accountKeys.detail(deleted.id) })
-    // Its transactions counted in every page (spending, budgets, coverage…).
-    await queryClient.invalidateQueries()
-  }
-
-  function submit(event: React.FormEvent) {
-    event.preventDefault()
-    setSubmitted(true)
-    if (!valid) return
-    if (creating) create.mutate()
-    else rename.mutate()
-  }
-
-  const option = optionOf(values.type)
-  const archived = account?.archivedAt != null
-  const deleting = !creating && screen === 'delete'
-  const title = creating
-    ? 'Nouveau compte'
-    : deleting
-      ? `Supprimer « ${account.name} » ?`
-      : 'Modifier le compte'
-  const description = creating
-    ? 'Compte bancaire, livret, titres-restaurant, carte cadeau, placement ou crypto.'
-    : deleting
-      ? 'Le compte et toutes ses données.'
-      : account.type === 'crypto'
-        ? 'Nom affiché dans l’application.'
-        : 'Nom et établissement affichés dans l’application.'
-
-  return (
-    <>
-      <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent
-          side={editorSide(isMobile)}
-          className={isMobile ? FORM_SHEET_SCREEN : FORM_SHEET_SIDE}
-        >
-          <SheetBar
-            title={title}
-            description={description}
-            onBack={deleting ? () => setScreen('edit') : undefined}
-            action={
-              deleting ? undefined : (
-                <SheetBarAction
-                  type="submit"
-                  form={`${id}-form`}
-                  label={creating ? 'Créer le compte' : 'Enregistrer'}
-                  loading={creating ? create.isPending : rename.isPending}
-                />
-              )
-            }
+  function shownPage(): HalfSheetPage | undefined {
+    const onBack = () => setPage(null)
+    if (page === 'type')
+      return {
+        title: 'Quel compte ?',
+        content: (
+          <AccountTypePage
+            onPick={(type) => {
+              form.choose({ type })
+              setPage(null)
+            }}
           />
-          {!creating && screen === 'delete' ? (
-            <DeleteAccountScreen
-              account={account}
-              onBack={() => setScreen('edit')}
-              onDeleted={() => afterDelete(account)}
-            />
-          ) : (
-            <form
-              id={`${id}-form`}
-              noValidate
-              onSubmit={submit}
-              className={FORM_SHEET_FORM}
-            >
-              <FormSheetBody>
-                {creating && (
-                  <Field>
-                    <FieldLabel htmlFor={`${id}-type`}>Type</FieldLabel>
-                    <NativeSelect
-                      id={`${id}-type`}
-                      className="w-full"
-                      value={values.type}
-                      onChange={(event) =>
-                        choose({ type: event.target.value as AccountType })
-                      }
-                    >
-                      <AccountTypeOptions />
-                    </NativeSelect>
-                    <FieldDescription>{option.hint}</FieldDescription>
-                  </Field>
-                )}
-                {picksCryptoProvider(values, creating) && (
-                  <CryptoSourceFields
-                    id={id}
-                    values={values}
-                    errors={shown}
-                    onChange={choose}
-                    withSource
-                  />
-                )}
-                <Field data-invalid={shown.name !== undefined}>
-                  <FieldLabel htmlFor={`${id}-name`}>Nom</FieldLabel>
-                  <Input
-                    id={`${id}-name`}
-                    autoComplete="off"
-                    maxLength={NAME_MAX}
-                    value={values.name}
-                    aria-invalid={shown.name !== undefined}
-                    onChange={(event) => {
-                      setNameTouched(true)
-                      set({ name: event.target.value })
-                    }}
-                  />
-                  {shown.name ? (
-                    <FieldError>{shown.name}</FieldError>
-                  ) : (
-                    picksCryptoProvider(values, creating) && (
-                      <FieldDescription>Ex. « Ledger perso ».</FieldDescription>
-                    )
-                  )}
-                </Field>
-                {values.type === 'crypto' ? (
-                  // Set when the account is created (source, exchange or wallet);
-                  // another one is another account.
-                  !creating && <CryptoSourceInfo account={account} />
-                ) : (
-                  <Field data-invalid={shown.institution !== undefined}>
-                    <FieldLabel htmlFor={`${id}-institution`}>
-                      Établissement
-                    </FieldLabel>
-                    <Input
-                      id={`${id}-institution`}
-                      autoComplete="off"
-                      maxLength={NAME_MAX}
-                      placeholder={institutionPlaceholder(values.type)}
-                      value={values.institution}
-                      aria-invalid={shown.institution !== undefined}
-                      onChange={(event) =>
-                        set({ institution: event.target.value })
-                      }
-                    />
-                    {shown.institution && (
-                      <FieldError>{shown.institution}</FieldError>
-                    )}
-                  </Field>
-                )}
-                {takesFollow(values.type) && (
-                  <Field>
-                    <FieldTitle id={`${id}-follow`}>Suivi</FieldTitle>
-                    <ChoiceTiles
-                      aria-labelledby={`${id}-follow`}
-                      options={FOLLOW_OPTIONS}
-                      value={values.follow}
-                      onValueChange={(follow) => set({ follow })}
-                    />
-                  </Field>
-                )}
-                {isGiftCardType(values.type) && (
-                  <GiftCardFields
-                    id={id}
-                    values={values}
-                    shown={shown}
-                    set={set}
-                    today={today}
-                    creating={creating}
-                  />
-                )}
-                {creating && (
-                  <StartingValueFields
-                    id={id}
-                    values={values}
-                    shown={shown}
-                    set={set}
-                    today={today}
-                    followsBalance={followsBalance}
-                    balanceField={balanceField}
-                    contributionsField={contributionsField}
-                  />
-                )}
-                {!creating && (
-                  <EndSection
-                    id={id}
-                    archived={archived}
-                    restoring={archived && archive.isPending}
-                    onArchive={() =>
-                      archived ? archive.mutate(false) : setConfirmArchive(true)
-                    }
-                    onDelete={() => setScreen('delete')}
-                  />
-                )}
-              </FormSheetBody>
-            </form>
-          )}
-        </SheetContent>
-      </Sheet>
-      {account && !archived && (
-        <ConfirmDialog
-          open={confirmArchive}
-          onOpenChange={setConfirmArchive}
-          title={`Archiver « ${account.name} » ?`}
-          description="Il disparaît des listes et des imports. Son historique est conservé et vous pourrez le réactiver depuis la page Comptes."
-          confirmLabel="Archiver"
-          variant="danger"
-          loading={archive.isPending}
-          onConfirm={() => archive.mutate(true)}
+        ),
+      }
+    if (!account || !page) return undefined
+    if (page === 'archive')
+      return {
+        title: `Archiver « ${account.name} » ?`,
+        onBack,
+        content: (
+          <ArchiveAccountPage
+            loading={archive.isPending}
+            onArchive={() => archive.mutate(true)}
+          />
+        ),
+      }
+    return {
+      title: `Supprimer « ${account.name} » ?`,
+      onBack,
+      content: (
+        <DeleteAccountScreen account={account} onDeleted={afterDelete} />
+      ),
+    }
+  }
+
+  const archived = account?.archivedAt != null
+  return (
+    <HalfFormSheet
+      open={open}
+      onClose={close}
+      title={creating ? 'Nouveau compte' : 'Compte'}
+      description="Son nom, son établissement et son suivi."
+      disabled={archive.isPending}
+      loading={create.isPending || save.isPending}
+      onSubmit={submit}
+      onBack={creating ? () => setPage('type') : undefined}
+      page={shownPage()}
+      second={
+        creating
+          ? undefined
+          : [
+              {
+                icon: archived ? ArchiveRestoreIcon : ArchiveIcon,
+                label: archived ? 'Réactiver' : 'Archiver',
+                variant: 'secondary',
+                disabled: archive.isPending,
+                onClick: () =>
+                  archived ? archive.mutate(false) : setPage('archive'),
+              },
+              {
+                icon: Trash2Icon,
+                label: 'Supprimer',
+                name: 'Supprimer le compte',
+                variant: 'danger',
+                disabled: archive.isPending,
+                onClick: () => setPage('delete'),
+              },
+            ]
+      }
+    >
+      <AccountIdentityCard
+        values={values}
+        account={account}
+        shown={shown}
+        onName={form.rename}
+        set={set}
+      />
+      <AccountFormRows
+        id={id}
+        values={values}
+        shown={shown}
+        set={set}
+        today={today}
+        creating={creating}
+      />
+      {picksCryptoProvider(values, creating) && (
+        <CryptoSourceFields
+          id={id}
+          values={values}
+          errors={shown}
+          onChange={form.choose}
+          withSource
         />
       )}
-    </>
+    </HalfFormSheet>
   )
 }
 

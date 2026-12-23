@@ -1,6 +1,6 @@
 import { cn } from '@capi/ui'
 import type { ReactNode } from 'react'
-import { readAmountInput } from '@capi/shared/amounts'
+import { CardAmountField, ON_CARD_FIELD } from '#/components/amount'
 import { formatCents } from '@capi/shared/money'
 import { formatDayMonth } from './format'
 import { HeroCard } from './HeroCard'
@@ -10,10 +10,6 @@ import { SECTION_COLORS } from './SectionChoice'
 import { SubscriptionMark } from './SubscriptionMark'
 
 const COLOR = SECTION_COLORS.subscription
-/** A field on the card: a paler patch of its colour. */
-const FIELD =
-  'rounded-xl bg-white/20 outline-none placeholder:text-white/75 focus-within:ring-[3px] focus-within:ring-white/70 focus-visible:ring-[3px] focus-visible:ring-white/70'
-
 /**
  * The card of a subscription being followed (#1263), the same as its
  * editor's (#1253): its logo, its name, what it costs, its next charge and
@@ -98,33 +94,13 @@ export function PlanAmountInput({
   onChange: (value: string) => void
   unit: PlanFigures['unit']
 }) {
-  // Digits share one width in this font; a comma takes half of it.
-  const shown = value || '0,00'
-  const width = shown.length - (/[.,]/.test(shown) ? 0.5 : 0)
   return (
     <>
-      <label
-        className={cn(
-          FIELD,
-          'font-figure flex h-[52px] min-w-0 cursor-text items-center gap-1.5 px-3 text-[34px] leading-none max-[359px]:text-[26px]',
-        )}
-      >
-        <input
-          aria-label="Prix de chaque prélèvement"
-          inputMode="decimal"
-          autoComplete="off"
-          enterKeyHint="done"
-          placeholder="0,00"
-          value={value}
-          style={{ width: `${width + 0.1}ch` }}
-          className="min-w-0 bg-transparent tabular-nums caret-white outline-none placeholder:text-white/75"
-          onChange={(event) => {
-            const read = readAmountInput(event.target.value)
-            if (read !== null && read.sign !== 'out') onChange(read.amount)
-          }}
-        />
-        <span aria-hidden>€</span>
-      </label>
+      <CardAmountField
+        label="Prix de chaque prélèvement"
+        value={value}
+        onValueChange={onChange}
+      />
       <Unit>{unit}</Unit>
     </>
   )
@@ -148,7 +124,7 @@ export function PlanNameInput({
       enterKeyHint="done"
       onChange={(event) => onChange(event.target.value)}
       className={cn(
-        FIELD,
+        ON_CARD_FIELD,
         'h-[44px] w-full min-w-0 px-3 text-[19px] font-semibold caret-white',
       )}
     />

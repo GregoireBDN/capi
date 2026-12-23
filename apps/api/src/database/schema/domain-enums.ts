@@ -68,7 +68,8 @@ export type RuleMatchType = (typeof RULE_MATCH_TYPES)[number]
 /**
  * Where an import's rows come from: the CIC export, the one-shot spreadsheet
  * history, the app's standard CSV format, a CSV read through a saved import
- * profile (#431), or a CIC statement PDF (#790).
+ * profile (#431), a CIC statement PDF (#790), or the operations a bank
+ * connection read (#1313).
  */
 export const IMPORT_SOURCES = [
   'cic_csv',
@@ -76,6 +77,7 @@ export const IMPORT_SOURCES = [
   'standard_csv',
   'csv_profile',
   'cic_pdf',
+  'bank_connection',
 ] as const
 export type ImportSource = (typeof IMPORT_SOURCES)[number]
 
