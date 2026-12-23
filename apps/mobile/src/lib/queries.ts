@@ -14,11 +14,19 @@ import {
   dashboardControllerHistory,
   dashboardControllerOverview,
   dashboardLayoutControllerGet,
+  modulesControllerList,
+  owedControllerSummary,
+  profileControllerUpdate,
+  todosControllerTodos,
   transactionsControllerCreateManual,
   transactionsControllerManualSuggestions,
   transactionsControllerRemoveManual,
+  transactionsControllerReviewCount,
 } from '#/api'
-import type { CreateManualTransactionDto } from '#/api/types.gen'
+import type { CreateManualTransactionDto, UserDto } from '#/api/types.gen'
+import { applyTheme } from './device'
+import type { ThemeChoice } from './device'
+import type { IsOn } from './pages'
 import { isSignedOut, sendAgain } from './session-fetch'
 
 const ME = ['me'] as const
@@ -107,12 +115,57 @@ export const suggestionsQuery = queryOptions({
     ),
 })
 
-/** Everything a transaction moves, read again. */
+/** Read again each time the app or the Menu comes back: a switch shows at once. */
+export const modulesQuery = queryOptions({
+  queryKey: ['modules'],
+  queryFn: () => dataOf(modulesControllerList<true>()),
+  staleTime: 0,
+})
+/** Which modules are on; one not known yet counts as on. */
+export function useModules(): IsOn {
+  const { data } = useQuery(modulesQuery)
+  return (id) =>
+    data?.modules.find((module) => module.id === id)?.enabled ?? true
+}
+
+export const todosQuery = queryOptions({
+  queryKey: ['todos'],
+  queryFn: () => dataOf(todosControllerTodos<true>()),
+})
+export const reviewCountQuery = queryOptions({
+  queryKey: ['review-count'],
+  queryFn: () => dataOf(transactionsControllerReviewCount<true>()),
+})
+export const owedQuery = queryOptions({
+  queryKey: ['owed'],
+  queryFn: () => dataOf(owedControllerSummary<true>()),
+})
+
+/** Drawn at once, then kept on the account, as on the web. */
+export async function chooseTheme(theme: ThemeChoice) {
+  applyTheme(theme)
+  const user = await dataOf(profileControllerUpdate<true>({ body: { theme } }))
+  queryClient.setQueryData<UserDto | null>(
+    ME,
+    (me) => me && { ...me, theme: user.theme },
+  )
+}
+
+const MOVED = [
+  'dashboard',
+  'budgets',
+  'accounts',
+  'suggestions',
+  'modules',
+  'todos',
+  'review-count',
+  'owed',
+]
+
+/** Everything a transaction moves, and what waits, read again. */
 export const refreshAll = () =>
   Promise.all(
-    ['dashboard', 'budgets', 'accounts', 'suggestions'].map((key) =>
-      queryClient.invalidateQueries({ queryKey: [key] }),
-    ),
+    MOVED.map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
   )
 
 /** `key` is required: without it, sending again could write twice. */

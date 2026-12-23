@@ -1,6 +1,6 @@
 # Phone app (`apps/mobile`)
 
-The Expo app that will replace the web app on the phone (epic #1325, decision in [ADR 0015](../adr/0015-expo-app.md)). Today: the home screen, adding an expense and a simple sign-in. The web app stays in service.
+The Expo app that will replace the web app on the phone (epic #1325, decision in [ADR 0015](../adr/0015-expo-app.md)). Today: the navigation, the home screen, adding an expense, the theme and a simple sign-in; the other pages say « Bientôt dans l’app » and open the web app's. The web app stays in service.
 
 ## Running it
 
@@ -15,16 +15,29 @@ pnpm --filter @capi/mobile start   # then scan the QR code with the iPhone
 
 ## Folders
 
-| Folder         | What it holds                                                                      |
-| -------------- | ---------------------------------------------------------------------------------- |
-| `src/app/`     | The routes (Expo Router): one file per screen, with a French address as on the web |
-| `src/<area>`   | The parts of a screen (`home`, `add`)                                              |
-| `src/ui/`      | The shared components, all of them in the [gallery](#gallery)                      |
-| `src/gallery/` | The gallery's examples, made-up figures only                                       |
-| `src/lib/`     | The phone's own services: session, queries, words for a day, theme, haptics        |
-| `src/api/`     | The generated client, never edited (`pnpm generate`)                               |
+| Folder         | What it holds                                                               |
+| -------------- | --------------------------------------------------------------------------- |
+| `src/app/`     | The routes (Expo Router): one file per screen, at the web app's address     |
+| `src/nav/`     | The tab bar, the page headers, the strip of the server, the pages to come   |
+| `src/<area>`   | The parts of a screen (`home`, `add`)                                       |
+| `src/ui/`      | The shared components, all of them in the [gallery](#gallery)               |
+| `src/gallery/` | The gallery's examples, made-up figures only                                |
+| `src/lib/`     | The phone's own services: session, queries, words for a day, theme, haptics |
+| `src/api/`     | The generated client, never edited (`pnpm generate`)                        |
 
 `#/` is `src/`. A folder never imports one that imports it back, and the size limits of the `capi-propre` skill apply (`pnpm arch:check`).
+
+## Navigation
+
+- **Tab bar** (`ui/TabBar.tsx`, wired in `nav/AppTabBar.tsx`): the web's capsule, icons alone: Accueil, Budget, « + », Opérations (« À revoir » count), Menu (« À faire » count). It is the iPhone's own glass on iOS 26. « + » adds an expense and never navigates.
+- **Routes**: `(onglets)/` holds the four places. « Menu » is a native stack (`(menu)/`), so its pages keep the bar and go back with the iPhone's edge swipe; a tap on the current tab goes back to its first page, then to its top. Panels (`/ajouter`, `/mois`) are above the tabs, in the root stack.
+- **Addresses are the web app's** (`/owed/12`, `/month-review?month=…`), so a notification or a shared link opens the same page in both; `/dashboard` leads to the home screen. Only what the web does not have is the app's own (`/ajouter`, `/mois`, `/galerie`).
+- **`lib/pages.ts`** lists every page, the Menu's tiles and their order; `nav/page-icons.ts` their icons. A page not built yet needs nothing: `(menu)/[...page].tsx` shows `ToCome`. To build one, add its file (`(menu)/subscriptions.tsx`), which then answers instead.
+- **A page** is a `Screen` (`nav/Screen.tsx`: room for the bar, pull to read again) starting with `PageHeader`: its picture, its name, the eye. With `back`, the picture wears a « ‹ » and goes back.
+- **Modules**: `useModules()` answers from `/api/modules`, read again each time the app or the Menu comes back. A module switched off loses its tiles, its dashboard cards and its accounts in « Soldes »; its address says « Module coupé ». It hides only, never a figure ([modules](modules.md)).
+- **Mode discret**: the eye turns on the mode of `@capi/shared/discreet`; every formatter then answers `HIDDEN_AMOUNT`, which `T` draws as a grey pill. The navigators draw their screens anew (`Redraw`), so none keeps an amount written before; a new navigator needs it too. A new formatter goes through `maskAmount`, and an amount is always shown by a `T`.
+- **Theme** (Menu › Réglages): drawn at once, then saved on the account like on the web. The theme and the discreet mode are also kept on the phone (`lib/device.ts`, `expo-secure-store`), to be right from the first screen.
+- **Server**: a strip across the top names any server but production, « Staging » or « Aperçu 1234 » in green, « Local » in violet (`lib/server.ts`, from the address it talks to).
 
 ## Conventions
 
@@ -54,6 +67,7 @@ Look for one here (or in the gallery) before writing one; a new one gets its exa
 | A chart under a finger | `TouchCurve`, `TouchBars`                                                                            |
 | Months                 | `MonthBar`, `MonthPicker`, `YearCalendar`                                                            |
 | Nothing or a failure   | `EmptyState`, `LoadError` (a failed query), `ErrorScreen`                                            |
+| Navigation             | `TabBar`, `NavTile`, `CountBadge`                                                                    |
 | A panel                | `Sheet`, `PanelPages`, `KeyboardDock`, `SaveDock` (« Enregistrer », « Supprimer » below), `StepDock` |
 
 - **A panel's route** takes its options from `panelOptions` (`ui/Sheet.tsx`), so its height never changes with its content. `useUnsaved` asks « Abandonner la saisie ? » when something was typed; call the `letGo` it returns before closing after a save.
@@ -63,7 +77,7 @@ Look for one here (or in the gallery) before writing one; a new one gets its exa
 
 ## Gallery
 
-`/galerie` shows every component, in light or dark as the phone is, with a key for the largest text. It exists in development and in a build made with `EXPO_PUBLIC_GALLERY=1`; elsewhere its address leads to the sign-in or the home screen. It needs no server and no sign-in. One part has its own address, for screenshots: `/galerie/<couleurs|montants|lignes|barres|boutons|choix|vides|erreurs|courbes|calendrier|panneaux>`, and its two panels `/galerie/fiche` and `/galerie/etapes`. On the phone: `exp://<host>:<port>/--/galerie`.
+`/galerie` shows every component, in light or dark as the phone is, with a key for the largest text. It exists in development and in a build made with `EXPO_PUBLIC_GALLERY=1`; elsewhere its address leads to the sign-in or the home screen. It needs no server and no sign-in. One part has its own address, for screenshots: `/galerie/<couleurs|montants|lignes|barres|boutons|choix|vides|erreurs|courbes|calendrier|navigation|panneaux>`, and its two panels `/galerie/fiche` and `/galerie/etapes`. On the phone: `exp://<host>:<port>/--/galerie`.
 
 ## Session
 

@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 2054, "lines": 289708 },
+  "sources": { "files": 2080, "lines": 291111 },
   "api": {
     "domains": 46,
     "mutualPairs": [],
@@ -1917,6 +1917,6 @@
     }
   },
   "updatedOn": "2026-12-23",
-  "updatedAt": "9b130f9",
+  "updatedAt": "29de352",
   "mobile": { "mutualPairs": [], "fileCycles": [] }
 }
