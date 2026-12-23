@@ -218,7 +218,12 @@ export function TransactionFilters({
             />
             {/* Phones: « Filtres » inside the search, its word from 330px
                 of toolbar (#406, the owner's 1a·A). */}
-            <InputGroupAddon align="inline-end" className="@[672px]:hidden">
+            {/* 4px from the bar on its three sides, corners concentric with
+                its own (#1262: it stuck out of the bar's end). */}
+            <InputGroupAddon
+              align="inline-end"
+              className="pr-[4px] has-[>button]:mr-0 @[672px]:hidden"
+            >
               <button
                 type="button"
                 aria-label={
@@ -227,7 +232,7 @@ export function TransactionFilters({
                     : 'Filtres'
                 }
                 onClick={() => openSheet()}
-                className="text-foreground bg-glass-fill hover:bg-foreground/10 focus-visible:ring-ring/50 pointer-coarse:touch-hitbox relative -mr-1 flex h-[36px] items-center gap-1.5 rounded-full px-3 text-[15px] font-medium outline-none focus-visible:ring-[3px]"
+                className="text-foreground bg-glass-fill hover:bg-foreground/10 focus-visible:ring-ring/50 pointer-coarse:touch-hitbox relative flex h-[36px] min-w-[36px] items-center justify-center gap-1.5 rounded-[calc(var(--radius-control)-4px)] px-[9px] text-[15px] font-medium outline-none focus-visible:ring-[3px]"
               >
                 <SlidersHorizontalIcon aria-hidden className="size-[18px]" />
                 <span
