@@ -40,6 +40,7 @@ const transaction = z.object({
   transaction_amount: amount,
   booking_date: z.string().nullish(),
   value_date: z.string().nullish(),
+  transaction_date: z.string().nullish(),
   /** The amount itself, or wrapped: both shapes are documented. */
   balance_after_transaction: z
     .union([amount, z.object({ balance_amount: amount })])

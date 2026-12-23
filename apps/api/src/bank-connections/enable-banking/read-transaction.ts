@@ -27,16 +27,20 @@ export function readTransaction(
   const label = labelOf(transaction)
   if (label === '') return { unreadable: 'label' }
 
-  const valueDate = transaction.value_date
   return {
     operation: {
       bookingDate,
-      valueDate: valueDate && isCalendarDate(valueDate) ? valueDate : null,
+      valueDate: dayOrNull(transaction.value_date),
+      transactionDate: dayOrNull(transaction.transaction_date),
       amountCents,
       balanceAfterCents: balanceAfter(transaction),
       label,
     },
   }
+}
+
+function dayOrNull(day: string | null | undefined): string | null {
+  return day && isCalendarDate(day) ? day : null
 }
 
 /** The amount comes without a sign: the indicator gives the direction. */

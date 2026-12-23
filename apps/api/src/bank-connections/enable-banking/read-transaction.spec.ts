@@ -16,6 +16,7 @@ describe('readTransaction', () => {
       operation: {
         bookingDate: '2026-12-01',
         valueDate: '2026-12-02',
+        transactionDate: null,
         amountCents: -1250,
         balanceAfterCents: null,
         label: 'PAIEMENT CB 0112 PARIS BOULANGERIE FICTIVE',

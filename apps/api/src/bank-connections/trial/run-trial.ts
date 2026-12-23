@@ -7,6 +7,7 @@ import type {
   ConnectedAccount,
 } from '../bank-connector'
 import { toParsedRows } from '../to-parsed-rows'
+import { compareSources, formatDifferences } from './compare-dates'
 import { compareWithExport, daysOf } from './compare-with-export'
 import {
   codeFromAddress,
@@ -72,7 +73,10 @@ export async function runTrial(
       toParsedRows(read.operations),
       exportRows,
     )
-    terminal.say(`\n${formatTrial(read, comparison)}\n`)
+    const differences = compareSources(read.operations, exportRows)
+    terminal.say(
+      `\n${formatTrial(read, comparison)}\n\n${formatDifferences(differences)}\n`,
+    )
   } finally {
     await endConsent(connector, terminal, consent)
   }
