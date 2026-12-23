@@ -16,7 +16,7 @@ import {
   FORM_SHEET_SCREEN,
   FORM_SHEET_SIDE,
   HalfSheetContent,
-  PanelPage,
+  PanelPages,
   SheetScroll,
 } from '#/components/sheets'
 import { SectionTitle } from '#/components/shared'
@@ -188,31 +188,30 @@ function EditablePages({
   content: (panel: DetailPanel) => ReactNode
   onClose: () => void
 }) {
-  const [editor, setEditor] = useState<ReactNode>(null)
   // Coming back from an editor, the list is where it was.
   const scroll = useRef(0)
   const restore = useCallback((list: HTMLDivElement | null) => {
     if (list) list.scrollTop = scroll.current
   }, [])
-  if (editor) return <PanelPage>{editor}</PanelPage>
   return (
-    <>
-      <EditorHeader title={item.label} />
-      <SheetDescription className="sr-only">
-        {item.description}
-      </SheetDescription>
-      <SheetScroll
-        ref={restore}
-        onScroll={(event) => {
-          scroll.current = event.currentTarget.scrollTop
-        }}
-        className="space-y-4 px-4 pt-1 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
-      >
-        {content({
-          edit: (open) => setEditor(open(() => setEditor(null))),
-          close: onClose,
-        })}
-      </SheetScroll>
-    </>
+    <PanelPages>
+      {(edit) => (
+        <>
+          <EditorHeader title={item.label} />
+          <SheetDescription className="sr-only">
+            {item.description}
+          </SheetDescription>
+          <SheetScroll
+            ref={restore}
+            onScroll={(event) => {
+              scroll.current = event.currentTarget.scrollTop
+            }}
+            className="space-y-4 px-4 pt-1 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
+          >
+            {content({ edit, close: onClose })}
+          </SheetScroll>
+        </>
+      )}
+    </PanelPages>
   )
 }

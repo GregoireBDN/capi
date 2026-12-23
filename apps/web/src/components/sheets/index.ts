@@ -15,6 +15,7 @@ export {
   FormSheetSave,
   SheetScroll,
 } from './form-sheet'
-export { HalfFormSheet, HalfSheetContent, PanelPage } from './half-form-sheet'
+export { HalfFormSheet, HalfSheetContent } from './half-form-sheet'
+export { PanelPages } from './panel-pages'
 export { StepFrame, StepFrameBody } from './step-frame'
 export { useWhileOpen } from './use-while-open'
