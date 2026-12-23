@@ -1,4 +1,11 @@
-import { CategoryIcon, cn, OptionGroup, OptionRow, SearchField } from '@capi/ui'
+import {
+  CategoryIcon,
+  cn,
+  OptionGroup,
+  OptionRow,
+  SearchField,
+  SETTING_GROUP_CLASS,
+} from '@capi/ui'
 import type { FilterValue } from '@capi/ui'
 import {
   ArrowDownLeftIcon,
@@ -16,6 +23,7 @@ import type {
   AccountType,
   CategoryDto,
   TransactionKind,
+  TransactionSort,
 } from '#/api/types.gen'
 import {
   ACCOUNT_TYPE_ICONS,
@@ -23,11 +31,11 @@ import {
   TRANSACTION_KINDS,
 } from '#/components/shared'
 import { KIND_TILES } from '#/components/categories'
-import { UNCATEGORIZED } from './search'
+import { SORT_LABELS, SORTS, UNCATEGORIZED } from './search'
 
 /*
  * The lists of Opérations' filters (#406): the same rows in a computer's
- * popover and on the phone's « Filtres » page, each value with its own
+ * popover and in the phone's « Filtres » sheet, each value with its own
  * icon (the account's type badge, the category's icon, the kind's arrow).
  */
 
@@ -210,72 +218,27 @@ function fold(text: string): string {
     .toLowerCase()
 }
 
-/**
- * The options of a list filter, as `OptionRow`s: « Tous … » first, then
- * the accounts with their badge, the kinds with their arrow, or the
- * categories grouped by kind with their icon, under a search.
- */
-export function FilterOptionsList({
-  filter,
-  value,
-  onPick,
-  accounts,
-  categories,
-}: {
-  filter: ListFilter
+interface OptionsProps {
   value: string | undefined
   onPick: (value: string | undefined) => void
   accounts: readonly AccountDto[]
   categories: readonly CategoryDto[]
-}) {
+  /** In the phone's sheet: its groups are white cards on the panel (#1262). */
+  inPanel?: boolean
+}
+
+/** A group's box: a white card in the sheet, nothing in a popover. */
+const groupClass = (inPanel: boolean) =>
+  cn('space-y-1', inPanel && SETTING_GROUP_CLASS)
+
+/** The categories grouped by kind, under a search. */
+function CategoryOptions({
+  value,
+  onPick,
+  categories,
+  inPanel = false,
+}: Omit<OptionsProps, 'accounts'>) {
   const [query, setQuery] = useState('')
-  const meta = LIST_FILTERS[filter]
-  const all = (
-    <OptionRow
-      selected={value === undefined}
-      leading={<FilterBadge icon={meta.icon} />}
-      label={meta.all}
-      onClick={() => onPick(undefined)}
-    />
-  )
-  if (filter === 'account')
-    return (
-      <div
-        role="radiogroup"
-        aria-label={`Choix : ${meta.label}`}
-        className="space-y-1"
-      >
-        {all}
-        {accounts.map((account) => (
-          <OptionRow
-            key={account.id}
-            selected={value === account.id}
-            leading={<AccountTypeBadge type={account.type} />}
-            label={account.name}
-            onClick={() => onPick(account.id)}
-          />
-        ))}
-      </div>
-    )
-  if (filter === 'kind')
-    return (
-      <div
-        role="radiogroup"
-        aria-label={`Choix : ${meta.label}`}
-        className="space-y-1"
-      >
-        {all}
-        {TRANSACTION_KINDS.map((kind) => (
-          <OptionRow
-            key={kind}
-            selected={value === kind}
-            leading={<KindBadge kind={kind} />}
-            label={KIND_GROUP_LABELS[kind]}
-            onClick={() => onPick(kind)}
-          />
-        ))}
-      </div>
-    )
   const needle = fold(query.trim())
   const groups = TRANSACTION_KINDS.map((kind) => ({
     kind,
@@ -288,8 +251,12 @@ export function FilterOptionsList({
   const uncategorizedShown =
     needle === '' || fold('Sans catégorie').includes(needle)
   return (
-    <div role="radiogroup" aria-label={`Choix : ${meta.label}`}>
-      <div className="px-3 pt-3 pb-1">
+    <div
+      role="radiogroup"
+      aria-label={`Choix : ${LIST_FILTERS.category.label}`}
+      className={cn(inPanel && 'space-y-3')}
+    >
+      <div className={cn(!inPanel && 'px-3 pt-3 pb-1')}>
         <SearchField
           aria-label="Rechercher une catégorie"
           placeholder="Rechercher"
@@ -298,9 +265,11 @@ export function FilterOptionsList({
           autoComplete="off"
         />
       </div>
-      <div className="space-y-1">
-        {needle === '' && all}
-        {uncategorizedShown && (
+      {uncategorizedShown && (
+        <div className={groupClass(inPanel)}>
+          {needle === '' && (
+            <AllOption filter="category" value={value} onPick={onPick} />
+          )}
           <OptionRow
             selected={value === UNCATEGORIZED}
             leading={
@@ -313,10 +282,14 @@ export function FilterOptionsList({
             label="Sans catégorie"
             onClick={() => onPick(UNCATEGORIZED)}
           />
-        )}
-      </div>
+        </div>
+      )}
       {groups.map((group) => (
-        <OptionGroup key={group.kind} title={KIND_GROUP_LABELS[group.kind]}>
+        <OptionGroup
+          key={group.kind}
+          title={KIND_GROUP_LABELS[group.kind]}
+          className={cn(inPanel && SETTING_GROUP_CLASS)}
+        >
           {group.rows.map((category) => (
             <OptionRow
               key={category.id}
@@ -335,6 +308,90 @@ export function FilterOptionsList({
           Aucune catégorie ne correspond.
         </p>
       )}
+    </div>
+  )
+}
+
+/** « Tous … », first of a list: no filter. */
+function AllOption({
+  filter,
+  value,
+  onPick,
+}: Pick<OptionsProps, 'value' | 'onPick'> & { filter: ListFilter }) {
+  const meta = LIST_FILTERS[filter]
+  return (
+    <OptionRow
+      selected={value === undefined}
+      leading={<FilterBadge icon={meta.icon} />}
+      label={meta.all}
+      onClick={() => onPick(undefined)}
+    />
+  )
+}
+
+/**
+ * The options of a list filter, as `OptionRow`s: « Tous … » first, then
+ * the accounts with their badge, the kinds with their arrow, or the
+ * categories grouped by kind with their icon, under a search.
+ */
+export function FilterOptionsList({
+  filter,
+  ...props
+}: OptionsProps & { filter: ListFilter }) {
+  if (filter === 'category') return <CategoryOptions {...props} />
+  const { value, onPick, accounts, inPanel = false } = props
+  return (
+    <div
+      role="radiogroup"
+      aria-label={`Choix : ${LIST_FILTERS[filter].label}`}
+      className={groupClass(inPanel)}
+    >
+      <AllOption filter={filter} value={value} onPick={onPick} />
+      {filter === 'account'
+        ? accounts.map((account) => (
+            <OptionRow
+              key={account.id}
+              selected={value === account.id}
+              leading={<AccountTypeBadge type={account.type} />}
+              label={account.name}
+              onClick={() => onPick(account.id)}
+            />
+          ))
+        : TRANSACTION_KINDS.map((kind) => (
+            <OptionRow
+              key={kind}
+              selected={value === kind}
+              leading={<KindBadge kind={kind} />}
+              label={KIND_GROUP_LABELS[kind]}
+              onClick={() => onPick(kind)}
+            />
+          ))}
+    </div>
+  )
+}
+
+/** The list's orders, in the phone's sheet; the first is the default. */
+export function SortOptionsList({
+  value = 'date_desc',
+  onPick,
+}: {
+  value: TransactionSort | undefined
+  onPick: (sort: TransactionSort | undefined) => void
+}) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label="Choix : Tri"
+      className={groupClass(true)}
+    >
+      {SORTS.map((sort) => (
+        <OptionRow
+          key={sort}
+          selected={value === sort}
+          label={SORT_LABELS[sort]}
+          onClick={() => onPick(sort === 'date_desc' ? undefined : sort)}
+        />
+      ))}
     </div>
   )
 }

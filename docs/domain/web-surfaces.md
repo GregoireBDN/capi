@@ -44,7 +44,7 @@ Tokens and utilities in `packages/ui/src/globals.css`, shown over a busy page in
 Focus and invalid are box shadows only (no layout jump), the edge ≥ 3:1; an error also shows an icon (`FieldError`).
 A chosen filter is tinted with its value's colour, its name small above the value inside the control.
 A filter control opening a popover is one button set or not (#544, the owner's « A.
-Comme un champ rempli »): « 🏛 Compte ⌄ » flat while empty, « [value badge] **Livret A** ⌄ » raised like a filled field once set, icon, name and ⌄ centred together, no small label and no ×, « Tous … » in its list clearing it (a phone's full-width rows of the « Filtres » page keep the tint, the name above and ×);
+Comme un champ rempli »): « 🏛 Compte ⌄ » flat while empty, « [value badge] **Livret A** ⌄ » raised like a filled field once set, icon, name and ⌄ centred together, no small label and no ×, « Tous … » in its list clearing it (a phone's full-width rows under the search keep the tint, the name above and ×);
 it is given its width (Opérations' « Compte »), so it keeps its place and size once set. **Lists of choices** (`OptionRow`): rounded tiles inset in their list;
 the chosen one a solid raised tile of the primary colour (`key-primary`, like the header's buttons) with a white check, seen at a glance in both themes (#544, the owner's « B.
 Bleu plein »). Check boxes and radios: `--card` with an inner edge, primary with `shadow-glass-primary` when on; switches and sliders: a hollow track, a white knob.

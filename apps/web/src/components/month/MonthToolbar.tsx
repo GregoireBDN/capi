@@ -5,7 +5,7 @@ import {
   Sheet,
   SheetBar,
   SheetContent,
-  useIsMobile,
+  SheetDescription,
 } from '@capi/ui'
 import { SlidersHorizontalIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -13,7 +13,7 @@ import type { ReactNode } from 'react'
 import type { MonthPeriodDto } from '#/api/types.gen'
 import { PeriodNote } from '#/components/PeriodNote'
 import { PageTitleEnd, useInShell } from '#/components/app-shell'
-import { FORM_SHEET_SCREEN, SheetScroll } from '#/components/sheets'
+import { SheetScroll } from '#/components/sheets'
 
 type MonthToolbarFiltersLayout = 'inline' | 'sheet'
 
@@ -83,16 +83,17 @@ function FiltersButton({
         )}
       </Button>
       <FiltersSheet open={open} onOpenChange={setOpen}>
-        <div className="px-4">{filters('sheet')}</div>
+        {filters('sheet')}
       </FiltersSheet>
     </>
   )
 }
 
 /**
- * The « Filtres » panel of a narrow page: a page of its own on a phone
- * (#385), a bottom sheet in a narrow window elsewhere. `onBack` turns its ✕
- * into ‹ (a list opened from it, #406).
+ * The « Filtres » panel of a narrow page: a bottom sheet as tall as its
+ * content (#1262; a full screen left a few rows lost in it). `onBack` puts a
+ * ‹ before the title (a list opened from it, #406); `tall` gives a list with
+ * a search one height, whatever it finds and with the keyboard open.
  */
 export function FiltersSheet({
   open,
@@ -101,6 +102,7 @@ export function FiltersSheet({
   description = 'Filtres des chiffres du mois',
   onBack,
   action,
+  tall = false,
   children,
 }: {
   open: boolean
@@ -109,26 +111,25 @@ export function FiltersSheet({
   description?: string
   onBack?: () => void
   action?: ReactNode
+  tall?: boolean
   children: ReactNode
 }) {
-  const isMobile = useIsMobile()
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
-        side={isMobile ? 'screen' : 'bottom'}
-        className={
-          isMobile
-            ? FORM_SHEET_SCREEN
-            : 'max-h-[calc(90svh-var(--keyboard-inset,0px))] overflow-y-auto rounded-t-xl'
-        }
+        side="bottom"
+        className={cn(
+          'gap-0 overflow-hidden data-[side=bottom]:pb-0',
+          tall
+            ? 'data-[side=bottom]:h-[min(88dvh,calc(100dvh-var(--keyboard-inset,0px)-2rem))]'
+            : 'max-h-[calc(90svh-var(--keyboard-inset,0px))]',
+        )}
       >
-        <SheetBar
-          title={title}
-          description={description}
-          onBack={onBack}
-          action={action}
-        />
-        <SheetScroll className="pb-6">{children}</SheetScroll>
+        <SheetBar title={title} onBack={onBack} action={action} />
+        <SheetDescription className="sr-only">{description}</SheetDescription>
+        <SheetScroll className="px-4 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          {children}
+        </SheetScroll>
       </SheetContent>
     </Sheet>
   )

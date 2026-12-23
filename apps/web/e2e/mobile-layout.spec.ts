@@ -177,7 +177,7 @@ const SCENARIOS: Array<Scenario> = [
     path: '/transactions?month=all&kind=expense&oneOff=true',
   },
   {
-    // The « Filtres » page, opened from inside the search (#406).
+    // The « Filtres » sheet, opened from inside the search (#406).
     name: 'transactions-filters',
     path: '/transactions?month=all&kind=expense',
     step: async (page) => {
