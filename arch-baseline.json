@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1867, "lines": 275988 },
+  "sources": { "files": 1869, "lines": 276189 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -1121,7 +1121,7 @@
           60
         ],
         "apps/web/src/components/envelopes/EnvelopeEditor.tsx EnvelopeEditor": [
-          17
+          16
         ],
         "apps/web/src/components/envelopes/EstimateLineSheet.tsx EstimateLineSheet": [
           16
@@ -1976,5 +1976,5 @@
     }
   },
   "updatedOn": "2026-12-23",
-  "updatedAt": "54d8d7d"
+  "updatedAt": "ef53328"
 }

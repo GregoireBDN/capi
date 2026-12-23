@@ -169,11 +169,17 @@ describe('CategoriesPage', () => {
         name: 'Couleur et icône de Courses',
       }),
     )
-    const icons = await screen.findByRole('radiogroup', {
-      name: 'Icône de Courses',
-    })
-    expect(within(icons).getByRole('radio', { name: 'Caddie' })).toBeChecked()
-    await user.click(within(icons).getByRole('radio', { name: 'Café' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Icône de Courses : Caddie' }),
+    )
+    expect(
+      await screen.findByRole('button', { name: 'Caddie' }),
+    ).toHaveAttribute('aria-pressed', 'true')
+    await user.type(screen.getByRole('searchbox'), 'cafe')
+    expect(
+      screen.queryByRole('button', { name: 'Caddie' }),
+    ).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Café' }))
 
     await waitFor(() =>
       expect(api.categoriesControllerUpdate).toHaveBeenCalledWith(
@@ -219,7 +225,8 @@ describe('CategoriesPage', () => {
       'income',
     ])
     await user.click(screen.getByRole('radio', { name: 'Vert' }))
-    await user.click(screen.getByRole('radio', { name: 'Vélo' }))
+    await user.click(screen.getByRole('button', { name: /^Icône/ }))
+    await user.click(await screen.findByRole('button', { name: 'Vélo' }))
     await user.click(screen.getByRole('button', { name: 'Ajouter' }))
 
     await waitFor(() =>
