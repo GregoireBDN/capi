@@ -24,6 +24,9 @@ type Mode = 'sheet' | 'editor'
  */
 const REMEASURE_MS = [80, 200, 400, 700] as const
 
+/** How long an editor takes to give the keyboard its room (`EDITOR_PANEL`). */
+const RESIZE_MS = 350
+
 function isStandalone() {
   return (
     window.matchMedia('(display-mode: standalone)').matches ||
@@ -119,7 +122,15 @@ function trackKeyboard(
     // viewport, so the user's own scrolling is left alone.
     if (open && (!wasOpen || (resized && inset !== lastInset))) {
       cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => revealFocus(node, mode, viewport))
+      const start = performance.now()
+      // All along the panel's own move: its body, still tall as it starts,
+      // cannot scroll far enough to bring its last field up (#1308).
+      const reveal = () => {
+        revealFocus(node, mode, viewport)
+        if (mode === 'editor' && performance.now() - start < RESIZE_MS)
+          frame = requestAnimationFrame(reveal)
+      }
+      frame = requestAnimationFrame(reveal)
     }
     wasOpen = open
     lastInset = inset
