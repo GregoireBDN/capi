@@ -1,15 +1,31 @@
-import { ExternalLink, LogOut, Settings } from 'lucide-react-native'
+import { router } from 'expo-router'
+import {
+  ChevronRight,
+  ExternalLink,
+  LockKeyhole,
+  LogOut,
+  ScanFace,
+  Settings,
+} from 'lucide-react-native'
 import { useState } from 'react'
 import { Alert, Platform, View } from 'react-native'
 import { haptic } from '#/lib/haptics'
-import { chooseTheme, signOut, useMe } from '#/lib/queries'
+import { chooseTheme, signOut, useDataLocked, useMe } from '#/lib/queries'
+import { jar } from '#/lib/api-client'
+import { locksWithFaceId, setLocksWithFaceId } from '#/lib/device'
 import type { ThemeChoice } from '#/lib/device'
+import { askOwner, canAskOwner } from '#/lib/face-id'
+import { useTheme } from '#/lib/theme'
 import { openWeb } from '#/nav/open-web'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { ThemeTiles } from '#/nav/ThemeTiles'
 import { Button } from '#/ui/Button'
+import { Card } from '#/ui/Card'
+import { Press } from '#/ui/Press'
 import { SectionTitle } from '#/ui/SectionTitle'
+import { SettingRow, SwitchRow } from '#/ui/SettingRow'
+import { T } from '#/ui/T'
 import { toast } from '#/ui/Toast'
 
 function confirmSignOut() {
@@ -25,7 +41,55 @@ function confirmSignOut() {
   ])
 }
 
-/** The theme and the way out; the other settings are still on the web. */
+/** Face ID at the door, and the data key when this session lacks it. */
+function Security() {
+  const theme = useTheme()
+  const locked = useDataLocked()
+  const [faceId, setFaceId] = useState(locksWithFaceId)
+  const change = async (on: boolean) => {
+    if (!(await canAskOwner()))
+      return toast({ text: 'Ajoute d’abord un code à ton iPhone' })
+    // Whoever holds the open phone does not take the lock off.
+    if (!(await askOwner())) return
+    setLocksWithFaceId(on)
+    setFaceId(on)
+  }
+  if (!jar && !locked) return null
+  return (
+    <View style={{ gap: 11 }}>
+      <SectionTitle>Sécurité</SectionTitle>
+      <Card style={{ paddingHorizontal: 14, paddingVertical: 6 }}>
+        {jar && (
+          <SwitchRow
+            icon={ScanFace}
+            color={theme.chart3}
+            label="Verrouiller avec Face ID"
+            value={faceId}
+            onChange={(on) => void change(on)}
+          />
+        )}
+        {locked && (
+          <Press
+            accessibilityLabel="Ouvrir mes données"
+            onPress={() => {
+              haptic.open()
+              router.push('/ouvrir')
+            }}
+          >
+            <SettingRow icon={LockKeyhole} color={theme.chart3}>
+              <T size={18} style={{ flex: 1 }}>
+                Ouvrir mes données
+              </T>
+              <ChevronRight size={20} color={theme.muted} />
+            </SettingRow>
+          </Press>
+        )}
+      </Card>
+    </View>
+  )
+}
+
+/** The theme, the locks and the way out; the other settings are still on the web. */
 export default function SettingsPage() {
   const saved = useMe().data?.theme ?? 'auto'
   const [chosen, setChosen] = useState<ThemeChoice>(saved)
@@ -47,6 +111,7 @@ export default function SettingsPage() {
         <SectionTitle>Apparence</SectionTitle>
         <ThemeTiles value={chosen} onChange={choose} />
       </View>
+      <Security />
       <View style={{ gap: 11 }}>
         <Button
           kind="quiet"

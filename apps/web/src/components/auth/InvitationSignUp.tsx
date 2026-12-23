@@ -1,7 +1,7 @@
 import {
   BREACHED_PASSWORD_LABEL,
   isBreachedPassword,
-} from '#/lib/proof-of-work'
+} from '@capi/shared/password'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { KeyRoundIcon, LockIcon, MailIcon, X } from 'lucide-react'

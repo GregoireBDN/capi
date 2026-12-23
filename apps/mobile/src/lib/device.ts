@@ -2,10 +2,13 @@ import { applyDiscreet, isDiscreet } from '@capi/shared/discreet'
 import * as SecureStore from 'expo-secure-store'
 import { Appearance, Platform } from 'react-native'
 import type { UserDto } from '#/api/types.gen'
+import type { JarStore } from './cookie-jar'
 
 /** What this phone keeps by itself, read before the first screen is drawn. */
 const DISCREET = 'capi.discreet'
 const THEME = 'capi.theme'
+const UNLOCKED = 'capi.unlocked'
+const SESSION = 'capi.session'
 
 export type ThemeChoice = UserDto['theme']
 
@@ -26,6 +29,41 @@ function keep(key: string, value: string) {
   } catch {
     // Nothing kept: the choice lasts until the app is closed.
   }
+}
+
+/**
+ * The session's cookies in the Keychain: encrypted, never in a backup nor on
+ * another phone. Readable while the phone is locked once it was opened since
+ * its start: an answer may come back just after the screen goes dark, and
+ * losing a renewed session would sign out.
+ */
+export function keptSession(origin: string): JarStore {
+  const key = `${SESSION}.${origin.replace(/[^\w.-]/g, '_')}`
+  return {
+    read: () => read(key),
+    write: (value) => {
+      try {
+        SecureStore.setItem(key, value, {
+          keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
+        })
+      } catch {
+        // Held in memory: the session lasts until the app is closed.
+      }
+    },
+  }
+}
+
+/** Whether coming back to the app asks for Face ID; yes until switched off. */
+export const locksWithFaceId = () => !web && read(UNLOCKED) !== '1'
+export const setLocksWithFaceId = (locks: boolean) =>
+  keep(UNLOCKED, locks ? '0' : '1')
+
+/** Signed out: this phone keeps nothing of the account, choices included. */
+export function forgetDevice() {
+  applyTheme('auto')
+  applyDiscreet(false)
+  keep(DISCREET, '0')
+  setLocksWithFaceId(true)
 }
 
 /** Draws the app in `theme`; « auto » follows the phone. */

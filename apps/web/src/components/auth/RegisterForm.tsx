@@ -1,10 +1,9 @@
 import {
   BREACHED_PASSWORD_LABEL,
-  PROOF_FAILED_MESSAGE,
   isBreachedPassword,
-  isProofOfWorkRequired,
-  useProofOfWork,
-} from '#/lib/proof-of-work'
+} from '@capi/shared/password'
+import { isProofOfWorkRequired } from '@capi/shared/proof-of-work'
+import { PROOF_FAILED_MESSAGE, useProofOfWork } from '#/lib/proof-of-work'
 import { authControllerRegister } from '#/api'
 import { isRateLimited, rateLimitMessage } from '#/lib/api-errors'
 import { useAuth } from '#/lib/auth-context'

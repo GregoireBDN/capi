@@ -1,6 +1,7 @@
 import { oidcControllerPassword } from '#/api'
 import type { OidcProvider } from '#/api/types.gen'
-import { isProofOfWorkRequired, newProof } from '#/lib/proof-of-work'
+import { isProofOfWorkRequired } from '@capi/shared/proof-of-work'
+import { newProof } from '#/lib/proof-of-work'
 
 /**
  * Sign in with Google (#896, ADR 0012). Google proves who is there; the

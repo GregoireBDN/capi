@@ -103,6 +103,8 @@ A rule both the web app and the phone app need has one source, a file of `packag
 | `period`, `month-state`                     | How far a month's data goes and what it is compared with, in words                      |
 | `transaction-labels`, `transaction-changes` | A row's label and account, its day's total, how it reads after a change                 |
 | `categories`, `plural`, `discreet`          | Categories a picker offers, « 3 opérations », whether amounts are hidden (Mode discret) |
+| `password`, `proof-of-work`                 | What a new password must be, the text a proof of work is searched on                    |
+| `modules`                                   | The modules, and those the welcome screen offers                                        |
 
 - **Move, never copy**: a phone screen that needs a rule of `apps/web/src` moves its file there with its test, updates the web's imports in the same PR, and leaves no re-export behind. A hook, a component or a rule only one app needs stays in its app.
 - **Plain functions only**: no React, no DOM (`lib` has none, so the type check refuses it), no request, no storage, today given as an argument or read by `currentDay()`.

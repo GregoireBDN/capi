@@ -1,22 +1,13 @@
+import { newPasswordProblem } from '@capi/shared/password'
 import { z } from 'zod'
 
 const emailField = z.email('Email invalide')
 
-/** Same rules as the API (`NewPasswordField`). */
-const PASSWORD_MIN_LENGTH = 12
-const PASSWORD_MAX_BYTES = 72
-
-/**
- * A password being set (sign-up, reset, change): at least 12 characters, and
- * at most 72 bytes since bcrypt ignores the rest (accents take 2 bytes).
- */
-export const newPasswordField = z
-  .string()
-  .min(PASSWORD_MIN_LENGTH, `Au moins ${PASSWORD_MIN_LENGTH} caractères`)
-  .refine(
-    (value) => new TextEncoder().encode(value).length <= PASSWORD_MAX_BYTES,
-    'Trop long : 72 octets au plus (un accent en compte 2)',
-  )
+/** A password being set (sign-up, reset, change), under the API's rules. */
+export const newPasswordField = z.string().superRefine((value, context) => {
+  const message = newPasswordProblem(value)
+  if (message) context.addIssue({ code: 'custom', message })
+})
 
 /** A password typed to sign in: older ones may be shorter than 12. */
 const currentPasswordField = z.string().min(1, 'Mot de passe requis')

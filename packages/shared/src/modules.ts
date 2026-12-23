@@ -401,6 +401,19 @@ export const MODULE_GROUPS: readonly {
   { label: 'Bilans', modules: ['month-close', 'year-review'] },
 ]
 
+/** What the welcome screen offers: every module without a parent. */
+export const OFFERED_MODULES: readonly ModuleId[] = MODULE_GROUPS.flatMap(
+  (group) => group.modules,
+)
+
+/**
+ * What choosing `offered` switches on: each with the modules under it
+ * (Placements brings PEA, Assurance vie…), fine-tuned later in Réglages.
+ */
+export function modulesOf(offered: ReadonlySet<ModuleId>): ModuleId[] {
+  return MODULE_IDS.filter((id) => offered.has(MODULES[id].dependsOn[0] ?? id))
+}
+
 /** Whether `id` names a module. */
 export function isModuleId(id: string): id is ModuleId {
   return (MODULE_IDS as readonly string[]).includes(id)
