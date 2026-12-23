@@ -816,7 +816,7 @@ describe('TransactionsPage', () => {
         set.getByRole('button', { name: 'Catégorie : Courses, changer' }),
       ).toBeInTheDocument()
 
-      // A tap opens its list on the « Filtres » page.
+      // A tap opens its list in the « Filtres » sheet.
       await user.click(
         set.getByRole('button', { name: 'Catégorie : Courses, changer' }),
       )
@@ -834,7 +834,7 @@ describe('TransactionsPage', () => {
       )
     })
 
-    it('sets a filter from the « Filtres » page, opened inside the search', async () => {
+    it('sets a filter from the « Filtres » sheet, opened inside the search', async () => {
       const { user, onChange } = setup()
       await waitForRows()
 
@@ -853,6 +853,50 @@ describe('TransactionsPage', () => {
           await screen.findByRole('dialog', { name: 'Filtres' }),
         ).findByText('Compte test'),
       ).toBeInTheDocument()
+    })
+
+    it('is a bottom sheet with every filter and the order (#1262)', async () => {
+      const { user, onChange } = setup()
+      await waitForRows()
+
+      await user.click(monthBar().getByRole('button', { name: 'Filtres' }))
+      const sheet = await screen.findByRole('dialog', { name: 'Filtres' })
+      expect(sheet).toHaveAttribute('data-side', 'bottom')
+      for (const name of [/Compte/, /Catégorie/, /Type/, /Tri/])
+        expect(within(sheet).getByRole('button', { name })).toBeInTheDocument()
+      // Nothing to clear yet.
+      expect(
+        within(sheet).queryByRole('button', { name: 'Effacer' }),
+      ).not.toBeInTheDocument()
+
+      await user.click(within(sheet).getByRole('button', { name: /Tri/ }))
+      const orders = await screen.findByRole('dialog', { name: 'Tri' })
+      expect(
+        within(orders).getByRole('radio', { name: 'Plus récentes' }),
+      ).toBeChecked()
+      await user.click(
+        within(orders).getByRole('radio', { name: 'Débits d’abord' }),
+      )
+      expect(onChange).toHaveBeenLastCalledWith(
+        { sort: 'amount_asc' },
+        undefined,
+      )
+
+      // Back on the filters: « Effacer » comes with the first filter, and
+      // keeps the order.
+      const filters = await screen.findByRole('dialog', { name: 'Filtres' })
+      await user.click(
+        within(filters).getByRole('switch', { name: 'Exceptionnelles' }),
+      )
+      expect(onChange).toHaveBeenLastCalledWith(
+        { oneOff: true, sort: 'amount_asc' },
+        undefined,
+      )
+      await user.click(within(filters).getByRole('button', { name: 'Effacer' }))
+      expect(onChange).toHaveBeenLastCalledWith(
+        { sort: 'amount_asc' },
+        undefined,
+      )
     })
   })
 
