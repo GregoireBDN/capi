@@ -9,7 +9,7 @@ tags:
     clearKeychain: true
 - extendedWaitUntil:
     visible: 'Compte démo'
-    timeout: 60000
+    timeout: 120000
 - tapOn: 'Compte démo'
 - extendedWaitUntil:
     visible: 'Tableau de bord'

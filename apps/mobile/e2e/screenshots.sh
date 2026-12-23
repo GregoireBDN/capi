@@ -35,6 +35,19 @@ echo "Installing Capi"
 limit 120 xcrun simctl install "$phone" "$app"
 app_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
 
+# A new simulator is slow for minutes: the first start of the app, seen when it
+# calls the API, happens before the flows and their time limits.
+echo "Opening Capi a first time"
+xcrun simctl launch "$phone" "$app_id"
+for second in $(seq 300); do
+  if grep -q '/api/auth/me' "$work/api.log"; then
+    echo "It called the API after $second s"
+    break
+  fi
+  sleep 1
+done
+xcrun simctl terminate "$phone" "$app_id" || true
+
 failed=0
 for mode in light dark; do
   xcrun simctl ui "$phone" appearance "$mode"
@@ -45,11 +58,22 @@ for mode in light dark; do
   find "$work/maestro-$mode" -path '*takeScreenshot*' -name '*.png' \
     -exec cp {} "$shots/$mode/" \;
   if [ "$failed" = 1 ]; then
-    # What was on screen, and why the app stopped if it did.
+    # What each flow saw when it failed, what is on screen, and why the app stopped if it did.
+    find "$work/maestro-$mode" -name '*.png' ! -path '*takeScreenshot*' |
+      sort | tail -n 6 | while read -r shot; do
+        cp "$shot" "$shots/$mode/echec-$(basename "$shot" | tr -cd '[:alnum:].-')"
+      done
     xcrun simctl io "$phone" screenshot "$shots/$mode/echec.png" || true
     xcrun simctl spawn "$phone" log show --last 5m --style compact \
       --predicate 'process == "Capi" AND messageType >= error' \
       >"$work/simulator-$mode.log" 2>&1 || true
+    echo "::group::The simulator and the API, at the end"
+    uptime
+    tail -n 60 "$work/simulator-$mode.log" | cut -c 1-400
+    # The API's log holds paths and statuses, never a figure (demo data here).
+    grep -o '"method":"[A-Z]*","url":"[^"]*"\|"statusCode":[0-9]*\|"responseTime":[0-9.]*' \
+      "$work/api.log" | tail -n 60 | paste -sd ' ' - || true
+    echo "::endgroup::"
     cp "$HOME"/Library/Logs/DiagnosticReports/Capi-*.ips "$work/" 2>/dev/null || true
     break
   fi
