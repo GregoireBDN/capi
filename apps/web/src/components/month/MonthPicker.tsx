@@ -43,6 +43,8 @@ export function monthShortcuts({
   current: string
   defaultMonth: string | undefined
 }): MonthShortcut[] {
+  // Months to come are offered too (a budget's « À partir de », #1265).
+  if (max > current) return [{ label: 'Mois en cours', month: current }]
   const shortcuts: MonthShortcut[] = [
     {
       label:

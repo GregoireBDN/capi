@@ -9,46 +9,21 @@ import { Link } from '@tanstack/react-router'
 import { ListIcon, PencilIcon, PlusIcon } from 'lucide-react'
 import { cloneElement } from 'react'
 import type { ReactElement, ReactNode } from 'react'
-import type { BudgetHistoryCellDto } from '#/api/types.gen'
+import type { BudgetHistoryCellDto, BudgetLineDto } from '#/api/types.gen'
 import { ROUTES } from '#/lib/routes'
 import { LineMonths } from './LineMonths'
 import { TrackChip } from './TrackChip'
-
-/** What a line's sheet needs: its name and category. */
-interface SheetLine {
-  name: string
-  categoryId: string
-  color?: string | null
-  icon?: string | null
-}
-
-/** The words of each kind of line. */
-const KIND = {
-  expense: {
-    edit: 'Budget',
-    editLabel: 'Modifier le budget',
-    operations: 'Opérations',
-    what: 'ce budget',
-  },
-  income: {
-    edit: 'Prévu',
-    editLabel: 'Modifier le revenu prévu',
-    operations: 'Revenus',
-    what: 'ce revenu',
-  },
-} as const
 
 /**
  * A budget line's actions, opened by tapping its row (2026-12-15: the
  * buttons left the cards): its last months (`LineMonths`), then three
  * pills: add an expense in its category, change its target, see its
  * operations of the month (the owner's « B · Ce mois, puis un mois par
- * ligne », 2026-12-15). A planned income has no « Dépense » pill.
+ * ligne », 2026-12-15). A planned income opens its form at once (#1265).
  */
-export function BudgetLineSheet<T extends SheetLine>({
+export function BudgetLineSheet({
   month,
   item,
-  kind = 'expense',
   onOpenChange,
   onAdd,
   onEdit,
@@ -56,18 +31,16 @@ export function BudgetLineSheet<T extends SheetLine>({
   track,
 }: {
   month: string
-  item: T | null
-  kind?: 'expense' | 'income'
+  item: BudgetLineDto | null
   onOpenChange: (open: boolean) => void
-  onAdd?: (item: T) => void
-  onEdit: (item: T) => void
+  onAdd: (item: BudgetLineDto) => void
+  onEdit: (item: BudgetLineDto) => void
   /** The line's last months, shown under the tiles. */
   months?: readonly BudgetHistoryCellDto[]
   /** « Suivre pendant le mois »: the pin of the bar, when the line has one. */
   track?: { on: boolean; pending: boolean; onToggle: () => void }
 }) {
-  const words = KIND[kind]
-  const close = (then: (line: T) => void) => () => {
+  const close = (then: (line: BudgetLineDto) => void) => () => {
     if (!item) return
     onOpenChange(false)
     then(item)
@@ -83,8 +56,8 @@ export function BudgetLineSheet<T extends SheetLine>({
             <span className="flex min-w-0 items-center gap-3">
               {item && (
                 <CategoryIcon
-                  icon={item.icon ?? null}
-                  color={item.color ?? null}
+                  icon={item.icon}
+                  color={item.color}
                   className="size-[34px] rounded-[10px] [&_svg]:size-[18px]"
                 />
               )}
@@ -104,46 +77,44 @@ export function BudgetLineSheet<T extends SheetLine>({
           }
         />
         <SheetDescription className="sr-only">
-          Ce que vous voulez faire de {words.what}.
+          Ce que vous voulez faire de ce budget.
         </SheetDescription>
         {item && months && (
           <LineMonths months={months} color={item.color ?? null} />
         )}
         {item && (
           <div className="flex justify-around gap-2 px-4 pt-5">
-            {onAdd && (
-              <RoundAction
-                icon={<PlusIcon />}
-                label="Dépense"
-                color="var(--chart-1)"
-              >
-                <button
-                  type="button"
-                  aria-label={`Ajouter une dépense ${item.name}`}
-                  onClick={close(onAdd)}
-                />
-              </RoundAction>
-            )}
+            <RoundAction
+              icon={<PlusIcon />}
+              label="Dépense"
+              color="var(--chart-1)"
+            >
+              <button
+                type="button"
+                aria-label={`Ajouter une dépense ${item.name}`}
+                onClick={close(onAdd)}
+              />
+            </RoundAction>
             <RoundAction
               icon={<PencilIcon />}
-              label={words.edit}
+              label="Budget"
               color="var(--chart-7)"
             >
               <button
                 type="button"
-                aria-label={`${words.editLabel} ${item.name}`}
+                aria-label={`Modifier le budget ${item.name}`}
                 onClick={close(onEdit)}
               />
             </RoundAction>
             <RoundAction
               icon={<ListIcon />}
-              label={words.operations}
+              label="Opérations"
               color="var(--chart-3)"
             >
               <Link
                 to={ROUTES.transactions}
-                search={{ month, category: item.categoryId, kind }}
-                aria-label={`${words.operations} ${item.name}`}
+                search={{ month, category: item.categoryId, kind: 'expense' }}
+                aria-label={`Opérations ${item.name}`}
               />
             </RoundAction>
           </div>

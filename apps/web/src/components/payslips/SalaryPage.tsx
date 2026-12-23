@@ -1,5 +1,5 @@
 import { AnswerFigure, Button, Skeleton } from '@capi/ui'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   BanknoteIcon,
   PencilIcon,
@@ -12,6 +12,9 @@ import { menuPageLead, PageHeader } from '#/components/app-shell'
 import { MonthTitleKeys, MonthTitleLabel } from '#/components/month'
 import { PillChoice } from '#/components/shared'
 import { RecurringIncomes } from '#/components/subscriptions'
+import { budgetMonthQuery, PlanSheet } from '#/components/budget'
+import type { Plan } from '#/components/budget'
+import { categoriesQuery } from '#/lib/queries'
 import { currentMonth } from '#/lib/calendar'
 import { formatWholeEuros } from '#/lib/money'
 import { LoadError } from '#/components/errors'
@@ -20,13 +23,9 @@ import { nameOf, SalaryCalendar } from './SalaryCalendar'
 import { YearBar } from './SalaryBars'
 import { PayslipEditor } from './PayslipEditor'
 import { PayslipSheet } from './PayslipSheet'
-import { SalaryEditor } from './SalaryEditor'
-import { payslipsQuery } from './queries'
+import { afterPayslipsChanged, payslipsQuery } from './queries'
 
-type Editing =
-  | { kind: 'salary'; cents?: number; month?: string }
-  | { kind: 'payslip'; payslip?: PayslipDto; month?: string }
-  | null
+type Editing = { kind: 'payslip'; payslip?: PayslipDto; month?: string } | null
 
 /**
  * « Salaire » (#791, redone #842; « C · Calendrier », #1095): the latest
@@ -51,6 +50,12 @@ export function SalaryPage({
   const [openId, setOpenId] = useState<string | null>(null)
   const opened = data?.payslips.find((p) => p.id === openId) ?? null
   const { month, monthKeys } = useChequeMonth(data, onYearChange)
+  const queryClient = useQueryClient()
+  const [salaryPlan, setSalaryPlan] = useState<Plan | null>(null)
+  const currentSalary = useCurrentSalary(data)
+  const openSalary = currentSalary
+    ? () => setSalaryPlan(currentSalary)
+    : undefined
 
   return (
     <div className="@container space-y-6">
@@ -66,7 +71,7 @@ export function SalaryPage({
           )
         }
         trailing={monthKeys && <MonthTitleKeys {...monthKeys} />}
-        actions={headerActions(data, setEditing)}
+        actions={headerActions(setEditing, openSalary)}
       />
       {query.isError && !data ? (
         <LoadError error={query.error} onRetry={() => query.refetch()} />
@@ -82,7 +87,7 @@ export function SalaryPage({
             month={month}
             onOpen={(id) => setOpenId(id)}
             onAdd={(target) => setEditing({ kind: 'payslip', month: target })}
-            onEditSalary={() => setEditing({ kind: 'salary' })}
+            onEditSalary={openSalary}
           />
           {data.years.length > 1 && (
             <PillChoice
@@ -104,16 +109,11 @@ export function SalaryPage({
           <RecurringIncomes />
         </div>
       )}
-      {data?.salary.categoryId && (
-        <SalaryEditor
-          open={editing?.kind === 'salary'}
-          onOpenChange={(open) => !open && setEditing(null)}
-          categoryId={data.salary.categoryId}
-          currentCents={data.salary.currentCents}
-          initialCents={editing?.kind === 'salary' ? editing.cents : undefined}
-          initialMonth={editing?.kind === 'salary' ? editing.month : undefined}
-        />
-      )}
+      <PlanSheet
+        plan={salaryPlan}
+        onClose={() => setSalaryPlan(null)}
+        onChanged={() => afterPayslipsChanged(queryClient)}
+      />
       <PayslipSheet
         payslip={editing ? null : opened}
         onClose={() => setOpenId(null)}
@@ -129,6 +129,27 @@ export function SalaryPage({
       />
     </div>
   )
+}
+
+/**
+ * « Salaire prévu » as the budget form takes it (#1265): the planned income
+ * of the « Salaire » category this month, its note read from the budget.
+ */
+function useCurrentSalary(data: PayslipYearDto | undefined): Plan | null {
+  const month = currentMonth()
+  const budget = useQuery(budgetMonthQuery(month))
+  const categories = useQuery(categoriesQuery)
+  const id = data?.salary.categoryId
+  const category = categories.data?.find((one) => one.id === id)
+  if (!data || !category || !budget.data) return null
+  const line = budget.data.income.items.find((one) => one.categoryId === id)
+  return {
+    kind: 'income',
+    month,
+    category,
+    amountCents: line?.plannedCents,
+    note: line?.note,
+  }
 }
 
 /**
@@ -153,8 +174,8 @@ function useChequeMonth(
 
 /** « Ajouter une fiche de paie », and « Salaire prévu » once it has a category. */
 function headerActions(
-  data: PayslipYearDto | undefined,
   setEditing: (editing: Editing) => void,
+  openSalary: (() => void) | undefined,
 ) {
   return [
     {
@@ -163,12 +184,12 @@ function headerActions(
       onSelect: () => setEditing({ kind: 'payslip' }),
       primary: true,
     },
-    ...(data?.salary.categoryId
+    ...(openSalary
       ? [
           {
             label: 'Salaire prévu',
             icon: <PencilIcon />,
-            onSelect: () => setEditing({ kind: 'salary' }),
+            onSelect: openSalary,
           },
         ]
       : []),
@@ -191,7 +212,8 @@ function Hero({
   month: string | null
   onOpen: (id: string) => void
   onAdd: (month: string) => void
-  onEditSalary: () => void
+  /** Absent until its category and amount are loaded. */
+  onEditSalary?: () => void
 }) {
   if (!target) {
     const { salary } = data
@@ -201,7 +223,7 @@ function Hero({
         value={formatWholeEuros(salary.currentCents)}
         tone={salary.currentCents > 0 ? 'good' : 'neutral'}
       >
-        {salary.categoryId && (
+        {onEditSalary && (
           <Button size="sm" variant="secondary" outline onClick={onEditSalary}>
             <PencilIcon /> Modifier
           </Button>

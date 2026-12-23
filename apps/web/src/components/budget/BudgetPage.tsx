@@ -3,11 +3,12 @@ import { Button, Skeleton, EmptyState } from '@capi/ui'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { ChartPieIcon, PlusIcon, SparklesIcon, TargetIcon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
+import type { BudgetLineDto } from '#/api/types.gen'
 import { useModuleQuery } from '#/lib/modules'
 import { currentMonth } from '#/lib/calendar'
 import { categoriesQuery } from '#/lib/queries'
-import { BudgetEditor } from './BudgetEditor'
-import type { EditedBudget } from './BudgetEditor'
+import { PlanSheet } from './PlanSheet'
+import type { Plan } from './plan-form'
 import { useBudgetPageActions } from './page-actions'
 import { useAddExpenseSheet } from './AddExpenseSheet'
 import { EnvelopeMonthLinesIfOn } from '#/components/envelopes'
@@ -50,15 +51,13 @@ interface BudgetPageProps {
   onAddTrackedDone?: () => void
 }
 
-type EditorState =
-  | { open: false }
-  | {
-      open: true
-      kind: 'expense' | 'income'
-      budget?: EditedBudget
-      categoryId?: string
-      tracked?: boolean
-    }
+/** A line's category, as the form shows it. */
+function planCategory(
+  line: Pick<BudgetLineDto, 'categoryId' | 'name' | 'color' | 'icon'>,
+) {
+  const { categoryId: id, name, color, icon } = line
+  return { id, name, color, icon }
+}
 
 function PageSkeleton() {
   return (
@@ -122,14 +121,15 @@ export function BudgetPage({
   )
   const categories = useQuery(categoriesQuery)
   const fixed = useModuleQuery('subscriptions', budgetFixedChargesQuery(month))
-  const [editor, setEditor] = useState<EditorState>({ open: false })
+  const [plan, setPlan] = useState<Plan | null>(null)
+  const closePlan = () => setPlan(null)
   const [suggestOpen, setSuggestOpen] = useState(false)
   const ready = budget.isSuccess && categories.isSuccess
   useEffect(() => {
     if (!addTracked || !ready) return
-    setEditor({ open: true, kind: 'expense', tracked: true })
+    setPlan({ kind: 'expense', month, tracked: true })
     onAddTrackedDone()
-  }, [addTracked, ready, onAddTrackedDone])
+  }, [addTracked, ready, month, onAddTrackedDone])
   const [prepareOpen, setPrepareOpen] = useState(false)
   const addExpense = useAddExpenseSheet()
 
@@ -155,8 +155,8 @@ export function BudgetPage({
     canAddIncome: available.income.length > 0,
     canShare: (shared.data?.candidates.length ?? 0) > 0,
     open: {
-      expense: () => setEditor({ open: true, kind: 'expense' }),
-      income: () => setEditor({ open: true, kind: 'income' }),
+      expense: () => setPlan({ kind: 'expense', month }),
+      income: () => setPlan({ kind: 'income', month }),
       targets: () => setSuggestOpen(true),
       plannedIncome: () => setPrepareOpen(true),
       shared: () => setStartOpen(true),
@@ -216,7 +216,7 @@ export function BudgetPage({
                 size="sm"
                 iconStart={<PlusIcon />}
                 disabled={available.expense.length === 0}
-                onClick={() => setEditor({ open: true, kind: 'expense' })}
+                onClick={() => setPlan({ kind: 'expense', month })}
               >
                 À la main
               </Button>
@@ -245,7 +245,7 @@ export function BudgetPage({
               <AddPill
                 label="Ajouter un budget"
                 disabled={available.expense.length === 0}
-                onClick={() => setEditor({ open: true, kind: 'expense' })}
+                onClick={() => setPlan({ kind: 'expense', month })}
               />
             }
           />
@@ -260,18 +260,13 @@ export function BudgetPage({
             history={historyByCategory}
             onAdd={(item) => addExpense.open(item.categoryId)}
             onEdit={(item) =>
-              setEditor({
-                open: true,
+              setPlan({
                 kind: 'expense',
-                budget: {
-                  categoryId: item.categoryId,
-                  name: item.name,
-                  color: item.color,
-                  icon: item.icon,
-                  targetCents: item.targetCents,
-                  note: item.note,
-                  tracked: item.tracked,
-                },
+                month,
+                category: planCategory(item),
+                amountCents: item.targetCents,
+                note: item.note,
+                tracked: item.tracked,
               })
             }
           />
@@ -290,29 +285,22 @@ export function BudgetPage({
 
       {budget.isSuccess && (
         <IncomePlanCard
-          month={month}
           income={budget.data.income}
           plan={budget.data.plan}
           onPrepare={() => setPrepareOpen(true)}
           addInPageMenu={inMenu}
           onAdd={
             available.income.length > 0
-              ? () => setEditor({ open: true, kind: 'income' })
+              ? () => setPlan({ kind: 'income', month })
               : undefined
           }
           onEdit={(line) =>
-            setEditor({
-              open: true,
+            setPlan({
               kind: 'income',
-              budget: {
-                categoryId: line.categoryId,
-                name: line.name,
-                color: line.color,
-                icon: line.icon,
-                targetCents: line.plannedCents,
-                note: line.note,
-                tracked: false,
-              },
+              month,
+              category: planCategory(line),
+              amountCents: line.plannedCents,
+              note: line.note,
             })
           }
         />
@@ -323,26 +311,19 @@ export function BudgetPage({
           month={month}
           unbudgeted={budget.data.unbudgeted}
           onAdd={(categoryId) =>
-            setEditor({ open: true, kind: 'expense', categoryId })
+            setPlan({
+              kind: 'expense',
+              month,
+              category: available.expense.find((c) => c.id === categoryId),
+            })
           }
         />
       )}
 
-      <BudgetEditor
-        open={editor.open}
-        onOpenChange={(open) => {
-          if (!open) setEditor({ open: false })
-        }}
-        month={month}
-        budget={editor.open ? editor.budget : undefined}
-        initialCategoryId={editor.open ? editor.categoryId : undefined}
-        initialTracked={editor.open && editor.tracked === true}
-        kind={editor.open ? editor.kind : 'expense'}
-        available={
-          editor.open && editor.kind === 'income'
-            ? available.income
-            : available.expense
-        }
+      <PlanSheet
+        plan={plan}
+        onClose={closePlan}
+        available={available[plan?.kind ?? 'expense']}
       />
       <SuggestionsSheet
         open={suggestOpen}

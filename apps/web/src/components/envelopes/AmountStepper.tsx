@@ -1,12 +1,35 @@
+import { cn } from '@capi/ui'
 import { MinusIcon, PlusIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 import {
   AmountField,
+  BigAmountField,
   LARGE_AMOUNT_CENTS,
   centsToInput,
   parseEurosToCents,
 } from '#/components/amount'
 import { formatWholeEuros } from '#/lib/money'
 import { RoundKey } from './EstimateCard'
+
+interface AmountStepperProps {
+  id: string
+  /** What is typed, as in `AmountField`. */
+  value: string
+  onChange: (value: string) => void
+  stepCents: number
+  /** Where − stops. */
+  minCents?: number
+  color: string
+  /**
+   * The amount is what the panel is for (#1265, « A · Grand chiffre »): in
+   * the figures' font on the caller's white card, no field around it.
+   */
+  big?: boolean
+  /** With `big`, the amount's name for readers. */
+  label?: string
+  /** With `big`, a message under the amount: it is refused as it is. */
+  error?: string | null
+}
 
 /** An amount to type, between − and + keys that move it by one step. */
 export function AmountStepper({
@@ -16,20 +39,32 @@ export function AmountStepper({
   stepCents,
   minCents = 0,
   color,
-}: {
-  id: string
-  /** What is typed, as in `AmountField`. */
-  value: string
-  onChange: (value: string) => void
-  stepCents: number
-  /** Where − stops. */
-  minCents?: number
-  color: string
-}) {
+  big = false,
+  label = 'Montant',
+  error = null,
+}: AmountStepperProps) {
   const cents = parseEurosToCents(value) ?? 0
   const step = formatWholeEuros(stepCents)
+  const field: ReactNode = big ? (
+    <BigAmountField
+      id={id}
+      label={label}
+      value={value}
+      onValueChange={onChange}
+      error={error}
+    />
+  ) : (
+    <AmountField
+      id={id}
+      groupClassName="flex-1"
+      maxCents={LARGE_AMOUNT_CENTS}
+      placeholder="0"
+      value={value}
+      onValueChange={(typed) => onChange(typed)}
+    />
+  )
   return (
-    <div className="flex items-center gap-2">
+    <div className={cn('flex items-center gap-2', big && 'justify-between')}>
       <RoundKey
         label={`− ${step}`}
         tone="light"
@@ -41,17 +76,11 @@ export function AmountStepper({
       >
         <MinusIcon />
       </RoundKey>
-      <AmountField
-        id={id}
-        groupClassName="flex-1"
-        maxCents={LARGE_AMOUNT_CENTS}
-        placeholder="0"
-        value={value}
-        onValueChange={(typed) => onChange(typed)}
-      />
+      {field}
       <RoundKey
         label={`+ ${step}`}
-        tone="filled"
+        // Both pale beside a big figure: « Enregistrer » is the one full key.
+        tone={big ? 'light' : 'filled'}
         color={color}
         onClick={() => onChange(centsToInput(cents + stepCents))}
       >
