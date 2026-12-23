@@ -347,7 +347,7 @@
       "packages/ui/src/components/chart/chart-container.tsx": 538,
       "apps/api/src/month-close/dto/month-close.dto.ts": 565,
       "packages/ui/src/components/chart/cartesian.tsx": 458,
-      "apps/api/src/transactions/manual-transactions.service.ts": 481,
+      "apps/api/src/transactions/manual-transactions.service.ts": 477,
       "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx": 576,
       "packages/ui/src/components/dropdown-menu.tsx": 517,
       "apps/api/src/payslips/payslips.service.ts": 592,

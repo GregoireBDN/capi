@@ -42,6 +42,8 @@ import {
   PhoneCaptureResultDto,
   UpdateCaptureCardDto,
 } from './dto/phone-capture.dto'
+import { OfflineEntryDto, OfflineEntryResultDto } from './dto/offline-entry.dto'
+import { OfflineEntryService } from './offline-entry.service'
 import { PhoneCaptureService } from './phone-capture.service'
 import { PhoneErrorsFilter } from './phone-errors.filter'
 
@@ -54,6 +56,7 @@ export class CaptureController {
   constructor(
     private readonly capture: CaptureService,
     private readonly phone: PhoneCaptureService,
+    private readonly offline: OfflineEntryService,
   ) {}
 
   @Post()
@@ -107,6 +110,22 @@ export class CaptureController {
     @Body() dto: ConfirmCaptureDto,
   ): Promise<void> {
     await this.capture.confirm(id, dto)
+  }
+
+  @Post('offline')
+  @ApiOperation({
+    summary: 'Send an entry noted without a connection',
+    description:
+      'An expense or income added in the app while the server could not be reached (#1293), with the fields of `POST /api/transactions/manual` and the phone’s key. Sending a key again gives back its row and creates nothing. An entry whose bank row was already imported (same account and amount, a few days apart) waits in « À confirmer ».',
+  })
+  @ApiBody({ type: OfflineEntryDto })
+  @ApiCreatedResponse({ type: OfflineEntryResultDto })
+  @ApiBadRequestResponse({
+    description:
+      'As `POST /api/transactions/manual`: unknown category, closed account, future day, over the daily cap, or invalid body. The phone keeps the entry to correct it.',
+  })
+  sendOffline(@Body() dto: OfflineEntryDto): Promise<OfflineEntryResultDto> {
+    return this.offline.send(dto)
   }
 
   @Post('phone')

@@ -303,7 +303,13 @@ describe.skipIf(!process.env.DATABASE_URL)('CaptureService (database)', () => {
         )
         await breaks(
           tx,
-          { accountId: checking, captureKey: 'shortcut-0009' },
+          { accountId: checking, captureKey: 'bad key!' },
+          'transactions_capture_key_form',
+        )
+        // Never on a bank row: only what was entered by hand has one.
+        await breaks(
+          tx,
+          { accountId: checking, manual: false, captureKey: 'shortcut-0009' },
           'transactions_capture_key_form',
         )
         await breaks(

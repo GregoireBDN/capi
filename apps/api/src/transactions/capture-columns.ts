@@ -13,7 +13,8 @@ import { userText } from '#/database/schema/encrypted'
 
 /**
  * How a payment was captured on the phone (#1017): the Apple Pay shortcut,
- * dictation (Siri), a screenshot or a photo read by the app, or Claude.
+ * dictation (Siri), a screenshot or a photo read by the app, Claude, or an
+ * expense noted in the app without a connection and sent later (#1293).
  */
 export const CAPTURE_SOURCES = [
   'apple_pay',
@@ -21,6 +22,7 @@ export const CAPTURE_SOURCES = [
   'screenshot',
   'photo',
   'claude',
+  'offline',
 ] as const
 export type CaptureSource = (typeof CAPTURE_SOURCES)[number]
 
@@ -37,8 +39,9 @@ export function captureColumns() {
     /** Waits in the « À confirmer » inbox until the owner files it. */
     toConfirm: boolean('to_confirm').notNull().default(false),
     /**
-     * The sender's key for this capture (a Shortcut may send twice): one
-     * row per key and user.
+     * The sender's key for this capture (a Shortcut may send twice) or for
+     * this addition by hand (the answer may be lost, #1294): one row per key
+     * and user.
      */
     captureKey: varchar('capture_key', { length: 100 }),
     /** Card or pass name the shortcut gave, under the user's key. */
@@ -84,10 +87,10 @@ export function captureRules(t: CaptureRuleColumns) {
       'transactions_to_confirm_only_captured',
       sql`not ${t.toConfirm} or ${t.captureSource} is not null`,
     ),
-    // A capture key is a captured line's, made of safe characters.
+    // A key is a line entered by hand's, made of safe characters.
     check(
       'transactions_capture_key_form',
-      sql`${t.captureKey} is null or (${t.captureSource} is not null and ${t.captureKey} ~ '^[A-Za-z0-9_.:-]{8,100}$')`,
+      sql`${t.captureKey} is null or (${t.manual} and ${t.captureKey} ~ '^[A-Za-z0-9_.:-]{8,100}$')`,
     ),
     // A foreign capture: amount and currency together, not euros, on a
     // captured line.
