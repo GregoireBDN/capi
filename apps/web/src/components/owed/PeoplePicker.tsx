@@ -44,6 +44,7 @@ export function personRef(person: Person) {
  */
 export function PeoplePicker({
   label,
+  labelHidden = false,
   contacts,
   chosen,
   onPick,
@@ -53,6 +54,8 @@ export function PeoplePicker({
 }: {
   /** The question (« Qui a payé ? »), the list's accessible name. */
   label: string
+  /** The panel's title already asks it: said to screen readers only. */
+  labelHidden?: boolean
   contacts: readonly ContactDto[]
   chosen: readonly Person[]
   onPick: (person: Person) => void
@@ -84,7 +87,13 @@ export function PeoplePicker({
   }
   return (
     <div className={cn('space-y-2', className)}>
-      <p id={id} className="text-muted-foreground text-xs font-medium">
+      <p
+        id={id}
+        className={cn(
+          'text-muted-foreground text-xs font-medium',
+          labelHidden && 'sr-only',
+        )}
+      >
         {label}
       </p>
       <SearchField

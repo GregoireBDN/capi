@@ -119,7 +119,7 @@ function RestoreBank({
 /** Adding an expense (#398): who shares it, or my part of what someone paid. */
 interface AddShare {
   /** Someone else paid: who, and the owner's part. */
-  paidBy: { name: string; partCents: number } | null
+  paidBy: { name: string; part: string } | null
   /** Who shares it, when someone does. */
   sharedNames: string | null
   invalid: boolean
@@ -134,7 +134,9 @@ function AddShareRow({ share }: { share: AddShare }) {
       icon={ReceiptTextIcon}
       color="var(--chart-2)"
       label={`Je dois à ${paidBy.name}`}
-      value={formatCents(paidBy.partCents)}
+      value={paidBy.part}
+      // An amount is never cut: under the name when both don't fit.
+      className="[&_[data-slot=setting-value]]:flex-none [&>:has([data-slot=setting-value])]:justify-between"
       aria-invalid={invalid || undefined}
       onClick={() => share.onOpen('mine')}
     />
@@ -234,6 +236,8 @@ interface ManualOptionsStepProps {
   share: AddShare | null
   /** An edit's own rows (split, share, repayment…). */
   editRows: ReactNode
+  /** What someone else pays every month: neither one-off nor note. */
+  monthly: boolean
   settings: Parameters<typeof SettingsRows>[0]
   note: string
   onNoteChange: (note: string) => void
@@ -295,8 +299,16 @@ export function ManualOptionsStep(props: ManualOptionsStepProps) {
           {/* Adding an expense (#398): who shares it, or my part of what
               someone else paid, kept until « Ajouter ». */}
           {props.share && <AddShareRow share={props.share} />}
-          <SettingsRows {...props.settings} />
-          <NoteRow id={id} note={props.note} onChange={props.onNoteChange} />
+          {!props.monthly && (
+            <>
+              <SettingsRows {...props.settings} />
+              <NoteRow
+                id={id}
+                note={props.note}
+                onChange={props.onNoteChange}
+              />
+            </>
+          )}
         </div>
         {props.label.error && <FieldError>{props.label.error}</FieldError>}
         {props.share && <AddShareError share={props.share} />}

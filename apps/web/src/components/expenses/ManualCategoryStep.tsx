@@ -1,8 +1,18 @@
 import { OptionGroup, OptionRow } from '@capi/ui'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { SplitIcon } from 'lucide-react'
+import { toast } from 'sonner'
 import type { CategoryDto, TransactionKind } from '#/api/types.gen'
-import { CategoryPicker } from '#/components/categories'
+import {
+  categoryErrorMessage,
+  CategoryPicker,
+  createCategory,
+  DEFAULT_CATEGORY_COLOR,
+  DEFAULT_CATEGORY_ICON,
+} from '#/components/categories'
 import type { CategoryHabit } from '#/components/categories'
+import { onOfflinePage } from '#/lib/network-error'
+import { categoriesQuery } from '#/lib/queries'
 import { KIND_ICONS } from './manual-steps'
 
 /** A split's categories are its parts' (#74): changed on its screen. */
@@ -85,9 +95,29 @@ interface ManualCategoryStepProps {
   tiles: boolean
 }
 
+/** « Nouvelle catégorie », from a name searched for while adding. */
+function useNewCategory(onPick: (categoryId: string) => void) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { name: string; kind: TransactionKind }) =>
+      createCategory({
+        ...body,
+        color: DEFAULT_CATEGORY_COLOR,
+        icon: DEFAULT_CATEGORY_ICON,
+      }),
+    onSuccess: async (created) => {
+      const { queryKey } = categoriesQuery
+      await queryClient.invalidateQueries({ queryKey })
+      onPick(created.id)
+    },
+    onError: (error) => toast.error(categoryErrorMessage(error)),
+  })
+}
+
 /** « Catégorie »: the kind's categories, the usual labels first. */
 export function ManualCategoryStep(props: ManualCategoryStepProps) {
   const { split, editing, kind, categoryId } = props
+  const created = useNewCategory(props.onPick)
   if (split) return <SplitCategories {...split} />
   return (
     <CategoryPicker
@@ -107,6 +137,12 @@ export function ManualCategoryStep(props: ManualCategoryStepProps) {
       onPickHabit={props.onPickHabit}
       preferred={props.preferred}
       tiles={props.tiles}
+      onCreate={
+        editing || onOfflinePage()
+          ? undefined
+          : (name) => created.mutate({ name, kind })
+      }
+      creating={created.isPending}
       none={
         props.allowNone
           ? {

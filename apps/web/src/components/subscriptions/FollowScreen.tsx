@@ -1,9 +1,20 @@
-import { OptionRow } from '@capi/ui'
-import { useId } from 'react'
+import { Button } from '@capi/ui'
+import { BanIcon, CheckIcon } from 'lucide-react'
+import { useState } from 'react'
 import type { FollowCadence, TransactionDto } from '#/api/types.gen'
+import { displayLabel } from '#/components/shared'
+import {
+  FORM_SHEET_KEY,
+  FormSheetFooter,
+  SheetScroll,
+} from '#/components/sheets'
 import { formatCents } from '#/lib/money'
-import { addMonths, formatDayMonth, todayInParis } from './format'
+import { formatDayMonth, todayInParis } from './format'
+import { DEFAULT_TERM, planFigures } from './new-subscription'
+import type { Rhythm } from './new-subscription'
+import { PlanCard, PlanFigure } from './PlanCard'
 import { PrepaidTermControl } from './PrepaidTermControl'
+import { RhythmList } from './RhythmList'
 
 /** What the « Abonnement » screen chooses: one of the two, or neither. */
 export interface FollowChoice {
@@ -11,23 +22,28 @@ export interface FollowChoice {
   termMonths: number | null
 }
 
-const CADENCES: { value: FollowCadence; label: string }[] = [
-  { value: 'monthly', label: 'Chaque mois' },
-  { value: 'weekly', label: 'Chaque semaine' },
-]
+const CADENCE_LABELS: Record<FollowCadence, string> = {
+  monthly: 'Chaque mois',
+  weekly: 'Chaque semaine',
+}
 
 /** The value of the editor's « Abonnement » row (#784). */
 export function followLabel(choice: FollowChoice): string {
   if (choice.termMonths) return `${choice.termMonths} mois`
-  return CADENCES.find((c) => c.value === choice.cadence)?.label ?? 'Non'
+  return choice.cadence ? CADENCE_LABELS[choice.cadence] : 'Non'
+}
+
+/** The rhythm shown first: the one chosen, else what the expense suggests. */
+function firstRhythm(value: FollowChoice, suggested: number | null): Rhythm {
+  if (value.cadence) return value.cadence
+  return value.termMonths || suggested ? 'prepaid' : 'monthly'
 }
 
 /**
- * « Abonnement » of the transaction editor (#784, the owner's « A + B »,
- * in place of « Prépayé »): « Revient » follows the expense's series as a
- * monthly or weekly charge, even from this one charge; « Payé d'avance
- * pour » declares it prepaid (#314). One choice at a time, in the draft,
- * saved by « Enregistrer ».
+ * « Abonnement » of the transaction editor (#784): « Nouvel abonnement »
+ * filled in from the expense (#1263), its card, its rhythm and, paid
+ * upfront, its term. « Suivre » puts the choice in the editor's draft,
+ * saved by « Enregistrer »; « Ne plus suivre » takes it out.
  */
 export function FollowScreen({
   item,
@@ -37,56 +53,85 @@ export function FollowScreen({
   /** The transaction as the draft has it (its amount and day). */
   item: TransactionDto
   value: FollowChoice
+  /** The choice made: the screen is left. */
   onChange: (value: FollowChoice) => void
 }) {
-  const id = useId()
   const today = todayInParis()
+  const suggested = item.prepaidSuggestion?.termMonths ?? null
+  const [rhythm, setRhythm] = useState(() => firstRhythm(value, suggested))
+  const [termMonths, setTermMonths] = useState(
+    value.termMonths ?? suggested ?? DEFAULT_TERM,
+  )
+  const followed = value.cadence !== null || value.termMonths !== null
   const amountCents = -item.amountCents
+  const figures = planFigures({
+    rhythm,
+    amountCents,
+    termMonths,
+    from: item.bookingDate,
+    today,
+    after: true,
+  })
+  const name = item.recurringItem?.name ?? displayLabel(item)
+  const prepaid = rhythm === 'prepaid'
+
   return (
-    <div className="space-y-5">
-      <div className="space-y-2">
-        <p id={`${id}-label`} className="px-1 text-[15px] font-semibold">
-          Revient
-        </p>
-        <div
-          role="radiogroup"
-          aria-labelledby={`${id}-label`}
-          className="card-surface overflow-hidden rounded-card py-1"
-        >
-          <OptionRow
-            tone="tint"
-            selected={value.cadence === null && value.termMonths === null}
-            label="Non"
-            onClick={() => onChange({ cadence: null, termMonths: null })}
+    <>
+      <SheetScroll className="space-y-4 px-4 pt-1 pb-3">
+        <PlanCard
+          markName={name}
+          name={
+            <p className="truncate text-[19px] leading-tight font-semibold">
+              {name}
+            </p>
+          }
+          detail={<p className="truncate text-[14px]">{item.accountName}</p>}
+          figure={<PlanFigure figures={figures} />}
+          figures={figures}
+          rhythm={rhythm}
+          paid={
+            prepaid &&
+            `Payé ${formatCents(amountCents)} le ${formatDayMonth(item.bookingDate, today)}`
+          }
+          today={today}
+        />
+        <RhythmList value={rhythm} onPick={setRhythm} />
+        {prepaid && (
+          <PrepaidTermControl
+            value={termMonths}
+            amountCents={amountCents}
+            onChange={setTermMonths}
           />
-          {CADENCES.map((cadence) => (
-            <OptionRow
-              tone="tint"
-              key={cadence.value}
-              selected={value.cadence === cadence.value}
-              label={
-                <span className="flex items-baseline justify-between gap-3">
-                  <span>{cadence.label}</span>
-                  <span className="text-[15px] font-normal tabular-nums opacity-80">
-                    {formatCents(amountCents)}
-                  </span>
-                </span>
-              }
-              onClick={() =>
-                onChange({ cadence: cadence.value, termMonths: null })
-              }
-            />
-          ))}
-        </div>
-      </div>
-      <PrepaidTermControl
-        value={value.termMonths}
-        amountCents={amountCents}
-        detail={(months) =>
-          `Renouvellement le ${formatDayMonth(addMonths(item.bookingDate, months), today)}`
-        }
-        onChange={(termMonths) => onChange({ cadence: null, termMonths })}
-      />
-    </div>
+        )}
+      </SheetScroll>
+      <FormSheetFooter>
+        <Button
+          type="button"
+          className={FORM_SHEET_KEY}
+          onClick={() =>
+            onChange(
+              prepaid
+                ? { cadence: null, termMonths }
+                : { cadence: rhythm, termMonths: null },
+            )
+          }
+        >
+          <CheckIcon aria-hidden strokeWidth={2.6} />
+          {followed ? 'Valider' : 'Suivre'}
+        </Button>
+        {followed && (
+          <Button
+            type="button"
+            variant="danger"
+            ghost
+            className={FORM_SHEET_KEY}
+            onClick={() => onChange({ cadence: null, termMonths: null })}
+          >
+            <BanIcon aria-hidden />
+            Ne plus suivre
+          </Button>
+        )}
+      </FormSheetFooter>
+    </>
   )
 }
