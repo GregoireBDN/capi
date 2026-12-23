@@ -1,12 +1,14 @@
 import { Button, Card, CardContent } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CheckCheckIcon, FlagIcon } from 'lucide-react'
+import { CheckIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { RepaymentSuggestionDto } from '#/api/types.gen'
 import { withModule } from '#/lib/modules'
-import { formatCalendarDate, formatCents } from '#/lib/money'
+import { formatCalendarDate } from '#/lib/money'
 import { AdvanceSuggestionCard } from './AdvanceSuggestion'
+import { ContactAvatar } from './ContactAvatar'
+import { shortCents } from './DebtArrows'
 import {
   afterOwedChanged,
   linkRepayment,
@@ -19,7 +21,7 @@ import {
 /**
  * In « À revoir » (#359): transfers whose label is a contact's and whose
  * amount is exactly some of what they owe (or what the owner owes them),
- * « Remboursement de Camille ? » with « Lier » in one tap. « Modifier »
+ * « Remboursement de Camille ? », marked repaid in one tap. « Modifier »
  * opens the transfer's editor on « C'est un remboursement ». Money in
  * matching someone's shared
  * charges still to come is offered as « Réglé d'avance » (#1038).
@@ -78,7 +80,7 @@ function SuggestionCard({
       await afterOwedChanged(queryClient)
       let undone = false
       toast.success(
-        `${formatCents(result.linkedCents)} liés à ${suggestion.contactName}`,
+        `${shortCents(result.linkedCents)} remboursés · ${suggestion.contactName}`,
         {
           duration: UNDO_TOAST_MS,
           action: {
@@ -100,7 +102,7 @@ function SuggestionCard({
     <Card size="sm">
       <CardContent className="space-y-2 text-sm">
         <p className="flex items-center gap-2">
-          <FlagIcon aria-hidden className="text-muted-foreground size-4" />
+          <ContactAvatar name={suggestion.contactName} size="sm" />
           <span className="font-medium break-normal">
             {owedToMe
               ? `Remboursement de ${suggestion.contactName} ?`
@@ -108,22 +110,20 @@ function SuggestionCard({
           </span>
         </p>
         <p className="text-muted-foreground text-xs">
-          {formatCents(Math.abs(suggestion.amountCents))} le{' '}
-          {formatCalendarDate(suggestion.bookingDate)} · {suggestion.label} :{' '}
+          {formatCalendarDate(suggestion.bookingDate)} ·{' '}
           {suggestion.links.length > 1
             ? `${suggestion.links.length} dépenses`
-            : '1 dépense'}{' '}
-          pour {formatCents(linked)}.
+            : '1 dépense'}
         </p>
         <div className="flex flex-wrap gap-2">
           <Button
             type="button"
             size="sm"
-            iconStart={<CheckCheckIcon />}
+            iconStart={<CheckIcon />}
             loading={link.isPending}
             onClick={() => link.mutate()}
           >
-            Lier
+            Marquer {shortCents(linked)} remboursés
           </Button>
           {onEdit && (
             <Button
