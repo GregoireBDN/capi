@@ -16,7 +16,7 @@
         "k6",
         "lint-staged"
       ],
-      "ignoreBinaries": ["eslint"]
+      "ignoreBinaries": ["eslint", "expo"]
     },
     "apps/api": {
       "entry": [
