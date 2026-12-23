@@ -8,6 +8,7 @@ import { formatCents } from '#/lib/money'
 import { formatDayMonth } from './format'
 import { unfollowedQuery } from './queries'
 import { NO_CATEGORY } from '#/components/categories'
+import { ofAccount } from './AccountFilter'
 import { BandCard, BandCount } from './BandCard'
 import { SECTIONS } from './sections'
 import { lookAlikeTint } from './look-alike'
@@ -21,10 +22,17 @@ import { UnfollowedSheet } from './UnfollowedSheet'
  * vu »; the followed subscription it looks like shows as a chip
  * (« Musicly ? »). Hidden when there are none.
  */
-export function UnfollowedSection({ today }: { today: string }) {
+export function UnfollowedSection({
+  today,
+  accountId,
+}: {
+  today: string
+  /** Only this account's (#1277). */
+  accountId?: string
+}) {
   const list = useQuery(unfollowedQuery)
   const [open, setOpen] = useState<UnfollowedExpenseDto | null>(null)
-  const expenses = list.data ?? []
+  const expenses = ofAccount(list.data ?? [], accountId)
   if (expenses.length === 0 && open === null) return null
   const color = SECTIONS.unfollowed.color
   return (

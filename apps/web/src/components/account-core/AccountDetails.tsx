@@ -8,7 +8,7 @@ import {
 } from '@capi/ui'
 import type { LucideIcon } from 'lucide-react'
 import { useState } from 'react'
-import type { ReactNode } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import {
   EditorHeader,
   editorSide,
@@ -18,8 +18,8 @@ import {
 } from '#/components/sheets'
 import { SectionTitle } from '#/components/shared'
 
-/** One panel of an account that is read now and then (#447). */
-export interface AccountDetail {
+/** One row of « Plus d’informations » (#447). */
+interface DetailRow {
   id: string
   icon: LucideIcon
   /** The row's name, and the title of its screen. */
@@ -28,17 +28,33 @@ export interface AccountDetail {
   summary?: ReactNode
   /** Something waits in it (an import to validate, a gap): said in amber. */
   warning?: boolean
+}
+
+/** A row that opens a screen of its own. */
+export interface DetailScreen extends DetailRow {
   /** Under the screen's title. */
   description?: ReactNode
   /** The screen's body. */
   content: ReactNode
 }
 
+/** A row that goes to a page which already shows it all (#1277). */
+interface DetailLink extends DetailRow {
+  /** The router link, without children. */
+  link: ReactElement
+}
+
+/** What an account has that is read now and then (#447). */
+export type AccountDetail = DetailScreen | DetailLink
+
+const isScreen = (item: AccountDetail): item is DetailScreen =>
+  'content' in item
+
 /**
  * « Plus d’informations » (#447, the owner's « C. Lignes comme Réglages »):
  * the panels of an account read now and then, as rows at the end of its
  * page (its badge, the name, what it holds in a few words under it, ›; like
- * the wallet's keys, #294), each opening its own
+ * the wallet's keys, #294), each going to its page (`link`) or opening its own
  * screen: the whole screen on a phone, a centred window elsewhere (#385,
  * #394). The page itself keeps what is read every time. Absent items
  * (`false`, `null`) are left out; with none, nothing shows.
@@ -55,7 +71,7 @@ export function AccountDetails({
   )
   const shown = items.filter((item): item is AccountDetail => !!item)
   if (shown.length === 0) return null
-  const current = shown.find((item) => item.id === opened?.id)
+  const current = shown.filter(isScreen).find((item) => item.id === opened?.id)
 
   return (
     // One card per row (the owner, 2026-12-18: « chaque élément a un
@@ -101,7 +117,9 @@ export function AccountDetails({
                   </span>
                 )
               }
-              onClick={() => setOpened({ id: item.id, open: true })}
+              {...(isScreen(item)
+                ? { onClick: () => setOpened({ id: item.id, open: true }) }
+                : { asChild: true, children: item.link })}
             />
           </li>
         ))}

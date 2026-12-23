@@ -301,6 +301,16 @@ async function detailRow(label: string) {
   })
 }
 
+/** A row of « Plus d’informations » that goes to a page (#1277). */
+async function detailLink(label: string) {
+  const details = await screen.findByRole('region', {
+    name: 'Plus d’informations',
+  })
+  return within(details).findByRole('link', {
+    name: (name) => name.startsWith(label),
+  })
+}
+
 function renderPage(origin?: AccountSearch) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -1012,7 +1022,7 @@ describe('AccountDetailPage', () => {
       cadence: 'monthly',
       amountType: 'fixed',
       typicalAmountCents: 2_999,
-      monthlyEquivalentCents: 2_999,
+      ownYearlyCostCents: 35_988,
       active: true,
       ended: false,
       nextExpectedDate: '2026-11-12',
@@ -1091,34 +1101,26 @@ describe('AccountDetailPage', () => {
         within(latest).getByRole('link', { name: 'Tout voir' }),
       ).toHaveAttribute('href', `/transactions?account=${ACCOUNT_ID}`)
 
-      // Imports, debits and statement balances are one tap away (#447),
-      // each row saying what it holds; a gap in amber.
-      expect(screen.queryByRole('region', { name: 'Imports' })).toBeNull()
+      // Statement balances are one tap away (#447); the imports and the
+      // debits go straight to their pages (#1277), a gap said on the row.
       await waitFor(async () =>
-        expect(text((await detailRow('Imports')).textContent)).toBe(
-          'Imports1 écart de solde',
+        expect(text((await detailLink('Relevés')).textContent)).toBe(
+          'Relevés1 écart de solde',
         ),
       )
-      expect(text((await detailRow('Prélèvements')).textContent)).toBe(
-        'Prélèvements1 · 29,99 € / mois',
+      expect(await detailLink('Relevés')).toHaveAttribute(
+        'href',
+        `/import?account=${ACCOUNT_ID}`,
+      )
+      const debits = await detailLink('Abonnements')
+      expect(text(debits.textContent)).toBe('Abonnements1 · 29,99 € / mois')
+      expect(debits).toHaveAttribute(
+        'href',
+        `/subscriptions?account=${ACCOUNT_ID}`,
       )
       expect(text((await detailRow('Soldes de relevés')).textContent)).toBe(
         'Soldes de relevés1 solde',
       )
-
-      const imports = await openDetail('Imports')
-      expect(
-        text((await within(imports).findByText(/20 ajoutées/)).textContent),
-      ).toBe('20 ajoutées · le 4 nov.')
-      expect(text(imports.textContent)).toContain(
-        'Entre le 10 oct. et le 14 oct. : -42,00 € d’opérations manquantes',
-      )
-      await closeDetail('Imports')
-
-      const recurring = await openDetail('Prélèvements')
-      expect(text(recurring.textContent)).toContain('Box internet test')
-      expect(text(recurring.textContent)).toContain('29,99 € / mois')
-      expect(text(recurring.textContent)).toContain('prévu le 12 nov.')
 
       // No hand-built buttons beside the header.
       expect(screen.queryByRole('button', { name: 'Ajouter' })).toBeNull()
@@ -1262,21 +1264,17 @@ describe('AccountDetailPage', () => {
       expect(
         await screen.findByText('Pas encore d’opération'),
       ).toBeInTheDocument()
-      // Its imports say « aucun », its screen how to start; no debits row.
+      // Its imports say « aucun »; no debits row.
       await waitFor(async () =>
-        expect(text((await detailRow('Imports')).textContent)).toBe(
-          'Importsaucun',
+        expect(text((await detailLink('Relevés')).textContent)).toBe(
+          'Relevésaucun',
         ),
       )
       expect(
         within(
           screen.getByRole('region', { name: 'Plus d’informations' }),
-        ).queryByRole('button', { name: /^Prélèvements/ }),
+        ).queryByRole('link', { name: /^Abonnements/ }),
       ).toBeNull()
-      const imports = await openDetail('Imports')
-      expect(
-        within(imports).getByText('Pas encore de relevé'),
-      ).toBeInTheDocument()
       expect(screen.queryByText('Évolution du solde')).toBeNull()
     })
   })

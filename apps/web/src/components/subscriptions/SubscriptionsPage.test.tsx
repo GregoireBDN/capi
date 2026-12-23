@@ -10,6 +10,7 @@ import { recurringItem, recurringSummary } from './test-fixtures'
 import type * as DocumentQueries from '#/components/documents/queries'
 
 const api = vi.hoisted(() => ({
+  accountsControllerList: vi.fn(),
   categoriesControllerList: vi.fn(),
   recurringControllerList: vi.fn(),
   recurringControllerSummary: vi.fn(),
@@ -147,13 +148,13 @@ function ok<T>(data: T) {
   })
 }
 
-function renderPage() {
+function renderPage(accountId?: string) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
   render(
     <QueryClientProvider client={queryClient}>
-      <SubscriptionsPage />
+      <SubscriptionsPage accountId={accountId} />
     </QueryClientProvider>,
   )
 }
@@ -207,6 +208,9 @@ describe('SubscriptionsPage', () => {
       ok({ confirmedCount: 1 }),
     )
     api.recurringControllerUnfollowed.mockImplementation(() => ok([]))
+    api.accountsControllerList.mockImplementation(() =>
+      ok([{ id: 'other-account', name: 'Livret test' }]),
+    )
   })
 
   afterEach(() => {
@@ -249,6 +253,42 @@ describe('SubscriptionsPage', () => {
     expect(
       screen.queryByRole('button', { name: 'Analyser mes opérations' }),
     ).toBeNull()
+  })
+
+  it('keeps one account’s only when opened from it (#1277)', async () => {
+    api.recurringControllerList.mockImplementation(() =>
+      ok([
+        ...items,
+        recurringItem({
+          id: 'i9',
+          accountId: 'other-account',
+          name: 'Alarme Exemple',
+          yearlyCostCents: 24_000,
+        }),
+      ]),
+    )
+    renderPage('other-account')
+    expect(
+      await screen.findByRole('button', { name: 'Modifier Alarme Exemple' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Modifier Streamflix' }),
+    ).toBeNull()
+    expect(screen.queryByText('Assureur Exemple')).toBeNull()
+    expect(
+      text(screen.getByRole('region', { name: 'Chaque mois' }).textContent),
+    ).toContain('20 €')
+    expect(
+      await screen.findByRole('link', {
+        name: 'Retirer le filtre Livret test',
+      }),
+    ).toHaveAttribute('href', '/subscriptions?')
+  })
+
+  it('never searches again because the filtered account has none (#1277)', async () => {
+    renderPage('other-account')
+    expect(await screen.findByText('Rien sur ce compte')).toBeInTheDocument()
+    expect(api.recurringControllerDetect).not.toHaveBeenCalled()
   })
 
   it('draws each row bar against the biggest monthly cost', async () => {

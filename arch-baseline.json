@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1881, "lines": 276856 },
+  "sources": { "files": 1916, "lines": 279237 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -198,36 +198,36 @@
     ]
   },
   "web": {
-    "domains": 63,
+    "domains": 64,
     "mutualPairs": [],
     "kernelPairs": [],
     "fan": {
       "access": { "in": 5, "out": 7 },
       "access-tokens": { "in": 4, "out": 0 },
-      "account-core": { "in": 7, "out": 5 },
+      "account-core": { "in": 8, "out": 5 },
       "accounts": { "in": 3, "out": 17 },
       "admin-users": { "in": 0, "out": 4 },
       "amount": { "in": 18, "out": 0 },
-      "app-nav": { "in": 0, "out": 7 },
-      "app-shell": { "in": 30, "out": 1 },
+      "app-nav": { "in": 1, "out": 7 },
+      "app-shell": { "in": 31, "out": 1 },
       "auth": { "in": 14, "out": 4 },
-      "brand": { "in": 2, "out": 0 },
+      "brand": { "in": 3, "out": 0 },
       "budget": { "in": 5, "out": 11 },
       "capture": { "in": 0, "out": 9 },
-      "categories": { "in": 13, "out": 4 },
+      "categories": { "in": 14, "out": 4 },
       "crypto": { "in": 3, "out": 10 },
-      "dashboard": { "in": 3, "out": 15 },
+      "dashboard": { "in": 5, "out": 15 },
       "data-export": { "in": 0, "out": 2 },
       "data-key": { "in": 2, "out": 2 },
       "dates": { "in": 6, "out": 0 },
       "documents": { "in": 5, "out": 7 },
       "drive": { "in": 3, "out": 1 },
       "envelopes": { "in": 9, "out": 6 },
-      "errors": { "in": 20, "out": 0 },
-      "expenses": { "in": 5, "out": 9 },
+      "errors": { "in": 21, "out": 0 },
+      "expenses": { "in": 6, "out": 9 },
       "forecast": { "in": 1, "out": 7 },
       "fuel": { "in": 1, "out": 3 },
-      "import": { "in": 2, "out": 11 },
+      "import": { "in": 2, "out": 12 },
       "invitations": { "in": 1, "out": 0 },
       "legal": { "in": 0, "out": 2 },
       "modules-settings": { "in": 2, "out": 0 },
@@ -237,7 +237,8 @@
       "net-worth": { "in": 0, "out": 7 },
       "notifications": { "in": 0, "out": 4 },
       "oauth": { "in": 1, "out": 1 },
-      "offline": { "in": 0, "out": 4 },
+      "offline": { "in": 1, "out": 5 },
+      "offline-page": { "in": 0, "out": 10 },
       "oidc": { "in": 1, "out": 1 },
       "owed": { "in": 6, "out": 7 },
       "passkeys": { "in": 3, "out": 1 },
@@ -254,13 +255,13 @@
       "security": { "in": 0, "out": 12 },
       "sessions": { "in": 1, "out": 1 },
       "settings": { "in": 6, "out": 1 },
-      "shared": { "in": 34, "out": 0 },
+      "shared": { "in": 35, "out": 0 },
       "shared-budget": { "in": 3, "out": 7 },
       "sheets": { "in": 26, "out": 0 },
       "spending": { "in": 1, "out": 0 },
       "subscriptions": { "in": 8, "out": 8 },
       "todos": { "in": 1, "out": 3 },
-      "transactions": { "in": 8, "out": 11 },
+      "transactions": { "in": 9, "out": 11 },
       "vivid-row": { "in": 3, "out": 0 },
       "welcome": { "in": 0, "out": 1 },
       "year-ahead": { "in": 0, "out": 6 },
@@ -352,7 +353,6 @@
       "packages/ui/src/components/dropdown-menu.tsx": 517,
       "apps/api/src/payslips/payslips.service.ts": 592,
       "apps/api/src/imports/history/history-import.ts": 544,
-      "apps/web/src/components/import/ImportHistory.tsx": 416,
       "apps/api/src/investments/dto/snapshot.dto.ts": 517,
       "apps/api/src/crypto/cost-basis.service.ts": 592,
       "apps/web/src/components/transactions/TransactionsPage.tsx": 464,
@@ -412,7 +412,7 @@
   },
   "functions": {
     "long": {
-      "count": 103,
+      "count": 102,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           174
@@ -573,9 +573,6 @@
         ],
         "apps/web/src/components/accounts/AccountEditor.tsx AccountEditor": [
           364
-        ],
-        "apps/web/src/components/accounts/CashAccount.tsx useImportsDetail": [
-          143
         ],
         "apps/web/src/components/auth/use-reauthentication.ts useReauthentication": [
           87
@@ -941,7 +938,7 @@
       }
     },
     "complex": {
-      "count": 121,
+      "count": 120,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1076,9 +1073,6 @@
         "apps/web/src/components/accounts/BalanceOnlyAccount.tsx BalanceOnlyAccount": [
           18
         ],
-        "apps/web/src/components/accounts/CashAccount.tsx useImportsDetail": [
-          21
-        ],
         "apps/web/src/components/accounts/InvestedSheet.tsx InvestedSheet": [
           34
         ],
@@ -1156,7 +1150,7 @@
           21
         ],
         "apps/web/src/components/subscriptions/SubscriptionsPage.tsx SubscriptionsPage": [
-          20
+          19
         ],
         "apps/web/src/components/transactions/TransactionRow.tsx TransactionRow": [
           43
@@ -1967,5 +1961,5 @@
     }
   },
   "updatedOn": "2026-12-23",
-  "updatedAt": "9c56dfa"
+  "updatedAt": "7773d78"
 }
