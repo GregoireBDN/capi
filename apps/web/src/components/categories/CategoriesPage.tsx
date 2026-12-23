@@ -1,5 +1,5 @@
 import { useRegisterPageAction, PageHeader } from '#/components/app-shell'
-import { Button, Skeleton, cn } from '@capi/ui'
+import { Button, ItemRow, Skeleton, cn } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { PlusIcon, TagIcon } from 'lucide-react'
 import { useId, useState } from 'react'
@@ -8,31 +8,31 @@ import type { CategoryDto, TransactionKind } from '#/api/types.gen'
 import { KIND_GROUP_LABELS, TRANSACTION_KINDS } from '#/components/shared'
 import { categoriesQuery } from '#/lib/queries'
 import { LoadError } from '#/components/errors'
-import { AddCategorySheet } from './AddCategorySheet'
-import { CategoryRow } from './CategoryRow'
+import { CategoryAvatar } from './category-icons'
+import { CategoryEditorSheet } from './CategoryEditorSheet'
 import { DeleteCategoryDialog } from './DeleteCategoryDialog'
 
 function CategoryList({
   label,
   categories,
-  onDelete,
+  onEdit,
 }: {
   label: string
   categories: readonly CategoryDto[]
-  onDelete: (category: CategoryDto) => void
+  onEdit: (category: CategoryDto) => void
 }) {
   return (
     // One card per category (the owner, 2026-12-18), like Réglages' rows.
-    <ul
-      aria-label={label}
-      className="[&>li]:card-surface [&>li]:rounded-card space-y-2 [&>li]:min-h-14 [&>li]:px-3"
-    >
+    <ul aria-label={label} className="space-y-2">
       {categories.map((category) => (
-        <CategoryRow
-          key={category.id}
-          category={category}
-          onDelete={onDelete}
-        />
+        <li key={category.id}>
+          <ItemRow
+            variant="card"
+            leading={<CategoryAvatar category={category} />}
+            title={category.name}
+            onClick={() => onEdit(category)}
+          />
+        </li>
       ))}
     </ul>
   )
@@ -71,11 +71,11 @@ function CategorySection({
 function KindCard({
   kind,
   categories,
-  onDelete,
+  onEdit,
 }: {
   kind: TransactionKind
   categories: readonly CategoryDto[]
-  onDelete: (category: CategoryDto) => void
+  onEdit: (category: CategoryDto) => void
 }) {
   return (
     <CategorySection title={KIND_GROUP_LABELS[kind]} count={categories.length}>
@@ -83,7 +83,7 @@ function KindCard({
         <CategoryList
           label={KIND_GROUP_LABELS[kind]}
           categories={categories}
-          onDelete={onDelete}
+          onEdit={onEdit}
         />
       ) : (
         <p className="text-muted-foreground text-sm">Aucune catégorie.</p>
@@ -94,10 +94,10 @@ function KindCard({
 
 function ArchivedCard({
   categories,
-  onDelete,
+  onEdit,
 }: {
   categories: readonly CategoryDto[]
-  onDelete: (category: CategoryDto) => void
+  onEdit: (category: CategoryDto) => void
 }) {
   return (
     <CategorySection
@@ -108,21 +108,28 @@ function ArchivedCard({
       <CategoryList
         label="Catégories archivées"
         categories={categories}
-        onDelete={onDelete}
+        onEdit={onEdit}
       />
     </CategorySection>
   )
 }
 
 /**
- * Settings page of the categories: grouped by kind, renamed inline,
- * recoloured from the chart palette, added, archived and deleted (with
- * reassignment when they are in use).
+ * Settings page of the categories, grouped by kind. A tap opens one panel to
+ * edit, archive or delete it (#1286); deleting one in use asks where its
+ * content goes.
  */
 export function CategoriesPage() {
   const categories = useQuery({ ...categoriesQuery, staleTime: 0 })
-  const [adding, setAdding] = useState(false)
+  const [editorOpen, setEditorOpen] = useState(false)
+  // Null for a new one; kept while the panel closes.
+  const [editing, setEditing] = useState<CategoryDto | null>(null)
   const [deleting, setDeleting] = useState<CategoryDto | null>(null)
+
+  const edit = (category: CategoryDto | null) => {
+    setEditing(category)
+    setEditorOpen(true)
+  }
 
   const all = categories.data ?? []
   const active = all.filter((category) => !category.archivedAt)
@@ -133,14 +140,14 @@ export function CategoriesPage() {
     icon: <TagIcon />,
     primary: true,
     disabled: !categories.isSuccess,
-    onSelect: () => setAdding(true),
+    onSelect: () => edit(null),
   })
 
   return (
     <div className={cn('@container space-y-6', !inMenu && 'pb-24')}>
       <PageHeader
         title="Catégories"
-        description="Touchez un nom pour le renommer, son icône pour changer sa couleur et son icône. Une catégorie archivée n’est plus proposée mais garde son historique."
+        description="Touchez une catégorie pour la modifier. Une catégorie archivée n’est plus proposée mais garde son historique."
       />
 
       {categories.isPending && (
@@ -169,11 +176,11 @@ export function CategoriesPage() {
                     categories={active.filter(
                       (category) => category.kind === kind,
                     )}
-                    onDelete={setDeleting}
+                    onEdit={edit}
                   />
                 ))}
                 {column === 1 && archived.length > 0 && (
-                  <ArchivedCard categories={archived} onDelete={setDeleting} />
+                  <ArchivedCard categories={archived} onEdit={edit} />
                 )}
               </div>
             ),
@@ -188,7 +195,7 @@ export function CategoriesPage() {
         >
           <Button
             className="w-full sm:w-auto"
-            onClick={() => setAdding(true)}
+            onClick={() => edit(null)}
             disabled={!categories.isSuccess}
           >
             <PlusIcon />
@@ -197,7 +204,12 @@ export function CategoriesPage() {
         </div>
       )}
 
-      <AddCategorySheet open={adding} onOpenChange={setAdding} />
+      <CategoryEditorSheet
+        open={editorOpen}
+        onOpenChange={setEditorOpen}
+        category={editing}
+        onDelete={setDeleting}
+      />
       <DeleteCategoryDialog
         category={deleting}
         categories={all}

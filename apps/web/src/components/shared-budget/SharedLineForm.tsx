@@ -20,7 +20,7 @@ import {
   parseEurosToCents,
   targetError,
 } from '#/components/amount'
-import { IconPicker } from '#/components/categories'
+import { IconBadgeField } from '#/components/categories'
 import {
   editorSide,
   FORM_SHEET_SCREEN,
@@ -109,17 +109,27 @@ export function LineForm({
         })
       }}
     >
-      <Field data-invalid={submitted && nameError !== null}>
-        <FieldLabel htmlFor={`${id}-name`}>Nom</FieldLabel>
-        <Input
-          id={`${id}-name`}
-          value={name}
-          maxLength={NAME_MAX}
-          placeholder="Courses"
-          onChange={(event) => setName(event.target.value)}
+      <div className="flex items-center gap-4">
+        <IconBadgeField
+          value={icon}
+          onChange={(next) => setIcon(next)}
+          color={line?.color ?? 'var(--primary)'}
         />
-        {submitted && nameError && <FieldError>{nameError}</FieldError>}
-      </Field>
+        <Field
+          className="flex-1"
+          data-invalid={submitted && nameError !== null}
+        >
+          <FieldLabel htmlFor={`${id}-name`}>Nom</FieldLabel>
+          <Input
+            id={`${id}-name`}
+            value={name}
+            maxLength={NAME_MAX}
+            placeholder="Courses"
+            onChange={(event) => setName(event.target.value)}
+          />
+          {submitted && nameError && <FieldError>{nameError}</FieldError>}
+        </Field>
+      </div>
       <Field data-invalid={submitted && amountError !== null}>
         <FieldLabel htmlFor={`${id}-amount`}>Objectif par mois</FieldLabel>
         <AmountField
@@ -130,12 +140,6 @@ export function LineForm({
         />
         {submitted && amountError && <FieldError>{amountError}</FieldError>}
       </Field>
-      <IconPicker
-        value={icon}
-        onChange={(next) => setIcon(next)}
-        label="Icône"
-        color={line?.color ?? 'var(--primary)'}
-      />
     </form>
   )
 }

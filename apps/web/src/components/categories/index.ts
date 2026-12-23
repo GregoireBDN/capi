@@ -4,6 +4,7 @@ export {
   CategoryAvatar,
   categoryIconComponent,
   DEFAULT_CATEGORY_ICON,
+  searchCategoryIcons,
 } from './category-icons'
 export {
   CategoryField,
@@ -14,6 +15,8 @@ export {
 } from './CategoryPicker'
 export { ColorPalette } from './ColorPalette'
 export { categoryErrorMessage } from './errors'
+export { IconBadgeField } from './IconBadgeField'
+export { type IconChoice, IconChoiceSheet } from './IconChoiceSheet'
 export { IconPicker } from './IconPicker'
 export { DEFAULT_CATEGORY_COLOR, NO_CATEGORY } from './palette'
 export { createCategory, manualSuggestionsQuery } from './queries'
