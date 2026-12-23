@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1849, "lines": 274747 },
+  "sources": { "files": 1860, "lines": 275555 },
   "api": {
     "domains": 45,
     "mutualPairs": [],
@@ -198,7 +198,7 @@
     ]
   },
   "web": {
-    "domains": 60,
+    "domains": 61,
     "mutualPairs": [],
     "kernelPairs": [],
     "fan": {
@@ -207,9 +207,9 @@
       "account-core": { "in": 7, "out": 5 },
       "accounts": { "in": 3, "out": 16 },
       "admin-users": { "in": 0, "out": 4 },
-      "amount": { "in": 17, "out": 0 },
+      "amount": { "in": 18, "out": 0 },
       "app-nav": { "in": 0, "out": 7 },
-      "app-shell": { "in": 29, "out": 1 },
+      "app-shell": { "in": 30, "out": 1 },
       "auth": { "in": 14, "out": 4 },
       "brand": { "in": 2, "out": 0 },
       "budget": { "in": 5, "out": 10 },
@@ -222,7 +222,7 @@
       "dates": { "in": 6, "out": 0 },
       "documents": { "in": 5, "out": 7 },
       "drive": { "in": 3, "out": 1 },
-      "envelopes": { "in": 7, "out": 5 },
+      "envelopes": { "in": 8, "out": 5 },
       "expenses": { "in": 4, "out": 9 },
       "forecast": { "in": 1, "out": 6 },
       "fuel": { "in": 1, "out": 3 },
@@ -252,15 +252,16 @@
       "security": { "in": 0, "out": 12 },
       "sessions": { "in": 1, "out": 1 },
       "settings": { "in": 6, "out": 1 },
-      "shared": { "in": 32, "out": 0 },
+      "shared": { "in": 33, "out": 0 },
       "shared-budget": { "in": 3, "out": 7 },
       "sheets": { "in": 25, "out": 0 },
       "spending": { "in": 1, "out": 0 },
-      "subscriptions": { "in": 7, "out": 7 },
+      "subscriptions": { "in": 8, "out": 7 },
       "todos": { "in": 1, "out": 3 },
       "transactions": { "in": 7, "out": 9 },
       "vivid-row": { "in": 3, "out": 0 },
       "welcome": { "in": 0, "out": 1 },
+      "year-ahead": { "in": 0, "out": 5 },
       "year-review": { "in": 0, "out": 4 }
     },
     "fileCycles": [],
@@ -288,7 +289,6 @@
       "apps/web/src/routes/_app/documents.tsx → apps/web/src/components/documents/DocumentsPage.tsx",
       "apps/web/src/routes/_app/month-review.tsx → apps/web/src/components/month-close/MonthClosePage.tsx",
       "apps/web/src/routes/_app/owed.$contactId.tsx → apps/web/src/components/owed/ContactOwedPage.tsx",
-      "apps/web/src/routes/_app/subscriptions.tsx → apps/web/src/components/subscriptions/SubscriptionsPage.tsx",
       "apps/web/src/routes/_app/transactions.tsx → apps/web/src/components/transactions/TransactionsPage.tsx",
       "apps/web/src/routes/conditions.tsx → apps/web/src/components/legal/LegalPage.tsx",
       "apps/web/src/routes/confidentialite.tsx → apps/web/src/components/legal/LegalPage.tsx"
@@ -1183,7 +1183,7 @@
           59
         ],
         "apps/web/src/components/subscriptions/SubscriptionsPage.tsx SubscriptionsPage": [
-          21
+          20
         ],
         "apps/web/src/components/transactions/TransactionFilters.tsx TransactionFilters": [
           17
@@ -1997,5 +1997,5 @@
     }
   },
   "updatedOn": "2026-12-22",
-  "updatedAt": "ed2d8c5"
+  "updatedAt": "2bd35f4"
 }
