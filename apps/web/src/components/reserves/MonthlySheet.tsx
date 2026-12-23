@@ -1,121 +1,257 @@
-import { Button, Field, FieldLabel } from '@capi/ui'
+import {
+  cn,
+  Field,
+  FieldLabel,
+  SETTING_GROUP_CLASS,
+  SETTING_ROW_CLASS,
+} from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { MinusIcon, PlusIcon } from 'lucide-react'
+import { useNavigate } from '@tanstack/react-router'
+import {
+  ChevronRightIcon,
+  HistoryIcon,
+  MailOpenIcon,
+  WandSparklesIcon,
+} from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
-import type { ReservesDto } from '#/api/types.gen'
+import type { ReserveDto, ReservesDto } from '#/api/types.gen'
+import { centsToInput, parseEurosToCents } from '#/components/amount'
 import {
-  AmountField,
-  LARGE_AMOUNT_CENTS,
-  centsToInput,
-  parseEurosToCents,
-} from '#/components/amount'
-import {
-  EnvelopeSheet,
-  RoundKey,
+  AmountStepper,
+  EnvelopeAvatar,
+  envelopeColor,
   envelopeErrorMessage,
 } from '#/components/envelopes'
-import { FormSheetMoreActions } from '#/components/sheets'
 import { saveTarget } from '#/components/savings'
+import { HalfFormSheet } from '#/components/sheets'
 import { formatWholeEuros } from '#/lib/money'
-import { afterReservesChanged } from './queries'
+import { ROUTES } from '#/lib/routes'
+import {
+  afterReservesChanged,
+  reservesKey,
+  setReserveAllocation,
+} from './queries'
 
-const STEP_CENTS = 50_00
-const KEY_COLOR = 'var(--primary)'
+const MONTH_STEP_CENTS = 50_00
+const SHARE_STEP_CENTS = 10_00
+
+/** What the panel opens on: the month's amount, or one reserve's part. */
+export type MonthlyTarget = 'month' | ReserveDto
 
 /**
- * « Chaque mois » (#996, #1075): what the plan puts aside each month, − / +
- * by 50 €; « Comme le mois dernier » clears the owner's amount, the plan
- * then follows what was moved to savings in the last complete month.
+ * « Chaque mois » (#996, #1075; one half panel since #1274): the amount put
+ * aside each month, then what each reserve gets of it. A row opens that
+ * reserve's part in the same panel, where a tap on the reserve's card opens
+ * it straight away; ‹ goes to the month. Each amount is saved on its own.
  */
 export function MonthlySheet({
-  open,
+  target,
   onClose,
   plan,
 }: {
-  open: boolean
+  /** null, the panel is closed. */
+  target: MonthlyTarget | null
   onClose: () => void
   plan: ReservesDto
 }) {
   const id = useId()
-  const queryClient = useQueryClient()
-  const [amount, setAmount] = useState('')
+  const [reserve, setReserve] = useState<ReserveDto | null>(null)
+  const [month, setMonth] = useState('')
+  const [share, setShare] = useState('')
+
+  function openShare(next: ReserveDto) {
+    setReserve(next)
+    setShare(centsToInput(next.plannedCents))
+  }
   useEffect(() => {
-    if (open) setAmount(centsToInput(Math.max(plan.monthlyCents ?? 0, 0)))
-  }, [open, plan.monthlyCents])
+    if (target === null) return
+    setMonth(centsToInput(Math.max(plan.monthlyCents ?? 0, 0)))
+    if (target === 'month') setReserve(null)
+    else openShare(target)
+    // Only when it opens: saving a part keeps the month being typed.
+  }, [target])
+
+  const toMonth = () => setReserve(null)
+  const monthForm = useMonthForm(plan, month, onClose)
+  const shareForm = useShareForm(
+    reserve,
+    share,
+    target === 'month' ? toMonth : onClose,
+  )
+
+  return (
+    <HalfFormSheet
+      open={target !== null}
+      onClose={onClose}
+      {...(reserve
+        ? {
+            ...shareForm,
+            onBack: toMonth,
+            title: reserve.name,
+            description: `Ce que ${reserve.name} reçoit chaque mois`,
+          }
+        : {
+            ...monthForm,
+            title: 'Chaque mois',
+            description: 'Le montant mis de côté chaque mois',
+          })}
+    >
+      {reserve ? (
+        <Field>
+          <FieldLabel htmlFor={`${id}-share`}>Chaque mois</FieldLabel>
+          <AmountStepper
+            id={`${id}-share`}
+            stepCents={SHARE_STEP_CENTS}
+            color={envelopeColor(reserve)}
+            value={share}
+            onChange={setShare}
+          />
+        </Field>
+      ) : (
+        <>
+          <Field>
+            <FieldLabel htmlFor={`${id}-month`} className="sr-only">
+              Mis de côté chaque mois
+            </FieldLabel>
+            <AmountStepper
+              id={`${id}-month`}
+              stepCents={MONTH_STEP_CENTS}
+              minCents={MONTH_STEP_CENTS}
+              color="var(--primary)"
+              value={month}
+              onChange={setMonth}
+            />
+          </Field>
+          <ShareRows reserves={plan.reserves} onOpen={openShare} />
+        </>
+      )}
+    </HalfFormSheet>
+  )
+}
+
+/**
+ * The month's amount: « Mois dernier » clears the owner's, the plan then
+ * follows what was moved to savings in the last complete month.
+ */
+function useMonthForm(plan: ReservesDto, amount: string, onSaved: () => void) {
+  const queryClient = useQueryClient()
   const cents = parseEurosToCents(amount)
   const save = useMutation({
     mutationFn: (value: number | null) => saveTarget(value),
     onSuccess: async () => {
       await afterReservesChanged(queryClient)
       toast.success('Plan enregistré')
-      onClose()
+      onSaved()
     },
     onError: (error) => toast.error(envelopeErrorMessage(error)),
   })
+  const moved = plan.lastMoved?.movedCents ?? 0
+  return {
+    loading: save.isPending,
+    disabled: cents === null || cents <= 0,
+    onSubmit: () => save.mutate(cents),
+    second:
+      plan.monthlyIsTarget && moved > 0
+        ? {
+            icon: HistoryIcon,
+            label: `Mois dernier · ${formatWholeEuros(moved)}`,
+            name: `Comme le mois dernier, ${formatWholeEuros(moved)}`,
+            variant: 'secondary' as const,
+            onClick: () => save.mutate(null),
+          }
+        : undefined,
+  }
+}
 
+/**
+ * A reserve's part of each month: « Automatique » gives the choice back to
+ * the plan (its pace to its date, or what flows down to it), « Voir
+ * l’enveloppe » opens the envelope.
+ */
+function useShareForm(
+  reserve: ReserveDto | null,
+  amount: string,
+  onSaved: () => void,
+) {
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const cents = parseEurosToCents(amount)
+  const save = useMutation({
+    mutationFn: (value: number | null) =>
+      setReserveAllocation(reserve!.envelopeId, value),
+    onSuccess: (next) => {
+      queryClient.setQueryData(reservesKey, next)
+      onSaved()
+    },
+    onError: (error) => toast.error(envelopeErrorMessage(error)),
+  })
+  return {
+    loading: save.isPending,
+    disabled: cents === null || cents < 0,
+    onSubmit: () => save.mutate(cents),
+    second: [
+      {
+        icon: MailOpenIcon,
+        label: 'Voir l’enveloppe',
+        variant: 'secondary' as const,
+        onClick: () =>
+          void navigate({
+            to: ROUTES.envelope,
+            params: { envelopeId: reserve!.envelopeId },
+          }),
+      },
+      ...(reserve?.shareIsOwn
+        ? [
+            {
+              icon: WandSparklesIcon,
+              label: 'Automatique',
+              variant: 'secondary' as const,
+              onClick: () => save.mutate(null),
+            },
+          ]
+        : []),
+    ],
+  }
+}
+
+/** What each reserve gets of the month, one row each. */
+function ShareRows({
+  reserves,
+  onOpen,
+}: {
+  reserves: readonly ReserveDto[]
+  onOpen: (reserve: ReserveDto) => void
+}) {
+  if (reserves.length === 0) return null
   return (
-    <EnvelopeSheet
-      open={open}
-      onOpenChange={(next) => !next && onClose()}
-      title="Chaque mois"
-      actionLabel="Enregistrer"
-      loading={save.isPending}
-      disabled={cents === null || cents <= 0}
-      onSubmit={() => save.mutate(cents)}
-    >
-      <Field>
-        <FieldLabel htmlFor={`${id}-amount`}>
-          Mis de côté chaque mois
-        </FieldLabel>
-        <div className="flex items-center gap-2">
-          <RoundKey
-            label="− 50 €"
-            tone="light"
-            color={KEY_COLOR}
-            disabled={(cents ?? 0) <= STEP_CENTS}
-            onClick={() =>
-              setAmount(
-                centsToInput(Math.max(STEP_CENTS, (cents ?? 0) - STEP_CENTS)),
-              )
-            }
+    <ul aria-label="Part de chaque réserve" className={SETTING_GROUP_CLASS}>
+      {reserves.map((reserve) => (
+        <li key={reserve.envelopeId}>
+          <button
+            type="button"
+            onClick={() => onOpen(reserve)}
+            className={cn(
+              SETTING_ROW_CLASS,
+              'rounded-control mx-1.5 min-h-[56px] w-[calc(100%-0.75rem)] gap-2 px-1.5 text-[16px]',
+            )}
           >
-            <MinusIcon />
-          </RoundKey>
-          <AmountField
-            id={`${id}-amount`}
-            groupClassName="flex-1"
-            maxCents={LARGE_AMOUNT_CENTS}
-            placeholder="0"
-            value={amount}
-            onValueChange={(typed) => setAmount(typed)}
-          />
-          <RoundKey
-            label="+ 50 €"
-            tone="filled"
-            color={KEY_COLOR}
-            onClick={() => setAmount(centsToInput((cents ?? 0) + STEP_CENTS))}
-          >
-            <PlusIcon />
-          </RoundKey>
-        </div>
-      </Field>
-      {plan.monthlyIsTarget &&
-        plan.lastMoved !== null &&
-        plan.lastMoved.movedCents > 0 && (
-          <FormSheetMoreActions>
-            <Button
-              type="button"
-              variant="secondary"
-              outline
-              disabled={save.isPending}
-              onClick={() => save.mutate(null)}
-            >
-              Comme le mois dernier ·{' '}
-              {formatWholeEuros(plan.lastMoved.movedCents)}
-            </Button>
-          </FormSheetMoreActions>
-        )}
-    </EnvelopeSheet>
+            <EnvelopeAvatar envelope={reserve} />
+            <span className="line-clamp-2 min-w-0 flex-1 leading-tight break-normal">
+              {reserve.name}
+            </span>
+            <span className="text-muted-foreground shrink-0 whitespace-nowrap tabular-nums">
+              {reserve.plannedCents > 0
+                ? `+${formatWholeEuros(reserve.plannedCents)}`
+                : '—'}
+            </span>
+            <ChevronRightIcon
+              aria-hidden="true"
+              className="text-muted-foreground size-[18px] shrink-0"
+            />
+          </button>
+        </li>
+      ))}
+    </ul>
   )
 }
