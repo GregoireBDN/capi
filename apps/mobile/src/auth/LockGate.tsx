@@ -1,0 +1,93 @@
+import { enableAppSwitcherProtectionAsync } from 'expo-screen-capture'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { AppState, Keyboard, Platform } from 'react-native'
+import { FullWindowOverlay } from 'react-native-screens'
+import { jar } from '#/lib/api-client'
+import { locksWithFaceId } from '#/lib/device'
+import { askOwner, canAskOwner } from '#/lib/face-id'
+import { haptic } from '#/lib/haptics'
+import { locksOnReturn } from '#/lib/lock'
+import { signOut } from '#/lib/queries'
+import { LockScreen } from './LockScreen'
+
+/** The strongest blur: a big figure is not read through it. */
+const BLUR = 1
+
+const holdsSession = () => Boolean(jar?.header())
+const locks = () => holdsSession() && locksWithFaceId()
+
+/**
+ * Asks for Face ID when Capi opens and after a minute away, over whatever
+ * was open, which stays as it was. iOS blurs the app by itself in the app
+ * switcher. It keeps a person who holds the open phone out; the session
+ * itself is the Keychain's and the API's to protect.
+ */
+export function LockGate({ children }: { children: ReactNode }) {
+  const [locked, setLocked] = useState(locks)
+  const leftAt = useRef<number | null>(null)
+  const asking = useRef(false)
+
+  const unlock = useCallback(async () => {
+    if (asking.current) return
+    asking.current = true
+    try {
+      // A phone without a code has no owner to tell from anyone else.
+      if (!(await canAskOwner())) return setLocked(false)
+      if (await askOwner()) {
+        haptic.done()
+        setLocked(false)
+      }
+    } catch {
+      // Still locked: the button asks again.
+    } finally {
+      asking.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (Platform.OS === 'ios')
+      enableAppSwitcherProtectionAsync(BLUR).catch(() => undefined)
+  }, [])
+
+  useEffect(() => {
+    const state = AppState.addEventListener('change', (now) => {
+      // Face ID itself makes the app « inactive », never « background ».
+      if (now === 'background') leftAt.current = Date.now()
+      if (now !== 'active') return
+      if (locksOnReturn(leftAt.current, Date.now()) && locks()) setLocked(true)
+      leftAt.current = null
+    })
+    return () => state.remove()
+  }, [])
+
+  useEffect(() => {
+    if (!locked) return
+    Keyboard.dismiss()
+    if (AppState.currentState === 'active') void unlock()
+  }, [locked, unlock])
+
+  const cover = locked && (
+    <LockScreen
+      onUnlock={() => {
+        haptic.key()
+        void unlock()
+      }}
+      onSignOut={() => {
+        void signOut().then(() => setLocked(false))
+      }}
+    />
+  )
+  return (
+    <>
+      {children}
+      {/* On an iPhone a half panel lies over the app's own views. */}
+      {cover &&
+        (Platform.OS === 'ios' ? (
+          <FullWindowOverlay>{cover}</FullWindowOverlay>
+        ) : (
+          cover
+        ))}
+    </>
+  )
+}

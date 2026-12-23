@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 2054, "lines": 289592 },
+  "sources": { "files": 2111, "lines": 293344 },
   "api": {
     "domains": 46,
     "mutualPairs": [],
@@ -371,7 +371,7 @@
       "apps/web/src/components/documents/DocumentsPage.tsx": 444,
       "apps/api/src/payslips/pdf/payslip-pdf.parser.ts": 505,
       "apps/web/src/components/crypto/ExchangeImportSheet.tsx": 465,
-      "apps/api/src/auth/oidc/oidc.service.ts": 497,
+      "apps/api/src/auth/oidc/oidc.service.ts": 449,
       "packages/ui/src/components/chart/line-chart.tsx": 424,
       "apps/api/src/spending/dto/spending.dto.ts": 493,
       "apps/web/src/components/subscriptions/format.ts": 407,
@@ -613,7 +613,7 @@
       }
     },
     "manyParams": {
-      "count": 167,
+      "count": 166,
       "items": {
         "apps/api/src/accounts/balance-history.ts balanceHistory": [4],
         "apps/api/src/auth/admin-audit.ts recordAdminAction": [4],
@@ -659,7 +659,6 @@
         "apps/api/src/auth/oidc/oidc.controller.ts OidcController.password": [
           5
         ],
-        "apps/api/src/auth/oidc/oidc.service.ts OidcService.start": [4],
         "apps/api/src/auth/passkeys/passkeys.controller.ts PasskeysController.authenticate": [
           5
         ],
@@ -1917,6 +1916,6 @@
     }
   },
   "updatedOn": "2026-12-23",
-  "updatedAt": "e59648a",
+  "updatedAt": "7ecf27e",
   "mobile": { "mutualPairs": [], "fileCycles": [] }
 }
