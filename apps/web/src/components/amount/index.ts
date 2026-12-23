@@ -12,6 +12,7 @@ export { parseEurosToCents, targetError } from './euros'
 export {
   type AmountSign,
   LARGE_AMOUNT_CENTS,
+  readAmountInput,
   signedCents,
   splitSignedCents,
 } from './signed-amount'
