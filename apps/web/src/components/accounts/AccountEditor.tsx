@@ -32,7 +32,7 @@ interface AccountEditorProps {
   onOpenChange: (open: boolean) => void
   /** Rename or archive this account, or create one when undefined. */
   account?: AccountDto
-  /** Preselected type when creating. */
+  /** The type when creating: the grid of types is skipped. */
   defaultType?: AccountType
   /** The page it is opened on: the new account page's way back (#324). */
   from?: AccountOrigin
@@ -101,26 +101,34 @@ function useAccountForm({
 
 /**
  * The one form of an account, new or edited (#1276): a half panel with the
- * account's tinted card (its name, its bank), then a white card of rows. Its
- * type, « Archiver » and « Supprimer » are pages of the same panel. A new
- * PEA, life insurance or employee savings account can take its current value
- * right away; a new account then opens its page (crypto: to add the first
- * holdings).
+ * account's coloured card (its name, its bank, its balance), then a white card
+ * of rows. A new account starts from the grid of types, ‹ goes back to it;
+ * « Archiver » and « Supprimer » are pages of the same panel too. A new PEA,
+ * life insurance or employee savings account can take its current value right
+ * away; a new account then opens its page (crypto: to add the first holdings).
  */
 export function AccountEditor({
   open,
   onOpenChange,
   account,
-  defaultType = 'checking',
+  defaultType,
   from = 'accounts',
 }: AccountEditorProps) {
   const id = useId()
   const creating = account === undefined
-  const [page, setPage] = useState<EditorPage>(null)
-  useEffect(() => {
-    if (open) setPage(null)
-  }, [open])
-  const form = useAccountForm({ open, account, defaultType })
+  const firstPage = creating && !defaultType ? 'type' : null
+  const [page, setPage] = useState<EditorPage>(firstPage)
+  // Before the panel is drawn, or it would open at the last page's height.
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) setPage(firstPage)
+  }
+  const form = useAccountForm({
+    open,
+    account,
+    defaultType: defaultType ?? 'checking',
+  })
   const { values, shown, today, set } = form
 
   const close = () => onOpenChange(false)
@@ -141,11 +149,9 @@ export function AccountEditor({
     const onBack = () => setPage(null)
     if (page === 'type')
       return {
-        title: 'Type',
-        onBack,
+        title: 'Quel compte ?',
         content: (
           <AccountTypePage
-            value={values.type}
             onPick={(type) => {
               form.choose({ type })
               setPage(null)
@@ -184,6 +190,7 @@ export function AccountEditor({
       disabled={archive.isPending}
       loading={create.isPending || save.isPending}
       onSubmit={submit}
+      onBack={creating ? () => setPage('type') : undefined}
       page={shownPage()}
       second={
         creating
@@ -213,7 +220,7 @@ export function AccountEditor({
         account={account}
         shown={shown}
         onName={form.rename}
-        onInstitution={(institution) => set({ institution })}
+        set={set}
       />
       <AccountFormRows
         id={id}
@@ -222,7 +229,6 @@ export function AccountEditor({
         set={set}
         today={today}
         creating={creating}
-        onType={() => setPage('type')}
       />
       {picksCryptoProvider(values, creating) && (
         <CryptoSourceFields

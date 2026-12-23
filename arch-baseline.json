@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1950, "lines": 281031 },
+  "sources": { "files": 1951, "lines": 281098 },
   "api": {
     "domains": 46,
     "mutualPairs": [],
@@ -1178,7 +1178,7 @@
       "apps/api/src/common/encryption/shared-text.ts:141-160 = apps/api/src/common/encryption/user-text.ts:228-243 (16)",
       "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts:529-544 = apps/api/src/crypto/imports/import-store.ts:114-129 (16)",
       "apps/api/src/positions/dto/positions.dto.ts:120-135 = apps/api/src/positions/dto/positions.dto.ts:165-180 (16)",
-      "apps/web/src/components/accounts/AccountEditor.tsx:266-281 = apps/web/src/components/accounts/AddInvestmentSheet.tsx:384-399 (16)",
+      "apps/web/src/components/accounts/AccountEditor.tsx:272-287 = apps/web/src/components/accounts/AddInvestmentSheet.tsx:384-399 (16)",
       "apps/web/src/components/owed/LinkedClaim.tsx:215-230 = apps/web/src/components/owed/PendingClaim.tsx:311-326 (16)",
       "apps/web/src/routes/_app/savings.tsx:1-15 = apps/web/src/routes/_app/spending.tsx:1-16 (16)",
       "packages/ui/src/components/chart/line-chart.tsx:217-232 = packages/ui/src/components/chart/line-chart.tsx:364-379 (16)",
@@ -1928,5 +1928,5 @@
     }
   },
   "updatedOn": "2026-12-23",
-  "updatedAt": "627a6da"
+  "updatedAt": "63a890b"
 }

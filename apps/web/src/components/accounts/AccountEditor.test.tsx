@@ -91,10 +91,9 @@ function renderWithClient(ui: React.ReactNode) {
   render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>)
 }
 
-/** Opens « Type » and picks one: a page of the same panel (#1276). */
+/** Picks a type in the grid a new account starts from (#1276). */
 async function pickType(user: UserEvent, label: string) {
-  await user.click(await screen.findByRole('button', { name: /^Type/ }))
-  await user.click(screen.getByRole('radio', { name: label }))
+  await user.click(await screen.findByRole('button', { name: label }))
 }
 
 describe('AccountEditor', () => {
@@ -141,21 +140,27 @@ describe('AccountEditor', () => {
 
     await user.click(screen.getByRole('button', { name: 'Nouveau compte' }))
     // Every account type can be created.
-    await user.click(await screen.findByRole('button', { name: /^Type/ }))
-    expect(
-      screen.getAllByRole('radio').map((radio) => radio.textContent),
-    ).toEqual([
+    const everyday = await screen.findByRole('region', {
+      name: 'Au quotidien',
+    })
+    const names = (group: HTMLElement) =>
+      within(group)
+        .getAllByRole('button')
+        .map((tile) => tile.textContent)
+    expect(names(everyday)).toEqual([
       'Compte courant',
       'Livret d’épargne',
       'Titres-restaurant',
       'Carte cadeau',
+    ])
+    expect(names(screen.getByRole('region', { name: 'Placements' }))).toEqual([
       'PEA',
       'Compte-titres',
       'Assurance vie',
       'Épargne salariale',
       'Crypto',
     ])
-    await user.click(screen.getByRole('radio', { name: 'PEA' }))
+    await pickType(user, 'PEA')
     // The suggested name follows the type while it hasn't been typed.
     expect(screen.getByLabelText('Nom')).toHaveValue('PEA')
     await user.type(screen.getByLabelText('Établissement'), 'Courtier test')
@@ -262,7 +267,7 @@ describe('AccountEditor', () => {
 
     await user.click(screen.getByRole('button', { name: 'Nouveau compte' }))
     await pickType(user, 'Livret d’épargne')
-    expect(screen.getByText('Des relevés')).toBeInTheDocument()
+    expect(screen.getByText('Solde lu sur les relevés')).toBeInTheDocument()
     await user.click(
       screen.getByRole('switch', { name: 'Importer ses relevés' }),
     )
@@ -560,12 +565,14 @@ describe('AccountEditor', () => {
     renderWithClient(<NewAccountButton />)
 
     await user.click(screen.getByRole('button', { name: 'Nouveau compte' }))
-    const name = await screen.findByLabelText('Nom')
+    await pickType(user, 'Compte courant')
+    const name = screen.getByLabelText('Nom')
     await user.clear(name)
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
     expect(screen.getByText('Indiquez un nom')).toBeInTheDocument()
 
     await user.type(name, 'Mon assurance')
+    await user.click(screen.getByRole('button', { name: 'Retour' }))
     await pickType(user, 'Assurance vie')
     expect(screen.getByLabelText('Nom')).toHaveValue('Mon assurance')
     // Letters never reach the amount (#326).
@@ -606,7 +613,7 @@ describe('AccountEditor', () => {
     )
 
     expect(
-      screen.queryByRole('button', { name: /^Type/ }),
+      screen.queryByRole('button', { name: 'PEA' }),
     ).not.toBeInTheDocument()
     const name = screen.getByLabelText('Nom')
     await user.clear(name)
@@ -659,9 +666,11 @@ describe('AccountEditor', () => {
     renderWithClient(<NewAccountButton />)
 
     await user.click(screen.getByRole('button', { name: 'Nouveau compte' }))
+    await pickType(user, 'Compte courant')
     await user.click(
-      await screen.findByRole('switch', { name: 'Importer ses relevés' }),
+      screen.getByRole('switch', { name: 'Importer ses relevés' }),
     )
+    await user.click(screen.getByRole('button', { name: 'Retour' }))
     await pickType(user, 'PEA')
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
     await waitFor(() =>

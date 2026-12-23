@@ -1,102 +1,166 @@
 import { cn, FieldError } from '@capi/ui'
+import { FileTextIcon } from 'lucide-react'
 import type { AccountDto } from '#/api/types.gen'
-import { CRYPTO_SOURCE_LABELS, cryptoProviderName } from '#/components/crypto'
-import { ACCOUNT_TYPE_ICONS, ACCOUNT_TYPE_LABELS } from '#/components/shared'
-import { institutionPlaceholder, NAME_MAX } from './account-form'
+import {
+  CardAmountField,
+  LARGE_AMOUNT_CENTS,
+  ON_CARD_FIELD,
+  useSignedText,
+} from '#/components/amount'
+import { CRYPTO_SOURCE_LABELS } from '#/components/crypto'
+import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
+import { formatCents } from '#/lib/money'
+import {
+  institutionPlaceholder,
+  isGiftCardType,
+  NAME_MAX,
+  startLabel,
+  takesFollow,
+} from './account-form'
 import type { FormErrors, FormValues } from './account-form'
 
-/**
- * The name as big as fits beside the badge: the card's width less the badge
- * and the gaps, over its letters (about 0.56em each). Never under 16px, where
- * an iPhone zooms on the field.
- */
-const nameSize = (name: string) =>
-  `clamp(16px, calc((100cqi - 128px) / ${Math.max(name.length, 1) * 0.56}), 25px)`
+/** A gift card holds at most 10 000 € (an amount typo guard). */
+const GIFT_CARD_MAX_CENTS = 1_000_000
 
-const FIELD =
-  'placeholder:text-muted-foreground focus-visible:ring-ring/50 -mx-2 w-[calc(100%+1rem)] min-w-0 rounded-xl bg-transparent px-2 outline-none focus-visible:ring-[3px]'
+/** Paler than a subscription's: white text stays ≥ 4.5:1 on every type. */
+const FIELD = cn(ON_CARD_FIELD, 'bg-white/15 placeholder:text-white/85')
+
+/**
+ * The type's colour at one lightness, so that white reads as well on yellow
+ * as on blue: 0.4 is the brightest that keeps 4.5:1 on every type, both themes.
+ * Its chroma goes down with it, or orange would be clipped to red.
+ */
+const shade = (color: string, lightness: number) =>
+  `oklch(from ${color} ${lightness} calc(c * 0.7) h)`
 
 /** Where a crypto account's holdings come from, fixed at its creation. */
-function sourceText(values: FormValues, account: AccountDto | undefined) {
-  const source = account ? account.cryptoSource : values.cryptoKind
-  const place = account ? account.institution : cryptoProviderName(values)
-  return (
-    [source && CRYPTO_SOURCE_LABELS[source], place]
-      .filter(Boolean)
-      .join(' · ') || ACCOUNT_TYPE_LABELS.crypto
-  )
+function cryptoSource({ cryptoSource: source, institution }: AccountDto) {
+  return [source && CRYPTO_SOURCE_LABELS[source], institution]
+    .filter(Boolean)
+    .join(' · ')
 }
 
-/**
- * The top of the account form (#1276, the owner's « Carte pâle »): a card
- * tinted with its type's colour, its badge, its name and its bank typed on it.
- */
-export function AccountIdentityCard({
-  values,
-  account,
-  shown,
-  onName,
-  onInstitution,
-}: {
+interface CardProps {
   values: FormValues
   /** The account being edited, absent for a new one. */
   account?: AccountDto
   shown: FormErrors
+  set: (patch: Partial<FormValues>) => void
   onName: (name: string) => void
-  onInstitution: (institution: string) => void
-}) {
-  const { icon: Icon, className, color } = ACCOUNT_TYPE_ICONS[values.type]
-  const error = shown.name ?? shown.institution
+}
+
+/**
+ * What a new account starts with, typed; an imported one's balance comes
+ * from its statements: a line as tall says so, so the panel keeps its height.
+ */
+function StartFigure({ values, shown, set }: CardProps) {
+  const signed = useSignedText(values.value, (value) => set({ value }))
+  const label = startLabel(values.type)
+  if (!label) return null
+  const followed = takesFollow(values.type)
+  if (followed && values.follow === 'imports')
+    return (
+      <p className="flex h-[52px] items-center gap-2 text-[16px] font-medium">
+        <FileTextIcon aria-hidden className="size-[20px] shrink-0" />
+        Solde lu sur les relevés
+      </p>
+    )
   return (
-    <div
-      className="card-surface rounded-card @container p-4 transition-colors"
-      style={{
-        backgroundColor: `color-mix(in srgb, ${color} 16%, var(--card))`,
-      }}
-    >
-      <div className="flex items-center gap-4">
-        <span
-          aria-hidden
-          className={cn(
-            'grid size-[72px] shrink-0 place-items-center rounded-full max-[359px]:size-[56px] [&>svg]:size-[36px] max-[359px]:[&>svg]:size-[28px]',
-            className,
-          )}
-        >
-          <Icon />
-        </span>
-        <div className="min-w-0 flex-1">
-          <input
-            aria-label="Nom"
-            aria-invalid={shown.name !== undefined}
-            placeholder="Nom"
-            autoComplete="off"
-            enterKeyHint="done"
-            maxLength={NAME_MAX}
-            value={values.name}
-            onChange={(event) => onName(event.target.value)}
-            style={{ fontSize: nameSize(values.name) }}
-            className={cn(FIELD, 'h-[44px] font-bold tracking-tight')}
-          />
-          {values.type === 'crypto' ? (
-            <p className="flex min-h-[44px] items-center text-[16px]">
-              {sourceText(values, account)}
-            </p>
-          ) : (
+    <div className="flex h-[52px] items-center">
+      <CardAmountField
+        label={label}
+        maxCents={
+          isGiftCardType(values.type) ? GIFT_CARD_MAX_CENTS : LARGE_AMOUNT_CENTS
+        }
+        invalid={shown.value !== undefined}
+        className="bg-white/15"
+        // An overdraft: only a « Solde seul » balance goes below zero.
+        {...(followed
+          ? signed
+          : {
+              value: values.value,
+              onValueChange: (value: string) => set({ value }),
+            })}
+      />
+    </div>
+  )
+}
+
+/**
+ * The top of the account form (#1276): a card filled with its type's colour,
+ * like a subscription's (#1253), its name and its bank typed on it, then its
+ * balance, or what a new one starts with.
+ */
+export function AccountIdentityCard(props: CardProps) {
+  const { values, account, shown, set, onName } = props
+  const { icon: Icon, color } = ACCOUNT_TYPE_ICONS[values.type]
+  const error = shown.name ?? shown.institution ?? shown.value
+  return (
+    <div className="space-y-2">
+      <section
+        aria-label="Compte"
+        className="rounded-card space-y-4 p-4 text-white"
+        style={{
+          background: `linear-gradient(135deg, ${shade(color, 0.4)}, ${shade(color, 0.32)})`,
+          boxShadow: `0 14px 28px -14px ${shade(color, 0.4)}`,
+        }}
+      >
+        <div className="flex items-start gap-3 max-[359px]:gap-2">
+          <span
+            aria-hidden
+            className="grid size-[44px] shrink-0 place-items-center rounded-full bg-white [&>svg]:size-[22px]"
+            style={{ color: shade(color, 0.4) }}
+          >
+            <Icon />
+          </span>
+          <div className="min-w-0 flex-1 space-y-2">
             <input
-              aria-label="Établissement"
-              aria-invalid={shown.institution !== undefined}
-              placeholder={institutionPlaceholder(values.type)}
+              aria-label="Nom"
+              aria-invalid={shown.name !== undefined}
+              placeholder="Nom"
               autoComplete="off"
               enterKeyHint="done"
               maxLength={NAME_MAX}
-              value={values.institution}
-              onChange={(event) => onInstitution(event.target.value)}
-              className={cn(FIELD, 'h-[44px] text-[16px]')}
+              value={values.name}
+              onChange={(event) => onName(event.target.value)}
+              className={cn(
+                FIELD,
+                'h-[44px] w-full min-w-0 px-3 text-[19px] font-semibold caret-white max-[359px]:text-[17px]',
+              )}
             />
-          )}
+            {values.type === 'crypto' ? (
+              // A new one's source is chosen right under the card.
+              account && (
+                <p className="flex min-h-[44px] items-center px-3 text-[16px]">
+                  {cryptoSource(account)}
+                </p>
+              )
+            ) : (
+              <input
+                aria-label="Établissement"
+                aria-invalid={shown.institution !== undefined}
+                placeholder={institutionPlaceholder(values.type)}
+                autoComplete="off"
+                enterKeyHint="done"
+                maxLength={NAME_MAX}
+                value={values.institution}
+                onChange={(event) => set({ institution: event.target.value })}
+                className={cn(
+                  FIELD,
+                  'h-[44px] w-full min-w-0 px-3 text-[16px] caret-white',
+                )}
+              />
+            )}
+          </div>
         </div>
-      </div>
-      {error && <FieldError className="pt-2">{error}</FieldError>}
+        {!account && <StartFigure {...props} />}
+        {account?.balanceCents != null && (
+          <p className="font-figure text-[38px] leading-[52px] whitespace-nowrap max-[359px]:text-[32px]">
+            {formatCents(account.balanceCents)}
+          </p>
+        )}
+      </section>
+      {error && <FieldError className="px-1">{error}</FieldError>}
     </div>
   )
 }

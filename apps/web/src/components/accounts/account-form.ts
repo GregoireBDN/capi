@@ -251,7 +251,7 @@ export function validate(
 /** Who issues it: a card's issuer, else a bank or an insurer. */
 export function institutionPlaceholder(type: AccountType): string {
   return type === 'meal_voucher' || isGiftCardType(type)
-    ? 'Émetteur de la carte'
+    ? 'Émetteur'
     : 'Banque, assureur…'
 }
 
@@ -318,4 +318,12 @@ export function initialValues(
     contributions: '',
     expiresOn: account?.expiresOn ?? '',
   }
+}
+
+/** What a new account of this type starts with; null: nothing to type. */
+export function startLabel(type: AccountType): string | null {
+  if (takesFollow(type) || startsWithBalance(type)) return 'Solde aujourd’hui'
+  if (isGiftCardType(type)) return 'Montant'
+  if (startsWithValue(type)) return 'Valeur'
+  return null
 }
