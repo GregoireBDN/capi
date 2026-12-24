@@ -9,7 +9,7 @@ import { parseEurosToCents } from '@capi/shared/amounts'
 import { AmountField } from '#/components/amount'
 import { formatWholeEuros } from '@capi/shared/money'
 import { EnvelopeAvatar } from './EnvelopeAvatar'
-import { envelopeColor, FREE_COLOR } from './format'
+import { envelopeColor, FREE_COLOR } from './colors'
 import {
   afterEnvelopesChanged,
   applySplit,

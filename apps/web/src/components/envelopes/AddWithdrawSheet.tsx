@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import type { EnvelopeDetailDto } from '#/api/types.gen'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import { AmountField } from '#/components/amount'
-import { formatCents } from '@capi/shared/money'
+import { likelySource, moveError } from '@capi/shared/envelopes'
 import { accountsQuery } from '#/lib/queries'
 import { AccountChoice } from './AccountChoice'
 import { EnvelopeSheet } from './EnvelopeSheet'
@@ -54,7 +54,7 @@ export function AddWithdrawSheet({
           type: accounts.data?.find((b) => b.id === a.accountId)?.type,
           cents: a.amountCents,
         }))
-  const best = [...options].sort((a, b) => b.cents - a.cents).at(0)
+  const best = likelySource(options)
   const ready = !adding || free.ready
 
   useEffect(() => {
@@ -73,16 +73,7 @@ export function AddWithdrawSheet({
   const chosen = options.find((o) => o.accountId === accountId)
   const available = chosen?.cents ?? 0
   const cents = parseEurosToCents(amount)
-  const error =
-    chosen === undefined
-      ? adding
-        ? 'Aucun compte n’a de « libre ».'
-        : 'Rien à retirer.'
-      : cents === null || cents <= 0
-        ? 'Indiquez un montant.'
-        : cents > available
-          ? `Au plus ${formatCents(available)}.`
-          : null
+  const error = moveError(adding, chosen, cents)
 
   const move = useMutation({
     mutationFn: () =>

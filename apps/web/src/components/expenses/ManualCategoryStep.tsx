@@ -7,10 +7,10 @@ import {
   categoryErrorMessage,
   CategoryPicker,
   createCategory,
-  DEFAULT_CATEGORY_COLOR,
   DEFAULT_CATEGORY_ICON,
 } from '#/components/categories'
 import type { CategoryHabit } from '#/components/categories'
+import { DEFAULT_CATEGORY_COLOR } from '@capi/shared/palette'
 import { onOfflinePage } from '#/lib/network-error'
 import { categoriesQuery } from '#/lib/queries'
 import { KIND_ICONS } from './manual-steps'

@@ -6,7 +6,7 @@ export { EnvelopeMonthLinesIfOn } from './EnvelopeMonthLines'
 export { EnvelopePage } from './EnvelopePage'
 export { EnvelopeSheet } from './EnvelopeSheet'
 
-export { envelopeColor } from './format'
+export { envelopeColor } from './colors'
 export { OffersCard, OffersCardIfOn } from './OffersCard'
 export { envelopesQuery, useEnvelopes } from './queries'
 export { EnvelopeAvatar } from './EnvelopeAvatar'
