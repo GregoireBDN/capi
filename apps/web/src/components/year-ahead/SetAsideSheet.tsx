@@ -15,18 +15,16 @@ import {
   removeEnvelope,
   useFreeByAccount,
 } from '#/components/envelopes'
-import { addMonths } from '@capi/shared/days'
 import type { YearAhead } from '@capi/shared/year-ahead'
-import { formatCents, formatWholeEuros } from '@capi/shared/money'
-import { YEAR_ENVELOPE } from '@capi/shared/set-aside'
+import { formatCents } from '@capi/shared/money'
+import {
+  setAsideNote,
+  YEAR_ENVELOPE,
+  yearDueDate,
+} from '@capi/shared/set-aside'
 import type { SetAsidePlan } from '@capi/shared/set-aside'
 
 const UNDO_TOAST_MS = 8_000
-
-/** The last day of a month (`2027-12` → `2027-12-31`). */
-function lastDayOf(month: string): string {
-  return addMonths(`${month.slice(0, 4)}-01-31`, Number(month.slice(5)) - 1)
-}
 
 /**
  * Puts the money in « Grosses échéances » and returns how to take it back:
@@ -48,7 +46,7 @@ async function setAside({
     const created = await createEnvelope({
       ...YEAR_ENVELOPE,
       targetCents: year.totalCents,
-      dueDate: lastDayOf(year.months[year.months.length - 1].month),
+      dueDate: yearDueDate(year),
       start: [{ accountId, amountCents }],
     })
     return () => removeEnvelope(created.id)
@@ -144,11 +142,7 @@ export function SetAsideSheet({
       open={open}
       onOpenChange={onOpenChange}
       title="Mettre de côté"
-      description={
-        plan.nowCents > plan.monthlyCents
-          ? `${formatWholeEuros(plan.nowCents)} maintenant, puis ${formatWholeEuros(plan.monthlyCents)} par mois.`
-          : 'Pris sur le « libre ». Le solde ne change pas.'
-      }
+      description={setAsideNote(plan)}
       actionLabel="Mettre de côté"
       loading={save.isPending}
       disabled={!ready}
