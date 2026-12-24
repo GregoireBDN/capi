@@ -13,11 +13,9 @@ import {
   receivedShare,
   sharedCategoryIds,
   shortAmount,
-  usedShare
-  
-  
+  usedShare,
 } from './budget'
-import type {BudgetLine, IncomeLine} from './budget';
+import type { BudgetLine, IncomeLine } from './budget'
 
 /** Amounts carry narrow spaces: plain ones are easier to read in a test. */
 const plain = (text: string) => text.replace(/\s/g, ' ')

@@ -18,7 +18,7 @@ import {
 import type { RecurringPart } from '@capi/shared/recurring-page'
 import { yearAhead } from '@capi/shared/year-ahead'
 import type { YearAhead } from '@capi/shared/year-ahead'
-import type { RecurringItemDto } from '#/api/types.gen'
+import type { RecurringItemDto, UnfollowedExpenseDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { accountsQuery } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
@@ -27,7 +27,11 @@ import { Gated } from '#/nav/Gated'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { Zone } from '#/subscriptions/BandCard'
-import { detectItems, itemsQuery } from '#/subscriptions/queries'
+import {
+  detectItems,
+  itemsQuery,
+  unfollowedQuery,
+} from '#/subscriptions/queries'
 import {
   Debits,
   PutAway,
@@ -36,6 +40,7 @@ import {
 } from '#/subscriptions/Sections'
 import { SECTIONS } from '#/subscriptions/sections'
 import { Summary } from '#/subscriptions/Summary'
+import { Unfollowed } from '#/subscriptions/Unfollowed'
 import { YearCard } from '#/subscriptions/YearCard'
 import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
@@ -91,6 +96,7 @@ function Subscriptions() {
   const list = useQuery(itemsQuery)
   const accounts = useQuery({ ...accountsQuery, enabled: Boolean(account) })
   const { busy, search } = useSearch()
+  const loose = useQuery(unfollowedQuery)
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null)
 
   const items = (list.data ?? []).filter(
@@ -165,6 +171,9 @@ function Subscriptions() {
       <Found
         groups={groups}
         items={items}
+        unfollowed={(loose.data ?? []).filter(
+          (expense) => !account || expense.accountId === account,
+        )}
         year={account ? null : yearAhead(list.data ?? [], today)}
         today={today}
         scroll={scroll}
@@ -239,6 +248,7 @@ function Nothing({
 function Found({
   groups,
   items,
+  unfollowed,
   year,
   today,
   scroll,
@@ -246,6 +256,7 @@ function Found({
 }: {
   groups: RecurringGroups<RecurringItemDto>
   items: RecurringItemDto[]
+  unfollowed: UnfollowedExpenseDto[]
   /** Its page counts every account: none under a filter. */
   year: YearAhead<RecurringItemDto> | null
   today: string
@@ -284,10 +295,21 @@ function Found({
           }}
         />
       )}
-      {renewals.length + groups.suggestions.length > 0 && (
+      {renewals.length + groups.suggestions.length + unfollowed.length > 0 && (
         <Zone title="À traiter">
           <Renewals items={renewals} today={today} onOpen={open} />
           <Suggestions items={groups.suggestions} today={today} onOpen={open} />
+          <Unfollowed
+            expenses={unfollowed}
+            today={today}
+            onOpen={(expense) => {
+              haptic.open()
+              router.push({
+                pathname: '/pas-suivi',
+                params: { id: expense.transactionId },
+              })
+            }}
+          />
         </Zone>
       )}
       {debits.length > 0 && (

@@ -1,7 +1,7 @@
 import { IconDisc, OptionRow } from '@capi/ui'
 import { CalendarDaysIcon, CalendarRangeIcon, WalletIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import type { Rhythm } from './new-subscription'
+import type { Rhythm } from '@capi/shared/new-subscription'
 
 export const RHYTHM_LABELS: Record<Rhythm, string> = {
   monthly: 'Chaque mois',

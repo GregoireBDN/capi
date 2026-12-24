@@ -11,6 +11,7 @@ import {
   prepaidProgress,
   recurringParts,
   rowAmount,
+  sameCharges,
   savedMessage,
   sectionMonthlyCents,
 } from './recurring-page'
@@ -155,5 +156,26 @@ describe('savedMessage', () => {
     expect(savedMessage({ ...saved, termMonths: 12 }, 'confirmed')).toBe(
       'Exemple confirmé, prépayé 12 mois',
     )
+  })
+})
+
+describe('sameCharges', () => {
+  it('brings the charges of the series at the same price', () => {
+    const expense = {
+      transactionId: 't3',
+      amountCents: 999,
+      occurrences: [
+        { transactionId: 't3', amountCents: 999 },
+        { transactionId: 't2', amountCents: 999 },
+        { transactionId: 't1', amountCents: 799 },
+      ],
+    }
+    expect(sameCharges(expense)).toEqual(['t3', 't2'])
+  })
+
+  it('always brings the expense itself', () => {
+    expect(
+      sameCharges({ transactionId: 't1', amountCents: 999, occurrences: [] }),
+    ).toEqual(['t1'])
   })
 })

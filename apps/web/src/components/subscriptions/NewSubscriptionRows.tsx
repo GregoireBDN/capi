@@ -25,8 +25,8 @@ import {
 } from '#/components/sheets'
 import { formatCents } from '@capi/shared/money'
 import { addDays } from '@capi/shared/days'
-import { shareWrong } from './new-subscription'
-import type { NewSubscription } from './new-subscription'
+import { shareWrong } from '@capi/shared/new-subscription'
+import type { NewSubscription } from './use-new-subscription'
 import { RHYTHM_LABELS } from './RhythmList'
 
 /** A first charge may be up to a year back (a plan change) or ahead. */

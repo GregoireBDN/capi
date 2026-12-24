@@ -3,7 +3,7 @@ import type { AccountDto, CategoryDto } from '#/api/types.gen'
 import { useShareContacts } from '#/components/owed'
 import { useModuleOn } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
-import type { NewSubscription } from './new-subscription'
+import type { NewSubscription } from './use-new-subscription'
 
 /** The accounts a subscription can be charged to. */
 function useBankAccounts(enabled: boolean): AccountDto[] {

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import type { TransactionDto } from '#/api/types.gen'
 import {
   isIncomplete,
   newSubscription,
@@ -9,7 +8,7 @@ import {
   shareWrong,
   withPayment,
 } from './new-subscription'
-import { recurringItem } from './test-fixtures'
+import { recurringItem } from './recurring.fixture'
 
 const TODAY = '2026-11-06'
 
@@ -21,7 +20,7 @@ const payment = {
   amountCents: -18_000,
   bookingDate: '2026-10-31',
   prepaidSuggestion: null,
-} as unknown as TransactionDto
+}
 
 describe('newSubscription', () => {
   it('starts empty, or from the plan being changed', () => {
@@ -64,7 +63,7 @@ describe('withPayment', () => {
     const suggested = {
       ...payment,
       prepaidSuggestion: { termMonths: 24, earlierOn: null },
-    } as TransactionDto
+    }
     expect(withPayment(empty, payment).termMonths).toBe(12)
     expect(withPayment(empty, suggested).termMonths).toBe(24)
   })

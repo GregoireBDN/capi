@@ -4,8 +4,9 @@ import type { RecurringItemDto } from '#/api/types.gen'
 import { parseEurosToCents } from '@capi/shared/amounts'
 import { afterOwedChanged, setRecurringShare } from '#/components/owed'
 import { formatDayMonth } from '@capi/shared/recurring'
-import { shareOf } from './new-subscription'
-import type { NewSubscription, PlanCadence } from './new-subscription'
+import { shareOf } from '@capi/shared/new-subscription'
+import type { PlanCadence } from '@capi/shared/new-subscription'
+import type { NewSubscription } from './use-new-subscription'
 import {
   addErrorMessage,
   afterPrepaidChanged,

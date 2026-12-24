@@ -12,9 +12,10 @@ import {
   planFigures,
   shareOf,
   shareWrong,
-  useNewSubscription,
-} from './new-subscription'
-import type { NewSubscription, Rhythm } from './new-subscription'
+} from '@capi/shared/new-subscription'
+import { useNewSubscription } from './use-new-subscription'
+import type { Rhythm } from '@capi/shared/new-subscription'
+import type { NewSubscription } from './use-new-subscription'
 import { pageOf } from './new-subscription-pages'
 import { ChargeRows, PaymentRowCard } from './NewSubscriptionRows'
 import type { NewSubscriptionPage } from './NewSubscriptionRows'

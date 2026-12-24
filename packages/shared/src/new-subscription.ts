@@ -1,17 +1,27 @@
-import { useEffect, useState } from 'react'
-import type {
-  RecurringItemDto,
-  SetRecurringShareDto,
-  TransactionDto,
-} from '#/api/types.gen'
-import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
-import { displayLabel } from '@capi/shared/transaction-labels'
-import { addDays, addMonths } from '@capi/shared/days'
-import {
-  DEFAULT_TERM,
-  prepaidMonthlyCents,
-} from '@capi/shared/subscription-follow'
-import { CADENCE_PER_YEAR } from '@capi/shared/recurring'
+import { centsToInput, parseEurosToCents } from './amounts'
+import { addDays, addMonths } from './days'
+import { CADENCE_PER_YEAR } from './recurring'
+import type { RecurringItem } from './recurring'
+import { DEFAULT_TERM, prepaidMonthlyCents } from './subscription-follow'
+import { displayLabel } from './transaction-labels'
+
+/**
+ * « Nouvel abonnement » and « Changer d'offre » (#914, #1263), for the web
+ * and the phone app: the draft, what is missing, the card's figures.
+ */
+
+/** What the rules read of the upfront payment of a prepaid one. */
+export interface PlanPayment {
+  rawLabel: string
+  merchant: string | null
+  prepaidSuggestion?: { termMonths: number } | null
+}
+
+/** What the rules read of the item whose plan changes. */
+type PlanItem = Pick<
+  RecurringItem,
+  'name' | 'typicalAmountCents' | 'cadence' | 'nextExpectedDate'
+> & { creditCents?: number | null }
 
 export const NAME_MAX = 255
 /** The term offered first: a year. */
@@ -23,7 +33,7 @@ export type PlanCadence = 'monthly' | 'weekly'
 export type Rhythm = PlanCadence | 'prepaid'
 
 /** What « Nouvel abonnement » holds before it is saved. */
-export interface NewSubscription {
+export interface NewSubscription<P extends PlanPayment = PlanPayment> {
   name: string
   amount: string
   rhythm: Rhythm
@@ -37,15 +47,15 @@ export interface NewSubscription {
   shareHow: 'half' | 'amount'
   shareAmount: string
   /** The upfront payment of a prepaid one (#314). */
-  payment: TransactionDto | null
+  payment: P | null
   termMonths: number
 }
 
 /** An empty draft, or the plan of `item` being changed (« Offre », #914). */
-export function newSubscription(
-  item: RecurringItemDto | null,
+export function newSubscription<P extends PlanPayment = PlanPayment>(
+  item: PlanItem | null,
   today: string,
-): NewSubscription {
+): NewSubscription<P> {
   const next = item?.nextExpectedDate
   return {
     name: item?.name ?? '',
@@ -64,10 +74,10 @@ export function newSubscription(
 }
 
 /** The payment chosen, with the name and the term it suggests. */
-export function withPayment(
-  draft: NewSubscription,
-  payment: TransactionDto,
-): Partial<NewSubscription> {
+export function withPayment<P extends PlanPayment>(
+  draft: NewSubscription<P>,
+  payment: P,
+): Partial<NewSubscription<P>> {
   const before = draft.payment && displayLabel(draft.payment)
   const typed = draft.name.trim() !== '' && draft.name !== before
   return {
@@ -80,7 +90,7 @@ export function withPayment(
 /** The contact's part of each charge, null when it is not shared. */
 export function shareOf(
   draft: NewSubscription,
-): Pick<SetRecurringShareDto, 'bps' | 'amountCents'> | null {
+): { bps: number } | { amountCents: number } | null {
   if (!draft.contactId) return null
   return draft.shareHow === 'half'
     ? { bps: 5_000 }
@@ -90,7 +100,7 @@ export function shareOf(
 /** What a charge costs the owner once the contact's part is taken off. */
 export function ownPartCents(
   amountCents: number,
-  share: Partial<NonNullable<ReturnType<typeof shareOf>>>,
+  share: { bps?: number; amountCents?: number },
 ): number {
   const part =
     share.bps != null
@@ -101,8 +111,9 @@ export function ownPartCents(
 
 /** Whether the contact's part is missing, or more than the price. */
 export function shareWrong(draft: NewSubscription): boolean {
-  const part = shareOf(draft)?.amountCents
-  if (part === undefined) return false
+  const share = shareOf(draft)
+  if (!share || !('amountCents' in share)) return false
+  const part = share.amountCents
   return part <= 0 || part > (parseEurosToCents(draft.amount) ?? 0)
 }
 
@@ -180,22 +191,5 @@ export function planFigures({
     unit: rhythm === 'weekly' ? 'semaine' : 'mois',
     nextOn: nextChargeOn({ from, cadence: rhythm, today, after }),
     yearlyCents: amountCents * CADENCE_PER_YEAR[rhythm],
-  }
-}
-
-/** The draft of the panel, fresh on every opening. */
-export function useNewSubscription(
-  open: boolean,
-  item: RecurringItemDto | null,
-  today: string,
-) {
-  const [draft, setDraft] = useState(() => newSubscription(item, today))
-  useEffect(() => {
-    if (open) setDraft(newSubscription(item, today))
-  }, [open, item, today])
-  return {
-    draft,
-    change: (patch: Partial<NewSubscription>) =>
-      setDraft((current) => ({ ...current, ...patch })),
   }
 }
