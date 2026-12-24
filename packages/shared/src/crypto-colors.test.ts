@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assetColor, isHexColor, textOn } from './asset-colors'
+import { assetColor, isHexColor, textOn } from './crypto-colors'
 
 describe('asset colours', () => {
   it('knows the common coins by ticker, whatever the case', () => {

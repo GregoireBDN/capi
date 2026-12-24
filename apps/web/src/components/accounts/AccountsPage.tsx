@@ -23,7 +23,8 @@ import { AccountEditor } from './AccountEditor'
 import { AddInvestmentSheet } from './AddInvestmentSheet'
 import { InvestmentsHeader, InvestmentsTools } from './InvestmentsHeader'
 import { formatCents } from '@capi/shared/money'
-import { BalancesSheet, balanceOnlyAccounts } from './BalancesSheet'
+import { balanceOnlyAccounts } from '@capi/shared/account-values'
+import { BalancesSheet } from './BalancesSheet'
 import { AccountList } from './AccountList'
 import {
   archivedAccountsQuery,

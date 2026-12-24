@@ -236,6 +236,7 @@ const MOVED = [
   'transactions',
   'coverage',
   'contacts',
+  'crypto',
 ]
 
 /** Everything a transaction moves, and what waits, read again. */

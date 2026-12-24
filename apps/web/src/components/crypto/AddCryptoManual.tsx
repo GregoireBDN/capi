@@ -22,7 +22,7 @@ import {
   formatQuantity,
   parsePriceInput,
   parseQuantityInput,
-} from './format'
+} from '@capi/shared/crypto-format'
 import { AssetPicker } from './HoldingEditor'
 import type { Asset } from './HoldingEditor'
 

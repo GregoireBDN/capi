@@ -45,7 +45,7 @@ import {
   formatPriceAge,
   parsePriceInput,
   parseQuantityInput,
-} from './format'
+} from '@capi/shared/crypto-format'
 import {
   firstStepWithError,
   HOLDING_STEP_NAMES,

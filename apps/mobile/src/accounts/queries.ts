@@ -5,8 +5,11 @@ import {
   accountsControllerList,
   accountsControllerMonthFlows,
   accountSnapshotsControllerPerformance,
+  accountSnapshotsControllerRemove,
+  accountSnapshotsControllerUpsert,
   importsControllerList,
 } from '#/api'
+import type { UpsertSnapshotDto } from '#/api/types.gen'
 import { dataOf } from '#/lib/queries'
 
 /** Archived accounts (the list leaves them out by default). */
@@ -60,3 +63,15 @@ export const importsQuery = queryOptions({
   queryFn: () => dataOf(importsControllerList<true>()),
   staleTime: 0,
 })
+
+/** The account's value at the end of a day, typed: added or corrected. */
+export const saveSnapshot = (
+  id: string,
+  date: string,
+  body: UpsertSnapshotDto,
+) =>
+  dataOf(accountSnapshotsControllerUpsert<true>({ path: { id, date }, body }))
+
+/** A typed value taken away: the day goes back to what is computed. */
+export const removeSnapshot = (id: string, date: string) =>
+  accountSnapshotsControllerRemove<true>({ path: { id, date } })

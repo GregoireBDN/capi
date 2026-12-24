@@ -11,13 +11,12 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { keepWorthYears, worthYears } from '#/lib/device'
-import { haptic } from '#/lib/haptics'
 import { historyQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import type { DashboardOverviewDto, DashboardWidgetDto } from '#/api/types.gen'
 import { BigFigure } from '#/ui/BigFigure'
 import { Card } from '#/ui/Card'
-import { Press } from '#/ui/Press'
+import { PillChoice } from '#/ui/PillChoice'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T } from '#/ui/T'
 import { TouchCurve } from '#/ui/TouchCurve'
@@ -94,66 +93,20 @@ export function NetWorthSection({
         )
       )}
       {points.length > 2 && periods.length > 1 && (
-        <PeriodKeys
-          periods={periods}
-          period={period}
-          onPick={(years) => {
+        <PillChoice
+          label="Période du graphique"
+          options={periods.map((years) => ({
+            value: years,
+            label: years === 1 ? '1 an' : `${years} ans`,
+          }))}
+          value={period}
+          onChange={(years) => {
             setPicked(years)
             setActive(null)
             keepWorthYears(years)
           }}
         />
       )}
-    </View>
-  )
-}
-
-/** « 1 an · 3 ans · 10 ans », the picked one on a solid blue pill. */
-function PeriodKeys({
-  periods,
-  period,
-  onPick,
-}: {
-  periods: WorthPeriod[]
-  period: WorthPeriod
-  onPick: (years: WorthPeriod) => void
-}) {
-  const theme = useTheme()
-  return (
-    <View accessibilityRole="radiogroup" style={{ flexDirection: 'row' }}>
-      {periods.map((years) => {
-        const picked = years === period
-        return (
-          <Press
-            key={years}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: picked }}
-            onPress={() => {
-              if (picked) return
-              haptic.choice()
-              onPick(years)
-            }}
-            style={{ minHeight: 44, justifyContent: 'center' }}
-          >
-            <View
-              style={{
-                borderRadius: 18,
-                paddingHorizontal: 15,
-                paddingVertical: 6,
-                backgroundColor: picked ? theme.primary : 'transparent',
-              }}
-            >
-              <T
-                size={16.5}
-                weight={600}
-                color={picked ? theme.onPrimary : theme.muted}
-              >
-                {years === 1 ? '1 an' : `${years} ans`}
-              </T>
-            </View>
-          </Press>
-        )
-      })}
     </View>
   )
 }

@@ -1,6 +1,15 @@
 import type { SnapshotDto, ValuedHoldingDto } from '#/api/types.gen'
-import { assetColor } from './asset-colors'
-import { sumQuantities } from './format'
+import { splitParts as sharedSplitParts } from '@capi/shared/crypto-portfolio'
+import type {
+  SplitAsset,
+  SplitPalette,
+  SplitPart,
+} from '@capi/shared/crypto-portfolio'
+
+import { sumQuantities } from '@capi/shared/crypto-format'
+
+export { shareText } from '@capi/shared/crypto-portfolio'
+export type { SplitPart } from '@capi/shared/crypto-portfolio'
 
 /*
  * The wallet page's figures (#294): holdings by asset, the split by asset
@@ -66,70 +75,22 @@ export function groupHoldings(
 
 /**
  * Colours of the split for the assets without one of their own
- * (`asset-colors.ts`), by weight; the rest share `--chart-other`.
+ * (`@capi/shared/crypto-colors`), by weight; the rest share `--chart-other`.
  */
-const SPLIT_COLORS = [
-  'var(--chart-1)',
-  'var(--chart-2)',
-  'var(--chart-3)',
-  'var(--chart-4)',
-]
-
-/** « 55 % », « < 1 % ». */
-export function shareText(valueCents: number, totalCents: number): string {
-  const share = (valueCents / totalCents) * 100
-  return share > 0 && share < 1 ? '< 1 %' : `${Math.round(share)} %`
+export const SPLIT_PALETTE: SplitPalette = {
+  parts: [
+    'var(--chart-1)',
+    'var(--chart-2)',
+    'var(--chart-3)',
+    'var(--chart-4)',
+  ],
+  last: 'var(--chart-5)',
+  other: 'var(--chart-other)',
 }
 
-export interface SplitPart {
-  key: string
-  label: string
-  valueCents: number
-  color: string
-}
-
-/** An asset as the split reads it (a wallet's, or the portfolio's). */
-type SplitAsset = Pick<WalletAsset, 'assetId' | 'symbol' | 'valueCents'>
-
-/** The four largest assets, then « Autres ». */
-export function splitParts(assets: readonly SplitAsset[]): SplitPart[] {
-  const valued = assets.filter(
-    (asset): asset is SplitAsset & { valueCents: number } =>
-      asset.valueCents !== null && asset.valueCents > 0,
-  )
-  const top = valued.slice(0, valued.length > 5 ? 4 : 5)
-  const rest = valued.slice(top.length)
-  // A coin's own colour when it has one (its badge has it too) and no larger
-  // part took it, else the next colour of the palette.
-  const taken = new Set<string>()
-  let next = 0
-  const colorOf = (symbol: string) => {
-    const own = assetColor(symbol)
-    if (own && !taken.has(own)) {
-      taken.add(own)
-      return own
-    }
-    return SPLIT_COLORS[next++] ?? 'var(--chart-5)'
-  }
-  return [
-    ...top.map((asset) => ({
-      key: asset.assetId,
-      label: asset.symbol,
-      valueCents: asset.valueCents,
-      color: colorOf(asset.symbol),
-    })),
-    ...(rest.length > 0
-      ? [
-          {
-            key: 'others',
-            label: 'Autres',
-            valueCents: rest.reduce((sum, asset) => sum + asset.valueCents, 0),
-            color: 'var(--chart-other)',
-          },
-        ]
-      : []),
-  ]
-}
+/** The four largest assets, then « Autres », in the web's colours. */
+export const splitParts = (assets: readonly SplitAsset[]): SplitPart[] =>
+  sharedSplitParts(assets, SPLIT_PALETTE)
 
 export type Range = '6m' | '1y' | 'all'
 

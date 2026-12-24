@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 2323, "lines": 323130 },
+  "sources": { "files": 2340, "lines": 325623 },
   "api": {
     "domains": 46,
     "mutualPairs": [],
@@ -910,7 +910,7 @@
       }
     },
     "complex": {
-      "count": 109,
+      "count": 108,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1041,7 +1041,6 @@
         "apps/web/src/components/crypto/AddCryptoSheet.tsx AddCryptoSheet": [
           27
         ],
-        "apps/web/src/components/crypto/CryptoPage.tsx CryptoPage": [17],
         "apps/web/src/components/crypto/CryptoSourceFields.tsx CryptoSourceFields": [
           17
         ],
@@ -1893,6 +1892,6 @@
     }
   },
   "updatedOn": "2026-12-24",
-  "updatedAt": "ffe6a1a",
+  "updatedAt": "e6c84b0",
   "mobile": { "mutualPairs": [], "fileCycles": [] }
 }

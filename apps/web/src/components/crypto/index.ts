@@ -17,7 +17,7 @@ export {
   formatQuantity,
   parsePriceInput,
   parseQuantityInput,
-} from './format'
+} from '@capi/shared/crypto-format'
 export { HoldingsPanel, rowAmount } from './HoldingsPanel'
 export { PendingCard } from './PendingCard'
 export { afterHoldingsChanged } from './queries'
