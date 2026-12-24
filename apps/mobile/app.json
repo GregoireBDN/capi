@@ -16,8 +16,8 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Capi prend en photo le reçu d’une dépense.",
-          "photosPermission": "Capi range le reçu que tu choisis dans tes photos.",
+          "cameraPermission": "Capi prend en photo le reçu d’une dépense ou la photo d’un contact.",
+          "photosPermission": "Capi range le reçu ou la photo d’un contact que tu choisis dans tes photos.",
           "microphonePermission": false
         }
       ],
