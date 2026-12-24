@@ -46,8 +46,11 @@ function usePage() {
 export function Screen({
   children,
   scroll: given,
+  still = false,
 }: {
   children: ReactNode
+  /** A row is being dragged: the page stays where it is. */
+  still?: boolean
   /** The page's own hold on its scroll, to go to one of its parts. */
   scroll?: RefObject<ComponentRef<typeof ScrollView> | null>
 }) {
@@ -60,6 +63,7 @@ export function Screen({
       ref={scroll}
       style={style}
       contentContainerStyle={{ ...room, gap: 28 }}
+      scrollEnabled={!still}
       refreshControl={pull}
     >
       {children}

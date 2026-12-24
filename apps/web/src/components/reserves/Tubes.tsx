@@ -4,7 +4,12 @@ import type { ReserveDto } from '#/api/types.gen'
 import { EnvelopeIcon, envelopeColor } from '#/components/envelopes'
 import { formatWholeEuros } from '@capi/shared/money'
 import { cn } from '@capi/ui/lib/utils'
-import { fillRatio, fullText } from './format'
+import {
+  fillRatio,
+  fullText,
+  monthPart,
+  reserveLabel,
+} from '@capi/shared/reserves'
 import { useReservesOrder } from './use-reserves-order'
 
 /**
@@ -112,7 +117,7 @@ function ReserveRow({
   const held = formatWholeEuros(reserve.totalCents)
   const target =
     reserve.targetCents === null ? null : formatWholeEuros(reserve.targetCents)
-  const label = rowLabel(reserve, when)
+  const label = reserveLabel(reserve, currentMonth)
   // The runner's centre, from the lane's start to its flag.
   const at = `calc(${RUNNER} / 2 + (100% - ${RUNNER}) * ${ratio})`
   return (
@@ -207,38 +212,21 @@ function ReserveRow({
 
 /** « +102 € », « — » for nothing, a check when full. */
 function MonthPart({ reserve, color }: { reserve: ReserveDto; color: string }) {
-  if (reserve.monthsToFull === 0) {
+  const part = monthPart(reserve)
+  if (part === null) {
     return <CheckIcon className="size-4 shrink-0" style={{ color }} />
   }
   if (reserve.plannedCents <= 0) {
-    return <span className="text-muted-foreground shrink-0 text-sm">—</span>
+    return (
+      <span className="text-muted-foreground shrink-0 text-sm">{part}</span>
+    )
   }
   return (
     <span
       className="shrink-0 text-sm font-bold whitespace-nowrap tabular-nums"
       style={{ color }}
     >
-      +{formatWholeEuros(reserve.plannedCents)}
+      {part}
     </span>
   )
-}
-
-/** What a screen reader hears for a row. */
-function rowLabel(reserve: ReserveDto, when: string | null): string {
-  const full = reserve.monthsToFull === 0
-  const held = formatWholeEuros(reserve.totalCents)
-  const target =
-    reserve.targetCents === null ? null : formatWholeEuros(reserve.targetCents)
-  return [
-    reserve.name,
-    target ? `${held} sur ${target}` : held,
-    full
-      ? 'plein'
-      : reserve.plannedCents > 0
-        ? `${formatWholeEuros(reserve.plannedCents)} par mois`
-        : 'rien par mois',
-    when && !full ? `plein en ${when}` : null,
-  ]
-    .filter(Boolean)
-    .join(', ')
 }

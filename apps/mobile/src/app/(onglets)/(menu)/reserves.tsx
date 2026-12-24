@@ -1,0 +1,146 @@
+import { useQuery } from '@tanstack/react-query'
+import { router } from 'expo-router'
+import { PiggyBank, Plus, Shield } from 'lucide-react-native'
+import { useState } from 'react'
+import { View } from 'react-native'
+import type { ReservesDto } from '#/api/types.gen'
+import { haptic } from '#/lib/haptics'
+import { useTheme } from '#/lib/theme'
+import { Gated } from '#/nav/Gated'
+import { openWeb } from '#/nav/open-web'
+import { PageHeader } from '#/nav/PageHeader'
+import { Screen } from '#/nav/Screen'
+import { Cushion } from '#/reserves/Cushion'
+import { Head } from '#/reserves/Head'
+import { Lanes } from '#/reserves/Lanes'
+import { reservesQuery } from '#/reserves/queries'
+import { Button } from '#/ui/Button'
+import { EmptyState } from '#/ui/EmptyState'
+import { LoadError } from '#/ui/LoadError'
+import { SectionTitle } from '#/ui/SectionTitle'
+
+/** A panel of the page: the month's amount, a reserve's part, the cushion. */
+function openPanel(pathname: '/chaque-mois' | '/matelas', reserve?: string) {
+  haptic.open()
+  router.push({ pathname, params: reserve ? { reserve } : {} })
+}
+
+// Creating a reserve comes with the envelope's page (#1342).
+const create = () => openWeb('/reserves')
+
+/**
+ * Réserves (#996, #1075, « L · La course », #1095): the savings plan. What
+ * all the reserves hold as the big figure with « chaque mois » beside it,
+ * a card per reserve in the order the plan fills them, then the cushion.
+ */
+function Reserves() {
+  const theme = useTheme()
+  const plan = useQuery(reservesQuery)
+  const [dragging, setDragging] = useState(false)
+  const header = (
+    <PageHeader
+      title="Réserves"
+      icon={PiggyBank}
+      back={{ label: 'Menu', href: '/menu' }}
+    />
+  )
+  if (plan.isError && !plan.data)
+    return (
+      <LoadError
+        error={plan.error}
+        busy={plan.isFetching}
+        onRetry={() => void plan.refetch()}
+      />
+    )
+  if (!plan.data)
+    return (
+      <Screen>
+        {header}
+        <View
+          accessibilityLabel="Chargement"
+          style={{
+            height: 320,
+            borderRadius: 30,
+            backgroundColor: theme.skeleton,
+          }}
+        />
+      </Screen>
+    )
+  if (plan.data.reserves.length === 0)
+    return (
+      <Screen>
+        {header}
+        <EmptyState
+          icon={PiggyBank}
+          color={theme.chart3}
+          title="Ton argent mis de côté, but par but"
+          note="Rien ne bouge sur tes comptes"
+        >
+          <Button
+            icon={Shield}
+            label="Créer mon matelas"
+            onPress={() => openPanel('/matelas')}
+          />
+          <Button kind="quiet" label="Autre réserve" onPress={create} />
+        </EmptyState>
+      </Screen>
+    )
+  return (
+    <Screen still={dragging}>
+      {header}
+      <Found plan={plan.data} onDragging={setDragging} />
+    </Screen>
+  )
+}
+
+function Found({
+  plan,
+  onDragging,
+}: {
+  plan: ReservesDto
+  onDragging: (dragging: boolean) => void
+}) {
+  return (
+    <>
+      <Head plan={plan} onMonthly={() => openPanel('/chaque-mois')} />
+      <View style={{ gap: 11 }}>
+        <SectionTitle>Réserves</SectionTitle>
+        <Lanes
+          plan={plan}
+          onOpen={(reserve) => openPanel('/chaque-mois', reserve.envelopeId)}
+          onDragging={onDragging}
+        />
+        <Button
+          kind="quiet"
+          icon={Plus}
+          label="Nouvelle réserve"
+          onPress={create}
+        />
+      </View>
+      <Cushion
+        plan={plan}
+        onChoose={() => openPanel('/matelas')}
+        onOpen={(envelopeId) => {
+          haptic.open()
+          router.push(`/envelopes/${envelopeId}`)
+        }}
+      />
+      {plan.cushionEnvelopeId !== null && (
+        <Button
+          kind="quiet"
+          icon={Shield}
+          label="Changer de matelas"
+          onPress={() => openPanel('/matelas')}
+        />
+      )}
+    </>
+  )
+}
+
+export default function ReservesRoute() {
+  return (
+    <Gated path="/reserves">
+      <Reserves />
+    </Gated>
+  )
+}
