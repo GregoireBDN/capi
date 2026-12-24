@@ -4,7 +4,7 @@ import type { RecurringItemDto } from '#/api/types.gen'
 import { parseEurosToCents } from '@capi/shared/amounts'
 import { afterOwedChanged, setRecurringShare } from '#/components/owed'
 import { formatDayMonth } from '@capi/shared/recurring'
-import { shareOf } from '@capi/shared/new-subscription'
+import { planBody, shareOf } from '@capi/shared/new-subscription'
 import type { PlanCadence } from '@capi/shared/new-subscription'
 import type { NewSubscription } from './use-new-subscription'
 import {
@@ -16,18 +16,6 @@ import {
   recurringErrorMessage,
   undoablePrepaidToast,
 } from './queries'
-
-/** The price, rhythm and first charge, the same added or changed (#914). */
-function planBody(draft: NewSubscription) {
-  const cadence: PlanCadence = draft.rhythm === 'weekly' ? 'weekly' : 'monthly'
-  const creditCents = parseEurosToCents(draft.credit) ?? 0
-  return {
-    amountCents: parseEurosToCents(draft.amount) ?? 0,
-    cadence,
-    startsOn: draft.startsOn,
-    creditCents: creditCents > 0 ? creditCents : null,
-  }
-}
 
 /** Adds a subscription charged each period, then its share. */
 async function addSubscription(

@@ -117,6 +117,7 @@ function Screens() {
           <Stack.Screen name="regle" options={panelOptions(theme, 0.6)} />
           <Stack.Screen name="abonnement" options={panelOptions(theme)} />
           <Stack.Screen name="pas-suivi" options={panelOptions(theme, 0.7)} />
+          <Stack.Screen name="offre" options={panelOptions(theme)} />
           <Stack.Screen name="part" options={panelOptions(theme)} />
           <Stack.Screen name="remboursement" options={panelOptions(theme)} />
         </Stack.Protected>

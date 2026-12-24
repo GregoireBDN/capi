@@ -4,6 +4,7 @@ import {
   newSubscription,
   nextChargeOn,
   ownPartCents,
+  planBody,
   planFigures,
   shareWrong,
   withPayment,
@@ -179,5 +180,26 @@ describe('ownPartCents', () => {
     expect(ownPartCents(1_199, { bps: 5_000 })).toBe(599)
     expect(ownPartCents(1_299, { amountCents: 500 })).toBe(799)
     expect(ownPartCents(300, { amountCents: 500 })).toBe(0)
+  })
+})
+
+describe('planBody', () => {
+  it('sends cents, the cadence and the first day', () => {
+    const draft = {
+      ...newSubscription(null, TODAY),
+      amount: '12,99',
+      rhythm: 'weekly' as const,
+    }
+    expect(planBody(draft)).toEqual({
+      amountCents: 1_299,
+      cadence: 'weekly',
+      startsOn: TODAY,
+      creditCents: null,
+    })
+  })
+
+  it('keeps a credit left only when there is one', () => {
+    const draft = { ...newSubscription(null, TODAY), amount: '10', credit: '4' }
+    expect(planBody(draft).creditCents).toBe(400)
   })
 })

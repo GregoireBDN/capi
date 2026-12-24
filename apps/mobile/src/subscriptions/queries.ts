@@ -1,7 +1,9 @@
 import { queryOptions } from '@tanstack/react-query'
 import {
   recurringControllerAttachCharges,
+  recurringControllerChangePlan,
   recurringControllerConfirm,
+  recurringControllerCreate,
   recurringControllerDetachCharges,
   recurringControllerDetect,
   recurringControllerFollow,
@@ -11,6 +13,8 @@ import {
   recurringControllerUpdate,
 } from '#/api'
 import type {
+  ChangePlanDto,
+  CreateRecurringItemDto,
   DetachChargesDto,
   RecurringItemDto,
   UpdateRecurringItemDto,
@@ -103,4 +107,20 @@ export async function detachCharges(id: string, body: DetachChargesDto) {
 export async function removeItem(id: string) {
   await dataOf(recurringControllerRemove<true>({ path: { id } }))
   void refreshAll()
+}
+
+/** Adds a subscription by hand, before its first charge (#914). */
+export async function createItem(body: CreateRecurringItemDto) {
+  const saved = await dataOf(recurringControllerCreate<true>({ body }))
+  void refreshAll()
+  return saved
+}
+
+/** « Changer d'offre » (#914): a new price and cadence from a day. */
+export async function changePlan(id: string, body: ChangePlanDto) {
+  const saved = await dataOf(
+    recurringControllerChangePlan<true>({ path: { id }, body }),
+  )
+  void refreshAll()
+  return saved
 }

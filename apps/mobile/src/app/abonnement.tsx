@@ -414,6 +414,13 @@ function Overview({
         item={item}
         busy={busy}
         dismissing={sending === 'status'}
+        // In the editor's place: never a panel on a panel.
+        onPlan={
+          changed
+            ? null
+            : () =>
+                router.replace({ pathname: '/offre', params: { id: item.id } })
+        }
         onEnd={() => onOpen('end')}
         onStatus={onStatus}
       />

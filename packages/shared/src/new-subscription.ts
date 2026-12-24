@@ -193,3 +193,15 @@ export function planFigures({
     yearlyCents: amountCents * CADENCE_PER_YEAR[rhythm],
   }
 }
+
+/** The price, rhythm and first charge, the same added or changed (#914). */
+export function planBody(draft: NewSubscription) {
+  const cadence: PlanCadence = draft.rhythm === 'weekly' ? 'weekly' : 'monthly'
+  const creditCents = parseEurosToCents(draft.credit) ?? 0
+  return {
+    amountCents: parseEurosToCents(draft.amount) ?? 0,
+    cadence,
+    startsOn: draft.startsOn,
+    creditCents: creditCents > 0 ? creditCents : null,
+  }
+}

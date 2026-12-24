@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
-import { FileUp, Repeat, ScanSearch } from 'lucide-react-native'
+import { FileUp, Plus, Repeat, ScanSearch } from 'lucide-react-native'
 import { useEffect, useRef, useState } from 'react'
 import type { ComponentRef, RefObject } from 'react'
 import type { ScrollView } from 'react-native'
@@ -178,6 +178,15 @@ function Subscriptions() {
         today={today}
         scroll={scroll}
         onOpen={open}
+      />
+      <Button
+        kind="quiet"
+        icon={Plus}
+        label="Ajouter un abonnement"
+        onPress={() => {
+          haptic.open()
+          router.push('/offre')
+        }}
       />
       <Button
         kind="quiet"
