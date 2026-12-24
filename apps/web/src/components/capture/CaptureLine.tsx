@@ -2,7 +2,7 @@ import { IconDisc, ItemRow } from '@capi/ui'
 import type { CaptureInboxLineDto } from '#/api/types.gen'
 import { Amount } from '#/components/transactions'
 import { formatShortDay } from '@capi/shared/period'
-import { foreignAmount, SOURCE_LABELS } from './capture-view'
+import { foreignAmount, SOURCE_LABELS } from '@capi/shared/captures'
 import { SOURCE_ICONS } from './source-icons'
 
 /**

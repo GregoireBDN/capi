@@ -11,7 +11,7 @@ import {
   EditOptionRows,
 } from '#/components/transactions/edit-options'
 import type { EditDetour } from '#/components/transactions/edit-options'
-import { fieldsOf, manualBody  } from '@capi/shared/transaction-edit'
+import { fieldsOf, manualBody } from '@capi/shared/transaction-edit'
 import type { EditFields } from '@capi/shared/transaction-edit'
 import { splitTransaction } from '#/components/transactions/edits'
 import { transactionKeys } from '#/components/transactions/queries'
@@ -28,7 +28,8 @@ import {
 import type { TransactionEditorProps } from '#/components/transactions'
 import { useShareable } from './shareable'
 import { undoToast } from './manual-create'
-import { dateErrorOf, isAddDetour } from './manual-steps'
+import { isAddDetour } from './manual-steps'
+import { dateErrorOf } from '@capi/shared/manual-entry'
 import {
   addingFields,
   closeGuard,
@@ -194,7 +195,6 @@ export function ManualTransactionSheet({
     categorySlug: chosenCategory?.slug,
   })
   const { chosenAccount, transferAdd, toAccount } = places
-  const fromAccount = chosenAccount
   const amountError = expenseAmountError(amount)
   const dateError = dateErrorOf(date, today)
   const canShare = useShareable(editing, kind, direction)
@@ -216,7 +216,7 @@ export function ManualTransactionSheet({
 
   const create = useCreateManual({
     adding,
-    names: { from: fromAccount?.name, to: toAccount?.name, sharedNames },
+    names: { from: chosenAccount?.name, to: toAccount?.name, sharedNames },
     owed: paidByOther || sharing,
     pending: pending?.entry,
     hasReceipt: receiptFile !== null,
@@ -418,7 +418,7 @@ export function ManualTransactionSheet({
     shortcuts: shortcutFlow.view,
     save: { disabled: saveDisabled, loading: create.isPending || saving },
     contacts: contacts.data ?? [],
-    fromAccount,
+    fromAccount: chosenAccount,
     noAccount,
     canShare,
     sign,

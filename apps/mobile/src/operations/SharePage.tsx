@@ -27,35 +27,49 @@ import { DetailPage } from './DetailPage'
 import { AmountBox, NARROW } from './AmountBox'
 import { optionTitle } from './OptionPages'
 
-/**
- * Who shares it and how (#359): one choice for everyone (« Moitié » with
- * one person, « Parts égales » with several, or « Montants » typed), each
- * person removable, « Ma part » as it goes. Then the contacts to add, or a
- * new name.
- */
+/** An operation's « Partager » page. */
 export function SharePage({
   item,
-  totalCents,
-  draft,
-  contacts,
-  onChange,
   onBack,
-}: {
+  ...fields
+}: ShareFieldsProps & {
   item: TransactionDto
+  onBack: () => void
+}) {
+  return (
+    <DetailPage title={optionTitle('share', item)} onBack={onBack}>
+      <ShareFields {...fields} />
+    </DetailPage>
+  )
+}
+
+interface ShareFieldsProps {
   /** The operation's amount now, without its sign. */
   totalCents: number
   draft: ShareDraft
   contacts: readonly ContactDto[]
   onChange: (draft: ShareDraft) => void
-  onBack: () => void
-}) {
+}
+
+/**
+ * Who shares it and how (#359): one choice for everyone (« Moitié » with
+ * one person, « Parts égales » with several, or « Montants » typed), each
+ * person removable, « Ma part » as it goes. Then the contacts to add, or a
+ * new name. The same while adding an expense (#1334).
+ */
+export function ShareFields({
+  totalCents,
+  draft,
+  contacts,
+  onChange,
+}: ShareFieldsProps) {
   const theme = useTheme()
   const parts = partsOf(draft, totalCents)
   const mine = totalCents - parts.reduce<number>((sum, p) => sum + (p ?? 0), 0)
   const tight = useWindowDimensions().width <= NARROW
   const single = draft.people.length === 1
   return (
-    <DetailPage title={optionTitle('share', item)} onBack={onBack}>
+    <>
       {draft.people.length > 0 && (
         <>
           <ChoiceTiles
@@ -149,7 +163,7 @@ export function SharePage({
           onChange(withPerson(draft, totalCents, person))
         }}
       />
-    </DetailPage>
+    </>
   )
 }
 

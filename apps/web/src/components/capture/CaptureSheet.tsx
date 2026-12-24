@@ -22,7 +22,11 @@ import { EDITOR_STEADY_HEIGHT, editorSide } from '#/components/sheets'
 import { Amount } from '#/components/transactions'
 import { formatShortDay } from '@capi/shared/period'
 import { AccountChoice } from './AccountChoice'
-import { captureKind, foreignAmount, SOURCE_LABELS } from './capture-view'
+import {
+  captureKind,
+  foreignAmount,
+  SOURCE_LABELS,
+} from '@capi/shared/captures'
 import { SOURCE_ICONS } from './source-icons'
 
 /** What « Valider » sends: the category, and whether to make it a rule. */
