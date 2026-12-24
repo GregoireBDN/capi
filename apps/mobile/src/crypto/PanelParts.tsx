@@ -105,3 +105,44 @@ export function AnswerKey({
     </Press>
   )
 }
+
+/** A field under its name, said once: the field's own words are an example. */
+export function Named({
+  name,
+  children,
+}: {
+  name: string
+  children: ReactNode
+}) {
+  const theme = useTheme()
+  return (
+    <View style={{ gap: 6 }}>
+      <T
+        size={16}
+        weight={500}
+        color={theme.muted}
+        style={{ paddingHorizontal: 6 }}
+      >
+        {name}
+      </T>
+      {children}
+    </View>
+  )
+}
+
+/** Why a save was refused, said aloud over the keys. */
+export function Refused({ text }: { text: string | null }) {
+  const theme = useTheme()
+  if (!text) return null
+  return (
+    <T
+      size={16}
+      weight={500}
+      color={theme.destructive}
+      accessibilityRole="alert"
+      style={{ textAlign: 'center' }}
+    >
+      {text}
+    </T>
+  )
+}

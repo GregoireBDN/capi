@@ -1,4 +1,8 @@
 import {
+  guessCryptoSource,
+  sourceChangeRefusal,
+} from '@capi/shared/crypto-wallet-keys'
+import {
   Alert,
   AlertDescription,
   AlertTitle,
@@ -13,7 +17,6 @@ import type { AccountDto, ChangeCryptoSourceDto } from '#/api/types.gen'
 import { afterAccountsChanged, updateAccount } from '#/components/account-core'
 import { ApiRequestError } from '#/lib/queries'
 import {
-  CRYPTO_PROVIDERS,
   CryptoSourceFields,
   cryptoProviderName,
   cryptoSourceBody,
@@ -21,7 +24,6 @@ import {
   validateCryptoSource,
 } from './CryptoSourceFields'
 import type {
-  CryptoKind,
   CryptoSourceErrors,
   CryptoSourceValues,
 } from './CryptoSourceFields'
@@ -39,33 +41,17 @@ import {
   SheetScroll,
 } from '#/components/sheets'
 
-const KINDS: readonly CryptoKind[] = ['wallet', 'exchange']
-
-/** The source the account most likely is, from its institution ("Ledger"). */
-export function guessCryptoSource(
-  institution: string | null,
-): CryptoSourceValues {
-  const name = institution?.trim().toLowerCase() ?? ''
-  for (const kind of KINDS) {
-    const kindKey = kind as Exclude<CryptoKind, 'manual'>
-    const provider = CRYPTO_PROVIDERS[kindKey].find(
-      (candidate) => candidate.toLowerCase() === name,
-    )
-    if (provider) return { ...EMPTY_CRYPTO_SOURCE, cryptoKind: kind, provider }
-  }
-  return EMPTY_CRYPTO_SOURCE
-}
+export { guessCryptoSource }
 
 function changeErrorMessage(error: unknown): string {
-  const key = walletKeyErrorMessage(error)
-  if (key) return key
-  if (error instanceof ApiRequestError && error.status === 409) {
-    return /holdings/i.test(error.apiMessage ?? '')
-      ? 'Supprimez d’abord les avoirs saisis à la main : ils seraient comptés deux fois.'
-      : 'Ce compte n’est plus en saisie manuelle : rechargez la page.'
-  }
-  return holdingErrorMessage(error)
+  return (
+    walletKeyErrorMessage(error) ??
+    sourceChangeRefusal(error instanceof ApiRequestError ? error : null) ??
+    holdingErrorMessage(error)
+  )
 }
+
+const KINDS = ['wallet', 'exchange'] as const
 
 /**
  * Turns a manual crypto account into a wallet (read from its public keys) or

@@ -122,6 +122,9 @@ function Screens() {
           <Stack.Screen name="chaque-mois" options={panelOptions(theme)} />
           <Stack.Screen name="matelas" options={panelOptions(theme, 0.7)} />
           <Stack.Screen name="avoir" options={panelOptions(theme)} />
+          <Stack.Screen name="crypto-ajout" options={panelOptions(theme)} />
+          <Stack.Screen name="cles" options={panelOptions(theme)} />
+          <Stack.Screen name="jetons" options={panelOptions(theme)} />
           <Stack.Screen name="mouvements" options={panelOptions(theme)} />
           <Stack.Screen name="preciser" options={panelOptions(theme)} />
           <Stack.Screen name="de-cote" options={panelOptions(theme, 0.7)} />

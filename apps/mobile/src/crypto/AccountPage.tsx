@@ -4,6 +4,7 @@ import { syncFailed, syncFailedToast } from '@capi/shared/crypto-wallet-sync'
 import { useQuery } from '@tanstack/react-query'
 import {
   ExternalLink,
+  Link2,
   Plus,
   RefreshCw,
   TriangleAlert,
@@ -35,9 +36,10 @@ import {
   Warnings,
 } from './AccountSummary'
 import { useHoldingsLive } from './live'
-import { openHolding } from './open'
+import { openAddCrypto, openHolding } from './open'
 import {
   afterCostChanged,
+  cryptoSettingsQuery,
   holdingsQuery,
   refreshHoldings,
   removeHolding,
@@ -150,13 +152,20 @@ function Loading() {
   )
 }
 
+/**
+ * Whether lines are typed by hand here (#269): on a platform or a manual
+ * account, and on a wallet the server does not read on its chains.
+ */
+const typedByHand = (account: AccountDto, syncOff: boolean) =>
+  account.archivedAt === null && (account.cryptoSource !== 'wallet' || syncOff)
+
 /** What a tap on a line typed by hand does, by the kind of account. */
-function lineAction(account: AccountDto) {
+function lineAction(account: AccountDto, syncOff: boolean) {
   if (account.archivedAt !== null) return undefined
   // A wallet's balances are read on the chain: such a line only goes.
-  return account.cryptoSource === 'wallet'
-    ? (line: ValuedHoldingDto) => askDelete(account.id, line)
-    : (line: ValuedHoldingDto) => openHolding(account.id, line.id)
+  return typedByHand(account, syncOff)
+    ? (line: ValuedHoldingDto) => openHolding(account.id, line.id)
+    : (line: ValuedHoldingDto) => askDelete(account.id, line)
 }
 
 /** The value on top and how fresh it is, then what it is made of. */
@@ -202,15 +211,16 @@ function Top({
 
 /** The quiet keys under the last block (no « ⋮ » in the app). */
 function Keys({
-  accountId,
+  account,
   add,
   refresh,
 }: {
-  accountId: string
+  account: AccountDto
   /** Lines are typed by hand here, and there is one already. */
   add: boolean
   refresh: ReturnType<typeof useRefresh>
 }) {
+  const source = account.cryptoSource ?? 'manual'
   return (
     <View style={{ gap: 8 }}>
       {add && (
@@ -218,7 +228,7 @@ function Keys({
           kind="quiet"
           icon={Plus}
           label="Ajouter un avoir"
-          onPress={() => openHolding(accountId)}
+          onPress={() => openHolding(account.id)}
         />
       )}
       {refresh.possible && (
@@ -230,12 +240,23 @@ function Keys({
           onPress={() => void refresh.refresh()}
         />
       )}
-      <Button
-        kind="quiet"
-        icon={ExternalLink}
-        label="Modifier sur le web"
-        onPress={() => openWeb(`/accounts/${accountId}`)}
-      />
+      {source === 'manual' && (
+        <Button
+          kind="quiet"
+          icon={Link2}
+          label="Changer de source"
+          onPress={() => openAddCrypto(account.id)}
+        />
+      )}
+      {(account.cryptoProvider === 'binance' ||
+        account.cryptoProvider === 'coinbase') && (
+        <Button
+          kind="quiet"
+          icon={ExternalLink}
+          label="Importer un export sur le web"
+          onPress={() => openWeb(`/accounts/${account.id}`)}
+        />
+      )}
     </View>
   )
 }
@@ -245,8 +266,8 @@ function Keys({
  * is, what was invested and the result, « À préciser », what it holds, its
  * value day after day, then its movements. The stored values show at once,
  * the live step follows in place (#381). A line typed by hand opens its
- * editor. A wallet's keys, adding an account and an export's import are
- * still on the web.
+ * editor, a wallet's keys and tokens their panels. Only an exchange's
+ * export is imported on the web.
  */
 export function CryptoAccountPage({
   account,
@@ -261,8 +282,9 @@ export function CryptoAccountPage({
   const live = useHoldingsLive(account.id, holdings.data)
   const refresh = useRefresh(account.id, holdings.data)
   const writable = account.archivedAt === null
-  // Lines are typed by hand on a platform or a manual account (#269).
-  const typed = writable && account.cryptoSource !== 'wallet'
+  const settings = useQuery(cryptoSettingsQuery)
+  const syncOff = settings.data?.walletSyncEnabled === false
+  const typed = typedByHand(account, syncOff)
 
   // Fresh prices or balances: the result and the curve's live point follow.
   useEffect(() => {
@@ -305,13 +327,16 @@ export function CryptoAccountPage({
         settling={pricesSettling(data, live || refresh.busy)}
         now={now}
         onAdd={typed ? () => openHolding(account.id) : undefined}
-        onLine={lineAction(account)}
+        onLine={lineAction(account, syncOff)}
       />
       <AccountEvolution performance={figures} today={today} />
-      <MoreInformation accountId={account.id} />
+      <MoreInformation
+        accountId={account.id}
+        wallet={account.cryptoSource === 'wallet'}
+      />
       {writable && (
         <Keys
-          accountId={account.id}
+          account={account}
           add={typed && data.holdings.length > 0}
           refresh={refresh}
         />

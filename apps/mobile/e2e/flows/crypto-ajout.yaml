@@ -1,0 +1,21 @@
+# « Ajouter des cryptos »: where they come from, a wallet, then its keys.
+# Nothing is saved.
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- openLink: capi://crypto-ajout
+- extendedWaitUntil:
+    visible: 'Un wallet'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: crypto-ajout-1-source
+- tapOn: 'Un wallet'
+- tapOn: 'Ledger'
+- waitForAnimationToEnd
+- takeScreenshot: crypto-ajout-2-wallet
+- tapOn: 'Suivant'
+- extendedWaitUntil:
+    visible: 'Ses clés publiques'
+    timeout: 5000
+- waitForAnimationToEnd
+- takeScreenshot: crypto-ajout-3-cles

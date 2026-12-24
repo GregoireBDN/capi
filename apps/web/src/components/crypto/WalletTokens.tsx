@@ -1,4 +1,9 @@
 import {
+  contractError as contractFault,
+  maskContract,
+  tokenRefusal,
+} from '@capi/shared/crypto-wallet-keys'
+import {
   Alert,
   AlertTitle,
   Button,
@@ -38,34 +43,10 @@ import {
 } from '#/components/sheets'
 
 function tokenErrorMessage(error: unknown): string {
-  if (error instanceof ApiRequestError) {
-    if (error.status === 409) return 'Ce jeton est déjà suivi.'
-    if (error.status === 503) {
-      return 'La chaîne ne répond pas pour le moment : réessayez dans quelques minutes.'
-    }
-    if (error.status === 400) {
-      const message = error.apiMessage ?? ''
-      if (message.startsWith('Native'))
-        return 'BTC, ETH, BNB et POL sont toujours lus : inutile de les ajouter.'
-      if (/checksum/i.test(message))
-        return 'Adresse mal recopiée (les majuscules ne correspondent pas) : vérifiez-la.'
-      if (/Not a contract address/i.test(message))
-        return 'Une adresse de contrat commence par 0x suivi de 40 caractères (0-9, a-f).'
-      if (/No token contract/i.test(message))
-        return 'Aucun jeton à cette adresse sur cette chaîne : vérifiez l’adresse et la chaîne.'
-      if (/disabled/i.test(message))
-        return 'Cette chaîne n’est pas lue par ce serveur (synchronisation désactivée).'
-      return 'Ce jeton n’existe sur aucune des chaînes EVM prises en charge.'
-    }
-  }
-  return holdingErrorMessage(error)
-}
-
-const CONTRACT_PATTERN = /^0x[0-9a-fA-F]{40}$/
-
-/** `0xdAC17F…831ec7`. */
-function maskContract(contract: string): string {
-  return `${contract.slice(0, 8)}…${contract.slice(-6)}`
+  return (
+    tokenRefusal(error instanceof ApiRequestError ? error : null) ??
+    holdingErrorMessage(error)
+  )
 }
 
 /**
@@ -135,12 +116,7 @@ function AddWalletTokenSheet({
   })
 
   const trimmed = contract.trim()
-  const contractError =
-    trimmed === ''
-      ? 'Collez l’adresse du contrat du jeton.'
-      : CONTRACT_PATTERN.test(trimmed)
-        ? undefined
-        : 'Une adresse de contrat commence par 0x suivi de 40 caractères (0-9, a-f).'
+  const contractError = contractFault(contract) ?? undefined
   // The chains the wallet's addresses are read on: a token elsewhere would
   // never be read.
   const chainOptions = chains.length > 0 ? chains : EVM_CHAINS

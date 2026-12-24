@@ -3,10 +3,9 @@ import {
   chainFailureText,
   nextAttemptText,
   retryTimeText,
-  syncFailedToast
-  
+  syncFailedToast,
 } from './crypto-wallet-sync'
-import type {WalletSyncStatus} from './crypto-wallet-sync';
+import type { WalletSyncStatus } from './crypto-wallet-sync'
 
 const NOW = new Date('2026-11-06T10:00:00Z') // 11:00 in Paris
 

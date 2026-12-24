@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 2401, "lines": 335656 },
+  "sources": { "files": 2410, "lines": 337363 },
   "api": {
     "domains": 46,
     "mutualPairs": [],
@@ -324,7 +324,7 @@
       "apps/api/src/budgets/dto/budget.dto.ts": 457,
       "apps/api/src/recurring/dto/recurring.dto.ts": 449,
       "apps/api/src/categories/categorization-rules.service.ts": 546,
-      "apps/web/src/components/crypto/CryptoSourceCard.tsx": 506,
+      "apps/web/src/components/crypto/CryptoSourceCard.tsx": 477,
       "apps/mcp/src/tools/investment-writes.ts": 566,
       "apps/api/src/envelopes/dto/envelope.dto.ts": 527,
       "apps/api/src/crypto/dto/crypto.dto.ts": 557,
@@ -362,7 +362,6 @@
       "apps/api/src/documents/documents.service.ts": 533,
       "apps/web/src/components/payslips/PayslipEditor.tsx": 488,
       "apps/web/src/components/categories/CategoryPicker.tsx": 423,
-      "apps/web/src/components/crypto/CryptoSourceFields.tsx": 481,
       "apps/mcp/src/tools/envelope-writes.ts": 487,
       "apps/web/src/components/documents/DocumentsPage.tsx": 444,
       "apps/api/src/payslips/pdf/payslip-pdf.parser.ts": 505,
@@ -1884,6 +1883,6 @@
     }
   },
   "updatedOn": "2026-12-24",
-  "updatedAt": "df9b585e",
+  "updatedAt": "812265c",
   "mobile": { "mutualPairs": [], "fileCycles": [] }
 }

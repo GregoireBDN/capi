@@ -1,5 +1,7 @@
 import { currentDay } from '@capi/shared/calendar'
 import { pendingStatus, question, whenText } from '@capi/shared/crypto-pending'
+import { EVM_CHAINS } from '@capi/shared/crypto-sources'
+import type { CryptoChain } from '@capi/shared/crypto-sources'
 import type { PendingType } from '@capi/shared/crypto-pending'
 import {
   movementsSummary,
@@ -13,11 +15,13 @@ import {
   ArrowUpRight,
   ChevronRight,
   CircleHelp,
+  Coins,
+  KeyRound,
   ListChecks,
 } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { View } from 'react-native'
-import type { CryptoPendingItemDto } from '#/api/types.gen'
+import type { CryptoPendingItemDto, WalletKeyDto } from '#/api/types.gen'
 import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
@@ -25,8 +29,13 @@ import { Press } from '#/ui/Press'
 import { Row } from '#/ui/Row'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T } from '#/ui/T'
-import { openMovements, openPending } from './open'
-import { movementsQuery, pendingQuery } from './queries'
+import { openKeys, openMovements, openPending, openTokens } from './open'
+import {
+  movementsQuery,
+  pendingQuery,
+  walletKeysQuery,
+  walletTokensQuery,
+} from './queries'
 
 const PENDING_ICONS: Record<PendingType, LucideIcon> = {
   departure: ArrowUpRight,
@@ -126,31 +135,80 @@ export function Pending({
   )
 }
 
+/** The EVM chains a wallet's keys are read on, in the form's order. */
+export function evmChainsOf(keys: readonly WalletKeyDto[]): CryptoChain[] {
+  const read = new Set(
+    keys.filter((key) => key.family === 'evm').flatMap((key) => key.chains),
+  )
+  return EVM_CHAINS.filter((chain) => read.has(chain))
+}
+
+/** A wallet's keys and tokens, two rows of « Plus d’informations ». */
+function WalletRows({ accountId }: { accountId: string }) {
+  const theme = useTheme()
+  const keys = useQuery(walletKeysQuery(accountId))
+  const tokens = useQuery(walletTokensQuery(accountId))
+  const count = keys.data?.length ?? 0
+  const evm = evmChainsOf(keys.data ?? []).length > 0
+  return (
+    <>
+      <Row
+        leading={<Disc icon={KeyRound} color={theme.primary} />}
+        title="Clés publiques"
+        subtitle={keys.data ? plural(count, 'clé', 'clés') : undefined}
+        onPress={() => openKeys(accountId)}
+      />
+      {evm && (
+        <Row
+          leading={<Disc icon={Coins} color={theme.primary} />}
+          title="Jetons"
+          subtitle={
+            tokens.data
+              ? tokens.data.length === 0
+                ? 'ETH, BNB et POL toujours lus'
+                : plural(tokens.data.length, 'jeton suivi', 'jetons suivis')
+              : undefined
+          }
+          onPress={() => openTokens(accountId)}
+        />
+      )}
+    </>
+  )
+}
+
 /**
- * « Plus d’informations » (#447): where the account's money and coins came
- * from and went, in amber while a movement waits for its account. Absent
- * while there is none.
+ * « Plus d’informations »: a wallet's public keys and tokens, then the
+ * account's movements when it has some.
  */
-export function MoreInformation({ accountId }: { accountId: string }) {
+export function MoreInformation({
+  accountId,
+  wallet,
+}: {
+  accountId: string
+  wallet: boolean
+}) {
   const theme = useTheme()
   const movements = useQuery(movementsQuery(accountId))
   const items = movements.data?.items ?? []
-  if (items.length === 0) return null
+  if (items.length === 0 && !wallet) return null
   return (
     <View style={{ gap: 10 }}>
       <SectionTitle>Plus d’informations</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
-        <Row
-          leading={
-            <Disc
-              icon={ArrowLeftRight}
-              color={unlinkedCount(items) > 0 ? theme.amber : theme.primary}
-            />
-          }
-          title="Mouvements"
-          subtitle={movementsSummary(items, currentDay().slice(0, 4))}
-          onPress={() => openMovements(accountId)}
-        />
+        {wallet && <WalletRows accountId={accountId} />}
+        {items.length > 0 && (
+          <Row
+            leading={
+              <Disc
+                icon={ArrowLeftRight}
+                color={unlinkedCount(items) > 0 ? theme.amber : theme.primary}
+              />
+            }
+            title="Mouvements"
+            subtitle={movementsSummary(items, currentDay().slice(0, 4))}
+            onPress={() => openMovements(accountId)}
+          />
+        )}
       </Card>
     </View>
   )

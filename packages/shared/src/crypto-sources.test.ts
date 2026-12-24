@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { ApiRequestError } from '#/lib/queries'
 import {
   exchangeProviderOf,
   maskPublicKey,
   publicKeyFormat,
-  walletKeyErrorMessage,
+  walletKeyRefusal,
   walletKeyTypeLabel,
-} from './sources'
+} from './crypto-sources'
 
 /** Public test vectors only (BIP32 test vector 1, EIP-55 example). */
 const XPUB =
@@ -79,10 +78,10 @@ describe('publicKeyFormat', () => {
   })
 })
 
-describe('walletKeyErrorMessage', () => {
+describe('walletKeyRefusal', () => {
   it('translates the API reasons and leaves other errors alone', () => {
     const bad = (message: string, status = 400) =>
-      walletKeyErrorMessage(new ApiRequestError(status, message))
+      walletKeyRefusal({ status, apiMessage: message })
     expect(bad('The key checksum is wrong: check it for a typo.')).toMatch(
       /faute de frappe/,
     )
@@ -91,7 +90,7 @@ describe('walletKeyErrorMessage', () => {
     ).toMatch(/déjà suivie/)
     expect(bad('This is a private key: never enter it.')).toMatch(/clé privée/)
     expect(bad('name must be shorter')).toBeNull()
-    expect(walletKeyErrorMessage(new Error('x'))).toBeNull()
+    expect(walletKeyRefusal(null)).toBeNull()
     expect(
       bad(
         'Not a Bitcoin extended public key (xpub, ypub, zpub) or address, nor an EVM 0x address.',

@@ -7,7 +7,7 @@ import {
   splitParts,
 } from '@capi/shared/crypto-portfolio'
 import { useQuery } from '@tanstack/react-query'
-import { Coins, ExternalLink, RefreshCw } from 'lucide-react-native'
+import { Coins, Plus, RefreshCw } from 'lucide-react-native'
 import { useState } from 'react'
 import { ActivityIndicator, useWindowDimensions, View } from 'react-native'
 import type { CryptoPortfolioDto } from '#/api/types.gen'
@@ -22,7 +22,7 @@ import { haptic } from '#/lib/haptics'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
 import { Gated } from '#/nav/Gated'
-import { openWeb } from '#/nav/open-web'
+import { openAddCrypto } from '#/crypto/open'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { Button } from '#/ui/Button'
@@ -165,13 +165,12 @@ function Crypto() {
         />
       </Screen>
     )
-  // Adding a platform, a wallet or a line comes with the accounts' pages.
   const add = (
     <Button
       kind={data.accounts.length === 0 ? 'solid' : 'quiet'}
-      icon={ExternalLink}
-      label="Ajouter des cryptos sur le web"
-      onPress={() => openWeb('/crypto')}
+      icon={Plus}
+      label="Ajouter des cryptos"
+      onPress={() => openAddCrypto()}
     />
   )
   if (data.accounts.length === 0)
