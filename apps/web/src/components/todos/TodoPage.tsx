@@ -4,7 +4,7 @@ import { EmptyState, Skeleton } from '@capi/ui'
 import { PageHeader, PageTile } from '#/components/app-shell'
 import { dashboardTodosQuery } from '#/components/dashboard'
 import { currentDay } from '@capi/shared/calendar'
-import type { Todo } from '#/components/dashboard'
+import type { Todo } from '@capi/shared/todos'
 import { TodoList } from './TodoList'
 
 /**

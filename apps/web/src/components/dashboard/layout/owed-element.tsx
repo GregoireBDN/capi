@@ -2,7 +2,9 @@ import { AnswerFigure, Card, cn } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ArrowDownLeftIcon, ArrowUpRightIcon } from 'lucide-react'
-import type { DashboardWidgetDto, OwedContactRowDto } from '#/api/types.gen'
+import type { DashboardWidgetDto } from '#/api/types.gen'
+import { owedPeople } from '@capi/shared/dashboard'
+import type { OwedPerson } from '@capi/shared/dashboard'
 import { owedSummaryQuery, useContactPhoto } from '#/components/owed'
 import { formatSignedWholeEuros, formatWholeEuros } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
@@ -20,21 +22,11 @@ const OWED_TONE = {
   },
 } as const
 
-interface OwedPerson {
-  contactId: string
-  name: string
-  toMe: number
-  iOwe: number
-}
-
 const OWED_TITLE = {
   both: 'Argent dû',
   owed_to_me: 'On me doit',
   i_owe: 'Je dois',
 } as const
-
-/** People shown under the totals. */
-const OWED_ROWS = 3
 
 /**
  * « Argent dû » (#359), drawn like « Le mois » (owner, 2026-12-17, #1177
@@ -62,7 +54,7 @@ export function OwedElement({ widget }: { widget: DashboardWidgetDto }) {
   // Nothing owed either way: no element at all, it comes back with the
   // first amount (the owner's « O3 · Carte cachée », 2026-12-11).
   if (toMe === 0 && iOwe === 0) return null
-  const people = topPeople(
+  const people = owedPeople(
     showToMe ? data.owedToMe.contacts : [],
     showIOwe ? data.iOwe.contacts : [],
   )
@@ -127,32 +119,6 @@ function OwedFigure({
       </dd>
     </>
   )
-}
-
-/**
- * One row per person, both sides on it when both are open (two amounts,
- * netted in the refund, #1230), the most open first.
- */
-function topPeople(
-  toMe: OwedContactRowDto[],
-  iOwe: OwedContactRowDto[],
-): OwedPerson[] {
-  const byContact = new Map<string, OwedPerson>()
-  const add = (row: OwedContactRowDto, column: 'toMe' | 'iOwe') => {
-    const person = byContact.get(row.contactId) ?? {
-      contactId: row.contactId,
-      name: row.name,
-      toMe: 0,
-      iOwe: 0,
-    }
-    person[column] = row.owedCents
-    byContact.set(row.contactId, person)
-  }
-  toMe.forEach((row) => add(row, 'toMe'))
-  iOwe.forEach((row) => add(row, 'iOwe'))
-  return [...byContact.values()]
-    .sort((a, b) => Math.max(b.toMe, b.iOwe) - Math.max(a.toMe, a.iOwe))
-    .slice(0, OWED_ROWS)
 }
 
 /**

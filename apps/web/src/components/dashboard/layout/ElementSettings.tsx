@@ -23,6 +23,7 @@ import { accountsQuery } from '#/lib/queries'
 import { ELEMENTS } from './catalogue'
 import { NoBudgetYet } from './NoBudgetYet'
 import { reorder, useSortable } from '#/components/shared'
+import { chosenFirst, chosenIds } from '@capi/shared/dashboard'
 
 /** Shown or hidden: an eye, open in the primary colour, crossed out greyed. */
 export function IconToggle({
@@ -379,19 +380,9 @@ function Choice({
   items: { id: string; name: string; badge: ReactNode }[]
 }) {
   const shown = (id: string) => value === null || value.includes(id)
-  // The chosen ones in their order, then the hidden ones.
-  const ordered =
-    value === null
-      ? items
-      : [
-          ...value.flatMap((id) => items.find((item) => item.id === id) ?? []),
-          ...items.filter((item) => !value.includes(item.id)),
-        ]
-  function save(list: typeof items, isShown: (id: string) => boolean) {
-    const ids = list.map((item) => item.id).filter(isShown)
-    const usual = items.map((item) => item.id).join()
-    onChange(ids.length === items.length && ids.join() === usual ? null : ids)
-  }
+  const ordered = chosenFirst(items, value)
+  const save = (list: typeof items, isShown: (id: string) => boolean) =>
+    onChange(chosenIds(items, list, isShown))
   const drag = useSortable({
     count: ordered.length,
     onMove: (from, to) => save(reorder(ordered, from, to), shown),

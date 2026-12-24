@@ -107,6 +107,7 @@ function Screens() {
           <Stack.Screen name="bienvenue" options={{ animation: 'fade' }} />
           <Stack.Screen name="ajouter" options={panelOptions(theme)} />
           <Stack.Screen name="ouvrir" options={panelOptions(theme)} />
+          <Stack.Screen name="personnaliser" options={panelOptions(theme)} />
         </Stack.Protected>
         <Stack.Protected guard={waiting} redirectTo={open}>
           <Stack.Screen name="verification" options={{ animation: 'fade' }} />

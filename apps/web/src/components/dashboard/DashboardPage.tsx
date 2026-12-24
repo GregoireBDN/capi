@@ -26,7 +26,7 @@ import { MonthFlowsElement } from './layout/MonthFlowsElement'
 import { DashboardEditor } from './layout/DashboardEditor'
 import { useModules } from '#/lib/modules'
 import { LoadError } from '#/components/errors'
-import { isElementShown, RETIRED } from './layout/catalogue'
+import { defaultElements, shownElements } from '@capi/shared/dashboard'
 import { dashboardLayoutQuery } from './layout/queries'
 import { DayCalendar } from './DayCalendar'
 import { MonthEnvelopes } from './MonthEnvelopes'
@@ -157,7 +157,7 @@ export function DashboardPage({ banner }: { banner?: ReactNode }) {
       {data && !isEmpty && !layout.isPending && (
         <DashboardElements
           // A layout that fails to load leaves today's dashboard.
-          widgets={layout.data?.widgets ?? DEFAULT_WIDGETS}
+          widgets={layout.data?.widgets ?? defaultElements()}
           overview={data}
           today={today}
           onEdit={
@@ -179,17 +179,6 @@ export function DashboardPage({ banner }: { banner?: ReactNode }) {
   )
 }
 
-/** Today's dashboard, while the saved layout cannot be read. */
-const DEFAULT_WIDGETS: DashboardWidgetDto[] = (
-  ['tracked_budgets', 'net_worth'] as const
-).map((type) => ({
-  type,
-  hidden: false,
-  accountIds: null,
-  envelopeIds: null,
-  settings: {},
-}))
-
 /**
  * The owner's elements in their order (#495), one column on every screen.
  * A retired type from an old layout (`RETIRED`) is not drawn.
@@ -207,12 +196,7 @@ function DashboardElements({
 }) {
   // The elements of switched-off modules stay saved, unseen (#982).
   const isOn = useModules()
-  const shown = widgets.filter(
-    (widget) =>
-      !widget.hidden &&
-      !RETIRED.has(widget.type) &&
-      isElementShown(widget.type, isOn),
-  )
+  const shown = shownElements(widgets, isOn)
   const tracked = shown.some((widget) => widget.type === 'tracked_budgets')
 
   function render(widget: DashboardWidgetDto): ReactNode {

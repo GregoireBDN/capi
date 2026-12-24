@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 2133, "lines": 295319 },
+  "sources": { "files": 2155, "lines": 297704 },
   "api": {
     "domains": 46,
     "mutualPairs": [],
@@ -328,7 +328,6 @@
       "apps/api/src/categories/categorization-rules.service.ts": 546,
       "apps/web/src/components/crypto/CryptoSourceCard.tsx": 516,
       "apps/mcp/src/tools/investment-writes.ts": 566,
-      "apps/web/src/components/dashboard/layout/DashboardEditor.tsx": 411,
       "apps/api/src/envelopes/dto/envelope.dto.ts": 527,
       "apps/api/src/crypto/dto/crypto.dto.ts": 557,
       "apps/api/src/investments/investments.service.ts": 568,
@@ -1138,13 +1137,13 @@
   },
   "duplication": {
     "clones": 183,
-    "duplicatedLines": 2220,
-    "percentage": 0.75,
+    "duplicatedLines": 2213,
+    "percentage": 0.74,
     "list": [
       "packages/ui/src/components/sidebar-context.tsx:226-262 = packages/ui/src/components/sidebar.tsx:17-53 (37)",
-      "apps/api/src/dashboard/todos/todos.ts:24-50 = apps/web/src/components/dashboard/glance.ts:27-59 (33)",
       "apps/api/src/common/csv.ts:15-44 = apps/web/src/lib/csv.ts:12-41 (30)",
       "apps/mcp/src/isin.ts:7-36 = apps/web/src/lib/isin.ts:7-36 (30)",
+      "apps/api/src/dashboard/todos/todos.ts:26-50 = packages/shared/src/todos.ts:15-40 (26)",
       "apps/api/src/categories/dto/categorization-rule-preview.dto.ts:144-168 = apps/api/src/categories/dto/categorization-rule.dto.ts:129-153 (25)",
       "apps/api/src/categories/dto/categorization-rule.dto.ts:157-185 = apps/api/src/categories/dto/categorization-rule.dto.ts:237-261 (25)",
       "packages/ui/src/components/chart/line-chart.tsx:132-155 = packages/ui/src/components/chart/line-chart.tsx:293-316 (24)",
@@ -1204,7 +1203,7 @@
       "apps/web/src/components/owed/AdvanceSuggestion.tsx:79-91 = apps/web/src/components/owed/RepaymentSuggestions.tsx:91-103 (13)",
       "apps/web/src/components/owed/LinkedClaim.tsx:199-211 = apps/web/src/components/owed/PendingClaim.tsx:295-307 (13)",
       "apps/web/src/components/payslips/PayslipSheet.tsx:383-395 = apps/web/src/components/payslips/SalaryCalendar.tsx:140-152 (13)",
-      "apps/web/src/components/shared-budget/SharedBudgetSection.tsx:297-308 = apps/web/src/components/shared-budget/SharedLineForm.tsx:166-178 (13)",
+      "apps/web/src/components/shared-budget/SharedBudgetSection.tsx:292-303 = apps/web/src/components/shared-budget/SharedLineForm.tsx:166-178 (13)",
       "packages/ui/src/components/chart/bar-chart.tsx:191-203 = packages/ui/src/components/chart/line-chart.tsx:183-195 (13)",
       "apps/api/src/accounts/dto/account.dto.ts:39-50 = apps/api/src/crypto/dto/crypto.dto.ts:44-55 (12)",
       "apps/api/src/accounts/dto/account.dto.ts:78-89 = apps/api/src/investments/dto/snapshot.dto.ts:358-369 (12)",
@@ -1247,7 +1246,7 @@
       "apps/web/src/components/modules-settings/ModulesSettings.tsx:256-266 = apps/web/src/components/welcome/ModulesChoice.tsx:125-135 (11)",
       "apps/web/src/components/owed/LinkSheets.tsx:193-203 = apps/web/src/components/owed/RepaymentRequest.tsx:123-133 (11)",
       "apps/web/src/components/owed/ReceivableSheet.tsx:104-114 = apps/web/src/components/subscriptions/UnfollowedSheet.tsx:82-92 (11)",
-      "apps/web/src/components/shared-budget/SharedBudgetSection.tsx:126-136 = apps/web/src/components/shared-budget/SharedBudgetSection.tsx:298-308 (11)",
+      "apps/web/src/components/shared-budget/SharedBudgetSection.tsx:121-131 = apps/web/src/components/shared-budget/SharedBudgetSection.tsx:293-303 (11)",
       "apps/web/src/lib/passkeys.ts:190-201 = apps/web/src/lib/passkeys.ts:337-347 (11)",
       "apps/api/src/accounts/dto/wallet-key-input.dto.ts:79-88 = apps/api/src/transactions/dto/transaction-requests.dto.ts:309-318 (10)",
       "apps/api/src/admin/email-admin.service.ts:21-30 = apps/api/src/auth/guards/admin.guard.ts:25-34 (10)",
@@ -1278,7 +1277,7 @@
       "apps/api/src/drive/drive.service.ts:170-178 = apps/web/src/lib/api-proxy.ts:133-141 (9)",
       "apps/api/src/fuel/fuel.schema.ts:205-213 = apps/api/src/fuel/fuel.schema.ts:313-321 (9)",
       "apps/api/src/owed/linked/linked.service.ts:517-525 = apps/api/src/owed/linked/linked.service.ts:535-543 (9)",
-      "apps/web/src/components/accounts/GiftCardAccount.tsx:173-181 = apps/web/src/components/accounts/MealVoucherAccount.tsx:200-208 (9)",
+      "apps/web/src/components/accounts/GiftCardAccount.tsx:164-172 = apps/web/src/components/accounts/MealVoucherAccount.tsx:200-208 (9)",
       "apps/web/src/components/auth/ForgotForm.tsx:69-77 = apps/web/src/components/auth/RegisterForm.tsx:98-106 (9)",
       "apps/web/src/components/auth/GoogleStep.tsx:121-129 = apps/web/src/components/auth/PasskeyOffer.tsx:77-85 (9)",
       "apps/web/src/components/envelopes/AddWithdrawSheet.tsx:127-135 = apps/web/src/components/envelopes/MoveSheet.tsx:182-190 (9)",
@@ -1909,7 +1908,7 @@
       "packages/ui/src/components/tab-bar.tsx": 1
     }
   },
-  "updatedOn": "2026-12-23",
-  "updatedAt": "0ad6fe7",
+  "updatedOn": "2026-12-24",
+  "updatedAt": "f4f7383",
   "mobile": { "mutualPairs": [], "fileCycles": [] }
 }

@@ -14,10 +14,17 @@ import {
   dashboardControllerHistory,
   dashboardControllerOverview,
   dashboardLayoutControllerGet,
+  dashboardLayoutControllerReplace,
+  dashboardLayoutControllerReset,
+  envelopesControllerList,
+  investmentsControllerSummary,
   modulesControllerList,
   oidcControllerProviders,
   owedControllerSummary,
   profileControllerUpdate,
+  recurringControllerList,
+  sharedBudgetsControllerList,
+  sharedBudgetsControllerMonth,
   todosControllerTodos,
   transactionsControllerCreateManual,
   transactionsControllerManualSuggestions,
@@ -26,7 +33,12 @@ import {
   userKeysControllerStatus,
   userKeysControllerUnlock,
 } from '#/api'
-import type { CreateManualTransactionDto, UserDto } from '#/api/types.gen'
+import { WORTH_MONTHS } from '@capi/shared/dashboard'
+import type {
+  CreateManualTransactionDto,
+  DashboardWidgetDto,
+  UserDto,
+} from '#/api/types.gen'
 import { applyTheme, forgetDevice } from './device'
 import type { ThemeChoice } from './device'
 import type { IsOn } from './pages'
@@ -35,8 +47,6 @@ import { isSignedOut, sendAgain } from './session-fetch'
 const ME = ['me'] as const
 const RETRIES = 2
 const STALE_MS = 30_000
-/** A year of month ends and the current one. */
-const HISTORY_MONTHS = 13
 
 export const queryClient: QueryClient = new QueryClient({
   queryCache: new QueryCache({
@@ -116,6 +126,15 @@ export const layoutQuery = queryOptions({
   queryKey: ['dashboard', 'layout'],
   queryFn: () => dataOf(dashboardLayoutControllerGet<true>()),
 })
+/** The whole layout saved at once; without `widgets`, today's dashboard back. */
+export async function saveLayout(widgets: DashboardWidgetDto[] | null) {
+  const layout = await dataOf(
+    widgets
+      ? dashboardLayoutControllerReplace<true>({ body: { widgets } })
+      : dashboardLayoutControllerReset<true>(),
+  )
+  queryClient.setQueryData(layoutQuery.queryKey, layout)
+}
 export const overviewQuery = queryOptions({
   queryKey: ['dashboard', 'overview'],
   queryFn: () => dataOf(dashboardControllerOverview<true>()),
@@ -124,7 +143,7 @@ export const historyQuery = queryOptions({
   queryKey: ['dashboard', 'history'],
   queryFn: () =>
     dataOf(
-      dashboardControllerHistory<true>({ query: { months: HISTORY_MONTHS } }),
+      dashboardControllerHistory<true>({ query: { months: WORTH_MONTHS } }),
     ),
 })
 export const budgetsQuery = (all: boolean) =>
@@ -135,6 +154,29 @@ export const budgetsQuery = (all: boolean) =>
         budgetsControllerEnvelopes<true>({ query: all ? { all } : undefined }),
       ),
   })
+/** The shared budgets (#562), then one's month. */
+export const sharedBudgetsQuery = queryOptions({
+  queryKey: ['budgets', 'shared'],
+  queryFn: () => dataOf(sharedBudgetsControllerList<true>()),
+})
+export const sharedMonthQuery = (budget: string, month: string) =>
+  queryOptions({
+    queryKey: ['budgets', 'shared', budget, month],
+    queryFn: () =>
+      dataOf(sharedBudgetsControllerMonth<true>({ query: { budget, month } })),
+  })
+export const envelopesQuery = queryOptions({
+  queryKey: ['envelopes'],
+  queryFn: () => dataOf(envelopesControllerList<true>()),
+})
+export const investmentsQuery = queryOptions({
+  queryKey: ['investments'],
+  queryFn: () => dataOf(investmentsControllerSummary<true>()),
+})
+export const recurringQuery = queryOptions({
+  queryKey: ['recurring'],
+  queryFn: () => dataOf(recurringControllerList<true>()),
+})
 export const categoriesQuery = queryOptions({
   queryKey: ['categories'],
   queryFn: () => dataOf(categoriesControllerList<true>()),
@@ -198,6 +240,9 @@ const MOVED = [
   'todos',
   'review-count',
   'owed',
+  'envelopes',
+  'investments',
+  'recurring',
   'data-key',
 ]
 

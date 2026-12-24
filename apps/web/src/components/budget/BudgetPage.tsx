@@ -1,3 +1,4 @@
+import { sharedBudgetsShown } from '@capi/shared/shared-budgets'
 import { PageHeader, PageTile } from '#/components/app-shell'
 import { Button, Skeleton, EmptyState } from '@capi/ui'
 import { useQueries, useQuery } from '@tanstack/react-query'
@@ -27,7 +28,6 @@ import { AddPill, SectionTitle } from '#/components/shared'
 import { UnbudgetedCard } from './UnbudgetedCard'
 import {
   SharedBudgetSection,
-  sharedBudgetsShown,
   SharedInvitations,
   sharedBudgetsQuery,
   StartSharedBudgetSheet,

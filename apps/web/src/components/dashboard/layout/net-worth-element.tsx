@@ -1,25 +1,22 @@
 import { AnswerFigure, Card, cn, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import type {
-  DashboardHistoryDto,
-  DashboardOverviewDto,
-  DashboardWidgetDto,
-} from '#/api/types.gen'
-import { formatShortMonth } from '@capi/shared/calendar'
+import type { DashboardOverviewDto, DashboardWidgetDto } from '#/api/types.gen'
+import {
+  monthEnds,
+  pickAccounts,
+  WORTH_MONTHS,
+  WORTH_PERIODS,
+  worthCurve,
+  worthPointLabel,
+} from '@capi/shared/dashboard'
+import type { WorthPeriod } from '@capi/shared/dashboard'
 import { formatSignedWholeEuros, formatWholeEuros } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 import { TouchCurve } from '#/components/shared'
 import { dashboardHistoryQuery } from '../queries'
-import {
-  ElementCard,
-  ElementTitle,
-  NoAccountLeft,
-  pickAccounts,
-} from './element-card'
+import { ElementCard, ElementTitle, NoAccountLeft } from './element-card'
 
-const WORTH_PERIODS = [1, 3, 10] as const
-type WorthPeriod = (typeof WORTH_PERIODS)[number]
 const WORTH_PERIOD_KEY = 'capi.dashboard.netWorthYears'
 
 /** The period last picked on this device; storage may be refused. */
@@ -76,19 +73,6 @@ function PeriodSwitch({
   )
 }
 
-/** One point of the curve: a month end's value, or today's (`month` null). */
-interface WorthPoint {
-  cents: number
-  month: string | null
-}
-
-/** « Fin oct. 2026 » for a month end, « Aujourd’hui » for today. */
-function pointLabel(point: WorthPoint): string {
-  return point.month === null
-    ? 'Aujourd’hui'
-    : `Fin ${formatShortMonth(point.month)}`
-}
-
 /**
  * Beside the big figure, always: what the period gained up to the point
  * shown, and that point's date, « Aujourd’hui » until a month end is
@@ -124,29 +108,6 @@ function countLabel(count: number): string {
 }
 
 /**
- * Each past month end's value (of the chosen accounts when `ids` is set),
- * the months before any balance left out; today's figure closes the curve.
- */
-function monthEnds(
-  months: DashboardHistoryDto['months'],
-  ids: Set<string> | null,
-): WorthPoint[] {
-  return months.slice(0, -1).flatMap((month) => {
-    const mine =
-      ids === null
-        ? null
-        : month.accounts.filter((account) => ids.has(account.accountId))
-    const cents =
-      mine === null
-        ? month.netWorthCents
-        : mine.length > 0
-          ? mine.reduce((sum, account) => sum + account.balanceCents, 0)
-          : null
-    return cents === null ? [] : [{ cents, month: month.month }]
-  })
-}
-
-/**
  * « Patrimoine » (#495, the owner's « A »): today's net worth as the card's
  * big figure (#1089) and what it gained over the period under it, the
  * month ends as a curve, and « 1 an · 3 ans · 10 ans » under it, picked on
@@ -165,8 +126,7 @@ export function NetWorthElement({
 }) {
   const [picked, setPicked] = useState<WorthPeriod>(storedPeriod)
   const [active, setActive] = useState<number | null>(null)
-  // Ten years of month ends at once: switching is instant.
-  const history = useQuery(dashboardHistoryQuery(10 * 12 + 1))
+  const history = useQuery(dashboardHistoryQuery(WORTH_MONTHS))
   const chosen = widget.accountIds
   const accounts =
     chosen === null ? null : pickAccounts(overview.accounts, chosen)
@@ -186,15 +146,7 @@ export function NetWorthElement({
       ? overview.netWorth.totalCents
       : accounts.reduce((sum, account) => sum + (account.balanceCents ?? 0), 0)
   const ends = monthEnds(history.data?.months ?? [], ids)
-  // A longer period only once the data goes past the shorter one.
-  const periods = WORTH_PERIODS.filter(
-    (_, i) => i === 0 || ends.length > WORTH_PERIODS[i - 1] * 12 + 1,
-  )
-  const period = periods.includes(picked) ? picked : periods.at(-1)!
-  const points: WorthPoint[] = [
-    ...ends.slice(-period * 12),
-    { cents: total, month: null },
-  ]
+  const { periods, period, points } = worthCurve(ends, total, picked)
   const shown = points[active ?? points.length - 1] ?? points.at(-1)!
   const gain = points.length > 1 ? shown.cents - points[0].cents : null
   function pick(next: WorthPeriod) {
@@ -221,7 +173,7 @@ export function NetWorthElement({
           size="page"
           data-testid="net-worth"
           value={formatWholeEuros(shown.cents)}
-          aside={<WorthAside gain={gain} label={pointLabel(shown)} />}
+          aside={<WorthAside gain={gain} label={worthPointLabel(shown)} />}
         />
       </div>
       {/* Only the curve in a card (owner, 2026-12-14), its periods under it
@@ -237,7 +189,7 @@ export function NetWorthElement({
                 testId="net-worth"
                 points={points.map((point) => ({
                   cents: point.cents,
-                  label: pointLabel(point),
+                  label: worthPointLabel(point),
                 }))}
                 active={active}
                 onActive={setActive}
