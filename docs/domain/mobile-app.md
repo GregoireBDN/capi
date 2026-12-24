@@ -1,6 +1,6 @@
 # Phone app (`apps/mobile`)
 
-The Expo app that will replace the web app on the phone (epic #1325, decision in [ADR 0015](../adr/0015-expo-app.md)). Today: the navigation, the whole dashboard and « À faire » (#1333), « Opérations », « Dépenses partagées » and the contacts (#1338), Budget (#1336), Abonnements and « L'année qui vient » (#1337), Patrimoine and « Patrimoine net » (#1339), the Crypto page (#1341), adding an expense, the theme, the ways in and the Face ID lock; the other pages say « Bientôt dans l’app » and open the web app's. The web app stays in service.
+The Expo app that will replace the web app on the phone (epic #1325, decision in [ADR 0015](../adr/0015-expo-app.md)). Today: the navigation, the whole dashboard and « À faire » (#1333), « Opérations », « Dépenses partagées » and the contacts (#1338), Budget (#1336), Abonnements and « L'année qui vient » (#1337), Patrimoine and « Patrimoine net » (#1339), Réserves (#1342), the Crypto page (#1341), adding an expense, the theme, the ways in and the Face ID lock; the other pages say « Bientôt dans l’app » and open the web app's. The web app stays in service.
 
 ## Running it
 
@@ -15,15 +15,15 @@ pnpm --filter @capi/mobile start   # then scan the QR code with the iPhone
 
 ## Folders
 
-| Folder         | What it holds                                                                                                         |
-| -------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `src/app/`     | The routes (Expo Router): one file per screen, at the web app's address                                               |
-| `src/nav/`     | The tab bar, the page headers, the strip of the server, the pages to come                                             |
-| `src/<area>`   | The parts of a screen (`home` and its `editor`, `add`, `capture`, `auth`, `operations`, `owed`, `budget`, `accounts`) |
-| `src/ui/`      | The shared components, all of them in the [gallery](#gallery)                                                         |
-| `src/gallery/` | The gallery's examples, made-up figures only                                                                          |
-| `src/lib/`     | The phone's own services: session, queries, words for a day, theme, haptics                                           |
-| `src/api/`     | The generated client, never edited (`pnpm generate`)                                                                  |
+| Folder         | What it holds                                                                                                                     |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/`     | The routes (Expo Router): one file per screen, at the web app's address                                                           |
+| `src/nav/`     | The tab bar, the page headers, the strip of the server, the pages to come                                                         |
+| `src/<area>`   | The parts of a screen (`home` and its `editor`, `add`, `capture`, `auth`, `operations`, `owed`, `budget`, `accounts`, `reserves`) |
+| `src/ui/`      | The shared components, all of them in the [gallery](#gallery)                                                                     |
+| `src/gallery/` | The gallery's examples, made-up figures only                                                                                      |
+| `src/lib/`     | The phone's own services: session, queries, words for a day, theme, haptics                                                       |
+| `src/api/`     | The generated client, never edited (`pnpm generate`)                                                                              |
 
 `#/` is `src/`. A folder never imports one that imports it back, and the size limits of the `capi-propre` skill apply (`pnpm arch:check`).
 
@@ -58,19 +58,19 @@ pnpm --filter @capi/mobile start   # then scan the QR code with the iPhone
 
 Look for one here (or in the gallery) before writing one; a new one gets its example in `src/gallery/`.
 
-| For                    | Component                                                                                                                      |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| A figure               | `BigFigure` with its `FigurePill`, `Amount`                                                                                    |
-| A list                 | `Card`, `Row`, `Disc`, `SectionTitle` (`onOpen`: « Voir › », `end`: its sum or a small key), `SortList` (put in order by hand) |
-| A share                | `Meter`, `MeterBackdrop`, `SplitBar`, `Legend`; `Hatch` for what is only expected                                              |
-| A choice               | `ChoiceTiles` (few, short), `ChoiceRows` (longer names), `PillChoice` (a chart's periods)                                      |
-| A form                 | `SwitchRow`, `TextRow`, `SettingRow`, `ValueRow` in a card; `TextField`, `CodeBoxes` on their own                              |
-| An action              | `Button` (`solid`, `quiet`, `danger`), `RoundKey`, `TextLink`                                                                  |
-| A chart under a finger | `TouchCurve`, `TouchBars`                                                                                                      |
-| Months                 | `MonthBar`, `MonthPicker`, `YearCalendar`                                                                                      |
-| Nothing or a failure   | `EmptyState`, `LoadError` (a failed query), `ErrorScreen`                                                                      |
-| Navigation             | `TabBar`, `NavTile`, `CountBadge`                                                                                              |
-| A panel                | `Sheet`, `PanelPages`, `KeyboardDock`, `SaveDock` (« Enregistrer », « Supprimer » below), `StepDock`                           |
+| For                    | Component                                                                                                                                                  |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A figure               | `BigFigure` with its `FigurePill`, `Amount`                                                                                                                |
+| A list                 | `Card`, `Row`, `Disc`, `SectionTitle` (`onOpen`: « Voir › », `end`: its sum or a small key), `SortList` (put in order by hand; `grip="corner"` for a card) |
+| A share                | `Meter`, `MeterBackdrop`, `SplitBar`, `Legend`; `Hatch` for what is only expected                                                                          |
+| A choice               | `ChoiceTiles` (few, short), `ChoiceRows` (longer names), `PillChoice` (a chart's periods)                                                                  |
+| A form                 | `SwitchRow`, `TextRow`, `SettingRow`, `ValueRow` in a card; `TextField`, `CodeBoxes` on their own                                                          |
+| An action              | `Button` (`solid`, `quiet`, `danger`), `RoundKey`, `TextLink`                                                                                              |
+| A chart under a finger | `TouchCurve`, `TouchBars`                                                                                                                                  |
+| Months                 | `MonthBar`, `MonthPicker`, `YearCalendar`                                                                                                                  |
+| Nothing or a failure   | `EmptyState`, `LoadError` (a failed query), `ErrorScreen`                                                                                                  |
+| Navigation             | `TabBar`, `NavTile`, `CountBadge`                                                                                                                          |
+| A panel                | `Sheet`, `PanelPages`, `KeyboardDock`, `SaveDock` (« Enregistrer », « Supprimer » below), `StepDock`                                                       |
 
 - **A panel's route** takes its options from `panelOptions` (`ui/Sheet.tsx`), so its height never changes with its content. `useUnsaved` asks « Abandonner la saisie ? » when something was typed; call the `letGo` it returns before closing after a save.
 - **A page inside a panel** is a `PanelPages` page, never a second panel on top.
@@ -177,6 +177,16 @@ The home screen draws the layout saved by « Personnaliser », the same one as t
 - **An account's typed values** (`/solde?account=`, a half panel; rules and words in `@capi/shared/account-values`): the amount, its day (the add panel's week card) and a note, saved as the account's value at the end of that day. `&date=` opens the value of that day to correct (it keeps its day; only a typed one can be deleted, after the iPhone's question), `&liste=1` opens their history first, newest first, whose rows and « Ajouter » turn to the form, a page of the same panel with its ‹. A « Solde seul » balance has a « + / − » key (an overdraft). Opened by « Mettre à jour le solde » and « Historique des soldes » (« Solde seul »), « Corriger le solde » and « Historique des valeurs » (meal-voucher card), « Soldes de relevés » in a bank account's « Plus d'informations » (`ValuesRow`). An archived account's history only shows.
 - **« Mes soldes »** (`/soldes`, a half panel, #775): every « Solde seul » account, its last balance under its name and a field for today's; only the fields typed are saved, and one that fails leaves the others saved. Opened by the quiet key « Mes soldes » under Patrimoine (shown with at least one such account) and by `/accounts?soldes=1` (« À faire »), which opens it once and then leaves the address.
 - **Not in the app yet** (last PR of #1339): adding, editing, archiving and deleting an account. Pasting a history of values and the invested amount of a value stay on the web until the investments' pages (#1340); an account's envelopes come with #1342.
+
+## Réserves (#1342)
+
+`/reserves` (`(menu)/reserves.tsx`, parts in `src/reserves/`). It reads the plan the web page reads (`/api/reserves`) and computes nothing: what the page says of a reserve is `@capi/shared/reserves`, the web's own ([the plan's rules](envelopes.md)).
+
+- **The page**: « De côté » as the big figure with « chaque mois +600 € › » beside it (`Head`), a card per reserve in the plan's order (`Lane`: its part of the month, its icon as far as it holds towards its flag, « held / target », the month it arrives), « Nouvelle réserve », then the cushion in months of expenses (`Cushion`), which opens its envelope, or « Matelas · Choisir ». The app has no « ⋮ »: « Changer de matelas » is a quiet key under the last block.
+- **The order** is changed on the page: a card held by its grip moves (`SortList`, the page stops scrolling meanwhile with `Screen`'s `still`); it shows at once, the moves are sent one after the other and only the last answer is kept (`moveReserves`). A reserve without a target has no grip and stays last.
+- **`/chaque-mois`**, one half panel: the month's amount (− / + by 50 €, « Mois dernier · 900 € » clears the owner's), then a row per reserve; a row turns to that reserve's part, a page of the same panel (− / + by 10 €, « Automatique », « Voir l’enveloppe »). A reserve's card opens it straight on its part (`?reserve=`). Each amount is saved on its own.
+- **`/matelas`**, a half panel: which reserve is the cushion, or a new one of three months of expenses, which then opens.
+- **Not in the app yet** (next PRs of #1342): an envelope's page and creating one (« Nouvelle réserve » opens the web page), « À ranger », an account's envelopes.
 
 ## Gallery
 

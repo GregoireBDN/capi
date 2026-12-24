@@ -9,6 +9,8 @@ import { useTheme } from '#/lib/theme'
 /** A finger held this long on a grip takes its row; sooner, the page scrolls. */
 const HOLD_MS = 140
 const GRIP = 30
+/** A grip over a row's corner: 44 points to hold. */
+const CORNER = { left: 0, top: 0, width: 44, height: 44 }
 
 /** `list` with the item at `from` put at `to`. */
 export function moved<T>(list: readonly T[], from: number, to: number): T[] {
@@ -36,6 +38,8 @@ export function SortList<T>({
   nameOf,
   height,
   gap = 8,
+  radius = height / 2,
+  grip = 'side',
   sortable = true,
   onMove,
   onDragging,
@@ -48,6 +52,10 @@ export function SortList<T>({
   /** Of every row. */
   height: number
   gap?: number
+  /** Of a row's corners; a pill without it. */
+  radius?: number
+  /** `corner`: over the row's first corner, which leaves it room, not in a column. */
+  grip?: 'side' | 'corner'
   /** Without it, the same rows with no grip. */
   sortable?: boolean
   onMove: (from: number, to: number) => void
@@ -84,7 +92,7 @@ export function SortList<T>({
             key={keyOf(item)}
             style={{
               height,
-              borderRadius: height / 2,
+              borderRadius: radius,
               flexDirection: 'row',
               alignItems: 'center',
               zIndex: lifted ? 1 : 0,
@@ -96,6 +104,7 @@ export function SortList<T>({
             {sortable && (
               <Grip
                 label={`Déplacer ${nameOf(item)}`}
+                corner={grip === 'corner'}
                 index={index}
                 last={last}
                 step={step}
@@ -122,6 +131,7 @@ export function SortList<T>({
 
 function Grip({
   label,
+  corner,
   index,
   last,
   step,
@@ -131,6 +141,7 @@ function Grip({
   onDrop,
 }: {
   label: string
+  corner: boolean
   index: number
   last: number
   step: number
@@ -181,13 +192,12 @@ function Grip({
           haptic.choice()
           onDrop(index, next)
         }}
-        style={{
-          width: GRIP,
-          marginLeft: 6,
-          alignSelf: 'stretch',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
+        style={[
+          { alignItems: 'center', justifyContent: 'center' },
+          corner
+            ? { position: 'absolute', zIndex: 1, ...CORNER }
+            : { width: GRIP, marginLeft: 6, alignSelf: 'stretch' },
+        ]}
       >
         <GripVertical size={21} color={lifted ? theme.primary : theme.muted} />
       </View>
