@@ -30,6 +30,6 @@ appId: ${APP_ID}
 - takeScreenshot: ajouter-4-reglages
 - tapOn: 'Ajouter'
 - extendedWaitUntil:
-    visible: '12,50.*Courses'
+    visible: '.*12,50.*Courses'
     timeout: 15000
 - takeScreenshot: ajouter-5-enregistree

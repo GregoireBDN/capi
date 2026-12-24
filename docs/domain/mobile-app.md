@@ -41,6 +41,7 @@ pnpm --filter @capi/mobile start   # then scan the QR code with the iPhone
 
 ## Conventions
 
+- **A page behind a guard says where it leads** (`redirectTo` on each `Stack.Protected` of `src/app/_layout.tsx`): left to itself, the router of an iPhone opens the page with the shortest name (« Mot de passe oublié » instead of the sign-in, #1327), while a browser build does not show it.
 - **Panels** are the iPhone's own half panel: `presentation: 'formSheet'` on the route, with its grabber. A swipe down closes it; no ✕ and no full screen (#1308). Its page starts with `Sheet` (`src/ui/Sheet.tsx`): without it, react-native-screens moves the page's first scroll view by itself and the content can stay out of sight on a real iPhone, never in a browser.
 - **Haptics**: `haptic` of `lib/haptics.ts`, one feel per meaning, never `expo-haptics` directly: `choice` (something chosen), `open` (a panel opens, a step turns), `key` (a small key, a switch), `done`, `refused`. A tap that changes nothing stays silent.
 - **Touch**: everything tapped is a `Press`, at least 44 × 44 points, with an `accessibilityLabel` when it has no text.

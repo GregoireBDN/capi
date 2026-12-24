@@ -1,105 +1,106 @@
-# Every component, on the gallery's own pages: no server, no sign-in. A page
-# taller than the phone gets a second screenshot of its end.
+# Every component, on the gallery's own pages. A page taller than the phone gets
+# a second screenshot of its end. By the Menu, not by a link: iOS first asks
+# whether to open a link in Capi, in a window Maestro does not see.
 appId: ${APP_ID}
 ---
-- launchApp:
-    clearState: true
-    clearKeychain: true
+- runFlow: sign-in.yaml
+- tapOn: 'Menu.*'
 - extendedWaitUntil:
-    visible: 'Compte démo'
-    timeout: 120000
+    visible: 'Abonnements'
+    timeout: 20000
+- scrollUntilVisible:
+    element: 'Galerie'
+    centerElement: true
+- tapOn: 'Galerie'
+- extendedWaitUntil:
+    visible: 'Couleurs'
+    timeout: 20000
 - runFlow:
     file: galerie-partie.yaml
     env:
-      ADDRESS: couleurs
-      SEEN: Couleurs
-- scroll
+      PAGE: Couleurs
+      NAME: couleurs
+- runFlow:
+    file: galerie-partie.yaml
+    env:
+      PAGE: Montants
+      NAME: montants
+- runFlow:
+    file: galerie-partie.yaml
+    env:
+      PAGE: Lignes
+      NAME: lignes
+- runFlow:
+    file: galerie-partie.yaml
+    env:
+      PAGE: Barres
+      NAME: barres
+- runFlow:
+    file: galerie-partie.yaml
+    env:
+      PAGE: Boutons
+      NAME: boutons
+- runFlow:
+    file: galerie-partie.yaml
+    env:
+      PAGE: Choix
+      NAME: choix
+- runFlow:
+    file: galerie-partie.yaml
+    env:
+      PAGE: Champs
+      NAME: champs
+- runFlow:
+    file: galerie-partie.yaml
+    env:
+      PAGE: Verrou
+      NAME: verrou
+- runFlow:
+    file: galerie-partie.yaml
+    env:
+      PAGE: Vides
+      NAME: vides
+- runFlow:
+    file: galerie-partie.yaml
+    env:
+      PAGE: Erreurs
+      NAME: erreurs
+- runFlow:
+    file: galerie-partie.yaml
+    env:
+      PAGE: Courbes
+      NAME: courbes
+- runFlow:
+    file: galerie-partie.yaml
+    env:
+      PAGE: Calendrier
+      NAME: calendrier
+- runFlow:
+    file: galerie-partie.yaml
+    env:
+      PAGE: Navigation
+      NAME: navigation
+- scrollUntilVisible:
+    element: 'Panneaux'
+- tapOn: 'Panneaux'
+- extendedWaitUntil:
+    visible: 'Formulaire'
+    timeout: 20000
 - waitForAnimationToEnd
-- takeScreenshot: galerie-couleurs-suite
-- runFlow:
-    file: galerie-partie.yaml
-    env:
-      ADDRESS: montants
-      SEEN: Montants
-- scroll
+- takeScreenshot: galerie-panneaux
+- tapOn: 'Formulaire'
+- extendedWaitUntil:
+    visible: 'Me prévenir'
+    timeout: 20000
 - waitForAnimationToEnd
-- takeScreenshot: galerie-montants-suite
-- runFlow:
-    file: galerie-partie.yaml
-    env:
-      ADDRESS: lignes
-      SEEN: Lignes
-- scroll
+- takeScreenshot: galerie-fiche
+- tapOn: 'Enregistrer'
+- extendedWaitUntil:
+    visible: 'Plusieurs pages'
+    timeout: 20000
+- tapOn: 'Plusieurs pages'
+- extendedWaitUntil:
+    visible: 'Suivant'
+    timeout: 20000
 - waitForAnimationToEnd
-- takeScreenshot: galerie-lignes-suite
-- runFlow:
-    file: galerie-partie.yaml
-    env:
-      ADDRESS: barres
-      SEEN: Barres
-- scroll
-- waitForAnimationToEnd
-- takeScreenshot: galerie-barres-suite
-- runFlow:
-    file: galerie-partie.yaml
-    env:
-      ADDRESS: boutons
-      SEEN: Boutons
-- scroll
-- waitForAnimationToEnd
-- takeScreenshot: galerie-boutons-suite
-- runFlow:
-    file: galerie-partie.yaml
-    env:
-      ADDRESS: choix
-      SEEN: Choix
-- scroll
-- waitForAnimationToEnd
-- takeScreenshot: galerie-choix-suite
-- runFlow:
-    file: galerie-partie.yaml
-    env:
-      ADDRESS: vides
-      SEEN: Vides
-- scroll
-- waitForAnimationToEnd
-- takeScreenshot: galerie-vides-suite
-- runFlow:
-    file: galerie-partie.yaml
-    env:
-      ADDRESS: erreurs
-      SEEN: Erreurs
-- scroll
-- waitForAnimationToEnd
-- takeScreenshot: galerie-erreurs-suite
-- runFlow:
-    file: galerie-partie.yaml
-    env:
-      ADDRESS: courbes
-      SEEN: Courbes
-- scroll
-- waitForAnimationToEnd
-- takeScreenshot: galerie-courbes-suite
-- runFlow:
-    file: galerie-partie.yaml
-    env:
-      ADDRESS: calendrier
-      SEEN: Calendrier
-- scroll
-- waitForAnimationToEnd
-- takeScreenshot: galerie-calendrier-suite
-- runFlow:
-    file: galerie-partie.yaml
-    env:
-      ADDRESS: panneaux
-      SEEN: Panneaux
-- runFlow:
-    file: galerie-partie.yaml
-    env:
-      ADDRESS: fiche
-      SEEN: Abonnement
-- runFlow:
-    file: galerie-partie.yaml
-    env:
-      ADDRESS: etapes
-      SEEN: Étape précédente
+- takeScreenshot: galerie-etapes

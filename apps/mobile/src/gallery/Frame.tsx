@@ -29,6 +29,7 @@ export function Frame({
   return (
     <TextScaleContext.Provider value={scale}>
       <ScrollView
+        testID={`galerie-${title}`}
         style={{ flex: 1, backgroundColor: theme.background }}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{

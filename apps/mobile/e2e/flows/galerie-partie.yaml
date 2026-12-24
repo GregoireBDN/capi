@@ -1,18 +1,27 @@
-# One page of the gallery (`ADDRESS`), known by a text on it (`SEEN`). Part of
-# `galerie.yaml`.
+# One page of the gallery (`PAGE`, its name in the list): its top, then its end.
+# Part of `galerie.yaml`.
 appId: ${APP_ID}
 tags:
   - part
 ---
-- openLink: capi://galerie/${ADDRESS}
-# iOS may first ask whether to open the link in Capi, in its own language.
-- runFlow:
-    when:
-      visible: 'Open|Ouvrir'
-    commands:
-      - tapOn: 'Open|Ouvrir'
+- scrollUntilVisible:
+    element: ${PAGE}
+    centerElement: true
+- tapOn: ${PAGE}
 - extendedWaitUntil:
-    visible: ${SEEN}
+    visible:
+      id: galerie-${PAGE}
     timeout: 20000
 - waitForAnimationToEnd
-- takeScreenshot: galerie-${ADDRESS}
+- takeScreenshot: galerie-${NAME}
+- scroll
+- waitForAnimationToEnd
+- takeScreenshot: galerie-${NAME}-suite
+# The iPhone's own way back: a finger from the left edge.
+- swipe:
+    start: 1%, 50%
+    end: 90%, 50%
+- extendedWaitUntil:
+    visible:
+      id: galerie-Galerie
+    timeout: 20000

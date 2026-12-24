@@ -33,14 +33,30 @@ limit 600 xcrun simctl bootstatus "$phone"
 xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged \
   --batteryLevel 100 --wifiBars 3 --cellularBars 4
 
+# Services of the iPhone that Capi never uses, and that keep a small runner busy.
+xcrun simctl spawn "$phone" launchctl list >"$work/services.txt" || true
+stopped=0
+while read -r service; do
+  for domain in system "user/$(id -u)"; do
+    if limit 20 xcrun simctl spawn "$phone" launchctl bootout "$domain/$service" </dev/null 2>/dev/null; then
+      stopped=$((stopped + 1))
+      break
+    fi
+  done
+done < <(awk '{ print $3 }' "$work/services.txt" | grep -iE \
+  'photo(analysis|libraryd)|mediaanalysis|suggest|health|search|spotlight|assistant|siri|news|stocks|weather|chrono|cloudd|bird|itunes|storekit|appstore|knowledge|intelligence|biome|duet|proactive|triald|geoanalytics|maps|navd|homed|passd|financed|tipsd|generative|modelmanager|modelcatalog|translation|voicebanking|fitness|podcast|remindd|calaccess|gamed|screentime|familycircle' || true)
+echo "Stopped $stopped of $(wc -l <"$work/services.txt") services"
+
 # A new simulator works for itself first (indexes, caches), and nothing else
 # gets through: wait for the machine to calm down.
 for minute in $(seq 10); do
   busy=$(sysctl -n vm.loadavg | awk '{ print int($2) }')
   echo "Load $busy after $minute min"
-  [ "$busy" -lt 60 ] && break
+  [ "$busy" -lt 40 ] && break
   sleep 60
 done
+echo "What still runs"
+ps -Ao pcpu,time,comm -r | head -n 15 | cut -c 1-160 || true
 
 echo "Installing Capi"
 limit 120 xcrun simctl install "$phone" "$app"
