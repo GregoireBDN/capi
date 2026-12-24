@@ -1,0 +1,107 @@
+import { ChevronLeft } from 'lucide-react-native'
+import type { ReactNode } from 'react'
+import { ScrollView, View } from 'react-native'
+import { haptic } from '#/lib/haptics'
+import { useTheme } from '#/lib/theme'
+import { Card } from '#/ui/Card'
+import { Press } from '#/ui/Press'
+import { RoundKey } from '#/ui/RoundKey'
+import { T } from '#/ui/T'
+
+/**
+ * A page of a crypto half panel: its title, ‹ back to the page before when
+ * there is one, a few muted words, then its cards and keys.
+ */
+export function PanelPage({
+  title,
+  about,
+  onBack,
+  foot = 60,
+  children,
+}: {
+  title: string
+  about?: string
+  onBack?: () => void
+  /** Room left under the last block: more over a dock of keys. */
+  foot?: number
+  children: ReactNode
+}) {
+  const theme = useTheme()
+  return (
+    <ScrollView
+      keyboardDismissMode="interactive"
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={{
+        padding: 18,
+        paddingTop: 30,
+        paddingBottom: foot,
+        gap: 16,
+      }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        {onBack && (
+          <RoundKey
+            kind="card"
+            label="Retour"
+            icon={ChevronLeft}
+            onPress={() => {
+              haptic.key()
+              onBack()
+            }}
+          />
+        )}
+        <T
+          size={22}
+          weight={600}
+          accessibilityRole="header"
+          style={{ flex: 1 }}
+        >
+          {title}
+        </T>
+      </View>
+      {about && (
+        <T size={16} color={theme.muted} style={{ paddingHorizontal: 6 }}>
+          {about}
+        </T>
+      )}
+      {children}
+    </ScrollView>
+  )
+}
+
+/** One answer among a few: its words, then what it does, on its own card. */
+export function AnswerKey({
+  label,
+  hint,
+  disabled = false,
+  onPress,
+}: {
+  label: string
+  hint?: string
+  disabled?: boolean
+  onPress: () => void
+}) {
+  const theme = useTheme()
+  return (
+    <Press sink={0.98} disabled={disabled} onPress={onPress}>
+      <Card
+        style={{
+          minHeight: 60,
+          gap: 2,
+          borderRadius: 24,
+          paddingVertical: 12,
+          paddingHorizontal: 16,
+          justifyContent: 'center',
+          opacity: disabled ? 0.5 : 1,
+        }}
+      >
+        <T weight={600}>{label}</T>
+        {hint && (
+          <T size={15.5} color={theme.muted}>
+            {hint}
+          </T>
+        )}
+      </Card>
+    </Press>
+  )
+}

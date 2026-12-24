@@ -28,7 +28,7 @@ import {
 import { useEffect, useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { ValuedHoldingDto } from '#/api/types.gen'
-import { centsToInput, parseAmountToCents } from '@capi/shared/amounts'
+import { parseAmountToCents } from '@capi/shared/amounts'
 import {
   FORM_SHEET_FORM,
   FORM_SHEET_SIDE,
@@ -40,7 +40,6 @@ import {
 import { AssetBadge } from './AssetBadge'
 import { holdingErrorMessage } from './errors'
 import {
-  decimalToInput,
   formatPrice,
   formatPriceAge,
   parsePriceInput,
@@ -52,8 +51,14 @@ import {
   holdingFormErrors,
   holdingSteps,
   stepErrors,
-} from './holding-form'
-import type { HoldingFormErrors, HoldingStep } from './holding-form'
+  holdingDraft,
+  holdingEditorTitle,
+  manualPriceHint,
+} from '@capi/shared/crypto-holding-form'
+import type {
+  HoldingFormErrors,
+  HoldingStep,
+} from '@capi/shared/crypto-holding-form'
 import {
   afterHoldingsChanged,
   removeHolding,
@@ -123,22 +128,13 @@ export function HoldingEditor({
   useEffect(() => {
     if (!open) return
     setStep(holding ? 'amount' : 'asset')
-    setAsset(
-      holding
-        ? { id: holding.assetId, symbol: holding.symbol, name: holding.name }
-        : null,
-    )
-    setLocation(holding?.location ?? '')
-    setQuantity(holding ? decimalToInput(holding.quantity) : '')
-    setInvested(
-      holding?.investedCents == null ? '' : centsToInput(holding.investedCents),
-    )
-    setPrice(
-      holding?.priceSource === 'manual' && holding.priceEur
-        ? decimalToInput(holding.priceEur)
-        : '',
-    )
-    setNote(holding?.note ?? '')
+    const draft = holdingDraft(holding)
+    setAsset(draft.asset)
+    setLocation(draft.location)
+    setQuantity(draft.quantity)
+    setInvested(draft.invested)
+    setPrice(draft.price)
+    setNote(draft.note)
     setTried(new Set())
   }, [open, holding])
 
@@ -235,9 +231,7 @@ export function HoldingEditor({
   const shown: HoldingFormErrors = tried.has(step)
     ? stepErrors(errors, step)
     : {}
-  const title = holding
-    ? `Modifier ${holding.symbol}${holding.location ? ` · ${holding.location}` : ''}`
-    : 'Ajouter un avoir'
+  const title = holdingEditorTitle(holding)
 
   // « OK » on a phone's keyboard closes it, back to the button; Enter saves
   // on a computer.
@@ -449,9 +443,7 @@ export function HoldingEditor({
                         <FieldError>{shown.price}</FieldError>
                       ) : (
                         <FieldDescription>
-                          {priceApiEnabled
-                            ? 'Le service de cours ne connaît pas cet actif : saisissez son cours.'
-                            : 'Cours automatiques désactivés : saisissez le cours de cet actif.'}
+                          {manualPriceHint(priceApiEnabled)}
                         </FieldDescription>
                       )}
                     </Field>

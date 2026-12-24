@@ -1,4 +1,3 @@
-import { maskAmount } from '@capi/ui/lib/discreet'
 import { useRegisterPageAction } from '#/components/app-shell'
 import {
   Alert,
@@ -12,7 +11,6 @@ import {
   CardTitle,
   cn,
   ConfirmDialog,
-  formatWholeEuros,
   EmptyState,
   ItemRow,
 } from '@capi/ui'
@@ -37,11 +35,20 @@ import { accountKeys } from '#/components/account-core'
 import { formatCents } from '@capi/shared/money'
 import { DIVIDED_LIST, ROW_BUTTON } from '#/lib/row-list'
 import { holdingErrorMessage } from './errors'
-import { formatPriceAge, formatQuantity } from '@capi/shared/crypto-format'
+import {
+  costLines,
+  holdingDetails,
+  holdingStatus,
+  holdingTitle,
+  mixedOrigins,
+  oldestPriceAge,
+  rowAmount,
+  rowGain,
+  staleShown,
+} from '@capi/shared/crypto-account'
 import { AssetBadge } from './AssetBadge'
 import { HoldingEditor } from './HoldingEditor'
-import { pricesSettling, staleShown, useLiveRefresh } from './live-refresh'
-import { costLines } from './pending-text'
+import { pricesSettling, useLiveRefresh } from './live-refresh'
 import {
   afterHoldingsChanged,
   cryptoKeys,
@@ -50,61 +57,16 @@ import {
   removeHolding,
 } from './queries'
 import { RowsCardSkeleton } from './skeletons'
-import { DERIVED_ORIGIN_LABELS, isContractAsset } from './sources'
 
-const signedWholeEuros = new Intl.NumberFormat('fr-FR', {
-  style: 'currency',
-  currency: 'EUR',
-  maximumFractionDigits: 0,
-  signDisplay: 'exceptZero',
-})
-const formatSignedWholeEuros = (cents: number) =>
-  maskAmount(signedWholeEuros.format(cents / 100))
-const signed = (cents: number) =>
-  maskAmount(`${cents > 0 ? '+' : ''}${formatCents(cents)}`)
-
-/**
- * From 1 000 € a row drops the cents (« 2 871 € »), so the line's name
- * keeps its room on a phone (#323); the totals keep them.
- */
-const WHOLE_FROM_CENTS = 100_000
-export const rowAmount = (cents: number) =>
-  Math.abs(cents) >= WHOLE_FROM_CENTS
-    ? formatWholeEuros(cents)
-    : formatCents(cents)
-export const rowGain = (cents: number) =>
-  Math.abs(cents) >= WHOLE_FROM_CENTS
-    ? formatSignedWholeEuros(cents)
-    : signed(cents)
+export { rowAmount, rowGain }
 
 type EditorState = { open: false } | { open: true; holding?: ValuedHoldingDto }
 
-/**
- * The age of the oldest price shown (« il y a 3 h »), said once for the
- * whole list rather than on each line (#323, owner's « A. Deux lignes »).
- */
-function oldestPriceAge(
-  holdings: readonly ValuedHoldingDto[],
-  now: Date,
-): string | null {
-  const dates = holdings
-    .map((holding) => holding.priceFetchedAt)
-    .filter((at): at is string => at !== null)
-  if (dates.length === 0) return null
-  const oldest = dates.reduce((a, b) =>
-    Date.parse(a) <= Date.parse(b) ? a : b,
-  )
-  return formatPriceAge(oldest, now)
-}
-
-/**
- * Where the line is held, when it says more than the asset's name (a
- * chain's line is located on « Ethereum »: said once).
- */
-function holdingPlace(
-  holding: Pick<ValuedHoldingDto, 'name' | 'location'>,
-): string {
-  return holding.location !== holding.name ? holding.location : ''
+const STATUS_TONES = {
+  muted: '',
+  warn: 'text-warning-foreground dark:text-warning',
+  good: 'text-success-foreground dark:text-success tabular-nums',
+  bad: 'text-destructive tabular-nums',
 }
 
 /** What ends the second line: the gain, or why there is no value. */
@@ -116,34 +78,11 @@ function HoldingStatus({
   /** The live step is due or running: a stale price is not news yet. */
   settling: boolean
 }) {
-  if (holding.priceEur === null) {
-    // A token added by its contract has no price to look up (#269).
-    return isContractAsset(holding.assetId) ? (
-      <span className="shrink-0">sans cours</span>
-    ) : (
-      <span className="text-warning-foreground dark:text-warning shrink-0">
-        cours inconnu
-      </span>
-    )
-  }
-  if (holding.priceStale && !settling) {
-    return (
-      <span className="text-warning-foreground dark:text-warning shrink-0">
-        non à jour
-      </span>
-    )
-  }
-  if (holding.gainCents === null) return null
+  const status = holdingStatus(holding, settling)
+  if (!status) return null
   return (
-    <span
-      className={cn(
-        'shrink-0 tabular-nums',
-        holding.gainCents >= 0
-          ? 'text-success-foreground dark:text-success'
-          : 'text-destructive',
-      )}
-    >
-      {rowGain(holding.gainCents)}
+    <span className={cn('shrink-0', STATUS_TONES[status.tone])}>
+      {status.text}
     </span>
   )
 }
@@ -165,21 +104,12 @@ function holdingRow({
 }) {
   // The badge and the quantity say which coin: the first line says where
   // it is held when that tells two lines apart, else the coin's name.
-  const title = holdingPlace(holding) || holding.name || holding.symbol
-  const details = [
-    `${formatQuantity(holding.quantity)} ${holding.symbol}`,
-    mixed
-      ? holding.origin === 'manual'
-        ? 'à la main'
-        : DERIVED_ORIGIN_LABELS[holding.origin].toLowerCase()
-      : '',
-  ]
-    .filter(Boolean)
-    .join(' · ')
   return {
     leading: <AssetBadge symbol={holding.symbol} />,
-    title,
-    subtitle: <span className="tabular-nums">{details}</span>,
+    title: holdingTitle(holding),
+    subtitle: (
+      <span className="tabular-nums">{holdingDetails(holding, mixed)}</span>
+    ),
     amount: holding.valueCents === null ? '—' : rowAmount(holding.valueCents),
     amountNote: <HoldingStatus holding={holding} settling={settling} />,
   }
@@ -288,9 +218,7 @@ function HoldingList({
   onDelete?: (holding: ValuedHoldingDto) => void
   label?: string
 }) {
-  const mixed =
-    holdings.some((holding) => holding.origin !== 'manual') &&
-    holdings.some((holding) => holding.origin === 'manual')
+  const mixed = mixedOrigins(holdings)
   return (
     // A container: the badges step aside on the narrowest cards.
     <ul className={cn(DIVIDED_LIST, '@container')} aria-label={label}>

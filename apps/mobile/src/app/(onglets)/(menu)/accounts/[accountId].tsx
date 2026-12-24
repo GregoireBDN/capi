@@ -10,6 +10,7 @@ import { GiftCardPage } from '#/accounts/GiftCardPage'
 import { accountQuery } from '#/accounts/queries'
 import { VoucherPage } from '#/accounts/VoucherPage'
 import type { AccountDto } from '#/api/types.gen'
+import { CryptoAccountPage } from '#/crypto/AccountPage'
 import { haptic } from '#/lib/haptics'
 import { ACCOUNT_ICONS } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
@@ -21,6 +22,8 @@ import { LoadError } from '#/ui/LoadError'
 
 /** What the page shows under its header, by the account's kind. */
 function Body({ account, today }: { account: AccountDto; today: string }) {
+  if (account.type === 'crypto')
+    return <CryptoAccountPage account={account} today={today} />
   if (account.type === 'gift_card')
     return <GiftCardPage account={account} today={today} />
   if (account.type === 'meal_voucher') return <VoucherPage account={account} />
@@ -31,9 +34,9 @@ function Body({ account, today }: { account: AccountDto; today: string }) {
 
 /**
  * An account's page, at the web's address: a checking or savings account,
- * a meal-voucher card, a gift card, or one followed by its balance alone.
- * An investment or crypto account still opens the web app's page (#1340,
- * #1341).
+ * a meal-voucher card, a gift card, one followed by its balance alone, or
+ * a crypto account (#1341). An investment account still opens the web
+ * app's page (#1340).
  */
 export default function Account() {
   const { accountId } = useLocalSearchParams<{ accountId: string }>()
@@ -48,7 +51,11 @@ export default function Account() {
         onRetry={() => void account.refetch()}
       />
     )
-  if (account.data && isInvestmentType(account.data.type))
+  if (
+    account.data &&
+    account.data.type !== 'crypto' &&
+    isInvestmentType(account.data.type)
+  )
     return <ToCome path={`/accounts/${accountId}`} />
   const current = account.data
   return (

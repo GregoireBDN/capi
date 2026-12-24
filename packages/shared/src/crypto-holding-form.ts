@@ -1,11 +1,16 @@
-import { parseAmountToCents } from '@capi/shared/amounts'
-import { parsePriceInput, parseQuantityInput } from '@capi/shared/crypto-format'
-
-/*
- * Steps and checks of `HoldingEditor` (#323): one decision per screen, the
- * owner's stepped entry. A new line starts with its asset; a line being
- * edited keeps its asset and opens at its quantity.
+/**
+ * Steps and checks of a crypto line's editor (#323), for the web and the
+ * phone: one decision per screen. A new line starts with its asset; a line
+ * being edited keeps its asset and opens at its quantity. Quantities and
+ * prices are exact text.
  */
+
+import { centsToInput, parseAmountToCents } from './amounts'
+import {
+  decimalToInput,
+  parsePriceInput,
+  parseQuantityInput,
+} from './crypto-format'
 
 export type HoldingStep = 'asset' | 'amount' | 'details'
 
@@ -88,3 +93,50 @@ export function firstStepWithError(
     null
   )
 }
+
+/** What the editor reads of the line it corrects. */
+export interface EditedHolding {
+  assetId: string
+  symbol: string
+  name: string
+  quantity: string
+  location: string
+  investedCents: number | null
+  note: string | null
+  priceEur: string | null
+  priceSource: string | null
+}
+
+/** The fields as the editor opens: the line's own, or empty for a new one. */
+export function holdingDraft(holding?: EditedHolding) {
+  return {
+    asset: holding
+      ? { id: holding.assetId, symbol: holding.symbol, name: holding.name }
+      : null,
+    location: holding?.location ?? '',
+    quantity: holding ? decimalToInput(holding.quantity) : '',
+    invested:
+      holding?.investedCents == null ? '' : centsToInput(holding.investedCents),
+    // Only a price typed by hand comes back to be corrected.
+    price:
+      holding?.priceSource === 'manual' && holding.priceEur
+        ? decimalToInput(holding.priceEur)
+        : '',
+    note: holding?.note ?? '',
+  }
+}
+
+/** « Modifier BTC · Spot », « Ajouter un avoir ». */
+export function holdingEditorTitle(
+  holding?: Pick<EditedHolding, 'symbol' | 'location'>,
+): string {
+  return holding
+    ? `Modifier ${holding.symbol}${holding.location ? ` · ${holding.location}` : ''}`
+    : 'Ajouter un avoir'
+}
+
+/** Why the manual price is asked, under its field. */
+export const manualPriceHint = (priceApiEnabled: boolean): string =>
+  priceApiEnabled
+    ? 'Le service de cours ne connaît pas cet actif : saisissez son cours.'
+    : 'Cours automatiques désactivés : saisissez le cours de cet actif.'

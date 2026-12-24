@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { changePeriodText } from '#/components/account-core/InvestmentSummary'
+import { changePeriodText } from '@capi/shared/crypto-account'
 import { fiveYearsOn, timeElapsed, timeLeftText } from './PeaFacts'
 
 describe('PEA facts and the summary’s short texts (#413)', () => {

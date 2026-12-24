@@ -12,8 +12,16 @@ import {
   investmentsControllerListMovements,
 } from '#/api'
 import type { AccountDto, InvestmentMovementDto } from '#/api/types.gen'
-import { formatCalendarDate, formatCents } from '@capi/shared/money'
-import { formatShortDay } from '@capi/shared/period'
+import {
+  movementAmount,
+  movementCoins,
+  movementEditable,
+  movementLink,
+  movementsAbout,
+  movementsSummary,
+  unlinkedCount,
+} from '@capi/shared/investment-movements'
+import { formatCalendarDate } from '@capi/shared/money'
 import { accountsQuery, unwrap } from '#/lib/queries'
 import type { DetailScreen } from './AccountDetails'
 import { currentDay } from '@capi/shared/calendar'
@@ -32,22 +40,6 @@ function movementsQuery(accountId?: string) {
       ),
     staleTime: 0,
   })
-}
-
-/** `0.010000000000000000` → `0,01`: exact text, never a float. */
-export function formatQuantity(quantity: string): string {
-  const [whole, fraction = ''] = quantity.split('.')
-  const trimmed = fraction.replace(/0+$/, '')
-  return trimmed === '' ? whole : `${whole},${trimmed}`
-}
-
-function amountText(movement: InvestmentMovementDto): string {
-  if (movement.source === 'bank') return formatCents(movement.amountCents ?? 0)
-  if (movement.amountCents !== null) {
-    return `coût ${formatCents(movement.amountCents)}`
-  }
-  // A deposit back to the exchange carries no cost of its own.
-  return movement.cryptoKind === 'withdrawal' ? 'coût inconnu' : ''
 }
 
 /** One movement: from → to, the day and what moved, its euros. */
@@ -81,11 +73,8 @@ function MovementRow({
     onError: () => toast.error('Le lien n’a pas pu être enregistré.'),
   })
   // The exchange is the known side; the other one is the link.
-  const withdrawal = movement.cryptoKind === 'withdrawal'
-  const exchange = withdrawal ? movement.from : movement.to
-  const linked = withdrawal ? movement.to : movement.from
+  const { exchange, linked, direction } = movementLink(movement)
   const choices = cryptoAccounts.filter((a) => a.id !== exchange?.id)
-  const direction = withdrawal ? 'Vers' : 'Depuis'
   const label = `${movement.from?.name ?? '?'} → ${movement.to?.name ?? '?'}`
   return (
     <li className="space-y-1 py-2 text-sm">
@@ -109,34 +98,32 @@ function MovementRow({
           </span>
           <span className="text-muted-foreground block text-xs">
             {formatCalendarDate(movement.date)}
-            {movement.quantity !== null &&
-              ` · ${formatQuantity(movement.quantity)} ${movement.asset}`}
+            {movement.quantity !== null && ` · ${movementCoins(movement)}`}
           </span>
         </span>
         <span className="ml-auto whitespace-nowrap tabular-nums">
-          {amountText(movement)}
+          {movementAmount(movement)}
         </span>
       </div>
-      {movement.linkable &&
-        (linked === null || exchange?.id === editableFrom) && (
-          <NativeSelect
-            size="sm"
-            aria-label={`Compte de ${label}`}
-            className="w-full"
-            disabled={link.isPending}
-            value={linked?.id ?? ''}
-            onChange={(event) => link.mutate(event.target.value || null)}
-          >
-            <NativeSelectOption value="">
-              {direction} : à choisir
+      {movementEditable(movement, editableFrom) && (
+        <NativeSelect
+          size="sm"
+          aria-label={`Compte de ${label}`}
+          className="w-full"
+          disabled={link.isPending}
+          value={linked?.id ?? ''}
+          onChange={(event) => link.mutate(event.target.value || null)}
+        >
+          <NativeSelectOption value="">
+            {direction} : à choisir
+          </NativeSelectOption>
+          {choices.map((account) => (
+            <NativeSelectOption key={account.id} value={account.id}>
+              {direction} : {account.name}
             </NativeSelectOption>
-            {choices.map((account) => (
-              <NativeSelectOption key={account.id} value={account.id}>
-                {direction} : {account.name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        )}
+          ))}
+        </NativeSelect>
+      )}
     </li>
   )
 }
@@ -183,27 +170,14 @@ export function useMovementsDetail(accountId: string): DetailScreen | null {
   const movements = useQuery(movementsQuery(accountId))
   const items = movements.data?.items ?? []
   if (items.length === 0) return null
-  const unlinked = items.filter(
-    (m) => m.linkable && (m.from === null || m.to === null),
-  ).length
+  const unlinked = unlinkedCount(items)
   return {
     id: 'movements',
     icon: ArrowLeftRightIcon,
     label: 'Mouvements',
-    summary:
-      unlinked > 0
-        ? `${unlinked} à lier`
-        : `${items.length} · le dernier le ${formatShortDay(items[0].date, currentDay().slice(0, 4))}`,
+    summary: movementsSummary(items, currentDay().slice(0, 4)),
     warning: unlinked > 0,
-    description: (
-      <>
-        Virements de la banque et cryptos envoyées entre vos comptes, sur 24
-        mois. Le coût d’un retrait (prix moyen d’achat) devient l’investi du
-        compte qui le reçoit.
-        {unlinked > 0 &&
-          ` ${unlinked === 1 ? 'Un mouvement est' : `${unlinked} mouvements sont`} à lier à son compte.`}
-      </>
-    ),
+    description: movementsAbout(items),
     content: <MovementList movements={items} editableFrom={accountId} />,
   }
 }

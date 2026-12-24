@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AccountDto, InvestmentMovementDto } from '#/api/types.gen'
-import { formatQuantity, useMovementsDetail } from './Movements'
+import { useMovementsDetail } from './Movements'
 
 const api = vi.hoisted(() => ({
   investmentsControllerListMovements: vi.fn(),
@@ -84,13 +84,6 @@ beforeEach(() => {
   api.cryptoMovementsControllerLink.mockImplementation(() =>
     ok({ ...movements[0], to: LEDGER }),
   )
-})
-
-describe('formatQuantity', () => {
-  it('writes exact quantities with a decimal comma', () => {
-    expect(formatQuantity('0.011700000000000000')).toBe('0,0117')
-    expect(formatQuantity('2.000000000000000000')).toBe('2')
-  })
 })
 
 describe('Mouvements (#296, #447)', () => {

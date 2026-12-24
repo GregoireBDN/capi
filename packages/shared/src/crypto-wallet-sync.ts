@@ -1,9 +1,54 @@
-import type {
-  WalletSyncChainFailureDto,
-  WalletSyncFailure,
-  WalletSyncStatusDto,
-} from '#/api/types.gen'
-import { CRYPTO_CHAIN_LABELS } from './sources'
+/**
+ * What a wallet's last read of its chains says, for the web and the phone:
+ * why a chain failed, when the next try is allowed, what was kept. Times
+ * are said in Europe/Paris.
+ */
+
+export type CryptoChain =
+  | 'bitcoin'
+  | 'ethereum'
+  | 'arbitrum'
+  | 'base'
+  | 'optimism'
+  | 'polygon'
+  | 'bsc'
+
+export type WalletSyncFailure =
+  | 'timeout'
+  | 'network'
+  | 'rate_limited'
+  | 'http'
+  | 'malformed'
+  | 'rpc'
+  | 'wrong_chain'
+  | 'tokens'
+  | 'unexpected'
+
+export interface WalletSyncChainFailure {
+  chain: CryptoChain
+  reason: WalletSyncFailure
+  retryAt: string | null
+}
+
+/** What the rules read of a wallet's sync status. */
+export interface WalletSyncStatus {
+  enabled: boolean
+  syncedAt: string | null
+  failedAt: string | null
+  failedChains: readonly WalletSyncChainFailure[]
+  retryAt: string | null
+  syncing: boolean
+}
+
+export const CRYPTO_CHAIN_LABELS: Record<CryptoChain, string> = {
+  bitcoin: 'Bitcoin',
+  ethereum: 'Ethereum',
+  arbitrum: 'Arbitrum',
+  base: 'Base',
+  optimism: 'Optimism',
+  polygon: 'Polygon',
+  bsc: 'BNB Chain',
+}
 
 /** Why a chain could not be read, as the account page says it (#250). */
 const WALLET_SYNC_FAILURE_LABELS: Record<WalletSyncFailure, string> = {
@@ -54,7 +99,7 @@ function pendingRetry(retryAt: string | null, now: Date): string | null {
 
 /** "Bitcoin : trop de requêtes, nouvel essai possible à 10:31". */
 export function chainFailureText(
-  failure: WalletSyncChainFailureDto,
+  failure: WalletSyncChainFailure,
   now: Date = new Date(),
 ): string {
   const retryAt = pendingRetry(failure.retryAt, now)
@@ -67,7 +112,7 @@ export function chainFailureText(
 
 /** "Prochain essai possible à 10:31" while a rate-limit backoff runs. */
 export function nextAttemptText(
-  sync: WalletSyncStatusDto,
+  sync: WalletSyncStatus,
   now: Date = new Date(),
 ): string | null {
   const retryAt = pendingRetry(sync.retryAt, now)
@@ -77,7 +122,7 @@ export function nextAttemptText(
 }
 
 /** Whether some chains were read by the attempt that failed on others. */
-function partialSync(sync: WalletSyncStatusDto): boolean {
+function partialSync(sync: WalletSyncStatus): boolean {
   return (
     sync.failedAt !== null &&
     sync.syncedAt !== null &&
@@ -87,7 +132,7 @@ function partialSync(sync: WalletSyncStatusDto): boolean {
 
 /** The toast after "Synchroniser" when chains could not be read. */
 export function syncFailedToast(
-  sync: WalletSyncStatusDto,
+  sync: WalletSyncStatus,
   now: Date = new Date(),
 ): string {
   const chains = sync.failedChains.map((f) => CRYPTO_CHAIN_LABELS[f.chain])
@@ -104,4 +149,14 @@ export function syncFailedToast(
       ? 'leurs derniers avoirs connus sont conservés, les autres chaînes sont à jour.'
       : 'les derniers avoirs connus sont conservés.'
   return `${what}${when} : ${kept}`
+}
+
+/** Whether the latest sync attempt failed (the holdings shown are older). */
+export function syncFailed(result: { sync: WalletSyncStatus | null }): boolean {
+  const sync = result.sync
+  if (!sync?.failedAt) return false
+  return (
+    sync.syncedAt === null ||
+    new Date(sync.failedAt).getTime() >= new Date(sync.syncedAt).getTime()
+  )
 }

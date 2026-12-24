@@ -4,7 +4,7 @@ import {
   holdingFormErrors,
   holdingSteps,
   stepErrors,
-} from './holding-form'
+} from './crypto-holding-form'
 
 const VALID = {
   hasAsset: true,
