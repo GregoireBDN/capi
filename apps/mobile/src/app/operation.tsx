@@ -30,11 +30,13 @@ import {
   MainPage,
 } from '#/operations/EditPages'
 import type { Detail } from '#/operations/EditPages'
+import { EnvelopePage, FollowPage, MoreRows } from '#/operations/MorePages'
 import { CounterpartPage, OptionRows } from '#/operations/OptionPages'
 import { SharePage } from '#/operations/SharePage'
 import { PartCategoryPage, SplitPage } from '#/operations/SplitPage'
 import {
   contactsQuery,
+  envelopesQuery,
   loadedOperation,
   operationQuery,
   saveOperation,
@@ -125,6 +127,9 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
     ...contactsQuery,
     enabled: isOn('shared-expenses') && detail === 'share',
   })
+
+  const envelopes =
+    useQuery({ ...envelopesQuery, enabled: isOn('envelopes') }).data ?? []
 
   const change = (next: Partial<EditFields>) =>
     setFields((current) => {
@@ -278,6 +283,18 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
         }}
       />
     ),
+    prepaid: (
+      <FollowPage item={now} draft={draft} onChange={setDraft} onBack={back} />
+    ),
+    envelope: (
+      <EnvelopePage
+        item={now}
+        value={draft.envelope}
+        envelopes={envelopes}
+        onChange={(envelope) => setDraft({ ...draft, envelope })}
+        onBack={back}
+      />
+    ),
     account: (
       <AccountPage
         fields={fields}
@@ -307,6 +324,15 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
               categories={categories}
               accounts={every}
               sharing={isOn('shared-expenses')}
+              more={
+                <MoreRows
+                  item={now}
+                  draft={draft}
+                  envelopes={envelopes}
+                  following={isOn('subscriptions')}
+                  onOpen={open}
+                />
+              }
               onOpen={open}
             />
           }

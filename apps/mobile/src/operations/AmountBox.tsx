@@ -9,11 +9,14 @@ export function AmountBox({
   label,
   value,
   tight = false,
+  placeholder,
   onChange,
 }: {
   label: string
   /** On a small phone: narrower, to leave the name its room. */
   tight?: boolean
+  /** What an empty box stands for. */
+  placeholder?: string
   value: string
   onChange: (value: string) => void
 }) {
@@ -34,6 +37,8 @@ export function AmountBox({
       <TextInput
         accessibilityLabel={label}
         value={value}
+        placeholder={placeholder}
+        placeholderTextColor={theme.muted}
         keyboardType="decimal-pad"
         maxFontSizeMultiplier={LARGEST_TEXT}
         selectTextOnFocus

@@ -64,24 +64,6 @@ function periodAfter(
     : nextPeriod(date, item.cadence)
 }
 
-/** Terms offered for a prepaid subscription (#314). */
-export const PREPAID_TERMS = [12, 24, 36] as const
-
-/**
- * `amountCents` ÷ `termMonths` rounded half to even, like the API: the
- * monthly equivalent of a prepaid subscription.
- */
-export function prepaidMonthlyCents(
-  amountCents: number,
-  termMonths: number,
-): number {
-  const quotient = Math.floor(amountCents / termMonths)
-  const twice = 2 * (amountCents - quotient * termMonths)
-  return twice > termMonths || (twice === termMonths && quotient % 2 === 1)
-    ? quotient + 1
-    : quotient
-}
-
 /** "payé 180,00 € pour 24 mois"; null for an item that is not prepaid. */
 export function formatPrepaid(
   item: Pick<RecurringItemDto, 'termMonths' | 'typicalAmountCents'>,

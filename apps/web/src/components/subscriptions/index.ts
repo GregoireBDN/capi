@@ -1,6 +1,6 @@
 // Public surface of components/subscriptions: what the rest of the app uses.
 // Import it through this file only; its other files are internal (#971).
-export { followLabel, FollowScreen } from './FollowScreen'
+export { FollowScreen } from './FollowScreen'
 export {
   formatAmountPerPeriod,
   formatRelativeDay,
