@@ -1,6 +1,6 @@
 import { cn } from '@capi/ui/lib/utils'
 import { CheckIcon } from 'lucide-react'
-import { CATEGORY_PALETTE } from './palette'
+import { CATEGORY_PALETTE } from '@capi/shared/palette'
 
 interface ColorPaletteProps {
   /** Lowercase `#rrggbb`. */

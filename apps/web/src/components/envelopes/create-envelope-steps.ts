@@ -1,4 +1,4 @@
-import { addMonthsTo } from './format'
+import { addMonthsTo } from '@capi/shared/envelopes'
 
 /** The steps of « Nouvelle enveloppe » (#428) and their choices. */
 export const NAME_MAX = 100
