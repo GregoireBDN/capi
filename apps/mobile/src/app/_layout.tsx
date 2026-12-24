@@ -18,6 +18,9 @@ import { panelOptions, TALL } from '#/ui/Sheet'
 
 restoreDevice()
 
+// TEMPORARY (#1327): does a crash at start fail the check?
+if (Platform.OS === 'ios') throw new Error('Crash at start, on purpose')
+
 /** Coming back to the app reads again what is no longer fresh. */
 function useReadAgainOnReturn() {
   useEffect(() => {
