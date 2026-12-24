@@ -1,5 +1,12 @@
 import { queryOptions } from '@tanstack/react-query'
-import { accountsControllerList } from '#/api'
+import {
+  accountsControllerBalanceHistory,
+  accountsControllerFindOne,
+  accountsControllerList,
+  accountsControllerMonthFlows,
+  accountSnapshotsControllerPerformance,
+  importsControllerList,
+} from '#/api'
 import { dataOf } from '#/lib/queries'
 
 /** Archived accounts (the list leaves them out by default). */
@@ -11,4 +18,45 @@ export const archivedAccountsQuery = queryOptions({
         accountsControllerList<true>({ query: { includeArchived: true } }),
       )
     ).filter((account) => account.archivedAt !== null),
+})
+
+/** One account, open or archived. Read again each time its page shows. */
+export const accountQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['accounts', id],
+    queryFn: () => dataOf(accountsControllerFindOne<true>({ path: { id } })),
+    staleTime: 0,
+  })
+
+/** Daily balance of a cash account over 12 months, and its import status. */
+export const balanceHistoryQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['accounts', id, 'balance-history'],
+    queryFn: () =>
+      dataOf(accountsControllerBalanceHistory<true>({ path: { id } })),
+    staleTime: 0,
+  })
+
+/** Money in and out of a cash account over its default month. */
+export const monthFlowsQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['accounts', id, 'month-flows'],
+    queryFn: () => dataOf(accountsControllerMonthFlows<true>({ path: { id } })),
+    staleTime: 0,
+  })
+
+/** An account's typed values, oldest first, and what they say. */
+export const performanceQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['accounts', id, 'performance'],
+    queryFn: () =>
+      dataOf(accountSnapshotsControllerPerformance<true>({ path: { id } })),
+    staleTime: 0,
+  })
+
+/** Every import, the newest first. */
+export const importsQuery = queryOptions({
+  queryKey: ['imports'],
+  queryFn: () => dataOf(importsControllerList<true>()),
+  staleTime: 0,
 })
