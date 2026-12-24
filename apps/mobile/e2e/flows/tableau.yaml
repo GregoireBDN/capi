@@ -1,6 +1,8 @@
 # The whole dashboard: every block added in « Personnaliser », a block's
 # settings, then « À faire ». The layout is kept by the server, so the second
 # pass (dark) finds the blocks already there: adding them is optional.
+# Each block added pushes the ones left to add one row down, under
+# « Enregistrer »: the list is scrolled so that a tap never lands on that key.
 appId: ${APP_ID}
 ---
 - runFlow: sign-in.yaml
@@ -23,17 +25,25 @@ appId: ${APP_ID}
 - tapOn:
     text: 'Ajouter Soldes'
     optional: true
+- scroll
+- waitForAnimationToEnd
 - tapOn:
     text: 'Ajouter Argent dû'
     optional: true
 - tapOn:
     text: 'Ajouter Enveloppes'
     optional: true
+- scroll
+- waitForAnimationToEnd
 - tapOn:
     text: 'Ajouter Placements'
     optional: true
 - waitForAnimationToEnd
 - takeScreenshot: tableau-2-tous-les-blocs
+- scrollUntilVisible:
+    element: 'Réglages de Soldes'
+    direction: UP
+    timeout: 20000
 - tapOn: 'Réglages de Soldes'
 - extendedWaitUntil:
     visible: 'Mon ordre'
