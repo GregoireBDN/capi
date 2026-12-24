@@ -140,7 +140,7 @@ export function SharedSection({
   )
 }
 
-function SharedLine({
+export function SharedLine({
   line,
   data,
   onOpen,
