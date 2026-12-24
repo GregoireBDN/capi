@@ -5,7 +5,9 @@
 // API, no request to a third party, the CSP `img-src 'self'` holds, and the
 // service worker leaves them out of the precached shell (they load on demand).
 // The brands are written to `brand-logos.gen.ts` of `@capi/shared` (slug, title,
-// names to match, hex), and their paths to the phone app's `brand-paths.gen.ts`. Simple Icons is CC0, but not every icon in it is: an icon whose
+// names to match, hex), and their paths to the phone app's
+// `brand-paths.gen.ts`. Simple Icons is CC0, but not every icon in it is: an
+// icon whose
 // package data names a licence other than CC0 is refused, and the package's
 // licence and disclaimer are copied beside the files. The marks remain their
 // owners' trademarks. The root `pnpm lint` runs this with `--check` and fails

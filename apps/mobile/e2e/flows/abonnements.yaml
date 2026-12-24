@@ -27,6 +27,16 @@ appId: ${APP_ID}
     timeout: 10000
 - waitForAnimationToEnd
 - takeScreenshot: abonnements-3-fiche
+- tapOn: 'Changer l’icône'
+- extendedWaitUntil:
+    visible: 'Logos'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: abonnements-6-icone
+- tapOn: 'Retour à Netflix'
+- extendedWaitUntil:
+    visible: 'Enregistrer'
+    timeout: 10000
 - tapOn: 'Résilier'
 - extendedWaitUntil:
     visible: 'Résilier Netflix'
