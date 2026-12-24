@@ -8,6 +8,7 @@ import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
 import { AccountDetails } from '#/components/account-core'
 import type { AccountDetail } from '#/components/account-core'
+import { changeSincePrevious } from '@capi/shared/account-page'
 import { balanceDue } from '@capi/shared/accounts'
 
 const config = {
@@ -38,11 +39,8 @@ export function BalanceOnlyAccount({
   details?: (AccountDetail | null)[]
 }) {
   const year = today.slice(0, 4)
-  const latest = snapshots.at(-1)
-  const previous = snapshots.at(-2)
   const stale = balanceDue(account, today)
-  const change =
-    latest && previous ? latest.valueCents - previous.valueCents : null
+  const change = changeSincePrevious(snapshots)
 
   return (
     <>
@@ -71,17 +69,17 @@ export function BalanceOnlyAccount({
             >
               {stale && <ClockAlertIcon aria-hidden className="size-4" />}
               <span>au {formatShortDay(account.balanceDate, year)}</span>
-              {change !== null && previous && !stale && (
+              {change !== null && !stale && (
                 <span
                   className={cn(
                     'tabular-nums',
-                    change > 0 && 'text-chart-delta-good',
-                    change < 0 && 'text-chart-delta-bad',
+                    change.cents > 0 && 'text-chart-delta-good',
+                    change.cents < 0 && 'text-chart-delta-bad',
                   )}
                 >
-                  {change > 0 ? '+' : ''}
-                  {formatCents(change)} depuis le{' '}
-                  {formatShortDay(previous.date, year)}
+                  {change.cents > 0 ? '+' : ''}
+                  {formatCents(change.cents)} depuis le{' '}
+                  {formatShortDay(change.since, year)}
                 </span>
               )}
             </p>

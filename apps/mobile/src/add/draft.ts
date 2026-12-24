@@ -1,5 +1,9 @@
 import { typedAmount } from '@capi/shared/amounts'
-import { entryAccounts, isTransactional } from '@capi/shared/manual-entry'
+import {
+  defaultDirection,
+  entryAccounts,
+  isTransactional,
+} from '@capi/shared/manual-entry'
 import type { EntryKind, MoneyDirection } from '@capi/shared/manual-entry'
 import type { Person, ShareDraft } from '@capi/shared/shares'
 import { EMPTY_SHARE } from '@capi/shared/shares'
@@ -38,16 +42,19 @@ export interface Draft {
 
 export function newDraft(
   today: string,
-  start: Partial<Pick<Draft, 'categoryId' | 'payer'>> = {},
+  start: Partial<
+    Pick<Draft, 'categoryId' | 'payer' | 'accountId' | 'kind'>
+  > = {},
 ): Draft {
+  const kind = start.kind ?? 'expense'
   return {
-    kind: 'expense',
-    direction: 'out',
+    kind,
+    direction: defaultDirection(kind),
     amount: '',
     categoryId: start.categoryId ?? null,
     picked: Boolean(start.categoryId),
     date: today,
-    accountId: null,
+    accountId: start.accountId ?? null,
     toAccountId: null,
     label: '',
     isOneOff: false,

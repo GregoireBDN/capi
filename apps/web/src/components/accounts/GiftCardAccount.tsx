@@ -5,7 +5,7 @@ import { PlusIcon, ReceiptIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { AccountDto, TransactionDto } from '#/api/types.gen'
 import { CategoryAvatar } from '#/components/categories'
-import { daysBetween } from '@capi/shared/days'
+import { giftCardEndsSoon } from '@capi/shared/account-page'
 import { ManualTransactionSheet } from '#/components/expenses'
 import { displayLabel } from '@capi/shared/transaction-labels'
 import { Amount, transactionListQuery } from '#/components/transactions'
@@ -14,8 +14,6 @@ import { formatShortDay } from '@capi/shared/period'
 
 /** Rows of the card's purchases shown on its page (a card has a few). */
 const ROWS = 20
-/** From this many days before its last day, the date turns amber. */
-const GIFT_CARD_SOON_DAYS = 30
 
 /**
  * The big figure (#1162): whole euros.
@@ -43,7 +41,7 @@ function ExpiryLine({
   expiresOn: string
   today: string
 }) {
-  const soon = daysBetween(today, expiresOn) <= GIFT_CARD_SOON_DAYS
+  const soon = giftCardEndsSoon(expiresOn, today)
   return (
     <p
       className={cn(

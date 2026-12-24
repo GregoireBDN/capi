@@ -15,15 +15,15 @@ pnpm --filter @capi/mobile start   # then scan the QR code with the iPhone
 
 ## Folders
 
-| Folder         | What it holds                                                                                             |
-| -------------- | --------------------------------------------------------------------------------------------------------- |
-| `src/app/`     | The routes (Expo Router): one file per screen, at the web app's address                                   |
-| `src/nav/`     | The tab bar, the page headers, the strip of the server, the pages to come                                 |
+| Folder         | What it holds                                                                                                         |
+| -------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `src/app/`     | The routes (Expo Router): one file per screen, at the web app's address                                               |
+| `src/nav/`     | The tab bar, the page headers, the strip of the server, the pages to come                                             |
 | `src/<area>`   | The parts of a screen (`home` and its `editor`, `add`, `capture`, `auth`, `operations`, `owed`, `budget`, `accounts`) |
-| `src/ui/`      | The shared components, all of them in the [gallery](#gallery)                                             |
-| `src/gallery/` | The gallery's examples, made-up figures only                                                              |
-| `src/lib/`     | The phone's own services: session, queries, words for a day, theme, haptics                               |
-| `src/api/`     | The generated client, never edited (`pnpm generate`)                                                      |
+| `src/ui/`      | The shared components, all of them in the [gallery](#gallery)                                                         |
+| `src/gallery/` | The gallery's examples, made-up figures only                                                                          |
+| `src/lib/`     | The phone's own services: session, queries, words for a day, theme, haptics                                           |
+| `src/api/`     | The generated client, never edited (`pnpm generate`)                                                                  |
 
 `#/` is `src/`. A folder never imports one that imports it back, and the size limits of the `capi-propre` skill apply (`pnpm arch:check`).
 
@@ -157,7 +157,14 @@ The home screen draws the layout saved by « Personnaliser », the same one as t
 
 - **Patrimoine** (`/accounts`): « Liquidités » with its total, « Investissements » with their value, the result's rate in a ring and the result under it, « Archivés ». An account is a card (`AccountLine`): its value, and under it its rate in the gain's colour or the day of a value to update in amber. The crypto accounts are one row, which opens Crypto. « ◌ 3 » at the end of the investments' title (the accounts left out of the result) says its words in a toast.
 - **« Patrimoine net »** (`/net-worth`, the quiet key under Patrimoine: the web reaches it from the year's review, which the app does not have yet): the month's ‹ › (`MonthBar`), the month end's figure with its change over a month, the squares of what it is made of (`WorthSquares`), the curve (a finger along it picks the month, which stays picked), « 6 mois · 12 mois · Tout » kept in the address like on the web (`?period=6m`), then « Répartition », a card per account: a cash account opens its operations, an investment its page.
-- **Not in the app yet** (next PRs of #1339): an account's page, « Mes soldes », adding and editing an account. An investment's page comes with #1340, Crypto with #1341.
+- **An account's page** (`/accounts/<id>`, `(menu)/accounts/[accountId].tsx`): one part per kind, the rules in `@capi/shared/account-page`. An investment or crypto account still says « Bientôt dans l'app » (#1340, #1341). An archived account only shows: no key adds to it.
+  - A checking or savings account (`CashPage`): the balance with, beside it, its gain since the curve's first month end and the day it is up to; the warning of a statement to import; the month ends as a curve a finger reads (the figure follows the finger); the month's money in and out (the dashboard's `FlowBar`); the 8 latest operations by day (`Latest`, the rows of Opérations: a tap opens the operation's panel); « Plus d'informations »: « Relevés » (amber while an import waits or a gap shows) and « Abonnements », each a way to its page filtered on the account; then the quiet keys « Importer un relevé » and « Ajouter une opération ».
+  - A meal-voucher card (`VoucherPage`): « Ajouter un paiement », « Ajouter un crédit » (an income in « Titres-restaurant »), the balance and its day, the 5 latest operations.
+  - A gift card (`GiftCardPage`): what is left, « sur 200 € », the bar that empties, its last day (amber in its last month, « Fermée » once archived), « Un achat », its purchases.
+  - « Solde seul » (`BalanceOnlyPage`): the balance, its day (amber with a clock once due), the change since the balance before, the typed balances as a curve from two.
+- **The add panel opened on an account**: `addOn(accountId, kind, categoryId)` of `accounts/open.ts` pushes `/ajouter?accountId=&kind=`; the draft starts on that account and kind, always a new entry.
+- **A row's actions** (open, validate, file, back to « À revoir ») live in `operations/row-actions.ts`, for Opérations and an account's latest operations.
+- **Not in the app yet** (next PRs of #1339): updating a balance, « Mes soldes », statement balances, an account's envelopes (#1342), adding and editing an account.
 
 ## Gallery
 

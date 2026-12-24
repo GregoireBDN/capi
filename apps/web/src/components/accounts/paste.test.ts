@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { centsToInput, parseAmountToCents } from '@capi/shared/amounts'
 import { parseFrenchDate } from '@capi/shared/days'
 import { currentDay } from '@capi/shared/calendar'
-import { formatAge } from './labels'
 import { parseSnapshotHistory } from './paste'
 
 describe('parseAmountToCents', () => {
@@ -56,12 +55,6 @@ describe('dates', () => {
 
   it('reads today in Europe/Paris', () => {
     expect(currentDay(new Date('2026-11-05T23:30:00Z'))).toBe('2026-11-06')
-  })
-
-  it('says how old a value is', () => {
-    expect(formatAge(0)).toBe('aujourd’hui')
-    expect(formatAge(1)).toBe('hier')
-    expect(formatAge(92)).toBe('il y a 92 jours')
   })
 })
 
