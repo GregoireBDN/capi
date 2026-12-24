@@ -13,6 +13,7 @@ import { contactOwedQuery, payAheadQuery } from '#/owed/queries'
 import { useAct } from '#/settle/act'
 import { AdvancePage } from '#/settle/AdvancePage'
 import { RefundPage } from '#/settle/RefundPage'
+import { SharePicture } from '#/settle/SharePicture'
 import { LoadError } from '#/ui/LoadError'
 import { PanelPages } from '#/ui/PanelPages'
 import { Sheet } from '#/ui/Sheet'
@@ -87,7 +88,9 @@ function Thread({ detail, options }: Read) {
             })
           }
           onAdvance={() => setStep(1)}
-        />
+        >
+          <SharePicture recap={recap} name={name} />
+        </RefundPage>
         <AdvancePage
           name={name}
           ticked={recap.ticked}

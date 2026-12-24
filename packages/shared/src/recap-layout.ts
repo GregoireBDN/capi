@@ -1,5 +1,5 @@
-import type { RecapLine, TransferRecap } from '@capi/shared/transfer-recap'
-import { beforeTitle, monthOf } from '@capi/shared/calendar'
+import { beforeTitle, monthOf } from './calendar'
+import type { RecapLine, TransferRecap } from './transfer-recap'
 
 /*
  * What the recap picture shows (#1178), apart from how it is drawn: its

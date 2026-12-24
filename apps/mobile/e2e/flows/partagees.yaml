@@ -28,6 +28,16 @@ appId: ${APP_ID}
 - tapOn: 'En .*, .*'
 - waitForAnimationToEnd
 - takeScreenshot: partagees-2a-remboursement
+# The picture to share, at the end of the panel.
+- scrollUntilVisible:
+    element: 'Partager l’image'
+    direction: DOWN
+- takeScreenshot: partagees-2b-image
+# Back to the top of the panel, so that the next drag closes it.
+- swipe:
+    start: 50%, 40%
+    end: 50%, 85%
+- waitForAnimationToEnd
 - swipe:
     start: 50%, 15%
     end: 50%, 95%
