@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AccountDto, CategoryDto } from '#/api/types.gen'
-import { typedText, newKey, payingAccounts, shortcutsOf } from './draft'
+import { accountsOf, typedText, newKey, shortcutsOf } from './draft'
 
 const category = (id: string, more: Partial<CategoryDto> = {}) =>
   ({
@@ -41,20 +41,50 @@ describe('shortcutsOf', () => {
   })
 })
 
-describe('payingAccounts', () => {
+describe('accountsOf', () => {
   const accounts = [
     account('checking'),
     account('savings', '2026-01-01T00:00:00Z'),
     account('meal_voucher'),
+    account('gift_card'),
+    account('brokerage'),
     account('crypto'),
   ]
+  const entry = { kind: 'expense', accountId: null, toAccountId: null } as const
   const types = (paid: CategoryDto | undefined) =>
-    payingAccounts(accounts, paid).map(({ type }) => type)
+    accountsOf(accounts, entry, paid).accountChoices.map(({ type }) => type)
 
   it('offers meal vouchers for food only', () => {
-    expect(types(category('groceries'))).toEqual(['checking', 'meal_voucher'])
-    expect(types(category('fuel'))).toEqual(['checking'])
-    expect(types(undefined)).toEqual(['checking'])
+    expect(types(category('groceries'))).toEqual([
+      'checking',
+      'meal_voucher',
+      'gift_card',
+    ])
+    expect(types(category('fuel'))).toEqual(['checking', 'gift_card'])
+    expect(types(undefined)).toEqual(['checking', 'gift_card'])
+  })
+
+  it('keeps the account tapped while it is offered, else the current one', () => {
+    const on = (accountId: string, slug: string) =>
+      accountsOf(accounts, { ...entry, accountId }, category(slug)).account?.id
+    expect(on('meal_voucher', 'groceries')).toBe('meal_voucher')
+    expect(on('meal_voucher', 'fuel')).toBe('checking')
+  })
+
+  it('sends a transfer to any other open account but a card or crypto', () => {
+    const transfer = {
+      ...entry,
+      kind: 'transfer' as const,
+      toAccountId: 'brokerage',
+    }
+    const { accountChoices, toChoices, toAccount } = accountsOf(
+      accounts,
+      transfer,
+      undefined,
+    )
+    expect(accountChoices.map(({ type }) => type)).toEqual(['checking'])
+    expect(toChoices.map(({ type }) => type)).toEqual(['brokerage'])
+    expect(toAccount?.id).toBe('brokerage')
   })
 })
 

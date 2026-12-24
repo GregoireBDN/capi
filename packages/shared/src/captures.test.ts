@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { captureKind, foreignAmount } from './captures'
+import { captureKind, cardAccounts, foreignAmount } from './captures'
 
 /** Synthetic data only. */
 interface Line {
@@ -42,5 +42,23 @@ describe('foreignAmount', () => {
       foreignAmount(line({ capturedAmount: '7', capturedCurrency: 'GBP' })),
     ).toBe('+7,00\u00a0GBP')
     expect(foreignAmount(line())).toBeNull()
+  })
+})
+
+describe('cardAccounts', () => {
+  it('keeps the open accounts a card draws on', () => {
+    const account = (type: string, archivedAt: string | null = null) => ({
+      type,
+      archivedAt,
+    })
+    expect(
+      cardAccounts([
+        account('checking'),
+        account('savings'),
+        account('meal_voucher'),
+        account('gift_card', '2026-01-01T00:00:00Z'),
+        account('crypto'),
+      ]).map(({ type }) => type),
+    ).toEqual(['checking', 'meal_voucher'])
   })
 })

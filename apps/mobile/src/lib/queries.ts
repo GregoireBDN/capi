@@ -20,7 +20,6 @@ import {
   profileControllerUpdate,
   todosControllerTodos,
   transactionsControllerCreateManual,
-  transactionsControllerManualSuggestions,
   transactionsControllerRemoveManual,
   transactionsControllerReviewCount,
   userKeysControllerStatus,
@@ -143,16 +142,6 @@ export const accountsQuery = queryOptions({
   queryKey: ['accounts'],
   queryFn: () => dataOf(accountsControllerList<true>()),
 })
-export const suggestionsQuery = queryOptions({
-  queryKey: ['suggestions'],
-  queryFn: () =>
-    dataOf(
-      transactionsControllerManualSuggestions<true>({
-        query: { kind: 'expense' },
-      }),
-    ),
-})
-
 /** Read again each time the app or the Menu comes back: a switch shows at once. */
 export const modulesQuery = queryOptions({
   queryKey: ['modules'],

@@ -1,0 +1,67 @@
+# The rest of the add panel (#1334): what someone else paid, then a transfer.
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Ajouter une dépense'
+- extendedWaitUntil:
+    visible: 'Choisis une catégorie'
+    timeout: 15000
+- inputText: '42,80'
+- tapOn: 'Courses'
+- extendedWaitUntil:
+    visible: 'Payé par'
+    timeout: 10000
+- tapOn: 'Quelqu.un d.autre a payé'
+- extendedWaitUntil:
+    visible: 'Alex'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: ajouter-6-qui-a-paye
+- tapOn: 'Alex'
+- extendedWaitUntil:
+    visible: 'Chaque mois'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: ajouter-7-ma-part
+- tapOn: 'Valider'
+- tapOn: 'Suivant'
+- extendedWaitUntil:
+    visible: 'Je dois à Alex.*'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: ajouter-8-je-dois
+- tapOn: 'Ajouter'
+- extendedWaitUntil:
+    visible: 'Tu dois 21,40.*Alex'
+    timeout: 15000
+- takeScreenshot: ajouter-9-due
+# A transfer: no sign, « Depuis » and « Vers ».
+- tapOn: 'Ajouter une dépense'
+- extendedWaitUntil:
+    visible: 'Choisis une catégorie'
+    timeout: 15000
+- tapOn: 'Virement'
+- extendedWaitUntil:
+    visible: 'Entre mes comptes'
+    timeout: 10000
+- inputText: '200'
+- waitForAnimationToEnd
+- takeScreenshot: ajouter-10-virement
+- tapOn: 'Épargne'
+- extendedWaitUntil:
+    visible: 'Vers'
+    timeout: 10000
+- tapOn:
+    text: 'Livret A'
+    index: 1
+- waitForAnimationToEnd
+- takeScreenshot: ajouter-11-vers
+- tapOn: 'Suivant'
+- extendedWaitUntil:
+    visible: 'Exceptionnelle'
+    timeout: 10000
+- tapOn: 'Ajouter'
+- extendedWaitUntil:
+    visible: '.*200,00.*Virement'
+    timeout: 15000
+- takeScreenshot: ajouter-12-vire

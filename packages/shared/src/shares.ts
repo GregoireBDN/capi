@@ -1,5 +1,5 @@
-import { parseEurosToCents } from './amounts'
-import { personRef } from './people'
+import { centsToInput, parseEurosToCents } from './amounts'
+import { personRef, samePerson } from './people'
 import type { Person } from './people'
 
 /**
@@ -108,4 +108,55 @@ export function sharesOf(draft: ShareDraft, totalCents: number) {
     ...personRef(person),
     amountCents: parts[index] ?? 0,
   }))
+}
+
+/** The figures as shown, to keep them when switching to « Montants ». */
+function shownTexts(draft: ShareDraft, totalCents: number): string[] {
+  return partsOf(draft, totalCents).map((part, index) =>
+    part !== null ? centsToInput(part) : (draft.texts[index] ?? ''),
+  )
+}
+
+/** « Moitié » with one person, « Parts égales » with several; typed stays typed. */
+const modeFor = (mode: ShareMode, people: number): ShareMode =>
+  mode === 'amount' ? 'amount' : people === 1 ? 'half' : 'equal'
+
+/** The draft with one more person; the same when they already share it. */
+export function shareWith(
+  draft: ShareDraft,
+  person: Person,
+  totalCents: number,
+): ShareDraft {
+  if (draft.people.some((other) => samePerson(other, person))) return draft
+  const people = [...draft.people, person]
+  return {
+    people,
+    mode: modeFor(draft.mode, people.length),
+    texts: [...shownTexts(draft, totalCents), ''],
+  }
+}
+
+/** The draft without the person at `index`. */
+export function shareWithout(
+  draft: ShareDraft,
+  index: number,
+  totalCents: number,
+): ShareDraft {
+  const people = draft.people.filter((_, i) => i !== index)
+  return {
+    people,
+    mode: modeFor(draft.mode, people.length),
+    texts: shownTexts(draft, totalCents).filter((_, i) => i !== index),
+  }
+}
+
+/** One choice for everyone: even parts, or amounts typed (the figures kept). */
+export function shareAs(
+  draft: ShareDraft,
+  how: 'even' | 'amount',
+  totalCents: number,
+): ShareDraft {
+  if (how === 'amount')
+    return { ...draft, mode: 'amount', texts: shownTexts(draft, totalCents) }
+  return { ...draft, mode: draft.people.length === 1 ? 'half' : 'equal' }
 }

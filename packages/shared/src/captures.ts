@@ -51,3 +51,19 @@ export function foreignAmount(line: CapturedAmount): string | null {
   const sign = line.capturedAmount.startsWith('-') ? '\u2212' : '+'
   return `${sign}${wholePart.format(BigInt(whole))},${digits}\u00a0${line.capturedCurrency}`
 }
+
+/** What a payment card draws on: a current account, meal vouchers, a gift card. */
+const CARD_TYPES: ReadonlySet<string> = new Set([
+  'checking',
+  'meal_voucher',
+  'gift_card',
+])
+
+/** The accounts a card can pay from: open ones a card draws on. */
+export function cardAccounts<
+  TAccount extends { type: string; archivedAt: string | null },
+>(accounts: readonly TAccount[]): TAccount[] {
+  return accounts.filter(
+    (account) => account.archivedAt === null && CARD_TYPES.has(account.type),
+  )
+}

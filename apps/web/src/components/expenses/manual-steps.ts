@@ -92,6 +92,5 @@ export {
   MEAL_VOUCHER_CATEGORY_SLUG,
   MEAL_VOUCHER_DAILY_CAP_CENTS,
   signHintOf,
-  voucherFitsCategory,
   voucherWhenOf,
 } from '@capi/shared/manual-entry'

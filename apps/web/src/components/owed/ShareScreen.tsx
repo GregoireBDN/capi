@@ -7,7 +7,13 @@ import { formatCents } from '@capi/shared/money'
 import { ContactAvatar } from './ContactAvatar'
 import { samePerson } from '@capi/shared/people'
 import type { Person } from '@capi/shared/people'
-import { partOf, partsOf } from '@capi/shared/shares'
+import {
+  partOf,
+  partsOf,
+  shareAs,
+  shareWith,
+  shareWithout,
+} from '@capi/shared/shares'
 import type { ShareDraft, ShareMode } from '@capi/shared/shares'
 import { PeoplePicker } from './PeoplePicker'
 
@@ -66,39 +72,9 @@ export function ShareFields({
   const others = parts.reduce<number>((sum, part) => sum + (part ?? 0), 0)
   const mine = totalCents - others
   const over = mine < 0
-  /** The figures as shown, to keep them when switching to « Montants ». */
-  const shownTexts = () =>
-    parts.map((part, index) =>
-      part !== null ? centsToInput(part) : (draft.texts[index] ?? ''),
-    )
-
-  const add = (person: Person) => {
-    if (draft.people.some((p) => samePerson(p, person))) return
-    const people = [...draft.people, person]
-    change({
-      people,
-      mode:
-        draft.mode === 'amount'
-          ? 'amount'
-          : people.length === 1
-            ? 'half'
-            : 'equal',
-      texts: [...shownTexts(), ''],
-    })
-  }
-  const remove = (index: number) => {
-    const people = draft.people.filter((_, i) => i !== index)
-    change({
-      people,
-      mode:
-        draft.mode === 'amount'
-          ? 'amount'
-          : people.length === 1
-            ? 'half'
-            : 'equal',
-      texts: shownTexts().filter((_, i) => i !== index),
-    })
-  }
+  const add = (person: Person) => change(shareWith(draft, person, totalCents))
+  const remove = (index: number) =>
+    change(shareWithout(draft, index, totalCents))
   const single = draft.people.length === 1
 
   return (
@@ -118,13 +94,15 @@ export function ShareFields({
             fullWidth
             aria-label="Comment partager"
             value={draft.mode === 'amount' ? 'amount' : 'even'}
-            onValueChange={(value) => {
-              if (value === 'amount') {
-                change({ ...draft, mode: 'amount', texts: shownTexts() })
-              } else {
-                change({ ...draft, mode: single ? 'half' : 'equal' })
-              }
-            }}
+            onValueChange={(value) =>
+              change(
+                shareAs(
+                  draft,
+                  value === 'amount' ? 'amount' : 'even',
+                  totalCents,
+                ),
+              )
+            }
           >
             <SegmentedControlItem value="even">
               {single ? 'Moitié' : 'Parts égales'}

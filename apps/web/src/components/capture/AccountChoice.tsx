@@ -2,19 +2,7 @@ import { cn } from '@capi/ui'
 import type { AccountDto } from '#/api/types.gen'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
 
-/** What a payment card draws on: a current account, meal vouchers, a gift card. */
-const CARD_TYPES = new Set<AccountDto['type']>([
-  'checking',
-  'meal_voucher',
-  'gift_card',
-])
-
-/** The accounts a card can pay from: open ones a card draws on. */
-export function cardAccounts(accounts: readonly AccountDto[]): AccountDto[] {
-  return accounts.filter(
-    (account) => account.archivedAt === null && CARD_TYPES.has(account.type),
-  )
-}
+export { cardAccounts } from '@capi/shared/captures'
 
 /**
  * Which account a card pays from (#1018), one tap: a pill per open
