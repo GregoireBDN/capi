@@ -148,7 +148,9 @@ function HeaderDescription({
       {description && (
         <p
           className={cn(
-            'text-muted-foreground text-xs md:text-sm',
+            // One look on every page and width, the dashboard's weekday
+            // (the owner, 2026-12-24).
+            'text-primary text-sm font-semibold',
             // A text is cut; a control (the month picker) keeps its 44px
             // touch area past the line.
             truncate &&
