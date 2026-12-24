@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
-import { Landmark, Mail, Pencil } from 'lucide-react-native'
+import { Landmark, ListPlus, Mail, Pencil } from 'lucide-react-native'
 import { View } from 'react-native'
 import { dueText } from '@capi/shared/envelopes'
 import { formatWholeEuros } from '@capi/shared/money'
 import type { EnvelopeDetailDto } from '#/api/types.gen'
+import { Estimate } from '#/envelopes/Estimate'
 import { Hero } from '#/envelopes/Hero'
 import { envelopeQuery } from '#/envelopes/queries'
 import { haptic } from '#/lib/haptics'
@@ -54,13 +55,15 @@ function Envelope() {
       </Screen>
     )
   const color = envelope.color ?? theme.primary
-  const open = (pathname: '/de-cote' | '/enveloppe', mode?: string) => {
+  const open = (
+    pathname: '/de-cote' | '/enveloppe' | '/ligne-estimation' | '/marge',
+    more: { mode?: string; index?: string } = {},
+  ) => {
     haptic.open()
-    router.push({
-      pathname,
-      params: mode ? { id: envelope.id, mode } : { id: envelope.id },
-    })
+    router.push({ pathname, params: { id: envelope.id, ...more } })
   }
+  const line = (index: number | null) =>
+    open('/ligne-estimation', index === null ? {} : { index: String(index) })
   return (
     <Screen>
       <PageHeader
@@ -73,8 +76,15 @@ function Envelope() {
       <Hero
         envelope={envelope}
         color={color}
-        onMove={(mode) => open('/de-cote', mode)}
+        onMove={(mode) => open('/de-cote', { mode })}
       />
+      {envelope.estimate && (
+        <Estimate
+          estimate={envelope.estimate}
+          onLine={line}
+          onMargin={() => open('/marge')}
+        />
+      )}
       <Where envelope={envelope} />
       <Button
         kind="quiet"
@@ -82,6 +92,15 @@ function Envelope() {
         label="Modifier"
         onPress={() => open('/enveloppe')}
       />
+      {/* A single target can be detailed line by line (#940). */}
+      {envelope.estimate === null && !envelope.archived && (
+        <Button
+          kind="quiet"
+          icon={ListPlus}
+          label="Détailler le budget"
+          onPress={() => line(null)}
+        />
+      )}
     </Screen>
   )
 }

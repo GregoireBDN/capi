@@ -1,6 +1,6 @@
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ActivityIndicator, View } from 'react-native'
 import Animated, {
@@ -47,11 +47,14 @@ export function StepDock({
   const turns = Math.max(steps.length - 1, 1)
   const at = useSharedValue(step)
   const track = useSharedValue(0)
+  // Six steps on a narrow phone: each takes its share, never more than the thumb.
+  const [room, setRoom] = useState(0)
+  const size = room > 0 ? Math.min(THUMB, room / steps.length) : THUMB
   useEffect(() => {
     at.value = withSpring(step, { mass: 0.5, stiffness: 320, damping: 26 })
   }, [step, at])
   const thumb = useAnimatedStyle(() => ({
-    transform: [{ translateX: (at.value * (track.value - THUMB)) / turns }],
+    transform: [{ translateX: (at.value * (track.value - size)) / turns }],
   }))
   const Next = last ? Check : ChevronRight
   const tint = pale(theme.primary, theme.panelCard, theme)
@@ -87,6 +90,7 @@ export function StepDock({
         <View
           onLayout={(event) => {
             track.value = event.nativeEvent.layout.width
+            setRoom(event.nativeEvent.layout.width)
           }}
           style={{
             flex: 1,
@@ -101,7 +105,7 @@ export function StepDock({
             style={[
               {
                 position: 'absolute',
-                width: THUMB,
+                width: size,
                 height: THUMB,
                 borderRadius: THUMB / 2,
                 backgroundColor: theme.primary,
@@ -117,7 +121,7 @@ export function StepDock({
               accessibilityState={{ selected: index === step }}
               onPress={() => (index > step ? onNext() : onStep(index))}
               style={{
-                width: THUMB,
+                width: size,
                 height: THUMB,
                 alignItems: 'center',
                 justifyContent: 'center',

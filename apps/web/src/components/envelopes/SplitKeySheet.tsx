@@ -7,6 +7,15 @@ import type { AccountEnvelopesDto } from '#/api/types.gen'
 import { formatWholeEuros } from '@capi/shared/money'
 import { EnvelopeAvatar, FreeAvatar } from './EnvelopeAvatar'
 import { EnvelopeSheet } from './EnvelopeSheet'
+import {
+  changeKey,
+  KEY_EXAMPLE_CENTS,
+  KEY_STEP_BP,
+  keyExample,
+  keyExampleFree,
+  keyFree,
+  keyShares,
+} from '@capi/shared/account-envelopes'
 import { formatBasisPoints } from '@capi/shared/envelopes'
 import {
   afterEnvelopesChanged,
@@ -14,11 +23,6 @@ import {
   envelopesQuery,
   setSplitKey,
 } from './queries'
-
-const STEP = 500
-const FULL = 10_000
-/** The example saving « Pour 300 € épargnés sur ce compte ». */
-const EXAMPLE_CENTS = 30_000
 
 /**
  * « Clé de répartition » (#428): each envelope's share of every saving on
@@ -48,25 +52,12 @@ export function SplitKeySheet({
   const envelopes = [...(all.data ?? [])].sort(
     (a, b) => Number(here.has(b.id)) - Number(here.has(a.id)),
   )
-  const used = [...key.values()].reduce((sum, bp) => sum + bp, 0)
-  const free = FULL - used
-
-  function change(envelopeId: string, delta: number) {
-    const now = key.get(envelopeId) ?? 0
-    const next = Math.max(0, Math.min(now + delta, now + free))
-    const copy = new Map(key)
-    if (next === 0) copy.delete(envelopeId)
-    else copy.set(envelopeId, next)
-    setKey(copy)
-  }
+  const free = keyFree(key)
+  const change = (envelopeId: string, delta: number) =>
+    setKey(changeKey(key, envelopeId, delta))
 
   const save = useMutation({
-    mutationFn: () =>
-      setSplitKey(split.accountId, {
-        shares: [...key.entries()]
-          .filter(([, bp]) => bp > 0)
-          .map(([envelopeId, basisPoints]) => ({ envelopeId, basisPoints })),
-      }),
+    mutationFn: () => setSplitKey(split.accountId, { shares: keyShares(key) }),
     onSuccess: async () => {
       await afterEnvelopesChanged(queryClient)
       toast.success('Clé enregistrée')
@@ -80,7 +71,7 @@ export function SplitKeySheet({
       open={open}
       onOpenChange={onOpenChange}
       title="Clé de répartition"
-      description={`Pour ${formatWholeEuros(EXAMPLE_CENTS)} épargnés sur ce compte`}
+      description={`Pour ${formatWholeEuros(KEY_EXAMPLE_CENTS)} épargnés sur ce compte`}
       actionLabel="Enregistrer"
       loading={save.isPending}
       onSubmit={() => save.mutate()}
@@ -99,7 +90,7 @@ export function SplitKeySheet({
                   {envelope.name}
                 </span>
                 <span className="text-muted-foreground block text-xs tabular-nums">
-                  {formatWholeEuros(Math.floor((EXAMPLE_CENTS * bp) / FULL))}
+                  {formatWholeEuros(keyExample(bp))}
                 </span>
               </span>
               <Button
@@ -109,7 +100,7 @@ export function SplitKeySheet({
                 iconOnly
                 aria-label={`Moins pour ${envelope.name}`}
                 disabled={bp === 0}
-                onClick={() => change(envelope.id, -STEP)}
+                onClick={() => change(envelope.id, -KEY_STEP_BP)}
               >
                 <MinusIcon />
               </Button>
@@ -123,7 +114,7 @@ export function SplitKeySheet({
                 iconOnly
                 aria-label={`Plus pour ${envelope.name}`}
                 disabled={free === 0}
-                onClick={() => change(envelope.id, STEP)}
+                onClick={() => change(envelope.id, KEY_STEP_BP)}
               >
                 <PlusIcon />
               </Button>
@@ -135,15 +126,7 @@ export function SplitKeySheet({
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-medium">Libre</span>
             <span className="text-muted-foreground block text-xs tabular-nums">
-              {formatWholeEuros(
-                EXAMPLE_CENTS -
-                  envelopes.reduce(
-                    (sum, e) =>
-                      sum +
-                      Math.floor((EXAMPLE_CENTS * (key.get(e.id) ?? 0)) / FULL),
-                    0,
-                  ),
-              )}
+              {formatWholeEuros(keyExampleFree(key))}
             </span>
           </span>
           <span className="w-[calc(2*2.75rem+3rem+1rem)] text-center text-sm font-semibold tabular-nums">

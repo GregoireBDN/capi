@@ -1,0 +1,102 @@
+import { formatCents } from './money'
+
+/**
+ * An account's envelopes (#428): « Libre »'s share, the split key, what to
+ * reduce when the balance is under its envelopes, a move between two of
+ * them. The web and the phone read the same rules.
+ */
+
+/** Stands for « Libre » where an envelope's id is expected. */
+export const FREE = 'free'
+
+export const FULL_BP = 10_000
+/** A tap on − / + moves a share of the key by 5 %. */
+export const KEY_STEP_BP = 500
+/** The example saving « Pour 300 € épargnés sur ce compte ». */
+export const KEY_EXAMPLE_CENTS = 30_000
+/** A tap on − / + takes 10 € more or less from an envelope. */
+export const REDUCE_STEP_CENTS = 1_000
+
+/** « Libre »'s share of the balance, 0 to 10 000 like the envelopes'. */
+export function freeShare(data: {
+  freeCents: number | null
+  balanceCents: number | null
+}): number | null {
+  if (data.freeCents === null || !data.balanceCents) return null
+  return Math.round((Math.max(0, data.freeCents) / data.balanceCents) * FULL_BP)
+}
+
+const total = (amounts: ReadonlyMap<string, number>) =>
+  [...amounts.values()].reduce((sum, amount) => sum + amount, 0)
+
+/** What the key leaves « libre », in basis points. */
+export const keyFree = (key: ReadonlyMap<string, number>) =>
+  FULL_BP - total(key)
+
+/** The key with an envelope's share moved, never past what is « libre ». */
+export function changeKey(
+  key: ReadonlyMap<string, number>,
+  envelopeId: string,
+  delta: number,
+): Map<string, number> {
+  const now = key.get(envelopeId) ?? 0
+  const next = Math.max(0, Math.min(now + delta, now + keyFree(key)))
+  const copy = new Map(key)
+  if (next === 0) copy.delete(envelopeId)
+  else copy.set(envelopeId, next)
+  return copy
+}
+
+/** What a share takes of the example saving, in cents. */
+export const keyExample = (basisPoints: number) =>
+  Math.floor((KEY_EXAMPLE_CENTS * basisPoints) / FULL_BP)
+
+/** What is left « libre » of the example saving, once every share took its own. */
+export const keyExampleFree = (key: ReadonlyMap<string, number>) =>
+  KEY_EXAMPLE_CENTS -
+  [...key.values()].reduce((sum, bp) => sum + keyExample(bp), 0)
+
+/** What « Enregistrer » sends. */
+export function keyShares(key: ReadonlyMap<string, number>) {
+  return [...key.entries()]
+    .filter(([, basisPoints]) => basisPoints > 0)
+    .map(([envelopeId, basisPoints]) => ({ envelopeId, basisPoints }))
+}
+
+/** What is still to choose of `missingCents`. */
+export const cutsLeft = (
+  cuts: ReadonlyMap<string, number>,
+  missingCents: number,
+) => missingCents - total(cuts)
+
+/** One step more or less taken from an envelope: never more than it holds, nor than what is missing. */
+export function changeCut(
+  cuts: ReadonlyMap<string, number>,
+  step: { id: string; heldCents: number; up: boolean; missingCents: number },
+): Map<string, number> {
+  const now = cuts.get(step.id) ?? 0
+  const next = step.up
+    ? now +
+      Math.min(
+        REDUCE_STEP_CENTS,
+        cutsLeft(cuts, step.missingCents),
+        step.heldCents - now,
+      )
+    : Math.max(0, now - REDUCE_STEP_CENTS)
+  return new Map(cuts).set(step.id, next)
+}
+
+/** Why « Déplacer » cannot be done yet; null when it can. */
+export function moveBetweenError(move: {
+  from: string | null
+  to: string | null
+  cents: number | null
+  availableCents: number
+}): string | null {
+  if (move.from === null || move.to === null)
+    return 'Choisissez d’où et vers où.'
+  if (move.cents === null || move.cents <= 0) return 'Indiquez un montant.'
+  if (move.cents > move.availableCents)
+    return `Au plus ${formatCents(move.availableCents)}.`
+  return null
+}

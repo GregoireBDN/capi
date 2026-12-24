@@ -8,7 +8,6 @@ import {
   Skeleton,
 } from '@capi/ui'
 import type { ReactNode } from 'react'
-import type { AccountEnvelopesDto } from '#/api/types.gen'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeftRightIcon, PencilIcon, TriangleAlertIcon } from 'lucide-react'
@@ -19,6 +18,7 @@ import { formatCents } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 import { CreateEnvelopeSheet } from './CreateEnvelopeSheet'
 import { EnvelopeAvatar, FreeAvatar, HATCHED } from './EnvelopeAvatar'
+import { freeShare } from '@capi/shared/account-envelopes'
 import { formatBasisPoints } from '@capi/shared/envelopes'
 import { envelopeColor, FREE_COLOR } from './colors'
 import { MoveSheet } from './MoveSheet'
@@ -217,12 +217,6 @@ function AccountEnvelopesCard({
       )}
     </>
   )
-}
-
-/** « Libre »'s share of the balance, 0 to 10 000 like the envelopes'. */
-function freeShare(data: AccountEnvelopesDto): number | null {
-  if (data.freeCents === null || !data.balanceCents) return null
-  return Math.round((Math.max(0, data.freeCents) / data.balanceCents) * 10000)
 }
 
 /** A card's name, its share of the balance as a bar, its amount. */

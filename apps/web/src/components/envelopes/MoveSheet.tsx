@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import { AmountField } from '#/components/amount'
+import { FREE, moveBetweenError } from '@capi/shared/account-envelopes'
 import { formatCents } from '@capi/shared/money'
 import { ChoiceList } from './ChoiceList'
 import { EnvelopeAvatar, FreeAvatar } from './EnvelopeAvatar'
@@ -15,8 +16,6 @@ import {
   envelopesQuery,
   moveEnvelopeMoney,
 } from './queries'
-
-const FREE = 'free'
 
 /**
  * « Déplacer » (#428): money moves between an envelope and « libre » or
@@ -103,14 +102,12 @@ export function MoveSheet({
   ]
 
   const cents = parseEurosToCents(amount)
-  const error =
-    from === null || to === null
-      ? 'Choisissez d’où et vers où.'
-      : cents === null || cents <= 0
-        ? 'Indiquez un montant.'
-        : cents > available
-          ? `Au plus ${formatCents(available)}.`
-          : null
+  const error = moveBetweenError({
+    from,
+    to,
+    cents,
+    availableCents: available,
+  })
 
   const move = useMutation({
     mutationFn: () =>
