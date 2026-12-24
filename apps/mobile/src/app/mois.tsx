@@ -13,7 +13,7 @@ export default function Months() {
   // Nobody asked: a link opened it. Signed in, the sign-in sends on to the
   // home screen.
   if (!asked) return <Redirect href="/connexion" />
-  const { onPick, onYear } = asked
+  const { onPick, onYear, onAll } = asked
   return (
     <Sheet>
       <ScrollView
@@ -35,6 +35,13 @@ export default function Months() {
             ((year) => {
               router.back()
               onYear(year)
+            })
+          }
+          onAll={
+            onAll &&
+            (() => {
+              router.back()
+              onAll()
             })
           }
         />

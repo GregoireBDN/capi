@@ -2,36 +2,9 @@ import { cn, OptionRow, SearchField } from '@capi/ui'
 import { PlusIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { ContactDto } from '#/api/types.gen'
+import { nameKey, samePerson } from '@capi/shared/shares'
+import type { Person } from '@capi/shared/shares'
 import { ContactAvatar } from './ContactAvatar'
-
-/** Someone chosen: a known contact, or a new name (created on save). */
-export interface Person {
-  contactId: string | null
-  name: string
-}
-
-/** Case- and accent-insensitive key of a name. */
-function nameKey(name: string): string {
-  return name
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim()
-}
-
-export function samePerson(a: Person, b: Person): boolean {
-  return a.contactId !== null && b.contactId !== null
-    ? a.contactId === b.contactId
-    : nameKey(a.name) === nameKey(b.name)
-}
-
-/** The API's way to name a person: by id, or by a new name. */
-export function personRef(person: Person) {
-  return person.contactId
-    ? { contactId: person.contactId }
-    : { contactName: person.name }
-}
 
 /**
  * Choosing people (#359; a list since #394, like the categories, the

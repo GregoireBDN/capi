@@ -3,8 +3,8 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RepaymentOptionsDto, TransactionDto } from '#/api/types.gen'
 import { repaymentOptionsQuery } from './queries'
-import { NO_REPAYMENT_CHANGE } from './repayment-draft'
 import { RepaymentScreen } from './RepaymentScreen'
+import { NO_REPAYMENT_CHANGE } from '@capi/shared/transaction-draft'
 
 const onChange = vi.fn()
 const onDone = vi.fn()

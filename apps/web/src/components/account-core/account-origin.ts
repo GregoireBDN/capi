@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { PageBackLink } from '#/components/app-shell'
 import { isMonth } from '@capi/shared/calendar'
-import { REVIEW_SEARCH } from '#/components/shared'
+import { REVIEW_SEARCH } from '@capi/shared/transaction-search'
 import { ROUTES } from '#/lib/routes'
 
 /**

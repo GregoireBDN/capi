@@ -6,9 +6,13 @@ import { AmountField } from '#/components/amount'
 import type { CategoryDto, TransactionDto } from '#/api/types.gen'
 import { formatCents } from '@capi/shared/money'
 import { CategoryField } from '#/components/categories'
-import { isRefundPart, remainingCents, splitError } from './edits'
-import { typedSplitParts } from './edit-draft'
-import type { SplitPartDraft } from './edit-draft'
+import {
+  isRefundPart,
+  remainingCents,
+  splitError,
+  typedSplitParts,
+} from '@capi/shared/transaction-split'
+import type { SplitPartDraft } from '@capi/shared/transaction-split'
 
 /** Most parts the API accepts. */
 const MAX_PARTS = 20

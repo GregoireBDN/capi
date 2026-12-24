@@ -1,6 +1,6 @@
 import type { CategoryDto, TransactionDto } from '#/api/types.gen'
-import type { EditDraft } from './edit-draft'
 import { SplitEditor } from './SplitEditor'
+import type { EditDraft } from '@capi/shared/transaction-draft'
 
 /**
  * « Répartir » in the editor's draft: changed as typed (#435), ‹ keeps it,
