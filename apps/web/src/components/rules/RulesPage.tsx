@@ -130,7 +130,6 @@ export function RulesPage() {
     <div className="@container space-y-6">
       <PageHeader
         title="Règles"
-        description="Chaque opération importée est classée par la règle la plus précise qui la reconnaît."
         actions={[
           {
             label: 'Nouvelle règle',

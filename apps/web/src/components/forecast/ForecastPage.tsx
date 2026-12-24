@@ -167,7 +167,7 @@ export function ForecastPage() {
 
   return (
     // One column on every screen (E), sections titled on the page.
-    <div className="@container mx-auto max-w-2xl space-y-6 pb-4">
+    <div className="@container space-y-6 pb-4">
       <PageHeader
         title="Prévision"
         // Under « Accueil » in the menus: its tile goes back there (owner,

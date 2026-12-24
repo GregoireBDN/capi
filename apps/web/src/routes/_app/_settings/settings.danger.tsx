@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { PageHeader } from '#/components/app-shell'
+import { Trash2Icon } from 'lucide-react'
+import { PageHeader, PageTile } from '#/components/app-shell'
 import { DeleteAccountSteps } from '#/components/profile'
 import { useAuth } from '#/lib/auth-context'
 import { wipeQueue } from '#/lib/offline/queue'
@@ -21,6 +22,7 @@ function DangerRoute() {
       <PageHeader
         title="Supprimer le compte"
         back={{ label: 'Compte', to: ROUTES.settingsAccount }}
+        leading={<PageTile icon={<Trash2Icon />} back />}
       />
       <DeleteAccountSteps
         email={(user ?? guardUser).email}

@@ -1,7 +1,7 @@
 // Public surface of components/month: what the rest of the app uses.
 // Import it through this file only; its other files are internal (#971).
 export { CLOSED_MONTHS_KEY } from './closed-months'
-export { coverageQuery, nearestMonthWithData } from './coverage'
+export { coverageQuery } from './coverage'
 
 export { MonthPickerPanel } from './MonthPicker'
 export { MonthTitleKeys, MonthTitleLabel } from './MonthTitle'

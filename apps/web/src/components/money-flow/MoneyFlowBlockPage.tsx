@@ -29,7 +29,7 @@ export function MoneyFlowBlockPage({
   const data = flow.data
   const found = data?.blocks.find((b) => b.key === block)
   return (
-    <div className="@container mx-auto max-w-2xl space-y-4 pb-4">
+    <div className="@container space-y-4 pb-4">
       <PageHeader
         title={look.name}
         back={{ label: 'Répartition', to: ROUTES.moneyFlow, search: { month } }}

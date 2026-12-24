@@ -22,10 +22,7 @@ import { requireUser } from '#/lib/auth-guard'
 import { fetchModules, requireModuleOf } from '#/lib/module-guard'
 import { ManualTransactionSheet } from '#/components/expenses'
 import { CorrectionRuleSheet } from '#/components/rules'
-import {
-  CorrectionRuleProvider,
-  TransactionEditorProvider,
-} from '#/components/transactions'
+import { CorrectionRuleProvider, TransactionEditorProvider } from '#/components/transactions'
 import { PaidForMeProvider } from '#/components/owed'
 import { ModulesProvider } from '#/lib/modules'
 import { ROUTES } from '#/lib/routes'

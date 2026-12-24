@@ -31,12 +31,12 @@ import { useModuleParts, useModuleQuery } from '#/lib/modules'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
 import type { TransactionChanges } from './changes'
-import { draftSplitError } from './edit-draft'
-import type { EditDraft } from './edit-draft'
 import { counterpartLabel } from '@capi/shared/transaction-labels'
 import { SplitDetour } from './SplitDetour'
 import { FollowDetour } from './FollowDetour'
 import { CounterpartScreen } from './CounterpartScreen'
+import type { EditDraft } from '@capi/shared/transaction-draft'
+import { draftSplitError } from '@capi/shared/transaction-split'
 
 /**
  * What only exists once a transaction is there (#398): the settings the

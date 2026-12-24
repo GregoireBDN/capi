@@ -28,7 +28,7 @@ import { StaleValuesReminder } from '#/components/review'
 import { CorrectionRuleSheet } from '#/components/rules'
 import { TransactionEditorProvider } from './editor-slot'
 import { CorrectionRuleProvider } from './rule-slot'
-import type { TransactionsSearch } from './search'
+import type { TransactionsSearch } from '@capi/shared/transaction-search'
 import { TransactionsPage } from './TransactionsPage'
 
 const api = vi.hoisted(() => ({

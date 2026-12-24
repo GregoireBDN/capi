@@ -1,9 +1,11 @@
+import { ChevronRight } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { Pressable, Switch, TextInput, View } from 'react-native'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { Disc } from './Disc'
+import { Press } from './Press'
 import { face, LARGEST_TEXT, T } from './T'
 
 interface SettingProps {
@@ -110,5 +112,51 @@ export function TextRow({
         }}
       />
     </SettingRow>
+  )
+}
+
+/**
+ * What is chosen elsewhere: its name, the value now, and a › when a tap
+ * opens the choice. Without `onPress` it only says the value.
+ */
+export function ValueRow({
+  label,
+  value,
+  onPress,
+  ...look
+}: SettingProps & {
+  /** A few words; cut with « … » before the name is. */
+  value?: string
+  onPress?: () => void
+}) {
+  const theme = useTheme()
+  const line = (
+    <SettingRow {...look}>
+      <T size={18} numberOfLines={1} style={{ flexShrink: 0, maxWidth: '60%' }}>
+        {label}
+      </T>
+      <T
+        size={18}
+        color={theme.muted}
+        numberOfLines={1}
+        style={{ flex: 1, textAlign: 'right' }}
+      >
+        {value ?? ''}
+      </T>
+      {onPress && <ChevronRight size={20} color={theme.muted} />}
+    </SettingRow>
+  )
+  if (!onPress) return <View accessible>{line}</View>
+  return (
+    <Press
+      sink={0.98}
+      accessibilityLabel={value ? `${label}, ${value}` : label}
+      onPress={() => {
+        haptic.open()
+        onPress()
+      }}
+    >
+      {line}
+    </Press>
   )
 }

@@ -1,0 +1,76 @@
+# Opérations: the list, its filters, « À revoir » and an operation's panel.
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Opérations.*'
+- extendedWaitUntil:
+    visible: '.* opérations'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: operations-1-liste
+- tapOn: 'Filtres'
+- extendedWaitUntil:
+    visible: 'Exceptionnelles'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: operations-2-filtres
+- tapOn: 'Catégorie, Toutes'
+- extendedWaitUntil:
+    visible: 'Toutes les catégories'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: operations-3-categories
+- tapOn: 'Courses'
+- extendedWaitUntil:
+    visible: 'Voir les opérations'
+    timeout: 10000
+- tapOn: 'Voir les opérations'
+- extendedWaitUntil:
+    visible: 'Somme.*'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: operations-4-filtree
+- tapOn: 'Supérette Démo.*'
+- extendedWaitUntil:
+    visible: 'Modifier la dépense'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: operations-5-operation
+- tapOn: 'Catégorie, Courses'
+- extendedWaitUntil:
+    visible: 'Dépense'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: operations-6-categorie
+- tapOn: 'Retour à l’opération'
+- scrollUntilVisible:
+    element: 'Répartir, Non'
+    direction: DOWN
+    centerElement: true
+- tapOn: 'Répartir, Non'
+- extendedWaitUntil:
+    visible: 'Répartir entre catégories'
+    timeout: 10000
+- tapOn: 'Répartir entre catégories'
+- extendedWaitUntil:
+    visible: 'Ajouter une part'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: operations-7-repartir
+- tapOn: 'Retirer la répartition'
+- tapOn: 'Retour à l’opération'
+- swipe:
+    start: 50%, 15%
+    end: 50%, 95%
+- extendedWaitUntil:
+    visible: 'Somme.*'
+    timeout: 10000
+- tapOn: 'Filtres.*'
+- tapOn: 'Effacer les filtres'
+- tapOn: 'Voir les opérations'
+- tapOn: '.* à revoir'
+- extendedWaitUntil:
+    visible: 'Toutes les dates.*'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: operations-8-a-revoir

@@ -2,8 +2,8 @@ import { Textarea } from '@capi/ui'
 import { CheckIcon, RotateCwIcon } from 'lucide-react'
 import type { MonthCloseDto } from '#/api/types.gen'
 import { ActionPill, SectionTitle } from '#/components/shared'
-import {  useMonthNote } from './month-note'
-import type {NoteStatus} from './month-note';
+import { useMonthNote } from './month-note'
+import type { NoteStatus } from './month-note'
 
 const TITLE_ID = 'month-note-title'
 

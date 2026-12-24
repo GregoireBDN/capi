@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { TransactionKind } from '#/api/types.gen'
-import { isRefundPart, remainingCents, splitError } from './edits'
+import type { TransactionKind } from './transaction-labels'
+import { isRefundPart, remainingCents, splitError } from './transaction-split'
 
 describe('split arithmetic', () => {
   it('tells what is left to allocate, in exact cents', () => {

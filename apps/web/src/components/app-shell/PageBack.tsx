@@ -23,22 +23,42 @@ const DefaultPageBackContext = createContext<PageBackLink | undefined>(
   undefined,
 )
 
+/** The picture of those pages (a settings screen's tile), with the way back. */
+const DefaultPageLeadingContext = createContext<ReactNode>(undefined)
+
 export function DefaultPageBack({
   back,
+  leading,
   children,
 }: {
   back: PageBackLink | undefined
+  /** The page's picture, for its `PageHeader` without one of its own. */
+  leading?: ReactNode
   children: ReactNode
 }) {
   return (
     <DefaultPageBackContext.Provider value={back}>
-      {children}
+      <DefaultPageLeadingContext.Provider value={leading}>
+        {children}
+      </DefaultPageLeadingContext.Provider>
     </DefaultPageBackContext.Provider>
   )
 }
 
-export function useDefaultPageBack(): PageBackLink | undefined {
-  return useContext(DefaultPageBackContext)
+/**
+ * A page's way back and picture: its own, else its layout's. The layout's
+ * picture goes with the layout's way back only.
+ */
+export function usePageLead(
+  ownBack: PageBackLink | undefined,
+  ownLeading: ReactNode,
+): { back: PageBackLink | undefined; leading: ReactNode } {
+  const defaultBack = useContext(DefaultPageBackContext)
+  const defaultLeading = useContext(DefaultPageLeadingContext)
+  return {
+    back: ownBack ?? defaultBack,
+    leading: ownLeading ?? (ownBack ? undefined : defaultLeading),
+  }
 }
 
 function linkProps(back: PageBackLink) {
@@ -74,7 +94,7 @@ export function PageBack({
         aria-label={`Retour à ${back.label}`}
         title={back.label}
         className={cn(
-          'focus-visible:ring-ring/50 shrink-0 rounded-2xl no-underline outline-none focus-visible:ring-[3px] active:scale-[0.97]',
+          'focus-visible:ring-ring/50 shrink-0 rounded-xl no-underline outline-none focus-visible:ring-[3px] active:scale-[0.97]',
           className,
         )}
       >

@@ -72,7 +72,7 @@ function leave() {
 }
 
 /** What a call answers: the client throws an `ApiError` on anything else. */
-async function dataOf<T>(call: Promise<{ data: T }>): Promise<T> {
+export async function dataOf<T>(call: Promise<{ data: T }>): Promise<T> {
   return (await call).data
 }
 
@@ -244,6 +244,9 @@ const MOVED = [
   'investments',
   'recurring',
   'data-key',
+  'transactions',
+  'coverage',
+  'contacts',
 ]
 
 /** Everything a transaction moves, and what waits, read again. */

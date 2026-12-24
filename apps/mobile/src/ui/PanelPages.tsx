@@ -25,6 +25,13 @@ export function PanelPages({
   const pager = useRef<ScrollViewInstance>(null)
   /** The page the pager rests on, or is on its way to. */
   const at = useRef(step)
+  // A panel can open on another page than its first.
+  const first = useRef(step)
+  useEffect(() => {
+    if (first.current > 0)
+      pager.current?.scrollTo({ x: first.current * width, animated: false })
+    // Only as it opens.
+  }, [])
   useEffect(() => {
     if (at.current === step) return
     at.current = step
@@ -35,6 +42,7 @@ export function PanelPages({
       ref={pager}
       horizontal
       pagingEnabled
+      contentOffset={{ x: first.current * width, y: 0 }}
       scrollEnabled={!locked}
       bounces={false}
       showsHorizontalScrollIndicator={false}

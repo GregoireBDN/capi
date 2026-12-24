@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import { cloneElement } from 'react'
 import type { ReactElement, ReactNode } from 'react'
-import { REVIEW_SEARCH } from '#/components/shared'
+import { REVIEW_SEARCH } from '@capi/shared/transaction-search'
 import { todoLine } from '@capi/shared/todos'
 import type { Todo, TodoLine } from '@capi/shared/todos'
 import { ROUTES } from '#/lib/routes'

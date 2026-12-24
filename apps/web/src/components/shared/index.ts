@@ -13,7 +13,6 @@ export { DashboardCardHeader, SeeLink } from './DashboardCardHeader'
 
 export { LegalLinks } from './LegalLinks'
 export { type DiscState, StateDisc } from './StateDisc'
-export { ALL_MONTHS, REVIEW_SEARCH } from './transaction-search'
 export { AddPill, SectionTitle } from './SectionTitle'
 export { FlowBar } from './FlowBar'
 export { GapBars } from './GapBars'

@@ -15,15 +15,15 @@ pnpm --filter @capi/mobile start   # then scan the QR code with the iPhone
 
 ## Folders
 
-| Folder         | What it holds                                                               |
-| -------------- | --------------------------------------------------------------------------- |
-| `src/app/`     | The routes (Expo Router): one file per screen, at the web app's address     |
-| `src/nav/`     | The tab bar, the page headers, the strip of the server, the pages to come   |
-| `src/<area>`   | The parts of a screen (`home` and its `editor`, `add`, `auth`)              |
-| `src/ui/`      | The shared components, all of them in the [gallery](#gallery)               |
-| `src/gallery/` | The gallery's examples, made-up figures only                                |
-| `src/lib/`     | The phone's own services: session, queries, words for a day, theme, haptics |
-| `src/api/`     | The generated client, never edited (`pnpm generate`)                        |
+| Folder         | What it holds                                                                |
+| -------------- | ---------------------------------------------------------------------------- |
+| `src/app/`     | The routes (Expo Router): one file per screen, at the web app's address      |
+| `src/nav/`     | The tab bar, the page headers, the strip of the server, the pages to come    |
+| `src/<area>`   | The parts of a screen (`home` and its `editor`, `add`, `auth`, `operations`) |
+| `src/ui/`      | The shared components, all of them in the [gallery](#gallery)                |
+| `src/gallery/` | The gallery's examples, made-up figures only                                 |
+| `src/lib/`     | The phone's own services: session, queries, words for a day, theme, haptics  |
+| `src/api/`     | The generated client, never edited (`pnpm generate`)                         |
 
 `#/` is `src/`. A folder never imports one that imports it back, and the size limits of the `capi-propre` skill apply (`pnpm arch:check`).
 
@@ -34,6 +34,7 @@ pnpm --filter @capi/mobile start   # then scan the QR code with the iPhone
 - **Addresses are the web app's** (`/owed/12`, `/month-review?month=…`), so a notification or a shared link opens the same page in both; `/dashboard` leads to the home screen. Only what the web does not have is the app's own (`/ajouter`, `/mois`, `/galerie`, the [ways in](#signing-in-1332)).
 - **`lib/pages.ts`** lists every page, the Menu's tiles and their order; `nav/page-icons.ts` their icons. A page not built yet needs nothing: `(menu)/[...page].tsx` shows `ToCome`. To build one, add its file (`(menu)/subscriptions.tsx`), which then answers instead.
 - **A page** is a `Screen` (`nav/Screen.tsx`: room for the bar, pull to read again) starting with `PageHeader`: its picture, its name, the eye. With `back`, the picture wears a « ‹ » and goes back.
+- **A long list** is a `ScreenList` (same file): the page's rows are a `FlatList`'s, so only those on screen are drawn, and `onEnd` reads the next page.
 - **Modules**: `useModules()` answers from `/api/modules`, read again each time the app or the Menu comes back. A module switched off loses its tiles, its dashboard cards and its accounts in « Soldes »; its address says « Module coupé ». It hides only, never a figure ([modules](modules.md)).
 - **Mode discret**: the eye turns on the mode of `@capi/shared/discreet`; every formatter then answers `HIDDEN_AMOUNT`, which `T` draws as a grey pill. The navigators draw their screens anew (`Redraw`), so none keeps an amount written before; a new navigator needs it too. A new formatter goes through `maskAmount`, and an amount is always shown by a `T`.
 - **Theme** (Menu › Réglages): drawn at once, then saved on the account like on the web. The theme and the discreet mode are also kept on the phone (`lib/device.ts`, `expo-secure-store`), to be right from the first screen.
@@ -63,7 +64,7 @@ Look for one here (or in the gallery) before writing one; a new one gets its exa
 | A list                 | `Card`, `Row`, `Disc`, `SectionTitle` (with `onOpen`: « Voir › »), `SortList` (put in order by hand) |
 | A share                | `Meter`, `MeterBackdrop`, `SplitBar`, `Legend`; `Hatch` for what is only expected                    |
 | A choice               | `ChoiceTiles` (few, short), `ChoiceRows` (longer names)                                              |
-| A form                 | `SwitchRow`, `TextRow`, `SettingRow` in a card; `TextField`, `CodeBoxes` on their own                |
+| A form                 | `SwitchRow`, `TextRow`, `SettingRow`, `ValueRow` in a card; `TextField`, `CodeBoxes` on their own    |
 | An action              | `Button` (`solid`, `quiet`, `danger`), `RoundKey`, `TextLink`                                        |
 | A chart under a finger | `TouchCurve`, `TouchBars`                                                                            |
 | Months                 | `MonthBar`, `MonthPicker`, `YearCalendar`                                                            |
@@ -73,7 +74,7 @@ Look for one here (or in the gallery) before writing one; a new one gets its exa
 
 - **A panel's route** takes its options from `panelOptions` (`ui/Sheet.tsx`), so its height never changes with its content. `useUnsaved` asks « Abandonner la saisie ? » when something was typed; call the `letGo` it returns before closing after a save.
 - **A page inside a panel** is a `PanelPages` page, never a second panel on top.
-- **Picking a month**: `askMonth({ …, onPick })` (`ui/ask-month.ts`) opens the `/mois` panel.
+- **Picking a month**: `askMonth({ …, onPick })` (`ui/ask-month.ts`) opens the `/mois` panel; with `onAll`, it also offers « Toutes les dates », which `MonthBar` shows for a `null` month.
 - **The pictures** of `ErrorScreen` (`assets/errors/`) are the web app's, turned into PNG; their licence is beside them.
 
 ## Dashboard (#1333)
@@ -84,6 +85,17 @@ The home screen draws the layout saved by « Personnaliser », the same one as t
 - **« Personnaliser »** (`/personnaliser`, the quiet key under the last block): one half panel, one draft, « Enregistrer » saves it whole. A block's settings are the panel's second page (`PanelPages`). A row is moved by holding its grip (`SortList`); VoiceOver moves it by swiping up or down on the grip.
 - **« À faire »** (`/todo`): Menu shows its row and its count only while something waits. Each line's words come from `@capi/shared/todos`.
 - **Not in the app yet**: a contact's photo on « Argent dû » (with the shared expenses' screens), and the pages the blocks lead to, which say « Bientôt dans l’app » until their ticket.
+
+## Opérations (#1335)
+
+`(onglets)/transactions.tsx`, parts in `src/operations/`. It reads what the web page reads (`/api/transactions`, its sum, the coverage) and computes nothing itself.
+
+- **The search** (month, text, filters, sort, « À revoir ») is `TransactionsSearch` of `@capi/shared/transaction-search`, kept in `operations/search.ts` for the session, so the filters panel and the list share it. The web's own addresses open it filtered (`/transactions?review=true`).
+- **Filters** are the `/filtres` half panel; a list to choose from is a second page of the same panel.
+- **An operation** is the `/operation?id=…` panel. It keeps one draft and saves it at once with `POST /api/transactions/:id/edit`, built by `fieldChanges` of `@capi/shared/transaction-edit` like the web editor. « Classer » opens it on its categories (`on=category`) and saves on the tap.
+- **Its options** (`OptionPages`, `SplitPage`, `SharePage`) change the same draft, `EditDraft` of `@capi/shared/transaction-draft`, saved by `editBody`: a transfer's other account, who shares it, its split (a part's category is the panel's third page). The toast's « Annuler » sends `undoBody`.
+- **A swipe to the left** on a row (`SwipeRow`, the owner's choice: one gesture, one way) validates it, opens its categories when it has none, or puts a validated row back « À revoir ». VoiceOver gets it as the row's action.
+- **Not built yet**: a repayment, the subscription, the envelope, the receipt, a rule from a correction, a fuel fill, several rows at once. The panel says so and opens the web page.
 
 ## Gallery
 

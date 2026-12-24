@@ -28,7 +28,9 @@ export function RenewSoon({ until }: { until: string }) {
   return (
     <span className="bg-warning/20 text-warning-foreground dark:text-warning rounded-control flex min-h-11 items-center gap-2 px-3 py-2 text-[16px] font-semibold [&_svg]:size-4 [&_svg]:shrink-0">
       <ClockIcon aria-hidden />
-      <span className="flex-1 text-left text-balance">À renouveler avant le {until}</span>
+      <span className="flex-1 text-left text-balance">
+        À renouveler avant le {until}
+      </span>
     </span>
   )
 }

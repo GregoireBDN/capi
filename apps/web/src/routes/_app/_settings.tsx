@@ -1,5 +1,6 @@
 import { Outlet, createFileRoute, useRouterState } from '@tanstack/react-router'
-import { DefaultPageBack } from '#/components/app-shell'
+import { DefaultPageBack, PageTile } from '#/components/app-shell'
+import { settingsIcon } from '#/components/settings'
 import { ROUTES } from '#/lib/routes'
 
 /**
@@ -18,9 +19,13 @@ function SettingsLayout() {
   const isList =
     pathname === ROUTES.settings || pathname === `${ROUTES.settings}/`
 
+  // Each screen's icon of the list, on a tile that goes back to it.
+  const Icon = settingsIcon(pathname)
+
   return (
     <DefaultPageBack
       back={isList ? undefined : { label: 'Réglages', to: ROUTES.settings }}
+      leading={Icon && <PageTile icon={<Icon />} back />}
     >
       <Outlet />
     </DefaultPageBack>

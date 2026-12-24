@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { monthState } from './month-state'
+import { monthState, nearestMonthWithData } from './month-state'
 
 const months = ['2026-08', '2026-09', '2026-10', '2026-11']
 
@@ -92,5 +92,22 @@ describe('monthState', () => {
         closedAt: '2026-10-02T22:30:00.000Z',
       }),
     ).toEqual({ tone: 'closed', text: 'le 3 oct.' })
+  })
+})
+
+describe('nearestMonthWithData', () => {
+  const withData = ['2026-03', '2026-08', '2026-09']
+
+  it('offers the latest month with data before the empty one', () => {
+    expect(nearestMonthWithData(withData, '2026-11')).toBe('2026-09')
+    expect(nearestMonthWithData(withData, '2026-06')).toBe('2026-03')
+  })
+
+  it('offers the earliest one after it when there is nothing before', () => {
+    expect(nearestMonthWithData(withData, '2025-12')).toBe('2026-03')
+  })
+
+  it('offers nothing without data', () => {
+    expect(nearestMonthWithData([], '2026-11')).toBeNull()
   })
 })

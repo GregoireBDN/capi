@@ -13,7 +13,6 @@ import type {
 } from '#/api/types.gen'
 import {
   afterTransactionEdited,
-  manualBody,
   manualExpenseErrorMessage,
   updateManualExpense,
 } from './manual-queries'
@@ -39,15 +38,16 @@ import {
   refetchReviewLists,
   transactionKeys,
 } from './queries'
-import { undoBody } from './edit-draft'
 import {
   saveTransactionEdit,
-  splitParts,
   splitTransaction,
   transactionEditErrorMessage,
 } from './edits'
 import { restoreTransactions } from './restore'
 import type { RuleOffer } from './rule-slot'
+import { undoBody } from '@capi/shared/transaction-draft'
+import { manualBody } from '@capi/shared/transaction-edit'
+import { splitParts } from '@capi/shared/transaction-split'
 
 /** How long a toast offering "Annuler" stays up (Sonner's default is 4 s). */
 export const UNDO_TOAST_MS = 8000

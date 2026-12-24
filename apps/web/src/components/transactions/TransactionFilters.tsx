@@ -22,9 +22,12 @@ import { FilterOptionsList, filterValue, LIST_FILTERS } from './filter-options'
 import type { ListFilter } from './filter-options'
 import { FiltersPanel } from './FiltersPanel'
 import type { PanelList, SetSearchParam } from './FiltersPanel'
-import { chipFilterCount, compactSearch } from './search'
-import { ALL_MONTHS } from '#/components/shared'
-import type { TransactionsSearch } from './search'
+import {
+  chipFilterCount,
+  compactSearch,
+  ALL_MONTHS,
+} from '@capi/shared/transaction-search'
+import type { TransactionsSearch } from '@capi/shared/transaction-search'
 import { useContainerNarrow } from './use-container-narrow'
 
 /** Delay between the last keystroke and the URL (and list) update. */

@@ -111,9 +111,7 @@ export function DashboardPage({ banner }: { banner?: ReactNode }) {
         leading={<DayCalendar day={today} />}
         description={
           <>
-            <span className="text-primary text-sm font-semibold">
-              {formatWeekday(today)}
-            </span>
+            {formatWeekday(today)}
             <span className="sr-only"> {formatToday(today)}</span>
           </>
         }
