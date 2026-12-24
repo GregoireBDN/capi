@@ -1,4 +1,5 @@
 import { ArrowDownLeftIcon, PlusIcon, XIcon } from 'lucide-react'
+import { wordsToSave } from '@capi/shared/people'
 import { useState } from 'react'
 import type { CSSProperties, KeyboardEvent } from 'react'
 
@@ -114,10 +115,4 @@ function AddWord({ words, onChange, pending, onPendingChange }: Props) {
       className="placeholder:text-muted-foreground field-focus h-11 w-full rounded-full px-4 text-base font-medium outline-none"
     />
   )
-}
-
-/** The words with one more, trimmed, once only. */
-export function wordsToSave(words: readonly string[], text: string) {
-  const word = text.trim()
-  return word && !words.includes(word) ? [...words, word] : [...words]
 }

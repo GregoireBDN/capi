@@ -1,9 +1,10 @@
 import { personLines } from '@capi/shared/owed'
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import { Check, ReceiptText, UsersRound } from 'lucide-react-native'
+import { Check, ReceiptText, Users, UsersRound } from 'lucide-react-native'
 import { View } from 'react-native'
 import { LinkRequestCard } from '#/owed/Linked'
+import { openPage } from '#/owed/open'
 import { PersonCard } from '#/owed/PersonCard'
 import { haptic } from '#/lib/haptics'
 import { moduleOff } from '#/lib/pages'
@@ -105,6 +106,14 @@ function People() {
           label="Quelqu’un a payé pour moi"
           icon={ReceiptText}
           onPress={addPaidForMe}
+        />
+      )}
+      {query.data && (
+        <Button
+          kind="quiet"
+          label="Contacts"
+          icon={Users}
+          onPress={() => openPage('/owed/contacts')}
         />
       )}
     </Screen>
