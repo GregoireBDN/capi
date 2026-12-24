@@ -11,6 +11,7 @@ import {
 } from '#/components/sheets'
 import { formatCents } from '@capi/shared/money'
 import { formatDayMonth } from '@capi/shared/recurring'
+import { sameCharges } from '@capi/shared/recurring-page'
 import {
   afterPrepaidChanged,
   attachCharges,
@@ -71,13 +72,7 @@ function UnfollowedContent({
 }) {
   const queryClient = useQueryClient()
   const lookAlike = expense.looksLike
-  // The charges of its series at its price: the cut label comes back alike.
-  const sameCharges = expense.occurrences
-    .filter((o) => o.amountCents === expense.amountCents)
-    .map((o) => o.transactionId)
-  const charges = sameCharges.includes(expense.transactionId)
-    ? sameCharges
-    : [expense.transactionId, ...sameCharges]
+  const charges = sameCharges(expense)
 
   const undoToast = (text: string, undo: () => Promise<unknown>) => {
     let undone = false

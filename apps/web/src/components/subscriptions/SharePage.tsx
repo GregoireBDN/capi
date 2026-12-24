@@ -12,8 +12,8 @@ import {
   FormSheetFooter,
   SheetScroll,
 } from '#/components/sheets'
-import { shareWrong } from './new-subscription'
-import type { NewSubscription } from './new-subscription'
+import { shareWrong } from '@capi/shared/new-subscription'
+import type { NewSubscription } from './use-new-subscription'
 
 /** « Partager » : a contact, then half or a fixed amount of each charge. */
 export function SharePage({

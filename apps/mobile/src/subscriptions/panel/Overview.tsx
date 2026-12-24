@@ -1,4 +1,5 @@
 import {
+  ArrowRightLeft,
   Ban,
   CalendarCheck,
   Clock,
@@ -187,6 +188,7 @@ export function Keys({
   item,
   busy,
   dismissing,
+  onPlan,
   onEnd,
   onStatus,
 }: {
@@ -194,6 +196,8 @@ export function Keys({
   busy: boolean
   /** « Ignorer » or « Rétablir » is being saved. */
   dismissing: boolean
+  /** « Offre » (#914): a debit's new price and rhythm; null while typing. */
+  onPlan: (() => void) | null
   onEnd: () => void
   onStatus: (status: 'dismissed' | 'suggested') => void
 }) {
@@ -204,6 +208,17 @@ export function Keys({
     item.endedOn === null
   return (
     <View accessibilityLabel="Actions" style={{ flexDirection: 'row', gap: 4 }}>
+      {item.direction === 'debit' && (
+        <ActionKey
+          icon={ArrowRightLeft}
+          text="Offre"
+          disabled={busy || onPlan === null}
+          onPress={() => {
+            haptic.open()
+            onPlan?.()
+          }}
+        />
+      )}
       {endable && (
         <ActionKey
           icon={Ban}

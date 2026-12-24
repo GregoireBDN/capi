@@ -243,3 +243,21 @@ export function savedMessage(
   if (status === 'suggested') return `${saved.name} remis dans les suggestions`
   return `${saved.name} enregistré`
 }
+
+/**
+ * The charges an unfollowed expense brings to a followed item (#938): its
+ * own, and those of its series at its price, since the label the bank cut
+ * comes back alike.
+ */
+export function sameCharges(expense: {
+  transactionId: string
+  amountCents: number
+  occurrences: readonly { transactionId: string; amountCents: number }[]
+}): string[] {
+  const same = expense.occurrences
+    .filter((charge) => charge.amountCents === expense.amountCents)
+    .map((charge) => charge.transactionId)
+  return same.includes(expense.transactionId)
+    ? same
+    : [expense.transactionId, ...same]
+}

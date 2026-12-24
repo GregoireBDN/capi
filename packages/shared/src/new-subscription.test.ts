@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import type { TransactionDto } from '#/api/types.gen'
 import {
   isIncomplete,
   newSubscription,
   nextChargeOn,
   ownPartCents,
+  planBody,
   planFigures,
   shareWrong,
   withPayment,
 } from './new-subscription'
-import { recurringItem } from './test-fixtures'
+import { recurringItem } from './recurring.fixture'
 
 const TODAY = '2026-11-06'
 
@@ -21,7 +21,7 @@ const payment = {
   amountCents: -18_000,
   bookingDate: '2026-10-31',
   prepaidSuggestion: null,
-} as unknown as TransactionDto
+}
 
 describe('newSubscription', () => {
   it('starts empty, or from the plan being changed', () => {
@@ -64,7 +64,7 @@ describe('withPayment', () => {
     const suggested = {
       ...payment,
       prepaidSuggestion: { termMonths: 24, earlierOn: null },
-    } as TransactionDto
+    }
     expect(withPayment(empty, payment).termMonths).toBe(12)
     expect(withPayment(empty, suggested).termMonths).toBe(24)
   })
@@ -180,5 +180,26 @@ describe('ownPartCents', () => {
     expect(ownPartCents(1_199, { bps: 5_000 })).toBe(599)
     expect(ownPartCents(1_299, { amountCents: 500 })).toBe(799)
     expect(ownPartCents(300, { amountCents: 500 })).toBe(0)
+  })
+})
+
+describe('planBody', () => {
+  it('sends cents, the cadence and the first day', () => {
+    const draft = {
+      ...newSubscription(null, TODAY),
+      amount: '12,99',
+      rhythm: 'weekly' as const,
+    }
+    expect(planBody(draft)).toEqual({
+      amountCents: 1_299,
+      cadence: 'weekly',
+      startsOn: TODAY,
+      creditCents: null,
+    })
+  })
+
+  it('keeps a credit left only when there is one', () => {
+    const draft = { ...newSubscription(null, TODAY), amount: '10', credit: '4' }
+    expect(planBody(draft).creditCents).toBe(400)
   })
 })
