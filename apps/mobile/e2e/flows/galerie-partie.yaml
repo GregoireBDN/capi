@@ -5,12 +5,12 @@ tags:
   - part
 ---
 - openLink: capi://galerie/${ADDRESS}
-# iOS may first ask whether to open the link in Capi.
+# iOS may first ask whether to open the link in Capi, in its own language.
 - runFlow:
     when:
-      visible: 'Ouvrir'
+      visible: 'Open|Ouvrir'
     commands:
-      - tapOn: 'Ouvrir'
+      - tapOn: 'Open|Ouvrir'
 - extendedWaitUntil:
     visible: ${SEEN}
     timeout: 20000

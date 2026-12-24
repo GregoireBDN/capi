@@ -34,11 +34,11 @@ xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged \
   --batteryLevel 100 --wifiBars 3 --cellularBars 4
 
 # A new simulator works for itself first (indexes, caches), and nothing else
-# gets through: wait for the machine to be calm again.
+# gets through: wait for the machine to calm down.
 for minute in $(seq 10); do
   busy=$(sysctl -n vm.loadavg | awk '{ print int($2) }')
   echo "Load $busy after $minute min"
-  [ "$busy" -lt 10 ] && break
+  [ "$busy" -lt 60 ] && break
   sleep 60
 done
 
@@ -64,7 +64,7 @@ for mode in light dark; do
   xcrun simctl ui "$phone" appearance "$mode"
   mkdir -p "$shots/$mode"
   echo "Playing the flows, $mode"
-  limit 720 maestro --device "$phone" test -e APP_ID="$app_id" \
+  limit 900 maestro --device "$phone" test -e APP_ID="$app_id" \
     --test-output-dir "$work/maestro-$mode" flows || failed=1
   find "$work/maestro-$mode" -path '*takeScreenshot*' -name '*.png' \
     -exec cp {} "$shots/$mode/" \;
