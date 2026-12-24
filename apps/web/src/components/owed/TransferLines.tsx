@@ -9,7 +9,8 @@ import {
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { shortCents } from './DebtArrows'
-import { beforeTitle, monthWord, shortDay } from './format'
+import { beforeTitle, monthWord } from '@capi/shared/calendar'
+import { shortDay } from './format'
 import { refundParts } from '@capi/shared/transfer-recap'
 import type { RecapLine, TransferRecap } from '@capi/shared/transfer-recap'
 

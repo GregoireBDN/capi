@@ -32,19 +32,3 @@ export function shortDay(date: string): string {
     timeZone: 'UTC',
   }).format(new Date(Date.UTC(year, month - 1, day)))
 }
-
-/** « décembre » for `2026-12`. */
-export function monthWord(month: string): string {
-  const [year, number] = month.split('-').map(Number)
-  return new Intl.DateTimeFormat('fr-FR', {
-    month: 'long',
-    timeZone: 'UTC',
-  }).format(new Date(Date.UTC(year, number - 1, 1)))
-}
-
-/** « Avant décembre » for a month's first day, else « Avant le 8 déc. ». */
-export function beforeTitle(from: string): string {
-  return from.endsWith('-01')
-    ? `Avant ${monthWord(from.slice(0, 7))}`
-    : `Avant le ${shortDay(from)}`
-}
