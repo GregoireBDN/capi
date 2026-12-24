@@ -33,7 +33,7 @@ export type PlanCadence = 'monthly' | 'weekly'
 export type Rhythm = PlanCadence | 'prepaid'
 
 /** What « Nouvel abonnement » holds before it is saved. */
-export interface NewSubscription<P extends PlanPayment = PlanPayment> {
+export interface NewSubscription<TPayment extends PlanPayment = PlanPayment> {
   name: string
   amount: string
   rhythm: Rhythm
@@ -47,15 +47,15 @@ export interface NewSubscription<P extends PlanPayment = PlanPayment> {
   shareHow: 'half' | 'amount'
   shareAmount: string
   /** The upfront payment of a prepaid one (#314). */
-  payment: P | null
+  payment: TPayment | null
   termMonths: number
 }
 
 /** An empty draft, or the plan of `item` being changed (« Offre », #914). */
-export function newSubscription<P extends PlanPayment = PlanPayment>(
+export function newSubscription<TPayment extends PlanPayment = PlanPayment>(
   item: PlanItem | null,
   today: string,
-): NewSubscription<P> {
+): NewSubscription<TPayment> {
   const next = item?.nextExpectedDate
   return {
     name: item?.name ?? '',
@@ -74,10 +74,10 @@ export function newSubscription<P extends PlanPayment = PlanPayment>(
 }
 
 /** The payment chosen, with the name and the term it suggests. */
-export function withPayment<P extends PlanPayment>(
-  draft: NewSubscription<P>,
-  payment: P,
-): Partial<NewSubscription<P>> {
+export function withPayment<TPayment extends PlanPayment>(
+  draft: NewSubscription<TPayment>,
+  payment: TPayment,
+): Partial<NewSubscription<TPayment>> {
   const before = draft.payment && displayLabel(draft.payment)
   const typed = draft.name.trim() !== '' && draft.name !== before
   return {

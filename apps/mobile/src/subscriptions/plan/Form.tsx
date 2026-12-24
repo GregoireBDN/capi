@@ -92,7 +92,7 @@ export function PlanForm({
         <ValueRow
           icon={CalendarDays}
           color={theme.chart2}
-          label={changing ? 'À partir du' : 'Premier prélèvement'}
+          label={changing ? 'À partir du' : 'Débute le'}
           value={formatDayMonth(draft.startsOn, today)}
           onPress={() => onOpen('day')}
         />

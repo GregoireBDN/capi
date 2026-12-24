@@ -1,11 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type { RecurringItemDto } from '#/api/types.gen'
-import { parseEurosToCents } from '@capi/shared/amounts'
 import { afterOwedChanged, setRecurringShare } from '#/components/owed'
 import { formatDayMonth } from '@capi/shared/recurring'
 import { planBody, shareOf } from '@capi/shared/new-subscription'
-import type { PlanCadence } from '@capi/shared/new-subscription'
 import type { NewSubscription } from './use-new-subscription'
 import {
   addErrorMessage,
