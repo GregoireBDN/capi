@@ -440,4 +440,21 @@ wait_healthy || rollback "health check"
 for backup in "${compose_backups[@]}"; do
   rm -f "$backup"
 done
+# Staging pulls an image per commit of main: left alone they fill the server's
+# disk (it was full on 2026-12-23). Keeps this version and the previous one;
+# `docker rmi` without -f refuses an image a container still uses, and a
+# failure here never fails the deploy.
+remove_old_staging_images() {
+  local old
+  old=$(docker image ls --format '{{.Repository}}:{{.Tag}}' 2>/dev/null |
+    grep -E '/capi-(api|web|mcp):sha-[0-9a-f]{7,40}$' |
+    grep -v -e ":$version\$" ${previous:+-e ":$previous\$"} || true)
+  [[ -n $old ]] || return 0
+  log "removing $(wc -l <<<"$old") old staging image(s)"
+  xargs -r docker rmi <<<"$old" >/dev/null 2>&1 || true
+}
+if [[ $mode == staging ]]; then
+  remove_old_staging_images
+fi
+
 log "deployed $version${PROJECT:+ to $PROJECT} (previous: ${previous:-none})"
