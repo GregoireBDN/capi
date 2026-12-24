@@ -6,7 +6,8 @@ import { RoundKey } from '#/ui/RoundKey'
 import { T } from '#/ui/T'
 
 /** The room around a page of the operation's panel. */
-export const ROOM = { padding: 18, paddingTop: 30, paddingBottom: 170, gap: 16 }
+/** Its foot clears « Enregistrer » and « Supprimer » under it. */
+export const ROOM = { padding: 18, paddingTop: 30, paddingBottom: 250, gap: 16 }
 
 /** A page of the same panel, opened from a line: ‹ goes back to the editor. */
 export function DetailPage({

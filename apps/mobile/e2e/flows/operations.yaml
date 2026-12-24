@@ -38,10 +38,26 @@ appId: ${APP_ID}
 - takeScreenshot: operations-5-operation
 - tapOn: 'Catégorie, Courses'
 - extendedWaitUntil:
-    visible: 'Sans catégorie'
+    visible: 'Dépense'
     timeout: 10000
 - waitForAnimationToEnd
 - takeScreenshot: operations-6-categorie
+- tapOn: 'Retour à l’opération'
+- scrollUntilVisible:
+    element: 'Répartir, Non'
+    direction: DOWN
+    centerElement: true
+- tapOn: 'Répartir, Non'
+- extendedWaitUntil:
+    visible: 'Répartir entre catégories'
+    timeout: 10000
+- tapOn: 'Répartir entre catégories'
+- extendedWaitUntil:
+    visible: 'Ajouter une part'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: operations-7-repartir
+- tapOn: 'Retirer la répartition'
 - tapOn: 'Retour à l’opération'
 - swipe:
     start: 50%, 15%
@@ -57,4 +73,4 @@ appId: ${APP_ID}
     visible: 'Toutes les dates.*'
     timeout: 15000
 - waitForAnimationToEnd
-- takeScreenshot: operations-7-a-revoir
+- takeScreenshot: operations-8-a-revoir

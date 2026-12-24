@@ -84,7 +84,9 @@ Look for one here (or in the gallery) before writing one; a new one gets its exa
 - **The search** (month, text, filters, sort, « À revoir ») is `TransactionsSearch` of `@capi/shared/transaction-search`, kept in `operations/search.ts` for the session, so the filters panel and the list share it. The web's own addresses open it filtered (`/transactions?review=true`).
 - **Filters** are the `/filtres` half panel; a list to choose from is a second page of the same panel.
 - **An operation** is the `/operation?id=…` panel. It keeps one draft and saves it at once with `POST /api/transactions/:id/edit`, built by `fieldChanges` of `@capi/shared/transaction-edit` like the web editor. « Classer » opens it on its categories (`on=category`) and saves on the tap.
-- **Not built yet**: splitting, sharing, a repayment, the other account of a transfer, the subscription, the envelope, the receipt, a rule from a correction. The panel says so and opens the web page.
+- **Its options** (`OptionPages`, `SplitPage`, `SharePage`) change the same draft, `EditDraft` of `@capi/shared/transaction-draft`, saved by `editBody`: a transfer's other account, who shares it, its split (a part's category is the panel's third page). The toast's « Annuler » sends `undoBody`.
+- **A swipe to the left** on a row (`SwipeRow`, the owner's choice: one gesture, one way) validates it, opens its categories when it has none, or puts a validated row back « À revoir ». VoiceOver gets it as the row's action.
+- **Not built yet**: a repayment, the subscription, the envelope, the receipt, a rule from a correction, a fuel fill, several rows at once. The panel says so and opens the web page.
 
 ## Gallery
 
