@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 2347, "lines": 327453 },
+  "sources": { "files": 2383, "lines": 333039 },
   "api": {
     "domains": 46,
     "mutualPairs": [],
@@ -309,7 +309,7 @@
       "apps/api/src/owed/linked/linked.service.ts": 600,
       "apps/api/src/envelopes/envelopes.service.ts": 538,
       "apps/web/src/components/crypto/AddCryptoSheet.tsx": 587,
-      "apps/web/src/components/crypto/WalletAccount.tsx": 527,
+      "apps/web/src/components/crypto/WalletAccount.tsx": 484,
       "apps/api/src/transactions/transactions.service.ts": 540,
       "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 592,
       "apps/api/src/auth/auth.service.ts": 568,
@@ -324,7 +324,7 @@
       "apps/api/src/budgets/dto/budget.dto.ts": 457,
       "apps/api/src/recurring/dto/recurring.dto.ts": 449,
       "apps/api/src/categories/categorization-rules.service.ts": 546,
-      "apps/web/src/components/crypto/CryptoSourceCard.tsx": 516,
+      "apps/web/src/components/crypto/CryptoSourceCard.tsx": 506,
       "apps/mcp/src/tools/investment-writes.ts": 566,
       "apps/api/src/envelopes/dto/envelope.dto.ts": 527,
       "apps/api/src/crypto/dto/crypto.dto.ts": 557,
@@ -352,9 +352,9 @@
       "apps/api/src/imports/history/history-import.ts": 544,
       "apps/api/src/investments/dto/snapshot.dto.ts": 517,
       "apps/api/src/crypto/cost-basis.service.ts": 592,
-      "apps/web/src/components/crypto/HoldingEditor.tsx": 502,
+      "apps/web/src/components/crypto/HoldingEditor.tsx": 494,
       "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts": 556,
-      "apps/web/src/components/crypto/HoldingsPanel.tsx": 552,
+      "apps/web/src/components/crypto/HoldingsPanel.tsx": 480,
       "apps/web/src/components/positions/LinesCard.tsx": 411,
       "apps/api/src/auth/second-factor/second-factor.service.ts": 545,
       "apps/api/src/payslips/dto/payslip.dto.ts": 546,
@@ -378,7 +378,6 @@
       "apps/web/src/components/import/ProfileMappingForm.tsx": 465,
       "apps/mcp/src/http/server.ts": 463,
       "apps/api/src/imports/profiles/parse-with-profile.ts": 416,
-      "apps/web/src/components/crypto/PendingCard.tsx": 444,
       "packages/ui/src/components/field.tsx": 454,
       "apps/api/src/config/env.ts": 436,
       "apps/api/src/notifications/notifications.dto.ts": 447,
@@ -563,7 +562,7 @@
         "apps/web/src/components/crypto/AddCryptoSheet.tsx AddCryptoSheet": [
           504
         ],
-        "apps/web/src/components/crypto/HoldingEditor.tsx HoldingEditor": [405],
+        "apps/web/src/components/crypto/HoldingEditor.tsx HoldingEditor": [392],
         "apps/web/src/components/crypto/WalletAccount.tsx useWalletKeysDetail": [
           172
         ],
@@ -909,7 +908,7 @@
       }
     },
     "complex": {
-      "count": 107,
+      "count": 106,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1043,11 +1042,8 @@
         "apps/web/src/components/crypto/CryptoSourceFields.tsx CryptoSourceFields": [
           17
         ],
-        "apps/web/src/components/crypto/HoldingEditor.tsx HoldingEditor": [32],
+        "apps/web/src/components/crypto/HoldingEditor.tsx HoldingEditor": [29],
         "apps/web/src/components/crypto/HoldingsPanel.tsx HoldingsPanel": [29],
-        "apps/web/src/components/crypto/WalletAccount.tsx WalletStatusLines": [
-          21
-        ],
         "apps/web/src/components/crypto/WalletAccount.tsx useWalletKeysDetail": [
           17
         ],
@@ -1888,6 +1884,6 @@
     }
   },
   "updatedOn": "2026-12-24",
-  "updatedAt": "2f9bcc1",
+  "updatedAt": "fa334fa",
   "mobile": { "mutualPairs": [], "fileCycles": [] }
 }

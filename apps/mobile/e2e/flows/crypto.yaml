@@ -1,4 +1,5 @@
-# Crypto: the value's card, an asset unfolded, « Où sont mes cryptos ».
+# Crypto: the value's card, an asset unfolded, « Où sont mes cryptos », then
+# an account's page.
 appId: ${APP_ID}
 ---
 - runFlow: sign-in.yaml
@@ -20,3 +21,20 @@ appId: ${APP_ID}
     direction: DOWN
 - waitForAnimationToEnd
 - takeScreenshot: crypto-3-comptes
+- tapOn: 'Binance'
+- extendedWaitUntil:
+    visible: 'Avoirs'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: crypto-4-compte
+- scrollUntilVisible:
+    element: 'Évolution'
+    direction: DOWN
+- waitForAnimationToEnd
+- takeScreenshot: crypto-5-evolution
+- scrollUntilVisible:
+    element: 'Mouvements'
+    direction: DOWN
+- tapOn: 'Mouvements'
+- waitForAnimationToEnd
+- takeScreenshot: crypto-6-mouvements

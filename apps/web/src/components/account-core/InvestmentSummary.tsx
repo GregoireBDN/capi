@@ -4,64 +4,9 @@ import { useId } from 'react'
 import type { ReactNode } from 'react'
 import type { AccountDto, AccountPerformanceDto } from '#/api/types.gen'
 import { formatCents, formatWholeEuros } from '@capi/shared/money'
-import { formatShortDay } from '@capi/shared/period'
-import { investedSourceText, takesInvestedBase } from './invested'
+import { changePeriodText } from '@capi/shared/crypto-account'
+import { investedSourceText, takesInvestedBase } from '@capi/shared/invested'
 import { InvestedBar, signedCents, Tile, tone } from './investment-tiles'
-
-/**
- * « en un mois » between two month ends, « depuis hier » the day after,
- * « depuis le 30 sept. » otherwise: as short as it can say it (#413).
- */
-export function changePeriodText(
-  fromDate: string,
-  toDate: string | null,
-  year: string,
-): string {
-  if (toDate) {
-    const days = daysBetween(fromDate, toDate)
-    if (days === 1) return 'depuis hier'
-    if (
-      isMonthEnd(fromDate) &&
-      isMonthEnd(toDate) &&
-      monthsBetween(fromDate, toDate) === 1
-    ) {
-      return 'en un mois'
-    }
-  }
-  return `depuis le ${formatShortDay(fromDate, year)}`
-}
-
-const dayNumber = (date: string) =>
-  Date.UTC(
-    Number(date.slice(0, 4)),
-    Number(date.slice(5, 7)) - 1,
-    Number(date.slice(8, 10)),
-  ) / 86_400_000
-
-function daysBetween(from: string, to: string): number {
-  return dayNumber(to) - dayNumber(from)
-}
-
-function isMonthEnd(date: string): boolean {
-  return dayNumber(date) + 1 === dayNumber(nextDayMonthStart(date))
-}
-
-/** The first day of the month after `date`'s. */
-function nextDayMonthStart(date: string): string {
-  const year = Number(date.slice(0, 4))
-  const month = Number(date.slice(5, 7))
-  return month === 12
-    ? `${year + 1}-01-01`
-    : `${year}-${String(month + 1).padStart(2, '0')}-01`
-}
-
-function monthsBetween(from: string, to: string): number {
-  return (
-    (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 +
-    Number(to.slice(5, 7)) -
-    Number(from.slice(5, 7))
-  )
-}
 
 /**
  * The summary of every investment account (#360): the value once, its date

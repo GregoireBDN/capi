@@ -3,11 +3,12 @@ import type {
   CryptoAccountSource,
   CryptoChain,
   CryptoExchangeProvider,
-  CryptoHoldingOrigin,
   WalletKeyAddressTypeChoice,
   WalletKeyFormat,
 } from '#/api/types.gen'
 import { ApiRequestError } from '#/lib/queries'
+
+export { CRYPTO_CHAIN_LABELS } from '@capi/shared/crypto-wallet-sync'
 
 /** Where a crypto account's holdings come from, as shown to the owner. */
 export const CRYPTO_SOURCE_LABELS: Record<CryptoAccountSource, string> = {
@@ -31,16 +32,6 @@ export function exchangeProviderOf(name: string): CryptoExchangeProvider {
   return key === 'binance' || key === 'coinbase' ? key : 'other'
 }
 
-export const CRYPTO_CHAIN_LABELS: Record<CryptoChain, string> = {
-  bitcoin: 'Bitcoin',
-  ethereum: 'Ethereum',
-  arbitrum: 'Arbitrum',
-  base: 'Base',
-  optimism: 'Optimism',
-  polygon: 'Polygon',
-  bsc: 'BNB Chain',
-}
-
 /** Chains an EVM address can be read on, in the order of the form. */
 export const EVM_CHAINS: readonly CryptoChain[] = [
   'ethereum',
@@ -50,20 +41,6 @@ export const EVM_CHAINS: readonly CryptoChain[] = [
   'polygon',
   'bsc',
 ]
-
-/** A token added by its contract (#269): no price provider id, no price. */
-export function isContractAsset(assetId: string): boolean {
-  return assetId.startsWith('erc20.')
-}
-
-/** Badge of a holding line computed from an import or a sync. */
-export const DERIVED_ORIGIN_LABELS: Record<
-  Exclude<CryptoHoldingOrigin, 'manual'>,
-  string
-> = {
-  import: 'Importé',
-  sync: 'Synchronisé',
-}
 
 /** Bitcoin address types, as shown to the owner. */
 export const BITCOIN_ADDRESS_TYPE_LABELS: Record<BitcoinAddressType, string> = {

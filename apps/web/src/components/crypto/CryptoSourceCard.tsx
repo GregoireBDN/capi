@@ -45,7 +45,7 @@ import {
   XpubAddressTypeRadios,
 } from './WalletKeyFields'
 import type { WalletKeyValues } from './WalletKeyFields'
-import { syncFailedToast } from './wallet-sync-status'
+import { syncFailed, syncFailedToast } from '@capi/shared/crypto-wallet-sync'
 import {
   EditorHeader,
   editorSide,
@@ -76,16 +76,6 @@ function syncedAtText(
   return syncedAt === null
     ? `${what} : jamais`
     : `${what} : ${syncedAtFormat.format(new Date(syncedAt))}`
-}
-
-/** Whether the latest sync attempt failed (the holdings shown are older). */
-export function syncFailed(result: AccountHoldingsDto): boolean {
-  const sync = result.sync
-  if (!sync?.failedAt) return false
-  return (
-    sync.syncedAt === null ||
-    new Date(sync.failedAt).getTime() >= new Date(sync.syncedAt).getTime()
-  )
 }
 
 function syncErrorMessage(error: unknown): string {

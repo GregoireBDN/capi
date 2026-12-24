@@ -13,8 +13,8 @@ export {
   type DetailPanel,
 } from './AccountDetails'
 export { accountErrorMessage, snapshotErrorMessage } from './errors'
-export { historyPoints } from './history'
-export { investedBaseOf, investedSourceText } from './invested'
+export { historyPoints } from '@capi/shared/crypto-account'
+export { investedBaseOf, investedSourceText } from '@capi/shared/invested'
 
 export { InvestmentSummary } from './InvestmentSummary'
 export { useMovementsDetail } from './Movements'

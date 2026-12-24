@@ -36,7 +36,7 @@ const LOGO = 44
 const SMALL_LOGO = 38
 
 /** A gain in green, a loss in the chart's own tone, zero plain. */
-const gainColor = (cents: number, theme: Theme) =>
+export const gainColor = (cents: number, theme: Theme) =>
   cents > 0 ? theme.good : cents < 0 ? theme.bad : theme.muted
 
 /**
@@ -337,7 +337,7 @@ function PlaceLine({
 }
 
 /** One figure a line: its name, the figure, a few words under it. */
-function Fact({
+export function Fact({
   label,
   value,
   color,
@@ -381,7 +381,13 @@ function Fact({
 }
 
 /** A few muted words: what a figure leaves out, how old a price is. */
-function Words({ children, color }: { children: string; color?: string }) {
+export function Words({
+  children,
+  color,
+}: {
+  children: string
+  color?: string
+}) {
   const theme = useTheme()
   return (
     <T size={15} color={color ?? theme.muted} tabular>
