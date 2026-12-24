@@ -8,7 +8,8 @@ import { T } from './T'
 /**
  * A section's name on the page. With `onOpen` the whole line leads to the
  * section's page and ends with « Voir › »; `note` is a few muted words
- * under the name (« 3 comptes »); `end` is the section's sum, at its end.
+ * under the name (« 3 comptes »); `end` is the section's sum or a small
+ * key, at its end.
  */
 export function SectionTitle({
   children,
@@ -18,7 +19,7 @@ export function SectionTitle({
 }: {
   children: string
   note?: string
-  /** An `Amount`, or a figure already written. */
+  /** An `Amount`, a figure already written, or a small key. */
   end?: ReactNode
   onOpen?: () => void
 }) {

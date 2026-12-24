@@ -115,6 +115,7 @@ A rule both the web app and the phone app need has one source, a file of `packag
 | `modules`                                            | The modules, and those the welcome screen offers                                                                                                           |
 | `dashboard`, `todos`, `shared-budgets`               | The dashboard's elements and what each shows of a list, « À faire » line by line                                                                           |
 | `owed`, `owed-ledger`, `owed-item`, `transfer-recap` | « Dépenses partagées »: a person's line, « Les comptes » flow by flow, an item's words and the transfers that can repay it, the transfer a refund asks for |
+| `budget`, `budget-plan`                              | What a budget line says, the fixed ones, the big figure; a plan's draft, the proposals                                                                     |
 
 - **Move, never copy**: a phone screen that needs a rule of `apps/web/src` moves its file there with its test, updates the web's imports in the same PR, and leaves no re-export behind. A hook, a component or a rule only one app needs stays in its app.
 - **Plain functions only**: no React, no DOM (`lib` has none, so the type check refuses it), no request, no storage, today given as an argument or read by `currentDay()`.

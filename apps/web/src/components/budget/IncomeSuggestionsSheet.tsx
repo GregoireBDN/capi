@@ -7,9 +7,8 @@ import {
   useIsMobile,
 } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
-import type { IncomeSuggestionDto } from '#/api/types.gen'
 import { formatMonth } from '@capi/shared/calendar'
-import { formatCents } from '@capi/shared/money'
+import { incomeSourceText } from '@capi/shared/budget-plan'
 import { plural } from '@capi/shared/plural'
 import { budgetErrorMessage } from './errors'
 import { SuggestionRow, useSuggestionDrafts } from './suggestion-drafts'
@@ -26,14 +25,6 @@ interface IncomeSuggestionsSheetProps {
   onOpenChange: (open: boolean) => void
   /** Month the accepted lines apply from. */
   month: string
-}
-
-/** Where the suggested amount comes from, in words. */
-function sourceText(item: IncomeSuggestionDto): string {
-  if (item.currentPlannedCents !== null) {
-    return `Déjà prévu : ${formatCents(item.currentPlannedCents)} (reporté)`
-  }
-  return `D’après ${item.sources.join(', ')}`
 }
 
 /**
@@ -129,7 +120,7 @@ export function IncomeSuggestionsSheet({
                   amountLabel="Prévu"
                 >
                   <p className="text-muted-foreground pl-8 text-xs">
-                    {sourceText(item)}
+                    {incomeSourceText(item)}
                   </p>
                 </SuggestionRow>
               ))}

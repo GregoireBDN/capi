@@ -10,12 +10,11 @@ import {
   budgetsControllerUpsert,
 } from '#/api'
 import { envelopeKeys } from './budget-lines'
+import { SUGGEST_MONTHS } from '@capi/shared/budget-plan'
 import { unwrap } from '#/lib/queries'
 
 /** Months of each budget's history, shown in its sheet. */
 const HISTORY_MONTHS = 6
-/** Full months averaged by "Proposer des budgets". */
-export const SUGGEST_MONTHS = 3
 
 const budgetKeys = {
   all: ['budgets'] as const,

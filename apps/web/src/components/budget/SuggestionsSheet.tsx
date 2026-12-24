@@ -12,7 +12,8 @@ import { plural } from '@capi/shared/plural'
 import { PreparedLine } from './PreparedLine'
 import { SuggestionRow, useSuggestionDrafts } from './suggestion-drafts'
 import { budgetErrorMessage } from './errors'
-import { fetchSuggestions, SUGGEST_MONTHS } from './queries'
+import { SUGGEST_MONTHS } from '@capi/shared/budget-plan'
+import { fetchSuggestions } from './queries'
 import {
   EditorHeader,
   editorSide,

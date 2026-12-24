@@ -5,6 +5,7 @@ import type {
   SharedBudgetMonthDto,
 } from '#/api/types.gen'
 import { PeriodLabelNote } from '#/components/month'
+import { budgetTotals } from '@capi/shared/budget'
 import { formatWholeEuros } from '@capi/shared/money'
 import { BudgetTalkBar } from './BudgetTalkBar'
 
@@ -31,30 +32,7 @@ export function BudgetSummary({
    */
   shared?: readonly SharedBudgetMonthDto[]
 }) {
-  // A category of the user's that fills a shared line counts there, never
-  // in their own budget too (#562, the owner's « A · Par catégorie »).
-  const mapped = new Set(
-    shared.flatMap((s) => s.lines.flatMap((l) => l.categoryIds)),
-  )
-  const moved = data.items.filter((item) => mapped.has(item.categoryId))
-  const less = (pick: (item: BudgetMonthDto['items'][number]) => number) =>
-    moved.reduce((total, item) => total + pick(item), 0)
-  const own = {
-    targetCents: data.totals.targetCents - less((i) => i.targetCents),
-    spentCents: data.totals.spentCents - less((i) => i.spentCents),
-    envelopePaidCents:
-      data.totals.envelopePaidCents - less((i) => i.envelopePaidCents),
-    remainingCents: data.totals.remainingCents - less((i) => i.remainingCents),
-  }
-  const sum = (pick: (s: SharedBudgetMonthDto) => number) =>
-    shared.reduce((total, s) => total + pick(s), 0)
-  const totals = {
-    remainingCents: own.remainingCents + sum((s) => s.totals.remainingCents),
-    // The envelopes' part is theirs (#430): the budget's own share.
-    spentCents:
-      own.spentCents - own.envelopePaidCents + sum((s) => s.totals.spentCents),
-    targetCents: own.targetCents + sum((s) => s.totals.targetCents),
-  }
+  const totals = budgetTotals(data, shared)
   const over = totals.remainingCents < 0
   return (
     <AnswerFigure
