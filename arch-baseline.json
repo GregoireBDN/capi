@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 2351, "lines": 328219 },
+  "sources": { "files": 2374, "lines": 331330 },
   "api": {
     "domains": 46,
     "mutualPairs": [],
@@ -1068,7 +1068,7 @@
         "apps/web/src/components/envelopes/EnvelopeEditor.tsx EnvelopeEditor": [
           16
         ],
-        "apps/web/src/components/envelopes/MoveSheet.tsx MoveSheet": [25],
+        "apps/web/src/components/envelopes/MoveSheet.tsx MoveSheet": [20],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
           89
         ],
@@ -1892,6 +1892,6 @@
     }
   },
   "updatedOn": "2026-12-24",
-  "updatedAt": "0a8bd12d",
+  "updatedAt": "56e07d63",
   "mobile": { "mutualPairs": [], "fileCycles": [] }
 }

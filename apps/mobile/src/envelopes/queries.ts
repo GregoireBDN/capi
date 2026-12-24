@@ -6,6 +6,7 @@ import {
   envelopesControllerMove,
   envelopesControllerRemove,
   envelopesControllerSetEstimate,
+  envelopesControllerSetSplitKey,
   envelopesControllerUnlinkPayment,
   envelopesControllerUpdate,
   transactionsControllerList,
@@ -111,3 +112,33 @@ export const paidPickQuery = (search: string) =>
         )
       ).items,
   })
+
+/** Each envelope's share of every saving on the account; the rest stays « libre ». */
+export async function saveSplitKey(
+  accountId: string,
+  shares: { envelopeId: string; basisPoints: number }[],
+) {
+  await envelopesControllerSetSplitKey<true>({
+    path: { id: accountId },
+    body: { shares },
+  })
+  await refreshAll()
+}
+
+/** Takes each cut back to « libre », one after the other. */
+export async function reduceEnvelopes(
+  accountId: string,
+  cuts: ReadonlyMap<string, number>,
+) {
+  try {
+    for (const [fromEnvelopeId, amountCents] of cuts) {
+      if (amountCents <= 0) continue
+      await envelopesControllerMove<true>({
+        body: { accountId, fromEnvelopeId, toEnvelopeId: null, amountCents },
+      })
+    }
+  } finally {
+    // Some may be done when one fails: the screens say what is.
+    await refreshAll()
+  }
+}

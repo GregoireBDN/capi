@@ -1,3 +1,4 @@
+import { AccountEnvelopes } from '#/envelopes/AccountEnvelopes'
 import { changeSincePrevious } from '@capi/shared/account-page'
 import { balanceDue } from '@capi/shared/accounts'
 import { formatCents } from '@capi/shared/money'
@@ -143,6 +144,7 @@ export function BalanceOnlyPage({
           onPress={() => openValue(account.id)}
         />
       )}
+      <AccountEnvelopes accountId={account.id} writable={writable} />
       <ValuesRow account={account} count={performance.data?.snapshots.length} />
     </>
   )

@@ -21,6 +21,7 @@ import {
 import { useState } from 'react'
 import { View } from 'react-native'
 import type { AccountDto, AccountMonthFlowsDto } from '#/api/types.gen'
+import { AccountEnvelopes } from '#/envelopes/AccountEnvelopes'
 import { FlowBar } from '#/home/FlowBar'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
@@ -326,6 +327,7 @@ export function CashPage({
           <Button icon={FileUp} label="Importer un relevé" onPress={onImport} />
         )}
       </Latest>
+      <AccountEnvelopes accountId={account.id} writable={writable} />
       <MoreInformation account={account} history={history.data} today={today} />
       {onImport && (
         <View style={{ gap: 10 }}>
