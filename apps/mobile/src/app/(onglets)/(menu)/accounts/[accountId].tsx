@@ -1,7 +1,8 @@
 import { isInvestmentType } from '@capi/shared/accounts'
 import { currentDay } from '@capi/shared/calendar'
 import { useQuery } from '@tanstack/react-query'
-import { useLocalSearchParams } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
+import { Settings2 } from 'lucide-react-native'
 import { View } from 'react-native'
 import { BalanceOnlyPage } from '#/accounts/BalanceOnlyPage'
 import { CashPage } from '#/accounts/CashPage'
@@ -10,11 +11,13 @@ import { accountQuery } from '#/accounts/queries'
 import { VoucherPage } from '#/accounts/VoucherPage'
 import type { AccountDto } from '#/api/types.gen'
 import { CryptoAccountPage } from '#/crypto/AccountPage'
+import { haptic } from '#/lib/haptics'
 import { ACCOUNT_ICONS } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { ToCome } from '#/nav/ToCome'
+import { Button } from '#/ui/Button'
 import { LoadError } from '#/ui/LoadError'
 
 /** What the page shows under its header, by the account's kind. */
@@ -70,6 +73,17 @@ export default function Account() {
         back={{ label: 'Patrimoine', href: '/accounts' }}
       />
       {current ? <Body account={current} today={today} /> : <Loading />}
+      {current && (
+        <Button
+          kind="quiet"
+          icon={Settings2}
+          label="Modifier le compte"
+          onPress={() => {
+            haptic.open()
+            router.push({ pathname: '/compte', params: { id: current.id } })
+          }}
+        />
+      )}
     </Screen>
   )
 }

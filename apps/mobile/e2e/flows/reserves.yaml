@@ -1,0 +1,42 @@
+# Réserves: the plan, « Chaque mois » and a reserve's part, « Matelas ».
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Menu.*'
+- extendedWaitUntil:
+    visible: 'Réserves'
+    timeout: 10000
+- tapOn: 'Réserves'
+- extendedWaitUntil:
+    visible: 'De côté'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: reserves-1-plan
+- tapOn: 'Chaque mois.*'
+- extendedWaitUntil:
+    visible: 'Enregistrer'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: reserves-2-chaque-mois
+- tapOn: 'Vacances d’été.*régler sa part'
+- extendedWaitUntil:
+    visible: 'Voir l’enveloppe'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: reserves-3-part
+- swipe:
+    start: 50%, 22%
+    end: 50%, 95%
+- extendedWaitUntil:
+    visible: 'De côté'
+    timeout: 10000
+- scrollUntilVisible:
+    element: 'Matelas.*'
+    direction: DOWN
+    centerElement: true
+- tapOn: 'Matelas.*'
+- extendedWaitUntil:
+    visible: 'La réserve remplie en premier'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: reserves-4-matelas

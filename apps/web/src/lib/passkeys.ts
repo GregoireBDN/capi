@@ -25,7 +25,7 @@ import {
 } from '#/api'
 import type { PasskeyDto } from '#/api/types.gen'
 import { rateLimitMessage } from '#/lib/api-errors'
-import { REAUTH_API_MESSAGE } from '#/lib/reauth'
+import { REAUTH_API_MESSAGE } from '@capi/shared/reauth'
 import { getMovedItem } from '#/lib/legacy-storage'
 
 /**

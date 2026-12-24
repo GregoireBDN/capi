@@ -16,7 +16,7 @@ import {
   NAME_MAX,
   startLabel,
   takesFollow,
-} from './account-form'
+} from '@capi/shared/account-form'
 import type { FormErrors, FormValues } from './account-form'
 
 /** A gift card holds at most 10 000 € (an amount typo guard). */

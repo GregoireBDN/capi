@@ -1,15 +1,23 @@
 import { queryOptions } from '@tanstack/react-query'
 import {
   accountsControllerBalanceHistory,
+  accountsControllerCreate,
+  accountsControllerDeletionPreview,
   accountsControllerFindOne,
   accountsControllerList,
   accountsControllerMonthFlows,
+  accountsControllerRemove,
+  accountsControllerUpdate,
   accountSnapshotsControllerPerformance,
   accountSnapshotsControllerRemove,
   accountSnapshotsControllerUpsert,
   importsControllerList,
 } from '#/api'
-import type { UpsertSnapshotDto } from '#/api/types.gen'
+import type {
+  CreateAccountDto,
+  UpdateAccountDto,
+  UpsertSnapshotDto,
+} from '#/api/types.gen'
 import { dataOf } from '#/lib/queries'
 
 /** Archived accounts (the list leaves them out by default). */
@@ -75,3 +83,24 @@ export const saveSnapshot = (
 /** A typed value taken away: the day goes back to what is computed. */
 export const removeSnapshot = (id: string, date: string) =>
   accountSnapshotsControllerRemove<true>({ path: { id, date } })
+
+/** A new account. */
+export const createAccount = (body: CreateAccountDto) =>
+  dataOf(accountsControllerCreate<true>({ body }))
+
+/** An account renamed, followed otherwise, archived or reactivated. */
+export const updateAccount = (id: string, body: UpdateAccountDto) =>
+  dataOf(accountsControllerUpdate<true>({ path: { id }, body }))
+
+/** What deleting the account would remove, kind by kind. */
+export const deletionPreviewQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['accounts', id, 'deletion-preview'],
+    queryFn: () =>
+      dataOf(accountsControllerDeletionPreview<true>({ path: { id } })),
+    staleTime: 0,
+  })
+
+/** The account and everything it holds, gone for good. */
+export const deleteAccount = (id: string) =>
+  accountsControllerRemove<true>({ path: { id } })

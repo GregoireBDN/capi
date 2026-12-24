@@ -114,6 +114,8 @@ function Screens() {
           <Stack.Screen name="prevoir" options={panelOptions(theme)} />
           <Stack.Screen name="proposer" options={panelOptions(theme)} />
           <Stack.Screen name="hors-budget" options={panelOptions(theme, 0.7)} />
+          <Stack.Screen name="chaque-mois" options={panelOptions(theme)} />
+          <Stack.Screen name="matelas" options={panelOptions(theme, 0.7)} />
           <Stack.Screen name="regle" options={panelOptions(theme, 0.6)} />
           <Stack.Screen name="abonnement" options={panelOptions(theme)} />
           <Stack.Screen name="pas-suivi" options={panelOptions(theme, 0.7)} />
@@ -124,6 +126,7 @@ function Screens() {
           <Stack.Screen name="demander" options={panelOptions(theme)} />
           <Stack.Screen name="contact" options={panelOptions(theme)} />
           <Stack.Screen name="solde" options={panelOptions(theme)} />
+          <Stack.Screen name="compte" options={panelOptions(theme)} />
           <Stack.Screen name="soldes" options={panelOptions(theme, 0.7)} />
         </Stack.Protected>
         <Stack.Protected guard={waiting} redirectTo={open}>

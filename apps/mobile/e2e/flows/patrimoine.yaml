@@ -57,3 +57,24 @@ appId: ${APP_ID}
     direction: DOWN
 - waitForAnimationToEnd
 - takeScreenshot: patrimoine-7-compte-informations
+# The account's half panel: « Quel compte ? », then the form on its card.
+- tapOn: 'Retour à Patrimoine'
+- extendedWaitUntil:
+    visible: 'Liquidités'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Ajouter un compte'
+    direction: DOWN
+    centerElement: true
+- tapOn: 'Ajouter un compte'
+- extendedWaitUntil:
+    visible: 'Quel compte ?'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: patrimoine-8-quel-compte
+- tapOn: 'Carte cadeau.*'
+- extendedWaitUntil:
+    visible: 'Nouveau compte'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: patrimoine-9-nouveau-compte
