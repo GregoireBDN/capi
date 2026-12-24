@@ -13,16 +13,11 @@ import {
   SheetScroll,
 } from '#/components/sheets'
 import { useAccountTypeShown } from '#/lib/modules'
-import { ACCOUNT_TYPE_OPTIONS } from './account-form'
+import {
+  ACCOUNT_TYPE_OPTIONS,
+  EVERYDAY_ACCOUNT_TYPES,
+} from '@capi/shared/account-form'
 import { FactLine } from './FactLine'
-
-/** The everyday accounts; the others are investments. */
-const EVERYDAY: readonly AccountType[] = [
-  'checking',
-  'savings',
-  'meal_voucher',
-  'gift_card',
-]
 
 /** One group of the list: a key per type, one a line, in its colour. */
 function TypeGroup({
@@ -75,12 +70,16 @@ export function AccountTypePage({
     <SheetScroll className="space-y-3 px-4 pt-1 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
       <TypeGroup
         title="Au quotidien"
-        options={options.filter(({ type }) => EVERYDAY.includes(type))}
+        options={options.filter(({ type }) =>
+          EVERYDAY_ACCOUNT_TYPES.includes(type),
+        )}
         onPick={onPick}
       />
       <TypeGroup
         title="Placements"
-        options={options.filter(({ type }) => !EVERYDAY.includes(type))}
+        options={options.filter(
+          ({ type }) => !EVERYDAY_ACCOUNT_TYPES.includes(type),
+        )}
         onPick={onPick}
       />
     </SheetScroll>

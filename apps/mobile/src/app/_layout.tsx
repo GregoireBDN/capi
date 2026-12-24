@@ -126,6 +126,7 @@ function Screens() {
           <Stack.Screen name="demander" options={panelOptions(theme)} />
           <Stack.Screen name="contact" options={panelOptions(theme)} />
           <Stack.Screen name="solde" options={panelOptions(theme)} />
+          <Stack.Screen name="compte" options={panelOptions(theme)} />
           <Stack.Screen name="soldes" options={panelOptions(theme, 0.7)} />
         </Stack.Protected>
         <Stack.Protected guard={waiting} redirectTo={open}>
