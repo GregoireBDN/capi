@@ -43,6 +43,22 @@ describe('foreignAmount', () => {
     ).toBe('+7,00\u00a0GBP')
     expect(foreignAmount(line())).toBeNull()
   })
+
+  it('groups a long amount in threes without a BigInt (the phone has none in Intl)', () => {
+    expect(
+      foreignAmount(
+        line({
+          capturedAmount: '12345678901234567890.1',
+          capturedCurrency: 'JPY',
+        }),
+      ),
+    ).toBe(
+      '+12\u202f345\u202f678\u202f901\u202f234\u202f567\u202f890,10\u00a0JPY',
+    )
+    expect(
+      foreignAmount(line({ capturedAmount: '-0.5', capturedCurrency: 'USD' })),
+    ).toBe('\u22120,50\u00a0USD')
+  })
 })
 
 describe('cardAccounts', () => {

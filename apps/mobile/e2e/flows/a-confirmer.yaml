@@ -13,14 +13,15 @@ appId: ${APP_ID}
     timeout: 20000
 - tapOn: '.*À confirmer.*'
 - extendedWaitUntil:
-    visible: 'Notés sur le téléphone'
+    visible: '.*Notés sur le téléphone.*'
     timeout: 20000
 - extendedWaitUntil:
-    visible: 'Monoprix'
+    visible: '.*Monoprix.*'
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: a-confirmer-1-liste
-- tapOn: 'Monoprix'
+# A row is read as one element: its name, its day, its amount.
+- tapOn: '.*Monoprix.*'
 - extendedWaitUntil:
     visible: 'Valider'
     timeout: 10000
@@ -28,6 +29,6 @@ appId: ${APP_ID}
 - takeScreenshot: a-confirmer-2-paiement
 - tapOn: 'Loisirs'
 - extendedWaitUntil:
-    visible: 'Toujours dans Loisirs'
+    visible: '.*Toujours dans Loisirs.*'
     timeout: 10000
 - takeScreenshot: a-confirmer-3-categorie
