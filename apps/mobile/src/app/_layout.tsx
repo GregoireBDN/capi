@@ -122,6 +122,8 @@ function Screens() {
             name="nouvelle-enveloppe"
             options={panelOptions(theme)}
           />
+          <Stack.Screen name="ligne-estimation" options={panelOptions(theme)} />
+          <Stack.Screen name="marge" options={panelOptions(theme, 0.5)} />
           <Stack.Screen name="regle" options={panelOptions(theme, 0.6)} />
           <Stack.Screen name="abonnement" options={panelOptions(theme)} />
           <Stack.Screen name="pas-suivi" options={panelOptions(theme, 0.7)} />

@@ -4,12 +4,11 @@ import {
   Archive,
   ArchiveRestore,
   CalendarDays,
-  Pencil,
   Tags,
   Target,
 } from 'lucide-react-native'
 import { useState } from 'react'
-import { Alert, Platform, ScrollView, TextInput, View } from 'react-native'
+import { Alert, Platform, ScrollView, View } from 'react-native'
 import { currentDay } from '@capi/shared/calendar'
 import { formatCalendarDate } from '@capi/shared/money'
 import { DEFAULT_CATEGORY_COLOR } from '@capi/shared/palette'
@@ -19,31 +18,28 @@ import type { EnvelopeDetailDto } from '#/api/types.gen'
 import { draftBody, draftError, editorDraft } from '#/envelopes/editor-draft'
 import type { EditorDraft } from '#/envelopes/editor-draft'
 import { DuePage, IconPage, PaysPage, Swatches } from '#/envelopes/EditorPages'
+import { Identity } from '#/envelopes/Identity'
 import {
   envelopeQuery,
   removeEnvelope,
   updateEnvelope,
 } from '#/envelopes/queries'
 import { haptic } from '#/lib/haptics'
-import { categoryIcon } from '#/lib/icons'
 import { categoriesQuery } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
 import { ROOM } from '#/operations/DetailPage'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
-import { Disc } from '#/ui/Disc'
 import { SaveDock } from '#/ui/KeyboardDock'
 import { LoadError } from '#/ui/LoadError'
 import { PanelPages } from '#/ui/PanelPages'
-import { Press } from '#/ui/Press'
 import { SettingRow, ValueRow } from '#/ui/SettingRow'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
-import { face, LARGEST_TEXT, T } from '#/ui/T'
+import { T } from '#/ui/T'
 import { toast } from '#/ui/Toast'
 
 const NAME_MAX = 60
-const BADGE = 64
 
 /**
  * « Modifier » on an envelope's page (#429), a half panel: its name, icon
@@ -196,8 +192,10 @@ function Editor({ envelope }: { envelope: EnvelopeDetailDto }) {
             contentContainerStyle={ROOM}
           >
             <Identity
-              draft={draft}
+              icon={draft.icon}
               color={color}
+              name={draft.name}
+              maxLength={NAME_MAX}
               onName={(name) => change({ name })}
               onIcon={() => open('icon')}
             />
@@ -247,74 +245,6 @@ function Editor({ envelope }: { envelope: EnvelopeDetailDto }) {
         />
       )}
     </>
-  )
-}
-
-/** The big badge with its pencil (#1260), the name typed beside it. */
-function Identity({
-  draft,
-  color,
-  onName,
-  onIcon,
-}: {
-  draft: EditorDraft
-  color: string
-  onName: (name: string) => void
-  onIcon: () => void
-}) {
-  const theme = useTheme()
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-      <Press
-        sink={0.94}
-        accessibilityLabel="Changer l’icône"
-        onPress={() => {
-          haptic.open()
-          onIcon()
-        }}
-        style={{ width: BADGE, height: BADGE }}
-      >
-        <Disc
-          icon={categoryIcon(draft.icon)}
-          color={color}
-          size={BADGE}
-          solid
-        />
-        <View
-          style={{
-            position: 'absolute',
-            right: -4,
-            bottom: -4,
-            width: 28,
-            height: 28,
-            borderRadius: 14,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: theme.card,
-          }}
-        >
-          <Pencil size={14} color={theme.foreground} />
-        </View>
-      </Press>
-      <TextInput
-        accessibilityLabel="Nom"
-        placeholder="Nom"
-        placeholderTextColor={theme.muted}
-        value={draft.name}
-        maxLength={NAME_MAX}
-        maxFontSizeMultiplier={LARGEST_TEXT}
-        returnKeyType="done"
-        onChangeText={onName}
-        style={{
-          flex: 1,
-          minWidth: 0,
-          minHeight: 56,
-          fontSize: 24,
-          fontFamily: face(600),
-          color: theme.foreground,
-        }}
-      />
-    </View>
   )
 }
 

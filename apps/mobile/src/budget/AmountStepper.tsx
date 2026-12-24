@@ -20,6 +20,7 @@ export function AmountStepper({
   stepCents,
   error,
   autoFocus,
+  note = 'par mois',
   onChange,
 }: {
   /** « Objectif par mois », for VoiceOver. */
@@ -29,6 +30,8 @@ export function AmountStepper({
   stepCents: number
   error: string | null
   autoFocus: boolean
+  /** What the amount is, under it. */
+  note?: string
   onChange: (value: string) => void
 }) {
   const theme = useTheme()
@@ -106,7 +109,7 @@ export function AmountStepper({
         accessibilityLiveRegion={error ? 'polite' : 'none'}
         style={{ textAlign: 'center' }}
       >
-        {error ?? 'par mois'}
+        {error ?? note}
       </T>
     </Card>
   )

@@ -2,12 +2,22 @@ import { queryOptions } from '@tanstack/react-query'
 import {
   envelopesControllerDetail,
   envelopesControllerForAccount,
+  envelopesControllerLinkPayment,
   envelopesControllerMove,
   envelopesControllerRemove,
+  envelopesControllerSetEstimate,
+  envelopesControllerUnlinkPayment,
   envelopesControllerUpdate,
+  transactionsControllerList,
 } from '#/api'
-import type { MoveEnvelopeMoneyDto, UpdateEnvelopeDto } from '#/api/types.gen'
-import { dataOf, refreshAll } from '#/lib/queries'
+import { estimateBody } from '@capi/shared/estimate'
+import type { EstimateDraft } from '@capi/shared/estimate'
+import type {
+  EnvelopeDetailDto,
+  MoveEnvelopeMoneyDto,
+  UpdateEnvelopeDto,
+} from '#/api/types.gen'
+import { dataOf, queryClient, refreshAll } from '#/lib/queries'
 
 /**
  * Envelopes (#430, ADR 0008): money set aside for a goal, split across
@@ -44,3 +54,60 @@ export async function removeEnvelope(id: string) {
   await envelopesControllerRemove<true>({ path: { id } })
   void refreshAll()
 }
+
+/** The page shows the answer at once, the other screens read again. */
+async function show(id: string, detail: EnvelopeDetailDto) {
+  queryClient.setQueryData(envelopeQuery(id).queryKey, detail)
+  await refreshAll()
+}
+
+/** Saves the whole estimate (#940): the target is then its lines and margin. */
+export async function saveEstimate(id: string, draft: EstimateDraft) {
+  const body = estimateBody(draft)
+  await show(
+    id,
+    await dataOf(envelopesControllerSetEstimate<true>({ path: { id }, body })),
+  )
+}
+
+/** Counts an expense as paid for a line of the estimate. */
+export async function linkPayment(
+  id: string,
+  lineId: string,
+  transactionId: string,
+) {
+  const body = { lineId, transactionId }
+  await show(
+    id,
+    await dataOf(envelopesControllerLinkPayment<true>({ path: { id }, body })),
+  )
+}
+
+export async function unlinkPayment(id: string, transactionId: string) {
+  await show(
+    id,
+    await dataOf(
+      envelopesControllerUnlinkPayment<true>({ path: { id, transactionId } }),
+    ),
+  )
+}
+
+const PICK_LIMIT = 15
+
+/** The latest expenses, narrowed by a search: one is picked as paid for a line. */
+export const paidPickQuery = (search: string) =>
+  queryOptions({
+    queryKey: ['transactions', 'line-payment-pick', search],
+    queryFn: async () =>
+      (
+        await dataOf(
+          transactionsControllerList<true>({
+            query: {
+              kind: 'expense',
+              limit: PICK_LIMIT,
+              ...(search ? { q: search } : {}),
+            },
+          }),
+        )
+      ).items,
+  })

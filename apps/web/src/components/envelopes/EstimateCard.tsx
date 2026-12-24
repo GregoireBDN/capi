@@ -3,12 +3,15 @@ import { cn } from '@capi/ui/lib/utils'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ChevronRightIcon, PlusIcon } from 'lucide-react'
 import { toast } from 'sonner'
-import type {
-  EnvelopeDetailDto,
-  EnvelopeEstimateDto,
-  EstimateLineInputDto,
-} from '#/api/types.gen'
+import type { EnvelopeDetailDto, EnvelopeEstimateDto } from '#/api/types.gen'
 import { categoryIconComponent } from '#/components/categories'
+import {
+  estimateBody,
+  lineColorIndex,
+  linePaidRatio,
+  linesByAmount,
+} from '@capi/shared/estimate'
+import type { EstimateDraft } from '@capi/shared/estimate'
 import { formatWholeEuros } from '@capi/shared/money'
 import { HATCHED } from './EnvelopeAvatar'
 import {
@@ -29,61 +32,20 @@ export const LINE_COLORS = [
   'var(--chart-5)',
   'var(--chart-other)',
 ]
-export const lineColor = (index: number) =>
-  LINE_COLORS[index % LINE_COLORS.length]
-
-/** A tap on − / + moves a line by 10 €; the margin by 5 %. */
-export const LINE_STEP_CENTS = 1_000
-export const MARGIN_STEP_BP = 500
-export const MARGIN_MAX_BP = 5_000
-
-export interface EstimateDraft {
-  lines: EstimateLineInputDto[]
-  marginBp: number | null
-}
-
-export function draftOf(estimate: EnvelopeEstimateDto | null): EstimateDraft {
-  return {
-    lines: (estimate?.lines ?? []).map(({ id, label, icon, amountCents }) => ({
-      id,
-      label,
-      icon,
-      amountCents,
-    })),
-    marginBp: estimate?.marginBp ?? null,
-  }
-}
-
-/** The margin in cents, rounded like the database (half away from zero). */
-export function marginCents(draft: EstimateDraft): number {
-  const sum = draft.lines.reduce((s, l) => s + l.amountCents, 0)
-  return Math.round((sum * (draft.marginBp ?? 0)) / 10_000)
-}
+export const lineColor = (index: number) => LINE_COLORS[lineColorIndex(index)]
 
 /** Saves an envelope's whole estimate, showing it at once. */
 export function useSaveEstimate(envelope: EnvelopeDetailDto) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (draft: EstimateDraft) =>
-      setEnvelopeEstimate(envelope.id, {
-        lines: draft.lines,
-        marginBp: draft.lines.length > 0 ? draft.marginBp : null,
-      }),
+      setEnvelopeEstimate(envelope.id, estimateBody(draft)),
     onSuccess: async (detail) => {
       queryClient.setQueryData(envelopeKeys.detail(envelope.id), detail)
       await afterEnvelopesChanged(queryClient)
     },
     onError: (e) => toast.error(envelopeErrorMessage(e)),
   })
-}
-
-/** Lines from the largest amount down, each keeping its colour (#940). */
-export function linesByAmount(estimate: EnvelopeEstimateDto) {
-  return estimate.lines
-    .map((line, index) => ({ line, index }))
-    .sort(
-      (a, b) => b.line.amountCents - a.line.amountCents || a.index - b.index,
-    )
 }
 
 /**
@@ -119,10 +81,7 @@ export function EstimateCard({
         {linesByAmount(estimate).map(({ line, index }) => {
           const color = lineColor(index)
           const Icon = categoryIconComponent(line.icon)
-          const paid = Math.min(
-            Math.max(line.paidCents / line.amountCents, 0),
-            1,
-          )
+          const paid = linePaidRatio(line)
           return (
             <li key={line.id}>
               <LineCard
