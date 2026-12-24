@@ -25,6 +25,6 @@ tags:
     visible: 'Tableau de bord'
     timeout: 60000
 - extendedWaitUntil:
-    visible: 'Budgets suivis'
+    visible: 'Budgets suivis.*'
     timeout: 30000
 - waitForAnimationToEnd

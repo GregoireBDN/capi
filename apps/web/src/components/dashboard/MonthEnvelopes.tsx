@@ -9,7 +9,7 @@ import { envelopesQuery } from '#/components/budget'
 import { ManualTransactionSheet } from '#/components/expenses'
 import { ROUTES } from '#/lib/routes'
 import { EnvelopeRow } from './EnvelopeRow'
-import { pickLines } from './tracked-budgets'
+import { pickLines } from '@capi/shared/dashboard'
 import { ElementTitle } from './layout/element-card'
 import { SharedBudgetsGlanceIfOn } from '#/components/shared-budget'
 

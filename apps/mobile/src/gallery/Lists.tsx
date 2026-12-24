@@ -8,6 +8,8 @@ import { Disc } from '#/ui/Disc'
 import { Legend } from '#/ui/Legend'
 import { Meter, MeterBackdrop } from '#/ui/Meter'
 import { Row } from '#/ui/Row'
+import { SectionTitle } from '#/ui/SectionTitle'
+import { moved, SortList } from '#/ui/SortList'
 import { SplitBar } from '#/ui/SplitBar'
 import { T } from '#/ui/T'
 import { Shown } from './Frame'
@@ -72,6 +74,53 @@ export function Rows() {
           amount="84 €"
           onPress={() => setOpen(!open)}
         />
+      </Shown>
+    </>
+  )
+}
+
+const BLOCKS = [
+  { name: 'Budgets suivis', icon: ShoppingCart },
+  { name: 'Soldes', icon: Wallet },
+  { name: 'Énergie', icon: Zap },
+]
+
+/** Rows put in order by hand, and a section's name that leads to its page. */
+export function Sorting() {
+  const theme = useTheme()
+  const [blocks, setBlocks] = useState(BLOCKS)
+  return (
+    <>
+      <Shown title="À ranger">
+        <SortList
+          items={blocks}
+          keyOf={(block) => block.name}
+          nameOf={(block) => block.name}
+          height={58}
+          onMove={(from, to) => setBlocks(moved(blocks, from, to))}
+        >
+          {({ name, icon }) => (
+            <View
+              style={{
+                flex: 1,
+                gap: 12,
+                paddingLeft: 4,
+                flexDirection: 'row',
+                alignItems: 'center',
+              }}
+            >
+              <Disc icon={icon} color={theme.chart1} />
+              <T size={18} weight={500}>
+                {name}
+              </T>
+            </View>
+          )}
+        </SortList>
+      </Shown>
+      <Shown title="Titre de section">
+        <SectionTitle note="3 comptes" onOpen={nothing}>
+          Patrimoine
+        </SectionTitle>
       </Shown>
     </>
   )

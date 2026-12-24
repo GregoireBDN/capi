@@ -9,13 +9,13 @@ import { investmentsSummaryQuery } from '#/components/account-core'
 import { recurringListQuery } from '#/components/subscriptions'
 import { formatSignedWholeEuros, formatWholeEuros } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
+import { debitDay, pickAccounts, upcomingDebits } from '@capi/shared/dashboard'
 import {
   ElementCard,
   ElementRow,
   ElementTitle,
   Loading,
   NoAccountLeft,
-  pickAccounts,
   Quiet,
 } from './element-card'
 import { AccountCard } from './balances-element'
@@ -38,33 +38,6 @@ export { BalancesElement } from './balances-element'
 /** The periods the curve can cover, in years (#495, on the card itself). */
 const UPCOMING_ROWS = 5
 
-/** `2026-11-26` + 7 → `2026-12-03`, calendar days. */
-function addDays(day: string, days: number): string {
-  const [year, month, date] = day.split('-').map(Number)
-  return new Date(Date.UTC(year, month - 1, date + days))
-    .toISOString()
-    .slice(0, 10)
-}
-
-const weekdayDay = new Intl.DateTimeFormat('fr-FR', {
-  weekday: 'short',
-  day: 'numeric',
-  timeZone: 'UTC',
-})
-
-/**
- * When a debit falls, in a few letters: « Aujourd’hui », « Demain », else
- * the short weekday and the day (« Sam. 28 », « Mar. 1er »).
- */
-function debitDay(date: string, today: string): string {
-  if (date === today) return 'Aujourd’hui'
-  if (date === addDays(today, 1)) return 'Demain'
-  const label = weekdayDay
-    .format(new Date(`${date}T00:00:00Z`))
-    .replace(/ 1$/, ' 1er')
-  return label.charAt(0).toUpperCase() + label.slice(1)
-}
-
 /**
  * « Prélèvements » (#495, the owner's « A. Total en tête »): what the
  * confirmed debits expected in the next 7 or 30 days (subscriptions, fixed
@@ -83,10 +56,9 @@ export function UpcomingElement({
 }) {
   const { data } = useQuery(recurringListQuery)
   const days = widget.settings.upcomingDays ?? 7
-  const until = addDays(today, days)
-  const chosen = widget.accountIds === null ? null : new Set(widget.accountIds)
+  const chosen = widget.accountIds
   const title = `Prélèvements · ${days} j`
-  if (chosen?.size === 0) {
+  if (chosen?.length === 0) {
     return (
       <ElementCard title={title} to={ROUTES.subscriptions}>
         <NoAccountLeft onEdit={onEdit} />
@@ -100,18 +72,7 @@ export function UpcomingElement({
       </ElementCard>
     )
   }
-  const debits = data
-    .filter(
-      (item) =>
-        item.status === 'confirmed' &&
-        item.direction === 'debit' &&
-        !item.ended &&
-        item.nextExpectedDate !== null &&
-        item.nextExpectedDate >= today &&
-        item.nextExpectedDate <= until &&
-        (chosen === null || chosen.has(item.accountId)),
-    )
-    .sort((a, b) => a.nextExpectedDate!.localeCompare(b.nextExpectedDate!))
+  const debits = upcomingDebits(data, { today, days, accountIds: chosen })
   const total = debits.reduce(
     (sum, item) => sum + Math.abs(item.typicalAmountCents),
     0,
@@ -141,7 +102,7 @@ export function UpcomingElement({
               />
             }
             title={item.name}
-            detail={debitDay(item.nextExpectedDate!, today)}
+            detail={debitDay(item.nextExpectedDate, today)}
             value={formatWholeEuros(Math.abs(item.typicalAmountCents))}
             link={{ to: ROUTES.subscriptions }}
           />

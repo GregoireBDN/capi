@@ -1,0 +1,82 @@
+# The whole dashboard: every block added in « Personnaliser », a block's
+# settings, then « À faire ». The layout is kept by the server, so the second
+# pass (dark) finds the blocks already there: adding them is optional.
+# Each block added pushes the ones left to add one row down, under
+# « Enregistrer »: the list is scrolled so that a tap never lands on that key.
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- scrollUntilVisible:
+    element: 'Personnaliser'
+    direction: DOWN
+    timeout: 30000
+- tapOn: 'Personnaliser'
+- extendedWaitUntil:
+    visible: 'Maintenir pour déplacer'
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: tableau-1-personnaliser
+- tapOn:
+    text: 'Ajouter Le mois'
+    optional: true
+- tapOn:
+    text: 'Ajouter Prélèvements'
+    optional: true
+- tapOn:
+    text: 'Ajouter Soldes'
+    optional: true
+- scroll
+- waitForAnimationToEnd
+- tapOn:
+    text: 'Ajouter Argent dû'
+    optional: true
+- tapOn:
+    text: 'Ajouter Enveloppes'
+    optional: true
+- scroll
+- waitForAnimationToEnd
+- tapOn:
+    text: 'Ajouter Placements'
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: tableau-2-tous-les-blocs
+- scrollUntilVisible:
+    element: 'Réglages de Soldes'
+    direction: UP
+    timeout: 20000
+- tapOn: 'Réglages de Soldes'
+- extendedWaitUntil:
+    visible: 'Mon ordre'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: tableau-3-reglages-soldes
+- tapOn: 'Retour à Personnaliser'
+- waitForAnimationToEnd
+- tapOn: 'Enregistrer'
+- extendedWaitUntil:
+    visible: 'Le mois.*'
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: tableau-4-haut
+- scroll
+- waitForAnimationToEnd
+- takeScreenshot: tableau-5
+- scroll
+- waitForAnimationToEnd
+- takeScreenshot: tableau-6
+- scroll
+- waitForAnimationToEnd
+- takeScreenshot: tableau-7
+- scroll
+- waitForAnimationToEnd
+- takeScreenshot: tableau-8
+- tapOn: 'Menu.*'
+- extendedWaitUntil:
+    visible: 'Abonnements'
+    timeout: 20000
+- tapOn: '.*À faire.*'
+- extendedWaitUntil:
+    visible: '.*Opérations à revoir.*'
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: tableau-9-a-faire

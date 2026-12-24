@@ -1,3 +1,4 @@
+import { leftShare } from '@capi/shared/dashboard'
 import { Button, EmptyState, Meter, Skeleton, cn, wholeEuros } from '@capi/ui'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { PlusIcon, ReceiptIcon } from 'lucide-react'
@@ -30,16 +31,6 @@ function GiftCardFigure({
     <p className={cn('font-figure whitespace-nowrap', className)}>
       {wholeEuros(formatCents(cents))}
     </p>
-  )
-}
-
-/** What is left as a share of what was put on the card, 0 to 100. */
-export function leftShare(account: AccountDto): number {
-  const credit = account.creditCents ?? 0
-  if (credit <= 0) return 0
-  return Math.min(
-    100,
-    Math.max(0, ((account.balanceCents ?? 0) / credit) * 100),
   )
 }
 

@@ -41,11 +41,6 @@ import {
   sharedMonthQuery,
 } from './queries'
 
-/** The shared budgets a budget page shows: every one but invitations. */
-export function sharedBudgetsShown(data: SharedBudgetsDto | undefined) {
-  return (data?.budgets ?? []).filter((b) => b.state !== 'invited')
-}
-
 /** « Maëlys vous propose un budget commun »: join or decline. */
 export function SharedInvitations({
   invitations,

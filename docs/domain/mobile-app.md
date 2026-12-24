@@ -1,6 +1,6 @@
 # Phone app (`apps/mobile`)
 
-The Expo app that will replace the web app on the phone (epic #1325, decision in [ADR 0015](../adr/0015-expo-app.md)). Today: the navigation, the home screen, adding an expense, the theme, the ways in and the Face ID lock; the other pages say « Bientôt dans l’app » and open the web app's. The web app stays in service.
+The Expo app that will replace the web app on the phone (epic #1325, decision in [ADR 0015](../adr/0015-expo-app.md)). Today: the navigation, the whole dashboard and « À faire » (#1333), adding an expense, the theme, the ways in and the Face ID lock; the other pages say « Bientôt dans l’app » and open the web app's. The web app stays in service.
 
 ## Running it
 
@@ -15,15 +15,15 @@ pnpm --filter @capi/mobile start   # then scan the QR code with the iPhone
 
 ## Folders
 
-| Folder         | What it holds                                                               |
-| -------------- | --------------------------------------------------------------------------- |
-| `src/app/`     | The routes (Expo Router): one file per screen, at the web app's address     |
-| `src/nav/`     | The tab bar, the page headers, the strip of the server, the pages to come   |
-| `src/<area>`   | The parts of a screen (`home`, `add`, `capture`, `auth`, `operations`)      |
-| `src/ui/`      | The shared components, all of them in the [gallery](#gallery)               |
-| `src/gallery/` | The gallery's examples, made-up figures only                                |
-| `src/lib/`     | The phone's own services: session, queries, words for a day, theme, haptics |
-| `src/api/`     | The generated client, never edited (`pnpm generate`)                        |
+| Folder         | What it holds                                                                           |
+| -------------- | --------------------------------------------------------------------------------------- |
+| `src/app/`     | The routes (Expo Router): one file per screen, at the web app's address                 |
+| `src/nav/`     | The tab bar, the page headers, the strip of the server, the pages to come               |
+| `src/<area>`   | The parts of a screen (`home` and its `editor`, `add`, `capture`, `auth`, `operations`) |
+| `src/ui/`      | The shared components, all of them in the [gallery](#gallery)                           |
+| `src/gallery/` | The gallery's examples, made-up figures only                                            |
+| `src/lib/`     | The phone's own services: session, queries, words for a day, theme, haptics             |
+| `src/api/`     | The generated client, never edited (`pnpm generate`)                                    |
 
 `#/` is `src/`. A folder never imports one that imports it back, and the size limits of the `capi-propre` skill apply (`pnpm arch:check`).
 
@@ -61,7 +61,7 @@ Look for one here (or in the gallery) before writing one; a new one gets its exa
 | For                    | Component                                                                                            |
 | ---------------------- | ---------------------------------------------------------------------------------------------------- |
 | A figure               | `BigFigure` with its `FigurePill`, `Amount`                                                          |
-| A list                 | `Card`, `Row`, `Disc`, `SectionTitle`                                                                |
+| A list                 | `Card`, `Row`, `Disc`, `SectionTitle` (with `onOpen`: « Voir › »), `SortList` (put in order by hand) |
 | A share                | `Meter`, `MeterBackdrop`, `SplitBar`, `Legend`; `Hatch` for what is only expected                    |
 | A choice               | `ChoiceTiles` (few, short), `ChoiceRows` (longer names)                                              |
 | A form                 | `SwitchRow`, `TextRow`, `SettingRow`, `ValueRow` in a card; `TextField`, `CodeBoxes` on their own    |
@@ -85,8 +85,17 @@ The « + » opens `/ajouter`, the web panel's three steps as `PanelPages`: the a
 - **Screens inside the panel** (« Qui a payé ? », « Ma part », « Partager ») are a `Detour`: they replace the steps and go back with « ‹ » or « Valider », never a second panel. « Partager » is the same `ShareFields` as an operation's (`operations/SharePage.tsx`).
 - **The receipt** (`add/receipt.ts`) is a photo taken, a photo chosen or a file, 10 MB at most, sent to the vault once the operation exists. A receipt that cannot be filed never undoes the operation: a toast says so.
 - **The draft is kept on the phone** (`add/kept-draft.ts`, Keychain) while the panel is open, so an app closed in the middle finds it again (« Brouillon repris · Effacer »). Saving or « Abandonner » forgets it; the receipt is never kept.
-- **« À confirmer »** (`/to-confirm`, then the `/confirmer` panel): a payment noted on the phone gets its category, « Toujours » for a rule, the account of a card seen for the first time, or is deleted.
+- **« À confirmer »** (`/to-confirm`, reached from « À faire », then the `/confirmer` panel): a payment noted on the phone gets its category, « Toujours » for a rule, the account of a card seen for the first time, or is deleted.
 - **Left to the web**: the capture key (« Clé de capture », with the assistants, #1347). Contact photos come with the shared expenses (#1338), entering offline with #1353, editing with #1335.
+
+## Dashboard (#1333)
+
+The home screen draws the layout saved by « Personnaliser », the same one as the web app (`/api/dashboard/layout`): a block set on one shows on the other.
+
+- **Blocks** (`src/home/`): Budgets suivis (with the shared budgets), Le mois, Prélèvements, Soldes, Patrimoine, Argent dû, Enveloppes, Placements. Each reads the endpoint its page uses; what it shows of it is a rule of `@capi/shared/dashboard`, shared with the web. A block's title leads to its page (« Voir › »), a row to its account, person or envelope.
+- **« Personnaliser »** (`/personnaliser`, the quiet key under the last block): one half panel, one draft, « Enregistrer » saves it whole. A block's settings are the panel's second page (`PanelPages`). A row is moved by holding its grip (`SortList`); VoiceOver moves it by swiping up or down on the grip.
+- **« À faire »** (`/todo`): Menu shows its row and its count only while something waits. Each line's words come from `@capi/shared/todos`.
+- **Not in the app yet**: a contact's photo on « Argent dû » (with the shared expenses' screens), and the pages the blocks lead to, which say « Bientôt dans l’app » until their ticket.
 
 ## Opérations (#1335)
 
@@ -101,7 +110,7 @@ The « + » opens `/ajouter`, the web panel's three steps as `PanelPages`: the a
 
 ## Gallery
 
-`/galerie` shows every component, in light or dark as the phone is, with a key for the largest text. It exists in development and in a build made with `EXPO_PUBLIC_GALLERY=1`; elsewhere its address leads to the sign-in or the home screen. It needs no server and no sign-in. One part has its own address, for screenshots: `/galerie/<couleurs|montants|lignes|barres|boutons|choix|champs|verrou|vides|erreurs|courbes|calendrier|navigation|panneaux>`, and its two panels `/galerie/fiche` and `/galerie/etapes`. On the phone: `exp://<host>:<port>/--/galerie`.
+`/galerie` shows every component, in light or dark as the phone is, with a key for the largest text. It exists in development and in a build made with `EXPO_PUBLIC_GALLERY=1`; elsewhere its address leads to the sign-in or the home screen. It needs no server and no sign-in. One part has its own address, for screenshots: `/galerie/<couleurs|montants|lignes|barres|ordre|boutons|choix|champs|verrou|vides|erreurs|courbes|calendrier|navigation|panneaux>`, and its two panels `/galerie/fiche` and `/galerie/etapes`. On the phone: `exp://<host>:<port>/--/galerie`.
 
 ## Session
 

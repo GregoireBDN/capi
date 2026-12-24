@@ -5,7 +5,6 @@ export { sharedMonthQuery } from './queries'
 export {
   SharedBudgetSection,
   sharedBudgetsQuery,
-  sharedBudgetsShown,
   SharedInvitations,
   StartSharedBudgetSheet,
 } from './SharedBudgetSection'
