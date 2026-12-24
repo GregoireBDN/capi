@@ -79,9 +79,7 @@ export function NetWorthPage({ period, onPeriodChange }: NetWorthPageProps) {
               onMonthChange={select}
               max={lastMonth}
             />
-          ) : (
-            'La somme de vos comptes, mois par mois.'
-          )
+          ) : undefined
         }
         trailing={
           selected && (

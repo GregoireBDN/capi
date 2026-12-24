@@ -1,12 +1,12 @@
 import { Button, EmptyState, Skeleton } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CircleCheckIcon, KeyRoundIcon } from 'lucide-react'
+import { CircleCheckIcon, KeyRoundIcon, SmartphoneNfcIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { CaptureInboxLineDto, TransactionKind } from '#/api/types.gen'
 import { ConnectSheet } from '#/components/access'
 import { accessTokensQuery } from '#/components/access-tokens'
-import { PageHeader } from '#/components/app-shell'
+import { PageHeader, PageTile } from '#/components/app-shell'
 import { manualSuggestionsQuery } from '#/components/categories'
 import { useAuth } from '#/lib/auth-context'
 import { currentDay } from '@capi/shared/calendar'
@@ -82,7 +82,7 @@ export function CapturePage() {
     <div className="@container space-y-4">
       <PageHeader
         title="À confirmer"
-        description="Notés sur le téléphone."
+        leading={<PageTile icon={<SmartphoneNfcIcon />} />}
         actions={[
           {
             label: 'Clé de capture',

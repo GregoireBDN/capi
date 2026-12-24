@@ -14,7 +14,7 @@ import {
 } from '@capi/ui'
 import { EllipsisVerticalIcon } from 'lucide-react'
 import { CHROME_DISC } from './chrome-disc'
-import { PageBack, useDefaultPageBack } from './PageBack'
+import { PageBack, usePageLead } from './PageBack'
 import type { PageBackLink } from './PageBack'
 import {
   useInShell,
@@ -184,11 +184,10 @@ export function PageHeader({
   actions = [],
   back: ownBack,
   compactTitle = false,
-  leading,
+  leading: ownLeading,
   trailing,
 }: PageHeaderProps) {
-  const defaultBack = useDefaultPageBack()
-  const back = ownBack ?? defaultBack
+  const { back, leading } = usePageLead(ownBack, ownLeading)
   const inShell = useInShell()
   const slot = usePageActionsSlot()
   const setTitleEndSlot = useSetPageTitleEndSlot()

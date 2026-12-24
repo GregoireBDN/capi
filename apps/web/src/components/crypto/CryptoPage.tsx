@@ -163,7 +163,6 @@ export function CryptoPage() {
         back={{ label: 'Comptes', to: ROUTES.accounts }}
         // A tile that goes back (the owner, #1095).
         leading={<PageTile icon={<CoinsIcon />} back />}
-        description="Vos cryptos, toutes plateformes et wallets confondus."
         actions={
           // While the first answer comes, « Ajouter » is there already.
           data !== undefined && accounts.length === 0

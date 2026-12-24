@@ -10,5 +10,6 @@ export {
   SettingsSwitchDetailRow,
   type SettingsTone,
 } from './SettingsList'
+export { settingsIcon } from './settings-icons'
 export { ThemeChoice } from './ThemeChoice'
 export { ThemeTiles } from './ThemeTiles'

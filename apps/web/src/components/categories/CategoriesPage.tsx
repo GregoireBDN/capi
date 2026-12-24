@@ -150,7 +150,6 @@ export function CategoriesPage() {
     <div className={cn('@container space-y-6', !inMenu && 'pb-24')}>
       <PageHeader
         title="Catégories"
-        description="Touchez une catégorie pour la modifier. Une catégorie archivée n’est plus proposée mais garde son historique."
       />
 
       {categories.isPending && (
