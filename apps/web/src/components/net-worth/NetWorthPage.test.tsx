@@ -17,7 +17,7 @@ import type {
   DashboardOverviewDto,
   HistoryMonthDto,
 } from '#/api/types.gen'
-import type { NetWorthPeriod } from './net-worth'
+import type { NetWorthPeriod } from '@capi/shared/net-worth'
 import { NetWorthPage } from './NetWorthPage'
 
 const api = vi.hoisted(() => ({

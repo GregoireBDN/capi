@@ -1,6 +1,6 @@
 # Phone app (`apps/mobile`)
 
-The Expo app that will replace the web app on the phone (epic #1325, decision in [ADR 0015](../adr/0015-expo-app.md)). Today: the navigation, the whole dashboard and « À faire » (#1333), « Opérations », « Dépenses partagées » and the contacts (#1338), Budget (#1336), Abonnements and « L'année qui vient » (#1337), adding an expense, the theme, the ways in and the Face ID lock; the other pages say « Bientôt dans l’app » and open the web app's. The web app stays in service.
+The Expo app that will replace the web app on the phone (epic #1325, decision in [ADR 0015](../adr/0015-expo-app.md)). Today: the navigation, the whole dashboard and « À faire » (#1333), « Opérations », « Dépenses partagées » and the contacts (#1338), Budget (#1336), Abonnements and « L'année qui vient » (#1337), Patrimoine and « Patrimoine net » (#1339), adding an expense, the theme, the ways in and the Face ID lock; the other pages say « Bientôt dans l’app » and open the web app's. The web app stays in service.
 
 ## Running it
 
@@ -19,7 +19,7 @@ pnpm --filter @capi/mobile start   # then scan the QR code with the iPhone
 | -------------- | --------------------------------------------------------------------------------------------------------- |
 | `src/app/`     | The routes (Expo Router): one file per screen, at the web app's address                                   |
 | `src/nav/`     | The tab bar, the page headers, the strip of the server, the pages to come                                 |
-| `src/<area>`   | The parts of a screen (`home` and its `editor`, `add`, `capture`, `auth`, `operations`, `owed`, `budget`) |
+| `src/<area>`   | The parts of a screen (`home` and its `editor`, `add`, `capture`, `auth`, `operations`, `owed`, `budget`, `accounts`) |
 | `src/ui/`      | The shared components, all of them in the [gallery](#gallery)                                             |
 | `src/gallery/` | The gallery's examples, made-up figures only                                                              |
 | `src/lib/`     | The phone's own services: session, queries, words for a day, theme, haptics                               |
@@ -143,6 +143,14 @@ The home screen draws the layout saved by « Personnaliser », the same one as t
 - **`/proposer`** ticks the prepared targets or incomes and saves the ticked ones; **`/hors-budget`** lists what was spent outside any budget, a row opens Opérations filtered, « + » replaces the panel by `/prevoir` on that category.
 - **A small phone** (360 points wide or less, `NARROW`) drops what does not fit: the target beside what is left, the day of an income, the discs of the panels' lists, the word of « + Ajouter ».
 - **Not built yet**: a shared budget's page, its lines and starting or leaving one (with #1267: its rows open the web page), an envelope's month and moving money (#1342).
+
+## Patrimoine (#1339)
+
+`/accounts` and `/net-worth` (`(menu)/accounts/`, `(menu)/net-worth.tsx`, parts in `src/accounts/`). They read what the web pages read (`/api/accounts`, the investments' summary, the dashboard's overview and history) and every figure is a rule shared with the web: `@capi/shared/accounts` (a row of the list, the crypto accounts as one row, « à mettre à jour ») and `@capi/shared/net-worth` (the month ends shown, the change over a month, the squares, the breakdown).
+
+- **Patrimoine** (`/accounts`): « Liquidités » with its total, « Investissements » with their value, the result's rate in a ring and the result under it, « Archivés ». An account is a card (`AccountLine`): its value, and under it its rate in the gain's colour or the day of a value to update in amber. The crypto accounts are one row, which opens Crypto. « ◌ 3 » at the end of the investments' title (the accounts left out of the result) says its words in a toast.
+- **« Patrimoine net »** (`/net-worth`, the quiet key under Patrimoine: the web reaches it from the year's review, which the app does not have yet): the month's ‹ › (`MonthBar`), the month end's figure with its change over a month, the squares of what it is made of (`WorthSquares`), the curve (a finger along it picks the month, which stays picked), « 6 mois · 12 mois · Tout » kept in the address like on the web (`?period=6m`), then « Répartition », a card per account: a cash account opens its operations, an investment its page.
+- **Not in the app yet** (next PRs of #1339): an account's page, « Mes soldes », adding and editing an account. An investment's page comes with #1340, Crypto with #1341.
 
 ## Gallery
 

@@ -4,7 +4,7 @@ import type {
   AccountPerformanceDto,
   SnapshotDto,
 } from '#/api/types.gen'
-import { isInvestmentType } from './labels'
+import { isInvestmentType } from '@capi/shared/accounts'
 import { valueHistoryDetail } from './ValueHistory'
 
 /**

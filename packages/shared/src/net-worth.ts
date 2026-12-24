@@ -1,17 +1,26 @@
 /**
- * Net worth page logic, kept apart from the components so it is unit
- * tested: which month ends the chart shows, the deltas of a month end and
+ * Net worth page logic, for the web and the phone: which month ends the chart shows, the deltas of a month end and
  * its breakdown by account type. Amounts are integer cents; months are
  * `YYYY-MM` calendar months, compared as strings.
  */
 
-import type {
-  AccountType,
-  DashboardAccountDto,
-  HistoryMonthDto,
-} from '#/api/types.gen'
-import { ACCOUNT_TYPE_LABELS } from '#/components/shared'
-import { shiftMonth } from '@capi/shared/calendar'
+import { ACCOUNT_TYPE_LABELS } from './accounts'
+import { formatMonth, shiftMonth } from './calendar'
+import type { AccountKind } from './dashboard'
+
+/** What the rules read of a month of the history. */
+export interface HistoryMonth {
+  month: string
+  netWorthCents: number | null
+  accounts: { accountId: string; type: AccountKind; balanceCents: number }[]
+}
+
+/** What the breakdown reads of an account of the list. */
+export interface WorthAccount {
+  id: string
+  name: string
+  group: 'cash' | 'investments'
+}
 
 /** Months of history fetched by the page: the API maximum (five years). */
 export const NET_WORTH_HISTORY_MONTHS = 60
@@ -32,10 +41,20 @@ const PERIOD_MONTHS: Record<NetWorthPeriod, number | null> = {
   all: null,
 }
 
-/** A month end with a known net worth. */
-export type NetWorthPoint = HistoryMonthDto & { netWorthCents: number }
+/**
+ * What the selected point is: today's figure for the month in progress
+ * (« Aujourd’hui »), else the month end (« Fin octobre 2026 »).
+ */
+export function pointTitle(month: string, isCurrent: boolean): string {
+  return isCurrent ? 'Aujourd’hui' : `Fin ${formatMonth(month).toLowerCase()}`
+}
 
-function isKnown(month: HistoryMonthDto): month is NetWorthPoint {
+/** A month end with a known net worth. */
+export type NetWorthPoint<T extends HistoryMonth = HistoryMonth> = T & {
+  netWorthCents: number
+}
+
+function isKnown<T extends HistoryMonth>(month: T): month is NetWorthPoint<T> {
   return month.netWorthCents !== null
 }
 
@@ -44,20 +63,20 @@ function isKnown(month: HistoryMonthDto): month is NetWorthPoint {
  * month the data stops in, so an empty current month is never shown), from
  * the first month with a known net worth, the last 6 or 12 of them or all.
  */
-export function netWorthSeries(
-  months: HistoryMonthDto[],
+export function netWorthSeries<T extends HistoryMonth>(
+  months: T[],
   lastMonth: string,
   period: NetWorthPeriod,
-): NetWorthPoint[] {
+): NetWorthPoint<T>[] {
   const known = months
     .filter((month) => month.month <= lastMonth)
-    .filter(isKnown)
+    .filter((month) => isKnown(month))
   const count = PERIOD_MONTHS[period]
   return count === null ? known : known.slice(-count)
 }
 
 /** Net worth at the end of `month`, or null when unknown or not fetched. */
-function netWorthAt(months: HistoryMonthDto[], month: string): number | null {
+function netWorthAt(months: HistoryMonth[], month: string): number | null {
   return months.find((item) => item.month === month)?.netWorthCents ?? null
 }
 
@@ -77,7 +96,7 @@ export interface NetWorthDelta {
  * of the year is left out in January, where it is the 1-month change.
  */
 export function netWorthDeltas(
-  months: HistoryMonthDto[],
+  months: HistoryMonth[],
   month: string,
 ): NetWorthDelta[] {
   const current = netWorthAt(months, month)
@@ -103,18 +122,18 @@ export function netWorthDeltas(
 interface BreakdownAccount {
   accountId: string
   /** From the accounts list; null for an account it does not have. */
-  account: DashboardAccountDto | null
+  account: WorthAccount | null
   balanceCents: number
 }
 
 export interface TypeBreakdown {
-  type: AccountType
+  type: AccountKind
   label: string
   totalCents: number
   accounts: BreakdownAccount[]
 }
 
-const TYPE_ORDER = Object.keys(ACCOUNT_TYPE_LABELS) as AccountType[]
+const TYPE_ORDER = Object.keys(ACCOUNT_TYPE_LABELS) as AccountKind[]
 
 /**
  * Net worth at a month end by account type (checking, savings, PEA, life
@@ -124,8 +143,8 @@ const TYPE_ORDER = Object.keys(ACCOUNT_TYPE_LABELS) as AccountType[]
  * per-account balances.
  */
 export function breakdownByType(
-  month: HistoryMonthDto,
-  accounts: DashboardAccountDto[],
+  month: HistoryMonth,
+  accounts: WorthAccount[],
 ): TypeBreakdown[] {
   const byId = new Map(accounts.map((account) => [account.id, account]))
   return TYPE_ORDER.flatMap((type) => {
@@ -153,10 +172,10 @@ export interface BreakdownSection {
   title: string
   totalCents: number
   /** One row per account, its type kept for its picture. */
-  accounts: (BreakdownAccount & { type: AccountType })[]
+  accounts: (BreakdownAccount & { type: AccountKind })[]
 }
 
-const SECTION_OF: Record<AccountType, BreakdownSection['id']> = {
+const SECTION_OF: Record<AccountKind, BreakdownSection['id']> = {
   checking: 'cash',
   savings: 'cash',
   meal_voucher: 'cash',
@@ -196,3 +215,106 @@ export function breakdownSections(types: TypeBreakdown[]): BreakdownSection[] {
     ]
   })
 }
+
+/* ---------------------------------------------------------------------------
+ * « Les carrés »: what the net worth is made of, one square per type
+ * ------------------------------------------------------------------------- */
+
+/** « 36 % », whole percents. */
+export const sharePercent = (share: number) =>
+  share > 0 && share < 0.01 ? '< 1 %' : `${Math.round(share * 100)} %`
+
+/** Past this many squares, the smallest types share « Autres ». */
+const MAX_SQUARES = 6
+/** Below this share of the area a square shows no words. */
+export const SQUARE_NO_TEXT = 0.03
+/** Below this share it shows its name only, no percentage. */
+export const SQUARE_NAME_ONLY = 0.07
+
+export interface WorthSquare {
+  /** An account type, or `others`. */
+  key: AccountKind | 'others'
+  label: string
+  cents: number
+}
+
+export interface PlacedSquare extends WorthSquare {
+  /** Position and size in % of the whole. */
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+/** The types with money, largest first, the smallest folded into « Autres ». */
+export function worthSquares(month: HistoryMonth): WorthSquare[] {
+  const types = breakdownByType(month, [])
+    .filter((type) => type.totalCents > 0)
+    .sort((a, b) => b.totalCents - a.totalCents)
+    .map((type) => ({
+      key: type.type,
+      label: type.label,
+      cents: type.totalCents,
+    }))
+  if (types.length <= MAX_SQUARES) return types
+  const kept = types.slice(0, MAX_SQUARES - 1)
+  const rest = types.slice(MAX_SQUARES - 1)
+  return [
+    ...kept,
+    {
+      key: 'others',
+      label: 'Autres',
+      cents: rest.reduce((sum, type) => sum + type.cents, 0),
+    },
+  ]
+}
+
+interface Box {
+  x: number
+  y: number
+  w: number
+  h: number
+  /** The box's width over its height in real units. */
+  ratio: number
+}
+
+/**
+ * Lays the squares out in the box: the list is cut in two halves of about
+ * the same weight, the box along its longer side, and again inside each
+ * part, so every square is as large as its share.
+ */
+function place(squares: WorthSquare[], box: Box): PlacedSquare[] {
+  if (squares.length === 0) return []
+  if (squares.length === 1) {
+    const { x, y, w, h } = box
+    return [{ ...squares[0], x, y, w, h }]
+  }
+  const total = squares.reduce((sum, square) => sum + square.cents, 0)
+  let cut = 1
+  let first = squares[0].cents
+  while (cut < squares.length - 1 && first + squares[cut].cents <= total / 2) {
+    first += squares[cut].cents
+    cut += 1
+  }
+  const share = first / total
+  const wide = box.w * box.ratio >= box.h
+  if (wide) {
+    const w = box.w * share
+    return [
+      ...place(squares.slice(0, cut), { ...box, w }),
+      ...place(squares.slice(cut), { ...box, x: box.x + w, w: box.w - w }),
+    ]
+  }
+  const h = box.h * share
+  return [
+    ...place(squares.slice(0, cut), { ...box, h }),
+    ...place(squares.slice(cut), { ...box, y: box.y + h, h: box.h - h }),
+  ]
+}
+
+/** The squares' box: its width over its height. */
+export const SQUARES_RATIO = 3 / 2
+
+/** The squares placed in their box, in % of its sides. */
+export const placeSquares = (squares: WorthSquare[]): PlacedSquare[] =>
+  place(squares, { x: 0, y: 0, w: 100, h: 100, ratio: SQUARES_RATIO })

@@ -1,0 +1,40 @@
+# Patrimoine: the accounts, the investments, then « Patrimoine net ».
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Menu.*'
+- extendedWaitUntil:
+    visible: 'Patrimoine'
+    timeout: 10000
+- tapOn: 'Patrimoine'
+- extendedWaitUntil:
+    visible: 'Liquidités'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: patrimoine-1-comptes
+- scrollUntilVisible:
+    element: 'Investissements'
+    direction: DOWN
+- waitForAnimationToEnd
+- takeScreenshot: patrimoine-2-investissements
+- scrollUntilVisible:
+    element: 'Patrimoine net'
+    direction: DOWN
+    centerElement: true
+- tapOn: 'Patrimoine net'
+- extendedWaitUntil:
+    visible: 'Retour à Patrimoine'
+    timeout: 10000
+- extendedWaitUntil:
+    visible: '12 mois'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: patrimoine-3-net
+- tapOn: 'Mois précédent'
+- waitForAnimationToEnd
+- takeScreenshot: patrimoine-4-mois
+- scrollUntilVisible:
+    element: 'Répartition'
+    direction: DOWN
+- waitForAnimationToEnd
+- takeScreenshot: patrimoine-5-repartition

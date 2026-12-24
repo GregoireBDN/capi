@@ -3,7 +3,7 @@ import { PencilLineIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { AccountType } from '#/api/types.gen'
 import { currentDay } from '@capi/shared/calendar'
-import { isInvestmentType } from './labels'
+import { isInvestmentType } from '@capi/shared/accounts'
 import { SnapshotEditor } from './SnapshotEditor'
 
 /**

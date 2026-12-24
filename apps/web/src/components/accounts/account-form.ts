@@ -11,9 +11,8 @@ import {
   validateCryptoSource,
 } from '#/components/crypto'
 import type { CryptoSourceValues, WalletKeyErrors } from '#/components/crypto'
-import { ACCOUNT_TYPE_LABELS } from '#/components/shared'
+import { ACCOUNT_TYPE_LABELS, isInvestmentType } from '@capi/shared/accounts'
 import { parseAmountToCents } from '@capi/shared/amounts'
-import { isInvestmentType } from './labels'
 
 export const NAME_MAX = 100
 
