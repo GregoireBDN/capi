@@ -36,7 +36,13 @@ import { T } from '#/ui/T'
 import { TouchCurve } from '#/ui/TouchCurve'
 import { Latest } from './Latest'
 import { addOn, openImports } from './open'
-import { balanceHistoryQuery, importsQuery, monthFlowsQuery } from './queries'
+import {
+  balanceHistoryQuery,
+  importsQuery,
+  monthFlowsQuery,
+  performanceQuery,
+} from './queries'
+import { ValuesRow } from './ValuesRow'
 
 /**
  * Beside the figure, as on the dashboard's « Patrimoine »: what the balance
@@ -193,6 +199,7 @@ function MoreInformation({
   const theme = useTheme()
   const imports = useQuery(importsQuery)
   const recurring = useQuery(itemsQuery)
+  const performance = useQuery(performanceQuery(account.id))
   const mine = (imports.data ?? []).filter(
     (item) => item.accountId === account.id,
   )
@@ -200,7 +207,6 @@ function MoreInformation({
   // An archived account without any import has nothing to show there.
   const statements =
     account.archivedAt === null || imports.isPending || mine.length > 0
-  if (!statements && debits === null) return null
   const careful = importsNeedCare(history, mine)
   return (
     <View style={{ gap: 10 }}>
@@ -235,6 +241,11 @@ function MoreInformation({
             }}
           />
         )}
+        <ValuesRow
+          bare
+          account={account}
+          count={performance.data?.snapshots.length}
+        />
       </Card>
     </View>
   )

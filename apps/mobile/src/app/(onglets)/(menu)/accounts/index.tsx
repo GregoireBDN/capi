@@ -1,3 +1,4 @@
+import { balanceOnlyAccounts } from '@capi/shared/account-values'
 import {
   investmentRows,
   isInvestmentType,
@@ -7,8 +8,9 @@ import type { AccountListItem } from '@capi/shared/accounts'
 import { formatCents } from '@capi/shared/money'
 import { moduleOfAccountType } from '@capi/shared/modules'
 import { useQuery } from '@tanstack/react-query'
-import { router } from 'expo-router'
-import { FileUp, Landmark, LineChart } from 'lucide-react-native'
+import { router, useLocalSearchParams } from 'expo-router'
+import { FileUp, Landmark, LineChart, PencilLine } from 'lucide-react-native'
+import { useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { AccountLine } from '#/accounts/AccountLine'
@@ -42,6 +44,14 @@ export default function Accounts() {
     enabled: isOn('investments'),
   })
   const archived = useQuery(archivedAccountsQuery)
+  // `?soldes=1` (« À faire », a notification): « Mes soldes » over the page,
+  // once; the address then forgets it, so coming back does not open it again.
+  const { soldes } = useLocalSearchParams<{ soldes?: string }>()
+  useEffect(() => {
+    if (soldes !== '1' && soldes !== 'true') return
+    router.setParams({ soldes: undefined })
+    router.push('/soldes')
+  }, [soldes])
   // An account of a module switched off leaves; its value counts (#983).
   const shown = (rows: AccountDto[] | undefined) =>
     (rows ?? []).filter(({ type }) => {
@@ -124,6 +134,17 @@ export default function Accounts() {
         title="Archivés"
         rows={shown(archived.data).map((account) => listItem(account))}
       />
+      {balanceOnlyAccounts(accounts.data).length > 0 && (
+        <Button
+          kind="quiet"
+          icon={PencilLine}
+          label="Mes soldes"
+          onPress={() => {
+            haptic.open()
+            router.push('/soldes')
+          }}
+        />
+      )}
       <Button
         kind="quiet"
         icon={LineChart}

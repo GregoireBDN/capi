@@ -23,6 +23,7 @@ import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { ChoiceRows, ChoiceTiles } from '#/ui/Choices'
 import { CodeBoxes } from '#/ui/CodeBoxes'
+import { PillChoice } from '#/ui/PillChoice'
 import { RoundKey } from '#/ui/RoundKey'
 import { SwitchRow, TextRow, ValueRow } from '#/ui/SettingRow'
 import { TextField } from '#/ui/TextField'
@@ -129,8 +130,21 @@ export function Choosing() {
   const [kind, setKind] = useState('out')
   const [every, setEvery] = useState<string | null>(null)
   const [account, setAccount] = useState('a')
+  const [months, setMonths] = useState(12)
   return (
     <>
+      <Shown title="Périodes">
+        <PillChoice
+          label="Période du graphique"
+          value={months}
+          onChange={setMonths}
+          options={[
+            { value: 6, label: '6 mois' },
+            { value: 12, label: '1 an' },
+            { value: 24, label: '2 ans' },
+          ]}
+        />
+      </Shown>
       <Shown title="Tuiles">
         <ChoiceTiles
           value={kind}

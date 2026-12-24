@@ -35,3 +35,22 @@ export function openImports(accountId: string) {
   haptic.open()
   router.push({ pathname: '/import', params: { account: accountId } })
 }
+
+/**
+ * The values' half panel on an account: a new value or balance, the one of
+ * `date` to correct, or with `list` its history first.
+ */
+export function openValue(
+  accountId: string,
+  on: { date?: string; list?: boolean } = {},
+) {
+  haptic.open()
+  router.push({
+    pathname: '/solde',
+    params: {
+      account: accountId,
+      ...(on.date ? { date: on.date } : {}),
+      ...(on.list ? { liste: '1' } : {}),
+    },
+  })
+}

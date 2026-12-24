@@ -4,6 +4,7 @@ import type {
   AccountPerformanceDto,
   SnapshotDto,
 } from '#/api/types.gen'
+import { valueHistoryKind } from '@capi/shared/account-values'
 import { isInvestmentType } from '@capi/shared/accounts'
 import { valueHistoryDetail } from './ValueHistory'
 
@@ -23,15 +24,11 @@ export function accountValueHistory(
     onPaste?: () => void
   },
 ) {
-  if (account.type === 'crypto' || account.type === 'gift_card') return null
+  const kind = valueHistoryKind(account)
+  if (kind === null) return null
   const investment = isInvestmentType(account.type)
-  const mealVoucher = account.type === 'meal_voucher'
   return valueHistoryDetail({
-    kind: account.balanceOnly
-      ? 'balances'
-      : investment || mealVoucher
-        ? 'values'
-        : 'statements',
+    kind,
     snapshots: performance.snapshots,
     withContributions: investment,
     invested: investment
@@ -43,6 +40,6 @@ export function accountValueHistory(
         )
       : undefined,
     editor: handlers.editor,
-    onPaste: mealVoucher ? undefined : handlers.onPaste,
+    onPaste: account.type === 'meal_voucher' ? undefined : handlers.onPaste,
   })
 }

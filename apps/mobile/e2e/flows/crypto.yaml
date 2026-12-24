@@ -1,0 +1,22 @@
+# Crypto: the value's card, an asset unfolded, « Où sont mes cryptos ».
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+# Its way in is the Patrimoine page's row: opened by its address here.
+- openLink: capi://crypto
+- extendedWaitUntil:
+    visible: 'Bitcoin, .*'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: crypto-1-valeur
+- tapOn: 'Bitcoin, .*'
+- scrollUntilVisible:
+    element: 'Cours'
+    direction: DOWN
+- waitForAnimationToEnd
+- takeScreenshot: crypto-2-actif
+- scrollUntilVisible:
+    element: 'Où sont mes cryptos'
+    direction: DOWN
+- waitForAnimationToEnd
+- takeScreenshot: crypto-3-comptes

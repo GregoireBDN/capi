@@ -27,7 +27,7 @@ import {
   periodText,
   previewExport,
 } from './exchange-import'
-import { formatQuantity } from './format'
+import { formatQuantity } from '@capi/shared/crypto-format'
 import { HoldingLine } from './ExchangeHoldingLine'
 import { AssetPicker } from './HoldingEditor'
 import type { Asset } from './HoldingEditor'

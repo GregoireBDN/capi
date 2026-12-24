@@ -8,6 +8,7 @@ import type {
 
 import { maskAmount } from '@capi/ui/lib/discreet'
 import { currentDay } from '@capi/shared/calendar'
+import { coins } from '@capi/shared/crypto-format'
 import { formatCents } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
 
@@ -15,18 +16,6 @@ import { formatShortDay } from '@capi/shared/period'
  * Words of « À préciser » (#373): one question per movement the app could
  * not explain, and what each answer says. Quantities are exact text.
  */
-
-/** `0.100000000000000000` → `0,1`: exact text, never a float. */
-function quantityText(quantity: string): string {
-  const [whole, fraction = ''] = quantity.split('.')
-  const trimmed = fraction.replace(/0+$/, '')
-  return trimmed === '' ? whole : `${whole},${trimmed}`
-}
-
-/** « 0,1 BTC ». */
-export function coins(item: { quantity: string; symbol: string }): string {
-  return `${quantityText(item.quantity)} ${item.symbol}`
-}
 
 function day(iso: string): string {
   return currentDay(new Date(iso))

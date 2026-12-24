@@ -15,6 +15,8 @@ import {
   LARGE_AMOUNT_CENTS,
   parseAmountToCents,
 } from '@capi/shared/amounts'
+import { SNAPSHOT_WORDS } from '@capi/shared/account-values'
+import type { SnapshotWords } from '@capi/shared/account-values'
 import { AmountField, useSignedText } from '#/components/amount'
 import type { SnapshotDto } from '#/api/types.gen'
 import { AmountDateSheet } from '#/components/sheets'
@@ -49,31 +51,6 @@ interface SnapshotEditorProps {
   balance?: boolean
 }
 
-/** The panel's words, for a value or a « Solde seul » balance. */
-const WORDS = {
-  value: {
-    label: 'Valeur',
-    add: 'Ajouter une valeur',
-    remove: 'Supprimer cette valeur',
-    removeTitle: 'Supprimer la valeur',
-    removed: 'supprimée',
-    description:
-      'Valeur du compte en fin de journée, d’après un relevé ou votre espace client.',
-    kind: 'euros',
-  },
-  balance: {
-    label: 'Solde',
-    add: 'Mettre à jour le solde',
-    remove: 'Supprimer ce solde',
-    removeTitle: 'Supprimer le solde',
-    removed: 'supprimé',
-    description: 'Le solde du compte, tel que votre banque l’affiche.',
-    kind: 'signed',
-  },
-} as const
-
-type Words = (typeof WORDS)[keyof typeof WORDS]
-
 /** The fields as typed. */
 interface Draft {
   date: string
@@ -105,7 +82,7 @@ function draftOf({
 
 function useSnapshotWrites(
   { accountId, snapshot, withContributions, onOpenChange }: SnapshotEditorProps,
-  words: Words,
+  words: SnapshotWords,
 ) {
   const queryClient = useQueryClient()
   const done = async (message: string) => {
@@ -152,7 +129,7 @@ export function SnapshotEditor(props: SnapshotEditorProps) {
     accountName,
     snapshot,
   } = props
-  const words = props.balance ? WORDS.balance : WORDS.value
+  const words = props.balance ? SNAPSHOT_WORDS.balance : SNAPSHOT_WORDS.value
   const [draft, setDraft] = useState<Draft>(() => draftOf(props))
   const [confirmOpen, setConfirmOpen] = useState(false)
   const set = (change: Partial<Draft>) =>
