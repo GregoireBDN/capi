@@ -48,6 +48,7 @@ import {
   RhythmPage,
   SectionPage,
 } from '#/subscriptions/panel/Pages'
+import { IconPage } from '#/subscriptions/panel/IconPage'
 import { SharePage } from '#/subscriptions/panel/SharePage'
 import {
   itemsQuery,
@@ -213,6 +214,16 @@ function Editor({
             undo: { endedOn: item.endedOn, notes: item.notes },
           }))
         }
+      />
+    ),
+    icon: (
+      <IconPage
+        name={draft.name.trim() || item.name}
+        icon={draft.icon}
+        color={color}
+        category={categories.find(({ id }) => id === draft.categoryId)}
+        onBack={back}
+        onPick={(icon) => change({ icon })}
       />
     ),
     share: (
@@ -438,11 +449,12 @@ function Overview({
         {item.direction === 'debit' ? SECTION_LABELS[draft.section] : 'Revenu'}
       </T>
       <Hero
-        item={previewItem(item, draft)}
+        item={{ ...previewItem(item, draft), icon: draft.icon }}
         name={draft.name.trim() || item.name}
         color={color}
         today={today}
         onAmount={draft.termMonths === null ? () => onOpen('amount') : null}
+        onIcon={() => onOpen('icon')}
       />
       <EndedLine
         item={item}

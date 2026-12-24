@@ -45,6 +45,7 @@ export type Detail =
   | 'rhythm'
   | 'end'
   | 'share'
+  | 'icon'
 
 const NAME_MAX = 255
 const NOTES_MAX = 1000

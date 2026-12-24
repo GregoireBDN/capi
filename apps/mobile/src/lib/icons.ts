@@ -132,6 +132,10 @@ const ICONS: Record<string, LucideIcon> = {
   'circle-help': CircleHelp,
 }
 
+/** Every icon name the app draws, in the order of the choice. */
+export const CATEGORY_ICON_NAMES = Object.keys(ICONS)
+export const isCategoryIcon = (name: string) => name in ICONS
+
 export const categoryIcon = (name: string | null): LucideIcon =>
   (name ? ICONS[name] : undefined) ?? Tag
 
