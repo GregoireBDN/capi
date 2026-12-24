@@ -5,7 +5,10 @@
 # not build, crashes at start or loses a screen fails the job. The screenshots,
 # in light and dark mode, are on one page linked in the job summary.
 # A push to `main` runs it too: a PR can only reuse the native build that
-# `main` left in the cache. The Android app is only bundled, not run.
+# `main` left in the cache (15 minutes of Xcode otherwise, on each new PR). So
+# a run on `main` is never cancelled by the next merge, and it can be started
+# by hand when GitHub had no Mac for it. The Android app is only bundled, not
+# run.
 name: Mobile app
 
 on:
@@ -18,10 +21,11 @@ on:
     paths:
       - 'apps/mobile/**'
       - '.github/workflows/mobile-ios.yml'
+  workflow_dispatch:
 
 concurrency:
   group: mobile-ios-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
