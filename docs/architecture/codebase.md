@@ -95,24 +95,24 @@ File-based routing via TanStack Router — routes live in `apps/web/src/routes/`
 
 A rule both the web app and the phone app need has one source, a file of `packages/shared/src/` imported by its name (`@capi/shared/money`):
 
-| File                                        | Rules                                                                                                                                        |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `money`, `amount-text`                      | Cents as euros, whole, signed (« −12,50 € ») or compact; a calendar date                                                                     |
-| `amounts`                                   | Amounts typed or pasted, into integer cents and back                                                                                         |
-| `calendar`, `days`, `durations`             | Today and this month in Europe/Paris, months and days named, moved and counted                                                               |
-| `period`, `month-state`                     | How far a month's data goes and what it is compared with, in words                                                                           |
-| `transaction-labels`, `transaction-changes` | A row's label and account, its day's total, how it reads after a change                                                                      |
-| `transaction-search`, `transaction-edit`    | The filters and sorts of « Opérations », what an edited row sends to the API                                                                 |
-| `transaction-draft`, `transaction-split`    | The editor's whole draft, its save and its undo; the parts of a split                                                                        |
-| `shares`                                    | Who shares an expense and each part, in cents rounded half to even                                                                           |
-| `subscription-follow`                       | An expense followed as a subscription or paid in advance, its monthly part                                                                   |
-| `manual-entry`, `people`, `monthly-charges` | An entry made by hand: its sign, its accounts, the meal vouchers' cap; who a picker offers, a contact's colour and initials; « Chaque mois » |
-| `captures`                                  | A payment noted on the phone: its source, its kind, a foreign amount, the accounts a card pays from                                          |
-| `categories`, `plural`, `discreet`          | Categories a picker offers, « 3 opérations », whether amounts are hidden (Mode discret)                                                      |
-| `password`, `proof-of-work`                 | What a new password must be, the text a proof of work is searched on                                                                         |
-| `modules`                                   | The modules, and those the welcome screen offers                                                                                             |
-| `dashboard`, `todos`, `shared-budgets`      | The dashboard's elements and what each shows of a list, « À faire » line by line                                                             |
-| `owed`, `owed-ledger`, `transfer-recap`     | « Dépenses partagées »: a person's line, « Les comptes » flow by flow, the transfer a refund asks for                                        |
+| File                                                 | Rules                                                                                                                                                      |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `money`, `amount-text`                               | Cents as euros, whole, signed (« −12,50 € ») or compact; a calendar date                                                                                   |
+| `amounts`                                            | Amounts typed or pasted, into integer cents and back                                                                                                       |
+| `calendar`, `days`, `durations`                      | Today and this month in Europe/Paris, months and days named, moved and counted                                                                             |
+| `period`, `month-state`                              | How far a month's data goes and what it is compared with, in words                                                                                         |
+| `transaction-labels`, `transaction-changes`          | A row's label and account, its day's total, how it reads after a change                                                                                    |
+| `transaction-search`, `transaction-edit`             | The filters and sorts of « Opérations », what an edited row sends to the API                                                                               |
+| `transaction-draft`, `transaction-split`             | The editor's whole draft, its save and its undo; the parts of a split                                                                                      |
+| `shares`                                             | Who shares an expense and each part, in cents rounded half to even                                                                                         |
+| `subscription-follow`                                | An expense followed as a subscription or paid in advance, its monthly part                                                                                 |
+| `manual-entry`, `people`, `monthly-charges`          | An entry made by hand: its sign, its accounts, the meal vouchers' cap; who a picker offers, a contact's colour and initials; « Chaque mois »               |
+| `captures`                                           | A payment noted on the phone: its source, its kind, a foreign amount, the accounts a card pays from                                                        |
+| `categories`, `plural`, `discreet`                   | Categories a picker offers, « 3 opérations », whether amounts are hidden (Mode discret)                                                                    |
+| `password`, `proof-of-work`                          | What a new password must be, the text a proof of work is searched on                                                                                       |
+| `modules`                                            | The modules, and those the welcome screen offers                                                                                                           |
+| `dashboard`, `todos`, `shared-budgets`               | The dashboard's elements and what each shows of a list, « À faire » line by line                                                                           |
+| `owed`, `owed-ledger`, `owed-item`, `transfer-recap` | « Dépenses partagées »: a person's line, « Les comptes » flow by flow, an item's words and the transfers that can repay it, the transfer a refund asks for |
 
 - **Move, never copy**: a phone screen that needs a rule of `apps/web/src` moves its file there with its test, updates the web's imports in the same PR, and leaves no re-export behind. A hook, a component or a rule only one app needs stays in its app.
 - **Plain functions only**: no React, no DOM (`lib` has none, so the type check refuses it), no request, no storage, today given as an argument or read by `currentDay()`.

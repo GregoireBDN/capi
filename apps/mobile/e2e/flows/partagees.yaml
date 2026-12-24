@@ -1,4 +1,5 @@
-# « Dépenses partagées »: the list, then a person's page down to « Chaque mois ».
+# « Dépenses partagées »: the list, a person's page, one line of « Les comptes »
+# in its panel, then down to « Chaque mois ».
 appId: ${APP_ID}
 ---
 - runFlow: sign-in.yaml
@@ -18,6 +19,28 @@ appId: ${APP_ID}
     timeout: 15000
 - waitForAnimationToEnd
 - takeScreenshot: partagees-2-personne
+# One line of the accounts, in its half panel, and one of its forms.
+- tapOn:
+    text: 'CAF, .*'
+    index: 0
+- extendedWaitUntil:
+    visible: 'Réglé autrement'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: partagees-2b-ligne
+- tapOn: 'Réglé autrement'
+- extendedWaitUntil:
+    visible: 'Enregistrer'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: partagees-2c-regle-autrement
+# A full-height panel closes with a drag from its top.
+- swipe:
+    start: 50%, 15%
+    end: 50%, 95%
+- extendedWaitUntil:
+    visible: 'Les comptes'
+    timeout: 10000
 - scrollUntilVisible:
     element: 'Chaque mois'
     direction: DOWN
