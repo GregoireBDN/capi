@@ -13,45 +13,26 @@ import {
   updateAccount,
 } from '#/components/account-core'
 import type { AccountOrigin } from '#/components/account-core'
-import { parseAmountToCents } from '@capi/shared/amounts'
 import { walletKeyErrorMessage } from '#/components/crypto'
-import { previousDay } from '@capi/shared/days'
 import { currentDay } from '@capi/shared/calendar'
 import { ROUTES } from '#/lib/routes'
 import {
-  createBody,
+  startSnapshot,
   startsWithBalance,
-  startsWithValue,
-  takesFollow,
-  updateBody,
-} from './account-form'
+  updateAccountBody,
+} from '@capi/shared/account-form'
+import { createBody } from './account-form'
 import type { FormValues } from './account-form'
-
-/** Whether the balances are typed by hand, « Solde seul » (#775). */
-const followsBalance = (values: FormValues) =>
-  takesFollow(values.type) && values.follow === 'balance'
 
 /**
  * The new account's first value, or a meal-voucher card's balance at the end
  * of yesterday (#298). False when it could not be saved.
  */
 async function saveStart(created: AccountDto, values: FormValues) {
-  const byBalance = startsWithBalance(values.type)
-  if (!byBalance && !startsWithValue(values.type)) return true
-  if (values.value.trim() === '') return true
+  const start = startSnapshot(values, currentDay())
+  if (!start) return true
   try {
-    await saveSnapshot(
-      created.id,
-      byBalance ? previousDay(currentDay()) : values.date,
-      {
-        valueCents: parseAmountToCents(values.value)!,
-        contributionsCents:
-          byBalance || values.contributions.trim() === ''
-            ? null
-            : parseAmountToCents(values.contributions),
-        note: null,
-      },
-    )
+    await saveSnapshot(created.id, start.date, start.body)
     return true
   } catch {
     return false
@@ -84,9 +65,7 @@ export function useCreateAccount({
   const navigate = useNavigate()
   return useMutation({
     mutationFn: async (values: FormValues) => {
-      const created = await createAccount(
-        createBody(values, followsBalance(values)),
-      )
+      const created = await createAccount(createBody(values))
       return { created, startSaved: await saveStart(created, values) }
     },
     onSuccess: async ({ created, startSaved }) => {
@@ -120,10 +99,7 @@ export function useAccountActions(
 
   const save = useMutation({
     mutationFn: (values: FormValues) =>
-      updateAccount(
-        account!.id,
-        updateBody(account!, values, followsBalance(values)),
-      ),
+      updateAccount(account!.id, updateAccountBody(account!, values)),
     onSuccess: async (saved) => {
       toast.success(`Compte « ${saved.name} » enregistré`)
       onClose()
