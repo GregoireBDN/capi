@@ -11,6 +11,14 @@ import { useId, useState } from 'react'
 import type { PortfolioAssetDto } from '#/api/types.gen'
 import { accountLinkSearch } from '#/components/account-core'
 import {
+  assetGain,
+  assetLabel,
+  placeShare,
+  shareText,
+  unknownCostNote,
+  unpricedNote,
+} from '@capi/shared/crypto-portfolio'
+import {
   formatCents,
   formatSignedWholeEuros,
   formatWholeEuros,
@@ -18,11 +26,13 @@ import {
 import { ROUTES } from '#/lib/routes'
 import { VividCard } from '#/components/shared'
 import { CoinLogo } from './CoinLogo'
-import { assetColor } from './asset-colors'
-import { formatPrice, formatPriceAge, formatQuantity } from './format'
-import { coins } from './pending-text'
+import { assetColor } from '@capi/shared/crypto-colors'
+import {
+  formatPrice,
+  formatPriceAge,
+  formatQuantity,
+} from '@capi/shared/crypto-format'
 import { deltaTone } from './portfolio-view'
-import { shareText } from './wallet-assets'
 
 /** One asset across accounts; its accounts, price and cost fold under it. */
 export function AssetItem({
@@ -43,15 +53,8 @@ export function AssetItem({
   const [open, setOpen] = useState(false)
   const detailsId = useId()
   const barColor = color ?? assetColor(asset.symbol) ?? 'var(--chart-other)'
-  const gain = asset.investedCents === null ? null : asset.gainCents
-  const label = [
-    asset.name,
-    asset.valueCents === null ? 'sans cours' : formatCents(asset.valueCents),
-    `${formatQuantity(asset.quantity)} ${asset.symbol}`,
-    gain !== null && `${formatSignedWholeEuros(gain)} depuis l’achat`,
-  ]
-    .filter(Boolean)
-    .join(', ')
+  const gain = assetGain(asset)
+  const label = assetLabel(asset)
   return (
     // One card per asset: name over how many, value over what it gained
     // since bought; no share or 24 h percentages written (of what?).
@@ -136,10 +139,7 @@ function PlaceLine({
   place: PortfolioAssetDto['places'][number]
   barColor: string
 }) {
-  const share =
-    asset.valueCents && place.valueCents !== null && asset.places.length > 1
-      ? place.valueCents / asset.valueCents
-      : null
+  const share = placeShare(asset, place)
   return (
     <li key={place.accountId}>
       <ItemRow
@@ -252,27 +252,14 @@ function ResultFacts({ asset }: { asset: PortfolioAssetDto }) {
 
 /** What the figures leave out: coins of unknown cost, no price. */
 function AssetNotes({ asset }: { asset: PortfolioAssetDto }) {
+  const unknown = unknownCostNote(asset)
+  const unpriced = unpricedNote(asset)
   return (
     <>
-      {asset.valueCents !== null &&
-        asset.investedCents !== null &&
-        /[1-9]/.test(asset.unknownQuantity) && (
-          <p className="text-muted-foreground tabular-nums">
-            Dont{' '}
-            {coins({
-              quantity: asset.unknownQuantity,
-              symbol: asset.symbol,
-            })}{' '}
-            sans coût connu, hors résultat
-          </p>
-        )}
-      {asset.valueCents === null && (
-        <p className="text-muted-foreground">
-          {asset.priceable
-            ? 'Pas encore de cours : il ne compte pas dans le total.'
-            : 'Jeton sans cours : il ne compte pas dans le total.'}
-        </p>
+      {unknown !== null && (
+        <p className="text-muted-foreground tabular-nums">{unknown}</p>
       )}
+      {unpriced !== null && <p className="text-muted-foreground">{unpriced}</p>}
     </>
   )
 }

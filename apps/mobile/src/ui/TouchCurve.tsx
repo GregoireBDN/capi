@@ -31,6 +31,7 @@ export function TouchCurve({
   active,
   onActive,
   color,
+  rim,
 }: {
   /** What the curve is, for VoiceOver. */
   label: string
@@ -39,6 +40,8 @@ export function TouchCurve({
   active: number | null
   onActive: (index: number | null) => void
   color?: string
+  /** Around the dot: what the curve sits on, the card without one. */
+  rim?: string
 }) {
   const theme = useTheme()
   const tone = color ?? theme.primary
@@ -105,7 +108,7 @@ export function TouchCurve({
               cy={dot.y}
               r={active === null ? 5 : 8}
               fill={tone}
-              stroke={theme.card}
+              stroke={rim ?? theme.card}
               strokeWidth={3}
             />
           </Svg>

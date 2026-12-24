@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { cn } from '@capi/ui/lib/utils'
-import { assetColor, isHexColor, textOn } from './asset-colors'
+import { assetColor, isHexColor, textOn } from '@capi/shared/crypto-colors'
 import { coinLogoUrl } from './coin-logo-url'
 
 /** Ethereum's diamond, drawn in a 24-unit disc. */

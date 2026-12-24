@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  coins,
   decimalToInput,
   formatPrice,
   formatPriceAge,
@@ -7,7 +8,7 @@ import {
   parsePriceInput,
   parseQuantityInput,
   sumQuantities,
-} from './format'
+} from './crypto-format'
 
 /** `Intl` emits narrow no-break spaces. */
 const plain = (value: string) => value.replace(/\s/g, ' ')
@@ -20,12 +21,26 @@ describe('crypto formats', () => {
       '12 345 678 901 234 567 890,1',
     )
     expect(formatQuantity('0.000000001')).toBe('0')
+    expect(formatQuantity('0.999999995')).toBe('1')
+    expect(formatQuantity('2.50000000')).toBe('2,5')
+    expect(formatQuantity('-0.000000001')).toBe('0')
+    expect(plain(formatQuantity('-1234'))).toBe('-1 234')
   })
 
   it('formats prices with sub-cent precision', () => {
     expect(plain(formatPrice('61234.567'))).toBe('61 234,57 €')
     expect(plain(formatPrice('0.0001234567'))).toBe('0,0001235 €')
     expect(plain(formatPrice('0.5'))).toBe('0,5 €')
+    expect(plain(formatPrice('61234.5'))).toBe('61 234,50 €')
+    expect(plain(formatPrice('1'))).toBe('1,00 €')
+    expect(plain(formatPrice('0.99996'))).toBe('1 €')
+    expect(plain(formatPrice('0'))).toBe('0,00 €')
+    expect(plain(formatPrice('0.000'))).toBe('0 €')
+    expect(formatPrice('1.005')).toBe('1,01\u00a0€')
+    expect(formatPrice('1234.5')).toBe('1\u202f234,50\u00a0€')
+    expect(coins({ quantity: '0.100000000000000000', symbol: 'BTC' })).toBe(
+      '0,1 BTC',
+    )
   })
 
   it('parses French or dotted quantities', () => {

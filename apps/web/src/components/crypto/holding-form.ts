@@ -1,5 +1,5 @@
 import { parseAmountToCents } from '@capi/shared/amounts'
-import { parsePriceInput, parseQuantityInput } from './format'
+import { parsePriceInput, parseQuantityInput } from '@capi/shared/crypto-format'
 
 /*
  * Steps and checks of `HoldingEditor` (#323): one decision per screen, the
