@@ -49,7 +49,7 @@ appId: ${APP_ID}
 - takeScreenshot: budget-5-bas
 - tapOn: 'Proposer les objectifs'
 - extendedWaitUntil:
-    visible: 'Objectifs de.*'
+    visible: 'Objectifs proposés'
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: budget-6-objectifs
@@ -61,7 +61,7 @@ appId: ${APP_ID}
     timeout: 10000
 - tapOn: 'Hors budget.*'
 - extendedWaitUntil:
-    visible: 'Fixer un objectif pour.*'
+    visible: 'Dépensé sans budget'
     timeout: 15000
 - waitForAnimationToEnd
 - takeScreenshot: budget-7-hors-budget

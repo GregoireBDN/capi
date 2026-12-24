@@ -6,6 +6,7 @@ export const ROUTES = {
   spending: '/spending',
   transactions: '/transactions',
   budget: '/budget',
+  sharedBudget: '/shared-budgets/$budgetId',
   monthReview: '/month-review',
   moneyFlow: '/money-flow',
   yearReview: '/year-review',

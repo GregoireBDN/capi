@@ -131,6 +131,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         label: 'Budget',
         to: ROUTES.budget,
         icon: ChartPieIcon,
+        // A shared budget's page (#1267) is part of Budget.
+        alsoActiveOn: ['/shared-budgets'],
         tab: { label: 'Budget' },
       },
       // Mouvements' only page since its « Résumé » left (the owner,

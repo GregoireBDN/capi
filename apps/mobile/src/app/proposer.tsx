@@ -2,20 +2,13 @@ import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { HandCoins, Target } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
-import type { ReactNode } from 'react'
 import { View } from 'react-native'
-import {
-  centsToInput,
-  parseEurosToCents,
-  targetError,
-} from '@capi/shared/amounts'
-import { incomeSourceText, planSince } from '@capi/shared/budget-plan'
-import { ofMonth } from '@capi/shared/calendar'
+import { planSince } from '@capi/shared/budget-plan'
 import { plural } from '@capi/shared/plural'
 import type { BudgetPreparedDto, IncomeSuggestionDto } from '#/api/types.gen'
 import { PanelPage } from '#/budget/PanelPage'
-import { Prepared, ProposalRow } from '#/budget/Proposal'
-import type { Kept, Proposed } from '#/budget/Proposal'
+import { ProposalRow } from '#/budget/Proposal'
+import type { Proposed } from '#/budget/Proposal'
 import {
   incomeSuggestionsQuery,
   preparedQuery,
@@ -23,7 +16,7 @@ import {
 } from '#/budget/queries'
 import { Loading } from '#/home/Quiet'
 import { haptic } from '#/lib/haptics'
-import { refreshAll, useModules } from '#/lib/queries'
+import { refreshAll } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
@@ -34,12 +27,12 @@ import { Sheet, useUnsaved } from '#/ui/Sheet'
 import { T } from '#/ui/T'
 import { toast } from '#/ui/Toast'
 
-const DROPPED: Kept = { kept: false, amount: '' }
-
 /**
  * « Proposer les objectifs » (#999) and « Proposer les revenus » (#315), one
- * half panel: each line to review, adjust and tick; only the ticked ones are
- * saved, from the page's month on. A line without a plan yet starts ticked.
+ * half panel (the owner's « Avant puis après », 2026-12-24): each line shows
+ * the amount in effect then the proposed one, to tick; only the ticked ones
+ * are saved, from the page's month on. A line without a plan yet starts
+ * ticked. An amount is adjusted afterwards, on its line of the page.
  */
 export default function Proposals() {
   const { kind, month } = useLocalSearchParams<{
@@ -54,45 +47,33 @@ export default function Proposals() {
 }
 
 function TargetProposals({ month }: { month: string }) {
-  const isOn = useModules()
   const read = useQuery(preparedQuery(month))
   return (
     <Panel
       month={month}
-      title={`Objectifs ${ofMonth(month)}`}
+      title="Objectifs proposés"
       read={read}
       items={read.data?.items}
-      preticked={(item: BudgetPreparedDto) => item.currentTargetCents === null}
-      amountLabel="Objectif"
+      current={(item: BudgetPreparedDto) => item.currentTargetCents}
       one="budget"
       saved={['budget enregistré', 'budgets enregistrés']}
       empty={{ icon: Target, title: 'Pas assez de dépenses' }}
-      under={(item) => <Prepared item={item} charges={isOn('subscriptions')} />}
     />
   )
 }
 
 function IncomeProposals({ month }: { month: string }) {
-  const theme = useTheme()
   const read = useQuery(incomeSuggestionsQuery(month))
   return (
     <Panel
       month={month}
-      title="Proposer les revenus"
+      title="Revenus proposés"
       read={read}
       items={read.data?.items}
-      preticked={(item: IncomeSuggestionDto) =>
-        item.currentPlannedCents === null
-      }
-      amountLabel="Prévu"
+      current={(item: IncomeSuggestionDto) => item.currentPlannedCents}
       one="revenu"
       saved={['revenu prévu enregistré', 'revenus prévus enregistrés']}
       empty={{ icon: HandCoins, title: 'Aucun revenu régulier confirmé' }}
-      under={(item) => (
-        <T size={15.5} color={theme.muted} numberOfLines={2}>
-          {incomeSourceText(item)}
-        </T>
-      )}
     />
   )
 }
@@ -102,12 +83,10 @@ function Panel<T extends Proposed>({
   title,
   read,
   items,
-  preticked,
-  amountLabel,
+  current,
   one,
   saved,
   empty,
-  under,
 }: {
   month: string
   title: string
@@ -119,37 +98,29 @@ function Panel<T extends Proposed>({
     refetch: () => unknown
   }
   items: readonly T[] | undefined
-  /** Whether a line starts ticked. */
-  preticked: (item: T) => boolean
-  amountLabel: string
+  /** A line's amount in effect: without one, the line starts ticked. */
+  current: (item: T) => number | null
   /** « budget », counted on the key: « Enregistrer 3 budgets ». */
   one: string
   /** The toast's words, for one and for several. */
   saved: [string, string]
   empty: Parameters<typeof EmptyState>[0]
-  /** Where a line's amount comes from. */
-  under: (item: T) => ReactNode
 }) {
   const theme = useTheme()
-  const [drafts, setDrafts] = useState<Record<string, Kept | undefined>>({})
+  const [ticked, setTicked] = useState<Record<string, boolean | undefined>>({})
   const [touched, setTouched] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   useEffect(() => {
     if (!items) return
-    setDrafts(
+    setTicked(
       Object.fromEntries(
-        items.map((item) => [
-          item.categoryId,
-          { kept: preticked(item), amount: centsToInput(item.suggestedCents) },
-        ]),
+        items.map((item) => [item.categoryId, current(item) === null]),
       ),
     )
-    // `preticked` is a fixed rule of the panel: only new items reset.
+    // `current` is a fixed rule of the panel: only new items reset.
   }, [items])
-  const draftOf = (item: T) => drafts[item.categoryId] ?? DROPPED
-  const kept = (items ?? []).filter((item) => draftOf(item).kept)
-  const invalid = kept.some((item) => targetError(draftOf(item).amount))
+  const kept = (items ?? []).filter((item) => ticked[item.categoryId])
   const letGo = useUnsaved(touched && !busy)
 
   async function save() {
@@ -158,9 +129,11 @@ function Panel<T extends Proposed>({
     try {
       // One at a time: a handful of requests, under the rate limit.
       for (const item of kept) {
-        const cents = parseEurosToCents(draftOf(item).amount)
-        if (cents !== null)
-          await sendBudget({ categoryId: item.categoryId, month, cents })
+        await sendBudget({
+          categoryId: item.categoryId,
+          month,
+          cents: item.suggestedCents,
+        })
       }
       haptic.done()
       letGo()
@@ -202,21 +175,16 @@ function Panel<T extends Proposed>({
               <ProposalRow
                 key={item.categoryId}
                 item={item}
-                draft={draftOf(item)}
-                amountLabel={amountLabel}
-                onChange={(change) => {
+                kept={ticked[item.categoryId] ?? false}
+                currentCents={current(item)}
+                onToggle={() => {
                   setTouched(true)
-                  setDrafts((current) => ({
-                    ...current,
-                    [item.categoryId]: {
-                      ...(current[item.categoryId] ?? DROPPED),
-                      ...change,
-                    },
+                  setTicked((now) => ({
+                    ...now,
+                    [item.categoryId]: !now[item.categoryId],
                   }))
                 }}
-              >
-                {under(item)}
-              </ProposalRow>
+              />
             ))}
           </Card>
         )}
@@ -229,7 +197,7 @@ function Panel<T extends Proposed>({
               : `Enregistrer ${plural(kept.length, one)}`
           }
           busy={busy}
-          disabled={kept.length === 0 || invalid}
+          disabled={kept.length === 0}
           onSave={() => void save()}
           above={
             failure && (
