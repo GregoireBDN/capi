@@ -1,13 +1,14 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 import { useCallback } from 'react'
 import { z } from 'zod'
 import { BudgetPage } from '#/components/budget/BudgetPage'
+import { ROUTES } from '#/lib/routes'
 import { isMonth } from '@capi/shared/calendar'
 
 /** `?month=YYYY-MM` (absent = current month); invalid values are dropped. */
 const searchSchema = z.object({
   month: z.string().refine(isMonth).optional().catch(undefined),
-  /** The shared budget whose sheet is open (#562). */
+  /** A shared budget of old links: it has its own page now (#1267). */
   avec: z.string().uuid().optional().catch(undefined),
   /** Opens « Ajouter un budget » followed during the month (dashboard). */
   ajouter: z.literal('suivi').optional().catch(undefined),
@@ -22,12 +23,21 @@ export const Route = createFileRoute('/_app/budget')({
       ...(ajouter ? { ajouter } : {}),
     }
   },
+  beforeLoad: ({ search }) => {
+    if (!search.avec) return
+    throw redirect({
+      to: ROUTES.sharedBudget,
+      params: { budgetId: search.avec },
+      search: search.month ? { month: search.month } : {},
+      replace: true,
+    })
+  },
   head: () => ({ meta: [{ title: 'Budget · Capi' }] }),
   component: BudgetRoute,
 })
 
 function BudgetRoute() {
-  const { month, avec, ajouter } = Route.useSearch()
+  const { month, ajouter } = Route.useSearch()
   const navigate = Route.useNavigate()
   const onAddTrackedDone = useCallback(
     () =>
@@ -43,23 +53,17 @@ function BudgetRoute() {
       month={month}
       onMonthChange={(next) =>
         void navigate({
-          search: {
-            ...(next ? { month: next } : {}),
-            ...(avec ? { avec } : {}),
-          },
+          search: next ? { month: next } : {},
           resetScroll: false,
         })
       }
       addTracked={ajouter === 'suivi'}
       onAddTrackedDone={onAddTrackedDone}
-      sharedId={avec}
-      onSharedChange={(next) =>
+      onSharedOpen={(budgetId) =>
         void navigate({
-          search: {
-            ...(month ? { month } : {}),
-            ...(next ? { avec: next } : {}),
-          },
-          resetScroll: false,
+          to: ROUTES.sharedBudget,
+          params: { budgetId },
+          search: month ? { month } : {},
         })
       }
     />

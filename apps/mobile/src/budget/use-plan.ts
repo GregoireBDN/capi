@@ -35,7 +35,7 @@ interface Opened {
 }
 
 /** « Supprimer ? », asked before a plan is ended. */
-function confirmRemove({
+export function confirmRemove({
   title,
   message,
   confirm,
@@ -109,7 +109,7 @@ function saveOf(kind: PlanKind, draft: Draft): BudgetSave | null {
  * A request that ends the panel: once done it closes it and says what was
  * done; refused, the panel stays and says why.
  */
-function useClosing(unsaved: boolean) {
+export function useClosing(unsaved: boolean) {
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const letGo = useUnsaved(unsaved && !busy)

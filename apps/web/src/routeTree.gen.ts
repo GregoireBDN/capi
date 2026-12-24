@@ -55,6 +55,7 @@ import { Route as AppMoneyFlowIndexRouteImport } from './routes/_app/money-flow.
 import { Route as AppMoneyFlowBlockRouteImport } from './routes/_app/money-flow.$block'
 import { Route as AppOwedIndexRouteImport } from './routes/_app/owed.index'
 import { Route as AppOwedContactIdRouteImport } from './routes/_app/owed.$contactId'
+import { Route as AppSharedBudgetsBudgetIdRouteImport } from './routes/_app/shared-budgets.$budgetId'
 import { Route as AppSubscriptionsIndexRouteImport } from './routes/_app/subscriptions.index'
 import { Route as AppSubscriptionsYearRouteImport } from './routes/_app/subscriptions.year'
 import { Route as AppSettingsSettingsIndexRouteImport } from './routes/_app/_settings/settings.index'
@@ -301,6 +302,12 @@ const AppOwedContactIdRoute = AppOwedContactIdRouteImport.update({
   path: '/owed/$contactId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSharedBudgetsBudgetIdRoute =
+  AppSharedBudgetsBudgetIdRouteImport.update({
+    id: '/shared-budgets/$budgetId',
+    path: '/shared-budgets/$budgetId',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppSubscriptionsIndexRoute = AppSubscriptionsIndexRouteImport.update({
   id: '/subscriptions/',
   path: '/subscriptions/',
@@ -442,6 +449,7 @@ export interface FileRoutesByFullPath {
   '/envelopes/$envelopeId': typeof AppEnvelopesEnvelopeIdRoute
   '/money-flow/$block': typeof AppMoneyFlowBlockRoute
   '/owed/$contactId': typeof AppOwedContactIdRoute
+  '/shared-budgets/$budgetId': typeof AppSharedBudgetsBudgetIdRoute
   '/subscriptions/year': typeof AppSubscriptionsYearRoute
   '/accounts/': typeof AppAccountsIndexRoute
   '/money-flow/': typeof AppMoneyFlowIndexRoute
@@ -505,6 +513,7 @@ export interface FileRoutesByTo {
   '/envelopes/$envelopeId': typeof AppEnvelopesEnvelopeIdRoute
   '/money-flow/$block': typeof AppMoneyFlowBlockRoute
   '/owed/$contactId': typeof AppOwedContactIdRoute
+  '/shared-budgets/$budgetId': typeof AppSharedBudgetsBudgetIdRoute
   '/subscriptions/year': typeof AppSubscriptionsYearRoute
   '/accounts': typeof AppAccountsIndexRoute
   '/money-flow': typeof AppMoneyFlowIndexRoute
@@ -571,6 +580,7 @@ export interface FileRoutesById {
   '/_app/envelopes/$envelopeId': typeof AppEnvelopesEnvelopeIdRoute
   '/_app/money-flow/$block': typeof AppMoneyFlowBlockRoute
   '/_app/owed/$contactId': typeof AppOwedContactIdRoute
+  '/_app/shared-budgets/$budgetId': typeof AppSharedBudgetsBudgetIdRoute
   '/_app/subscriptions/year': typeof AppSubscriptionsYearRoute
   '/_app/accounts/': typeof AppAccountsIndexRoute
   '/_app/money-flow/': typeof AppMoneyFlowIndexRoute
@@ -636,6 +646,7 @@ export interface FileRouteTypes {
     | '/envelopes/$envelopeId'
     | '/money-flow/$block'
     | '/owed/$contactId'
+    | '/shared-budgets/$budgetId'
     | '/subscriptions/year'
     | '/accounts/'
     | '/money-flow/'
@@ -699,6 +710,7 @@ export interface FileRouteTypes {
     | '/envelopes/$envelopeId'
     | '/money-flow/$block'
     | '/owed/$contactId'
+    | '/shared-budgets/$budgetId'
     | '/subscriptions/year'
     | '/accounts'
     | '/money-flow'
@@ -764,6 +776,7 @@ export interface FileRouteTypes {
     | '/_app/envelopes/$envelopeId'
     | '/_app/money-flow/$block'
     | '/_app/owed/$contactId'
+    | '/_app/shared-budgets/$budgetId'
     | '/_app/subscriptions/year'
     | '/_app/accounts/'
     | '/_app/money-flow/'
@@ -1128,6 +1141,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOwedContactIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/shared-budgets/$budgetId': {
+      id: '/_app/shared-budgets/$budgetId'
+      path: '/shared-budgets/$budgetId'
+      fullPath: '/shared-budgets/$budgetId'
+      preLoaderRoute: typeof AppSharedBudgetsBudgetIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/subscriptions/': {
       id: '/_app/subscriptions/'
       path: '/subscriptions'
@@ -1322,6 +1342,7 @@ interface AppRouteChildren {
   AppEnvelopesEnvelopeIdRoute: typeof AppEnvelopesEnvelopeIdRoute
   AppMoneyFlowBlockRoute: typeof AppMoneyFlowBlockRoute
   AppOwedContactIdRoute: typeof AppOwedContactIdRoute
+  AppSharedBudgetsBudgetIdRoute: typeof AppSharedBudgetsBudgetIdRoute
   AppSubscriptionsYearRoute: typeof AppSubscriptionsYearRoute
   AppAccountsIndexRoute: typeof AppAccountsIndexRoute
   AppMoneyFlowIndexRoute: typeof AppMoneyFlowIndexRoute
@@ -1355,6 +1376,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppEnvelopesEnvelopeIdRoute: AppEnvelopesEnvelopeIdRoute,
   AppMoneyFlowBlockRoute: AppMoneyFlowBlockRoute,
   AppOwedContactIdRoute: AppOwedContactIdRoute,
+  AppSharedBudgetsBudgetIdRoute: AppSharedBudgetsBudgetIdRoute,
   AppSubscriptionsYearRoute: AppSubscriptionsYearRoute,
   AppAccountsIndexRoute: AppAccountsIndexRoute,
   AppMoneyFlowIndexRoute: AppMoneyFlowIndexRoute,

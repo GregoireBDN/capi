@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { router } from 'expo-router'
+import { router, usePathname } from 'expo-router'
 import type { BottomTabBarProps } from 'expo-router/js-tabs'
 import {
   ArrowRightLeft,
@@ -44,6 +44,7 @@ export function AppTabBar({
 }: BottomTabBarProps) {
   const { bottom } = useSafeAreaInsets()
   const current = state.routes[state.index]
+  const pathname = usePathname()
   const go = (name: string) => {
     const route = state.routes.find((own) => own.name === name)
     if (!route) return
@@ -60,7 +61,8 @@ export function AppTabBar({
   return (
     <TabBar
       places={usePlaces()}
-      current={current.name}
+      // A shared budget's page belongs to Budget, wherever the stack holds it.
+      current={pathname.startsWith('/shared-budgets') ? 'budget' : current.name}
       safeBottom={bottom}
       onPlace={go}
       onAdd={() => {
