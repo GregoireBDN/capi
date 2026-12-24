@@ -179,17 +179,6 @@ export function NoAccountLeft({ onEdit }: { onEdit?: () => void }) {
   )
 }
 
-/** The accounts an element shows: the chosen ones, or every one it takes. */
-export function pickAccounts<T extends { id: string }>(
-  accounts: T[],
-  chosen: string[] | null,
-): T[] {
-  if (chosen === null) return accounts
-  // In the chosen order (« Mon ordre »).
-  const byId = new Map(accounts.map((account) => [account.id, account]))
-  return chosen.flatMap((id) => byId.get(id) ?? [])
-}
-
 /* ---------------------------------------------------------------------------
  * Soldes
  * ------------------------------------------------------------------------- */

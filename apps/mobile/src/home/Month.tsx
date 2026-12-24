@@ -1,71 +1,43 @@
-import { ArrowDownLeft, ArrowUpRight } from 'lucide-react-native'
-import { View } from 'react-native'
-import { formatSignedWholeEuros, formatWholeEuros } from '@capi/shared/money'
-import { useTheme } from '#/lib/theme'
+import { formatSignedWholeEuros } from '@capi/shared/money'
 import type { DashboardOverviewDto } from '#/api/types.gen'
 import { BigFigure } from '#/ui/BigFigure'
 import { SectionTitle } from '#/ui/SectionTitle'
-import { T } from '#/ui/T'
+import { View } from 'react-native'
+import { FlowBar } from './FlowBar'
+import { openPage } from './open'
+import { Quiet } from './Quiet'
 
-/** « Le mois »: what was kept, then money in against money out. */
+/**
+ * « Le mois »: what was kept, then money in against money out. An empty
+ * month says so, never a zero.
+ */
 export function MonthSection({ overview }: { overview: DashboardOverviewDto }) {
-  const theme = useTheme()
   const { incomeCents, expenseCents, netCents } = overview.current
-  if (overview.period.status === 'empty') return null
+  const title = (
+    <SectionTitle onOpen={() => openPage('/budget')}>Le mois</SectionTitle>
+  )
+  if (overview.period.status === 'empty')
+    return (
+      <View style={{ gap: 6 }}>
+        {title}
+        <Quiet>Pas encore d’opérations</Quiet>
+      </View>
+    )
   return (
     <View style={{ gap: 6 }}>
-      <SectionTitle>Le mois</SectionTitle>
+      {title}
       <BigFigure
         size="card"
         value={formatSignedWholeEuros(netCents)}
         tone={netCents > 0 ? 'good' : 'plain'}
       />
-      <View style={{ flexDirection: 'row', gap: 4, minHeight: 48 }}>
-        <Part cents={incomeCents} color={theme.income} label="Revenus" />
-        <Part
-          cents={-expenseCents}
-          color={theme.expense}
-          label="Dépenses"
-          out
-        />
-      </View>
-    </View>
-  )
-}
-
-function Part({
-  cents,
-  color,
-  label,
-  out = false,
-}: {
-  cents: number
-  color: string
-  label: string
-  out?: boolean
-}) {
-  const theme = useTheme()
-  const Icon = out ? ArrowUpRight : ArrowDownLeft
-  return (
-    <View
-      accessible
-      accessibilityLabel={`${label} ${formatWholeEuros(cents)}`}
-      style={{
-        flexGrow: Math.max(cents, 1),
-        flexBasis: 0,
-        minWidth: 112,
-        borderRadius: 24,
-        paddingHorizontal: 14,
-        gap: 4,
-        alignItems: 'center',
-        flexDirection: out ? 'row-reverse' : 'row',
-        backgroundColor: color,
-      }}
-    >
-      <Icon size={18} color={theme.onChart} strokeWidth={2.4} />
-      <T weight={700} tabular color={theme.onChart} numberOfLines={1}>
-        {formatWholeEuros(cents)}
-      </T>
+      <FlowBar
+        inCents={incomeCents}
+        // Negative cents: shown as an amount spent.
+        outCents={Math.abs(expenseCents)}
+        inLabel="Revenus"
+        outLabel="Dépenses"
+      />
     </View>
   )
 }

@@ -2,7 +2,8 @@
  * What the dashboard says at a glance (#405, the owner's direction « A. À
  * faire, puis un chiffre »): how old the bank data is and how the month's
  * spending stands against an even pace. Pure functions, so the rules are
- * tested apart from the page. The things to do come from the API (#532).
+ * tested apart from the page. The things to do come from the API (#532,
+ * `@capi/shared/todos`).
  */
 
 /**
@@ -25,36 +26,6 @@ export function daysBetween(from: string, to: string): number {
 export function isStale(dataUntil: string | null, today: string): boolean {
   return dataUntil !== null && daysBetween(dataUntil, today) > STALE_AFTER_DAYS
 }
-
-/**
- * One thing « À faire » lists, as `GET /dashboard/todos` returns it (#532:
- * the rule lives in the API, `dashboard/todos/todos.ts`, shared with the
- * MCP). The generated `TodoDto` has every field optional; this union says
- * which ones each kind carries.
- */
-export type Todo =
-  | { kind: 'import'; dataUntil: string | null; ageDays: number | null }
-  | {
-      kind: 'bank_consent'
-      id: string
-      name: string
-      endsOn: string
-      ended: boolean
-    }
-  | { kind: 'close'; month: string; missing: number }
-  | { kind: 'budget'; month: string }
-  | { kind: 'review'; count: number }
-  | { kind: 'capture'; count: number }
-  | {
-      kind: 'repayment'
-      count: number
-      contactName: string
-      amountCents: number
-    }
-  | { kind: 'renewal'; id: string; name: string; renewalDate: string }
-  | { kind: 'subscriptions'; count: number }
-  | { kind: 'values'; count: number }
-  | { kind: 'balances'; count: number }
 
 export interface PaceInput {
   targetCents: number

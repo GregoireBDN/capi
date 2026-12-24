@@ -18,22 +18,10 @@ import {
 import { cloneElement } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import { REVIEW_SEARCH } from '@capi/shared/transaction-search'
-import { formatWholeEuros } from '@capi/shared/money'
-import { formatShortDay } from '@capi/shared/period'
+import { todoLine } from '@capi/shared/todos'
+import type { Todo, TodoLine } from '@capi/shared/todos'
 import { ROUTES } from '#/lib/routes'
 import { dashboardTodosQuery } from '#/components/dashboard'
-import type { Todo } from '#/components/dashboard'
-
-const monthName = new Intl.DateTimeFormat('fr-FR', {
-  month: 'long',
-  timeZone: 'UTC',
-})
-
-/** `2026-10` → « octobre ». */
-function formatMonthName(month: string): string {
-  const [year, monthNumber] = month.split('-').map(Number)
-  return monthName.format(new Date(Date.UTC(year, monthNumber - 1, 1)))
-}
 
 /**
  * The icon badges' tones: what blocks the figures in amber, the rest calm.
@@ -45,135 +33,59 @@ const TONES = {
   info: 'bg-info/15 text-info-foreground dark:text-info',
 } as const
 
-interface TodoView {
-  key: string
+interface TodoView extends TodoLine {
   icon: ReactNode
-  tone: keyof typeof TONES
-  title: string
-  /** A date or an amount under the title: no sentence. */
-  aside?: string
-  /** How many, as the app's count badge (`CountPill`) at the end. */
-  count?: number
   link: ReactNode
 }
 
-/** The tasks that are a count of items: the same card, one table. */
-type CountedKind =
-  | 'review'
-  | 'capture'
-  | 'subscriptions'
-  | 'balances'
-  | 'values'
-type CountedTodo = Extract<Todo, { kind: CountedKind }>
-const COUNTED: Record<CountedKind, Omit<TodoView, 'key' | 'count'>> = {
-  review: {
-    icon: <InboxIcon />,
-    tone: 'primary',
-    title: 'Opérations à revoir',
-    link: <Link to={ROUTES.transactions} search={REVIEW_SEARCH} />,
-  },
-  // Payments captured on the phone (#1017), waiting to be confirmed.
-  capture: {
-    icon: <SmartphoneIcon />,
-    tone: 'primary',
-    title: 'À confirmer',
-    link: <Link to={ROUTES.toConfirm} />,
-  },
-  subscriptions: {
-    icon: <RepeatIcon />,
-    tone: 'info',
-    title: 'Abonnements détectés',
-    link: <Link to={ROUTES.subscriptions} />,
-  },
-  // « Solde seul » accounts (#775): « Mes soldes », all at once.
-  balances: {
-    icon: <PencilLineIcon />,
-    tone: 'warning',
-    title: 'Mes soldes',
-    link: <Link to={ROUTES.accounts} search={{ soldes: true }} />,
-  },
-  values: {
-    icon: <LineChartIcon />,
-    tone: 'info',
-    title: 'Valeur des placements',
-    link: <Link to={ROUTES.accounts} />,
-  },
-}
-
-const isCounted = (todo: Todo): todo is CountedTodo => todo.kind in COUNTED
-
-function view(todo: Todo, today: string): TodoView {
-  if (isCounted(todo))
-    return { key: todo.kind, count: todo.count, ...COUNTED[todo.kind] }
-  const year = today.slice(0, 4)
+/** Each task's icon and the page where it is done. */
+function place(todo: Todo): Pick<TodoView, 'icon' | 'link'> {
   switch (todo.kind) {
+    case 'review':
+      return {
+        icon: <InboxIcon />,
+        link: <Link to={ROUTES.transactions} search={REVIEW_SEARCH} />,
+      }
+    case 'capture':
+      return { icon: <SmartphoneIcon />, link: <Link to={ROUTES.toConfirm} /> }
+    case 'subscriptions':
+      return { icon: <RepeatIcon />, link: <Link to={ROUTES.subscriptions} /> }
+    case 'balances':
+      return {
+        icon: <PencilLineIcon />,
+        link: <Link to={ROUTES.accounts} search={{ soldes: true }} />,
+      }
+    case 'values':
+      return { icon: <LineChartIcon />, link: <Link to={ROUTES.accounts} /> }
     case 'import':
-      return {
-        key: 'import',
-        icon: <FileUpIcon />,
-        tone: 'warning',
-        title: 'Importer un relevé',
-        // How far the bank data goes.
-        aside:
-          todo.dataUntil === null
-            ? undefined
-            : formatShortDay(todo.dataUntil, year),
-        link: <Link to={ROUTES.import} />,
-      }
-    // A bank connection to renew (#1315): the bank asks for it again.
+      return { icon: <FileUpIcon />, link: <Link to={ROUTES.import} /> }
     case 'bank_consent':
-      return {
-        key: `bank-consent-${todo.id}`,
-        icon: <LandmarkIcon />,
-        tone: 'warning',
-        title: todo.name,
-        aside: todo.ended
-          ? 'À renouveler'
-          : `Jusqu’au ${formatShortDay(todo.endsOn, year)}`,
-        link: <Link to={ROUTES.import} />,
-      }
+      return { icon: <LandmarkIcon />, link: <Link to={ROUTES.import} /> }
     case 'close':
       return {
-        key: 'close',
         icon: <NotebookPenIcon />,
-        tone: 'warning',
-        title: `Clôturer ${formatMonthName(todo.month)}`,
         link: <Link to={ROUTES.monthReview} search={{ month: todo.month }} />,
       }
     case 'budget':
-      return {
-        key: 'budget',
-        icon: <TargetIcon />,
-        tone: 'primary',
-        title: `Budget de ${formatMonthName(todo.month)}`,
-        link: <Link to={ROUTES.budget} />,
-      }
+      return { icon: <TargetIcon />, link: <Link to={ROUTES.budget} /> }
     case 'repayment':
       return {
-        key: 'repayment',
         icon: <HandshakeIcon />,
-        tone: 'info',
-        title:
-          todo.count > 1
-            ? 'Remboursements à lier'
-            : `Remboursement de ${todo.contactName}`,
-        count: todo.count > 1 ? todo.count : undefined,
-        aside: todo.count > 1 ? undefined : formatWholeEuros(todo.amountCents),
         // « À revoir » opens on the repayment suggestions.
         link: <Link to={ROUTES.transactions} search={REVIEW_SEARCH} />,
       }
     case 'renewal':
       return {
-        key: `renewal-${todo.id}`,
         icon: <RefreshCwIcon />,
-        tone: 'info',
-        title: todo.name,
-        // The day it renews.
-        aside: formatShortDay(todo.renewalDate, year),
         link: <Link to={ROUTES.subscriptions} />,
       }
   }
 }
+
+const view = (todo: Todo, today: string): TodoView => ({
+  ...todoLine(todo, today),
+  ...place(todo),
+})
 
 /**
  * What is waiting (#949, the owner's ask 2026-12-11): the tasks the

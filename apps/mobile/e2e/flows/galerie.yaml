@@ -38,6 +38,11 @@ appId: ${APP_ID}
 - runFlow:
     file: galerie-partie.yaml
     env:
+      PAGE: Ordre
+      NAME: ordre
+- runFlow:
+    file: galerie-partie.yaml
+    env:
       PAGE: Boutons
       NAME: boutons
 - runFlow:

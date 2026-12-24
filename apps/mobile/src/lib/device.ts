@@ -9,6 +9,7 @@ const DISCREET = 'capi.discreet'
 const THEME = 'capi.theme'
 const UNLOCKED = 'capi.unlocked'
 const SESSION = 'capi.session'
+const WORTH_YEARS = 'capi.worth-years'
 
 export type ThemeChoice = UserDto['theme']
 
@@ -72,6 +73,11 @@ export function applyTheme(theme: ThemeChoice) {
   if (!web) Appearance.setColorScheme(theme)
   keep(THEME, theme)
 }
+
+/** The period last picked under the net worth's curve, in years. */
+export const worthYears = () => Number(read(WORTH_YEARS)) || 1
+export const keepWorthYears = (years: number) =>
+  keep(WORTH_YEARS, String(years))
 
 export function toggleDiscreet() {
   applyDiscreet(!isDiscreet())

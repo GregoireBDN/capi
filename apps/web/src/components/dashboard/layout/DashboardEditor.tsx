@@ -29,8 +29,14 @@ import { reorder, useSortable } from '#/components/shared'
 import { SheetScroll, editorSide } from '#/components/sheets'
 import { AccountTypeBadge } from '#/components/transactions'
 import { accountsQuery } from '#/lib/queries'
-import { ELEMENTS, newElement } from './catalogue'
-import { missingElements, useEditedLayout } from './module-elements'
+import {
+  defaultElements,
+  hasSettings,
+  missingElements,
+  newElement,
+} from '@capi/shared/dashboard'
+import { ELEMENTS } from './catalogue'
+import { useEditedLayout } from './module-elements'
 import { resetDashboardLayout, saveDashboardLayout } from './queries'
 import { ElementSettings, IconToggle } from './ElementSettings'
 
@@ -268,7 +274,7 @@ function Editor({
             ghost
             disabled={!layout.custom && !changed}
             onClick={() => {
-              setDraft(defaultLayout())
+              setDraft(defaultElements())
               setReset(true)
             }}
           >
@@ -291,24 +297,6 @@ function Editor({
       />
     </>
   )
-}
-
-/** The elements with something to set: their accounts, envelopes, budgets or own choices. */
-function hasSettings(type: DashboardWidgetType): boolean {
-  const info = ELEMENTS[type]
-  return (
-    Boolean(info.accountTypes) ||
-    Boolean(info.envelopes) ||
-    Boolean(info.budgets) ||
-    type === 'balances' ||
-    type === 'upcoming_debits' ||
-    type === 'owed'
-  )
-}
-
-/** Today's dashboard, as « Par défaut » shows it before saving. */
-function defaultLayout(): DashboardWidgetDto[] {
-  return (['tracked_budgets', 'net_worth'] as const).map(newElement)
 }
 
 function ElementRow({

@@ -10,7 +10,7 @@ import { formatWholeEuros } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 import { DuoBar } from './DuoBar'
 import { sharedBudgetsQuery, sharedMonthQuery } from './queries'
-import { sharedBudgetsShown } from './SharedBudgetSection'
+import { sharedBudgetsShown } from '@capi/shared/shared-budgets'
 
 /**
  * The shared budgets in the dashboard's « Budgets suivis » (#562): one row

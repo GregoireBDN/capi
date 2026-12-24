@@ -6,7 +6,7 @@ import {
 } from '#/api'
 import { dashboardKeys } from '#/components/shared'
 import { unwrap } from '#/lib/queries'
-import type { Todo } from './glance'
+import type { Todo } from '@capi/shared/todos'
 
 /** Months of history shown by the charts and the net worth sparkline. */
 const HISTORY_MONTHS = 12

@@ -1,15 +1,8 @@
+import { pickLines } from '@capi/shared/dashboard'
 import type { QueryClient } from '@tanstack/react-query'
 import type { EnvelopesDto } from '#/api/types.gen'
 import { envelopesQuery } from '#/components/budget'
 import { dashboardLayoutQuery } from './layout/queries'
-
-/** The chosen categories' lines in the chosen order; one without a budget this month is left out. */
-export function pickLines<T extends { categoryId: string }>(
-  items: T[],
-  ids: string[],
-): T[] {
-  return ids.flatMap((id) => items.find((item) => item.categoryId === id) ?? [])
-}
 
 /**
  * « Budgets suivis » as the dashboard shows it, the budgets chosen in its
