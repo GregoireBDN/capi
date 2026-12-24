@@ -17,6 +17,7 @@ import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import type { Flag } from './flags'
+import { swipeLabel, swipeOf, SwipeRow } from './SwipeRow'
 
 const DISC = 44
 const BADGE = 20
@@ -45,6 +46,8 @@ interface RowProps {
   onOpen: (item: TransactionDto) => void
   onValidate: (item: TransactionDto) => void
   onFile: (item: TransactionDto) => void
+  /** Puts a validated row back in « À revoir ». */
+  onReview: (item: TransactionDto) => void
 }
 
 /**
@@ -61,6 +64,7 @@ export const OperationRow = memo(function OperationRow({
   onOpen,
   onValidate,
   onFile,
+  onReview,
 }: RowProps) {
   const transfer = item.kind === 'transfer'
   const toReview = reviewing && item.needsReview
@@ -73,45 +77,70 @@ export const OperationRow = memo(function OperationRow({
       size={tight ? 16.5 : undefined}
     />
   )
+  const theme = useTheme()
+  const swipe = swipeOf(item)
+  const swiped = () =>
+    ({ validate: onValidate, file: onFile, review: onReview })[swipe](item)
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-      <Press
-        sink={0.98}
-        accessibilityHint="Ouvre l’opération"
-        onPress={() => onOpen(item)}
+    <SwipeRow swipe={swipe} onSwipe={swiped}>
+      <View
         style={{
-          flex: 1,
-          minHeight: 64,
-          gap: 13,
-          paddingVertical: 10,
-          paddingLeft: 14,
-          paddingRight: toReview ? 6 : 14,
           flexDirection: 'row',
           alignItems: 'center',
+          // Hides what the swipe shows under it.
+          backgroundColor: theme.card,
         }}
       >
-        <Picture item={item} accountType={accountType} />
-        <View style={{ flex: 1, gap: 1 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <T weight={500} numberOfLines={1} style={{ flex: 1 }}>
-              {displayLabel(item)}
-            </T>
-            {!tight && amount}
+        <Press
+          sink={0.98}
+          accessibilityHint="Ouvre l’opération"
+          // The swipe, for VoiceOver.
+          accessibilityActions={[
+            { name: 'activate' },
+            { name: swipe, label: swipeLabel(swipe) },
+          ]}
+          onAccessibilityAction={({ nativeEvent }) =>
+            nativeEvent.actionName === swipe ? swiped() : onOpen(item)
+          }
+          onPress={() => onOpen(item)}
+          style={{
+            flex: 1,
+            minHeight: 64,
+            gap: 13,
+            paddingVertical: 10,
+            paddingLeft: 14,
+            paddingRight: toReview ? 6 : 14,
+            flexDirection: 'row',
+            alignItems: 'center',
+          }}
+        >
+          <Picture item={item} accountType={accountType} />
+          <View style={{ flex: 1, gap: 1 }}>
+            <View
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}
+            >
+              <T weight={500} numberOfLines={1} style={{ flex: 1 }}>
+                {displayLabel(item)}
+              </T>
+              {!tight && amount}
+            </View>
+            <View
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+            >
+              <Under item={item} day={day} />
+              {flags.map((flag) => (
+                <FlagDot key={flag.key} flag={flag} />
+              ))}
+              {item.needsReview && !reviewing && <ReviewPill />}
+              {tight && amount}
+            </View>
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Under item={item} day={day} />
-            {flags.map((flag) => (
-              <FlagDot key={flag.key} flag={flag} />
-            ))}
-            {item.needsReview && !reviewing && <ReviewPill />}
-            {tight && amount}
-          </View>
-        </View>
-      </Press>
-      {toReview && (
-        <ReviewKey item={item} onValidate={onValidate} onFile={onFile} />
-      )}
-    </View>
+        </Press>
+        {toReview && (
+          <ReviewKey item={item} onValidate={onValidate} onFile={onFile} />
+        )}
+      </View>
+    </SwipeRow>
   )
 })
 

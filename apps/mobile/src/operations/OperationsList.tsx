@@ -5,6 +5,7 @@ import type { DayGroup } from '@capi/shared/transaction-changes'
 import type { AccountType, TransactionDto } from '#/api/types.gen'
 import type { IsOn } from '#/lib/pages'
 import { useTheme } from '#/lib/theme'
+import { radii } from '#/lib/tokens'
 import { Amount } from '#/ui/Amount'
 import { Card } from '#/ui/Card'
 import { T } from '#/ui/T'
@@ -15,6 +16,7 @@ export interface RowActions {
   onOpen: (item: TransactionDto) => void
   onValidate: (item: TransactionDto) => void
   onFile: (item: TransactionDto) => void
+  onReview: (item: TransactionDto) => void
 }
 
 export interface RowsLook {
@@ -84,22 +86,33 @@ export function DayCard({
   return (
     <View style={{ marginBottom: 22 }}>
       {!look.dated && <DayHeading group={group} manyMonths={look.manyMonths} />}
-      <Card style={{ paddingVertical: 4 }}>
-        {group.items.map((item) => (
-          <OperationRow
-            key={item.id}
-            item={item}
-            flags={flagsOf(item, look.isOn)}
-            accountType={
-              item.accountId === null
-                ? undefined
-                : look.accountTypes.get(item.accountId)
-            }
-            day={look.dated ? formatCalendarDate(item.bookingDate) : undefined}
-            reviewing={look.reviewing}
-            {...actions}
-          />
-        ))}
+      <Card>
+        {/* Rows are slid: the card's corners cut them, its shadow stays. */}
+        <View
+          style={{
+            paddingVertical: 4,
+            borderRadius: radii.card,
+            overflow: 'hidden',
+          }}
+        >
+          {group.items.map((item) => (
+            <OperationRow
+              key={item.id}
+              item={item}
+              flags={flagsOf(item, look.isOn)}
+              accountType={
+                item.accountId === null
+                  ? undefined
+                  : look.accountTypes.get(item.accountId)
+              }
+              day={
+                look.dated ? formatCalendarDate(item.bookingDate) : undefined
+              }
+              reviewing={look.reviewing}
+              {...actions}
+            />
+          ))}
+        </View>
       </Card>
     </View>
   )

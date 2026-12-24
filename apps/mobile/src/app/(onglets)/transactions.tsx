@@ -81,6 +81,17 @@ const actionsFor = (categories: readonly CategoryDto[]): RowActions => ({
       .then(() => announceValidated([item]))
       .catch(refused)
   },
+  onReview: (item) => {
+    haptic.done()
+    changeOperation({
+      item,
+      changes: { needsReview: true },
+      categories,
+      leave: false,
+    })
+      .then(() => toast({ text: 'Opération à revoir' }))
+      .catch(refused)
+  },
 })
 
 /** An address with the web app's params (a notification, a link). */
