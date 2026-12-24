@@ -34,7 +34,7 @@ export function PageHeader({
   /** The page before this one: its name, and its address if none was open. */
   back?: {
     label: string
-    href: '/menu' | '/owed' | '/budget' | '/subscriptions'
+    href: '/menu' | '/owed' | '/budget' | '/subscriptions' | '/accounts'
   }
 }) {
   const theme = useTheme()

@@ -1,30 +1,30 @@
 import { describe, expect, it } from 'vitest'
-import type { DashboardAccountDto, HistoryMonthDto } from '#/api/types.gen'
 import {
   breakdownByType,
   netWorthDeltas,
   netWorthSeries,
   breakdownSections,
+  placeSquares,
+  sharePercent,
+  worthSquares,
 } from './net-worth'
+import type { HistoryMonth, WorthAccount } from './net-worth'
 
 /** Synthetic data only. */
 function month(
   key: string,
   netWorthCents: number | null,
-  accounts: HistoryMonthDto['accounts'] = [],
-): HistoryMonthDto {
+  accounts: HistoryMonth['accounts'] = [],
+): HistoryMonth {
   return {
     month: key,
-    incomeCents: 0,
-    expenseCents: 0,
-    netCents: 0,
     netWorthCents,
     accounts,
   }
 }
 
 /** 2025-01 … 2026-11: unknown before 2025-03, then 1 000 € more each month. */
-const MONTHS: HistoryMonthDto[] = Array.from({ length: 23 }, (_, i) => {
+const MONTHS: HistoryMonth[] = Array.from({ length: 23 }, (_, i) => {
   const year = 2025 + Math.floor(i / 12)
   const key = `${year}-${String((i % 12) + 1).padStart(2, '0')}`
   return month(key, i < 2 ? null : i * 100_000)
@@ -32,18 +32,11 @@ const MONTHS: HistoryMonthDto[] = Array.from({ length: 23 }, (_, i) => {
 
 const account = (
   id: string,
-  type: DashboardAccountDto['type'],
-): DashboardAccountDto => ({
+  type: HistoryMonth['accounts'][number]['type'],
+): WorthAccount => ({
   id,
   name: `Compte ${id}`,
-  type,
-  institution: null,
   group: type === 'checking' || type === 'savings' ? 'cash' : 'investments',
-  balanceCents: 0,
-  balanceDate: null,
-  dataUntil: null,
-  stale: false,
-  balanceOnly: false,
 })
 
 describe('netWorthSeries', () => {
@@ -221,5 +214,75 @@ describe('breakdownSections', () => {
       ['cash', 400, ['a:checking', 'b:savings', 'c:savings']],
       ['crypto', 50, ['d:crypto']],
     ])
+  })
+})
+
+describe('« Les carrés » (#1095)', () => {
+  const balance = (
+    accountId: string,
+    type: HistoryMonth['accounts'][number]['type'],
+    balanceCents: number,
+  ) => ({ accountId, type, balanceCents })
+
+  it('keeps the types with money, largest first', () => {
+    const squares = worthSquares(
+      month('2026-11', 0, [
+        balance('a', 'checking', 100_00),
+        balance('b', 'savings', 300_00),
+        balance('c', 'savings', 100_00),
+        balance('d', 'crypto', -50_00),
+      ]),
+    )
+    expect(squares).toEqual([
+      { key: 'savings', label: 'Livret d’épargne', cents: 400_00 },
+      { key: 'checking', label: 'Compte courant', cents: 100_00 },
+    ])
+  })
+
+  it('folds the smallest types into « Autres » past six', () => {
+    const types = [
+      'checking',
+      'savings',
+      'brokerage',
+      'securities',
+      'life_insurance',
+      'employee_savings',
+      'crypto',
+    ] as const
+    const squares = worthSquares(
+      month(
+        '2026-11',
+        0,
+        types.map((type, i) => balance(type, type, (10 - i) * 100_00)),
+      ),
+    )
+    expect(squares).toHaveLength(6)
+    expect(squares.at(-1)).toEqual({
+      key: 'others',
+      label: 'Autres',
+      cents: 900_00,
+    })
+  })
+
+  it('gives each square its share of the box', () => {
+    const placed = placeSquares([
+      { key: 'savings', label: 'Livret', cents: 600 },
+      { key: 'checking', label: 'Courant', cents: 300 },
+      { key: 'crypto', label: 'Crypto', cents: 100 },
+    ])
+    const area = (key: string) => {
+      const square = placed.find((item) => item.key === key)!
+      return (square.w * square.h) / 100
+    }
+    expect(area('savings')).toBeCloseTo(60)
+    expect(area('checking')).toBeCloseTo(30)
+    expect(area('crypto')).toBeCloseTo(10)
+    expect(placeSquares([])).toEqual([])
+  })
+
+  it('writes a share in whole percents', () => {
+    expect(sharePercent(0.356)).toBe('36 %')
+    expect(sharePercent(0.004)).toBe('< 1 %')
+    expect(sharePercent(0)).toBe('0 %')
   })
 })

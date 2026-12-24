@@ -1,20 +1,7 @@
-import type { AccountDto, AccountType } from '#/api/types.gen'
-import { ACCOUNT_TYPE_LABELS } from '#/components/shared'
+import type { AccountDto } from '#/api/types.gen'
+import { ACCOUNT_TYPE_LABELS } from '@capi/shared/accounts'
 import { formatCalendarDate } from '@capi/shared/money'
 import { useAccountTypeShown } from '#/lib/modules'
-
-/**
- * Checking and savings accounts are fed by imports, the meal-voucher card by
- * hand (all three by transactions); the rest by snapshots.
- */
-export function isInvestmentType(type: AccountType): boolean {
-  return (
-    type !== 'checking' &&
-    type !== 'savings' &&
-    type !== 'meal_voucher' &&
-    type !== 'gift_card'
-  )
-}
 
 /** `il y a 92 jours`, `hier`, `aujourd’hui`. */
 export function formatAge(days: number): string {

@@ -41,7 +41,7 @@ import {
   deletionPreviewQuery,
 } from '#/components/account-core'
 import { FactLine } from './FactLine'
-import { isInvestmentType } from './labels'
+import { isInvestmentType } from '@capi/shared/accounts'
 
 const COUNT = new Intl.NumberFormat('fr-FR')
 
