@@ -14,12 +14,14 @@ import type {
 import { FlowBar } from '#/components/shared'
 import type { CurvePoint } from '#/components/shared'
 import { useState } from 'react'
-import { BalanceCurve, monthEndPoints } from './BalanceCurve'
+import { BalanceCurve } from './BalanceCurve'
 import { formatMonth } from '@capi/shared/calendar'
 import { formatCents, formatSignedWholeEuros } from '@capi/shared/money'
-import { formatShortDay } from '@capi/shared/period'
-import { daysBetween, isOutOfDate } from '@capi/shared/days'
-import { formatAge } from './labels'
+import {
+  balancePoints,
+  outOfDateWords,
+  upToLabel,
+} from '@capi/shared/account-page'
 
 export function BalanceCard({
   account,
@@ -44,11 +46,8 @@ export function BalanceCard({
   const empty = account.balanceDate === null && history?.to === null
   // Touching the curve shows that month end in the big figure.
   const [active, setActive] = useState<number | null>(null)
-  // The last point is the day the bank data goes to, not a later row.
   const upTo = upToLabel(account, history, year)
-  const points = monthEndPoints(history, year).map((point, i, all) =>
-    i === all.length - 1 && upTo !== null ? { ...point, label: upTo } : point,
-  )
+  const points = balancePoints(account, history, year)
   const touched = active === null ? undefined : points[active]
 
   // On the page, never in a card (E, « Sans cartes en haut », #1093).
@@ -143,13 +142,9 @@ function OutOfDate({
   writable: boolean
   onImport: () => void
 }) {
-  const year = today.slice(0, 4)
-  const dataUntil = history?.dataUntil ?? null
-  if (!isOutOfDate(dataUntil, today)) return null
-  const imported =
-    history?.lastImportOn != null
-      ? formatAge(daysBetween(history.lastImportOn, today))
-      : null
+  const words = outOfDateWords(history, today)
+  if (!words) return null
+  const { imported } = words
   return (
     <div
       role="status"
@@ -157,11 +152,7 @@ function OutOfDate({
     >
       <p className="text-warning-foreground dark:text-warning flex items-start gap-2 font-medium">
         <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
-        <span>
-          {dataUntil === null
-            ? 'Aucun relevé importé'
-            : `Relevé à importer : les opérations s’arrêtent au ${formatShortDay(dataUntil, year)}`}
-        </span>
+        <span>{words.title}</span>
       </p>
       {imported && (
         <p className="text-muted-foreground text-xs">
@@ -222,20 +213,6 @@ function BalanceAside({
       </span>
     </span>
   )
-}
-
-/** « Au 8 déc. »: the bank data's last day, or the statement period end. */
-function upToLabel(
-  account: AccountDto,
-  history: BalanceHistoryDto | undefined,
-  year: string,
-): string | null {
-  const upTo =
-    [account.balanceDate, history?.dataUntil ?? null]
-      .filter((day): day is string => day !== null)
-      .sort()
-      .at(-1) ?? null
-  return upTo === null ? null : `Au ${formatShortDay(upTo, year)}`
 }
 
 /**

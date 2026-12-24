@@ -6,6 +6,7 @@ import type { TextInputInstance } from 'react-native'
 import { currentDay } from '@capi/shared/calendar'
 import { defaultDirection } from '@capi/shared/manual-entry'
 import type { EntryKind } from '@capi/shared/manual-entry'
+import { TRANSACTION_KINDS } from '@capi/shared/transaction-labels'
 import { AddDock, LAST_STEP } from '#/add/AddDock'
 import { AmountPage } from '#/add/AmountPage'
 import { AmountTop } from '#/add/AmountTop'
@@ -45,6 +46,9 @@ export default function Add() {
     payerName?: string
     /** The same from the list: `other` opens on « Qui a payé ? ». */
     paidBy?: string
+    /** From an account's page: paid with it, as an expense or a credit. */
+    accountId?: string
+    kind?: string
   }>()
   const today = currentDay()
   const { draft, resumed, change, restart, forget } = useDraft(today, {
@@ -53,6 +57,8 @@ export default function Add() {
       params.payerId && params.payerName
         ? { contactId: params.payerId, name: params.payerName }
         : undefined,
+    accountId: params.accountId,
+    kind: TRANSACTION_KINDS.find((kind) => kind === params.kind),
   })
   const [step, setStep] = useState(0)
   const [detour, setDetour] = useState<Detoured>(

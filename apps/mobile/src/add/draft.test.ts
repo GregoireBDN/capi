@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AccountDto, CategoryDto } from '#/api/types.gen'
-import { accountsOf, typedText, newKey, shortcutsOf } from './draft'
+import { accountsOf, newDraft, newKey, shortcutsOf, typedText } from './draft'
 
 const category = (id: string, more: Partial<CategoryDto> = {}) =>
   ({
@@ -107,5 +107,21 @@ describe('typedText', () => {
   it('refuses what is not an amount', () => {
     expect(typedText('12a')).toBeNull()
     expect(typedText('99999999')).toBeNull()
+  })
+})
+
+describe('newDraft', () => {
+  it('is an expense out of no account', () => {
+    expect(newDraft('2026-12-24')).toMatchObject({
+      kind: 'expense',
+      direction: 'out',
+      accountId: null,
+    })
+  })
+
+  it('starts on the account and kind of the page it opens from', () => {
+    expect(
+      newDraft('2026-12-24', { accountId: 'card', kind: 'income' }),
+    ).toMatchObject({ kind: 'income', direction: 'in', accountId: 'card' })
   })
 })

@@ -38,3 +38,22 @@ appId: ${APP_ID}
     direction: DOWN
 - waitForAnimationToEnd
 - takeScreenshot: patrimoine-5-repartition
+# An account's page: the balance and its curve, then its latest operations.
+- tapOn: 'Retour à Patrimoine'
+- extendedWaitUntil:
+    visible: 'Liquidités'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Compte courant.*'
+    direction: UP
+- tapOn: 'Compte courant.*'
+- extendedWaitUntil:
+    visible: 'Dernières opérations.*'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: patrimoine-6-compte
+- scrollUntilVisible:
+    element: 'Plus d’informations'
+    direction: DOWN
+- waitForAnimationToEnd
+- takeScreenshot: patrimoine-7-compte-informations

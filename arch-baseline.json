@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 2297, "lines": 320063 },
+  "sources": { "files": 2306, "lines": 321107 },
   "api": {
     "domains": 46,
     "mutualPairs": [],
@@ -914,7 +914,7 @@
       }
     },
     "complex": {
-      "count": 110,
+      "count": 109,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1039,9 +1039,6 @@
         "apps/mcp/src/tools/transactions.ts run": [25],
         "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
           73
-        ],
-        "apps/web/src/components/accounts/BalanceOnlyAccount.tsx BalanceOnlyAccount": [
-          17
         ],
         "apps/web/src/components/admin-users/UserSheet.tsx UserDetail": [16],
         "apps/web/src/components/budget/BudgetPage.tsx BudgetPage": [18],
@@ -1900,6 +1897,6 @@
     }
   },
   "updatedOn": "2026-12-24",
-  "updatedAt": "b9a2494",
+  "updatedAt": "06e99e1",
   "mobile": { "mutualPairs": [], "fileCycles": [] }
 }
