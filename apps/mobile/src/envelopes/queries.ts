@@ -1,9 +1,13 @@
 import { queryOptions } from '@tanstack/react-query'
 import {
+  envelopesControllerApplySplit,
+  envelopesControllerAttach,
   envelopesControllerDetail,
+  envelopesControllerDismiss,
   envelopesControllerForAccount,
   envelopesControllerLinkPayment,
   envelopesControllerMove,
+  envelopesControllerOffers,
   envelopesControllerRemove,
   envelopesControllerSetEstimate,
   envelopesControllerSetSplitKey,
@@ -141,4 +145,40 @@ export async function reduceEnvelopes(
     // Some may be done when one fails: the screens say what is.
     await refreshAll()
   }
+}
+
+/** « À ranger »: savings, transfers out and expenses that envelopes can take. */
+export const offersQuery = queryOptions({
+  queryKey: ['envelopes', 'offers'],
+  queryFn: () => dataOf(envelopesControllerOffers<true>()),
+})
+
+/** A saving split among envelopes, as the owner chose. */
+export async function applySplit(
+  transactionId: string,
+  shares: { envelopeId: string; amountCents: number }[],
+) {
+  await envelopesControllerApplySplit<true>({
+    path: { transactionId },
+    body: { shares },
+  })
+  await refreshAll()
+}
+
+/** Money out paid by one envelope, or carried with a transfer. */
+export async function attachToEnvelope(
+  share: { envelopeId: string; amountCents: number },
+  transactionId: string,
+) {
+  await envelopesControllerAttach<true>({
+    path: { id: share.envelopeId },
+    body: { transactionId, amountCents: share.amountCents },
+  })
+  await refreshAll()
+}
+
+/** « Non, laisser »: the offer is not made again. */
+export async function dismissOffer(transactionId: string) {
+  await envelopesControllerDismiss<true>({ path: { transactionId } })
+  await refreshAll()
 }

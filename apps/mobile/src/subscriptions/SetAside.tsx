@@ -1,11 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
+import { router } from 'expo-router'
 import { Check, PiggyBank } from 'lucide-react-native'
 import { useWindowDimensions, View } from 'react-native'
 import { formatWholeEuros } from '@capi/shared/money'
 import { setAsidePlan, yearEnvelope } from '@capi/shared/set-aside'
 import type { YearAhead } from '@capi/shared/year-ahead'
+import { haptic } from '#/lib/haptics'
 import { envelopesQuery, useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
+import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Meter } from '#/ui/Meter'
@@ -14,9 +17,10 @@ import { T } from '#/ui/T'
 const NARROW = 360
 
 /**
- * « Mettre de côté » (#1250), read only: what the year's charges make a
- * month and, once the envelope « Grosses échéances » exists, what it holds
- * towards the year. Putting money in it is the envelopes' screen (#1342).
+ * « Mettre de côté » (#1250): what the year's charges make a month and,
+ * once the envelope « Grosses échéances » exists, what it holds towards the
+ * year. The key opens the panel that puts money in it; nothing is created
+ * before « Mettre de côté » there.
  */
 export function SetAside({ year }: { year: YearAhead }) {
   const theme = useTheme()
@@ -54,6 +58,16 @@ export function SetAside({ year }: { year: YearAhead }) {
           </View>
         )}
       </View>
+      {plan.nowCents > 0 && (
+        <Button
+          icon={PiggyBank}
+          label="Mettre de côté"
+          onPress={() => {
+            haptic.open()
+            router.push('/mettre-de-cote')
+          }}
+        />
+      )}
       {envelope && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1 }}>
