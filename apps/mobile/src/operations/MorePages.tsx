@@ -1,4 +1,11 @@
-import { CalendarClock, Mail, X } from 'lucide-react-native'
+import {
+  CalendarClock,
+  Mail,
+  ReceiptText,
+  Trash2,
+  Undo2,
+  X,
+} from 'lucide-react-native'
 import { centsToInput } from '@capi/shared/amounts'
 import { formatCents } from '@capi/shared/money'
 import {
@@ -9,7 +16,9 @@ import {
 } from '@capi/shared/subscription-follow'
 import type { EditDraft } from '@capi/shared/transaction-draft'
 import type { EnvelopeSummaryDto, TransactionDto } from '#/api/types.gen'
+import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
+import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { ChoiceRows } from '#/ui/Choices'
 import { ValueRow } from '#/ui/SettingRow'
@@ -17,7 +26,7 @@ import { T } from '#/ui/T'
 import { AmountBox } from './AmountBox'
 import { DetailPage } from './DetailPage'
 
-export type More = 'prepaid' | 'envelope'
+export type More = 'prepaid' | 'envelope' | 'receipt'
 
 const NONE = 'none'
 const PREPAID = 'prepaid'
@@ -40,6 +49,7 @@ export function MoreRows({
   draft,
   envelopes,
   following,
+  detached,
   onOpen,
 }: {
   /** The operation as the fields have it now (kind, amount). */
@@ -49,6 +59,8 @@ export function MoreRows({
   envelopes: readonly EnvelopeSummaryDto[]
   /** « Abonnements » is on. */
   following: boolean
+  /** Its receipt is being taken off (#889). */
+  detached: boolean
   onOpen: (more: More) => void
 }) {
   const theme = useTheme()
@@ -82,6 +94,15 @@ export function MoreRows({
           label="Enveloppe"
           value={name}
           onPress={() => onOpen('envelope')}
+        />
+      )}
+      {item.receiptId !== null && (
+        <ValueRow
+          icon={ReceiptText}
+          color={theme.chart6}
+          label="Reçu"
+          value={detached ? 'Détaché' : 'Joint'}
+          onPress={() => onOpen('receipt')}
         />
       )}
     </>
@@ -243,6 +264,52 @@ export function EnvelopePage({
             ? 'Vide : tout ce qu’elle a sur ce compte, au plus le virement.'
             : 'Vide : tout ce qu’elle peut. Le reste compte sur le budget du mois.'}
         </T>
+      )}
+    </DetailPage>
+  )
+}
+
+/**
+ * « Reçu » (#889): the photo kept in the vault with this expense. It can
+ * be taken off here; it is read on the web, where the vault opens.
+ */
+export function ReceiptPage({
+  detached,
+  onChange,
+  onBack,
+}: {
+  detached: boolean
+  onChange: (detached: boolean) => void
+  onBack: () => void
+}) {
+  const theme = useTheme()
+  return (
+    <DetailPage title="Reçu" onBack={onBack}>
+      <T size={16.5} color={theme.muted}>
+        {detached
+          ? 'Le reçu sera détaché à l’enregistrement. Il reste dans vos documents.'
+          : 'Un reçu est joint à cette opération. Il se lit sur le web, dans vos documents.'}
+      </T>
+      {detached ? (
+        <Button
+          kind="quiet"
+          icon={Undo2}
+          label="Garder le reçu"
+          onPress={() => {
+            haptic.key()
+            onChange(false)
+          }}
+        />
+      ) : (
+        <Button
+          kind="danger"
+          icon={Trash2}
+          label="Détacher le reçu"
+          onPress={() => {
+            haptic.key()
+            onChange(true)
+          }}
+        />
       )}
     </DetailPage>
   )

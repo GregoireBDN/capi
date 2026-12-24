@@ -30,10 +30,16 @@ import {
   MainPage,
 } from '#/operations/EditPages'
 import type { Detail } from '#/operations/EditPages'
-import { EnvelopePage, FollowPage, MoreRows } from '#/operations/MorePages'
+import {
+  EnvelopePage,
+  FollowPage,
+  MoreRows,
+  ReceiptPage,
+} from '#/operations/MorePages'
 import { CounterpartPage, OptionRows } from '#/operations/OptionPages'
 import { SharePage } from '#/operations/SharePage'
 import { PartCategoryPage, SplitPage } from '#/operations/SplitPage'
+import { offerRule } from '#/operations/rule-offer'
 import {
   contactsQuery,
   envelopesQuery,
@@ -110,6 +116,7 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
   const initial = useMemo(() => editDraftOf(item), [item])
   const [fields, setFields] = useState(was)
   const [draft, setDraft] = useState(initial)
+  const [detached, setDetached] = useState(false)
   const [detail, setDetail] = useState<Detail>('category')
   /** The part of the split whose category is being chosen. */
   const [part, setPart] = useState(0)
@@ -144,7 +151,10 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
       return { ...current, ...next, direction }
     })
 
-  const bodyOf = (now: Edit) => editBody({ item, was, initial, ...now })
+  const bodyOf = (now: Edit): SaveTransactionEditDto => ({
+    ...editBody({ item, was, initial, ...now }),
+    ...(detached && { detachReceipt: true }),
+  })
   const body = bodyOf({ fields, draft })
   const changed = Object.keys(body).length > 0
   const refused = refusal(item, { fields, draft }, categories)
@@ -171,8 +181,12 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
       haptic.done()
       letGo()
       router.back()
+      // A category corrected can become a rule (#1264).
+      const filed = sent.changes?.categoryId ?? sent.manual?.categoryId
+      const category = categories.find(({ id }) => id === filed)
+      if (category) offerRule({ transaction: saved, category })
       // « Annuler » puts it back as it was, where there is a way back.
-      const undo = undoBody(item, sent, saved)
+      const undo = sent.detachReceipt ? null : undoBody(item, sent, saved)
       toast({
         text: 'Opération enregistrée',
         ...(undo && {
@@ -180,6 +194,7 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
             label: 'Annuler',
             run: () => {
               haptic.key()
+              offerRule(null)
               saveOperation(item.id, undo).catch((failure: unknown) =>
                 toast({ text: saveFailure(failure) }),
               )
@@ -295,6 +310,9 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
         onBack={back}
       />
     ),
+    receipt: (
+      <ReceiptPage detached={detached} onChange={setDetached} onBack={back} />
+    ),
     account: (
       <AccountPage
         fields={fields}
@@ -330,6 +348,7 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
                   draft={draft}
                   envelopes={envelopes}
                   following={isOn('subscriptions')}
+                  detached={detached}
                   onOpen={open}
                 />
               }
