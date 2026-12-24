@@ -201,6 +201,7 @@ const MOVED = [
   'data-key',
   'transactions',
   'coverage',
+  'contacts',
 ]
 
 /** Everything a transaction moves, and what waits, read again. */

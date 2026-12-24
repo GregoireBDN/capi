@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react'
 import { Alert, Keyboard, Platform, View } from 'react-native'
 import { currentDay } from '@capi/shared/calendar'
 import { shareValid } from '@capi/shared/shares'
-import { editBody, editDraftOf } from '@capi/shared/transaction-draft'
+import { editBody, editDraftOf, undoBody } from '@capi/shared/transaction-draft'
 import type { EditDraft } from '@capi/shared/transaction-draft'
 import { fieldsOf, signedCents } from '@capi/shared/transaction-edit'
 import type { EditFields } from '@capi/shared/transaction-edit'
@@ -162,11 +162,26 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
     setBusy(true)
     setError(null)
     try {
-      await saveOperation(item.id, sent)
+      const saved = await saveOperation(item.id, sent)
       haptic.done()
       letGo()
       router.back()
-      toast({ text: 'Opération enregistrée' })
+      // « Annuler » puts it back as it was, where there is a way back.
+      const undo = undoBody(item, sent, saved)
+      toast({
+        text: 'Opération enregistrée',
+        ...(undo && {
+          action: {
+            label: 'Annuler',
+            run: () => {
+              haptic.key()
+              saveOperation(item.id, undo).catch((failure: unknown) =>
+                toast({ text: saveFailure(failure) }),
+              )
+            },
+          },
+        }),
+      })
     } catch (failure) {
       haptic.refused()
       setError(saveFailure(failure))
