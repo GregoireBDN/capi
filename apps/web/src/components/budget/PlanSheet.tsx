@@ -24,40 +24,17 @@ import { AmountStepper } from '#/components/envelopes'
 import { MonthPickerPanel } from '#/components/month'
 import { HalfFormSheet, SheetScroll } from '#/components/sheets'
 import type { HalfSheetPage } from '#/components/sheets'
-import {
-  currentMonth,
-  formatShortMonth,
-  shiftMonth,
-} from '@capi/shared/calendar'
+import { currentMonth, shiftMonth } from '@capi/shared/calendar'
 import { ROUTES } from '#/lib/routes'
+import {
+  MONTHS_AHEAD,
+  NOTE_MAX,
+  PLAN_WORDS,
+  planStartName,
+} from '@capi/shared/budget-plan'
+import type { Plan, PlanCategory, PlanDraft } from '@capi/shared/budget-plan'
 import { usePlanDraft, usePlanMutations } from './plan-form'
-import type { Plan, PlanCategory, PlanDraft, PlanPage } from './plan-form'
-
-const NOTE_MAX = 500
-/** How far ahead a new amount can start. */
-const MONTHS_AHEAD = 12
-
-/** The words and the step of each kind of plan. */
-const KIND = {
-  expense: {
-    add: 'Nouveau budget',
-    amount: 'Objectif par mois',
-    stepCents: 10_00,
-    stopName: 'Supprimer ce budget',
-    confirm: 'Supprimer le budget',
-    ask: (name: string) => `Supprimer le budget ${name}\u00a0?`,
-    gone: 'Plus d’objectif',
-  },
-  income: {
-    add: 'Nouveau revenu prévu',
-    amount: 'Prévu par mois',
-    stepCents: 50_00,
-    stopName: 'Supprimer ce revenu prévu',
-    confirm: 'Supprimer',
-    ask: (name: string) => `Supprimer le revenu prévu ${name}\u00a0?`,
-    gone: 'Plus de revenu prévu',
-  },
-} as const
+import type { PlanPage } from './plan-form'
 
 interface PlanSheetProps {
   /** null, the panel is closed. A new object opens it afresh. */
@@ -87,7 +64,7 @@ export function PlanSheet({
     usePlanDraft(plan)
   const [confirming, setConfirming] = useState(false)
   const kind = shown?.kind ?? 'expense'
-  const words = KIND[kind]
+  const words = PLAN_WORDS[kind]
   const adding = !shown?.category
   const { save, remove, since } = usePlanMutations(kind, draft, () => {
     setConfirming(false)
@@ -253,7 +230,7 @@ function usePlanPage({
       ),
     }
   return {
-    title: KIND[kind].add,
+    title: PLAN_WORDS[kind].add,
     onBack: draft.category ? toForm : undefined,
     tall: true,
     content: (
@@ -272,14 +249,6 @@ function usePlanPage({
   }
 }
 
-/** « déc. », « janv. 27 » in another year: whole at 320px. */
-function startName(month: string): string {
-  const [name, year] = formatShortMonth(month).split(' ')
-  return month.slice(0, 4) === currentMonth().slice(0, 4)
-    ? name
-    : `${name} ${year.slice(2)}`
-}
-
 /** Under the amount: from when, followed or not, a note. */
 function PlanRows({
   kind,
@@ -294,7 +263,7 @@ function PlanRows({
         label="À partir de"
         value={
           <span className="text-foreground font-semibold capitalize">
-            {startName(draft.from)}
+            {planStartName(draft.from)}
           </span>
         }
         onClick={onMonth}

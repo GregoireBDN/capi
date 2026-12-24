@@ -10,14 +10,15 @@ import type {
 } from '#/api/types.gen'
 import { LeftAmount, OverPill, VividBlock } from '#/components/vivid-row'
 import {
-  formatBudgetAmount,
-  formatCents,
-  formatWholeEuros,
-} from '@capi/shared/money'
+  isFixedLine,
+  lineNotes,
+  linePaid,
+  shortAmount,
+} from '@capi/shared/budget'
 import { BudgetLineSheet } from './BudgetLineSheet'
 import { FixedChargeList } from './FixedChargeList'
 import { afterBudgetsChanged, saveBudget } from './queries'
-import { FixedLines, isFixedLine } from './FixedLines'
+import { FixedLines } from './FixedLines'
 
 interface BudgetListProps {
   month: string
@@ -130,32 +131,6 @@ function useTrack(month: string) {
   })
 }
 
-/** The short line under a meter: prepaid, one-offs, note. */
-function lineNotes(item: BudgetLineDto): string[] {
-  // Prepaid subscription payments (#314) are left out of averages like
-  // one-offs, but named apart: why the month is over.
-  const prepaid = item.prepaid.map(
-    (p) =>
-      `dont ${formatCents(p.amountCents)} prépayés pour ${p.termMonths} mois`,
-  )
-  const oneOffs =
-    item.spentCents -
-    item.spentExcludingOneOffsCents -
-    item.prepaid.reduce((sum, p) => sum + p.amountCents, 0)
-  return [
-    ...prepaid,
-    oneOffs !== 0 && `dont exceptionnel ${formatCents(oneOffs)}`,
-    item.note,
-  ].filter((note): note is string => Boolean(note))
-}
-
-/** Whole euros keep the name readable; under 1 € stays exact. */
-function shortAmount(cents: number) {
-  return Math.abs(cents) < 100
-    ? formatBudgetAmount(Math.abs(cents))
-    : formatWholeEuros(Math.abs(cents))
-}
-
 /**
  * « reste 22 € / 50 € », what is left on the target (the owner, 2026-12-12:
  * not « restants » alone; « reste » for screen readers only, #1090). Once over,
@@ -192,20 +167,10 @@ function BudgetLineRow({
   fixed: BudgetCategoryFixedChargesDto | undefined
   onOpen: (item: BudgetLineDto) => void
 }) {
-  const notes = [
-    ...item.envelopes.map(
-      (paid) => `+ ${formatWholeEuros(paid.paidCents)} par ${paid.name}`,
-    ),
-    ...lineNotes(item),
-  ]
-  // What the month's budget paid itself: what envelopes paid adds to the
-  // target (#430, ADR 0008 §5).
-  const spent = item.spentCents - item.envelopePaidCents
-  const over = item.remainingCents < 0
-  const paid =
-    over || item.targetCents <= 0 ? 1 : Math.max(spent, 0) / item.targetCents
+  const notes = lineNotes(item)
+  const paid = linePaid(item, fixed)
+  const { over } = paid
   const charges = fixed?.charges ?? []
-  const toCome = fixed && fixed.toComeCents > 0 ? fixed.toComeCents : 0
   return (
     <VividBlock
       data-status={item.status}
@@ -221,7 +186,7 @@ function BudgetLineRow({
       }
       icon={item.icon}
       color={item.color}
-      share={paid}
+      share={paid.share}
       // The bar is what is paid: a tick where 80 % is (#1090).
       mark={over ? undefined : 0.8}
       fill={over ? 'var(--chart-over)' : undefined}
@@ -234,9 +199,9 @@ function BudgetLineRow({
       }
       meter={{
         label: item.name,
-        now: Math.max(spent, 0),
+        now: Math.max(paid.spentCents, 0),
         max: item.targetCents,
-        text: `${formatBudgetAmount(spent)} sur ${formatBudgetAmount(item.targetCents)}${toCome > 0 ? `, dont ${formatBudgetAmount(toCome)} à venir` : ''}`,
+        text: paid.text,
       }}
       onOpen={() => onOpen(item)}
       openLabel={`${item.name}, actions`}

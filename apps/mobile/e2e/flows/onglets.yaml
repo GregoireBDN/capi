@@ -4,7 +4,7 @@ appId: ${APP_ID}
 - runFlow: sign-in.yaml
 - tapOn: 'Budget'
 - extendedWaitUntil:
-    visible: 'Ouvrir sur le web'
+    visible: 'Dépenses prévues'
     timeout: 10000
 - waitForAnimationToEnd
 - takeScreenshot: onglets-1-budget
