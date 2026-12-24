@@ -6,10 +6,10 @@ import { ArrowDownLeft, ArrowUpRight } from 'lucide-react-native'
 import { View } from 'react-native'
 import { owedQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
+import { PersonDisc } from '#/owed/PersonDisc'
 import type { DashboardWidgetDto } from '#/api/types.gen'
 import { BigFigure } from '#/ui/BigFigure'
 import { Card } from '#/ui/Card'
-import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T, TIGHT_TEXT } from '#/ui/T'
@@ -105,7 +105,7 @@ function PersonRow({ person }: { person: OwedPerson }) {
           alignItems: 'center',
         }}
       >
-        <Disc monogram={person.name} color={tone} />
+        <PersonDisc name={person.name} />
         <View style={{ flex: 1, gap: 2 }}>
           <T weight={500} numberOfLines={1}>
             {person.name}

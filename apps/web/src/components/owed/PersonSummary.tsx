@@ -12,11 +12,15 @@ import type { ContactOwedDto } from '#/api/types.gen'
 import { ContactAvatar } from './ContactAvatar'
 import { shortCents } from './DebtArrows'
 import { shortDay } from './format'
-import { paidAhead } from './PaidAhead'
 import { payAheadQuery } from './PayAheadSheet'
 import { RepaymentRequest } from './RepaymentRequest'
-import { comingLines, defaultTicks, transferRecap } from './transfer-recap'
 import { currentMonth } from '@capi/shared/calendar'
+import { paidAhead } from '@capi/shared/owed'
+import {
+  comingLines,
+  defaultTicks,
+  transferRecap,
+} from '@capi/shared/transfer-recap'
 
 /**
  * The top of a person's page as the picture sent to them (#1213, the

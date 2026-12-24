@@ -1,6 +1,7 @@
 import { cn } from '@capi/ui'
 import { QueryClientContext, useQuery } from '@tanstack/react-query'
 import { Link2Icon } from 'lucide-react'
+import { contactTone, initialsOf } from '@capi/shared/people'
 import { useContext } from 'react'
 import { useModuleQuery } from '#/lib/modules'
 import { contactPhotoQuery } from './contact-photo'
@@ -20,24 +21,12 @@ const COLORS = [
 
 /** A contact's disc colour (a `bg-chart-*` class), the same everywhere. */
 export function colorOfContact(name: string): string {
-  let hash = 0
-  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
-  return COLORS[hash % COLORS.length]
+  return COLORS[contactTone(name)]
 }
 
 /** A contact's colour as a CSS value (`var(--chart-3)`), for a tile. */
 export function contactColor(name: string): string {
   return `var(--${colorOfContact(name).slice('bg-'.length)})`
-}
-
-/** Up to two initials. */
-export function initialsOf(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean)
-  const letters =
-    words.length > 1
-      ? `${words[0][0]}${words[1][0]}`
-      : (words[0] ?? '?').slice(0, 2)
-  return letters.toUpperCase()
 }
 
 interface AvatarProps {

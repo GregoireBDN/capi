@@ -1,0 +1,39 @@
+# « Dépenses partagées »: the list, then a person's page down to « Chaque mois ».
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Menu.*'
+- extendedWaitUntil:
+    visible: 'Dépenses partagées'
+    timeout: 10000
+- tapOn: 'Dépenses partagées'
+- extendedWaitUntil:
+    visible: 'Camille, .*'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: partagees-1-liste
+- tapOn: 'Camille, .*'
+- extendedWaitUntil:
+    visible: 'Les comptes'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: partagees-2-personne
+- scrollUntilVisible:
+    element: 'Chaque mois'
+    direction: DOWN
+    centerElement: true
+- waitForAnimationToEnd
+- takeScreenshot: partagees-3-chaque-mois
+# The iPhone's own way back: a finger from the left edge.
+- swipe:
+    start: 1%, 50%
+    end: 90%, 50%
+- extendedWaitUntil:
+    visible: 'Sam, .*'
+    timeout: 10000
+- tapOn: 'Sam, .*'
+- extendedWaitUntil:
+    visible: 'Les comptes'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: partagees-4-je-dois

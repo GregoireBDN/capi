@@ -1,15 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type {
-  ContactOwedDto,
-  ExpectedRepaymentDto,
-  ReceivableDto,
-} from '#/api/types.gen'
 import {
   chargeKey,
   comingLines,
   defaultTicks,
   transferRecap,
 } from './transfer-recap'
+import type { RecapCharge, RecapData, RecapItem } from './transfer-recap'
 
 /** Synthetic data only. */
 const item = (id: string, date: string, amount: number, left: number) =>
@@ -33,13 +29,13 @@ const item = (id: string, date: string, amount: number, left: number) =>
           ]
         : [],
     category: null,
-  }) as ReceivableDto
+  }) as RecapItem
 const charge = (
   id: string,
   month: string,
   expected: number,
   received = 0,
-): ExpectedRepaymentDto =>
+): RecapCharge =>
   ({
     recurringItemId: id,
     name: id,
@@ -48,7 +44,7 @@ const charge = (
     expectedCents: expected,
     receivedCents: received,
     categoryColor: null,
-  }) as ExpectedRepaymentDto
+  }) as RecapCharge
 const data = {
   owedToMe: {
     open: [
@@ -59,7 +55,7 @@ const data = {
     history: [],
   },
   iOwe: { open: [item('sport', '2026-12-01', 1500, 1500)], history: [] },
-} as unknown as Pick<ContactOwedDto, 'owedToMe' | 'iOwe'>
+} as unknown as RecapData
 
 describe('transfer recap (#1178)', () => {
   const charges = [
@@ -96,7 +92,7 @@ describe('transfer recap (#1178)', () => {
 
   it('goes the other way when I owe more', () => {
     const recap = transferRecap(
-      { owedToMe: { open: [], history: [] }, iOwe: data.iOwe } as never,
+      { owedToMe: { open: [], history: [] }, iOwe: data.iOwe },
       [],
       { ticks: new Set() },
     )
@@ -143,7 +139,7 @@ describe('transfer recap (#1178)', () => {
         history: [],
       },
       iOwe: { open: [item('cine', '2026-12-07', 1000, 1000)], history: [] },
-    } as unknown as Pick<ContactOwedDto, 'owedToMe' | 'iOwe'>
+    } as unknown as RecapData
     const recap = transferRecap(history, [], {
       ticks: new Set(),
       from: '2026-12-01',
