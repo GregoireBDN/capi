@@ -106,6 +106,8 @@ A rule both the web app and the phone app need has one source, a file of `packag
 | `transaction-draft`, `transaction-split`    | The editor's whole draft, its save and its undo; the parts of a split                   |
 | `shares`                                    | Who shares an expense and each part, in cents rounded half to even                      |
 | `subscription-follow`                       | An expense followed as a subscription or paid in advance, its monthly part              |
+| `recurring`, `recurring-page`               | Abonnements: groups and sections, the total, a row, a cancellation                      |
+| `recurring-draft`, `year-ahead`             | A recurring item's draft and save; the year's quarterly and yearly charges              |
 | `categories`, `plural`, `discreet`          | Categories a picker offers, « 3 opérations », whether amounts are hidden (Mode discret) |
 | `password`, `proof-of-work`                 | What a new password must be, the text a proof of work is searched on                    |
 | `modules`                                   | The modules, and those the welcome screen offers                                        |

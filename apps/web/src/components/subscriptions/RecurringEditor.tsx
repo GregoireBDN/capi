@@ -21,16 +21,16 @@ import {
 } from '#/components/sheets'
 import { useProofId } from './CancellationProof'
 import { EndedLine } from './EndedLine'
-import { formatChargedAfterEnd, formatEnd } from '@capi/shared/recurring'
+import { formatChargedAfterEnd, formatEnd, SECTION_LABELS  } from '@capi/shared/recurring'
 import { IconSheet } from './IconSheet'
 import {
   afterRecurringChanged,
-  confirmedMessage,
   recurringErrorMessage,
   undoableRecurringToast,
   updateRecurringItem,
 } from './queries'
 import { draftBody, previewItem } from '@capi/shared/recurring-draft'
+import { savedMessage } from '@capi/shared/recurring-page'
 import { useRecurringDraft } from './use-recurring-draft'
 import type { RecurringEditorProps } from './recurring-editor-props'
 import { RecurringHero } from './RecurringHero'
@@ -38,7 +38,6 @@ import { RecurringHistory } from './RecurringHistory'
 import { RecurringKeys } from './RecurringKeys'
 import { AmountScreen, RhythmScreen } from './RecurringScreens'
 import { RecurringSettings } from './RecurringSettings'
-import { SECTION_LABELS } from '@capi/shared/recurring'
 import { SECTION_COLORS, SectionChoice } from './SectionChoice'
 import { SECTIONS } from './sections'
 import { usualCategoryIds } from './usual-categories'
@@ -54,15 +53,6 @@ const SCREEN_TITLES: Record<Exclude<Screen, 'overview'>, string> = {
 }
 
 /** The toast of a saved item, by what was asked. */
-function savedMessage(saved: RecurringItemDto, body: UpdateRecurringItemDto) {
-  if (body.status === 'confirmed') return confirmedMessage(saved)
-  if (body.status === 'dismissed') return `${saved.name} ignoré`
-  if (body.status === 'suggested') {
-    return `${saved.name} remis dans les suggestions`
-  }
-  return `${saved.name} enregistré`
-}
-
 /** Saves the item, or reactivates a cancelled one; both close the editor. */
 function useRecurringSaves(item: RecurringItemDto, onDone: () => void) {
   const queryClient = useQueryClient()
@@ -70,7 +60,7 @@ function useRecurringSaves(item: RecurringItemDto, onDone: () => void) {
     mutationFn: (body: UpdateRecurringItemDto) =>
       updateRecurringItem(item.id, body),
     onSuccess: async (saved, body) => {
-      toast.success(savedMessage(saved, body))
+      toast.success(savedMessage(saved, body.status))
       onDone()
       await afterRecurringChanged(queryClient)
     },

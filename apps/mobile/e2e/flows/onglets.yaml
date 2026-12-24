@@ -14,11 +14,11 @@ appId: ${APP_ID}
     timeout: 15000
 - tapOn: 'Menu.*'
 - extendedWaitUntil:
-    visible: 'Abonnements'
+    visible: 'Documents'
     timeout: 10000
 - waitForAnimationToEnd
 - takeScreenshot: onglets-2-menu
-- tapOn: 'Abonnements'
+- tapOn: 'Documents'
 - extendedWaitUntil:
     visible: 'Bientôt dans l’app'
     timeout: 10000

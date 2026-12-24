@@ -15,10 +15,9 @@ import {
   TagIcon,
 } from 'lucide-react'
 import type { CategoryDto, RecurringItemDto } from '#/api/types.gen'
-import { CADENCE_RHYTHMS } from '@capi/shared/recurring'
+import { CADENCE_RHYTHMS, SECTION_LABELS  } from '@capi/shared/recurring'
 import { NAME_MAX, NOTES_MAX } from './recurring-editor-props'
 import type { RecurringDraft } from '@capi/shared/recurring-draft'
-import { SECTION_LABELS } from '@capi/shared/recurring'
 import { SECTION_COLORS } from './SectionChoice'
 
 const FIELD_ROW =

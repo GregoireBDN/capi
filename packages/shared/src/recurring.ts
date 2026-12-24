@@ -388,10 +388,7 @@ function isLastDayOfMonth(date: string): boolean {
  * else the last one.
  */
 export function describeSchedule(
-  item: Pick<
-    RecurringItem,
-    'cadence' | 'nextExpectedDate' | 'lastSeenDate'
-  > &
+  item: Pick<RecurringItem, 'cadence' | 'nextExpectedDate' | 'lastSeenDate'> &
     Partial<Pick<RecurringItem, 'termMonths'>>,
 ): string {
   const date = item.nextExpectedDate ?? item.lastSeenDate
@@ -412,10 +409,7 @@ export function describeSchedule(
 
 /** "15 prélèvements depuis septembre 2025" ("versements" for credits). */
 export function formatChargeCount(
-  item: Pick<
-    RecurringItem,
-    'occurrenceCount' | 'direction' | 'firstSeenDate'
-  >,
+  item: Pick<RecurringItem, 'occurrenceCount' | 'direction' | 'firstSeenDate'>,
   today: string,
 ): string | null {
   const n = item.occurrenceCount

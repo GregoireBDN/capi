@@ -1,10 +1,6 @@
 import { addDays, daysBetween } from './days'
 import { formatCents } from './money'
-import {
-  CADENCE_UNITS,
-  formatDayMonth,
-  formatRelativeDay,
-} from './recurring'
+import { CADENCE_UNITS, formatDayMonth, formatRelativeDay } from './recurring'
 import type { RecurringGroups, RecurringItem } from './recurring'
 
 /**
@@ -167,7 +163,11 @@ export function rowAmount(
 export function dueText(
   item: Pick<
     RecurringItem,
-    'termMonths' | 'renewalDate' | 'nextExpectedDate' | 'endedOn' | 'lastSeenDate'
+    | 'termMonths'
+    | 'renewalDate'
+    | 'nextExpectedDate'
+    | 'endedOn'
+    | 'lastSeenDate'
   >,
   today: string,
 ): string {
@@ -218,4 +218,28 @@ export function afterNextCharge(
   return item.termMonths
     ? item.nextExpectedDate
     : addDays(item.nextExpectedDate, 1)
+}
+
+/**
+ * « Assurance confirmé », or « … confirmé, prépayé 12 mois » for a
+ * quarterly or yearly debit, which confirming makes prepaid (#439).
+ */
+export function confirmedMessage(item: {
+  name: string
+  termMonths: number | null
+}): string {
+  return item.termMonths
+    ? `${item.name} confirmé, prépayé ${item.termMonths} mois`
+    : `${item.name} confirmé`
+}
+
+/** What a save of the editor did, for its toast. */
+export function savedMessage(
+  saved: { name: string; termMonths: number | null },
+  status?: RecurringItem['status'],
+): string {
+  if (status === 'confirmed') return confirmedMessage(saved)
+  if (status === 'dismissed') return `${saved.name} ignoré`
+  if (status === 'suggested') return `${saved.name} remis dans les suggestions`
+  return `${saved.name} enregistré`
 }

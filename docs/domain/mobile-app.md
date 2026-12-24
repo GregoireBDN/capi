@@ -1,6 +1,6 @@
 # Phone app (`apps/mobile`)
 
-The Expo app that will replace the web app on the phone (epic #1325, decision in [ADR 0015](../adr/0015-expo-app.md)). Today: the navigation, the whole dashboard and « À faire » (#1333), adding an expense, the theme, the ways in and the Face ID lock; the other pages say « Bientôt dans l’app » and open the web app's. The web app stays in service.
+The Expo app that will replace the web app on the phone (epic #1325, decision in [ADR 0015](../adr/0015-expo-app.md)). Today: the navigation, the whole dashboard and « À faire » (#1333), adding an expense, Opérations (#1335), Abonnements and « L'année qui vient » (#1337), the theme, the ways in and the Face ID lock; the other pages say « Bientôt dans l’app » and open the web app's. The web app stays in service.
 
 ## Running it
 
@@ -98,6 +98,15 @@ The home screen draws the layout saved by « Personnaliser », the same one as t
 - **More** (`MorePages`): « Suivre comme abonnement » and « Payé d'avance » (`FollowChoice` of `@capi/shared/subscription-follow`), the envelope that pays it, and a joined receipt, which can only be taken off here.
 - **A rule from a correction** (`rule-offer.ts`, `RuleOfferCard`, the `/regle` half panel): after a save that changed the category, the list offers the rule the API suggests; creating it applies it, and the toast's « Annuler » removes it.
 - **Left to their own screens**: a repayment and « Je dois à » (#1338), a fuel fill (#1345), reading or adding a receipt (#1343), the full rule editor (#1346). Several rows at once is not built: the swipe does its work one row at a time.
+
+## Abonnements (#1337)
+
+`/subscriptions`, `/subscriptions/year` and the panel `/abonnement?id=` (`src/subscriptions/`). Every figure is a rule of `@capi/shared`, shared with the web: `recurring` (groups, sections, schedule texts), `recurring-page` (the total's parts, a row's amount and line, a cancellation's dates, the toasts), `recurring-draft` (the editor's draft and its save), `year-ahead`.
+
+- **The page**: the month's total on a half ring with a tile per section (a tap scrolls to it), the way into « L'année qui vient » (not under `?account=`), then « À traiter » (renewals to decide, detected series with « Tout confirmer »), « Ce qui part » (subscriptions, fixed and variable costs, each row a bar against the page's biggest monthly cost) and « Rangés » (cancelled, ignored). « Relancer la recherche » is a quiet key under the last block; an empty page searches once by itself.
+- **The panel** opens on the editor, or with `on=decision` on a yes or no (Confirmer / Ignorer, Garder / Résilier) whose « Tout voir » turns to the editor. The editor's rows open pages of the same panel (`PanelPages`): amount, rhythm, section, category, and « Résilier » (today, after the next charge, another day, a note), which saves at once and is not part of the draft. Every save closes the panel on a toast with « Annuler ».
+- **`nav/Gated`** shows the « Bientôt dans l’app » page's module notice when the page's module is off: wrap a built page of a module in it.
+- **Not in the app yet** (next PR of #1337): adding one by hand and « Changer d'offre », « Pas suivis », the cancellation's proof, the icon and the brand logos, sharing one, « Mettre de côté » on the year page.
 
 ## Gallery
 
