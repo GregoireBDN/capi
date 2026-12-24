@@ -48,7 +48,13 @@ import {
   RhythmPage,
   SectionPage,
 } from '#/subscriptions/panel/Pages'
-import { itemsQuery, updateItem } from '#/subscriptions/queries'
+import { SharePage } from '#/subscriptions/panel/SharePage'
+import {
+  itemsQuery,
+  shareItem,
+  unshareItem,
+  updateItem,
+} from '#/subscriptions/queries'
 import { SECTIONS, SECTION_TONES } from '#/subscriptions/sections'
 import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
@@ -90,7 +96,15 @@ export default function Subscription() {
 }
 
 /** What is being sent, so the right key turns. */
-type Sending = 'save' | 'confirm' | 'status' | 'end' | 'keep' | null
+type Sending =
+  | 'save'
+  | 'confirm'
+  | 'status'
+  | 'end'
+  | 'keep'
+  | 'share'
+  | 'unshare'
+  | null
 
 function Editor({
   item,
@@ -122,23 +136,18 @@ function Editor({
     setDraft((current) => ({ ...current, ...patch }))
 
   /** One request, then the panel closes on what it did, with its undo. */
-  async function send(
+  async function act(
     kind: Exclude<Sending, null>,
-    body: UpdateRecurringItemDto,
-    done: (saved: RecurringItemDto) => {
-      text: string
-      undo?: UpdateRecurringItemDto
-    },
+    run: () => Promise<{ text: string; undo?: () => Promise<unknown> }>,
   ) {
     if (busy) return
     setSending(kind)
     setError(null)
     try {
-      const saved = await updateItem(item.id, body)
+      const { text, undo } = await run()
       haptic.done()
       letGo()
       router.back()
-      const { text, undo } = done(saved)
       toast({
         text,
         ...(undo && {
@@ -146,7 +155,7 @@ function Editor({
             label: 'Annuler',
             run: () => {
               haptic.key()
-              updateItem(item.id, undo).catch((failure: unknown) =>
+              undo().catch((failure: unknown) =>
                 toast({ text: saveFailure(failure) }),
               )
             },
@@ -159,6 +168,19 @@ function Editor({
       setSending(null)
     }
   }
+  /** A change of the item itself, undone by another. */
+  const send = (
+    kind: Exclude<Sending, null>,
+    body: UpdateRecurringItemDto,
+    done: (saved: RecurringItemDto) => {
+      text: string
+      undo?: UpdateRecurringItemDto
+    },
+  ) =>
+    act(kind, async () => {
+      const { text, undo } = done(await updateItem(item.id, body))
+      return { text, undo: undo && (() => updateItem(item.id, undo)) }
+    })
   const status = (
     kind: Exclude<Sending, null>,
     next: 'confirmed' | 'dismissed' | 'suggested',
@@ -190,6 +212,25 @@ function Editor({
             text: `${saved.name} résilié · fin le ${formatDayMonth(end.endedOn, today)}`,
             undo: { endedOn: item.endedOn, notes: item.notes },
           }))
+        }
+      />
+    ),
+    share: (
+      <SharePage
+        item={item}
+        today={today}
+        busy={sending === 'share' || sending === 'unshare' ? sending : null}
+        onBack={back}
+        onSave={(body) =>
+          void act('share', async () => ({
+            text: `${item.name} partagé avec ${(await shareItem(item.id, body)).contactName}`,
+          }))
+        }
+        onClear={() =>
+          void act('unshare', async () => {
+            await unshareItem(item.id)
+            return { text: `${item.name} n’est plus partagé` }
+          })
         }
       />
     ),
@@ -421,6 +462,7 @@ function Overview({
             : () =>
                 router.replace({ pathname: '/offre', params: { id: item.id } })
         }
+        onShare={() => onOpen('share')}
         onEnd={() => onOpen('end')}
         onStatus={onStatus}
       />
