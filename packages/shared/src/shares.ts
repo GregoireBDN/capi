@@ -1,4 +1,6 @@
-import { parseEurosToCents } from '@capi/shared/amounts'
+import { parseEurosToCents } from './amounts'
+import { personRef } from './people'
+import type { Person } from './people'
 
 /**
  * Share arithmetic of #359, as the API does it: integer cents, a division
@@ -68,4 +70,42 @@ export function myPartCents(
   return people === null
     ? (parseEurosToCents(typed) ?? 0)
     : (myPartOf('equal', billCents, people) ?? 0)
+}
+
+/** Who shares an expense and how (#359; a draft while adding one, #398). */
+export interface ShareDraft {
+  people: Person[]
+  mode: ShareMode
+  /** Typed amounts, per person (by index), in « Montants ». */
+  texts: string[]
+}
+
+/** Nobody yet: what adding an expense starts from. */
+export const EMPTY_SHARE: ShareDraft = { people: [], mode: 'equal', texts: [] }
+
+/** Each person's part in cents (null where a typed amount is not valid). */
+export function partsOf(
+  draft: ShareDraft,
+  totalCents: number,
+): (number | null)[] {
+  const each = partOf(draft.mode, totalCents, draft.people.length)
+  return draft.people.map((_, index) =>
+    each !== null ? each : parseEurosToCents(draft.texts[index] ?? ''),
+  )
+}
+
+/** A draft every part of which is a positive amount, the owner's included. */
+export function shareValid(draft: ShareDraft, totalCents: number): boolean {
+  const parts = partsOf(draft, totalCents)
+  const others = parts.reduce<number>((sum, part) => sum + (part ?? 0), 0)
+  return parts.every((part) => part !== null && part > 0) && others < totalCents
+}
+
+/** The shares to send for a draft (`shareValid` first). */
+export function sharesOf(draft: ShareDraft, totalCents: number) {
+  const parts = partsOf(draft, totalCents)
+  return draft.people.map((person, index) => ({
+    ...personRef(person),
+    amountCents: parts[index] ?? 0,
+  }))
 }

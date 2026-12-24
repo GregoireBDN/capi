@@ -1,8 +1,18 @@
-import type {
-  CaptureInboxLineDto,
-  CaptureSource,
-  TransactionKind,
-} from '#/api/types.gen'
+/** Where a captured line came from. */
+export type CaptureSource =
+  | 'apple_pay'
+  | 'dictation'
+  | 'screenshot'
+  | 'photo'
+  | 'claude'
+  | 'offline'
+
+/** What of a captured line its amount is read from. */
+interface CapturedAmount {
+  amountCents: number
+  capturedAmount: string | null
+  capturedCurrency: string | null
+}
 
 /** How a line was captured, said in one word (its disc carries the icon). */
 export const SOURCE_LABELS: Record<CaptureSource, string> = {
@@ -15,7 +25,7 @@ export const SOURCE_LABELS: Record<CaptureSource, string> = {
 }
 
 /** Money back (a leading `-` when captured) is income; the rest an expense. */
-export function captureKind(line: CaptureInboxLineDto): TransactionKind {
+export function captureKind(line: CapturedAmount): 'income' | 'expense' {
   const sign =
     line.amountCents !== 0
       ? Math.sign(line.amountCents)
@@ -33,7 +43,7 @@ const wholePart = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })
  * like the euro amounts: `-12.400` USD → « −12,40 USD ». Display only:
  * never summed.
  */
-export function foreignAmount(line: CaptureInboxLineDto): string | null {
+export function foreignAmount(line: CapturedAmount): string | null {
   if (line.capturedAmount === null || line.capturedCurrency === null)
     return null
   const [whole, fraction = ''] = line.capturedAmount.replace('-', '').split('.')

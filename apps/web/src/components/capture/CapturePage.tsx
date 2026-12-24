@@ -16,7 +16,7 @@ import { cardAccounts } from './AccountChoice'
 import { CaptureLine } from './CaptureLine'
 import { CaptureSheet } from './CaptureSheet'
 import type { CaptureFiling } from './CaptureSheet'
-import { captureKind } from './capture-view'
+import { captureKind } from '@capi/shared/captures'
 import {
   captureInboxQuery,
   confirmCapture,

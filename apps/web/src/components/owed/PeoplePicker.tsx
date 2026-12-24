@@ -2,36 +2,9 @@ import { cn, OptionRow, SearchField } from '@capi/ui'
 import { PlusIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { ContactDto } from '#/api/types.gen'
+import { peopleOffered, samePerson } from '@capi/shared/people'
+import type { Person } from '@capi/shared/people'
 import { ContactAvatar } from './ContactAvatar'
-
-/** Someone chosen: a known contact, or a new name (created on save). */
-export interface Person {
-  contactId: string | null
-  name: string
-}
-
-/** Case- and accent-insensitive key of a name. */
-function nameKey(name: string): string {
-  return name
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim()
-}
-
-export function samePerson(a: Person, b: Person): boolean {
-  return a.contactId !== null && b.contactId !== null
-    ? a.contactId === b.contactId
-    : nameKey(a.name) === nameKey(b.name)
-}
-
-/** The API's way to name a person: by id, or by a new name. */
-export function personRef(person: Person) {
-  return person.contactId
-    ? { contactId: person.contactId }
-    : { contactName: person.name }
-}
 
 /**
  * Choosing people (#359; a list since #394, like the categories, the
@@ -66,20 +39,9 @@ export function PeoplePicker({
 }) {
   const id = useId()
   const [text, setText] = useState('')
-  const typed = text.trim().replace(/\s+/g, ' ')
-  const key = nameKey(typed)
+  const { typed, people, known } = peopleOffered(contacts, chosen, text)
   const isChosen = (person: Person) =>
     chosen.some((other) => samePerson(other, person))
-  const people: Person[] = [
-    ...contacts
-      .filter((contact) => !contact.archivedAt)
-      .map((contact) => ({ contactId: contact.id, name: contact.name })),
-    // A new name chosen before (created on save): shown chosen.
-    ...chosen.filter((person) => person.contactId === null),
-  ].filter((person) => nameKey(person.name).includes(key))
-  const known =
-    contacts.some((contact) => nameKey(contact.name) === key) ||
-    chosen.some((person) => nameKey(person.name) === key)
   const pick = (person: Person) => {
     if (!single && isChosen(person)) onRemove?.(person)
     else onPick(person)

@@ -8,11 +8,8 @@ import { isTransactional } from '#/lib/queries'
 import type { ManualAdd } from './manual-create'
 import { VoucherDayGauge } from './manual-fields'
 import type { ManualFields } from './manual-editor-state'
-import {
-  MEAL_VOUCHER_DAILY_CAP_CENTS,
-  voucherFitsCategory,
-  voucherWhenOf,
-} from './manual-steps'
+import { entryAccounts } from '@capi/shared/manual-entry'
+import { MEAL_VOUCHER_DAILY_CAP_CENTS, voucherWhenOf } from './manual-steps'
 import { voucherDayQuery } from './queries'
 
 /**
@@ -42,24 +39,14 @@ export function manualAccounts({
   categorySlug: string | undefined
 }) {
   const { kind, accountId } = fields
-  const voucherFits = voucherFitsCategory(kind, categorySlug)
-  const accountChoices = cashAccounts.filter(
-    (account) =>
-      account.id === accountId ||
-      (account.type === 'meal_voucher'
-        ? voucherFits
-        : // A gift card pays for anything (#941), and takes nothing else.
-          account.type !== 'gift_card' || kind === 'expense'),
-  )
+  const { accountChoices, toChoices } = entryAccounts({
+    kind,
+    accountId,
+    accounts,
+    cashAccounts,
+    categorySlug,
+  })
   const transferAdd = !editing && kind === 'transfer'
-  const toChoices = accounts.filter(
-    (account) =>
-      !account.archivedAt &&
-      account.type !== 'crypto' &&
-      account.type !== 'meal_voucher' &&
-      account.type !== 'gift_card' &&
-      account.id !== accountId,
-  )
   return {
     chosenAccount: cashAccounts.find((option) => option.id === accountId),
     accountChoices,

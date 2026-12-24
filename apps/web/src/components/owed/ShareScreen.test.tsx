@@ -3,8 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import type { ContactDto, TransactionDto } from '#/api/types.gen'
-import { draftOf, ShareFields, shareValid, sharesOf } from './ShareScreen'
-import type { ShareDraft } from './ShareScreen'
+import { shareValid, sharesOf } from '@capi/shared/shares'
+import type { ShareDraft } from '@capi/shared/shares'
+import { draftOf, ShareFields } from './ShareScreen'
 
 /** Synthetic data only. */
 const contact = (id: string, name: string): ContactDto => ({

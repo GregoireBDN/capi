@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { ComponentType } from 'react'
-import type { Person } from './PeoplePicker'
+import type { Person } from '@capi/shared/people'
 
 /** The editor adding what someone else paid (#1270), as `owed` opens it. */
 interface PaidForMeEditorProps {

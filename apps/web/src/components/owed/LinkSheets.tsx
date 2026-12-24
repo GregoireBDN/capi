@@ -24,8 +24,9 @@ import {
   FormSheetBody,
 } from '#/components/sheets'
 import { ContactAvatar } from './ContactAvatar'
-import { PeoplePicker, personRef } from './PeoplePicker'
-import type { Person } from './PeoplePicker'
+import { personRef } from '@capi/shared/people'
+import type { Person } from '@capi/shared/people'
+import { PeoplePicker } from './PeoplePicker'
 import {
   acceptLink,
   afterOwedChanged,
