@@ -41,7 +41,11 @@ import {
   UNDO_TOAST_MS,
   unlinkPayment,
 } from './queries'
-import { contextText } from './receivable-text'
+import {
+  contextText,
+  forgiveHint,
+  forgiveLabel as forgiveLabelOf,
+} from '@capi/shared/owed-item'
 
 import { SettledOtherwise, TransferPicker } from './ReceivableParts'
 
@@ -93,11 +97,7 @@ function ReceivableContent({
   const [screen, setScreen] = useState<Screen>('main')
   const owedToMe = item.direction === 'owed_to_me'
   const who = item.contactName
-  const forgiveLabel = owedToMe
-    ? 'Je lui laisse'
-    : item.income
-      ? `${who} me laisse sa part`
-      : `${who} me l’offre`
+  const forgiveLabel = forgiveLabelOf(item)
   // Shared with a linked person (#561, #705): only the creditor lets go.
   const onlyTheyLetGo = !owedToMe && !!item.shared
 
@@ -445,14 +445,12 @@ function ForgiveForm({
   pending: boolean
   onSave: (amountCents: number, note: string | null) => void
 }) {
-  const owedToMe = item.direction === 'owed_to_me'
   const all = centsToInput(item.leftCents)
   const [amount, setAmount] = useState(all)
   const [note, setNote] = useState('')
   const cents = parseEurosToCents(amount) ?? 0
   const over = cents > item.leftCents
   const ok = cents > 0 && !over
-  const rest = item.leftCents - cents
   return (
     <form
       className="space-y-4"
@@ -485,13 +483,7 @@ function ForgiveForm({
             Plus que ce qui reste dû ({formatCents(item.leftCents)})
           </p>
         ) : (
-          <FieldDescription>
-            {owedToMe
-              ? `${formatCents(ok ? cents : 0)} reviennent dans vos dépenses du mois de la dépense${rest > 0 && ok ? ` ; ${item.contactName} vous doit encore ${formatCents(rest)}` : ''}. « Réclamer à nouveau » annule.`
-              : item.income
-                ? `${formatCents(ok ? cents : 0)} reviennent dans vos revenus${rest > 0 && ok ? ` ; vous lui devez encore ${formatCents(rest)}` : ''}.`
-                : `${formatCents(ok ? cents : 0)} sortent de vos dépenses : c’était un cadeau${rest > 0 && ok ? ` ; vous lui devez encore ${formatCents(rest)}` : ''}.`}
-          </FieldDescription>
+          <FieldDescription>{forgiveHint(item, cents)}</FieldDescription>
         )}
       </Field>
       <Field>
