@@ -7,6 +7,7 @@ import type {
   TransactionSort,
 } from '@capi/shared/transaction-search'
 import {
+  contactsControllerList,
   coverageControllerCoverage,
   transactionEditControllerSave,
   transactionsControllerBulkUpdate,
@@ -205,3 +206,9 @@ export async function saveOperation(id: string, body: SaveTransactionEditDto) {
   void settle()
   return saved
 }
+
+/** The people an expense can be shared with (#359). */
+export const contactsQuery = queryOptions({
+  queryKey: ['contacts'],
+  queryFn: () => dataOf(contactsControllerList<true>()),
+})

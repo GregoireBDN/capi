@@ -1,6 +1,5 @@
 import {
   CalendarDays,
-  ChevronLeft,
   CircleHelp,
   Flag,
   PencilLine,
@@ -21,18 +20,18 @@ import type { TransactionKind } from '@capi/shared/transaction-labels'
 import { typedText } from '#/add/draft'
 import { WeekCard } from '#/add/WeekCard'
 import type { AccountDto, CategoryDto, TransactionDto } from '#/api/types.gen'
-import { haptic } from '#/lib/haptics'
 import { ACCOUNT_ICONS, categoryIcon } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
 import { openWeb } from '#/nav/open-web'
 import { Card } from '#/ui/Card'
 import { ChoiceRows, ChoiceTiles } from '#/ui/Choices'
-import { RoundKey } from '#/ui/RoundKey'
 import { SettingRow, SwitchRow, TextRow, ValueRow } from '#/ui/SettingRow'
 import { face, T, TIGHT_TEXT } from '#/ui/T'
 import { TextLink } from '#/ui/TextLink'
+import { DetailPage, ROOM } from './DetailPage'
+import type { Option } from './OptionPages'
 
-export type Detail = 'category' | 'day' | 'account'
+export type Detail = 'category' | 'day' | 'account' | Option
 
 const TITLES: Record<TransactionKind, string> = {
   expense: 'Modifier la dépense',
@@ -43,7 +42,6 @@ const TITLES: Record<TransactionKind, string> = {
 const NONE = 'none'
 /** The room a figure of the amount takes. */
 const DIGIT = 22
-const ROOM = { padding: 18, paddingTop: 30, paddingBottom: 170, gap: 16 }
 const CARD = { paddingVertical: 6, paddingHorizontal: 14 }
 
 interface PageProps {
@@ -65,10 +63,13 @@ export function MainPage({
   categories,
   accounts,
   error,
+  options,
   onChange,
   onOpen,
 }: PageProps & {
   error: string | null
+  /** Its other account, who shares it, its split. */
+  options: ReactNode
   onOpen: (detail: Detail) => void
 }) {
   const theme = useTheme()
@@ -153,6 +154,7 @@ export function MainPage({
           onChange={(note) => onChange({ note })}
         />
       </Card>
+      {options}
       {error && (
         <T
           size={16}
@@ -230,40 +232,6 @@ function AmountLine({
         €
       </T>
     </View>
-  )
-}
-
-/** A page of the same panel, opened from a line: ‹ goes back to the editor. */
-function DetailPage({
-  title,
-  onBack,
-  children,
-}: {
-  title: string
-  onBack: () => void
-  children: ReactNode
-}) {
-  return (
-    <ScrollView
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ ...ROOM, paddingBottom: 60 }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <RoundKey
-          kind="card"
-          label="Retour à l’opération"
-          icon={ChevronLeft}
-          onPress={() => {
-            haptic.key()
-            onBack()
-          }}
-        />
-        <T size={22} weight={600} accessibilityRole="header">
-          {title}
-        </T>
-      </View>
-      {children}
-    </ScrollView>
   )
 }
 

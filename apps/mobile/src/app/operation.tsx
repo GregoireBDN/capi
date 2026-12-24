@@ -3,13 +3,25 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { SearchX } from 'lucide-react-native'
 import { useMemo, useState } from 'react'
 import { Alert, Keyboard, Platform, View } from 'react-native'
-import { parseEurosToCents } from '@capi/shared/amounts'
 import { currentDay } from '@capi/shared/calendar'
-import { fieldChanges, fieldsOf } from '@capi/shared/transaction-edit'
+import { shareValid } from '@capi/shared/shares'
+import { editBody, editDraftOf } from '@capi/shared/transaction-draft'
+import type { EditDraft } from '@capi/shared/transaction-draft'
+import { fieldsOf, signedCents } from '@capi/shared/transaction-edit'
 import type { EditFields } from '@capi/shared/transaction-edit'
-import type { SaveTransactionEditDto, TransactionDto } from '#/api/types.gen'
+import { draftSplitError } from '@capi/shared/transaction-split'
+import type {
+  CategoryDto,
+  SaveTransactionEditDto,
+  TransactionDto,
+} from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
-import { accountsQuery, categoriesQuery, removeExpense } from '#/lib/queries'
+import {
+  accountsQuery,
+  categoriesQuery,
+  removeExpense,
+  useModules,
+} from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
 import {
   AccountPage,
@@ -18,7 +30,11 @@ import {
   MainPage,
 } from '#/operations/EditPages'
 import type { Detail } from '#/operations/EditPages'
+import { CounterpartPage, OptionRows } from '#/operations/OptionPages'
+import { SharePage } from '#/operations/SharePage'
+import { PartCategoryPage, SplitPage } from '#/operations/SplitPage'
 import {
+  contactsQuery,
   loadedOperation,
   operationQuery,
   saveOperation,
@@ -33,17 +49,29 @@ import { toast } from '#/ui/Toast'
 /** The accounts an entry by hand can sit on: a bank's, a card typed by hand. */
 const WITH_ENTRIES = ['checking', 'savings', 'meal_voucher', 'gift_card']
 
-/** What « Enregistrer » sends: only what changed (#435). */
-function bodyOf(
+/** The editor's two halves: the fields, and what its option pages change. */
+interface Edit {
+  fields: EditFields
+  draft: EditDraft
+}
+
+/** What keeps the draft from being saved, or null. */
+function refusal(
   item: TransactionDto,
-  was: EditFields,
-  fields: EditFields,
-): SaveTransactionEditDto {
-  const { manual, changes } = fieldChanges(item, was, fields)
-  return {
-    ...(manual ? { manual } : {}),
-    ...(Object.keys(changes).length > 0 ? { changes } : {}),
-  }
+  { fields, draft }: Edit,
+  categories: readonly CategoryDto[],
+): string | null {
+  const cents = signedCents(fields)
+  if (item.manual && !cents) return 'Le montant manque'
+  const total = cents ?? item.amountCents
+  const split = draftSplitError(draft.splits, total, categories)
+  if (split) return split
+  if (
+    draft.share.people.length > 0 &&
+    !shareValid(draft.share, Math.abs(total))
+  )
+    return 'Les parts doivent laisser quelque chose à chacun'
+  return null
 }
 
 /**
@@ -77,16 +105,26 @@ export default function Operation() {
 
 function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
   const was = useMemo(() => fieldsOf(item), [item])
+  const initial = useMemo(() => editDraftOf(item), [item])
   const [fields, setFields] = useState(was)
+  const [draft, setDraft] = useState(initial)
   const [detail, setDetail] = useState<Detail>('category')
+  /** The part of the split whose category is being chosen. */
+  const [part, setPart] = useState(0)
   const [step, setStep] = useState(filing ? 1 : 0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const isOn = useModules()
   const categories = useQuery(categoriesQuery).data ?? []
-  const accounts = (useQuery(accountsQuery).data ?? []).filter(
+  const every = useQuery(accountsQuery).data ?? []
+  const accounts = every.filter(
     ({ type, archivedAt, id }) =>
       WITH_ENTRIES.includes(type) && (!archivedAt || id === was.accountId),
   )
+  const contacts = useQuery({
+    ...contactsQuery,
+    enabled: isOn('shared-expenses') && detail === 'share',
+  })
 
   const change = (next: Partial<EditFields>) =>
     setFields((current) => {
@@ -101,11 +139,17 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
       return { ...current, ...next, direction }
     })
 
-  const body = bodyOf(item, was, fields)
+  const bodyOf = (now: Edit) => editBody({ item, was, initial, ...now })
+  const body = bodyOf({ fields, draft })
   const changed = Object.keys(body).length > 0
-  const cents = parseEurosToCents(fields.amount)
-  const valid = !item.manual || (cents !== null && cents > 0)
+  const refused = refusal(item, { fields, draft }, categories)
   const letGo = useUnsaved(changed && !busy)
+  // The operation as the fields have it now: what the options read.
+  const now: TransactionDto = {
+    ...item,
+    kind: fields.kind,
+    amountCents: signedCents(fields) ?? item.amountCents,
+  }
 
   function open(next: Detail) {
     Keyboard.dismiss()
@@ -168,7 +212,9 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
           change(picked)
           // « Classer »: a tap on a category files it at once.
           if (filing && picked.categoryId)
-            return void save(bodyOf(item, was, { ...fields, ...picked }))
+            return void save(
+              bodyOf({ fields: { ...fields, ...picked }, draft }),
+            )
           back()
         }}
       />
@@ -179,6 +225,42 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
         today={currentDay()}
         onChange={change}
         onBack={back}
+      />
+    ),
+    counterpart: (
+      <CounterpartPage
+        item={now}
+        value={draft.counterpartAccountId}
+        accounts={every}
+        onBack={back}
+        onPick={(counterpartAccountId) => {
+          setDraft({ ...draft, counterpartAccountId })
+          back()
+        }}
+      />
+    ),
+    share: (
+      <SharePage
+        item={now}
+        totalCents={Math.abs(now.amountCents)}
+        draft={draft.share}
+        contacts={contacts.data ?? []}
+        onChange={(share) => setDraft({ ...draft, share })}
+        onBack={back}
+      />
+    ),
+    split: (
+      <SplitPage
+        item={now}
+        parts={draft.splits}
+        categories={categories}
+        onChange={(splits) => setDraft({ ...draft, splits })}
+        onBack={back}
+        onCategory={(index) => {
+          Keyboard.dismiss()
+          setPart(index)
+          setStep(2)
+        }}
       />
     ),
     account: (
@@ -203,15 +285,39 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
           categories={categories}
           accounts={accounts}
           error={error}
+          options={
+            <OptionRows
+              item={now}
+              draft={draft}
+              categories={categories}
+              accounts={every}
+              sharing={isOn('shared-expenses')}
+              onOpen={open}
+            />
+          }
           onChange={change}
           onOpen={open}
         />
         {pages[detail]}
+        <PartCategoryPage
+          value={draft.splits[part]?.categoryId ?? ''}
+          categories={categories}
+          onBack={() => setStep(1)}
+          onPick={(categoryId) => {
+            setDraft({
+              ...draft,
+              splits: draft.splits.map((own, at) =>
+                at === part ? { ...own, categoryId } : own,
+              ),
+            })
+            setStep(1)
+          }}
+        />
       </PanelPages>
       {step === 0 && (
         <SaveDock
           busy={busy}
-          disabled={!changed || !valid}
+          disabled={!changed || refused !== null}
           onSave={() => void save(body)}
           onDelete={item.manual ? askRemove : undefined}
         />

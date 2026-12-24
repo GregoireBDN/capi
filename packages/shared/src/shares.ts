@@ -180,3 +180,56 @@ export function partsOf(
     each !== null ? each : parseEurosToCents(draft.texts[index] ?? ''),
   )
 }
+
+/** The figures as shown, to keep them when switching to « Montants ». */
+function shownTexts(draft: ShareDraft, totalCents: number): string[] {
+  return partsOf(draft, totalCents).map((part, index) =>
+    part !== null ? centsToInput(part) : (draft.texts[index] ?? ''),
+  )
+}
+
+/** « Moitié » with one person, « Parts égales » with several; typed stays. */
+function modeFor(mode: ShareMode, people: number): ShareMode {
+  if (mode === 'amount') return 'amount'
+  return people === 1 ? 'half' : 'equal'
+}
+
+/** The draft with one more person; the same when already in. */
+export function withPerson(
+  draft: ShareDraft,
+  totalCents: number,
+  person: Person,
+): ShareDraft {
+  if (draft.people.some((p) => samePerson(p, person))) return draft
+  const people = [...draft.people, person]
+  return {
+    people,
+    mode: modeFor(draft.mode, people.length),
+    texts: [...shownTexts(draft, totalCents), ''],
+  }
+}
+
+/** The draft without the person at `index`. */
+export function withoutPerson(
+  draft: ShareDraft,
+  totalCents: number,
+  index: number,
+): ShareDraft {
+  const people = draft.people.filter((_, i) => i !== index)
+  return {
+    people,
+    mode: modeFor(draft.mode, people.length),
+    texts: shownTexts(draft, totalCents).filter((_, i) => i !== index),
+  }
+}
+
+/** The draft with amounts typed (the figures shown kept), or even parts. */
+export function withTyped(
+  draft: ShareDraft,
+  totalCents: number,
+  typed: boolean,
+): ShareDraft {
+  return typed
+    ? { ...draft, mode: 'amount', texts: shownTexts(draft, totalCents) }
+    : { ...draft, mode: draft.people.length === 1 ? 'half' : 'equal' }
+}
