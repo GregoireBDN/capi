@@ -41,3 +41,9 @@ export function openRequest(contactId: string) {
   haptic.open()
   router.push({ pathname: '/demander', params: { contactId } })
 }
+
+/** A contact's editor (#1245), or a new contact without `id`. */
+export function openContact(id?: string) {
+  haptic.open()
+  router.push({ pathname: '/contact', params: id ? { id } : {} })
+}

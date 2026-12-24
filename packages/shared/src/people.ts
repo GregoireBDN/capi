@@ -47,3 +47,12 @@ export function initialsOf(name: string): string {
       : (words[0] ?? '?').slice(0, 2)
   return letters.toUpperCase()
 }
+
+/**
+ * The words of a contact's bank labels (#1245) with one more, trimmed, once
+ * only: what is typed and not yet a word is saved too.
+ */
+export function wordsToSave(words: readonly string[], text: string): string[] {
+  const word = text.trim()
+  return word && !words.includes(word) ? [...words, word] : [...words]
+}

@@ -52,16 +52,20 @@ export function PersonDisc({
   size = 36,
   linked = false,
   ring,
+  photo: shown,
 }: {
   name: string
   size?: number
   linked?: boolean
   /** A border in this colour: the disc sits on a picture. */
   ring?: string
+  /** The editor's own: the photo just picked, or null once taken off. */
+  photo?: string | null
 }) {
   const theme = useTheme()
   const color = usePersonColor(name)
-  const photo = usePersonPhoto(name)
+  const found = usePersonPhoto(name)
+  const photo = shown === undefined ? found : shown
   const badge = Math.max(16, Math.round(size * 0.44))
   return (
     <View

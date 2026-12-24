@@ -2,9 +2,13 @@ import { queryOptions } from '@tanstack/react-query'
 import {
   contactChargesControllerStop,
   contactPhotosControllerGet,
+  contactPhotosControllerRemove,
+  contactPhotosControllerSet,
+  contactsControllerCreate,
   contactsControllerContactOwed,
   contactsControllerList,
   contactsControllerPayAhead,
+  contactsControllerRemove,
   contactsControllerUpdate,
   linkedControllerAccept,
   linkedControllerAgree,
@@ -28,7 +32,12 @@ import {
   receivablesControllerUnlinkAdvance,
   transactionsControllerList,
 } from '#/api'
-import type { LinkAdvanceDto, LinkRepaymentDto } from '#/api/types.gen'
+import type {
+  CreateContactDto,
+  LinkAdvanceDto,
+  LinkRepaymentDto,
+  UpdateContactDto,
+} from '#/api/types.gen'
 import { dataOf, refreshAll } from '#/lib/queries'
 
 /**
@@ -210,3 +219,21 @@ export const repaymentRequestQuery = (contactId: string) =>
 /** Sends the request: they get a notification, never an amount. */
 export const askRepayment = (contactId: string) =>
   dataOf(linkedControllerAskRepayment<true>({ path: { id: contactId } }))
+
+/** A contact's editor (#1245): its name, the words of its bank labels. */
+export const createContact = (body: CreateContactDto) =>
+  dataOf(contactsControllerCreate<true>({ body }))
+
+export const updateContact = (id: string, body: UpdateContactDto) =>
+  dataOf(contactsControllerUpdate<true>({ path: { id }, body }))
+
+/** Only one never used; the API refuses the others in words. */
+export const removeContact = (id: string) =>
+  dataOf(contactsControllerRemove<true>({ path: { id } }))
+
+/** Their photo (#1227), a small square JPEG as a `data:` address. */
+export const setContactPhoto = (id: string, image: string) =>
+  dataOf(contactPhotosControllerSet<true>({ path: { id }, body: { image } }))
+
+export const removeContactPhoto = (id: string) =>
+  dataOf(contactPhotosControllerRemove<true>({ path: { id } }))
