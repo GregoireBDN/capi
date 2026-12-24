@@ -1,5 +1,5 @@
 import type { EnvelopeSummaryDto } from '#/api/types.gen'
-import type { YearAhead } from '#/components/subscriptions'
+import type { YearAhead } from '@capi/shared/year-ahead'
 
 /** The envelope « Mettre de côté » creates, then finds again by its name. */
 export const YEAR_ENVELOPE = {

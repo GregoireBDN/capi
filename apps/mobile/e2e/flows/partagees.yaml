@@ -5,9 +5,10 @@ appId: ${APP_ID}
 - runFlow: sign-in.yaml
 - tapOn: 'Menu.*'
 - extendedWaitUntil:
-    visible: 'Dépenses partagées'
-    timeout: 10000
-- tapOn: 'Dépenses partagées'
+    visible: 'Abonnements'
+    timeout: 20000
+# Its tile also says what is new: « Dépenses partagées, 1 ».
+- tapOn: 'Dépenses partagées.*'
 - extendedWaitUntil:
     visible: 'Camille, .*'
     timeout: 15000
@@ -19,6 +20,30 @@ appId: ${APP_ID}
     timeout: 15000
 - waitForAnimationToEnd
 - takeScreenshot: partagees-2-personne
+# « Voir le remboursement »: the thread of the periods, one opened.
+- tapOn: 'Voir le remboursement'
+- extendedWaitUntil:
+    visible: 'Le remboursement'
+    timeout: 10000
+- tapOn: 'En .*, .*'
+- waitForAnimationToEnd
+- takeScreenshot: partagees-2a-remboursement
+# The picture to share, at the end of the panel.
+- scrollUntilVisible:
+    element: 'Partager l’image'
+    direction: DOWN
+- takeScreenshot: partagees-2b-image
+# Back to the top of the panel, so that the next drag closes it.
+- swipe:
+    start: 50%, 40%
+    end: 50%, 85%
+- waitForAnimationToEnd
+- swipe:
+    start: 50%, 15%
+    end: 50%, 95%
+- extendedWaitUntil:
+    visible: 'Les comptes'
+    timeout: 10000
 # One line of the accounts, in its half panel, and one of its forms.
 - tapOn:
     text: 'CAF, .*'

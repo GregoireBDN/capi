@@ -1,5 +1,5 @@
 import { YearCalendar } from '@capi/ui'
-import type { YearAheadMonth } from '#/components/subscriptions'
+import type { YearAheadMonth } from '@capi/shared/year-ahead'
 import { formatMonth } from '@capi/shared/calendar'
 import { formatWholeEuros } from '@capi/shared/money'
 

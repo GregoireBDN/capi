@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { parseEurosToCents } from '@capi/shared/amounts'
 import { afterOwedChanged, setRecurringShare } from '#/components/owed'
-import { formatDayMonth } from './format'
+import { formatDayMonth } from '@capi/shared/recurring'
 import { shareOf } from './new-subscription'
 import type { NewSubscription, PlanCadence } from './new-subscription'
 import {

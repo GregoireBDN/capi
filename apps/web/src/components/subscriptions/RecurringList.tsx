@@ -2,6 +2,7 @@ import { cn } from '@capi/ui'
 import { ChevronRightIcon } from 'lucide-react'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { formatCents } from '@capi/shared/money'
+import { byMonthlyShare, monthlyShare } from '@capi/shared/recurring-page'
 import { ROW_BUTTON } from '#/lib/row-list'
 import { BandCard, BandTotal } from './BandCard'
 import type { BandSection } from './BandCard'
@@ -17,22 +18,9 @@ interface RecurringListProps {
   onEdit: (item: RecurringItemDto) => void
 }
 
-/** A section's items in the order shown: the biggest monthly cost first. */
-function byMonthlyShare(items: readonly RecurringItemDto[]) {
-  return [...items].sort(
-    (a, b) =>
-      monthlyShare(b) - monthlyShare(a) || a.name.localeCompare(b.name, 'fr'),
-  )
-}
-
 /** A section card's heading id, the anchor the total's blocks link to. */
 export function sectionHeadingId(title: string) {
   return `recurring-${title.replace(/\W+/g, '-').toLowerCase()}`
-}
-
-/** What a row's bar measures: the owner's part of a month (#359). */
-export function monthlyShare(item: RecurringItemDto) {
-  return Math.round(item.ownYearlyCostCents / 12)
 }
 
 /**

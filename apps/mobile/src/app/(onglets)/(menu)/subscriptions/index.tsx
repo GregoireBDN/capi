@@ -1,0 +1,339 @@
+import { useQuery } from '@tanstack/react-query'
+import { router, useLocalSearchParams } from 'expo-router'
+import { FileUp, Repeat, ScanSearch } from 'lucide-react-native'
+import { useEffect, useRef, useState } from 'react'
+import type { ComponentRef, RefObject } from 'react'
+import type { ScrollView } from 'react-native'
+import { ActivityIndicator, View } from 'react-native'
+import { currentDay } from '@capi/shared/calendar'
+import { plural } from '@capi/shared/plural'
+import { groupItems } from '@capi/shared/recurring'
+import type { RecurringGroups } from '@capi/shared/recurring'
+import {
+  countedItems,
+  dueRenewals,
+  monthlyShare,
+  recurringParts,
+} from '@capi/shared/recurring-page'
+import type { RecurringPart } from '@capi/shared/recurring-page'
+import { yearAhead } from '@capi/shared/year-ahead'
+import type { YearAhead } from '@capi/shared/year-ahead'
+import type { RecurringItemDto } from '#/api/types.gen'
+import { haptic } from '#/lib/haptics'
+import { accountsQuery } from '#/lib/queries'
+import { saveFailure } from '#/lib/session-fetch'
+import { useTheme } from '#/lib/theme'
+import { Gated } from '#/nav/Gated'
+import { PageHeader } from '#/nav/PageHeader'
+import { Screen } from '#/nav/Screen'
+import { Zone } from '#/subscriptions/BandCard'
+import { detectItems, itemsQuery } from '#/subscriptions/queries'
+import {
+  Debits,
+  PutAway,
+  Renewals,
+  Suggestions,
+} from '#/subscriptions/Sections'
+import { SECTIONS } from '#/subscriptions/sections'
+import { Summary } from '#/subscriptions/Summary'
+import { YearCard } from '#/subscriptions/YearCard'
+import { Button } from '#/ui/Button'
+import { EmptyState } from '#/ui/EmptyState'
+import { LoadError } from '#/ui/LoadError'
+import { toast } from '#/ui/Toast'
+
+/** Which list of `groupItems` each debit section shows. */
+const DEBITS = [
+  { key: 'subscriptions', section: SECTIONS.subscription },
+  { key: 'fixed', section: SECTIONS.fixed },
+  { key: 'variable', section: SECTIONS.variable },
+] as const
+
+/** Looks for series, by the key or by itself on an empty page. */
+function useSearch() {
+  const [busy, setBusy] = useState(false)
+  async function search(automatic: boolean) {
+    setBusy(true)
+    try {
+      const { createdCount } = await detectItems()
+      if (automatic && createdCount === 0) return
+      haptic.done()
+      toast({
+        text:
+          createdCount > 0
+            ? plural(
+                createdCount,
+                'nouvelle suggestion',
+                'nouvelles suggestions',
+              )
+            : 'Aucune nouvelle suggestion',
+      })
+    } catch (failure) {
+      if (automatic) return
+      haptic.refused()
+      toast({ text: saveFailure(failure) })
+    } finally {
+      setBusy(false)
+    }
+  }
+  return { busy, search }
+}
+
+/**
+ * Abonnements (#545, #1218): the recurring series found in the operations,
+ * reviewed by the owner: what they cost a month, what waits for a decision,
+ * what goes out, what is put away. `?account=` keeps one account's (#1277).
+ */
+function Subscriptions() {
+  const theme = useTheme()
+  const { account } = useLocalSearchParams<{ account?: string }>()
+  const today = currentDay()
+  const list = useQuery(itemsQuery)
+  const accounts = useQuery({ ...accountsQuery, enabled: Boolean(account) })
+  const { busy, search } = useSearch()
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null)
+
+  const items = (list.data ?? []).filter(
+    (item) => !account || item.accountId === account,
+  )
+  const groups = list.data ? groupItems(items) : null
+  const nothing =
+    groups !== null &&
+    !Object.values(groups).some((group: RecurringItemDto[]) => group.length > 0)
+  const empty = nothing && !account
+
+  // Nothing found yet: look once, without waiting for the key.
+  const looked = useRef(false)
+  useEffect(() => {
+    if (!empty || looked.current) return
+    looked.current = true
+    void search(true)
+  }, [empty, search])
+
+  if (list.isError && !list.data)
+    return (
+      <LoadError
+        error={list.error}
+        busy={list.isFetching}
+        onRetry={() => void list.refetch()}
+      />
+    )
+
+  const open = (item: RecurringItemDto, on?: 'decision') => {
+    haptic.open()
+    router.push({
+      pathname: '/abonnement',
+      params: on ? { id: item.id, on } : { id: item.id },
+    })
+  }
+  const header = (
+    <PageHeader
+      title="Abonnements"
+      subtitle={accounts.data?.find(({ id }) => id === account)?.name}
+      icon={Repeat}
+      back={{ label: 'Menu', href: '/menu' }}
+    />
+  )
+  if (!groups)
+    return (
+      <Screen>
+        {header}
+        <View
+          accessibilityLabel="Chargement"
+          style={{
+            height: 230,
+            borderRadius: 30,
+            backgroundColor: theme.skeleton,
+          }}
+        />
+      </Screen>
+    )
+  if (nothing)
+    return (
+      <Screen>
+        {header}
+        <Nothing
+          account={account}
+          busy={busy}
+          onSearch={() => void search(false)}
+        />
+      </Screen>
+    )
+  return (
+    <Screen scroll={scroll}>
+      {header}
+      <Found
+        groups={groups}
+        items={items}
+        year={account ? null : yearAhead(list.data ?? [], today)}
+        today={today}
+        scroll={scroll}
+        onOpen={open}
+      />
+      <Button
+        kind="quiet"
+        icon={ScanSearch}
+        label="Relancer la recherche"
+        busy={busy}
+        onPress={() => void search(false)}
+      />
+    </Screen>
+  )
+}
+
+/** Nothing to show: on this account, while the search runs, or at all. */
+function Nothing({
+  account,
+  busy,
+  onSearch,
+}: {
+  account: string | undefined
+  busy: boolean
+  onSearch: () => void
+}) {
+  const theme = useTheme()
+  if (account)
+    return (
+      <EmptyState icon={Repeat} color={theme.chart7} title="Rien sur ce compte">
+        <Button
+          label="Tous les abonnements"
+          onPress={() => router.setParams({ account: undefined })}
+        />
+      </EmptyState>
+    )
+  if (busy)
+    return (
+      <EmptyState
+        icon={Repeat}
+        color={theme.chart7}
+        title="Recherche en cours…"
+      >
+        <ActivityIndicator color={theme.primary} />
+      </EmptyState>
+    )
+  return (
+    <EmptyState
+      icon={Repeat}
+      color={theme.chart7}
+      title="Pas encore d’abonnement"
+    >
+      <Button
+        icon={FileUp}
+        label="Importer un relevé"
+        onPress={() => {
+          haptic.open()
+          router.push('/import')
+        }}
+      />
+      <Button
+        kind="quiet"
+        icon={ScanSearch}
+        label="Relancer la recherche"
+        onPress={onSearch}
+      />
+    </EmptyState>
+  )
+}
+
+/** The page's blocks once series are found. */
+function Found({
+  groups,
+  items,
+  year,
+  today,
+  scroll,
+  onOpen,
+}: {
+  groups: RecurringGroups<RecurringItemDto>
+  items: RecurringItemDto[]
+  /** Its page counts every account: none under a filter. */
+  year: YearAhead<RecurringItemDto> | null
+  today: string
+  scroll: RefObject<ComponentRef<typeof ScrollView> | null>
+  onOpen: (item: RecurringItemDto, on?: 'decision') => void
+}) {
+  /** Where each debit section starts on the page. */
+  const tops = useRef<Partial<Record<RecurringPart['key'], number>>>({})
+  const out = useRef(0)
+  const open = onOpen
+  const parts = recurringParts(groups)
+  const renewals = dueRenewals(items)
+  const debits = [...groups.subscriptions, ...groups.fixed, ...groups.variable]
+  // Every section's bars measure against the page's biggest monthly cost.
+  const max = Math.max(1, ...countedItems(debits).map(monthlyShare))
+  return (
+    <>
+      {parts.length > 0 && (
+        <Summary
+          parts={parts}
+          onSection={(key) => {
+            haptic.key()
+            scroll.current?.scrollTo({
+              y: out.current + (tops.current[key] ?? 0) - 12,
+              animated: true,
+            })
+          }}
+        />
+      )}
+      {year !== null && year.totalCents > 0 && (
+        <YearCard
+          year={year}
+          onPress={() => {
+            haptic.open()
+            router.push('/subscriptions/year')
+          }}
+        />
+      )}
+      {renewals.length + groups.suggestions.length > 0 && (
+        <Zone title="À traiter">
+          <Renewals items={renewals} today={today} onOpen={open} />
+          <Suggestions items={groups.suggestions} today={today} onOpen={open} />
+        </Zone>
+      )}
+      {debits.length > 0 && (
+        <View
+          onLayout={(event) => {
+            out.current = event.nativeEvent.layout.y
+          }}
+        >
+          <Zone title="Ce qui part">
+            {DEBITS.map(({ key, section }) => (
+              <View
+                key={key}
+                onLayout={(event) => {
+                  tops.current[key] = event.nativeEvent.layout.y
+                }}
+              >
+                <Debits
+                  section={section}
+                  items={groups[key]}
+                  today={today}
+                  max={max}
+                  onOpen={open}
+                />
+              </View>
+            ))}
+          </Zone>
+        </View>
+      )}
+      {groups.ended.length + groups.dismissed.length > 0 && (
+        <Zone title="Rangés">
+          <PutAway
+            ended={groups.ended}
+            dismissed={groups.dismissed}
+            today={today}
+            onOpen={open}
+          />
+        </Zone>
+      )}
+    </>
+  )
+}
+
+export default function SubscriptionsRoute() {
+  return (
+    <Gated path="/subscriptions">
+      <Subscriptions />
+    </Gated>
+  )
+}

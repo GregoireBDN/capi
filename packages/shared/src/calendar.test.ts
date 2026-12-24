@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  beforeTitle,
+  monthWord,
   currentDay,
   currentMonth,
   formatDay,
@@ -49,5 +51,16 @@ describe('calendar', () => {
     expect(formatShortMonth('2026-10')).toBe('oct. 2026')
     expect(formatShortMonth('2026-05')).toBe('mai 2026')
     expect(formatShortMonth('2027-09')).toBe('sept. 2027')
+  })
+})
+
+describe('the words of a refund’s periods', () => {
+  it('names a month without its year', () => {
+    expect(monthWord('2026-12')).toBe('décembre')
+  })
+
+  it('says « Avant décembre » for a first day, else the day', () => {
+    expect(beforeTitle('2026-12-01')).toBe('Avant décembre')
+    expect(beforeTitle('2026-12-08')).toBe('Avant le 8 déc.')
   })
 })

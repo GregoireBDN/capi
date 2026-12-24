@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type { RecurringItemDto } from '#/api/types.gen'
-import { recurringItem } from './test-fixtures'
+import type { RecurringItem } from './recurring'
+import { recurringItem } from './recurring.fixture'
 import { yearAhead } from './year-ahead'
 
 const TODAY = '2026-12-22'
 
-function prepaid(overrides: Partial<RecurringItemDto>): RecurringItemDto {
+function prepaid(overrides: Partial<RecurringItem>): RecurringItem {
   return recurringItem({
     termMonths: 12,
     cadence: 'yearly',
@@ -15,7 +15,7 @@ function prepaid(overrides: Partial<RecurringItemDto>): RecurringItemDto {
   })
 }
 
-const totals = (items: RecurringItemDto[], today = TODAY) =>
+const totals = (items: RecurringItem[], today = TODAY) =>
   Object.fromEntries(
     yearAhead(items, today)
       .months.filter((m) => m.totalCents > 0)

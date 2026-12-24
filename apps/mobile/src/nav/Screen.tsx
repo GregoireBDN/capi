@@ -1,6 +1,6 @@
 import { useScrollToTop } from 'expo-router'
 import { useRef, useState } from 'react'
-import type { ComponentRef, ReactNode } from 'react'
+import type { ComponentRef, ReactNode, RefObject } from 'react'
 import { FlatList, RefreshControl, ScrollView } from 'react-native'
 import type { FlatListProps } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -43,9 +43,17 @@ function usePage() {
  * A page under the tab bar: it scrolls behind the bar and ends above it,
  * pulling it down reads everything again, tapping its tab goes to its top.
  */
-export function Screen({ children }: { children: ReactNode }) {
+export function Screen({
+  children,
+  scroll: given,
+}: {
+  children: ReactNode
+  /** The page's own hold on its scroll, to go to one of its parts. */
+  scroll?: RefObject<ComponentRef<typeof ScrollView> | null>
+}) {
   const { style, room, pull } = usePage()
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null)
+  const own = useRef<ComponentRef<typeof ScrollView>>(null)
+  const scroll = given ?? own
   useScrollToTop(scroll)
   return (
     <ScrollView

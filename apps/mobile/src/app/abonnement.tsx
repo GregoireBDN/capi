@@ -1,0 +1,453 @@
+import { useQuery } from '@tanstack/react-query'
+import { router, useLocalSearchParams } from 'expo-router'
+import { BadgeCheck, Check, SearchX } from 'lucide-react-native'
+import { useState } from 'react'
+import { Keyboard, ScrollView, View } from 'react-native'
+import { currentDay } from '@capi/shared/calendar'
+import { formatCents } from '@capi/shared/money'
+import {
+  describeSchedule,
+  formatChargeCount,
+  formatDayMonth,
+  formatRelativeDay,
+  SECTION_LABELS,
+} from '@capi/shared/recurring'
+import {
+  draftBody,
+  draftErrors,
+  draftOf,
+  previewItem,
+} from '@capi/shared/recurring-draft'
+import type { RecurringDraft } from '@capi/shared/recurring-draft'
+import { savedMessage } from '@capi/shared/recurring-page'
+import { ALL_MONTHS } from '@capi/shared/transaction-search'
+import type {
+  CategoryDto,
+  RecurringItemDto,
+  UpdateRecurringItemDto,
+} from '#/api/types.gen'
+import { haptic } from '#/lib/haptics'
+import { categoriesQuery } from '#/lib/queries'
+import { saveFailure } from '#/lib/session-fetch'
+import { useTheme } from '#/lib/theme'
+import { ROOM } from '#/operations/DetailPage'
+import { amountText } from '#/subscriptions/ItemRows'
+import { DecisionPage } from '#/subscriptions/panel/DecisionPage'
+import { EndPage } from '#/subscriptions/panel/EndPage'
+import { Hero } from '#/subscriptions/panel/Hero'
+import {
+  EndedLine,
+  History,
+  Keys,
+  Settings,
+} from '#/subscriptions/panel/Overview'
+import type { Detail } from '#/subscriptions/panel/Overview'
+import {
+  AmountPage,
+  CategoryPage,
+  RhythmPage,
+  SectionPage,
+} from '#/subscriptions/panel/Pages'
+import { itemsQuery, updateItem } from '#/subscriptions/queries'
+import { SECTIONS, SECTION_TONES } from '#/subscriptions/sections'
+import { Button } from '#/ui/Button'
+import { EmptyState } from '#/ui/EmptyState'
+import { KeyboardDock } from '#/ui/KeyboardDock'
+import { LoadError } from '#/ui/LoadError'
+import { PanelPages } from '#/ui/PanelPages'
+import { Sheet, useUnsaved } from '#/ui/Sheet'
+import { T } from '#/ui/T'
+import { toast } from '#/ui/Toast'
+
+/**
+ * One recurring item, a half panel: opened by its row on its editor
+ * (#1253), or by a row of « À traiter » on its decision (`on=decision`),
+ * whose « Tout voir » turns to the editor.
+ */
+export default function Subscription() {
+  const { id, on } = useLocalSearchParams<{ id: string; on?: string }>()
+  const list = useQuery(itemsQuery)
+  const item = list.data?.find((own) => own.id === id)
+  if (item)
+    return <Editor key={item.id} item={item} deciding={on === 'decision'} />
+  return (
+    <Sheet>
+      {list.isError ? (
+        <LoadError
+          error={list.error}
+          busy={list.isFetching}
+          onRetry={() => void list.refetch()}
+        />
+      ) : (
+        list.data && (
+          <View style={{ padding: 18, paddingTop: 40 }}>
+            <EmptyState icon={SearchX} title="Abonnement introuvable" />
+          </View>
+        )
+      )}
+    </Sheet>
+  )
+}
+
+/** What is being sent, so the right key turns. */
+type Sending = 'save' | 'confirm' | 'status' | 'end' | 'keep' | null
+
+function Editor({
+  item,
+  deciding,
+}: {
+  item: RecurringItemDto
+  deciding: boolean
+}) {
+  const theme = useTheme()
+  const today = currentDay()
+  const categories = useQuery(categoriesQuery).data ?? []
+  const [draft, setDraft] = useState(() => draftOf(item))
+  // Once « Tout voir » is tapped the decision is left behind for good.
+  const [decision, setDecision] = useState(deciding)
+  const [detail, setDetail] = useState<Detail>('category')
+  const [step, setStep] = useState(0)
+  const [sending, setSending] = useState<Sending>(null)
+  const [error, setError] = useState<string | null>(null)
+  const busy = sending !== null
+  const errors = draftErrors(draft)
+  const invalid = errors.name !== null || errors.amount !== null
+  const changed =
+    JSON.stringify(draft) !== JSON.stringify(draftOf(item)) && !decision
+  const letGo = useUnsaved(changed && !busy)
+  const debit = item.direction === 'debit'
+  const color =
+    theme[debit ? SECTION_TONES[draft.section] : SECTIONS.incomes.tone]
+  const change = (patch: Partial<RecurringDraft>) =>
+    setDraft((current) => ({ ...current, ...patch }))
+
+  /** One request, then the panel closes on what it did, with its undo. */
+  async function send(
+    kind: Exclude<Sending, null>,
+    body: UpdateRecurringItemDto,
+    done: (saved: RecurringItemDto) => {
+      text: string
+      undo?: UpdateRecurringItemDto
+    },
+  ) {
+    if (busy) return
+    setSending(kind)
+    setError(null)
+    try {
+      const saved = await updateItem(item.id, body)
+      haptic.done()
+      letGo()
+      router.back()
+      const { text, undo } = done(saved)
+      toast({
+        text,
+        ...(undo && {
+          action: {
+            label: 'Annuler',
+            run: () => {
+              haptic.key()
+              updateItem(item.id, undo).catch((failure: unknown) =>
+                toast({ text: saveFailure(failure) }),
+              )
+            },
+          },
+        }),
+      })
+    } catch (failure) {
+      haptic.refused()
+      setError(saveFailure(failure))
+      setSending(null)
+    }
+  }
+  const status = (
+    kind: Exclude<Sending, null>,
+    next: 'confirmed' | 'dismissed' | 'suggested',
+    body: UpdateRecurringItemDto = {},
+  ) =>
+    void send(kind, { ...body, status: next }, (saved) => ({
+      text: savedMessage(saved, next),
+    }))
+  const open = (page: Detail) => {
+    Keyboard.dismiss()
+    setDetail(page)
+    setStep(1)
+  }
+  const back = () => setStep(0)
+  const page = { item, draft, onChange: change, onBack: back }
+  const pages: Record<Detail, React.ReactNode> = {
+    amount: <AmountPage {...page} error={errors.amount} />,
+    category: <CategoryPage {...page} categories={categories} />,
+    section: <SectionPage {...page} />,
+    rhythm: <RhythmPage {...page} />,
+    end: (
+      <EndPage
+        item={item}
+        today={today}
+        busy={sending === 'end'}
+        onBack={back}
+        onSave={(end) =>
+          void send('end', end, (saved) => ({
+            text: `${saved.name} résilié · fin le ${formatDayMonth(end.endedOn, today)}`,
+            undo: { endedOn: item.endedOn, notes: item.notes },
+          }))
+        }
+      />
+    ),
+  }
+
+  if (decision)
+    return (
+      <Sheet>
+        <PanelPages step={step} onStep={setStep} locked>
+          <Decision
+            item={item}
+            today={today}
+            error={error}
+            sending={sending}
+            onKeep={() =>
+              void send('keep', { keepRenewal: true }, (saved) => ({
+                text: `${saved.name} gardé`,
+                undo: { keepRenewal: false },
+              }))
+            }
+            onEnd={() => {
+              haptic.open()
+              open('end')
+            }}
+            onStatus={status}
+            onMore={() => setDecision(false)}
+          />
+          {pages[detail]}
+        </PanelPages>
+      </Sheet>
+    )
+
+  const body = draftBody(item, draft)
+  return (
+    <Sheet>
+      <PanelPages step={step} onStep={setStep} locked>
+        <Overview
+          item={item}
+          draft={draft}
+          categories={categories}
+          color={color}
+          today={today}
+          error={error}
+          busy={busy}
+          sending={sending}
+          changed={changed}
+          onChange={change}
+          onOpen={open}
+          onStatus={(next) => status('status', next)}
+          onReactivate={() =>
+            void send('status', { endedOn: null }, (saved) => ({
+              text: `${saved.name} réactivé`,
+              undo: { endedOn: item.endedOn },
+            }))
+          }
+        />
+        {pages[detail]}
+      </PanelPages>
+      {step === 0 && (
+        <KeyboardDock>
+          <Button
+            icon={Check}
+            label="Enregistrer"
+            busy={sending === 'save'}
+            disabled={invalid || busy || !changed}
+            onPress={() =>
+              void send('save', body, (saved) => ({
+                text: savedMessage(saved),
+              }))
+            }
+          />
+          {item.status === 'suggested' && (
+            <Button
+              kind="quiet"
+              icon={BadgeCheck}
+              label="Confirmer"
+              busy={sending === 'confirm'}
+              disabled={invalid || busy}
+              onPress={() => status('confirm', 'confirmed', body)}
+            />
+          )}
+        </KeyboardDock>
+      )}
+    </Sheet>
+  )
+}
+
+/**
+ * What waits for a yes or a no: a prepaid term that ends (keep it or cancel
+ * it), or a series Capi found (confirm it or ignore it).
+ */
+function Decision({
+  item,
+  today,
+  error,
+  sending,
+  onKeep,
+  onEnd,
+  onStatus,
+  onMore,
+}: {
+  item: RecurringItemDto
+  today: string
+  error: string | null
+  sending: Sending
+  onKeep: () => void
+  onEnd: () => void
+  onStatus: (
+    kind: 'confirm' | 'status',
+    next: 'confirmed' | 'dismissed',
+  ) => void
+  onMore: () => void
+}) {
+  const theme = useTheme()
+  if (item.renewalReminder && item.renewalDate !== null)
+    return (
+      <DecisionPage
+        item={item}
+        today={today}
+        color={theme[SECTIONS.renew.tone]}
+        amount={formatCents(item.typicalAmountCents)}
+        facts={[
+          `Payé pour ${item.termMonths} mois`,
+          `Fin le ${formatDayMonth(item.renewalDate, today)}, ${formatRelativeDay(item.renewalDate, today)}`,
+          item.accountName,
+          error,
+        ]}
+        explain="Garder : il repart pour la même durée. Résilier : il s’arrête à la fin."
+        confirm={{ label: 'Garder', busy: sending === 'keep', onPress: onKeep }}
+        refuse={{ label: 'Résilier', danger: true, onPress: onEnd }}
+        onMore={onMore}
+      />
+    )
+  return (
+    <DecisionPage
+      item={item}
+      today={today}
+      color={theme[SECTIONS.news.tone]}
+      amount={amountText(item)}
+      facts={[
+        describeSchedule(item),
+        formatChargeCount(item, today),
+        item.accountName,
+        error,
+      ]}
+      explain="Capi l’a vu revenir. Confirmer : il compte chaque mois. Ignorer : il ne sera plus proposé."
+      confirm={{
+        label: 'Confirmer',
+        busy: sending === 'confirm',
+        onPress: () => onStatus('confirm', 'confirmed'),
+      }}
+      refuse={{
+        label: 'Ignorer',
+        busy: sending === 'status',
+        onPress: () => onStatus('status', 'dismissed'),
+      }}
+      onMore={onMore}
+    />
+  )
+}
+
+/** The editor's first page (#1253): the card, the keys, the settings, the charges. */
+function Overview({
+  item,
+  draft,
+  categories,
+  color,
+  today,
+  error,
+  busy,
+  sending,
+  changed,
+  onChange,
+  onOpen,
+  onStatus,
+  onReactivate,
+}: {
+  item: RecurringItemDto
+  draft: RecurringDraft
+  categories: readonly CategoryDto[]
+  color: string
+  today: string
+  error: string | null
+  busy: boolean
+  sending: Sending
+  changed: boolean
+  onChange: (patch: Partial<RecurringDraft>) => void
+  onOpen: (page: Detail) => void
+  onStatus: (status: 'dismissed' | 'suggested') => void
+  onReactivate: () => void
+}) {
+  const theme = useTheme()
+  const errors = draftErrors(draft)
+  return (
+    <ScrollView
+      keyboardDismissMode="interactive"
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
+      contentContainerStyle={{
+        ...ROOM,
+        paddingBottom: item.status === 'suggested' ? 190 : 130,
+      }}
+    >
+      <T size={22} weight={600} accessibilityRole="header">
+        {item.direction === 'debit' ? SECTION_LABELS[draft.section] : 'Revenu'}
+      </T>
+      <Hero
+        item={previewItem(item, draft)}
+        name={draft.name.trim() || item.name}
+        color={color}
+        today={today}
+        onAmount={draft.termMonths === null ? () => onOpen('amount') : null}
+      />
+      <EndedLine
+        item={item}
+        today={today}
+        busy={busy}
+        onDate={() => onOpen('end')}
+        onReactivate={onReactivate}
+      />
+      <Keys
+        item={item}
+        busy={busy}
+        dismissing={sending === 'status'}
+        onEnd={() => onOpen('end')}
+        onStatus={onStatus}
+      />
+      <Settings
+        item={item}
+        draft={draft}
+        category={categories.find(({ id }) => id === draft.categoryId)}
+        onChange={onChange}
+        onOpen={onOpen}
+      />
+      {(errors.name ?? errors.amount ?? error) && (
+        <T size={16} color={theme.destructive}>
+          {errors.name ?? errors.amount ?? error}
+        </T>
+      )}
+      <History
+        item={item}
+        today={today}
+        color={color}
+        onAll={() => {
+          haptic.open()
+          router.back()
+          // Typed and not saved: the panel asks first, and stays.
+          if (changed) return
+          router.push({
+            pathname: '/transactions',
+            params: {
+              month: ALL_MONTHS,
+              q: item.searchText,
+              account: item.accountId,
+            },
+          })
+        }}
+      />
+    </ScrollView>
+  )
+}
