@@ -1,3 +1,4 @@
+import { DAY_MS } from './durations'
 import { formatCents } from './money'
 
 /**
@@ -118,4 +119,18 @@ export function repaymentCandidates<TRow extends RepaymentRow>(
       (incoming ? t.amountCents > 0 : t.amountCents < 0) &&
       freeOn(t) > 0,
   )
+}
+
+const parisDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' })
+
+/** « aujourd’hui », « hier », « il y a 3 j » (Paris days): when he last asked. */
+export function askedWhen(at: string, now: Date = new Date()): string {
+  const days = Math.round(
+    (Date.parse(parisDay.format(now)) -
+      Date.parse(parisDay.format(new Date(at)))) /
+      DAY_MS,
+  )
+  if (days <= 0) return 'aujourd’hui'
+  if (days === 1) return 'hier'
+  return `il y a ${days} j`
 }
