@@ -8,9 +8,9 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Abonnements'
     timeout: 20000
-- scrollUntilVisible:
-    element: 'Galerie'
-    centerElement: true
+# The last button of the Menu, under the tab bar until the page is at its end.
+- scroll
+- waitForAnimationToEnd
 - tapOn: 'Galerie'
 - extendedWaitUntil:
     visible: 'Couleurs'

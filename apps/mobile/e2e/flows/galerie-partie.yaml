@@ -6,7 +6,6 @@ tags:
 ---
 - scrollUntilVisible:
     element: ${PAGE}
-    centerElement: true
 - tapOn: ${PAGE}
 - extendedWaitUntil:
     visible:

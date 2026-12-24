@@ -19,19 +19,18 @@ echo "Creating the $model"
 phone=$(xcrun simctl create capi-screenshots "$model")
 trap 'xcrun simctl delete "$phone" >/dev/null 2>&1 || true' EXIT
 
-# A French iPhone (the comma on the amount's keyboard). Written before its first
-# start: a restart takes minutes on a runner.
-settings="$HOME/Library/Developer/CoreSimulator/Devices/$phone/data/Library/Preferences"
-mkdir -p "$settings"
-defaults write "$settings/.GlobalPreferences" AppleLanguages -array fr-FR
-defaults write "$settings/.GlobalPreferences" AppleLocale -string fr_FR
-# No « slide to type » lesson over the keyboard.
-defaults write "$settings/com.apple.keyboard.preferences" DidShowContinuousPathIntroduction -bool true
 echo "Starting it"
 xcrun simctl boot "$phone"
 limit 600 xcrun simctl bootstatus "$phone"
 xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged \
   --batteryLevel 100 --wifiBars 3 --cellularBars 4
+# French for the apps opened from now on (the comma of the amount's keyboard);
+# iOS itself stays in English, a restart takes minutes on a runner. And no
+# « slide to type » lesson over the keyboard.
+xcrun simctl spawn "$phone" defaults write -g AppleLanguages -array fr-FR
+xcrun simctl spawn "$phone" defaults write -g AppleLocale -string fr_FR
+xcrun simctl spawn "$phone" defaults write com.apple.keyboard.preferences \
+  DidShowContinuousPathIntroduction -bool true
 
 # Services of the iPhone that Capi never uses, and that keep a small runner busy.
 xcrun simctl spawn "$phone" launchctl list >"$work/services.txt" || true
