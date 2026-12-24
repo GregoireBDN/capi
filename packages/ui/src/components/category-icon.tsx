@@ -62,77 +62,127 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
+import { CATEGORY_ICON_LABELS } from '@capi/shared/category-icon-labels'
 import { cn } from '../lib/utils'
 import { IconDisc } from './icon-disc'
 
 /**
  * Every icon a category can take (#266, #287), keyed by its Lucide name, with
- * its French name for the picker. The API accepts exactly these keys
+ * its French name for the picker (`@capi/shared/category-icon-labels`, read by
+ * the phone app too). The API accepts exactly these keys
  * (`apps/api/src/categories/category-icons.ts`, same order): the picker and
  * `CategoryIcon` both read this one module, so lucide is never imported
  * dynamically.
  */
 const CATEGORY_ICONS = {
-  house: { icon: HouseIcon, label: 'Maison' },
-  'key-round': { icon: KeyRoundIcon, label: 'Clé' },
-  sofa: { icon: SofaIcon, label: 'Canapé' },
-  wrench: { icon: WrenchIcon, label: 'Clé à molette' },
-  hammer: { icon: HammerIcon, label: 'Marteau' },
-  zap: { icon: ZapIcon, label: 'Éclair' },
-  flame: { icon: FlameIcon, label: 'Flamme' },
-  droplet: { icon: DropletIcon, label: 'Goutte' },
-  wifi: { icon: WifiIcon, label: 'Wi-Fi' },
-  smartphone: { icon: SmartphoneIcon, label: 'Téléphone' },
-  tv: { icon: TvIcon, label: 'Télévision' },
-  'shopping-cart': { icon: ShoppingCartIcon, label: 'Caddie' },
-  utensils: { icon: UtensilsIcon, label: 'Couverts' },
-  coffee: { icon: CoffeeIcon, label: 'Café' },
-  beer: { icon: BeerIcon, label: 'Bière' },
-  car: { icon: CarIcon, label: 'Voiture' },
-  fuel: { icon: FuelIcon, label: 'Carburant' },
-  bus: { icon: BusIcon, label: 'Bus' },
-  'train-front': { icon: TrainFrontIcon, label: 'Train' },
-  bike: { icon: BikeIcon, label: 'Vélo' },
-  plane: { icon: PlaneIcon, label: 'Avion' },
-  'baggage-claim': { icon: BaggageClaimIcon, label: 'Bagages' },
-  repeat: { icon: RepeatIcon, label: 'Répétition' },
-  shield: { icon: ShieldIcon, label: 'Bouclier' },
-  'heart-pulse': { icon: HeartPulseIcon, label: 'Santé' },
-  pill: { icon: PillIcon, label: 'Médicament' },
-  stethoscope: { icon: StethoscopeIcon, label: 'Stéthoscope' },
-  'shopping-bag': { icon: ShoppingBagIcon, label: 'Sac' },
-  shirt: { icon: ShirtIcon, label: 'Vêtement' },
-  scissors: { icon: ScissorsIcon, label: 'Ciseaux' },
-  sparkles: { icon: SparklesIcon, label: 'Étincelles' },
-  ticket: { icon: TicketIcon, label: 'Billet' },
-  film: { icon: FilmIcon, label: 'Cinéma' },
-  music: { icon: MusicIcon, label: 'Musique' },
-  'gamepad-2': { icon: Gamepad2Icon, label: 'Jeux' },
-  dumbbell: { icon: DumbbellIcon, label: 'Sport' },
-  'book-open': { icon: BookOpenIcon, label: 'Livre' },
-  'graduation-cap': { icon: GraduationCapIcon, label: 'Études' },
-  'party-popper': { icon: PartyPopperIcon, label: 'Fête' },
-  baby: { icon: BabyIcon, label: 'Bébé' },
-  'paw-print': { icon: PawPrintIcon, label: 'Animaux' },
-  'flower-2': { icon: Flower2Icon, label: 'Fleur' },
-  gift: { icon: GiftIcon, label: 'Cadeau' },
-  users: { icon: UsersIcon, label: 'Personnes' },
-  'heart-handshake': { icon: HeartHandshakeIcon, label: 'Entraide' },
-  landmark: { icon: LandmarkIcon, label: 'Banque' },
-  banknote: { icon: BanknoteIcon, label: 'Billet de banque' },
-  receipt: { icon: ReceiptIcon, label: 'Reçu' },
-  wallet: { icon: WalletIcon, label: 'Portefeuille' },
-  tag: { icon: TagIcon, label: 'Étiquette' },
-  briefcase: { icon: BriefcaseIcon, label: 'Travail' },
-  'building-2': { icon: Building2Icon, label: 'Immeuble' },
-  'hand-heart': { icon: HandHeartIcon, label: 'Main et cœur' },
-  'hand-coins': { icon: HandCoinsIcon, label: 'Aide' },
-  'undo-2': { icon: Undo2Icon, label: 'Retour' },
-  coins: { icon: CoinsIcon, label: 'Pièces' },
-  'arrow-left-right': { icon: ArrowLeftRightIcon, label: 'Virement' },
-  'piggy-bank': { icon: PiggyBankIcon, label: 'Tirelire' },
-  'trending-up': { icon: TrendingUpIcon, label: 'Placement' },
-  'circle-help': { icon: CircleHelpIcon, label: 'Point d’interrogation' },
+  house: { icon: HouseIcon, label: CATEGORY_ICON_LABELS.house },
+  'key-round': { icon: KeyRoundIcon, label: CATEGORY_ICON_LABELS['key-round'] },
+  sofa: { icon: SofaIcon, label: CATEGORY_ICON_LABELS.sofa },
+  wrench: { icon: WrenchIcon, label: CATEGORY_ICON_LABELS.wrench },
+  hammer: { icon: HammerIcon, label: CATEGORY_ICON_LABELS.hammer },
+  zap: { icon: ZapIcon, label: CATEGORY_ICON_LABELS.zap },
+  flame: { icon: FlameIcon, label: CATEGORY_ICON_LABELS.flame },
+  droplet: { icon: DropletIcon, label: CATEGORY_ICON_LABELS.droplet },
+  wifi: { icon: WifiIcon, label: CATEGORY_ICON_LABELS.wifi },
+  smartphone: { icon: SmartphoneIcon, label: CATEGORY_ICON_LABELS.smartphone },
+  tv: { icon: TvIcon, label: CATEGORY_ICON_LABELS.tv },
+  'shopping-cart': {
+    icon: ShoppingCartIcon,
+    label: CATEGORY_ICON_LABELS['shopping-cart'],
+  },
+  utensils: { icon: UtensilsIcon, label: CATEGORY_ICON_LABELS.utensils },
+  coffee: { icon: CoffeeIcon, label: CATEGORY_ICON_LABELS.coffee },
+  beer: { icon: BeerIcon, label: CATEGORY_ICON_LABELS.beer },
+  car: { icon: CarIcon, label: CATEGORY_ICON_LABELS.car },
+  fuel: { icon: FuelIcon, label: CATEGORY_ICON_LABELS.fuel },
+  bus: { icon: BusIcon, label: CATEGORY_ICON_LABELS.bus },
+  'train-front': {
+    icon: TrainFrontIcon,
+    label: CATEGORY_ICON_LABELS['train-front'],
+  },
+  bike: { icon: BikeIcon, label: CATEGORY_ICON_LABELS.bike },
+  plane: { icon: PlaneIcon, label: CATEGORY_ICON_LABELS.plane },
+  'baggage-claim': {
+    icon: BaggageClaimIcon,
+    label: CATEGORY_ICON_LABELS['baggage-claim'],
+  },
+  repeat: { icon: RepeatIcon, label: CATEGORY_ICON_LABELS.repeat },
+  shield: { icon: ShieldIcon, label: CATEGORY_ICON_LABELS.shield },
+  'heart-pulse': {
+    icon: HeartPulseIcon,
+    label: CATEGORY_ICON_LABELS['heart-pulse'],
+  },
+  pill: { icon: PillIcon, label: CATEGORY_ICON_LABELS.pill },
+  stethoscope: {
+    icon: StethoscopeIcon,
+    label: CATEGORY_ICON_LABELS.stethoscope,
+  },
+  'shopping-bag': {
+    icon: ShoppingBagIcon,
+    label: CATEGORY_ICON_LABELS['shopping-bag'],
+  },
+  shirt: { icon: ShirtIcon, label: CATEGORY_ICON_LABELS.shirt },
+  scissors: { icon: ScissorsIcon, label: CATEGORY_ICON_LABELS.scissors },
+  sparkles: { icon: SparklesIcon, label: CATEGORY_ICON_LABELS.sparkles },
+  ticket: { icon: TicketIcon, label: CATEGORY_ICON_LABELS.ticket },
+  film: { icon: FilmIcon, label: CATEGORY_ICON_LABELS.film },
+  music: { icon: MusicIcon, label: CATEGORY_ICON_LABELS.music },
+  'gamepad-2': { icon: Gamepad2Icon, label: CATEGORY_ICON_LABELS['gamepad-2'] },
+  dumbbell: { icon: DumbbellIcon, label: CATEGORY_ICON_LABELS.dumbbell },
+  'book-open': { icon: BookOpenIcon, label: CATEGORY_ICON_LABELS['book-open'] },
+  'graduation-cap': {
+    icon: GraduationCapIcon,
+    label: CATEGORY_ICON_LABELS['graduation-cap'],
+  },
+  'party-popper': {
+    icon: PartyPopperIcon,
+    label: CATEGORY_ICON_LABELS['party-popper'],
+  },
+  baby: { icon: BabyIcon, label: CATEGORY_ICON_LABELS.baby },
+  'paw-print': { icon: PawPrintIcon, label: CATEGORY_ICON_LABELS['paw-print'] },
+  'flower-2': { icon: Flower2Icon, label: CATEGORY_ICON_LABELS['flower-2'] },
+  gift: { icon: GiftIcon, label: CATEGORY_ICON_LABELS.gift },
+  users: { icon: UsersIcon, label: CATEGORY_ICON_LABELS.users },
+  'heart-handshake': {
+    icon: HeartHandshakeIcon,
+    label: CATEGORY_ICON_LABELS['heart-handshake'],
+  },
+  landmark: { icon: LandmarkIcon, label: CATEGORY_ICON_LABELS.landmark },
+  banknote: { icon: BanknoteIcon, label: CATEGORY_ICON_LABELS.banknote },
+  receipt: { icon: ReceiptIcon, label: CATEGORY_ICON_LABELS.receipt },
+  wallet: { icon: WalletIcon, label: CATEGORY_ICON_LABELS.wallet },
+  tag: { icon: TagIcon, label: CATEGORY_ICON_LABELS.tag },
+  briefcase: { icon: BriefcaseIcon, label: CATEGORY_ICON_LABELS.briefcase },
+  'building-2': {
+    icon: Building2Icon,
+    label: CATEGORY_ICON_LABELS['building-2'],
+  },
+  'hand-heart': {
+    icon: HandHeartIcon,
+    label: CATEGORY_ICON_LABELS['hand-heart'],
+  },
+  'hand-coins': {
+    icon: HandCoinsIcon,
+    label: CATEGORY_ICON_LABELS['hand-coins'],
+  },
+  'undo-2': { icon: Undo2Icon, label: CATEGORY_ICON_LABELS['undo-2'] },
+  coins: { icon: CoinsIcon, label: CATEGORY_ICON_LABELS.coins },
+  'arrow-left-right': {
+    icon: ArrowLeftRightIcon,
+    label: CATEGORY_ICON_LABELS['arrow-left-right'],
+  },
+  'piggy-bank': {
+    icon: PiggyBankIcon,
+    label: CATEGORY_ICON_LABELS['piggy-bank'],
+  },
+  'trending-up': {
+    icon: TrendingUpIcon,
+    label: CATEGORY_ICON_LABELS['trending-up'],
+  },
+  'circle-help': {
+    icon: CircleHelpIcon,
+    label: CATEGORY_ICON_LABELS['circle-help'],
+  },
 } as const satisfies Record<string, { icon: LucideIcon; label: string }>
 
 /** Lucide name of a category icon (the API's `CategoryIcon` enum). */

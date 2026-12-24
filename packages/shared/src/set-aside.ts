@@ -1,5 +1,4 @@
-import type { EnvelopeSummaryDto } from '#/api/types.gen'
-import type { YearAhead } from '@capi/shared/year-ahead'
+import type { YearAhead } from './year-ahead'
 
 /** The envelope « Mettre de côté » creates, then finds again by its name. */
 export const YEAR_ENVELOPE = {
@@ -8,9 +7,9 @@ export const YEAR_ENVELOPE = {
   color: '#eb6834',
 } as const
 
-export function yearEnvelope(
-  envelopes: readonly EnvelopeSummaryDto[],
-): EnvelopeSummaryDto | null {
+export function yearEnvelope<T extends { name: string; archived: boolean }>(
+  envelopes: readonly T[],
+): T | null {
   const wanted = YEAR_ENVELOPE.name.toLocaleLowerCase('fr')
   return (
     envelopes.find(
@@ -37,7 +36,10 @@ export interface SetAsidePlan {
  * month, every charge must be covered when it falls: the charges up to the
  * month `k` have `k` savings before them, today's included.
  */
-export function setAsidePlan(year: YearAhead, heldCents: number): SetAsidePlan {
+export function setAsidePlan(
+  year: Pick<YearAhead, 'months' | 'totalCents' | 'restOfMonthCents'>,
+  heldCents: number,
+): SetAsidePlan {
   const held = Math.max(0, heldCents - year.restOfMonthCents)
   const monthlyCents = roundUpToEuro(year.totalCents / year.months.length)
   let dueCents = 0

@@ -18,8 +18,8 @@ import {
 import { addMonths } from '@capi/shared/days'
 import type { YearAhead } from '@capi/shared/year-ahead'
 import { formatCents, formatWholeEuros } from '@capi/shared/money'
-import { YEAR_ENVELOPE } from './set-aside'
-import type { SetAsidePlan } from './set-aside'
+import { YEAR_ENVELOPE } from '@capi/shared/set-aside'
+import type { SetAsidePlan } from '@capi/shared/set-aside'
 
 const UNDO_TOAST_MS = 8_000
 
