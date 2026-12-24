@@ -3,15 +3,12 @@ import { useEffect } from 'react'
 import type { AccountDto, TransactionDto } from '#/api/types.gen'
 import { parseEurosToCents } from '@capi/shared/amounts'
 import type { Repeat } from '#/components/owed'
-import { isTransactional } from '#/lib/queries'
+import { isTransactional, entryAccounts ,
+  MEAL_VOUCHER_DAILY_CAP_CENTS,
+  voucherWhenOf } from '@capi/shared/manual-entry'
 import type { ManualAdd } from './manual-create'
 import { VoucherDayGauge } from './manual-fields'
 import type { ManualFields } from './manual-editor-state'
-import {
-  MEAL_VOUCHER_DAILY_CAP_CENTS,
-  voucherFitsCategory,
-  voucherWhenOf,
-} from './manual-steps'
 import { voucherDayQuery } from './queries'
 import { myPartCents, shareValid } from '@capi/shared/shares'
 import type { Person, ShareDraft } from '@capi/shared/shares'
@@ -43,24 +40,14 @@ export function manualAccounts({
   categorySlug: string | undefined
 }) {
   const { kind, accountId } = fields
-  const voucherFits = voucherFitsCategory(kind, categorySlug)
-  const accountChoices = cashAccounts.filter(
-    (account) =>
-      account.id === accountId ||
-      (account.type === 'meal_voucher'
-        ? voucherFits
-        : // A gift card pays for anything (#941), and takes nothing else.
-          account.type !== 'gift_card' || kind === 'expense'),
-  )
+  const { accountChoices, toChoices } = entryAccounts({
+    kind,
+    accountId,
+    accounts,
+    cashAccounts,
+    categorySlug,
+  })
   const transferAdd = !editing && kind === 'transfer'
-  const toChoices = accounts.filter(
-    (account) =>
-      !account.archivedAt &&
-      account.type !== 'crypto' &&
-      account.type !== 'meal_voucher' &&
-      account.type !== 'gift_card' &&
-      account.id !== accountId,
-  )
   return {
     chosenAccount: cashAccounts.find((option) => option.id === accountId),
     accountChoices,

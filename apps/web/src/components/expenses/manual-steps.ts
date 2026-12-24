@@ -4,13 +4,7 @@ import {
   ArrowLeftRightIcon,
   ArrowUpRightIcon,
 } from 'lucide-react'
-import type {
-  MoneyDirection,
-  TransactionDto,
-  TransactionKind,
-} from '#/api/types.gen'
-import { addDays } from '@capi/shared/days'
-import { formatCalendarDate } from '@capi/shared/money'
+import type { TransactionDto, TransactionKind } from '#/api/types.gen'
 
 /**
  * The steps, screens and words of `ManualTransactionSheet`. Pure values
@@ -21,18 +15,6 @@ export const LABEL_MAX = 255
 export const NOTE_MAX = 2000
 /** How long a toast offering "Annuler" stays up. */
 export const UNDO_TOAST_MS = 8000
-
-/** Error for the day chosen, or null when valid. */
-export function dateErrorOf(date: string, today: string): string | null {
-  if (date === '') return 'Indiquez une date'
-  if (date > today) return 'La date ne peut pas être dans le futur'
-  return null
-}
-
-/** Sign of the amount when the user did not choose one. */
-export function defaultDirection(kind: TransactionKind): MoneyDirection {
-  return kind === 'income' ? 'in' : 'out'
-}
 
 /**
  * The steps (#398, the owner's direction): the same four whether adding or
@@ -65,36 +47,6 @@ export function openingStep(
 
 /** How long after a tap a blur counts as caused by it. */
 export const TAP_BLUR_MS = 600
-
-/** Income category of the meal-voucher card's credits (#298). */
-export const MEAL_VOUCHER_CATEGORY_SLUG = 'meal_vouchers'
-
-/** Meal vouchers pay at most 25 € a day (the legal cap, checked by the API). */
-export const MEAL_VOUCHER_DAILY_CAP_CENTS = 2_500
-
-/** Expense categories a meal-voucher card pays: « Payé avec » offers it. */
-const VOUCHER_PAID_SLUGS: ReadonlySet<string> = new Set([
-  'restaurants_cafes',
-  'groceries',
-])
-
-/** Whether the meal-voucher card can pay (or be credited) this category. */
-export function voucherFitsCategory(
-  kind: TransactionKind,
-  slug: string | undefined,
-): boolean {
-  if (kind === 'transfer' || slug === undefined) return false
-  return kind === 'expense'
-    ? VOUCHER_PAID_SLUGS.has(slug)
-    : slug === MEAL_VOUCHER_CATEGORY_SLUG
-}
-
-/** The card's day, said in words: « aujourd’hui », « hier », or its date. */
-export function voucherWhenOf(day: string, today: string): string {
-  if (day === today) return 'aujourd’hui'
-  if (day === addDays(today, -1)) return 'hier'
-  return `le ${formatCalendarDate(day)}`
-}
 
 /** A kind's icon, as on its tile (#396). */
 export const KIND_ICONS: Record<TransactionKind, LucideIcon> = {
@@ -131,45 +83,4 @@ export const ADD_DETOUR_TITLES: Record<AddDetour, string> = {
   payer: 'Qui a payé ?',
   share: 'J’ai payé pour quelqu’un',
   mine: 'Ma part',
-}
-
-/** « Payé avec », « Crédité sur » or « Compte ». */
-export function accountTitleOf(
-  kind: TransactionKind,
-  { canShare, transferAdd }: { canShare: boolean; transferAdd: boolean },
-): string {
-  if (kind === 'expense') return canShare ? 'Payé par' : 'Payé avec'
-  if (kind === 'income') return 'Crédité sur'
-  return transferAdd ? 'Depuis' : 'Compte'
-}
-
-/** What `signHintOf` reads. */
-interface SignHintInput {
-  kind: TransactionKind
-  direction: MoneyDirection
-  /** Adding a transfer: its two accounts, once chosen. */
-  transfer: { from?: string; to?: string } | null
-  /** The category's name, once known. */
-  categoryName: string | null
-}
-
-/** What the sign means, when it is not the kind's own (or a transfer). */
-export function signHintOf({
-  kind,
-  direction,
-  transfer,
-  categoryName,
-}: SignHintInput): string | null {
-  if (transfer) {
-    return transfer.from && transfer.to
-      ? `De ${transfer.from} vers ${transfer.to}`
-      : 'D’un compte à l’autre : les deux se choisissent dans les détails'
-  }
-  if (kind === 'transfer') {
-    return direction === 'in' ? 'Entre sur le compte' : 'Sort du compte'
-  }
-  if (direction === defaultDirection(kind)) return null
-  return kind === 'expense'
-    ? `Un remboursement : déduit de ${categoryName || 'ses dépenses'}`
-    : `Un revenu rendu : déduit de ${categoryName || 'ses revenus'}`
 }

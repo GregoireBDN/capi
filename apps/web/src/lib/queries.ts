@@ -69,18 +69,6 @@ export const categoriesQuery = queryOptions({
   staleTime: 5 * MINUTE_MS,
 })
 
-/**
- * Accounts with transactions: checking and savings (bank exports), the
- * meal-voucher card (entered by hand, #298) and gift cards (#941).
- */
-export function isTransactional(account: AccountDto): boolean {
-  return (
-    isBankAccount(account) ||
-    account.type === 'meal_voucher' ||
-    account.type === 'gift_card'
-  )
-}
-
 /** Checking and savings accounts. */
 export function isBankAccount(account: AccountDto): boolean {
   return account.type === 'checking' || account.type === 'savings'

@@ -6,7 +6,11 @@ import {
 } from '@capi/ui'
 import { RepeatIcon } from 'lucide-react'
 import { useState } from 'react'
-import { monthDayLabel, nextMonthDay, repeatDayOf } from './contact-charges'
+import {
+  monthDayLabel,
+  nextMonthDay,
+  repeatDayOf,
+} from '@capi/shared/monthly-charges'
 import { shortDay } from './format'
 
 /** What « Chaque mois » chose, for the bill of `date`. */

@@ -1,0 +1,61 @@
+import { queryOptions } from '@tanstack/react-query'
+import {
+  captureControllerConfirm,
+  captureControllerInbox,
+  categorizationRulesControllerApply,
+  categorizationRulesControllerCreate,
+} from '#/api'
+import { queryClient, refreshAll, removeExpense } from '#/lib/queries'
+
+const INBOX = ['capture', 'inbox']
+
+/** « À confirmer » (#1017): the payments captured on the phone, oldest first. */
+export const captureInboxQuery = queryOptions({
+  queryKey: INBOX,
+  queryFn: async () => (await captureControllerInbox<true>()).data.lines,
+  staleTime: 0,
+})
+
+/** The box, then every list and figure the payment counts in. */
+const refresh = () =>
+  Promise.all([
+    queryClient.invalidateQueries({ queryKey: INBOX }),
+    refreshAll(),
+  ])
+
+/** What « Valider » sends. */
+export interface Filing {
+  id: string
+  merchant: string
+  categoryId: string
+  /** « Toujours »: a rule files this merchant there from now on. */
+  always: boolean
+  /** A new card's account (#1018): the card is placed there for good. */
+  accountId?: string
+}
+
+/**
+ * Files a captured payment: it leaves the box. With « Toujours », a rule
+ * (`contains`, case and accents ignored) is made and applied at once; the
+ * payment is filed even when the rule cannot be made.
+ */
+export async function fileCapture(filing: Filing) {
+  const { id, merchant, categoryId, accountId } = filing
+  await captureControllerConfirm<true>({
+    path: { id },
+    body: { categoryId, ...(accountId ? { accountId } : {}) },
+  })
+  if (filing.always)
+    await categorizationRulesControllerCreate<true>({
+      body: { labelPattern: merchant, matchType: 'contains', categoryId },
+    })
+      .then(() => categorizationRulesControllerApply<true>())
+      .catch(() => {})
+  await refresh()
+}
+
+/** A wrong line: deleted like any transaction entered by hand. */
+export async function deleteCapture(id: string) {
+  await removeExpense(id)
+  await queryClient.invalidateQueries({ queryKey: INBOX })
+}

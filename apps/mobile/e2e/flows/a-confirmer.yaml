@@ -1,0 +1,33 @@
+# « À confirmer » (#1334): the payments noted on the phone, and one opened.
+# Nothing is filed: the dark run needs the same payment again.
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Menu.*'
+- extendedWaitUntil:
+    visible: 'Abonnements'
+    timeout: 20000
+- tapOn: '.*À faire.*'
+- extendedWaitUntil:
+    visible: '.*Opérations à revoir.*'
+    timeout: 20000
+- tapOn: '.*À confirmer.*'
+- extendedWaitUntil:
+    visible: 'Notés sur le téléphone'
+    timeout: 20000
+- extendedWaitUntil:
+    visible: 'Monoprix'
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: a-confirmer-1-liste
+- tapOn: 'Monoprix'
+- extendedWaitUntil:
+    visible: 'Valider'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: a-confirmer-2-paiement
+- tapOn: 'Loisirs'
+- extendedWaitUntil:
+    visible: 'Toujours dans Loisirs'
+    timeout: 10000
+- takeScreenshot: a-confirmer-3-categorie

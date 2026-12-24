@@ -15,15 +15,15 @@ pnpm --filter @capi/mobile start   # then scan the QR code with the iPhone
 
 ## Folders
 
-| Folder         | What it holds                                                                          |
-| -------------- | -------------------------------------------------------------------------------------- |
-| `src/app/`     | The routes (Expo Router): one file per screen, at the web app's address                |
-| `src/nav/`     | The tab bar, the page headers, the strip of the server, the pages to come              |
-| `src/<area>`   | The parts of a screen (`home` and its `editor`, `add`, `auth`, `operations`, `budget`) |
-| `src/ui/`      | The shared components, all of them in the [gallery](#gallery)                          |
-| `src/gallery/` | The gallery's examples, made-up figures only                                           |
-| `src/lib/`     | The phone's own services: session, queries, words for a day, theme, haptics            |
-| `src/api/`     | The generated client, never edited (`pnpm generate`)                                   |
+| Folder         | What it holds                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------------- |
+| `src/app/`     | The routes (Expo Router): one file per screen, at the web app's address                           |
+| `src/nav/`     | The tab bar, the page headers, the strip of the server, the pages to come                         |
+| `src/<area>`   | The parts of a screen (`home` and its `editor`, `add`, `capture`, `auth`, `operations`, `budget`) |
+| `src/ui/`      | The shared components, all of them in the [gallery](#gallery)                                     |
+| `src/gallery/` | The gallery's examples, made-up figures only                                                      |
+| `src/lib/`     | The phone's own services: session, queries, words for a day, theme, haptics                       |
+| `src/api/`     | The generated client, never edited (`pnpm generate`)                                              |
 
 `#/` is `src/`. A folder never imports one that imports it back, and the size limits of the `capi-propre` skill apply (`pnpm arch:check`).
 
@@ -76,6 +76,17 @@ Look for one here (or in the gallery) before writing one; a new one gets its exa
 - **A page inside a panel** is a `PanelPages` page, never a second panel on top.
 - **Picking a month**: `askMonth({ …, onPick })` (`ui/ask-month.ts`) opens the `/mois` panel; with `onAll`, it also offers « Toutes les dates », which `MonthBar` shows for a `null` month.
 - **The pictures** of `ErrorScreen` (`assets/errors/`) are the web app's, turned into PNG; their licence is beside them.
+
+## Adding by hand (#1334)
+
+The « + » opens `/ajouter`, the web panel's three steps as `PanelPages`: the amount with its category, the day with its account, the rest. Everything it knows is one `Draft` (`add/draft.ts`), read with the server's lists by the pure `readEntry` (`add/entry.ts`): what each step still lacks, the card's cap, my part. `add/save.ts` writes it with the calls the web panel makes.
+
+- **Kinds**: the switch over the amount (expense, income, transfer); none when the panel is opened on a category. An expense needs a category; an income may be « Sans catégorie » once that is tapped, with a label; a transfer needs « Vers » and writes both sides when the other account holds transactions.
+- **Screens inside the panel** (« Qui a payé ? », « Ma part », « Partager ») are a `Detour`: they replace the steps and go back with « ‹ » or « Valider », never a second panel. « Partager » is the same `ShareFields` as an operation's (`operations/SharePage.tsx`).
+- **The receipt** (`add/receipt.ts`) is a photo taken, a photo chosen or a file, 10 MB at most, sent to the vault once the operation exists. A receipt that cannot be filed never undoes the operation: a toast says so.
+- **The draft is kept on the phone** (`add/kept-draft.ts`, Keychain) while the panel is open, so an app closed in the middle finds it again (« Brouillon repris · Effacer »). Saving or « Abandonner » forgets it; the receipt is never kept.
+- **« À confirmer »** (`/to-confirm`, reached from « À faire », then the `/confirmer` panel): a payment noted on the phone gets its category, « Toujours » for a rule, the account of a card seen for the first time, or is deleted.
+- **Left to the web**: the capture key (« Clé de capture », with the assistants, #1347). Contact photos come with the shared expenses (#1338), entering offline with #1353, editing with #1335.
 
 ## Dashboard (#1333)
 
@@ -152,7 +163,7 @@ The same routes as the web app; passkeys come with #1351, Apple with #897. Scree
 - **Phone locked**: nothing. The Keychain entry and the app's folder are encrypted by the phone's code.
 - **Phone unlocked, in someone's hands**: Capi asks for Face ID or the phone's code. Within a minute of the last use it opens where it was. The lock is a screen, not encryption: the cookies are not tied to Face ID.
 - **Phone unlocked and broken into** (jailbreak, forensic tool): the session and the data key's cookie can be read, so the account's data too, until the session is ended.
-- **What to do**: Réglages › Sécurité on the web, sign that device out; its cookies stop working at once. Nothing else of the account is stored on the phone: figures are held in memory only.
+- **What to do**: Réglages › Sécurité on the web, sign that device out; its cookies stop working at once. Nothing else of the account is stored on the phone: figures are held in memory only, but for the one entry being typed in the add panel (#1334), kept in the Keychain until it is saved or dropped, and forgotten on sign-out.
 - **Deleting the app does not empty the Keychain** (iOS keeps it): sign out before giving the phone away, or erase the phone.
 
 ## Versions

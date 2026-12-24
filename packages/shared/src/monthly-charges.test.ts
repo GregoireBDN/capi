@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nextMonthDay } from './contact-charges'
+import { nextMonthDay } from './monthly-charges'
 
 describe('nextMonthDay (#1036)', () => {
   it('keeps the day, the last one at month end', () => {

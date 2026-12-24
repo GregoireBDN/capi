@@ -12,11 +12,10 @@ import { useAuth } from '#/lib/auth-context'
 import { currentDay } from '@capi/shared/calendar'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
 import { LoadError } from '#/components/errors'
-import { cardAccounts } from './AccountChoice'
+import { cardAccounts, captureKind  } from '@capi/shared/captures'
 import { CaptureLine } from './CaptureLine'
 import { CaptureSheet } from './CaptureSheet'
 import type { CaptureFiling } from './CaptureSheet'
-import { captureKind } from './capture-view'
 import {
   captureInboxQuery,
   confirmCapture,
