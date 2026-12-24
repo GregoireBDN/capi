@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { EnvelopeSummaryDto } from '#/api/types.gen'
-import type { YearAhead } from '#/components/subscriptions'
+import type { YearAhead } from '@capi/shared/year-ahead'
 import { setAsidePlan, yearEnvelope } from './set-aside'
 
 /** A synthetic year: `{ 3: 12_000 }` is 120 € in its third month. */

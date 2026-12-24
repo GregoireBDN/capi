@@ -6,7 +6,7 @@ import { SectionTitle, SeePill } from '#/components/shared'
 import { ALL_MONTHS } from '@capi/shared/transaction-search'
 import { formatCents } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
-import { formatDayMonth } from './format'
+import { formatDayMonth } from '@capi/shared/recurring'
 
 /** Charges listed: the others are behind « Tout voir ». */
 const CHARGES_SHOWN = 4

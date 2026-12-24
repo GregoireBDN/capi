@@ -1,14 +1,27 @@
-import { useState } from 'react'
+import { centsToInput, parseEurosToCents } from './amounts'
+import { CADENCE_PER_YEAR, sectionOf } from './recurring'
 import type {
   RecurringCadence,
-  RecurringItemDto,
-  UpdateRecurringItemDto,
-} from '#/api/types.gen'
-import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
-import { prepaidMonthlyCents } from '@capi/shared/subscription-follow'
-import { CADENCE_PER_YEAR } from './format'
-import { sectionOf } from './SectionChoice'
-import type { RecurringSection } from './SectionChoice'
+  RecurringItem,
+  RecurringSection,
+} from './recurring'
+import { prepaidMonthlyCents } from './subscription-follow'
+
+/** The editor of a recurring item (#1253): its draft, what it sends. */
+
+/** What `PATCH /api/recurring/:id` takes from the editor. */
+export interface RecurringItemUpdate {
+  name?: string
+  icon?: string | null
+  categoryId?: string | null
+  isFixedCost?: boolean
+  isSubscription?: boolean
+  amountCents?: number | null
+  cadence?: RecurringCadence | null
+  notes?: string | null
+  termMonths?: number | null
+  createsExpected?: boolean
+}
 
 /** What the editor of a recurring item changes, before it is saved. */
 export interface RecurringDraft {
@@ -26,7 +39,7 @@ export interface RecurringDraft {
   icon: string | null
 }
 
-export function draftOf(item: RecurringItemDto): RecurringDraft {
+export function draftOf(item: RecurringItem): RecurringDraft {
   return {
     name: item.name,
     categoryId: item.categoryId ?? '',
@@ -62,9 +75,9 @@ export function draftErrors(draft: RecurringDraft) {
 
 /** The `PATCH` body: what the draft says, and only what may be sent. */
 export function draftBody(
-  item: RecurringItemDto,
+  item: RecurringItem,
   draft: RecurringDraft,
-): UpdateRecurringItemDto {
+): RecurringItemUpdate {
   const { termMonths, section, createsExpected, cadence, icon } = draft
   const amountCents = typedCents(draft)
   return {
@@ -87,7 +100,7 @@ export function draftBody(
 }
 
 /** What a prepaid term is priced from: its payment, or the latest charge. */
-export function paymentCents(item: RecurringItemDto): number {
+export function paymentCents(item: RecurringItem): number {
   return item.termMonths ? item.typicalAmountCents : item.latestAmountCents
 }
 
@@ -95,10 +108,10 @@ export function paymentCents(item: RecurringItemDto): number {
  * The item as the draft would make it: the editor's card follows the amount
  * and the rhythm being chosen, before they are saved (#767).
  */
-export function previewItem(
-  item: RecurringItemDto,
+export function previewItem<T extends RecurringItem>(
+  item: T,
   draft: RecurringDraft,
-): RecurringItemDto {
+): T {
   const { termMonths, cadence } = draft
   if (termMonths !== null) {
     if (termMonths === item.termMonths) return item
@@ -132,19 +145,9 @@ export function previewItem(
 }
 
 /** The item opened, as the list has it now (its share just changed). */
-export function currentItem(
-  items: readonly RecurringItemDto[] | undefined,
-  opened: RecurringItemDto | null,
-): RecurringItemDto | null {
+export function currentItem<T extends { id: string }>(
+  items: readonly T[] | undefined,
+  opened: T | null,
+): T | null {
   return items?.find((item) => item.id === opened?.id) ?? opened
-}
-
-export function useRecurringDraft(item: RecurringItemDto) {
-  const [draft, setDraft] = useState(() => draftOf(item))
-  return {
-    draft,
-    errors: draftErrors(draft),
-    change: (patch: Partial<RecurringDraft>) =>
-      setDraft((current) => ({ ...current, ...patch })),
-  }
 }

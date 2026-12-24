@@ -1,0 +1,245 @@
+import { addDays, daysBetween } from './days'
+import { formatCents } from './money'
+import { CADENCE_UNITS, formatDayMonth, formatRelativeDay } from './recurring'
+import type { RecurringGroups, RecurringItem } from './recurring'
+
+/**
+ * What the Abonnements page shows of its items (#545, #1218), for the web
+ * and the phone app: the total and its parts, a row's amount and its one
+ * line, a cancellation's dates.
+ */
+
+export interface RecurringPart {
+  key: 'subscriptions' | 'fixed' | 'variable'
+  count: number
+  yearlyCents: number
+  /** Yearly / 12, rounded: what the section header shows. */
+  monthlyCents: number
+}
+
+/** Items still counted: active and not cancelled as of today. */
+export function countedItems<T extends Pick<RecurringItem, 'active' | 'ended'>>(
+  items: readonly T[],
+): T[] {
+  return items.filter((item) => item.active && !item.ended)
+}
+
+/**
+ * The page's own split of the recurring debits: subscriptions, other fixed
+ * costs, variable costs. The parts do not overlap (a subscription is never
+ * counted again as a fixed cost) and each one's monthly amount is its
+ * section header's, so they add up to the total shown above them. Empty
+ * parts are left out.
+ */
+export function recurringParts(groups: RecurringGroups): RecurringPart[] {
+  return (['subscriptions', 'fixed', 'variable'] as const)
+    .map((key) => {
+      const items = countedItems(groups[key])
+      // The owner's part of an item shared with a contact (#359).
+      const yearlyCents = items.reduce(
+        (sum, item) => sum + item.ownYearlyCostCents,
+        0,
+      )
+      return {
+        key,
+        count: items.length,
+        yearlyCents,
+        monthlyCents: Math.round(yearlyCents / 12),
+      }
+    })
+    .filter((part) => part.count > 0)
+}
+
+/** What a row's bar measures: the owner's part of a month (#359). */
+export function monthlyShare(item: Pick<RecurringItem, 'ownYearlyCostCents'>) {
+  return Math.round(item.ownYearlyCostCents / 12)
+}
+
+/** A section's items in the order shown: the biggest monthly cost first. */
+export function byMonthlyShare<T extends RecurringItem>(
+  items: readonly T[],
+): T[] {
+  return [...items].sort(
+    (a, b) =>
+      monthlyShare(b) - monthlyShare(a) || a.name.localeCompare(b.name, 'fr'),
+  )
+}
+
+/** What a section costs a month: its counted items' part of a year / 12. */
+export function sectionMonthlyCents(items: readonly RecurringItem[]): number {
+  return Math.round(
+    countedItems(items).reduce(
+      (sum, item) => sum + item.ownYearlyCostCents,
+      0,
+    ) / 12,
+  )
+}
+
+/** Prepaid plans whose renewal asks to keep or cancel them. */
+export function dueRenewals<
+  T extends Pick<RecurringItem, 'renewalReminder' | 'renewalDate'>,
+>(items: readonly T[]): T[] {
+  return items.filter((item) => item.renewalReminder && item.renewalDate)
+}
+
+/** A next charge this close is drawn in its section's colour. */
+const SOON_DAYS = 10
+
+export interface NextDate {
+  /**
+   * `inactive`: last seen; `end`: its end comes first; `renewal`: a prepaid
+   * plan's; `soon`: a charge under ten days away; `plain`: any other.
+   */
+  kind: 'inactive' | 'end' | 'renewal' | 'soon' | 'plain'
+  text: string
+}
+
+/**
+ * A row's one line under its bar (#545: the details are in the editor): when
+ * the next charge comes, a prepaid plan's renewal date, an end that comes
+ * first, or when an inactive series was last seen.
+ */
+export function nextDate(
+  item: Pick<
+    RecurringItem,
+    'active' | 'lastSeenDate' | 'nextExpectedDate' | 'endedOn' | 'termMonths'
+  >,
+  today: string,
+): NextDate | null {
+  if (!item.active)
+    return {
+      kind: 'inactive',
+      text: `Inactif · ${formatRelativeDay(item.lastSeenDate, today)}`,
+    }
+  const next = item.nextExpectedDate
+  const { endedOn } = item
+  if (endedOn !== null && (next === null || next >= endedOn))
+    return { kind: 'end', text: `fin le ${formatDayMonth(endedOn, today)}` }
+  if (!next) return null
+  if (item.termMonths)
+    return {
+      kind: 'renewal',
+      text:
+        Math.abs(daysBetween(today, next)) <= 30
+          ? formatRelativeDay(next, today)
+          : formatDayMonth(next, today),
+    }
+  const days = daysBetween(today, next)
+  return {
+    kind: days >= 0 && days < SOON_DAYS ? 'soon' : 'plain',
+    text: formatRelativeDay(next, today),
+  }
+}
+
+/**
+ * A row's amount: a month's when the item is monthly or prepaid (its
+ * monthly equivalent), otherwise its period's with the period after it
+ * (« 48,00 € », « an »); « ~ » for a variable amount, « + » for an income.
+ */
+export function rowAmount(
+  item: Pick<
+    RecurringItem,
+    | 'termMonths'
+    | 'cadence'
+    | 'monthlyEquivalentCents'
+    | 'typicalAmountCents'
+    | 'amountType'
+    | 'direction'
+  >,
+  credit: boolean = item.direction === 'credit',
+): { amount: string; unit: string | null } {
+  const monthly = item.termMonths !== null || item.cadence === 'monthly'
+  const cents = item.termMonths
+    ? item.monthlyEquivalentCents
+    : item.typicalAmountCents
+  const approx = item.amountType === 'variable' && !item.termMonths ? '~ ' : ''
+  return {
+    amount: `${approx}${credit ? '+' : ''}${formatCents(cents)}`,
+    unit: monthly ? null : CADENCE_UNITS[item.cadence],
+  }
+}
+
+/** « Prochain le 12 janv. », « Renouvelé le … » or « Dernier le … ». */
+export function dueText(
+  item: Pick<
+    RecurringItem,
+    | 'termMonths'
+    | 'renewalDate'
+    | 'nextExpectedDate'
+    | 'endedOn'
+    | 'lastSeenDate'
+  >,
+  today: string,
+): string {
+  const next = item.termMonths ? item.renewalDate : item.nextExpectedDate
+  if (next && (item.endedOn === null || next < item.endedOn)) {
+    return `${item.termMonths ? 'Renouvelé' : 'Prochain'} le ${formatDayMonth(next, today)}`
+  }
+  return `Dernier le ${formatDayMonth(item.lastSeenDate, today)}`
+}
+
+/**
+ * How far a prepaid term has run, from its last payment to its renewal
+ * (0 to 1); null for an item without a term.
+ */
+export function prepaidProgress(
+  item: Pick<RecurringItem, 'termMonths' | 'renewalDate' | 'lastSeenDate'>,
+  today: string,
+): number | null {
+  if (!item.termMonths || !item.renewalDate) return null
+  const term = daysBetween(item.lastSeenDate, item.renewalDate)
+  if (term <= 0) return 1
+  return Math.min(1, Math.max(0, daysBetween(item.lastSeenDate, today) / term))
+}
+
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
+
+/** A real `YYYY-MM-DD` day. */
+export function isCalendarDate(value: string): boolean {
+  if (!DATE_PATTERN.test(value)) return false
+  const [year, month, day] = value.split('-').map(Number)
+  const utc = new Date(Date.UTC(year, month - 1, day))
+  return utc.getUTCMonth() === month - 1 && utc.getUTCDate() === day
+}
+
+/**
+ * The end date that lets the next expected charge through: the day after
+ * it (`endedOn` is the first day without a charge). A prepaid plan's next
+ * date is its renewal: the term paid runs until then, so cancelling « au
+ * renouvellement » ends on that very day (the renewal is not expected).
+ * Null when no charge is expected from today on.
+ */
+export function afterNextCharge(
+  item: Pick<RecurringItem, 'nextExpectedDate'> &
+    Partial<Pick<RecurringItem, 'termMonths'>>,
+  today: string,
+): string | null {
+  if (!item.nextExpectedDate || item.nextExpectedDate < today) return null
+  return item.termMonths
+    ? item.nextExpectedDate
+    : addDays(item.nextExpectedDate, 1)
+}
+
+/**
+ * « Assurance confirmé », or « … confirmé, prépayé 12 mois » for a
+ * quarterly or yearly debit, which confirming makes prepaid (#439).
+ */
+export function confirmedMessage(item: {
+  name: string
+  termMonths: number | null
+}): string {
+  return item.termMonths
+    ? `${item.name} confirmé, prépayé ${item.termMonths} mois`
+    : `${item.name} confirmé`
+}
+
+/** What a save of the editor did, for its toast. */
+export function savedMessage(
+  saved: { name: string; termMonths: number | null },
+  status?: RecurringItem['status'],
+): string {
+  if (status === 'confirmed') return confirmedMessage(saved)
+  if (status === 'dismissed') return `${saved.name} ignoré`
+  if (status === 'suggested') return `${saved.name} remis dans les suggestions`
+  return `${saved.name} enregistré`
+}

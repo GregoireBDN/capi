@@ -4,14 +4,18 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { plural } from '@capi/shared/plural'
-import { describeSchedule, formatChargeCount, HIGH_CONFIDENCE } from './format'
+import {
+  describeSchedule,
+  formatChargeCount,
+  HIGH_CONFIDENCE,
+} from '@capi/shared/recurring'
 import {
   afterRecurringChanged,
-  confirmedMessage,
   confirmRecurringItems,
   recurringErrorMessage,
   updateRecurringItem,
 } from './queries'
+import { confirmedMessage } from '@capi/shared/recurring-page'
 import { BandCard, BandCount } from './BandCard'
 import { DecisionRow, DecisionSheet } from './DecisionSheet'
 import { RowAmount } from './RecurringRow'

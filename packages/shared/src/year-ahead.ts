@@ -1,34 +1,34 @@
-import type { RecurringItemDto } from '#/api/types.gen'
-import { shiftMonth } from '@capi/shared/calendar'
-import { addMonths } from '@capi/shared/days'
+import { shiftMonth } from './calendar'
+import { addMonths } from './days'
+import type { RecurringItem } from './recurring'
 
 /** The window of « L'année qui vient »: the months after the current one. */
 export const YEAR_AHEAD_MONTHS = 12
 
 /** One renewal of a prepaid item (a quarterly or yearly charge). */
-export interface YearAheadCharge {
-  item: RecurringItemDto
+export interface YearAheadCharge<T extends RecurringItem = RecurringItem> {
+  item: T
   date: string
   /** The owner's part, like the page's totals (#359). */
   amountCents: number
 }
 
-export interface YearAheadMonth {
+export interface YearAheadMonth<T extends RecurringItem = RecurringItem> {
   /** `YYYY-MM`. */
   month: string
   totalCents: number
-  charges: YearAheadCharge[]
+  charges: YearAheadCharge<T>[]
 }
 
-export interface YearAhead {
-  months: YearAheadMonth[]
+export interface YearAhead<T extends RecurringItem = RecurringItem> {
+  months: YearAheadMonth<T>[]
   totalCents: number
   /** Still to come this month, before the window: never in the total. */
   restOfMonthCents: number
 }
 
 /** What one charge costs the owner: its price less a contact's share. */
-function ownChargeCents(item: RecurringItemDto): number {
+function ownChargeCents(item: RecurringItem): number {
   if (!item.share || item.yearlyCostCents === 0) return item.typicalAmountCents
   return Math.round(
     (item.typicalAmountCents * item.ownYearlyCostCents) / item.yearlyCostCents,
@@ -42,7 +42,7 @@ function ownChargeCents(item: RecurringItemDto): number {
  * after its cancellation.
  */
 function renewals(
-  item: RecurringItemDto,
+  item: RecurringItem,
   today: string,
   lastMonth: string,
 ): string[] {
@@ -65,10 +65,10 @@ function renewals(
  * first. Read from the recurring items as they are: no rule of its own on
  * what counts.
  */
-export function yearAhead(
-  items: readonly RecurringItemDto[],
+export function yearAhead<T extends RecurringItem>(
+  items: readonly T[],
   today: string,
-): YearAhead {
+): YearAhead<T> {
   const current = today.slice(0, 7)
   const last = shiftMonth(current, YEAR_AHEAD_MONTHS)
   const charges = items
@@ -81,7 +81,7 @@ export function yearAhead(
     )
     .filter((charge) => charge.amountCents > 0)
     .sort((a, b) => a.date.localeCompare(b.date))
-  const sum = (list: readonly YearAheadCharge[]) =>
+  const sum = (list: readonly YearAheadCharge<T>[]) =>
     list.reduce((total, charge) => total + charge.amountCents, 0)
   const inMonth = (month: string) =>
     charges.filter((charge) => charge.date.startsWith(month))

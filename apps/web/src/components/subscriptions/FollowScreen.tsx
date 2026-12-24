@@ -12,7 +12,7 @@ import {
 } from '#/components/sheets'
 import { formatCents } from '@capi/shared/money'
 import { currentDay } from '@capi/shared/calendar'
-import { formatDayMonth } from './format'
+import { formatDayMonth } from '@capi/shared/recurring'
 import { planFigures } from './new-subscription'
 import type { Rhythm } from './new-subscription'
 import { PlanCard, PlanFigure } from './PlanCard'

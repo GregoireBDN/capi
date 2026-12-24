@@ -4,10 +4,10 @@ import type { RecurringItemDto } from '#/api/types.gen'
 import { centsToInput } from '@capi/shared/amounts'
 import { AmountField } from '#/components/amount'
 import { formatCents } from '@capi/shared/money'
-import { CADENCE_RHYTHMS, CADENCES } from './format'
+import { CADENCE_RHYTHMS, CADENCES } from '@capi/shared/recurring'
 import { PrepaidTermControl } from './PrepaidTermControl'
-import { paymentCents } from './recurring-draft'
-import type { RecurringDraft } from './recurring-draft'
+import { paymentCents } from '@capi/shared/recurring-draft'
+import type { RecurringDraft } from '@capi/shared/recurring-draft'
 
 interface ScreenProps {
   id: string

@@ -1,0 +1,52 @@
+# Abonnements: the page, an item's panel, cancelling, a decision, the year.
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Menu.*'
+- extendedWaitUntil:
+    visible: 'Abonnements'
+    timeout: 10000
+- tapOn: 'Abonnements'
+- extendedWaitUntil:
+    visible: 'Chaque mois.*'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: abonnements-1-page
+- scrollUntilVisible:
+    element: 'Ce qui part'
+    direction: DOWN
+- waitForAnimationToEnd
+- takeScreenshot: abonnements-2-liste
+- scrollUntilVisible:
+    element: 'Netflix.*'
+    direction: DOWN
+    centerElement: true
+- tapOn: 'Netflix.*'
+- extendedWaitUntil:
+    visible: 'Enregistrer'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: abonnements-3-fiche
+- tapOn: 'Résilier'
+- extendedWaitUntil:
+    visible: 'Résilier Netflix'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: abonnements-4-resilier
+# A full-height panel closes with a drag from its top.
+- swipe:
+    start: 50%, 15%
+    end: 50%, 95%
+- extendedWaitUntil:
+    visible: 'Ce qui part'
+    timeout: 10000
+- scrollUntilVisible:
+    element: 'L’année qui vient.*'
+    direction: UP
+    centerElement: true
+- tapOn: 'L’année qui vient.*'
+- extendedWaitUntil:
+    visible: 'Retour à Abonnements'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: abonnements-5-annee

@@ -16,7 +16,7 @@ import {
   useFreeByAccount,
 } from '#/components/envelopes'
 import { addMonths } from '@capi/shared/days'
-import type { YearAhead } from '#/components/subscriptions'
+import type { YearAhead } from '@capi/shared/year-ahead'
 import { formatCents, formatWholeEuros } from '@capi/shared/money'
 import { YEAR_ENVELOPE } from './set-aside'
 import type { SetAsidePlan } from './set-aside'

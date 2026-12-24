@@ -1,6 +1,6 @@
 import type { RecurringItemDto } from '#/api/types.gen'
 import { NO_CATEGORY } from '#/components/categories'
-import { daysBetween } from '@capi/shared/days'
+import { prepaidProgress } from '@capi/shared/recurring-page'
 import { SubscriptionMark } from './SubscriptionMark'
 
 type AvatarItem = Pick<
@@ -8,17 +8,6 @@ type AvatarItem = Pick<
   'name' | 'categoryColor' | 'termMonths' | 'renewalDate' | 'lastSeenDate'
 > &
   Partial<Pick<RecurringItemDto, 'icon'>>
-
-/**
- * How far a prepaid term has run, from its last payment to its renewal
- * (0 to 1); null for an item without a term.
- */
-function prepaidProgress(item: AvatarItem, today: string) {
-  if (!item.termMonths || !item.renewalDate) return null
-  const term = daysBetween(item.lastSeenDate, item.renewalDate)
-  if (term <= 0) return 1
-  return Math.min(1, Math.max(0, daysBetween(item.lastSeenDate, today) / term))
-}
 
 const RADIUS = 20
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
