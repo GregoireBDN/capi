@@ -16,7 +16,7 @@ import {
   WIDTH,
 } from './recap-paint'
 import type { Ctx } from './recap-paint'
-import type { TransferRecap } from './transfer-recap'
+import type { TransferRecap } from '@capi/shared/transfer-recap'
 
 /*
  * The recap as pictures the owner sends to the person (#1178): drawn on a

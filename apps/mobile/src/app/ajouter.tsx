@@ -38,14 +38,26 @@ type Detoured = 'payer' | 'mine' | 'share' | null
  * the account, the rest.
  */
 export default function Add() {
-  const params = useLocalSearchParams<{ categoryId?: string }>()
+  const params = useLocalSearchParams<{
+    categoryId?: string
+    /** « Quelqu’un a payé pour moi », from a person's page: who. */
+    payerId?: string
+    payerName?: string
+    /** The same from the list: `other` opens on « Qui a payé ? ». */
+    paidBy?: string
+  }>()
   const today = currentDay()
-  const { draft, resumed, change, restart, forget } = useDraft(
-    today,
-    params.categoryId,
-  )
+  const { draft, resumed, change, restart, forget } = useDraft(today, {
+    categoryId: params.categoryId,
+    payer:
+      params.payerId && params.payerName
+        ? { contactId: params.payerId, name: params.payerName }
+        : undefined,
+  })
   const [step, setStep] = useState(0)
-  const [detour, setDetour] = useState<Detoured>(null)
+  const [detour, setDetour] = useState<Detoured>(
+    params.paidBy === 'other' ? 'payer' : null,
+  )
   const [showAll, setShowAll] = useState(false)
   const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)

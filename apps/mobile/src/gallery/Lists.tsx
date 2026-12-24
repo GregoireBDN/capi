@@ -121,15 +121,7 @@ export function Sorting() {
         <SectionTitle note="3 comptes" onOpen={nothing}>
           Patrimoine
         </SectionTitle>
-        <SectionTitle
-          end={
-            <T size={16} weight={600} color={theme.primary}>
-              Ajouter
-            </T>
-          }
-        >
-          Dépenses prévues
-        </SectionTitle>
+        <SectionTitle end={<Amount cents={7388} />}>Les comptes</SectionTitle>
       </Shown>
     </>
   )

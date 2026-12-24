@@ -21,7 +21,7 @@ import { T } from '#/ui/T'
 import { TextLink } from '#/ui/TextLink'
 import { AmountField } from './AmountField'
 import type { Draft } from './draft'
-import { PersonDisc } from './PersonDisc'
+import { PersonDisc } from '#/owed/PersonDisc'
 
 /** Half the bill, the default, to a big table. */
 const PEOPLE_MIN = 2

@@ -1,6 +1,6 @@
 # Phone app (`apps/mobile`)
 
-The Expo app that will replace the web app on the phone (epic #1325, decision in [ADR 0015](../adr/0015-expo-app.md)). Today: the navigation, the whole dashboard and « À faire » (#1333), Budget (#1336), adding an expense, the theme, the ways in and the Face ID lock; the other pages say « Bientôt dans l’app » and open the web app's. The web app stays in service.
+The Expo app that will replace the web app on the phone (epic #1325, decision in [ADR 0015](../adr/0015-expo-app.md)). Today: the navigation, the whole dashboard and « À faire » (#1333), « Opérations », « Dépenses partagées » to read (#1338), Budget (#1336), adding an expense, the theme, the ways in and the Face ID lock; the other pages say « Bientôt dans l’app » and open the web app's. The web app stays in service.
 
 ## Running it
 
@@ -15,15 +15,15 @@ pnpm --filter @capi/mobile start   # then scan the QR code with the iPhone
 
 ## Folders
 
-| Folder         | What it holds                                                                                     |
-| -------------- | ------------------------------------------------------------------------------------------------- |
-| `src/app/`     | The routes (Expo Router): one file per screen, at the web app's address                           |
-| `src/nav/`     | The tab bar, the page headers, the strip of the server, the pages to come                         |
-| `src/<area>`   | The parts of a screen (`home` and its `editor`, `add`, `capture`, `auth`, `operations`, `budget`) |
-| `src/ui/`      | The shared components, all of them in the [gallery](#gallery)                                     |
-| `src/gallery/` | The gallery's examples, made-up figures only                                                      |
-| `src/lib/`     | The phone's own services: session, queries, words for a day, theme, haptics                       |
-| `src/api/`     | The generated client, never edited (`pnpm generate`)                                              |
+| Folder         | What it holds                                                                                             |
+| -------------- | --------------------------------------------------------------------------------------------------------- |
+| `src/app/`     | The routes (Expo Router): one file per screen, at the web app's address                                   |
+| `src/nav/`     | The tab bar, the page headers, the strip of the server, the pages to come                                 |
+| `src/<area>`   | The parts of a screen (`home` and its `editor`, `add`, `capture`, `auth`, `operations`, `owed`, `budget`) |
+| `src/ui/`      | The shared components, all of them in the [gallery](#gallery)                                             |
+| `src/gallery/` | The gallery's examples, made-up figures only                                                              |
+| `src/lib/`     | The phone's own services: session, queries, words for a day, theme, haptics                               |
+| `src/api/`     | The generated client, never edited (`pnpm generate`)                                                      |
 
 `#/` is `src/`. A folder never imports one that imports it back, and the size limits of the `capi-propre` skill apply (`pnpm arch:check`).
 
@@ -58,19 +58,19 @@ pnpm --filter @capi/mobile start   # then scan the QR code with the iPhone
 
 Look for one here (or in the gallery) before writing one; a new one gets its example in `src/gallery/`.
 
-| For                    | Component                                                                                                                           |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| A figure               | `BigFigure` with its `FigurePill`, `Amount`                                                                                         |
-| A list                 | `Card`, `Row`, `Disc`, `SectionTitle` (with `onOpen`: « Voir › », or `end`: a key level with it), `SortList` (put in order by hand) |
-| A share                | `Meter`, `MeterBackdrop`, `SplitBar`, `Legend`; `Hatch` for what is only expected                                                   |
-| A choice               | `ChoiceTiles` (few, short), `ChoiceRows` (longer names)                                                                             |
-| A form                 | `SwitchRow`, `TextRow`, `SettingRow`, `ValueRow` in a card; `TextField`, `CodeBoxes` on their own                                   |
-| An action              | `Button` (`solid`, `quiet`, `danger`), `RoundKey`, `TextLink`                                                                       |
-| A chart under a finger | `TouchCurve`, `TouchBars`                                                                                                           |
-| Months                 | `MonthBar`, `MonthPicker`, `YearCalendar`                                                                                           |
-| Nothing or a failure   | `EmptyState`, `LoadError` (a failed query), `ErrorScreen`                                                                           |
-| Navigation             | `TabBar`, `NavTile`, `CountBadge`                                                                                                   |
-| A panel                | `Sheet`, `PanelPages`, `KeyboardDock`, `SaveDock` (« Enregistrer », « Supprimer » below), `StepDock`                                |
+| For                    | Component                                                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| A figure               | `BigFigure` with its `FigurePill`, `Amount`                                                                                    |
+| A list                 | `Card`, `Row`, `Disc`, `SectionTitle` (`onOpen`: « Voir › », `end`: its sum or a small key), `SortList` (put in order by hand) |
+| A share                | `Meter`, `MeterBackdrop`, `SplitBar`, `Legend`; `Hatch` for what is only expected                                              |
+| A choice               | `ChoiceTiles` (few, short), `ChoiceRows` (longer names)                                                                        |
+| A form                 | `SwitchRow`, `TextRow`, `SettingRow`, `ValueRow` in a card; `TextField`, `CodeBoxes` on their own                              |
+| An action              | `Button` (`solid`, `quiet`, `danger`), `RoundKey`, `TextLink`                                                                  |
+| A chart under a finger | `TouchCurve`, `TouchBars`                                                                                                      |
+| Months                 | `MonthBar`, `MonthPicker`, `YearCalendar`                                                                                      |
+| Nothing or a failure   | `EmptyState`, `LoadError` (a failed query), `ErrorScreen`                                                                      |
+| Navigation             | `TabBar`, `NavTile`, `CountBadge`                                                                                              |
+| A panel                | `Sheet`, `PanelPages`, `KeyboardDock`, `SaveDock` (« Enregistrer », « Supprimer » below), `StepDock`                           |
 
 - **A panel's route** takes its options from `panelOptions` (`ui/Sheet.tsx`), so its height never changes with its content. `useUnsaved` asks « Abandonner la saisie ? » when something was typed; call the `letGo` it returns before closing after a save.
 - **A page inside a panel** is a `PanelPages` page, never a second panel on top.
@@ -86,7 +86,8 @@ The « + » opens `/ajouter`, the web panel's three steps as `PanelPages`: the a
 - **The receipt** (`add/receipt.ts`) is a photo taken, a photo chosen or a file, 10 MB at most, sent to the vault once the operation exists. A receipt that cannot be filed never undoes the operation: a toast says so.
 - **The draft is kept on the phone** (`add/kept-draft.ts`, Keychain) while the panel is open, so an app closed in the middle finds it again (« Brouillon repris · Effacer »). Saving or « Abandonner » forgets it; the receipt is never kept.
 - **« À confirmer »** (`/to-confirm`, reached from « À faire », then the `/confirmer` panel): a payment noted on the phone gets its category, « Toujours » for a rule, the account of a card seen for the first time, or is deleted.
-- **Left to the web**: the capture key (« Clé de capture », with the assistants, #1347). Contact photos come with the shared expenses (#1338), entering offline with #1353, editing with #1335.
+- **Left to the web**: the capture key (« Clé de capture », with the assistants, #1347). Entering offline comes with #1353.
+- **« Quelqu’un a payé pour moi »** from « Dépenses partagées » is this panel: `paidBy=other` opens it on « Qui a payé ? », `payerId` and `payerName` on that person.
 
 ## Dashboard (#1333)
 
@@ -95,7 +96,7 @@ The home screen draws the layout saved by « Personnaliser », the same one as t
 - **Blocks** (`src/home/`): Budgets suivis (with the shared budgets), Le mois, Prélèvements, Soldes, Patrimoine, Argent dû, Enveloppes, Placements. Each reads the endpoint its page uses; what it shows of it is a rule of `@capi/shared/dashboard`, shared with the web. A block's title leads to its page (« Voir › »), a row to its account, person or envelope.
 - **« Personnaliser »** (`/personnaliser`, the quiet key under the last block): one half panel, one draft, « Enregistrer » saves it whole. A block's settings are the panel's second page (`PanelPages`). A row is moved by holding its grip (`SortList`); VoiceOver moves it by swiping up or down on the grip.
 - **« À faire »** (`/todo`): Menu shows its row and its count only while something waits. Each line's words come from `@capi/shared/todos`.
-- **Not in the app yet**: a contact's photo on « Argent dû » (with the shared expenses' screens), and the pages the blocks lead to, which say « Bientôt dans l’app » until their ticket.
+- **Not in the app yet**: the pages the blocks lead to, which say « Bientôt dans l’app » until their ticket.
 
 ## Opérations (#1335)
 
@@ -109,6 +110,15 @@ The home screen draws the layout saved by « Personnaliser », the same one as t
 - **More** (`MorePages`): « Suivre comme abonnement » and « Payé d'avance » (`FollowChoice` of `@capi/shared/subscription-follow`), the envelope that pays it, and a joined receipt, which can only be taken off here.
 - **A rule from a correction** (`rule-offer.ts`, `RuleOfferCard`, the `/regle` half panel): after a save that changed the category, the list offers the rule the API suggests; creating it applies it, and the toast's « Annuler » removes it.
 - **Left to their own screens**: a repayment and « Je dois à » (#1338), a fuel fill (#1345), reading or adding a receipt (#1343), the full rule editor (#1346). Several rows at once is not built: the swipe does its work one row at a time.
+
+## Dépenses partagées (#1338)
+
+`(menu)/owed/`, parts in `src/owed/`. It reads what the web pages read (`/api/owed`, `/api/contacts/:id/owed`, its `pay-ahead`) and every figure is a rule shared with the web: `@capi/shared/owed` (a person's line), `/owed-ledger` (« Les comptes ») and `/transfer-recap` (the transfer to make).
+
+- **The list** (`/owed`): a card per person, their signed figure (green they owe, orange the owner owes, « ✓ 0 € » even), their charges to come under the name; the people all settled below.
+- **A person** (`/owed/<id>`): the blue card of the picture sent to them (`Summary`: the refund's total, the day it covers up to, who pays whom), « Les comptes » by month (`Ledger`), « Chaque mois » (`Monthly`: a tap opens Abonnements, or offers to stop a charge they pay) and « Régler d’avance » (`Automatic`).
+- **A person's disc** is `PersonDisc`, everywhere a contact shows: their photo when they have one (found by name, read once per change), else their initials on the colour `contactTone` gives them, the web's own.
+- **Not built yet, next pull requests of #1338**: an item's panel (repayments, letting go, a linked person's note), « Voir le remboursement » and its picture, « Demander », linking a contact, the contacts' editor and photo. A fuel month not shared out yet comes with #1345.
 
 ## Budget (#1336)
 

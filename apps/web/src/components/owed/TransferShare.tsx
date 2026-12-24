@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { shortDay } from './format'
 import { drawRecap, shareFiles } from './recap-image'
 import type { RecapPicture } from './recap-image'
-import type { TransferRecap } from './transfer-recap'
+import type { TransferRecap } from '@capi/shared/transfer-recap'
 
 /**
  * The picture's corner: « Depuis le 2 déc. » when the refund starts at a

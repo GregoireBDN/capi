@@ -1,8 +1,43 @@
-import type {
-  ContactOwedDto,
-  ExpectedRepaymentDto,
-  ReceivableDto,
-} from '#/api/types.gen'
+/** What the refund reads of an item owed either way. */
+export interface RecapItem {
+  id: string
+  label: string
+  bookingDate: string
+  amountCents: number
+  leftCents: number
+  repaidCents: number
+  category: { color: string | null; icon: string | null } | null
+  payments: readonly {
+    id: string
+    transactionId: string | null
+    amountCents: number
+    paidOn: string
+    label: string | null
+  }[]
+}
+
+/** A shared charge to come. */
+export interface RecapCharge {
+  recurringItemId: string
+  month: string
+  name: string
+  date: string
+  expectedCents: number
+  receivedCents: number
+  categoryColor: string | null
+  categoryIcon: string | null
+}
+
+interface RecapSide<TItem> {
+  open: readonly TItem[]
+  history: readonly TItem[]
+}
+
+/** A person's page, as far as the refund reads it. */
+export interface RecapData<TItem extends RecapItem = RecapItem> {
+  owedToMe: RecapSide<TItem>
+  iOwe: RecapSide<TItem>
+}
 
 /** One line of the recap: what is left of an item, signed for the owner. */
 export interface RecapLine {
@@ -25,8 +60,10 @@ interface BeforeLine extends RecapLine {
 }
 
 /** A charge to come: a line the owner ticks to settle it ahead. */
-export interface ComingLine extends RecapLine {
-  charge: ExpectedRepaymentDto
+export interface ComingLine<
+  TCharge extends RecapCharge = RecapCharge,
+> extends RecapLine {
+  charge: TCharge
 }
 
 /**
@@ -35,16 +72,16 @@ export interface ComingLine extends RecapLine {
  * (they paid, his share), and their charges to come he picks to settle
  * ahead. `netCents` > 0: they transfer to him; < 0: he transfers to them.
  */
-export interface TransferRecap {
+export interface TransferRecap<TCharge extends RecapCharge = RecapCharge> {
   theirs: RecapLine[]
   mine: RecapLine[]
   /** What they already sent on their open items, one line per transfer. */
   theirPayments: RecapLine[]
   /** What the owner already sent on his open items. */
   myPayments: RecapLine[]
-  coming: ComingLine[]
+  coming: ComingLine<TCharge>[]
   /** The ticked charges to come. */
-  ticked: ComingLine[]
+  ticked: ComingLine<TCharge>[]
   theirsCents: number
   mineCents: number
   theirPaymentsCents: number
@@ -65,18 +102,18 @@ export interface TransferRecap {
   netCents: number
 }
 
-export const chargeKey = (charge: ExpectedRepaymentDto) =>
+export const chargeKey = (charge: RecapCharge) =>
   `${charge.recurringItemId}:${charge.month}`
 
 /** What is left to settle ahead of a charge (net of what was paid ahead). */
-const chargeLeft = (charge: ExpectedRepaymentDto) =>
+const chargeLeft = (charge: RecapCharge) =>
   Math.max(charge.expectedCents - charge.receivedCents, 0)
 
 const byDate = <T extends { date: string }>(a: T, b: T) =>
   a.date.localeCompare(b.date)
 
 /** An open item at its share (what was let go left out). */
-function itemLine(item: ReceivableDto): RecapLine {
+function itemLine(item: RecapItem): RecapLine {
   const cents = item.leftCents + item.repaidCents
   return {
     key: item.id,
@@ -93,10 +130,7 @@ function itemLine(item: ReceivableDto): RecapLine {
  * What was already paid on these items, one line per transfer; `from`: only
  * the transfers since that day.
  */
-function paymentLines(
-  items: readonly ReceivableDto[],
-  from: string,
-): RecapLine[] {
+function paymentLines(items: readonly RecapItem[], from: string): RecapLine[] {
   const byTransfer = new Map<string, RecapLine>()
   for (const item of items) {
     for (const payment of item.payments) {
@@ -121,12 +155,12 @@ function paymentLines(
   return [...byTransfer.values()].sort(byDate)
 }
 
-type Sides = Pick<ContactOwedDto, 'owedToMe' | 'iOwe'>
+type Sides = RecapData
 
-const allOf = (side: Sides['owedToMe']) => [...side.open, ...side.history]
+const allOf = <TItem>(side: RecapSide<TItem>) => [...side.open, ...side.history]
 
 /** Money sent on an item since `from`. */
-const paidSince = (item: ReceivableDto, from: string) =>
+const paidSince = (item: RecapItem, from: string) =>
   item.payments
     .filter((p) => p.paidOn >= from)
     .reduce((sum, p) => sum + p.amountCents, 0)
@@ -137,7 +171,7 @@ const paidSince = (item: ReceivableDto, from: string) =>
  * `beforeCents`.
  */
 function beforeLines(data: Sides, from: string): BeforeLine[] {
-  const side = (items: readonly ReceivableDto[], sign: 1 | -1) =>
+  const side = (items: readonly RecapItem[], sign: 1 | -1) =>
     items
       .filter((item) => item.bookingDate < from)
       .map((item) => ({
@@ -153,9 +187,9 @@ function beforeLines(data: Sides, from: string): BeforeLine[] {
 }
 
 /** Charges still to settle, soonest first (none already fully paid ahead). */
-export function comingLines(
-  charges: readonly ExpectedRepaymentDto[],
-): ComingLine[] {
+export function comingLines<TCharge extends RecapCharge>(
+  charges: readonly TCharge[],
+): ComingLine<TCharge>[] {
   return charges
     .filter((charge) => chargeLeft(charge) > 0)
     .map((charge) => ({
@@ -198,7 +232,9 @@ function defaultFrom(data: Sides): string | null {
  * Every shared expense both ways, newest first: where the owner picks the
  * start of the refund (« depuis les courses du 2 déc. », #1213).
  */
-export function startChoices(data: Sides): ReceivableDto[] {
+export function startChoices<TItem extends RecapItem>(
+  data: RecapData<TItem>,
+): TItem[] {
   return [...allOf(data.owedToMe), ...allOf(data.iOwe)].sort(
     (a, b) =>
       b.bookingDate.localeCompare(a.bookingDate) || a.id.localeCompare(b.id),
@@ -211,9 +247,9 @@ export function startChoices(data: Sides): ReceivableDto[] {
  * from before (`beforeCents`), plus the ticked charges to come. The net is
  * always what is open today plus the ticked charges, whatever the start.
  */
-export function transferRecap(
+export function transferRecap<TCharge extends RecapCharge>(
   data: Sides,
-  charges: readonly ExpectedRepaymentDto[],
+  charges: readonly TCharge[],
   {
     ticks,
     from = defaultFrom(data),
@@ -223,9 +259,8 @@ export function transferRecap(
     /** The start day; by default the oldest expense still open. */
     from?: string | null
   },
-): TransferRecap {
-  const since = (item: ReceivableDto) =>
-    from !== null && item.bookingDate >= from
+): TransferRecap<TCharge> {
+  const since = (item: RecapItem) => from !== null && item.bookingDate >= from
   const theirItems = allOf(data.owedToMe).filter(since)
   const myItems = allOf(data.iOwe).filter(since)
   const theirs = theirItems.map(itemLine).filter((l) => l.cents > 0)
@@ -242,7 +277,7 @@ export function transferRecap(
   const theirPaymentsCents = total(theirPayments)
   const myPaymentsCents = total(myPayments)
   const tickedCents = total(ticked)
-  const left = (items: readonly ReceivableDto[]) =>
+  const left = (items: readonly RecapItem[]) =>
     items.reduce((sum, item) => sum + Math.max(item.leftCents, 0), 0)
   const openCents = left(data.owedToMe.open) - left(data.iOwe.open)
   const linesCents =

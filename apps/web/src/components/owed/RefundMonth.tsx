@@ -1,4 +1,4 @@
-import type { TransferRecap } from './transfer-recap'
+import type { TransferRecap } from '@capi/shared/transfer-recap'
 
 /** The refund in three parts, signed for the owner (+ they owe him). */
 export interface RefundParts {

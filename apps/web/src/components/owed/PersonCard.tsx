@@ -1,4 +1,4 @@
-import type { PersonLine } from './PersonRow'
+import type { PersonLine } from '@capi/shared/owed'
 import { PersonLink } from './PersonRow'
 
 /**

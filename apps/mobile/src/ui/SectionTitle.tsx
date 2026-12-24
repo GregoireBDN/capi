@@ -8,19 +8,20 @@ import { T } from './T'
 /**
  * A section's name on the page. With `onOpen` the whole line leads to the
  * section's page and ends with « Voir › »; `note` is a few muted words
- * under the name (« 3 comptes »); `end` is a small key level with it.
+ * under the name (« 3 comptes »); `end` is the section's sum or a small
+ * key, at its end.
  */
 export function SectionTitle({
   children,
   note,
-  onOpen,
   end,
+  onOpen,
 }: {
   children: string
   note?: string
-  onOpen?: () => void
-  /** A key of the section, when the title leads nowhere. */
+  /** An `Amount`, a figure already written, or a small key. */
   end?: ReactNode
+  onOpen?: () => void
 }) {
   const theme = useTheme()
   const name = (

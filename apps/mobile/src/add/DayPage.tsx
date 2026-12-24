@@ -15,7 +15,7 @@ import { T } from '#/ui/T'
 import { CardGauge } from './CardGauge'
 import type { Draft } from './draft'
 import type { Entry } from './entry'
-import { PersonDisc } from './PersonDisc'
+import { PersonDisc } from '#/owed/PersonDisc'
 import { Recap } from './Recap'
 import { WeekCard } from './WeekCard'
 
