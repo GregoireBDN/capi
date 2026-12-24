@@ -129,7 +129,8 @@ The home screen draws the layout saved by « Personnaliser », the same one as t
 - **One panel for a plan**, `/prevoir` (`budget/open.ts` builds its address): a budget opens on its months and its three actions (`LinePage`), then its form (`PlanForm`), then the month it starts; a new one starts on its category. They are pages of the same panel (`PanelPages`), one draft (`use-plan.ts`), one save.
 - **`/proposer`** ticks the prepared targets or incomes and saves the ticked ones; **`/hors-budget`** lists what was spent outside any budget, a row opens Opérations filtered, « + » replaces the panel by `/prevoir` on that category.
 - **A small phone** (360 points wide or less, `NARROW`) drops what does not fit: the target beside what is left, the day of an income, the discs of the panels' lists, the word of « + Ajouter ».
-- **Not built yet**: a shared budget's page, its lines and starting or leaving one (with #1267: its rows open the web page), an envelope's month and moving money (#1342).
+- **« Budget à deux »** (#1267, the owner's « Grand chiffre et une barre »): a shared section's title opens the budget's page, `(menu)/shared-budgets/[id]` (`SharedBudget`): what is left for both, the two-colour bar, each one's total, the lines, « Quitter le budget commun ». It stays under Budget in the tab bar. A row opens `/ligne-commune`, one panel of pages (`PanelPages`): the line (`SharedLinePage`: each member's part, the other's operations only when shared, « Tes catégories », « Montrer mes opérations à … »), its categories, its form (`SharedLineForm`: the badge with its pencil and the name beside it, the target as the big figure) and the icons. « Supprimer » stops the line from the month shown on, for both, once confirmed. « Budget commun » under the last block starts one with a linked contact (`/budget-commun`). Its saves are in `budget/shared-queries.ts`.
+- **Not built yet**: an envelope's month and moving money (#1342).
 
 ## Gallery
 

@@ -1,6 +1,5 @@
 import {
   Button,
-  ConfirmDialog,
   Sheet,
   SheetBar,
   SheetContent,
@@ -9,15 +8,10 @@ import {
   IconDisc,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { HourglassIcon, PlusIcon, UsersIcon, XIcon } from 'lucide-react'
-import { useState } from 'react'
 import { toast } from 'sonner'
-import type {
-  SharedBudgetMonthDto,
-  SharedBudgetsDto,
-  SharedBudgetSummaryDto,
-  SharedLineDto,
-} from '#/api/types.gen'
+import type { SharedBudgetsDto, SharedBudgetSummaryDto } from '#/api/types.gen'
 import { useRegisterPageAction } from '#/components/app-shell'
 import { ChoiceList } from '#/components/envelopes'
 import {
@@ -25,18 +19,18 @@ import {
   FORM_SHEET_SCREEN,
   FORM_SHEET_SIDE,
   FormSheetBody,
-  FormSheetMoreActions,
 } from '#/components/sheets'
-import { categoriesQuery } from '#/lib/queries'
+import { ROUTES } from '#/lib/routes'
 import { MemberPair } from './DuoBar'
-import { SharedBudgetView, SharedLineRow } from './SharedBudgetView'
-import { SharedLineEditor, SharedLineSheet } from './SharedLineSheet'
+import { SharedLineRow } from './SharedBudgetView'
+import { useSharedLinePanels } from './SharedLinePanels'
 import {
   afterSharedBudgetChanged,
   createSharedBudget,
   joinSharedBudget,
   leaveSharedBudget,
   sharedBudgetErrorMessage,
+  sharedBudgetSearch,
   sharedBudgetsQuery,
   sharedMonthQuery,
 } from './queries'
@@ -148,32 +142,27 @@ export function StartSharedBudgetSheet({
 
 /**
  * A shared budget inside the budget page (#562, the owner's « A · Section »):
- * a heading « Avec … » with what is left for both, which opens the budget as
- * a whole, then its lines with their two-colour bars. A line opens its sheet.
+ * a heading « Avec … » with « Voir », which opens the budget's own page
+ * (#1267), then its lines with their two-colour bars. A line opens its sheet.
  */
 export function SharedBudgetSection({
   budget,
   month,
-  open,
-  onOpenChange,
 }: {
   budget: SharedBudgetSummaryDto
   month: string
-  /** The whole budget's sheet, from the URL (`?avec=`). */
-  open: boolean
-  onOpenChange: (open: boolean) => void
 }) {
   const data = useQuery(sharedMonthQuery(budget.id, month))
-  const categories = useQuery(categoriesQuery)
-  const [lineId, setLineId] = useState<string | null>(null)
-  const [adding, setAdding] = useState(false)
+  const { openLine, addLine, panels } = useSharedLinePanels({
+    budgetId: budget.id,
+    month,
+    data: data.data,
+  })
   useRegisterPageAction({
     label: `Ligne avec ${budget.partnerName}`,
     icon: <UsersIcon />,
-    onSelect: () => setAdding(true),
+    onSelect: addLine,
   })
-  const line: SharedLineDto | null =
-    data.data?.lines.find((l) => l.id === lineId) ?? null
   const headingId = `shared-${budget.id}`
 
   return (
@@ -192,9 +181,10 @@ export function SharedBudgetSection({
             />
           )}
         </h2>
-        <button
-          type="button"
-          onClick={() => onOpenChange(true)}
+        <Link
+          to={ROUTES.sharedBudget}
+          params={{ budgetId: budget.id }}
+          search={sharedBudgetSearch(month)}
           aria-label={`Voir le budget avec ${budget.partnerName}`}
           className="bg-glass-fill hover:bg-muted focus-visible:ring-ring/50 touch-hitbox relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full pr-3 pl-1 text-xs font-semibold outline-none focus-visible:ring-[3px]"
         >
@@ -203,7 +193,7 @@ export function SharedBudgetSection({
             partner={budget.partnerName}
           />
           Voir
-        </button>
+        </Link>
       </div>
       {data.isPending && <Skeleton className="h-20 w-full rounded-xl" />}
       {data.isError && (
@@ -219,7 +209,7 @@ export function SharedBudgetSection({
                 key={l.id}
                 line={l}
                 partnerName={budget.partnerName}
-                onOpen={() => setLineId(l.id)}
+                onOpen={() => openLine(l)}
               />
             ))}
           </ul>
@@ -228,119 +218,13 @@ export function SharedBudgetSection({
             outline
             variant="secondary"
             iconStart={<PlusIcon />}
-            onClick={() => setAdding(true)}
+            onClick={addLine}
           >
             Ajouter une ligne
           </Button>
         ))}
-      {data.isSuccess && (
-        <>
-          <SharedLineSheet
-            data={data.data}
-            line={line}
-            categories={categories.data ?? []}
-            onOpenChange={(next) => {
-              if (!next) setLineId(null)
-            }}
-          />
-          <SharedBudgetSheet
-            budget={budget}
-            data={data.data}
-            open={open}
-            onOpenChange={onOpenChange}
-            onOpenLine={(l) => setLineId(l.id)}
-            onAddLine={() => setAdding(true)}
-          />
-        </>
-      )}
-      <SharedLineEditor
-        budgetId={budget.id}
-        month={month}
-        open={adding}
-        onOpenChange={setAdding}
-      />
+      {panels}
     </section>
-  )
-}
-
-/**
- * The shared budget as a whole (#562): what is left for both, each one's
- * total, every line; adding a line and leaving.
- */
-function SharedBudgetSheet({
-  budget,
-  data,
-  open,
-  onOpenChange,
-  onOpenLine,
-  onAddLine,
-}: {
-  budget: SharedBudgetSummaryDto
-  data: SharedBudgetMonthDto
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  onOpenLine: (line: SharedLineDto) => void
-  onAddLine: () => void
-}) {
-  const isMobile = useIsMobile()
-  const queryClient = useQueryClient()
-  const [leaving, setLeaving] = useState(false)
-  const leave = useMutation({
-    mutationFn: () => leaveSharedBudget(budget.id),
-    onSuccess: async () => {
-      setLeaving(false)
-      onOpenChange(false)
-      await afterSharedBudgetChanged(queryClient)
-    },
-    onError: (error) => toast.error(sharedBudgetErrorMessage(error)),
-  })
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side={editorSide(isMobile)}
-        className={isMobile ? FORM_SHEET_SCREEN : FORM_SHEET_SIDE}
-      >
-        <SheetBar title={`Avec ${budget.partnerName}`} />
-        <FormSheetBody>
-          {budget.state === 'waiting' && (
-            <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
-              <HourglassIcon aria-hidden className="size-4" />
-              En attente de {budget.partnerName}
-            </p>
-          )}
-          <SharedBudgetView
-            data={data}
-            onOpenLine={onOpenLine}
-            onAddLine={onAddLine}
-          />
-          <FormSheetMoreActions>
-            {data.lines.length > 0 && (
-              <Button
-                outline
-                variant="secondary"
-                iconStart={<PlusIcon />}
-                onClick={onAddLine}
-              >
-                Ajouter une ligne
-              </Button>
-            )}
-            <Button variant="danger" outline onClick={() => setLeaving(true)}>
-              Quitter le budget commun
-            </Button>
-          </FormSheetMoreActions>
-        </FormSheetBody>
-        <ConfirmDialog
-          open={leaving}
-          onOpenChange={setLeaving}
-          title="Quitter le budget commun ?"
-          description={`Vos données restent à vous. L’historique reste à ${budget.partnerName}.`}
-          confirmLabel="Quitter"
-          variant="danger"
-          loading={leave.isPending}
-          onConfirm={() => leave.mutate()}
-        />
-      </SheetContent>
-    </Sheet>
   )
 }
 

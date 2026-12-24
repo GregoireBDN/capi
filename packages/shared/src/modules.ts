@@ -160,7 +160,7 @@ const sharedBudget = defineModule({
   need: 'Un budget à deux',
   dependsOn: ['shared-expenses'],
   defaultOn: false,
-  pages: [],
+  pages: ['/shared-budgets'],
   dashboardCards: [],
   notificationKinds: [],
   mcpTools: [],

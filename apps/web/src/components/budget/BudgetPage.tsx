@@ -41,9 +41,8 @@ interface BudgetPageProps {
   /** Month from the URL; the current month when absent. */
   month?: string
   onMonthChange: (month: string | undefined) => void
-  /** The shared budget whose sheet is open (#562), from the URL. */
-  sharedId?: string
-  onSharedChange?: (budgetId: string | undefined) => void
+  /** Opens a shared budget's page (#1267), once joined or started. */
+  onSharedOpen?: (budgetId: string) => void
   /**
    * Opens « Ajouter un budget » with « Suivre pendant le mois » ticked, once
    * the month is loaded: the dashboard's « Budgets suivis » sends here when
@@ -87,8 +86,7 @@ function PageSkeleton() {
 export function BudgetPage({
   month: monthParam,
   onMonthChange,
-  sharedId,
-  onSharedChange = () => {},
+  onSharedOpen = () => {},
   addTracked = false,
   onAddTrackedDone = () => {},
 }: BudgetPageProps) {
@@ -178,13 +176,13 @@ export function BudgetPage({
         invitations={(shared.data?.budgets ?? []).filter(
           (b) => b.state === 'invited',
         )}
-        onJoined={onSharedChange}
+        onJoined={onSharedOpen}
       />
       <StartSharedBudgetSheet
         open={startOpen}
         onOpenChange={setStartOpen}
         candidates={shared.data?.candidates ?? []}
-        onCreated={onSharedChange}
+        onCreated={onSharedOpen}
       />
 
       {budget.isPending && <PageSkeleton />}
@@ -269,13 +267,7 @@ export function BudgetPage({
       )}
 
       {sharedBudgets.map((b) => (
-        <SharedBudgetSection
-          key={b.id}
-          budget={b}
-          month={month}
-          open={b.id === sharedId}
-          onOpenChange={(open) => onSharedChange(open ? b.id : undefined)}
-        />
+        <SharedBudgetSection key={b.id} budget={b} month={month} />
       ))}
 
       {budget.isSuccess && (
