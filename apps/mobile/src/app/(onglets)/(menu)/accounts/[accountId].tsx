@@ -1,0 +1,83 @@
+import { isInvestmentType } from '@capi/shared/accounts'
+import { currentDay } from '@capi/shared/calendar'
+import { useQuery } from '@tanstack/react-query'
+import { useLocalSearchParams } from 'expo-router'
+import { View } from 'react-native'
+import { BalanceOnlyPage } from '#/accounts/BalanceOnlyPage'
+import { CashPage } from '#/accounts/CashPage'
+import { GiftCardPage } from '#/accounts/GiftCardPage'
+import { accountQuery } from '#/accounts/queries'
+import { VoucherPage } from '#/accounts/VoucherPage'
+import type { AccountDto } from '#/api/types.gen'
+import { ACCOUNT_ICONS } from '#/lib/icons'
+import { useTheme } from '#/lib/theme'
+import { PageHeader } from '#/nav/PageHeader'
+import { Screen } from '#/nav/Screen'
+import { ToCome } from '#/nav/ToCome'
+import { LoadError } from '#/ui/LoadError'
+
+/** What the page shows under its header, by the account's kind. */
+function Body({ account, today }: { account: AccountDto; today: string }) {
+  if (account.type === 'gift_card')
+    return <GiftCardPage account={account} today={today} />
+  if (account.type === 'meal_voucher') return <VoucherPage account={account} />
+  if (account.balanceOnly)
+    return <BalanceOnlyPage account={account} today={today} />
+  return <CashPage account={account} today={today} />
+}
+
+/**
+ * An account's page, at the web's address: a checking or savings account,
+ * a meal-voucher card, a gift card, or one followed by its balance alone.
+ * An investment or crypto account still opens the web app's page (#1340,
+ * #1341).
+ */
+export default function Account() {
+  const { accountId } = useLocalSearchParams<{ accountId: string }>()
+  const account = useQuery(accountQuery(accountId))
+  const today = currentDay()
+
+  if (account.isError && !account.data)
+    return (
+      <LoadError
+        error={account.error}
+        busy={account.isFetching}
+        onRetry={() => void account.refetch()}
+      />
+    )
+  if (account.data && isInvestmentType(account.data.type))
+    return <ToCome path={`/accounts/${accountId}`} />
+  const current = account.data
+  return (
+    <Screen>
+      <PageHeader
+        title={current?.name ?? 'Compte'}
+        subtitle={
+          current
+            ? [current.institution, current.archivedAt && 'Archivé']
+                .filter(Boolean)
+                .join(' · ') || undefined
+            : undefined
+        }
+        icon={current ? ACCOUNT_ICONS[current.type].icon : undefined}
+        back={{ label: 'Patrimoine', href: '/accounts' }}
+      />
+      {current ? <Body account={current} today={today} /> : <Loading />}
+    </Screen>
+  )
+}
+
+/** Three grey cards while the account is read. */
+function Loading() {
+  const theme = useTheme()
+  return (
+    <View accessibilityLabel="Chargement" style={{ gap: 12 }}>
+      {[110, 200, 230].map((height) => (
+        <View
+          key={height}
+          style={{ height, borderRadius: 30, backgroundColor: theme.skeleton }}
+        />
+      ))}
+    </View>
+  )
+}

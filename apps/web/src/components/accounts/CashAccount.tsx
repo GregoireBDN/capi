@@ -1,17 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { FileUpIcon, RepeatIcon } from 'lucide-react'
-import type {
-  AccountDto,
-  BalanceHistoryDto,
-  ImportSummaryDto,
-  RecurringItemDto,
-} from '#/api/types.gen'
+import type { AccountDto, BalanceHistoryDto } from '#/api/types.gen'
+import {
+  importsNeedCare,
+  importsSummary,
+  recurringDebitsSummary,
+} from '@capi/shared/account-page'
 import { importsQuery } from '#/components/import'
 import { useRecurringList } from '#/components/subscriptions'
-import { formatCents } from '@capi/shared/money'
-import { formatShortDay } from '@capi/shared/period'
-import { plural } from '@capi/shared/plural'
 import { isBankAccount } from '#/lib/queries'
 import { AccountEnvelopesCardIfOn } from '#/components/envelopes'
 import { ROUTES } from '#/lib/routes'
@@ -96,22 +93,6 @@ interface ImportsDetailInput {
   today: string
 }
 
-/** What the « Relevés » row says, most pressing first. */
-function importsSummary(
-  { history, today }: ImportsDetailInput,
-  mine: readonly ImportSummaryDto[],
-): string {
-  const pending = mine.filter((item) => item.status === 'pending').length
-  if (pending > 0)
-    return plural(pending, 'import à valider', 'imports à valider')
-  const gaps = history?.gaps.length ?? 0
-  if (gaps > 0) return plural(gaps, 'écart de solde', 'écarts de solde')
-  if (mine.length === 0) return 'aucun'
-  return history?.to
-    ? `à jour au ${formatShortDay(history.to, today.slice(0, 4))}`
-    : plural(mine.length, 'import')
-}
-
 /**
  * The way to the account's imports and running-balance gaps on Relevés
  * (#1277), a row of « Plus d’informations » (#447) said in amber while an
@@ -128,10 +109,10 @@ function useImportsDetail(input: ImportsDetailInput): AccountDetail | null {
     id: 'imports',
     icon: FileUpIcon,
     label: 'Relevés',
-    summary: imports.isPending ? undefined : importsSummary(input, mine),
-    warning:
-      mine.some((item) => item.status === 'pending') ||
-      (history?.gaps.length ?? 0) > 0,
+    summary: imports.isPending
+      ? undefined
+      : importsSummary(history, input.today, mine),
+    warning: importsNeedCare(history, mine),
     link: <Link to={ROUTES.import} search={{ account: accountId }} />,
   }
 }
@@ -144,22 +125,13 @@ function useImportsDetail(input: ImportsDetailInput): AccountDetail | null {
  */
 function useRecurringDebitsDetail(accountId: string): AccountDetail | null {
   const recurring = useRecurringList()
-  const items = (recurring.data ?? []).filter(
-    (item: RecurringItemDto) =>
-      item.accountId === accountId &&
-      item.status === 'confirmed' &&
-      item.direction === 'debit' &&
-      !item.ended,
-  )
-  if (items.length === 0) return null
-  const yearly = items
-    .filter((item) => item.active)
-    .reduce((sum, item) => sum + item.ownYearlyCostCents, 0)
+  const summary = recurringDebitsSummary(recurring.data ?? [], accountId)
+  if (summary === null) return null
   return {
     id: 'recurring',
     icon: RepeatIcon,
     label: 'Abonnements',
-    summary: `${items.length} · ${formatCents(Math.round(yearly / 12))} / mois`,
+    summary,
     link: <Link to={ROUTES.subscriptions} search={{ account: accountId }} />,
   }
 }

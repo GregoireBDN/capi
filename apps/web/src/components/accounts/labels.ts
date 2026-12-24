@@ -1,14 +1,8 @@
 import type { AccountDto } from '#/api/types.gen'
+import { formatAge } from '@capi/shared/account-page'
 import { ACCOUNT_TYPE_LABELS } from '@capi/shared/accounts'
 import { formatCalendarDate } from '@capi/shared/money'
 import { useAccountTypeShown } from '#/lib/modules'
-
-/** `il y a 92 jours`, `hier`, `aujourd’hui`. */
-export function formatAge(days: number): string {
-  if (days <= 0) return 'aujourd’hui'
-  if (days === 1) return 'hier'
-  return `il y a ${days} jours`
-}
 
 /** `Valeur du 5 août 2026, il y a 92 jours`. */
 export function valueAgeText(date: string, days: number): string {

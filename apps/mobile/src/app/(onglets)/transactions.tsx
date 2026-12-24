@@ -1,14 +1,12 @@
-import { router, useLocalSearchParams } from 'expo-router'
+import { useLocalSearchParams } from 'expo-router'
 import { ArrowRightLeft } from 'lucide-react-native'
 import { useEffect, useMemo } from 'react'
 import { View } from 'react-native'
 import { nearestMonthWithData } from '@capi/shared/month-state'
-import { plural } from '@capi/shared/plural'
 import { ALL_MONTHS, compactSearch } from '@capi/shared/transaction-search'
 import type { TransactionsSearch } from '@capi/shared/transaction-search'
-import type { CategoryDto, TransactionDto } from '#/api/types.gen'
+import type { TransactionDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
-import { saveFailure } from '#/lib/session-fetch'
 import { PageHeader } from '#/nav/PageHeader'
 import { ScreenList } from '#/nav/Screen'
 import { EmptyList, ReviewDone } from '#/operations/Empty'
@@ -19,40 +17,18 @@ import {
   OperationsSearch,
 } from '#/operations/ListHead'
 import { DayCard, ListSkeleton, ReadingMore } from '#/operations/OperationsList'
-import type { RowActions } from '#/operations/OperationsList'
+import { validateOperations } from '#/operations/queries'
 import {
-  changeOperation,
-  reviewAgain,
-  validateOperations,
-} from '#/operations/queries'
+  announceValidated,
+  refused,
+  rowActions,
+} from '#/operations/row-actions'
 import { useRuleOffer } from '#/operations/rule-offer'
 import { RuleOfferCard } from '#/operations/RuleOfferCard'
 import { searchOfParams, setSearch, useSearch } from '#/operations/search'
 import { useOperations } from '#/operations/use-operations'
 import type { Operations as Page } from '#/operations/use-operations'
 import { LoadError } from '#/ui/LoadError'
-import { toast } from '#/ui/Toast'
-
-const refused = (failure: unknown) => {
-  haptic.refused()
-  toast({ text: saveFailure(failure) })
-}
-
-/** « Annuler » of a « Valider »: the rows go back to « À revoir ». */
-const announceValidated = (items: readonly TransactionDto[]) =>
-  toast({
-    text:
-      items.length > 1
-        ? plural(items.length, 'opération validée', 'opérations validées')
-        : 'Opération validée',
-    action: {
-      label: 'Annuler',
-      run: () => {
-        haptic.key()
-        reviewAgain(items).catch(refused)
-      },
-    },
-  })
 
 function validateAll(items: TransactionDto[]) {
   validateOperations(items)
@@ -62,39 +38,6 @@ function validateAll(items: TransactionDto[]) {
     })
     .catch(refused)
 }
-
-const open = (id: string, on?: 'category') => {
-  haptic.open()
-  router.push({ pathname: '/operation', params: on ? { id, on } : { id } })
-}
-
-/** What a row does: it opens, and in « À revoir » it is validated or filed. */
-const actionsFor = (categories: readonly CategoryDto[]): RowActions => ({
-  onOpen: ({ id }) => open(id),
-  onFile: ({ id }) => open(id, 'category'),
-  onValidate: (item) => {
-    haptic.done()
-    changeOperation({
-      item,
-      changes: { needsReview: false },
-      categories,
-      leave: true,
-    })
-      .then(() => announceValidated([item]))
-      .catch(refused)
-  },
-  onReview: (item) => {
-    haptic.done()
-    changeOperation({
-      item,
-      changes: { needsReview: true },
-      categories,
-      leave: false,
-    })
-      .then(() => toast({ text: 'Opération à revoir' }))
-      .catch(refused)
-  },
-})
 
 /** An address with the web app's params (a notification, a link). */
 function useAskedSearch() {
@@ -119,7 +62,7 @@ export default function Operations() {
   useAskedSearch()
   const page = useOperations(search)
   const { list, categories } = page
-  const actions = useMemo(() => actionsFor(categories ?? []), [categories])
+  const actions = useMemo(() => rowActions(categories ?? []), [categories])
 
   if (list.isError && !list.data)
     return (
