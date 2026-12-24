@@ -6,7 +6,20 @@ import {
   contactsControllerList,
   contactsControllerPayAhead,
   contactsControllerUpdate,
+  linkedControllerAgree,
+  linkedControllerAgreePending,
+  linkedControllerDispute,
+  linkedControllerDisputePending,
+  linkedControllerExpenses,
+  linkedControllerLinkPending,
+  linkedControllerSetTitle,
+  receivablesControllerForgive,
+  receivablesControllerLink,
+  receivablesControllerUnforgive,
+  receivablesControllerUnlink,
+  transactionsControllerList,
 } from '#/api'
+import type { LinkRepaymentDto } from '#/api/types.gen'
 import { dataOf, refreshAll } from '#/lib/queries'
 
 /**
@@ -71,3 +84,64 @@ export async function stopContactCharge(id: string) {
   await contactChargesControllerStop<true>({ path: { id } })
   await refreshAll()
 }
+
+// --- One item (#359) ---------------------------------------------------------
+
+/** The owner's transfers since `from`, newest first: what can repay an item. */
+export const repaymentTransfersQuery = (from: string) =>
+  queryOptions({
+    queryKey: ['transactions', 'repayment-candidates', from],
+    queryFn: async () =>
+      (
+        await dataOf(
+          transactionsControllerList<true>({
+            query: { from, limit: 100, sort: 'date_desc' },
+          }),
+        )
+      ).items,
+  })
+
+/** Marks an item repaid, by a transfer or « Réglé autrement ». */
+export const linkRepayment = (body: LinkRepaymentDto) =>
+  dataOf(receivablesControllerLink<true>({ body }))
+
+export const unlinkPayment = (id: string) =>
+  receivablesControllerUnlink<true>({ path: { id } })
+
+/** Lets go `amountCents` of what is left (#437). */
+export const forgiveItem = (
+  id: string,
+  body: { amountCents: number; note: string | null },
+) => receivablesControllerForgive<true>({ path: { id }, body })
+
+export const reclaimItem = (id: string) =>
+  receivablesControllerUnforgive<true>({ path: { id } })
+
+// --- Shared with a linked person (#561, #705) --------------------------------
+
+export const agreeClaim = (id: string) =>
+  linkedControllerAgree<true>({ path: { id } })
+
+export const disputeClaim = (id: string, note: string) =>
+  linkedControllerDispute<true>({ path: { id }, body: { note } })
+
+/** The title the other reads for one of the owner's shares. */
+export const setSharedTitle = (id: string, title: string) =>
+  linkedControllerSetTitle<true>({ path: { id }, body: { title } })
+
+/** The owner's expenses a note of theirs may be on, likeliest first. */
+export const claimExpensesQuery = (claimId: string) =>
+  queryOptions({
+    queryKey: ['owed', 'claim-expenses', claimId],
+    queryFn: () =>
+      dataOf(linkedControllerExpenses<true>({ query: { claimId } })),
+  })
+
+export const linkPendingClaim = (claimId: string, transactionId: string) =>
+  linkedControllerLinkPending<true>({ body: { claimId, transactionId } })
+
+export const agreePendingClaim = (claimId: string) =>
+  linkedControllerAgreePending<true>({ body: { claimId } })
+
+export const disputePendingClaim = (claimId: string, note: string) =>
+  linkedControllerDisputePending<true>({ body: { claimId, note } })

@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 2203, "lines": 304699 },
+  "sources": { "files": 2219, "lines": 307907 },
   "api": {
     "domains": 46,
     "mutualPairs": [],
@@ -337,7 +337,7 @@
       "apps/api/src/positions/positions.service.ts": 571,
       "apps/web/src/components/accounts/AccountDetailPage.tsx": 547,
       "apps/api/src/accounts/accounts.service.ts": 540,
-      "apps/web/src/components/owed/ReceivableSheet.tsx": 512,
+      "apps/web/src/components/owed/ReceivableSheet.tsx": 504,
       "apps/api/src/month-close/month-close.service.ts": 511,
       "apps/mcp/src/tools/import-writes.ts": 543,
       "apps/web/src/components/payslips/PayslipSheet.tsx": 424,
@@ -580,7 +580,7 @@
           352
         ],
         "apps/web/src/components/owed/ReceivableSheet.tsx ReceivableContent": [
-          348
+          344
         ],
         "apps/web/src/components/payslips/PayslipEditor.tsx PayslipEditor": [
           418
@@ -914,7 +914,7 @@
       }
     },
     "complex": {
-      "count": 111,
+      "count": 110,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1092,9 +1092,8 @@
         "apps/web/src/components/month-close/MonthClosePage.tsx MonthClosePage": [
           17
         ],
-        "apps/web/src/components/owed/ReceivableSheet.tsx ForgiveForm": [17],
         "apps/web/src/components/owed/ReceivableSheet.tsx ReceivableContent": [
-          34
+          32
         ],
         "apps/web/src/components/owed/queries.ts owedErrorMessage": [22],
         "apps/web/src/components/payslips/PayslipEditor.tsx PayslipEditor": [
@@ -1901,6 +1900,6 @@
     }
   },
   "updatedOn": "2026-12-24",
-  "updatedAt": "671af8d",
+  "updatedAt": "854be42",
   "mobile": { "mutualPairs": [], "fileCycles": [] }
 }

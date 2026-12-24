@@ -6,6 +6,7 @@ import {
   sinceEven,
 } from '@capi/shared/owed-ledger'
 import type { LedgerEntry } from '@capi/shared/owed-ledger'
+import { isNewForMe } from '@capi/shared/owed-item'
 import {
   Banknote,
   CalendarClock,
@@ -17,6 +18,7 @@ import {
 import type { LucideIcon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
+import type { ViewStyle } from 'react-native'
 import type {
   ContactOwedDto,
   ExpectedRepaymentDto,
@@ -30,9 +32,11 @@ import type { Theme } from '#/lib/theme'
 import { radii } from '#/lib/tokens'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
+import { Press } from '#/ui/Press'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import { shortCents, signedCents } from './format'
+import { openPart } from './open'
 
 /** A flow of « Les comptes », with the API's own rows. */
 type Entry = LedgerEntry<ReceivableDto, PendingClaimDto, ExpectedRepaymentDto>
@@ -40,12 +44,6 @@ type Entry = LedgerEntry<ReceivableDto, PendingClaimDto, ExpectedRepaymentDto>
 /** Green: comes to the owner; orange: goes from the owner (#484). */
 const toneOf = (cents: number, theme: Theme) =>
   cents > 0 ? theme.good : cents < 0 ? theme.amber : theme.muted
-
-/** « Nouveau »: noted by the other, not answered yet. */
-const isNew = (item: ReceivableDto) =>
-  item.shared?.notedBy === 'them' &&
-  item.shared.state === 'new' &&
-  !item.shared.removed
 
 /**
  * « Les comptes » on a person's page (the owner's « D · Les comptes »,
@@ -144,7 +142,8 @@ function EntryRow({ entry, name }: { entry: Entry; name: string }) {
             />
           }
           title={item.label}
-          fresh={isNew(item)}
+          fresh={isNewForMe(item)}
+          onPress={() => openPart({ contactId: item.contactId, id: item.id })}
           subtitle={day}
           mark={settled}
           cents={entry.cents}
@@ -178,6 +177,12 @@ function EntryRow({ entry, name }: { entry: Entry; name: string }) {
           title={entry.claim.title}
           subtitle={`${day} · à relier`}
           cents={entry.cents}
+          onPress={() =>
+            openPart({
+              contactId: entry.claim.contactId,
+              claim: entry.claim.claimId,
+            })
+          }
         />
       )
     case 'transfer':
@@ -236,6 +241,7 @@ function FlowRow({
   cents,
   fresh = false,
   pale = false,
+  onPress,
 }: {
   disc: ReactNode
   title: string
@@ -245,32 +251,23 @@ function FlowRow({
   /** Noted by the other, not answered yet: a dot. */
   fresh?: boolean
   pale?: boolean
+  /** Opens its panel; a flow without one stays still. */
+  onPress?: () => void
 }) {
   const theme = useTheme()
   const Mark: LucideIcon | null = mark ? MARKS[mark].icon : null
   const amount = signedCents(cents)
-  return (
-    <View
-      accessible
-      accessibilityLabel={[
-        title,
-        fresh ? 'nouveau' : null,
-        subtitle,
-        mark ? MARKS[mark].label : null,
-        amount,
-      ]
-        .filter(Boolean)
-        .join(', ')}
-      style={{
-        minHeight: 60,
-        gap: 13,
-        paddingVertical: 8,
-        paddingHorizontal: 14,
-        flexDirection: 'row',
-        alignItems: 'center',
-        opacity: pale ? 0.6 : 1,
-      }}
-    >
+  const spoken = [
+    title,
+    fresh ? 'nouveau' : null,
+    subtitle,
+    mark ? MARKS[mark].label : null,
+    amount,
+  ]
+    .filter(Boolean)
+    .join(', ')
+  const body = (
+    <>
       {disc}
       <View style={{ flex: 1, gap: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -316,6 +313,29 @@ function FlowRow({
       >
         {amount}
       </T>
+    </>
+  )
+  const layout: ViewStyle = {
+    minHeight: 60,
+    gap: 13,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    opacity: pale ? 0.6 : 1,
+  }
+  return onPress ? (
+    <Press
+      sink={0.98}
+      accessibilityLabel={spoken}
+      onPress={onPress}
+      style={layout}
+    >
+      {body}
+    </Press>
+  ) : (
+    <View accessible accessibilityLabel={spoken} style={layout}>
+      {body}
     </View>
   )
 }
