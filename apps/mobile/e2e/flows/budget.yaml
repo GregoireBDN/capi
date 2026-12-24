@@ -34,7 +34,7 @@ appId: ${APP_ID}
     timeout: 10000
 # Nothing was typed: the panel closes without asking.
 - swipe:
-    start: 50%, 15%
+    start: 50%, 22%
     end: 50%, 95%
 - extendedWaitUntil:
     visible: 'Dépenses prévues'
@@ -54,7 +54,7 @@ appId: ${APP_ID}
 - waitForAnimationToEnd
 - takeScreenshot: budget-6-objectifs
 - swipe:
-    start: 50%, 15%
+    start: 50%, 22%
     end: 50%, 95%
 - extendedWaitUntil:
     visible: 'Proposer les revenus'
