@@ -13,12 +13,10 @@ import {
 import { HalfFormSheet } from '#/components/sheets'
 import { formatWholeEuros } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
-import { CUSHION_MONTHS, cushionTarget } from './format'
+import { CUSHION, CUSHION_MONTHS, cushionTarget } from '@capi/shared/reserves'
 import { afterReservesChanged, setReservesCushion } from './queries'
 
 const NEW = 'new'
-/** The cushion's look when it is made here. */
-const CUSHION = { name: 'Matelas', icon: 'shield', color: '#1baf7a' } as const
 
 /**
  * « Matelas » (#996): which reserve is the safety cushion (filled first),
