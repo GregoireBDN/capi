@@ -20,3 +20,24 @@ export function openRefund(contactId: string) {
   haptic.open()
   router.push({ pathname: '/remboursement', params: { contactId } })
 }
+
+/** « Relier à son compte Capi » (#561), in its half panel. */
+export function openLink(contactId: string) {
+  haptic.open()
+  router.push({ pathname: '/relier', params: { contactId } })
+}
+
+/** « Accepter » a request to link: « Alex, c’est qui ? ». */
+export function openAccept(request: { id: string; fromName: string }) {
+  haptic.open()
+  router.push({
+    pathname: '/relier',
+    params: { request: request.id, from: request.fromName },
+  })
+}
+
+/** « Demander » what a linked person still owes (#580). */
+export function openRequest(contactId: string) {
+  haptic.open()
+  router.push({ pathname: '/demander', params: { contactId } })
+}

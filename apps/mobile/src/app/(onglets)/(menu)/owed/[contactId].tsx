@@ -11,6 +11,7 @@ import { Screen } from '#/nav/Screen'
 import { ToCome } from '#/nav/ToCome'
 import { Automatic } from '#/owed/Automatic'
 import { Ledger } from '#/owed/Ledger'
+import { AskKey, LinkLine } from '#/owed/Linked'
 import { Monthly } from '#/owed/Monthly'
 import { PersonDisc } from '#/owed/PersonDisc'
 import { contactOwedQuery } from '#/owed/queries'
@@ -75,6 +76,7 @@ function PersonPage({ contactId }: { contactId: string }) {
         back={BACK}
       />
       <Summary data={data} />
+      <AskKey contact={contact} />
       <Ledger data={data} />
       {data.sharedItems.length > 0 && (
         <Monthly
@@ -84,6 +86,7 @@ function PersonPage({ contactId }: { contactId: string }) {
         />
       )}
       <Automatic data={data} />
+      <LinkLine contact={contact} />
       {contact.archivedAt === null && (
         <Button
           kind="quiet"

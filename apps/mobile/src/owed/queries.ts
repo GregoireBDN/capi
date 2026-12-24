@@ -6,13 +6,19 @@ import {
   contactsControllerList,
   contactsControllerPayAhead,
   contactsControllerUpdate,
+  linkedControllerAccept,
   linkedControllerAgree,
   linkedControllerAgreePending,
+  linkedControllerAsk,
+  linkedControllerAskRepayment,
+  linkedControllerDecline,
   linkedControllerDispute,
   linkedControllerDisputePending,
   linkedControllerExpenses,
   linkedControllerLinkPending,
+  linkedControllerRepaymentRequest,
   linkedControllerSetTitle,
+  linkedControllerUnlink,
   receivablesControllerForgive,
   receivablesControllerLink,
   receivablesControllerLinkAdvance,
@@ -171,3 +177,36 @@ export const repaymentOptionsQuery = (
         }),
       ),
   })
+
+/** « Sam a Capi ? » (#561): asks the Capi user of this email to link. */
+export const askLink = (contactId: string, email: string) =>
+  dataOf(
+    linkedControllerAsk<true>({ path: { id: contactId }, body: { email } }),
+  )
+
+/** Cancels a request, or unlinks, by the owner's own contact. */
+export const unlinkContact = (contactId: string) =>
+  dataOf(linkedControllerUnlink<true>({ path: { id: contactId } }))
+
+/** Accepts a request, naming one of his contacts or a new one. */
+export const acceptLink = (
+  linkId: string,
+  contact: { contactId: string } | { contactName: string },
+) => dataOf(linkedControllerAccept<true>({ body: { linkId, ...contact } }))
+
+export const declineLink = (linkId: string) =>
+  dataOf(linkedControllerDecline<true>({ body: { linkId } }))
+
+/** What a linked person can be asked for, and when he last asked (#580). */
+export const repaymentRequestQuery = (contactId: string) =>
+  queryOptions({
+    queryKey: ['owed', 'contact', contactId, 'repayment-request'],
+    queryFn: () =>
+      dataOf(
+        linkedControllerRepaymentRequest<true>({ path: { id: contactId } }),
+      ),
+  })
+
+/** Sends the request: they get a notification, never an amount. */
+export const askRepayment = (contactId: string) =>
+  dataOf(linkedControllerAskRepayment<true>({ path: { id: contactId } }))

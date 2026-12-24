@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  askedWhen,
   contextText,
   daysBefore,
   forgiveHint,
@@ -113,5 +114,15 @@ describe('the transfers that can repay an item', () => {
 
   it('counts days back across a month', () => {
     expect(daysBefore('2026-03-03', 7)).toBe('2026-02-24')
+  })
+})
+
+describe('askedWhen', () => {
+  const now = new Date('2026-12-04T10:00:00Z')
+  it('counts Paris days', () => {
+    expect(askedWhen('2026-12-04T07:00:00Z', now)).toBe('aujourd’hui')
+    expect(askedWhen('2026-12-03T23:30:00Z', now)).toBe('aujourd’hui')
+    expect(askedWhen('2026-12-03T10:00:00Z', now)).toBe('hier')
+    expect(askedWhen('2026-11-30T10:00:00Z', now)).toBe('il y a 4 j')
   })
 })

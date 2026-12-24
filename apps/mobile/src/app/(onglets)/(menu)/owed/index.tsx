@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import { Check, ReceiptText, UsersRound } from 'lucide-react-native'
 import { View } from 'react-native'
+import { LinkRequestCard } from '#/owed/Linked'
 import { PersonCard } from '#/owed/PersonCard'
 import { haptic } from '#/lib/haptics'
 import { moduleOff } from '#/lib/pages'
@@ -55,6 +56,9 @@ function People() {
         icon={UsersRound}
         back={{ label: 'Menu', href: '/menu' }}
       />
+      {(query.data?.linkRequests ?? []).map((request) => (
+        <LinkRequestCard key={request.id} request={request} />
+      ))}
       {!query.data && (
         <View
           accessibilityLabel="Chargement"
