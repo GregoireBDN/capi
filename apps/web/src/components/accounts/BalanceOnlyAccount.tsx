@@ -8,13 +8,7 @@ import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
 import { AccountDetails } from '#/components/account-core'
 import type { AccountDetail } from '#/components/account-core'
-import { daysBetween } from '@capi/shared/days'
-
-/**
- * Days after which a typed balance is due again (#775): once a month, as the
- * API's `BALANCE_ONLY_STALE_AFTER_DAYS`.
- */
-export const BALANCE_ONLY_STALE_AFTER_DAYS = 31
+import { balanceDue } from '@capi/shared/accounts'
 
 const config = {
   value: { label: 'Solde', color: 'var(--chart-1)' },
@@ -46,9 +40,7 @@ export function BalanceOnlyAccount({
   const year = today.slice(0, 4)
   const latest = snapshots.at(-1)
   const previous = snapshots.at(-2)
-  const stale =
-    account.balanceDate === null ||
-    daysBetween(account.balanceDate, today) > BALANCE_ONLY_STALE_AFTER_DAYS
+  const stale = balanceDue(account, today)
   const change =
     latest && previous ? latest.valueCents - previous.valueCents : null
 

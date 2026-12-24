@@ -382,21 +382,6 @@ export function accountFreshness(
   }
 }
 
-const rateSize = new Intl.NumberFormat('fr-FR', {
-  style: 'percent',
-  maximumFractionDigits: 1,
-})
-
-/**
- * `0.042` → « +4,2 % », `-0.1` → « -10 % », `0` → « 0 % ». The sign is
- * written here: the iPhone's engine (Hermes) ignores `signDisplay`.
- */
-export function formatSignedRate(ratio: number): string {
-  const text = rateSize.format(Math.abs(ratio))
-  if (!/[1-9]/.test(text)) return text
-  return (ratio > 0 ? '+' : '-') + text
-}
-
 /** The portfolio, as « Actualiser » and its status line read it. */
 export interface RefreshablePortfolio {
   priceApiEnabled: boolean

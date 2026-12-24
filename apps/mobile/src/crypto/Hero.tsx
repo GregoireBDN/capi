@@ -1,8 +1,8 @@
+import { formatSignedRate } from '@capi/shared/accounts'
 import { assetColor } from '@capi/shared/crypto-colors'
 import {
   cryptoCurve,
   cryptoMonthEnds,
-  formatSignedRate,
   heroParts,
   partName,
   shareText,

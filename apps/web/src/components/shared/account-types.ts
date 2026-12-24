@@ -12,19 +12,6 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import type { AccountType } from '#/api/types.gen'
 
-/** French names of the account types. */
-export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
-  checking: 'Compte courant',
-  savings: 'Livret d’épargne',
-  brokerage: 'PEA',
-  securities: 'Compte-titres',
-  life_insurance: 'Assurance vie',
-  employee_savings: 'Épargne salariale',
-  crypto: 'Crypto',
-  meal_voucher: 'Titres-restaurant',
-  gift_card: 'Carte cadeau',
-}
-
 /**
  * Round badge of each account type in the account lists: an icon on a tint
  * of a theme colour (light and dark come from the chart tokens).

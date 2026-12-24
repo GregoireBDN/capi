@@ -1,3 +1,4 @@
+import { formatSignedRate } from '@capi/shared/accounts'
 import {
   formatPrice,
   formatPriceAge,
@@ -6,7 +7,6 @@ import {
 import {
   assetGain,
   assetLabel,
-  formatSignedRate,
   placeShare,
   shareText,
   unknownCostNote,

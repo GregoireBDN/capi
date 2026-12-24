@@ -22,8 +22,13 @@ import {
   NET_WORTH_PERIOD_LABELS,
   NET_WORTH_PERIODS,
   netWorthDeltas,
-} from './net-worth'
-import type { NetWorthDelta, NetWorthPeriod, NetWorthPoint } from './net-worth'
+  pointTitle,
+} from '@capi/shared/net-worth'
+import type {
+  NetWorthDelta,
+  NetWorthPeriod,
+  NetWorthPoint,
+} from '@capi/shared/net-worth'
 
 const CHART_HEIGHT = 240
 
@@ -41,14 +46,6 @@ const shortMonthYear = new Intl.DateTimeFormat('fr-FR', {
 function formatShortMonth(month: string): string {
   const [year, monthNumber] = month.split('-').map(Number)
   return shortMonthYear.format(new Date(Date.UTC(year, monthNumber - 1, 1)))
-}
-
-/**
- * What the selected point is: today's figure for the month in progress
- * ("Aujourd’hui"), else the month end ("Fin octobre 2026").
- */
-export function pointTitle(month: string, isCurrent: boolean): string {
-  return isCurrent ? 'Aujourd’hui' : `Fin ${formatMonthLong(month)}`
 }
 
 /**
@@ -125,9 +122,9 @@ export function HistoryTop({
   onPeriodChange,
   coverage,
 }: {
-  series: NetWorthPoint[]
+  series: NetWorthPoint<HistoryMonthDto>[]
   months: HistoryMonthDto[]
-  selected: NetWorthPoint
+  selected: NetWorthPoint<HistoryMonthDto>
   onSelect: (month: string) => void
   period: NetWorthPeriod
   onPeriodChange: (period: NetWorthPeriod) => void

@@ -1,6 +1,6 @@
 # Phone app (`apps/mobile`)
 
-The Expo app that will replace the web app on the phone (epic #1325, decision in [ADR 0015](../adr/0015-expo-app.md)). Today: the navigation, the whole dashboard and « À faire » (#1333), « Opérations », « Dépenses partagées » and the contacts (#1338), Budget (#1336), Abonnements and « L'année qui vient » (#1337), the Crypto page (#1341), adding an expense, the theme, the ways in and the Face ID lock; the other pages say « Bientôt dans l’app » and open the web app's. The web app stays in service.
+The Expo app that will replace the web app on the phone (epic #1325, decision in [ADR 0015](../adr/0015-expo-app.md)). Today: the navigation, the whole dashboard and « À faire » (#1333), « Opérations », « Dépenses partagées » and the contacts (#1338), Budget (#1336), Abonnements and « L'année qui vient » (#1337), Patrimoine and « Patrimoine net » (#1339), the Crypto page (#1341), adding an expense, the theme, the ways in and the Face ID lock; the other pages say « Bientôt dans l’app » and open the web app's. The web app stays in service.
 
 ## Running it
 
@@ -15,15 +15,15 @@ pnpm --filter @capi/mobile start   # then scan the QR code with the iPhone
 
 ## Folders
 
-| Folder         | What it holds                                                                                             |
-| -------------- | --------------------------------------------------------------------------------------------------------- |
-| `src/app/`     | The routes (Expo Router): one file per screen, at the web app's address                                   |
-| `src/nav/`     | The tab bar, the page headers, the strip of the server, the pages to come                                 |
-| `src/<area>`   | The parts of a screen (`home` and its `editor`, `add`, `capture`, `auth`, `operations`, `owed`, `budget`) |
-| `src/ui/`      | The shared components, all of them in the [gallery](#gallery)                                             |
-| `src/gallery/` | The gallery's examples, made-up figures only                                                              |
-| `src/lib/`     | The phone's own services: session, queries, words for a day, theme, haptics                               |
-| `src/api/`     | The generated client, never edited (`pnpm generate`)                                                      |
+| Folder         | What it holds                                                                                                         |
+| -------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `src/app/`     | The routes (Expo Router): one file per screen, at the web app's address                                               |
+| `src/nav/`     | The tab bar, the page headers, the strip of the server, the pages to come                                             |
+| `src/<area>`   | The parts of a screen (`home` and its `editor`, `add`, `capture`, `auth`, `operations`, `owed`, `budget`, `accounts`) |
+| `src/ui/`      | The shared components, all of them in the [gallery](#gallery)                                                         |
+| `src/gallery/` | The gallery's examples, made-up figures only                                                                          |
+| `src/lib/`     | The phone's own services: session, queries, words for a day, theme, haptics                                           |
+| `src/api/`     | The generated client, never edited (`pnpm generate`)                                                                  |
 
 `#/` is `src/`. A folder never imports one that imports it back, and the size limits of the `capi-propre` skill apply (`pnpm arch:check`).
 
@@ -160,6 +160,14 @@ The home screen draws the layout saved by « Personnaliser », the same one as t
 - **Its way in** is the crypto row of Patrimoine (#1339), like on the web.
 - **Not built yet** (next PRs of #1341): a crypto account's page (lines, wallet, movements, « À préciser »), adding a platform, a wallet or a line, a wallet's keys. « Ajouter des cryptos sur le web » opens the web page until then.
 
+## Patrimoine (#1339)
+
+`/accounts` and `/net-worth` (`(menu)/accounts/`, `(menu)/net-worth.tsx`, parts in `src/accounts/`). They read what the web pages read (`/api/accounts`, the investments' summary, the dashboard's overview and history) and every figure is a rule shared with the web: `@capi/shared/accounts` (a row of the list, the crypto accounts as one row, « à mettre à jour ») and `@capi/shared/net-worth` (the month ends shown, the change over a month, the squares, the breakdown).
+
+- **Patrimoine** (`/accounts`): « Liquidités » with its total, « Investissements » with their value, the result's rate in a ring and the result under it, « Archivés ». An account is a card (`AccountLine`): its value, and under it its rate in the gain's colour or the day of a value to update in amber. The crypto accounts are one row, which opens Crypto. « ◌ 3 » at the end of the investments' title (the accounts left out of the result) says its words in a toast.
+- **« Patrimoine net »** (`/net-worth`, the quiet key under Patrimoine: the web reaches it from the year's review, which the app does not have yet): the month's ‹ › (`MonthBar`), the month end's figure with its change over a month, the squares of what it is made of (`WorthSquares`), the curve (a finger along it picks the month, which stays picked), « 6 mois · 12 mois · Tout » kept in the address like on the web (`?period=6m`), then « Répartition », a card per account: a cash account opens its operations, an investment its page.
+- **Not in the app yet** (next PRs of #1339): an account's page, « Mes soldes », adding and editing an account. An investment's page comes with #1340, Crypto with #1341.
+
 ## Gallery
 
 `/galerie` shows every component, in light or dark as the phone is, with a key for the largest text. It exists in development and in a build made with `EXPO_PUBLIC_GALLERY=1`; elsewhere its address leads to the sign-in or the home screen. It needs no server and no sign-in. One part has its own address, for screenshots: `/galerie/<couleurs|montants|lignes|barres|ordre|boutons|choix|champs|verrou|vides|erreurs|courbes|calendrier|navigation|panneaux>`, and its two panels `/galerie/fiche` and `/galerie/etapes`. On the phone: `exp://<host>:<port>/--/galerie`.
@@ -213,7 +221,7 @@ Expo Go runs one SDK, so the SDK is moved for the whole app at once (#1348). The
 ## Tests
 
 - `pnpm --filter @capi/mobile test`: the plain logic, in Node (`src/**/*.test.ts`, no React Native).
-- **iPhone screenshots** (#1327, `mobile-ios.yml`): a pull request that changes `apps/mobile/` is built for iOS and played on a simulator, against its own API with demo data. An app that does not build, crashes at start or loses a screen fails the check. The run's summary links one page with every screenshot, light and dark. GitHub sometimes has no Mac free: the job is then cancelled after 15 minutes without a single step, and only needs to be run again.
+- **iPhone screenshots** (#1327, `mobile-ios.yml`): the app is built for iOS and played on a simulator, against its own API with demo data. An app that does not build, crashes at start or loses a screen fails the check. The run's summary links one page with every screenshot, light and dark. **No pull request waits for it** (#1398, it takes 30 minutes and more on a free Mac): it runs after the merge, on every push to `main` that changes `apps/mobile/`, and a failure there opens one issue (label `captures`, the same one while it stays open). A pull request gets it only when asked, by putting the label `captures` on it: do so when a screen must be seen before the merge. GitHub sometimes has no Mac free: the job is then cancelled after 15 minutes without a single step, and only needs to be run again.
 - A pull request that changes `apps/mobile/` gets the `visuel` label: the owner tries it on his iPhone before the merge, with his computer off. Its app is published for Expo Go with a QR code on the pull request, and talks to the pull request's own preview, with fresh demo data ([mobile previews](../runbooks/mobile-previews.md), #1328). Once merged, main's app is published on the channel `staging`, which never goes away and talks to staging: one QR code that always opens the latest app ([staging's app](../runbooks/mobile-previews.md#stagings-app-always-there)).
 
 ### Adding a screen to the screenshots

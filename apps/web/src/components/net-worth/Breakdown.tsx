@@ -6,8 +6,8 @@ import { accountLinkSearch } from '#/components/account-core'
 import { ACCOUNT_TYPE_ICONS, SectionTitle } from '#/components/shared'
 import { AccountTypeBadge } from '#/components/transactions'
 import { ROUTES } from '#/lib/routes'
-import { breakdownByType, breakdownSections } from './net-worth'
-import type { BreakdownSection } from './net-worth'
+import { breakdownByType, breakdownSections } from '@capi/shared/net-worth'
+import type { BreakdownSection } from '@capi/shared/net-worth'
 
 const CARD =
   'card-surface focus-visible:ring-ring/50 flex min-h-11 items-center gap-x-3 rounded-2xl px-3 py-2.5 text-sm outline-none focus-visible:ring-[3px]'
