@@ -41,6 +41,7 @@ pnpm --filter @capi/mobile start   # then scan the QR code with the iPhone
 
 ## Conventions
 
+- **A page behind a guard says where it leads** (`redirectTo` on each `Stack.Protected` of `src/app/_layout.tsx`): left to itself, the router of an iPhone opens the page with the shortest name (« Mot de passe oublié » instead of the sign-in, #1327), while a browser build does not show it.
 - **Panels** are the iPhone's own half panel: `presentation: 'formSheet'` on the route, with its grabber. A swipe down closes it; no ✕ and no full screen (#1308). Its page starts with `Sheet` (`src/ui/Sheet.tsx`): without it, react-native-screens moves the page's first scroll view by itself and the content can stay out of sight on a real iPhone, never in a browser.
 - **Haptics**: `haptic` of `lib/haptics.ts`, one feel per meaning, never `expo-haptics` directly: `choice` (something chosen), `open` (a panel opens, a step turns), `key` (a small key, a switch), `done`, `refused`. A tap that changes nothing stays silent.
 - **Touch**: everything tapped is a `Press`, at least 44 × 44 points, with an `accessibilityLabel` when it has no text.
@@ -128,4 +129,11 @@ Expo Go runs one SDK, so the SDK is moved for the whole app at once (#1348). The
 ## Tests
 
 - `pnpm --filter @capi/mobile test`: the plain logic, in Node (`src/**/*.test.ts`, no React Native).
+- **iPhone screenshots** (#1327, `mobile-ios.yml`): a pull request that changes `apps/mobile/` is built for iOS and played on a simulator, against its own API with demo data. An app that does not build, crashes at start or loses a screen fails the check. The run's summary links one page with every screenshot, light and dark. GitHub sometimes has no Mac free: the job is then cancelled after 15 minutes without a single step, and only needs to be run again.
 - A pull request that changes `apps/mobile/` gets the `visuel` label: the owner tries it on his iPhone before the merge, with his computer off. Its app is published for Expo Go with a QR code on the pull request, and talks to the pull request's own preview, with fresh demo data ([mobile previews](../runbooks/mobile-previews.md), #1328).
+
+### Adding a screen to the screenshots
+
+A flow is a file of `apps/mobile/e2e/flows/` ([Maestro](https://docs.maestro.dev)): it starts with `runFlow: sign-in.yaml`, goes to the screen by what is written on it (a text or an `accessibilityLabel`, the whole of it) and ends each stop with `takeScreenshot: <screen>-<n>-<what>`. Wait with `extendedWaitUntil`, never a fixed pause. Each flow is played in light then dark mode by itself. A new part of the [gallery](#gallery) is a few lines in `galerie.yaml`.
+
+The scripts of `apps/mobile/e2e/` are what the workflow runs, and run on any Mac with Xcode, an iOS simulator, Homebrew's `postgresql@17` and Maestro. The app is a release build with its JavaScript inside, not Expo Go. Its native part is kept in a cache under Expo's fingerprint, so only a change of a native module or of `app.json` pays for a full Xcode build. A cloud session, which cannot download an artifact, gets the pictures out of the run's log with `e2e/read-captures.mjs`.

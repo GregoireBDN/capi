@@ -1,0 +1,106 @@
+# Every component, on the gallery's own pages. A page taller than the phone gets
+# a second screenshot of its end. By the Menu, not by a link: iOS first asks
+# whether to open a link in Capi, in a window Maestro does not see.
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Menu.*'
+- extendedWaitUntil:
+    visible: 'Abonnements'
+    timeout: 20000
+# The last button of the Menu, under the tab bar until the page is at its end.
+- scroll
+- waitForAnimationToEnd
+- tapOn: 'Galerie'
+- extendedWaitUntil:
+    visible: 'Couleurs'
+    timeout: 20000
+- runFlow:
+    file: galerie-partie.yaml
+    env:
+      PAGE: Couleurs
+      NAME: couleurs
+- runFlow:
+    file: galerie-partie.yaml
+    env:
+      PAGE: Montants
+      NAME: montants
+- runFlow:
+    file: galerie-partie.yaml
+    env:
+      PAGE: Lignes
+      NAME: lignes
+- runFlow:
+    file: galerie-partie.yaml
+    env:
+      PAGE: Barres
+      NAME: barres
+- runFlow:
+    file: galerie-partie.yaml
+    env:
+      PAGE: Boutons
+      NAME: boutons
+- runFlow:
+    file: galerie-partie.yaml
+    env:
+      PAGE: Choix
+      NAME: choix
+- runFlow:
+    file: galerie-partie.yaml
+    env:
+      PAGE: Champs
+      NAME: champs
+- runFlow:
+    file: galerie-partie.yaml
+    env:
+      PAGE: Verrou
+      NAME: verrou
+- runFlow:
+    file: galerie-partie.yaml
+    env:
+      PAGE: Vides
+      NAME: vides
+- runFlow:
+    file: galerie-partie.yaml
+    env:
+      PAGE: Erreurs
+      NAME: erreurs
+- runFlow:
+    file: galerie-partie.yaml
+    env:
+      PAGE: Courbes
+      NAME: courbes
+- runFlow:
+    file: galerie-partie.yaml
+    env:
+      PAGE: Calendrier
+      NAME: calendrier
+- runFlow:
+    file: galerie-partie.yaml
+    env:
+      PAGE: Navigation
+      NAME: navigation
+- scrollUntilVisible:
+    element: 'Panneaux'
+- tapOn: 'Panneaux'
+- extendedWaitUntil:
+    visible: 'Formulaire'
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: galerie-panneaux
+- tapOn: 'Formulaire'
+- extendedWaitUntil:
+    visible: 'Me prévenir'
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: galerie-fiche
+- tapOn: 'Enregistrer'
+- extendedWaitUntil:
+    visible: 'Plusieurs pages'
+    timeout: 20000
+- tapOn: 'Plusieurs pages'
+- extendedWaitUntil:
+    visible: 'Suivant'
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: galerie-etapes

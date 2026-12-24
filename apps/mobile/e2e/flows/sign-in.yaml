@@ -1,0 +1,30 @@
+# Opens the app as newly installed and signs the demo account in. Not a flow of
+# its own: the others start with it (`config.yaml` leaves it out).
+appId: ${APP_ID}
+tags:
+  - part
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: 'Compte démo'
+    timeout: 120000
+# The app gives up on an answer after 10 s, which a busy runner can take.
+- repeat:
+    times: 4
+    while:
+      visible: 'Compte démo'
+    commands:
+      - tapOn: 'Compte démo'
+      - extendedWaitUntil:
+          notVisible: 'Compte démo'
+          timeout: 20000
+          optional: true
+- extendedWaitUntil:
+    visible: 'Tableau de bord'
+    timeout: 60000
+- extendedWaitUntil:
+    visible: 'Budgets suivis'
+    timeout: 30000
+- waitForAnimationToEnd

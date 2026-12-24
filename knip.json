@@ -30,6 +30,7 @@
       "ignoreDependencies": ["pino-pretty"]
     },
     "apps/mobile": {
+      "entry": ["e2e/*.mjs"],
       "ignoreDependencies": ["expo-system-ui", "expo-updates"]
     },
     "apps/web": {
