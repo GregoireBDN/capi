@@ -105,6 +105,7 @@ A rule both the web app and the phone app need has one source, a file of `packag
 | `transaction-search`, `transaction-edit`    | The filters and sorts of « Opérations », what an edited row sends to the API                                |
 | `transaction-draft`, `transaction-split`    | The editor's whole draft, its save and its undo; the parts of a split                                       |
 | `shares`                                    | Who shares an expense and each part, in cents rounded half to even                                          |
+| `subscription-follow`                       | An expense followed as a subscription or paid in advance, its monthly part                                  |
 | `manual-entry`, `people`, `monthly-charges` | An entry made by hand: its sign, its accounts, the meal vouchers' cap; who a picker offers; « Chaque mois » |
 | `captures`                                  | A payment noted on the phone: its source, its kind, a foreign amount, the accounts a card pays from         |
 | `categories`, `plural`, `discreet`          | Categories a picker offers, « 3 opérations », whether amounts are hidden (Mode discret)                     |

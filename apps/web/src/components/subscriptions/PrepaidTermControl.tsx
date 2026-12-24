@@ -1,7 +1,10 @@
 import { OptionRow } from '@capi/ui'
 import { useId } from 'react'
 import { formatCents } from '@capi/shared/money'
-import { PREPAID_TERMS, prepaidMonthlyCents } from './format'
+import {
+  PREPAID_TERMS,
+  prepaidMonthlyCents,
+} from '@capi/shared/subscription-follow'
 
 interface PrepaidTermControlProps {
   /** Term in months, null while none is chosen. */

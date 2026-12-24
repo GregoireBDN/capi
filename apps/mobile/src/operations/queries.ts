@@ -9,6 +9,7 @@ import type {
 import {
   contactsControllerList,
   coverageControllerCoverage,
+  envelopesControllerList,
   transactionEditControllerSave,
   transactionsControllerBulkUpdate,
   transactionsControllerList,
@@ -211,4 +212,10 @@ export async function saveOperation(id: string, body: SaveTransactionEditDto) {
 export const contactsQuery = queryOptions({
   queryKey: ['contacts'],
   queryFn: () => dataOf(contactsControllerList<true>()),
+})
+
+/** The envelopes that can pay an expense (#430). */
+export const envelopesQuery = queryOptions({
+  queryKey: ['envelopes'],
+  queryFn: () => dataOf(envelopesControllerList<true>()),
 })

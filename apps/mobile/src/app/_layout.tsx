@@ -111,6 +111,7 @@ function Screens() {
           <Stack.Screen name="personnaliser" options={panelOptions(theme)} />
           <Stack.Screen name="filtres" options={panelOptions(theme, 0.7)} />
           <Stack.Screen name="operation" options={panelOptions(theme)} />
+          <Stack.Screen name="regle" options={panelOptions(theme, 0.6)} />
         </Stack.Protected>
         <Stack.Protected guard={waiting} redirectTo={open}>
           <Stack.Screen name="verification" options={{ animation: 'fade' }} />

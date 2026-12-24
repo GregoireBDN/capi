@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 2198, "lines": 304000 },
+  "sources": { "files": 2203, "lines": 304699 },
   "api": {
     "domains": 46,
     "mutualPairs": [],
@@ -372,7 +372,6 @@
       "apps/api/src/auth/oidc/oidc.service.ts": 449,
       "packages/ui/src/components/chart/line-chart.tsx": 424,
       "apps/api/src/spending/dto/spending.dto.ts": 493,
-      "apps/web/src/components/subscriptions/format.ts": 407,
       "apps/api/src/data-export/data-export.service.ts": 462,
       "apps/web/src/components/pwa/InstallPrompt.tsx": 477,
       "apps/api/src/auth/passkeys/passkeys.service.ts": 475,
@@ -1902,6 +1901,6 @@
     }
   },
   "updatedOn": "2026-12-24",
-  "updatedAt": "be9c36d",
+  "updatedAt": "671af8d",
   "mobile": { "mutualPairs": [], "fileCycles": [] }
 }
