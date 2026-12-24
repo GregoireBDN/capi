@@ -1,6 +1,6 @@
 import type { ContactOwedDto } from '#/api/types.gen'
 import { currentDay, monthOf } from '@capi/shared/calendar'
-import { toCome } from './PaidAhead'
+import { toCome } from '@capi/shared/owed'
 
 /** What comes later and the day of the last of it, or nothing. */
 export type Coming = { cents: number; date: string } | null

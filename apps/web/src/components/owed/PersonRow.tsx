@@ -1,98 +1,13 @@
 import { cn } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
 import { CalendarClockIcon, CheckIcon, ChevronRightIcon } from 'lucide-react'
-import type { OwedContactRowDto, OwedSummaryDto } from '#/api/types.gen'
+import type { PersonLine } from '@capi/shared/owed'
 import { formatCents } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 import { ROW_BUTTON } from '#/lib/row-list'
 import { ContactAvatar } from './ContactAvatar'
 import { OWE_TONE, OWED_TONE, shortCents } from './DebtArrows'
 import { shortDay } from './format'
-
-/**
- * One person of « Dépenses partagées » (#1070, the owner's « A · Balance »):
- * where they stand both ways in one signed figure, and beside it, never in
- * it, what is still to come from the recurring items shared with them and
- * not booked yet (a booked charge is already a receivable, so in the net).
- */
-export interface PersonLine {
-  contactId: string
-  name: string
-  linked: boolean
-  newCount: number
-  /** What they owe the owner minus what he owes them, now. */
-  netCents: number
-  /** Each way on its own, for the two-way bar. */
-  owedToMeCents: number
-  iOweCents: number
-  /** Shared charges of the month not booked nor paid ahead yet. */
-  toComeCents: number
-  /** The day the first of them is expected. */
-  toComeDate: string | null
-}
-
-/**
- * The people of both lists, one line each: those with something open or to
- * come first (largest first), then those all settled.
- */
-export function personLines(
-  summary: Pick<OwedSummaryDto, 'owedToMe' | 'iOwe' | 'expected'>,
-): { open: PersonLine[]; settled: PersonLine[] } {
-  const people = new Map<string, PersonLine>()
-  const add = (row: OwedContactRowDto, sign: 1 | -1) => {
-    const person = people.get(row.contactId) ?? {
-      contactId: row.contactId,
-      name: row.name,
-      linked: row.linked,
-      newCount: 0,
-      netCents: 0,
-      owedToMeCents: 0,
-      iOweCents: 0,
-      toComeCents: 0,
-      toComeDate: null,
-    }
-    person.newCount = Math.max(person.newCount, row.newCount)
-    if (sign > 0) person.owedToMeCents += row.owedCents
-    else person.iOweCents += row.owedCents
-    // What they owe (their notes waiting included) minus what he owes them.
-    person.netCents += sign * row.owedCents
-    people.set(row.contactId, person)
-  }
-  for (const row of [...summary.owedToMe.contacts, ...summary.owedToMe.settled])
-    add(row, 1)
-  for (const row of [...summary.iOwe.contacts, ...summary.iOwe.settled])
-    add(row, -1)
-  for (const item of summary.expected) {
-    if (item.receivableId !== null) continue
-    const cents = Math.max(0, item.expectedCents - item.receivedCents)
-    if (cents === 0) continue
-    const person = people.get(item.contactId) ?? {
-      contactId: item.contactId,
-      name: item.contactName,
-      linked: false,
-      newCount: 0,
-      netCents: 0,
-      owedToMeCents: 0,
-      iOweCents: 0,
-      toComeCents: 0,
-      toComeDate: null,
-    }
-    person.toComeCents += cents
-    person.toComeDate =
-      person.toComeDate && person.toComeDate < item.date
-        ? person.toComeDate
-        : item.date
-    people.set(item.contactId, person)
-  }
-  const weight = (p: PersonLine) => Math.abs(p.netCents) + p.toComeCents
-  const all = [...people.values()].sort(
-    (a, b) => weight(b) - weight(a) || a.name.localeCompare(b.name, 'fr'),
-  )
-  return {
-    open: all.filter((p) => weight(p) > 0),
-    settled: all.filter((p) => weight(p) === 0),
-  }
-}
 
 /** The signed figure: green they owe, orange he owes, « ✓ 0 € » even. */
 function NetFigure({ cents }: { cents: number }) {

@@ -1,4 +1,5 @@
 import { ChevronRight } from 'lucide-react-native'
+import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { useTheme } from '#/lib/theme'
 import { Press } from './Press'
@@ -7,15 +8,18 @@ import { T } from './T'
 /**
  * A section's name on the page. With `onOpen` the whole line leads to the
  * section's page and ends with « Voir › »; `note` is a few muted words
- * under the name (« 3 comptes »).
+ * under the name (« 3 comptes »); `end` is the section's sum, at its end.
  */
 export function SectionTitle({
   children,
   note,
+  end,
   onOpen,
 }: {
   children: string
   note?: string
+  /** An `Amount`, or a figure already written. */
+  end?: ReactNode
   onOpen?: () => void
 }) {
   const theme = useTheme()
@@ -32,7 +36,20 @@ export function SectionTitle({
     </View>
   )
   if (!onOpen)
-    return <View style={{ paddingHorizontal: 5, marginBottom: 2 }}>{name}</View>
+    return (
+      <View
+        style={{
+          gap: 12,
+          paddingHorizontal: 5,
+          marginBottom: 2,
+          flexDirection: 'row',
+          alignItems: 'center',
+        }}
+      >
+        {name}
+        {end}
+      </View>
+    )
   return (
     <Press
       sink={0.98}

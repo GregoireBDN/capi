@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { keepDraft, keptDraft } from '#/lib/device'
 import { accountsQuery, categoriesQuery, useModules } from '#/lib/queries'
 import { accountsOf, newDraft } from './draft'
+import type { Person } from '@capi/shared/shares'
 import type { Draft } from './draft'
 import { readEntry } from './entry'
 import { draftOf, draftText } from './kept-draft'
@@ -16,12 +17,17 @@ const KEEP_AFTER_MS = 400
  * closed in the middle finds it again; a panel that closes (saved, or
  * « Abandonner ») forgets it.
  */
-export function useDraft(today: string, categoryId: string | undefined) {
+export function useDraft(
+  today: string,
+  start: { categoryId?: string; payer?: Person } = {},
+) {
   const [{ draft, resumed }, setState] = useState(() => {
-    // Opened on a category (a budget, an envelope): a new entry, always.
-    const kept = categoryId ? null : draftOf(keptDraft(), today)
+    // Opened on a category (a budget, an envelope) or on who paid (their
+    // page): a new entry, always.
+    const fresh = Boolean(start.categoryId ?? start.payer)
+    const kept = fresh ? null : draftOf(keptDraft(), today)
     return {
-      draft: kept ?? newDraft(today, { categoryId }),
+      draft: kept ?? newDraft(today, start),
       resumed: kept !== null,
     }
   })

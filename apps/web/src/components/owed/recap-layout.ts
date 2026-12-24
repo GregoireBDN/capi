@@ -1,4 +1,4 @@
-import type { RecapLine, TransferRecap } from './transfer-recap'
+import type { RecapLine, TransferRecap } from '@capi/shared/transfer-recap'
 import { monthOf } from '@capi/shared/calendar'
 import { beforeTitle } from './format'
 

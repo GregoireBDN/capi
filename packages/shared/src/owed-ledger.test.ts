@@ -1,6 +1,32 @@
 import { describe, expect, it } from 'vitest'
-import type { ContactOwedDto, ReceivableDto } from '#/api/types.gen'
-import { ledgerEntries, ledgerMonths, ledgerTotal, sinceEven } from './ledger'
+import {
+  ledgerEntries,
+  ledgerMonths,
+  ledgerTotal,
+  sinceEven,
+} from './owed-ledger'
+import type {
+  LedgerClaim,
+  LedgerData,
+  LedgerExpected,
+  LedgerFuelMonth,
+  LedgerItem,
+} from './owed-ledger'
+
+/** The API's item: what the ledger reads, and the rest of it. */
+type Payment = LedgerItem['payments'][number] & Record<string, unknown>
+type ReceivableDto = Omit<LedgerItem, 'payments'> & {
+  leftCents: number
+  payments: Payment[]
+} & Record<string, unknown>
+interface Totals {
+  totals: { openCents: number }
+}
+type ContactOwedDto = LedgerData<
+  ReceivableDto,
+  LedgerClaim,
+  LedgerExpected & Record<string, unknown>
+> & { owedToMe: Totals; iOwe: Totals }
 
 let n = 0
 function id() {
@@ -166,7 +192,7 @@ describe('ledger (« Les comptes »)', () => {
         trips: [],
         perKm: null,
       },
-    ])
+    ] as unknown as LedgerFuelMonth[])
     expect(entries.map((e) => [e.kind, e.on, e.cents])).toEqual([
       ['fuelPending', '2026-12-31', 2800],
       ['fuel', '2026-11-30', 8100],

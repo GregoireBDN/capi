@@ -1,11 +1,63 @@
-import { monthOf } from '@capi/shared/calendar'
-import type {
-  ContactOwedDto,
-  ExpectedRepaymentDto,
-  FuelMonthDto,
-  PendingClaimDto,
-  ReceivableDto,
-} from '#/api/types.gen'
+import { monthOf } from './calendar'
+
+/** What the ledger reads of an item owed either way. */
+export interface LedgerItem {
+  id: string
+  direction: 'owed_to_me' | 'i_owe'
+  bookingDate: string
+  amountCents: number
+  state: string
+  forgivenCents: number
+  forgivenAt: string | null
+  origin: string
+  payments: readonly {
+    id: string
+    transactionId: string | null
+    amountCents: number
+    paidOn: string
+  }[]
+}
+
+/** What a linked person noted, not linked to an expense yet. */
+export interface LedgerClaim {
+  claimId: string
+  bookedOn: string
+  amountCents: number
+}
+
+/** A shared charge of the month. */
+export interface LedgerExpected {
+  recurringItemId: string
+  date: string
+  expectedCents: number
+  receivedCents: number
+  receivableId: string | null
+}
+
+/** A month of the shared fuel. */
+export interface LedgerFuelMonth {
+  month: string
+  written: boolean
+  contactCents: number
+  perKm: object | null
+}
+
+interface Side<TItem> {
+  open: readonly TItem[]
+  history: readonly TItem[]
+}
+
+/** A person's page, as far as the ledger reads it. */
+export interface LedgerData<
+  TItem extends LedgerItem = LedgerItem,
+  TClaim extends LedgerClaim = LedgerClaim,
+  TExpected extends LedgerExpected = LedgerExpected,
+> {
+  owedToMe: Side<TItem>
+  iOwe: Side<TItem>
+  pendingClaims: readonly TClaim[]
+  expected: readonly TExpected[]
+}
 
 /**
  * Every flow between the owner and one person, signed from his side (the
@@ -15,13 +67,17 @@ import type {
  * they sent him, a part let go). The sum of the counted entries is what is
  * left to settle.
  */
-export type LedgerEntry =
+export type LedgerEntry<
+  TItem extends LedgerItem = LedgerItem,
+  TClaim extends LedgerClaim = LedgerClaim,
+  TExpected extends LedgerExpected = LedgerExpected,
+> =
   | {
       kind: 'expense'
       key: string
       on: string
       cents: number
-      item: ReceivableDto
+      item: TItem
       /** How it was settled, null while open. */
       settled: 'paid' | 'forgiven' | null
     }
@@ -32,7 +88,7 @@ export type LedgerEntry =
       key: string
       on: string
       cents: number
-      claim: PendingClaimDto
+      claim: TClaim
     }
   | {
       /**
@@ -45,7 +101,7 @@ export type LedgerEntry =
       cents: number
       /** `YYYY-MM` */
       month: string
-      items: ReceivableDto[]
+      items: TItem[]
       settled: 'paid' | 'forgiven' | null
     }
   | {
@@ -62,16 +118,19 @@ export type LedgerEntry =
       on: string
       /** Still to come, shown pale and left out of the sum. */
       cents: number
-      expected: ExpectedRepaymentDto
+      expected: TExpected
     }
 
-type LedgerMonth = {
+interface LedgerMonth<T> {
   /** `YYYY-MM` */
   month: string
   /** Sum of the month's counted entries. */
   cents: number
-  entries: LedgerEntry[]
+  entries: T[]
 }
+
+/** What the sums read of an entry. */
+type Flow = Pick<LedgerEntry, 'kind' | 'on' | 'cents'>
 
 const ORDER: Record<LedgerEntry['kind'], number> = {
   fuelPending: 0,
@@ -83,13 +142,13 @@ const ORDER: Record<LedgerEntry['kind'], number> = {
   expense: 6,
 }
 
-function settledBy(item: ReceivableDto): 'paid' | 'forgiven' | null {
+function settledBy(item: LedgerItem): 'paid' | 'forgiven' | null {
   if (item.state === 'open') return null
   if (item.state === 'forgiven') return 'forgiven'
   return 'paid'
 }
 
-function counted(entry: LedgerEntry): boolean {
+function counted(entry: Flow): boolean {
   return entry.kind !== 'expected' && entry.kind !== 'fuelPending'
 }
 
@@ -104,8 +163,10 @@ function lastDayOf(month: string): string {
  * The fuel month ends (`origin` fuel, #963): one « Essence » entry a month
  * in place of their expenses, settled when every part is.
  */
-function fuelEntries(items: ReceivableDto[]): LedgerEntry[] {
-  const byMonth = new Map<string, ReceivableDto[]>()
+function fuelEntries<TItem extends LedgerItem>(
+  items: readonly TItem[],
+): LedgerEntry<TItem, never, never>[] {
+  const byMonth = new Map<string, TItem[]>()
   for (const item of items) {
     const month = monthOf(item.bookingDate)
     byMonth.set(month, [...(byMonth.get(month) ?? []), item])
@@ -131,9 +192,12 @@ function fuelEntries(items: ReceivableDto[]): LedgerEntry[] {
 type Transfers = Map<string, { on: string; cents: number }>
 
 /** One expense, its part let go; its transfers added to `transfers`. */
-function itemEntries(item: ReceivableDto, transfers: Transfers): LedgerEntry[] {
+function itemEntries<TItem extends LedgerItem>(
+  item: TItem,
+  transfers: Transfers,
+): LedgerEntry<TItem, never, never>[] {
   const sign = item.direction === 'owed_to_me' ? 1 : -1
-  const entries: LedgerEntry[] = [
+  const entries: LedgerEntry<TItem, never, never>[] = [
     {
       kind: 'expense',
       key: `expense:${item.id}`,
@@ -167,18 +231,20 @@ function itemEntries(item: ReceivableDto, transfers: Transfers): LedgerEntry[] {
  * This month's shared charges not booked yet (a booked one is an expense),
  * with their whole share: what they paid ahead (#1038) is said on the row.
  */
-function expectedEntries(data: ContactOwedDto): LedgerEntry[] {
+function expectedEntries<TExpected extends LedgerExpected>(
+  expected: readonly TExpected[],
+): LedgerEntry<never, never, TExpected>[] {
   // Only what was paid ahead: a charge still to come is not a flow yet, it
   // shows its day in « Chaque mois » (the owner's « C · Hors des comptes »,
   // 2026-12-12).
-  return data.expected
+  return expected
     .filter((item) => item.receivableId === null && item.receivedCents > 0)
-    .map((expected) => ({
-      kind: 'expected',
-      key: `expected:${expected.recurringItemId}:${expected.date}`,
-      on: expected.date,
-      cents: expected.expectedCents,
-      expected,
+    .map((charge) => ({
+      kind: 'expected' as const,
+      key: `expected:${charge.recurringItemId}:${charge.date}`,
+      on: charge.date,
+      cents: charge.expectedCents,
+      expected: charge,
     }))
 }
 
@@ -186,10 +252,14 @@ function expectedEntries(data: ContactOwedDto): LedgerEntry[] {
  * The flows, newest first; `fuelMonths`: the fuel months not shared out
  * yet (#963), pale.
  */
-export function ledgerEntries(
-  data: ContactOwedDto,
-  fuelMonths: readonly FuelMonthDto[] = [],
-): LedgerEntry[] {
+export function ledgerEntries<
+  TItem extends LedgerItem,
+  TClaim extends LedgerClaim,
+  TExpected extends LedgerExpected,
+>(
+  data: LedgerData<TItem, TClaim, TExpected>,
+  fuelMonths: readonly LedgerFuelMonth[] = [],
+): LedgerEntry<TItem, TClaim, TExpected>[] {
   const items = [
     ...data.owedToMe.open,
     ...data.owedToMe.history,
@@ -197,10 +267,11 @@ export function ledgerEntries(
     ...data.iOwe.history,
   ]
   const transfers: Transfers = new Map()
-  const entries = items.flatMap((item) =>
-    itemEntries(item, transfers).filter(
-      (entry) => entry.kind !== 'expense' || item.origin !== 'fuel',
-    ),
+  const entries: LedgerEntry<TItem, TClaim, TExpected>[] = items.flatMap(
+    (item) =>
+      itemEntries(item, transfers).filter(
+        (entry) => entry.kind !== 'expense' || item.origin !== 'fuel',
+      ),
   )
   entries.push(...fuelEntries(items.filter((item) => item.origin === 'fuel')))
   for (const month of fuelMonths) {
@@ -227,7 +298,7 @@ export function ledgerEntries(
       claim,
     })
   }
-  entries.push(...expectedEntries(data))
+  entries.push(...expectedEntries(data.expected))
   return entries.sort(
     (a, b) =>
       b.on.localeCompare(a.on) ||
@@ -242,7 +313,7 @@ export function ledgerEntries(
  * repayment that settles everything clears the list and the next expense
  * starts it again. Newest first, as given.
  */
-export function sinceEven(entries: LedgerEntry[]): LedgerEntry[] {
+export function sinceEven<T extends Flow>(entries: readonly T[]): T[] {
   const days = new Map<string, number>()
   for (const entry of entries) {
     if (counted(entry))
@@ -257,8 +328,10 @@ export function sinceEven(entries: LedgerEntry[]): LedgerEntry[] {
   return entries.filter((entry) => entry.on > even)
 }
 
-export function ledgerMonths(entries: LedgerEntry[]): LedgerMonth[] {
-  const months: LedgerMonth[] = []
+export function ledgerMonths<T extends Flow>(
+  entries: readonly T[],
+): LedgerMonth<T>[] {
+  const months: LedgerMonth<T>[] = []
   for (const entry of entries) {
     const month = monthOf(entry.on)
     let last = months.at(-1)
@@ -273,7 +346,7 @@ export function ledgerMonths(entries: LedgerEntry[]): LedgerMonth[] {
 }
 
 /** What is left to settle: the sum of every counted flow. */
-export function ledgerTotal(entries: LedgerEntry[]): number {
+export function ledgerTotal(entries: readonly Flow[]): number {
   return entries.reduce(
     (sum, entry) => (counted(entry) ? sum + entry.cents : sum),
     0,
