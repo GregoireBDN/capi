@@ -16,6 +16,7 @@ import {
   receivablesControllerForgive,
   receivablesControllerLink,
   receivablesControllerLinkAdvance,
+  receivablesControllerOptions,
   receivablesControllerUnforgive,
   receivablesControllerUnlink,
   receivablesControllerUnlinkAdvance,
@@ -155,3 +156,18 @@ export const linkAdvance = (body: LinkAdvanceDto) =>
 
 export const unlinkAdvance = (id: string) =>
   receivablesControllerUnlinkAdvance<true>({ path: { id } })
+
+/** What a transfer can repay (#359): the people, one person's lines, the ticks. */
+export const repaymentOptionsQuery = (
+  transactionId: string,
+  contactId: string | null,
+) =>
+  queryOptions({
+    queryKey: ['owed', 'options', transactionId, contactId],
+    queryFn: () =>
+      dataOf(
+        receivablesControllerOptions<true>({
+          query: { transactionId, ...(contactId ? { contactId } : {}) },
+        }),
+      ),
+  })

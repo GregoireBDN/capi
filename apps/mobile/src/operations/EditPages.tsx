@@ -32,7 +32,13 @@ import { DetailPage, ROOM } from './DetailPage'
 import type { More } from './MorePages'
 import type { Option } from './OptionPages'
 
-export type Detail = 'category' | 'day' | 'account' | Option | More
+export type Detail =
+  | 'category'
+  | 'day'
+  | 'account'
+  | 'repayment'
+  | Option
+  | More
 
 const TITLES: Record<TransactionKind, string> = {
   expense: 'Modifier la dépense',

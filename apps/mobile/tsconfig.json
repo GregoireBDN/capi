@@ -5,7 +5,10 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "paths": {
-      "#/*": ["./src/*"]
+      "#/*": ["./src/*"],
+      "react-native-view-shot": [
+        "./node_modules/react-native-view-shot/lib/index.d.ts"
+      ]
     }
   },
   "include": ["src", "vitest.config.ts", "openapi-ts.config.ts"]
