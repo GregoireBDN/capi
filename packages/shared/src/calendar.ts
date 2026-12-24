@@ -132,3 +132,23 @@ const MONTH_LENGTH = 7
 export function monthOf(date: string): string {
   return date.slice(0, MONTH_LENGTH)
 }
+
+const shortDayLabel = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+})
+
+/** « décembre » for `2026-12`. */
+export function monthWord(month: string): string {
+  return formatMonth(month)
+    .toLowerCase()
+    .replace(/\s\d{4}$/, '')
+}
+
+/** « Avant décembre » for a month's first day, else « Avant le 8 déc. ». */
+export function beforeTitle(from: string): string {
+  if (from.endsWith('-01')) return `Avant ${monthWord(monthOf(from))}`
+  const [year, month, day] = from.split('-').map(Number)
+  return `Avant le ${shortDayLabel.format(new Date(Date.UTC(year, month - 1, day)))}`
+}

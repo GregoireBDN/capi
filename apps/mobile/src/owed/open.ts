@@ -14,3 +14,9 @@ export function openPart(
   haptic.open()
   router.push({ pathname: '/part', params })
 }
+
+/** « Voir le remboursement » with a person, in its half panel. */
+export function openRefund(contactId: string) {
+  haptic.open()
+  router.push({ pathname: '/remboursement', params: { contactId } })
+}

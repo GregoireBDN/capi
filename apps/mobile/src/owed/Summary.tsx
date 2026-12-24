@@ -6,14 +6,16 @@ import {
   transferRecap,
 } from '@capi/shared/transfer-recap'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, Check, User } from 'lucide-react-native'
+import { ArrowRight, Check, HandCoins, User } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Circle, Defs, LinearGradient, Rect, Stop, Svg } from 'react-native-svg'
 import type { ContactOwedDto } from '#/api/types.gen'
 import { dayNumber, shortDay, shortMonth } from '#/lib/days'
+import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
 import { shortCents } from './format'
+import { openRefund } from './open'
 import { PersonDisc } from './PersonDisc'
 import { payAheadQuery } from './queries'
 
@@ -60,7 +62,7 @@ function useRefund(data: ContactOwedDto): {
  * owner's « A · Carte de l'image »): a card in Capi's blue, « Virement à
  * faire », the figure in white (the refund's own total, the charges to come
  * included), the day it covers up to as a calendar leaf, who sends it to
- * whom in a glass pill. Nothing open and nothing to come: « Tout est déjà
+ * whom in a glass pill, then « Voir le remboursement » in white. Nothing open and nothing to come: « Tout est déjà
  * payé »; what they sent ahead reads « 30 € déjà avancé ».
  */
 export function Summary({ data }: { data: ContactOwedDto }) {
@@ -76,10 +78,6 @@ export function Summary({ data }: { data: ContactOwedDto }) {
       : `${net < 0 ? `Vous devez à ${name}` : `${name} vous doit`} ${shortCents(Math.abs(net))}${until ? `, jusqu’au ${shortDay(until)}` : ''}`
   return (
     <View
-      accessible
-      accessibilityLabel={
-        ahead ? `${spoken}, ${shortCents(ahead.cents)} déjà avancé` : spoken
-      }
       style={{
         borderRadius: RADIUS,
         overflow: 'hidden',
@@ -88,52 +86,82 @@ export function Summary({ data }: { data: ContactOwedDto }) {
       }}
     >
       <Shine />
-      {until && <DueLeaf date={until} />}
-      <T
-        size={13}
-        weight={600}
-        color="#ffffffcc"
-        style={{ letterSpacing: 1.6, textTransform: 'uppercase' }}
+      <View
+        accessible
+        accessibilityLabel={
+          ahead ? `${spoken}, ${shortCents(ahead.cents)} déjà avancé` : spoken
+        }
       >
-        {heading}
-      </T>
-      {settled ? (
-        <View
+        {until && <DueLeaf date={until} />}
+        <T
+          size={13}
+          weight={600}
+          color="#ffffffcc"
+          style={{ letterSpacing: 1.6, textTransform: 'uppercase' }}
+        >
+          {heading}
+        </T>
+        {settled ? (
+          <View
+            style={{
+              marginTop: 10,
+              gap: 10,
+              flexDirection: 'row',
+              alignItems: 'center',
+            }}
+          >
+            <View style={[styles.dot, { width: 36, height: 36 }]}>
+              <Check size={22} color={BLUE.mid} strokeWidth={3} />
+            </View>
+            <T size={23} weight={700} color={WHITE} style={{ flexShrink: 1 }}>
+              Tout est déjà payé
+            </T>
+          </View>
+        ) : (
+          <T
+            size={60}
+            weight="figure"
+            color={WHITE}
+            tabular
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            maxFontSizeMultiplier={1}
+            // Room for the calendar leaf beside it.
+            style={{ marginTop: 2, marginRight: until ? 64 : 0 }}
+          >
+            {shortCents(Math.abs(net))}
+          </T>
+        )}
+        {ahead && (
+          <View style={{ marginTop: 10, flexDirection: 'row' }}>
+            <Tag>{`${shortCents(ahead.cents)} déjà avancé`}</Tag>
+          </View>
+        )}
+        {net !== 0 && <WhoPays name={name} theyPay={net > 0} />}
+      </View>
+      {!settled && (
+        <Press
+          sink={0.98}
+          accessibilityLabel="Voir le remboursement"
+          onPress={() => openRefund(data.contact.id)}
           style={{
-            marginTop: 10,
-            gap: 10,
+            marginTop: 14,
+            height: 52,
+            gap: 8,
+            borderRadius: 18,
             flexDirection: 'row',
             alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: WHITE,
+            boxShadow: `0 8px 20px -10px ${DEEP}`,
           }}
         >
-          <View style={[styles.dot, { width: 36, height: 36 }]}>
-            <Check size={22} color={BLUE.mid} strokeWidth={3} />
-          </View>
-          <T size={23} weight={700} color={WHITE} style={{ flexShrink: 1 }}>
-            Tout est déjà payé
+          <HandCoins size={20} color={INK} />
+          <T size={17} weight={700} color={INK} numberOfLines={1}>
+            Voir le remboursement
           </T>
-        </View>
-      ) : (
-        <T
-          size={60}
-          weight="figure"
-          color={WHITE}
-          tabular
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          maxFontSizeMultiplier={1}
-          // Room for the calendar leaf beside it.
-          style={{ marginTop: 2, marginRight: until ? 64 : 0 }}
-        >
-          {shortCents(Math.abs(net))}
-        </T>
+        </Press>
       )}
-      {ahead && (
-        <View style={{ marginTop: 10, flexDirection: 'row' }}>
-          <Tag>{`${shortCents(ahead.cents)} déjà avancé`}</Tag>
-        </View>
-      )}
-      {net !== 0 && <WhoPays name={name} theyPay={net > 0} />}
     </View>
   )
 }

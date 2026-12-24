@@ -19,6 +19,20 @@ appId: ${APP_ID}
     timeout: 15000
 - waitForAnimationToEnd
 - takeScreenshot: partagees-2-personne
+# « Voir le remboursement »: the thread of the periods, one opened.
+- tapOn: 'Voir le remboursement'
+- extendedWaitUntil:
+    visible: 'Le remboursement'
+    timeout: 10000
+- tapOn: 'En .*, .*'
+- waitForAnimationToEnd
+- takeScreenshot: partagees-2a-remboursement
+- swipe:
+    start: 50%, 15%
+    end: 50%, 95%
+- extendedWaitUntil:
+    visible: 'Les comptes'
+    timeout: 10000
 # One line of the accounts, in its half panel, and one of its forms.
 - tapOn:
     text: 'CAF, .*'

@@ -113,6 +113,7 @@ function Screens() {
           <Stack.Screen name="operation" options={panelOptions(theme)} />
           <Stack.Screen name="regle" options={panelOptions(theme, 0.6)} />
           <Stack.Screen name="part" options={panelOptions(theme)} />
+          <Stack.Screen name="remboursement" options={panelOptions(theme)} />
         </Stack.Protected>
         <Stack.Protected guard={waiting} redirectTo={open}>
           <Stack.Screen name="verification" options={{ animation: 'fade' }} />

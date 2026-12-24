@@ -15,11 +15,13 @@ import {
   linkedControllerSetTitle,
   receivablesControllerForgive,
   receivablesControllerLink,
+  receivablesControllerLinkAdvance,
   receivablesControllerUnforgive,
   receivablesControllerUnlink,
+  receivablesControllerUnlinkAdvance,
   transactionsControllerList,
 } from '#/api'
-import type { LinkRepaymentDto } from '#/api/types.gen'
+import type { LinkAdvanceDto, LinkRepaymentDto } from '#/api/types.gen'
 import { dataOf, refreshAll } from '#/lib/queries'
 
 /**
@@ -145,3 +147,11 @@ export const agreePendingClaim = (claimId: string) =>
 
 export const disputePendingClaim = (claimId: string, note: string) =>
   linkedControllerDisputePending<true>({ body: { claimId, note } })
+
+// --- Charges paid ahead (#1038) ----------------------------------------------
+
+export const linkAdvance = (body: LinkAdvanceDto) =>
+  dataOf(receivablesControllerLinkAdvance<true>({ body }))
+
+export const unlinkAdvance = (id: string) =>
+  receivablesControllerUnlinkAdvance<true>({ path: { id } })
