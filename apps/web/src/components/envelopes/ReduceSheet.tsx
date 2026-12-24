@@ -4,6 +4,7 @@ import { MinusIcon, PlusIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import type { AccountEnvelopesDto } from '#/api/types.gen'
+import { changeCut, cutsLeft } from '@capi/shared/account-envelopes'
 import { formatCents } from '@capi/shared/money'
 import { EnvelopeAvatar } from './EnvelopeAvatar'
 import { EnvelopeSheet } from './EnvelopeSheet'
@@ -12,8 +13,6 @@ import {
   envelopeErrorMessage,
   moveEnvelopeMoney,
 } from './queries'
-
-const STEP_CENTS = 1_000
 
 /**
  * « Choisir quoi réduire » (#428, proposal 2): the balance fell under its
@@ -36,16 +35,9 @@ export function ReduceSheet({
   useEffect(() => {
     if (open) setCuts(new Map())
   }, [open])
-  const chosen = [...cuts.values()].reduce((sum, c) => sum + c, 0)
-  const left = missing - chosen
-
-  function change(envelopeId: string, held: number, up: boolean) {
-    const now = cuts.get(envelopeId) ?? 0
-    const next = up
-      ? now + Math.min(STEP_CENTS, left, held - now)
-      : Math.max(0, now - STEP_CENTS)
-    setCuts(new Map(cuts).set(envelopeId, next))
-  }
+  const left = cutsLeft(cuts, missing)
+  const change = (id: string, heldCents: number, up: boolean) =>
+    setCuts(changeCut(cuts, { id, heldCents, up, missingCents: missing }))
 
   const reduce = useMutation({
     mutationFn: async () => {

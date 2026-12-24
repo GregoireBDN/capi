@@ -1,24 +1,19 @@
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
-import { Landmark, Minus, Plus } from 'lucide-react-native'
+import { Minus, Plus } from 'lucide-react-native'
 import { useState } from 'react'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import { likelySource, moveError } from '@capi/shared/envelopes'
-import { formatCents } from '@capi/shared/money'
-import { AmountField } from '#/add/AmountField'
 import type { EnvelopeDetailDto } from '#/api/types.gen'
 import { PanelPage } from '#/budget/PanelPage'
 import type { AddOrWithdraw } from '#/envelopes/Hero'
+import { Accounts, AmountCard } from '#/envelopes/MoveParts'
 import { envelopeQuery, moveMoney } from '#/envelopes/queries'
 import { useFree, useHeld } from '#/envelopes/sources'
-import type { Source } from '#/envelopes/sources'
 import { haptic } from '#/lib/haptics'
-import { ACCOUNT_ICONS } from '#/lib/icons'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
-import { Card } from '#/ui/Card'
-import { ChoiceRows } from '#/ui/Choices'
 import { KeyboardDock } from '#/ui/KeyboardDock'
 import { LoadError } from '#/ui/LoadError'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
@@ -128,6 +123,7 @@ function Move({
           value={amount}
           onChange={setAmount}
           refused={tried && error !== null}
+          autoFocus
         />
         <Button
           kind="quiet"
@@ -157,48 +153,6 @@ function Move({
         onSave={() => void save()}
       />
     </>
-  )
-}
-
-/** The amount typed, big, on its card. */
-function AmountCard({
-  value,
-  onChange,
-  refused,
-}: {
-  value: string
-  onChange: (value: string) => void
-  refused: boolean
-}) {
-  const theme = useTheme()
-  return (
-    <Card
-      style={{
-        paddingVertical: 14,
-        paddingHorizontal: 16,
-        gap: 6,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <AmountField
-        label="Montant"
-        value={value}
-        onChange={onChange}
-        size={48}
-        color={refused ? theme.destructive : theme.foreground}
-        autoFocus
-      />
-      <T
-        size={48}
-        weight="figure"
-        color={theme.muted}
-        maxFontSizeMultiplier={1}
-      >
-        €
-      </T>
-    </Card>
   )
 }
 
@@ -234,43 +188,5 @@ function MoveDock({
         onPress={onSave}
       />
     </KeyboardDock>
-  )
-}
-
-/**
- * The account (#430, the owner: « une liste, avec les badges »): a row per
- * account with its kind's disc and what can be taken there.
- */
-function Accounts({
-  sources,
-  word,
-  value,
-  onChange,
-}: {
-  sources: readonly Source[]
-  /** What the amount of a row is: « libres », « de côté ». */
-  word: string
-  value: string | null
-  onChange: (accountId: string) => void
-}) {
-  const theme = useTheme()
-  return (
-    <Card style={{ padding: 6 }}>
-      <ChoiceRows
-        value={value}
-        onChange={onChange}
-        options={sources.map((source) => {
-          const look = source.type ? ACCOUNT_ICONS[source.type] : null
-          return {
-            value: source.accountId,
-            label: source.name,
-            icon: look?.icon ?? Landmark,
-            color: look ? theme[look.tone] : theme.muted,
-            note: `${formatCents(source.cents)} ${word}`,
-            disabled: source.cents <= 0,
-          }
-        })}
-      />
-    </Card>
   )
 }

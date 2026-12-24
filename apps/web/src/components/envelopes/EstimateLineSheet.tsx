@@ -12,16 +12,17 @@ import { MinusIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { formatWholeEuros } from '@capi/shared/money'
 import {
   draftOf,
+  LINE_LABEL_MAX,
   LINE_STEP_CENTS,
-  lineColor,
+  lineErrors,
+  linesCents,
   MARGIN_MAX_BP,
-  MARGIN_STEP_BP,
   marginCents,
-  RoundKey,
-  useSaveEstimate,
-} from './EstimateCard'
-
-const LABEL_MAX = 60
+  stepMargin,
+  withLine,
+  withoutLine,
+} from '@capi/shared/estimate'
+import { lineColor, RoundKey, useSaveEstimate } from './EstimateCard'
 
 /**
  * One line of an envelope's estimate (#940): its name, amount and icon, or
@@ -60,9 +61,7 @@ export function EstimateLineSheet({
   }, [open, index])
 
   const cents = parseEurosToCents(amount)
-  const labelError = label.trim() === '' ? 'Indiquez un nom.' : null
-  const amountError =
-    cents === null || cents <= 0 ? 'Indiquez un montant.' : null
+  const { label: labelError, amount: amountError } = lineErrors(label, cents)
 
   function submit() {
     setTried(true)
@@ -73,32 +72,22 @@ export function EstimateLineSheet({
       icon,
       amountCents: cents!,
     }
-    const lines =
-      index === null
-        ? [...draft.lines, line]
-        : draft.lines.map((l, i) => (i === index ? line : l))
-    save.mutate(
-      { ...draft, lines },
-      {
-        onSuccess: () => {
-          toast.success(index === null ? 'Ligne ajoutée' : 'Ligne enregistrée')
-          onClose()
-        },
+    save.mutate(withLine(draft, index, line), {
+      onSuccess: () => {
+        toast.success(index === null ? 'Ligne ajoutée' : 'Ligne enregistrée')
+        onClose()
       },
-    )
+    })
   }
 
   function remove() {
     if (index === null) return
-    save.mutate(
-      { ...draft, lines: draft.lines.filter((_, i) => i !== index) },
-      {
-        onSuccess: () => {
-          toast.success('Ligne supprimée')
-          onClose()
-        },
+    save.mutate(withoutLine(draft, index), {
+      onSuccess: () => {
+        toast.success('Ligne supprimée')
+        onClose()
       },
-    )
+    })
   }
 
   return (
@@ -121,7 +110,7 @@ export function EstimateLineSheet({
           <Input
             id={`${id}-label`}
             value={label}
-            maxLength={LABEL_MAX}
+            maxLength={LINE_LABEL_MAX}
             autoComplete="off"
             placeholder="Logement"
             onChange={(event) => setLabel(event.target.value)}
@@ -185,7 +174,7 @@ export function EstimateMarginSheet({
     if (open) setBp(envelope.estimate?.marginBp ?? 0)
   }, [open, envelope.estimate])
   const next = { ...draft, marginBp: bp === 0 ? null : bp }
-  const sum = draft.lines.reduce((s, l) => s + l.amountCents, 0)
+  const sum = linesCents(draft)
   const margin = marginCents(next)
   const color = 'var(--muted-foreground)'
 
@@ -211,7 +200,7 @@ export function EstimateMarginSheet({
           tone="light"
           color={color}
           disabled={bp <= 0}
-          onClick={() => setBp(Math.max(0, bp - MARGIN_STEP_BP))}
+          onClick={() => setBp(stepMargin(bp, -1))}
         >
           <MinusIcon />
         </RoundKey>
@@ -223,7 +212,7 @@ export function EstimateMarginSheet({
           tone="filled"
           color="var(--primary)"
           disabled={bp >= MARGIN_MAX_BP}
-          onClick={() => setBp(Math.min(MARGIN_MAX_BP, bp + MARGIN_STEP_BP))}
+          onClick={() => setBp(stepMargin(bp, 1))}
         >
           <PlusIcon />
         </RoundKey>
