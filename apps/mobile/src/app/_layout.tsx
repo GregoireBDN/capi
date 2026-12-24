@@ -1,6 +1,6 @@
 import { focusManager, QueryClientProvider } from '@tanstack/react-query'
 import { useFonts } from 'expo-font'
-import { router, Stack, usePathname } from 'expo-router'
+import { Stack, usePathname } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
 import type { ReactNode } from 'react'
@@ -73,10 +73,6 @@ function Screens() {
   }, [chosen])
   // Until its email is verified, an account reads nothing (#567).
   const waiting = Boolean(me.data && !me.data.emailVerifiedAt)
-  useEffect(() => {
-    // Left to itself, the router may open a panel once the sign-in is gone.
-    if (waiting) router.replace('/verification')
-  }, [waiting])
   const { height } = useWindowDimensions()
   // The gallery is looked at without a server.
   const inGallery = usePathname().startsWith('/galerie') && GALLERY
@@ -91,6 +87,11 @@ function Screens() {
       />
     )
   const signedIn = Boolean(me.data) && !waiting
+  // Where a page that is not open now leads. Left to itself, the router of an
+  // iPhone opens the page with the shortest name: `/oubli`, not the sign-in.
+  let open = 'connexion'
+  if (waiting) open = 'verification'
+  else if (signedIn) open = '(onglets)'
   return (
     <>
       <StatusBar style={SERVER ? 'light' : 'auto'} />
@@ -100,22 +101,22 @@ function Screens() {
           contentStyle: { backgroundColor: theme.background },
         }}
       >
-        <Stack.Protected guard={signedIn}>
+        <Stack.Protected guard={signedIn} redirectTo={open}>
           <Stack.Screen name="(onglets)" />
           <Stack.Screen name="dashboard" />
           <Stack.Screen name="bienvenue" options={{ animation: 'fade' }} />
           <Stack.Screen name="ajouter" options={panelOptions(theme)} />
           <Stack.Screen name="ouvrir" options={panelOptions(theme)} />
         </Stack.Protected>
-        <Stack.Protected guard={waiting}>
+        <Stack.Protected guard={waiting} redirectTo={open}>
           <Stack.Screen name="verification" options={{ animation: 'fade' }} />
         </Stack.Protected>
-        <Stack.Protected guard={!me.data}>
+        <Stack.Protected guard={!me.data} redirectTo={open}>
           <Stack.Screen name="connexion" options={{ animation: 'fade' }} />
           <Stack.Screen name="oubli" />
           <Stack.Screen name="inscription" />
         </Stack.Protected>
-        <Stack.Protected guard={signedIn || GALLERY}>
+        <Stack.Protected guard={signedIn || GALLERY} redirectTo={open}>
           <Stack.Screen
             name="mois"
             options={panelOptions(
@@ -124,7 +125,7 @@ function Screens() {
             )}
           />
         </Stack.Protected>
-        <Stack.Protected guard={GALLERY}>
+        <Stack.Protected guard={GALLERY} redirectTo={open}>
           <Stack.Screen name="galerie/index" />
           <Stack.Screen name="galerie/[partie]" />
           <Stack.Screen name="galerie/etapes" options={panelOptions(theme)} />

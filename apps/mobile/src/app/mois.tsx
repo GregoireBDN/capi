@@ -10,8 +10,8 @@ import { Sheet } from '#/ui/Sheet'
 export default function Months() {
   const { bottom } = useSafeAreaInsets()
   const [asked] = useState(monthAsked)
-  // Nobody asked: a build with the gallery lands here once signed out. Signed
-  // in, the sign-in sends on to the home screen.
+  // Nobody asked: a link opened it. Signed in, the sign-in sends on to the
+  // home screen.
   if (!asked) return <Redirect href="/connexion" />
   const { onPick, onYear } = asked
   return (

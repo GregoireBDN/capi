@@ -25,6 +25,8 @@ settings="$HOME/Library/Developer/CoreSimulator/Devices/$phone/data/Library/Pref
 mkdir -p "$settings"
 defaults write "$settings/.GlobalPreferences" AppleLanguages -array fr-FR
 defaults write "$settings/.GlobalPreferences" AppleLocale -string fr_FR
+# No « slide to type » lesson over the keyboard.
+defaults write "$settings/com.apple.keyboard.preferences" DidShowContinuousPathIntroduction -bool true
 echo "Starting it"
 xcrun simctl boot "$phone"
 limit 600 xcrun simctl bootstatus "$phone"
