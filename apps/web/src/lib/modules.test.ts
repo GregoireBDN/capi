@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isElementShown } from '#/components/dashboard/layout/catalogue'
+import { isElementShown } from '@capi/shared/dashboard'
 import { isKindShown } from '#/components/notifications/kinds'
 import { isModuleOn } from './modules'
 

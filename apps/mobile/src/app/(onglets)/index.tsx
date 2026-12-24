@@ -1,20 +1,32 @@
-import { moduleOfDashboardCard } from '@capi/shared/modules'
+import { defaultElements, shownElements } from '@capi/shared/dashboard'
+import { currentDay } from '@capi/shared/calendar'
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
+import {
+  FileUp,
+  LayoutDashboard,
+  Plus,
+  SlidersHorizontal,
+} from 'lucide-react-native'
 import { View } from 'react-native'
 import { BalancesSection } from '#/home/Balances'
 import { BudgetsSection } from '#/home/Budgets'
+import { EnvelopesSection } from '#/home/Envelopes'
+import { InvestmentsSection } from '#/home/Investments'
 import { MonthSection } from '#/home/Month'
 import { NetWorthSection } from '#/home/NetWorth'
-import { currentDay } from '@capi/shared/calendar'
-import { dayNumber, shortMonth, weekday } from '#/lib/days'
+import { openEditor, openPage } from '#/home/open'
+import { OwedSection } from '#/home/Owed'
+import { UpcomingSection } from '#/home/Upcoming'
+import { dayNumber, longDay, shortMonth, weekday } from '#/lib/days'
 import { haptic } from '#/lib/haptics'
-import type { IsOn } from '#/lib/pages'
 import { layoutQuery, overviewQuery, useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import type { DashboardOverviewDto, DashboardWidgetDto } from '#/api/types.gen'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
+import { Button } from '#/ui/Button'
+import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
 import { T } from '#/ui/T'
 
@@ -23,13 +35,11 @@ function openAdd(categoryId: string) {
   router.push({ pathname: '/ajouter', params: { categoryId } })
 }
 
-/** A switched-off module's card leaves the page; its figures keep counting. */
-function isCardOn(type: string, isOn: IsOn) {
-  const id = moduleOfDashboardCard(type)
-  return id === undefined || isOn(id)
-}
-
-/** The dashboard in the order chosen on the web app. */
+/**
+ * The dashboard, read in a few seconds each time the app opens: the
+ * elements chosen in « Personnaliser », in their order. It follows today,
+ * not a month, and stays calm: what waits is counted on Menu (« À faire »).
+ */
 export default function Home() {
   const isOn = useModules()
   const layout = useQuery(layoutQuery)
@@ -44,27 +54,38 @@ export default function Home() {
       />
     )
 
+  const ready = overview.data && !layout.isPending
   return (
     <Screen>
       <Header />
-      {overview.data && layout.data ? (
-        layout.data.widgets
-          .filter(({ type, hidden }) => !hidden && isCardOn(type, isOn))
-          .map((widget) => (
-            <Section
-              key={widget.type}
-              widget={widget}
-              overview={overview.data}
+      {!ready && <Skeleton />}
+      {ready && overview.data.accounts.length === 0 && <NoAccount />}
+      {ready && overview.data.accounts.length > 0 && (
+        <>
+          {/* A layout that fails to load leaves today's dashboard. */}
+          {shownElements(layout.data?.widgets ?? defaultElements(), isOn).map(
+            (widget) => (
+              <Section
+                key={widget.type}
+                widget={widget}
+                overview={overview.data}
+              />
+            ),
+          )}
+          {layout.data && (
+            <Button
+              kind="quiet"
+              icon={SlidersHorizontal}
+              label="Personnaliser"
+              onPress={() => openEditor()}
             />
-          ))
-      ) : (
-        <Skeleton />
+          )}
+        </>
       )}
     </Screen>
   )
 }
 
-/** The elements the trial draws; the others are left out. */
 function Section({
   widget,
   overview,
@@ -77,13 +98,40 @@ function Section({
       return <BudgetsSection widget={widget} onAdd={openAdd} />
     case 'month_flows':
       return <MonthSection overview={overview} />
+    case 'upcoming_debits':
+      return <UpcomingSection widget={widget} />
     case 'balances':
       return <BalancesSection widget={widget} overview={overview} />
     case 'net_worth':
       return <NetWorthSection widget={widget} overview={overview} />
+    case 'owed':
+      return <OwedSection widget={widget} />
+    case 'envelopes':
+      return <EnvelopesSection widget={widget} />
+    case 'investments':
+      return <InvestmentsSection widget={widget} />
     default:
       return null
   }
+}
+
+/** Nothing to read yet: a statement or an account starts it. */
+function NoAccount() {
+  return (
+    <EmptyState icon={LayoutDashboard} title="Pas encore de compte">
+      <Button
+        icon={FileUp}
+        label="Importer un relevé"
+        onPress={() => openPage('/import')}
+      />
+      <Button
+        kind="quiet"
+        icon={Plus}
+        label="Ajouter un compte"
+        onPress={() => openPage('/accounts')}
+      />
+    </EmptyState>
+  )
 }
 
 function Header() {
@@ -95,6 +143,8 @@ function Header() {
       subtitle={weekday(day)}
       picture={
         <View
+          accessible
+          accessibilityLabel={longDay(day)}
           style={{
             width: 66,
             borderRadius: 22,
