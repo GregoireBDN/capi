@@ -1,10 +1,13 @@
 #!/usr/bin/env node
-// The app of a pull request, or of main for staging, opened on the phone with
-// Expo Go (#1328). With PR_NUMBER it is a pull request's, without it main's.
+// The app of a pull request, of main for staging, or of a release for
+// production, opened on the phone with Expo Go (#1328, #1424). With PR_NUMBER
+// it is a pull request's, with RELEASE (vX.Y.Z) that release's, else main's.
+// APP_DIR names the app's folder when it is not this checkout's: a release's
+// app is built from its tag, with main's copy of these scripts.
 //   preview.mjs pack <dir>      build the app and gather what is published
 //   preview.mjs publish <dir>   publish it on Expo and write <dir>/published.json
 //   preview.mjs comment <dir>   post the QR code on the pull request
-//   preview.mjs summary <dir>   write main's QR code in the run's summary
+//   preview.mjs summary <dir>   write main's or the release's QR code in the run's summary
 //   preview.mjs sweep           remove what closed pull requests published
 // Run by .github/workflows/mobile-preview.yml, one command per job so that the
 // Expo token never meets the pull request's code: only `publish` and `sweep`
@@ -23,18 +26,25 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   MARKER,
+  PRODUCTION_CHANNEL,
   STAGING_CHANNEL,
   apiOrigin,
   channelOf,
   commentBody,
+  productionSummary,
   publishedConfig,
   pullOf,
+  releaseOf,
   stagingSummary,
   testSteps,
 } from './lib.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const APP = resolve(HERE, '../../apps/mobile')
+const APP = resolve(process.env.APP_DIR || join(HERE, '../../apps/mobile'))
+
+/** The release whose app this run publishes for production, or null. */
+const release = () =>
+  process.env.RELEASE ? releaseOf(process.env.RELEASE) : null
 
 const readJson = (...path) => JSON.parse(readFileSync(join(...path), 'utf8'))
 const writeJson = (value, ...path) =>
@@ -89,8 +99,12 @@ function eas(cwd, ...args) {
  */
 const link = (cwd) => eas(cwd, 'init', '--force', '--no-icon')
 
-/** The server the app is built for: main's app always talks to staging. */
+/**
+ * The server the app is built for: a release's app talks to production,
+ * main's always to staging.
+ */
 async function serverOf(number) {
+  if (release()) return `https://capi.${env('PREVIEW_DOMAIN')}`
   const staging = `https://capi-staging.${env('PREVIEW_DOMAIN')}`
   if (!number) return staging
   const files = await allPages(`pulls/${number}/files`)
@@ -129,7 +143,11 @@ async function pack(dir) {
 
 function publish(dir) {
   const number = process.env.PR_NUMBER
-  const channel = number ? channelOf(number) : STAGING_CHANNEL
+  const channel = release()
+    ? PRODUCTION_CHANNEL
+    : number
+      ? channelOf(number)
+      : STAGING_CHANNEL
   const { projectId } = link(dir)
   const { name, runtimeVersion } = readJson(dir, 'app.json').expo
   eas(
@@ -137,7 +155,7 @@ function publish(dir) {
     'update',
     ...['--channel', channel, '--environment', 'preview', '--platform', 'ios'],
     ...['--input-dir', 'dist', '--skip-bundler'],
-    ...['--message', `${channel} ${env('HEAD_SHA').slice(0, 7)}`],
+    ...['--message', `${channel} ${release() ?? env('HEAD_SHA').slice(0, 7)}`],
   )
   writeJson({ name, projectId, runtimeVersion, channel }, dir, 'published.json')
 }
@@ -162,11 +180,11 @@ async function comment(dir) {
 }
 
 function summary(dir) {
-  const text = stagingSummary({
-    published: readJson(dir, 'published.json'),
-    server: readJson(dir, 'pack.json').server,
-    commit: env('HEAD_SHA'),
-  })
+  const published = readJson(dir, 'published.json')
+  const { server } = readJson(dir, 'pack.json')
+  const text = release()
+    ? productionSummary({ published, server, release: release() })
+    : stagingSummary({ published, server, commit: env('HEAD_SHA') })
   appendFileSync(env('GITHUB_STEP_SUMMARY'), `${text}\n`)
 }
 
