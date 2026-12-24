@@ -13,7 +13,7 @@ import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
 import { TextField } from '#/ui/TextField'
-import { PersonDisc } from './PersonDisc'
+import { PersonDisc } from '#/owed/PersonDisc'
 
 /**
  * Choosing people (#359): a search field, then a row per contact, and

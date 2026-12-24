@@ -11,7 +11,7 @@ import { useState } from 'react'
 import { shortCents } from './DebtArrows'
 import { beforeTitle, monthWord, shortDay } from './format'
 import { refundParts } from './RefundMonth'
-import type { RecapLine, TransferRecap } from './transfer-recap'
+import type { RecapLine, TransferRecap } from '@capi/shared/transfer-recap'
 
 /** « +20 € », « −9,50 € »: whole euros without « ,00 » (#1213). */
 const signed = (cents: number) =>
