@@ -47,6 +47,7 @@ app_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist
 # TEMPORARY (#1327): why the sign-in page stays blank. One try per variant.
 mkdir -p "$shots/light"
 xcrun simctl ui "$phone" appearance light
+set +eo pipefail
 try() { # name, gallery
   echo "== $1"
   (cd .. && EXPO_PUBLIC_PROBE="$1" EXPO_PUBLIC_GALLERY="$2" CI=1 npx expo export:embed --platform ios \
@@ -59,9 +60,7 @@ try() { # name, gallery
   xcrun simctl launch "$phone" "$app_id"
   sleep 45
   xcrun simctl io "$phone" screenshot "$shots/light/$1.png" || true
-  pid=$(pgrep -f 'Capi.app/Capi' | head -1)
-  sample "$pid" 2 -file "$work/sample-$1.log" >/dev/null 2>&1 || true
-  sed -n '/Call graph/,$p' "$work/sample-$1.log" | head -n 40 | cut -c 1-200
+  grep -o '"url":"[^"]*"' "$work/api.log" | uniq | tail -n 30
   uptime
 }
 try gallery 1

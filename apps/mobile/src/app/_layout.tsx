@@ -76,7 +76,7 @@ function Screens() {
   const theme = useTheme()
   const me = useMe()
   const path = usePathname()
-  const state = `${me.status}-${me.fetchStatus}-${JSON.stringify(me.data)?.slice(0, 20)}-${String(me.error)}`
+  const state = `${me.status}-${me.fetchStatus}-${String(me.data)}-${String(me.error)}`
   useEffect(() => {
     probe(`me ${state}`)
   }, [state])
