@@ -21,7 +21,8 @@ import { toast } from 'sonner'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { CHIP_CLASS, CHIP_ON } from '#/components/shared'
 import { addDays } from '@capi/shared/days'
-import { formatDayMonth } from './format'
+import { afterNextCharge, isCalendarDate } from '@capi/shared/recurring-page'
+import { formatDayMonth } from '@capi/shared/recurring'
 import {
   afterVaultChanged,
   documentErrorMessage,
@@ -48,33 +49,6 @@ import {
 } from '#/components/sheets'
 
 const NOTES_MAX = 1000
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
-
-/** A `YYYY-MM-DD` string naming a day that exists. */
-function isCalendarDate(value: string): boolean {
-  if (!DATE_PATTERN.test(value)) return false
-  const [year, month, day] = value.split('-').map(Number)
-  const utc = new Date(Date.UTC(year, month - 1, day))
-  return utc.getUTCMonth() === month - 1 && utc.getUTCDate() === day
-}
-
-/**
- * The day after the next expected charge (that charge still goes through),
- * when it is still to come; null otherwise. A prepaid subscription (#314) is
- * paid until its renewal: it ends on the renewal date, which is then not
- * charged.
- */
-function afterNextCharge(
-  item: Pick<RecurringItemDto, 'nextExpectedDate'> &
-    Partial<Pick<RecurringItemDto, 'termMonths'>>,
-  today: string,
-): string | null {
-  if (!item.nextExpectedDate || item.nextExpectedDate < today) return null
-  return item.termMonths
-    ? item.nextExpectedDate
-    : addDays(item.nextExpectedDate, 1)
-}
-
 interface EndRecurringSheetProps {
   item: RecurringItemDto | null
   onOpenChange: (open: boolean) => void

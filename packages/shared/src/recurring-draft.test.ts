@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { draftBody, draftErrors, draftOf, previewItem } from './recurring-draft'
-import { recurringItem } from './test-fixtures'
+import { recurringItem } from './recurring.fixture'
 
 const monthly = recurringItem({
   id: 'i1',

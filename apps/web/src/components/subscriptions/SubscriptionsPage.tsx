@@ -10,7 +10,7 @@ import { accountsQuery, categoriesQuery } from '#/lib/queries'
 import { LoadError } from '#/components/errors'
 import { AccountLine, ofAccount, useAllAccountsAction } from './AccountFilter'
 import { currentDay } from '@capi/shared/calendar'
-import { groupItems } from './format'
+import { groupItems } from '@capi/shared/recurring'
 import {
   afterRecurringChanged,
   detectRecurring,
@@ -19,9 +19,9 @@ import {
 } from './queries'
 import { NoSubscription } from './NoSubscription'
 import { AddSubscriptionSheet } from './AddSubscriptionSheet'
-import { monthlyShare } from './RecurringList'
 import { RecurringZones } from './RecurringZones'
-import { countedItems, RecurringSummary } from './RecurringSummary'
+import { countedItems, monthlyShare } from '@capi/shared/recurring-page'
+import { RecurringSummary } from './RecurringSummary'
 import { useItemPanels } from './useItemPanels'
 import { YearAheadCard } from './YearAheadCard'
 

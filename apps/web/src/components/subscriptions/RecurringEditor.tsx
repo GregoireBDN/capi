@@ -21,7 +21,7 @@ import {
 } from '#/components/sheets'
 import { useProofId } from './CancellationProof'
 import { EndedLine } from './EndedLine'
-import { formatChargedAfterEnd, formatEnd } from './format'
+import { formatChargedAfterEnd, formatEnd } from '@capi/shared/recurring'
 import { IconSheet } from './IconSheet'
 import {
   afterRecurringChanged,
@@ -30,14 +30,16 @@ import {
   undoableRecurringToast,
   updateRecurringItem,
 } from './queries'
-import { draftBody, previewItem, useRecurringDraft } from './recurring-draft'
+import { draftBody, previewItem } from '@capi/shared/recurring-draft'
+import { useRecurringDraft } from './use-recurring-draft'
 import type { RecurringEditorProps } from './recurring-editor-props'
 import { RecurringHero } from './RecurringHero'
 import { RecurringHistory } from './RecurringHistory'
 import { RecurringKeys } from './RecurringKeys'
 import { AmountScreen, RhythmScreen } from './RecurringScreens'
 import { RecurringSettings } from './RecurringSettings'
-import { SECTION_COLORS, SECTION_LABELS, SectionChoice } from './SectionChoice'
+import { SECTION_LABELS } from '@capi/shared/recurring'
+import { SECTION_COLORS, SectionChoice } from './SectionChoice'
 import { SECTIONS } from './sections'
 import { usualCategoryIds } from './usual-categories'
 

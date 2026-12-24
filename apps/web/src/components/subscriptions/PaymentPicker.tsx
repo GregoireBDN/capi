@@ -10,7 +10,7 @@ import { formatCents } from '@capi/shared/money'
 import { unwrap } from '#/lib/queries'
 import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
 import { addDays, addMonths } from '@capi/shared/days'
-import { formatDayMonth } from './format'
+import { formatDayMonth } from '@capi/shared/recurring'
 
 /** Debits read: the largest of the last 13 months (or of the search). */
 const CANDIDATES_READ = 100

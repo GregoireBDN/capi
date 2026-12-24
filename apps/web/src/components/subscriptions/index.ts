@@ -2,11 +2,6 @@
 // Import it through this file only; its other files are internal (#971).
 export { FollowScreen } from './FollowScreen'
 export {
-  formatAmountPerPeriod,
-  formatRelativeDay,
-  formatShortDay,
-} from './format'
-export {
   PrepaidSuggestionButtonIfOn,
   PrepaidSuggestionPillIfOn,
 } from './PrepaidSuggestionButton'
@@ -23,5 +18,3 @@ export { SECTIONS } from './sections'
 export { SubscriptionMark } from './SubscriptionMark'
 export { SubscriptionsPage } from './SubscriptionsPage'
 export { useItemPanels } from './useItemPanels'
-export { yearAhead } from './year-ahead'
-export type { YearAhead, YearAheadCharge, YearAheadMonth } from './year-ahead'

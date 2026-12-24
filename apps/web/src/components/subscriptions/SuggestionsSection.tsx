@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { plural } from '@capi/shared/plural'
-import { describeSchedule, formatChargeCount, HIGH_CONFIDENCE } from './format'
+import { describeSchedule, formatChargeCount, HIGH_CONFIDENCE } from '@capi/shared/recurring'
 import {
   afterRecurringChanged,
   confirmedMessage,

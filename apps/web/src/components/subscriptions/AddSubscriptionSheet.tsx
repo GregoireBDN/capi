@@ -5,7 +5,7 @@ import type { CategoryDto, RecurringItemDto } from '#/api/types.gen'
 import { parseEurosToCents } from '@capi/shared/amounts'
 import { HalfFormSheet, useWhileOpen } from '#/components/sheets'
 import { formatCents } from '@capi/shared/money'
-import { formatDayMonth } from './format'
+import { formatDayMonth } from '@capi/shared/recurring'
 import {
   isIncomplete,
   ownPartCents,

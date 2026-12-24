@@ -8,22 +8,17 @@ import {
   UsersIcon,
 } from 'lucide-react'
 import type { RecurringItemDto } from '#/api/types.gen'
-import { formatCents } from '@capi/shared/money'
-import { daysBetween } from '@capi/shared/days'
+import { nextDate, rowAmount } from '@capi/shared/recurring-page'
 import {
-  CADENCE_UNITS,
   formatChargedAfterEnd,
-  formatDayMonth,
   formatEnd,
   formatPriceChange,
-  formatRelativeDay,
   shareText,
-} from './format'
+} from '@capi/shared/recurring'
 
 /**
- * A row's one line under its bar (#545: the details are in the editor): when
- * the next charge comes, a prepaid plan's renewal date, an end that comes
- * first, or when an inactive series was last seen.
+ * A row's one line under its bar (#545, `nextDate`): an icon for an end or
+ * a renewal, the section's colour when the charge is soon.
  */
 function NextDate({
   item,
@@ -34,58 +29,36 @@ function NextDate({
   today: string
   color: string
 }) {
-  if (!item.active)
-    return (
-      <span className="min-w-0 truncate">
-        Inactif · {formatRelativeDay(item.lastSeenDate, today)}
-      </span>
-    )
-  const next = item.nextExpectedDate
-  const { endedOn } = item
-  if (endedOn !== null && (next === null || next >= endedOn)) {
-    return (
-      <span className="flex min-w-0 items-center gap-1">
-        <BanIcon aria-hidden="true" className="size-3.5 shrink-0" />
-        <span className="min-w-0 truncate">
-          fin le {formatDayMonth(endedOn, today)}
-        </span>
-      </span>
-    )
-  }
+  const next = nextDate(item, today)
   if (!next) return null
-  if (item.termMonths) {
+  if (next.kind === 'end' || next.kind === 'renewal') {
+    const Icon = next.kind === 'end' ? BanIcon : RefreshCwIcon
     return (
       <span className="flex min-w-0 items-center gap-1">
-        <RefreshCwIcon aria-hidden="true" className="size-3.5 shrink-0" />
+        <Icon aria-hidden="true" className="size-3.5 shrink-0" />
         <span className="min-w-0 truncate">
-          <span className="sr-only">Renouvellement </span>
-          {Math.abs(daysBetween(today, next)) <= 30
-            ? formatRelativeDay(next, today)
-            : formatDayMonth(next, today)}
+          {next.kind === 'renewal' && (
+            <span className="sr-only">Renouvellement </span>
+          )}
+          {next.text}
         </span>
       </span>
     )
   }
-  const days = daysBetween(today, next)
   // Soon (under 10 days): in the section's colour, so the eye finds it.
-  if (days >= 0 && days < SOON_DAYS) {
+  if (next.kind === 'soon') {
     return (
       <span
         data-soon
         className="min-w-0 truncate font-bold"
         style={{ color: soonText(color) }}
       >
-        {formatRelativeDay(next, today)}
+        {next.text}
       </span>
     )
   }
-  return (
-    <span className="min-w-0 truncate">{formatRelativeDay(next, today)}</span>
-  )
+  return <span className="min-w-0 truncate">{next.text}</span>
 }
-
-/** A next charge this close is drawn in its section's colour. */
-const SOON_DAYS = 10
 
 /** The section's colour, a little darker so it reads as text. */
 function soonText(color: string) {
@@ -156,11 +129,7 @@ function RowSignals({
   )
 }
 
-/**
- * A row's amount: a month's when the item is monthly or prepaid (its
- * monthly equivalent), otherwise its period's with the period after it
- * (« 48,00 € / an »); « ~ » for a variable amount.
- */
+/** A row's amount (`rowAmount`), its period after it when not a month's. */
 export function RowAmount({
   item,
   credit,
@@ -168,19 +137,14 @@ export function RowAmount({
   item: RecurringItemDto
   credit: boolean
 }) {
-  const monthly = item.termMonths !== null || item.cadence === 'monthly'
-  const cents = item.termMonths
-    ? item.monthlyEquivalentCents
-    : item.typicalAmountCents
+  const { amount, unit } = rowAmount(item, credit)
   return (
     <>
-      {item.amountType === 'variable' && !item.termMonths ? '~ ' : ''}
-      {credit ? '+' : ''}
-      {formatCents(cents)}
-      {!monthly && (
+      {amount}
+      {unit && (
         <span className="text-muted-foreground text-xs font-normal">
           {' '}
-          / {CADENCE_UNITS[item.cadence]}
+          / {unit}
         </span>
       )}
     </>

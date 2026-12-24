@@ -2,11 +2,8 @@ import { Amount, IconDisc, ItemRow } from '@capi/ui'
 import { ShoppingCartIcon } from 'lucide-react'
 import type { ForecastDto, ForecastItemDto } from '#/api/types.gen'
 import { SectionTitle } from '#/components/shared'
-import {
-  formatRelativeDay,
-  formatShortDay,
-  RecurringCategoryIcon,
-} from '#/components/subscriptions'
+import { RecurringCategoryIcon } from '#/components/subscriptions'
+import { formatRelativeDay, formatShortDay } from '@capi/shared/recurring'
 import { formatWholeEuros } from '@capi/shared/money'
 
 function ItemCard({ item }: { item: ForecastItemDto }) {

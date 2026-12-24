@@ -1,9 +1,67 @@
-import type { RecurringCadence, RecurringItemDto } from '#/api/types.gen'
-import { addDays, addMonths, daysBetween, utcMidnight } from '@capi/shared/days'
-import { formatCents } from '@capi/shared/money'
+import { addDays, addMonths, daysBetween, utcMidnight } from './days'
+import { formatCents } from './money'
+
+export type RecurringCadence = 'weekly' | 'monthly' | 'quarterly' | 'yearly'
+
+/** A charge of a series, as its history lists it. */
+export interface RecurringCharge {
+  transactionId: string
+  date: string
+  amountCents: number
+}
 
 /**
- * Display helpers of the subscriptions page. Dates are `YYYY-MM-DD` calendar
+ * What the rules read of a recurring item: the API's own fields, declared
+ * here because each app generates its client (#1329).
+ */
+export interface RecurringItem {
+  id: string
+  name: string
+  icon: string | null
+  direction: 'debit' | 'credit'
+  status: 'suggested' | 'confirmed' | 'dismissed'
+  categoryId: string | null
+  isFixedCost: boolean
+  isSubscription: boolean
+  cadence: RecurringCadence
+  amountType: 'fixed' | 'variable'
+  typicalAmountCents: number
+  amountOverrideCents: number | null
+  detectedAmountCents: number
+  latestAmountCents: number
+  minAmountCents: number
+  maxAmountCents: number
+  yearlyCostCents: number
+  monthlyEquivalentCents: number
+  priceChangeCents: number | null
+  priceChangedOn: string | null
+  confidence: number
+  active: boolean
+  firstSeenDate: string
+  lastSeenDate: string
+  nextExpectedDate: string | null
+  occurrenceCount: number
+  notes: string | null
+  endedOn: string | null
+  ended: boolean
+  chargedAfterEnd: string | null
+  createsExpected: boolean
+  termMonths: number | null
+  renewalDate: string | null
+  share: {
+    contactId: string
+    contactName: string
+    bps: number | null
+    amountCents: number | null
+    from: string
+  } | null
+  ownMonthlyEquivalentCents: number
+  ownYearlyCostCents: number
+  renewalReminder: boolean
+}
+
+/**
+ * Display helpers of the subscriptions page (moved from the web app, #1337). Dates are `YYYY-MM-DD` calendar
  * values: they only become a `Date` at UTC midnight, to count days or format
  * them, so no time zone can shift them. "Today" is read in Europe/Paris.
  */
@@ -56,7 +114,7 @@ function nextPeriod(date: string, cadence: RecurringCadence): string {
  * it has one, else its cadence.
  */
 function periodAfter(
-  item: Pick<RecurringItemDto, 'cadence' | 'termMonths'>,
+  item: Pick<RecurringItem, 'cadence' | 'termMonths'>,
   date: string,
 ): string {
   return item.termMonths
@@ -66,7 +124,7 @@ function periodAfter(
 
 /** "payé 180,00 € pour 24 mois"; null for an item that is not prepaid. */
 export function formatPrepaid(
-  item: Pick<RecurringItemDto, 'termMonths' | 'typicalAmountCents'>,
+  item: Pick<RecurringItem, 'termMonths' | 'typicalAmountCents'>,
 ): string | null {
   return item.termMonths
     ? `payé ${formatCents(item.typicalAmountCents)} pour ${item.termMonths} mois`
@@ -112,7 +170,7 @@ export function formatDayMonth(date: string, today: string): string {
 
 /** "Résilié · fin le 15 déc."; null when the item is not cancelled. */
 export function formatEnd(
-  item: Pick<RecurringItemDto, 'endedOn'>,
+  item: Pick<RecurringItem, 'endedOn'>,
   today: string,
 ): string | null {
   return item.endedOn
@@ -122,7 +180,7 @@ export function formatEnd(
 
 /** "Prélevé après la résiliation (12 déc.)"; null without such a charge. */
 export function formatChargedAfterEnd(
-  item: Pick<RecurringItemDto, 'chargedAfterEnd'>,
+  item: Pick<RecurringItem, 'chargedAfterEnd'>,
   today: string,
 ): string | null {
   return item.chargedAfterEnd
@@ -145,7 +203,7 @@ const monthName = new Intl.DateTimeFormat('fr-FR', {
  * null without a price change.
  */
 export function formatPriceChange(
-  item: Pick<RecurringItemDto, 'priceChangeCents' | 'priceChangedOn'>,
+  item: Pick<RecurringItem, 'priceChangeCents' | 'priceChangedOn'>,
   today: string,
 ): string | null {
   if (item.priceChangeCents === null || item.priceChangeCents === 0) {
@@ -173,7 +231,7 @@ export const CADENCE_PER_YEAR: Record<RecurringCadence, number> = {
 
 export function formatAmountPerPeriod(
   item: Pick<
-    RecurringItemDto,
+    RecurringItem,
     | 'typicalAmountCents'
     | 'amountType'
     | 'cadence'
@@ -188,11 +246,11 @@ export function formatAmountPerPeriod(
   return `${approx}${formatCents(item.typicalAmountCents)} / ${CADENCE_UNITS[item.cadence]}`
 }
 
-export interface UpcomingDebit {
+export interface UpcomingDebit<T extends RecurringItem = RecurringItem> {
   /** `${itemId}:${date}`. */
   key: string
   date: string
-  item: RecurringItemDto
+  item: T
   /** The last one before the item's cancellation date (« dernière échéance »). */
   last: boolean
 }
@@ -203,13 +261,13 @@ export interface UpcomingDebit {
  * imported yet) is carried forward period by period; weekly items repeat.
  * A cancelled item stops before its end date (`endedOn`).
  */
-export function upcomingDebits(
-  items: readonly RecurringItemDto[],
+export function upcomingDebits<T extends RecurringItem>(
+  items: readonly T[],
   today: string,
   days: number = UPCOMING_DAYS,
-): UpcomingDebit[] {
+): UpcomingDebit<T>[] {
   const end = addDays(today, days)
-  const upcoming: UpcomingDebit[] = []
+  const upcoming: UpcomingDebit<T>[] = []
   for (const item of items) {
     if (
       item.status !== 'confirmed' ||
@@ -248,15 +306,15 @@ export function upcomingDebits(
   )
 }
 
-export interface RecurringGroups {
-  suggestions: RecurringItemDto[]
-  subscriptions: RecurringItemDto[]
-  fixed: RecurringItemDto[]
-  variable: RecurringItemDto[]
-  incomes: RecurringItemDto[]
+export interface RecurringGroups<T extends RecurringItem = RecurringItem> {
+  suggestions: T[]
+  subscriptions: T[]
+  fixed: T[]
+  variable: T[]
+  incomes: T[]
   /** Confirmed items cancelled as of today (« Abonnements résiliés »). */
-  ended: RecurringItemDto[]
-  dismissed: RecurringItemDto[]
+  ended: T[]
+  dismissed: T[]
 }
 
 /**
@@ -266,10 +324,10 @@ export interface RecurringGroups {
  * end first; one cancelled from a future date stays in its group until
  * then) and dismissed items.
  */
-export function groupItems(
-  items: readonly RecurringItemDto[],
-): RecurringGroups {
-  const groups: RecurringGroups = {
+export function groupItems<T extends RecurringItem>(
+  items: readonly T[],
+): RecurringGroups<T> {
+  const groups: RecurringGroups<T> = {
     suggestions: [],
     subscriptions: [],
     fixed: [],
@@ -288,7 +346,7 @@ export function groupItems(
     else groups.variable.push(item)
   }
   groups.suggestions.sort((a, b) => b.confidence - a.confidence)
-  const byCost = (a: RecurringItemDto, b: RecurringItemDto) =>
+  const byCost = (a: T, b: T) =>
     Number(b.active) - Number(a.active) ||
     b.monthlyEquivalentCents - a.monthlyEquivalentCents
   groups.subscriptions.sort(byCost)
@@ -331,10 +389,10 @@ function isLastDayOfMonth(date: string): boolean {
  */
 export function describeSchedule(
   item: Pick<
-    RecurringItemDto,
+    RecurringItem,
     'cadence' | 'nextExpectedDate' | 'lastSeenDate'
   > &
-    Partial<Pick<RecurringItemDto, 'termMonths'>>,
+    Partial<Pick<RecurringItem, 'termMonths'>>,
 ): string {
   const date = item.nextExpectedDate ?? item.lastSeenDate
   if (item.termMonths) return `tous les ${item.termMonths} mois, payé d’avance`
@@ -355,7 +413,7 @@ export function describeSchedule(
 /** "15 prélèvements depuis septembre 2025" ("versements" for credits). */
 export function formatChargeCount(
   item: Pick<
-    RecurringItemDto,
+    RecurringItem,
     'occurrenceCount' | 'direction' | 'firstSeenDate'
   >,
   today: string,
@@ -378,7 +436,7 @@ export function formatChargeCount(
  * shared with a contact, and the owner's part of it.
  */
 export function shareText(
-  item: Pick<RecurringItemDto, 'share' | 'ownMonthlyEquivalentCents'>,
+  item: Pick<RecurringItem, 'share' | 'ownMonthlyEquivalentCents'>,
 ): string | null {
   if (!item.share) return null
   const part =
@@ -386,4 +444,26 @@ export function shareText(
       ? `ta part ${(10_000 - item.share.bps) / 100} %`
       : `${formatCents(item.share.amountCents ?? 0)} pour ${item.share.contactName}`
   return `Partagé avec ${item.share.contactName} · ${part} · ${formatCents(item.ownMonthlyEquivalentCents)} / mois`
+}
+
+/** Where a debit is shown on Abonnements (#767): one choice. */
+export type RecurringSection = 'subscription' | 'fixed' | 'variable'
+
+export function sectionOf(
+  item: Pick<RecurringItem, 'isSubscription' | 'isFixedCost'>,
+): RecurringSection {
+  if (item.isSubscription) return 'subscription'
+  return item.isFixedCost ? 'fixed' : 'variable'
+}
+
+export const RECURRING_SECTIONS: readonly RecurringSection[] = [
+  'subscription',
+  'fixed',
+  'variable',
+]
+
+export const SECTION_LABELS: Record<RecurringSection, string> = {
+  subscription: 'Abonnement',
+  fixed: 'Charge fixe',
+  variable: 'Variable',
 }

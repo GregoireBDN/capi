@@ -5,7 +5,7 @@ import { categoriesQuery } from '#/lib/queries'
 import { AddSubscriptionSheet } from './AddSubscriptionSheet'
 import { EndRecurringSheet } from './EndRecurringSheet'
 import { recurringListQuery } from './queries'
-import { currentItem } from './recurring-draft'
+import { currentItem } from '@capi/shared/recurring-draft'
 import { RecurringEditor } from './RecurringEditor'
 
 /**

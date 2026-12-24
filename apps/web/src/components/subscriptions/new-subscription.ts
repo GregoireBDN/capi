@@ -11,7 +11,7 @@ import {
   DEFAULT_TERM,
   prepaidMonthlyCents,
 } from '@capi/shared/subscription-follow'
-import { CADENCE_PER_YEAR } from './format'
+import { CADENCE_PER_YEAR } from '@capi/shared/recurring'
 
 export const NAME_MAX = 255
 /** The term offered first: a year. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { CategoryDto, RecurringItemDto } from '#/api/types.gen'
-import { addMonths } from '@capi/shared/days'
-import { currentDay } from '@capi/shared/calendar'
+import type { RecurringItem } from './recurring'
+import { addMonths } from './days'
+import { currentDay } from './calendar'
 import {
   formatChargeCount,
   describeSchedule,
@@ -13,9 +13,8 @@ import {
   formatRelativeDay,
   groupItems,
   upcomingDebits,
-} from './format'
-import { usualCategoryIds } from './usual-categories'
-import { recurringItem } from './test-fixtures'
+} from './recurring'
+import { recurringItem } from './recurring.fixture'
 
 /** Testing Library-style: `Intl` emits narrow no-break spaces. */
 const text = (value: string | null) => value?.replace(/\s/g, ' ') ?? null
@@ -67,7 +66,7 @@ describe('subscriptions format helpers', () => {
   })
 
   it('lists the upcoming debits of the next 30 days', () => {
-    const items: RecurringItemDto[] = [
+    const items: RecurringItem[] = [
       recurringItem({
         id: 'rent',
         name: 'Loyer',
@@ -186,7 +185,7 @@ describe('subscriptions format helpers', () => {
   })
 
   it('says when a series falls', () => {
-    const at = (cadence: RecurringItemDto['cadence'], date: string) =>
+    const at = (cadence: RecurringItem['cadence'], date: string) =>
       describeSchedule({
         cadence,
         nextExpectedDate: date,
@@ -249,35 +248,5 @@ describe('subscriptions format helpers', () => {
     expect(groups.variable.map((i) => i.id)).toEqual(['var'])
     expect(groups.incomes.map((i) => i.id)).toEqual(['inc'])
     expect(groups.dismissed.map((i) => i.id)).toEqual(['dis'])
-  })
-})
-
-describe('usualCategoryIds', () => {
-  /** Synthetic categories only. */
-  const category = (slug: string, kind: CategoryDto['kind'] = 'expense') => ({
-    id: slug,
-    slug,
-    name: slug,
-    kind,
-    color: null,
-    icon: null,
-    createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z',
-    archivedAt: null,
-  })
-  const categories = [
-    category('groceries'),
-    category('subscriptions'),
-    category('leisure'),
-    category('rent'),
-    category('salary', 'income'),
-  ]
-
-  it('offers the usual categories of the direction, in their order', () => {
-    expect(usualCategoryIds(categories, 'debit')).toEqual([
-      'subscriptions',
-      'rent',
-    ])
-    expect(usualCategoryIds(categories, 'credit')).toEqual(['salary'])
   })
 })

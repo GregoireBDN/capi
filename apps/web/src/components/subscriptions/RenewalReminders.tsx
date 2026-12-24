@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { formatCents } from '@capi/shared/money'
-import { formatDayMonth, formatRelativeDay } from './format'
+import { dueRenewals } from '@capi/shared/recurring-page'
+import { formatDayMonth, formatRelativeDay } from '@capi/shared/recurring'
 import {
   afterRecurringChanged,
   recurringErrorMessage,
@@ -13,11 +14,6 @@ import {
 import { BandCard, BandCount } from './BandCard'
 import { DecisionRow, DecisionSheet } from './DecisionSheet'
 import { SECTIONS } from './sections'
-
-/** Prepaid plans whose renewal asks to keep or cancel them. */
-export function dueRenewals(items: readonly RecurringItemDto[]) {
-  return items.filter((item) => item.renewalReminder && item.renewalDate)
-}
 
 /**
  * Prepaid subscriptions renewing within 30 days (#314, `renewalReminder`):

@@ -8,7 +8,7 @@ import {
 import type { RecurringItemDto } from '#/api/types.gen'
 import { ROW_BUTTON } from '#/lib/row-list'
 import { BandCard, BandCount } from './BandCard'
-import { formatChargedAfterEnd, formatDayMonth, formatEnd } from './format'
+import { formatChargedAfterEnd, formatDayMonth, formatEnd } from '@capi/shared/recurring'
 import { RecurringAvatar } from './RecurringAvatar'
 import { RowAmount } from './RecurringRow'
 import { SECTIONS } from './sections'
