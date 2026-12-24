@@ -134,7 +134,7 @@ function AmountFields({
       <Named name={`Quantité${draft.asset ? ` en ${draft.asset.symbol}` : ''}`}>
         <TextField
           icon={Hash}
-          label="0,125"
+          label="ex. 0,125"
           accessibilityLabel="Quantité"
           value={draft.quantity}
           onChange={(quantity) => set({ quantity })}
@@ -146,7 +146,7 @@ function AmountFields({
       <Named name="Montant investi, en euros (facultatif)">
         <TextField
           icon={PiggyBank}
-          label="1 500"
+          label="ex. 1 500"
           accessibilityLabel="Montant investi, en euros"
           value={draft.invested}
           onChange={(invested) => set({ invested })}
@@ -174,7 +174,7 @@ function DetailFields({
       <Named name="Sous-compte (facultatif)">
         <TextField
           icon={MapPin}
-          label="Spot, Bitcoin 1…"
+          label="ex. Spot, Bitcoin 1"
           accessibilityLabel="Sous-compte"
           value={draft.location}
           onChange={(location) => set({ location })}
@@ -186,7 +186,7 @@ function DetailFields({
         <Named name="Cours manuel, en euros par unité">
           <TextField
             icon={Tag}
-            label="0,00123"
+            label="ex. 0,00123"
             accessibilityLabel="Cours manuel, en euros par unité"
             value={draft.price}
             onChange={(price) => set({ price })}
