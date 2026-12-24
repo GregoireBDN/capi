@@ -201,11 +201,15 @@ export function PageHeader({
   const fit = useTrailingFit(Boolean(trailing), title)
   const beside = fit.under ? undefined : trailing
   return (
-    <header>
+    // On a computer the same room under the header on every page, whatever
+    // the page puts between its own sections, and the same height with or
+    // without a line under the title: every page starts at the same place.
+    <header className="md:mb-6">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div
           className={cn(
             'min-w-[min(100%,14rem)] flex-1',
+            'md:min-h-14',
             lead ? 'flex items-center gap-2' : 'space-y-1',
           )}
         >

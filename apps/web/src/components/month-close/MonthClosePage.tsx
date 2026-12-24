@@ -134,7 +134,7 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
   const yearEntry = useYearEntry()
 
   return (
-    <div className="@container mx-auto max-w-2xl space-y-4 pb-4">
+    <div className="@container space-y-4 pb-4">
       {/* The same head as Budget and Opérations (the owner, 2026-12-18):
           the menu's icon on a blue tile with its « ‹ » back to the menu,
           the month under the title, ‹ › at the end. The year is in the

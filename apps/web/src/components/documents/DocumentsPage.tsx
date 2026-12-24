@@ -422,7 +422,7 @@ export function DocumentsPage({ email }: { email: string }) {
   const vault = useQuery(vaultQuery)
   const [year, setYear] = useState<number | null>(null)
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div className="space-y-4">
       <DocumentsHead
         open={vault.data?.open === true}
         year={year}
