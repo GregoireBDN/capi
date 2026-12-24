@@ -7,8 +7,10 @@ import { AmountField } from '#/components/amount'
 import { ContactAvatar } from './ContactAvatar'
 import { OWE_TONE, OWED_TONE, shortCents } from './DebtArrows'
 import { shortDay } from './format'
-import { amountOf, lineError } from './repayment-form'
-import type { RepaymentForm, RepaymentLine } from './repayment-form'
+import { amountOf, lineError } from '@capi/shared/repayment-form'
+import type { RepaymentForm } from './repayment-form'
+
+type RepaymentLine = RepaymentForm['lines'][number]
 
 const ROW_FOCUS =
   'outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
