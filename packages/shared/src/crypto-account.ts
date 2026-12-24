@@ -11,12 +11,8 @@ import {
   formatQuantity,
   sumQuantities,
 } from './crypto-format'
-import {
-  chainFailureText,
-  syncFailed
-  
-} from './crypto-wallet-sync'
-import type {WalletSyncStatus} from './crypto-wallet-sync';
+import { chainFailureText, syncFailed } from './crypto-wallet-sync'
+import type { WalletSyncStatus } from './crypto-wallet-sync'
 import { maskAmount } from './discreet'
 import { formatCents, formatWholeEuros } from './money'
 import { formatShortDay } from './period'

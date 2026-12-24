@@ -36,7 +36,9 @@ describe('« À préciser » (#373)', () => {
     expect(question(arrival({ type: 'departure' }))).toBe(
       'Où sont partis ces 0,1 BTC ?',
     )
-    expect(whenText(arrival(), NOW)).toBe('Arrivés entre le 3 févr. et le 10 févr.')
+    expect(whenText(arrival(), NOW)).toBe(
+      'Arrivés entre le 3 févr. et le 10 févr.',
+    )
     expect(
       whenText(
         arrival({ type: 'departure', from: '2026-02-10T08:00:00Z' }),

@@ -31,3 +31,27 @@ export function openHolding(accountId: string, holdingId?: string) {
       : { account: accountId },
   })
 }
+
+/**
+ * « Ajouter des cryptos », a half panel: a platform, a wallet or a manual
+ * account; with `accountId`, that manual account linked to one instead.
+ */
+export function openAddCrypto(accountId?: string) {
+  haptic.open()
+  router.push({
+    pathname: '/crypto-ajout',
+    params: accountId ? { account: accountId } : {},
+  })
+}
+
+/** A wallet's public keys, a half panel. */
+export function openKeys(accountId: string) {
+  haptic.open()
+  router.push({ pathname: '/cles', params: { account: accountId } })
+}
+
+/** The tokens a wallet reads, a half panel. */
+export function openTokens(accountId: string) {
+  haptic.open()
+  router.push({ pathname: '/jetons', params: { account: accountId } })
+}

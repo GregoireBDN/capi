@@ -31,7 +31,6 @@ import {
   updateWalletKeyAddressType,
 } from './queries'
 import {
-  BITCOIN_ADDRESS_TYPE_LABELS,
   CRYPTO_EXCHANGE_PROVIDER_LABELS,
   CRYPTO_SOURCE_LABELS,
   maskPublicKey,
@@ -290,35 +289,7 @@ export function WalletKeyTypeSheet({
   )
 }
 
-/**
- * What the last complete scan of a Bitcoin key found (#268): « 3 adresses
- * utilisées », or a warning when an xpub found none in its type (Ledger Live
- * exports `xpub` for every account type, so it is often the wrong one).
- */
-export function keyScanText(
-  key: Pick<WalletKeyDto, 'family' | 'format' | 'scans'>,
-): { text: string; warning: boolean } | null {
-  if (key.family !== 'bitcoin' || key.scans.length === 0) return null
-  const used = key.scans.reduce((n, scan) => n + scan.usedAddresses, 0)
-  if (key.format === 'address') {
-    return used > 0
-      ? { text: 'Adresse utilisée', warning: false }
-      : { text: 'Adresse jamais utilisée', warning: false }
-  }
-  if (used === 0) {
-    const types = key.scans
-      .map((scan) => BITCOIN_ADDRESS_TYPE_LABELS[scan.addressType])
-      .join(' + ')
-    return {
-      text: `Aucune adresse utilisée en ${types} : vérifiez le type`,
-      warning: true,
-    }
-  }
-  return {
-    text: used === 1 ? '1 adresse utilisée' : `${used} adresses utilisées`,
-    warning: false,
-  }
-}
+export { keyScanText } from '@capi/shared/crypto-wallet-keys'
 
 /**
  * Where a crypto account's holdings come from: an exchange's exports or

@@ -1,5 +1,14 @@
 import { queryOptions } from '@tanstack/react-query'
 import {
+  accountsControllerChangeCryptoSource,
+  cryptoControllerSettings,
+  walletKeysControllerAdd,
+  walletKeysControllerList,
+  walletKeysControllerRemove,
+  walletKeysControllerUpdate,
+  walletTokensControllerAdd,
+  walletTokensControllerList,
+  walletTokensControllerRemove,
   accountHoldingsControllerCreate,
   accountHoldingsControllerList,
   accountHoldingsControllerRemove,
@@ -17,7 +26,16 @@ import {
   cryptoPendingControllerUnlink,
   investmentsControllerListMovements,
 } from '#/api'
-import type { AnswerCryptoMovementDto, SaveHoldingDto } from '#/api/types.gen'
+import type { ApiRefusal } from '@capi/shared/crypto-sources'
+import type {
+  AddWalletTokenDto,
+  AnswerCryptoMovementDto,
+  ChangeCryptoSourceDto,
+  SaveHoldingDto,
+  UpdateWalletKeyDto,
+  WalletKeyInputDto,
+} from '#/api/types.gen'
+import { ApiError } from '#/lib/session-fetch'
 import { dataOf, queryClient, refreshAll } from '#/lib/queries'
 
 const PORTFOLIO = ['crypto', 'portfolio'] as const
@@ -206,3 +224,78 @@ export const setManualPrice = (assetId: string, priceEur: string) =>
   dataOf(
     cryptoControllerSetPrice<true>({ path: { assetId }, body: { priceEur } }),
   )
+
+/** What the server can do: fetch prices, read wallets on their chains. */
+export const cryptoSettingsQuery = queryOptions({
+  queryKey: ['crypto', 'settings'],
+  queryFn: () => dataOf(cryptoControllerSettings<true>()),
+  staleTime: 5 * 60_000,
+})
+
+/** A wallet's public keys. */
+export const walletKeysQuery = (accountId: string) =>
+  queryOptions({
+    queryKey: ['crypto', 'wallet-keys', accountId],
+    queryFn: () =>
+      dataOf(walletKeysControllerList<true>({ path: { id: accountId } })),
+  })
+
+export const addWalletKey = (accountId: string, body: WalletKeyInputDto) =>
+  dataOf(walletKeysControllerAdd<true>({ path: { id: accountId }, body }))
+
+/** An xpub's address type, or « Synchro hors connexion » (#749). */
+export const updateWalletKey = (
+  accountId: string,
+  keyId: string,
+  body: UpdateWalletKeyDto,
+) =>
+  dataOf(
+    walletKeysControllerUpdate<true>({ path: { id: accountId, keyId }, body }),
+  )
+
+export const removeWalletKey = (accountId: string, keyId: string) =>
+  walletKeysControllerRemove<true>({ path: { id: accountId, keyId } })
+
+/** The tokens a wallet reads beside its chains' own coins. */
+export const walletTokensQuery = (accountId: string) =>
+  queryOptions({
+    queryKey: ['crypto', 'wallet-tokens', accountId],
+    queryFn: () =>
+      dataOf(walletTokensControllerList<true>({ path: { id: accountId } })),
+  })
+
+export const addWalletToken = (accountId: string, body: AddWalletTokenDto) =>
+  dataOf(walletTokensControllerAdd<true>({ path: { id: accountId }, body }))
+
+export const removeWalletToken = (accountId: string, tokenId: string) =>
+  walletTokensControllerRemove<true>({ path: { id: accountId, tokenId } })
+
+/** A manual account turned into a wallet or a platform (#207). */
+export const changeCryptoSource = (
+  accountId: string,
+  body: ChangeCryptoSourceDto,
+) =>
+  dataOf(
+    accountsControllerChangeCryptoSource<true>({
+      path: { id: accountId },
+      body,
+    }),
+  )
+
+/** The API's own words of a refusal, to tell two apart. Never shown. */
+export function refusalOf(error: unknown): ApiRefusal | null {
+  if (!(error instanceof ApiError)) return null
+  const body = error.body
+  const message =
+    typeof body === 'object' && body !== null && 'message' in body
+      ? body.message
+      : null
+  return {
+    status: error.status,
+    apiMessage: Array.isArray(message)
+      ? message.join(' ')
+      : typeof message === 'string'
+        ? message
+        : null,
+  }
+}

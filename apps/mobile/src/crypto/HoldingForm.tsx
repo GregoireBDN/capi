@@ -21,7 +21,6 @@ import type {
 import { router } from 'expo-router'
 import { Hash, MapPin, NotebookPen, PiggyBank, Tag } from 'lucide-react-native'
 import { useState } from 'react'
-import type { ReactNode } from 'react'
 import { Alert, Keyboard, Platform, View } from 'react-native'
 import type { ValuedHoldingDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
@@ -34,7 +33,7 @@ import { toast } from '#/ui/Toast'
 import { AssetSearch } from './AssetSearch'
 import type { Asset } from './AssetSearch'
 import { CoinLogo } from './CoinLogo'
-import { PanelPage } from './PanelParts'
+import { Named, PanelPage, Refused } from './PanelParts'
 import {
   afterCostChanged,
   removeHolding,
@@ -77,41 +76,6 @@ function Recap({
         </T>
       )}
     </View>
-  )
-}
-
-/** A field under its name, said once: the field's own words are an example. */
-function Named({ name, children }: { name: string; children: ReactNode }) {
-  const theme = useTheme()
-  return (
-    <View style={{ gap: 6 }}>
-      <T
-        size={16}
-        weight={500}
-        color={theme.muted}
-        style={{ paddingHorizontal: 6 }}
-      >
-        {name}
-      </T>
-      {children}
-    </View>
-  )
-}
-
-/** Why a save was refused, said aloud over the keys. */
-function Refused({ text }: { text: string | null }) {
-  const theme = useTheme()
-  if (!text) return null
-  return (
-    <T
-      size={16}
-      weight={500}
-      color={theme.destructive}
-      accessibilityRole="alert"
-      style={{ textAlign: 'center' }}
-    >
-      {text}
-    </T>
   )
 }
 
