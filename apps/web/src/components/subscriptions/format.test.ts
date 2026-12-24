@@ -10,7 +10,6 @@ import {
   formatAmountPerPeriod,
   formatPrepaid,
   formatPriceChange,
-  prepaidMonthlyCents,
   formatRelativeDay,
   groupItems,
   upcomingDebits,
@@ -184,13 +183,6 @@ describe('subscriptions format helpers', () => {
         800,
       ).map((u) => u.date),
     ).toEqual(['2028-10-01'])
-  })
-
-  it('spreads a prepaid payment half to even, like the API', () => {
-    expect(prepaidMonthlyCents(18_000, 24)).toBe(750)
-    expect(prepaidMonthlyCents(9_999, 24)).toBe(417)
-    expect(prepaidMonthlyCents(108, 24)).toBe(4)
-    expect(prepaidMonthlyCents(132, 24)).toBe(6)
   })
 
   it('says when a series falls', () => {

@@ -95,7 +95,9 @@ The home screen draws the layout saved by « Personnaliser », the same one as t
 - **An operation** is the `/operation?id=…` panel. It keeps one draft and saves it at once with `POST /api/transactions/:id/edit`, built by `fieldChanges` of `@capi/shared/transaction-edit` like the web editor. « Classer » opens it on its categories (`on=category`) and saves on the tap.
 - **Its options** (`OptionPages`, `SplitPage`, `SharePage`) change the same draft, `EditDraft` of `@capi/shared/transaction-draft`, saved by `editBody`: a transfer's other account, who shares it, its split (a part's category is the panel's third page). The toast's « Annuler » sends `undoBody`.
 - **A swipe to the left** on a row (`SwipeRow`, the owner's choice: one gesture, one way) validates it, opens its categories when it has none, or puts a validated row back « À revoir ». VoiceOver gets it as the row's action.
-- **Not built yet**: a repayment, the subscription, the envelope, the receipt, a rule from a correction, a fuel fill, several rows at once. The panel says so and opens the web page.
+- **More** (`MorePages`): « Suivre comme abonnement » and « Payé d'avance » (`FollowChoice` of `@capi/shared/subscription-follow`), the envelope that pays it, and a joined receipt, which can only be taken off here.
+- **A rule from a correction** (`rule-offer.ts`, `RuleOfferCard`, the `/regle` half panel): after a save that changed the category, the list offers the rule the API suggests; creating it applies it, and the toast's « Annuler » removes it.
+- **Left to their own screens**: a repayment and « Je dois à » (#1338), a fuel fill (#1345), reading or adding a receipt (#1343), the full rule editor (#1346). Several rows at once is not built: the swipe does its work one row at a time.
 
 ## Gallery
 

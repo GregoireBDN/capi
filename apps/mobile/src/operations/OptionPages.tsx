@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { ArrowRight, HandCoins, Split, X } from 'lucide-react-native'
 import type { EditDraft } from '@capi/shared/transaction-draft'
 import { counterpartLabel } from '@capi/shared/transaction-labels'
@@ -53,6 +54,7 @@ export function OptionRows({
   categories,
   accounts,
   sharing,
+  more,
   onOpen,
 }: {
   /** The operation as the fields have it now (kind, amount). */
@@ -62,6 +64,8 @@ export function OptionRows({
   accounts: readonly AccountDto[]
   /** « Dépenses partagées » is on. */
   sharing: boolean
+  /** « Abonnement » and « Enveloppe », when they apply. */
+  more: ReactNode
   onOpen: (option: Option) => void
 }) {
   const theme = useTheme()
@@ -101,6 +105,7 @@ export function OptionRows({
         value={splitValue(draft, item, categories)}
         onPress={() => onOpen('split')}
       />
+      {more}
     </Card>
   )
 }

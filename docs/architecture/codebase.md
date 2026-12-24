@@ -105,6 +105,7 @@ A rule both the web app and the phone app need has one source, a file of `packag
 | `transaction-search`, `transaction-edit`    | The filters and sorts of « Opérations », what an edited row sends to the API            |
 | `transaction-draft`, `transaction-split`    | The editor's whole draft, its save and its undo; the parts of a split                   |
 | `shares`                                    | Who shares an expense and each part, in cents rounded half to even                      |
+| `subscription-follow`                       | An expense followed as a subscription or paid in advance, its monthly part              |
 | `categories`, `plural`, `discreet`          | Categories a picker offers, « 3 opérations », whether amounts are hidden (Mode discret) |
 | `password`, `proof-of-work`                 | What a new password must be, the text a proof of work is searched on                    |
 | `modules`                                   | The modules, and those the welcome screen offers                                        |

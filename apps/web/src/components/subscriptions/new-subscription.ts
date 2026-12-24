@@ -7,11 +7,14 @@ import type {
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import { displayLabel } from '@capi/shared/transaction-labels'
 import { addDays, addMonths } from '@capi/shared/days'
-import { CADENCE_PER_YEAR, prepaidMonthlyCents } from './format'
+import {
+  DEFAULT_TERM,
+  prepaidMonthlyCents,
+} from '@capi/shared/subscription-follow'
+import { CADENCE_PER_YEAR } from './format'
 
 export const NAME_MAX = 255
 /** The term offered first: a year. */
-export const DEFAULT_TERM = 12
 
 /** How often a plan is charged (#914). */
 export type PlanCadence = 'monthly' | 'weekly'

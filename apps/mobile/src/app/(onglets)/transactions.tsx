@@ -25,6 +25,8 @@ import {
   reviewAgain,
   validateOperations,
 } from '#/operations/queries'
+import { useRuleOffer } from '#/operations/rule-offer'
+import { RuleOfferCard } from '#/operations/RuleOfferCard'
 import { searchOfParams, setSearch, useSearch } from '#/operations/search'
 import { useOperations } from '#/operations/use-operations'
 import type { Operations as Page } from '#/operations/use-operations'
@@ -154,11 +156,13 @@ function Head({ search, page }: { search: TransactionsSearch; page: Page }) {
   const setMonth = (next: string) =>
     change({ month: next === page.shownMonth ? undefined : next })
   const { list, items, sum } = page
+  const offer = useRuleOffer()
   return (
     <View style={{ gap: 18, marginBottom: 24 }}>
       <PageHeader title="Opérations" icon={ArrowRightLeft} />
       <OperationsMonth page={page} onMonth={setMonth} onChange={change} />
       <OperationsSearch search={search} page={page} onChange={change} />
+      {offer && <RuleOfferCard offer={offer} />}
       {sum && sum.count > 0 && <FilterSum cents={sum.netCents} />}
       {items.length > 0 && (
         <ListCount page={page} onValidateAll={validateAll} />

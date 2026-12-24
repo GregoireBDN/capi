@@ -59,8 +59,24 @@ appId: ${APP_ID}
 - takeScreenshot: operations-7-repartir
 - tapOn: 'Retirer la répartition'
 - tapOn: 'Retour à l’opération'
+- scrollUntilVisible:
+    element: 'Abonnement, .*'
+    direction: DOWN
+    centerElement: true
+- tapOn: 'Abonnement, .*'
+- extendedWaitUntil:
+    visible: 'Chaque mois.*'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: operations-8-abonnement
+- tapOn: 'Retour à l’opération'
+# The page is scrolled down: the first drag brings it back up, the second
+# closes the panel.
 - swipe:
-    start: 50%, 15%
+    start: 50%, 30%
+    end: 50%, 95%
+- swipe:
+    start: 50%, 22%
     end: 50%, 95%
 - extendedWaitUntil:
     visible: 'Somme.*'
@@ -73,4 +89,4 @@ appId: ${APP_ID}
     visible: 'Toutes les dates.*'
     timeout: 15000
 - waitForAnimationToEnd
-- takeScreenshot: operations-8-a-revoir
+- takeScreenshot: operations-9-a-revoir
