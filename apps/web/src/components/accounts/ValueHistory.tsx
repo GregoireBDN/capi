@@ -2,54 +2,13 @@ import { Button } from '@capi/ui'
 import { ClipboardPasteIcon, HistoryIcon, PlusIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { SnapshotDto } from '#/api/types.gen'
-import { plural } from '@capi/shared/plural'
+import {
+  VALUE_HISTORY_WORDS,
+  valueHistorySummary,
+} from '@capi/shared/account-values'
+import type { ValueHistoryKind } from '@capi/shared/account-values'
 import type { AccountDetail } from '#/components/account-core'
 import { SnapshotRows } from './SnapshotList'
-
-/** What the values of an account are, which changes their words. */
-export type ValueHistoryKind = 'values' | 'statements' | 'balances'
-
-const WORDS: Record<
-  ValueHistoryKind,
-  {
-    label: string
-    one: string
-    many: string
-    none: string
-    about: string
-    add: string
-    editLabel: string
-  }
-> = {
-  values: {
-    label: 'Historique des valeurs',
-    one: 'valeur',
-    many: 'valeurs',
-    none: 'aucune',
-    about: 'La valeur du compte à chaque relevé ou mise à jour.',
-    add: 'Ajouter une valeur',
-    editLabel: 'Modifier la valeur du',
-  },
-  balances: {
-    label: 'Historique des soldes',
-    one: 'solde',
-    many: 'soldes',
-    none: 'aucun',
-    about: 'Le solde du compte à chaque mise à jour.',
-    add: 'Ajouter un solde',
-    editLabel: 'Modifier le solde du',
-  },
-  statements: {
-    label: 'Soldes de relevés',
-    one: 'solde',
-    many: 'soldes',
-    none: 'aucun',
-    about:
-      'Le solde indiqué sur un relevé, à sa date : il sert de point de départ quand les opérations n’ont pas de solde (historique saisi à la main).',
-    add: 'Ajouter un solde de relevé',
-    editLabel: 'Modifier le solde du',
-  },
-}
 
 /**
  * An account's recorded values (#420): one row of « Plus d’informations »
@@ -77,15 +36,12 @@ export function valueHistoryDetail({
   onPaste?: () => void
 }): AccountDetail | null {
   if (snapshots.length === 0 && !editor) return null
-  const words = WORDS[kind]
+  const words = VALUE_HISTORY_WORDS[kind]
   return {
     id: `value-history-${kind}`,
     icon: HistoryIcon,
     label: words.label,
-    summary:
-      snapshots.length === 0
-        ? words.none
-        : plural(snapshots.length, words.one, words.many),
+    summary: valueHistorySummary(kind, snapshots.length),
     description: words.about,
     content: (panel) => (
       <>

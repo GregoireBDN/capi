@@ -1,6 +1,6 @@
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import { useQuery } from '@tanstack/react-query'
-import { Minus, Plus, Receipt } from 'lucide-react-native'
+import { Minus, PencilLine, Plus, Receipt } from 'lucide-react-native'
 import { View } from 'react-native'
 import type { AccountDto } from '#/api/types.gen'
 import { categoriesQuery } from '#/lib/queries'
@@ -9,7 +9,9 @@ import { BigFigure } from '#/ui/BigFigure'
 import { Button } from '#/ui/Button'
 import { T } from '#/ui/T'
 import { Latest } from './Latest'
-import { addOn } from './open'
+import { addOn, openValue } from './open'
+import { performanceQuery } from './queries'
+import { ValuesRow } from './ValuesRow'
 
 /** Income category of the card's monthly credit (seeded, #298). */
 const CREDIT_CATEGORY_SLUG = 'meal_vouchers'
@@ -23,6 +25,7 @@ const CREDIT_CATEGORY_SLUG = 'meal_vouchers'
 export function VoucherPage({ account }: { account: AccountDto }) {
   const theme = useTheme()
   const categories = useQuery(categoriesQuery)
+  const performance = useQuery(performanceQuery(account.id))
   const credit = categories.data?.find(
     (category) =>
       category.slug === CREDIT_CATEGORY_SLUG &&
@@ -67,6 +70,15 @@ export function VoucherPage({ account }: { account: AccountDto }) {
         empty="Pas encore d’opération"
         emptyIcon={Receipt}
       />
+      <ValuesRow account={account} count={performance.data?.snapshots.length} />
+      {account.archivedAt === null && (
+        <Button
+          kind="quiet"
+          icon={PencilLine}
+          label="Corriger le solde"
+          onPress={() => openValue(account.id)}
+        />
+      )}
     </>
   )
 }
