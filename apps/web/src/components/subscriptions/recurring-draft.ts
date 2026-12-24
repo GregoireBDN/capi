@@ -5,7 +5,8 @@ import type {
   UpdateRecurringItemDto,
 } from '#/api/types.gen'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
-import { CADENCE_PER_YEAR, prepaidMonthlyCents } from './format'
+import { prepaidMonthlyCents } from '@capi/shared/subscription-follow'
+import { CADENCE_PER_YEAR } from './format'
 import { sectionOf } from './SectionChoice'
 import type { RecurringSection } from './SectionChoice'
 

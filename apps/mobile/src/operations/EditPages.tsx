@@ -29,9 +29,10 @@ import { SettingRow, SwitchRow, TextRow, ValueRow } from '#/ui/SettingRow'
 import { face, T, TIGHT_TEXT } from '#/ui/T'
 import { TextLink } from '#/ui/TextLink'
 import { DetailPage, ROOM } from './DetailPage'
+import type { More } from './MorePages'
 import type { Option } from './OptionPages'
 
-export type Detail = 'category' | 'day' | 'account' | Option
+export type Detail = 'category' | 'day' | 'account' | Option | More
 
 const TITLES: Record<TransactionKind, string> = {
   expense: 'Modifier la dépense',
