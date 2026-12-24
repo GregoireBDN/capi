@@ -22,6 +22,7 @@ import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
 import { Row } from '#/ui/Row'
 import { SectionTitle } from '#/ui/SectionTitle'
+import { SetAside } from '#/subscriptions/SetAside'
 import { YearCalendar } from '#/ui/YearCalendar'
 
 /** « à payer en 2027 », or up to its last month when it spans two years. */
@@ -110,6 +111,7 @@ function Year({ year }: { year: YearAhead<RecurringItemDto> }) {
           }
         })}
       />
+      <SetAside year={year} />
       <View style={{ gap: 11 }}>
         <SectionTitle>{formatMonth(shown.month)}</SectionTitle>
         {shown.charges.map(({ item, date, amountCents }) => (

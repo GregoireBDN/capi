@@ -1,4 +1,5 @@
 import {
+  ArrowRightLeft,
   Ban,
   CalendarCheck,
   Clock,
@@ -7,6 +8,7 @@ import {
   PencilLine,
   RotateCcw,
   StickyNote,
+  Users,
   Tag,
   TrendingDown,
   TrendingUp,
@@ -25,6 +27,7 @@ import type { RecurringDraft } from '@capi/shared/recurring-draft'
 import type { CategoryDto, RecurringItemDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { categoryIcon } from '#/lib/icons'
+import { useModules } from '#/lib/queries'
 import { mix, useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { Press } from '#/ui/Press'
@@ -35,7 +38,14 @@ import { TextLink } from '#/ui/TextLink'
 import { SECTION_TONES } from '../sections'
 
 /** The pages the editor's lines open, beside the panel's first. */
-export type Detail = 'amount' | 'category' | 'section' | 'rhythm' | 'end'
+export type Detail =
+  | 'amount'
+  | 'category'
+  | 'section'
+  | 'rhythm'
+  | 'end'
+  | 'share'
+  | 'icon'
 
 const NAME_MAX = 255
 const NOTES_MAX = 1000
@@ -187,6 +197,8 @@ export function Keys({
   item,
   busy,
   dismissing,
+  onPlan,
+  onShare,
   onEnd,
   onStatus,
 }: {
@@ -194,9 +206,13 @@ export function Keys({
   busy: boolean
   /** « Ignorer » or « Rétablir » is being saved. */
   dismissing: boolean
+  /** « Offre » (#914): a debit's new price and rhythm; null while typing. */
+  onPlan: (() => void) | null
+  onShare: () => void
   onEnd: () => void
   onStatus: (status: 'dismissed' | 'suggested') => void
 }) {
+  const sharing = useModules()('shared-expenses')
   // « Résilier » is for debits; a credit only stops being followed.
   const endable =
     item.status === 'confirmed' &&
@@ -204,6 +220,28 @@ export function Keys({
     item.endedOn === null
   return (
     <View accessibilityLabel="Actions" style={{ flexDirection: 'row', gap: 4 }}>
+      {item.direction === 'debit' && (
+        <ActionKey
+          icon={ArrowRightLeft}
+          text="Offre"
+          disabled={busy || onPlan === null}
+          onPress={() => {
+            haptic.open()
+            onPlan?.()
+          }}
+        />
+      )}
+      {sharing && item.status === 'confirmed' && (
+        <ActionKey
+          icon={Users}
+          text={item.share ? 'Partage' : 'Partager'}
+          disabled={busy}
+          onPress={() => {
+            haptic.open()
+            onShare()
+          }}
+        />
+      )}
       {endable && (
         <ActionKey
           icon={Ban}

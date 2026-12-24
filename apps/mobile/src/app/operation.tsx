@@ -51,6 +51,8 @@ import { EmptyState } from '#/ui/EmptyState'
 import { SaveDock } from '#/ui/KeyboardDock'
 import { LoadError } from '#/ui/LoadError'
 import { PanelPages } from '#/ui/PanelPages'
+import { RepaymentPage } from '#/settle/RepaymentPage'
+import { RepaymentRows } from '#/settle/RepaymentRows'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
 import { toast } from '#/ui/Toast'
 
@@ -313,6 +315,14 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
     receipt: (
       <ReceiptPage detached={detached} onChange={setDetached} onBack={back} />
     ),
+    repayment: (
+      <RepaymentPage
+        item={item}
+        draft={draft.repayment}
+        onChange={(repayment) => setDraft({ ...draft, repayment })}
+        onBack={back}
+      />
+    ),
     account: (
       <AccountPage
         fields={fields}
@@ -343,14 +353,28 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
               accounts={every}
               sharing={isOn('shared-expenses')}
               more={
-                <MoreRows
-                  item={now}
-                  draft={draft}
-                  envelopes={envelopes}
-                  following={isOn('subscriptions')}
-                  detached={detached}
-                  onOpen={open}
-                />
+                <>
+                  {isOn('shared-expenses') && (
+                    <RepaymentRows
+                      item={now}
+                      saved={item}
+                      draft={draft}
+                      onOpen={() => open('repayment')}
+                      onPerson={(contactId) => {
+                        router.back()
+                        router.push(`/owed/${contactId}`)
+                      }}
+                    />
+                  )}
+                  <MoreRows
+                    item={now}
+                    draft={draft}
+                    envelopes={envelopes}
+                    following={isOn('subscriptions')}
+                    detached={detached}
+                    onOpen={open}
+                  />
+                </>
               }
               onOpen={open}
             />

@@ -21,7 +21,11 @@ import {
 } from '#/components/sheets'
 import { useProofId } from './CancellationProof'
 import { EndedLine } from './EndedLine'
-import { formatChargedAfterEnd, formatEnd, SECTION_LABELS  } from '@capi/shared/recurring'
+import {
+  formatChargedAfterEnd,
+  formatEnd,
+  SECTION_LABELS,
+} from '@capi/shared/recurring'
 import { IconSheet } from './IconSheet'
 import {
   afterRecurringChanged,

@@ -24,7 +24,7 @@ import { ink, useTheme } from '#/lib/theme'
 import { Meter } from '#/ui/Meter'
 import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
-import { RowMark } from './Mark'
+import { Mark, RowMark } from './Mark'
 
 const SMALL = 15.5
 
@@ -262,6 +262,39 @@ export function DecisionRow({
     >
       <Name>{item.name}</Name>
       <AmountLine amount={amount} after={line} />
+    </Line>
+  )
+}
+
+/**
+ * An expense filed under Abonnements that no series follows (#784): its
+ * name, the followed item it looks like (« Musicly ? »), its amount and day.
+ */
+export function UnfollowedRow({
+  name,
+  color,
+  looksLike,
+  amount,
+  day,
+  onPress,
+}: {
+  name: string
+  color: string
+  looksLike: string | null
+  amount: string
+  day: string
+  onPress: () => void
+}) {
+  return (
+    <Line
+      label={[name, looksLike && `peut-être ${looksLike}`, amount, day]
+        .filter(Boolean)
+        .join(', ')}
+      mark={<Mark item={{ name, icon: null }} color={color} size={44} />}
+      onPress={onPress}
+    >
+      <Name>{looksLike ? `${name} · ${looksLike} ?` : name}</Name>
+      <AmountLine amount={amount} after={day} />
     </Line>
   )
 }

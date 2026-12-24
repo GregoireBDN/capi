@@ -27,6 +27,16 @@ appId: ${APP_ID}
     timeout: 10000
 - waitForAnimationToEnd
 - takeScreenshot: abonnements-3-fiche
+- tapOn: 'Changer l’icône'
+- extendedWaitUntil:
+    visible: 'Logos'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: abonnements-6-icone
+- tapOn: 'Retour à Netflix'
+- extendedWaitUntil:
+    visible: 'Enregistrer'
+    timeout: 10000
 - tapOn: 'Résilier'
 - extendedWaitUntil:
     visible: 'Résilier Netflix'
@@ -35,10 +45,11 @@ appId: ${APP_ID}
 - takeScreenshot: abonnements-4-resilier
 # A full-height panel closes with a drag from its top.
 - swipe:
-    start: 50%, 15%
+    start: 50%, 22%
     end: 50%, 95%
+# The list is where it was: on Netflix, its zone's title above the screen.
 - extendedWaitUntil:
-    visible: 'Ce qui part'
+    visible: 'Netflix.*'
     timeout: 10000
 - scrollUntilVisible:
     element: 'L’année qui vient.*'

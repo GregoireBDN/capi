@@ -1,18 +1,21 @@
 import DateTimePicker from '@react-native-community/datetimepicker'
-import { Ban, Check, StickyNote } from 'lucide-react-native'
+import { Ban, Check, FileCheck, StickyNote } from 'lucide-react-native'
 import { useState } from 'react'
-import { Platform } from 'react-native'
+import { Platform, View } from 'react-native'
 import { addDays } from '@capi/shared/days'
 import { formatDayMonth } from '@capi/shared/recurring'
 import { afterNextCharge } from '@capi/shared/recurring-page'
+import type { Receipt } from '#/add/receipt'
+import { ReceiptRow } from '#/add/ReceiptRow'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { fromLocalDate, toLocalDate } from '#/lib/days'
+import { useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { DetailPage } from '#/operations/DetailPage'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { ChoiceRows } from '#/ui/Choices'
-import { TextRow } from '#/ui/SettingRow'
+import { SettingRow, TextRow } from '#/ui/SettingRow'
 import { T } from '#/ui/T'
 
 const NOTES_MAX = 1000
@@ -72,7 +75,11 @@ export function EndPage({
   today: string
   busy: boolean
   onBack: () => void
-  onSave: (end: { endedOn: string; notes: string | null }) => void
+  /** With the proof picked, filed once the end is saved. */
+  onSave: (
+    end: { endedOn: string; notes: string | null },
+    proof: Receipt | null,
+  ) => void
 }) {
   const theme = useTheme()
   const { endedOn, setEndedOn, other, options, when, choose } = useEndDay(
@@ -80,6 +87,8 @@ export function EndPage({
     today,
   )
   const [notes, setNotes] = useState(item.notes ?? '')
+  const [proof, setProof] = useState<Receipt | null>(null)
+  const vault = useModules()('documents')
   const editing = item.endedOn !== null
   return (
     <DetailPage
@@ -125,12 +134,33 @@ export function EndPage({
           onChange={setNotes}
         />
       </Card>
+      {vault && (
+        <Card style={{ paddingVertical: 6, paddingHorizontal: 14 }}>
+          {item.cancellationProofId ? (
+            <SettingRow icon={FileCheck} color={theme.chart3}>
+              <View style={{ flex: 1 }}>
+                <T size={18}>Preuve</T>
+                <T size={15.5} color={theme.muted}>
+                  Gardée dans Documents
+                </T>
+              </View>
+            </SettingRow>
+          ) : (
+            <ReceiptRow
+              label="Preuve"
+              removeLabel="Retirer la preuve"
+              receipt={proof}
+              onChange={setProof}
+            />
+          )}
+        </Card>
+      )}
       <Button
         kind={editing ? 'solid' : 'danger'}
         icon={editing ? Check : Ban}
         label={editing ? 'Enregistrer la date' : `Résilier ${item.name}`}
         busy={busy}
-        onPress={() => onSave({ endedOn, notes: notes.trim() || null })}
+        onPress={() => onSave({ endedOn, notes: notes.trim() || null }, proof)}
       />
     </DetailPage>
   )

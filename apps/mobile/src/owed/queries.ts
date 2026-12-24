@@ -2,26 +2,42 @@ import { queryOptions } from '@tanstack/react-query'
 import {
   contactChargesControllerStop,
   contactPhotosControllerGet,
+  contactPhotosControllerRemove,
+  contactPhotosControllerSet,
+  contactsControllerCreate,
   contactsControllerContactOwed,
   contactsControllerList,
   contactsControllerPayAhead,
+  contactsControllerRemove,
   contactsControllerUpdate,
+  linkedControllerAccept,
   linkedControllerAgree,
   linkedControllerAgreePending,
+  linkedControllerAsk,
+  linkedControllerAskRepayment,
+  linkedControllerDecline,
   linkedControllerDispute,
   linkedControllerDisputePending,
   linkedControllerExpenses,
   linkedControllerLinkPending,
+  linkedControllerRepaymentRequest,
   linkedControllerSetTitle,
+  linkedControllerUnlink,
   receivablesControllerForgive,
   receivablesControllerLink,
   receivablesControllerLinkAdvance,
+  receivablesControllerOptions,
   receivablesControllerUnforgive,
   receivablesControllerUnlink,
   receivablesControllerUnlinkAdvance,
   transactionsControllerList,
 } from '#/api'
-import type { LinkAdvanceDto, LinkRepaymentDto } from '#/api/types.gen'
+import type {
+  CreateContactDto,
+  LinkAdvanceDto,
+  LinkRepaymentDto,
+  UpdateContactDto,
+} from '#/api/types.gen'
 import { dataOf, refreshAll } from '#/lib/queries'
 
 /**
@@ -155,3 +171,69 @@ export const linkAdvance = (body: LinkAdvanceDto) =>
 
 export const unlinkAdvance = (id: string) =>
   receivablesControllerUnlinkAdvance<true>({ path: { id } })
+
+/** What a transfer can repay (#359): the people, one person's lines, the ticks. */
+export const repaymentOptionsQuery = (
+  transactionId: string,
+  contactId: string | null,
+) =>
+  queryOptions({
+    queryKey: ['owed', 'options', transactionId, contactId],
+    queryFn: () =>
+      dataOf(
+        receivablesControllerOptions<true>({
+          query: { transactionId, ...(contactId ? { contactId } : {}) },
+        }),
+      ),
+  })
+
+/** « Sam a Capi ? » (#561): asks the Capi user of this email to link. */
+export const askLink = (contactId: string, email: string) =>
+  dataOf(
+    linkedControllerAsk<true>({ path: { id: contactId }, body: { email } }),
+  )
+
+/** Cancels a request, or unlinks, by the owner's own contact. */
+export const unlinkContact = (contactId: string) =>
+  dataOf(linkedControllerUnlink<true>({ path: { id: contactId } }))
+
+/** Accepts a request, naming one of his contacts or a new one. */
+export const acceptLink = (
+  linkId: string,
+  contact: { contactId: string } | { contactName: string },
+) => dataOf(linkedControllerAccept<true>({ body: { linkId, ...contact } }))
+
+export const declineLink = (linkId: string) =>
+  dataOf(linkedControllerDecline<true>({ body: { linkId } }))
+
+/** What a linked person can be asked for, and when he last asked (#580). */
+export const repaymentRequestQuery = (contactId: string) =>
+  queryOptions({
+    queryKey: ['owed', 'contact', contactId, 'repayment-request'],
+    queryFn: () =>
+      dataOf(
+        linkedControllerRepaymentRequest<true>({ path: { id: contactId } }),
+      ),
+  })
+
+/** Sends the request: they get a notification, never an amount. */
+export const askRepayment = (contactId: string) =>
+  dataOf(linkedControllerAskRepayment<true>({ path: { id: contactId } }))
+
+/** A contact's editor (#1245): its name, the words of its bank labels. */
+export const createContact = (body: CreateContactDto) =>
+  dataOf(contactsControllerCreate<true>({ body }))
+
+export const updateContact = (id: string, body: UpdateContactDto) =>
+  dataOf(contactsControllerUpdate<true>({ path: { id }, body }))
+
+/** Only one never used; the API refuses the others in words. */
+export const removeContact = (id: string) =>
+  dataOf(contactsControllerRemove<true>({ path: { id } }))
+
+/** Their photo (#1227), a small square JPEG as a `data:` address. */
+export const setContactPhoto = (id: string, image: string) =>
+  dataOf(contactPhotosControllerSet<true>({ path: { id }, body: { image } }))
+
+export const removeContactPhoto = (id: string) =>
+  dataOf(contactPhotosControllerRemove<true>({ path: { id } }))

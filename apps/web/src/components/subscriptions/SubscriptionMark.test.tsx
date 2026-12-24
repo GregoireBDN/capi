@@ -2,30 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { IconSheet } from './IconSheet'
-import { markOf, SubscriptionMark } from './SubscriptionMark'
-
-describe('markOf (#1217)', () => {
-  it('is automatic without a choice: the logo found, else the initial', () => {
-    expect(markOf('Netflix', null)).toMatchObject({
-      kind: 'brand',
-      brand: { slug: 'netflix' },
-    })
-    expect(markOf('Basic-Fit', null)).toEqual({ kind: 'monogram' })
-  })
-
-  it('follows the owner’s choice', () => {
-    expect(markOf('Netflix', 'monogram')).toEqual({ kind: 'monogram' })
-    expect(markOf('Canal+', 'icon:tv')).toEqual({ kind: 'icon', name: 'tv' })
-    expect(markOf('Ma box', 'brand:spotify')).toMatchObject({
-      brand: { slug: 'spotify' },
-    })
-  })
-
-  it('falls back to automatic on a choice the app no longer knows', () => {
-    expect(markOf('Basic-Fit', 'brand:gone')).toEqual({ kind: 'monogram' })
-    expect(markOf('Basic-Fit', 'icon:gone')).toEqual({ kind: 'monogram' })
-  })
-})
+import { SubscriptionMark } from './SubscriptionMark'
 
 describe('SubscriptionMark', () => {
   it('paints a logo served by the app itself', () => {

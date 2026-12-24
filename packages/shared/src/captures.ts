@@ -35,8 +35,15 @@ export function captureKind(line: CapturedAmount): 'income' | 'expense' {
   return sign > 0 ? 'income' : 'expense'
 }
 
-/** The whole part only: an integer, never a float. */
-const wholePart = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })
+/**
+ * The whole part in threes, as French writes it (a narrow no-break space).
+ * By hand, on the digits: a float would round a long amount, and the
+ * phone's engine (Hermes) refuses a BigInt in `Intl.NumberFormat`.
+ */
+function inThrees(whole: string): string {
+  const digits = whole.replace(/^0+(?=\d)/, '')
+  return digits.replace(/\B(?=(\d{3})+$)/g, '\u202f')
+}
 
 /**
  * A foreign capture's amount as typed (#1019 converts it later), signed
@@ -49,7 +56,7 @@ export function foreignAmount(line: CapturedAmount): string | null {
   const [whole, fraction = ''] = line.capturedAmount.replace('-', '').split('.')
   const digits = fraction.replace(/0+$/, '').padEnd(2, '0')
   const sign = line.capturedAmount.startsWith('-') ? '\u2212' : '+'
-  return `${sign}${wholePart.format(BigInt(whole))},${digits}\u00a0${line.capturedCurrency}`
+  return `${sign}${inThrees(whole)},${digits}\u00a0${line.capturedCurrency}`
 }
 
 /** What a payment card draws on: a current account, meal vouchers, a gift card. */

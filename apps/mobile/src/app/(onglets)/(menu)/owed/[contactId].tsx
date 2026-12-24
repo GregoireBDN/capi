@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
-import { ReceiptText, UsersRound } from 'lucide-react-native'
+import { Pencil, ReceiptText, UsersRound } from 'lucide-react-native'
 import { View } from 'react-native'
 import { haptic } from '#/lib/haptics'
 import { moduleOff } from '#/lib/pages'
@@ -11,8 +11,10 @@ import { Screen } from '#/nav/Screen'
 import { ToCome } from '#/nav/ToCome'
 import { Automatic } from '#/owed/Automatic'
 import { Ledger } from '#/owed/Ledger'
+import { AskKey, LinkLine } from '#/owed/Linked'
 import { Monthly } from '#/owed/Monthly'
 import { PersonDisc } from '#/owed/PersonDisc'
+import { openContact } from '#/owed/open'
 import { contactOwedQuery } from '#/owed/queries'
 import { Summary } from '#/owed/Summary'
 import { Button } from '#/ui/Button'
@@ -75,6 +77,7 @@ function PersonPage({ contactId }: { contactId: string }) {
         back={BACK}
       />
       <Summary data={data} />
+      <AskKey contact={contact} />
       <Ledger data={data} />
       {data.sharedItems.length > 0 && (
         <Monthly
@@ -84,6 +87,7 @@ function PersonPage({ contactId }: { contactId: string }) {
         />
       )}
       <Automatic data={data} />
+      <LinkLine contact={contact} />
       {contact.archivedAt === null && (
         <Button
           kind="quiet"
@@ -98,6 +102,12 @@ function PersonPage({ contactId }: { contactId: string }) {
           }}
         />
       )}
+      <Button
+        kind="quiet"
+        label="Modifier le contact"
+        icon={Pencil}
+        onPress={() => openContact(contact.id)}
+      />
     </Screen>
   )
 }

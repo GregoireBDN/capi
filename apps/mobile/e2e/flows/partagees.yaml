@@ -39,7 +39,10 @@ appId: ${APP_ID}
     end: 50%, 85%
 - waitForAnimationToEnd
 - swipe:
-    start: 50%, 15%
+    start: 50%, 30%
+    end: 50%, 95%
+- swipe:
+    start: 50%, 22%
     end: 50%, 95%
 - extendedWaitUntil:
     visible: 'Les comptes'
@@ -52,16 +55,19 @@ appId: ${APP_ID}
     visible: 'Réglé autrement'
     timeout: 10000
 - waitForAnimationToEnd
-- takeScreenshot: partagees-2b-ligne
+- takeScreenshot: partagees-2c-ligne
 - tapOn: 'Réglé autrement'
 - extendedWaitUntil:
     visible: 'Enregistrer'
     timeout: 10000
 - waitForAnimationToEnd
-- takeScreenshot: partagees-2c-regle-autrement
-# A full-height panel closes with a drag from its top.
+- takeScreenshot: partagees-2d-regle-autrement
+# A panel closes in two drags from its top, as in operations.yaml.
 - swipe:
-    start: 50%, 15%
+    start: 50%, 30%
+    end: 50%, 95%
+- swipe:
+    start: 50%, 22%
     end: 50%, 95%
 - extendedWaitUntil:
     visible: 'Les comptes'

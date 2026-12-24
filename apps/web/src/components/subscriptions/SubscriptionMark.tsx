@@ -1,42 +1,9 @@
 import { IconDisc, categoryIconComponent, isCategoryIconName } from '@capi/ui'
 import type { IconDiscSize } from '@capi/ui'
-import { brandBySlug, brandForName, brandLogoUrl } from './brand-match'
-import type { BrandLogo } from './brand-logos.gen'
-
-/** What a subscription shows in its disc (#1217). */
-export type MarkChoice =
-  | { kind: 'brand'; brand: BrandLogo }
-  | { kind: 'icon'; name: string }
-  | { kind: 'monogram' }
-
-/**
- * The mark of an item: the owner's choice (`brand:<slug>`, `icon:<name>`,
- * `monogram`) when it is still known, else automatic: the logo matched from
- * its name, else its initial.
- */
-export function markOf(
-  name: string,
-  icon: string | null | undefined,
-): MarkChoice {
-  if (icon === 'monogram') return { kind: 'monogram' }
-  if (icon?.startsWith('brand:')) {
-    const brand = brandBySlug(icon.slice('brand:'.length))
-    if (brand) return { kind: 'brand', brand }
-  }
-  if (icon?.startsWith('icon:')) {
-    const glyph = icon.slice('icon:'.length)
-    if (isCategoryIconName(glyph)) return { kind: 'icon', name: glyph }
-  }
-  const matched = brandForName(name)
-  return matched ? { kind: 'brand', brand: matched } : { kind: 'monogram' }
-}
-
-/** The stored value of a choice (`brand:netflix`…). */
-export function markValue(choice: MarkChoice): string {
-  if (choice.kind === 'brand') return `brand:${choice.brand.slug}`
-  if (choice.kind === 'icon') return `icon:${choice.name}`
-  return 'monogram'
-}
+import { brandLogoUrl } from '@capi/shared/brand-match'
+import type { BrandLogo } from '@capi/shared/brand-logos.gen'
+import { markOf } from '@capi/shared/subscription-mark'
+import type { MarkChoice } from '@capi/shared/subscription-mark'
 
 /** A brand's one-colour mark, painted in the text colour (white on a disc). */
 function BrandGlyph({ brand }: { brand: BrandLogo }) {
@@ -82,7 +49,7 @@ export function SubscriptionMark({
         color: `color-mix(in oklab, ${color} 80%, black)`,
       }
     : undefined
-  const mark = choice ?? markOf(name, icon)
+  const mark = choice ?? markOf(name, icon, isCategoryIconName)
   if (mark.kind === 'monogram') {
     return <IconDisc color={color} monogram={name} size={size} style={style} />
   }
