@@ -133,6 +133,11 @@ function Screens() {
           <Stack.Screen name="ligne-estimation" options={panelOptions(theme)} />
           <Stack.Screen name="marge" options={panelOptions(theme, 0.5)} />
           <Stack.Screen name="deplacer" options={panelOptions(theme)} />
+          <Stack.Screen name="ranger" options={panelOptions(theme)} />
+          <Stack.Screen
+            name="mettre-de-cote"
+            options={panelOptions(theme, 0.7)}
+          />
           <Stack.Screen name="cle" options={panelOptions(theme)} />
           <Stack.Screen name="reduire" options={panelOptions(theme)} />
           <Stack.Screen name="regle" options={panelOptions(theme, 0.6)} />

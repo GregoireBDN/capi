@@ -4,6 +4,7 @@ import { PiggyBank, Plus, Shield } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
 import type { ReservesDto } from '#/api/types.gen'
+import { Offers } from '#/envelopes/Offers'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { Gated } from '#/nav/Gated'
@@ -104,6 +105,7 @@ function Found({
   return (
     <>
       <Head plan={plan} onMonthly={() => openPanel('/chaque-mois')} />
+      <Offers />
       <View style={{ gap: 11 }}>
         <SectionTitle>Réserves</SectionTitle>
         <Lanes
