@@ -5,9 +5,10 @@ appId: ${APP_ID}
 - runFlow: sign-in.yaml
 - tapOn: 'Menu.*'
 - extendedWaitUntil:
-    visible: 'Dépenses partagées'
-    timeout: 10000
-- tapOn: 'Dépenses partagées'
+    visible: 'Abonnements'
+    timeout: 20000
+# Its tile also says what is new: « Dépenses partagées, 1 ».
+- tapOn: 'Dépenses partagées.*'
 - extendedWaitUntil:
     visible: 'Camille, .*'
     timeout: 15000
