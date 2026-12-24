@@ -51,9 +51,10 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Vers'
     timeout: 10000
-- tapOn:
-    text: 'Livret A'
-    index: 1
+# « Vers » is under the fold; the PEA is only there.
+- scrollUntilVisible:
+    element: 'PEA'
+- tapOn: 'PEA'
 - waitForAnimationToEnd
 - takeScreenshot: ajouter-11-vers
 - tapOn: 'Suivant'

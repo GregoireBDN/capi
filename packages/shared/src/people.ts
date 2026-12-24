@@ -1,31 +1,5 @@
-/** Someone chosen: a known contact, or a new name (created on save). */
-export interface Person {
-  contactId: string | null
-  name: string
-}
-
-/** Case- and accent-insensitive key of a name. */
-export function nameKey(name: string): string {
-  return name
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim()
-}
-
-export function samePerson(a: Person, b: Person): boolean {
-  return a.contactId !== null && b.contactId !== null
-    ? a.contactId === b.contactId
-    : nameKey(a.name) === nameKey(b.name)
-}
-
-/** The API's way to name a person: by id, or by a new name. */
-export function personRef(person: Person) {
-  return person.contactId
-    ? { contactId: person.contactId }
-    : { contactName: person.name }
-}
+import { nameKey } from './shares'
+import type { Person } from './shares'
 
 /**
  * Who a people picker lists for the `text` typed: the open contacts and the

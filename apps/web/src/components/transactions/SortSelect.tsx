@@ -1,6 +1,6 @@
 import { NativeSelect, NativeSelectOption } from '@capi/ui'
 import type { TransactionSort } from '#/api/types.gen'
-import { SORT_LABELS, SORTS } from './search'
+import { SORT_LABELS, SORTS } from '@capi/shared/transaction-search'
 
 /**
  * The list's order: in its header from 672px (a phone's is a row of

@@ -10,7 +10,6 @@ export { OwedPage } from './OwedPage'
 export { MyPartFields } from './MyPartFields'
 export { PaidForMeProvider } from './paid-for-me-slot'
 export { PeoplePicker } from './PeoplePicker'
-export { type Person, personRef } from '@capi/shared/people'
 export {
   afterOwedChanged,
   contactsQuery,
@@ -22,24 +21,9 @@ export {
   useShareContacts,
 } from './queries'
 export { RecurringShareSectionIfOn } from './RecurringShareSection'
-export {
-  NO_REPAYMENT_CHANGE,
-  repaymentBody,
-  repaymentUndo,
-} from './repayment-draft'
-export type { RepaymentDraft } from './repayment-draft'
 export { type Repeat, RepeatChoice, useRepeat } from './RepeatChoice'
 export { RepaymentSuggestionsIfOn } from './RepaymentSuggestions'
-export {
-  EMPTY_SHARE,
-  myPartCents,
-  othersPartCents,
-  partsOf,
-  type ShareDraft,
-  sharesOf,
-  shareValid,
-} from '@capi/shared/shares'
-export { draftOf, shareDirectionOf, ShareFields } from './ShareScreen'
+export { ShareFields } from './ShareScreen'
 export { CarBadge, PotBar } from './FuelMonthSheet'
 export {
   addCar,

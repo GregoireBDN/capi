@@ -84,13 +84,3 @@ export const ADD_DETOUR_TITLES: Record<AddDetour, string> = {
   share: 'J’ai payé pour quelqu’un',
   mine: 'Ma part',
 }
-
-export {
-  accountTitleOf,
-  dateErrorOf,
-  defaultDirection,
-  MEAL_VOUCHER_CATEGORY_SLUG,
-  MEAL_VOUCHER_DAILY_CAP_CENTS,
-  signHintOf,
-  voucherWhenOf,
-} from '@capi/shared/manual-entry'

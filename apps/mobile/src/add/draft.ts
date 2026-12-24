@@ -1,9 +1,8 @@
 import { typedAmount } from '@capi/shared/amounts'
 import { entryAccounts, isTransactional } from '@capi/shared/manual-entry'
 import type { EntryKind, MoneyDirection } from '@capi/shared/manual-entry'
-import type { Person } from '@capi/shared/people'
+import type { Person, ShareDraft  } from '@capi/shared/shares'
 import { EMPTY_SHARE } from '@capi/shared/shares'
-import type { ShareDraft } from '@capi/shared/shares'
 import type {
   AccountDto,
   CategoryDto,

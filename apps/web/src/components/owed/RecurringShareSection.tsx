@@ -7,8 +7,6 @@ import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import { AmountField } from '#/components/amount'
 import { withModule } from '#/lib/modules'
 import { currentDay } from '@capi/shared/calendar'
-import { personRef } from '@capi/shared/people'
-import type { Person } from '@capi/shared/people'
 import { PeoplePicker } from './PeoplePicker'
 import {
   afterOwedChanged,
@@ -17,6 +15,8 @@ import {
   owedErrorMessage,
   setRecurringShare,
 } from './queries'
+import { personRef } from '@capi/shared/shares'
+import type { Person } from '@capi/shared/shares'
 
 type How = 'half' | 'amount'
 

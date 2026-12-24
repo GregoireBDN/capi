@@ -2,8 +2,6 @@ import { cn } from '@capi/ui'
 import type { AccountDto } from '#/api/types.gen'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
 
-export { cardAccounts } from '@capi/shared/captures'
-
 /**
  * Which account a card pays from (#1018), one tap: a pill per open
  * account, its type's icon and its name, the chosen one filled; one row

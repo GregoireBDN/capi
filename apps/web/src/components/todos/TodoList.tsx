@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import { cloneElement } from 'react'
 import type { ReactElement, ReactNode } from 'react'
-import { REVIEW_SEARCH } from '#/components/shared'
+import { REVIEW_SEARCH } from '@capi/shared/transaction-search'
 import { formatWholeEuros } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
 import { ROUTES } from '#/lib/routes'

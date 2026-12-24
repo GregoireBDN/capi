@@ -3,8 +3,13 @@
 #
 # Every push to a pull request that changes apps/mobile builds the app's
 # JavaScript, publishes it on Expo (EAS Update, channel pr-<number>) and posts
-# its QR code on the pull request. Closing the pull request removes it. All
-# the logic is in scripts/mobile-preview/.
+# its QR code on the pull request. Closing the pull request removes it.
+#
+# Every push to main that changes the app publishes main's on the channel
+# `staging`, which talks to staging and is never removed: one QR code that
+# always opens the latest app. Run it by hand to publish main's again.
+#
+# All the logic is in scripts/mobile-preview/.
 #
 # EXPO_TOKEN is a repository secret of the owner. It is given to eas-cli
 # alone, in jobs that run nothing of the app, and never to a fork. Without it
@@ -18,29 +23,39 @@ on:
       - 'apps/mobile/**'
       - 'scripts/mobile-preview/**'
       - '.github/workflows/mobile-preview.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/mobile/**'
+      - 'packages/**'
+      - 'scripts/mobile-preview/**'
+      - '.github/workflows/mobile-preview.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 # A newer push, or the closing, replaces the version being published.
 concurrency:
-  group: mobile-preview-${{ github.event.pull_request.number }}
+  group: mobile-preview-${{ github.event.pull_request.number || 'staging' }}
   cancel-in-progress: true
 
 env:
   TURBO_TELEMETRY_DISABLED: 1
   EXPO_NO_TELEMETRY: 1
   PR_NUMBER: ${{ github.event.pull_request.number }}
-  HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+  HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
   PREVIEW_DOMAIN: ${{ vars.PREVIEW_DOMAIN || 'gbodin.cloud' }}
 
 jobs:
   build:
     name: Build the app
     if: >-
-      github.event.action != 'closed'
+      (github.event_name != 'pull_request' && github.ref == 'refs/heads/main')
+      || (github.event_name == 'pull_request'
+      && github.event.action != 'closed'
       && github.event.pull_request.head.repo.full_name == github.repository
-      && github.actor != 'dependabot[bot]'
+      && github.actor != 'dependabot[bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -128,15 +143,20 @@ jobs:
         run: node scripts/mobile-preview/preview.mjs publish "$RUNNER_TEMP/app"
 
       - name: Post or update the QR code
-        if: env.HAS_TOKEN == 'true'
+        if: env.HAS_TOKEN == 'true' && github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/mobile-preview/preview.mjs comment "$RUNNER_TEMP/app"
 
+      - name: Write staging's QR code in the summary
+        if: env.HAS_TOKEN == 'true' && github.event_name != 'pull_request'
+        run: node scripts/mobile-preview/preview.mjs summary "$RUNNER_TEMP/app"
+
   remove:
     name: Remove closed pull requests
     if: >-
-      github.event.action == 'closed'
+      github.event_name == 'pull_request'
+      && github.event.action == 'closed'
       && github.event.pull_request.head.repo.full_name == github.repository
       && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest

@@ -11,16 +11,8 @@ import {
   EditOptionRows,
 } from '#/components/transactions/edit-options'
 import type { EditDetour } from '#/components/transactions/edit-options'
-import {
-  draftSplitError,
-  editBody,
-  editDraftOf,
-  fieldsOf,
-} from '#/components/transactions/edit-draft'
-import type {
-  EditDraft,
-  EditFields,
-} from '#/components/transactions/edit-draft'
+import { fieldsOf, manualBody } from '@capi/shared/transaction-edit'
+import type { EditFields } from '@capi/shared/transaction-edit'
 import { splitTransaction } from '#/components/transactions/edits'
 import { transactionKeys } from '#/components/transactions/queries'
 import { currentDay } from '@capi/shared/calendar'
@@ -31,13 +23,13 @@ import {
 } from './queries'
 import {
   editPreview,
-  manualBody,
   manualExpenseErrorMessage,
 } from '#/components/transactions'
 import type { TransactionEditorProps } from '#/components/transactions'
 import { useShareable } from './shareable'
 import { undoToast } from './manual-create'
-import { dateErrorOf, isAddDetour } from './manual-steps'
+import { isAddDetour } from './manual-steps'
+import { dateErrorOf } from '@capi/shared/manual-entry'
 import {
   addingFields,
   closeGuard,
@@ -60,6 +52,9 @@ import {
   useManualDefaults,
   useVoucherDay,
 } from './manual-checks'
+import { editBody, editDraftOf } from '@capi/shared/transaction-draft'
+import type { EditDraft } from '@capi/shared/transaction-draft'
+import { draftSplitError } from '@capi/shared/transaction-split'
 
 /** The fields of the four steps, as the editor holds them. */
 type Fields = EditFields

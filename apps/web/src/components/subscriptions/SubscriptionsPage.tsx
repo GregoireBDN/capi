@@ -130,7 +130,7 @@ export function SubscriptionsPage({ accountId }: { accountId?: string } = {}) {
   }
 
   return (
-    <div className="@container mx-auto max-w-2xl space-y-6">
+    <div className="@container space-y-6">
       <PageHeader
         // A page of its own, a Menu tile (#942); in E (#1096) its icon on a
         // primary tile, like Budget, and no subtitle.

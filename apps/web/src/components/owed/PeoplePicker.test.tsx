@@ -3,9 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import type { ContactDto } from '#/api/types.gen'
-import { samePerson } from '@capi/shared/people'
-import type { Person } from '@capi/shared/people'
 import { PeoplePicker } from './PeoplePicker'
+import { samePerson } from '@capi/shared/shares'
+import type { Person } from '@capi/shared/shares'
 
 /** Synthetic data only. */
 const contact = (id: string, name: string, archived = false): ContactDto => ({

@@ -1,6 +1,4 @@
 import { centsToInput, parseEurosToCents } from './amounts'
-import { personRef, samePerson } from './people'
-import type { Person } from './people'
 
 /**
  * Share arithmetic of #359, as the API does it: integer cents, a division
@@ -72,6 +70,35 @@ export function myPartCents(
     : (myPartOf('equal', billCents, people) ?? 0)
 }
 
+/** Someone chosen: a known contact, or a new name (created on save). */
+export interface Person {
+  contactId: string | null
+  name: string
+}
+
+/** Case- and accent-insensitive key of a name. */
+export function nameKey(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+export function samePerson(a: Person, b: Person): boolean {
+  return a.contactId !== null && b.contactId !== null
+    ? a.contactId === b.contactId
+    : nameKey(a.name) === nameKey(b.name)
+}
+
+/** The API's way to name a person: by id, or by a new name. */
+export function personRef(person: Person) {
+  return person.contactId
+    ? { contactId: person.contactId }
+    : { contactName: person.name }
+}
+
 /** Who shares an expense and how (#359; a draft while adding one, #398). */
 export interface ShareDraft {
   people: Person[]
@@ -82,17 +109,6 @@ export interface ShareDraft {
 
 /** Nobody yet: what adding an expense starts from. */
 export const EMPTY_SHARE: ShareDraft = { people: [], mode: 'equal', texts: [] }
-
-/** Each person's part in cents (null where a typed amount is not valid). */
-export function partsOf(
-  draft: ShareDraft,
-  totalCents: number,
-): (number | null)[] {
-  const each = partOf(draft.mode, totalCents, draft.people.length)
-  return draft.people.map((_, index) =>
-    each !== null ? each : parseEurosToCents(draft.texts[index] ?? ''),
-  )
-}
 
 /** A draft every part of which is a positive amount, the owner's included. */
 export function shareValid(draft: ShareDraft, totalCents: number): boolean {
@@ -110,6 +126,61 @@ export function sharesOf(draft: ShareDraft, totalCents: number) {
   }))
 }
 
+/**
+ * The side a share of a line takes: others owe the owner on money out
+ * (« J’ai payé pour quelqu’un »), he owes them their part of money in
+ * (« Partager ce revenu », #950).
+ */
+export function shareDirectionOf(amountCents: number): 'owed_to_me' | 'i_owe' {
+  return amountCents < 0 ? 'owed_to_me' : 'i_owe'
+}
+
+/** What the share rules read of a transaction. */
+export interface SharedRow {
+  amountCents: number
+  shares: readonly {
+    direction: string
+    contactId: string
+    contactName: string
+    amountCents: number
+  }[]
+}
+
+/** Who owes what now on `item`, as the screen edits it. */
+export function shareDraftOf(item: SharedRow): ShareDraft {
+  // Money out: what others owe on it; money in (#950): their part of it.
+  const shares = item.shares.filter(
+    (s) => s.direction === shareDirectionOf(item.amountCents),
+  )
+  const people = shares.map((s) => ({
+    contactId: s.contactId,
+    name: s.contactName,
+  }))
+  const total = Math.abs(item.amountCents)
+  const amounts = shares.map((s) => s.amountCents)
+  const mode: ShareMode =
+    people.length === 1 && amounts[0] === partOf('half', total, 1)
+      ? 'half'
+      : people.length > 1 &&
+          amounts.every((a) => a === partOf('equal', total, people.length))
+        ? 'equal'
+        : people.length === 0
+          ? 'equal'
+          : 'amount'
+  return { people, mode, texts: amounts.map(centsToInput) }
+}
+
+/** Each person's part in cents (null where a typed amount is not valid). */
+export function partsOf(
+  draft: ShareDraft,
+  totalCents: number,
+): (number | null)[] {
+  const each = partOf(draft.mode, totalCents, draft.people.length)
+  return draft.people.map((_, index) =>
+    each !== null ? each : parseEurosToCents(draft.texts[index] ?? ''),
+  )
+}
+
 /** The figures as shown, to keep them when switching to « Montants ». */
 function shownTexts(draft: ShareDraft, totalCents: number): string[] {
   return partsOf(draft, totalCents).map((part, index) =>
@@ -117,17 +188,19 @@ function shownTexts(draft: ShareDraft, totalCents: number): string[] {
   )
 }
 
-/** « Moitié » with one person, « Parts égales » with several; typed stays typed. */
-const modeFor = (mode: ShareMode, people: number): ShareMode =>
-  mode === 'amount' ? 'amount' : people === 1 ? 'half' : 'equal'
+/** « Moitié » with one person, « Parts égales » with several; typed stays. */
+function modeFor(mode: ShareMode, people: number): ShareMode {
+  if (mode === 'amount') return 'amount'
+  return people === 1 ? 'half' : 'equal'
+}
 
-/** The draft with one more person; the same when they already share it. */
-export function shareWith(
+/** The draft with one more person; the same when already in. */
+export function withPerson(
   draft: ShareDraft,
-  person: Person,
   totalCents: number,
+  person: Person,
 ): ShareDraft {
-  if (draft.people.some((other) => samePerson(other, person))) return draft
+  if (draft.people.some((p) => samePerson(p, person))) return draft
   const people = [...draft.people, person]
   return {
     people,
@@ -137,10 +210,10 @@ export function shareWith(
 }
 
 /** The draft without the person at `index`. */
-export function shareWithout(
+export function withoutPerson(
   draft: ShareDraft,
-  index: number,
   totalCents: number,
+  index: number,
 ): ShareDraft {
   const people = draft.people.filter((_, i) => i !== index)
   return {
@@ -150,13 +223,13 @@ export function shareWithout(
   }
 }
 
-/** One choice for everyone: even parts, or amounts typed (the figures kept). */
-export function shareAs(
+/** The draft with amounts typed (the figures shown kept), or even parts. */
+export function withTyped(
   draft: ShareDraft,
-  how: 'even' | 'amount',
   totalCents: number,
+  typed: boolean,
 ): ShareDraft {
-  if (how === 'amount')
-    return { ...draft, mode: 'amount', texts: shownTexts(draft, totalCents) }
-  return { ...draft, mode: draft.people.length === 1 ? 'half' : 'equal' }
+  return typed
+    ? { ...draft, mode: 'amount', texts: shownTexts(draft, totalCents) }
+    : { ...draft, mode: draft.people.length === 1 ? 'half' : 'equal' }
 }

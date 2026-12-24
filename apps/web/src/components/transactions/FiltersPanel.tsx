@@ -14,8 +14,8 @@ import {
   SortOptionsList,
 } from './filter-options'
 import type { ListFilter } from './filter-options'
-import { chipFilterCount, SORT_LABELS } from './search'
-import type { TransactionsSearch } from './search'
+import { chipFilterCount, SORT_LABELS } from '@capi/shared/transaction-search'
+import type { TransactionsSearch } from '@capi/shared/transaction-search'
 
 /** Sets one search param, `undefined` removing it. */
 export type SetSearchParam = <TKey extends keyof TransactionsSearch>(

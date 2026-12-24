@@ -69,8 +69,6 @@ export const categoriesQuery = queryOptions({
   staleTime: 5 * MINUTE_MS,
 })
 
-export { isTransactional } from '@capi/shared/manual-entry'
-
 /** Checking and savings accounts. */
 export function isBankAccount(account: AccountDto): boolean {
   return account.type === 'checking' || account.type === 'savings'

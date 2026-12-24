@@ -48,13 +48,7 @@ export function DocumentsHead({
     <PageHeader
       title="Documents"
       {...menuPageLead(<FolderLockIcon />)}
-      description={
-        any && (
-          <span className="text-primary text-sm font-semibold md:text-base">
-            Année {shown}
-          </span>
-        )
-      }
+      description={any && <>Année {shown}</>}
       trailing={
         any && (
           <YearTitleKeys

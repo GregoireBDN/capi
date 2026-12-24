@@ -5,7 +5,7 @@ import { ROUTES } from '#/lib/routes'
 
 /**
  * A page's picture before its title (`PageHeader` `leading`): its tab bar
- * icon on a primary tile (Budget in E, the owner's « C · Titre et mois
+ * icon on a primary tile with the corners of the dashboard’s calendar page (`DayCalendar`, the owner, 2026-12-24; Budget in E, the owner's « C · Titre et mois
  * ensemble », 2026-12-15). Smaller on the narrowest phones. With `back`
  * (a page opened from the menu, with `PageHeader`'s `back`), a small
  * round « ‹ » on its bottom-left corner and the tile goes back (the owner,
@@ -25,7 +25,7 @@ export function PageTile({
     <span
       aria-hidden
       data-testid="page-tile"
-      className="bg-primary text-primary-foreground relative mr-1 grid size-12 shrink-0 place-items-center rounded-2xl shadow-[0_8px_18px_-10px_var(--primary)] max-[360px]:mr-0 max-[360px]:size-10 max-[360px]:rounded-xl [&>svg]:size-6"
+      className="bg-primary text-primary-foreground relative mr-1 grid size-12 shrink-0 place-items-center rounded-xl shadow-[0_8px_18px_-10px_var(--primary)] max-[360px]:mr-0 max-[360px]:size-10 [&>svg]:size-6"
       style={
         color
           ? {

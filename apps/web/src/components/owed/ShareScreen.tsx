@@ -1,54 +1,18 @@
 import { Button, cn, SegmentedControl, SegmentedControlItem } from '@capi/ui'
 import { XIcon } from 'lucide-react'
-import type { ContactDto, TransactionDto } from '#/api/types.gen'
-import { centsToInput } from '@capi/shared/amounts'
+import type { ContactDto } from '#/api/types.gen'
 import { AmountField } from '#/components/amount'
 import { formatCents } from '@capi/shared/money'
 import { ContactAvatar } from './ContactAvatar'
-import { samePerson } from '@capi/shared/people'
-import type { Person } from '@capi/shared/people'
-import {
-  partOf,
-  partsOf,
-  shareAs,
-  shareWith,
-  shareWithout,
-} from '@capi/shared/shares'
-import type { ShareDraft, ShareMode } from '@capi/shared/shares'
 import { PeoplePicker } from './PeoplePicker'
-
-/**
- * The side a share of a line takes: others owe the owner on money out
- * (« J’ai payé pour quelqu’un »), he owes them their part of money in
- * (« Partager ce revenu », #950).
- */
-export function shareDirectionOf(amountCents: number): 'owed_to_me' | 'i_owe' {
-  return amountCents < 0 ? 'owed_to_me' : 'i_owe'
-}
-
-/** Who owes what now on `item`, as the screen edits it. */
-export function draftOf(item: TransactionDto): ShareDraft {
-  // Money out: what others owe on it; money in (#950): their part of it.
-  const shares = item.shares.filter(
-    (s) => s.direction === shareDirectionOf(item.amountCents),
-  )
-  const people = shares.map((s) => ({
-    contactId: s.contactId,
-    name: s.contactName,
-  }))
-  const total = Math.abs(item.amountCents)
-  const amounts = shares.map((s) => s.amountCents)
-  const mode: ShareMode =
-    people.length === 1 && amounts[0] === partOf('half', total, 1)
-      ? 'half'
-      : people.length > 1 &&
-          amounts.every((a) => a === partOf('equal', total, people.length))
-        ? 'equal'
-        : people.length === 0
-          ? 'equal'
-          : 'amount'
-  return { people, mode, texts: amounts.map(centsToInput) }
-}
+import {
+  partsOf,
+  samePerson,
+  withoutPerson,
+  withPerson,
+  withTyped,
+} from '@capi/shared/shares'
+import type { Person, ShareDraft } from '@capi/shared/shares'
 
 /**
  * Who shares an expense and how (#359), controlled: the people (a list, a
@@ -72,9 +36,9 @@ export function ShareFields({
   const others = parts.reduce<number>((sum, part) => sum + (part ?? 0), 0)
   const mine = totalCents - others
   const over = mine < 0
-  const add = (person: Person) => change(shareWith(draft, person, totalCents))
+  const add = (person: Person) => change(withPerson(draft, totalCents, person))
   const remove = (index: number) =>
-    change(shareWithout(draft, index, totalCents))
+    change(withoutPerson(draft, totalCents, index))
   const single = draft.people.length === 1
 
   return (
@@ -95,13 +59,7 @@ export function ShareFields({
             aria-label="Comment partager"
             value={draft.mode === 'amount' ? 'amount' : 'even'}
             onValueChange={(value) =>
-              change(
-                shareAs(
-                  draft,
-                  value === 'amount' ? 'amount' : 'even',
-                  totalCents,
-                ),
-              )
+              change(withTyped(draft, totalCents, value === 'amount'))
             }
           >
             <SegmentedControlItem value="even">

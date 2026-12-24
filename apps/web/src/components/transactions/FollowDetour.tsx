@@ -1,6 +1,6 @@
 import type { TransactionDto } from '#/api/types.gen'
 import { FollowScreen } from '#/components/subscriptions'
-import type { EditDraft } from './edit-draft'
+import type { EditDraft } from '@capi/shared/transaction-draft'
 
 /** « Abonnement » (#784, #1263): what it chooses goes in the draft. */
 export function FollowDetour({

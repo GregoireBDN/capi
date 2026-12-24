@@ -19,10 +19,11 @@ import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
 import { categoryIconComponent } from '#/components/categories'
 import { envelopeColor } from '#/components/envelopes/format'
 import { envelopesQuery } from '#/components/envelopes/queries'
-import { OWE_TONE, OWED_TONE, othersPartCents } from '#/components/owed'
+import { OWE_TONE, OWED_TONE } from '#/components/owed'
 import { useModuleParts, useModuleQuery } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
 import { formatCents } from '@capi/shared/money'
+import { othersPartCents } from '@capi/shared/shares'
 
 /** A round tile tinted with its own text colour. */
 const TINT: CSSProperties = {

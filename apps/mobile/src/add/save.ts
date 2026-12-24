@@ -5,10 +5,8 @@ import { haptic } from '#/lib/haptics'
 import { isTransactional } from '@capi/shared/manual-entry'
 import type { EntryKind, MoneyDirection } from '@capi/shared/manual-entry'
 import { formatCents } from '@capi/shared/money'
-import { personRef } from '@capi/shared/people'
-import type { Person } from '@capi/shared/people'
-import { sharesOf } from '@capi/shared/shares'
-import type { ShareDraft } from '@capi/shared/shares'
+import { personRef, sharesOf  } from '@capi/shared/shares'
+import type { Person, ShareDraft  } from '@capi/shared/shares'
 import { toast } from '#/ui/Toast'
 import {
   createContactCharge,

@@ -1,7 +1,7 @@
 import { Check, ChevronRight, UserRound } from 'lucide-react-native'
 import { ScrollView, View } from 'react-native'
 import { accountTitleOf } from '@capi/shared/manual-entry'
-import type { Person } from '@capi/shared/people'
+import type { Person } from '@capi/shared/shares'
 import { ACCOUNT_ICONS } from '#/lib/icons'
 import { haptic } from '#/lib/haptics'
 import { pale, useTheme } from '#/lib/theme'

@@ -6,14 +6,8 @@ import type {
   TransactionDto,
   TransactionKind,
 } from '#/api/types.gen'
-import {
-  announceDebt,
-  personRef,
-  replaceShares,
-  saveDebt,
-  sharesOf,
-} from '#/components/owed'
-import type { Person, Repeat, ShareDraft } from '#/components/owed'
+import { announceDebt, replaceShares, saveDebt } from '#/components/owed'
+import type { Repeat } from '#/components/owed'
 import { formatCents } from '@capi/shared/money'
 import { UNDO_TOAST_MS } from './manual-steps'
 import {
@@ -22,6 +16,8 @@ import {
   deleteManualExpense,
 } from './queries'
 import { updateManualExpense } from '#/components/transactions'
+import { personRef, sharesOf } from '@capi/shared/shares'
+import type { Person, ShareDraft } from '@capi/shared/shares'
 
 /**
  * Adding a transaction from `ManualTransactionSheet`: an expense, income

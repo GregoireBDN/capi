@@ -3,7 +3,12 @@
 appId: ${APP_ID}
 ---
 - runFlow: sign-in.yaml
+# Until « À faire » leads here (#1333), by its address. The iPhone may ask
+# before it opens an app from a link.
 - openLink: capi://to-confirm
+- tapOn:
+    text: 'Ouvrir'
+    optional: true
 - extendedWaitUntil:
     visible: 'Notés sur le téléphone'
     timeout: 20000

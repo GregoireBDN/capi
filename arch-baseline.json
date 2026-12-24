@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 2133, "lines": 295319 },
+  "sources": { "files": 2148, "lines": 298176 },
   "api": {
     "domains": 46,
     "mutualPairs": [],
@@ -209,7 +209,7 @@
       "accounts": { "in": 3, "out": 16 },
       "admin-users": { "in": 0, "out": 4 },
       "amount": { "in": 15, "out": 0 },
-      "app-nav": { "in": 1, "out": 7 },
+      "app-nav": { "in": 1, "out": 6 },
       "app-shell": { "in": 32, "out": 1 },
       "auth": { "in": 14, "out": 4 },
       "bank-connections": { "in": 1, "out": 3 },
@@ -257,12 +257,12 @@
       "security": { "in": 0, "out": 12 },
       "sessions": { "in": 1, "out": 1 },
       "settings": { "in": 6, "out": 1 },
-      "shared": { "in": 35, "out": 0 },
+      "shared": { "in": 33, "out": 0 },
       "shared-budget": { "in": 3, "out": 7 },
       "sheets": { "in": 27, "out": 1 },
       "spending": { "in": 1, "out": 0 },
       "subscriptions": { "in": 7, "out": 8 },
-      "todos": { "in": 1, "out": 3 },
+      "todos": { "in": 1, "out": 2 },
       "transactions": { "in": 9, "out": 11 },
       "vivid-row": { "in": 3, "out": 0 },
       "welcome": { "in": 0, "out": 1 },
@@ -272,7 +272,6 @@
     "fileCycles": [],
     "facadeBypasses": [
       "apps/web/src/components/dashboard/DashboardPage.tsx → apps/web/src/components/accounts/AccountEditor.tsx",
-      "apps/web/src/components/expenses/ManualTransactionSheet.tsx → apps/web/src/components/transactions/edit-draft.ts",
       "apps/web/src/components/expenses/ManualTransactionSheet.tsx → apps/web/src/components/transactions/edit-options.tsx",
       "apps/web/src/components/expenses/ManualTransactionSheet.tsx → apps/web/src/components/transactions/edits.ts",
       "apps/web/src/components/expenses/ManualTransactionSheet.tsx → apps/web/src/components/transactions/queries.ts",
@@ -305,7 +304,7 @@
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 568,
       "apps/api/src/recurring/recurring.service.ts": 429,
-      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 559,
+      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 553,
       "packages/ui/src/components/sidebar.tsx": 590,
       "apps/api/src/imports/imports.service.ts": 565,
       "apps/api/src/owed/linked/linked.service.ts": 600,
@@ -355,7 +354,6 @@
       "apps/api/src/imports/history/history-import.ts": 544,
       "apps/api/src/investments/dto/snapshot.dto.ts": 517,
       "apps/api/src/crypto/cost-basis.service.ts": 592,
-      "apps/web/src/components/transactions/TransactionsPage.tsx": 451,
       "apps/web/src/components/shared-budget/SharedLineSheet.tsx": 415,
       "apps/web/src/components/crypto/HoldingEditor.tsx": 502,
       "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts": 556,
@@ -384,7 +382,6 @@
       "apps/web/src/components/import/ProfileMappingForm.tsx": 465,
       "apps/mcp/src/http/server.ts": 463,
       "apps/api/src/imports/profiles/parse-with-profile.ts": 416,
-      "apps/web/src/components/transactions/edit-draft.ts": 417,
       "apps/web/src/components/crypto/PendingCard.tsx": 444,
       "packages/ui/src/components/field.tsx": 454,
       "apps/api/src/config/env.ts": 436,
@@ -408,7 +405,7 @@
   },
   "functions": {
     "long": {
-      "count": 98,
+      "count": 96,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           174
@@ -603,8 +600,6 @@
         "apps/web/src/components/transactions/TransactionRow.tsx TransactionRow": [
           307
         ],
-        "apps/web/src/components/transactions/edit-draft.ts editBody": [104],
-        "apps/web/src/components/transactions/edit-draft.ts undoBody": [96],
         "apps/web/src/components/transactions/use-transaction-actions.ts useTransactionActions": [
           315
         ],
@@ -921,7 +916,7 @@
       }
     },
     "complex": {
-      "count": 113,
+      "count": 111,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1123,8 +1118,6 @@
           45
         ],
         "packages/shared/src/transaction-changes.ts applyChanges": [19],
-        "apps/web/src/components/transactions/edit-draft.ts editBody": [38],
-        "apps/web/src/components/transactions/edit-draft.ts undoBody": [41],
         "apps/web/src/components/transactions/edit-options.tsx EditOptionRows": [
           56
         ],
@@ -1909,7 +1902,7 @@
       "packages/ui/src/components/tab-bar.tsx": 1
     }
   },
-  "updatedOn": "2026-12-23",
-  "updatedAt": "0ad6fe7",
+  "updatedOn": "2026-12-24",
+  "updatedAt": "22c4995",
   "mobile": { "mutualPairs": [], "fileCycles": [] }
 }

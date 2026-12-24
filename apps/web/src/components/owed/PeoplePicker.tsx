@@ -2,8 +2,9 @@ import { cn, OptionRow, SearchField } from '@capi/ui'
 import { PlusIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { ContactDto } from '#/api/types.gen'
-import { peopleOffered, samePerson } from '@capi/shared/people'
-import type { Person } from '@capi/shared/people'
+import { peopleOffered } from '@capi/shared/people'
+import { samePerson } from '@capi/shared/shares'
+import type { Person } from '@capi/shared/shares'
 import { ContactAvatar } from './ContactAvatar'
 
 /**

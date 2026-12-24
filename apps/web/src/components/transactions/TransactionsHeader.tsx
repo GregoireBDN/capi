@@ -1,6 +1,6 @@
 import { PageHeader, PageTile } from '#/components/app-shell'
 import { MonthTitleKeys, MonthTitleLabel } from '#/components/month'
-import { ALL_MONTHS } from '#/components/shared'
+import { ALL_MONTHS, compactSearch } from '@capi/shared/transaction-search'
 import type { TransactionKind } from '#/api/types.gen'
 import {
   ArrowDownUpIcon,
@@ -8,8 +8,7 @@ import {
   BanknoteIcon,
   ReceiptIcon,
 } from 'lucide-react'
-import { compactSearch } from './search'
-import type { TransactionsSearch } from './search'
+import type { TransactionsSearch } from '@capi/shared/transaction-search'
 
 /**
  * Opérations' title (Mouvements' only page since its « Résumé » left, the

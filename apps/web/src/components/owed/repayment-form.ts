@@ -7,7 +7,7 @@ import type {
   TransactionDto,
 } from '#/api/types.gen'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
-import type { RepaymentDraft } from './repayment-draft'
+import type { RepaymentDraft } from '@capi/shared/transaction-draft'
 
 type CategoryIconProps = ComponentProps<typeof CategoryIcon>
 

@@ -22,12 +22,8 @@ import { CategoryAvatar } from '#/components/categories'
 import { ManualTransactionSheet } from '#/components/expenses'
 import { Amount, transactionListQuery } from '#/components/transactions'
 import { displayLabel } from '@capi/shared/transaction-labels'
-import {
-  ActionPill,
-  ALL_MONTHS,
-  SectionTitle,
-  SeePill,
-} from '#/components/shared'
+import { ActionPill, SectionTitle, SeePill } from '#/components/shared'
+import { ALL_MONTHS } from '@capi/shared/transaction-search'
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import { categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'

@@ -10,7 +10,7 @@ import type {
   TransactionSort,
 } from '#/api/types.gen'
 import { unwrap } from '#/lib/queries'
-import type { TransactionFilters } from './search'
+import type { TransactionFilters } from '@capi/shared/transaction-search'
 
 /** Transactions fetched per page (infinite scroll / "Charger plus"). */
 const TRANSACTIONS_PAGE_SIZE = 50

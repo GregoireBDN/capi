@@ -31,7 +31,11 @@ import {
 } from '@capi/shared/transaction-labels'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
 import { KIND_TILES } from '#/components/categories'
-import { SORT_LABELS, SORTS, UNCATEGORIZED } from './search'
+import {
+  SORT_LABELS,
+  SORTS,
+  UNCATEGORIZED,
+} from '@capi/shared/transaction-search'
 
 /*
  * The lists of Opérations' filters (#406): the same rows in a computer's
