@@ -74,7 +74,7 @@ export function PageBack({
         aria-label={`Retour à ${back.label}`}
         title={back.label}
         className={cn(
-          'focus-visible:ring-ring/50 shrink-0 rounded-2xl no-underline outline-none focus-visible:ring-[3px] active:scale-[0.97]',
+          'focus-visible:ring-ring/50 shrink-0 rounded-xl no-underline outline-none focus-visible:ring-[3px] active:scale-[0.97]',
           className,
         )}
       >
