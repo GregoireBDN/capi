@@ -167,7 +167,10 @@ export function Summary({ data }: { data: ContactOwedDto }) {
 }
 
 /** The picture's gradient, light and rings, behind the content. */
-function Shine() {
+export function Shine({ id = 'owed-blue' }: { id?: string }) {
+  // A browser looks a gradient up by its id in the whole page, and finds
+  // nothing to paint when the first one sits in a hidden screen: the
+  // picture, drawn over the person's page, names its own.
   return (
     <Svg
       pointerEvents="none"
@@ -176,13 +179,13 @@ function Shine() {
       height="100%"
     >
       <Defs>
-        <LinearGradient id="owed-blue" x1="0" y1="0" x2="1" y2="1">
+        <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
           <Stop offset="0" stopColor={BLUE.from} />
           <Stop offset="0.55" stopColor={BLUE.mid} />
           <Stop offset="1" stopColor={BLUE.to} />
         </LinearGradient>
       </Defs>
-      <Rect width="100%" height="100%" fill="url(#owed-blue)" />
+      <Rect width="100%" height="100%" fill={`url(#${id})`} />
       {[150, 128, 106, 84, 62, 40].map((radius) => (
         <Circle
           key={radius}
@@ -272,9 +275,18 @@ function Tag({ children }: { children: string }) {
 }
 
 /** « Vous → Camille » in a glass pill, the payer first. */
-function WhoPays({ name, theyPay }: { name: string; theyPay: boolean }) {
+export function WhoPays({
+  name,
+  theyPay,
+  me: myName = 'Vous',
+}: {
+  name: string
+  theyPay: boolean
+  /** How the owner is named: « Moi » on the picture he sends. */
+  me?: string
+}) {
   const me = (
-    <Side label="Vous" end={theyPay}>
+    <Side label={myName} end={theyPay}>
       <View
         style={[
           styles.dot,
