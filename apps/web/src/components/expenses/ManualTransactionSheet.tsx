@@ -15,12 +15,10 @@ import {
   draftSplitError,
   editBody,
   editDraftOf,
-  fieldsOf,
 } from '#/components/transactions/edit-draft'
-import type {
-  EditDraft,
-  EditFields,
-} from '#/components/transactions/edit-draft'
+import type { EditDraft } from '#/components/transactions/edit-draft'
+import { fieldsOf } from '@capi/shared/transaction-edit'
+import type { EditFields } from '@capi/shared/transaction-edit'
 import { splitTransaction } from '#/components/transactions/edits'
 import { transactionKeys } from '#/components/transactions/queries'
 import { currentDay } from '@capi/shared/calendar'

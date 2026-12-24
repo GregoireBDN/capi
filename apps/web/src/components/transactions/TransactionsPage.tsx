@@ -24,8 +24,12 @@ import { leavesReview } from '@capi/shared/transaction-changes'
 import type { BulkChanges } from './changes'
 import { transactionListQuery, transactionSummaryQuery } from './queries'
 import { RuleOfferBanner } from './RuleOfferBanner'
-import { activeFilterCount, compactSearch, toFilters } from './search'
-import { ALL_MONTHS } from '#/components/shared'
+import {
+  activeFilterCount,
+  compactSearch,
+  toFilters,
+  ALL_MONTHS,
+} from '@capi/shared/transaction-search'
 import { coverageQuery, nearestMonthWithData } from '#/components/month'
 import type {
   CoverageDto,
@@ -33,7 +37,7 @@ import type {
   TransactionKind,
 } from '#/api/types.gen'
 import { LoadError } from '#/components/errors'
-import type { TransactionsSearch } from './search'
+import type { TransactionsSearch } from '@capi/shared/transaction-search'
 import { TransactionFilters } from './TransactionFilters'
 import type { SearchChangeOptions } from './TransactionFilters'
 import { TransactionList } from './TransactionList'

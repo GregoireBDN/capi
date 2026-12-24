@@ -1,7 +1,8 @@
 import type { TransactionDto } from '#/api/types.gen'
 import { shareValid } from '#/components/owed'
-import { signedCents } from './edit-draft'
-import type { EditDraft, EditFields } from './edit-draft'
+import { signedCents } from '@capi/shared/transaction-edit'
+import type { EditFields } from '@capi/shared/transaction-edit'
+import type { EditDraft } from './edit-draft'
 
 /**
  * The transaction as the draft has it (#435): what the options' screens

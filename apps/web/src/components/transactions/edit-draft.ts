@@ -1,14 +1,14 @@
 import type {
   CategoryDto,
   FollowCadence,
-  MoneyDirection,
   SaveTransactionEditDto,
   TransactionDto,
-  TransactionKind,
   UpdateManualTransactionDto,
   UpdateTransactionDto,
 } from '#/api/types.gen'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
+import { fieldChanges, signedCents } from '@capi/shared/transaction-edit'
+import type { EditFields } from '@capi/shared/transaction-edit'
 import {
   draftOf as shareDraftOf,
   NO_REPAYMENT_CHANGE,
@@ -28,20 +28,6 @@ import { splitError, splitParts } from './edits'
  * sends all of it at once (`POST /api/transactions/{id}/edit`), applied in
  * one database transaction. Nothing is saved while editing.
  */
-
-/** The fields of the four steps, as the editor holds them. */
-export interface EditFields {
-  kind: TransactionKind
-  direction: MoneyDirection
-  amount: string
-  categoryId: string
-  date: string
-  label: string
-  accountId: string
-  isOneOff: boolean
-  needsReview: boolean
-  note: string
-}
 
 /** One part of a split as typed: its category, its amount without sign. */
 export interface SplitPartDraft {
@@ -106,25 +92,6 @@ export interface EditDraft {
   envelope: { envelopeId: string; amount: string } | null
 }
 
-/** A transaction's fields as the editor shows them. */
-export function fieldsOf(item: TransactionDto): EditFields {
-  return {
-    kind: item.kind,
-    direction: item.amountCents > 0 ? 'in' : 'out',
-    amount: centsToInput(Math.abs(item.amountCents)),
-    categoryId: item.categoryId ?? '',
-    date: item.bookingDate,
-    // A label left to its default (the category name) shows as empty; a
-    // bank row's label is the bank's, never edited.
-    label:
-      item.manual && item.rawLabel !== item.category?.name ? item.rawLabel : '',
-    accountId: item.accountId ?? '',
-    isOneOff: item.isOneOff,
-    needsReview: item.needsReview,
-    note: item.note ?? '',
-  }
-}
-
 /** The cadence the expense's series is followed at (#784), if any. */
 function followedCadence(item: TransactionDto): FollowCadence | null {
   const cadence = item.recurringItem?.cadence
@@ -154,13 +121,6 @@ export function editDraftOf(item: TransactionDto): EditDraft {
         }
       : null,
   }
-}
-
-/** The amount the fields say, signed, or null while it is not valid. */
-export function signedCents(fields: EditFields): number | null {
-  const cents = parseEurosToCents(fields.amount)
-  if (cents === null) return null
-  return fields.direction === 'in' ? cents : -cents
 }
 
 /** Who shares it and for how much, comparable across drafts. */
@@ -196,46 +156,9 @@ export function editBody({
   draft,
 }: EditBodyInput): SaveTransactionEditDto {
   const body: SaveTransactionEditDto = {}
-  const changed = (key: keyof EditFields) => fields[key] !== was[key]
-  const amountChanged =
-    parseEurosToCents(fields.amount) !== parseEurosToCents(was.amount) ||
-    fields.direction !== was.direction
-  const noteChanged = fields.note.trim() !== was.note.trim()
-  const changes: UpdateTransactionDto = {}
-
-  if (item.manual) {
-    const manual: UpdateManualTransactionDto = {}
-    if (amountChanged && parseEurosToCents(fields.amount) !== null) {
-      manual.amountCents = parseEurosToCents(fields.amount)!
-      manual.direction = fields.direction
-    }
-    if (changed('kind')) manual.kind = fields.kind
-    if (changed('categoryId')) manual.categoryId = fields.categoryId || null
-    if (changed('date')) manual.bookingDate = fields.date
-    if (changed('label')) manual.label = fields.label.trim() || null
-    // « Quelqu’un a payé pour moi » has no account of the owner's.
-    if (changed('accountId') && item.paidByContactName === null) {
-      manual.accountId = fields.accountId
-    }
-    if (fields.isOneOff !== was.isOneOff) manual.isOneOff = fields.isOneOff
-    if (noteChanged) manual.note = fields.note.trim() || null
-    if (Object.keys(manual).length > 0) body.manual = manual
-  } else {
-    // A bank row: its category, flags and note only; its amount and day
-    // are the bank's (#398, refused by the API and the database).
-    if (changed('categoryId')) {
-      changes.categoryId = fields.categoryId || null
-      // « Sans catégorie »: the kind chosen with its tile (#368).
-      if (!fields.categoryId) changes.kind = fields.kind
-    } else if (!fields.categoryId && changed('kind')) {
-      changes.kind = fields.kind
-    }
-    if (fields.isOneOff !== was.isOneOff) changes.isOneOff = fields.isOneOff
-    if (noteChanged) changes.note = fields.note.trim()
-  }
-  if (fields.needsReview !== was.needsReview) {
-    changes.needsReview = fields.needsReview
-  }
+  const { manual, changes: fieldsChanged } = fieldChanges(item, was, fields)
+  if (manual) body.manual = manual
+  const changes: UpdateTransactionDto = fieldsChanged
   // A transfer's other account, only while it stays a transfer (another
   // kind drops it on the server).
   if (

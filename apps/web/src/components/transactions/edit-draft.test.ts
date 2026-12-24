@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { TransactionDto } from '#/api/types.gen'
-import { editBody, editDraftOf, fieldsOf, undoBody } from './edit-draft'
-import type { EditDraft, EditFields } from './edit-draft'
+import { fieldsOf } from '@capi/shared/transaction-edit'
+import type { EditFields } from '@capi/shared/transaction-edit'
+import { editBody, editDraftOf, undoBody } from './edit-draft'
+import type { EditDraft } from './edit-draft'
 
 /** Synthetic data only. */
 const ACCOUNT = 'a0000000-0000-4000-8000-000000000001'
