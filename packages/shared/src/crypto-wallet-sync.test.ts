@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import type { WalletSyncStatusDto } from '#/api/types.gen'
 import {
   chainFailureText,
   nextAttemptText,
   retryTimeText,
-  syncFailedToast,
-} from './wallet-sync-status'
+  syncFailedToast
+  
+} from './crypto-wallet-sync'
+import type {WalletSyncStatus} from './crypto-wallet-sync';
 
 const NOW = new Date('2026-11-06T10:00:00Z') // 11:00 in Paris
 
-const failed: WalletSyncStatusDto = {
+const failed: WalletSyncStatus = {
   enabled: true,
   syncedAt: '2026-11-05T09:00:00.000Z',
   failedAt: '2026-11-06T09:59:00.000Z',

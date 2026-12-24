@@ -1,12 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { AccountPerformanceDto } from '#/api/types.gen'
 import { investedSourceText, takesInvestedBase } from './invested'
+import type { InvestedFigures } from './invested'
 
-type Figures = Parameters<typeof investedSourceText>[1]
-
-function figures(
-  overrides: Partial<AccountPerformanceDto> = {},
-): Figures & Pick<AccountPerformanceDto, 'unknownCost'> {
+function figures(overrides: Partial<InvestedFigures> = {}): InvestedFigures {
   return {
     contributionsCents: 1_000_000,
     contributionsDate: '2026-10-31',
@@ -86,8 +82,8 @@ describe('investedSourceText', () => {
           contributionsSource: 'coins',
           linkedTransfersCount: 2,
           unknownCost: [
-            { assetId: 'bitcoin', symbol: 'BTC', quantity: '0.1' },
-            { assetId: 'ethereum', symbol: 'ETH', quantity: '2' },
+            { symbol: 'BTC', quantity: '0.1' },
+            { symbol: 'ETH', quantity: '2' },
           ],
         }),
       ),

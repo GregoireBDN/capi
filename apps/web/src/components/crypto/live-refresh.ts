@@ -74,18 +74,5 @@ export function useLiveRefresh<T extends { refreshDue: boolean }>({
   return isPending
 }
 
-/** « Cours non actualisés » is worth saying. */
-export function staleShown(
-  data: {
-    refreshDue: boolean
-    refreshFailed: boolean
-    totals: { staleCount: number }
-  },
-  refreshing: boolean,
-): boolean {
-  if (refreshing) return false
-  return data.refreshFailed || (data.totals.staleCount > 0 && !data.refreshDue)
-}
-
 /** Polls a read while a wallet sync goes on in the background. */
 export const SYNC_POLL_MS = 3_000

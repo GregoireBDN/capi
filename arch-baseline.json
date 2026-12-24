@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 2321, "lines": 323486 },
+  "sources": { "files": 2332, "lines": 325643 },
   "api": {
     "domains": 46,
     "mutualPairs": [],
@@ -310,7 +310,7 @@
       "apps/api/src/owed/linked/linked.service.ts": 600,
       "apps/api/src/envelopes/envelopes.service.ts": 538,
       "apps/web/src/components/crypto/AddCryptoSheet.tsx": 587,
-      "apps/web/src/components/crypto/WalletAccount.tsx": 527,
+      "apps/web/src/components/crypto/WalletAccount.tsx": 484,
       "apps/api/src/transactions/transactions.service.ts": 540,
       "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 592,
       "apps/api/src/auth/auth.service.ts": 568,
@@ -325,7 +325,7 @@
       "apps/api/src/budgets/dto/budget.dto.ts": 457,
       "apps/api/src/recurring/dto/recurring.dto.ts": 449,
       "apps/api/src/categories/categorization-rules.service.ts": 546,
-      "apps/web/src/components/crypto/CryptoSourceCard.tsx": 516,
+      "apps/web/src/components/crypto/CryptoSourceCard.tsx": 506,
       "apps/mcp/src/tools/investment-writes.ts": 566,
       "apps/api/src/envelopes/dto/envelope.dto.ts": 527,
       "apps/api/src/crypto/dto/crypto.dto.ts": 557,
@@ -356,7 +356,7 @@
       "apps/web/src/components/shared-budget/SharedLineSheet.tsx": 415,
       "apps/web/src/components/crypto/HoldingEditor.tsx": 502,
       "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts": 556,
-      "apps/web/src/components/crypto/HoldingsPanel.tsx": 552,
+      "apps/web/src/components/crypto/HoldingsPanel.tsx": 480,
       "apps/web/src/components/positions/LinesCard.tsx": 411,
       "apps/api/src/auth/second-factor/second-factor.service.ts": 545,
       "apps/api/src/payslips/dto/payslip.dto.ts": 546,
@@ -914,7 +914,7 @@
       }
     },
     "complex": {
-      "count": 108,
+      "count": 107,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1050,9 +1050,6 @@
         ],
         "apps/web/src/components/crypto/HoldingEditor.tsx HoldingEditor": [32],
         "apps/web/src/components/crypto/HoldingsPanel.tsx HoldingsPanel": [29],
-        "apps/web/src/components/crypto/WalletAccount.tsx WalletStatusLines": [
-          21
-        ],
         "apps/web/src/components/crypto/WalletAccount.tsx useWalletKeysDetail": [
           17
         ],
@@ -1896,6 +1893,6 @@
     }
   },
   "updatedOn": "2026-12-24",
-  "updatedAt": "3d1643e",
+  "updatedAt": "6c84f59",
   "mobile": { "mutualPairs": [], "fileCycles": [] }
 }

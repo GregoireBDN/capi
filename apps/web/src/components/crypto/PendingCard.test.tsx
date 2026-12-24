@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CryptoPendingDto, CryptoPendingItemDto } from '#/api/types.gen'
 import { PendingCard } from './PendingCard'
-import { costLines } from './pending-text'
 
 const api = vi.hoisted(() => ({
   cryptoPendingControllerList: vi.fn(),
@@ -212,35 +211,5 @@ describe('PendingCard (« À préciser », #373)', () => {
       expect(api.cryptoPendingControllerList).toHaveBeenCalled(),
     )
     expect(screen.queryByRole('region', { name: 'À préciser' })).toBeNull()
-  })
-})
-
-describe('costLines (« Prix de revient »)', () => {
-  it('says what the coins cost and those of unknown cost', () => {
-    expect(
-      costLines({
-        assetId: 'bitcoin',
-        symbol: 'BTC',
-        quantity: '0.6',
-        costCents: 1_500_000,
-        unknownQuantity: '0.1',
-        valueCents: 4_950_000,
-        gainCents: 2_625_000,
-      }).map(text),
-    ).toEqual([
-      'Prix de revient 15 000,00 € · résultat +26 250,00 €',
-      'dont 0,1 BTC sans coût connu',
-    ])
-    expect(
-      costLines({
-        assetId: 'bitcoin',
-        symbol: 'BTC',
-        quantity: '0.1',
-        costCents: 0,
-        unknownQuantity: '0.1',
-        valueCents: 825_000,
-        gainCents: null,
-      }),
-    ).toEqual(['Prix de revient inconnu : à préciser'])
   })
 })

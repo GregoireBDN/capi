@@ -1,22 +1,52 @@
-import type {
-  AccountDto,
-  AccountPerformanceDto,
-  InvestedBaseDto,
-  UnknownCostDto,
-} from '#/api/types.gen'
-import { formatCalendarDate } from '@capi/shared/money'
-import { plural } from '@capi/shared/plural'
+/**
+ * Where an investment account's invested amount comes from, for the web
+ * and the phone. Amounts are integer cents, days `YYYY-MM-DD` strings,
+ * quantities exact decimal text.
+ */
+
+import type { AccountKind } from './dashboard'
+import { formatCalendarDate } from './money'
+import { plural } from './plural'
+
+export interface InvestedBase {
+  amountCents: number
+  on: string
+}
+
+export interface UnknownCost {
+  quantity: string
+  symbol: string
+}
+
+/** What the rules read of an account. */
+export interface InvestedAccount {
+  type: AccountKind
+  cryptoSource: 'exchange' | 'wallet' | 'manual' | null
+  archivedAt: string | null
+}
+
+/** What the rules read of an account's performance. */
+export interface InvestedFigures {
+  contributionsCents: number | null
+  contributionsDate: string | null
+  contributionsSource: string | null
+  investedBase: InvestedBase | null
+  linkedTransfersCount: number
+  unknownCostCount: number
+  unknownCost?: readonly UnknownCost[]
+}
 
 /** The account's invested base, when it has one. */
-export function investedBaseOf(
-  account: Pick<AccountDto, 'investedBaseCents' | 'investedBaseOn'>,
-): InvestedBaseDto | null {
+export function investedBaseOf(account: {
+  investedBaseCents: number | null
+  investedBaseOn: string | null
+}): InvestedBase | null {
   return account.investedBaseCents === null || account.investedBaseOn === null
     ? null
     : { amountCents: account.investedBaseCents, on: account.investedBaseOn }
 }
 
-const BASE_TYPES: readonly AccountDto['type'][] = [
+const BASE_TYPES: readonly AccountKind[] = [
   'brokerage',
   'securities',
   'life_insurance',
@@ -29,9 +59,7 @@ const BASE_TYPES: readonly AccountDto['type'][] = [
  * whose cost follows its coins (#373: the cost of coins from elsewhere is
  * given in « À préciser »).
  */
-export function takesInvestedBase(
-  account: Pick<AccountDto, 'type' | 'cryptoSource' | 'archivedAt'>,
-): boolean {
+export function takesInvestedBase(account: InvestedAccount): boolean {
   if (account.archivedAt !== null) return false
   return BASE_TYPES.includes(account.type)
 }
@@ -42,14 +70,12 @@ function dayText(date: string): string {
 }
 
 /** « 0,1 BTC », exact. */
-function coinText(coin: Pick<UnknownCostDto, 'quantity' | 'symbol'>) {
+function coinText(coin: UnknownCost) {
   return `${coin.quantity.replace('.', ',')} ${coin.symbol}`
 }
 
 /** « 0,1 BTC et 2 ETH sans coût connu », or null. */
-function unknownCostText(
-  unknown: readonly Pick<UnknownCostDto, 'quantity' | 'symbol'>[],
-): string | null {
+function unknownCostText(unknown: readonly UnknownCost[]): string | null {
   if (unknown.length === 0) return null
   const coins = unknown.map(coinText)
   const list =
@@ -65,16 +91,8 @@ function unknownCostText(
  * liés », « Au prix d’achat des cryptos reçues »… Null when it is unknown.
  */
 export function investedSourceText(
-  account: Pick<AccountDto, 'type' | 'cryptoSource'>,
-  performance: Pick<
-    AccountPerformanceDto,
-    | 'contributionsCents'
-    | 'contributionsDate'
-    | 'contributionsSource'
-    | 'investedBase'
-    | 'linkedTransfersCount'
-    | 'unknownCostCount'
-  > & { unknownCost?: AccountPerformanceDto['unknownCost'] },
+  account: Pick<InvestedAccount, 'type' | 'cryptoSource'>,
+  performance: InvestedFigures,
 ): string | null {
   const {
     contributionsCents,

@@ -2,11 +2,9 @@ import type {
   AnswerCryptoMovementDto,
   CryptoAnsweredItemDto,
   CryptoPendingItemDto,
-  AssetCostDto,
   CryptoPendingCandidateDto,
 } from '#/api/types.gen'
 
-import { maskAmount } from '@capi/ui/lib/discreet'
 import { currentDay } from '@capi/shared/calendar'
 import { coins } from '@capi/shared/crypto-format'
 import { formatCents } from '@capi/shared/money'
@@ -73,29 +71,6 @@ export function answeredText(item: CryptoAnsweredItemDto): string {
     case 'disposed':
       return `${what} vendus ou donnés`
   }
-}
-
-/**
- * « Prix de revient 15 000,00 € · résultat +2 000,00 € », then « dont 0,1
- * BTC sans coût connu » (#373): what an asset's coins cost, never a dash.
- */
-export function costLines(cost: AssetCostDto): string[] {
-  const unknown =
-    cost.unknownQuantity !== '0' && /[1-9]/.test(cost.unknownQuantity)
-  const allUnknown = unknown && cost.costCents === 0 && cost.gainCents === null
-  if (allUnknown) return [`Prix de revient inconnu : à préciser`]
-  const gain =
-    cost.gainCents === null
-      ? ''
-      : ` · résultat ${maskAmount(`${cost.gainCents > 0 ? '+' : ''}${formatCents(cost.gainCents)}`)}`
-  return [
-    `Prix de revient ${formatCents(cost.costCents)}${gain}`,
-    ...(unknown
-      ? [
-          `dont ${coins({ quantity: cost.unknownQuantity, symbol: cost.symbol })} sans coût connu`,
-        ]
-      : []),
-  ]
 }
 
 /** What was answered, as the toast says it. */
