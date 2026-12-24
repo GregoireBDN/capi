@@ -32,3 +32,9 @@ appId: ${APP_ID}
     direction: DOWN
 - waitForAnimationToEnd
 - takeScreenshot: crypto-5-evolution
+- scrollUntilVisible:
+    element: 'Mouvements'
+    direction: DOWN
+- tapOn: 'Mouvements'
+- waitForAnimationToEnd
+- takeScreenshot: crypto-6-mouvements

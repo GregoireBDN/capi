@@ -18,7 +18,7 @@ import {
 import { shareText, splitParts } from '@capi/shared/crypto-portfolio'
 import { formatCents } from '@capi/shared/money'
 import { plural } from '@capi/shared/plural'
-import { Coins } from 'lucide-react-native'
+import { Coins, Plus } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
 import type {
@@ -29,8 +29,10 @@ import type {
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import type { Theme } from '#/lib/theme'
+import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { EmptyState } from '#/ui/EmptyState'
+import { Press } from '#/ui/Press'
 import { Row } from '#/ui/Row'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T, TIGHT_TEXT } from '#/ui/T'
@@ -71,12 +73,15 @@ function HoldingRow({
   color,
   mixed,
   settling,
+  onEdit,
 }: {
   holding: ValuedHoldingDto
   color?: string
   /** The list holds both lines typed by hand and lines read. */
   mixed: boolean
   settling: boolean
+  /** A line typed by hand opens its editor. */
+  onEdit?: () => void
 }) {
   const theme = useTheme()
   const status = holdingStatus(holding, settling)
@@ -91,6 +96,7 @@ function HoldingRow({
           <Note color={STATUS_COLORS(theme)[status.tone]}>{status.text}</Note>
         )
       }
+      onPress={onEdit}
     />
   )
 }
@@ -107,6 +113,57 @@ function priceWords(line: ValuedHoldingDto | null, now: Date): string | null {
   }${formatPriceAge(line.priceFetchedAt, now)}`
 }
 
+/** One chain of an asset: where, how much, its value; « Supprimer » on a
+ * line typed by hand. */
+function ChainLine({
+  line,
+  mixed,
+  onDelete,
+}: {
+  line: ValuedHoldingDto
+  mixed: boolean
+  onDelete?: () => void
+}) {
+  const theme = useTheme()
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        minHeight: 24,
+      }}
+    >
+      <T size={15} color={theme.muted} tabular style={{ flex: 1 }}>
+        {[
+          lineLocation(line),
+          `${formatQuantity(line.quantity)} ${line.symbol}`,
+          mixed &&
+            (line.origin === 'manual'
+              ? 'saisi à la main'
+              : DERIVED_ORIGIN_LABELS[line.origin].toLowerCase()),
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      </T>
+      <T size={15} color={theme.muted} tabular>
+        {line.valueCents === null ? '—' : formatCents(line.valueCents)}
+      </T>
+      {onDelete && (
+        <Press
+          accessibilityLabel={`Supprimer ${line.symbol} · ${lineLocation(line)}`}
+          onPress={onDelete}
+          style={{ minHeight: 44, justifyContent: 'center' }}
+        >
+          <T size={15} weight={600} color={theme.destructive}>
+            Supprimer
+          </T>
+        </Press>
+      )}
+    </View>
+  )
+}
+
 /** Under an asset's row: its chains, its price, what its coins cost. */
 function AssetDetails({
   asset,
@@ -114,12 +171,15 @@ function AssetDetails({
   mixed,
   settling,
   now,
+  onDelete,
 }: {
   asset: Asset
   cost?: AssetCostDto
   mixed: boolean
   settling: boolean
   now: Date
+  /** Lines typed by hand before can only be deleted (#269). */
+  onDelete?: (line: ValuedHoldingDto) => void
 }) {
   const theme = useTheme()
   const price = priceWords(asset.priced, now)
@@ -129,27 +189,16 @@ function AssetDetails({
       style={{ gap: 4, paddingLeft: 71, paddingRight: 14, paddingBottom: 12 }}
     >
       {asset.lines.map((line) => (
-        <View
+        <ChainLine
           key={line.id}
-          accessible
-          style={{ flexDirection: 'row', gap: 12, minHeight: 24 }}
-        >
-          <T size={15} color={theme.muted} tabular style={{ flex: 1 }}>
-            {[
-              lineLocation(line),
-              `${formatQuantity(line.quantity)} ${line.symbol}`,
-              mixed &&
-                (line.origin === 'manual'
-                  ? 'saisi à la main'
-                  : DERIVED_ORIGIN_LABELS[line.origin].toLowerCase()),
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </T>
-          <T size={15} color={theme.muted} tabular>
-            {line.valueCents === null ? '—' : formatCents(line.valueCents)}
-          </T>
-        </View>
+          line={line}
+          mixed={mixed}
+          onDelete={
+            onDelete && line.origin === 'manual'
+              ? () => onDelete(line)
+              : undefined
+          }
+        />
       ))}
       {price && (
         <Words color={stale ? theme.amber : undefined}>
@@ -184,6 +233,7 @@ function AssetRow({
   mixed: boolean
   settling: boolean
   now: Date
+  onDelete?: (line: ValuedHoldingDto) => void
 }) {
   const theme = useTheme()
   const [open, setOpen] = useState(false)
@@ -289,12 +339,21 @@ export function AccountHoldings({
   wallet,
   settling,
   now,
+  onAdd,
+  onLine,
 }: {
   data: AccountHoldingsDto
   wallet: boolean
   /** The live step is due or running: a stale price is not news yet. */
   settling: boolean
   now: Date
+  /** « Ajouter un avoir », where lines are typed by hand. */
+  onAdd?: () => void
+  /**
+   * A line typed by hand was tapped: its editor, or on a wallet, whose
+   * lines are read on the chain, its delete question (#269).
+   */
+  onLine?: (line: ValuedHoldingDto) => void
 }) {
   const theme = useTheme()
   const assets = groupHoldings(data.holdings)
@@ -318,7 +377,11 @@ export function AccountHoldings({
             icon={Coins}
             color={theme.chart4}
             title={emptyTitle(data, wallet)}
-          />
+          >
+            {onAdd && (
+              <Button icon={Plus} label="Ajouter un avoir" onPress={onAdd} />
+            )}
+          </EmptyState>
         ) : wallet ? (
           assets.map((asset) => (
             <AssetRow
@@ -330,6 +393,7 @@ export function AccountHoldings({
               mixed={mixed}
               settling={settling}
               now={now}
+              onDelete={onLine}
             />
           ))
         ) : (
@@ -340,6 +404,11 @@ export function AccountHoldings({
               color={colors.get(holding.assetId)}
               mixed={mixed}
               settling={settling}
+              onEdit={
+                onLine && holding.origin === 'manual'
+                  ? () => onLine(holding)
+                  : undefined
+              }
             />
           ))
         )}

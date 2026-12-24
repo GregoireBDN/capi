@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 2332, "lines": 325643 },
+  "sources": { "files": 2360, "lines": 330046 },
   "api": {
     "domains": 46,
     "mutualPairs": [],
@@ -354,7 +354,7 @@
       "apps/api/src/investments/dto/snapshot.dto.ts": 517,
       "apps/api/src/crypto/cost-basis.service.ts": 592,
       "apps/web/src/components/shared-budget/SharedLineSheet.tsx": 415,
-      "apps/web/src/components/crypto/HoldingEditor.tsx": 502,
+      "apps/web/src/components/crypto/HoldingEditor.tsx": 494,
       "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts": 556,
       "apps/web/src/components/crypto/HoldingsPanel.tsx": 480,
       "apps/web/src/components/positions/LinesCard.tsx": 411,
@@ -380,7 +380,6 @@
       "apps/web/src/components/import/ProfileMappingForm.tsx": 465,
       "apps/mcp/src/http/server.ts": 463,
       "apps/api/src/imports/profiles/parse-with-profile.ts": 416,
-      "apps/web/src/components/crypto/PendingCard.tsx": 444,
       "packages/ui/src/components/field.tsx": 454,
       "apps/api/src/config/env.ts": 436,
       "apps/api/src/notifications/notifications.dto.ts": 447,
@@ -565,7 +564,7 @@
         "apps/web/src/components/crypto/AddCryptoSheet.tsx AddCryptoSheet": [
           504
         ],
-        "apps/web/src/components/crypto/HoldingEditor.tsx HoldingEditor": [405],
+        "apps/web/src/components/crypto/HoldingEditor.tsx HoldingEditor": [392],
         "apps/web/src/components/crypto/WalletAccount.tsx useWalletKeysDetail": [
           172
         ],
@@ -1048,7 +1047,7 @@
         "apps/web/src/components/crypto/CryptoSourceFields.tsx CryptoSourceFields": [
           17
         ],
-        "apps/web/src/components/crypto/HoldingEditor.tsx HoldingEditor": [32],
+        "apps/web/src/components/crypto/HoldingEditor.tsx HoldingEditor": [29],
         "apps/web/src/components/crypto/HoldingsPanel.tsx HoldingsPanel": [29],
         "apps/web/src/components/crypto/WalletAccount.tsx useWalletKeysDetail": [
           17
@@ -1893,6 +1892,6 @@
     }
   },
   "updatedOn": "2026-12-24",
-  "updatedAt": "6c84f59",
+  "updatedAt": "834fea0",
   "mobile": { "mutualPairs": [], "fileCycles": [] }
 }
