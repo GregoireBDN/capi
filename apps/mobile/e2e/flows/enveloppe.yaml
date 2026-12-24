@@ -1,0 +1,54 @@
+# An envelope: its page, « Modifier » and « Ajouter ».
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Menu.*'
+- extendedWaitUntil:
+    visible: 'Réserves'
+    timeout: 10000
+- tapOn: 'Réserves'
+- extendedWaitUntil:
+    visible: 'De côté'
+    timeout: 15000
+- tapOn: 'Vacances d’été.*régler sa part'
+- extendedWaitUntil:
+    visible: 'Voir l’enveloppe'
+    timeout: 10000
+- tapOn: 'Voir l’enveloppe'
+- extendedWaitUntil:
+    visible: 'Où est l’argent'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: enveloppe-1-page
+- scrollUntilVisible:
+    element: 'Modifier'
+    direction: DOWN
+    centerElement: true
+- tapOn: 'Modifier'
+- extendedWaitUntil:
+    visible: 'Paie pour.*'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: enveloppe-2-modifier
+- tapOn: 'Paie pour.*'
+- extendedWaitUntil:
+    visible: 'Retour à l’enveloppe'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: enveloppe-3-paie-pour
+- swipe:
+    start: 50%, 22%
+    end: 50%, 95%
+- extendedWaitUntil:
+    visible: 'Où est l’argent'
+    timeout: 10000
+- scrollUntilVisible:
+    element: 'Ajouter'
+    direction: UP
+    centerElement: true
+- tapOn: 'Ajouter'
+- extendedWaitUntil:
+    visible: 'Pris sur le « libre ».*'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: enveloppe-4-ajouter

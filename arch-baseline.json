@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 2321, "lines": 323486 },
+  "sources": { "files": 2347, "lines": 327453 },
   "api": {
     "domains": 46,
     "mutualPairs": [],
@@ -280,7 +280,6 @@
       "apps/web/src/components/transactions/edit-options.tsx → apps/web/src/components/envelopes/EnvelopeScreen.tsx",
       "apps/web/src/components/transactions/edit-options.tsx → apps/web/src/components/envelopes/queries.ts",
       "apps/web/src/components/transactions/edit-options.tsx → apps/web/src/components/owed/RepaymentScreen.tsx",
-      "apps/web/src/components/transactions/row-flags.tsx → apps/web/src/components/envelopes/format.ts",
       "apps/web/src/components/transactions/row-flags.tsx → apps/web/src/components/envelopes/queries.ts",
       "apps/web/src/routes/_app/_settings/categories.tsx → apps/web/src/components/categories/CategoriesPage.tsx",
       "apps/web/src/routes/_app/_settings/settings.account.tsx → apps/web/src/components/settings/AccountSettings.tsx",
@@ -347,7 +346,7 @@
       "apps/api/src/month-close/dto/month-close.dto.ts": 565,
       "packages/ui/src/components/chart/cartesian.tsx": 458,
       "apps/api/src/transactions/manual-transactions.service.ts": 477,
-      "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx": 574,
+      "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx": 573,
       "packages/ui/src/components/dropdown-menu.tsx": 517,
       "apps/api/src/payslips/payslips.service.ts": 592,
       "apps/api/src/imports/history/history-import.ts": 544,
@@ -571,7 +570,7 @@
         ],
         "apps/web/src/components/drive/DrivePicker.tsx useDrivePicker": [141],
         "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx CreateEnvelopeSheet": [
-          493
+          488
         ],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
           467
@@ -914,7 +913,7 @@
       }
     },
     "complex": {
-      "count": 108,
+      "count": 107,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1063,11 +1062,8 @@
           23
         ],
         "apps/web/src/components/documents/Receipt.tsx ReceiptViewer": [16],
-        "apps/web/src/components/envelopes/AddWithdrawSheet.tsx AddWithdrawSheet": [
-          16
-        ],
         "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx CreateEnvelopeSheet": [
-          56
+          55
         ],
         "apps/web/src/components/envelopes/EnvelopeEditor.tsx EnvelopeEditor": [
           16
@@ -1896,6 +1892,6 @@
     }
   },
   "updatedOn": "2026-12-24",
-  "updatedAt": "3d1643e",
+  "updatedAt": "2f9bcc1",
   "mobile": { "mutualPairs": [], "fileCycles": [] }
 }

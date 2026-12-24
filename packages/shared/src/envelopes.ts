@@ -1,16 +1,25 @@
-import type {
-  CategoryIcon,
-  EnvelopeDetailDto,
-  EnvelopeSummaryDto,
-} from '#/api/types.gen'
-import { formatCalendarDate, formatWholeEuros } from '@capi/shared/money'
-import { plural } from '@capi/shared/plural'
+import { formatCalendarDate, formatCents, formatWholeEuros } from './money'
+import { plural } from './plural'
 
-/** What an envelope without a colour is drawn in. */
-export const DEFAULT_ENVELOPE_COLOR = 'var(--primary)'
+/** What these rules read of an envelope's plan (`EnvelopePlanDto`). */
+export interface EnvelopePlan {
+  remainingCents: number | null
+  reached: boolean
+  monthsLeft: number | null
+  targetDatePassed: boolean
+  requiredMonthlyCents: number | null
+}
 
-/** « Libre »: hatched, muted. */
-export const FREE_COLOR = 'var(--muted-foreground)'
+/** What these rules read of an envelope (`EnvelopeDetailDto`). */
+export interface EnvelopeFigures {
+  targetCents: number | null
+  totalCents: number
+  /** What it paid itself. */
+  paidCents: number
+  plan: EnvelopePlan
+  /** Its itemised budget (#940), when it has one. */
+  estimate: { totalCents: number; paidOutsideCents: number } | null
+}
 
 /**
  * « Pour quoi ? », the first screen of the creation (#428, « B. Modèle
@@ -20,7 +29,8 @@ export interface EnvelopeTemplate {
   key: string
   label: string
   name: string
-  icon: CategoryIcon
+  /** A category icon's name. */
+  icon: string
   color: string
   /** Expense categories it pays for, by slug. */
   categorySlugs: readonly string[]
@@ -77,10 +87,6 @@ export const ENVELOPE_TEMPLATES: readonly EnvelopeTemplate[] = [
   },
 ]
 
-export function envelopeColor(envelope: { color: string | null }): string {
-  return envelope.color ?? DEFAULT_ENVELOPE_COLOR
-}
-
 /** Basis points as « 22 % ». */
 export function formatBasisPoints(basisPoints: number): string {
   return `${Math.round(basisPoints / 100)} %`
@@ -96,7 +102,9 @@ export function dueText(dueDate: string | null): string {
  * pendant 7 mois », « Il manque 800 € » without a due date, « Atteint ».
  * Null without a target.
  */
-function planText(envelope: EnvelopeSummaryDto): string | null {
+function planText(
+  envelope: Pick<EnvelopeFigures, 'plan' | 'targetCents'>,
+): string | null {
   const { plan, targetCents } = envelope
   if (targetCents === null) return null
   if (plan.reached) return 'Atteint'
@@ -114,7 +122,7 @@ function planText(envelope: EnvelopeSummaryDto): string | null {
  * says « reste » or a full bar (#1095), so only « … par mois » or a passed
  * date stays.
  */
-export function pagePlanText(envelope: EnvelopeDetailDto): string | null {
+export function pagePlanText(envelope: EnvelopeFigures): string | null {
   const { plan } = envelope
   const barSaysIt =
     envelope.estimate === null &&
@@ -143,4 +151,71 @@ export function monthsUntil(today: string, dueDate: string): number {
   const [y, m, d] = dueDate.split('-').map(Number)
   const isMonthEnd = new Date(Date.UTC(y, m, 0)).getUTCDate() === d
   return Math.max(1, index(dueDate) - index(today) + (isMonthEnd ? 1 : 0))
+}
+
+/**
+ * What to put aside each month to be there on time, « 42 € / mois pendant
+ * 7 mois »; null when the plan has no monthly amount (reached, no due date,
+ * date passed).
+ */
+export function monthlyEffort(
+  envelope: Pick<EnvelopeFigures, 'plan' | 'targetCents'>,
+): { monthlyCents: number; months: number } | null {
+  const { plan } = envelope
+  if (
+    envelope.targetCents === null ||
+    plan.reached ||
+    plan.targetDatePassed ||
+    plan.requiredMonthlyCents === null ||
+    plan.monthsLeft === null
+  )
+    return null
+  return { monthlyCents: plan.requiredMonthlyCents, months: plan.monthsLeft }
+}
+
+/** What an itemised envelope already counts: paid (any way) and held. */
+export function estimateProgress(
+  envelope: Pick<EnvelopeFigures, 'paidCents' | 'totalCents'>,
+  estimate: { paidOutsideCents: number },
+): { paid: number; held: number; done: number } {
+  const paid = envelope.paidCents + estimate.paidOutsideCents
+  return { paid, held: envelope.totalCents, done: paid + envelope.totalCents }
+}
+
+/** The big figure of an envelope's page: held, plus paid when itemised. */
+export function heroCents(
+  envelope: Pick<EnvelopeFigures, 'paidCents' | 'totalCents' | 'estimate'>,
+): number {
+  return envelope.estimate
+    ? estimateProgress(envelope, envelope.estimate).done
+    : envelope.totalCents
+}
+
+/** An account money can be taken from, and how much there. */
+export interface MoneySource {
+  accountId: string
+  cents: number
+}
+
+/** The account a panel chooses by itself: the one with the most to take. */
+export function likelySource<T extends MoneySource>(
+  sources: readonly T[],
+): T | undefined {
+  return [...sources].sort((a, b) => b.cents - a.cents).at(0)
+}
+
+/**
+ * Why « Ajouter » or « Retirer » cannot be saved yet, null when it can:
+ * an account with something to take, an amount, no more than is there.
+ */
+export function moveError(
+  adding: boolean,
+  source: MoneySource | undefined,
+  cents: number | null,
+): string | null {
+  if (source === undefined)
+    return adding ? 'Aucun compte n’a de « libre ».' : 'Rien à retirer.'
+  if (cents === null || cents <= 0) return 'Indiquez un montant.'
+  if (cents > source.cents) return `Au plus ${formatCents(source.cents)}.`
+  return null
 }

@@ -51,8 +51,12 @@ import { ROUTES } from '#/lib/routes'
 import { AccountChoice } from './AccountChoice'
 import { ChoiceList } from './ChoiceList'
 import { EnvelopeAvatar } from './EnvelopeAvatar'
-import { addMonthsTo, ENVELOPE_TEMPLATES, monthsUntil } from './format'
-import type { EnvelopeTemplate } from './format'
+import {
+  addMonthsTo,
+  ENVELOPE_TEMPLATES,
+  monthsUntil,
+} from '@capi/shared/envelopes'
+import type { EnvelopeTemplate } from '@capi/shared/envelopes'
 import {
   accountEnvelopesQuery,
   afterEnvelopesChanged,
@@ -227,7 +231,7 @@ export function CreateEnvelopeSheet({
   function pickTemplate(t: EnvelopeTemplate) {
     setTemplate(t)
     setName(t.name)
-    setIcon(t.icon)
+    setIcon(t.icon as CategoryIcon)
     setStep('name')
   }
 
@@ -237,12 +241,7 @@ export function CreateEnvelopeSheet({
           Math.max(0, targetCents - startTotal) / monthsUntil(today, due),
         )
       : null
-  const perMonth =
-    targetCents && dueDate
-      ? Math.ceil(
-          Math.max(0, targetCents - startTotal) / monthsUntil(today, dueDate),
-        )
-      : null
+  const perMonth = dueDate ? monthlyFor(dueDate) : null
 
   let body: ReactNode
   switch (step) {

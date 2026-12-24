@@ -30,7 +30,7 @@ import { FormSheetMoreActions } from '#/components/sheets'
 import { categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
 import { EnvelopeSheet } from './EnvelopeSheet'
-import { DEFAULT_ENVELOPE_COLOR } from './format'
+import { DEFAULT_ENVELOPE_COLOR } from './colors'
 import {
   afterEnvelopesChanged,
   envelopeErrorMessage,
