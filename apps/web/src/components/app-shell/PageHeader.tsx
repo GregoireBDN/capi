@@ -14,7 +14,7 @@ import {
 } from '@capi/ui'
 import { EllipsisVerticalIcon } from 'lucide-react'
 import { CHROME_DISC } from './chrome-disc'
-import { PageBack, useDefaultPageBack } from './PageBack'
+import { PageBack, usePageLead } from './PageBack'
 import type { PageBackLink } from './PageBack'
 import {
   useInShell,
@@ -148,7 +148,9 @@ function HeaderDescription({
       {description && (
         <p
           className={cn(
-            'text-muted-foreground text-xs md:text-sm',
+            // One look on every page and width, the dashboard's weekday
+            // (the owner, 2026-12-24).
+            'text-primary text-sm font-semibold',
             // A text is cut; a control (the month picker) keeps its 44px
             // touch area past the line.
             truncate &&
@@ -182,11 +184,10 @@ export function PageHeader({
   actions = [],
   back: ownBack,
   compactTitle = false,
-  leading,
+  leading: ownLeading,
   trailing,
 }: PageHeaderProps) {
-  const defaultBack = useDefaultPageBack()
-  const back = ownBack ?? defaultBack
+  const { back, leading } = usePageLead(ownBack, ownLeading)
   const inShell = useInShell()
   const slot = usePageActionsSlot()
   const setTitleEndSlot = useSetPageTitleEndSlot()
@@ -201,11 +202,15 @@ export function PageHeader({
   const fit = useTrailingFit(Boolean(trailing), title)
   const beside = fit.under ? undefined : trailing
   return (
-    <header>
+    // On a computer the same room under the header on every page, whatever
+    // the page puts between its own sections, and the same height with or
+    // without a line under the title: every page starts at the same place.
+    <header className="md:mb-6">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div
           className={cn(
             'min-w-[min(100%,14rem)] flex-1',
+            'md:min-h-14',
             lead ? 'flex items-center gap-2' : 'space-y-1',
           )}
         >

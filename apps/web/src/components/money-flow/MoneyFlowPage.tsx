@@ -19,7 +19,7 @@ export function MoneyFlowPage({ month, onMonthChange }: MonthPageProps) {
   const flow = useQuery(moneyFlowQuery(month))
   const data = flow.data
   return (
-    <div className="@container mx-auto max-w-2xl space-y-4 pb-4">
+    <div className="@container space-y-4 pb-4">
       {/* The same head as « Bilan » (owner, 2026-12-18), the tile also the
           way back to it. */}
       <PageHeader

@@ -33,7 +33,7 @@ export function YearAheadPage() {
   const { onEdit, panels } = useItemPanels(today)
   const year = list.data ? yearAhead(list.data, today) : null
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="@container space-y-6">
       <PageHeader
         title="L’année qui vient"
         back={{ to: ROUTES.subscriptions, label: 'Abonnements' }}

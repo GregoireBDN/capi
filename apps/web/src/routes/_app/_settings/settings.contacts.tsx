@@ -13,7 +13,6 @@ function ContactsRoute() {
     <div className="@container space-y-6">
       <PageHeader
         title="Contacts"
-        description="Les personnes avec qui vous partagez des dépenses."
       />
       <ContactsSettings />
     </div>
