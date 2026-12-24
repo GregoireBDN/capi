@@ -132,6 +132,9 @@ const ICONS: Record<string, LucideIcon> = {
   'circle-help': CircleHelp,
 }
 
+/** Every icon a category or a shared line can wear, in the grid's order. */
+export const CATEGORY_ICON_NAMES = Object.keys(ICONS)
+
 export const categoryIcon = (name: string | null): LucideIcon =>
   (name ? ICONS[name] : undefined) ?? Tag
 

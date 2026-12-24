@@ -114,6 +114,11 @@ function Screens() {
           <Stack.Screen name="prevoir" options={panelOptions(theme)} />
           <Stack.Screen name="proposer" options={panelOptions(theme)} />
           <Stack.Screen name="hors-budget" options={panelOptions(theme, 0.7)} />
+          <Stack.Screen name="ligne-commune" options={panelOptions(theme)} />
+          <Stack.Screen
+            name="budget-commun"
+            options={panelOptions(theme, 0.6)}
+          />
           <Stack.Screen name="regle" options={panelOptions(theme, 0.6)} />
           <Stack.Screen name="part" options={panelOptions(theme)} />
         </Stack.Protected>
