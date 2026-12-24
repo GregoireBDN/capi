@@ -2,8 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import type { AccountDto, TransactionDto } from '#/api/types.gen'
 import { parseEurosToCents } from '@capi/shared/amounts'
-import { myPartCents, shareValid } from '#/components/owed'
-import type { Person, Repeat, ShareDraft } from '#/components/owed'
+import type { Repeat } from '#/components/owed'
 import { isTransactional } from '#/lib/queries'
 import type { ManualAdd } from './manual-create'
 import { VoucherDayGauge } from './manual-fields'
@@ -14,6 +13,8 @@ import {
   voucherWhenOf,
 } from './manual-steps'
 import { voucherDayQuery } from './queries'
+import { myPartCents, shareValid } from '@capi/shared/shares'
+import type { Person, ShareDraft } from '@capi/shared/shares'
 
 /**
  * What `ManualTransactionSheet` works out from its fields: the accounts it

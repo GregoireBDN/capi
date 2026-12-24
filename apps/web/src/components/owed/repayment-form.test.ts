@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import type { RepaymentOptionsDto, TransactionDto } from '#/api/types.gen'
-import { NO_REPAYMENT_CHANGE } from './repayment-draft'
 import {
   amountOf,
   firstTicks,
@@ -9,6 +8,7 @@ import {
   repaymentLines,
   repaymentRoom,
 } from './repayment-form'
+import { NO_REPAYMENT_CHANGE } from '@capi/shared/transaction-draft'
 
 const entry = (id: string, leftCents: number) => ({
   id,

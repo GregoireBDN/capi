@@ -25,10 +25,10 @@ import {
 import { ContactAvatar } from './ContactAvatar'
 import { shortCents } from './DebtArrows'
 import { owedErrorMessage, repaymentOptionsQuery } from './queries'
-import type { RepaymentDraft } from './repayment-draft'
 import { useRepaymentForm } from './repayment-form'
 import type { RepaymentForm } from './repayment-form'
 import { RepaymentPerson } from './RepaymentPerson'
+import type { RepaymentDraft } from '@capi/shared/transaction-draft'
 
 const BODY = 'space-y-3 px-4 pt-3 pb-4'
 

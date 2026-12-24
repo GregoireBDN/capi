@@ -10,7 +10,7 @@ import { useId, useRef } from 'react'
 import { centsToInput, typedAmount } from '@capi/shared/amounts'
 import { formatCents } from '@capi/shared/money'
 import { ContactAvatar } from './ContactAvatar'
-import { myPartCents } from './shares'
+import { myPartCents } from '@capi/shared/shares'
 
 /** Half the bill, the default, to a big table. */
 const PEOPLE_MIN = 2

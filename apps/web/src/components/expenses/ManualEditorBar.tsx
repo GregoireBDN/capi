@@ -2,7 +2,6 @@ import { SheetBar } from '@capi/ui'
 import { ChevronDownIcon } from 'lucide-react'
 import type { ReactNode, RefObject } from 'react'
 import { ContactAvatar } from '#/components/owed'
-import type { Person } from '#/components/owed'
 import type { useManualFields, useManualFlow } from './manual-editor-state'
 import {
   ADD_DETOUR_TITLES,
@@ -14,6 +13,7 @@ import type { Step } from './manual-steps'
 import { useKindSwitch } from './ManualKindSwitch'
 import { ManualStepsBar } from './ManualSheetBar'
 import type { ManualStepsView } from './ManualSteps'
+import type { Person } from '@capi/shared/shares'
 
 /** The title of an edit's screens (#1246). */
 const EDIT_TITLES: Record<Step, string> = {

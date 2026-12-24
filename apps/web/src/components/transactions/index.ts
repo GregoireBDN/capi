@@ -11,7 +11,6 @@ export {
 export { editPreview } from './edit-preview'
 export { AccountTypeBadge } from './filter-options'
 export {
-  manualBody,
   manualExpenseErrorMessage,
   updateManualExpense,
 } from './manual-queries'

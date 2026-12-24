@@ -3,8 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import type { ContactDto, TransactionDto } from '#/api/types.gen'
-import { draftOf, ShareFields, shareValid, sharesOf } from './ShareScreen'
-import type { ShareDraft } from './ShareScreen'
+import { ShareFields } from './ShareScreen'
+import { shareDraftOf, shareValid, sharesOf } from '@capi/shared/shares'
+import type { ShareDraft } from '@capi/shared/shares'
 
 /** Synthetic data only. */
 const contact = (id: string, name: string): ContactDto => ({
@@ -69,7 +70,7 @@ function text(element: HTMLElement) {
 
 /** The editor's draft (#435): what is shared, never saved here. */
 function Draft({ onDraft }: { onDraft: (draft: ShareDraft) => void }) {
-  const [draft, setDraft] = useState(() => draftOf(dinner))
+  const [draft, setDraft] = useState(() => shareDraftOf(dinner))
   return (
     <ShareFields
       totalCents={-dinner.amountCents}
@@ -86,7 +87,7 @@ function Draft({ onDraft }: { onDraft: (draft: ShareDraft) => void }) {
 describe('ShareFields (#359, « A. Un mode pour tous »)', () => {
   it('gives each person half or an equal part, the rest to « Ma part »', async () => {
     const user = userEvent.setup()
-    let last = draftOf(dinner)
+    let last = shareDraftOf(dinner)
     render(<Draft onDraft={(draft) => (last = draft)} />)
 
     await user.click(screen.getByRole('button', { name: /Alex/ }))
@@ -112,7 +113,7 @@ describe('ShareFields (#359, « A. Un mode pour tous »)', () => {
 
   it('shows parts above the expense in red, a draft that cannot be saved', async () => {
     const user = userEvent.setup()
-    let last = draftOf(dinner)
+    let last = shareDraftOf(dinner)
     render(<Draft onDraft={(draft) => (last = draft)} />)
     await user.click(screen.getByRole('button', { name: /Alex/ }))
     await user.click(screen.getByRole('radio', { name: 'Montants' }))

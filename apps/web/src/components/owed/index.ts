@@ -9,7 +9,7 @@ export { validateOwedSearch } from './format'
 export { OwedPage } from './OwedPage'
 export { MyPartFields } from './MyPartFields'
 export { PaidForMeProvider } from './paid-for-me-slot'
-export { PeoplePicker, type Person, personRef } from './PeoplePicker'
+export { PeoplePicker } from './PeoplePicker'
 export {
   afterOwedChanged,
   contactsQuery,
@@ -21,25 +21,9 @@ export {
   useShareContacts,
 } from './queries'
 export { RecurringShareSectionIfOn } from './RecurringShareSection'
-export {
-  NO_REPAYMENT_CHANGE,
-  repaymentBody,
-  repaymentUndo,
-} from './repayment-draft'
-export type { RepaymentDraft } from './repayment-draft'
 export { type Repeat, RepeatChoice, useRepeat } from './RepeatChoice'
 export { RepaymentSuggestionsIfOn } from './RepaymentSuggestions'
-export { myPartCents, othersPartCents } from './shares'
-export {
-  draftOf,
-  EMPTY_SHARE,
-  partsOf,
-  shareDirectionOf,
-  type ShareDraft,
-  ShareFields,
-  sharesOf,
-  shareValid,
-} from './ShareScreen'
+export { ShareFields } from './ShareScreen'
 export { CarBadge, PotBar } from './FuelMonthSheet'
 export {
   addCar,

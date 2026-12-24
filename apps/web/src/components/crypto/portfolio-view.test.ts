@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PortfolioAccountDto } from '#/api/types.gen'
-import {
-  accountFreshness,
-  ageText,
-  deltaTone,
-} from './portfolio-view'
+import { accountFreshness, ageText, deltaTone } from './portfolio-view'
 
 const NOW = new Date('2026-11-19T10:00:00Z')
 

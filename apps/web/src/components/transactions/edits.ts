@@ -6,7 +6,6 @@ import type {
   SaveTransactionEditDto,
   SplitPartDto,
   TransactionDto,
-  TransactionKind,
 } from '#/api/types.gen'
 import { manualExpenseErrorMessage } from './manual-queries'
 import { owedErrorMessage } from '#/components/owed'
@@ -65,73 +64,5 @@ export function splitTransaction(
       },
       throwOnError: false,
     }),
-  )
-}
-
-/** Parts of a split as cents per category, empty when not split. */
-export function splitParts(item: TransactionDto) {
-  return item.splits.map(({ categoryId, amountCents }) => ({
-    categoryId,
-    amountCents,
-  }))
-}
-
-/**
- * Error of a split being edited, or null when it can be saved: at least two
- * parts, each with a category and an amount of the transaction's sign, summing
- * exactly to its amount (`remainingCents` = 0).
- */
-export function splitError(
-  totalCents: number,
-  parts: readonly { categoryId: string; amountCents: number | null }[],
-  kindOf: (categoryId: string) => TransactionKind | undefined = () => undefined,
-): string | null {
-  if (parts.length < 2) return 'Répartissez sur au moins deux catégories'
-  if (parts.some((part) => !part.categoryId)) {
-    return 'Choisissez une catégorie pour chaque part'
-  }
-  const transfers = parts.filter(
-    (part) => kindOf(part.categoryId) === 'transfer',
-  ).length
-  if (transfers > 0 && transfers < parts.length) {
-    return 'Un mouvement interne ne se mêle pas à des dépenses ou des revenus'
-  }
-  if (
-    parts.some(
-      (part) =>
-        part.amountCents === null ||
-        part.amountCents === 0 ||
-        Math.sign(part.amountCents) !== Math.sign(totalCents),
-    )
-  ) {
-    return 'Chaque part doit avoir un montant'
-  }
-  if (remainingCents(totalCents, parts) !== 0) {
-    return 'Les parts doivent faire exactement le montant de l’opération'
-  }
-  return null
-}
-
-/**
- * Whether a part is a refund (#357): every part counts with its category's
- * kind (#368), so an incoming part filed in an expense category is deducted
- * from its spending, budget and envelope (as the API's `transaction_lines`
- * reads it).
- */
-export function isRefundPart(
-  item: Pick<TransactionDto, 'amountCents'>,
-  categoryKind: TransactionKind | undefined,
-): boolean {
-  return item.amountCents > 0 && categoryKind === 'expense'
-}
-
-/** What is left to allocate: the amount minus the parts typed so far. */
-export function remainingCents(
-  totalCents: number,
-  parts: readonly { amountCents: number | null }[],
-): number {
-  return parts.reduce(
-    (left, part) => left - (part.amountCents ?? 0),
-    totalCents,
   )
 }

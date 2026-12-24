@@ -156,3 +156,34 @@ export function fieldChanges(
   }
   return Object.keys(manual).length > 0 ? { manual, changes } : { changes }
 }
+
+/** Every field of a transaction entered by hand, as the API takes them. */
+export interface ManualFields {
+  amountCents: number
+  direction: MoneyDirection
+  kind: TransactionKind
+  categoryId: string | null
+  bookingDate: string
+  label: string
+  accountId: string | undefined
+  isOneOff: boolean
+  note: string | null
+}
+
+/**
+ * Every field of a transaction entered by hand, as sent to create it again
+ * (undo of a deletion) or to put it back as it was (undo of an edit).
+ */
+export function manualBody(item: EditedRow): ManualFields {
+  return {
+    amountCents: Math.abs(item.amountCents),
+    direction: item.amountCents > 0 ? 'in' : 'out',
+    kind: item.kind,
+    categoryId: item.categoryId,
+    bookingDate: item.bookingDate,
+    label: item.rawLabel,
+    accountId: item.accountId ?? undefined,
+    isOneOff: item.isOneOff,
+    note: item.note,
+  }
+}

@@ -1,85 +1,13 @@
 import { Button, cn, SegmentedControl, SegmentedControlItem } from '@capi/ui'
 import { XIcon } from 'lucide-react'
-import type { ContactDto, TransactionDto } from '#/api/types.gen'
-import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
+import type { ContactDto } from '#/api/types.gen'
+import { centsToInput } from '@capi/shared/amounts'
 import { AmountField } from '#/components/amount'
 import { formatCents } from '@capi/shared/money'
 import { ContactAvatar } from './ContactAvatar'
-import { PeoplePicker, personRef, samePerson } from './PeoplePicker'
-import type { Person } from './PeoplePicker'
-import { partOf } from './shares'
-import type { ShareMode } from './shares'
-
-/** Who shares an expense and how (#359; a draft while adding one, #398). */
-export interface ShareDraft {
-  people: Person[]
-  mode: ShareMode
-  /** Typed amounts, per person (by index), in « Montants ». */
-  texts: string[]
-}
-
-/** Nobody yet: what adding an expense starts from. */
-export const EMPTY_SHARE: ShareDraft = { people: [], mode: 'equal', texts: [] }
-
-/** A draft every part of which is a positive amount, the owner's included. */
-export function shareValid(draft: ShareDraft, totalCents: number): boolean {
-  const parts = partsOf(draft, totalCents)
-  const others = parts.reduce<number>((sum, part) => sum + (part ?? 0), 0)
-  return parts.every((part) => part !== null && part > 0) && others < totalCents
-}
-
-/** The shares to send for a draft (`shareValid` first). */
-export function sharesOf(draft: ShareDraft, totalCents: number) {
-  const parts = partsOf(draft, totalCents)
-  return draft.people.map((person, index) => ({
-    ...personRef(person),
-    amountCents: parts[index] ?? 0,
-  }))
-}
-
-/**
- * The side a share of a line takes: others owe the owner on money out
- * (« J’ai payé pour quelqu’un »), he owes them their part of money in
- * (« Partager ce revenu », #950).
- */
-export function shareDirectionOf(amountCents: number): 'owed_to_me' | 'i_owe' {
-  return amountCents < 0 ? 'owed_to_me' : 'i_owe'
-}
-
-/** Who owes what now on `item`, as the screen edits it. */
-export function draftOf(item: TransactionDto): ShareDraft {
-  // Money out: what others owe on it; money in (#950): their part of it.
-  const shares = item.shares.filter(
-    (s) => s.direction === shareDirectionOf(item.amountCents),
-  )
-  const people = shares.map((s) => ({
-    contactId: s.contactId,
-    name: s.contactName,
-  }))
-  const total = Math.abs(item.amountCents)
-  const amounts = shares.map((s) => s.amountCents)
-  const mode: ShareMode =
-    people.length === 1 && amounts[0] === partOf('half', total, 1)
-      ? 'half'
-      : people.length > 1 &&
-          amounts.every((a) => a === partOf('equal', total, people.length))
-        ? 'equal'
-        : people.length === 0
-          ? 'equal'
-          : 'amount'
-  return { people, mode, texts: amounts.map(centsToInput) }
-}
-
-/** Each person's part in cents (null where a typed amount is not valid). */
-export function partsOf(
-  draft: ShareDraft,
-  totalCents: number,
-): (number | null)[] {
-  const each = partOf(draft.mode, totalCents, draft.people.length)
-  return draft.people.map((_, index) =>
-    each !== null ? each : parseEurosToCents(draft.texts[index] ?? ''),
-  )
-}
+import { PeoplePicker } from './PeoplePicker'
+import { partsOf, samePerson } from '@capi/shared/shares'
+import type { Person, ShareDraft } from '@capi/shared/shares'
 
 /**
  * Who shares an expense and how (#359), controlled: the people (a list, a

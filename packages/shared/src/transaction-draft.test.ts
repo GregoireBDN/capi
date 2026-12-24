@@ -1,9 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import type { TransactionDto } from '#/api/types.gen'
-import { fieldsOf } from '@capi/shared/transaction-edit'
-import type { EditFields } from '@capi/shared/transaction-edit'
-import { editBody, editDraftOf, undoBody } from './edit-draft'
-import type { EditDraft } from './edit-draft'
+import { editBody, editDraftOf, undoBody } from './transaction-draft'
+import type { DraftRow, EditDraft } from './transaction-draft'
+import { fieldsOf } from './transaction-edit'
+import type { EditFields } from './transaction-edit'
+
+/** A whole transaction as the API gives it: more than the draft reads. */
+type More<T> = T & Record<string, unknown>
+type TransactionDto = More<
+  Omit<DraftRow, 'category' | 'shares' | 'recurringItem'> & {
+    category: More<NonNullable<DraftRow['category']>> | null
+    shares: More<DraftRow['shares'][number]>[]
+    recurringItem: More<NonNullable<DraftRow['recurringItem']>> | null
+  }
+>
 
 /** Synthetic data only. */
 const ACCOUNT = 'a0000000-0000-4000-8000-000000000001'

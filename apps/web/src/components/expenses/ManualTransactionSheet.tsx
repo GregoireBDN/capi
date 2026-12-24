@@ -11,13 +11,7 @@ import {
   EditOptionRows,
 } from '#/components/transactions/edit-options'
 import type { EditDetour } from '#/components/transactions/edit-options'
-import {
-  draftSplitError,
-  editBody,
-  editDraftOf,
-} from '#/components/transactions/edit-draft'
-import type { EditDraft } from '#/components/transactions/edit-draft'
-import { fieldsOf } from '@capi/shared/transaction-edit'
+import { fieldsOf, manualBody  } from '@capi/shared/transaction-edit'
 import type { EditFields } from '@capi/shared/transaction-edit'
 import { splitTransaction } from '#/components/transactions/edits'
 import { transactionKeys } from '#/components/transactions/queries'
@@ -29,7 +23,6 @@ import {
 } from './queries'
 import {
   editPreview,
-  manualBody,
   manualExpenseErrorMessage,
 } from '#/components/transactions'
 import type { TransactionEditorProps } from '#/components/transactions'
@@ -58,6 +51,9 @@ import {
   useManualDefaults,
   useVoucherDay,
 } from './manual-checks'
+import { editBody, editDraftOf } from '@capi/shared/transaction-draft'
+import type { EditDraft } from '@capi/shared/transaction-draft'
+import { draftSplitError } from '@capi/shared/transaction-split'
 
 /** The fields of the four steps, as the editor holds them. */
 type Fields = EditFields

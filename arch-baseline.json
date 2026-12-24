@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 2147, "lines": 297992 },
+  "sources": { "files": 2148, "lines": 298176 },
   "api": {
     "domains": 46,
     "mutualPairs": [],
@@ -272,7 +272,6 @@
     "fileCycles": [],
     "facadeBypasses": [
       "apps/web/src/components/dashboard/DashboardPage.tsx → apps/web/src/components/accounts/AccountEditor.tsx",
-      "apps/web/src/components/expenses/ManualTransactionSheet.tsx → apps/web/src/components/transactions/edit-draft.ts",
       "apps/web/src/components/expenses/ManualTransactionSheet.tsx → apps/web/src/components/transactions/edit-options.tsx",
       "apps/web/src/components/expenses/ManualTransactionSheet.tsx → apps/web/src/components/transactions/edits.ts",
       "apps/web/src/components/expenses/ManualTransactionSheet.tsx → apps/web/src/components/transactions/queries.ts",
@@ -305,7 +304,7 @@
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 568,
       "apps/api/src/recurring/recurring.service.ts": 429,
-      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 557,
+      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 553,
       "packages/ui/src/components/sidebar.tsx": 590,
       "apps/api/src/imports/imports.service.ts": 565,
       "apps/api/src/owed/linked/linked.service.ts": 600,
@@ -406,7 +405,7 @@
   },
   "functions": {
     "long": {
-      "count": 97,
+      "count": 96,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           174
@@ -601,7 +600,6 @@
         "apps/web/src/components/transactions/TransactionRow.tsx TransactionRow": [
           307
         ],
-        "apps/web/src/components/transactions/edit-draft.ts undoBody": [96],
         "apps/web/src/components/transactions/use-transaction-actions.ts useTransactionActions": [
           315
         ],
@@ -918,7 +916,7 @@
       }
     },
     "complex": {
-      "count": 112,
+      "count": 111,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1120,7 +1118,6 @@
           45
         ],
         "packages/shared/src/transaction-changes.ts applyChanges": [19],
-        "apps/web/src/components/transactions/edit-draft.ts undoBody": [41],
         "apps/web/src/components/transactions/edit-options.tsx EditOptionRows": [
           56
         ],
@@ -1906,6 +1903,6 @@
     }
   },
   "updatedOn": "2026-12-24",
-  "updatedAt": "c3c522b",
+  "updatedAt": "22c4995",
   "mobile": { "mutualPairs": [], "fileCycles": [] }
 }

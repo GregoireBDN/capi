@@ -24,8 +24,7 @@ import {
   FormSheetBody,
 } from '#/components/sheets'
 import { ContactAvatar } from './ContactAvatar'
-import { PeoplePicker, personRef } from './PeoplePicker'
-import type { Person } from './PeoplePicker'
+import { PeoplePicker } from './PeoplePicker'
 import {
   acceptLink,
   afterOwedChanged,
@@ -35,6 +34,8 @@ import {
   owedErrorMessage,
   unlinkContact,
 } from './queries'
+import { personRef } from '@capi/shared/shares'
+import type { Person } from '@capi/shared/shares'
 
 /**
  * « Sam a Capi ? » (#561): the email of the Capi user to link a contact to.

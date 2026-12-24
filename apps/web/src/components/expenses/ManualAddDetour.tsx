@@ -6,9 +6,10 @@ import {
   RepeatChoice,
   ShareFields,
 } from '#/components/owed'
-import type { Person, Repeat, ShareDraft } from '#/components/owed'
+import type { Repeat } from '#/components/owed'
 import { FORM_SHEET_KEY, FormSheetFooter } from '#/components/sheets'
 import type { AddDetour } from './manual-steps'
+import type { Person, ShareDraft } from '@capi/shared/shares'
 
 /** What scrolls under a screen's bar. */
 const DETOUR_BODY =

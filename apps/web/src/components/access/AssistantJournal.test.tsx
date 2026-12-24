@@ -91,9 +91,7 @@ describe('AssistantJournal (#1058)', () => {
     const user = userEvent.setup()
     renderJournal()
     const header = await screen.findByRole('button', { name: /Journal/ })
-    expect(
-      within(header).getByText('1 cette semaine'),
-    ).toBeInTheDocument()
+    expect(within(header).getByText('1 cette semaine')).toBeInTheDocument()
 
     await user.click(header)
     expect(screen.getByText('Aujourd’hui')).toBeInTheDocument()
