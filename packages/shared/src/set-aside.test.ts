@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { EnvelopeSummaryDto } from '#/api/types.gen'
-import type { YearAhead } from '@capi/shared/year-ahead'
+import type { YearAhead } from './year-ahead'
 import { setAsidePlan, yearEnvelope } from './set-aside'
 
 /** A synthetic year: `{ 3: 12_000 }` is 120 € in its third month. */
@@ -67,8 +66,11 @@ describe('setAsidePlan', () => {
 })
 
 describe('yearEnvelope', () => {
-  const envelope = (name: string, archived = false) =>
-    ({ id: name, name, archived }) as unknown as EnvelopeSummaryDto
+  const envelope = (name: string, archived = false) => ({
+    id: name,
+    name,
+    archived,
+  })
 
   it('finds the envelope by its name, never an archived one', () => {
     expect(yearEnvelope([envelope('Vacances')])).toBeNull()

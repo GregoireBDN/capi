@@ -14,6 +14,7 @@ import {
 import type {
   CreateContactChargeDto,
   CreateDebtDto,
+  FileDocumentBodyDto,
   ReplaceSharesDto,
 } from '#/api/types.gen'
 import type { EntryKind } from '@capi/shared/manual-entry'
@@ -93,21 +94,18 @@ export const removeReceivable = (id: string) =>
   receivablesControllerRemove<true>({ path: { id } })
 
 /**
- * Files a receipt in the vault, on its operation (#889). React Native sends a
- * file by its address on the phone, which the generated serializer would
- * write as text: the form is built here.
+ * Files a document in the vault (#789). React Native sends a file by its
+ * address on the phone, which the generated serializer would write as text:
+ * the form is built here.
  */
-export const fileReceipt = (
+export const fileInVault = (
   receipt: Receipt,
-  title: string,
-  transactionId: string,
+  fields: Omit<FileDocumentBodyDto, 'file'>,
 ) =>
   dataOf(
     documentsControllerFile<true>({
       body: {
-        kind: 'receipt',
-        title: title.slice(0, 120) || 'Justificatif',
-        transactionId,
+        ...fields,
         file: (receipt.file ?? {
           uri: receipt.uri,
           name: receipt.name,
@@ -122,3 +120,15 @@ export const fileReceipt = (
       },
     }),
   )
+
+/** A receipt, on its operation (#889). */
+export const fileReceipt = (
+  receipt: Receipt,
+  title: string,
+  transactionId: string,
+) =>
+  fileInVault(receipt, {
+    kind: 'receipt',
+    title: title.slice(0, 120) || 'Justificatif',
+    transactionId,
+  })

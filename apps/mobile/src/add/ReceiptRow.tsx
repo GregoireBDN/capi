@@ -24,9 +24,14 @@ import type { Receipt, ReceiptSource } from './receipt'
 export function ReceiptRow({
   receipt,
   onChange,
+  label = 'Reçu',
+  removeLabel = 'Retirer le reçu',
 }: {
   receipt: Receipt | null
   onChange: (receipt: Receipt | null) => void
+  /** What the file is: « Preuve » of a cancellation (#948). */
+  label?: string
+  removeLabel?: string
 }) {
   const theme = useTheme()
   const [busy, setBusy] = useState(false)
@@ -51,7 +56,7 @@ export function ReceiptRow({
   return (
     <SettingRow icon={Camera} color={theme.chart3}>
       <View style={{ flex: 1 }}>
-        <T size={18}>Reçu</T>
+        <T size={18}>{label}</T>
         {receipt && (
           <T size={15.5} color={theme.muted} numberOfLines={1}>
             {receiptWords(receipt)}
@@ -70,7 +75,7 @@ export function ReceiptRow({
             <FileText size={26} color={theme.muted} />
           )}
           <RoundKey
-            label="Retirer le reçu"
+            label={removeLabel}
             icon={X}
             onPress={() => {
               haptic.key()

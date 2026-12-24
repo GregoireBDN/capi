@@ -1,9 +1,12 @@
 import { View } from 'react-native'
-import { Circle, Svg } from 'react-native-svg'
+import { Circle, Path, Svg } from 'react-native-svg'
 import { prepaidProgress } from '@capi/shared/recurring-page'
-import { categoryIcon } from '#/lib/icons'
-import { useTheme } from '#/lib/theme'
+import { markOf } from '@capi/shared/subscription-mark'
+import type { MarkChoice } from '@capi/shared/subscription-mark'
+import { categoryIcon, isCategoryIcon } from '#/lib/icons'
+import { ink, mix, pale, useTheme } from '#/lib/theme'
 import { Disc } from '#/ui/Disc'
+import { BRAND_PATHS } from './brand-paths.gen'
 
 interface Marked {
   name: string
@@ -13,36 +16,72 @@ interface Marked {
   lastSeenDate: string
 }
 
-const ICON = 'icon:'
-
 /**
- * An item's disc (#1217): the icon the owner chose, else its initial, in
- * its section's colour. A brand's logo is drawn by the web app only for now.
+ * An item's disc (#1217): the owner's choice (a brand's logo, an icon, its
+ * initial), else the logo found from its name, else its initial, white on
+ * its section's colour. The logos are bundled (`brand-paths.gen.ts`), never
+ * fetched.
  */
 export function Mark({
   item,
   color,
   size = 40,
   faded = false,
+  choice,
+  onFill = false,
 }: {
   item: Pick<Marked, 'name' | 'icon'>
   color: string
   size?: number
   /** Put away: grey. */
   faded?: boolean
+  /** A choice to show instead of the stored one (« Icône »). */
+  choice?: MarkChoice
+  /** On a card of that colour: the colours swapped, a white disc. */
+  onFill?: boolean
 }) {
   const theme = useTheme()
-  const chosen = item.icon?.startsWith(ICON)
-    ? categoryIcon(item.icon.slice(ICON.length))
-    : undefined
+  const mark = choice ?? markOf(item.name, item.icon, isCategoryIcon)
+  const tone = faded ? theme.muted : color
+  const white = onFill && !faded
+  if (mark.kind !== 'brand')
+    return (
+      <Disc
+        icon={mark.kind === 'icon' ? categoryIcon(mark.name) : undefined}
+        monogram={item.name}
+        color={tone}
+        solid={!faded && !onFill}
+        base={white ? '#ffffff' : undefined}
+        size={size}
+        style={white ? { backgroundColor: '#ffffff' } : undefined}
+      />
+    )
+  let fill = tone
+  let glyph = '#ffffff'
+  if (faded) {
+    fill = pale(tone, theme.card, theme)
+    glyph = ink(tone, theme)
+  } else if (onFill) {
+    fill = '#ffffff'
+    glyph = mix(color, '#000000', 0.8)
+  }
   return (
-    <Disc
-      icon={chosen}
-      monogram={item.name}
-      color={faded ? theme.muted : color}
-      solid={!faded}
-      size={size}
-    />
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: fill,
+      }}
+    >
+      <Svg width={size * 0.52} height={size * 0.52} viewBox="0 0 24 24">
+        <Path d={BRAND_PATHS[mark.brand.slug]} fill={glyph} />
+      </Svg>
+    </View>
   )
 }
 
