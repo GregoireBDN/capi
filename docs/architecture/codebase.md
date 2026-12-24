@@ -103,6 +103,8 @@ A rule both the web app and the phone app need has one source, a file of `packag
 | `period`, `month-state`                     | How far a month's data goes and what it is compared with, in words                      |
 | `transaction-labels`, `transaction-changes` | A row's label and account, its day's total, how it reads after a change                 |
 | `transaction-search`, `transaction-edit`    | The filters and sorts of « Opérations », what an edited row sends to the API            |
+| `transaction-draft`, `transaction-split`    | The editor's whole draft, its save and its undo; the parts of a split                   |
+| `shares`                                    | Who shares an expense and each part, in cents rounded half to even                      |
 | `categories`, `plural`, `discreet`          | Categories a picker offers, « 3 opérations », whether amounts are hidden (Mode discret) |
 | `password`, `proof-of-work`                 | What a new password must be, the text a proof of work is searched on                    |
 | `modules`                                   | The modules, and those the welcome screen offers                                        |
