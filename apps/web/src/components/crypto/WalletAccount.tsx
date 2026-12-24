@@ -48,7 +48,7 @@ import {
   WalletTokenList,
 } from './CryptoSourceCard'
 import { holdingErrorMessage } from './errors'
-import { formatPriceAge } from './format'
+import { formatPriceAge } from '@capi/shared/crypto-format'
 import {
   afterHoldingsChanged,
   cryptoKeys,

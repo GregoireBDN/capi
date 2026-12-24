@@ -23,7 +23,11 @@ import { formatCents } from '@capi/shared/money'
 import { plural } from '@capi/shared/plural'
 import { AssetBadge } from './AssetBadge'
 import { holdingErrorMessage } from './errors'
-import { formatPrice, formatPriceAge, formatQuantity } from './format'
+import {
+  formatPrice,
+  formatPriceAge,
+  formatQuantity,
+} from '@capi/shared/crypto-format'
 import { afterHoldingsChanged, removeHolding } from './queries'
 import { DERIVED_ORIGIN_LABELS } from './sources'
 import { shareText, splitParts } from './wallet-assets'

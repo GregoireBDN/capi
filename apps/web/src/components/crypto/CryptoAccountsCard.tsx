@@ -15,7 +15,7 @@ import { SectionTitle } from '#/components/shared'
 import { accountLinkSearch } from '#/components/account-core'
 import { formatCents } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
-import { accountFreshness } from './portfolio-view'
+import { accountFreshness } from '@capi/shared/crypto-portfolio'
 
 const SOURCE_ICONS = {
   exchange: <Building2Icon />,

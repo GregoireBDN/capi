@@ -32,7 +32,10 @@ export function PageHeader({
   /** Instead of the icon's tile: the home screen's calendar. */
   picture?: ReactNode
   /** The page before this one: its name, and its address if none was open. */
-  back?: { label: string; href: '/menu' | '/owed' | '/subscriptions' }
+  back?: {
+    label: string
+    href: '/menu' | '/owed' | '/subscriptions' | '/accounts'
+  }
 }) {
   const theme = useTheme()
   const tile = picture ?? (icon && <PageTile icon={icon} />)

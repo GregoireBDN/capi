@@ -1,7 +1,7 @@
 import { Badge, ItemRow } from '@capi/ui'
 import type { CryptoImportHoldingDto } from '#/api/types.gen'
 import { formatCents } from '@capi/shared/money'
-import { formatQuantity } from './format'
+import { formatQuantity } from '@capi/shared/crypto-format'
 
 /** A coin of an exchange file's preview: what it holds, what it cost. */
 export function HoldingLine({ holding }: { holding: CryptoImportHoldingDto }) {

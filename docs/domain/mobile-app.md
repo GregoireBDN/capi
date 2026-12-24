@@ -1,6 +1,6 @@
 # Phone app (`apps/mobile`)
 
-The Expo app that will replace the web app on the phone (epic #1325, decision in [ADR 0015](../adr/0015-expo-app.md)). Today: the navigation, the whole dashboard and « À faire » (#1333), « Opérations », « Dépenses partagées » and the contacts (#1338), Budget (#1336), Abonnements and « L'année qui vient » (#1337), adding an expense, the theme, the ways in and the Face ID lock; the other pages say « Bientôt dans l’app » and open the web app's. The web app stays in service.
+The Expo app that will replace the web app on the phone (epic #1325, decision in [ADR 0015](../adr/0015-expo-app.md)). Today: the navigation, the whole dashboard and « À faire » (#1333), « Opérations », « Dépenses partagées » and the contacts (#1338), Budget (#1336), Abonnements and « L'année qui vient » (#1337), the Crypto page (#1341), adding an expense, the theme, the ways in and the Face ID lock; the other pages say « Bientôt dans l’app » and open the web app's. The web app stays in service.
 
 ## Running it
 
@@ -63,7 +63,7 @@ Look for one here (or in the gallery) before writing one; a new one gets its exa
 | A figure               | `BigFigure` with its `FigurePill`, `Amount`                                                                                    |
 | A list                 | `Card`, `Row`, `Disc`, `SectionTitle` (`onOpen`: « Voir › », `end`: its sum or a small key), `SortList` (put in order by hand) |
 | A share                | `Meter`, `MeterBackdrop`, `SplitBar`, `Legend`; `Hatch` for what is only expected                                              |
-| A choice               | `ChoiceTiles` (few, short), `ChoiceRows` (longer names)                                                                        |
+| A choice               | `ChoiceTiles` (few, short), `ChoiceRows` (longer names), `PillChoice` (a chart's periods)                                      |
 | A form                 | `SwitchRow`, `TextRow`, `SettingRow`, `ValueRow` in a card; `TextField`, `CodeBoxes` on their own                              |
 | An action              | `Button` (`solid`, `quiet`, `danger`), `RoundKey`, `TextLink`                                                                  |
 | A chart under a finger | `TouchCurve`, `TouchBars`                                                                                                      |
@@ -149,6 +149,16 @@ The home screen draws the layout saved by « Personnaliser », the same one as t
 - **`/proposer`** ticks the prepared targets or incomes and saves the ticked ones; **`/hors-budget`** lists what was spent outside any budget, a row opens Opérations filtered, « + » replaces the panel by `/prevoir` on that category.
 - **A small phone** (360 points wide or less, `NARROW`) drops what does not fit: the target beside what is left, the day of an income, the discs of the panels' lists, the word of « + Ajouter ».
 - **Not built yet**: a shared budget's page, its lines and starting or leaving one (with #1267: its rows open the web page), an envelope's month and moving money (#1342).
+
+## Crypto (#1341)
+
+`(menu)/crypto.tsx`, parts in `src/crypto/`. It reads what the web page reads (`/api/crypto/portfolio`, the dashboard's history for the month ends) and computes nothing: every figure and sentence is a rule of `@capi/shared`, the web page's own: `crypto-format` (exact decimal quantities and prices, written as text by hand: Hermes would read a numeric string as a float), `crypto-colors`, `crypto-portfolio` (the split, the curve, an asset's card, how fresh an account is, « Actualiser »).
+
+- **The page**, in the web's order: the card in the largest coin's colours (`Hero`: the value, what the coins gained since bought, the logos, the split, the month ends as a `TouchCurve` whose finger moves the big figure), « 6 mois · 1 an · 2 ans », a card per asset filled as far as its share (`AssetCard`; a tap unfolds the accounts holding it, then « Investi », « Résultat », « Cours »), the euros waiting, then « Où sont mes cryptos » (`Accounts`). A row opens the account's address.
+- **Stored first, live second** (#381, `live.ts`): the stored values show at once, then `refreshPortfolio('auto')` asks what is due, at most every 30 seconds, silently. « Actualiser » is a quiet key under the last block, offered when prices or a wallet can be read; a pull reads the stored values again.
+- **Logos** (`CoinLogo`): the coin's own, bundled as text in `coin-logos.gen.ts` (written by `scripts/coin-logos.mjs` with the web's copies, drawn with `react-native-svg`), never fetched; else its sign or ticker on its colour.
+- **Its way in** is the crypto row of Patrimoine (#1339), like on the web.
+- **Not built yet** (next PRs of #1341): a crypto account's page (lines, wallet, movements, « À préciser »), adding a platform, a wallet or a line, a wallet's keys. « Ajouter des cryptos sur le web » opens the web page until then.
 
 ## Gallery
 

@@ -48,11 +48,11 @@ import {
 import {
   answeredText,
   candidateText,
-  coins,
   question,
   whenText,
   savedText,
 } from './pending-text'
+import { coins } from '@capi/shared/crypto-format'
 
 /** French message for a failed answer. */
 function answerErrorMessage(error: unknown): string {

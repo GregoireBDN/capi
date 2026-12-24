@@ -1,6 +1,6 @@
 import { IconDisc } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
-import { assetColor, isHexColor, textOn } from './asset-colors'
+import { assetColor, isHexColor, textOn } from '@capi/shared/crypto-colors'
 import { coinLogoUrl } from './coin-logo-url'
 
 /**
