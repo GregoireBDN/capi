@@ -27,7 +27,7 @@ import {
 } from '@capi/shared/owed-ledger'
 import type { LedgerEntry as Entry } from '@capi/shared/owed-ledger'
 import { shortDay } from './format'
-import { isNewForMe } from './LinkedClaim'
+import { isNewForMe } from '@capi/shared/owed-item'
 import { SectionTitle } from '#/components/shared'
 import { MonthBlock } from './PageSection'
 

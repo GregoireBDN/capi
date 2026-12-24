@@ -55,15 +55,6 @@ function SharedState({
   ) : null
 }
 
-/** « Nouveau »: noted by the other, not answered yet. */
-export function isNewForMe(item: ReceivableDto): boolean {
-  return (
-    item.shared?.notedBy === 'them' &&
-    item.shared.state === 'new' &&
-    !item.shared.removed
-  )
-}
-
 /**
  * The shared part of an item's sheet. Noted by the other: « D’accord » or
  * « Contester » (with a word for them). Noted by the owner: their answer,
