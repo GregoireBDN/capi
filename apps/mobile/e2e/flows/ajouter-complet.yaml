@@ -51,10 +51,13 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Vers'
     timeout: 10000
-# « Vers » is under the fold; the PEA is only there.
+# « Vers » is under the fold; the PEA is only there. A row is read as one
+# element, its name then its balance.
 - scrollUntilVisible:
-    element: 'PEA'
-- tapOn: 'PEA'
+    element: 'PEA.*'
+    direction: DOWN
+    centerElement: true
+- tapOn: 'PEA.*'
 - waitForAnimationToEnd
 - takeScreenshot: ajouter-11-vers
 - tapOn: 'Suivant'
