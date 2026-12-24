@@ -86,6 +86,59 @@ export function signedCents(fields: EditFields): number | null {
   return fields.direction === 'in' ? cents : -cents
 }
 
+const changed = (was: EditFields, fields: EditFields, key: keyof EditFields) =>
+  fields[key] !== was[key]
+const noteChanged = (was: EditFields, fields: EditFields) =>
+  fields.note.trim() !== was.note.trim()
+
+/** What changed of a transaction entered by hand: any of its fields. */
+function manualChanges(
+  item: EditedRow,
+  was: EditFields,
+  fields: EditFields,
+): ManualFieldChanges {
+  const manual: ManualFieldChanges = {}
+  const cents = parseEurosToCents(fields.amount)
+  const amountChanged =
+    cents !== parseEurosToCents(was.amount) ||
+    fields.direction !== was.direction
+  if (amountChanged && cents !== null) {
+    manual.amountCents = cents
+    manual.direction = fields.direction
+  }
+  if (changed(was, fields, 'kind')) manual.kind = fields.kind
+  if (changed(was, fields, 'categoryId')) {
+    manual.categoryId = fields.categoryId || null
+  }
+  if (changed(was, fields, 'date')) manual.bookingDate = fields.date
+  if (changed(was, fields, 'label')) manual.label = fields.label.trim() || null
+  // « Quelqu’un a payé pour moi » has no account of the owner's.
+  if (changed(was, fields, 'accountId') && item.paidByContactName === null) {
+    manual.accountId = fields.accountId
+  }
+  if (fields.isOneOff !== was.isOneOff) manual.isOneOff = fields.isOneOff
+  if (noteChanged(was, fields)) manual.note = fields.note.trim() || null
+  return manual
+}
+
+/**
+ * What changed of a bank row: its category, flags and note only; its amount
+ * and day are the bank's (#398, refused by the API and the database).
+ */
+function bankChanges(was: EditFields, fields: EditFields): RowFieldChanges {
+  const changes: RowFieldChanges = {}
+  if (changed(was, fields, 'categoryId')) {
+    changes.categoryId = fields.categoryId || null
+    // « Sans catégorie »: the kind chosen with its tile (#368).
+    if (!fields.categoryId) changes.kind = fields.kind
+  } else if (!fields.categoryId && changed(was, fields, 'kind')) {
+    changes.kind = fields.kind
+  }
+  if (fields.isOneOff !== was.isOneOff) changes.isOneOff = fields.isOneOff
+  if (noteChanged(was, fields)) changes.note = fields.note.trim()
+  return changes
+}
+
 /**
  * What the fields changed, each part with the semantics of its own route:
  * `manual` for a transaction entered by hand, `changes` for a bank row and
@@ -96,42 +149,8 @@ export function fieldChanges(
   was: EditFields,
   fields: EditFields,
 ): { manual?: ManualFieldChanges; changes: RowFieldChanges } {
-  const changed = (key: keyof EditFields) => fields[key] !== was[key]
-  const amountChanged =
-    parseEurosToCents(fields.amount) !== parseEurosToCents(was.amount) ||
-    fields.direction !== was.direction
-  const noteChanged = fields.note.trim() !== was.note.trim()
-  const changes: RowFieldChanges = {}
-  const manual: ManualFieldChanges = {}
-  if (item.manual) {
-    const cents = parseEurosToCents(fields.amount)
-    if (amountChanged && cents !== null) {
-      manual.amountCents = cents
-      manual.direction = fields.direction
-    }
-    if (changed('kind')) manual.kind = fields.kind
-    if (changed('categoryId')) manual.categoryId = fields.categoryId || null
-    if (changed('date')) manual.bookingDate = fields.date
-    if (changed('label')) manual.label = fields.label.trim() || null
-    // « Quelqu’un a payé pour moi » has no account of the owner's.
-    if (changed('accountId') && item.paidByContactName === null) {
-      manual.accountId = fields.accountId
-    }
-    if (fields.isOneOff !== was.isOneOff) manual.isOneOff = fields.isOneOff
-    if (noteChanged) manual.note = fields.note.trim() || null
-  } else {
-    // A bank row: its category, flags and note only; its amount and day
-    // are the bank's (#398, refused by the API and the database).
-    if (changed('categoryId')) {
-      changes.categoryId = fields.categoryId || null
-      // « Sans catégorie »: the kind chosen with its tile (#368).
-      if (!fields.categoryId) changes.kind = fields.kind
-    } else if (!fields.categoryId && changed('kind')) {
-      changes.kind = fields.kind
-    }
-    if (fields.isOneOff !== was.isOneOff) changes.isOneOff = fields.isOneOff
-    if (noteChanged) changes.note = fields.note.trim()
-  }
+  const manual = item.manual ? manualChanges(item, was, fields) : {}
+  const changes = item.manual ? {} : bankChanges(was, fields)
   if (fields.needsReview !== was.needsReview) {
     changes.needsReview = fields.needsReview
   }

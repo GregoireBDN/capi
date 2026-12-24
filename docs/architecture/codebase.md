@@ -102,6 +102,7 @@ A rule both the web app and the phone app need has one source, a file of `packag
 | `calendar`, `days`, `durations`             | Today and this month in Europe/Paris, months and days named, moved and counted          |
 | `period`, `month-state`                     | How far a month's data goes and what it is compared with, in words                      |
 | `transaction-labels`, `transaction-changes` | A row's label and account, its day's total, how it reads after a change                 |
+| `transaction-search`, `transaction-edit`    | The filters and sorts of « Opérations », what an edited row sends to the API            |
 | `categories`, `plural`, `discreet`          | Categories a picker offers, « 3 opérations », whether amounts are hidden (Mode discret) |
 | `password`, `proof-of-work`                 | What a new password must be, the text a proof of work is searched on                    |
 | `modules`                                   | The modules, and those the welcome screen offers                                        |

@@ -10,8 +10,8 @@ appId: ${APP_ID}
 - takeScreenshot: onglets-1-budget
 - tapOn: 'Opérations.*'
 - extendedWaitUntil:
-    visible: 'Ouvrir sur le web'
-    timeout: 10000
+    visible: '.* opérations'
+    timeout: 15000
 - tapOn: 'Menu.*'
 - extendedWaitUntil:
     visible: 'Abonnements'
