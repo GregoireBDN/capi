@@ -9,7 +9,7 @@ import { formatCents } from '@capi/shared/money'
 import { moduleOfAccountType } from '@capi/shared/modules'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
-import { FileUp, Landmark, LineChart, PencilLine } from 'lucide-react-native'
+import { Landmark, LineChart, PencilLine, Plus } from 'lucide-react-native'
 import { useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
@@ -87,11 +87,11 @@ export default function Accounts() {
         {header}
         <EmptyState icon={Landmark} title="Pas encore de compte">
           <Button
-            icon={FileUp}
-            label="Importer un relevé"
+            icon={Plus}
+            label="Ajouter un compte"
             onPress={() => {
               haptic.open()
-              router.push('/import')
+              router.push('/compte')
             }}
           />
         </EmptyState>
@@ -133,6 +133,15 @@ export default function Accounts() {
       <Section
         title="Archivés"
         rows={shown(archived.data).map((account) => listItem(account))}
+      />
+      <Button
+        kind="quiet"
+        icon={Plus}
+        label="Ajouter un compte"
+        onPress={() => {
+          haptic.open()
+          router.push('/compte')
+        }}
       />
       {balanceOnlyAccounts(accounts.data).length > 0 && (
         <Button

@@ -41,44 +41,26 @@ import {
   deletionPreviewQuery,
 } from '#/components/account-core'
 import { FactLine } from './FactLine'
-import { isInvestmentType } from '@capi/shared/accounts'
+import {
+  closedMonthsWords,
+  deletedWith,
+  sameName,
+} from '@capi/shared/account-deletion'
+import type { DeletedKind } from '@capi/shared/account-deletion'
 
 const COUNT = new Intl.NumberFormat('fr-FR')
 
-/** What goes with the account, a row per kind of data it has (#297). */
-function deletedWith(
-  preview: AccountDeletionPreviewDto,
-  account: Pick<AccountDto, 'type'>,
-) {
-  const kinds: [number, string, LucideIcon, string][] = [
-    [preview.transactions, 'Opérations', ReceiptIcon, 'var(--chart-1)'],
-    [preview.imports, 'Imports', FileTextIcon, 'var(--chart-7)'],
-    [
-      preview.snapshots,
-      isInvestmentType(account.type) ? 'Valeurs' : 'Soldes enregistrés',
-      WalletIcon,
-      'var(--chart-6)',
-    ],
-    [preview.cryptoHoldings, 'Avoirs crypto', BitcoinIcon, 'var(--chart-2)'],
-    [
-      preview.positionStatements,
-      'Relevés de lignes',
-      ChartLineIcon,
-      'var(--chart-8)',
-    ],
-    [preview.dividends, 'Dividendes', CoinsIcon, 'var(--chart-3)'],
-    [preview.walletKeys, 'Clés de wallet', KeyRoundIcon, 'var(--chart-4)'],
-    [preview.recurringItems, 'Abonnements', RepeatIcon, 'var(--chart-5)'],
-    [preview.rules, 'Règles', ListChecksIcon, 'var(--chart-4)'],
-  ]
-  return kinds.filter(([n]) => n > 0)
-}
-
-/** Typed names match whatever the case and spacing (iOS capitalises). */
-function sameName(typed: string, name: string): boolean {
-  const normalize = (s: string) =>
-    s.trim().replace(/\s+/g, ' ').toLocaleLowerCase('fr-FR')
-  return normalize(typed) !== '' && normalize(typed) === normalize(name)
+/** Each kind of data's icon and colour (#297). */
+const KIND_LOOK: Record<DeletedKind, [LucideIcon, string]> = {
+  transactions: [ReceiptIcon, 'var(--chart-1)'],
+  imports: [FileTextIcon, 'var(--chart-7)'],
+  snapshots: [WalletIcon, 'var(--chart-6)'],
+  cryptoHoldings: [BitcoinIcon, 'var(--chart-2)'],
+  positionStatements: [ChartLineIcon, 'var(--chart-8)'],
+  dividends: [CoinsIcon, 'var(--chart-3)'],
+  walletKeys: [KeyRoundIcon, 'var(--chart-4)'],
+  recurringItems: [RepeatIcon, 'var(--chart-5)'],
+  rules: [ListChecksIcon, 'var(--chart-4)'],
 }
 
 /** The rows of what goes, while they load, or when they cannot. */
@@ -122,11 +104,15 @@ function DeletedData({
           Aucune donnée dans ce compte
         </FactLine>
       )}
-      {kinds.map(([n, label, icon, color]) => (
-        <FactLine key={label} icon={icon} color={color}>
+      {kinds.map(({ kind, count, label }) => (
+        <FactLine
+          key={kind}
+          icon={KIND_LOOK[kind][0]}
+          color={KIND_LOOK[kind][1]}
+        >
           <span className="min-w-0 flex-1">{label}</span>
           <span className="pr-1 font-semibold tabular-nums">
-            {COUNT.format(n)}
+            {COUNT.format(count)}
           </span>
         </FactLine>
       ))}
@@ -178,7 +164,7 @@ export function DeleteAccountScreen({
     if (matches && preview.isSuccess && !deleting) void remove()
   }
 
-  const closedMonths = preview.data?.closedMonths ?? 0
+  const closedMonths = closedMonthsWords(preview.data?.closedMonths ?? 0)
 
   return (
     <>
@@ -186,11 +172,9 @@ export function DeleteAccountScreen({
         <FormSheetBody className="pt-1 pb-2">
           <div aria-live="polite" className="space-y-3">
             <DeletedData preview={preview} account={account} />
-            {closedMonths > 0 && (
+            {closedMonths && (
               <p className="text-muted-foreground px-1 text-sm">
-                {closedMonths === 1
-                  ? 'Le mois clôturé garde ses chiffres.'
-                  : `Les ${COUNT.format(closedMonths)} mois clôturés gardent leurs chiffres.`}
+                {closedMonths}
               </p>
             )}
           </div>

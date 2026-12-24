@@ -8,7 +8,7 @@ import type {
 } from '#/api/types.gen'
 import { DEFAULT_CATEGORY_ICON } from './category-icons'
 import { categoryErrorMessage } from './errors'
-import { DEFAULT_CATEGORY_COLOR } from './palette'
+import { DEFAULT_CATEGORY_COLOR } from '@capi/shared/palette'
 import {
   afterCategoriesChanged,
   createCategory,

@@ -23,22 +23,31 @@ export function PageHeader({
   title,
   subtitle,
   icon,
+  color,
   picture,
   back,
 }: {
   title: string
   subtitle?: string
   icon?: LucideIcon
+  /** The tile's colour: an envelope's own. The primary without one. */
+  color?: string
   /** Instead of the icon's tile: the home screen's calendar. */
   picture?: ReactNode
   /** The page before this one: its name, and its address if none was open. */
   back?: {
     label: string
-    href: '/menu' | '/owed' | '/budget' | '/subscriptions' | '/accounts'
+    href:
+      | '/menu'
+      | '/owed'
+      | '/budget'
+      | '/subscriptions'
+      | '/accounts'
+      | '/reserves'
   }
 }) {
   const theme = useTheme()
-  const tile = picture ?? (icon && <PageTile icon={icon} />)
+  const tile = picture ?? (icon && <PageTile icon={icon} color={color} />)
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
       {back ? (
@@ -79,8 +88,9 @@ export function PageHeader({
   )
 }
 
-function PageTile({ icon: Icon }: { icon: LucideIcon }) {
+function PageTile({ icon: Icon, color }: { icon: LucideIcon; color?: string }) {
   const theme = useTheme()
+  const tone = color ?? theme.primary
   return (
     <View
       style={{
@@ -89,11 +99,11 @@ function PageTile({ icon: Icon }: { icon: LucideIcon }) {
         borderRadius: 17,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: theme.primary,
-        boxShadow: `0 8px 18px -10px ${theme.primary}`,
+        backgroundColor: tone,
+        boxShadow: `0 8px 18px -10px ${tone}`,
       }}
     >
-      <Icon size={26} color={theme.onPrimary} />
+      <Icon size={26} color={color ? '#ffffff' : theme.onPrimary} />
     </View>
   )
 }

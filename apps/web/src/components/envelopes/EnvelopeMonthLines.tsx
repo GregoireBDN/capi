@@ -11,7 +11,7 @@ import { categoriesQuery } from '#/lib/queries'
 import { ChoiceList } from './ChoiceList'
 import { EnvelopeAvatar, Gauge } from './EnvelopeAvatar'
 import { EnvelopeSheet } from './EnvelopeSheet'
-import { envelopeColor } from './format'
+import { envelopeColor } from './colors'
 import {
   afterEnvelopesChanged,
   envelopeErrorMessage,

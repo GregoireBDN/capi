@@ -7,7 +7,7 @@ import type { AccountEnvelopesDto } from '#/api/types.gen'
 import { formatWholeEuros } from '@capi/shared/money'
 import { EnvelopeAvatar, FreeAvatar } from './EnvelopeAvatar'
 import { EnvelopeSheet } from './EnvelopeSheet'
-import { formatBasisPoints } from './format'
+import { formatBasisPoints } from '@capi/shared/envelopes'
 import {
   afterEnvelopesChanged,
   envelopeErrorMessage,

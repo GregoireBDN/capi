@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import type { EnvelopeDetailDto } from '#/api/types.gen'
 import { SectionTitle } from '#/components/shared'
+import { monthlyEffort } from '@capi/shared/envelopes'
 import { formatWholeEuros } from '@capi/shared/money'
 import { plural } from '@capi/shared/plural'
 import type { AddOrWithdraw } from './AddWithdrawSheet'
@@ -168,15 +169,8 @@ export function MonthlyEffort({
   envelope: EnvelopeDetailDto
   color: string
 }) {
-  const { plan } = envelope
-  if (
-    envelope.targetCents === null ||
-    plan.reached ||
-    plan.targetDatePassed ||
-    plan.requiredMonthlyCents === null ||
-    plan.monthsLeft === null
-  )
-    return null
+  const effort = monthlyEffort(envelope)
+  if (!effort) return null
   return (
     <div className="card-surface flex items-center gap-3 rounded-2xl px-3 py-2.5">
       <span
@@ -192,12 +186,12 @@ export function MonthlyEffort({
       <p className="min-w-0 flex-1">
         <span className="block whitespace-nowrap">
           <span className="text-lg font-bold tabular-nums">
-            {formatWholeEuros(plan.requiredMonthlyCents)}
+            {formatWholeEuros(effort.monthlyCents)}
           </span>
           <span className="text-muted-foreground text-sm"> / mois</span>
         </span>
         <span className="text-muted-foreground block text-xs">
-          pendant {plural(plan.monthsLeft, 'mois', 'mois')}
+          pendant {plural(effort.months, 'mois', 'mois')}
         </span>
       </p>
     </div>
