@@ -130,7 +130,7 @@ Expo Go runs one SDK, so the SDK is moved for the whole app at once (#1348). The
 
 - `pnpm --filter @capi/mobile test`: the plain logic, in Node (`src/**/*.test.ts`, no React Native).
 - **iPhone screenshots** (#1327, `mobile-ios.yml`): a pull request that changes `apps/mobile/` is built for iOS and played on a simulator, against its own API with demo data. An app that does not build, crashes at start or loses a screen fails the check. The run's summary links one page with every screenshot, light and dark. GitHub sometimes has no Mac free: the job is then cancelled after 15 minutes without a single step, and only needs to be run again.
-- A pull request that changes `apps/mobile/` gets the `visuel` label: the owner tries it on his iPhone before the merge, with his computer off. Its app is published for Expo Go with a QR code on the pull request, and talks to the pull request's own preview, with fresh demo data ([mobile previews](../runbooks/mobile-previews.md), #1328).
+- A pull request that changes `apps/mobile/` gets the `visuel` label: the owner tries it on his iPhone before the merge, with his computer off. Its app is published for Expo Go with a QR code on the pull request, and talks to the pull request's own preview, with fresh demo data ([mobile previews](../runbooks/mobile-previews.md), #1328). Once merged, main's app is published on the channel `staging`, which never goes away and talks to staging: one QR code that always opens the latest app ([staging's app](../runbooks/mobile-previews.md#stagings-app-always-there)).
 
 ### Adding a screen to the screenshots
 
