@@ -7,7 +7,6 @@ import type { ReservesDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { Gated } from '#/nav/Gated'
-import { openWeb } from '#/nav/open-web'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { Cushion } from '#/reserves/Cushion'
@@ -25,8 +24,10 @@ function openPanel(pathname: '/chaque-mois' | '/matelas', reserve?: string) {
   router.push({ pathname, params: reserve ? { reserve } : {} })
 }
 
-// Creating a reserve comes with the envelope's page (#1342).
-const create = () => openWeb('/reserves')
+const create = () => {
+  haptic.open()
+  router.push('/nouvelle-enveloppe')
+}
 
 /**
  * Réserves (#996, #1075, « L · La course », #1095): the savings plan. What

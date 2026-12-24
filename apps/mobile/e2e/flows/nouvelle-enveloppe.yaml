@@ -1,0 +1,53 @@
+# « Nouvelle enveloppe »: the template, the target, the due day, the recap.
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Menu.*'
+- extendedWaitUntil:
+    visible: 'Réserves'
+    timeout: 10000
+- tapOn: 'Réserves'
+- extendedWaitUntil:
+    visible: 'De côté'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Nouvelle réserve'
+    direction: DOWN
+    centerElement: true
+- tapOn: 'Nouvelle réserve'
+- extendedWaitUntil:
+    visible: 'Pour quoi ?'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: nouvelle-enveloppe-1-pour-quoi
+- tapOn: 'Voyage'
+- extendedWaitUntil:
+    visible: 'Son nom'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: nouvelle-enveloppe-2-nom
+- tapOn: 'Suivant'
+- extendedWaitUntil:
+    visible: 'Un objectif ?'
+    timeout: 10000
+- tapOn: 'Montant visé'
+- inputText: '1200'
+- waitForAnimationToEnd
+- takeScreenshot: nouvelle-enveloppe-3-objectif
+- tapOn: 'Suivant'
+- extendedWaitUntil:
+    visible: 'Pour quand ?'
+    timeout: 10000
+- tapOn: 'Dans 6 mois.*'
+- waitForAnimationToEnd
+- takeScreenshot: nouvelle-enveloppe-4-quand
+- tapOn: 'Suivant'
+- extendedWaitUntil:
+    visible: 'Déjà de côté ?'
+    timeout: 10000
+- tapOn: 'Suivant'
+- extendedWaitUntil:
+    visible: 'C’est bon ?'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: nouvelle-enveloppe-5-recap

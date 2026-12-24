@@ -83,28 +83,27 @@ export function Swatches({
   )
 }
 
-/** « Icône » (#1260): every icon, narrowed by the search; a tap goes back. */
-export function IconPage({
+/** Every icon, narrowed by a search; the chosen one ringed. */
+export function IconGrid({
   value,
   color,
-  onBack,
   onPick,
 }: {
   value: string
   color: string
-  onBack: () => void
   onPick: (icon: string) => void
 }) {
   const [query, setQuery] = useState('')
   const names = searchIconNames(query).filter(isCategoryIcon)
   return (
-    <DetailPage title="Icône" back={BACK} onBack={onBack}>
+    <>
       <TextField
         icon={Search}
-        label="Chercher"
+        label="Chercher une icône"
         value={query}
         onChange={setQuery}
         autoCapitalize="none"
+        autoCorrect={false}
         returnKeyType="search"
       />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -119,7 +118,6 @@ export function IconPage({
               onPress={() => {
                 haptic.choice()
                 onPick(name)
-                onBack()
               }}
               style={{
                 width: TILE,
@@ -136,6 +134,32 @@ export function IconPage({
           )
         })}
       </View>
+    </>
+  )
+}
+
+/** « Icône » (#1260): every icon; a tap sets the draft and goes back. */
+export function IconPage({
+  value,
+  color,
+  onBack,
+  onPick,
+}: {
+  value: string
+  color: string
+  onBack: () => void
+  onPick: (icon: string) => void
+}) {
+  return (
+    <DetailPage title="Icône" back={BACK} onBack={onBack}>
+      <IconGrid
+        value={value}
+        color={color}
+        onPick={(icon) => {
+          onPick(icon)
+          onBack()
+        }}
+      />
     </DetailPage>
   )
 }
