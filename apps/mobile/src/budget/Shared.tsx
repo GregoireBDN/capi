@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Hourglass, Users, X } from 'lucide-react-native'
+import { Plus, Users, X } from 'lucide-react-native'
 import { useState } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import { shortAmount } from '@capi/shared/budget'
@@ -14,7 +14,6 @@ import { categoryIcon } from '#/lib/icons'
 import { sharedMonthQuery } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
-import { openWeb } from '#/nav/open-web'
 import { Loading } from '#/home/Quiet'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
@@ -27,6 +26,7 @@ import { T } from '#/ui/T'
 import { toast } from '#/ui/Toast'
 import { Block, LeftOf, Over } from './Block'
 import { NARROW } from './Lines'
+import { openSharedBudget, openSharedLine } from './open'
 import { answerInvitation } from './queries'
 
 /** « Alex · budget commun »: join it, or decline. */
@@ -99,10 +99,7 @@ export function SharedSection({
   budget: SharedBudgetSummaryDto
   month: string
 }) {
-  const theme = useTheme()
   const read = useQuery(sharedMonthQuery(budget.id, month))
-  // The whole budget, a line's detail and a new line: with « Budget à deux ».
-  const open = () => openWeb(`/budget?month=${month}&avec=${budget.id}`)
   return (
     <View style={{ gap: 11 }}>
       <SectionTitle
@@ -111,36 +108,34 @@ export function SharedSection({
             ? `En attente de ${budget.partnerName}`
             : undefined
         }
-        onOpen={open}
+        onOpen={() => openSharedBudget(budget.id)}
       >
         {`Avec ${budget.partnerName}`}
       </SectionTitle>
       {read.isPending && <Loading />}
       {read.data?.lines.map((line) => (
-        <SharedLine key={line.id} line={line} data={read.data} onOpen={open} />
+        <SharedLine
+          key={line.id}
+          line={line}
+          data={read.data}
+          onOpen={() =>
+            openSharedLine({ budget: budget.id, month, line: line.id })
+          }
+        />
       ))}
       {read.data?.lines.length === 0 && (
-        <Card
-          style={{
-            minHeight: 60,
-            borderRadius: 30,
-            gap: 12,
-            paddingHorizontal: 14,
-            flexDirection: 'row',
-            alignItems: 'center',
-          }}
-        >
-          <Disc icon={Hourglass} color={theme.muted} />
-          <T color={theme.muted} style={{ flex: 1 }}>
-            Aucune ligne
-          </T>
-        </Card>
+        <Button
+          kind="quiet"
+          icon={Plus}
+          label="Ajouter une ligne"
+          onPress={() => openSharedLine({ budget: budget.id, month })}
+        />
       )}
     </View>
   )
 }
 
-function SharedLine({
+export function SharedLine({
   line,
   data,
   onOpen,

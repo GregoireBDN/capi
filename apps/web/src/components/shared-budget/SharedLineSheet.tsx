@@ -2,7 +2,6 @@ import {
   Button,
   CategoryIcon,
   cn,
-  ConfirmDialog,
   Label,
   SETTING_GROUP_CLASS,
   SETTING_ROW_CLASS,
@@ -34,42 +33,39 @@ import {
   FORM_SHEET_SCREEN,
   FORM_SHEET_SIDE,
   FormSheetBody,
-  FormSheetMoreActions,
 } from '#/components/sheets'
-import { formatMonth } from '@capi/shared/calendar'
 import { formatWholeEuros } from '@capi/shared/money'
 import { DuoBar, MEMBER_COLOR } from './DuoBar'
 import {
   afterSharedBudgetChanged,
-  endSharedLine,
   mapSharedLine,
   sharedBudgetErrorMessage,
   sharedLineQuery,
-  updateSharedLine,
 } from './queries'
 
-import type { LineValues } from './SharedLineForm'
-import { LineForm, Operations } from './SharedLineForm'
+import { Operations } from './SharedLineForm'
 
-export { SharedLineEditor } from './SharedLineForm'
-type Screen = 'main' | 'categories' | 'edit'
+type Screen = 'main' | 'categories'
 
 /**
  * A shared line's sheet (#562): the bar, each member's part (the other's
  * operations only when they share them), the user's own categories that
- * fill it and whether the other reads their operations, then changing the
- * line.
+ * fill it and whether the other reads their operations. The pencil opens
+ * the line's form in its place.
  */
 export function SharedLineSheet({
   data,
   line,
   categories,
   onOpenChange,
+  onEdit,
 }: {
   data: SharedBudgetMonthDto
   line: SharedLineDto | null
   categories: readonly CategoryDto[]
   onOpenChange: (open: boolean) => void
+  /** The pencil: the line's form takes this panel's place (#1267). */
+  onEdit: (line: SharedLineDto) => void
 }) {
   const isMobile = useIsMobile()
   return (
@@ -84,7 +80,7 @@ export function SharedLineSheet({
             data={data}
             line={line}
             categories={categories}
-            onClose={() => onOpenChange(false)}
+            onEdit={() => onEdit(line)}
           />
         )}
       </SheetContent>
@@ -96,26 +92,24 @@ function LineContent({
   data,
   line,
   categories,
-  onClose,
+  onEdit,
 }: {
   data: SharedBudgetMonthDto
   line: SharedLineDto
   categories: readonly CategoryDto[]
-  onClose: () => void
+  onEdit: () => void
 }) {
   const queryClient = useQueryClient()
   const id = useId()
   const [screen, setScreen] = useState<Screen>('main')
   const [open, setOpen] = useState<'me' | 'partner' | null>(null)
   const [picked, setPicked] = useState<string[]>(line.categoryIds)
-  const [confirmEnd, setConfirmEnd] = useState(false)
   const detail = useQuery(sharedLineQuery(line.id, data.month))
   const partner = data.members.find((m) => m.member === 'partner')!
   const expense = categories.filter(
     (c) => c.kind === 'expense' && !c.archivedAt,
   )
   const mine = expense.filter((c) => line.categoryIds.includes(c.id))
-  const monthText = formatMonth(data.month).toLowerCase()
 
   const done = async () => {
     await afterSharedBudgetChanged(queryClient)
@@ -125,28 +119,6 @@ function LineContent({
       mapSharedLine({ lineId: line.id, ...values }),
     onSuccess: async () => {
       setScreen('main')
-      await done()
-    },
-    onError: (error) => toast.error(sharedBudgetErrorMessage(error)),
-  })
-  const update = useMutation({
-    mutationFn: (values: LineValues) =>
-      updateSharedLine({
-        lineId: line.id,
-        month: data.month,
-        ...values,
-      }),
-    onSuccess: async () => {
-      onClose()
-      await done()
-    },
-    onError: (error) => toast.error(sharedBudgetErrorMessage(error)),
-  })
-  const end = useMutation({
-    mutationFn: () => endSharedLine(line.id, data.month),
-    onSuccess: async () => {
-      setConfirmEnd(false)
-      onClose()
       await done()
     },
     onError: (error) => toast.error(sharedBudgetErrorMessage(error)),
@@ -223,55 +195,6 @@ function LineContent({
       </>
     )
   }
-  if (screen === 'edit') {
-    return (
-      <>
-        <SheetBar
-          title={line.name}
-          description={`À partir de ${monthText}`}
-          onBack={back}
-          action={
-            <Button
-              type="submit"
-              form={`${id}-edit`}
-              iconOnly
-              aria-label="Enregistrer"
-              loading={update.isPending}
-            >
-              <CheckIcon />
-            </Button>
-          }
-        />
-        <FormSheetBody>
-          <LineForm
-            id={`${id}-edit`}
-            line={line}
-            onSubmit={(v) => update.mutate(v)}
-          />
-          <FormSheetMoreActions>
-            <Button
-              variant="danger"
-              outline
-              onClick={() => setConfirmEnd(true)}
-            >
-              Arrêter la ligne
-            </Button>
-          </FormSheetMoreActions>
-        </FormSheetBody>
-        <ConfirmDialog
-          open={confirmEnd}
-          onOpenChange={setConfirmEnd}
-          title={`Arrêter ${line.name} ?`}
-          description={`Plus de ligne à partir de ${monthText}, pour vous deux. Les mois précédents la gardent.`}
-          confirmLabel="Arrêter"
-          variant="danger"
-          loading={end.isPending}
-          onConfirm={() => end.mutate()}
-        />
-      </>
-    )
-  }
-
   const rows = [
     {
       member: 'me' as const,
@@ -306,7 +229,7 @@ function LineContent({
             ghost
             iconOnly
             aria-label="Modifier la ligne"
-            onClick={() => setScreen('edit')}
+            onClick={onEdit}
           >
             <PencilIcon />
           </Button>

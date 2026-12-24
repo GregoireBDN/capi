@@ -1,6 +1,6 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams } from 'expo-router'
-import { ChartPie, Plus, Sparkles, Target } from 'lucide-react-native'
+import { ChartPie, Plus, Sparkles, Target, Users } from 'lucide-react-native'
 import { useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
@@ -14,7 +14,12 @@ import { EnvelopeLines } from '#/budget/EnvelopeLines'
 import { Incomes } from '#/budget/Incomes'
 import { Lines } from '#/budget/Lines'
 import { setBudgetMonth, useBudgetMonth } from '#/budget/month'
-import { openOutside, openPlan, openProposals } from '#/budget/open'
+import {
+  openOutside,
+  openPlan,
+  openProposals,
+  openStartShared,
+} from '#/budget/open'
 import { budgetMonthQuery, fixedChargesQuery } from '#/budget/queries'
 import { Invitations, SharedSection } from '#/budget/Shared'
 import { Summary } from '#/budget/Summary'
@@ -132,6 +137,7 @@ export default function Budget() {
           fixed={isOn('subscriptions') ? fixed.data : undefined}
           sharedMonths={sharedMonths}
           envelopes={isOn('envelopes')}
+          canShare={(sharedOn?.candidates.length ?? 0) > 0}
         >
           {sharedBudgets.map((own) => (
             <SharedSection key={own.id} budget={own} month={month} />
@@ -149,6 +155,7 @@ function Filled({
   fixed,
   sharedMonths,
   envelopes,
+  canShare,
   children,
 }: {
   data: BudgetMonthDto
@@ -158,6 +165,8 @@ function Filled({
   fixed: Parameters<typeof Lines>[0]['fixed']
   sharedMonths: Parameters<typeof Summary>[0]['shared']
   envelopes: boolean
+  /** A linked contact has no shared budget yet: one can be started. */
+  canShare: boolean
   /** The budgets shared with someone, a section each. */
   children: ReactNode
 }) {
@@ -245,6 +254,14 @@ function Filled({
             icon={Sparkles}
             label="Proposer les revenus"
             onPress={() => openProposals('income', month)}
+          />
+        )}
+        {canShare && (
+          <Button
+            kind="quiet"
+            icon={Users}
+            label="Budget commun"
+            onPress={openStartShared}
           />
         )}
       </View>

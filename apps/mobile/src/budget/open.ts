@@ -42,3 +42,29 @@ export function openOperations(search: TransactionsSearch, fromPanel = false) {
   if (fromPanel) router.back()
   router.navigate('/transactions')
 }
+
+/** What the `/ligne-commune` panel opens on. */
+export interface SharedLineParams {
+  budget: string
+  month: string
+  /** Without one: a new line. */
+  line?: string
+}
+
+/** A shared budget's line, or a new one. */
+export function openSharedLine(params: SharedLineParams) {
+  haptic.open()
+  router.push({ pathname: '/ligne-commune', params: { ...params } })
+}
+
+/** « Avec Alex »: the shared budget as a page. */
+export function openSharedBudget(budget: string) {
+  haptic.open()
+  router.push({ pathname: '/shared-budgets/[id]', params: { id: budget } })
+}
+
+/** « Budget commun »: who to start one with. */
+export function openStartShared() {
+  haptic.open()
+  router.push('/budget-commun')
+}

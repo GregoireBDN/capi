@@ -1,16 +1,6 @@
-import {
-  Button,
-  Field,
-  FieldError,
-  FieldLabel,
-  Input,
-  Sheet,
-  SheetBar,
-  SheetContent,
-  useIsMobile,
-} from '@capi/ui'
+import { ConfirmDialog, Field, FieldError, FieldLabel, Input } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CheckIcon } from 'lucide-react'
+import { Trash2Icon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { SharedLineDto, SharedOperationDto } from '#/api/types.gen'
@@ -19,31 +9,42 @@ import {
   parseEurosToCents,
   targetError,
 } from '@capi/shared/amounts'
-import { AmountField } from '#/components/amount'
 import { IconBadgeField } from '#/components/categories'
-import {
-  editorSide,
-  FORM_SHEET_SCREEN,
-  FORM_SHEET_SIDE,
-  FormSheetBody,
-} from '#/components/sheets'
+import { AmountStepper } from '#/components/envelopes'
+import { HalfFormSheet } from '#/components/sheets'
 import { formatMonth } from '@capi/shared/calendar'
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import {
   afterSharedBudgetChanged,
   createSharedLine,
+  endSharedLine,
   sharedBudgetErrorMessage,
+  updateSharedLine,
 } from './queries'
 
 const NAME_MAX = 40
 
 export type CategoryIconName = NonNullable<SharedLineDto['icon']>
 
-export interface LineValues {
+/** What the panel opens on: a new line, or one to change. */
+export interface SharedLineTarget {
+  line?: SharedLineDto
+}
+
+interface LineDraft {
   name: string
   icon: CategoryIconName
-  targetCents: number
+  amount: string
 }
+
+const draftOf = (line?: SharedLineDto): LineDraft => ({
+  name: line?.name ?? '',
+  icon: line?.icon ?? 'shopping-cart',
+  amount: line ? centsToInput(line.targetCents) : '',
+})
+
+/** A target moves by 50 € a press, as a budget's does. */
+const STEP_CENTS = 5_000
 
 export function Operations({
   operations,
@@ -73,128 +74,163 @@ export function Operations({
   )
 }
 
-/** A line's name, icon and target: adding one, or changing it. */
-export function LineForm({
-  id,
-  line,
-  onSubmit,
-}: {
-  id: string
-  line?: SharedLineDto
-  onSubmit: (values: LineValues) => void
-}) {
-  const [name, setName] = useState(line?.name ?? '')
-  const [icon, setIcon] = useState<CategoryIconName>(
-    line?.icon ?? 'shopping-cart',
-  )
-  const [amount, setAmount] = useState(
-    line ? centsToInput(line.targetCents) : '',
-  )
+/** The line's draft, started afresh each time the panel opens. */
+function useLineDraft(target: SharedLineTarget | null) {
+  const [seen, setSeen] = useState(target)
+  const [draft, setDraft] = useState(() => draftOf(target?.line))
   const [submitted, setSubmitted] = useState(false)
-  const amountError = targetError(amount)
-  const nameError = name.trim() === '' ? 'Un nom' : null
-  return (
-    <form
-      id={id}
-      noValidate
-      className="space-y-4"
-      onSubmit={(event) => {
-        event.preventDefault()
-        setSubmitted(true)
-        if (amountError || nameError) return
-        onSubmit({
-          name: name.trim(),
-          icon,
-          targetCents: parseEurosToCents(amount)!,
-        })
-      }}
-    >
-      <div className="flex items-center gap-4">
-        <IconBadgeField
-          value={icon}
-          onChange={(next) => setIcon(next)}
-          color={line?.color ?? 'var(--primary)'}
-        />
-        <Field
-          className="flex-1"
-          data-invalid={submitted && nameError !== null}
-        >
-          <FieldLabel htmlFor={`${id}-name`}>Nom</FieldLabel>
-          <Input
-            id={`${id}-name`}
-            value={name}
-            maxLength={NAME_MAX}
-            placeholder="Courses"
-            onChange={(event) => setName(event.target.value)}
-          />
-          {submitted && nameError && <FieldError>{nameError}</FieldError>}
-        </Field>
-      </div>
-      <Field data-invalid={submitted && amountError !== null}>
-        <FieldLabel htmlFor={`${id}-amount`}>Objectif par mois</FieldLabel>
-        <AmountField
-          id={`${id}-amount`}
-          placeholder="500"
-          value={amount}
-          onValueChange={setAmount}
-        />
-        {submitted && amountError && <FieldError>{amountError}</FieldError>}
-      </Field>
-    </form>
-  )
+  if (target && target !== seen) {
+    setSeen(target)
+    setDraft(draftOf(target.line))
+    setSubmitted(false)
+  }
+  return {
+    // The line shown while the panel slides out.
+    line: (target ?? seen)?.line,
+    draft,
+    set: (part: Partial<LineDraft>) => setDraft((d) => ({ ...d, ...part })),
+    submitted,
+    setSubmitted,
+  }
 }
 
-/** Adds a line to a shared budget, from the month shown on. */
+/**
+ * A shared line's form (#1267), adding one or changing it: a half panel, the
+ * icon as a big badge with its pencil and the name beside it (#1260), the
+ * target as the big figure on a white card between − and + (#1265), then
+ * « Enregistrer » and, for a line that exists, a full red « Supprimer » that
+ * stops it from the month shown on, for both.
+ */
 export function SharedLineEditor({
   budgetId,
   month,
-  open,
-  onOpenChange,
+  target,
+  onClose,
 }: {
   budgetId: string
   month: string
-  open: boolean
-  onOpenChange: (open: boolean) => void
+  /** null, the panel is closed. A new object opens it afresh. */
+  target: SharedLineTarget | null
+  onClose: () => void
 }) {
-  const isMobile = useIsMobile()
-  const queryClient = useQueryClient()
   const id = useId()
-  const create = useMutation({
-    mutationFn: (values: LineValues) =>
-      createSharedLine({ budgetId, month, ...values }),
-    onSuccess: async () => {
-      onOpenChange(false)
-      await afterSharedBudgetChanged(queryClient)
+  const queryClient = useQueryClient()
+  const { line, draft, set, submitted, setSubmitted } = useLineDraft(target)
+  const [confirming, setConfirming] = useState(false)
+  const monthText = formatMonth(month).toLowerCase()
+  const amountError = targetError(draft.amount)
+  const nameError = draft.name.trim() === '' ? 'Un nom' : null
+  const done = async () => {
+    setConfirming(false)
+    onClose()
+    await afterSharedBudgetChanged(queryClient)
+  }
+  const onError = (error: unknown) =>
+    toast.error(sharedBudgetErrorMessage(error))
+  const save = useMutation({
+    mutationFn: () => {
+      const values = {
+        month,
+        name: draft.name.trim(),
+        icon: draft.icon,
+        targetCents: parseEurosToCents(draft.amount)!,
+      }
+      return line
+        ? updateSharedLine({ lineId: line.id, ...values })
+        : createSharedLine({ budgetId, ...values })
     },
-    onError: (error) => toast.error(sharedBudgetErrorMessage(error)),
+    onSuccess: done,
+    onError,
+  })
+  const end = useMutation({
+    mutationFn: () => endSharedLine(line!.id, month),
+    onSuccess: done,
+    onError,
   })
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side={editorSide(isMobile)}
-        className={isMobile ? FORM_SHEET_SCREEN : FORM_SHEET_SIDE}
+    <>
+      <HalfFormSheet
+        open={target !== null}
+        onClose={onClose}
+        title={line ? line.name : 'Nouvelle ligne'}
+        description={`Pour vous deux, à partir de ${monthText}.`}
+        loading={save.isPending}
+        second={
+          line
+            ? {
+                icon: Trash2Icon,
+                label: 'Supprimer',
+                name: `Arrêter ${line.name}`,
+                variant: 'danger',
+                solid: true,
+                onClick: () => setConfirming(true),
+              }
+            : undefined
+        }
+        onSubmit={() => {
+          setSubmitted(true)
+          if (!amountError && !nameError) save.mutate()
+        }}
       >
-        <SheetBar
-          title="Nouvelle ligne"
-          description={`À partir de ${formatMonth(month).toLowerCase()}`}
-          action={
-            <Button
-              type="submit"
-              form={`${id}-form`}
-              iconOnly
-              aria-label="Ajouter"
-              loading={create.isPending}
-            >
-              <CheckIcon />
-            </Button>
-          }
-        />
-        <FormSheetBody>
-          {open && (
-            <LineForm id={`${id}-form`} onSubmit={(v) => create.mutate(v)} />
+        <div className="flex items-center gap-4">
+          <IconBadgeField
+            value={draft.icon}
+            onChange={(icon) => set({ icon })}
+            color={line?.color ?? 'var(--primary)'}
+          />
+          <Field
+            className="flex-1"
+            data-invalid={submitted && nameError !== null}
+          >
+            <FieldLabel htmlFor={`${id}-name`}>Nom</FieldLabel>
+            <Input
+              id={`${id}-name`}
+              value={draft.name}
+              maxLength={NAME_MAX}
+              autoComplete="off"
+              placeholder="Courses"
+              onChange={(event) => set({ name: event.target.value })}
+            />
+            {submitted && nameError && <FieldError>{nameError}</FieldError>}
+          </Field>
+        </div>
+        <div className="card-surface rounded-card px-3 pt-3 pb-4">
+          <AmountStepper
+            big
+            id={`${id}-amount`}
+            label="Objectif par mois"
+            color="var(--primary)"
+            stepCents={STEP_CENTS}
+            value={draft.amount}
+            onChange={(amount) => set({ amount })}
+            error={submitted ? amountError : null}
+          />
+          {submitted && amountError ? (
+            <FieldError id={`${id}-amount-error`} className="justify-center">
+              {amountError}
+            </FieldError>
+          ) : (
+            <p className="text-muted-foreground text-center text-sm">
+              par mois
+            </p>
           )}
-        </FormSheetBody>
-      </SheetContent>
-    </Sheet>
+        </div>
+        <p className="text-muted-foreground text-center text-sm">
+          Pour vous deux, à partir de {monthText}
+        </p>
+      </HalfFormSheet>
+      {line && (
+        <ConfirmDialog
+          open={confirming}
+          onOpenChange={setConfirming}
+          title={`Arrêter ${line.name} ?`}
+          description={`Plus de ligne à partir de ${monthText}, pour vous deux. Les mois précédents la gardent.`}
+          confirmLabel="Arrêter"
+          variant="danger"
+          loading={end.isPending}
+          onConfirm={() => end.mutate()}
+        />
+      )}
+    </>
   )
 }
