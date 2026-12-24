@@ -52,6 +52,7 @@ import { IconPage } from '#/subscriptions/panel/IconPage'
 import { SharePage } from '#/subscriptions/panel/SharePage'
 import {
   itemsQuery,
+  fileProof,
   shareItem,
   unshareItem,
   updateItem,
@@ -208,11 +209,21 @@ function Editor({
         today={today}
         busy={sending === 'end'}
         onBack={back}
-        onSave={(end) =>
-          void send('end', end, (saved) => ({
-            text: `${saved.name} résilié · fin le ${formatDayMonth(end.endedOn, today)}`,
-            undo: { endedOn: item.endedOn, notes: item.notes },
-          }))
+        onSave={(end, proof) =>
+          void act('end', async () => {
+            const saved = await updateItem(item.id, end)
+            const ended = `${saved.name} résilié · fin le ${formatDayMonth(end.endedOn, today)}`
+            // Its own request: the cancellation stands even if the file fails.
+            const kept = await fileProof(saved, proof)
+            return {
+              text: kept ? ended : `${ended}. La preuve n’a pas été gardée.`,
+              undo: () =>
+                updateItem(item.id, {
+                  endedOn: item.endedOn,
+                  notes: item.notes,
+                }),
+            }
+          })
         }
       />
     ),

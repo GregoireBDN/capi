@@ -14,6 +14,8 @@ import {
   recurringControllerUnfollowed,
   recurringControllerUpdate,
 } from '#/api'
+import { fileInVault } from '#/add/queries'
+import type { Receipt } from '#/add/receipt'
 import type {
   ChangePlanDto,
   CreateRecurringItemDto,
@@ -141,4 +143,29 @@ export async function shareItem(id: string, body: SetRecurringShareDto) {
 export async function unshareItem(id: string) {
   await owedLinksControllerClearRecurringShare<true>({ path: { id } })
   void refreshAll()
+}
+
+/**
+ * Files the proof of a cancellation (#948): in the vault, linked to the item,
+ * dated by its end so that Documents shows it in « Résiliations » of that
+ * year. False when the file was refused: the cancellation stands without it.
+ */
+export async function fileProof(
+  item: Pick<RecurringItemDto, 'id' | 'name' | 'endedOn'>,
+  proof: Receipt | null,
+): Promise<boolean> {
+  if (!proof) return true
+  const { endedOn } = item
+  try {
+    await fileInVault(proof, {
+      kind: 'cancellation',
+      title: `Résiliation ${item.name}`.slice(0, 120),
+      recurringItemId: item.id,
+      ...(endedOn && { periodStart: endedOn, periodEnd: endedOn }),
+    })
+  } catch {
+    return false
+  }
+  await refreshAll()
+  return true
 }
