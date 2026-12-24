@@ -14,6 +14,14 @@
       "expo-secure-store",
       "expo-web-browser",
       [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Capi prend en photo le reçu d’une dépense.",
+          "photosPermission": "Capi range le reçu que tu choisis dans tes photos.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-local-authentication",
         { "faceIDPermission": "Capi s’ouvre avec Face ID." }
       ]

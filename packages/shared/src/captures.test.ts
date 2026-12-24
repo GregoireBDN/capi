@@ -1,22 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import type { CaptureInboxLineDto } from '#/api/types.gen'
-import { captureKind, foreignAmount } from './capture-view'
+import { captureKind, cardAccounts, foreignAmount } from './captures'
 
 /** Synthetic data only. */
-const line = (
-  over: Partial<CaptureInboxLineDto> = {},
-): CaptureInboxLineDto => ({
-  id: 'l1',
-  day: '2026-12-15',
+interface Line {
+  amountCents: number
+  capturedAmount: string | null
+  capturedCurrency: string | null
+}
+const line = (over: Partial<Line> = {}): Line => ({
   amountCents: -1_240,
-  merchant: 'Boulangerie test',
-  card: null,
-  source: 'apple_pay',
   capturedAmount: null,
   capturedCurrency: null,
-  categoryId: null,
-  accountId: 'a1',
-  newCard: false,
   ...over,
 })
 
@@ -48,5 +42,23 @@ describe('foreignAmount', () => {
       foreignAmount(line({ capturedAmount: '7', capturedCurrency: 'GBP' })),
     ).toBe('+7,00\u00a0GBP')
     expect(foreignAmount(line())).toBeNull()
+  })
+})
+
+describe('cardAccounts', () => {
+  it('keeps the open accounts a card draws on', () => {
+    const account = (type: string, archivedAt: string | null = null) => ({
+      type,
+      archivedAt,
+    })
+    expect(
+      cardAccounts([
+        account('checking'),
+        account('savings'),
+        account('meal_voucher'),
+        account('gift_card', '2026-01-01T00:00:00Z'),
+        account('crypto'),
+      ]).map(({ type }) => type),
+    ).toEqual(['checking', 'meal_voucher'])
   })
 })

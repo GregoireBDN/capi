@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 2181, "lines": 302273 },
+  "sources": { "files": 2203, "lines": 304699 },
   "api": {
     "domains": 46,
     "mutualPairs": [],
@@ -574,7 +574,7 @@
           493
         ],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
-          468
+          467
         ],
         "apps/web/src/components/import/ProfileMappingForm.tsx ProfileMappingForm": [
           352
@@ -1901,6 +1901,6 @@
     }
   },
   "updatedOn": "2026-12-24",
-  "updatedAt": "a1ece2b6",
+  "updatedAt": "671af8d",
   "mobile": { "mutualPairs": [], "fileCycles": [] }
 }

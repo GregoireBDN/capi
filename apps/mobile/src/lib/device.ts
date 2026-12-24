@@ -9,6 +9,7 @@ const DISCREET = 'capi.discreet'
 const THEME = 'capi.theme'
 const UNLOCKED = 'capi.unlocked'
 const SESSION = 'capi.session'
+const DRAFT = 'capi.draft'
 const WORTH_YEARS = 'capi.worth-years'
 
 export type ThemeChoice = UserDto['theme']
@@ -59,8 +60,16 @@ export const locksWithFaceId = () => !web && read(UNLOCKED) !== '1'
 export const setLocksWithFaceId = (locks: boolean) =>
   keep(UNLOCKED, locks ? '0' : '1')
 
+/**
+ * What was being added when the app closed (#1334), as text. In the Keychain
+ * like the session: it holds an amount and a label.
+ */
+export const keptDraft = () => read(DRAFT) || null
+export const keepDraft = (text: string | null) => keep(DRAFT, text ?? '')
+
 /** Signed out: this phone keeps nothing of the account, choices included. */
 export function forgetDevice() {
+  keepDraft(null)
   applyTheme('auto')
   applyDiscreet(false)
   keep(DISCREET, '0')

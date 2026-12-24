@@ -2,7 +2,8 @@ import { cn, OptionRow, SearchField } from '@capi/ui'
 import { PlusIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { ContactDto } from '#/api/types.gen'
-import { nameKey, samePerson } from '@capi/shared/shares'
+import { peopleOffered } from '@capi/shared/people'
+import { samePerson } from '@capi/shared/shares'
 import type { Person } from '@capi/shared/shares'
 import { ContactAvatar } from './ContactAvatar'
 
@@ -39,20 +40,9 @@ export function PeoplePicker({
 }) {
   const id = useId()
   const [text, setText] = useState('')
-  const typed = text.trim().replace(/\s+/g, ' ')
-  const key = nameKey(typed)
+  const { typed, people, known } = peopleOffered(contacts, chosen, text)
   const isChosen = (person: Person) =>
     chosen.some((other) => samePerson(other, person))
-  const people: Person[] = [
-    ...contacts
-      .filter((contact) => !contact.archivedAt)
-      .map((contact) => ({ contactId: contact.id, name: contact.name })),
-    // A new name chosen before (created on save): shown chosen.
-    ...chosen.filter((person) => person.contactId === null),
-  ].filter((person) => nameKey(person.name).includes(key))
-  const known =
-    contacts.some((contact) => nameKey(contact.name) === key) ||
-    chosen.some((person) => nameKey(person.name) === key)
   const pick = (person: Person) => {
     if (!single && isChosen(person)) onRemove?.(person)
     else onPick(person)
