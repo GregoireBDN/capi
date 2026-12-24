@@ -1,18 +1,22 @@
-# The phone app on an iPhone simulator (#1327): on every pull request that
-# changes apps/mobile, builds the app for iOS, installs it on a simulator and
-# plays the flows of apps/mobile/e2e/flows (sign-in, home, adding an expense),
-# against the PR's own API started here with demo data only. An app that does
-# not build, crashes at start or loses a screen fails the job. The screenshots,
-# in light and dark mode, are on one page linked in the job summary.
-# A push to `main` runs it too: a PR can only reuse the native build that
-# `main` left in the cache (15 minutes of Xcode otherwise, on each new PR). So
-# a run on `main` is never cancelled by the next merge, and it can be started
-# by hand when GitHub had no Mac for it. The Android app is only bundled, not
-# run.
+# The phone app on an iPhone simulator (#1327): builds the app for iOS,
+# installs it on a simulator and plays the flows of apps/mobile/e2e/flows
+# (sign-in, home, adding an expense), against an API started here with demo
+# data only. An app that does not build, crashes at start or loses a screen
+# fails the job. The screenshots, in light and dark mode, are on one page
+# linked in the job summary.
+# It takes 30 minutes and more on a free Mac, so no pull request waits for it
+# (#1398): it runs after the merge, on every push to `main` that changes
+# apps/mobile, and a failure there opens one issue. A pull request gets it
+# only when asked, with the label `captures`. Its native build comes from the
+# cache that `main` left (15 minutes of Xcode otherwise), so a run on `main`
+# is never cancelled by the next merge, and it can be started by hand when
+# GitHub had no Mac for it. The Android app is only bundled, not run, on every
+# pull request.
 name: Mobile app
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     paths:
       - 'apps/mobile/**'
       - '.github/workflows/mobile-ios.yml'
@@ -23,8 +27,9 @@ on:
       - '.github/workflows/mobile-ios.yml'
   workflow_dispatch:
 
+# A label put on a pull request never cancels the run of its last push.
 concurrency:
-  group: mobile-ios-${{ github.ref }}
+  group: mobile-ios-${{ github.ref }}-${{ github.event.action == 'labeled' && 'label' || 'run' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -37,11 +42,20 @@ env:
 jobs:
   iphone:
     name: iPhone screenshots
+    # On a pull request, only with the label `captures`: when it is put on,
+    # then on every push.
+    if: >-
+      github.event_name != 'pull_request' ||
+      (contains(github.event.pull_request.labels.*.name, 'captures') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'captures'))
     # Free on a public repository. Not the `xcode-27` runner: a started
     # simulator keeps it at a load of 400 and more, and no screen comes up
     # (actions/runner-images#15553).
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      issues: write # the issue of a failure on main
     env:
       # Demo data on this runner only, see e2e/backend.sh.
       EXPO_PUBLIC_API_URL: http://localhost:4000
@@ -157,8 +171,32 @@ jobs:
           PAGE: ${{ steps.page.outputs.artifact-url }}
         run: echo "### [Captures iPhone]($PAGE)" >> "$GITHUB_STEP_SUMMARY"
 
+      # Nobody waits for this run: a failure on main is told by one issue, the
+      # same one while it stays open. It holds the run's address, nothing else.
+      - name: Open an issue when main fails
+        if: failure() && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: 'fix(mobile): the iPhone screenshots fail on main'
+        run: |
+          open=$(gh api -X GET "repos/$GH_REPO/issues" -f state=open -f labels=captures \
+            -f per_page=100 --jq '[.[] | select(.pull_request | not)] | length')
+          if [ "$open" != 0 ]; then
+            echo "An issue is already open"
+            exit 0
+          fi
+          gh api "repos/$GH_REPO/issues" -f title="$TITLE" \
+            -f 'labels[]=bug' -f 'labels[]=area:mobile' -f 'labels[]=captures' \
+            -f body="The check « iPhone screenshots » failed on \`main\`: $RUN_URL
+
+          Its summary links the page of screenshots; the last ones are named \`echec\`. Find the screen or the flow that broke and fix it (\`docs/domain/mobile-app.md\`, Tests). A run cancelled after 15 minutes without a step is GitHub without a free Mac, not a failure."
+
   android:
     name: Android bundle
+    # Not again for a label.
+    if: github.event.action != 'labeled'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

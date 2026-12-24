@@ -1,28 +1,17 @@
 import { CATEGORY_ICONS, isCategoryIconName } from '@capi/ui'
 import { IconChoiceSheet, searchCategoryIcons } from '#/components/categories'
 import type { IconChoice } from '#/components/categories'
-import { brandForName, searchBrands } from './brand-match'
-import { markOf, markValue, SubscriptionMark } from './SubscriptionMark'
-import type { MarkChoice } from './SubscriptionMark'
+import { searchBrands } from '@capi/shared/brand-match'
+import {
+  markOf,
+  markSuggestions,
+  markValue,
+} from '@capi/shared/subscription-mark'
+import type { MarkChoice } from '@capi/shared/subscription-mark'
+import { SubscriptionMark } from './SubscriptionMark'
 
 function sameChoice(a: MarkChoice, b: MarkChoice): boolean {
   return markValue(a) === markValue(b)
-}
-
-/** The first suggestions: the initial, the logo found, the category's icon. */
-function suggestionsFor(
-  name: string,
-  categoryIcon: string | null,
-  current: MarkChoice,
-): MarkChoice[] {
-  const list: MarkChoice[] = [{ kind: 'monogram' }]
-  const found = brandForName(name)
-  if (found) list.push({ kind: 'brand', brand: found })
-  if (categoryIcon && isCategoryIconName(categoryIcon)) {
-    list.push({ kind: 'icon', name: categoryIcon })
-  }
-  if (!list.some((choice) => sameChoice(choice, current))) list.push(current)
-  return list
 }
 
 function labelOf(choice: MarkChoice): string {
@@ -58,7 +47,7 @@ export function IconSheet({
   categoryIcon: string | null
   onChange: (value: string) => void
 }) {
-  const current = markOf(name, value)
+  const current = markOf(name, value, isCategoryIconName)
   const pickable = (choice: MarkChoice): IconChoice => ({
     key: markValue(choice),
     label: labelOf(choice),
@@ -83,7 +72,13 @@ export function IconSheet({
           labelled: true,
           choices: query
             ? []
-            : suggestionsFor(name, categoryIcon, current).map(pickable),
+            : markSuggestions(
+                name,
+                categoryIcon && isCategoryIconName(categoryIcon)
+                  ? categoryIcon
+                  : null,
+                current,
+              ).map(pickable),
         },
         {
           title: 'Logos',

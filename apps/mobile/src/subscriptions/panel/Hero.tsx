@@ -1,4 +1,9 @@
-import { PencilLine, TrendingDown, TrendingUp } from 'lucide-react-native'
+import {
+  Pencil,
+  PencilLine,
+  TrendingDown,
+  TrendingUp,
+} from 'lucide-react-native'
 import { View } from 'react-native'
 import { formatCents } from '@capi/shared/money'
 import {
@@ -8,15 +13,13 @@ import {
 } from '@capi/shared/recurring'
 import { dueText } from '@capi/shared/recurring-page'
 import type { RecurringItemDto } from '#/api/types.gen'
-import { categoryIcon } from '#/lib/icons'
 import { haptic } from '#/lib/haptics'
-import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import { bandFill } from '../BandCard'
+import { Mark } from '../Mark'
 
 const WHITE = '#ffffff'
-const ICON = 'icon:'
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
@@ -33,6 +36,7 @@ export function Hero({
   color,
   today,
   onAmount,
+  onIcon,
 }: {
   /** The item as the draft would make it (`previewItem`). */
   item: RecurringItemDto
@@ -41,6 +45,8 @@ export function Hero({
   today: string
   /** Null for a plan paid upfront: its payment is its price. */
   onAmount: (() => void) | null
+  /** The pencil on the mark (#1260): its logo, icon or initial. */
+  onIcon: () => void
 }) {
   const [amount, unit] = formatAmountPerPeriod(item).split(' / ')
   const price = formatPriceChange(item, today)
@@ -79,18 +85,37 @@ export function Hero({
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 13 }}>
-        <Disc
-          icon={
-            item.icon?.startsWith(ICON)
-              ? categoryIcon(item.icon.slice(ICON.length))
-              : undefined
-          }
-          monogram={name}
-          color={color}
-          base={WHITE}
-          size={46}
-          style={{ backgroundColor: WHITE }}
-        />
+        <Press
+          sink={0.94}
+          accessibilityLabel="Changer l’icône"
+          onPress={() => {
+            haptic.open()
+            onIcon()
+          }}
+        >
+          <Mark
+            item={{ name, icon: item.icon }}
+            color={color}
+            size={46}
+            onFill
+          />
+          <View
+            style={{
+              position: 'absolute',
+              right: -5,
+              bottom: -5,
+              width: 22,
+              height: 22,
+              borderRadius: 11,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: WHITE,
+              boxShadow: '0 1px 3px #00000040',
+            }}
+          >
+            <Pencil size={12} color={bandFill(color)} />
+          </View>
+        </Press>
         <View style={{ flex: 1 }}>
           <T size={21} weight={600} color={WHITE} numberOfLines={1}>
             {name}
