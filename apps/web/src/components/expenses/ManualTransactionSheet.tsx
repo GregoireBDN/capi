@@ -195,7 +195,6 @@ export function ManualTransactionSheet({
     categorySlug: chosenCategory?.slug,
   })
   const { chosenAccount, transferAdd, toAccount } = places
-  const fromAccount = chosenAccount
   const amountError = expenseAmountError(amount)
   const dateError = dateErrorOf(date, today)
   const canShare = useShareable(editing, kind, direction)
@@ -217,7 +216,7 @@ export function ManualTransactionSheet({
 
   const create = useCreateManual({
     adding,
-    names: { from: fromAccount?.name, to: toAccount?.name, sharedNames },
+    names: { from: chosenAccount?.name, to: toAccount?.name, sharedNames },
     owed: paidByOther || sharing,
     pending: pending?.entry,
     hasReceipt: receiptFile !== null,
@@ -419,7 +418,7 @@ export function ManualTransactionSheet({
     shortcuts: shortcutFlow.view,
     save: { disabled: saveDisabled, loading: create.isPending || saving },
     contacts: contacts.data ?? [],
-    fromAccount,
+    fromAccount: chosenAccount,
     noAccount,
     canShare,
     sign,
