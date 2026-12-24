@@ -1,5 +1,5 @@
 import type { BudgetPreparedDto } from '#/api/types.gen'
-import { formatWholeEuros } from '@capi/shared/money'
+import { preparedWords } from '@capi/shared/budget-plan'
 import { useModuleOn } from '#/lib/modules'
 import { FixedChargeList } from './FixedChargeList'
 
@@ -18,15 +18,7 @@ const NO_COLOR = 'var(--muted-foreground)'
 export function PreparedLine({ item }: { item: BudgetPreparedDto }) {
   const color = item.color ?? NO_COLOR
   const subscriptionsOn = useModuleOn('subscriptions')
-  const words = [
-    item.fixedCents > 0 && `${formatWholeEuros(item.fixedCents)} fixes`,
-    // Without fixed charges the amount is the average: nothing to add.
-    item.fixedCents > 0 &&
-      item.restCents > 0 &&
-      `${formatWholeEuros(item.restCents)} en moyenne`,
-    item.currentTargetCents !== null &&
-      `actuel ${formatWholeEuros(item.currentTargetCents)}`,
-  ].filter(Boolean)
+  const words = preparedWords(item)
   return (
     <div className="space-y-1.5 pl-8">
       <span

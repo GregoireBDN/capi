@@ -1,6 +1,6 @@
 # Phone app (`apps/mobile`)
 
-The Expo app that will replace the web app on the phone (epic #1325, decision in [ADR 0015](../adr/0015-expo-app.md)). Today: the navigation, the whole dashboard and « À faire » (#1333), « Opérations », « Dépenses partagées » to read (#1338), adding an expense, the theme, the ways in and the Face ID lock; the other pages say « Bientôt dans l’app » and open the web app's. The web app stays in service.
+The Expo app that will replace the web app on the phone (epic #1325, decision in [ADR 0015](../adr/0015-expo-app.md)). Today: the navigation, the whole dashboard and « À faire » (#1333), « Opérations », « Dépenses partagées » to read (#1338), Budget (#1336), adding an expense, the theme, the ways in and the Face ID lock; the other pages say « Bientôt dans l’app » and open the web app's. The web app stays in service.
 
 ## Running it
 
@@ -15,15 +15,15 @@ pnpm --filter @capi/mobile start   # then scan the QR code with the iPhone
 
 ## Folders
 
-| Folder         | What it holds                                                                                   |
-| -------------- | ----------------------------------------------------------------------------------------------- |
-| `src/app/`     | The routes (Expo Router): one file per screen, at the web app's address                         |
-| `src/nav/`     | The tab bar, the page headers, the strip of the server, the pages to come                       |
-| `src/<area>`   | The parts of a screen (`home` and its `editor`, `add`, `capture`, `auth`, `operations`, `owed`) |
-| `src/ui/`      | The shared components, all of them in the [gallery](#gallery)                                   |
-| `src/gallery/` | The gallery's examples, made-up figures only                                                    |
-| `src/lib/`     | The phone's own services: session, queries, words for a day, theme, haptics                     |
-| `src/api/`     | The generated client, never edited (`pnpm generate`)                                            |
+| Folder         | What it holds                                                                                             |
+| -------------- | --------------------------------------------------------------------------------------------------------- |
+| `src/app/`     | The routes (Expo Router): one file per screen, at the web app's address                                   |
+| `src/nav/`     | The tab bar, the page headers, the strip of the server, the pages to come                                 |
+| `src/<area>`   | The parts of a screen (`home` and its `editor`, `add`, `capture`, `auth`, `operations`, `owed`, `budget`) |
+| `src/ui/`      | The shared components, all of them in the [gallery](#gallery)                                             |
+| `src/gallery/` | The gallery's examples, made-up figures only                                                              |
+| `src/lib/`     | The phone's own services: session, queries, words for a day, theme, haptics                               |
+| `src/api/`     | The generated client, never edited (`pnpm generate`)                                                      |
 
 `#/` is `src/`. A folder never imports one that imports it back, and the size limits of the `capi-propre` skill apply (`pnpm arch:check`).
 
@@ -58,19 +58,19 @@ pnpm --filter @capi/mobile start   # then scan the QR code with the iPhone
 
 Look for one here (or in the gallery) before writing one; a new one gets its example in `src/gallery/`.
 
-| For                    | Component                                                                                                       |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------- |
-| A figure               | `BigFigure` with its `FigurePill`, `Amount`                                                                     |
-| A list                 | `Card`, `Row`, `Disc`, `SectionTitle` (`onOpen`: « Voir › », `end`: its sum), `SortList` (put in order by hand) |
-| A share                | `Meter`, `MeterBackdrop`, `SplitBar`, `Legend`; `Hatch` for what is only expected                               |
-| A choice               | `ChoiceTiles` (few, short), `ChoiceRows` (longer names)                                                         |
-| A form                 | `SwitchRow`, `TextRow`, `SettingRow`, `ValueRow` in a card; `TextField`, `CodeBoxes` on their own               |
-| An action              | `Button` (`solid`, `quiet`, `danger`), `RoundKey`, `TextLink`                                                   |
-| A chart under a finger | `TouchCurve`, `TouchBars`                                                                                       |
-| Months                 | `MonthBar`, `MonthPicker`, `YearCalendar`                                                                       |
-| Nothing or a failure   | `EmptyState`, `LoadError` (a failed query), `ErrorScreen`                                                       |
-| Navigation             | `TabBar`, `NavTile`, `CountBadge`                                                                               |
-| A panel                | `Sheet`, `PanelPages`, `KeyboardDock`, `SaveDock` (« Enregistrer », « Supprimer » below), `StepDock`            |
+| For                    | Component                                                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| A figure               | `BigFigure` with its `FigurePill`, `Amount`                                                                                    |
+| A list                 | `Card`, `Row`, `Disc`, `SectionTitle` (`onOpen`: « Voir › », `end`: its sum or a small key), `SortList` (put in order by hand) |
+| A share                | `Meter`, `MeterBackdrop`, `SplitBar`, `Legend`; `Hatch` for what is only expected                                              |
+| A choice               | `ChoiceTiles` (few, short), `ChoiceRows` (longer names)                                                                        |
+| A form                 | `SwitchRow`, `TextRow`, `SettingRow`, `ValueRow` in a card; `TextField`, `CodeBoxes` on their own                              |
+| An action              | `Button` (`solid`, `quiet`, `danger`), `RoundKey`, `TextLink`                                                                  |
+| A chart under a finger | `TouchCurve`, `TouchBars`                                                                                                      |
+| Months                 | `MonthBar`, `MonthPicker`, `YearCalendar`                                                                                      |
+| Nothing or a failure   | `EmptyState`, `LoadError` (a failed query), `ErrorScreen`                                                                      |
+| Navigation             | `TabBar`, `NavTile`, `CountBadge`                                                                                              |
+| A panel                | `Sheet`, `PanelPages`, `KeyboardDock`, `SaveDock` (« Enregistrer », « Supprimer » below), `StepDock`                           |
 
 - **A panel's route** takes its options from `panelOptions` (`ui/Sheet.tsx`), so its height never changes with its content. `useUnsaved` asks « Abandonner la saisie ? » when something was typed; call the `letGo` it returns before closing after a save.
 - **A page inside a panel** is a `PanelPages` page, never a second panel on top.
@@ -120,6 +120,16 @@ The home screen draws the layout saved by « Personnaliser », the same one as t
 - **A person's disc** is `PersonDisc`, everywhere a contact shows: their photo when they have one (found by name, read once per change), else their initials on the colour `contactTone` gives them, the web's own.
 - **One line of « Les comptes »** opens `/part`, a half panel (parts in `src/settle/`, which may read `owed`, `add` and `operations`; `owed` never reads it). A shared expense (`?contactId&id`): who owes what is left, then « Virement reçu » (« Virement fait » for what the owner owes: his transfers since a week before the expense with room left, a tap marks it repaid), « Réglé autrement » (amount, note, day) and letting it go (« Je lui laisse », how much); what was repaid or let go under them, with « Retirer » and « Réclamer ». Shared with a linked person: « D’accord » or « Contester », or the title they read. What a linked person noted and is not on an expense yet (`?contactId&claim`): the likeliest expense, « Une autre », « D’accord », « Contester ». Its forms are pages of the same panel. Every change goes through `useAct`: the panel closes, the pages read again, the toast offers « Annuler » when the change can be taken back. The words follow the owner's choice of #1261: « marqués remboursés » and « Retirer », never « lier ». What the panel says and which transfers can repay an item are `@capi/shared/owed-item`, the web's own.
 - **Not built yet, next pull requests of #1338**: « Voir le remboursement » and its picture, « Demander », linking a contact, the contacts' editor and photo. A fuel month not shared out yet comes with #1345.
+
+## Budget (#1336)
+
+`(onglets)/budget.tsx`, parts in `src/budget/`. It reads what the web page reads (`/api/budgets`, its history, the fixed charges, the envelopes' month, the shared budgets) and computes nothing: every figure and every sentence is a rule of `@capi/shared/budget` and `@capi/shared/budget-plan`, the web page's own.
+
+- **The page**, in the web's order: the big figure and its bar (`Summary`, `TalkBar`), « Dépenses prévues » (`Lines`, the envelopes' lines), « Fixes », a section per shared budget (`Shared`), « Revenus prévus » and « À épargner », « Hors budget » in one row. The month is kept for the session (`budget/month.ts`), never past the current one. The app has no « ⋮ »: « Proposer les objectifs » and « Proposer les revenus » are quiet keys under the last block.
+- **One panel for a plan**, `/prevoir` (`budget/open.ts` builds its address): a budget opens on its months and its three actions (`LinePage`), then its form (`PlanForm`), then the month it starts; a new one starts on its category. They are pages of the same panel (`PanelPages`), one draft (`use-plan.ts`), one save.
+- **`/proposer`** ticks the prepared targets or incomes and saves the ticked ones; **`/hors-budget`** lists what was spent outside any budget, a row opens Opérations filtered, « + » replaces the panel by `/prevoir` on that category.
+- **A small phone** (360 points wide or less, `NARROW`) drops what does not fit: the target beside what is left, the day of an income, the discs of the panels' lists, the word of « + Ajouter ».
+- **Not built yet**: a shared budget's page, its lines and starting or leaving one (with #1267: its rows open the web page), an envelope's month and moving money (#1342).
 
 ## Gallery
 

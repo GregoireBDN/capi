@@ -1,30 +1,12 @@
-import { formatMonthLong, formatMonthShort, Meter } from '@capi/ui'
+import { formatMonthShort, Meter } from '@capi/ui'
 import type { BudgetHistoryCellDto } from '#/api/types.gen'
-import { formatCents, formatWholeEuros } from '@capi/shared/money'
-
-/** The months before the current one that the sheet shows. */
-const BEFORE = 4
-
-/** « juillet 2026 : 420 € sur 450 €, dépassé », for readers. */
-function describe(cell: BudgetHistoryCellDto): string {
-  const target =
-    cell.targetCents === null
-      ? ', sans budget'
-      : ` sur ${formatCents(cell.targetCents)}`
-  const over = cell.status === 'over' ? ', dépassé' : ''
-  return `${formatMonthLong(cell.month)} : ${formatCents(cell.spentCents)}${target}${over}`
-}
+import { describeMonth, lineMonths, usedShare } from '@capi/shared/budget'
+import { formatWholeEuros } from '@capi/shared/money'
 
 /** « Sept. », a month's short name. */
 function shortName(month: string): string {
   const word = formatMonthShort(month).split(' ')[0]
   return word.charAt(0).toUpperCase() + word.slice(1)
-}
-
-/** How far the target was used, 0 to 1, for a bar. */
-function used(cell: BudgetHistoryCellDto): number {
-  if (cell.targetCents === null || cell.targetCents <= 0) return 0
-  return Math.min(Math.max(cell.spentCents, 0) / cell.targetCents, 1)
 }
 
 function Bar({
@@ -38,7 +20,7 @@ function Bar({
 }) {
   return (
     <Meter
-      value={used(cell)}
+      value={usedShare(cell)}
       max={1}
       color={cell.status === 'over' ? 'var(--chart-over)' : color}
       className={className}
@@ -61,17 +43,13 @@ export function LineMonths({
   months: readonly BudgetHistoryCellDto[]
   color: string | null
 }) {
-  if (months.length === 0) return null
+  const shown = lineMonths(months)
+  if (!shown) return null
   const ink = color ?? 'var(--primary)'
-  const now = months[months.length - 1]
-  const before = months
-    .slice(0, -1)
-    .filter((cell) => cell.targetCents !== null)
-    .slice(-BEFORE)
-    .reverse()
+  const { now, before } = shown
   return (
     <section aria-label="Derniers mois" className="space-y-3 px-4">
-      <div aria-label={describe(now)} role="group" className="space-y-2">
+      <div aria-label={describeMonth(now)} role="group" className="space-y-2">
         <p aria-hidden className="flex items-baseline gap-1.5 tabular-nums">
           <b className="text-2xl font-bold tracking-tight">
             {formatWholeEuros(now.spentCents)}
@@ -89,7 +67,7 @@ export function LineMonths({
           {before.map((cell) => (
             <li
               key={cell.month}
-              aria-label={describe(cell)}
+              aria-label={describeMonth(cell)}
               data-status={cell.status ?? 'none'}
               className="bg-card shadow-glass-sm flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 pt-2 pb-2.5 dark:bg-[color-mix(in_oklab,var(--foreground)_7%,var(--card))]"
             >

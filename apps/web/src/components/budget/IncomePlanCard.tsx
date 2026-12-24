@@ -13,6 +13,7 @@ import type {
   BudgetIncomeLineDto,
   BudgetPlanDto,
 } from '#/api/types.gen'
+import { incomeDay, incomeLineState, receivedShare } from '@capi/shared/budget'
 import { formatCents, formatWholeEuros } from '@capi/shared/money'
 import { VividBlock } from '#/components/vivid-row'
 import { AddPill, SectionTitle } from '#/components/shared'
@@ -30,61 +31,6 @@ interface IncomePlanCardProps {
   onPrepare: () => void
 }
 
-const shortDay = new Intl.DateTimeFormat('fr-FR', {
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'UTC',
-})
-
-/** `2026-11-27` → « 27 nov. », read in UTC so no time zone shifts it. */
-function formatShortDay(date: string): string {
-  const [year, month, day] = date.split('-').map(Number)
-  return shortDay.format(new Date(Date.UTC(year, month - 1, day)))
-}
-
-/**
- * Where a line stands, in a few words, and whether it calls for attention:
- * what came in against the plan for a month that is over, against what was
- * due by the data's last day for a partial one, nothing for an empty one.
- * One short line under the row's bar (#684, the owner: the row carries the
- * minimum, as Abonnements' rows do); the bar says how much came in.
- */
-function incomeLineState(line: BudgetIncomeLineDto): {
-  text: string
-  tone: 'good' | 'warning' | 'muted'
-} {
-  const received = line.receivedCents ?? 0
-  switch (line.status) {
-    case 'received':
-      return { text: 'Reçu', tone: 'good' }
-    case 'short':
-      return {
-        text: `Manque ${formatCents(
-          (line.expectedByNowCents ?? line.plannedCents) - received,
-        )}`,
-        tone: 'warning',
-      }
-    case 'missing':
-      return { text: 'Pas reçu', tone: 'warning' }
-    case 'so_far':
-      return { text: `${formatCents(received)} reçus`, tone: 'muted' }
-    case 'pending':
-      if (line.expectedOn) {
-        return {
-          text: `Attendu le ${formatShortDay(line.expectedOn)}`,
-          tone: 'muted',
-        }
-      }
-      return {
-        text:
-          line.receivedCents === null
-            ? 'Rien d’importé'
-            : `${formatCents(received)} reçus`,
-        tone: 'muted',
-      }
-  }
-}
-
 const TONE_ICONS = {
   good: CheckIcon,
   warning: TriangleAlertIcon,
@@ -97,16 +43,6 @@ const TONES = {
   muted: 'text-muted-foreground',
 } as const
 
-/** Share of the plan that came in, for the fill: 0 to 1. */
-function receivedShare(line: {
-  plannedCents: number
-  receivedCents?: number | null
-}): number {
-  return line.plannedCents > 0
-    ? Math.min((line.receivedCents ?? 0) / line.plannedCents, 1)
-    : 0
-}
-
 /**
  * The end of an income's row: its state as an icon (« le 27 » for one still
  * to come), then the planned amount. The words stay for readers.
@@ -114,10 +50,7 @@ function receivedShare(line: {
 function IncomeEnd({ line }: { line: BudgetIncomeLineDto }) {
   const state = incomeLineState(line)
   const StateIcon = TONE_ICONS[state.tone]
-  const day =
-    line.status === 'pending' && line.expectedOn
-      ? `le ${Number(line.expectedOn.slice(8, 10))}`
-      : null
+  const day = incomeDay(line)
   return (
     <span className="inline-flex items-center gap-1.5">
       <span

@@ -1,47 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import {
-  centsToInput,
-  parseEurosToCents,
-  targetError,
-} from '@capi/shared/amounts'
-import { currentMonth, formatMonth } from '@capi/shared/calendar'
+import { parseEurosToCents, targetError } from '@capi/shared/amounts'
+import { planDraftOf, planSince } from '@capi/shared/budget-plan'
+import type { Plan, PlanDraft } from '@capi/shared/budget-plan'
+import { currentMonth } from '@capi/shared/calendar'
 import { formatCents } from '@capi/shared/money'
 import { budgetErrorMessage } from './errors'
 import { afterBudgetsChanged, removeBudget, saveBudget } from './queries'
-
-/** The category a plan is about. */
-export interface PlanCategory {
-  id: string
-  name: string
-  color: string | null
-  icon: string | null
-}
-
-/** What the form opens on: a budget, a planned income or the salary. */
-export interface Plan {
-  /** `expense`: a spending target; `income`: a planned income (#315). */
-  kind: 'expense' | 'income'
-  /** The month it applies from, until « À partir de » changes it. */
-  month: string
-  /** Absent when adding one: its category is chosen first. */
-  category?: PlanCategory
-  /** The amount in effect; absent when there is none yet. */
-  amountCents?: number
-  note?: string | null
-  /** « Suivre sur l'accueil » (expenses only). */
-  tracked?: boolean
-}
-
-export interface PlanDraft {
-  category: PlanCategory | null
-  /** As typed. */
-  amount: string
-  from: string
-  note: string
-  tracked: boolean
-}
 
 /** Before a first opening: nothing chosen, never shown. */
 function emptyDraft(): PlanDraft {
@@ -51,17 +17,6 @@ function emptyDraft(): PlanDraft {
     from: currentMonth(),
     note: '',
     tracked: false,
-  }
-}
-
-function draftOf(plan: Plan): PlanDraft {
-  return {
-    category: plan.category ?? null,
-    amount:
-      plan.amountCents === undefined ? '' : centsToInput(plan.amountCents),
-    from: plan.month,
-    note: plan.note ?? '',
-    tracked: plan.tracked ?? false,
   }
 }
 
@@ -77,7 +32,7 @@ export function usePlanDraft(plan: Plan | null) {
   useEffect(() => {
     if (!plan) return
     setShown(plan)
-    setDraft(draftOf(plan))
+    setDraft(planDraftOf(plan))
     setPage(plan.category ? 'form' : 'category')
     setSubmitted(false)
   }, [plan])
@@ -104,7 +59,7 @@ export function usePlanMutations(
   const queryClient = useQueryClient()
   const income = kind === 'income'
   const name = draft.category?.name ?? ''
-  const since = `à partir de ${formatMonth(draft.from).toLowerCase()}`
+  const since = planSince(draft.from)
   const done = async () => {
     await Promise.all([onDone(), afterBudgetsChanged(queryClient)])
   }
