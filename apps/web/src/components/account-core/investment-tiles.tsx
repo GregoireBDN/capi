@@ -20,7 +20,7 @@ const signedWholeEuros = new Intl.NumberFormat('fr-FR', {
   maximumFractionDigits: 0,
   signDisplay: 'exceptZero',
 })
-const formatSignedWholeEuros = (cents: number) =>
+export const formatSignedWholeEuros = (cents: number) =>
   maskAmount(signedWholeEuros.format(cents / 100))
 
 /** « +2 000,00 € », « −150,00 € ». */

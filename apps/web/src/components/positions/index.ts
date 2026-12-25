@@ -3,7 +3,7 @@
 export { DividendSheet, SecuritiesFacts, useDividendsDetail } from './Dividends'
 export { LineEditor } from './LineEditor'
 export { LinesCard } from './LinesCard'
-export { useStatementsDetail } from './Statements'
+export { RemoveStatementDialog, useStatementNotes } from './Statements'
 export { PeaFacts } from './PeaFacts'
 export { CashSheet, PriceSheet } from './PriceAndCashSheets'
 export { usePositions } from './queries'

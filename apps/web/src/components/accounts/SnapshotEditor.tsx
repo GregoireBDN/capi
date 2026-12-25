@@ -19,6 +19,7 @@ import { SNAPSHOT_WORDS } from '@capi/shared/account-values'
 import type { SnapshotWords } from '@capi/shared/account-values'
 import { AmountField, useSignedText } from '#/components/amount'
 import type { SnapshotDto } from '#/api/types.gen'
+import { RemoveStatementDialog } from '#/components/positions'
 import { AmountDateSheet } from '#/components/sheets'
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import {
@@ -49,6 +50,11 @@ interface SnapshotEditorProps {
    * zero allowed (an overdraft).
    */
   balance?: boolean
+  /**
+   * The value comes from a statement of the lines (#1281): not typed, so
+   * « Supprimer le relevé » takes the statement off.
+   */
+  statement?: boolean
 }
 
 /** The fields as typed. */
@@ -151,6 +157,7 @@ export function SnapshotEditor(props: SnapshotEditorProps) {
     words,
   )
   const cents = parseAmountToCents(draft.value)
+  const removal = removalOf(snapshot, props.statement)
   const wrongContributions =
     withContributions &&
     draft.contributions.trim() !== '' &&
@@ -189,17 +196,7 @@ export function SnapshotEditor(props: SnapshotEditorProps) {
         disabled={cents === null || wrongContributions}
         loading={save.isPending}
         // Only a typed value is deleted (#413, #939).
-        second={
-          snapshot?.source === 'typed'
-            ? {
-                icon: Trash2Icon,
-                label: 'Supprimer',
-                name: words.remove,
-                variant: 'danger',
-                onClick: () => setConfirmOpen(true),
-              }
-            : undefined
-        }
+        second={removeKey(removal, words, () => setConfirmOpen(true))}
         onSubmit={() => save.mutate(draft)}
       >
         <MoreFields
@@ -211,19 +208,91 @@ export function SnapshotEditor(props: SnapshotEditorProps) {
           set={set}
         />
       </AmountDateSheet>
-      {snapshot && (
-        <ConfirmDialog
+      {snapshot && removal && (
+        <RemovalDialog
+          removal={removal}
+          accountId={props.accountId}
+          snapshot={snapshot}
+          words={words}
           open={confirmOpen}
           onOpenChange={setConfirmOpen}
-          title={`${words.removeTitle} du ${formatCalendarDate(snapshot.date)} ?`}
-          description="Le solde et l’historique du compte seront recalculés."
-          confirmLabel="Supprimer"
-          variant="danger"
           loading={remove.isPending}
-          onConfirm={() => remove.mutate(snapshot)}
+          onRemoveValue={() => remove.mutate(snapshot)}
+          onRemoved={close}
         />
       )}
     </>
+  )
+}
+
+/** What « Supprimer » takes off: a typed value, or the statement behind one. */
+function removalOf(snapshot: SnapshotDto | undefined, statement?: boolean) {
+  if (snapshot?.source === 'typed') return 'value' as const
+  return snapshot && statement ? ('statement' as const) : undefined
+}
+
+type Removal = NonNullable<ReturnType<typeof removalOf>>
+
+/** « Supprimer », or « Supprimer le relevé » for a value that comes from one. */
+function removeKey(
+  removal: Removal | undefined,
+  words: SnapshotWords,
+  onClick: () => void,
+) {
+  if (!removal) return undefined
+  const statement = removal === 'statement'
+  return {
+    icon: Trash2Icon,
+    label: statement ? 'Supprimer le relevé' : 'Supprimer',
+    name: statement ? undefined : words.remove,
+    variant: 'danger' as const,
+    onClick,
+  }
+}
+
+/** The question before the value, or the statement behind it, goes. */
+function RemovalDialog({
+  removal,
+  accountId,
+  snapshot,
+  words,
+  open,
+  onOpenChange,
+  loading,
+  onRemoveValue,
+  onRemoved,
+}: {
+  removal: Removal
+  accountId: string
+  snapshot: SnapshotDto
+  words: SnapshotWords
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  loading: boolean
+  onRemoveValue: () => void
+  onRemoved: () => void
+}) {
+  if (removal === 'statement')
+    return (
+      <RemoveStatementDialog
+        accountId={accountId}
+        asOf={snapshot.date}
+        open={open}
+        onOpenChange={onOpenChange}
+        onRemoved={onRemoved}
+      />
+    )
+  return (
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`${words.removeTitle} du ${formatCalendarDate(snapshot.date)} ?`}
+      description="Le solde et l’historique du compte seront recalculés."
+      confirmLabel="Supprimer"
+      variant="danger"
+      loading={loading}
+      onConfirm={onRemoveValue}
+    />
   )
 }
 

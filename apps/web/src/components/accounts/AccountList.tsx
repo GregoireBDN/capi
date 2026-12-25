@@ -17,7 +17,6 @@ import { ROUTES } from '#/lib/routes'
 import { accountLinkSearch } from '#/components/account-core'
 import type { AccountOrigin } from '#/components/account-core'
 import { NewAccountButton } from './AccountEditor'
-import { AddInvestmentButton } from './AddInvestmentSheet'
 import { useModuleOn } from '#/lib/modules'
 
 export interface AccountListGroup {
@@ -185,11 +184,14 @@ export function AccountList({
 }) {
   // « Ajouter un placement » only with Placements on (#983).
   const investment = useModuleOn('investments') && (
-    <AddInvestmentButton
+    <NewAccountButton
       key="investment"
+      label="Ajouter un placement"
+      only="investments"
       icon={<TrendingUpIcon />}
       outline={primaryAction !== 'investment'}
       className="w-full"
+      from={from}
       inPageMenu
     />
   )

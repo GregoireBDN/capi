@@ -1,6 +1,5 @@
 import type { AccountDto } from '#/api/types.gen'
 import { ACCOUNT_TYPE_LABELS } from '@capi/shared/accounts'
-import { useAccountTypeShown } from '#/lib/modules'
 
 export { valueAgeText } from '@capi/shared/positions'
 
@@ -24,32 +23,4 @@ export function accountKindLabel(
     return CRYPTO_KIND_LABELS[account.cryptoSource]
   }
   return ACCOUNT_TYPE_LABELS[account.type]
-}
-
-/** The investment types valued by hand, in the order of the picker. */
-const INVESTMENT_TYPES = [
-  { type: 'brokerage', label: 'PEA', defaultName: 'PEA' },
-  { type: 'securities', label: 'Compte-titres', defaultName: 'Compte-titres' },
-  {
-    type: 'life_insurance',
-    label: 'Assurance vie',
-    defaultName: 'Assurance vie',
-  },
-  {
-    type: 'employee_savings',
-    label: 'Épargne salariale',
-    defaultName: 'Épargne salariale',
-  },
-] as const
-
-export type InvestmentType = (typeof INVESTMENT_TYPES)[number]['type']
-
-/** The investment types offered: those of a module off leave (#983). */
-export function useInvestmentTypes() {
-  const shown = useAccountTypeShown()
-  return INVESTMENT_TYPES.filter(({ type }) => shown(type))
-}
-
-export function defaultNameOf(type: InvestmentType): string {
-  return INVESTMENT_TYPES.find((option) => option.type === type)!.defaultName
 }
