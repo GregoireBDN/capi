@@ -10,7 +10,7 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'De côté'
     timeout: 15000
-- tapOn: 'Vacances d’été.*régler sa part'
+- tapOn: 'Vacances d’été.*Régler'
 - extendedWaitUntil:
     visible: 'Voir l’enveloppe'
     timeout: 10000
@@ -39,7 +39,7 @@ appId: ${APP_ID}
     timeout: 10000
 - tapOn: 'Marge.*modifier'
 - extendedWaitUntil:
-    visible: 'Plus 5 %'
+    visible: 'Plus 5.*%'
     timeout: 10000
 - waitForAnimationToEnd
 - takeScreenshot: estimation-3-marge

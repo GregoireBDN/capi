@@ -29,27 +29,38 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element: 'Cours.*'
     direction: DOWN
+    timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: crypto-2-actif
 - scrollUntilVisible:
     element: 'Où sont mes cryptos.*'
     direction: DOWN
+    timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: crypto-3-comptes
 - tapOn: 'Binance.*'
+# « Avoirs » is under the fold: the top of the account's page first.
 - extendedWaitUntil:
-    visible: 'Avoirs.*'
+    visible: 'Investi.*'
     timeout: 15000
 - waitForAnimationToEnd
 - takeScreenshot: crypto-4-compte
 - scrollUntilVisible:
+    element: 'Avoirs.*'
+    direction: DOWN
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: crypto-4a-avoirs
+- scrollUntilVisible:
     element: 'Évolution.*'
     direction: DOWN
+    timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: crypto-5-evolution
 - scrollUntilVisible:
     element: 'Mouvements.*'
     direction: DOWN
+    timeout: 60000
 - tapOn: 'Mouvements.*'
 - waitForAnimationToEnd
 - takeScreenshot: crypto-6-mouvements

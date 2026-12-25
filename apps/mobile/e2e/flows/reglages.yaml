@@ -25,7 +25,13 @@ appId: ${APP_ID}
 - takeScreenshot: reglages-3-modules
 - scrollUntilVisible:
     element: 'Placements'
-- tapOn: 'Placements'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+# The switch carries the module's name too: the one right of the written name.
+- tapOn:
+    text: 'Placements'
+    rightOf: 'Placements'
 - extendedWaitUntil:
     visible: 'Rien n’est effacé'
     timeout: 10000
@@ -65,6 +71,7 @@ appId: ${APP_ID}
 - tapOn: 'Retour à Réglages'
 - scrollUntilVisible:
     element: 'Mes données'
+    timeout: 60000
 - tapOn: 'Mes données'
 - extendedWaitUntil:
     visible: 'Télécharger le zip'

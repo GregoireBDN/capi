@@ -12,7 +12,8 @@ appId: ${APP_ID}
     timeout: 15000
 - waitForAnimationToEnd
 - takeScreenshot: ranger-1-liste
-- tapOn: '\+400 €.*'
+# An amount is written with no-break spaces: never a plain one in a flow.
+- tapOn: '\+400.*'
 - extendedWaitUntil:
     visible: 'Non, laisser'
     timeout: 10000

@@ -87,6 +87,7 @@ appId: ${APP_ID}
       NAME: navigation
 - scrollUntilVisible:
     element: 'Panneaux'
+    timeout: 60000
 - tapOn: 'Panneaux'
 - extendedWaitUntil:
     visible: 'Formulaire'
