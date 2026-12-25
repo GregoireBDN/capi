@@ -145,7 +145,7 @@ describe('undone matches (#1019)', () => {
         onUnlinkChange={onUnlinkChange}
       />,
     )
-    const section = screen.getByRole('region', { name: 'À fusionner' })
+    const section = screen.getByRole('list')
     expect(section).toHaveTextContent('Dans Capi')
     expect(section).toHaveTextContent('Relevé')
     expect(screen.getByRole('radio', { name: 'Fusionner' })).toBeChecked()

@@ -84,7 +84,12 @@ export class DemoBankConnector implements BankConnector {
         if (made) operations.push(operation(day, made))
       }
     }
-    return Promise.resolve({ operations, pending: 0, unreadable: {} })
+    // Today's payment is not confirmed yet: the screens show it waiting.
+    const waiting =
+      account.startsWith('checking:') && days.to >= parisToday()
+        ? { status: 1 }
+        : {}
+    return Promise.resolve({ operations, pending: 0, unreadable: waiting })
   }
 
   endConsent(): Promise<void> {

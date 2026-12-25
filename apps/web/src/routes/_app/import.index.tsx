@@ -13,7 +13,7 @@ function id(key: keyof ImportSearch, search: Record<string, unknown>) {
   return typeof value === 'string' && value !== '' ? { [key]: value } : {}
 }
 
-export const Route = createFileRoute('/_app/import')({
+export const Route = createFileRoute('/_app/import/')({
   validateSearch: (search: Record<string, unknown>): ImportSearch => ({
     ...id('account', search),
     ...id('bank', search),
