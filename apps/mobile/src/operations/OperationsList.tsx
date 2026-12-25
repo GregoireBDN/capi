@@ -30,11 +30,11 @@ export interface RowsLook {
 }
 
 /** A day above its operations, with the day's net when it has several. */
-function DayHeading({
+export function DayHeading({
   group,
   manyMonths,
 }: {
-  group: DayGroup<TransactionDto>
+  group: DayGroup
   manyMonths: boolean
 }) {
   const theme = useTheme()
