@@ -362,7 +362,7 @@
       "apps/web/src/components/payslips/PayslipEditor.tsx": 488,
       "apps/web/src/components/categories/CategoryPicker.tsx": 423,
       "apps/mcp/src/tools/envelope-writes.ts": 487,
-      "apps/web/src/components/documents/DocumentsPage.tsx": 444,
+      "apps/web/src/components/documents/DocumentsPage.tsx": 425,
       "apps/api/src/payslips/pdf/payslip-pdf.parser.ts": 505,
       "apps/web/src/components/crypto/ExchangeImportSheet.tsx": 465,
       "apps/api/src/auth/oidc/oidc.service.ts": 449,
@@ -598,7 +598,7 @@
       }
     },
     "manyParams": {
-      "count": 166,
+      "count": 165,
       "items": {
         "apps/api/src/accounts/balance-history.ts balanceHistory": [4],
         "apps/api/src/auth/admin-audit.ts recordAdminAction": [4],
@@ -880,7 +880,6 @@
         "apps/mcp/src/tools/preview-id.ts makePreviewId": [4],
         "apps/mcp/src/tools/savings.ts line": [4],
         "apps/web/src/components/budget/queries.ts saveBudget": [5],
-        "apps/web/src/components/import/format.ts withValue": [4],
         "apps/web/src/components/subscriptions/queries.ts undoableRecurringToast": [
           4
         ],
@@ -905,7 +904,7 @@
       }
     },
     "complex": {
-      "count": 105,
+      "count": 104,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1069,7 +1068,6 @@
         "apps/web/src/components/import/ProfileMappingForm.tsx ProfileMappingForm": [
           31
         ],
-        "apps/web/src/components/import/errors.ts uploadErrorMessage": [29],
         "apps/web/src/components/owed/ReceivableSheet.tsx ReceivableContent": [
           32
         ],

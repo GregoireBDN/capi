@@ -1,3 +1,4 @@
+import { KIND_NAMES } from '@capi/shared/documents'
 import { cn } from '@capi/ui'
 import {
   BanIcon,
@@ -17,33 +18,20 @@ export const KIND_LOOK: Record<
   bank_statement: {
     icon: LandmarkIcon,
     tone: 'var(--chart-1)',
-    one: 'Relevé',
-    many: 'Relevés',
+    ...KIND_NAMES.bank_statement,
   },
-  payslip: {
-    icon: WalletIcon,
-    tone: 'var(--chart-2)',
-    one: 'Fiche de paie',
-    many: 'Fiches de paie',
-  },
-  other: {
-    icon: FileTextIcon,
-    tone: 'var(--chart-4)',
-    one: 'Autre',
-    many: 'Autres',
-  },
+  payslip: { icon: WalletIcon, tone: 'var(--chart-2)', ...KIND_NAMES.payslip },
+  other: { icon: FileTextIcon, tone: 'var(--chart-4)', ...KIND_NAMES.other },
   receipt: {
     icon: PaperclipIcon,
     tone: 'var(--chart-7)',
-    one: 'Justificatif',
-    many: 'Justificatifs',
+    ...KIND_NAMES.receipt,
   },
   // #948: a subscription's cancellation proof, ⊘ as in « Résiliés ».
   cancellation: {
     icon: BanIcon,
     tone: 'var(--chart-5)',
-    one: 'Résiliation',
-    many: 'Résiliations',
+    ...KIND_NAMES.cancellation,
   },
 }
 

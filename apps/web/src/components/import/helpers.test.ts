@@ -1,22 +1,19 @@
+import {
+  conflictReasonFr,
+  fileValuesOf,
+  issueSentence,
+  parseIssueFr,
+} from '@capi/shared/import-lines'
 import { describe, expect, it } from 'vitest'
 import { ApiRequestError } from './api'
 import {
   buildCommitPayload,
   countForReview,
   EMPTY_CHOICES,
-} from './commit-payload'
+} from '@capi/shared/import-preview'
 import { commitErrorMessage, uploadErrorMessage } from './errors'
-import {
-  conflictReasonFr,
-  fileValuesOf,
-  formatDate,
-  issueSentence,
-  formatPeriod,
-  parseIssueFr,
-  undoDescription,
-} from './format'
-import { fileStem, guessAccountId } from './account-guess'
-import { account, committedSummary, previewRows } from './test-fixtures'
+import { formatDate, formatPeriod } from './format'
+import { previewRows } from './test-fixtures'
 
 describe('format', () => {
   it('formats calendar dates without a time zone shift', () => {
@@ -262,67 +259,5 @@ describe('buildCommitPayload', () => {
         categories: { 3: 'cat-pay' },
       }),
     ).toBe(1)
-  })
-})
-
-describe('undoDescription', () => {
-  const base = {
-    fileName: 'export.csv',
-    accountName: 'Compte courant',
-    inserted: 42,
-    edited: 0,
-    absorbed: 0,
-  }
-
-  it('is the plain sentence when nothing was edited or absorbed', () => {
-    expect(undoDescription(base)).toBe(
-      '42 opérations ajoutées par « export.csv » sur Compte courant seront supprimées. Cette action est irréversible.',
-    )
-    expect(undoDescription({ ...base, inserted: 1 })).toBe(
-      '1 opération ajoutée par « export.csv » sur Compte courant sera supprimée. Cette action est irréversible.',
-    )
-  })
-
-  it('counts the rows edited by hand and the manual entries put back', () => {
-    expect(undoDescription({ ...base, edited: 12, absorbed: 3 })).toBe(
-      '42 opérations ajoutées par « export.csv » sur Compte courant seront supprimées, dont 12 modifiées à la main et 3 rapprochées de vos saisies : ces 3 saisies seront remises comme saisies manuelles. Réimporter le fichier ne rendra pas les modifications.',
-    )
-    expect(undoDescription({ ...base, edited: 1 })).toBe(
-      '42 opérations ajoutées par « export.csv » sur Compte courant seront supprimées, dont 1 modifiée à la main. Réimporter le fichier ne rendra pas les modifications.',
-    )
-    expect(undoDescription({ ...base, absorbed: 1 })).toBe(
-      '42 opérations ajoutées par « export.csv » sur Compte courant seront supprimées, dont 1 rapprochée d’une saisie : cette saisie sera remise comme saisie manuelle.',
-    )
-  })
-})
-
-describe('guessAccountId (#540)', () => {
-  const savings = { ...account, id: 'savings-id', name: 'Livret test' }
-  const previous = {
-    ...committedSummary,
-    accountId: savings.id,
-    fileName: 'releve_livret_2026-02-28.csv',
-  }
-
-  it('picks the account of the last file of the same name, dates apart', () => {
-    expect(fileStem('Releve_Livret_2026-03-31.csv')).toBe(
-      fileStem(previous.fileName),
-    )
-    expect(
-      guessAccountId(
-        'releve_livret_31-03-2026.csv',
-        [previous],
-        [account, savings],
-      ),
-    ).toBe(savings.id)
-  })
-
-  it('guesses nothing for another name or an account no longer offered', () => {
-    expect(
-      guessAccountId('export.csv', [previous], [account, savings]),
-    ).toBeUndefined()
-    expect(
-      guessAccountId('releve_livret_2026-03-31.csv', [previous], [account]),
-    ).toBeUndefined()
   })
 })

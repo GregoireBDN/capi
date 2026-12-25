@@ -26,7 +26,6 @@ import {
   cryptoPendingControllerUnlink,
   investmentsControllerListMovements,
 } from '#/api'
-import type { ApiRefusal } from '@capi/shared/crypto-sources'
 import type {
   AddWalletTokenDto,
   AnswerCryptoMovementDto,
@@ -35,7 +34,6 @@ import type {
   UpdateWalletKeyDto,
   WalletKeyInputDto,
 } from '#/api/types.gen'
-import { ApiError } from '#/lib/session-fetch'
 import { dataOf, queryClient, refreshAll } from '#/lib/queries'
 
 const PORTFOLIO = ['crypto', 'portfolio'] as const
@@ -282,20 +280,4 @@ export const changeCryptoSource = (
     }),
   )
 
-/** The API's own words of a refusal, to tell two apart. Never shown. */
-export function refusalOf(error: unknown): ApiRefusal | null {
-  if (!(error instanceof ApiError)) return null
-  const body = error.body
-  const message =
-    typeof body === 'object' && body !== null && 'message' in body
-      ? body.message
-      : null
-  return {
-    status: error.status,
-    apiMessage: Array.isArray(message)
-      ? message.join(' ')
-      : typeof message === 'string'
-        ? message
-        : null,
-  }
-}
+export { refusalOf } from '#/lib/refusal'

@@ -1,3 +1,5 @@
+import { formatShortDay } from '@capi/shared/statements'
+import { formatForeign, effectiveCategoryId } from '@capi/shared/import-preview'
 import { Amount, CategoryIcon, IconDisc, ItemRow } from '@capi/ui'
 import { CircleHelpIcon } from 'lucide-react'
 import { useId, useState } from 'react'
@@ -5,10 +7,7 @@ import type { ReactNode } from 'react'
 import type { CategoryDto, ImportPreviewDto, ImportPreviewRowDto } from '#/api'
 import { CategoryPickerSheet } from '#/components/categories'
 import { SectionTitle } from '#/components/shared'
-import { effectiveCategoryId } from './commit-payload'
-import type { PreviewChoices } from './commit-payload'
-import { formatShortDay } from './format'
-import { formatForeign } from './manual-match'
+import type { PreviewChoices } from '@capi/shared/import-preview'
 
 /**
  * The sections of an import preview (#1019, direction « A · Sections »,
@@ -51,10 +50,6 @@ export function PreviewSection({
 export function RowsList({ children }: { children: ReactNode }) {
   return <ul className="space-y-2">{children}</ul>
 }
-
-/** Manual and expected matches are told apart (#661 has its own panel). */
-export const isFoundPayment = (row: ImportPreviewRowDto) =>
-  row.status === 'new' && !!row.manualMatch && !row.manualMatch.expected
 
 interface NewRowProps {
   row: ImportPreviewRowDto

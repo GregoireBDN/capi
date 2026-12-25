@@ -20,10 +20,9 @@ import {
   EMPTY_CHOICES,
   buildCommitPayload,
   countForReview,
-  isUnlinked,
-  willImport,
-} from './commit-payload'
-import type { PreviewChoices } from './commit-payload'
+  previewTotals,
+} from '@capi/shared/import-preview'
+import type { PreviewChoices } from '@capi/shared/import-preview'
 import {
   commitErrorMessage,
   genericErrorMessage,
@@ -39,7 +38,6 @@ import {
   PreviewSummary,
 } from './PreviewReport'
 import { PreviewRows } from './PreviewRows'
-import { isFoundPayment } from './PreviewSections'
 import { ProfileMappingForm } from './ProfileMappingForm'
 
 export interface CommitOutcome {
@@ -82,12 +80,7 @@ export function ImportPreview({
     file !== undefined &&
     detail.source === 'csv_profile' &&
     profile !== undefined
-  const imported = rows.filter((row) => willImport(row, choices))
-  // Rows replacing a payment noted by hand are merged, not added (#1019).
-  const merged = imported.filter(
-    (row) => isFoundPayment(row) && !isUnlinked(row, choices),
-  ).length
-  const netCents = imported.reduce((sum, row) => sum + row.amountCents, 0)
+  const { netCents, merged } = previewTotals(rows, choices)
   const unreadable = detail.preview?.issues.length ?? 0
 
   const refreshAfterWrite = () =>

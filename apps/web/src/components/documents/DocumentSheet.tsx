@@ -26,7 +26,11 @@ import {
   SheetScroll,
 } from '#/components/sheets'
 import { accountsQuery } from '#/lib/queries'
-import { documentMonth, monthPeriod } from './document-groups'
+import {
+  documentMonth,
+  documentPlace,
+  FILED_KINDS,
+} from '@capi/shared/documents'
 import { KIND_LOOK } from './DocumentDisc'
 import { PdfViewer } from './PdfViewer'
 import { ReceiptViewer } from './Receipt'
@@ -111,16 +115,15 @@ export function DocumentSheet({
 
   const save = useMutation({
     mutationFn: async () => {
-      const period = /^\d{4}-\d{2}$/.test(month) ? monthPeriod(month) : null
-      const account = kind === 'bank_statement' && accountId ? accountId : null
+      const place = documentPlace(kind, accountId, month)
       if (target?.mode === 'add') {
         return fileDocument({
           file: target.file,
           kind,
           title: title.trim(),
-          ...(account ? { accountId: account } : {}),
-          ...(period
-            ? { periodStart: period.start, periodEnd: period.end }
+          ...(place.accountId ? { accountId: place.accountId } : {}),
+          ...(place.periodStart && place.periodEnd
+            ? { periodStart: place.periodStart, periodEnd: place.periodEnd }
             : {}),
         })
       }
@@ -133,9 +136,7 @@ export function DocumentSheet({
       return updateDocument(document.id, {
         title: title.trim(),
         kind,
-        accountId: account,
-        periodStart: period?.start ?? null,
-        periodEnd: period?.end ?? null,
+        ...place,
       })
     },
     onSuccess: async (result) => {
@@ -235,21 +236,17 @@ export function DocumentSheet({
                           if (next) setKind(next as DocumentKind)
                         }}
                       >
-                        {(Object.keys(KIND_LOOK) as DocumentKind[])
-                          // A receipt is made on its operation (#889), a
-                          // proof on its subscription (#948).
-                          .filter(
-                            (k) => k !== 'receipt' && k !== 'cancellation',
-                          )
-                          .map((k) => (
-                            <ToggleGroupItem
-                              key={k}
-                              value={k}
-                              className={cn(CHIP_CLASS, CHIP_ON)}
-                            >
-                              {KIND_LOOK[k].one}
-                            </ToggleGroupItem>
-                          ))}
+                        {/* A receipt is made on its operation (#889), a
+                            proof on its subscription (#948). */}
+                        {FILED_KINDS.map((k) => (
+                          <ToggleGroupItem
+                            key={k}
+                            value={k}
+                            className={cn(CHIP_CLASS, CHIP_ON)}
+                          >
+                            {KIND_LOOK[k].one}
+                          </ToggleGroupItem>
+                        ))}
                       </ToggleGroup>
                     </Field>
                   )}

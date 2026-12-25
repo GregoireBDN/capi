@@ -7,7 +7,7 @@ import type { VaultStatusDto } from '#/api/types.gen'
 import { ReauthSheet } from '#/components/auth'
 import { dataKeyKeys } from '#/components/data-key'
 import { needsReauth } from '#/lib/reauth'
-import { formatSize } from './document-groups'
+import { STILL_LOCKED, vaultContents } from '@capi/shared/documents'
 import {
   VAULT_OK_MS,
   VAULT_ENTER_MS,
@@ -105,7 +105,7 @@ export function VaultClosed({
           </h2>
           {status.count > 0 && (
             <p className="text-muted-foreground text-sm">
-              {`${status.count} document${status.count > 1 ? 's' : ''} · ${formatSize(status.usedBytes)}`}
+              {vaultContents(status.count, status.usedBytes)}
             </p>
           )}
         </div>
@@ -150,27 +150,6 @@ export function VaultClosed({
       />
     </>
   )
-}
-
-/**
- * Still locked right after the password: what went wrong and what to do,
- * never a bare « Réessayez » (the owner, 2026-12-18).
- */
-const STILL_LOCKED: Record<
-  'key' | 'no-key',
-  { title: string; description: string }
-> = {
-  key: {
-    title:
-      'Mot de passe accepté, mais la clé des documents ne s’est pas ouverte.',
-    description:
-      'Déconnectez-vous, puis reconnectez-vous avec votre mot de passe : le coffre s’ouvrira ensuite.',
-  },
-  'no-key': {
-    title: 'Votre compte n’a pas encore de clé pour les documents.',
-    description:
-      'Elle se crée à la prochaine connexion avec le mot de passe : déconnectez-vous, puis reconnectez-vous.',
-  },
 }
 
 function reducedMotion(): boolean {

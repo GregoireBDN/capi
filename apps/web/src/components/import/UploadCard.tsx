@@ -1,3 +1,9 @@
+import {
+  IMPORT_MAX_BYTES,
+  buildQueue,
+  isPdfFile,
+  isStatementFile,
+} from '@capi/shared/import-queue'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Alert,
@@ -16,15 +22,24 @@ import {
   importsControllerPreview,
 } from '#/api'
 import type { AccountDto, CsvInspectionDto, ImportDetailDto } from '#/api'
-import { importKeys, importsQuery, MAX_FILE_BYTES, unwrap } from './api'
-import { firstAccountId, guessAccountId } from './account-guess'
-import { buildQueue, isPdfFile } from './document-queue'
-import type { DroppedFile, QueueItem } from './document-queue'
+import { importKeys, importsQuery, unwrap } from './api'
+import {
+  accountLabel,
+  firstAccountId,
+  guessAccountId,
+} from '@capi/shared/statements'
+import type {
+  DroppedFile as Dropped,
+  QueueItem as Queued,
+} from '@capi/shared/import-queue'
 import { isUnrecognisedFormat, uploadErrorMessage } from './errors'
 import { FileDropzone } from './FileDropzone'
 import { useModuleOn } from '#/lib/modules'
 import { ProfileMappingForm } from './ProfileMappingForm'
 import { SavedFormats } from './SavedFormats'
+
+type QueueItem = Queued<File>
+type DroppedFile = Dropped<File>
 
 interface UploadCardProps {
   /** Transactional accounts only. */
@@ -35,40 +50,6 @@ interface UploadCardProps {
   onPreview: (detail: ImportDetailDto, file: File) => void
   /** Several files, or a PDF: one preview each, in order (#793). */
   onQueue: (queue: QueueItem[]) => void
-}
-
-const ACCOUNT_TYPE_LABEL: Record<string, string> = {
-  checking: 'Compte courant',
-  savings: 'Livret',
-}
-
-/**
- * "Livret A · CIC" for the chip (#540); the type too only when two accounts
- * would read the same: "Compte joint · Compte courant (CIC)".
- */
-export function accountLabel(
-  account: AccountDto,
-  accounts: readonly AccountDto[],
-): string {
-  const short = (a: AccountDto) =>
-    a.institution ? `${a.name} · ${a.institution}` : a.name
-  const label = short(account)
-  if (accounts.filter((a) => short(a) === label).length < 2) return label
-  const type = ACCOUNT_TYPE_LABEL[account.type] ?? account.type
-  const name =
-    account.name.toLowerCase() === type.toLowerCase()
-      ? account.name
-      : `${account.name} · ${type}`
-  return account.institution ? `${name} (${account.institution})` : name
-}
-
-/** A bank export (.csv) or a statement PDF (#790). */
-function isStatementFile(file: File): boolean {
-  return (
-    /\.(csv|pdf)$/i.test(file.name) ||
-    file.type.includes('csv') ||
-    file.type === 'application/pdf'
-  )
 }
 
 export function UploadCard({
@@ -135,7 +116,7 @@ export function UploadCard({
     mutationFn: async (files: File[]) => {
       const dropped: DroppedFile[] = []
       for (const file of files) {
-        if (file.size > MAX_FILE_BYTES) {
+        if (file.size > IMPORT_MAX_BYTES) {
           dropped.push({ file, error: 'Plus de 5 Mo.' })
         } else if (isPdfFile(file)) {
           try {
@@ -187,7 +168,7 @@ export function UploadCard({
       setError('Choisissez un export .csv ou un relevé .pdf de votre banque.')
       return
     }
-    if (file.size > MAX_FILE_BYTES) {
+    if (file.size > IMPORT_MAX_BYTES) {
       setError('Le fichier dépasse la taille maximale de 5 Mo.')
       return
     }

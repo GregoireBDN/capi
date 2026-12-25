@@ -1,3 +1,4 @@
+import type { FileValues, FixField } from '@capi/shared/import-lines'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Button,
@@ -21,7 +22,6 @@ import { AmountField } from '#/components/amount'
 import type { AmountSign } from '@capi/shared/amounts'
 import { importKeys, unwrap } from './api'
 import { fixLineErrorMessage } from './errors'
-import type { FileValues, FixField } from './format'
 
 /** The values a line starts from: what the file gave, or what was typed. */
 export interface LineValues {

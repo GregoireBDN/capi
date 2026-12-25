@@ -1,3 +1,7 @@
+import {
+  documentErrorMessage as errorMessage,
+  vaultLockedReason as lockedReason,
+} from '@capi/shared/documents'
 import { queryOptions } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import {
@@ -52,33 +56,20 @@ export const unlinkDocument = (id: string) =>
 /** The PDF, opened by the browser (same origin: the session cookie goes). */
 export const documentFileUrl = (id: string) => `/api/documents/${id}/file`
 
+/** What the API answered, for the shared rules; null without an answer. */
+const refusalOf = (error: unknown) =>
+  error instanceof ApiRequestError
+    ? { status: error.status, apiMessage: error.apiMessage }
+    : null
+
 /** The vault closed (423): `Vault locked`, `Data key locked`, `No data key`. */
-export function vaultLockedReason(
-  error: unknown,
-): 'vault' | 'key' | 'no-key' | null {
-  if (!(error instanceof ApiRequestError) || error.status !== 423) return null
-  const message = error.apiMessage ?? ''
-  if (message.includes('Data key locked')) return 'key'
-  if (message.includes('No data key')) return 'no-key'
-  return 'vault'
-}
+export const vaultLockedReason = (error: unknown) =>
+  lockedReason(refusalOf(error))
 
 export async function afterVaultChanged(queryClient: QueryClient) {
   await queryClient.invalidateQueries({ queryKey: documentKeys.vault })
 }
 
 /** French message of a refusal (the API's are English, never shown). */
-export function documentErrorMessage(error: unknown): string {
-  const reason = vaultLockedReason(error)
-  if (reason === 'vault') return 'Le coffre s’est refermé.'
-  if (reason) return 'Ouvrez d’abord le coffre (Documents).'
-  if (error instanceof ApiRequestError) {
-    const message = error.apiMessage ?? ''
-    if (message.includes('Not a PDF or a photo'))
-      return 'Ce fichier n’est ni un PDF ni une photo.'
-    if (message.includes('Not a PDF')) return 'Ce fichier n’est pas un PDF.'
-    if (message.includes('Vault full')) return 'Le coffre est plein (1 Go).'
-    if (error.status === 413) return 'Ce fichier dépasse 10 Mo.'
-  }
-  return 'Action impossible. Réessayez.'
-}
+export const documentErrorMessage = (error: unknown): string =>
+  errorMessage(refusalOf(error))

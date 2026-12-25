@@ -29,13 +29,15 @@ import { ImportPreview } from './ImportPreview'
 import type { CommitOutcome } from './ImportPreview'
 import { ImportSuccess } from './ImportSuccess'
 import { UploadStep } from './UploadStep'
-import type { QueueItem } from './document-queue'
+import type { QueueItem as Queued } from '@capi/shared/import-queue'
 import {
   PayslipStep,
   QueueStrip,
   StatementStep,
   UnknownStep,
 } from './DocumentQueue'
+
+type QueueItem = Queued<File>
 
 type Step =
   | { name: 'upload' }
