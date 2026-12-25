@@ -10,7 +10,12 @@ import { useEffect, useId, useState } from 'react'
 import type { AccountDto } from '#/api/types.gen'
 import { AmountField } from '#/components/amount'
 import type { AmountSign } from '@capi/shared/amounts'
-import { parseThreshold, THRESHOLD_LIMIT, thresholdToInput } from './threshold'
+import {
+  parseThreshold,
+  THRESHOLD_ERROR,
+  THRESHOLD_LIMIT,
+  thresholdToInput,
+} from '@capi/shared/forecast'
 
 interface ForecastSettingsProps {
   /** Checking and savings accounts that can be projected. */
@@ -51,7 +56,7 @@ export function ForecastSettings({
   function commit(withSign: AmountSign = sign) {
     const cents = parseThreshold(text, withSign)
     if (cents === null) {
-      setError('Montant invalide (ex. 200 ou 150,50)')
+      setError(THRESHOLD_ERROR)
       return
     }
     setError(null)

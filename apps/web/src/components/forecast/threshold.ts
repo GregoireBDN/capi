@@ -1,6 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react'
-import { signedCents, splitSignedCents } from '@capi/shared/amounts'
-import type { AmountSign } from '@capi/shared/amounts'
+import { DEFAULT_THRESHOLD_CENTS, storedThreshold } from '@capi/shared/forecast'
 import { getMovedItem } from '#/lib/legacy-storage'
 
 /**
@@ -10,19 +9,13 @@ import { getMovedItem } from '#/lib/legacy-storage'
  */
 
 export const THRESHOLD_STORAGE_KEY = 'capi.forecast.thresholdCents'
-const DEFAULT_THRESHOLD_CENTS = 0
-/** The API's bound: ±1 000 000 000 €. */
-export const THRESHOLD_LIMIT = 100_000_000_000
 const CHANGE_EVENT = 'capi:forecast-threshold'
 
 export function readStoredThreshold(): number {
   try {
-    const value = Number(
+    return storedThreshold(
       getMovedItem(THRESHOLD_STORAGE_KEY, 'finances.forecast.thresholdCents'),
     )
-    return Number.isSafeInteger(value) && Math.abs(value) <= THRESHOLD_LIMIT
-      ? value
-      : DEFAULT_THRESHOLD_CENTS
   } catch {
     return DEFAULT_THRESHOLD_CENTS
   }
@@ -54,26 +47,4 @@ export function useForecastThreshold(): [number, (cents: number) => void] {
     () => DEFAULT_THRESHOLD_CENTS,
   )
   return [cents, useCallback(storeThreshold, [])]
-}
-
-/**
- * The threshold typed unsigned with its sign (#326): « 150 » and `in` →
- * 15000, « 200,50 » and `out` → -20050 (an overdraft allowance). Null when
- * invalid.
- */
-export function parseThreshold(
-  amount: string,
-  sign: AmountSign,
-): number | null {
-  const cents = signedCents(amount, sign)
-  if (cents === null || Math.abs(cents) > THRESHOLD_LIMIT) return null
-  return cents
-}
-
-/** The threshold as the field shows it: unsigned, with its sign. */
-export function thresholdToInput(cents: number): {
-  amount: string
-  sign: AmountSign
-} {
-  return splitSignedCents(cents)
 }

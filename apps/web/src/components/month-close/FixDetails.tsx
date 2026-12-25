@@ -14,6 +14,14 @@ import { accountLinkSearch } from '#/components/account-core'
 import { ReceiptViewer } from '#/components/documents'
 import { formatCents } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
+import {
+  chargedAfterEndText,
+  gapText,
+  importStatus,
+  lastValueText,
+  reviewQueueText,
+  suggestedText,
+} from '@capi/shared/month-review'
 import { ROUTES } from '#/lib/routes'
 
 /**
@@ -21,8 +29,6 @@ import { ROUTES } from '#/lib/routes'
  * it is fixed. Budget and savings are no longer steps to tick: the month's
  * answer shows them.
  */
-const plural = (count: number, one: string, many: string) =>
-  `${count} ${count > 1 ? many : one}`
 
 export interface FixProps {
   review: MonthCloseDto
@@ -104,13 +110,7 @@ export function ImportsStep({ review }: { review: MonthCloseDto }) {
                     : 'text-chart-delta-bad',
                 )}
               >
-                {account.upToDate
-                  ? account.lastDate === null
-                    ? 'à jour'
-                    : `à jour au ${formatShortDay(account.lastDate)}`
-                  : account.lastDate === null
-                    ? 'aucune donnée'
-                    : `au ${formatShortDay(account.lastDate)}, ${plural(account.missingDays, 'jour manquant', 'jours manquants')}`}
+                {importStatus(account).text}
               </span>
             </li>
           ))}
@@ -125,10 +125,7 @@ export function ImportsStep({ review }: { review: MonthCloseDto }) {
                 key={`${gap.accountId}-${gap.toDate}`}
                 className="flex flex-wrap justify-between gap-x-3"
               >
-                <span className="min-w-[7rem] flex-1">
-                  {gap.accountName} : entre le {formatShortDay(gap.fromDate)} et
-                  le {formatShortDay(gap.toDate)}
-                </span>
+                <span className="min-w-[7rem] flex-1">{gapText(gap)}</span>
                 <span className="ml-auto font-medium whitespace-nowrap tabular-nums">
                   {formatCents(gap.differenceCents)}
                 </span>
@@ -147,9 +144,7 @@ export function ReviewQueueStep({ review }: { review: MonthCloseDto }) {
   return (
     <>
       <p className={cn(count === 0 && 'text-muted-foreground')}>
-        {count === 0
-          ? 'Toutes les opérations du mois sont rangées.'
-          : `${plural(count, 'opération', 'opérations')} du mois à revoir.`}
+        {reviewQueueText(count)}
       </p>
       {count > 0 && (
         <FixLink
@@ -171,9 +166,7 @@ export function RecurringStep(props: FixProps) {
   return (
     <>
       <p className={cn(suggestedCount === 0 && 'text-muted-foreground')}>
-        {suggestedCount === 0
-          ? 'Tous les prélèvements détectés sont confirmés ou écartés.'
-          : `${plural(suggestedCount, 'prélèvement détecté', 'prélèvements détectés')} à confirmer.`}
+        {suggestedText(suggestedCount)}
       </p>
       {chargedAfterEnd.length > 0 && (
         <div className="space-y-1">
@@ -189,8 +182,7 @@ export function RecurringStep(props: FixProps) {
                 <span className="min-w-[7rem] flex-1 break-words">
                   {charge.name}{' '}
                   <span className="text-muted-foreground">
-                    le {formatShortDay(charge.chargedOn)}, résilié au{' '}
-                    {formatShortDay(charge.endedOn)}
+                    {chargedAfterEndText(charge)}
                   </span>
                 </span>
                 <span className="ml-auto flex items-center gap-2 whitespace-nowrap tabular-nums">
@@ -320,11 +312,7 @@ export function InvestmentsStep({ review }: { review: MonthCloseDto }) {
               {account.name}
             </Link>
             <span className="text-muted-foreground block text-xs">
-              {account.lastDate === null
-                ? account.balanceOnly
-                  ? 'Aucun solde'
-                  : 'Aucune valeur'
-                : `${account.balanceOnly ? 'Solde' : 'Valeur'} au ${formatShortDay(account.lastDate)}`}
+              {lastValueText(account)}
             </span>
           </span>
           {(isValuedByHand(account.type) || account.balanceOnly) && (

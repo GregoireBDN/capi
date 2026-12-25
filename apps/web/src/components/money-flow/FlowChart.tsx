@@ -4,8 +4,13 @@ import { ChevronRightIcon } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { formatWholeEuros } from '@capi/shared/money'
 import type { FlowLook } from './blocks'
-import { labelY, layoutDeep, layoutFlow, ribbonPath } from './layout'
-import type { PlacedNode, Ribbon } from './layout'
+import {
+  labelY,
+  layoutDeep,
+  layoutFlow,
+  ribbonPath,
+} from '@capi/shared/money-flow-layout'
+import type { PlacedNode, Ribbon } from '@capi/shared/money-flow-layout'
 
 export interface FlowItem {
   key: string

@@ -6,6 +6,7 @@
 
 import { isInvestmentType } from './accounts'
 import { parseAmountToCents } from './amounts'
+import { formatCents, formatWholeEuros } from './money'
 import type { AccountKind } from './dashboard'
 import { plural } from './plural'
 
@@ -133,5 +134,52 @@ export function typedBalances<TAccount extends { id: string }>(
     const text = typed[account.id]?.trim() ?? ''
     if (text === '' || text === '-') return []
     return [{ account, cents: parseAmountToCents(text) }]
+  })
+}
+
+/** What the rules read of a recorded value. */
+export interface ValuePoint {
+  date: string
+  contributionsCents: number | null
+  note: string | null
+  source: string
+}
+
+/**
+ * What each value says under its date, oldest first as given: where it
+ * comes from (« Estimée », « D’après vos lignes »), the statement of the
+ * lines of that day (#1281), the invested amount that counts where it
+ * changed since the value before (#360), then its note. Null without any.
+ */
+export function valueNotes(
+  snapshots: readonly ValuePoint[],
+  with_: {
+    /** The invested amount that counts at each date; none on a cash account. */
+    invested?: ReadonlyMap<string, number | null>
+    /** « 3 lignes · saisi », by the day of a statement of the lines. */
+    statements?: ReadonlyMap<string, string>
+    /** A phone's row: round amounts without their cents. */
+    compact?: boolean
+  } = {},
+): (string | null)[] {
+  const { invested, statements, compact = false } = with_
+  const amount = (cents: number) =>
+    compact && cents % 100 === 0 ? formatWholeEuros(cents) : formatCents(cents)
+  const investedAt = (snapshot: ValuePoint) =>
+    invested
+      ? (invested.get(snapshot.date) ?? snapshot.contributionsCents)
+      : null
+  return snapshots.map((snapshot, index) => {
+    const cents = investedAt(snapshot)
+    const before = index > 0 ? investedAt(snapshots[index - 1]) : null
+    const statement = statements?.get(snapshot.date)
+    const parts = [
+      snapshot.source === 'estimated' && 'Estimée',
+      snapshot.source === 'computed' && !statement && 'D’après vos lignes',
+      statement,
+      cents !== null && cents !== before && `Investi ${amount(cents)}`,
+      snapshot.note,
+    ].filter(Boolean)
+    return parts.length > 0 ? parts.join(' · ') : null
   })
 }

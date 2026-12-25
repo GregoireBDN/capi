@@ -6,17 +6,11 @@ import { formatShortDay } from '@capi/shared/recurring'
 import { formatDay as formatLongDay } from '@capi/shared/calendar'
 import { formatWholeEuros } from '@capi/shared/money'
 import { SectionTitle } from '#/components/shared'
+import { figureLabel, knownBalanceNote } from '@capi/shared/forecast'
 import { ForecastHero } from './ForecastHero'
 
 const W = 300
 const H = 120
-
-/** "solde connu au …, prévision à partir du …" (#215). */
-function knownBalanceNote(forecast: ForecastDto): string {
-  const known = forecast.knownUntil ?? forecast.startingBalanceDate
-  const from = `prévision à partir du ${formatShortDay(forecast.projectedFrom)}`
-  return known ? `solde connu au ${formatShortDay(known)}, ${from}` : from
-}
 
 /**
  * The top of « Prévision »: the blue month-end card (`ForecastHero`, the
@@ -43,7 +37,7 @@ export function ForecastCurve({
     <section aria-label="Chiffres clés" className="space-y-3">
       <ForecastHero
         forecast={forecast}
-        label={shown === last ? 'Fin de mois' : formatShortDay(point.date)}
+        label={figureLabel(point.date, shown === last)}
         cents={point.balanceCents}
         action={action}
       />
