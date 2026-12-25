@@ -14,6 +14,10 @@ const BARE =
 /** The same for a `DateField`: its day alone, without its calendar icon. */
 export const BARE_DATE = cn(BARE, 'justify-end [&_svg]:hidden')
 
+/** The same for a text `Input`: typed on the right. */
+export const BARE_TEXT =
+  'h-[44px] w-full rounded-lg border-0 bg-transparent! bg-none! px-1 text-right text-[16px] shadow-none! md:text-[16px]'
+
 /** An `AmountField` that reads as the row's value. */
 export function BareAmountField({
   className,

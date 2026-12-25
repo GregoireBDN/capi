@@ -1,4 +1,4 @@
-import { Button, Input } from '@capi/ui'
+import { Button } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { ArrowLeftRightIcon, CircleDotIcon, MapPinIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -15,17 +15,12 @@ type RouteState =
   | { kind: 'failed' }
 
 /**
- * The km of a trip (#1125, owner's « B · Itinéraire »): typed, or filled
- * from « Départ » and « Arrivée » joined by a dotted line (IGN road
- * distance, doubled for a round trip). The addresses are not kept.
+ * The km of a trip filled from « Départ » and « Arrivée » joined by a
+ * dotted line (#1125, owner's « B · Itinéraire »: IGN road distance, doubled
+ * for a round trip). The km themselves are typed in their own row (#1269).
+ * The addresses are not kept.
  */
-export function RouteKm({
-  km,
-  onKm,
-}: {
-  km: string
-  onKm: (km: string) => void
-}) {
+export function RouteKm({ onKm }: { onKm: (km: string) => void }) {
   const [from, setFrom] = useState<PlaceDto | null>(null)
   const [to, setTo] = useState<PlaceDto | null>(null)
   const [roundTrip, setRoundTrip] = useState(true)
@@ -90,39 +85,21 @@ export function RouteKm({
           />
         </div>
       </div>
-      <div className="flex items-center gap-3">
-        <div className="relative min-w-[6rem] flex-1">
-          <Input
-            id="habit-km"
-            aria-label="km"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            placeholder="30"
-            value={km}
-            className="pr-12 text-lg font-semibold tabular-nums"
-            onChange={(event) => onKm(event.target.value.replace(/\D/g, ''))}
-          />
-          <span className="text-muted-foreground pointer-events-none absolute inset-y-0 right-3 flex items-center">
-            km
-          </span>
-        </div>
-        <Button
-          type="button"
-          variant="secondary"
-          ghost={!roundTrip}
-          aria-pressed={roundTrip}
-          className={cn('shrink-0', roundTrip && 'text-primary')}
-          onClick={() => {
-            const next = !roundTrip
-            setRoundTrip(next)
-            if (route.kind === 'found') onKm(kmOf(route.oneWay, next))
-          }}
-        >
-          <ArrowLeftRightIcon />
-          {/* Icon only on the narrowest phones, so the km keep their room. */}
-          <span className="max-[22rem]:sr-only">Aller-retour</span>
-        </Button>
-      </div>
+      <Button
+        type="button"
+        variant="secondary"
+        ghost={!roundTrip}
+        aria-pressed={roundTrip}
+        className={cn('w-full', roundTrip && 'text-primary')}
+        onClick={() => {
+          const next = !roundTrip
+          setRoundTrip(next)
+          if (route.kind === 'found') onKm(kmOf(route.oneWay, next))
+        }}
+      >
+        <ArrowLeftRightIcon />
+        Aller-retour
+      </Button>
       {route.kind === 'failed' && (
         <p className="text-muted-foreground text-sm">
           Itinéraire indisponible : tapez les km.

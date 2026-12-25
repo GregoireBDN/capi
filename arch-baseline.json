@@ -207,7 +207,7 @@
       "account-core": { "in": 8, "out": 4 },
       "accounts": { "in": 3, "out": 16 },
       "admin-users": { "in": 0, "out": 4 },
-      "amount": { "in": 14, "out": 0 },
+      "amount": { "in": 13, "out": 0 },
       "app-nav": { "in": 1, "out": 6 },
       "app-shell": { "in": 32, "out": 1 },
       "auth": { "in": 14, "out": 4 },
@@ -243,7 +243,7 @@
       "oidc": { "in": 1, "out": 1 },
       "owed": { "in": 6, "out": 6 },
       "passkeys": { "in": 3, "out": 1 },
-      "payslips": { "in": 1, "out": 11 },
+      "payslips": { "in": 1, "out": 10 },
       "positions": { "in": 1, "out": 4 },
       "privacy": { "in": 1, "out": 1 },
       "profile": { "in": 1, "out": 2 },
@@ -359,7 +359,6 @@
       "apps/api/src/payslips/dto/payslip.dto.ts": 546,
       "apps/api/src/integrity/integrity.service.ts": 542,
       "apps/api/src/documents/documents.service.ts": 533,
-      "apps/web/src/components/payslips/PayslipEditor.tsx": 409,
       "apps/web/src/components/categories/CategoryPicker.tsx": 423,
       "apps/mcp/src/tools/envelope-writes.ts": 487,
       "apps/web/src/components/documents/DocumentsPage.tsx": 425,
@@ -576,7 +575,7 @@
           344
         ],
         "apps/web/src/components/payslips/PayslipEditor.tsx PayslipEditor": [
-          353
+          343
         ],
         "apps/web/src/components/rules/EvaluationOrder.tsx EvaluationOrder › map callback": [
           84

@@ -4,6 +4,7 @@ export { AmountDateSheet } from './amount-date-sheet'
 export {
   BARE_DATE,
   BareAmountField,
+  BARE_TEXT,
   FieldLine,
   WHOLE_VALUE,
 } from './field-line'

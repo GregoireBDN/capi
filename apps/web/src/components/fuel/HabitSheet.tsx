@@ -1,9 +1,7 @@
 import {
   Button,
-  ChoiceTiles,
-  Field,
-  FieldLabel,
   Input,
+  SettingDisc,
   Sheet,
   SheetBar,
   SheetContent,
@@ -11,7 +9,14 @@ import {
 } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CarIcon, MinusIcon, PlusIcon, UserIcon } from 'lucide-react'
+import {
+  CoinsIcon,
+  MinusIcon,
+  PlusIcon,
+  RepeatIcon,
+  RouteIcon,
+  TagIcon,
+} from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { FuelDriver, FuelShareDto, HabitDto } from '#/api/types.gen'
@@ -25,22 +30,27 @@ import {
 import {
   addHabit,
   afterFuelChanged,
-  ContactAvatar,
   owedErrorMessage,
   removeHabit,
   updateHabit,
 } from '#/components/owed'
 import {
+  BARE_TEXT,
   editorSide,
+  FieldLine,
   FORM_SHEET_SCREEN,
   FORM_SHEET_SIDE,
   FormSheetBody,
 } from '#/components/sheets'
+import { DriverPage, DriverRow } from './HabitDriver'
 import { RouteKm } from './RouteKm'
 
 /**
- * A habitual trip (#964): its name, who makes it, in which car, how far
- * and how many times a month. New when `habit` is `'new'`.
+ * A habitual trip (#964, #1269): one row says who makes it and in which
+ * car (a tap turns to the page that chooses them), then its name, km, toll
+ * and times a month as labelled rows of one card, and under them the two
+ * addresses that work the km out. New when `habit`
+ * is `'new'`.
  */
 export function HabitSheet({
   share,
@@ -96,6 +106,7 @@ function HabitForm({
   const [km, setKm] = useState(habit ? String(habit.km) : '')
   const [times, setTimes] = useState(habit?.timesPerMonth ?? 4)
   const toll = useTollField(habit?.tollCents ?? null)
+  const [choosing, setChoosing] = useState(false)
   const kmValue = Number.parseInt(km, 10)
   const valid = habitValid({ name, carId, km: kmValue }) && toll.valid
   const done = async () => {
@@ -126,65 +137,103 @@ function HabitForm({
     <>
       <SheetBar title={habit ? habit.name : 'Nouveau trajet'} />
       <FormSheetBody>
+        {choosing && (
+          <DriverPage
+            share={share}
+            driver={driver}
+            carId={carId}
+            onDriver={(value) => {
+              setDriver(value)
+              if (!habit) setCarId(usualCar(share.cars, value))
+            }}
+            onCar={setCarId}
+            onBack={() => setChoosing(false)}
+          />
+        )}
         <form
+          hidden={choosing}
           className="space-y-5"
           onSubmit={(event) => {
             event.preventDefault()
             if (valid) save.mutate()
           }}
         >
-          <Field>
-            <FieldLabel htmlFor="habit-name">Nom</FieldLabel>
-            <Input
-              id="habit-name"
-              value={name}
-              maxLength={60}
-              placeholder="Boulot"
-              autoFocus={habit === null}
-              onChange={(event) => setName(event.target.value)}
-            />
-          </Field>
-          <ChoiceTiles
-            aria-label="Qui"
-            options={[
-              { value: 'me', label: 'Moi', icon: <UserIcon /> },
-              {
-                value: 'contact',
-                label: share.contactName,
-                icon: <ContactAvatar name={share.contactName} size="sm" />,
-              },
-            ]}
-            value={driver}
-            onValueChange={(value) => {
-              setDriver(value)
-              if (!habit) setCarId(usualCar(share.cars, value))
-            }}
+          <DriverRow
+            share={share}
+            driver={driver}
+            carId={carId}
+            onOpen={() => setChoosing(true)}
           />
-          <ChoiceTiles
-            aria-label="Voiture"
-            options={share.cars.map((car) => ({
-              value: car.id,
-              label: car.name,
-              icon: <CarIcon />,
-            }))}
-            value={carId}
-            onValueChange={setCarId}
-          />
-          <RouteKm km={km} onKm={setKm} />
-          <div className="flex items-end gap-3">
-            <Field className="min-w-0 flex-1">
-              <FieldLabel htmlFor="habit-toll">Péage €</FieldLabel>
+          <div className="card-surface rounded-card py-1">
+            <FieldLine
+              icon={TagIcon}
+              color="var(--primary)"
+              label="Nom"
+              htmlFor="habit-name"
+            >
+              <Input
+                id="habit-name"
+                value={name}
+                maxLength={60}
+                placeholder="Boulot"
+                autoFocus={habit === null}
+                className={BARE_TEXT}
+                onChange={(event) => setName(event.target.value)}
+              />
+            </FieldLine>
+            <FieldLine
+              icon={RouteIcon}
+              color="var(--chart-1)"
+              label="Distance (km)"
+              htmlFor="habit-km"
+            >
+              <Input
+                id="habit-km"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                placeholder="30"
+                value={km}
+                className={cn(BARE_TEXT, 'font-semibold tabular-nums')}
+                onChange={(event) =>
+                  setKm(event.target.value.replace(/\D/g, ''))
+                }
+              />
+            </FieldLine>
+            <FieldLine
+              icon={CoinsIcon}
+              color="var(--warning)"
+              label="Péage (€)"
+              htmlFor="habit-toll"
+            >
               <Input
                 id="habit-toll"
                 inputMode="decimal"
                 placeholder="0"
                 value={toll.text}
                 aria-invalid={!toll.valid}
+                className={cn(BARE_TEXT, 'tabular-nums')}
                 onChange={(event) => toll.setText(event.target.value)}
               />
-            </Field>
-            <TimesStepper value={times} onChange={setTimes} />
+            </FieldLine>
+            <div className="flex min-h-[56px] items-center gap-3 px-3 text-[16px]">
+              {/* No room for the disc beside − and + on the narrowest phones. */}
+              <span className="max-[359px]:hidden">
+                <SettingDisc icon={RepeatIcon} color="var(--chart-5)" />
+              </span>
+              <span className="min-w-0 flex-1 whitespace-nowrap">
+                Fois par mois
+              </span>
+              <TimesStepper bare value={times} onChange={setTimes} />
+            </div>
           </div>
+          <section aria-label="Calculer les km" className="space-y-2">
+            <h3 className="text-muted-foreground px-1 text-sm font-medium">
+              Calculer les km
+            </h3>
+            <div className="card-surface rounded-card p-3">
+              <RouteKm onKm={setKm} />
+            </div>
+          </section>
           <Button
             type="submit"
             variant="primary"
@@ -211,29 +260,38 @@ function HabitForm({
   )
 }
 
-/** « × 20 / mois », − and + around it; `wide` spans its line (in a trip card). */
+/**
+ * « × 20 / mois », − and + around it on one track; `wide` spans its line.
+ * `bare`, in a row that already says « Fois par mois »: the number alone,
+ * as the other rows' values, between two small round keys (his « bizarre »
+ * of 2026-12-25 on the track squeezed in the row).
+ */
 export function TimesStepper({
   value,
   onChange,
   wide = false,
+  bare = false,
 }: {
   value: number
   onChange: (value: number) => void
   wide?: boolean
+  bare?: boolean
 }) {
   return (
     <div
       role="group"
       aria-label="Fois par mois"
       className={cn(
-        'track-surface flex h-[2.6rem] shrink-0 items-center gap-1 rounded-full px-1',
+        'flex shrink-0 items-center gap-1',
+        !bare && 'track-surface h-[2.6rem] rounded-full px-1',
         wide && 'w-full justify-between',
       )}
     >
       <Button
         type="button"
         variant="secondary"
-        ghost
+        ghost={!bare}
+        size={bare ? 'sm' : undefined}
         iconOnly
         aria-label="Une fois de moins"
         disabled={value <= 0}
@@ -241,14 +299,21 @@ export function TimesStepper({
       >
         <MinusIcon />
       </Button>
-      <span className="min-w-[3.2rem] text-center whitespace-nowrap tabular-nums">
-        × {value}
-        <span className="text-muted-foreground text-xs"> /mois</span>
+      <span
+        className={cn(
+          'text-center whitespace-nowrap tabular-nums',
+          bare ? 'min-w-[2rem] text-[16px] font-semibold' : 'min-w-[3.2rem]',
+        )}
+      >
+        {!bare && '× '}
+        {value}
+        {!bare && <span className="text-muted-foreground text-xs"> /mois</span>}
       </span>
       <Button
         type="button"
         variant="secondary"
-        ghost
+        ghost={!bare}
+        size={bare ? 'sm' : undefined}
         iconOnly
         aria-label="Une fois de plus"
         disabled={value >= TIMES_MAX}

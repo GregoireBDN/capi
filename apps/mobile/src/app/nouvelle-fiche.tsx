@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams } from 'expo-router'
-import { FileText } from 'lucide-react-native'
+import { FileText, Pencil } from 'lucide-react-native'
+import { useState } from 'react'
 import { View } from 'react-native'
 import { isMonth } from '@capi/shared/calendar'
 import { CheckPage } from '#/salary/CheckPage'
@@ -13,9 +14,10 @@ import { PanelPages } from '#/ui/PanelPages'
 import { Sheet } from '#/ui/Sheet'
 
 /**
- * A new payslip, a half panel in two pages: its fields, « Lire le PDF »
- * first (the PDF fills them and goes straight on), then what Capi checked
- * and the bank row to link. `?month=` when a month of the year asked.
+ * A new payslip, a half panel in two pages. It opens on « Lire le PDF »
+ * alone (#1284: the PDF fills the fields and goes straight on), « Saisir à
+ * la main » a tap under it; then what Capi checked and the bank row to
+ * link. `?month=` when a month of the year asked.
  */
 export default function NewPayslipPanel() {
   const params = useLocalSearchParams<{ month?: string }>()
@@ -23,7 +25,10 @@ export default function NewPayslipPanel() {
   const salary = useQuery(payslipsQuery()).data?.salary
   const form = useNewPayslip(month, salary)
   const { fields, preview } = form
+  const [byHand, setByHand] = useState(false)
   const checked = fields !== null && preview !== null
+  // Until a PDF is read or the owner chose to type: the PDF first.
+  const start = !byHand && !form.pdf
   return (
     <Sheet>
       {/* « Vérifier » and « Modifier » turn the page, never a finger. */}
@@ -31,24 +36,36 @@ export default function NewPayslipPanel() {
         {[
           <FirstPage key="fields" title="Nouvelle fiche de paie">
             <Button
-              kind="quiet"
+              kind={start ? undefined : 'quiet'}
               icon={FileText}
               label="Lire le PDF"
               busy={form.busy === 'pdf'}
               disabled={form.busy !== null}
               onPress={() => void form.pick()}
             />
-            <PayslipForm
-              draft={form.draft}
-              tried={form.tried}
-              onChange={form.change}
-            />
-            <Button
-              label="Vérifier"
-              busy={form.busy === 'check'}
-              disabled={form.busy !== null}
-              onPress={() => void form.check()}
-            />
+            {start ? (
+              <Button
+                kind="quiet"
+                icon={Pencil}
+                label="Saisir à la main"
+                disabled={form.busy !== null}
+                onPress={() => setByHand(true)}
+              />
+            ) : (
+              <>
+                <PayslipForm
+                  draft={form.draft}
+                  tried={form.tried}
+                  onChange={form.change}
+                />
+                <Button
+                  label="Vérifier"
+                  busy={form.busy === 'check'}
+                  disabled={form.busy !== null}
+                  onPress={() => void form.check()}
+                />
+              </>
+            )}
           </FirstPage>,
           checked ? (
             <CheckPage

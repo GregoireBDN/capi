@@ -1,16 +1,6 @@
-import {
-  Button,
-  ConfirmDialog,
-  DateField,
-  Field,
-  FieldError,
-  FieldLabel,
-  Input,
-  Label,
-  Switch,
-} from '@capi/ui'
+import { Button, ConfirmDialog, Label, Switch } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CheckIcon, FileTextIcon, WalletIcon } from 'lucide-react'
+import { CheckIcon, FileTextIcon, PencilIcon, WalletIcon } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type {
@@ -23,14 +13,12 @@ import { afterBudgetsChanged, saveBudget } from '#/components/budget/queries'
 import {
   newPayslipDraft,
   offersSalary as salaryOffered,
-  PAYSLIP_AMOUNTS as AMOUNTS,
   payslipDraftOf,
   payslipErrors,
   payslipFields,
   payslipNotices,
 } from '@capi/shared/payslip-form'
 import type { PayslipDraft } from '@capi/shared/payslip-form'
-import { AmountField } from '#/components/amount'
 import { EnvelopeSheet } from '#/components/envelopes'
 import { FormSheetMoreActions } from '#/components/sheets'
 import { formatCents } from '@capi/shared/money'
@@ -47,6 +35,7 @@ import {
   removePayslip,
   updatePayslip,
 } from './queries'
+import { PayslipFields } from './PayslipFields'
 import { Notice, PreviewSummary } from './PayslipNotices'
 
 /**
@@ -78,13 +67,15 @@ export function PayslipEditor({
   const id = useId()
   const queryClient = useQueryClient()
   const [draft, setDraft] = useState<PayslipDraft>(newPayslipDraft)
-  const { payMonth, employer, amounts, paidOn } = draft
+  const { payMonth, employer, paidOn } = draft
   const set = (change: Partial<PayslipDraft>) =>
     setDraft((current) => ({ ...current, ...change }))
   const [tried, setTried] = useState(false)
   const [preview, setPreview] = useState<PayslipPreviewDto | null>(null)
   const [link, setLink] = useState(true)
   const [confirmOpen, setConfirmOpen] = useState(false)
+  // A new payslip starts on its PDF (#1284); typing by hand is a tap away.
+  const [byHand, setByHand] = useState(false)
   // What a PDF gives beyond the five figures (#842): kept for « Ajouter ».
   const [details, setDetails] = useState<Pick<
     PayslipInputDto,
@@ -103,6 +94,7 @@ export function PayslipEditor({
     setDetails(null)
     setFollowSalary(true)
     setPdfFile(null)
+    setByHand(false)
     // A new one keeps the employer typed before, as it always did.
     setDraft((current) =>
       payslip
@@ -114,6 +106,7 @@ export function PayslipEditor({
   const errors = payslipErrors(draft)
   const fields = payslipFields(draft)
   const valid = fields !== null
+  const start = !payslip && !byHand && !pdfFile
 
   const input = (): PayslipInputDto => ({
     ...fields!,
@@ -286,7 +279,7 @@ export function PayslipEditor({
         title={payslip ? 'Fiche de paie' : 'Nouvelle fiche de paie'}
         actionLabel={payslip ? 'Enregistrer' : 'Vérifier'}
         loading={payslip ? save.isPending : check.isPending}
-        disabled={busy}
+        disabled={busy || start}
         onSubmit={() => {
           setTried(true)
           if (!valid) return
@@ -296,18 +289,41 @@ export function PayslipEditor({
       >
         {!payslip && (
           <>
-            <Button
-              type="button"
-              variant="secondary"
-              outline
-              fullWidth
-              iconStart={<FileTextIcon />}
-              loading={readPdf.isPending}
-              disabled={busy}
-              onClick={() => pdfInput.current?.click()}
-            >
-              Lire le PDF
-            </Button>
+            {start ? (
+              <div className="grid gap-3">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => pdfInput.current?.click()}
+                  className="key-primary rounded-card flex min-h-[7.5rem] flex-col items-center justify-center gap-2 text-lg font-semibold"
+                >
+                  <FileTextIcon aria-hidden className="size-8" />
+                  <span className="cap-trim block">Lire le PDF</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setByHand(true)}
+                  className="card-surface rounded-card flex min-h-[4.5rem] items-center justify-center gap-2 font-medium"
+                >
+                  <PencilIcon aria-hidden className="size-5" />
+                  <span className="cap-trim block">Saisir à la main</span>
+                </button>
+              </div>
+            ) : (
+              <Button
+                type="button"
+                variant="secondary"
+                outline
+                fullWidth
+                iconStart={<FileTextIcon />}
+                loading={readPdf.isPending}
+                disabled={busy}
+                onClick={() => pdfInput.current?.click()}
+              >
+                Lire le PDF
+              </Button>
+            )}
             <input
               ref={pdfInput}
               type="file"
@@ -323,52 +339,15 @@ export function PayslipEditor({
             />
           </>
         )}
-        <div className="grid grid-cols-2 gap-3">
-          <Field data-invalid={tried && !!errors.payMonth}>
-            <FieldLabel htmlFor={`${id}-month`}>Mois</FieldLabel>
-            <Input
-              id={`${id}-month`}
-              type="month"
-              value={payMonth}
-              onChange={(event) => set({ payMonth: event.target.value })}
-            />
-          </Field>
-          <Field data-invalid={tried && !!errors.paidOn}>
-            <FieldLabel htmlFor={`${id}-paid-on`}>Payé le</FieldLabel>
-            <DateField
-              id={`${id}-paid-on`}
-              title="Payé le"
-              value={paidOn}
-              onChange={(day) => set({ paidOn: day })}
-            />
-          </Field>
-        </div>
-        <Field data-invalid={tried && !!errors.employer}>
-          <FieldLabel htmlFor={`${id}-employer`}>Employeur</FieldLabel>
-          <Input
-            id={`${id}-employer`}
-            value={employer}
-            maxLength={80}
-            autoComplete="organization"
-            onChange={(event) => set({ employer: event.target.value })}
+        {!start && (
+          <PayslipFields
+            id={id}
+            draft={draft}
+            errors={errors}
+            tried={tried}
+            onChange={set}
           />
-          {tried && errors.employer && (
-            <FieldError>{errors.employer}</FieldError>
-          )}
-        </Field>
-        {AMOUNTS.map(([key, label]) => (
-          <Field key={key} data-invalid={tried && !!errors[key]}>
-            <FieldLabel htmlFor={`${id}-${key}`}>{label}</FieldLabel>
-            <AmountField
-              id={`${id}-${key}`}
-              value={amounts[key]}
-              onValueChange={(typed) =>
-                set({ amounts: { ...amounts, [key]: typed } })
-              }
-            />
-            {tried && errors[key] && <FieldError>{errors[key]}</FieldError>}
-          </Field>
-        ))}
+        )}
         {payslip && (
           <FormSheetMoreActions>
             {payslip.transaction && (

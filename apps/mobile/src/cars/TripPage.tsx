@@ -6,22 +6,27 @@ import {
   TOLL_MAX_CENTS,
   usualCar,
 } from '@capi/shared/fuel'
-import { Car, Route, User, UserRound } from 'lucide-react-native'
+import { Coins, Minus, Plus, Repeat, Route, Tag } from 'lucide-react-native'
 import { useState } from 'react'
+import { useWindowDimensions, View } from 'react-native'
 import type { FuelDriver, FuelShareDto, HabitDto } from '#/api/types.gen'
+import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { FirstPage, Hint } from '#/settle/Parts'
 import type { Act } from '#/settle/act'
 import { Card } from '#/ui/Card'
-import { ChoiceTiles } from '#/ui/Choices'
-import { TextRow } from '#/ui/SettingRow'
-import { UnitField } from './Fields'
+import { PanelPages } from '#/ui/PanelPages'
+import { RoundKey } from '#/ui/RoundKey'
+import { SettingRow } from '#/ui/SettingRow'
+import { T } from '#/ui/T'
+import { UnitField, WordsField } from './Fields'
 import { addHabit, removeHabit, updateHabit } from './queries'
 import { SaveKeys } from './SaveKeys'
 import { RouteKm } from './RouteKm'
-import { Stepper } from './Stepper'
+import { DriverPage, DriverRow } from './TripDriver'
 
 const NAME_MAX = 60
+const NARROW = 360
 const SAID = {
   added: 'Trajet ajouté',
   saved: 'Trajet modifié',
@@ -38,9 +43,10 @@ function useToll(initial: number | null) {
 }
 
 /**
- * A habitual trip (#964), in the order it is told: its name; who makes it
- * and in which car; where it goes, so how far; how often and what it costs
- * on the way. A new one without `habit`.
+ * A habitual trip (#964, #1269, the web's panel): one card says who makes
+ * it and in which car, a tap turns to the page that chooses them; then its
+ * name, km, toll and times a month as labelled rows, and under them the two
+ * addresses that work the km out. A new one without `habit`.
  */
 export function TripPage({
   share,
@@ -58,6 +64,9 @@ export function TripPage({
   const [km, setKm] = useState(habit ? String(habit.km) : '')
   const [times, setTimes] = useState(habit?.timesPerMonth ?? 4)
   const toll = useToll(habit?.tollCents ?? null)
+  const [choosing, setChoosing] = useState(false)
+  // On the narrowest phones a label needs the room of what follows it.
+  const narrow = useWindowDimensions().width < NARROW
   const distance = parseKm(km)
   const valid = habitValid({ name, carId, km: distance ?? 0 }) && toll.valid
   const save = () => {
@@ -72,70 +81,135 @@ export function TripPage({
     return habit ? updateHabit(habit.id, body) : addHabit(share.id, body)
   }
   return (
-    <FirstPage title={habit ? habit.name : 'Nouveau trajet'}>
-      <Card style={{ paddingVertical: 4, paddingHorizontal: 14 }}>
-        <TextRow
-          icon={Route}
-          color={theme.primary}
-          label="Nom"
-          value={name}
-          maxLength={NAME_MAX}
-          onChange={setName}
-        />
-      </Card>
-      <Hint>Qui</Hint>
-      <ChoiceTiles
-        options={[
-          { value: 'me', label: 'Moi', icon: User },
-          { value: 'contact', label: share.contactName, icon: UserRound },
-        ]}
-        value={driver}
-        onChange={(value) => {
-          setDriver(value)
-          // A new trip follows its driver to their car.
-          if (!habit) setCarId(usualCar(share.cars, value))
-        }}
+    // The row and « Retour » turn the page: no finger slides off a form.
+    <PanelPages step={choosing ? 1 : 0} onStep={() => undefined} locked>
+      {[
+        <FirstPage key="trip" title={habit ? habit.name : 'Nouveau trajet'}>
+          <DriverRow
+            share={share}
+            driver={driver}
+            carId={carId}
+            onOpen={() => setChoosing(true)}
+          />
+          <Card style={{ paddingVertical: 4, paddingHorizontal: 14 }}>
+            <SettingRow icon={Tag} color={theme.primary}>
+              <View style={{ flex: 1 }}>
+                <WordsField
+                  label="Nom"
+                  placeholder="Boulot"
+                  value={name}
+                  maxLength={NAME_MAX}
+                  onChange={setName}
+                />
+              </View>
+            </SettingRow>
+            <SettingRow icon={Route} color={theme.chart1}>
+              <View style={{ flex: 1 }}>
+                <UnitField
+                  label="Distance"
+                  unit="km"
+                  placeholder="30"
+                  whole
+                  narrow={narrow}
+                  maxLength={4}
+                  value={km}
+                  wrong={km !== '' && distance === null}
+                  onChange={(text) => setKm(text.replace(/\D/g, ''))}
+                />
+              </View>
+            </SettingRow>
+            <SettingRow icon={Coins} color={theme.warning}>
+              <View style={{ flex: 1 }}>
+                <UnitField
+                  label="Péage"
+                  unit="€"
+                  placeholder="0"
+                  value={toll.text}
+                  wrong={!toll.valid}
+                  onChange={toll.setText}
+                />
+              </View>
+            </SettingRow>
+            {narrow ? (
+              <View style={{ minHeight: 56, flexDirection: 'row' }}>
+                <TimesKeys times={times} onTimes={setTimes} />
+              </View>
+            ) : (
+              <SettingRow icon={Repeat} color={theme.chart5}>
+                <TimesKeys times={times} onTimes={setTimes} />
+              </SettingRow>
+            )}
+          </Card>
+          <Hint>Calculer les km</Hint>
+          <RouteKm onKm={setKm} />
+          <SaveKeys
+            act={act}
+            valid={valid}
+            save={save}
+            remove={habit ? () => removeHabit(habit.id) : null}
+            said={SAID}
+          />
+        </FirstPage>,
+        <DriverPage
+          key="who"
+          share={share}
+          driver={driver}
+          carId={carId}
+          onDriver={(value) => {
+            setDriver(value)
+            // A new trip follows its driver to their car.
+            if (!habit) setCarId(usualCar(share.cars, value))
+          }}
+          onCar={setCarId}
+          onBack={() => setChoosing(false)}
+        />,
+      ]}
+    </PanelPages>
+  )
+}
+
+/** « Fois par mois »: the number, as the rows' values, between − and +. */
+function TimesKeys({
+  times,
+  onTimes,
+}: {
+  times: number
+  onTimes: (times: number) => void
+}) {
+  const step = (by: number) => () => {
+    haptic.key()
+    onTimes(Math.min(TIMES_MAX, Math.max(0, times + by)))
+  }
+  return (
+    <View
+      accessibilityLabel={`Fois par mois, ${times}`}
+      style={{ flex: 1, gap: 6, flexDirection: 'row', alignItems: 'center' }}
+    >
+      <T size={18} numberOfLines={1} style={{ flex: 1 }}>
+        Fois par mois
+      </T>
+      <RoundKey
+        kind="band"
+        label="Une fois de moins"
+        icon={Minus}
+        disabled={times <= 0}
+        onPress={step(-1)}
       />
-      {share.cars.length > 1 && (
-        <ChoiceTiles
-          options={share.cars.map((car) => ({
-            value: car.id,
-            label: car.name,
-            icon: Car,
-          }))}
-          value={carId}
-          onChange={setCarId}
-        />
-      )}
-      <Hint>Trajet</Hint>
-      <RouteKm km={km} wrong={km !== '' && distance === null} onKm={setKm} />
-      <Hint>Chaque mois</Hint>
-      <Stepper
-        label="Fois par mois"
-        value={`× ${times}`}
-        unit=" /mois"
-        less={times > 0 ? 'Une fois de moins' : null}
-        more={times < TIMES_MAX ? 'Une fois de plus' : null}
-        onLess={() => setTimes(Math.max(0, times - 1))}
-        onMore={() => setTimes(Math.min(TIMES_MAX, times + 1))}
+      <T
+        size={19}
+        weight={600}
+        tabular
+        style={{ minWidth: 34, textAlign: 'center' }}
+      >
+        {times}
+      </T>
+      <RoundKey
+        kind="band"
+        label="Une fois de plus"
+        icon={Plus}
+        disabled={times >= TIMES_MAX}
+        onPress={step(1)}
       />
-      <Card style={{ paddingVertical: 4, paddingHorizontal: 14 }}>
-        <UnitField
-          label="Péage"
-          unit="€"
-          placeholder="0"
-          value={toll.text}
-          wrong={!toll.valid}
-          onChange={toll.setText}
-        />
-      </Card>
-      <SaveKeys
-        act={act}
-        valid={valid}
-        save={save}
-        remove={habit ? () => removeHabit(habit.id) : null}
-        said={SAID}
-      />
-    </FirstPage>
+    </View>
   )
 }
