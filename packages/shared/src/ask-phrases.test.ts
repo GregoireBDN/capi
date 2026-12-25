@@ -41,9 +41,8 @@ describe('ask phrases (#1059)', () => {
         expect(text).toContain('Capi')
         for (const { id: assistant } of ASSISTANTS) {
           for (const link of askLinks(assistant, text, { mac: true })) {
-            const url = new URL(link.href)
-            expect([...url.searchParams.keys()]).toEqual(['q'])
-            expect(url.searchParams.get('q')).toBe(text)
+            const [, query] = link.href.split('?')
+            expect(query).toBe(`q=${encodeURIComponent(text)}`)
           }
         }
       }

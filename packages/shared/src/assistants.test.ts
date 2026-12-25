@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type { AccessTokenDto, OAuthGrantDto } from '#/api/types.gen'
+import type { AccessKey, ConnectedApp } from './accesses'
 import { assistantOfHost, assistantStates, skillStateOf } from './assistants'
 
 const NOW = new Date('2026-12-13T10:00:00.000Z')
 
 /** Synthetic accesses only. */
-const grant = (over: Partial<OAuthGrantDto>): OAuthGrantDto => ({
+const grant = (over: Partial<ConnectedApp>): ConnectedApp => ({
   id: '40000000-0000-4000-8000-000000000001',
   clientName: 'Claude',
   redirectHost: 'claude.ai',
@@ -16,10 +16,9 @@ const grant = (over: Partial<OAuthGrantDto>): OAuthGrantDto => ({
   skillVersion: null,
   ...over,
 })
-const token = (over: Partial<AccessTokenDto>): AccessTokenDto => ({
+const token = (over: Partial<AccessKey>): AccessKey => ({
   id: '30000000-0000-4000-8000-000000000001',
   name: 'Claude sur Mac',
-  tokenPrefix: 'fin_pat_AbCd',
   scope: 'write',
   createdAt: '2026-10-01T08:00:00.000Z',
   expiresAt: null,
@@ -31,8 +30,8 @@ const token = (over: Partial<AccessTokenDto>): AccessTokenDto => ({
 
 const stateOf = (
   id: string,
-  tokens: AccessTokenDto[],
-  grants: OAuthGrantDto[] | null,
+  tokens: AccessKey[],
+  grants: ConnectedApp[] | null,
 ) => assistantStates(tokens, grants, NOW).find((s) => s.assistant.id === id)
 
 describe('assistants (#1054)', () => {

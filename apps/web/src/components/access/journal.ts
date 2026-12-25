@@ -16,7 +16,7 @@ import type { LucideIcon } from 'lucide-react'
 import { DAY_MS } from '@capi/shared/durations'
 import type { AssistantJournalEntryDto } from '#/api/types.gen'
 import { plural } from '@capi/shared/plural'
-import { ASSISTANTS, assistantOfHost } from './assistants'
+import { ASSISTANTS, assistantOfHost } from '@capi/shared/assistants'
 
 export type JournalEntry = AssistantJournalEntryDto
 type Subject = JournalEntry['subject']

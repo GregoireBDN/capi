@@ -1,17 +1,17 @@
-import type { AccessTokenScope } from '#/api/types.gen'
+import type { AccessScope } from './accesses'
 
 /**
  * Plain French for « Assistants » (#329, #1054): what an access may do, when it
  * ends, when it was last used, and its calls as sentences rather than routes.
  */
 
-export const SCOPE_LABELS: Record<AccessTokenScope, string> = {
+export const SCOPE_LABELS: Record<AccessScope, string> = {
   read: 'Lire seulement',
   write: 'Lire et classer',
   capture: 'Noter des paiements',
 }
 
-export const SCOPE_DESCRIPTIONS: Record<AccessTokenScope, string> = {
+export const SCOPE_DESCRIPTIONS: Record<AccessScope, string> = {
   read: 'Répondre à vos questions sur vos comptes, opérations, budgets et prévisions.',
   write:
     'Aussi classer des opérations, ajouter des notes et des règles, fixer des budgets, importer un relevé CIC. Toujours après votre accord, jamais de suppression.',

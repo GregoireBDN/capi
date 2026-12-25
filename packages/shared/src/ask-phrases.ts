@@ -1,5 +1,5 @@
-import type { ModuleId } from '@capi/shared/modules'
-import { formatMonth, isMonth } from '@capi/shared/calendar'
+import type { ModuleId } from './modules'
+import { formatMonth, isMonth } from './calendar'
 import type { AssistantId } from './assistants'
 
 /**
@@ -154,10 +154,4 @@ export function askLinks(
     case 'gemini':
       return []
   }
-}
-
-/** A Mac with a mouse (the Claude app's link), not an iPad. */
-export function isMac(): boolean {
-  if (typeof navigator === 'undefined') return false
-  return /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints === 0
 }

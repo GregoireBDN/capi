@@ -12,9 +12,9 @@ import {
 import { DownloadIcon, KeyRoundIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { CopyBlock } from './CopyBlock'
+import { captureUrl } from '@capi/shared/accesses'
 import {
   captureExample,
-  captureUrl,
   claudeCodeCommand,
   desktopConfig,
   geminiCommand,
