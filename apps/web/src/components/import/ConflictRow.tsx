@@ -4,6 +4,7 @@ import { formatShortDay } from '@capi/shared/statements'
 import {
   Amount,
   Button,
+  Card,
   IconDisc,
   ItemRow,
   Sheet,
@@ -11,7 +12,13 @@ import {
   SheetDescription,
   useIsMobile,
 } from '@capi/ui'
-import { CopyCheckIcon, CopyPlusIcon } from 'lucide-react'
+import {
+  CheckIcon,
+  CopyCheckIcon,
+  CopyPlusIcon,
+  LandmarkIcon,
+} from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useState } from 'react'
 import type { ConflictAction, ImportPreviewRowDto } from '#/api'
 import {
@@ -20,7 +27,6 @@ import {
   FormSheetFooter,
   HalfSheetContent,
 } from '#/components/sheets'
-import { ConflictCompare } from './preview-parts'
 
 /**
  * A probable duplicate, in one line: left out unless the owner says they
@@ -80,8 +86,31 @@ export function ConflictRow({
           <SheetDescription className="sr-only">
             La ligne du relevé à côté de l’opération déjà enregistrée.
           </SheetDescription>
-          <FormSheetBody className="@container pt-1 pb-2">
-            <ConflictCompare row={row} fromBank={fromBank} />
+          <FormSheetBody className="pt-1 pb-2">
+            <Card className="relative gap-0 py-1">
+              <span
+                aria-hidden
+                className="bg-chart-1/30 absolute top-12 bottom-12 left-[31px] w-0.5 rounded-full"
+              />
+              <Side
+                icon={<LandmarkIcon />}
+                color="var(--chart-1)"
+                from={fromBank ? 'Banque' : 'Relevé'}
+                day={row.bookingDate}
+                label={row.rawLabel}
+                cents={row.amountCents}
+              />
+              {row.existing && (
+                <Side
+                  icon={<CheckIcon />}
+                  color="var(--chart-income)"
+                  from="Dans Capi"
+                  day={row.existing.bookingDate}
+                  label={row.existing.rawLabel}
+                  cents={row.existing.amountCents}
+                />
+              )}
+            </Card>
           </FormSheetBody>
           <FormSheetFooter>
             <Button
@@ -100,11 +129,50 @@ export function ConflictRow({
               onClick={() => answer('import')}
             >
               <CopyPlusIcon aria-hidden />
-              Ce sont deux opérations
+              Garder les deux
             </Button>
           </FormSheetFooter>
         </HalfSheetContent>
       </Sheet>
     </li>
+  )
+}
+
+/**
+ * One of the two operations compared: where it is, its day, its label in
+ * full (two lines at most) and its amount.
+ */
+function Side({
+  icon,
+  color,
+  from,
+  day,
+  label,
+  cents,
+}: {
+  icon: ReactNode
+  color: string
+  from: string
+  day: string
+  label: string
+  cents: number
+}) {
+  return (
+    <div className="flex items-center gap-3 px-3 py-2.5">
+      <IconDisc color={color} tone="tint" size="lg">
+        {icon}
+      </IconDisc>
+      <div className="min-w-0 flex-1">
+        <p className="flex items-baseline justify-between gap-3">
+          <span className="text-muted-foreground truncate text-sm">
+            {from} · {formatShortDay(day, String(new Date().getFullYear()))}
+          </span>
+          <Amount cents={cents} className="shrink-0 font-semibold" />
+        </p>
+        <p className="line-clamp-2 text-sm font-medium [overflow-wrap:anywhere]">
+          {label}
+        </p>
+      </div>
+    </div>
   )
 }

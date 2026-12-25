@@ -869,7 +869,7 @@ describe('ImportPage — preview', () => {
     })
     expect(within(panel).getByText('FAKE CINEMA SHEET')).toBeInTheDocument()
     await user.click(
-      within(panel).getByRole('button', { name: 'Ce sont deux opérations' }),
+      within(panel).getByRole('button', { name: 'Garder les deux' }),
     )
     expect(
       await within(lineEl(4)).findByText('Importée en plus'),
@@ -920,7 +920,7 @@ describe('ImportPage — preview', () => {
       }),
     )
     await user.click(
-      await screen.findByRole('button', { name: 'Ce sont deux opérations' }),
+      await screen.findByRole('button', { name: 'Garder les deux' }),
     )
 
     const historyCalls = api.importsControllerList.mock.calls.length
