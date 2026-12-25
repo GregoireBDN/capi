@@ -165,12 +165,15 @@ export function FormSheetSave({
   disabled,
   loading,
   second,
+  label,
 }: {
   adding?: boolean
   main?: FormSheetMainKey
   disabled: boolean
   loading: boolean
   second?: FormSheetSecondKey | readonly FormSheetSecondKey[]
+  /** In place of « Enregistrer », when the key does more than keep. */
+  label?: string
 }) {
   const MainIcon = main?.icon ?? (adding ? PlusIcon : CheckIcon)
   const mainLabel = adding ? 'Ajouter' : 'Enregistrer'
@@ -185,7 +188,7 @@ export function FormSheetSave({
         className={FORM_SHEET_KEY}
       >
         {!loading && <MainIcon aria-hidden strokeWidth={2.6} />}
-        {main?.label ?? mainLabel}
+        {main?.label ?? label ?? mainLabel}
       </Button>
       {seconds.length > 0 && (
         <div
