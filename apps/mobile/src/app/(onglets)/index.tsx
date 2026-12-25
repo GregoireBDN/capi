@@ -1,5 +1,4 @@
 import { defaultElements, shownElements } from '@capi/shared/dashboard'
-import { currentDay } from '@capi/shared/calendar'
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import {
@@ -11,6 +10,7 @@ import {
 import { View } from 'react-native'
 import { BalancesSection } from '#/home/Balances'
 import { BudgetsSection } from '#/home/Budgets'
+import { HomeHeader } from '#/home/HomeHeader'
 import { EnvelopesSection } from '#/home/Envelopes'
 import { InvestmentsSection } from '#/home/Investments'
 import { MonthSection } from '#/home/Month'
@@ -18,17 +18,14 @@ import { NetWorthSection } from '#/home/NetWorth'
 import { openEditor, openPage } from '#/home/open'
 import { OwedSection } from '#/home/Owed'
 import { UpcomingSection } from '#/home/Upcoming'
-import { dayNumber, longDay, shortMonth, weekday } from '#/lib/days'
 import { haptic } from '#/lib/haptics'
 import { layoutQuery, overviewQuery, useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import type { DashboardOverviewDto, DashboardWidgetDto } from '#/api/types.gen'
-import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
-import { T } from '#/ui/T'
 
 function openAdd(categoryId: string) {
   haptic.open()
@@ -57,7 +54,7 @@ export default function Home() {
   const ready = overview.data && !layout.isPending
   return (
     <Screen>
-      <Header />
+      <HomeHeader />
       {!ready && <Skeleton />}
       {ready && overview.data.accounts.length === 0 && <NoAccount />}
       {ready && overview.data.accounts.length > 0 && (
@@ -131,47 +128,6 @@ function NoAccount() {
         onPress={() => openPage('/accounts')}
       />
     </EmptyState>
-  )
-}
-
-function Header() {
-  const theme = useTheme()
-  const day = currentDay()
-  return (
-    <PageHeader
-      title="Tableau de bord"
-      subtitle={weekday(day)}
-      picture={
-        <View
-          accessible
-          accessibilityLabel={longDay(day)}
-          style={{
-            width: 66,
-            borderRadius: 22,
-            backgroundColor: theme.card,
-            boxShadow: theme.shadow,
-            overflow: 'hidden',
-            alignItems: 'center',
-          }}
-        >
-          <View
-            style={{
-              alignSelf: 'stretch',
-              alignItems: 'center',
-              paddingVertical: 4,
-              backgroundColor: theme.primary,
-            }}
-          >
-            <T size={13} weight={700} color={theme.onPrimary}>
-              {shortMonth(day).toUpperCase()}
-            </T>
-          </View>
-          <T size={26} weight={700} style={{ paddingVertical: 8 }}>
-            {dayNumber(day)}
-          </T>
-        </View>
-      }
-    />
   )
 }
 

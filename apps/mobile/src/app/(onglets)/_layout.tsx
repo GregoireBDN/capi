@@ -4,9 +4,11 @@ import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AppTabBar } from '#/nav/AppTabBar'
-import { useDataLocked } from '#/lib/queries'
+import { useDataLocked, useMe } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { takeWelcome } from '#/lib/welcome'
+import { useKeptLists } from '#/offline/kept-lists'
+import { useSender } from '#/offline/use-sender'
 import { Redraw } from '#/ui/Redraw'
 import { barRoom } from '#/ui/TabBar'
 import { Toaster } from '#/ui/Toast'
@@ -34,6 +36,11 @@ export default function TabsLayout() {
   const theme = useTheme()
   const { bottom } = useSafeAreaInsets()
   useFirstStep()
+  // What waits on the phone is sent, and what Capi shows without a network
+  // is kept, while a user is signed in (#1353).
+  const userId = useMe().data?.id ?? ''
+  useSender(userId)
+  useKeptLists(userId)
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
       <Tabs

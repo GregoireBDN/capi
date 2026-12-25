@@ -1,8 +1,9 @@
 import { toast } from 'sonner'
 import { isOffline, onOfflinePage } from '#/lib/network-error'
 import { editEntry, keepEntry, newEntryKey } from '#/lib/offline/queue'
-import type { PendingEntry, PendingFields } from '#/lib/offline/queue'
+import type { PendingEntry } from '#/lib/offline/queue'
 import { unreachable } from '#/lib/offline/send'
+import { needsConnection, pendingFieldsOf } from '@capi/shared/offline-queue'
 import { addManual } from './manual-create'
 import type { ManualAdd, ManualAdded } from './manual-create'
 
@@ -20,27 +21,6 @@ export class NeedsConnectionError extends Error {
 /** Kept on the phone instead of added. */
 export const KEPT = 'kept'
 
-function needsConnection(add: ManualAdd, hasReceipt: boolean): string | null {
-  if (add.transferTo) return 'Un virement'
-  if (add.paidBy || add.share) return 'Le partage'
-  if (hasReceipt) return 'Le justificatif'
-  return null
-}
-
-function pendingFields(add: ManualAdd): PendingFields {
-  return {
-    amountCents: add.amountCents,
-    kind: add.kind,
-    direction: add.direction,
-    categoryId: add.categoryId || null,
-    bookingDate: add.date,
-    label: add.label.trim() || null,
-    accountId: add.accountId,
-    isOneOff: add.isOneOff,
-    note: add.note.trim() || null,
-  }
-}
-
 function assertKeepable(add: ManualAdd, hasReceipt: boolean) {
   const what = needsConnection(add, hasReceipt)
   if (what) throw new NeedsConnectionError(`${what} a besoin de la connexion.`)
@@ -57,7 +37,7 @@ export async function addOrKeep(
 ): Promise<ManualAdded | typeof KEPT> {
   if (isOffline()) {
     assertKeepable(add, hasReceipt)
-    await keepEntry(newEntryKey(), pendingFields(add), { sent: false })
+    await keepEntry(newEntryKey(), pendingFieldsOf(add), { sent: false })
     return KEPT
   }
   if (needsConnection(add, hasReceipt)) return addManual(add)
@@ -66,7 +46,7 @@ export async function addOrKeep(
     return await addManual(add, key)
   } catch (error) {
     if (!unreachable(error)) throw error
-    await keepEntry(key, pendingFields(add), { sent: true })
+    await keepEntry(key, pendingFieldsOf(add), { sent: true })
     return KEPT
   }
 }
@@ -78,7 +58,7 @@ export async function correctPending(
   hasReceipt: boolean,
 ): Promise<typeof KEPT> {
   assertKeepable(add, hasReceipt)
-  await editEntry(pending.id, pendingFields(add))
+  await editEntry(pending.id, pendingFieldsOf(add))
   return KEPT
 }
 

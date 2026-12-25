@@ -1,10 +1,14 @@
+import { isOffline } from '#/lib/offline/mode'
+import { queue } from '#/lib/offline/phone'
 import { addExpense, refreshAll, removeExpense } from '#/lib/queries'
+import { mayPassLater } from '#/lib/session-fetch'
 import type { TransactionDto } from '#/api/types.gen'
 import { shortDay } from '#/lib/days'
 import { haptic } from '#/lib/haptics'
 import { isTransactional } from '@capi/shared/manual-entry'
 import type { EntryKind, MoneyDirection } from '@capi/shared/manual-entry'
 import { formatCents } from '@capi/shared/money'
+import { needsConnection, pendingFieldsOf } from '@capi/shared/offline-queue'
 import { personRef, sharesOf } from '@capi/shared/shares'
 import type { Person, ShareDraft } from '@capi/shared/shares'
 import { toast } from '#/ui/Toast'
@@ -50,7 +54,16 @@ interface Added {
   /** Null for « Chaque mois »: Capi writes the debts. */
   saved: TransactionDto | null
   undo: (() => Promise<unknown>) | null
+  /** Kept on the phone instead: sent once the server answers (#1353). */
+  kept?: boolean
 }
+
+/** What only works with a network, in a sentence for the panel. */
+export class NeedsNetworkError extends Error {
+  override name = 'NeedsNetworkError'
+}
+
+const KEPT: Added = { saved: null, undo: null, kept: true }
 
 const common = (adding: Adding) => ({
   amountCents: adding.amountCents,
@@ -117,15 +130,17 @@ async function addPaidByOther(
   return { saved, undo: debt ? () => removeReceivable(debt.id) : null }
 }
 
-export async function add(adding: Adding): Promise<Added> {
-  if (adding.paidBy) return addPaidByOther(adding, adding.paidBy)
-  if (adding.transferTo) return addTransfer(adding, adding.transferTo)
-  const saved = await addExpense({
-    ...common(adding),
-    direction: adding.direction,
-    accountId: adding.accountId,
-    key: adding.key,
-  })
+/** The owner's own expense or income, shared or not. */
+async function addOwn(adding: Adding, once: boolean): Promise<Added> {
+  const saved = await addExpense(
+    {
+      ...common(adding),
+      direction: adding.direction,
+      accountId: adding.accountId,
+      key: adding.key,
+    },
+    once ? [] : undefined,
+  )
   const { share } = adding
   if (!share) return { saved, undo: () => removeExpense(saved.id) }
   await replaceShares(saved.id, {
@@ -138,6 +153,40 @@ export async function add(adding: Adding): Promise<Added> {
       await removeExpense(saved.id)
     },
   }
+}
+
+/**
+ * Adds, or keeps on the phone when the server cannot be reached (#1353): an
+ * expense or income of the owner's own can wait, the rest takes several
+ * calls. The first try carries the entry's key: if only its answer was lost,
+ * sending it again writes nothing more.
+ */
+export async function add(
+  adding: Adding,
+  { offline, hasReceipt }: { offline: boolean; hasReceipt: boolean },
+): Promise<Added> {
+  const needs = needsConnection(adding, hasReceipt)
+  if (offline) {
+    if (needs) throw new NeedsNetworkError(`${needs} a besoin du réseau`)
+    await queue.keep(adding.key, pendingFieldsOf(adding), false)
+    return KEPT
+  }
+  if (adding.paidBy) return addPaidByOther(adding, adding.paidBy)
+  if (adding.transferTo) return addTransfer(adding, adding.transferTo)
+  if (needs) return addOwn(adding, false)
+  try {
+    return await addOwn(adding, true)
+  } catch (error) {
+    if (!mayPassLater(error)) throw error
+    await queue.keep(adding.key, pendingFieldsOf(adding), true)
+    return KEPT
+  }
+}
+
+/** Saves the correction of an entry still on the phone. */
+export async function correct(id: string, adding: Adding): Promise<Added> {
+  await queue.edit(id, pendingFieldsOf(adding))
+  return KEPT
 }
 
 /** What the toast says of an addition. */
@@ -162,7 +211,13 @@ function wordsOf(adding: Adding, saved: TransactionDto | null): string {
 }
 
 /** Says what was added, with « Annuler » when it can be taken back. */
-export function announce(adding: Adding, { saved, undo }: Added) {
+export function announce(adding: Adding, { saved, undo, kept }: Added) {
+  if (kept) {
+    // Without a network, « En attente » shows it as the panel closes.
+    if (!isOffline())
+      toast({ text: 'Gardée sur ce téléphone, envoyée au retour du réseau' })
+    return
+  }
   toast({
     text: wordsOf(adding, saved),
     action: undo

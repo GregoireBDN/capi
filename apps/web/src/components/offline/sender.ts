@@ -1,17 +1,8 @@
-import { MINUTE_MS, SECOND_MS } from '@capi/shared/durations'
+import { RETRY_MS } from '@capi/shared/offline-queue'
 import { isOffline } from '#/lib/network-error'
 import { sendPending } from '#/lib/offline/send'
 import type { SendReport } from '#/lib/offline/send'
 import { entryApi } from './entry-api'
-
-/** Between two tries while Capi stays in front: longer each time. */
-const RETRY_MS = [
-  15 * SECOND_MS,
-  30 * SECOND_MS,
-  MINUTE_MS,
-  2 * MINUTE_MS,
-  5 * MINUTE_MS,
-]
 
 const hidden = () => document.visibilityState === 'hidden'
 

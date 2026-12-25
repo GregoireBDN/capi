@@ -1,7 +1,7 @@
 import { ConfirmDialog } from '@capi/ui'
 import { useEffect, useRef, useState } from 'react'
 import { pendingEntries, setLeavingQuestion } from '#/lib/offline/queue'
-import { plural } from '@capi/shared/plural'
+import { leavingQuestion } from '@capi/shared/offline-queue'
 import { useKeptLists } from './use-kept-lists'
 import { useSender } from './use-sender'
 
@@ -32,6 +32,7 @@ export function OfflineSender({ userId }: { userId: string }) {
     answer.current = null
   }
 
+  const question = leavingQuestion(waiting)
   return (
     <ConfirmDialog
       open={waiting > 0}
@@ -40,9 +41,9 @@ export function OfflineSender({ userId }: { userId: string }) {
       }}
       onConfirm={() => reply(true)}
       variant="danger"
-      title={`${plural(waiting, 'opération')} en attente`}
-      description="Pas encore dans Capi : se déconnecter les supprime de ce téléphone."
-      confirmLabel="Supprimer et se déconnecter"
+      title={question.title}
+      description={question.about}
+      confirmLabel={question.action}
     />
   )
 }

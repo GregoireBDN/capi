@@ -2,14 +2,15 @@ import { focusManager, QueryClientProvider } from '@tanstack/react-query'
 import { useFonts } from 'expo-font'
 import { Stack, usePathname } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { AppState, Platform, useWindowDimensions, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { LockGate } from '#/auth/LockGate'
 import { applyTheme, restoreDevice } from '#/lib/device'
 import { GALLERY } from '#/lib/gallery'
-import { queryClient, useMe } from '#/lib/queries'
+import { setOffline } from '#/lib/offline/mode'
+import { opensOffline, queryClient, useMe } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { PANELS } from '#/nav/panels'
 import { SERVER, ServerStrip } from '#/nav/ServerStrip'
@@ -18,6 +19,9 @@ import { LoadError } from '#/ui/LoadError'
 import { panelOptions, TALL } from '#/ui/Sheet'
 
 restoreDevice()
+
+/** The add panel, open to a signed-in user and without a network. */
+const ADD = 'ajouter'
 
 /** Coming back to the app reads again what is no longer fresh. */
 function useReadAgainOnReturn() {
@@ -63,9 +67,37 @@ function Dressed({ children }: { children: ReactNode }) {
   )
 }
 
+/**
+ * No answer from the server, and the phone keeps what Capi shows without
+ * one (#1353). It lasts until the server names the user again, whatever the
+ * tries in between say.
+ */
+function useOpenedOffline(me: ReturnType<typeof useMe>): boolean {
+  const [offline, setOpened] = useState(false)
+  const next = me.data === undefined ? offline || opensOffline(me.error) : false
+  if (next !== offline) setOpened(next)
+  useEffect(() => setOffline(next), [next])
+  return next
+}
+
+/**
+ * Where a page that is not open now leads. Left to itself, the router of an
+ * iPhone opens the page with the shortest name: `/oubli`, not the sign-in.
+ */
+function openPage(now: {
+  waiting: boolean
+  signedIn: boolean
+  offline: boolean
+}): string {
+  if (now.waiting) return 'verification'
+  if (now.signedIn) return '(onglets)'
+  return now.offline ? 'hors-ligne' : 'connexion'
+}
+
 function Screens() {
   const theme = useTheme()
   const me = useMe()
+  const offline = useOpenedOffline(me)
   useReadAgainOnReturn()
   // The account's choice, made here or on another device.
   const chosen = me.data?.theme
@@ -77,9 +109,10 @@ function Screens() {
   const { height } = useWindowDimensions()
   // The gallery is looked at without a server.
   const inGallery = usePathname().startsWith('/galerie') && GALLERY
-  if (me.isPending && !inGallery)
+  const shown = inGallery || offline
+  if (me.isPending && !shown)
     return <View style={{ flex: 1, backgroundColor: theme.background }} />
-  if (me.data === undefined && !inGallery)
+  if (me.data === undefined && !shown)
     return (
       <LoadError
         error={me.error}
@@ -88,11 +121,7 @@ function Screens() {
       />
     )
   const signedIn = Boolean(me.data) && !waiting
-  // Where a page that is not open now leads. Left to itself, the router of an
-  // iPhone opens the page with the shortest name: `/oubli`, not the sign-in.
-  let open = 'connexion'
-  if (waiting) open = 'verification'
-  else if (signedIn) open = '(onglets)'
+  const open = openPage({ waiting, signedIn, offline })
   return (
     <>
       <StatusBar style={SERVER ? 'light' : 'auto'} />
@@ -106,7 +135,7 @@ function Screens() {
           <Stack.Screen name="(onglets)" />
           <Stack.Screen name="dashboard" />
           <Stack.Screen name="bienvenue" options={{ animation: 'fade' }} />
-          {PANELS.map((panel) => (
+          {PANELS.filter(({ name }) => name !== ADD).map((panel) => (
             <Stack.Screen
               key={panel.name}
               name={panel.name}
@@ -114,10 +143,17 @@ function Screens() {
             />
           ))}
         </Stack.Protected>
+        {/* Adding works without a network too: the entry waits on the phone. */}
+        <Stack.Protected guard={signedIn || offline} redirectTo={open}>
+          <Stack.Screen name={ADD} options={panelOptions(theme)} />
+        </Stack.Protected>
+        <Stack.Protected guard={offline} redirectTo={open}>
+          <Stack.Screen name="hors-ligne" options={{ animation: 'fade' }} />
+        </Stack.Protected>
         <Stack.Protected guard={waiting} redirectTo={open}>
           <Stack.Screen name="verification" options={{ animation: 'fade' }} />
         </Stack.Protected>
-        <Stack.Protected guard={!me.data} redirectTo={open}>
+        <Stack.Protected guard={!me.data && !offline} redirectTo={open}>
           <Stack.Screen name="connexion" options={{ animation: 'fade' }} />
           <Stack.Screen name="oubli" />
           <Stack.Screen name="inscription" />

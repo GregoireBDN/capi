@@ -22,7 +22,9 @@ Capi keeps financial data on a device in two cases only. The first is an expense
 
 So that adding works without a connection on any page, the names of the categories and of the accounts used every day are kept there too, under the same key: no balance, no transaction, no label, no contact. They go on signing out, and as soon as the sign-in page finds no session.
 
-The second (#1295, the owner's choice of 2026-12-23) is what Capi shows when it opens without a connection: the checking accounts' balances, the tracked budgets, and the date, label, amount and category of the current month's operations (`lib/offline/figures.ts`, copied field by field, so nothing new is kept unseen). Never savings, investments, notes, shares or contacts. The same key, the same row and the same end as the names: only the last user's, replaced by newer figures, gone on signing out.
+The second (#1295, the owner's choice of 2026-12-23) is what Capi shows when it opens without a connection: the checking accounts' balances, the tracked budgets, and the date, label, amount and category of the current month's operations (`@capi/shared/offline-figures`, copied field by field, so nothing new is kept unseen). Never savings, investments, notes, shares or contacts. The same key, the same row and the same end as the names: only the last user's, replaced by newer figures, gone on signing out.
+
+The phone app keeps the same things and nothing more (#1353), in files sealed under a key held by the iPhone's Keychain alone: readable only while the phone is unlocked, never in a backup nor on another phone ([phone app](mobile-app.md#without-a-network-1353)).
 
 ## Per-user data key (#745)
 

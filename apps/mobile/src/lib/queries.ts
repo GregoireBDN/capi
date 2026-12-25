@@ -38,10 +38,12 @@ import type {
   DashboardWidgetDto,
   UserDto,
 } from '#/api/types.gen'
-import { applyTheme, forgetDevice } from './device'
+import { applyTheme, forgetDevice, keptOfflineUser } from './device'
 import type { ThemeChoice } from './device'
 import type { IsOn } from './pages'
-import { isSignedOut, sendAgain } from './session-fetch'
+import { isOffline } from './offline/mode'
+import { forgetKept, wipeOffline } from './offline/phone'
+import { isSignedOut, mayPassLater, sendAgain } from './session-fetch'
 
 const ME = ['me'] as const
 const RETRIES = 2
@@ -61,9 +63,14 @@ export const queryClient: QueryClient = new QueryClient({
   },
 })
 
-/** Nobody is signed in any more: nothing read under the session stays. */
+/**
+ * Nobody is signed in any more: nothing read under the session stays, on
+ * the screen or kept to open without a network. What waits to be sent stays
+ * until its user signs out, or comes back.
+ */
 function leave() {
   jar?.clear()
+  forgetKept()
   queryClient.removeQueries({
     predicate: ({ queryKey }) => queryKey[0] !== 'me',
   })
@@ -85,7 +92,28 @@ export const useMe = () =>
         throw error
       }),
     staleTime: Infinity,
+    // Open without a network, Capi asks by itself (`use-server-back.ts`).
+    refetchOnWindowFocus: () => !isOffline(),
+    // With figures kept, no answer opens Capi without a network at once.
+    retry: (count, error) =>
+      count < RETRIES && !isSignedOut(error) && !opensOffline(error),
   })
+
+/** No answer, and this phone keeps what Capi shows without one (#1353). */
+export const opensOffline = (error: unknown): boolean =>
+  mayPassLater(error) && keptOfflineUser() !== null
+
+/**
+ * The server answered again: Capi opens on `user`, and nothing shown
+ * without a network stays behind.
+ */
+export function enter(user: UserDto | null) {
+  if (!user) return leave()
+  queryClient.removeQueries({
+    predicate: ({ queryKey }) => queryKey[0] !== 'me',
+  })
+  queryClient.setQueryData(ME, user)
+}
 
 export const signedIn = () => queryClient.refetchQueries({ queryKey: ME })
 
@@ -98,6 +126,7 @@ export const providersQuery = queryOptions({
 export async function signOut() {
   await authControllerLogout<true>().catch(() => undefined)
   leave()
+  await wipeOffline()
   forgetDevice()
 }
 
@@ -241,18 +270,31 @@ const MOVED = [
   'crypto',
 ]
 
+const moved = new Set<() => void>()
+
+/** Calls `listener` each time something was changed and read again. */
+export function onMoved(listener: () => void): () => void {
+  moved.add(listener)
+  return () => moved.delete(listener)
+}
+
 /** Everything a transaction moves, and what waits, read again. */
-export const refreshAll = () =>
-  Promise.all(
+export function refreshAll() {
+  moved.forEach((run) => run())
+  return Promise.all(
     MOVED.map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
   )
+}
 
 /** `key` is required: without it, sending again could write twice. */
 export async function addExpense(
   body: CreateManualTransactionDto & { key: string },
+  /** `[]`: sent once, for an entry the phone keeps when no answer comes. */
+  waits?: readonly number[],
 ) {
-  const saved = await sendAgain(() =>
-    dataOf(transactionsControllerCreateManual<true>({ body })),
+  const saved = await sendAgain(
+    () => dataOf(transactionsControllerCreateManual<true>({ body })),
+    waits,
   )
   void refreshAll()
   return saved

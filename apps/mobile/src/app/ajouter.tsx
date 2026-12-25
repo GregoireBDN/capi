@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
+import { Trash2 } from 'lucide-react-native'
 import { useRef, useState } from 'react'
+import type { PendingEntry } from '@capi/shared/offline-queue'
 import { Keyboard, View } from 'react-native'
 import type { TextInputInstance } from 'react-native'
 import { currentDay } from '@capi/shared/calendar'
@@ -12,7 +14,7 @@ import { AmountPage } from '#/add/AmountPage'
 import { AmountTop } from '#/add/AmountTop'
 import { DayPage } from '#/add/DayPage'
 import { Detour } from '#/add/Detour'
-import { isStarted, newKey, shortcutsOf } from '#/add/draft'
+import { draftOfPending, isStarted, newKey, shortcutsOf } from '#/add/draft'
 import type { Shortcut } from '#/add/draft'
 import { addingOf, cardFor } from '#/add/entry'
 import { MyPart } from '#/add/MyPart'
@@ -20,15 +22,74 @@ import { OptionsPage } from '#/add/OptionsPage'
 import { PeoplePicker } from '#/add/PeoplePicker'
 import { contactsQuery, fileReceipt, suggestionsQuery } from '#/add/queries'
 import type { Receipt } from '#/add/receipt'
-import { add, announce } from '#/add/save'
+import { add, announce, correct, NeedsNetworkError } from '#/add/save'
+import type { Adding } from '#/add/save'
 import { useDraft, useEntry } from '#/add/use-add'
+import { ask } from '#/lib/ask'
 import { haptic } from '#/lib/haptics'
+import { takeCorrected, useOffline } from '#/lib/offline/mode'
+import { queue } from '#/lib/offline/phone'
 import { ShareFields } from '#/operations/SharePage'
 import { saveFailure } from '#/lib/session-fetch'
+import { Button } from '#/ui/Button'
 import { SaveDock } from '#/ui/KeyboardDock'
 import { PanelPages } from '#/ui/PanelPages'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
 import { toast } from '#/ui/Toast'
+
+/** Adds a new entry, or saves the correction of one that waits. */
+const store = (
+  adding: Adding,
+  pending: PendingEntry | null,
+  options: Parameters<typeof add>[1],
+) => (pending ? correct(pending.id, adding) : add(adding, options))
+
+const failureWords = (failure: unknown): string =>
+  failure instanceof NeedsNetworkError ? failure.message : saveFailure(failure)
+
+/**
+ * What the panel was opened on (#1353): an entry that waits on the phone, to
+ * be corrected or removed, and whether Capi is open without a network. Either
+ * way only what can wait on the phone is offered (`own`).
+ */
+function useCorrected(today: string) {
+  const offline = useOffline()
+  const [pending] = useState(takeCorrected)
+  return {
+    offline,
+    pending,
+    from: pending ? draftOfPending(pending.fields, today) : undefined,
+    own: offline || pending !== null,
+    /** The last step's key. */
+    done: pending ? 'Enregistrer' : undefined,
+  }
+}
+
+/** « Supprimer »: the entry is never sent, or is deleted where it arrived. */
+function RemoveKey({
+  pending,
+  onClose,
+}: {
+  pending: PendingEntry | null
+  onClose: () => void
+}) {
+  if (!pending) return null
+  return (
+    <Button
+      kind="danger"
+      icon={Trash2}
+      label="Supprimer"
+      onPress={() =>
+        ask({
+          title: 'Supprimer cette opération ?',
+          about: 'Elle ne sera pas envoyée à Capi.',
+          action: 'Supprimer',
+          run: () => void queue.remove(pending.id).finally(onClose),
+        })
+      }
+    />
+  )
+}
 
 /** A screen opened over the steps, in the same panel. */
 type Detoured = 'payer' | 'mine' | 'share' | null
@@ -51,7 +112,9 @@ export default function Add() {
     kind?: string
   }>()
   const today = currentDay()
+  const { offline, pending, from, own, done } = useCorrected(today)
   const { draft, resumed, change, restart, forget } = useDraft(today, {
+    from,
     categoryId: params.categoryId,
     payer:
       params.payerId && params.payerName
@@ -72,7 +135,7 @@ export default function Add() {
   const input = useRef<TextInputInstance>(null)
   const key = useRef(newKey())
 
-  const { categories, accounts, entry, receipts } = useEntry(draft)
+  const { categories, accounts, entry, receipts } = useEntry(draft, own)
   const suggestions = useQuery(suggestionsQuery(draft.kind)).data
   const contacts =
     useQuery({ ...contactsQuery, enabled: entry.canShare }).data ?? []
@@ -136,13 +199,23 @@ export default function Add() {
     arrive(lacking)
   }
 
+  /** Closes the panel without asking: what was typed is saved, or dropped. */
+  function close() {
+    forget()
+    letGo()
+    router.back()
+  }
+
   async function save() {
     if (busy) return
     setBusy(true)
     setError(null)
     const adding = addingOf(draft, entry, key.current)
     try {
-      const added = await add(adding)
+      const added = await store(adding, pending, {
+        offline,
+        hasReceipt: receipt !== null,
+      })
       const filed =
         !receipt || !added.saved
           ? true
@@ -155,14 +228,12 @@ export default function Add() {
               () => false,
             )
       haptic.done()
-      forget()
-      letGo()
-      router.back()
+      close()
       announce(adding, added)
       if (!filed) toast({ text: 'Ajouté, mais le reçu n’a pas pu être rangé' })
     } catch (failure) {
       haptic.refused()
-      setError(saveFailure(failure))
+      setError(failureWords(failure))
       setBusy(false)
     }
   }
@@ -180,6 +251,7 @@ export default function Add() {
             top={
               <AmountTop
                 kind={params.categoryId ? null : draft.kind}
+                own={own}
                 payer={entry.payer?.name ?? null}
                 resumed={resumed}
                 onKind={pickKind}
@@ -212,6 +284,7 @@ export default function Add() {
             onChange={change}
             onReceipt={setReceipt}
             onShare={() => open(entry.payer ? 'mine' : 'share')}
+            foot={<RemoveKey pending={pending} onClose={close} />}
           />
         </PanelPages>
         <AddDock
@@ -219,6 +292,7 @@ export default function Add() {
           ready={entry.ready.slice(0, step + 1).every(Boolean)}
           busy={busy}
           showAll={showAll}
+          done={done}
           onStep={arrive}
           onNext={advance}
           onToggleAll={() => {

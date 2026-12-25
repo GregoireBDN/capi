@@ -1,4 +1,16 @@
-import type { MoneyDirection, TransactionKind } from '#/api/types.gen'
+import {
+  editedValue,
+  keptValue,
+  oldestFirst,
+  removedValue,
+  sentValue,
+} from '@capi/shared/offline-queue'
+import type {
+  PendingEntry,
+  PendingFields,
+  PendingValue,
+  Refusal,
+} from '@capi/shared/offline-queue'
 import { change, insert, readAll, removeUnchanged, wipe } from './store'
 
 /**
@@ -7,44 +19,12 @@ import { change, insert, readAll, removeUnchanged, wipe } from './store'
  * the API answered (`send.ts`), and count in no total until then.
  */
 
-/** What an entry holds: the fields of `POST /api/transactions/manual`. */
-export interface PendingFields {
-  amountCents: number
-  kind: TransactionKind
-  direction: MoneyDirection
-  categoryId: string | null
-  bookingDate: string
-  label: string | null
-  accountId: string
-  isOneOff: boolean
-  note: string | null
-}
-
-/** Why the API refused an entry: it stays, to correct or remove. */
-export interface Refusal {
-  status: number
-  message: string | null
-}
-
-export interface PendingValue {
-  fields: PendingFields
-  addedAt: number
-  /** How many times the user changed it. */
-  edits: number
-  /**
-   * `edits` when it was first sent, null if it never left the phone. Its
-   * answer may have been lost: the server can already hold it.
-   */
-  sentAt: number | null
-  /** Removed by the user, but the server may hold it: to delete there. */
-  removed: boolean
-  refusal: Refusal | null
-}
-
-export interface PendingEntry extends PendingValue {
-  id: string
-  version: number
-}
+export type {
+  PendingEntry,
+  PendingFields,
+  PendingValue,
+  Refusal,
+} from '@capi/shared/offline-queue'
 
 let owner: string | null = null
 const listeners = new Set<() => void>()
@@ -92,9 +72,9 @@ const patch = async (
 /** Every entry of `userId`, the removed ones included, oldest first. */
 export async function readQueue(userId: string): Promise<PendingEntry[]> {
   const entries = await readAll<PendingValue>(userId)
-  return entries
-    .map(({ id, version, value }) => ({ ...value, id, version }))
-    .sort((a, b) => a.addedAt - b.addedAt)
+  return oldestFirst(
+    entries.map(({ id, version, value }) => ({ ...value, id, version })),
+  )
 }
 
 /** The entries shown: those the user did not remove. */
@@ -116,15 +96,7 @@ export async function keepEntry(
   fields: PendingFields,
   { sent }: { sent: boolean },
 ): Promise<void> {
-  const value: PendingValue = {
-    fields,
-    addedAt: Date.now(),
-    edits: 0,
-    sentAt: sent ? 0 : null,
-    removed: false,
-    refusal: null,
-  }
-  await insert(requireOwner(), key, value)
+  await insert(requireOwner(), key, keptValue(fields, sent))
   changed()
   // Asks the browser not to evict it; a refusal changes nothing.
   if ('storage' in navigator) {
@@ -134,12 +106,9 @@ export async function keepEntry(
 
 /** The user's correction of an entry: it is sent again. */
 export async function editEntry(id: string, fields: PendingFields) {
-  const entry = await patch(requireOwner(), id, (value) => ({
-    ...value,
-    fields,
-    edits: value.edits + 1,
-    refusal: null,
-  }))
+  const entry = await patch(requireOwner(), id, (value) =>
+    editedValue(value, fields),
+  )
   if (!entry) throw new EntryGoneError()
 }
 
@@ -153,20 +122,13 @@ export class EntryGoneError extends Error {
  * it is deleted there too.
  */
 export async function removeEntry(id: string): Promise<void> {
-  const entry = await patch(requireOwner(), id, (value) => ({
-    ...value,
-    removed: true,
-    refusal: null,
-  }))
+  const entry = await patch(requireOwner(), id, removedValue)
   if (entry && entry.sentAt === null) await dropEntry(entry)
 }
 
 /** Written before sending: from now on the server may hold the entry. */
 export function markSent(userId: string, id: string) {
-  return patch(userId, id, (value) => ({
-    ...value,
-    sentAt: value.sentAt ?? value.edits,
-  }))
+  return patch(userId, id, sentValue)
 }
 
 export function markRefused(userId: string, id: string, refusal: Refusal) {

@@ -15,15 +15,15 @@ pnpm --filter @capi/mobile start   # then scan the QR code with the iPhone
 
 ## Folders
 
-| Folder         | What it holds                                                                                                                                                                                                                                      |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/app/`     | The routes (Expo Router): one file per screen, at the web app's address                                                                                                                                                                            |
-| `src/nav/`     | The tab bar, the page headers, the strip of the server, the pages to come                                                                                                                                                                          |
-| `src/<area>`   | The parts of a screen (`home` and its `editor`, `add`, `capture`, `auth`, `operations`, `owed`, `budget`, `accounts`, `investments`, `reserves`, `review`, `forecast`, `flow`, `statements`, `documents`, `cars`, `salary`, `categories`, `rules`) |
-| `src/ui/`      | The shared components, all of them in the [gallery](#gallery)                                                                                                                                                                                      |
-| `src/gallery/` | The gallery's examples, made-up figures only                                                                                                                                                                                                       |
-| `src/lib/`     | The phone's own services: session, queries, words for a day, theme, haptics                                                                                                                                                                        |
-| `src/api/`     | The generated client, never edited (`pnpm generate`)                                                                                                                                                                                               |
+| Folder         | What it holds                                                                                                                                                                                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/`     | The routes (Expo Router): one file per screen, at the web app's address                                                                                                                                                                                       |
+| `src/nav/`     | The tab bar, the page headers, the strip of the server, the pages to come                                                                                                                                                                                     |
+| `src/<area>`   | The parts of a screen (`home` and its `editor`, `add`, `capture`, `auth`, `operations`, `owed`, `budget`, `accounts`, `investments`, `reserves`, `review`, `forecast`, `flow`, `statements`, `documents`, `cars`, `salary`, `categories`, `rules`, `offline`) |
+| `src/ui/`      | The shared components, all of them in the [gallery](#gallery)                                                                                                                                                                                                 |
+| `src/gallery/` | The gallery's examples, made-up figures only                                                                                                                                                                                                                  |
+| `src/lib/`     | The phone's own services: session, queries, words for a day, theme, haptics                                                                                                                                                                                   |
+| `src/api/`     | The generated client, never edited (`pnpm generate`)                                                                                                                                                                                                          |
 
 `#/` is `src/`. A folder never imports one that imports it back, and the size limits of the `capi-propre` skill apply (`pnpm arch:check`).
 
@@ -86,7 +86,7 @@ The « + » opens `/ajouter`, the web panel's three steps as `PanelPages`: the a
 - **The receipt** (`add/receipt.ts`) is a photo taken, a photo chosen or a file, 10 MB at most, sent to the vault once the operation exists. A receipt that cannot be filed never undoes the operation: a toast says so.
 - **The draft is kept on the phone** (`add/kept-draft.ts`, Keychain) while the panel is open, so an app closed in the middle finds it again (« Brouillon repris · Effacer »). Saving or « Abandonner » forgets it; the receipt is never kept.
 - **« À confirmer »** (`/to-confirm`, reached from « À faire », then the `/confirmer` panel): a payment noted on the phone gets its category, « Toujours » for a rule, the account of a card seen for the first time, or is deleted.
-- The capture key (« Clé de capture ») is made in [Assistants](#assistants-1347). Entering offline comes with #1353.
+- The capture key (« Clé de capture ») is made in [Assistants](#assistants-1347). Without a network, an entry waits on the phone: [Without a network](#without-a-network-1353).
 - **« Quelqu’un a payé pour moi »** from « Dépenses partagées » is this panel: `paidBy=other` opens it on « Qui a payé ? », `payerId` and `payerName` on that person.
 
 ## Dashboard (#1333)
@@ -311,6 +311,19 @@ A PEA, a compte-titres, a life insurance or an employee savings account opens `i
 ## Gallery
 
 `/galerie` shows every component, in light or dark as the phone is, with a key for the largest text. It exists in development and in a build made with `EXPO_PUBLIC_GALLERY=1`; elsewhere its address leads to the sign-in or the home screen. It needs no server and no sign-in. One part has its own address, for screenshots: `/galerie/<couleurs|montants|lignes|barres|ordre|boutons|choix|champs|verrou|vides|erreurs|courbes|calendrier|navigation|panneaux>`, and its two panels `/galerie/fiche` and `/galerie/etapes`. On the phone: `exp://<host>:<port>/--/galerie`.
+
+## Without a network (#1353)
+
+The app does what the web app does (#1293 to #1295, [PWA](pwa.md)), with the same rules: `@capi/shared/offline-queue` (an entry that waits, the run that sends it, its words) and `@capi/shared/offline-figures` (what is kept, field by field).
+
+- **Opened without a network**: when the first request gets no answer (or a 502 / 503 / 504) and the phone keeps figures, Capi opens on `/hors-ligne` after that one try: « Accueil » (the checking accounts' balances with « à 8:31 », « En attente », « Budgets suivis »), « + », « Opérations » (« En attente », then the month's operations, read only). The owner's web choices apply: « Trois boutons, l'essentiel », and a crossed-out cloud beside the eye, no band nor title. A tap on the cloud or pulling the page asks the server again, as the app does by itself every 10 s and on each return to the front (`offline/use-server-back.ts`); once it answers, Capi opens, never over an open panel.
+- **Kept** (`offline/kept-lists.ts`): the names, icons and colours of the categories, their most-used order, the names and types of the checking, savings and meal-voucher accounts; the checking accounts' balances, the tracked budgets, and the date, label, amount and category of the current month's operations. Never savings, investments, notes, shares or contacts. Read when the app opens, 2 s after each change, and on the return to the front once 5 minutes old.
+- **Adding** (`add/save.ts`): an expense or income of the owner's own is kept when the app is open without a network, or when its request got no answer; it is then sent once only, with its `key`. A transfer, a share, « quelqu'un a payé » and a receipt need the network and are not offered there. The panel reads the kept lists as if they were the server's (`offline/restore.ts`).
+- **« En attente »** (`offline/Pending.tsx`), above Opérations and on the offline home, in no total: a tap opens the add panel on the entry, to correct it or « Supprimer ». One the API refused says what to correct.
+- **Sent** (`offline/sender.ts`, `use-sender.ts`) when the app opens signed in, on each return to the front, after a change, then every 15 s to 5 min while in front: an iPhone sends nothing from the background. `POST /api/capture/offline` writes one row per key ([transactions](transactions.md)); an entry leaves the phone only on the API's answer, and never under another user's session.
+- **Where it is kept** (`lib/offline/`): files of the app's documents folder, each sealed with AES-256-GCM (`expo-crypto`) and bound to its name, under one key that lives in the Keychain alone, `WHEN_UNLOCKED_THIS_DEVICE_ONLY`: never in a backup nor on another phone, and not readable while the phone is locked. One file per user for the entries, one for the last user's names and figures; the user's id alone is in the Keychain in clear, to open at once. Nothing of it is logged.
+- **Forgotten**: the names and figures as soon as the session is over; everything, entries and key included, on signing out, which says first how many entries would be lost.
+- **Not proven on an iPhone** when this was merged: the browser build checks the same code with the browser's own AES; plane mode cannot be played on the simulator.
 
 ## Session
 
