@@ -3,8 +3,22 @@
 appId: ${APP_ID}
 ---
 - runFlow: sign-in.yaml
-# Its way in is the Patrimoine page's row: opened by its address here.
-- openLink: capi://crypto
+# Its way in is the Patrimoine page's row. Never `openLink`: the iPhone asks
+# « Open in "Capi"? » and that question stays over every flow played after.
+- tapOn: 'Menu.*'
+- extendedWaitUntil:
+    visible: 'Patrimoine'
+    timeout: 10000
+- tapOn: 'Patrimoine'
+- extendedWaitUntil:
+    visible: 'Liquidités'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Crypto, .*'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- tapOn: 'Crypto, .*'
 - extendedWaitUntil:
     visible: 'Bitcoin, .*'
     timeout: 15000

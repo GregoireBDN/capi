@@ -95,6 +95,11 @@ for mode in light dark; do
       >"$work/simulator-$mode.log" 2>&1 || true
     echo "::group::The simulator and the API, at the end"
     uptime
+    # Why Maestro stopped: a flow can fail without a word on its line.
+    find "$work/maestro-$mode" "$HOME/.maestro/tests" -name 'maestro.log' 2>/dev/null |
+      xargs ls -t 2>/dev/null | head -n 1 | while read -r log; do
+        grep -n -i -B 2 -A 6 'failed\|exception' "$log" | tail -n 80 | cut -c 1-300
+      done || true
     tail -n 60 "$work/simulator-$mode.log" | cut -c 1-400
     # The API's log holds paths and statuses, never a figure (demo data here).
     grep -o '"method":"[A-Z]*","url":"[^"]*"\|"statusCode":[0-9]*\|"responseTime":[0-9.]*' \
