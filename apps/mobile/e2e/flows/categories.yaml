@@ -4,6 +4,7 @@ appId: ${APP_ID}
 ---
 - runFlow: sign-in.yaml
 - tapOn: 'Menu.*'
+- runFlow: menu-pret.yaml
 # Réglages has no tile: its way in is the account's row, at the top of Menu.
 - tapOn: '.*Réglages · Apparence.*'
 - extendedWaitUntil:

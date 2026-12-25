@@ -75,6 +75,7 @@ appId: ${APP_ID}
 - waitForAnimationToEnd
 - takeScreenshot: tableau-8
 - tapOn: 'Menu.*'
+- runFlow: menu-pret.yaml
 - extendedWaitUntil:
     visible: 'Abonnements'
     timeout: 30000

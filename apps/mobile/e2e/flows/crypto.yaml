@@ -6,6 +6,7 @@ appId: ${APP_ID}
 # Its way in is the Patrimoine page's row. Never `openLink`: the iPhone asks
 # « Open in "Capi"? » and that question stays over every flow played after.
 - tapOn: 'Menu.*'
+- runFlow: menu-pret.yaml
 - extendedWaitUntil:
     visible: 'Patrimoine'
     timeout: 30000

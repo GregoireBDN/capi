@@ -79,7 +79,7 @@ for mode in light dark; do
   xcrun simctl ui "$phone" appearance "$mode"
   mkdir -p "$shots/$mode"
   echo "Playing the flows, $mode"
-  limit "${FLOWS_LIMIT:-2400}" maestro --device "$phone" test -e APP_ID="$app_id" \
+  limit "${FLOWS_LIMIT:-3000}" maestro --device "$phone" test -e APP_ID="$app_id" \
     --test-output-dir "$work/maestro-$mode" flows || failed=1
   find "$work/maestro-$mode" -path '*takeScreenshot*' -name '*.png' \
     -exec cp {} "$shots/$mode/" \;

@@ -4,13 +4,14 @@ appId: ${APP_ID}
 ---
 - runFlow: sign-in.yaml
 - tapOn: 'Menu.*'
+- runFlow: menu-pret.yaml
 - extendedWaitUntil:
     visible: 'Bilans'
     timeout: 30000
 - tapOn: 'Bilans'
-# The top of the page once loaded: what follows can be under the fold.
+# What the loaded page shows first: « Catégories » can be under the fold.
 - extendedWaitUntil:
-    visible: 'Le mois en bref'
+    visible: 'Demander à l’IA.*|À régler|Catégories.*'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: bilans-1-mois
