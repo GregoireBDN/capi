@@ -4,6 +4,8 @@ import type { ModuleId } from './modules'
 /** One row of « Ce que l’assistant peut faire ». */
 export interface Capability {
   key: string
+  /** Its name on a tile, a word or two. */
+  short: string
   /** What Claude does there, in a few words. */
   does: string
   /** How, in one short line. */
@@ -24,24 +26,28 @@ export interface CapabilityPanel {
 const CORE: readonly Capability[] = [
   {
     key: 'accounts',
+    short: 'Comptes',
     does: 'Lire vos comptes',
     detail: 'Soldes, patrimoine et leur historique',
     ask: '« Combien j’ai sur mes comptes ? »',
   },
   {
     key: 'transactions',
+    short: 'Opérations',
     does: 'Chercher et classer',
     detail: 'Retrouver, classer, créer une règle',
     ask: '« Classe mes opérations du mois »',
   },
   {
     key: 'budget',
+    short: 'Budget',
     does: 'Suivre le budget',
     detail: 'Dépenses par catégorie et cibles du mois',
     ask: '« Où en est mon budget ? »',
   },
   {
     key: 'import',
+    short: 'Relevés',
     does: 'Importer un relevé',
     detail: 'Un CSV ou un PDF, après votre aperçu',
     ask: '« Importe ce relevé »',
@@ -53,51 +59,61 @@ const MODULE_ROWS: Partial<
   Record<ModuleId, Omit<Capability, 'key' | 'module'>>
 > = {
   subscriptions: {
+    short: 'Abonnements',
     does: 'Revoir les abonnements',
     detail: 'Ce qui revient, les hausses, une résiliation',
     ask: '« Quels abonnements ont augmenté ? »',
   },
   forecast: {
+    short: 'Prévision',
     does: 'Prévoir la fin du mois',
     detail: 'Le solde attendu au dernier jour',
     ask: '« Combien il me restera fin du mois ? »',
   },
   'shared-expenses': {
+    short: 'Partage',
     does: 'Partager une dépense',
     detail: 'Qui vous doit quoi, les remboursements',
     ask: '« Qui me doit de l’argent ? »',
   },
   envelopes: {
+    short: 'Enveloppes',
     does: 'Remplir une enveloppe',
     detail: 'Mettre de côté pour un projet',
     ask: '« Mets 50 € dans l’enveloppe Vacances »',
   },
   investments: {
+    short: 'Placements',
     does: 'Mettre à jour les placements',
     detail: 'PEA, assurance vie, compte-titres',
     ask: '« Mets à jour mon PEA »',
   },
   crypto: {
+    short: 'Crypto',
     does: 'Suivre la crypto',
     detail: 'Les avoirs de vos portefeuilles',
     ask: '« Synchronise ma crypto »',
   },
   documents: {
+    short: 'Documents',
     does: 'Ranger un document',
     detail: 'Un PDF scellé dans votre coffre',
     ask: '« Range ce PDF dans mes documents »',
   },
   salary: {
+    short: 'Salaire',
     does: 'Saisir une fiche de paie',
     detail: 'Brut, cotisations et net payé',
     ask: '« Saisis ma fiche de paie »',
   },
   'month-close': {
+    short: 'Bilan du mois',
     does: 'Faire le bilan du mois',
     detail: 'Revoir le mois, puis le clôturer',
     ask: '« Fais le bilan du mois »',
   },
   'year-review': {
+    short: 'Bilan de l’année',
     does: 'Faire le bilan de l’année',
     detail: 'L’année en un coup d’œil',
     ask: '« Comment s’est passée mon année ? »',

@@ -42,4 +42,3 @@ export const CONNECTOR_WORDS = {
     steps: readonly string[]
   }
 >
-

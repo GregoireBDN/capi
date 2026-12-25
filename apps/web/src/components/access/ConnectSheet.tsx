@@ -230,7 +230,8 @@ export function ConnectSheet({
               value={null}
               onValueChange={(label) =>
                 create.mutate(
-                  KEY_DURATIONS.find((duration) => duration.label === label)!.days,
+                  KEY_DURATIONS.find((duration) => duration.label === label)!
+                    .days,
                 )
               }
             />

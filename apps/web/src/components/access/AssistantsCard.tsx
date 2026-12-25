@@ -11,7 +11,11 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import { isMac } from './is-mac'
 import { AssistantsHub } from './AssistantsHub'
-import type { AssistantId, AssistantState, SkillState } from '@capi/shared/assistants'
+import type {
+  AssistantId,
+  AssistantState,
+  SkillState,
+} from '@capi/shared/assistants'
 import { StepDialog } from './StepDialog'
 
 /** How Claude connects: this Mac, the phone and claude.ai, the Skill. */

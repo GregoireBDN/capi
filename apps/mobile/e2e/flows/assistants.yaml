@@ -1,0 +1,52 @@
+# Menu › Assistants: the three assistants, what they can do, then a new
+# script key up to the choice of its duration (no key is made).
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Menu.*'
+- scrollUntilVisible:
+    element: 'Assistants.*'
+    direction: DOWN
+- tapOn: 'Assistants.*'
+- extendedWaitUntil:
+    visible: 'Claude.*'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: assistants-1-page
+- tapOn: 'Claude.*'
+- extendedWaitUntil:
+    visible: 'Adresse du connecteur|.*ordinateur.*'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: assistants-2-claude
+- swipe:
+    start: 50%, 22%
+    end: 50%, 95%
+- scrollUntilVisible:
+    element: 'Ce qu’il peut faire'
+    direction: DOWN
+- tapOn: 'Ce qu’il peut faire'
+- extendedWaitUntil:
+    visible: 'Demande avant'
+    timeout: 10000
+- tapOn: 'Suivre le budget.*'
+- waitForAnimationToEnd
+- takeScreenshot: assistants-3-pouvoirs
+- swipe:
+    start: 50%, 22%
+    end: 50%, 95%
+- scrollUntilVisible:
+    element: 'Nouvelle clé'
+    direction: DOWN
+- takeScreenshot: assistants-4-acces
+- tapOn: 'Nouvelle clé'
+- extendedWaitUntil:
+    visible: 'Lire et classer'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: assistants-5-cle
+- tapOn: 'Lire seulement'
+- extendedWaitUntil:
+    visible: '90 jours'
+    timeout: 10000
+- takeScreenshot: assistants-6-duree

@@ -95,6 +95,10 @@ export const PAGE_PHRASES: readonly AskPhraseId[] = [
   'owed',
 ]
 
+/** Whether `id` names a ready question (an address's `?phrase=`). */
+export const isAskPhrase = (id: string | undefined): id is AskPhraseId =>
+  id !== undefined && Object.hasOwn(PHRASES, id)
+
 export function askLabel(id: AskPhraseId): string {
   return PHRASES[id].label
 }

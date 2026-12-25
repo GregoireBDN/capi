@@ -101,12 +101,13 @@ export function uniqueName(base: string, taken: readonly string[]): string {
 }
 
 /** How long a new key lasts, in days; `null` = no end. */
-export const KEY_DURATIONS: readonly { days: number | null; label: string }[] = [
-  { days: 30, label: '30 jours' },
-  { days: 90, label: '90 jours' },
-  { days: 365, label: '1 an' },
-  { days: null, label: 'Sans limite' },
-]
+export const KEY_DURATIONS: readonly { days: number | null; label: string }[] =
+  [
+    { days: 30, label: '30 jours' },
+    { days: 90, label: '90 jours' },
+    { days: 365, label: '1 an' },
+    { days: null, label: 'Sans limite' },
+  ]
 
 /**
  * Where the « Capi » shortcut sends a payment with the capture key (#1018):
@@ -115,4 +116,3 @@ export const KEY_DURATIONS: readonly { days: number | null; label: string }[] = 
 export function captureUrl(apiUrl: string): string {
   return `${apiUrl}/api/capture/phone`
 }
-

@@ -5,6 +5,7 @@ import {
   askLinks,
   askModule,
   askText,
+  isAskPhrase,
   PAGE_PHRASES,
 } from './ask-phrases'
 import type { AskContext, AskPhraseId } from './ask-phrases'
@@ -89,5 +90,11 @@ describe('ask phrases (#1059)', () => {
       'envelopes',
       'shared-expenses',
     ])
+  })
+
+  it('knows a ready question from any other word', () => {
+    expect(isAskPhrase('import-pdf')).toBe(true)
+    expect(isAskPhrase('toString')).toBe(false)
+    expect(isAskPhrase(undefined)).toBe(false)
   })
 })
