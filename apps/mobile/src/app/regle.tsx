@@ -1,146 +1,289 @@
 import { useQuery } from '@tanstack/react-query'
-import { router } from 'expo-router'
-import { CaseSensitive, Regex } from 'lucide-react-native'
-import { useEffect, useState } from 'react'
-import { ScrollView } from 'react-native'
-import { plural } from '@capi/shared/plural'
+import { router, useLocalSearchParams } from 'expo-router'
+import { useState } from 'react'
+import { Alert, Platform, ScrollView, View } from 'react-native'
+import { PRIORITY_MAX } from '@capi/shared/rule-form'
+import type { RuleDraft } from '@capi/shared/rule-form'
+import type {
+  AccountDto,
+  CategorizationRuleDto,
+  CategoryDto,
+} from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
-import { categoryIcon } from '#/lib/icons'
-import { saveFailure } from '#/lib/session-fetch'
+import { accountsQuery, categoriesQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
+import { ROOM } from '#/operations/DetailPage'
 import {
-  addRule,
   offerRule,
-  removeRule,
   suggestedRuleQuery,
   useRuleOffer,
 } from '#/operations/rule-offer'
 import type { RuleOffer } from '#/operations/rule-offer'
-import { Card } from '#/ui/Card'
+import { removeRule, ruleSaved } from '#/rules/actions'
+import { Advanced } from '#/rules/Advanced'
+import type { RuleSetting } from '#/rules/Advanced'
+import { CategoryPage } from '#/rules/CategoryPage'
+import { Operations } from '#/rules/Operations'
+import { Overlap } from '#/rules/Overlap'
+import { ruleFailure, rulesQuery } from '#/rules/queries'
+import { RuleCard } from '#/rules/RuleCard'
+import { SettingPage } from '#/rules/SettingPages'
+import { useRuleEditor } from '#/rules/use-rule-editor'
+import type { RuleEditor } from '#/rules/use-rule-editor'
 import { SaveDock } from '#/ui/KeyboardDock'
-import { TextRow, ValueRow } from '#/ui/SettingRow'
-import { Sheet } from '#/ui/Sheet'
+import { LoadError } from '#/ui/LoadError'
+import { PanelPages } from '#/ui/PanelPages'
+import { Sheet, useUnsaved } from '#/ui/Sheet'
 import { T } from '#/ui/T'
 import { toast } from '#/ui/Toast'
 
-const moved = (updated: number) =>
-  updated === 0
-    ? 'Aucune opération n’a changé'
-    : plural(updated, 'opération reclassée', 'opérations reclassées')
-
-/**
- * « Créer une règle » after a correction (#1264), a half panel: the word
- * the API proposes, to change, and the category just chosen. Saved, the
- * rule is applied at once, with « Annuler ». Its other settings (account,
- * amounts, order) are on the Règles page.
- */
-export default function Rule() {
-  // As it opens: saving drops the offer, and the panel closes by itself.
-  const [offer] = useState(useRuleOffer())
-  // Opened by its address with nothing to offer: nothing to show.
-  useEffect(() => {
-    if (!offer) router.back()
-  }, [offer])
-  return <Sheet>{offer && <Form offer={offer} />}</Sheet>
+interface Lists {
+  rules: readonly CategorizationRuleDto[]
+  categories: readonly CategoryDto[]
+  accounts: readonly AccountDto[]
 }
 
-function Form({ offer }: { offer: RuleOffer }) {
-  const theme = useTheme()
-  const suggestion = useQuery(suggestedRuleQuery(offer))
-  const [typed, setTyped] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const pattern = typed ?? suggestion.data?.labelPattern ?? ''
-  const regex = suggestion.data?.matchType === 'regex'
+/**
+ * A rule created or edited (#1254), a half panel: the word, the category
+ * it files into, the rule tried on the last 12 months as it is typed, the
+ * rules it overlaps with, then « Avancé ». `?id=` edits that rule;
+ * `?offer=1` starts from the correction just made (#1264); else a new one.
+ * A choice (category, account…) is a page of the same panel.
+ */
+export default function RulePanel() {
+  const { id, offer: offered } = useLocalSearchParams<{
+    id?: string
+    offer?: string
+  }>()
+  const rules = useQuery(rulesQuery)
+  const categories = useQuery(categoriesQuery)
+  const accounts = useQuery(accountsQuery)
+  const live = useRuleOffer()
+  // As it opens: saving drops the offer, and the panel closes by itself.
+  const [offer] = useState(offered ? live : null)
+  const failed = [rules, categories, accounts].find((query) => query.isError)
+  if (failed)
+    return (
+      <Sheet>
+        <LoadError
+          error={failed.error}
+          busy={failed.isFetching}
+          onRetry={() => void failed.refetch()}
+        />
+      </Sheet>
+    )
+  if (!rules.data || !categories.data || !accounts.data)
+    return <Sheet>{null}</Sheet>
+  const lists = {
+    rules: rules.data,
+    categories: categories.data,
+    accounts: accounts.data,
+  }
+  return (
+    <Sheet>
+      {offer ? (
+        <Offered offer={offer} lists={lists} />
+      ) : (
+        <Editor
+          rule={rules.data.find((rule) => rule.id === id) ?? null}
+          lists={lists}
+        />
+      )}
+    </Sheet>
+  )
+}
 
-  async function save() {
-    if (!suggestion.data || busy) return
-    setBusy(true)
+/** A new rule filled in with what the API proposes for a correction. */
+function Offered({ offer, lists }: { offer: RuleOffer; lists: Lists }) {
+  const suggestion = useQuery(suggestedRuleQuery(offer))
+  if (!suggestion.data) return null
+  return <Editor rule={null} draft={suggestion.data} lists={lists} />
+}
+
+type Detail = 'category' | RuleSetting
+
+function Editor({
+  rule,
+  draft,
+  lists,
+}: {
+  rule: CategorizationRuleDto | null
+  draft?: RuleDraft
+  lists: Lists
+}) {
+  const theme = useTheme()
+  const editor = useRuleEditor({ rule, draft, categories: lists.categories })
+  const [detail, setDetail] = useState<Detail>('category')
+  const [step, setStep] = useState(0)
+  const [sending, setSending] = useState<'save' | 'remove' | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const letGo = useUnsaved(editor.changed && sending === null)
+  const open = (page: Detail) => {
+    setError(null)
+    setDetail(page)
+    setStep(1)
+  }
+  const back = () => setStep(0)
+
+  /** The panel closes at once; the toast then says what the rules moved. */
+  async function send(
+    kind: 'save' | 'remove',
+    run: () => Promise<() => Promise<void>>,
+  ) {
+    if (sending) return
+    setSending(kind)
     setError(null)
     try {
-      const { rule, updated } = await addRule({
-        ...suggestion.data,
-        labelPattern: pattern.trim(),
-      })
+      const after = await run()
       haptic.done()
-      offerRule(null)
+      if (draft) offerRule(null)
+      letGo()
       router.back()
-      toast({
-        text: `Règle ajoutée · ${moved(updated)}`,
-        action: {
-          label: 'Annuler',
-          run: () => {
-            haptic.key()
-            removeRule(rule.id)
-              .then(() => toast({ text: 'Règle retirée' }))
-              .catch((failure: unknown) =>
-                toast({ text: saveFailure(failure) }),
-              )
-          },
-        },
-      })
+      after().catch((failure: unknown) => toast({ text: ruleFailure(failure) }))
     } catch (failure) {
       haptic.refused()
-      setError(saveFailure(failure))
-      setBusy(false)
+      setError(ruleFailure(failure))
+      setSending(null)
     }
+  }
+
+  function save() {
+    const errors = editor.check()
+    if (errors) {
+      haptic.refused()
+      if (errors.amount) open('amount')
+      return
+    }
+    void send('save', async () => {
+      const saved = await editor.save()
+      return () => ruleSaved(saved, rule)
+    })
+  }
+
+  function remove(existing: CategorizationRuleDto) {
+    const run = () =>
+      void send('remove', () => Promise.resolve(() => removeRule(existing)))
+    // A browser has no such question: that build is for screenshots only.
+    if (Platform.OS === 'web') return run()
+    haptic.key()
+    Alert.alert(
+      'Supprimer la règle ?',
+      'Ses opérations repassent par les autres règles, ou retournent dans « À revoir ».',
+      [
+        { text: 'Annuler', style: 'cancel' },
+        { text: 'Supprimer', style: 'destructive', onPress: run },
+      ],
+    )
   }
 
   return (
     <>
-      <ScrollView
-        keyboardDismissMode="interactive"
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
-        contentContainerStyle={{
-          padding: 18,
-          paddingTop: 30,
-          paddingBottom: 170,
-          gap: 16,
-        }}
-      >
-        <T size={20} weight={600} accessibilityRole="header">
-          Nouvelle règle
-        </T>
-        <T size={16.5} color={theme.muted}>
-          {regex
-            ? 'Les opérations dont le libellé suit ce motif seront classées dans cette catégorie, celles déjà là aussi.'
-            : 'Les opérations dont le libellé contient ces mots seront classées dans cette catégorie, celles déjà là aussi.'}
-        </T>
-        <Card style={{ paddingVertical: 6, paddingHorizontal: 14 }}>
-          <TextRow
-            icon={regex ? Regex : CaseSensitive}
-            color={theme.chart1}
-            label={regex ? 'Motif' : 'Le libellé contient'}
-            value={pattern}
-            maxLength={200}
-            onChange={setTyped}
-          />
-          <ValueRow
-            icon={categoryIcon(offer.category.icon)}
-            color={offer.category.color ?? theme.muted}
-            label="Catégorie"
-            value={offer.category.name}
-          />
-        </Card>
-        {error && (
-          <T
-            size={16}
-            weight={500}
-            color={theme.destructive}
-            accessibilityRole="alert"
-            style={{ textAlign: 'center' }}
+      <PanelPages step={step} onStep={setStep} locked={step === 0}>
+        {[
+          <ScrollView
+            key="rule"
+            keyboardDismissMode="interactive"
+            keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets
+            contentContainerStyle={ROOM}
           >
-            {error}
-          </T>
-        )}
-      </ScrollView>
-      <SaveDock
-        label="Créer la règle"
-        busy={busy}
-        disabled={!suggestion.data || pattern.trim() === ''}
-        onSave={() => void save()}
-      />
+            <T size={22} weight={600} accessibilityRole="header">
+              {rule ? 'Règle' : 'Nouvelle règle'}
+            </T>
+            <RuleCard editor={editor} onCategory={() => open('category')} />
+            <Operations editor={editor} categories={lists.categories} />
+            <Overlaps editor={editor} lists={lists} />
+            <Advanced editor={editor} accounts={lists.accounts} onOpen={open} />
+          </ScrollView>,
+          // Only while it shows: a field in a page out of sight pulls the pager.
+          step === 0 ? (
+            <View key="none" />
+          ) : detail === 'category' ? (
+            <CategoryPage
+              key="category"
+              categories={lists.categories}
+              value={editor.form.categoryId}
+              onBack={back}
+              onPick={(categoryId) => editor.change({ categoryId })}
+            />
+          ) : (
+            <SettingPage
+              key={detail}
+              setting={detail}
+              editor={editor}
+              accounts={lists.accounts}
+              onBack={back}
+            />
+          ),
+        ]}
+      </PanelPages>
+      {step === 0 && (
+        <SaveDock
+          label={rule ? 'Enregistrer' : 'Créer la règle'}
+          onSave={save}
+          onDelete={rule ? () => remove(rule) : undefined}
+          busy={sending === 'save'}
+          disabled={sending !== null || !editor.complete}
+          above={
+            error && (
+              <T
+                size={15}
+                color={theme.destructive}
+                accessibilityRole="alert"
+                style={{ textAlign: 'center' }}
+              >
+                {error}
+              </T>
+            )
+          }
+        />
+      )}
     </>
+  )
+}
+
+/**
+ * « Se recouvrent »: the rules that catch the same operations. Where
+ * another wins, « Faire gagner » raises the draft's priority, saved with it.
+ */
+function Overlaps({ editor, lists }: { editor: RuleEditor; lists: Lists }) {
+  const theme = useTheme()
+  const { form, selfId, preview, change } = editor
+  const self = {
+    labelPattern: form.labelPattern.trim(),
+    categoryId: form.categoryId,
+  }
+  const overlaps = (preview?.conflicts ?? []).flatMap((conflict) => {
+    const wins = conflict.winnerRuleId === selfId
+    const other = lists.rules.find(
+      (rule) =>
+        rule.id === (wins ? conflict.loserRuleId : conflict.winnerRuleId),
+    )
+    return other ? [{ other, wins, count: conflict.count }] : []
+  })
+  if (overlaps.length === 0) return null
+  return (
+    <View style={{ gap: 10 }}>
+      <T size={16} weight={600} color={theme.muted} accessibilityRole="header">
+        Se recouvrent
+      </T>
+      {overlaps.map(({ other, wins, count }) => (
+        <Overlap
+          key={other.id}
+          winner={wins ? self : other}
+          loser={wins ? other : self}
+          count={count}
+          categories={lists.categories}
+          onPrefer={
+            wins
+              ? undefined
+              : () =>
+                  change({
+                    priority: Math.min(PRIORITY_MAX, other.priority + 1),
+                  })
+          }
+        />
+      ))}
+    </View>
   )
 }

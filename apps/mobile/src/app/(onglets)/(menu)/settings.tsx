@@ -3,10 +3,12 @@ import {
   Car,
   ChevronRight,
   ExternalLink,
+  ListFilter,
   LockKeyhole,
   LogOut,
   ScanFace,
   Settings,
+  Tags,
 } from 'lucide-react-native'
 import { useState } from 'react'
 import { Alert, Platform, View } from 'react-native'
@@ -31,7 +33,7 @@ import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { Press } from '#/ui/Press'
 import { SectionTitle } from '#/ui/SectionTitle'
-import { SettingRow, SwitchRow } from '#/ui/SettingRow'
+import { SettingRow, SwitchRow, ValueRow } from '#/ui/SettingRow'
 import { T } from '#/ui/T'
 import { toast } from '#/ui/Toast'
 
@@ -96,6 +98,30 @@ function Security() {
   )
 }
 
+/** How operations are filed: the categories, and the rules that choose one. */
+function Filing() {
+  const theme = useTheme()
+  return (
+    <View style={{ gap: 11 }}>
+      <SectionTitle>Classement</SectionTitle>
+      <Card style={{ paddingHorizontal: 14, paddingVertical: 6 }}>
+        <ValueRow
+          icon={Tags}
+          color={theme.chart2}
+          label="Catégories"
+          onPress={() => router.push('/categories')}
+        />
+        <ValueRow
+          icon={ListFilter}
+          color={theme.chart7}
+          label="Règles"
+          onPress={() => router.push('/rules')}
+        />
+      </Card>
+    </View>
+  )
+}
+
 /** The fuel shared with someone (#963), while « Essence » is on. */
 function Cars() {
   const theme = useTheme()
@@ -120,7 +146,7 @@ function Cars() {
   )
 }
 
-/** The theme, the cars, the locks and the way out; the other settings are still on the web. */
+/** The theme, how operations are filed, the cars, the locks and the way out; the other settings are still on the web. */
 export default function SettingsPage() {
   const saved = useMe().data?.theme ?? 'auto'
   const [chosen, setChosen] = useState<ThemeChoice>(saved)
@@ -142,6 +168,7 @@ export default function SettingsPage() {
         <SectionTitle>Apparence</SectionTitle>
         <ThemeTiles value={chosen} onChange={choose} />
       </View>
+      <Filing />
       <Cars />
       <Security />
       <View style={{ gap: 11 }}>
