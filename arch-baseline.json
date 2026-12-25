@@ -2,7 +2,6 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 2410, "lines": 337363 },
   "api": {
     "domains": 46,
     "mutualPairs": [],
@@ -1882,7 +1881,5 @@
       "packages/ui/src/components/tab-bar.tsx": 1
     }
   },
-  "updatedOn": "2026-12-24",
-  "updatedAt": "812265c",
   "mobile": { "mutualPairs": [], "fileCycles": [] }
 }

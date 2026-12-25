@@ -1,4 +1,5 @@
 import { router } from 'expo-router'
+import type { Href } from 'expo-router'
 import { ChevronLeft, Eye, EyeOff } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
@@ -37,13 +38,7 @@ export function PageHeader({
   /** The page before this one: its name, and its address if none was open. */
   back?: {
     label: string
-    href:
-      | '/menu'
-      | '/owed'
-      | '/budget'
-      | '/subscriptions'
-      | '/accounts'
-      | '/reserves'
+    href: Href
   }
 }) {
   const theme = useTheme()

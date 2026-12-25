@@ -72,7 +72,7 @@ Look for one here (or in the gallery) before writing one; a new one gets its exa
 | Navigation             | `TabBar`, `NavTile`, `CountBadge`                                                                                                                          |
 | A panel                | `Sheet`, `PanelPages`, `KeyboardDock`, `SaveDock` (« Enregistrer », « Supprimer » below), `StepDock`                                                       |
 
-- **A panel's route** takes its options from `panelOptions` (`ui/Sheet.tsx`), so its height never changes with its content. `useUnsaved` asks « Abandonner la saisie ? » when something was typed; call the `letGo` it returns before closing after a save.
+- **A panel's route** takes its options from `panelOptions` (`ui/Sheet.tsx`), so its height never changes with its content. **Adding a panel** is its page in `src/app/` and one line in `PANELS` (`nav/panels.ts`: its name, its height when it is not the tallest), at its alphabetical place, which a test checks: two pull requests then never write on the same line (#1427); `src/app/_layout.tsx` reads the table. A page's `back.href` is any address of the app (expo-router's `Href`). `useUnsaved` asks « Abandonner la saisie ? » when something was typed; call the `letGo` it returns before closing after a save.
 - **A page inside a panel** is a `PanelPages` page, never a second panel on top.
 - **Picking a month**: `askMonth({ …, onPick })` (`ui/ask-month.ts`) opens the `/mois` panel; with `onAll`, it also offers « Toutes les dates », which `MonthBar` shows for a `null` month.
 - **The pictures** of `ErrorScreen` (`assets/errors/`) are the web app's, turned into PNG; their licence is beside them.

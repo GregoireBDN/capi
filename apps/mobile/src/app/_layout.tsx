@@ -11,6 +11,7 @@ import { applyTheme, restoreDevice } from '#/lib/device'
 import { GALLERY } from '#/lib/gallery'
 import { queryClient, useMe } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
+import { PANELS } from '#/nav/panels'
 import { SERVER, ServerStrip } from '#/nav/ServerStrip'
 import { MONTHS_HEIGHT } from '#/ui/ask-month'
 import { LoadError } from '#/ui/LoadError'
@@ -105,56 +106,13 @@ function Screens() {
           <Stack.Screen name="(onglets)" />
           <Stack.Screen name="dashboard" />
           <Stack.Screen name="bienvenue" options={{ animation: 'fade' }} />
-          <Stack.Screen name="ajouter" options={panelOptions(theme)} />
-          <Stack.Screen name="confirmer" options={panelOptions(theme)} />
-          <Stack.Screen name="ouvrir" options={panelOptions(theme)} />
-          <Stack.Screen name="personnaliser" options={panelOptions(theme)} />
-          <Stack.Screen name="filtres" options={panelOptions(theme, 0.7)} />
-          <Stack.Screen name="operation" options={panelOptions(theme)} />
-          <Stack.Screen name="prevoir" options={panelOptions(theme)} />
-          <Stack.Screen name="proposer" options={panelOptions(theme)} />
-          <Stack.Screen name="hors-budget" options={panelOptions(theme, 0.7)} />
-          <Stack.Screen name="ligne-commune" options={panelOptions(theme)} />
-          <Stack.Screen
-            name="budget-commun"
-            options={panelOptions(theme, 0.6)}
-          />
-          <Stack.Screen name="chaque-mois" options={panelOptions(theme)} />
-          <Stack.Screen name="matelas" options={panelOptions(theme, 0.7)} />
-          <Stack.Screen name="avoir" options={panelOptions(theme)} />
-          <Stack.Screen name="crypto-ajout" options={panelOptions(theme)} />
-          <Stack.Screen name="cles" options={panelOptions(theme)} />
-          <Stack.Screen name="jetons" options={panelOptions(theme)} />
-          <Stack.Screen name="mouvements" options={panelOptions(theme)} />
-          <Stack.Screen name="preciser" options={panelOptions(theme)} />
-          <Stack.Screen name="de-cote" options={panelOptions(theme, 0.7)} />
-          <Stack.Screen name="enveloppe" options={panelOptions(theme)} />
-          <Stack.Screen
-            name="nouvelle-enveloppe"
-            options={panelOptions(theme)}
-          />
-          <Stack.Screen name="ligne-estimation" options={panelOptions(theme)} />
-          <Stack.Screen name="marge" options={panelOptions(theme, 0.5)} />
-          <Stack.Screen name="deplacer" options={panelOptions(theme)} />
-          <Stack.Screen name="ranger" options={panelOptions(theme)} />
-          <Stack.Screen
-            name="mettre-de-cote"
-            options={panelOptions(theme, 0.7)}
-          />
-          <Stack.Screen name="cle" options={panelOptions(theme)} />
-          <Stack.Screen name="reduire" options={panelOptions(theme)} />
-          <Stack.Screen name="regle" options={panelOptions(theme, 0.6)} />
-          <Stack.Screen name="abonnement" options={panelOptions(theme)} />
-          <Stack.Screen name="pas-suivi" options={panelOptions(theme, 0.7)} />
-          <Stack.Screen name="offre" options={panelOptions(theme)} />
-          <Stack.Screen name="part" options={panelOptions(theme)} />
-          <Stack.Screen name="remboursement" options={panelOptions(theme)} />
-          <Stack.Screen name="relier" options={panelOptions(theme)} />
-          <Stack.Screen name="demander" options={panelOptions(theme)} />
-          <Stack.Screen name="contact" options={panelOptions(theme)} />
-          <Stack.Screen name="solde" options={panelOptions(theme)} />
-          <Stack.Screen name="compte" options={panelOptions(theme)} />
-          <Stack.Screen name="soldes" options={panelOptions(theme, 0.7)} />
+          {PANELS.map((panel) => (
+            <Stack.Screen
+              key={panel.name}
+              name={panel.name}
+              options={panelOptions(theme, panel.height)}
+            />
+          ))}
         </Stack.Protected>
         <Stack.Protected guard={waiting} redirectTo={open}>
           <Stack.Screen name="verification" options={{ animation: 'fade' }} />
