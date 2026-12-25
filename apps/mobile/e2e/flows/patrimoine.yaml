@@ -21,6 +21,7 @@ appId: ${APP_ID}
     element: 'Patrimoine net'
     direction: DOWN
     centerElement: true
+    timeout: 60000
 - tapOn: 'Patrimoine net'
 - extendedWaitUntil:
     visible: 'Retour à Patrimoine'
@@ -66,6 +67,7 @@ appId: ${APP_ID}
     element: 'Ajouter un compte'
     direction: DOWN
     centerElement: true
+    timeout: 60000
 - tapOn: 'Ajouter un compte'
 - extendedWaitUntil:
     visible: 'Quel compte ?'

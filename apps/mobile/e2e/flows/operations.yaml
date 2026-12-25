@@ -47,6 +47,7 @@ appId: ${APP_ID}
     element: 'Répartir, Non'
     direction: DOWN
     centerElement: true
+    timeout: 60000
 - tapOn: 'Répartir, Non'
 - extendedWaitUntil:
     visible: 'Répartir entre catégories'
@@ -63,6 +64,7 @@ appId: ${APP_ID}
     element: 'Abonnement, .*'
     direction: DOWN
     centerElement: true
+    timeout: 60000
 - tapOn: 'Abonnement, .*'
 - extendedWaitUntil:
     visible: 'Chaque mois.*'

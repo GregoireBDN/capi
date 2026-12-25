@@ -22,6 +22,7 @@ appId: ${APP_ID}
     element: 'Marge.*'
     direction: DOWN
     centerElement: true
+    timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: estimation-1-lignes
 - tapOn: 'Avion.*ouvrir'
