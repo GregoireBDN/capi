@@ -31,7 +31,7 @@ import { unwrap } from './api'
 import { isPdfFile, queueLabel } from './document-queue'
 import type { QueueItem } from './document-queue'
 import { uploadErrorMessage } from './errors'
-import { accountLabel } from './UploadCard'
+import { accountLabel } from '@capi/shared/statements'
 import { ModuleGate, useModuleOn } from '#/lib/modules'
 
 const ICONS: Record<QueueItem['kind'], ReactNode> = {

@@ -1,9 +1,13 @@
 import type { ParseIssueDto } from '#/api'
-import { monthOf } from '@capi/shared/calendar'
 import { format, parseISO } from 'date-fns'
 import { plural } from '@capi/shared/plural'
 
 export { plural }
+export {
+  formatShortDay,
+  formatShortPeriod,
+  undoDescription,
+} from '@capi/shared/statements'
 
 /**
  * Calendar date `YYYY-MM-DD` → `dd/MM/yyyy`. Parsed as a local date (no time
@@ -78,51 +82,6 @@ export function parseIssueFr(message: string): string {
   if (translated.some((part) => part === null)) return 'ligne illisible'
   const text = translated.join(', ')
   return text.charAt(0).toUpperCase() + text.slice(1)
-}
-
-/** What undoing a committed import deletes and puts back (#371). */
-export interface UndoFigures {
-  fileName: string
-  accountName: string
-  inserted: number
-  /** Rows edited by hand, deleted with their edits. */
-  edited: number
-  /** Manual entries absorbed by reconciliation, put back. */
-  absorbed: number
-}
-
-/**
- * The undo confirmation: the rows deleted, then, when there are any, how
- * many were edited by hand (their edits are lost, a re-import brings back
- * the bank rows only) and how many had absorbed a manual entry (put back as
- * one). Without either, the plain sentence.
- */
-export function undoDescription({
-  fileName,
-  accountName,
-  inserted,
-  edited,
-  absorbed,
-}: UndoFigures): string {
-  const deleted = `${plural(inserted, 'opération ajoutée', 'opérations ajoutées')} par « ${fileName} » sur ${accountName} ${inserted > 1 ? 'seront supprimées' : 'sera supprimée'}`
-  if (edited === 0 && absorbed === 0) {
-    return `${deleted}. Cette action est irréversible.`
-  }
-  const among = [
-    edited > 0 &&
-      `${edited} ${edited > 1 ? 'modifiées' : 'modifiée'} à la main`,
-    absorbed > 0 &&
-      `${absorbed} ${absorbed > 1 ? 'rapprochées de vos saisies' : 'rapprochée d’une saisie'}`,
-  ].filter(Boolean)
-  const restored =
-    absorbed > 0
-      ? absorbed > 1
-        ? ` : ces ${absorbed} saisies seront remises comme saisies manuelles`
-        : ' : cette saisie sera remise comme saisie manuelle'
-      : ''
-  const lost =
-    edited > 0 ? ' Réimporter le fichier ne rendra pas les modifications.' : ''
-  return `${deleted}, dont ${among.join(' et ')}${restored}.${lost}`
 }
 
 const ISSUE_FIELDS: [RegExp, string[]][] = [
@@ -298,37 +257,4 @@ export function fileValuesOf(
     if (fix) bad.add(fix)
   }
   return { values, bad }
-}
-
-const shortDay = new Intl.DateTimeFormat('fr-FR', {
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'UTC',
-})
-const shortDayYear = new Intl.DateTimeFormat('fr-FR', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
-
-/** `2026-11-25` → "25 nov.", with the year when it is not `thisYear`. */
-export function formatShortDay(date: string, thisYear?: string): string {
-  const value = new Date(`${date}T00:00:00Z`)
-  return (date.slice(0, 4) === thisYear ? shortDay : shortDayYear).format(value)
-}
-
-/** "1 → 28 févr.", "3 janv. → 2 mars 2025", or "—" when unknown (#540). */
-export function formatShortPeriod(
-  start: string | null,
-  end: string | null,
-  thisYear?: string,
-): string {
-  if (!start || !end) return '—'
-  const to = formatShortDay(end, thisYear)
-  if (start === end) return to
-  if (monthOf(start) === monthOf(end)) {
-    return `${Number(start.slice(8))} → ${to}`
-  }
-  return `${formatShortDay(start, end.slice(0, 4))} → ${to}`
 }

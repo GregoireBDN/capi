@@ -17,7 +17,11 @@ import {
 } from '#/api'
 import type { AccountDto, CsvInspectionDto, ImportDetailDto } from '#/api'
 import { importKeys, importsQuery, MAX_FILE_BYTES, unwrap } from './api'
-import { firstAccountId, guessAccountId } from './account-guess'
+import {
+  accountLabel,
+  firstAccountId,
+  guessAccountId,
+} from '@capi/shared/statements'
 import { buildQueue, isPdfFile } from './document-queue'
 import type { DroppedFile, QueueItem } from './document-queue'
 import { isUnrecognisedFormat, uploadErrorMessage } from './errors'
@@ -35,31 +39,6 @@ interface UploadCardProps {
   onPreview: (detail: ImportDetailDto, file: File) => void
   /** Several files, or a PDF: one preview each, in order (#793). */
   onQueue: (queue: QueueItem[]) => void
-}
-
-const ACCOUNT_TYPE_LABEL: Record<string, string> = {
-  checking: 'Compte courant',
-  savings: 'Livret',
-}
-
-/**
- * "Livret A · CIC" for the chip (#540); the type too only when two accounts
- * would read the same: "Compte joint · Compte courant (CIC)".
- */
-export function accountLabel(
-  account: AccountDto,
-  accounts: readonly AccountDto[],
-): string {
-  const short = (a: AccountDto) =>
-    a.institution ? `${a.name} · ${a.institution}` : a.name
-  const label = short(account)
-  if (accounts.filter((a) => short(a) === label).length < 2) return label
-  const type = ACCOUNT_TYPE_LABEL[account.type] ?? account.type
-  const name =
-    account.name.toLowerCase() === type.toLowerCase()
-      ? account.name
-      : `${account.name} · ${type}`
-  return account.institution ? `${name} (${account.institution})` : name
 }
 
 /** A bank export (.csv) or a statement PDF (#790). */

@@ -5,7 +5,8 @@ import { currentDay } from '@capi/shared/calendar'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
 import { BalanceGaps } from './BalanceGaps'
 import { formatShortDay } from './format'
-import { coverageMonths } from './import-coverage'
+import { coverageMonths } from '@capi/shared/statements'
+import type { AccountImports as Grouped } from '@capi/shared/statements'
 import { ImportedMonths, missingMonths } from './ImportedMonths'
 
 function lastDay(item: ImportSummaryDto, thisYear: string): string {
@@ -146,10 +147,4 @@ export function AccountHeader({ group, today, activeId }: StatusProps) {
   )
 }
 
-export interface AccountImports {
-  id: string
-  name: string
-  type: AccountType
-  institution: string | null
-  imports: ImportSummaryDto[]
-}
+export type AccountImports = Grouped<ImportSummaryDto>

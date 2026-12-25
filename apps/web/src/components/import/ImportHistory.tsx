@@ -1,5 +1,5 @@
 import { SectionTitle } from '#/components/shared'
-import { groupByAccount } from './account-groups'
+import { groupByAccount } from '@capi/shared/statements'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Button,

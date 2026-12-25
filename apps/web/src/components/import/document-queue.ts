@@ -1,5 +1,5 @@
 import type { AccountDto, IdentifiedDocumentDto, ImportSummaryDto } from '#/api'
-import { guessAccountId } from './account-guess'
+import { guessAccountId } from '@capi/shared/statements'
 
 /**
  * Files dropped together (#793), one entry each in the order they were
