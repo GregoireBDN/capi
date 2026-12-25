@@ -17,6 +17,12 @@ import { toast } from 'sonner'
 import type { FuelDriver, FuelShareDto, HabitDto } from '#/api/types.gen'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import {
+  habitValid,
+  TIMES_MAX,
+  TOLL_MAX_CENTS,
+  usualCar,
+} from '@capi/shared/fuel'
+import {
   addHabit,
   afterFuelChanged,
   ContactAvatar,
@@ -31,11 +37,6 @@ import {
   FormSheetBody,
 } from '#/components/sheets'
 import { RouteKm } from './RouteKm'
-
-/** Most times a month (the API's bound). */
-const TIMES_MAX = 200
-/** Dearest toll of one trip (the API's bound, 1 000 €). */
-const TOLL_MAX = 100_000
 
 /**
  * A habitual trip (#964): its name, who makes it, in which car, how far
@@ -70,31 +71,13 @@ export function HabitSheet({
   )
 }
 
-/** The car one usually drives, else the first. */
-function usualCar(share: FuelShareDto, driver: FuelDriver): string {
-  const car =
-    share.cars.find((row) => row.driver === driver) ?? share.cars.at(0)
-  return car?.id ?? ''
-}
-
 /** A trip's toll typed in euros (#1125): empty is none. */
 function useTollField(initial: number | null) {
   const [text, setText] = useState(initial ? centsToInput(initial) : '')
   const cents = text.trim() === '' ? null : parseEurosToCents(text)
-  const valid = text.trim() === '' || (cents !== null && cents <= TOLL_MAX)
+  const valid =
+    text.trim() === '' || (cents !== null && cents <= TOLL_MAX_CENTS)
   return { text, setText, cents, valid }
-}
-
-function habitValid({
-  name,
-  carId,
-  km,
-}: {
-  name: string
-  carId: string
-  km: number
-}): boolean {
-  return name.trim() !== '' && carId !== '' && km > 0 && km <= 5000
 }
 
 function HabitForm({
@@ -109,7 +92,7 @@ function HabitForm({
   const queryClient = useQueryClient()
   const [name, setName] = useState(habit?.name ?? '')
   const [driver, setDriver] = useState<FuelDriver>(habit?.driver ?? 'me')
-  const [carId, setCarId] = useState(habit?.carId ?? usualCar(share, 'me'))
+  const [carId, setCarId] = useState(habit?.carId ?? usualCar(share.cars, 'me'))
   const [km, setKm] = useState(habit ? String(habit.km) : '')
   const [times, setTimes] = useState(habit?.timesPerMonth ?? 4)
   const toll = useTollField(habit?.tollCents ?? null)
@@ -174,7 +157,7 @@ function HabitForm({
             value={driver}
             onValueChange={(value) => {
               setDriver(value)
-              if (!habit) setCarId(usualCar(share, value))
+              if (!habit) setCarId(usualCar(share.cars, value))
             }}
           />
           <ChoiceTiles

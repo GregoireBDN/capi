@@ -11,6 +11,7 @@ import {
   useFuelShares,
 } from '#/components/owed'
 import { useModuleQuery } from '#/lib/modules'
+import { fillShare } from '@capi/shared/fuel'
 
 /**
  * « Voiture » of a fuel fill in the editor (#963): the car Capi guessed, a
@@ -20,15 +21,7 @@ import { useModuleQuery } from '#/lib/modules'
 export function FillCarRow({ item }: { item: TransactionDto }) {
   const queryClient = useQueryClient()
   const shares = useFuelShares()
-  const share =
-    item.amountCents < 0
-      ? (shares.data?.shares.find(
-          (row) =>
-            row.cars.length >= 2 &&
-            item.categoryId !== null &&
-            row.categoryIds.includes(item.categoryId),
-        ) ?? null)
-      : null
+  const share = fillShare(shares.data?.shares ?? [], item, 2)
   const months = useModuleQuery('fuel', {
     ...fuelMonthsQuery(share?.id ?? ''),
     enabled: share !== null,

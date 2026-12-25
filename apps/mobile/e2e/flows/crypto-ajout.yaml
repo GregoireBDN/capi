@@ -3,7 +3,30 @@
 appId: ${APP_ID}
 ---
 - runFlow: sign-in.yaml
-- openLink: capi://crypto-ajout
+# Through Patrimoine and Crypto, as in crypto.yaml.
+- tapOn: 'Menu.*'
+- extendedWaitUntil:
+    visible: 'Patrimoine'
+    timeout: 10000
+- tapOn: 'Patrimoine'
+- extendedWaitUntil:
+    visible: 'Liquidités'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Crypto, .*'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- tapOn: 'Crypto, .*'
+- extendedWaitUntil:
+    visible: 'Bitcoin, .*'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Ajouter des cryptos'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- tapOn: 'Ajouter des cryptos'
 - extendedWaitUntil:
     visible: 'Un wallet'
     timeout: 15000

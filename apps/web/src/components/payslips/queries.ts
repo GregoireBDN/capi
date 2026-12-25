@@ -13,6 +13,10 @@ import type {
   PayslipInputDto,
   UpdatePayslipDto,
 } from '#/api/types.gen'
+import {
+  payslipPdfMessage,
+  payslipSaveMessage,
+} from '@capi/shared/payslip-form'
 import { ApiRequestError, unwrap } from '#/lib/queries'
 
 /**
@@ -57,18 +61,13 @@ export function payslipPdfErrorMessage(
   error: unknown,
   assistant = false,
 ): string {
-  if (error instanceof ApiRequestError && error.status === 400) {
-    if (error.apiMessage?.startsWith('Unrecognised payslip format')) {
-      return assistant
-        ? 'Fiche pas encore reconnue : donnez-la à Claude.'
-        : 'Fiche pas encore reconnue.'
-    }
-    return 'PDF illisible.'
-  }
-  if (error instanceof ApiRequestError && error.status === 413) {
-    return 'PDF trop lourd (5 Mo au plus).'
-  }
-  return 'Impossible de lire le PDF.'
+  return payslipPdfMessage(refusalOf(error), assistant)
+}
+
+function refusalOf(error: unknown) {
+  return error instanceof ApiRequestError
+    ? { status: error.status, apiMessage: error.apiMessage ?? null }
+    : null
 }
 
 export function createPayslip(body: CreatePayslipDto) {
@@ -91,10 +90,5 @@ export async function afterPayslipsChanged(queryClient: QueryClient) {
 
 /** A French message for a failed write. */
 export function payslipErrorMessage(error: unknown): string {
-  if (error instanceof ApiRequestError) {
-    if (error.status === 409) return 'Ce mois a déjà sa fiche de paie.'
-    if (error.status === 400) return 'Vérifiez les montants et la date.'
-    if (error.status === 404) return 'Cette fiche n’existe plus.'
-  }
-  return 'Impossible d’enregistrer la fiche de paie.'
+  return payslipSaveMessage(refusalOf(error))
 }

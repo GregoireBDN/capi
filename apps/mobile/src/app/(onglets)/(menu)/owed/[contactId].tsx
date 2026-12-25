@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { Pencil, ReceiptText, UsersRound } from 'lucide-react-native'
 import { View } from 'react-native'
+import { useContactFuel } from '#/cars/queries'
 import { haptic } from '#/lib/haptics'
 import { moduleOff } from '#/lib/pages'
 import { useModules } from '#/lib/queries'
@@ -38,6 +39,7 @@ export default function Person() {
 function PersonPage({ contactId }: { contactId: string }) {
   const theme = useTheme()
   const query = useQuery(contactOwedQuery(contactId))
+  const fuel = useContactFuel(contactId)
   if (query.isError && !query.data)
     return (
       <LoadError
@@ -78,7 +80,7 @@ function PersonPage({ contactId }: { contactId: string }) {
       />
       <Summary data={data} />
       <AskKey contact={contact} />
-      <Ledger data={data} />
+      <Ledger data={data} fuelMonths={fuel.share ? fuel.months : undefined} />
       {data.sharedItems.length > 0 && (
         <Monthly
           name={contact.name}

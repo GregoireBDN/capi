@@ -1,0 +1,49 @@
+# Salaire: the page, a payslip from the gross to the net, its figures, then
+# a new payslip's fields.
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Menu.*'
+- extendedWaitUntil:
+    visible: 'Salaire'
+    timeout: 10000
+- tapOn: 'Salaire'
+- extendedWaitUntil:
+    visible: 'Voir la fiche'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: salaire-1-page
+- tapOn: 'Voir la fiche'
+- extendedWaitUntil:
+    visible: 'Cotisations.*'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: salaire-2-fiche
+- tapOn: 'Cotisations.*'
+- waitForAnimationToEnd
+- takeScreenshot: salaire-3-cotisations
+- scrollUntilVisible:
+    element: 'Modifier'
+    direction: DOWN
+- tapOn: 'Modifier'
+- extendedWaitUntil:
+    visible: 'Enregistrer'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: salaire-4-modifier
+- swipe:
+    direction: DOWN
+- swipe:
+    direction: DOWN
+- scrollUntilVisible:
+    element: 'Ajouter une fiche de paie'
+    direction: DOWN
+    centerElement: true
+- waitForAnimationToEnd
+- takeScreenshot: salaire-5-annee
+- tapOn: 'Ajouter une fiche de paie'
+- extendedWaitUntil:
+    visible: 'Lire le PDF'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: salaire-6-nouvelle

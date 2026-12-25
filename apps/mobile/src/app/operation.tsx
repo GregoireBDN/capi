@@ -15,6 +15,7 @@ import type {
   SaveTransactionEditDto,
   TransactionDto,
 } from '#/api/types.gen'
+import { FillRows } from '#/cars/FillRows'
 import { haptic } from '#/lib/haptics'
 import {
   accountsQuery,
@@ -390,6 +391,7 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
                     detached={detached}
                     onOpen={open}
                   />
+                  {isOn('fuel') && <FillRows item={item} />}
                 </>
               }
               onOpen={open}

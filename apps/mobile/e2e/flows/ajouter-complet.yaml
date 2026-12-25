@@ -57,6 +57,7 @@ appId: ${APP_ID}
     element: 'PEA.*'
     direction: DOWN
     centerElement: true
+    timeout: 60000
 - tapOn: 'PEA.*'
 - waitForAnimationToEnd
 - takeScreenshot: ajouter-11-vers

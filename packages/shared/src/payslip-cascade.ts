@@ -1,13 +1,43 @@
-import type { PayslipDto, PayslipLineDto } from '#/api/types.gen'
-
 /**
- * A payslip read from the gross down to the net paid (#842, the owner's
+ * Shared by the web and the phone (#1345). A payslip read from the gross down to the net paid (#842, the owner's
  * « A · Cascade »): each step takes its share of the gross, the
  * contributions open on their families, the employer's part comes apart.
  * Amounts are cents, positive: a step says itself whether it takes.
  */
 
-type LineGroup = PayslipLineDto['group']
+export type LineGroup =
+  | 'pay'
+  | 'health'
+  | 'mutual'
+  | 'retirement'
+  | 'family'
+  | 'unemployment'
+  | 'csg'
+  | 'other_contributions'
+  | 'relief'
+  | 'meal_vouchers'
+  | 'adjustments'
+
+/** A printed line of a payslip, as the API gives it. */
+export interface PayslipLine {
+  group: LineGroup
+  label: string
+  employeeRate: string | null
+  employeeCents: number | null
+  employerRate: string | null
+  employerCents: number | null
+}
+
+/** What the cascade reads of a payslip. */
+export interface PayslipFigures {
+  grossCents: number
+  netBeforeTaxCents: number
+  incomeTaxCents: number
+  netPaidCents: number
+  incomeTaxRate: string | null
+  employerChargesCents: number | null
+  lines: PayslipLine[]
+}
 
 /** The families of contributions, in the order they are shown. */
 const CONTRIBUTIONS: LineGroup[] = [
@@ -38,7 +68,7 @@ export interface CascadeGroup {
   name: string
   /** What it takes from the pay (or, on the employer's side, costs). */
   cents: number
-  lines: PayslipLineDto[]
+  lines: PayslipLine[]
 }
 
 export interface Cascade {
@@ -62,9 +92,9 @@ export interface Cascade {
   detailed: boolean
 }
 
-const taken = (lines: PayslipLineDto[]) =>
+const taken = (lines: PayslipLine[]) =>
   -lines.reduce((sum, line) => sum + (line.employeeCents ?? 0), 0)
-const charged = (lines: PayslipLineDto[]) =>
+const charged = (lines: PayslipLine[]) =>
   lines.reduce((sum, line) => sum + (line.employerCents ?? 0), 0)
 
 /** « 5.3000 » → « 5,3 % ». */
@@ -74,7 +104,7 @@ export function formatRate(rate: string): string {
   return `${Number(whole)}${trimmed ? `,${trimmed}` : ''} %`
 }
 
-export function cascadeOf(payslip: PayslipDto): Cascade {
+export function cascadeOf(payslip: PayslipFigures): Cascade {
   const lines = payslip.lines
   const of = (group: LineGroup) => lines.filter((l) => l.group === group)
   const detailed = lines.length > 0
@@ -130,7 +160,7 @@ export function cascadeOf(payslip: PayslipDto): Cascade {
  * mutuelle with them), meal vouchers, tax; what is left (an adjustment) in
  * the contributions.
  */
-export function barOf(payslip: PayslipDto) {
+export function barOf(payslip: PayslipFigures) {
   const c = cascadeOf(payslip)
   const resto = Math.max(0, c.mealVouchers)
   const tax = c.tax

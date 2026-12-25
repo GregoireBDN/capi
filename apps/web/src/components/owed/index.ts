@@ -31,7 +31,6 @@ export {
   roadKm,
   searchPlaces,
   afterFuelChanged,
-  contactPartOf,
   createFuelShare,
   fuelMonthsQuery,
   odometerQuery,

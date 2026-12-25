@@ -23,6 +23,7 @@ import {
   FormSheetBody,
 } from '#/components/sheets'
 import { currentDay, formatMonth } from '@capi/shared/calendar'
+import { KM_MAX, tripDay } from '@capi/shared/fuel'
 import { formatCents } from '@capi/shared/money'
 import { ContactAvatar, colorOfContact } from './ContactAvatar'
 import { shortCents } from './DebtArrows'
@@ -337,13 +338,12 @@ function TripForm({
   onDone: () => void
 }) {
   const queryClient = useQueryClient()
-  const today = currentDay()
-  const last = today.startsWith(month) ? today : lastDayOf(month)
+  const last = tripDay(month, currentDay())
   const [carId, setCarId] = useState(share.cars[0]?.id ?? '')
   const [km, setKm] = useState('')
   const [tripOn, setTripOn] = useState(last)
   const kmValue = Number.parseInt(km, 10)
-  const valid = carId !== '' && kmValue > 0 && kmValue <= 5000
+  const valid = carId !== '' && kmValue > 0 && kmValue <= KM_MAX
   const save = useMutation({
     mutationFn: () => addTrip(share.id, { carId, km: kmValue, tripOn }),
     onSuccess: async () => {
@@ -402,10 +402,4 @@ function TripForm({
       </Button>
     </form>
   )
-}
-
-function lastDayOf(month: string): string {
-  const [year, m] = month.split('-').map(Number)
-  const day = new Date(Date.UTC(year, m, 0)).getUTCDate()
-  return `${month}-${String(day).padStart(2, '0')}`
 }

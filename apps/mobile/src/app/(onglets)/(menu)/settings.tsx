@@ -1,5 +1,6 @@
 import { router } from 'expo-router'
 import {
+  Car,
   ChevronRight,
   ExternalLink,
   ListFilter,
@@ -12,7 +13,13 @@ import {
 import { useState } from 'react'
 import { Alert, Platform, View } from 'react-native'
 import { haptic } from '#/lib/haptics'
-import { chooseTheme, signOut, useDataLocked, useMe } from '#/lib/queries'
+import {
+  chooseTheme,
+  signOut,
+  useDataLocked,
+  useMe,
+  useModules,
+} from '#/lib/queries'
 import { jar } from '#/lib/api-client'
 import { locksWithFaceId, setLocksWithFaceId } from '#/lib/device'
 import type { ThemeChoice } from '#/lib/device'
@@ -115,7 +122,31 @@ function Filing() {
   )
 }
 
-/** The theme, how operations are filed, the locks and the way out; the other settings are still on the web. */
+/** The fuel shared with someone (#963), while « Essence » is on. */
+function Cars() {
+  const theme = useTheme()
+  if (!useModules()('fuel')) return null
+  return (
+    <Card style={{ paddingHorizontal: 14, paddingVertical: 6 }}>
+      <Press
+        accessibilityLabel="Voitures"
+        onPress={() => {
+          haptic.open()
+          router.push('/settings/cars')
+        }}
+      >
+        <SettingRow icon={Car} color={theme.warning}>
+          <T size={18} style={{ flex: 1 }}>
+            Voitures
+          </T>
+          <ChevronRight size={20} color={theme.muted} />
+        </SettingRow>
+      </Press>
+    </Card>
+  )
+}
+
+/** The theme, how operations are filed, the cars, the locks and the way out; the other settings are still on the web. */
 export default function SettingsPage() {
   const saved = useMe().data?.theme ?? 'auto'
   const [chosen, setChosen] = useState<ThemeChoice>(saved)
@@ -138,6 +169,7 @@ export default function SettingsPage() {
         <ThemeTiles value={chosen} onChange={choose} />
       </View>
       <Filing />
+      <Cars />
       <Security />
       <View style={{ gap: 11 }}>
         <Button
