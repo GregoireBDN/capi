@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { FLOW_HEIGHT, labelY, layoutDeep, layoutFlow, MIN_CARD } from './layout'
+import {
+  FLOW_HEIGHT,
+  labelY,
+  layoutDeep,
+  layoutFlow,
+  MIN_CARD,
+} from './money-flow-layout'
 
 describe('layoutFlow', () => {
   const sources = [

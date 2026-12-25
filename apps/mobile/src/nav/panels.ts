@@ -7,6 +7,7 @@
  * (#1427). A new panel is one line here, at its place.
  */
 export const PANELS: readonly { name: string; height?: number }[] = [
+  { name: 'a-regler', height: 0.7 },
   { name: 'abonnement' },
   { name: 'ajouter' },
   { name: 'avoir' },
@@ -46,7 +47,9 @@ export const PANELS: readonly { name: string; height?: number }[] = [
   { name: 'prevoir' },
   { name: 'proposer' },
   { name: 'ranger' },
+  { name: 'rapport' },
   { name: 'reduire' },
+  { name: 'reglages-prevision', height: 0.6 },
   { name: 'regle', height: 0.6 },
   { name: 'relier' },
   { name: 'remboursement' },

@@ -1,7 +1,7 @@
 import { formatWholeEuros } from '@capi/shared/money'
 import type { FlowItem } from './FlowChart'
-import { labelY, layoutDeep, ribbonPath } from './layout'
-import type { PlacedNode } from './layout'
+import { labelY, layoutDeep, ribbonPath } from '@capi/shared/money-flow-layout'
+import type { PlacedNode } from '@capi/shared/money-flow-layout'
 
 /**
  * The flow drawn as a PNG (owner, 2026-12-18: « une image en PNG », made

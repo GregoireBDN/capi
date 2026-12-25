@@ -1,6 +1,6 @@
 # Phone app (`apps/mobile`)
 
-The Expo app that will replace the web app on the phone (epic #1325, decision in [ADR 0015](../adr/0015-expo-app.md)). Today: the navigation, the whole dashboard and « À faire » (#1333), « Opérations », « Dépenses partagées » and the contacts (#1338), Budget (#1336), Abonnements and « L'année qui vient » (#1337), Patrimoine and « Patrimoine net » (#1339), an investment account's page (#1340), Réserves (#1342), the Crypto page (#1341), adding an expense, the theme, the ways in and the Face ID lock; the other pages say « Bientôt dans l’app » and open the web app's. The web app stays in service.
+The Expo app that will replace the web app on the phone (epic #1325, decision in [ADR 0015](../adr/0015-expo-app.md)). Today: the navigation, the whole dashboard and « À faire » (#1333), « Opérations », « Dépenses partagées » and the contacts (#1338), Budget (#1336), Abonnements and « L'année qui vient » (#1337), Patrimoine and « Patrimoine net » (#1339), an investment account's page (#1340), Réserves (#1342), the Crypto page (#1341), the month's and the year's review, the forecast and « Répartition » (#1344), adding an expense, the theme, the ways in and the Face ID lock; the other pages say « Bientôt dans l’app » and open the web app's. The web app stays in service.
 
 ## Running it
 
@@ -15,15 +15,15 @@ pnpm --filter @capi/mobile start   # then scan the QR code with the iPhone
 
 ## Folders
 
-| Folder         | What it holds                                                                                                                                    |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `src/app/`     | The routes (Expo Router): one file per screen, at the web app's address                                                                          |
-| `src/nav/`     | The tab bar, the page headers, the strip of the server, the pages to come                                                                        |
-| `src/<area>`   | The parts of a screen (`home` and its `editor`, `add`, `capture`, `auth`, `operations`, `owed`, `budget`, `accounts`, `investments`, `reserves`) |
-| `src/ui/`      | The shared components, all of them in the [gallery](#gallery)                                                                                    |
-| `src/gallery/` | The gallery's examples, made-up figures only                                                                                                     |
-| `src/lib/`     | The phone's own services: session, queries, words for a day, theme, haptics                                                                      |
-| `src/api/`     | The generated client, never edited (`pnpm generate`)                                                                                             |
+| Folder         | What it holds                                                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/app/`     | The routes (Expo Router): one file per screen, at the web app's address                                                                                                        |
+| `src/nav/`     | The tab bar, the page headers, the strip of the server, the pages to come                                                                                                      |
+| `src/<area>`   | The parts of a screen (`home` and its `editor`, `add`, `capture`, `auth`, `operations`, `owed`, `budget`, `accounts`, `investments`, `reserves`, `review`, `forecast`, `flow`) |
+| `src/ui/`      | The shared components, all of them in the [gallery](#gallery)                                                                                                                  |
+| `src/gallery/` | The gallery's examples, made-up figures only                                                                                                                                   |
+| `src/lib/`     | The phone's own services: session, queries, words for a day, theme, haptics                                                                                                    |
+| `src/api/`     | The generated client, never edited (`pnpm generate`)                                                                                                                           |
 
 `#/` is `src/`. A folder never imports one that imports it back, and the size limits of the `capi-propre` skill apply (`pnpm arch:check`).
 
@@ -218,6 +218,17 @@ A PEA, a compte-titres, a life insurance or an employee savings account opens `i
 - **An account's envelopes** (#428, `envelopes/AccountEnvelopes.tsx`, rules in `@capi/shared/account-envelopes`), on a checking or savings account's page while the module is on: the warning « Solde sous vos enveloppes » with « Choisir quoi réduire », a card per envelope with its share of the balance as a bar (it opens the envelope), « Libre » last, the keys « Déplacer » and « Nouvelle », then « Clé de répartition » with « Modifier la clé ». An archived account only shows. Three half panels, each on `?account=`: **`/deplacer`** (« De », « Vers », an amount, « Tout »; `?from=` picks where it leaves), **`/cle`** (each envelope's share of a saving, − / + by 5 %, with what it takes of 300 €) and **`/reduire`** (exactly what is missing, taken − / + by 10 € from the envelopes picked; « Réduire » only then). Their lines are `envelopes/StepRow.tsx`.
 - **« À ranger »** (#428, `envelopes/Offers.tsx`, rules in `@capi/shared/offers`, the web's own), under the big figure while there is something to offer: a white row per saving arrived, transfer out or expense (its disc says which), three then « Voir les … autres ». A row opens **`/ranger?id=<transaction>`**, a half panel: the amount on a bar cut by envelope, a line per envelope set by − / + (ten euros a step, never past what is left or what the envelope holds; + on an envelope left out takes all it can), « Libre » last, « Ranger » and « Non, laisser ». A saving opens on the account's split key and goes to any envelope; money out comes from one envelope holding money there. Nothing is attached without « Ranger ».
 - **Not in the app** (#1342 closes with them listed): an amount typed to the cent in « Ranger » (the keys step by ten euros); « À ranger » above the operations to review (it is on Réserves); « Plus tard » on the warning of an account under its envelopes.
+
+## Bilans, Prévision, Répartition (#1344)
+
+`/month-review`, `/year-review`, `/forecast`, `/money-flow` and `/money-flow/<block>` (`(menu)/`, parts in `src/review/`, `src/forecast/`, `src/flow/`). They read what the web pages read and compute nothing: every word and every difference is a rule shared with the web (`@capi/shared/month-review`, `year-review`, `forecast`, `money-flow`, `money-flow-layout`).
+
+- **Bilan du mois** (`/month-review?month=`, the month before this one without it; [the rules](month-close.md)): the month's ‹ › under the header (its picker has « Toute l’année » while the year's page is on), money in and out as two bars with what the gap leaves (`GapBars`), the budget, « À régler » (only the steps left, `Fixes`; « Tout est en ordre » without one), the five largest categories (« Voir › » opens the report), « Répartition », the shared budgets, the note (saved by itself a second after the last key, `month-note.ts`) and, last on the page, « Clôturer » or « Rouvrir » (`CloseKey`; with steps left the iPhone asks first). A closed month shows its frozen report, and « Modifié depuis la clôture » when something moved.
+- **`/rapport?month=`**, a half panel: every figure of the report; `&on=changes` shows only what moved since the close. **`/a-regler?month=&fix=`**, a half panel: one step (statements, operations to review, subscriptions with « Vu », investments to update, « Cohérence des chiffres »), whose rows lead to the page that fixes it; the panel closes first.
+- **Bilan de l'année** (`/year-review?year=`): the year's ‹ ›, the two bars, the twelve months as rings (a ring opens its month), the categories that cost the most, the one that grew the most, then the net worth, the subscriptions and the envelopes as tiles. « Bilans » in the Menu opens the month, or the year while the month close is off.
+- **Prévision** (`/forecast`, a Menu tile: no other page of the app leads to it): the statements' notice with « Importer » and « Dépense », the warning of a balance under the threshold, the blue card (the month's end, or the day a finger marks on the curve below; today's balance; the gear), « Jour par jour » (`TouchCurve`, the balance written at each end) and « D’ici la fin du mois », the expected items by day then the day-to-day estimate. **`/reglages-prevision`**, a half panel: a switch per bank account (one stays on), the threshold with its « + / − » key (saved as typed, kept on the phone, `lib/device.ts`), « Dépenses du quotidien ». The accounts and that switch last until the app closes, like on the web (`forecast/settings.ts`).
+- **Répartition** (`/money-flow?month=`, opened from the month's review): the money in as the big figure, then the flow drawn upright (`FlowDiagram`, the geometry of `money-flow-layout`): what came in as bars on the left, ribbons, one card per block as tall as its share and never under a touch target. A card opens **`/money-flow/<block>`**, a page: its total and a row per category, filled as far as its share of the biggest.
+- **Not in the app** (#1344 closes with them listed): the report as a CSV file; the flow as a PNG to share (the app draws the flow itself); asking the assistant about the month (#1347); reading a cancellation's proof (#1343); « Importer » leads to the web page until Relevés is built (#1343).
 
 ## Gallery
 

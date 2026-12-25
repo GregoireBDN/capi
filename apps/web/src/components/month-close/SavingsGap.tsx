@@ -1,6 +1,7 @@
 import { LockIcon } from 'lucide-react'
 import type { MonthPeriodDto, MonthReportDto } from '#/api/types.gen'
 import { PeriodPill } from '#/components/month'
+import { monthGap } from '@capi/shared/month-review'
 import { GapBars } from '#/components/shared'
 
 /**
@@ -21,8 +22,6 @@ export function SavingsGap({
   /** How far the month goes: the pill above the bars (#1089). */
   period?: MonthPeriodDto
 }) {
-  const income = Math.max(report.flow.incomeCents, 0)
-  const expense = Math.max(-report.flow.expenseCents, 0)
   return (
     <section aria-label="Le mois en bref" className="space-y-1.5">
       {(period || closed) && (
@@ -36,7 +35,7 @@ export function SavingsGap({
           )}
         </div>
       )}
-      <GapBars incomeCents={income} expenseCents={expense} />
+      <GapBars {...monthGap(report)} />
     </section>
   )
 }

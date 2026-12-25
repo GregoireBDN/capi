@@ -18,7 +18,7 @@ import type { LucideIcon } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import type { MonthCloseDto, MonthCloseStep } from '#/api/types.gen'
+import type { MonthCloseDto } from '#/api/types.gen'
 import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 import { SectionTitle } from '#/components/shared'
 import {
@@ -29,27 +29,20 @@ import {
   ReviewQueueStep,
 } from './FixDetails'
 import type { FixProps } from './FixDetails'
-import { INTEGRITY_TITLE, IntegrityStep, integrityDone } from './IntegrityStep'
+import { IntegrityStep } from './IntegrityStep'
 import type { IntegrityState } from './IntegrityStep'
 import { useModuleOn } from '#/lib/modules'
+import { fixesLeft, fixLabel } from '@capi/shared/month-review'
+import type { Fix, FixKey } from '@capi/shared/month-review'
 import { ROUTES } from '#/lib/routes'
 
-type FixKey = Exclude<MonthCloseStep, 'budget' | 'savings' | 'close'>
-
-interface Fix {
-  key: FixKey | 'integrity'
-  icon: LucideIcon
-  /** Under the icon, one or two words. */
-  short: string
-  /** The sheet's title. */
-  title: string
-  /** On the icon; none when there is nothing to count. */
-  count: number | null
-  /** Nothing to read first: the icon goes straight to where it is fixed. */
-  link?: 'review' | 'subscriptions'
+const FIX_ICONS: Record<FixKey, LucideIcon> = {
+  imports: FileUpIcon,
+  review_queue: TagIcon,
+  recurring: RepeatIcon,
+  investments: TrendingUpIcon,
+  integrity: ScaleIcon,
 }
-
-const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
 
 /**
  * `fixesLeft` as the owner sees them: none while the review has not answered,
@@ -60,79 +53,7 @@ export function useFixesLeft(
   integrity: IntegrityState,
 ): Fix[] {
   const subscriptionsOn = useModuleOn('subscriptions')
-  if (!review) return []
-  const fixes = fixesLeft(review, integrity)
-  return subscriptionsOn
-    ? fixes
-    : fixes.filter((fix) => fix.key !== 'recurring')
-}
-
-/**
- * The steps left (#541), in the order of the routine: none for a step done
- * (budget and savings are read on the answer, never ticked), « Cohérence
- * des chiffres » once its checks have answered with a finding or failed.
- */
-function fixesLeft(review: MonthCloseDto, integrity: IntegrityState): Fix[] {
-  const done = new Set(
-    review.steps.filter((step) => step.done).map((step) => step.key),
-  )
-  const fixes: Fix[] = []
-  if (!done.has('imports')) {
-    const missing = sum(review.imports.accounts.map((a) => a.missingDays))
-    fixes.push({
-      key: 'imports',
-      icon: FileUpIcon,
-      short: 'Relevés',
-      title: 'Relevés importés',
-      count: missing > 0 ? missing : review.imports.gaps.length || null,
-    })
-  }
-  if (!done.has('review_queue')) {
-    fixes.push({
-      key: 'review_queue',
-      icon: TagIcon,
-      short: 'À revoir',
-      title: 'Opérations à revoir',
-      count: review.reviewQueue.count,
-      link: 'review',
-    })
-  }
-  if (!done.has('recurring')) {
-    const { suggestedCount, priceChanges, chargedAfterEnd } = review.recurring
-    const seen = review.acknowledged.includes('recurring')
-    fixes.push({
-      key: 'recurring',
-      icon: RepeatIcon,
-      short: 'Abonnements',
-      title: 'Abonnements et prélèvements',
-      count:
-        suggestedCount +
-        (seen ? 0 : priceChanges.length + chargedAfterEnd.length),
-      link:
-        priceChanges.length + chargedAfterEnd.length === 0
-          ? 'subscriptions'
-          : undefined,
-    })
-  }
-  if (!done.has('investments')) {
-    fixes.push({
-      key: 'investments',
-      icon: TrendingUpIcon,
-      short: 'Placements',
-      title: 'Valeur des placements',
-      count: review.investments.accounts.length,
-    })
-  }
-  if (integrity.isError || (integrity.data && !integrityDone(integrity.data))) {
-    fixes.push({
-      key: 'integrity',
-      icon: ScaleIcon,
-      short: 'Chiffres',
-      title: INTEGRITY_TITLE,
-      count: integrity.data ? integrity.data.findings.length || null : null,
-    })
-  }
-  return fixes
+  return review ? fixesLeft(review, integrity, subscriptionsOn) : []
 }
 
 /**
@@ -208,8 +129,8 @@ function FixRow({
   onClick?: () => void
   month?: string
 }) {
-  const label = `${fix.title}${fix.count ? ` : ${fix.count}` : ''}`
-  const Icon = fix.icon
+  const label = fixLabel(fix)
+  const Icon = FIX_ICONS[fix.key]
   const row = {
     variant: 'card' as const,
     'data-fix': fix.key,
