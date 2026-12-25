@@ -16,6 +16,8 @@ export { accountErrorMessage, snapshotErrorMessage } from './errors'
 export { historyPoints } from '@capi/shared/crypto-account'
 export { investedBaseOf, investedSourceText } from '@capi/shared/invested'
 
+export { FactRow } from './FactRow'
+export { InvestmentFacts } from './InvestmentFacts'
 export { InvestmentSummary } from './InvestmentSummary'
 export { useMovementsDetail } from './Movements'
 export {

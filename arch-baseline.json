@@ -333,7 +333,7 @@
       "apps/api/src/imports/dto/import.dto.ts": 435,
       "apps/api/src/spending/spending.service.ts": 583,
       "apps/api/src/positions/positions.service.ts": 571,
-      "apps/web/src/components/accounts/AccountDetailPage.tsx": 533,
+      "apps/web/src/components/accounts/AccountDetailPage.tsx": 512,
       "apps/api/src/accounts/accounts.service.ts": 540,
       "apps/web/src/components/owed/ReceivableSheet.tsx": 504,
       "apps/api/src/month-close/month-close.service.ts": 511,
@@ -550,7 +550,7 @@
         "apps/mcp/src/tools/transaction-writes.ts editManualTransaction": [150],
         "apps/mcp/src/tools/transaction-writes.ts run": [103],
         "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
-          453
+          435
         ],
         "apps/web/src/components/auth/use-reauthentication.ts useReauthentication": [
           87
@@ -1027,7 +1027,7 @@
         "apps/mcp/src/tools/transaction-writes.ts run": [28],
         "apps/mcp/src/tools/transactions.ts run": [25],
         "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
-          72
+          67
         ],
         "apps/web/src/components/admin-users/UserSheet.tsx UserDetail": [16],
         "apps/web/src/components/budget/BudgetPage.tsx BudgetPage": [18],

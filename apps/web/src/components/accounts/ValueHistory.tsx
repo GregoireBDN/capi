@@ -14,23 +14,19 @@ import { SnapshotRows } from './SnapshotList'
  * An account's recorded values (#420): one row of « Plus d’informations »
  * (#447), whose panel lists them newest first, a tap opening one in
  * `SnapshotEditor` in its place (correct, delete, #1279), with adding one.
- * An investment's values with the invested amount that counts, a bank
+ * A date and an amount per row (#1340), a small sheet for a value that
+ * comes from a statement of the lines. An investment's values, a bank
  * account's statement balances, a meal-voucher card's corrections. Absent
  * on an archived account without any.
  */
 export function valueHistoryDetail({
   kind,
   snapshots,
-  withContributions,
-  invested,
   statements,
   editor,
 }: {
   kind: ValueHistoryKind
   snapshots: SnapshotDto[]
-  withContributions: boolean
-  /** The invested amount that counts at each date (#360). */
-  invested?: ReadonlyMap<string, number | null>
   /** The statement of the lines a day's value comes from, in words (#1281). */
   statements?: ReadonlyMap<string, string>
   /** Absent when the account can't be changed (archived). */
@@ -59,8 +55,6 @@ export function valueHistoryDetail({
         {snapshots.length > 0 && (
           <SnapshotRows
             snapshots={snapshots}
-            withContributions={withContributions}
-            invested={invested}
             statements={statements}
             onEdit={
               editor &&

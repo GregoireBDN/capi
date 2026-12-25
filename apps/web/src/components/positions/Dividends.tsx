@@ -1,6 +1,5 @@
 import {
   Button,
-  cn,
   ConfirmDialog,
   Field,
   FieldLabel,
@@ -8,10 +7,11 @@ import {
   NativeSelectOption,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CoinsIcon, InfoIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { CoinsIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { DividendDto, DividendsDto } from '#/api/types.gen'
+import { FactRow } from '#/components/account-core'
 import type { AccountDetail } from '#/components/account-core'
 import { currentDay } from '@capi/shared/calendar'
 import { centsToInput, parseAmountToCents } from '@capi/shared/amounts'
@@ -30,39 +30,25 @@ import {
 } from './queries'
 
 /**
- * A compte-titres' own facts (#414), at the end of its summary like a PEA's
- * ceiling and 5 years: the dividends of the last twelve months, and that its
- * gains are taxed when sold. Information only: no tax is computed.
+ * A compte-titres' own fact (#414), a row of its summary card like a PEA's
+ * ceiling and 5 years (#1340): the dividends of the last twelve months.
+ * Information only: no tax is computed.
  */
 export function SecuritiesFacts({ accountId }: { accountId: string }) {
   const dividends = useQuery(dividendsQuery(accountId))
   const data = dividends.data
+  if (!data) return null
   return (
-    <div className="space-y-2 pt-4">
-      {data && (
-        <p className="flex items-baseline gap-x-3 text-sm">
-          <span className="text-muted-foreground min-w-0 break-normal">
-            Dividendes sur 12 mois
-          </span>
-          <span
-            className={cn(
-              'ml-auto shrink-0 whitespace-nowrap tabular-nums',
-              data.last12MonthsCents > 0
-                ? 'font-semibold'
-                : 'text-muted-foreground',
-            )}
-          >
-            {data.last12MonthsCents > 0
-              ? formatCents(data.last12MonthsCents)
-              : 'Aucun'}
-          </span>
-        </p>
+    <FactRow icon={CoinsIcon} color="var(--chart-4)" label="Dividendes">
+      {data.last12MonthsCents > 0 ? (
+        <>
+          {formatCents(data.last12MonthsCents)}{' '}
+          <span className="text-muted-foreground font-normal">sur 1 an</span>
+        </>
+      ) : (
+        <span className="text-muted-foreground font-normal">Aucun</span>
       )}
-      <p className="text-muted-foreground flex items-start gap-1.5 text-xs">
-        <InfoIcon aria-hidden className="mt-px size-3.5 shrink-0" />
-        Les plus-values ne sont imposées qu’à la vente.
-      </p>
-    </div>
+    </FactRow>
   )
 }
 

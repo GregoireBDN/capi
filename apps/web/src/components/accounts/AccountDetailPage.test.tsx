@@ -380,21 +380,15 @@ describe('AccountDetailPage', () => {
     const summary = screen.getByRole('region', { name: 'Valeur' })
     const content = text(summary.textContent)
     expect(content).toContain(
-      // The day in the title, no caption (#413).
-      'Valeur au 30 sept.12 500 €+500,00 € depuis le 30 juin',
+      // The day in the title, the result under the value (#1340).
+      'Valeur au 30 sept.12 500 €+2 300 € · +22,5 % de résultat',
     )
+    // One card of rows, a figure each, no bar and no tile (#1340).
     expect(content).toContain('Investi10 200 €')
-    expect(
-      within(summary).getByRole('img', {
-        name: (name) =>
-          text(name) ===
-          'Valeur : 10 200,00 € investis et 2 300,00 € de résultat',
-      }),
-    ).toBeInTheDocument()
-    expect(content).toContain('Résultat+2 300 €+22,5 %')
-    expect(content).toContain('Sur 1 an+2 500 €+25 %')
+    expect(within(summary).queryByRole('img')).not.toBeInTheDocument()
+    expect(content).toContain('Sur 1 an+2 500 € · +25 %')
     // Where the invested amount comes from is said in its editor (#413),
-    // the pencil sits in the « Investi » block.
+    // which the « Investi » row opens.
     expect(content).not.toContain('Saisi sur la valeur')
     expect(
       within(summary).getByRole('button', {
@@ -422,8 +416,8 @@ describe('AccountDetailPage', () => {
     const rows = within(list).getAllByRole('listitem')
     // Newest first.
     expect(text(rows[0].textContent)).toContain('30 sept. 2026')
-    expect(text(rows[0].textContent)).toContain('Relevé T3')
-    expect(text(rows[0].textContent)).toContain('Investi 10 200 €')
+    // A date and an amount, nothing under them (#1340).
+    expect(text(rows[0].textContent)).toBe('30 sept. 202612 500,00 €')
     expect(
       within(history).getByRole('button', { name: 'Ajouter une valeur' }),
     ).toBeInTheDocument()
@@ -510,7 +504,7 @@ describe('AccountDetailPage', () => {
 
     // A statement of the lines is its day's row of the values (#1281).
     const values = await openDetail('Historique des valeurs', user)
-    expect(text(values.textContent)).toContain('2 lignes · lu par Claude')
+    expect(within(values).getByRole('img', { name: 'Relevé' })).toBeVisible()
   })
 
   it('lists a PEA’s lines, its ceiling and its 5 years (#413)', async () => {
@@ -547,9 +541,8 @@ describe('AccountDetailPage', () => {
 
     const summary = screen.getByRole('region', { name: 'Valeur' })
     const content = text(summary.textContent)
-    expect(content).toContain('Plafond 150 000 €10 200 €')
-    expect(content).toContain('Encore 139 800 € possibles')
-    expect(content).toContain('5 ans12 mars 2027Encore 4 mois')
+    expect(content).toContain('Plafondreste 139 800 €')
+    expect(content).toContain('5 ans12 mars 2027')
     // The opening day is a row that opens the calendar itself (#1281).
     expect(content).toContain('Ouvert le')
     expect(content).not.toMatch(/Versements|Plus-value|—/)
@@ -593,15 +586,14 @@ describe('AccountDetailPage', () => {
     const lines = await screen.findByRole('region', { name: 'Lignes' })
     expect(text(lines.textContent)).toContain('2 lignes · au 30 sept.')
 
-    // Its own facts: dividends and the tax note, never a ceiling or 5 years.
+    // Its own fact: dividends, never a ceiling or 5 years.
     const summary = screen.getByRole('region', { name: 'Valeur' })
     await waitFor(() =>
       expect(text(summary.textContent)).toContain(
-        'Dividendes sur 12 mois60,00 €',
+        'Dividendes60,00 € sur 1 an',
       ),
     )
     const content = text(summary.textContent)
-    expect(content).toContain('Les plus-values ne sont imposées qu’à la vente.')
     expect(content).not.toMatch(/Plafond|5 ans/)
 
     expect(text((await detailRow('Dividendes')).textContent)).toContain(

@@ -24,11 +24,9 @@ import {
   WalletAccount,
 } from '#/components/crypto'
 import { ManualTransactionSheet } from '#/components/expenses'
-import { formatShortDay } from '@capi/shared/period'
 import { ROUTES } from '#/lib/routes'
 import {
   accountBackLink,
-  InvestmentSummary,
   historyPoints,
   accountQuery,
   performanceQuery,
@@ -45,16 +43,15 @@ import { MealVoucherAccount } from './MealVoucherAccount'
 import { SnapshotEditor } from './SnapshotEditor'
 import {
   DividendSheet,
-  SecuritiesFacts,
   LineEditor,
   LinesCard,
-  PeaFacts,
   CashSheet,
   PriceSheet,
   usePositions,
   useStatementNotes,
 } from '#/components/positions'
 import { LoadError } from '#/components/errors'
+import { InvestmentTop } from './InvestmentTop'
 import { ValueChart } from './ValueChart'
 import { accountValueHistory } from './account-value-history'
 import { PageSkeleton } from './PageSkeleton'
@@ -352,30 +349,12 @@ export function AccountDetailPage({
       {/* The same summary on every investment account (#360), then what
           it holds, its evolution and its values. */}
       {investment && data.valueCents !== null && (
-        <InvestmentSummary
+        <InvestmentTop
           account={current}
           performance={data}
           writable={writable}
-          // The day in the title, nothing under it (#413, the owner: less
-          // text); an old value has its own warning above.
-          asOf={
-            !crypto && data.valueDate
-              ? `au ${formatShortDay(data.valueDate, today.slice(0, 4))}`
-              : undefined
-          }
-          onEditInvested={crypto ? undefined : () => setInvestedOpen(true)}
-          footer={
-            pea ? (
-              <PeaFacts
-                account={current}
-                investedCents={data.contributionsCents}
-                today={today}
-                writable={writable}
-              />
-            ) : (
-              securities && <SecuritiesFacts accountId={current.id} />
-            )
-          }
+          today={today}
+          onEditInvested={() => setInvestedOpen(true)}
         />
       )}
 

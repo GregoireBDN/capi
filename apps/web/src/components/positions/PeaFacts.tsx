@@ -1,24 +1,23 @@
-import { cn, DateField, Meter } from '@capi/ui'
+import { cn, DateField, SettingDisc } from '@capi/ui'
+import { CalendarIcon, GaugeIcon, HourglassIcon } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useId } from 'react'
 import { toast } from 'sonner'
 import type { AccountDto } from '#/api/types.gen'
-import { afterAccountsChanged, updateAccount } from '#/components/account-core'
-import { BARE_DATE } from '#/components/sheets'
 import {
-  ceilingShare,
-  fiveYearsOn,
-  PEA_CEILING_CENTS,
-  timeElapsed,
-  timeLeftText,
-} from '@capi/shared/positions'
+  afterAccountsChanged,
+  FactRow,
+  updateAccount,
+} from '#/components/account-core'
+import { BARE_DATE } from '#/components/sheets'
+import { fiveYearsOn, PEA_CEILING_CENTS } from '@capi/shared/positions'
 import { formatCalendarDate, formatWholeEuros } from '@capi/shared/money'
 
 /**
- * A PEA's own facts (ADR 0006 § 7), at the end of its summary (#413, A):
- * what was invested (its invested amount, #370) against the ceiling, and the
- * 5-year date from its opening day.
+ * A PEA's own facts (ADR 0006 § 7) as rows of its summary card (#1340):
+ * what the ceiling still takes (from its invested amount, #370), the 5-year
+ * date, and its opening day.
  */
 export function PeaFacts({
   account,
@@ -34,61 +33,24 @@ export function PeaFacts({
 }) {
   const opened = account.openedOn
   const mark = opened ? fiveYearsOn(opened) : null
-  const elapsed = opened && mark ? timeElapsed(opened, mark, today) : 0
-  const remaining = mark ? timeLeftText(today, mark) : null
-  const share = investedCents === null ? 0 : ceilingShare(investedCents)
   return (
-    <div className="space-y-3 pt-4">
+    <>
       {investedCents !== null && (
-        <div className="space-y-1.5">
-          {/* « Plafond 150 000 € » and what is in it, on one line at 320px. */}
-          <p className="flex items-baseline gap-x-3 text-sm">
-            <span className="text-muted-foreground min-w-0 break-normal">
-              Plafond {formatWholeEuros(PEA_CEILING_CENTS)}
-            </span>
-            <span className="ml-auto shrink-0 font-semibold whitespace-nowrap tabular-nums">
-              {formatWholeEuros(investedCents)}
-            </span>
-          </p>
-          <Meter
-            value={share}
-            max={1}
-            size="md"
-            label="Investi sur le plafond"
-            valueText={`${Math.round(share * 100)} % du plafond`}
-          />
-          <p className="text-muted-foreground text-xs tabular-nums">
-            {investedCents >= PEA_CEILING_CENTS
-              ? 'Plafond atteint'
-              : `Encore ${formatWholeEuros(PEA_CEILING_CENTS - investedCents)} possibles`}
-          </p>
-        </div>
+        <FactRow icon={GaugeIcon} color="var(--chart-1)" label="Plafond">
+          {investedCents >= PEA_CEILING_CENTS
+            ? 'atteint'
+            : `reste ${formatWholeEuros(PEA_CEILING_CENTS - investedCents)}`}
+        </FactRow>
       )}
-      {/* Shaped like the ceiling (#413, the owner): the date, a bar of the
-          time gone, what is left. */}
       {mark && (
-        <div className="space-y-1.5">
-          <p className="flex flex-wrap items-baseline gap-x-3 text-sm">
-            <span className="text-muted-foreground">5 ans</span>
-            <span className="ml-auto font-semibold whitespace-nowrap">
-              {formatCalendarDate(mark)}
-            </span>
-          </p>
-          <Meter
-            value={elapsed}
-            max={1}
-            size="md"
-            label="Temps écoulé avant les 5 ans"
-          />
-          <p className="text-muted-foreground text-xs tabular-nums">
-            {remaining}
-          </p>
-        </div>
+        <FactRow icon={HourglassIcon} color="var(--chart-6)" label="5 ans">
+          {formatCalendarDate(mark)}
+        </FactRow>
       )}
       {(writable || opened) && (
         <OpeningDay account={account} today={today} writable={writable} />
       )}
-    </div>
+    </>
   )
 }
 
@@ -121,8 +83,9 @@ function OpeningDay({
     onError: () => toast.error('Impossible d’enregistrer la date.'),
   })
   return (
-    <div className="flex min-h-11 items-center gap-3 text-sm">
-      <label htmlFor={id} className="text-muted-foreground shrink-0">
+    <div className="flex min-h-[56px] items-center gap-3 px-3 text-[16px]">
+      <SettingDisc icon={CalendarIcon} color="var(--chart-3)" />
+      <label htmlFor={id} className="shrink-0">
         Ouvert le
       </label>
       <DateField
