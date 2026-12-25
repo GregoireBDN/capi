@@ -12,6 +12,7 @@ import { T } from '#/ui/T'
  */
 export function PanelPage({
   title,
+  titleLines = 1,
   leading,
   end,
   back,
@@ -19,6 +20,8 @@ export function PanelPage({
   children,
 }: {
   title: string
+  /** A name kept whole takes more than one line. */
+  titleLines?: number
   /** Before the name: a category's disc. */
   leading?: ReactNode
   end?: ReactNode
@@ -64,7 +67,7 @@ export function PanelPage({
           size={22}
           weight={600}
           accessibilityRole="header"
-          numberOfLines={1}
+          numberOfLines={titleLines}
           style={{ flex: 1 }}
         >
           {title}
