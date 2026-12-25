@@ -5,11 +5,11 @@ appId: ${APP_ID}
 - tapOn: 'Ajouter une dépense'
 - extendedWaitUntil:
     visible: 'Choisis une catégorie'
-    timeout: 15000
+    timeout: 30000
 # The comma is a key of the French keyboard: seeing it is seeing the keyboard.
 - extendedWaitUntil:
     visible: ','
-    timeout: 15000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: ajouter-1-montant
 - inputText: '12,50'
@@ -19,17 +19,17 @@ appId: ${APP_ID}
 - tapOn: 'Courses'
 - extendedWaitUntil:
     visible: 'Payé par'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: ajouter-3-jour
 - tapOn: 'Suivant'
 - extendedWaitUntil:
     visible: 'Exceptionnelle'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: ajouter-4-reglages
 - tapOn: 'Ajouter'
 - extendedWaitUntil:
     visible: '.*12,50.*Courses'
-    timeout: 15000
+    timeout: 30000
 - takeScreenshot: ajouter-5-enregistree

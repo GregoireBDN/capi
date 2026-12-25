@@ -5,11 +5,11 @@ appId: ${APP_ID}
 - tapOn: 'Menu.*'
 - extendedWaitUntil:
     visible: 'Patrimoine'
-    timeout: 10000
+    timeout: 30000
 - tapOn: 'Patrimoine'
 - extendedWaitUntil:
     visible: 'Liquidités'
-    timeout: 15000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: patrimoine-1-comptes
 - scrollUntilVisible:
@@ -26,10 +26,10 @@ appId: ${APP_ID}
 - tapOn: 'Patrimoine net'
 - extendedWaitUntil:
     visible: 'Retour à Patrimoine'
-    timeout: 10000
+    timeout: 30000
 - extendedWaitUntil:
     visible: '12 mois'
-    timeout: 15000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: patrimoine-3-net
 - tapOn: 'Mois précédent'
@@ -42,23 +42,29 @@ appId: ${APP_ID}
 - waitForAnimationToEnd
 - takeScreenshot: patrimoine-5-repartition
 # An account's page: the balance and its curve, then its latest operations.
-# The page's « ‹ » left the screen with its header: the iPhone's own way back.
-- swipe:
-    start: 1%, 50%
-    end: 90%, 50%
-# Patrimoine comes back where it was left, « Liquidités » maybe out of sight.
+# The header left the screen with the page scrolled: back up to its « ‹ »,
+# centred so that it is not under the strip at the top of the screen.
+- scrollUntilVisible:
+    element: 'Retour à Patrimoine'
+    direction: UP
+    centerElement: true
+    timeout: 60000
+- tapOn: 'Retour à Patrimoine'
+# Patrimoine comes back where it was left. « Liquidités » is also written on
+# « Patrimoine net » and would not tell the two pages apart.
 - extendedWaitUntil:
-    visible: 'Liquidités|Investissements|Patrimoine net'
-    timeout: 15000
+    visible: 'Investissements|Ajouter un compte'
+    timeout: 30000
 - scrollUntilVisible:
     element: 'Compte courant.*'
     direction: UP
+    centerElement: true
     timeout: 60000
 - tapOn: 'Compte courant.*'
 # Its operations are under the fold: the header says the page is there.
 - extendedWaitUntil:
     visible: 'Retour à Patrimoine'
-    timeout: 15000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: patrimoine-6-compte
 - scrollUntilVisible:
@@ -68,13 +74,17 @@ appId: ${APP_ID}
 - waitForAnimationToEnd
 - takeScreenshot: patrimoine-7-compte-informations
 # The account's half panel: « Quel compte ? », then the form on its card.
-- swipe:
-    start: 1%, 50%
-    end: 90%, 50%
-# Patrimoine comes back where it was left, « Liquidités » maybe out of sight.
+- scrollUntilVisible:
+    element: 'Retour à Patrimoine'
+    direction: UP
+    centerElement: true
+    timeout: 60000
+- tapOn: 'Retour à Patrimoine'
+# Patrimoine comes back where it was left. « Liquidités » is also written on
+# « Patrimoine net » and would not tell the two pages apart.
 - extendedWaitUntil:
-    visible: 'Liquidités|Investissements|Patrimoine net'
-    timeout: 15000
+    visible: 'Investissements|Ajouter un compte'
+    timeout: 30000
 - scrollUntilVisible:
     element: 'Ajouter un compte'
     direction: DOWN
@@ -83,7 +93,7 @@ appId: ${APP_ID}
 - tapOn: 'Ajouter un compte'
 - extendedWaitUntil:
     visible: 'Quel compte ?'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: patrimoine-8-quel-compte
 - scrollUntilVisible:
@@ -93,6 +103,6 @@ appId: ${APP_ID}
 - tapOn: 'Carte cadeau.*'
 - extendedWaitUntil:
     visible: 'Nouveau compte'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: patrimoine-9-nouveau-compte

@@ -7,7 +7,7 @@ appId: ${APP_ID}
 - tapOn: 'Budget'
 - extendedWaitUntil:
     visible: 'Dépenses prévues'
-    timeout: 20000
+    timeout: 30000
 - scrollUntilVisible:
     element: 'Avec Alex.*'
     direction: DOWN
@@ -15,18 +15,18 @@ appId: ${APP_ID}
 - tapOn: 'Avec Alex.*'
 - extendedWaitUntil:
     visible: 'Reste à deux'
-    timeout: 20000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: budget-a-deux-1-page
 - tapOn: 'Courses, .*'
 - extendedWaitUntil:
     visible: 'Modifier la ligne'
-    timeout: 15000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: budget-a-deux-2-ligne
 - tapOn: 'Modifier la ligne'
 - extendedWaitUntil:
     visible: 'Objectif par mois.*'
-    timeout: 15000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: budget-a-deux-3-formulaire

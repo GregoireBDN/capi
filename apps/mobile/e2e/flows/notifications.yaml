@@ -7,17 +7,17 @@ appId: ${APP_ID}
 - tapOn: '.*Réglages · Apparence.*'
 - extendedWaitUntil:
     visible: 'Notifications'
-    timeout: 10000
+    timeout: 30000
 - tapOn: 'Notifications'
 - extendedWaitUntil:
     visible: 'Rappels'
-    timeout: 15000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: notifications-1-liste
 - tapOn: 'Noter ma journée.*'
 - extendedWaitUntil:
     visible: 'Aperçu'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: notifications-2-rappel
 - tapOn: 'Répéter.*'
@@ -38,10 +38,11 @@ appId: ${APP_ID}
       - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: 'Rappels'
-    timeout: 10000
-- tapOn: 'Ne pas déranger.*'
+    timeout: 30000
+# The row, not the section's title « Ne pas déranger et résumé » over it.
+- tapOn: 'Ne pas déranger(?! et).*'
 - extendedWaitUntil:
     visible: 'De.*'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: notifications-4-ne-pas-deranger

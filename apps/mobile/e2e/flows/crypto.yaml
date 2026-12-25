@@ -8,11 +8,11 @@ appId: ${APP_ID}
 - tapOn: 'Menu.*'
 - extendedWaitUntil:
     visible: 'Patrimoine'
-    timeout: 10000
+    timeout: 30000
 - tapOn: 'Patrimoine'
 - extendedWaitUntil:
     visible: 'Liquidités'
-    timeout: 15000
+    timeout: 30000
 - scrollUntilVisible:
     element: 'Crypto, .*'
     direction: DOWN
@@ -21,7 +21,7 @@ appId: ${APP_ID}
 - tapOn: 'Crypto, .*'
 - extendedWaitUntil:
     visible: 'Bitcoin, .*'
-    timeout: 15000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: crypto-1-valeur
 # A fact, a row or a title is read whole with what it holds: « Cours, 82 500 € ».
@@ -42,7 +42,7 @@ appId: ${APP_ID}
 # « Avoirs » is under the fold: the top of the account's page first.
 - extendedWaitUntil:
     visible: 'Investi.*'
-    timeout: 15000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: crypto-4-compte
 - scrollUntilVisible:

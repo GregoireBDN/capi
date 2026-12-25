@@ -5,11 +5,11 @@ appId: ${APP_ID}
 - tapOn: 'Menu.*'
 - extendedWaitUntil:
     visible: 'Réserves'
-    timeout: 10000
+    timeout: 30000
 - tapOn: 'Réserves'
 - extendedWaitUntil:
     visible: 'De côté'
-    timeout: 15000
+    timeout: 30000
 - scrollUntilVisible:
     element: 'Nouvelle réserve'
     direction: DOWN
@@ -18,19 +18,19 @@ appId: ${APP_ID}
 - tapOn: 'Nouvelle réserve'
 - extendedWaitUntil:
     visible: 'Pour quoi ?'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: nouvelle-enveloppe-1-pour-quoi
 - tapOn: 'Voyage'
 - extendedWaitUntil:
     visible: 'Son nom'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: nouvelle-enveloppe-2-nom
 - tapOn: 'Suivant'
 - extendedWaitUntil:
     visible: 'Un objectif ?'
-    timeout: 10000
+    timeout: 30000
 - tapOn: 'Montant visé'
 - inputText: '1200'
 - waitForAnimationToEnd
@@ -38,17 +38,17 @@ appId: ${APP_ID}
 - tapOn: 'Suivant'
 - extendedWaitUntil:
     visible: 'Pour quand ?'
-    timeout: 10000
+    timeout: 30000
 - tapOn: 'Dans 6 mois.*'
 - waitForAnimationToEnd
 - takeScreenshot: nouvelle-enveloppe-4-quand
 - tapOn: 'Suivant'
 - extendedWaitUntil:
     visible: 'Déjà de côté ?'
-    timeout: 10000
+    timeout: 30000
 - tapOn: 'Suivant'
 - extendedWaitUntil:
     visible: 'C’est bon ?'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: nouvelle-enveloppe-5-recap

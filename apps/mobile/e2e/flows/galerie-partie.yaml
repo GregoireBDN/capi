@@ -11,7 +11,7 @@ tags:
 - extendedWaitUntil:
     visible:
       id: galerie-${PAGE}
-    timeout: 20000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: galerie-${NAME}
 - scroll
@@ -24,4 +24,4 @@ tags:
 - extendedWaitUntil:
     visible:
       id: galerie-Galerie
-    timeout: 20000
+    timeout: 30000

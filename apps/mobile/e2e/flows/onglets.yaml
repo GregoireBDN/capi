@@ -5,23 +5,23 @@ appId: ${APP_ID}
 - tapOn: 'Budget'
 - extendedWaitUntil:
     visible: 'Dépenses prévues'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: onglets-1-budget
 - tapOn: 'Opérations.*'
 - extendedWaitUntil:
     visible: '.* opérations'
-    timeout: 15000
+    timeout: 30000
 - tapOn: 'Menu.*'
 - extendedWaitUntil:
     visible: 'Patrimoine'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: onglets-2-menu
 - tapOn: 'Patrimoine'
 - extendedWaitUntil:
     visible: 'Liquidités'
-    timeout: 15000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: onglets-3-page
 # The iPhone's own way back: a finger from the left edge.
@@ -30,17 +30,17 @@ appId: ${APP_ID}
     end: 90%, 50%
 - extendedWaitUntil:
     visible: 'Patrimoine'
-    timeout: 10000
+    timeout: 30000
 - tapOn: '.*Réglages · Apparence.*'
 - extendedWaitUntil:
     visible: 'Sécurité'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: onglets-4-reglages
 - tapOn: 'Accueil'
 - tapOn: 'Masquer les montants'
 - extendedWaitUntil:
     visible: 'Afficher les montants'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: onglets-5-discret

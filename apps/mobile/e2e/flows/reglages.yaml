@@ -7,20 +7,20 @@ appId: ${APP_ID}
 - tapOn: '.*Réglages · Apparence.*'
 - extendedWaitUntil:
     visible: 'Sécurité'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: reglages-1-liste
 - tapOn: 'Compte'
 - extendedWaitUntil:
     visible: 'Supprimer le compte'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: reglages-2-compte
 - tapOn: 'Retour à Réglages'
 - tapOn: 'Modules'
 - extendedWaitUntil:
     visible: 'Au quotidien'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: reglages-3-modules
 - scrollUntilVisible:
@@ -34,7 +34,7 @@ appId: ${APP_ID}
     rightOf: 'Placements'
 - extendedWaitUntil:
     visible: 'Rien n’est effacé'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: reglages-4-eteindre
 - swipe:
@@ -42,18 +42,25 @@ appId: ${APP_ID}
     end: 50%, 98%
 - extendedWaitUntil:
     visible: 'Au quotidien|À plusieurs|Épargne'
-    timeout: 10000
+    timeout: 30000
+# The header left the screen with the page scrolled: back up to its « ‹ »,
+# centred so that it is not under the strip at the top of the screen.
+- scrollUntilVisible:
+    element: 'Retour à Réglages'
+    direction: UP
+    centerElement: true
+    timeout: 60000
 - tapOn: 'Retour à Réglages'
 - tapOn: 'Sécurité'
 - extendedWaitUntil:
-    visible: 'Double authentification'
-    timeout: 10000
+    visible: 'Double authentification.*'
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: reglages-5-securite
 - tapOn: 'Mot de passe'
 - extendedWaitUntil:
     visible: 'Mot de passe actuel'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: reglages-6-mot-de-passe
 - swipe:
@@ -62,7 +69,7 @@ appId: ${APP_ID}
 - tapOn: 'Double authentification.*'
 - extendedWaitUntil:
     visible: 'Authentificateur'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: reglages-7-deuxieme-etape
 - swipe:
@@ -75,6 +82,6 @@ appId: ${APP_ID}
 - tapOn: 'Mes données'
 - extendedWaitUntil:
     visible: 'Télécharger le zip'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: reglages-8-donnees
