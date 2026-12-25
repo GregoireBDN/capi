@@ -1,6 +1,6 @@
 import { cn } from '@capi/ui/lib/utils'
 import { CheckIcon } from 'lucide-react'
-import type { AssistantId } from './assistants'
+import type { AssistantId } from '@capi/shared/assistants'
 
 /*
  * The assistants' own marks, drawn as their makers publish them and never

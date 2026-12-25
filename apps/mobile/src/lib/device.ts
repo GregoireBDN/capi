@@ -13,6 +13,7 @@ const SESSION = 'capi.session'
 const DRAFT = 'capi.draft'
 const WORTH_YEARS = 'capi.worth-years'
 const FORECAST_THRESHOLD = 'capi.forecast-threshold'
+const OFFLINE_USER = 'capi.offline-user'
 
 export type ThemeChoice = UserDto['theme']
 
@@ -68,6 +69,14 @@ export const setLocksWithFaceId = (locks: boolean) =>
  */
 export const keptDraft = () => read(DRAFT) || null
 export const keepDraft = (text: string | null) => keep(DRAFT, text ?? '')
+
+/**
+ * Whose figures the phone keeps to open without a network (#1353): their id
+ * alone, read before the first screen. Null when it keeps none.
+ */
+export const keptOfflineUser = () => read(OFFLINE_USER) || null
+export const keepOfflineUser = (userId: string | null) =>
+  keep(OFFLINE_USER, userId ?? '')
 
 /** Signed out: this phone keeps nothing of the account, choices included. */
 export function forgetDevice() {

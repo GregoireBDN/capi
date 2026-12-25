@@ -8,6 +8,7 @@ import type { TransactionsSearch } from '@capi/shared/transaction-search'
 import type { TransactionDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { PageHeader } from '#/nav/PageHeader'
+import { Pending } from '#/offline/Pending'
 import { ScreenList } from '#/nav/Screen'
 import { EmptyList, ReviewDone } from '#/operations/Empty'
 import {
@@ -105,6 +106,7 @@ function Head({ search, page }: { search: TransactionsSearch; page: Page }) {
       <PageHeader title="Opérations" icon={ArrowRightLeft} />
       <OperationsMonth page={page} onMonth={setMonth} onChange={change} />
       <OperationsSearch search={search} page={page} onChange={change} />
+      <Pending />
       {offer && <RuleOfferCard offer={offer} />}
       {sum && sum.count > 0 && <FilterSum cents={sum.netCents} />}
       {items.length > 0 && (

@@ -1,4 +1,4 @@
-# The tab bar, the Menu, a page not built yet and « Mode discret ».
+# The tab bar, the Menu, one of its pages and « Mode discret ».
 appId: ${APP_ID}
 ---
 - runFlow: sign-in.yaml
@@ -14,14 +14,14 @@ appId: ${APP_ID}
     timeout: 15000
 - tapOn: 'Menu.*'
 - extendedWaitUntil:
-    visible: 'Documents'
+    visible: 'Patrimoine'
     timeout: 10000
 - waitForAnimationToEnd
 - takeScreenshot: onglets-2-menu
-- tapOn: 'Documents'
+- tapOn: 'Patrimoine'
 - extendedWaitUntil:
-    visible: 'Bientôt dans l’app'
-    timeout: 10000
+    visible: 'Liquidités'
+    timeout: 15000
 - waitForAnimationToEnd
 - takeScreenshot: onglets-3-page
 # The iPhone's own way back: a finger from the left edge.

@@ -1,10 +1,11 @@
-import { typedAmount } from '@capi/shared/amounts'
+import { centsToInput, typedAmount } from '@capi/shared/amounts'
 import {
   defaultDirection,
   entryAccounts,
   isTransactional,
 } from '@capi/shared/manual-entry'
 import type { EntryKind, MoneyDirection } from '@capi/shared/manual-entry'
+import type { PendingFields } from '@capi/shared/offline-queue'
 import type { Person, ShareDraft } from '@capi/shared/shares'
 import { EMPTY_SHARE } from '@capi/shared/shares'
 import type {
@@ -65,6 +66,24 @@ export function newDraft(
     monthly: false,
     startsNext: false,
     share: EMPTY_SHARE,
+  }
+}
+
+/** An entry that waits on the phone (#1353), back in the panel to correct. */
+export function draftOfPending(fields: PendingFields, today: string): Draft {
+  return {
+    ...newDraft(today, {
+      kind: fields.kind,
+      categoryId: fields.categoryId ?? undefined,
+      accountId: fields.accountId,
+    }),
+    direction: fields.direction,
+    amount: centsToInput(fields.amountCents),
+    picked: true,
+    date: fields.bookingDate,
+    label: fields.label ?? '',
+    isOneOff: fields.isOneOff,
+    note: fields.note ?? '',
   }
 }
 

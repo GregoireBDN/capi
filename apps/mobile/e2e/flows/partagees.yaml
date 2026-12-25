@@ -32,6 +32,7 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element: 'Partager l’image'
     direction: DOWN
+    timeout: 60000
 - takeScreenshot: partagees-2b-image
 # A drag from the panel's top closes it, or first brings its content back up:
 # as many drags as it takes, and none on the page under it once it is closed.

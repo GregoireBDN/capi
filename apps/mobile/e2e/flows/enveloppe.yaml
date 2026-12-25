@@ -10,7 +10,7 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'De côté'
     timeout: 15000
-- tapOn: 'Vacances d’été.*régler sa part'
+- tapOn: 'Vacances d’été.*Régler'
 - extendedWaitUntil:
     visible: 'Voir l’enveloppe'
     timeout: 10000

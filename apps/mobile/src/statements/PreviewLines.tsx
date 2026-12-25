@@ -40,6 +40,7 @@ import { Card } from '#/ui/Card'
 import { ChoiceTiles } from '#/ui/Choices'
 import { Disc } from '#/ui/Disc'
 import { PillChoice } from '#/ui/PillChoice'
+import { Press } from '#/ui/Press'
 import { Row } from '#/ui/Row'
 import { T } from '#/ui/T'
 import { askCategory } from './ask-category'
@@ -265,33 +266,25 @@ export function MergeCard({
 }
 
 /**
- * A new operation: its category's disc, the merchant, the day (or « À
- * classer »), the amount; a tap opens the category picker.
+ * A new operation, a line of its day's card as in Opérations: its
+ * category's disc (amber and dashed while it has none), the merchant on one
+ * line, the amount, the category under it; a tap opens the category picker.
  */
 export function NewRow({
   row,
   categories,
   choices,
-  year,
   onCategory,
 }: LineProps & { row: ImportPreviewRowDto }) {
   const theme = useTheme()
   const categoryId = effectiveCategoryId(row, choices)
   const category = categories.find(({ id }) => id === categoryId)
   const name = row.merchant ?? row.rawLabel
-  const day = formatShortDay(row.bookingDate, year)
   return (
-    <Row
-      card
-      leading={
-        <Disc
-          icon={category ? categoryIcon(category.icon) : CircleDashed}
-          color={category?.color ?? theme.amber}
-        />
-      }
-      title={name}
-      subtitle={category ? `${day} · ${category.name}` : `${day} · À classer`}
-      amount={<Amount cents={row.amountCents} />}
+    <Press
+      sink={0.98}
+      accessibilityHint="Choisit sa catégorie"
+      accessibilityLabel={`${name}, ${category?.name ?? 'à classer'}`}
       onPress={() =>
         willImport(row, choices) &&
         askCategory({
@@ -301,7 +294,33 @@ export function NewRow({
           onPick: (id) => onCategory(row.lineNumber, id),
         })
       }
-    />
+      style={{
+        minHeight: 64,
+        gap: 13,
+        paddingVertical: 10,
+        paddingHorizontal: 14,
+        flexDirection: 'row',
+        alignItems: 'center',
+      }}
+    >
+      <Disc
+        icon={category ? categoryIcon(category.icon) : CircleDashed}
+        color={category?.color ?? theme.amber}
+      />
+      <View style={{ flex: 1, gap: 1 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <T weight={500} numberOfLines={1} style={{ flex: 1 }}>
+            {name}
+          </T>
+          <Amount cents={row.amountCents} />
+        </View>
+        {category && (
+          <T size={16.5} color={theme.muted} numberOfLines={1}>
+            {category.name}
+          </T>
+        )}
+      </View>
+    </Press>
   )
 }
 

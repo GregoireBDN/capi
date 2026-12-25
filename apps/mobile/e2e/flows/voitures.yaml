@@ -3,13 +3,16 @@ appId: ${APP_ID}
 ---
 - runFlow: sign-in.yaml
 - tapOn: 'Menu.*'
+# Réglages has no tile: its way in is the account's row, at the top of Menu.
+- tapOn: '.*Réglages · Apparence.*'
 - extendedWaitUntil:
-    visible: 'Réglages'
+    visible: 'Sécurité'
     timeout: 10000
-- tapOn: 'Réglages'
-- extendedWaitUntil:
-    visible: 'Voitures'
-    timeout: 15000
+- scrollUntilVisible:
+    element: 'Voitures'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
 - tapOn: 'Voitures'
 - extendedWaitUntil:
     visible: 'Au km'
@@ -19,5 +22,6 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element: 'Arrêter le partage'
     direction: DOWN
+    timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: voitures-2-bas

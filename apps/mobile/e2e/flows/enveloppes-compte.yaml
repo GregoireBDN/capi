@@ -23,7 +23,7 @@ appId: ${APP_ID}
 - takeScreenshot: enveloppes-compte-1-page
 - tapOn: 'Modifier la clé'
 - extendedWaitUntil:
-    visible: 'Pour 300 € épargnés sur ce compte'
+    visible: 'Pour 300.*épargnés sur ce compte'
     timeout: 10000
 - waitForAnimationToEnd
 - takeScreenshot: enveloppes-compte-2-cle

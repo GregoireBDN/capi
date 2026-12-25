@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { afterManualExpenseChanged } from '#/components/expenses'
 import { onQueueChanged, setQueueOwner } from '#/lib/offline/queue'
 import type { SendReport } from '#/lib/offline/send'
-import { plural } from '@capi/shared/plural'
+import { refusedText, sentText } from '@capi/shared/offline-queue'
 import { ROUTES } from '#/lib/routes'
 import { createSender } from './sender'
 
@@ -21,13 +21,10 @@ function announce(
       description: 'Déjà sur un relevé ?',
       action: { label: 'Vérifier', onClick: () => open(ROUTES.toConfirm) },
     }
-    toast.success(
-      `${plural(sent, 'opération')} ${sent > 1 ? 'envoyées' : 'envoyée'}`,
-      toConfirm > 0 ? check : undefined,
-    )
+    toast.success(sentText(sent), toConfirm > 0 ? check : undefined)
   }
   if (refused > 0) {
-    toast.error(`${plural(refused, 'opération')} à corriger avant l’envoi`, {
+    toast.error(refusedText(refused), {
       action: { label: 'Voir', onClick: () => open(ROUTES.transactions) },
     })
   }

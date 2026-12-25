@@ -1,44 +1,73 @@
-import {
-  BanknoteIcon,
-  CalendarCheckIcon,
-  FolderLockIcon,
-  HandCoinsIcon,
-  LandmarkIcon,
-  MailIcon,
-  PiggyBankIcon,
-  ReceiptTextIcon,
-  RepeatIcon,
-  TargetIcon,
-  UploadIcon,
-  WandSparklesIcon,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
-import { DAY_MS } from '@capi/shared/durations'
-import type { AssistantJournalEntryDto } from '#/api/types.gen'
-import { plural } from '@capi/shared/plural'
+import { DAY_MS } from './durations'
+import { plural } from './plural'
 import { ASSISTANTS, assistantOfHost } from './assistants'
 
-export type JournalEntry = AssistantJournalEntryDto
-type Subject = JournalEntry['subject']
+/** What an assistant did, as the API lists it: never a label or an amount. */
+export interface JournalEntry {
+  id: string
+  createdAt: string
+  subject:
+    | 'transactions'
+    | 'rules'
+    | 'subscriptions'
+    | 'accounts'
+    | 'envelopes'
+    | 'imports'
+    | 'months'
+    | 'budgets'
+    | 'owed'
+    | 'payslips'
+    | 'documents'
+    | 'savings'
+  verb:
+    | 'added'
+    | 'changed'
+    | 'categorized'
+    | 'split'
+    | 'confirmed'
+    | 'detected'
+    | 'valued'
+    | 'topped_up'
+    | 'attached'
+    | 'previewed'
+    | 'committed'
+    | 'closed'
+    | 'reviewed'
+    | 'shared'
+    | 'repaid'
+    | 'forgiven'
+    | 'filed'
+  /** How many rows it touched. */
+  rowCount: number
+  /** Ids of the rows touched, of `subject`'s kind. */
+  rowIds: string[]
+  /** A month review's month. */
+  month: string | null
+  access: {
+    kind: 'token' | 'app'
+    id: string
+    name: string
+    host?: string | null
+  }
+}
+export type JournalSubject = JournalEntry['subject']
+type Subject = JournalSubject
 type Verb = JournalEntry['verb']
 
-/** Each kind of row: its icon and colour (the module's, as on the panels). */
-export const JOURNAL_SUBJECTS: Record<
-  Subject,
-  { icon: LucideIcon; colour: string }
-> = {
-  transactions: { icon: ReceiptTextIcon, colour: 'var(--chart-1)' },
-  rules: { icon: WandSparklesIcon, colour: 'var(--chart-7)' },
-  subscriptions: { icon: RepeatIcon, colour: 'var(--chart-4)' },
-  accounts: { icon: LandmarkIcon, colour: 'var(--chart-2)' },
-  envelopes: { icon: MailIcon, colour: 'var(--chart-2)' },
-  imports: { icon: UploadIcon, colour: 'var(--chart-1)' },
-  months: { icon: CalendarCheckIcon, colour: 'var(--chart-5)' },
-  budgets: { icon: TargetIcon, colour: 'var(--chart-3)' },
-  owed: { icon: HandCoinsIcon, colour: 'var(--chart-6)' },
-  payslips: { icon: BanknoteIcon, colour: 'var(--chart-3)' },
-  documents: { icon: FolderLockIcon, colour: 'var(--chart-7)' },
-  savings: { icon: PiggyBankIcon, colour: 'var(--chart-2)' },
+/** Each kind of row's colour, a chart colour by its number. */
+export const JOURNAL_CHARTS: Record<Subject, 1 | 2 | 3 | 4 | 5 | 6 | 7> = {
+  transactions: 1,
+  rules: 7,
+  subscriptions: 4,
+  accounts: 2,
+  envelopes: 2,
+  imports: 1,
+  months: 5,
+  budgets: 3,
+  owed: 6,
+  payslips: 3,
+  documents: 7,
+  savings: 2,
 }
 
 /** `1 opération classée`, `12 opérations classées`. */
@@ -210,4 +239,17 @@ const PAGES: Record<Subject, (entry: JournalEntry) => JournalTarget> = {
 
 export function journalTarget(entry: JournalEntry): JournalTarget {
   return PAGES[entry.subject](entry)
+}
+
+const WEEK_DAYS = 7
+
+/** « 5 cette semaine », « Rien cette semaine »: whole on a 320px phone. */
+export function journalWeekLine(
+  entries: readonly JournalEntry[],
+  now: Date,
+): string {
+  const week = entries.filter(
+    (entry) => now.getTime() - Date.parse(entry.createdAt) < WEEK_DAYS * DAY_MS,
+  ).length
+  return week === 0 ? 'Rien cette semaine' : `${week} cette semaine`
 }

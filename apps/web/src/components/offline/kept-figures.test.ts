@@ -4,7 +4,7 @@ import type {
   EnvelopeDto,
   TransactionDto,
 } from '#/api/types.gen'
-import { budgetOf, checkingOf, operationOf } from './kept-figures'
+import { budgetOf, checkingOf, operationOf } from '@capi/shared/offline-figures'
 
 /** What Capi keeps to open without a connection (#1295). Synthetic data. */
 

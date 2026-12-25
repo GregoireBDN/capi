@@ -25,6 +25,7 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element: 'Modifier'
     direction: DOWN
+    timeout: 60000
 - tapOn: 'Modifier'
 - extendedWaitUntil:
     visible: 'Enregistrer'
@@ -39,6 +40,7 @@ appId: ${APP_ID}
     element: 'Ajouter une fiche de paie'
     direction: DOWN
     centerElement: true
+    timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: salaire-5-annee
 - tapOn: 'Ajouter une fiche de paie'

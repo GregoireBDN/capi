@@ -101,8 +101,9 @@ describe('SecurityPage', () => {
           ).getByRole('img', { name: state }),
         ).toBeInTheDocument(),
       )
-    await disc('Face ID', '2 passkeys')
-    await disc('Deuxième étape', '3 moyens')
+    // Face ID is managed from « Double authentification » only (#1288).
+    expect(screen.queryByRole('button', { name: /^Face ID/ })).toBeNull()
+    await disc('Double authentification', '3 moyens')
     await disc('Clé de secours', 'Rangée')
     await disc('Appareils', '3 appareils')
     // A script's keys live here, whatever « Assistant IA » says (#1053).

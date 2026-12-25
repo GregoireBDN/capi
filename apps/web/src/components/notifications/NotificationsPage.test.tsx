@@ -10,7 +10,13 @@ import type {
 } from '#/api/types.gen'
 import { delayLabel } from './DelayChoice'
 import { NotificationsPage } from './NotificationsPage'
-import { daysLabel, hourLabel, kindLine, KINDS, repeatLabel } from './kinds'
+import {
+  daysLabel,
+  hourLabel,
+  kindLine,
+  repeatLabel,
+} from '@capi/shared/notifications'
+import { KINDS } from './kinds'
 
 const api = vi.hoisted(() => ({
   notificationsControllerReadSettings: vi.fn(),

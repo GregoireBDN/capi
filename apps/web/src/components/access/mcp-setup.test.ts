@@ -1,13 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { captureUrl, uniqueName } from '@capi/shared/accesses'
 import {
   captureExample,
-  captureUrl,
   claudeCodeCommand,
   desktopConfig,
   loadServerPath,
   scriptExample,
   shellQuote,
-  uniqueName,
 } from './mcp-setup'
 
 /** Synthetic values only. */

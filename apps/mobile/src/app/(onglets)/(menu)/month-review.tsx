@@ -5,6 +5,7 @@ import { View } from 'react-native'
 import { currentMonth, isMonth, shiftMonth } from '@capi/shared/calendar'
 import { fixesLeft } from '@capi/shared/month-review'
 import { sharedBudgetsShown } from '@capi/shared/shared-budgets'
+import { AskRow } from '#/assistants/AskRow'
 import type { MonthCloseDto } from '#/api/types.gen'
 import { Loading } from '#/home/Quiet'
 import { SharedBudgets } from '#/home/SharedBudgets'
@@ -111,6 +112,7 @@ function Found({ review }: { review: MonthCloseDto }) {
   return (
     <>
       <MonthTop report={report} period={review.period} closed={closed} />
+      <AskRow phrase="month-review" month={month} />
       <MonthBudget report={report} />
       {!closed && <Fixes review={review} fixes={fixes} />}
       {closed && review.changes.length > 0 && (

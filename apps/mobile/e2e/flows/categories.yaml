@@ -4,13 +4,16 @@ appId: ${APP_ID}
 ---
 - runFlow: sign-in.yaml
 - tapOn: 'Menu.*'
+# Réglages has no tile: its way in is the account's row, at the top of Menu.
+- tapOn: '.*Réglages · Apparence.*'
 - extendedWaitUntil:
-    visible: 'Réglages'
+    visible: 'Sécurité'
     timeout: 10000
-- tapOn: 'Réglages'
 - scrollUntilVisible:
     element: 'Catégories'
     direction: DOWN
+    centerElement: true
+    timeout: 60000
 - tapOn: 'Catégories'
 - extendedWaitUntil:
     visible: 'Ajouter une catégorie'
@@ -33,6 +36,8 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element: 'Règles'
     direction: DOWN
+    centerElement: true
+    timeout: 60000
 - tapOn: 'Règles'
 - extendedWaitUntil:
     visible: 'Nouvelle règle'

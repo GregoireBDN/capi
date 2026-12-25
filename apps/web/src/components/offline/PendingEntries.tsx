@@ -5,22 +5,12 @@ import type { CategoryDto } from '#/api/types.gen'
 import { CategoryAvatar } from '#/components/categories'
 import { SectionTitle } from '#/components/shared'
 import { Amount, TransactionEditor } from '#/components/transactions'
-import { currentDay } from '@capi/shared/calendar'
 import { removeEntry } from '#/lib/offline/queue'
-import type { PendingEntry, Refusal } from '#/lib/offline/queue'
+import type { PendingEntry } from '#/lib/offline/queue'
 import { useSavedLists } from '#/lib/offline/use-saved-lists'
-import { formatShortDay } from '@capi/shared/period'
+import { pendingLine } from '@capi/shared/offline-queue'
 import { categoriesQuery } from '#/lib/queries'
 import { pendingQuery } from './pending-query'
-
-/** What to correct in a refused entry, short enough for a 320px row. */
-function refusalText({ message }: Refusal): string {
-  if (message?.includes('categoryId')) return 'Catégorie ?'
-  if (message?.includes('capped')) return 'Plafond ?'
-  if (message?.includes('account')) return 'Compte ?'
-  if (message?.includes('future')) return 'Date ?'
-  return 'À corriger'
-}
 
 /**
  * « En attente » (#1294): what was noted without a connection and is still on
@@ -92,32 +82,20 @@ function PendingLine({
   category: CategoryDto | undefined
   onEdit: () => void
 }) {
-  const { fields, refusal } = entry
-  const name = fields.label ?? category?.name ?? 'Opération'
-  const day = formatShortDay(fields.bookingDate, currentDay().slice(0, 4))
+  const line = pendingLine(entry, category?.name)
   return (
     <li>
       <ItemRow
         leading={<CategoryAvatar category={category ?? null} />}
-        title={name}
+        title={line.name}
         subtitle={
-          refusal ? (
-            <span className="text-destructive font-medium">
-              {refusalText(refusal)}
-            </span>
+          line.refused ? (
+            <span className="text-destructive font-medium">{line.under}</span>
           ) : (
-            day
+            line.under
           )
         }
-        amount={
-          <Amount
-            cents={
-              fields.direction === 'in'
-                ? fields.amountCents
-                : -fields.amountCents
-            }
-          />
-        }
+        amount={<Amount cents={line.signedCents} />}
         chevron="none"
         onClick={onEdit}
       />

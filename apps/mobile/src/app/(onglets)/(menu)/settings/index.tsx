@@ -16,6 +16,8 @@ import {
 } from 'lucide-react-native'
 import { ask } from '#/lib/ask'
 import { signOut, useMe, useModules } from '#/lib/queries'
+import { usePending } from '#/offline/use-sender'
+import { leavingQuestion } from '@capi/shared/offline-queue'
 import { useTheme } from '#/lib/theme'
 import { openWeb } from '#/nav/open-web'
 import { PageHeader } from '#/nav/PageHeader'
@@ -32,6 +34,7 @@ export default function SettingsPage() {
   const theme = useTheme()
   const admin = useMe().data?.role === 'admin'
   const isOn = useModules()
+  const waiting = usePending().length
   return (
     <Screen>
       <PageHeader
@@ -139,6 +142,8 @@ export default function SettingsPage() {
             title: 'Se déconnecter ?',
             about: 'Tu devras te reconnecter pour revoir tes comptes.',
             action: 'Se déconnecter',
+            // What waits on the phone would be lost: said first (#1353).
+            ...(waiting > 0 ? leavingQuestion(waiting) : {}),
             cancel: 'Annuler',
             run: () => void signOut(),
           })

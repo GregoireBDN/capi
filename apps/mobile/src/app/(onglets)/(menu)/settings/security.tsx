@@ -167,7 +167,7 @@ export default function SecurityPage() {
         <SettingsLink
           icon={RectangleEllipsis}
           color={theme.primary}
-          title="Deuxième étape"
+          title="Double authentification"
           state={ways ? plural(ways, 'moyen') : undefined}
           to="/deuxieme-etape"
         />

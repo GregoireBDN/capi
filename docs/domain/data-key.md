@@ -79,7 +79,7 @@ Each user gets a **data key** that the server never stores in clear: the first s
 
 - **Clé de secours** sheet (`components/data-key/RecoveryKeySheet.tsx`): Créer → Ranger (copy, or a `.txt` file) → Vérifier (typed back). Shown after sign-in until the key is typed back; « Plus tard » lasts until the tab is closed (`RecoveryKeyPrompt`).
 - **Wallet key screen** (`WalletKeySheet`): « Synchro hors connexion » switch (#749).
-- **Réglages › Sécurité** (`components/security/SecurityPage.tsx`): the top card says « Données fermées ici » with « Ouvrir » (password, `UnlockForm`) when this session could not open the key, « Clé de secours à ranger » while it is not typed back, else « Tout est en ordre »; the « Clé de secours » row's sheet shows kept or not and makes a new key; the « Face ID » sheet has « Ouvre mes données » → « Activer » for passkeys without a PRF wrapper (`DataKeyPasskeys`, `POST /api/auth/keys/passkey`).
+- **Réglages › Sécurité** (`components/security/SecurityPage.tsx`): the top card says « Données fermées ici » with « Ouvrir » (password, `UnlockForm`) when this session could not open the key, « Clé de secours à ranger » while it is not typed back, else « Tout est en ordre »; the « Clé de secours » row opens the key's creation at once (#1288; with a key already kept the sheet says it replaces the old one, « Nouvelle clé »), or « Ouvrir mes données » while this session is locked; the « Face ID » sheet, reached from « Double authentification », has « Ouvre mes données » → « Activer » for passkeys without a PRF wrapper (`DataKeyPasskeys`, `POST /api/auth/keys/passkey`).
 - **Nouveau mot de passe**: asks for the recovery key when the account has a data key; « Je ne l'ai pas » says what is lost first.
 
 ## PRF

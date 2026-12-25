@@ -1,3 +1,4 @@
+import { CHANNEL_WORDS } from '@capi/shared/notifications'
 import { cn } from '@capi/ui/lib/utils'
 import { MailIcon, SmartphoneIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -22,15 +23,15 @@ const CHANNELS: readonly { value: Channel; label: string; icon: ReactNode }[] =
   [
     {
       value: 'push',
-      label: 'Téléphone',
+      label: CHANNEL_WORDS.push,
       icon: <SmartphoneIcon className="size-[22px]" />,
     },
     {
       value: 'email',
-      label: 'Email',
+      label: CHANNEL_WORDS.email,
       icon: <MailIcon className="size-[22px]" />,
     },
-    { value: 'both', label: 'Les deux', icon: <BothGlyph /> },
+    { value: 'both', label: CHANNEL_WORDS.both, icon: <BothGlyph /> },
   ]
 
 /**

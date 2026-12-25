@@ -1,23 +1,39 @@
-import type { AccessTokenScope } from '#/api/types.gen'
+import type { AccessScope } from './accesses'
 
 /**
  * Plain French for « Assistants » (#329, #1054): what an access may do, when it
  * ends, when it was last used, and its calls as sentences rather than routes.
  */
 
-export const SCOPE_LABELS: Record<AccessTokenScope, string> = {
+export const SCOPE_LABELS: Record<AccessScope, string> = {
   read: 'Lire seulement',
   write: 'Lire et classer',
   capture: 'Noter des paiements',
 }
 
-export const SCOPE_DESCRIPTIONS: Record<AccessTokenScope, string> = {
-  read: 'Répondre à vos questions sur vos comptes, opérations, budgets et prévisions.',
-  write:
-    'Aussi classer des opérations, ajouter des notes et des règles, fixer des budgets, importer un relevé CIC. Toujours après votre accord, jamais de suppression.',
-  capture:
-    'Envoyer les paiements notés sur le téléphone, « à confirmer ». Ne lit rien.',
-}
+/** The two rules every assistant keeps, a few words each (#1290). */
+export const ASSISTANT_RULES = {
+  asks: 'Demande avant',
+  neverDeletes: 'Ne supprime jamais',
+} as const
+
+/**
+ * « Que peut faire … ? » as a table (#1289): one line per thing, and whether
+ * « Lire seulement » then « Lire et classer » allow it. Nothing deletes.
+ */
+export const SCOPE_TABLE: readonly {
+  key: string
+  label: string
+  read: boolean
+  write: boolean
+}[] = [
+  { key: 'read', label: 'Lire vos chiffres', read: true, write: true },
+  { key: 'categorize', label: 'Classer', read: false, write: true },
+  { key: 'notes', label: 'Notes et règles', read: false, write: true },
+  { key: 'budgets', label: 'Budgets', read: false, write: true },
+  { key: 'import', label: 'Relevé', read: false, write: true },
+  { key: 'delete', label: 'Supprimer', read: false, write: false },
+]
 
 const dayFormat = new Intl.DateTimeFormat('fr-FR', {
   day: 'numeric',

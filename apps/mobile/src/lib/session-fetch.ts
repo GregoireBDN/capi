@@ -18,7 +18,7 @@ export const isSignedOut = (error: unknown) =>
   error instanceof ApiError && error.status === 401
 
 /** No answer, or a server restarting: the same request may pass a bit later. */
-const mayPassLater = (error: unknown) =>
+export const mayPassLater = (error: unknown) =>
   error instanceof ApiError &&
   (error.status === 0 || [502, 503, 504].includes(error.status))
 

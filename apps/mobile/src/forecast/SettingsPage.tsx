@@ -25,7 +25,15 @@ import type { ForecastSettings } from './settings'
  * The low-balance threshold, typed unsigned with its « − » key for an
  * overdraft allowance (#326). Saved as it is typed, once it is an amount.
  */
-function Threshold({ cents }: { cents: number }) {
+export function Threshold({
+  cents,
+  onChange,
+  title = 'Seuil d’alerte',
+}: {
+  cents: number
+  onChange: (cents: number) => void
+  title?: string
+}) {
   const theme = useTheme()
   const [typed, setTyped] = useState(() => thresholdToInput(cents))
   const invalid =
@@ -33,7 +41,7 @@ function Threshold({ cents }: { cents: number }) {
   const change = (amount: string, sign: AmountSign) => {
     setTyped({ amount, sign })
     const next = parseThreshold(amount, sign)
-    if (next !== null && next !== cents) setForecast({ thresholdCents: next })
+    if (next !== null && next !== cents) onChange(next)
   }
   const out = typed.sign === 'out'
   return (
@@ -41,7 +49,7 @@ function Threshold({ cents }: { cents: number }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <Disc icon={BellRing} color={theme.amber} />
         <T size={18} style={{ flex: 1 }}>
-          Seuil d’alerte
+          {title}
         </T>
         <RoundKey
           label={
@@ -127,7 +135,10 @@ export function SettingsPage({
           })}
         </Card>
       )}
-      <Threshold cents={settings.thresholdCents} />
+      <Threshold
+        cents={settings.thresholdCents}
+        onChange={(thresholdCents) => setForecast({ thresholdCents })}
+      />
       <Card style={{ paddingHorizontal: 16, paddingVertical: 4 }}>
         <SwitchRow
           icon={ShoppingCart}

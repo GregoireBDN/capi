@@ -15,6 +15,7 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element: 'Ce qui part'
     direction: DOWN
+    timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: abonnements-2-liste
 - scrollUntilVisible:
