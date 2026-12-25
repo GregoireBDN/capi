@@ -8,7 +8,7 @@ Every pull request that changes the Expo app can be opened on the owner's iPhone
 push to a pull request that changes apps/mobile (a branch of this repository, never a fork)
   └─ .github/workflows/mobile-preview.yml
        ├─ build     exports the app's JavaScript for the server it will talk to (no secret)
-       ├─ publish   EAS Update, channel pr-<n>, with EXPO_TOKEN; then the comment with the QR code
+       ├─ publish   main's scripts: EAS Update, channel pr-<n>, with EXPO_TOKEN; then the comment with the QR code
        └─ remove    on closing: deletes the channel and branch of every closed pull request
 
 push to main that changes apps/mobile or packages
@@ -46,6 +46,24 @@ The owner's real data, in Expo Go, until the installed app exists (#1349–#1355
 - **One QR code for good**: in Expo Go, project « Capi » › `production`, or the QR code in the summary of the run. It only changes with the Expo SDK (#1348). No strip names the server: that is how production looks.
 - **By hand**: Actions › Mobile preview › Run workflow on `main`, `version` = the tag (`vX.Y.Z`, on `main`). Needed after a **rollback**, which redeploys an earlier tag without publishing its app: run it with that tag.
 - **What it changes for security**: the code that reads the real data on the phone is the one Expo serves on that channel. Whoever holds the owner's Expo account or `EXPO_TOKEN` can replace it: keep the account's second step on, and the token limited as below. The data itself still goes from the phone to Capi only.
+
+## Security: who can publish
+
+`EXPO_TOKEN` has no limit per channel: whoever runs code beside it can publish on `production`, the app that reads the owner's real data, or send the token elsewhere. So the jobs that hold it run nothing a pull request wrote (#1466).
+
+- **Main's scripts only**: `publish` and `remove` check out `main`. The scripts, eas-cli and its lockfile beside the token are the merged ones; a pull request that changes `scripts/mobile-preview/` has its copy tested in `build` (no secret) and run with the token only once merged.
+- **The build is data**: what `build` made from the pull request reaches `publish` as an artifact. `publish` copies the bundle's plain files into a folder of its own (a link is refused, and so is a list of files that leaves the folder), and writes the config itself: the project's name and slug are main's, and plugins, hooks, owner, project id and update server are dropped, so nothing in the build is loaded as code or chooses where it goes. The server shown in the comment or the summary must be one of the build's own.
+- **The channel comes from the event**: on a pull request's event `publish` takes the number from GitHub's event file and publishes on `pr-<n>`, whatever else the run was told; a release beside it is refused. `staging` and `production` are published from `main` alone (`publishChannel`, tested in `lib.test.mjs`).
+
+Who can still publish on `production`:
+
+| Who                                                                 | How                                                                                                              |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| A merge to `main`                                                   | Changes the scripts or the workflow for the next run; needs the four required checks, as for any change          |
+| Whoever can push a workflow file (the owner, the VPS `release` key) | A workflow on a pushed branch reads a repository secret (T22 of the [threat model](../security/threat-model.md)) |
+| Whoever holds the owner's Expo account or the token itself          | Publishes without GitHub; keep the account's second step on                                                      |
+
+The Claude GitHub App, which the agent sessions push with, cannot push `.github/workflows/**`: a change to this workflow is handed to the owner as a patch and pushed by him. If a doubt appears, revoke the token on expo.dev, create another and replace the secret. A token for production alone, or signed updates, wait for the installed app (#1349–#1355).
 
 ## One-time setup (owner)
 

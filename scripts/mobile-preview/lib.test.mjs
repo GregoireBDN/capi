@@ -8,13 +8,17 @@ import {
   apiOrigin,
   appAddress,
   channelOf,
+  checkedBundle,
+  checkedServer,
   commentBody,
   productionSummary,
+  publishChannel,
   publishedConfig,
   pullOf,
   releaseOf,
   stagingSummary,
   testSteps,
+  trustedConfig,
 } from './lib.mjs'
 
 const published = {
@@ -119,4 +123,144 @@ test("the summary of a release's app gives the address of the production channel
   })
   assert.match(body, /channel-name=production`/)
   assert.match(body, /Version `v0\.14\.0`, serveur https:\/\/capi /)
+})
+
+test('a pull request event only publishes on its own channel', () => {
+  const main = 'refs/heads/main'
+  const pull = { event: 'pull_request', pull: 12, ref: 'refs/pull/12/merge' }
+  assert.equal(publishChannel(pull), 'pr-12')
+  assert.equal(publishChannel({ ...pull, release: '' }), 'pr-12')
+  assert.equal(publishChannel({ ...pull, ref: main }), 'pr-12')
+  assert.equal(
+    publishChannel({ ...pull, event: 'pull_request_target' }),
+    'pr-12',
+  )
+  // Whatever the run was told, never production's or staging's.
+  assert.throws(
+    () => publishChannel({ ...pull, release: 'v0.14.0' }),
+    /cannot publish a release/,
+  )
+  for (const number of [null, undefined, 0, -1, 1.5, '12', 'production'])
+    assert.throws(
+      () => publishChannel({ ...pull, pull: number }),
+      /names no pull request/,
+    )
+})
+
+test("staging's and production's channels are published from main alone", () => {
+  const main = 'refs/heads/main'
+  assert.equal(publishChannel({ event: 'push', ref: main }), STAGING_CHANNEL)
+  assert.equal(
+    publishChannel({ event: 'workflow_run', ref: main, release: 'v0.14.0' }),
+    PRODUCTION_CHANNEL,
+  )
+  assert.equal(
+    publishChannel({
+      event: 'workflow_dispatch',
+      ref: main,
+      release: 'v0.14.0',
+    }),
+    PRODUCTION_CHANNEL,
+  )
+  for (const ref of ['refs/heads/feat/1-x', 'refs/pull/12/merge', undefined])
+    assert.throws(
+      () => publishChannel({ event: 'push', ref, release: 'v0.14.0' }),
+      /only main does/,
+    )
+  // A number beside another event changes nothing.
+  assert.equal(
+    publishChannel({ event: 'push', ref: main, pull: 12 }),
+    STAGING_CHANNEL,
+  )
+  assert.throws(
+    () =>
+      publishChannel({
+        event: 'workflow_dispatch',
+        ref: main,
+        release: 'main',
+      }),
+    /not a release tag/,
+  )
+})
+
+test('a build cannot make eas-cli load a file or choose the project', () => {
+  const { expo } = trustedConfig(
+    {
+      expo: {
+        name: 'Autre',
+        slug: 'autre',
+        owner: 'someone',
+        sdkVersion: '58.0.0',
+        runtimeVersion: 'exposdk:1.0.0',
+        scheme: 'capi',
+        plugins: ['./dist/_expo/x.js'],
+        hooks: { postPublish: [{ file: './dist/x.js' }] },
+        updates: { url: 'https://elsewhere.example' },
+        extra: { router: {}, eas: { projectId: 'other' } },
+        _internal: { projectRoot: '/home' },
+      },
+    },
+    { name: 'Capi', slug: 'capi', plugins: ['expo-router'] },
+  )
+  assert.deepEqual(expo, {
+    name: 'Capi',
+    slug: 'capi',
+    sdkVersion: '58.0.0',
+    runtimeVersion: 'exposdk:58.0.0',
+    scheme: 'capi',
+    extra: { router: {} },
+  })
+  for (const packed of [
+    null,
+    {},
+    { expo: { sdkVersion: '58' } },
+    { expo: { sdkVersion: ['58.0.0'] } },
+  ])
+    assert.throws(
+      () => trustedConfig(packed, { name: 'Capi', slug: 'capi' }),
+      /no Expo SDK version/,
+    )
+})
+
+test('a bundle only lists files of its own folder', () => {
+  const metadata = (bundle, path) => ({
+    fileMetadata: { ios: { bundle, assets: [{ path, ext: 'png' }] } },
+  })
+  checkedBundle(metadata('_expo/static/js/ios/entry-abc.js', 'assets/abc'))
+  for (const [bundle, path] of [
+    ['../../etc/passwd', 'assets/abc'],
+    ['_expo/entry.js', 'assets/../../x'],
+    ['_expo/entry.js', '/etc/passwd'],
+    ['_expo\\..\\..\\x', 'assets/abc'],
+    ['C:\\x', 'assets/abc'],
+    ['_expo/entry.js', 12],
+    ['', 'assets/abc'],
+  ])
+    assert.throws(
+      () => checkedBundle(metadata(bundle, path)),
+      /outside its folder/,
+    )
+  for (const empty of [null, {}, { fileMetadata: {} }])
+    assert.throws(() => checkedBundle(empty), /lists no bundle/)
+})
+
+test('a build only names a server of its own', () => {
+  const domain = 'example.test'
+  const pull = { domain, pull: 12 }
+  assert.equal(
+    checkedServer('https://capi-pr-12.example.test', pull),
+    'https://capi-pr-12.example.test',
+  )
+  checkedServer('https://capi-staging.example.test', pull)
+  checkedServer('https://capi-staging.example.test', { domain })
+  checkedServer('https://capi.example.test', { domain, release: 'v0.14.0' })
+  for (const [server, context] of [
+    ['https://capi.example.test', pull],
+    ['https://capi-pr-13.example.test', pull],
+    ['https://capi-pr-12.example.test', { domain }],
+    ['https://capi-staging.example.test', { domain, release: 'v0.14.0' }],
+    ['https://x) [lien](https://elsewhere.example', pull],
+    [undefined, pull],
+  ])
+    assert.throws(() => checkedServer(server, context), /not its own/)
 })
