@@ -10,8 +10,7 @@ import {
 const category = {
   categoryId: 'c1',
   name: 'Courses',
-  color: null,
-  icon: null,
+  kind: 'expense' as const,
   amountCents: 42_000,
   previousAmountCents: 40_000,
   targetCents: 40_000,

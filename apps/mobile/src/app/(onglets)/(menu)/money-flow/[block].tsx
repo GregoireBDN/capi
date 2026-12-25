@@ -33,7 +33,10 @@ function Block({ block }: { block: MoneyFlowBlockKey }) {
           title={name}
           icon={look.icon}
           color={theme[look.tone]}
-          back={{ label: 'Répartition', href: '/menu' }}
+          back={{
+            label: 'Répartition',
+            href: `/money-flow?month=${month}`,
+          }}
         />
         <FlowMonth month={month} previous={previous} />
       </View>

@@ -30,7 +30,7 @@ function MoneyFlow() {
         <PageHeader
           title="Répartition"
           icon={Waypoints}
-          back={{ label: 'Bilan', href: '/menu' }}
+          back={{ label: 'Bilan', href: `/month-review?month=${month}` }}
         />
         <FlowMonth month={month} previous={previous} />
       </View>
