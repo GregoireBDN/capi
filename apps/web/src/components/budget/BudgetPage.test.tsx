@@ -626,11 +626,17 @@ describe('BudgetPage', () => {
     await user.click(
       within(card).getByRole('button', { name: 'Proposer mes revenus' }),
     )
-    const dialog = await screen.findByRole('dialog')
-    expect(await within(dialog).findByText('D’après Acme')).toBeInTheDocument()
-    expect(within(dialog).getByLabelText('Prévu Salaire')).toHaveValue('2100')
+    // One panel for the targets and the income (#1266).
+    const dialog = await screen.findByRole('dialog', { name: 'Propositions' })
+    const incomes = within(dialog).getByRole('region', { name: 'Revenus' })
+    expect(
+      within(incomes).getByRole('checkbox', { name: 'Salaire' }),
+    ).toBeChecked()
+    expect(within(incomes).getByText('2 100 €')).toBeInTheDocument()
+    // Only the income is kept.
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Courses' }))
     await user.click(
-      within(dialog).getByRole('button', { name: 'Enregistrer 1 revenu' }),
+      within(dialog).getByRole('button', { name: 'Enregistrer' }),
     )
     await waitFor(() =>
       expect(api.budgetsControllerUpsert).toHaveBeenCalledWith(
@@ -905,40 +911,34 @@ describe('BudgetPage', () => {
       screen.getByRole('button', { name: 'Proposer mes objectifs' }),
     )
 
-    const sheet = await screen.findByRole('dialog', {
-      name: 'Objectifs d’octobre',
-    })
-    await within(sheet).findByText('Courses')
-    // Its subscriptions, then the average of the rest (#999).
+    const sheet = await screen.findByRole('dialog', { name: 'Propositions' })
+    const targets = within(sheet).getByRole('region', { name: 'Objectifs' })
     expect(
-      within(sheet).getByRole('listitem', {
-        name: /^Livraison, 15\s€, prévu le 20$/,
-      }),
-    ).toBeInTheDocument()
-    expect(
-      within(sheet).getByText('35 € fixes · 277 € en moyenne'),
+      within(sheet).getByText('à partir d’octobre 2026'),
     ).toBeInTheDocument()
     expect(api.budgetsControllerPrepare).toHaveBeenCalledWith(
       expect.objectContaining({ query: { month: '2026-10', months: 3 } }),
     )
     // Pre-ticked only where there is no target yet.
-    const groceriesBox = within(sheet).getByRole('checkbox', {
+    const groceriesBox = within(targets).getByRole('checkbox', {
       name: 'Courses',
     })
-    const leisureBox = within(sheet).getByRole('checkbox', { name: 'Loisirs' })
+    const leisureBox = within(targets).getByRole('checkbox', {
+      name: 'Loisirs',
+    })
     expect(groceriesBox).toBeChecked()
     expect(leisureBox).not.toBeChecked()
-    expect(within(sheet).getByLabelText('Objectif Courses')).toHaveValue('312')
+    // Before then after: the target in effect, then the proposed one.
+    const leisureRow = leisureBox.closest('li')!
+    expect(leisureRow).toHaveTextContent(/120\s€ →.*100\s€/)
+    expect(within(sheet).queryByRole('textbox')).not.toBeInTheDocument()
 
-    // Adjusting an amount ticks it.
-    const leisureAmount = within(sheet).getByLabelText('Objectif Loisirs')
-    await user.clear(leisureAmount)
-    await user.type(leisureAmount, '90')
+    // The whole row ticks.
+    await user.click(within(leisureRow).getByText('Loisirs'))
     expect(leisureBox).toBeChecked()
+    await user.click(within(sheet).getByRole('checkbox', { name: 'Salaire' }))
 
-    await user.click(
-      within(sheet).getByRole('button', { name: 'Enregistrer 2 budgets' }),
-    )
+    await user.click(within(sheet).getByRole('button', { name: 'Enregistrer' }))
     await waitFor(() =>
       expect(api.budgetsControllerUpsert).toHaveBeenCalledTimes(2),
     )
@@ -954,7 +954,7 @@ describe('BudgetPage', () => {
     expect(api.budgetsControllerUpsert).toHaveBeenCalledWith(
       expect.objectContaining({
         path: { categoryId: leisure.id },
-        body: expect.objectContaining({ monthlyTargetCents: 9_000 }),
+        body: expect.objectContaining({ monthlyTargetCents: 10_000 }),
       }),
     )
   })

@@ -1,14 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   freeCategories,
-  incomeSourceText,
   planDraftOf,
   planSince,
   planStartName,
-  preparedWords,
 } from './budget-plan'
-
-const plain = (text: string) => text.replace(/\s/g, ' ')
 
 describe('a plan’s draft', () => {
   it('starts empty for a new plan', () => {
@@ -44,6 +40,7 @@ describe('a plan’s draft', () => {
 describe('the month a plan starts', () => {
   it('is said in full', () => {
     expect(planSince('2027-01')).toBe('à partir de janvier 2027')
+    expect(planSince('2027-04')).toBe('à partir d’avril 2027')
   })
   it('is short on the form, with its year only when it is another one', () => {
     expect(planStartName('2026-12', '2026-12')).toBe('déc.')
@@ -64,32 +61,5 @@ describe('the categories a new plan can take', () => {
     const free = freeCategories(categories, ['c'])
     expect(free.expense.map((c) => c.name)).toEqual(['Énergie', 'Voyages'])
     expect(free.income.map((c) => c.name)).toEqual(['Salaire'])
-  })
-})
-
-describe('a proposal', () => {
-  it('says what a prepared target is made of', () => {
-    expect(
-      preparedWords({
-        fixedCents: 16700,
-        restCents: 700,
-        currentTargetCents: 8000,
-      }).map(plain),
-    ).toEqual(['167 € fixes', '7 € en moyenne', 'actuel 80 €'])
-    expect(
-      preparedWords({
-        fixedCents: 0,
-        restCents: 5000,
-        currentTargetCents: null,
-      }),
-    ).toEqual([])
-  })
-  it('says where a suggested income comes from', () => {
-    expect(
-      plain(incomeSourceText({ currentPlannedCents: 19000, sources: [] })),
-    ).toBe('Déjà prévu : 190,00 € (reporté)')
-    expect(
-      incomeSourceText({ currentPlannedCents: null, sources: ['CAF', 'CPAM'] }),
-    ).toBe('D’après CAF, CPAM')
   })
 })

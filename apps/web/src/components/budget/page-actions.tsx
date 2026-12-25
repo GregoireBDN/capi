@@ -18,8 +18,7 @@ interface BudgetPageActions {
   open: {
     expense: () => void
     income: () => void
-    targets: () => void
-    plannedIncome: () => void
+    proposals: () => void
     shared: () => void
   }
 }
@@ -27,9 +26,9 @@ interface BudgetPageActions {
 /**
  * The budget page's « ⋮ » (#386): add a budget line or a planned income,
  * propose the month's targets or income, start a shared budget. « Préparer »
- * said nothing (owner, 2026-12-11): « Proposer les objectifs / les revenus »
- * says what the sheets do, and they live here with the page's other
- * actions rather than as buttons across the page. Returns whether « Ajouter
+ * said nothing (owner, 2026-12-11): « Proposer objectifs et revenus » says
+ * what its panel does (one panel since #1266), and it lives here with the
+ * page's other actions rather than as buttons across the page. Returns whether « Ajouter
  * un budget » is in the menu (else the page shows its own button).
  */
 export function useBudgetPageActions({
@@ -53,20 +52,11 @@ export function useBudgetPageActions({
       : null,
   )
   useRegisterPageAction(
-    filled
-      ? {
-          label: 'Proposer les objectifs',
-          icon: <SparklesIcon />,
-          onSelect: open.targets,
-        }
-      : null,
-  )
-  useRegisterPageAction(
     ready
       ? {
-          label: 'Proposer les revenus',
+          label: 'Proposer objectifs et revenus',
           icon: <SparklesIcon />,
-          onSelect: open.plannedIncome,
+          onSelect: open.proposals,
         }
       : null,
   )
