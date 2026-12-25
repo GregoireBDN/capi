@@ -1,5 +1,5 @@
 import { MinusIcon, PlusIcon } from 'lucide-react'
-import { RoundKey } from './EstimateCard'
+import { RoundKey } from './RoundKey'
 
 /**
  * One value set by − / + keys, as the page's big figure (#1275): a share of

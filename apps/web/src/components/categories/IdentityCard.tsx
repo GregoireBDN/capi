@@ -15,7 +15,7 @@ const nameSize = (name: string) =>
 export interface Identity {
   name: string
   icon: CategoryIcon | null
-  /** Lowercase `#rrggbb`. */
+  /** Lowercase `#rrggbb`, or a colour of the theme (`var(--chart-1)`). */
   color: string
 }
 
@@ -28,18 +28,24 @@ export interface IdentityChange {
 
 /**
  * A category or an envelope as it will look (#1286, #1271): its badge (a tap
- * changes the icon) and its name on its colour, then the colours.
+ * changes the icon) and its name on its colour, then the colours. An
+ * estimate line (#1273) has the same card without the colours.
  */
 export function IdentityCard({
   value,
   maxLength,
   invalid = false,
+  palette = true,
+  placeholder = 'Nom',
   onChange,
 }: {
   value: Identity
   maxLength: number
   /** The name is missing. */
   invalid?: boolean
+  /** Without the colours: what it names takes its colour from elsewhere. */
+  palette?: boolean
+  placeholder?: string
   onChange: (part: IdentityChange) => void
 }) {
   return (
@@ -58,7 +64,7 @@ export function IdentityCard({
         <input
           aria-label="Nom"
           aria-invalid={invalid}
-          placeholder="Nom"
+          placeholder={placeholder}
           autoComplete="off"
           enterKeyHint="done"
           maxLength={maxLength}
@@ -72,14 +78,16 @@ export function IdentityCard({
           )}
         />
       </div>
-      <div className="px-2 py-5">
-        <ColorPalette
-          grid
-          label="Couleur"
-          value={value.color}
-          onChange={(color) => onChange({ color })}
-        />
-      </div>
+      {palette && (
+        <div className="px-2 py-5">
+          <ColorPalette
+            grid
+            label="Couleur"
+            value={value.color}
+            onChange={(color) => onChange({ color })}
+          />
+        </div>
+      )}
     </div>
   )
 }
