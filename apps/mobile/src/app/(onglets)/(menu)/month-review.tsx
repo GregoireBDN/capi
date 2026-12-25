@@ -21,7 +21,7 @@ import { Fixes } from '#/review/Fixes'
 import { MonthBudget } from '#/review/MonthBudget'
 import { MonthTop } from '#/review/MonthTop'
 import { Note } from '#/review/Note'
-import { openPage, openReport, showMonth } from '#/review/open'
+import { openPage, openReport, showMonth, switchReview } from '#/review/open'
 import { integrityQuery, monthCloseQuery } from '#/review/queries'
 import { askMonth } from '#/ui/ask-month'
 import { Button } from '#/ui/Button'
@@ -51,7 +51,7 @@ function ReviewMonth({ month, previous }: { month: string; previous: string }) {
           withData: new Set(months),
           onPick: pick,
           onYear: isOn('year-review')
-            ? (year) => openPage(`/year-review?year=${year}`)
+            ? (year) => switchReview(`/year-review?year=${year}`)
             : undefined,
         })
       }

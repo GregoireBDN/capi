@@ -1,10 +1,11 @@
-import { queryOptions } from '@tanstack/react-query'
+import { keepPreviousData, queryOptions } from '@tanstack/react-query'
 import {
   integrityControllerCheck,
   monthCloseControllerClose,
   monthCloseControllerGet,
   monthCloseControllerReopen,
   monthCloseControllerUpdate,
+  yearReviewControllerReview,
 } from '#/api'
 import type { MonthCloseDto, UpdateMonthCloseDto } from '#/api/types.gen'
 import { dataOf, queryClient, refreshAll } from '#/lib/queries'
@@ -60,3 +61,17 @@ export async function reopenMonth(month: string) {
   void refreshAll()
   return data
 }
+
+/**
+ * « Bilan de l'année » of `year`; without it, the year the API picks (the
+ * current one when it has data, else the year the data stops in).
+ */
+export const yearReviewQuery = (year?: number) =>
+  queryOptions({
+    queryKey: ['dashboard', 'year-review', year ?? 'default'] as const,
+    queryFn: () =>
+      dataOf(yearReviewControllerReview<true>(year ? { query: { year } } : {})),
+    staleTime: 0,
+    // Another year keeps the page in place until its figures arrive.
+    placeholderData: keepPreviousData,
+  })

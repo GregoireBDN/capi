@@ -37,8 +37,9 @@ export function openPage(
     | '/import'
     | '/forecast'
     | `/accounts/${string}`
-    | `/money-flow?month=${string}`
-    | `/year-review?year=${number}`,
+    | '/net-worth'
+    | '/reserves'
+    | `/money-flow?month=${string}`,
   fromPanel = false,
 ) {
   haptic.open()
@@ -49,4 +50,11 @@ export function openPage(
 /** The month the page shows, kept in its address like on the web. */
 export function showMonth(month: string, previous: string) {
   router.setParams({ month: month === previous ? undefined : month })
+}
+
+/** The year in the month's place, or back: « Bilan » stays one page deep. */
+export function switchReview(
+  href: `/year-review?year=${number}` | `/month-review?month=${string}`,
+) {
+  router.replace(href)
 }

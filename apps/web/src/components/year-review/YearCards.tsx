@@ -12,17 +12,10 @@ import { SectionTitle } from '#/components/shared'
 import { SpendingCategoryIcon } from '#/components/spending'
 import { formatSignedWholeEuros, formatWholeEuros } from '@capi/shared/money'
 import { useModuleOn } from '#/lib/modules'
-import { formatShortDay } from '@capi/shared/period'
+import { increaseNote, yearTiles } from '@capi/shared/year-review'
 import { ROUTES } from '#/lib/routes'
 
 /** The year review's cards after the categories (#666, E #1094). */
-
-/** « au 28 nov. » after a comparison with a partial year. */
-function sameDays(data: YearReviewDto): string {
-  return data.period.status === 'partial' && data.period.previousUntil
-    ? `, au ${formatShortDay(data.period.previousUntil)}`
-    : ''
-}
 
 /** The category that grew the most: its own card, the rise in red. */
 export function Increase({
@@ -39,7 +32,7 @@ export function Increase({
         variant="card"
         leading={<SpendingCategoryIcon item={category} />}
         title={category.name ?? 'Sans catégorie'}
-        subtitle={`${formatWholeEuros(category.previousSpentCents)} en ${data.period.previousYear}${sameDays(data)}`}
+        subtitle={increaseNote(category, data.period)}
         amount={
           <span className="text-chart-delta-bad inline-flex items-center gap-1">
             <TrendingUpIcon aria-hidden className="size-4" />
@@ -88,75 +81,56 @@ function Tile({
   )
 }
 
+const TILE_LOOKS = {
+  'net-worth': {
+    icon: <LandmarkIcon />,
+    color: 'var(--chart-savings)',
+    to: ROUTES.netWorth,
+  },
+  recurring: {
+    icon: <RepeatIcon />,
+    color: 'var(--chart-7)',
+    to: ROUTES.subscriptions,
+  },
+  envelopes: {
+    icon: <TargetIcon />,
+    color: 'var(--chart-3)',
+    to: ROUTES.reserves,
+  },
+}
+
+const NOTE_TONES = {
+  good: 'text-chart-delta-good font-semibold',
+  bad: 'text-chart-delta-bad font-semibold',
+}
+
 export function Tiles({ data }: { data: YearReviewDto }) {
-  const { netWorth, recurring, envelopes } = data
-  const tiles: ReactNode[] = []
-  if (netWorth.endCents !== null) {
-    const delta =
-      netWorth.startCents === null
-        ? null
-        : netWorth.endCents - netWorth.startCents
-    tiles.push(
-      <Tile
-        key="net-worth"
-        icon={<LandmarkIcon />}
-        color="var(--chart-savings)"
-        label="Patrimoine"
-        value={formatWholeEuros(netWorth.endCents)}
-        note={
-          delta === null ? (
-            `au ${formatShortDay(netWorth.endDate)}`
-          ) : (
-            // « depuis janv. » for readers: the card stays one short line.
-            <>
-              {formatSignedWholeEuros(delta)}
-              <span className="sr-only"> depuis janv.</span>
-            </>
-          )
-        }
-        noteClassName={
-          delta === null
-            ? undefined
-            : delta >= 0
-              ? 'text-chart-delta-good font-semibold'
-              : 'text-chart-delta-bad font-semibold'
-        }
-        to={ROUTES.netWorth}
-      />,
-    )
-  }
-  if (recurring && recurring.count > 0) {
-    tiles.push(
-      <Tile
-        key="recurring"
-        icon={<RepeatIcon />}
-        color="var(--chart-7)"
-        label="Abonnements"
-        value={formatWholeEuros(recurring.yearlyCents)}
-        note="par an"
-        to={ROUTES.subscriptions}
-      />,
-    )
-  }
-  if (useModuleOn('envelopes') && envelopes && envelopes.withTargetCount > 0) {
-    tiles.push(
-      <Tile
-        key="envelopes"
-        icon={<TargetIcon />}
-        color="var(--chart-3)"
-        label="Enveloppes"
-        value={`${envelopes.reachedCount} sur ${envelopes.withTargetCount}`}
-        note="atteintes"
-        to={ROUTES.reserves}
-      />,
-    )
-  }
+  const tiles = yearTiles(data, useModuleOn('envelopes'))
   if (tiles.length === 0) return null
   // Their own section (owner, 2026-12-18), one card each, one column.
   return (
     <section className="min-w-0 space-y-1.5">
       <SectionTitle title="Et aussi" />
-      <div className="space-y-2">{tiles}</div>
+      <div className="space-y-2">
+        {tiles.map((tile) => (
+          <Tile
+            key={tile.key}
+            {...TILE_LOOKS[tile.key]}
+            label={tile.label}
+            value={tile.value}
+            note={
+              // « depuis janv. » for readers: the card stays one short line.
+              <>
+                {tile.note}
+                {tile.noteHeard && (
+                  <span className="sr-only"> {tile.noteHeard}</span>
+                )}
+              </>
+            }
+            noteClassName={tile.tone && NOTE_TONES[tile.tone]}
+          />
+        ))}
+      </div>
     </section>
   )
 }
