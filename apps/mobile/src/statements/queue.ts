@@ -8,7 +8,7 @@ import type { DroppedFile, QueueItem } from '@capi/shared/import-queue'
 import { uploadErrorMessage } from '@capi/shared/import-errors'
 import { useSyncExternalStore } from 'react'
 import type { AccountDto, ImportSummaryDto } from '#/api/types.gen'
-import type { PickedFile } from './pick'
+import type { PickedFile } from '#/lib/pick-files'
 import { identifyFile, refusal } from './queries'
 
 export type Queued = QueueItem<PickedFile>

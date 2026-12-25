@@ -15,7 +15,7 @@ import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { T } from '#/ui/T'
 import { KeepPdf } from './KeepPdf'
-import type { PickedFile } from './pick'
+import type { PickedFile } from '#/lib/pick-files'
 import type { Outcome } from './Preview'
 
 /**

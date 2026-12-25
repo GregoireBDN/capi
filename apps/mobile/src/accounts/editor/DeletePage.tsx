@@ -4,7 +4,6 @@ import {
   sameName,
 } from '@capi/shared/account-deletion'
 import type { DeletedKind } from '@capi/shared/account-deletion'
-import { REAUTH_API_MESSAGE } from '@capi/shared/reauth'
 import { useQuery } from '@tanstack/react-query'
 import {
   Bitcoin,
@@ -26,7 +25,6 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import type { AccountDto } from '#/api/types.gen'
 import { signOut } from '#/lib/queries'
-import { ApiError } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
 import type { Tone } from '#/lib/theme'
 import { DetailPage } from '#/operations/DetailPage'
@@ -52,11 +50,7 @@ const KIND_LOOK: Record<DeletedKind, [LucideIcon, Tone]> = {
   rules: [ListChecks, 'chart4'],
 }
 
-/** The API wants a sign-in of the last 5 minutes before it deletes. */
-export const needsFreshSignIn = (failure: unknown): boolean =>
-  failure instanceof ApiError &&
-  failure.status === 403 &&
-  JSON.stringify(failure.body ?? '').includes(REAUTH_API_MESSAGE)
+export { needsFreshSignIn } from '#/lib/refusal'
 
 function Line({
   icon,

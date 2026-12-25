@@ -10,7 +10,6 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { toast } from 'sonner'
 import type { AccountDto, DocumentDto, VaultStatusDto } from '#/api/types.gen'
-import { filedDay, SHORT_MONTHS } from './filed-day'
 import { usePageActionsSlot } from '#/components/app-shell'
 import { DriveLogo, useDrivePicker } from '#/components/drive'
 import { dataKeyKeys, dataKeyQuery } from '#/components/data-key'
@@ -18,12 +17,15 @@ import { passkeysSupported, protectDataWithPasskey } from '#/lib/passkeys'
 import { accountsQuery } from '#/lib/queries'
 import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
 import {
-  documentMonth,
+  fileTile,
+  folderName,
   formatSize,
   MONTH_NAMES,
+  SHORT_MONTHS,
+  vaultTimeLeft,
   yearSections,
-} from './document-groups'
-import type { DocumentSection } from './document-groups'
+} from '@capi/shared/documents'
+import type { DocumentSection as Section } from '@capi/shared/documents'
 import { DocumentDisc, KIND_LOOK } from './DocumentDisc'
 import type { DocumentSheetTarget } from './DocumentSheet'
 import { DocumentSheet } from './DocumentSheet'
@@ -52,23 +54,14 @@ function VaultTimer({
     const timer = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(timer)
   }, [])
-  const left = Math.max(0, Math.round((Date.parse(openUntil) - now) / 1000))
+  const { seconds: left, text } = vaultTimeLeft(openUntil, now)
   useEffect(() => {
     if (left === 0) onClosed()
   }, [left, onClosed])
-  return (
-    <span className="tabular-nums">
-      {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
-    </span>
-  )
+  return <span className="tabular-nums">{text}</span>
 }
 
-/** A folder's name: its account for statements, else the kind's. */
-const folderName = (section: DocumentSection, accounts: AccountDto[]) =>
-  section.kind === 'bank_statement'
-    ? (accounts.find((a) => a.id === section.accountId)?.name ??
-      KIND_LOOK.bank_statement.many)
-    : KIND_LOOK[section.kind].many
+type DocumentSection = Section<DocumentDto>
 
 /**
  * The year's folders, one row each (the owner, 2026-12-09: « juste compte
@@ -147,19 +140,8 @@ function FolderFiles({
   return (
     <div className="space-y-1.5 px-2 pt-1 pb-2">
       {section.docs.map((doc) => {
-        // A cancellation proof (#948): the day the subscription ended.
-        const filed =
-          doc.kind === 'receipt'
-            ? filedDay(doc)
-            : doc.kind === 'cancellation' && doc.periodEnd
-              ? {
-                  day: String(Number(doc.periodEnd.slice(8, 10))),
-                  month: Number(doc.periodEnd.slice(5, 7)) - 1,
-                }
-              : null
-        const month = filed
-          ? filed.month
-          : Number(documentMonth(doc).slice(5, 7)) - 1
+        const { day, month } = fileTile(doc)
+        const filed = day === null ? null : { day }
         return (
           <button
             key={doc.id}

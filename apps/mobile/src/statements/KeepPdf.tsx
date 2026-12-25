@@ -7,7 +7,7 @@ import { haptic } from '#/lib/haptics'
 import { useModules } from '#/lib/queries'
 import { Button } from '#/ui/Button'
 import { toast } from '#/ui/Toast'
-import type { PickedFile } from './pick'
+import type { PickedFile } from '#/lib/pick-files'
 
 /**
  * « Garder le PDF » (#789, #793): the file goes to the vault, sealed there

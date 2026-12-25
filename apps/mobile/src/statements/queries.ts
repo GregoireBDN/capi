@@ -1,4 +1,3 @@
-import type { ApiRefusal } from '@capi/shared/import-errors'
 import type { CommitImportDto } from '@capi/shared/import-preview'
 import { queryOptions } from '@tanstack/react-query'
 import {
@@ -10,10 +9,10 @@ import {
 } from '#/api'
 import type { AccountDto } from '#/api/types.gen'
 import { dataOf, queryClient } from '#/lib/queries'
-import { refusalOf } from '#/lib/refusal'
-import type { PickedFile } from './pick'
+import type { PickedFile } from '#/lib/pick-files'
 
 export { importsQuery } from '#/accounts/queries'
+export { refusal } from '#/lib/refusal'
 
 /** One import: its preview while it waits, what undoing it would lose after. */
 export const importQuery = (id: string) =>
@@ -102,10 +101,4 @@ export async function removeImport(id: string) {
   const result = await dataOf(importsControllerRemove<true>({ path: { id } }))
   await afterImport()
   return result
-}
-
-/** An API refusal as the shared words read it: no answer has no status. */
-export function refusal(error: unknown): ApiRefusal | null {
-  const read = refusalOf(error)
-  return read && { ...read, status: read.status === 0 ? null : read.status }
 }
