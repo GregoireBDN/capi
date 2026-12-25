@@ -148,9 +148,7 @@ export function CategoriesPage() {
 
   return (
     <div className={cn('@container space-y-6', !inMenu && 'pb-24')}>
-      <PageHeader
-        title="Catégories"
-      />
+      <PageHeader title="Catégories" />
 
       {categories.isPending && (
         <div className="space-y-3">

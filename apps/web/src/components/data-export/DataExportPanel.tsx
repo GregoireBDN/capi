@@ -1,3 +1,5 @@
+import { EXPORT_KINDS, exportCount, fileNameOf } from '@capi/shared/data-export'
+import type { ExportKind } from '@capi/shared/data-export'
 import { Button, Spinner } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { useQuery } from '@tanstack/react-query'
@@ -14,7 +16,6 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import type { DataExportSummaryDto } from '#/api/types.gen'
 import { dataExportControllerDownload } from '#/api'
 import { ReauthSheet } from '#/components/auth'
 import { SETTINGS_TONES } from '#/components/settings'
@@ -23,63 +24,14 @@ import { ApiRequestError, unwrap } from '#/lib/queries'
 import { needsReauth } from '#/lib/reauth'
 import { dataExportSummaryQuery } from './queries'
 
-/** The tiles, in the mockup's order (#548, direction B). */
-const TILES: {
-  key: keyof DataExportSummaryDto
-  icon: LucideIcon
-  tone: SettingsTone
-  one: string
-  many: string
-}[] = [
-  {
-    key: 'accounts',
-    icon: LandmarkIcon,
-    tone: 'primary',
-    one: 'compte',
-    many: 'comptes',
-  },
-  {
-    key: 'transactions',
-    icon: ArrowLeftRightIcon,
-    tone: 'info',
-    one: 'opération',
-    many: 'opérations',
-  },
-  {
-    key: 'budgets',
-    icon: TargetIcon,
-    tone: 'success',
-    one: 'budget',
-    many: 'budgets',
-  },
-  {
-    key: 'envelopes',
-    icon: MailIcon,
-    tone: 'warning',
-    one: 'enveloppe',
-    many: 'enveloppes',
-  },
-  {
-    key: 'receivables',
-    icon: HandCoinsIcon,
-    tone: 'danger',
-    one: 'partagée',
-    many: 'partagées',
-  },
-  {
-    key: 'investments',
-    icon: TrendingUpIcon,
-    tone: 'success',
-    one: 'placement',
-    many: 'placements',
-  },
-]
-
-const count = new Intl.NumberFormat('fr-FR')
-
-/** `capi-2026-11-29.zip` from `attachment; filename="capi-2026-11-29.zip"`. */
-export function fileNameOf(disposition: string | null): string {
-  return disposition?.match(/filename="([^"]+)"/)?.[1] ?? 'capi.zip'
+/** Each tile's icon and colour (#548, direction B). */
+const LOOKS: Record<ExportKind, [LucideIcon, SettingsTone]> = {
+  accounts: [LandmarkIcon, 'primary'],
+  transactions: [ArrowLeftRightIcon, 'info'],
+  budgets: [TargetIcon, 'success'],
+  envelopes: [MailIcon, 'warning'],
+  receivables: [HandCoinsIcon, 'danger'],
+  investments: [TrendingUpIcon, 'success'],
 }
 
 /** Saves `blob` under `fileName` (an anchor click: works in iOS Safari too). */
@@ -130,8 +82,9 @@ export function DataExportPanel({ email }: { email: string }) {
   return (
     <div className="space-y-5">
       <ul aria-label="Contenu" className="grid grid-cols-3 gap-2.5">
-        {TILES.map(({ key, icon: Icon, tone, one, many }) => {
+        {EXPORT_KINDS.map(({ key, one, many }) => {
           const value = summary.data?.[key]
+          const [Icon, tone] = LOOKS[key]
           return (
             <li
               key={key}
@@ -147,7 +100,7 @@ export function DataExportPanel({ email }: { email: string }) {
                 <Icon />
               </span>
               <span className="text-lg font-semibold tabular-nums leading-tight">
-                {value === undefined ? '–' : count.format(value)}
+                {exportCount(value)}
               </span>
               <span className="text-muted-foreground text-[13px] whitespace-nowrap @md:text-xs">
                 {value === 1 ? one : many}

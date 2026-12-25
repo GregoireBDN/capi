@@ -1,7 +1,11 @@
 import { drawHero, HERO_HEIGHT } from './recap-hero'
 import { drawTile, loadIcons } from './recap-icons'
 import { pages, pictureBlocks } from '@capi/shared/recap-layout'
-import type { PictureBlock, PictureLine, RecapFit } from '@capi/shared/recap-layout'
+import type {
+  PictureBlock,
+  PictureLine,
+  RecapFit,
+} from '@capi/shared/recap-layout'
 import {
   fit,
   GREEN,
