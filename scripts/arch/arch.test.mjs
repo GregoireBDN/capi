@@ -319,4 +319,17 @@ describe('ratchet', () => {
     assert.equal(compare(next, now).problems.length, 4)
     assert.equal(compare(next, now).improvements.length, 0)
   })
+
+  it('keeps out of the baseline what every pull request would rewrite', () => {
+    const then = { ...measureWith(), updatedOn: '2026-12-24', updatedAt: 'abc' }
+    const now = measureWith()
+    now.sources = { files: 2, lines: 9 }
+    now.commit = 'def5678'
+    const next = lower(then, now)
+    for (const key of ['sources', 'updatedOn', 'updatedAt'])
+      assert.equal(key in next, false)
+    // The day and commit of the first measure are not today's.
+    assert.equal(next.commit, then.commit)
+    assert.equal(next.measuredOn, then.measuredOn)
+  })
 })

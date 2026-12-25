@@ -201,6 +201,9 @@ export function compare(baseline, now) {
   return { problems, improvements, warnings }
 }
 
+/** Figures of the day, not exceptions: the size of the code, who lowered it. */
+const VOLATILE = ['sources', 'updatedOn', 'updatedAt']
+
 const lowerList = (before, after) => before.filter((x) => after.includes(x))
 
 /** Keeps, per key, the lower of two figures lists (never adds a key). */
@@ -224,15 +227,15 @@ function lowerFigures(before, after) {
 export function lower(baseline, now) {
   const next = structuredClone(baseline)
   next.version = now.version
-  next.updatedOn = now.measuredOn
-  next.updatedAt = now.commit
+  // What every pull request would rewrite stays out of the committed file, so
+  // two branches that lower it never change the same lines (#1427).
+  for (const key of VOLATILE) delete next[key]
   for (const list of NAME_LISTS)
     list.set(next, lowerList(list.get(baseline) ?? [], list.get(now)))
   next.api.fan = now.api.fan
   next.web.fan = now.web.fan
   next.api.domains = now.api.domains
   next.web.domains = now.web.domains
-  next.sources = now.sources
 
   const lines = {}
   for (const [file, was] of Object.entries(baseline.files.lines)) {
