@@ -1,73 +1,30 @@
 import { Meter } from '@capi/ui'
-import { cn } from '@capi/ui/lib/utils'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ChevronRightIcon, PlusIcon } from 'lucide-react'
-import { toast } from 'sonner'
 import type { EnvelopeDetailDto, EnvelopeEstimateDto } from '#/api/types.gen'
 import { categoryIconComponent } from '#/components/categories'
-import {
-  estimateBody,
-  lineColorIndex,
-  linePaidRatio,
-  linesByAmount,
-} from '@capi/shared/estimate'
-import type { EstimateDraft } from '@capi/shared/estimate'
+import { linePaidRatio, linesByAmount } from '@capi/shared/estimate'
 import { formatWholeEuros } from '@capi/shared/money'
-import { HATCHED } from './EnvelopeAvatar'
-import {
-  afterEnvelopesChanged,
-  envelopeErrorMessage,
-  envelopeKeys,
-  setEnvelopeEstimate,
-} from './queries'
-
-/** A line's colour, in its order (#940). */
-export const LINE_COLORS = [
-  'var(--chart-1)',
-  'var(--chart-7)',
-  'var(--chart-4)',
-  'var(--chart-2)',
-  'var(--chart-3)',
-  'var(--chart-6)',
-  'var(--chart-5)',
-  'var(--chart-other)',
-]
-export const lineColor = (index: number) => LINE_COLORS[lineColorIndex(index)]
-
-/** Saves an envelope's whole estimate, showing it at once. */
-export function useSaveEstimate(envelope: EnvelopeDetailDto) {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (draft: EstimateDraft) =>
-      setEnvelopeEstimate(envelope.id, estimateBody(draft)),
-    onSuccess: async (detail) => {
-      queryClient.setQueryData(envelopeKeys.detail(envelope.id), detail)
-      await afterEnvelopesChanged(queryClient)
-    },
-    onError: (e) => toast.error(envelopeErrorMessage(e)),
-  })
-}
+import { MarginCard } from './MarginCard'
+import { lineColor } from './estimate-save'
 
 /**
  * « Estimation » (the owner's « B · Cartes teintées », after #940): each line
  * its own white card, largest first, tinted from the left as far as what is
  * already paid for it, with no extra line (the owner wants every card the
  * same height; the amount paid is in its sheet); the margin hatched last,
- * then « + Une ligne ». A card opens its sheet (name, amount, icon, what was paid).
+ * set there with − / + (#1273), then « + Une ligne ». A card opens its sheet
+ * (name, amount, icon, what was paid).
  * The bars against the largest line read as nothing (the owner, 11 Dec).
  */
 export function EstimateCard({
   envelope,
   onEditLine,
-  onEditMargin,
 }: {
   envelope: EnvelopeDetailDto & { estimate: EnvelopeEstimateDto }
   /** Opens the line's sheet by its stored index; null = a new line. */
   onEditLine: (index: number | null) => void
-  onEditMargin: () => void
 }) {
   const { estimate } = envelope
-  const marginPercent = (estimate.marginBp ?? 0) / 100
 
   return (
     <section
@@ -109,24 +66,7 @@ export function EstimateCard({
           )
         })}
         <li>
-          <LineCard
-            label={`Marge, ${formatWholeEuros(estimate.marginCents)} : modifier`}
-            onClick={onEditMargin}
-            fill={null}
-            disc={
-              <span
-                aria-hidden
-                className="relative size-9 shrink-0 rounded-full"
-                style={{ background: HATCHED }}
-              />
-            }
-            name={
-              <span className="text-muted-foreground truncate">
-                {marginPercent > 0 ? `Marge ${marginPercent} %` : 'Marge'}
-              </span>
-            }
-            amount={estimate.marginCents}
-          />
+          <MarginCard envelope={envelope} />
         </li>
       </ul>
       <button
@@ -193,50 +133,6 @@ function LineCard({
         aria-hidden
         className="text-muted-foreground relative size-4 shrink-0"
       />
-    </button>
-  )
-}
-
-/** A round 44px key: filled (+), light (−) or plain (pencil). */
-export function RoundKey({
-  label,
-  tone,
-  color,
-  disabled,
-  onClick,
-  children,
-}: {
-  label: string
-  tone: 'filled' | 'light' | 'plain'
-  color: string
-  disabled?: boolean
-  onClick: () => void
-  children: React.ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      disabled={disabled}
-      onClick={onClick}
-      className={cn(
-        'focus-visible:ring-ring grid size-11 place-items-center rounded-full outline-none focus-visible:ring-2 disabled:opacity-40 [&_svg]:size-5',
-        tone === 'plain' && 'text-muted-foreground [&_svg]:size-4',
-      )}
-      style={
-        tone === 'plain'
-          ? undefined
-          : {
-              background:
-                tone === 'filled'
-                  ? color
-                  : `color-mix(in srgb, ${color} 14%, transparent)`,
-              color: tone === 'filled' ? 'white' : color,
-            }
-      }
-    >
-      {children}
     </button>
   )
 }
