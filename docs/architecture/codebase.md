@@ -213,6 +213,6 @@ Copy `apps/api/.env.example` to `apps/api/.env` (`DATABASE_URL`, `JWT_SECRET`, `
 
 - **Refused**: a new mutual import between API domains (or with `database`) or web component or mobile folders, a new import past a facade, a new file cycle, a file not in the baseline over 600 lines, a function not in the baseline over its limit (80 lines, component 300, 3 parameters, complexity 15), and any growth of a file or function the baseline lists. Functions are found by `file name`, not by line number.
 - **Warned**: a file not in the baseline over 400 lines, and a rise of duplication, unused code or loose numbers (they become guards with C9).
-- **Lowered**: a figure that went down fails too, until `pnpm arch:check --update` lowers the baseline in the same PR. `--update` never adds or raises an exception.
+- **Lowered**: a figure that went down fails too, until `pnpm arch:check --update` lowers the baseline in the same PR. `--update` never adds or raises an exception. The baseline holds exceptions only: the size of the code and the day or commit of an update stay out of it (#1427), so two pull requests that lower different figures merge without a conflict.
 
 The method (rules, patterns, splitting a file, breaking a cycle) is the `capi-propre` skill; a Claude Code hook (`.claude/settings.json`, `.claude/hooks/file-size.mjs`) warns after an edit leaves a source file over 400 lines or above its baseline.
