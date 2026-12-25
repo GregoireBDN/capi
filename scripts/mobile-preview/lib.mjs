@@ -16,6 +16,25 @@ export function releaseOf(version) {
   return version
 }
 
+/**
+ * The channel a run may publish on, or an error (#1466). A pull request's
+ * event only ever reaches its own `pr-<n>` channel, whatever else the run was
+ * told; staging's and production's are published from main alone.
+ */
+export function publishChannel({ event, pull, release, ref }) {
+  if (String(event).startsWith('pull_request')) {
+    if (release) throw new Error('a pull request cannot publish a release')
+    if (!Number.isInteger(pull) || pullOf(channelOf(pull)) !== pull)
+      throw new Error('the event names no pull request')
+    return channelOf(pull)
+  }
+  if (ref !== 'refs/heads/main')
+    throw new Error(`'${ref}' cannot publish: only main does`)
+  if (!release) return STAGING_CHANNEL
+  releaseOf(release)
+  return PRODUCTION_CHANNEL
+}
+
 /** The pull request of a channel made here, or null for any other channel. */
 export function pullOf(channel) {
   const match = /^pr-([1-9][0-9]{0,5})$/.exec(channel)
@@ -43,6 +62,69 @@ export function publishedConfig({ _internal, plugins, ...config }) {
   return {
     expo: { ...config, runtimeVersion: runtimeOf(config.sdkVersion) },
   }
+}
+
+/**
+ * The config a build brought, as `publish` hands it to eas-cli (#1466). The
+ * build is a pull request's work, so it is text and nothing more: what would
+ * make eas-cli load a file (plugins, hooks) or choose where the update goes
+ * (owner, project, update server) is dropped, and the project's name and slug
+ * are main's.
+ */
+export function trustedConfig(packed, { name, slug }) {
+  const { plugins, hooks, owner, updates, _internal, extra, ...config } =
+    packed?.expo ?? {}
+  const { sdkVersion } = config
+  if (
+    typeof sdkVersion !== 'string' ||
+    !/^[0-9]+\.[0-9]+\.[0-9]+$/.test(sdkVersion)
+  )
+    throw new Error('the build names no Expo SDK version')
+  const { eas, ...rest } = extra ?? {}
+  return {
+    expo: {
+      ...config,
+      extra: rest,
+      name,
+      slug,
+      runtimeVersion: runtimeOf(sdkVersion),
+    },
+  }
+}
+
+/**
+ * Refuses a bundle whose list of files (dist/metadata.json) names one outside
+ * its own folder: eas-cli uploads what that list names.
+ */
+export function checkedBundle(metadata) {
+  const paths = Object.values(metadata?.fileMetadata ?? {}).flatMap(
+    ({ bundle, assets = [] }) => [bundle, ...assets.map((asset) => asset.path)],
+  )
+  if (!paths.length) throw new Error('the build lists no bundle')
+  for (const path of paths) {
+    const inside =
+      typeof path === 'string' &&
+      path !== '' &&
+      !/^([\\/]|[A-Za-z]:)/.test(path) &&
+      !path.split(/[\\/]/).includes('..')
+    if (!inside) throw new Error('the build lists a file outside its folder')
+  }
+}
+
+/**
+ * The server a build says it was made for, or an error when it is not one of
+ * its own: the text ends up in a comment or a summary.
+ */
+export function checkedServer(server, { domain, pull, release }) {
+  const own = release
+    ? [`https://capi.${domain}`]
+    : [
+        `https://capi-staging.${domain}`,
+        ...(pull ? [`https://capi-pr-${pull}.${domain}`] : []),
+      ]
+  if (!own.includes(server))
+    throw new Error('the build names a server that is not its own')
+  return server
 }
 
 /** The address Expo Go opens: always the channel's latest version. */

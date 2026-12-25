@@ -11,13 +11,18 @@
 //   preview.mjs sweep           remove what closed pull requests published
 // Run by .github/workflows/mobile-preview.yml, one command per job so that the
 // Expo token never meets the pull request's code: only `publish` and `sweep`
-// read EXPO_TOKEN, and they run nothing of the app.
+// read EXPO_TOKEN, they are main's copy of these scripts, and they run nothing
+// of the app. What `pack` built reaches them as data (#1466): `publish` copies
+// the bundle's plain files, writes the config itself and chooses the channel
+// from the event, never from the build.
 // Runbook: docs/runbooks/mobile-previews.md.
 import { execFileSync } from 'node:child_process'
 import {
   appendFileSync,
+  copyFileSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   writeFileSync,
 } from 'node:fs'
@@ -26,17 +31,18 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   MARKER,
-  PRODUCTION_CHANNEL,
-  STAGING_CHANNEL,
   apiOrigin,
-  channelOf,
+  checkedBundle,
+  checkedServer,
   commentBody,
   productionSummary,
+  publishChannel,
   publishedConfig,
   pullOf,
   releaseOf,
   stagingSummary,
   testSteps,
+  trustedConfig,
 } from './lib.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -141,17 +147,61 @@ async function pack(dir) {
   writeJson({ server }, dir, 'pack.json')
 }
 
+/** The pull request of the event that started this run, or null. */
+function pullOfEvent() {
+  if (!env('GITHUB_EVENT_NAME').startsWith('pull_request')) return null
+  return readJson(env('GITHUB_EVENT_PATH')).pull_request?.number ?? null
+}
+
+/** Copies a folder's plain files: a link or anything else is refused. */
+function copyFiles(from, to) {
+  mkdirSync(to, { recursive: true })
+  for (const entry of readdirSync(from, { withFileTypes: true })) {
+    const [source, target] = [join(from, entry.name), join(to, entry.name)]
+    if (entry.isDirectory()) copyFiles(source, target)
+    else if (entry.isFile()) copyFileSync(source, target)
+    else throw new Error('the build holds something that is not a plain file')
+  }
+}
+
+/** The server the build was made for, checked: it is shown as text. */
+const serverOfBuild = (dir) =>
+  checkedServer(readJson(dir, 'pack.json').server, {
+    domain: env('PREVIEW_DOMAIN'),
+    pull: pullOfEvent(),
+    release: release(),
+  })
+
+/**
+ * `dir` is what a pull request built: eas-cli runs in a folder made here,
+ * with the bundle's files and a config written from checked values, so that
+ * nothing in the build is loaded as code or chooses where it is published.
+ */
 function publish(dir) {
-  const number = process.env.PR_NUMBER
-  const channel = release()
-    ? PRODUCTION_CHANNEL
-    : number
-      ? channelOf(number)
-      : STAGING_CHANNEL
-  const { projectId } = link(dir)
-  const { name, runtimeVersion } = readJson(dir, 'app.json').expo
+  const channel = publishChannel({
+    event: env('GITHUB_EVENT_NAME'),
+    pull: pullOfEvent(),
+    release: process.env.RELEASE,
+    ref: process.env.GITHUB_REF,
+  })
+  const config = trustedConfig(
+    readJson(dir, 'app.json'),
+    readJson(APP, 'app.json').expo,
+  )
+  const clean = mkdtempSync(join(tmpdir(), 'mobile-preview-'))
+  copyFiles(join(dir, 'dist'), join(clean, 'dist'))
+  checkedBundle(readJson(clean, 'dist', 'metadata.json'))
+  writeJson(config, clean, 'app.json')
+  // eas-cli only looks for the name: the module is inside Expo Go.
+  writeJson(
+    { name: config.expo.slug, dependencies: { 'expo-updates': '*' } },
+    clean,
+    'package.json',
+  )
+  const { projectId } = link(clean)
+  const { name, runtimeVersion } = config.expo
   eas(
-    dir,
+    clean,
     'update',
     ...['--channel', channel, '--environment', 'preview', '--platform', 'ios'],
     ...['--input-dir', 'dist', '--skip-bundler'],
@@ -165,7 +215,7 @@ async function comment(dir) {
   const pull = await github(`pulls/${number}`)
   const body = commentBody({
     published: readJson(dir, 'published.json'),
-    server: readJson(dir, 'pack.json').server,
+    server: serverOfBuild(dir),
     commit: env('HEAD_SHA'),
     steps: testSteps(pull.body),
   })
@@ -181,7 +231,7 @@ async function comment(dir) {
 
 function summary(dir) {
   const published = readJson(dir, 'published.json')
-  const { server } = readJson(dir, 'pack.json')
+  const server = serverOfBuild(dir)
   const text = release()
     ? productionSummary({ published, server, release: release() })
     : stagingSummary({ published, server, commit: env('HEAD_SHA') })
