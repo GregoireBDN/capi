@@ -118,7 +118,9 @@ export function ReduceSheet({
           const taken = cuts.get(envelope.envelopeId) ?? 0
           return {
             id: envelope.envelopeId,
-            icon: <EnvelopeAvatar envelope={envelope} className={NARROW_HIDDEN} />,
+            icon: (
+              <EnvelopeAvatar envelope={envelope} className={NARROW_HIDDEN} />
+            ),
             name: envelope.name,
             value: taken > 0 ? `−${formatCents(taken)}` : '',
             onOpen: () => setOpenId(envelope.envelopeId),

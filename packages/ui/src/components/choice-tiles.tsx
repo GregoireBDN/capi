@@ -1,9 +1,11 @@
 'use client'
 
 import { ToggleGroup as ToggleGroupPrimitive } from 'radix-ui'
+import { ChevronRightIcon } from 'lucide-react'
 import * as React from 'react'
 
 import { cn } from '../lib/utils'
+import { IconDisc } from './icon-disc'
 import { OptionRow } from './option-list'
 
 /* ============================================================================
@@ -18,10 +20,10 @@ interface ChoiceTileOption<T extends string> {
   /**
    * The tile's colour once chosen (any CSS colour, `var(--…)` included):
    * a pastel tint of it, its text and icon in it. The primary colour
-   * without one. Tiles only: a chosen row is always the primary colour.
+   * without one. Tiles and cards: a chosen row is always the primary colour.
    */
   color?: string
-  /** Rows only: one short line under the name. */
+  /** Rows and cards: one short line under the name. */
   description?: React.ReactNode
   /** Rows only: a figure on the right (« +40,00 € »). */
   trailing?: React.ReactNode
@@ -40,8 +42,10 @@ type ChoiceTilesProps<T extends string> = Omit<
    * `tiles` (default): equal tiles side by side, an icon over a short name.
    * `rows`: one option per row (an icon, its name, a short line, a figure),
    * for longer names or a line of explanation.
+   * `cards`: one white card per option, a large disc in its colour beside
+   * its name: the few big answers of a step (#1282).
    */
-  layout?: 'tiles' | 'rows'
+  layout?: 'tiles' | 'rows' | 'cards'
   /** Tiles per line (default: all on one line). */
   columns?: number
   /**
@@ -84,9 +88,113 @@ const TILE_CLASSES = [
   '[&_svg]:pointer-events-none [&_svg]:size-[22px] [&_svg]:shrink-0',
 ].join(' ')
 
+/** A card of the `cards` layout: white, raised, ringed in its colour once chosen. */
+const CARD_CLASSES = [
+  'card-surface rounded-card bg-card text-foreground',
+  'flex min-h-[72px] w-full items-center gap-3.5 px-3.5 py-3 text-left',
+  'transition-shadow outline-none active:translate-y-px',
+  'focus-visible:ring-ring/50 focus-visible:ring-[3px]',
+  'disabled:pointer-events-none disabled:opacity-50',
+  'aria-invalid:ring-destructive/60 aria-invalid:ring-2',
+  'data-[state=on]:ring-2 data-[state=on]:ring-(--tile)',
+].join(' ')
+
 /* ============================================================================
  * COMPONENT
  * ========================================================================= */
+
+/** What every layout gives its item (value, focus, click). */
+type ItemProps = Omit<
+  React.ComponentProps<typeof ToggleGroupPrimitive.Item>,
+  'children'
+>
+
+/** One option of the `tiles` layout. */
+function ChoiceTile<T extends string>({
+  option,
+  item,
+}: {
+  option: ChoiceTileOption<T>
+  item: ItemProps
+}) {
+  return (
+    <ToggleGroupPrimitive.Item
+      data-slot="choice-tile"
+      style={
+        { '--tile': option.color ?? 'var(--primary)' } as React.CSSProperties
+      }
+      className={cn(
+        TILE_CLASSES,
+        // A name alone is the whole tile: the text size of the page's fields.
+        option.icon ? 'min-h-[60px]' : 'min-h-11 px-2 text-sm',
+      )}
+      {...item}
+    >
+      {option.icon && (
+        <span aria-hidden className="flex">
+          {option.icon}
+        </span>
+      )}
+      <span
+        className={cn(
+          'w-full text-center',
+          // Under an icon a name stays on one line; a name alone may
+          // take two rather than lose its end (« Épargne salariale »).
+          option.icon ? 'truncate' : 'text-balance',
+        )}
+      >
+        {option.label}
+      </span>
+    </ToggleGroupPrimitive.Item>
+  )
+}
+
+/** One option of the `cards` layout. */
+function ChoiceCard<T extends string>({
+  option,
+  chosen,
+  chevron,
+  item,
+}: {
+  option: ChoiceTileOption<T>
+  chosen: boolean
+  /** A tap moves on: the card ends with a chevron. */
+  chevron: boolean
+  item: ItemProps
+}) {
+  const color = option.color ?? 'var(--primary)'
+  return (
+    <ToggleGroupPrimitive.Item
+      data-slot="choice-tile"
+      style={{ '--tile': color } as React.CSSProperties}
+      className={CARD_CLASSES}
+      {...item}
+    >
+      {option.icon && (
+        <IconDisc size="xl" color={color} tone={chosen ? 'solid' : 'tint'}>
+          {option.icon}
+        </IconDisc>
+      )}
+      <span className="min-w-0 flex-1">
+        <span className="block text-[18px] leading-tight font-semibold">
+          {option.label}
+        </span>
+        {option.description && (
+          <span className="text-muted-foreground block text-[14px] leading-snug font-normal">
+            {option.description}
+          </span>
+        )}
+      </span>
+      {option.trailing}
+      {chevron && (
+        <ChevronRightIcon
+          aria-hidden
+          className="text-muted-foreground size-5 shrink-0"
+        />
+      )}
+    </ToggleGroupPrimitive.Item>
+  )
+}
 
 /**
  * Choice Tiles
@@ -94,7 +202,8 @@ const TILE_CLASSES = [
  * owner's « A. Tuiles »): a row of equal pastel tiles without border, an
  * icon over a short name, the chosen one tinted with its colour. Rows: the
  * list look of `OptionRow` (#544), the chosen row a solid primary tile with
- * a check. Radio semantics like `SegmentedControl`: an arrow key moves to
+ * a check. Cards (#1282): one white card per option, a large disc in its
+ * colour, ringed in it once chosen. Radio semantics like `SegmentedControl`: an arrow key moves to
  * the next option and chooses it, choosing the chosen option again keeps
  * it (unless `advance`).
  */
@@ -114,7 +223,8 @@ function ChoiceTiles<T extends string>({
   ...props
 }: ChoiceTilesProps<T>) {
   const arrowKey = React.useRef(false)
-  const rows = layout === 'rows'
+  const cards = layout === 'cards'
+  const rows = layout === 'rows' || cards
   const select = (next: string) => {
     if (!advance && next && next !== value) onValueChange(next as T)
   }
@@ -145,7 +255,14 @@ function ChoiceTiles<T extends string>({
               ...style,
             }
       }
-      className={cn(rows ? 'flex flex-col gap-1' : 'grid gap-2', className)}
+      className={cn(
+        cards
+          ? 'flex flex-col gap-2.5'
+          : rows
+            ? 'flex flex-col gap-1'
+            : 'grid gap-2',
+        className,
+      )}
       {...props}
     >
       {options.map((option) => {
@@ -161,6 +278,17 @@ function ChoiceTiles<T extends string>({
               select(option.value)
             }
           },
+        }
+        if (cards) {
+          return (
+            <ChoiceCard
+              key={option.value}
+              option={option}
+              chosen={option.value === value}
+              chevron={advance}
+              item={item}
+            />
+          )
         }
         return rows ? (
           <ToggleGroupPrimitive.Item key={option.value} asChild {...item}>
@@ -192,37 +320,7 @@ function ChoiceTiles<T extends string>({
             />
           </ToggleGroupPrimitive.Item>
         ) : (
-          <ToggleGroupPrimitive.Item
-            key={option.value}
-            data-slot="choice-tile"
-            style={
-              {
-                '--tile': option.color ?? 'var(--primary)',
-              } as React.CSSProperties
-            }
-            className={cn(
-              TILE_CLASSES,
-              // A name alone is the whole tile: the text size of the page's fields.
-              option.icon ? 'min-h-[60px]' : 'min-h-11 px-2 text-sm',
-            )}
-            {...item}
-          >
-            {option.icon && (
-              <span aria-hidden className="flex">
-                {option.icon}
-              </span>
-            )}
-            <span
-              className={cn(
-                'w-full text-center',
-                // Under an icon a name stays on one line; a name alone may
-                // take two rather than lose its end (« Épargne salariale »).
-                option.icon ? 'truncate' : 'text-balance',
-              )}
-            >
-              {option.label}
-            </span>
-          </ToggleGroupPrimitive.Item>
+          <ChoiceTile key={option.value} option={option} item={item} />
         )
       })}
     </ToggleGroupPrimitive.Root>

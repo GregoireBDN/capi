@@ -592,9 +592,7 @@ describe('AccountDetailPage', () => {
     // Its own fact: dividends, never a ceiling or 5 years.
     const summary = screen.getByRole('region', { name: 'Valeur' })
     await waitFor(() =>
-      expect(text(summary.textContent)).toContain(
-        'Dividendes60,00 € sur 1 an',
-      ),
+      expect(text(summary.textContent)).toContain('Dividendes60,00 € sur 1 an'),
     )
     const content = text(summary.textContent)
     expect(content).not.toMatch(/Plafond|5 ans/)
@@ -1360,25 +1358,18 @@ describe('AccountDetailPage', () => {
     )
     renderPage()
 
-    // Where its holdings come from is one tap away (#447), its export a
-    // page action.
-    expect(text((await detailRow('Source des avoirs')).textContent)).toBe(
-      'Source des avoirsPlateforme d’échange · Binance',
+    // Its export is a page action, and its row of « Plus d’informations »
+    // opens the same panel at once (#1282): no screen between.
+    expect(text((await detailRow('Importer un export')).textContent)).toBe(
+      'Importer un exportBinance · jamais importé',
     )
+    await userEvent
+      .setup({ advanceTimers: vi.advanceTimersByTime })
+      .click(await detailRow('Importer un export'))
     expect(
-      screen.getByRole('button', { name: 'Importer un export' }),
-    ).toBeEnabled()
-    await openDetail('Source des avoirs')
-    const source = screen.getByRole('region', { name: 'Source des avoirs' })
-    expect(
-      within(source).getByText('Dernier import : jamais'),
+      await screen.findByRole('dialog', { name: 'Importer un export' }),
     ).toBeInTheDocument()
-    // Exports are imported from here (#128).
-    expect(
-      within(source).getByRole('button', { name: 'Importer un export' }),
-    ).toBeEnabled()
-    expect(within(source).queryByText(/Bientôt disponible/)).toBeNull()
-    await closeDetail('Source des avoirs')
+    await closeDetail('Importer un export')
 
     const list = await screen.findByRole('list', { name: 'Avoirs' })
     // The imported line is read-only, the line typed by hand opens its editor.
@@ -2388,17 +2379,19 @@ describe('AccountDetailPage', () => {
     ).toBeInTheDocument()
     // Typed by hand: no import or sync action, only the way to read it from
     // a wallet or an exchange instead (#207).
-    expect(text((await detailRow('Source des avoirs')).textContent)).toBe(
-      'Source des avoirsSaisie manuelle · Ledger',
+    expect(text((await detailRow('Changer de source')).textContent)).toBe(
+      'Changer de sourceSaisie manuelle · Ledger',
     )
-    await openDetail('Source des avoirs')
-    const source = screen.getByRole('region', { name: 'Source des avoirs' })
+    // The row opens the choice itself (#1282).
+    await userEvent
+      .setup({ advanceTimers: vi.advanceTimersByTime })
+      .click(await detailRow('Changer de source'))
     expect(
-      within(source)
-        .getAllByRole('button')
-        .map((button) => button.textContent),
-    ).toEqual(['Relier à un wallet ou une plateforme'])
-    await closeDetail('Source des avoirs')
+      await screen.findByRole('heading', {
+        name: /^Relier .* à quoi \?$/,
+      }),
+    ).toBeInTheDocument()
+    await closeDetail('Changer de source')
     expect(
       screen.queryByText('Aucune valeur pour ce compte'),
     ).not.toBeInTheDocument()

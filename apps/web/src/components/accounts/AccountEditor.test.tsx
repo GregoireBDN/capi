@@ -428,7 +428,7 @@ describe('AccountEditor', () => {
     // Sync off: a short notice in the owner's terms, details on demand.
     expect(
       await screen.findByText(
-        /^Synchronisation des wallets désactivée sur ce serveur/,
+        /^Synchronisation désactivée sur ce serveur/,
       ),
     ).toBeInTheDocument()
     expect(screen.getByText('En savoir plus')).toBeInTheDocument()

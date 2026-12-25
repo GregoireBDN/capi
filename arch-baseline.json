@@ -323,7 +323,6 @@
       "apps/api/src/budgets/dto/budget.dto.ts": 457,
       "apps/api/src/recurring/dto/recurring.dto.ts": 449,
       "apps/api/src/categories/categorization-rules.service.ts": 546,
-      "apps/web/src/components/crypto/CryptoSourceCard.tsx": 477,
       "apps/mcp/src/tools/investment-writes.ts": 566,
       "apps/api/src/envelopes/dto/envelope.dto.ts": 527,
       "apps/api/src/crypto/dto/crypto.dto.ts": 557,
@@ -1024,7 +1023,7 @@
         "apps/mcp/src/tools/transaction-writes.ts run": [28],
         "apps/mcp/src/tools/transactions.ts run": [25],
         "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
-          67
+          66
         ],
         "apps/web/src/components/admin-users/UserSheet.tsx UserDetail": [16],
         "apps/web/src/components/budget/BudgetPage.tsx BudgetPage": [18],

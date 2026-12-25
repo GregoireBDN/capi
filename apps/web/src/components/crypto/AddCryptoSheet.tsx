@@ -349,7 +349,7 @@ export function AddCryptoSheet({
       body = (
         <ChoiceTiles
           aria-label={title}
-          layout="rows"
+          layout="cards"
           advance
           options={SOURCES}
           value={chosenSource}

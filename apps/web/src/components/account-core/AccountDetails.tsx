@@ -58,8 +58,13 @@ interface DetailLink extends DetailRow {
   link: ReactElement
 }
 
+/** A row that opens a panel of the page's own (#1282), with nothing between. */
+interface DetailAction extends DetailRow {
+  onOpen: () => void
+}
+
 /** What an account has that is read now and then (#447). */
-export type AccountDetail = DetailScreen | DetailLink
+export type AccountDetail = DetailScreen | DetailLink | DetailAction
 
 const isScreen = (item: AccountDetail): item is DetailScreen =>
   'content' in item
@@ -68,8 +73,8 @@ const isScreen = (item: AccountDetail): item is DetailScreen =>
  * « Plus d’informations » (#447, the owner's « C. Lignes comme Réglages »):
  * the panels of an account read now and then, as rows at the end of its
  * page (its badge, the name, what it holds in a few words under it, ›; like
- * the wallet's keys, #294), each going to its page (`link`) or opening its own
- * screen: from the bottom on a phone, a centred window elsewhere (#385,
+ * the wallet's keys, #294), each going to its page (`link`), opening a panel
+ * the page already has (`onOpen`, #1282) or opening its own screen: from the bottom on a phone, a centred window elsewhere (#385,
  * #394). The page itself keeps what is read every time. Absent items
  * (`false`, `null`) are left out; with none, nothing shows.
  */
@@ -135,7 +140,9 @@ export function AccountDetails({
               }
               {...(isScreen(item)
                 ? { onClick: () => setOpened({ id: item.id, open: true }) }
-                : { asChild: true, children: item.link })}
+                : 'onOpen' in item
+                  ? { onClick: item.onOpen }
+                  : { asChild: true, children: item.link })}
             />
           </li>
         ))}

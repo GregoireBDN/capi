@@ -437,7 +437,14 @@ export function AccountDetailPage({
           valueHistory={valueHistory}
         />
       )}
-      {crypto && <CryptoDetails account={current} writable={writable} />}
+      {crypto && (
+        <CryptoDetails
+          account={current}
+          writable={writable}
+          exportOpen={exportOpen}
+          onExportOpen={setExportOpen}
+        />
+      )}
 
       {writable && (
         <>
@@ -447,13 +454,6 @@ export function AccountDetailPage({
               {...snapshotEditor}
               open={addingValue}
               onOpenChange={setAddingValue}
-            />
-          )}
-          {exchange && (
-            <ExchangeImportSheet
-              open={exportOpen}
-              onOpenChange={setExportOpen}
-              accountId={current.id}
             />
           )}
           {securities && (
