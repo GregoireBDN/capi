@@ -15,6 +15,7 @@ export function UnitField({
   wrong = false,
   whole = false,
   placeholder = '—',
+  narrow = false,
   ...input
 }: Pick<TextInputProps, 'onBlur' | 'onFocus' | 'maxLength' | 'autoFocus'> & {
   label: string
@@ -25,6 +26,8 @@ export function UnitField({
   /** No comma on the keyboard: km, an odometer. */
   whole?: boolean
   placeholder?: string
+  /** A short figure on a small phone: the label keeps its room. */
+  narrow?: boolean
 }) {
   const theme = useTheme()
   return (
@@ -53,7 +56,7 @@ export function UnitField({
         style={{
           // A browser gives a field a width of its own.
           minWidth: 0,
-          width: 110,
+          width: narrow ? 64 : 110,
           minHeight: 56,
           textAlign: 'right',
           fontSize: 19,
@@ -65,6 +68,57 @@ export function UnitField({
       <T size={17} color={theme.muted}>
         {unit}
       </T>
+    </View>
+  )
+}
+
+/** Words typed at the end of a card's line, after their name: « Nom ». */
+export function WordsField({
+  label,
+  value,
+  onChange,
+  placeholder,
+  maxLength,
+}: {
+  label: string
+  value: string
+  onChange: (text: string) => void
+  placeholder: string
+  maxLength: number
+}) {
+  const theme = useTheme()
+  return (
+    <View
+      style={{
+        minHeight: 56,
+        gap: 8,
+        flexDirection: 'row',
+        alignItems: 'center',
+      }}
+    >
+      <T size={18} numberOfLines={1}>
+        {label}
+      </T>
+      <TextInput
+        accessibilityLabel={label}
+        placeholder={placeholder}
+        placeholderTextColor={theme.muted}
+        value={value}
+        maxLength={maxLength}
+        returnKeyType="done"
+        maxFontSizeMultiplier={LARGEST_TEXT}
+        onChangeText={onChange}
+        style={{
+          // A browser gives a field a width of its own.
+          minWidth: 0,
+          flex: 1,
+          minHeight: 56,
+          textAlign: 'right',
+          fontSize: 18,
+          fontFamily: face(400),
+          color: theme.foreground,
+        }}
+      />
     </View>
   )
 }

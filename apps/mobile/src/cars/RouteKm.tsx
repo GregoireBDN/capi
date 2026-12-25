@@ -7,7 +7,6 @@ import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { T } from '#/ui/T'
 import { AddressField } from './AddressField'
-import { UnitField } from './Fields'
 import { roadKm } from './queries'
 import { TickTile } from './TickTile'
 
@@ -21,19 +20,12 @@ const WORDS = {
 } as const
 
 /**
- * The km of a trip (#1125, the owner's « B · Itinéraire »): typed, or
- * filled from « Départ » and « Arrivée » (IGN road distance, doubled for a
- * round trip). The addresses are not kept.
+ * The km of a trip filled from « Départ » and « Arrivée » (#1125, the
+ * owner's « B · Itinéraire »: IGN road distance, doubled for a round trip).
+ * The km themselves are typed in their own row (#1269). The addresses are
+ * not kept.
  */
-export function RouteKm({
-  km,
-  wrong,
-  onKm,
-}: {
-  km: string
-  wrong: boolean
-  onKm: (km: string) => void
-}) {
+export function RouteKm({ onKm }: { onKm: (km: string) => void }) {
   const theme = useTheme()
   const [from, setFrom] = useState<PlaceDto | null>(null)
   const [to, setTo] = useState<PlaceDto | null>(null)
@@ -69,16 +61,6 @@ export function RouteKm({
           onPick={setFrom}
         />
         <AddressField icon={MapPin} label="Arrivée" value={to} onPick={setTo} />
-        <UnitField
-          label="Distance"
-          unit="km"
-          placeholder="30"
-          whole
-          maxLength={4}
-          value={km}
-          wrong={wrong}
-          onChange={(text) => onKm(text.replace(/\D/g, ''))}
-        />
       </Card>
       <TickTile
         icon={ArrowLeftRight}
