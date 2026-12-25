@@ -39,9 +39,10 @@ export const weekday = (day: string) => capital(WEEKDAYS[utc(day).getUTCDay()])
 export const weekdayLetter = (day: string) => weekday(day).charAt(0)
 export const dayNumber = (day: string) => utc(day).getUTCDate()
 export const shortMonth = (day: string) => MONTHS[utc(day).getUTCMonth()]
+/** « 23 déc. »: the context says the year. */
+export const shortDay = (day: string) => `${dayNumber(day)} ${shortMonth(day)}`
 /** « Mercredi 23 déc. » */
-export const longDay = (day: string) =>
-  `${weekday(day)} ${dayNumber(day)} ${shortMonth(day)}`
+export const longDay = (day: string) => `${weekday(day)} ${shortDay(day)}`
 
 /** The native picker works on local dates. */
 export function toLocalDate(day: string): Date {

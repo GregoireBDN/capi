@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# Plays every flow of `flows/` on a new iPhone simulator, in light then dark
+# mode, and keeps their screenshots in `$SHOTS_DIR/<mode>/`, with one page that
+# shows them all (`captures-iphone.html`). Fails when a flow fails: an app that
+# crashes at start never reaches its first screen.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+app=${APP_PATH:?the folder of Capi.app}
+work=${WORK_DIR:?the folder of the run}
+shots=${SHOTS_DIR:?where to put the screenshots}
+model=${IPHONE:-iPhone 17}
+mkdir -p "$work" "$shots"
+
+# A step that hangs fails the run while its logs can still be read.
+limit() { perl -e 'alarm shift; exec @ARGV or die "$!"' "$@"; }
+
+echo "Creating the $model"
+phone=$(xcrun simctl create capi-screenshots "$model")
+trap 'xcrun simctl delete "$phone" >/dev/null 2>&1 || true' EXIT
+
+echo "Starting it"
+xcrun simctl boot "$phone"
+limit 600 xcrun simctl bootstatus "$phone"
+xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged \
+  --batteryLevel 100 --wifiBars 3 --cellularBars 4
+# French for the apps opened from now on (the comma of the amount's keyboard);
+# iOS itself stays in English, a restart takes minutes on a runner. And no
+# « slide to type » lesson over the keyboard.
+xcrun simctl spawn "$phone" defaults write -g AppleLanguages -array fr-FR
+xcrun simctl spawn "$phone" defaults write -g AppleLocale -string fr_FR
+xcrun simctl spawn "$phone" defaults write com.apple.keyboard.preferences \
+  DidShowContinuousPathIntroduction -bool true
+
+# Services of the iPhone that Capi never uses, and that keep a small runner busy.
+xcrun simctl spawn "$phone" launchctl list >"$work/services.txt" || true
+stopped=0
+while read -r service; do
+  for domain in system "user/$(id -u)"; do
+    if limit 20 xcrun simctl spawn "$phone" launchctl bootout "$domain/$service" </dev/null 2>/dev/null; then
+      stopped=$((stopped + 1))
+      break
+    fi
+  done
+done < <(awk '{ print $3 }' "$work/services.txt" | grep -iE \
+  'photo(analysis|libraryd)|mediaanalysis|suggest|health|search|spotlight|assistant|siri|news|stocks|weather|chrono|cloudd|bird|itunes|storekit|appstore|knowledge|intelligence|biome|duet|proactive|triald|geoanalytics|maps|navd|homed|passd|financed|tipsd|generative|modelmanager|modelcatalog|translation|voicebanking|fitness|podcast|remindd|calaccess|gamed|screentime|familycircle' || true)
+echo "Stopped $stopped of $(wc -l <"$work/services.txt") services"
+
+# A new simulator works for itself first (indexes, caches), and nothing else
+# gets through: wait for the machine to calm down.
+for minute in $(seq 10); do
+  busy=$(sysctl -n vm.loadavg | awk '{ print int($2) }')
+  echo "Load $busy after $minute min"
+  [ "$busy" -lt 40 ] && break
+  sleep 60
+done
+echo "What still runs"
+ps -Ao pcpu,time,comm -r | head -n 15 | cut -c 1-160 || true
+
+echo "Installing Capi"
+limit 120 xcrun simctl install "$phone" "$app"
+app_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
+
+# A new simulator is slow for minutes: the first start of the app, seen when it
+# calls the API, happens before the flows and their time limits.
+echo "Opening Capi a first time"
+xcrun simctl launch "$phone" "$app_id"
+for second in $(seq 300); do
+  if grep -q '/api/auth/me' "$work/api.log"; then
+    echo "It called the API after $second s"
+    break
+  fi
+  sleep 1
+done
+xcrun simctl terminate "$phone" "$app_id" || true
+
+failed=0
+for mode in light dark; do
+  xcrun simctl ui "$phone" appearance "$mode"
+  mkdir -p "$shots/$mode"
+  echo "Playing the flows, $mode"
+  limit "${FLOWS_LIMIT:-2400}" maestro --device "$phone" test -e APP_ID="$app_id" \
+    --test-output-dir "$work/maestro-$mode" flows || failed=1
+  find "$work/maestro-$mode" -path '*takeScreenshot*' -name '*.png' \
+    -exec cp {} "$shots/$mode/" \;
+  if [ "$failed" = 1 ]; then
+    # What each flow saw when it failed, what is on screen, and why the app stopped if it did.
+    find "$work/maestro-$mode" -name '*.png' ! -path '*takeScreenshot*' |
+      sort | tail -n 20 | while read -r shot; do
+        cp "$shot" "$shots/$mode/echec-$(basename "$shot" | tr -cd '[:alnum:].-')"
+      done
+    xcrun simctl io "$phone" screenshot "$shots/$mode/echec.png" || true
+    xcrun simctl spawn "$phone" log show --last 5m --style compact \
+      --predicate 'process == "Capi" AND messageType >= error' \
+      >"$work/simulator-$mode.log" 2>&1 || true
+    echo "::group::The simulator and the API, at the end"
+    uptime
+    # Why Maestro stopped: a flow can fail without a word on its line.
+    find "$work/maestro-$mode" "$HOME/.maestro/tests" -name 'maestro.log' 2>/dev/null |
+      xargs ls -t 2>/dev/null | head -n 1 | while read -r log; do
+        grep -n -i -B 2 -A 6 'failed\|exception' "$log" | tail -n 80 | cut -c 1-300
+      done || true
+    tail -n 60 "$work/simulator-$mode.log" | cut -c 1-400
+    # The API's log holds paths and statuses, never a figure (demo data here).
+    grep -o '"method":"[A-Z]*","url":"[^"]*"\|"statusCode":[0-9]*\|"responseTime":[0-9.]*' \
+      "$work/api.log" | tail -n 60 | paste -sd ' ' - || true
+    echo "::endgroup::"
+    cp "$HOME"/Library/Logs/DiagnosticReports/Capi-*.ips "$work/" 2>/dev/null || true
+    break
+  fi
+done
+
+node gallery.mjs "$shots"
+./log-captures.sh "$shots" || true
+exit "$failed"

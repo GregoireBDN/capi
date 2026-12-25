@@ -1,0 +1,27 @@
+# One page of the gallery (`PAGE`, its name in the list): its top, then its end.
+# Part of `galerie.yaml`.
+appId: ${APP_ID}
+tags:
+  - part
+---
+- scrollUntilVisible:
+    element: ${PAGE}
+    timeout: 60000
+- tapOn: ${PAGE}
+- extendedWaitUntil:
+    visible:
+      id: galerie-${PAGE}
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: galerie-${NAME}
+- scroll
+- waitForAnimationToEnd
+- takeScreenshot: galerie-${NAME}-suite
+# The iPhone's own way back: a finger from the left edge.
+- swipe:
+    start: 1%, 50%
+    end: 90%, 50%
+- extendedWaitUntil:
+    visible:
+      id: galerie-Galerie
+    timeout: 30000

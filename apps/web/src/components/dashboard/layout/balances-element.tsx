@@ -1,7 +1,6 @@
 import { Meter } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { leftShare } from '#/components/accounts'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
 import { useAccountTypeShown } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
@@ -11,13 +10,18 @@ import type {
   DashboardWidgetDto,
 } from '#/api/types.gen'
 import { AccountTypeBadge } from '#/components/transactions'
+import {
+  balanceSections,
+  leftShare,
+  pickAccounts,
+  sortByBalance,
+} from '@capi/shared/dashboard'
 import { formatWholeEuros } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 import {
   ElementCard,
   ElementTitle,
   NoAccountLeft,
-  pickAccounts,
   StaleNote,
 } from './element-card'
 
@@ -92,34 +96,6 @@ export function BalancesElement({
   )
 }
 
-const BALANCE_SECTIONS: readonly {
-  id: string
-  title: string
-  types: readonly AccountType[]
-}[] = [
-  {
-    id: 'cash',
-    title: 'Liquidités',
-    types: ['checking', 'savings', 'meal_voucher', 'gift_card'],
-  },
-  {
-    id: 'investments',
-    title: 'Placements',
-    types: ['brokerage', 'securities', 'life_insurance', 'employee_savings'],
-  },
-  { id: 'crypto', title: 'Crypto', types: ['crypto'] },
-]
-
-/** « Soldes »' sections, in their order, an empty one left out. */
-function balanceSections<T extends { type: AccountType }>(accounts: T[]) {
-  return BALANCE_SECTIONS.map((section) => ({
-    ...section,
-    accounts: accounts.filter((account) =>
-      section.types.includes(account.type),
-    ),
-  })).filter((section) => section.accounts.length > 0)
-}
-
 /**
  * One account as a white card of its own (owner, 2026-12-14): its type
  * badge, its name on up to two lines, « À mettre à jour » under it when its
@@ -173,17 +149,4 @@ export function AccountCard({
       </Link>
     </li>
   )
-}
-
-/** By balance, largest or smallest first; an unknown balance last. */
-function sortByBalance<T extends { balanceCents: number | null }>(
-  accounts: T[],
-  direction: 'desc' | 'asc',
-): T[] {
-  const sign = direction === 'desc' ? -1 : 1
-  return [...accounts].sort((a, b) => {
-    if (a.balanceCents === null) return b.balanceCents === null ? 0 : 1
-    if (b.balanceCents === null) return -1
-    return sign * (a.balanceCents - b.balanceCents)
-  })
 }

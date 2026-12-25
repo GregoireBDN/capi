@@ -1,84 +1,23 @@
-import {
-  Button,
-  DateField,
-  Field,
-  FieldError,
-  FieldLabel,
-  Meter,
-  Sheet,
-  SheetBar,
-  SheetBarAction,
-  SheetContent,
-  useIsMobile,
-} from '@capi/ui'
+import { cn, DateField, SettingDisc } from '@capi/ui'
+import { CalendarIcon, GaugeIcon, HourglassIcon } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { DAY_MS } from '@capi/shared/durations'
 
-import { useEffect, useId, useState } from 'react'
+import { useId } from 'react'
 import { toast } from 'sonner'
 import type { AccountDto } from '#/api/types.gen'
-import { afterAccountsChanged, updateAccount } from '#/components/account-core'
 import {
-  editorSide,
-  FORM_SHEET_FORM,
-  FORM_SHEET_SCREEN,
-  FORM_SHEET_SIDE,
-  FormSheetBody,
-  FormSheetMoreActions,
-} from '#/components/sheets'
-import { addMonths } from '@capi/shared/days'
+  afterAccountsChanged,
+  FactRow,
+  updateAccount,
+} from '#/components/account-core'
+import { BARE_DATE } from '#/components/sheets'
+import { fiveYearsOn, PEA_CEILING_CENTS } from '@capi/shared/positions'
 import { formatCalendarDate, formatWholeEuros } from '@capi/shared/money'
 
-/** What can be paid into a PEA (its ceiling); the app says « Investi ». */
-const PEA_CEILING_CENTS = 15_000_000
-
-/** The day a PEA is 5 years old: from then on, withdrawals keep it open. */
-export function fiveYearsOn(openedOn: string): string {
-  return addMonths(openedOn, 60)
-}
-
-const dayNumber = (date: string) =>
-  Date.UTC(
-    Number(date.slice(0, 4)),
-    Number(date.slice(5, 7)) - 1,
-    Number(date.slice(8, 10)),
-  ) / DAY_MS
-
-/** The share of the 5 years gone on `today`, 0 to 1. */
-export function timeElapsed(opened: string, mark: string, today: string) {
-  const total = dayNumber(mark) - dayNumber(opened)
-  if (total <= 0) return 1
-  return Math.min(
-    1,
-    Math.max(0, (dayNumber(today) - dayNumber(opened)) / total),
-  )
-}
-
-/** « Encore 1 an et 4 mois », « Encore 12 jours », « Atteints ». */
-export function timeLeftText(today: string, mark: string): string {
-  if (mark <= today) return 'Atteints'
-  let months =
-    (Number(mark.slice(0, 4)) - Number(today.slice(0, 4))) * 12 +
-    Number(mark.slice(5, 7)) -
-    Number(today.slice(5, 7))
-  if (Number(mark.slice(8, 10)) < Number(today.slice(8, 10))) months -= 1
-  if (months <= 0) {
-    const days = dayNumber(mark) - dayNumber(today)
-    return `Encore ${days} jour${days > 1 ? 's' : ''}`
-  }
-  const years = Math.floor(months / 12)
-  const rest = months % 12
-  const parts = [
-    years > 0 && `${years} an${years > 1 ? 's' : ''}`,
-    rest > 0 && `${rest} mois`,
-  ].filter(Boolean)
-  return `Encore ${parts.join(' et ')}`
-}
-
 /**
- * A PEA's own facts (ADR 0006 § 7), at the end of its summary (#413, A):
- * what was invested (its invested amount, #370) against the ceiling, and the
- * 5-year date from its opening day.
+ * A PEA's own facts (ADR 0006 § 7) as rows of its summary card (#1340):
+ * what the ceiling still takes (from its invested amount, #370), the 5-year
+ * date, and its opening day.
  */
 export function PeaFacts({
   account,
@@ -92,106 +31,44 @@ export function PeaFacts({
   today: string
   writable: boolean
 }) {
-  const [editing, setEditing] = useState(false)
   const opened = account.openedOn
   const mark = opened ? fiveYearsOn(opened) : null
-  const elapsed = opened && mark ? timeElapsed(opened, mark, today) : 0
-  const remaining = mark ? timeLeftText(today, mark) : null
-  const share =
-    investedCents === null
-      ? 0
-      : Math.min(1, Math.max(0, investedCents / PEA_CEILING_CENTS))
   return (
-    <div className="space-y-3 pt-4">
+    <>
       {investedCents !== null && (
-        <div className="space-y-1.5">
-          {/* « Plafond 150 000 € » and what is in it, on one line at 320px. */}
-          <p className="flex items-baseline gap-x-3 text-sm">
-            <span className="text-muted-foreground min-w-0 break-normal">
-              Plafond {formatWholeEuros(PEA_CEILING_CENTS)}
-            </span>
-            <span className="ml-auto shrink-0 font-semibold whitespace-nowrap tabular-nums">
-              {formatWholeEuros(investedCents)}
-            </span>
-          </p>
-          <Meter
-            value={share}
-            max={1}
-            size="md"
-            label="Investi sur le plafond"
-            valueText={`${Math.round(share * 100)} % du plafond`}
-          />
-          <p className="text-muted-foreground text-xs tabular-nums">
-            {investedCents >= PEA_CEILING_CENTS
-              ? 'Plafond atteint'
-              : `Encore ${formatWholeEuros(PEA_CEILING_CENTS - investedCents)} possibles`}
-          </p>
-        </div>
+        <FactRow icon={GaugeIcon} color="var(--chart-1)" label="Plafond">
+          {investedCents >= PEA_CEILING_CENTS
+            ? 'atteint'
+            : `reste ${formatWholeEuros(PEA_CEILING_CENTS - investedCents)}`}
+        </FactRow>
       )}
-      {/* Shaped like the ceiling (#413, the owner): the date, a bar of the
-          time gone, what is left; the whole block opens the opening date. */}
-      <button
-        type="button"
-        disabled={!writable}
-        onClick={() => setEditing(true)}
-        aria-label={
-          mark
-            ? `5 ans le ${formatCalendarDate(mark)}, ${remaining!.toLowerCase()} : modifier la date d’ouverture`
-            : 'Renseigner la date d’ouverture du PEA'
-        }
-        className="hover:bg-muted/60 focus-visible:ring-ring -mx-2 block min-h-11 w-[calc(100%+1rem)] space-y-1.5 rounded-lg px-2 py-1.5 text-left outline-none focus-visible:ring-2 disabled:hover:bg-transparent"
-      >
-        <span className="flex flex-wrap items-baseline gap-x-3 text-sm">
-          <span className="text-muted-foreground">5 ans</span>
-          <span className="ml-auto font-semibold whitespace-nowrap">
-            {mark ? (
-              formatCalendarDate(mark)
-            ) : (
-              <span className="text-muted-foreground font-normal">
-                Date d’ouverture ›
-              </span>
-            )}
-          </span>
-        </span>
-        {mark && (
-          <>
-            <Meter value={elapsed} max={1} size="md" />
-            <span className="text-muted-foreground block text-xs tabular-nums">
-              {remaining}
-            </span>
-          </>
-        )}
-      </button>
-      <OpeningDateSheet
-        open={editing}
-        onOpenChange={setEditing}
-        account={account}
-        today={today}
-      />
-    </div>
+      {mark && (
+        <FactRow icon={HourglassIcon} color="var(--chart-6)" label="5 ans">
+          {formatCalendarDate(mark)}
+        </FactRow>
+      )}
+      {(writable || opened) && (
+        <OpeningDay account={account} today={today} writable={writable} />
+      )}
+    </>
   )
 }
 
-function OpeningDateSheet({
-  open,
-  onOpenChange,
+/**
+ * « Ouvert le » (#1281): the row opens the calendar itself and the day
+ * picked is saved at once; « Effacer » there takes the date off.
+ */
+function OpeningDay({
   account,
   today,
+  writable,
 }: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
   account: Pick<AccountDto, 'id' | 'openedOn'>
   today: string
+  writable: boolean
 }) {
-  const isMobile = useIsMobile()
   const queryClient = useQueryClient()
   const id = useId()
-  const [day, setDay] = useState('')
-  useEffect(() => {
-    if (open) setDay(account.openedOn ?? '')
-  }, [open, account.openedOn])
-  const error =
-    day > today ? 'La date ne peut pas être dans le futur' : undefined
   const save = useMutation({
     mutationFn: (openedOn: string | null) =>
       updateAccount(account.id, { openedOn }),
@@ -201,67 +78,27 @@ function OpeningDateSheet({
           ? `Ouvert le ${formatCalendarDate(saved.openedOn)}`
           : 'Date d’ouverture retirée',
       )
-      onOpenChange(false)
       await afterAccountsChanged(queryClient)
     },
     onError: () => toast.error('Impossible d’enregistrer la date.'),
   })
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side={editorSide(isMobile)}
-        className={isMobile ? FORM_SHEET_SCREEN : FORM_SHEET_SIDE}
-      >
-        <SheetBar
-          title="Date d’ouverture"
-          description="Sur votre contrat ou votre premier relevé : les 5 ans du PEA se comptent depuis ce jour."
-          action={
-            <SheetBarAction
-              type="submit"
-              form={`${id}-form`}
-              label="Enregistrer"
-              loading={save.isPending}
-              disabled={day === '' || error !== undefined}
-            />
-          }
-        />
-        <form
-          id={`${id}-form`}
-          noValidate
-          className={FORM_SHEET_FORM}
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (day !== '' && !error) save.mutate(day)
-          }}
-        >
-          <FormSheetBody>
-            <Field data-invalid={error !== undefined}>
-              <FieldLabel htmlFor={`${id}-day`}>Ouvert le</FieldLabel>
-              <DateField
-                id={`${id}-day`}
-                title="Ouvert le"
-                max={today}
-                value={day}
-                aria-invalid={error !== undefined}
-                onChange={setDay}
-              />
-              {error && <FieldError>{error}</FieldError>}
-            </Field>
-            {account.openedOn && (
-              <FormSheetMoreActions>
-                <Button
-                  type="button"
-                  variant="danger"
-                  outline
-                  onClick={() => save.mutate(null)}
-                >
-                  Retirer la date
-                </Button>
-              </FormSheetMoreActions>
-            )}
-          </FormSheetBody>
-        </form>
-      </SheetContent>
-    </Sheet>
+    <div className="flex min-h-[56px] items-center gap-3 px-3 text-[16px]">
+      <SettingDisc icon={CalendarIcon} color="var(--chart-3)" />
+      <label htmlFor={id} className="shrink-0">
+        Ouvert le
+      </label>
+      <DateField
+        id={id}
+        title="Ouvert le"
+        placeholder="Choisir la date"
+        className={cn(BARE_DATE, 'ml-auto w-auto font-semibold')}
+        max={today}
+        clearable
+        disabled={!writable || save.isPending}
+        value={account.openedOn ?? ''}
+        onChange={(day) => save.mutate(day === '' ? null : day)}
+      />
+    </div>
   )
 }

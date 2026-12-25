@@ -520,9 +520,7 @@ describe('CryptoPage', () => {
         expect(screen.getAllByText('Non à jour').length).toBeGreaterThan(0),
       )
       expect(text(summary.textContent)).toContain('7 691 €')
-      expect(
-        screen.queryByRole('button', { name: 'Réessayer' }),
-      ).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull()
       expect(toast.error).not.toHaveBeenCalled()
     })
 

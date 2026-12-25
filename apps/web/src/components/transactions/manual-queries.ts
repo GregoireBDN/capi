@@ -1,10 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { transactionsControllerUpdateManual } from '#/api'
-import type {
-  CreateManualTransactionDto,
-  TransactionDto,
-  UpdateManualTransactionDto,
-} from '#/api/types.gen'
+import type { UpdateManualTransactionDto } from '#/api/types.gen'
 import { ApiRequestError, unwrap } from '#/lib/queries'
 
 /** Transactions entered by hand, as the transactions list edits them. */
@@ -20,26 +16,6 @@ export function updateManualExpense(
       throwOnError: false,
     }),
   )
-}
-
-/**
- * Every field of a transaction entered by hand, as sent to create it again
- * (undo of a deletion) or to put it back as it was (undo of an edit).
- */
-export function manualBody(
-  item: TransactionDto,
-): CreateManualTransactionDto & UpdateManualTransactionDto {
-  return {
-    amountCents: Math.abs(item.amountCents),
-    direction: item.amountCents > 0 ? 'in' : 'out',
-    kind: item.kind,
-    categoryId: item.categoryId,
-    bookingDate: item.bookingDate,
-    label: item.rawLabel,
-    accountId: item.accountId ?? undefined,
-    isOneOff: item.isOneOff,
-    note: item.note,
-  }
 }
 
 /**

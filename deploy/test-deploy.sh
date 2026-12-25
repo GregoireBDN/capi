@@ -39,6 +39,17 @@ if [[ $1 == volume && $2 == inspect ]]; then
   grep -qx -- "$3" "$FAKE_STATE/volumes" 2>/dev/null
   exit
 fi
+# Images (staging cleanup): `image ls` prints $FAKE_STATE/images, `rmi`
+# records what it was asked to remove and fails like a refused removal.
+if [[ $1 == image && $2 == ls ]]; then
+  cat "$FAKE_STATE/images" 2>/dev/null || true
+  exit
+fi
+if [[ $1 == rmi ]]; then
+  shift
+  printf '%s\n' "$@" >>"$FAKE_STATE/removed"
+  exit 1
+fi
 [[ $1 == compose ]] || { echo "fake docker: unexpected $*" >&2; exit 99; }
 shift
 args=()
@@ -512,6 +523,23 @@ check "running" eq "$(running)" $S2
 check "both compose files installed" eq "$(staging_files)" "# compose new|# staging new|"
 check "no compose backup left" eq "$(find "$srv" -name '*.prev' | wc -l)" 0
 check "deploy.log written" has "$srv/deploy.log" "deployed $S2 to finances-staging (previous: $S1)"
+
+test_case "staging: removes the images of older commits, keeps the last two"
+setup_staging $S1
+r=ghcr.io/gregoirebdn
+printf '%s\n' "$r/capi-api:$S1" "$r/capi-web:$S1" "$r/capi-api:$S2" "$r/capi-web:$S2" \
+  "$r/capi-api:sha-0000001" "$r/capi-web:sha-0000001" "$r/capi-mcp:sha-0000002" \
+  "$r/capi-api:v1.0.0" "$r/capi-web:pr-12" "$r/capi-db:17" postgres:17-alpine >"$state/images"
+deploy --staging $S2 "$release/docker-compose.prod.yml"
+check "exit 0 though docker refused a removal" eq "$rc" 0
+check "removed" eq "$(tr '\n' ' ' <"$state/removed")" "$r/capi-api:sha-0000001 $r/capi-web:sha-0000001 $r/capi-mcp:sha-0000002 "
+
+test_case "production: removes no image"
+setup v1.0.0
+echo "ghcr.io/gregoirebdn/capi-api:sha-0000001" >"$state/images"
+deploy v1.1.0 "$work/new-compose.yml"
+check "exit 0" eq "$rc" 0
+check "nothing removed" test ! -e "$state/removed"
 
 test_case "staging: resets the demo data on demand"
 setup_staging $S1

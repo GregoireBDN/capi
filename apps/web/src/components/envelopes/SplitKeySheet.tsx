@@ -1,29 +1,35 @@
-import { Button } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { MinusIcon, PlusIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import type { AccountEnvelopesDto } from '#/api/types.gen'
-import { formatWholeEuros } from '@capi/shared/money'
+import {
+  changeKey,
+  KEY_STEP_BP,
+  keyFree,
+  keyShares,
+} from '@capi/shared/account-envelopes'
+import { formatBasisPoints } from '@capi/shared/envelopes'
+import { HalfFormSheet } from '#/components/sheets'
+import { envelopeColor } from './colors'
 import { EnvelopeAvatar, FreeAvatar } from './EnvelopeAvatar'
-import { EnvelopeSheet } from './EnvelopeSheet'
-import { formatBasisPoints } from './format'
 import {
   afterEnvelopesChanged,
   envelopeErrorMessage,
   envelopesQuery,
   setSplitKey,
 } from './queries'
+import { StepFigure } from './StepFigure'
+import { NARROW_HIDDEN, ValueRows } from './ValueRows'
 
-const STEP = 500
-const FULL = 10_000
-/** The example saving « Pour 300 € épargnés sur ce compte ». */
-const EXAMPLE_CENTS = 30_000
+const stored = (split: AccountEnvelopesDto) =>
+  new Map(split.splitKey.map((share) => [share.envelopeId, share.basisPoints]))
 
 /**
- * « Clé de répartition » (#428): each envelope's share of every saving on
- * this account, − / + by 5 %, « Libre » what is left. Applied as an offer
- * on each saving, never by itself.
+ * « Clé de répartition » (#428; a half panel of plain rows since #1275):
+ * each envelope's share of every saving on this account, a row each with
+ * its whole name, « Libre » what is left. A row opens its share as a page of
+ * the panel (− / + by 5 %), ‹ goes back to the rows, « Enregistrer » keeps
+ * the key. Applied as an offer on each saving, never by itself.
  */
 export function SplitKeySheet({
   open,
@@ -37,10 +43,12 @@ export function SplitKeySheet({
   const queryClient = useQueryClient()
   const all = useQuery({ ...envelopesQuery(), enabled: open })
   const [key, setKey] = useState<Map<string, number>>(new Map())
+  const [openId, setOpenId] = useState<string | null>(null)
 
   useEffect(() => {
     if (!open) return
-    setKey(new Map(split.splitKey.map((k) => [k.envelopeId, k.basisPoints])))
+    setKey(stored(split))
+    setOpenId(null)
   }, [open, split])
 
   // The account's envelopes first, then the others.
@@ -48,25 +56,12 @@ export function SplitKeySheet({
   const envelopes = [...(all.data ?? [])].sort(
     (a, b) => Number(here.has(b.id)) - Number(here.has(a.id)),
   )
-  const used = [...key.values()].reduce((sum, bp) => sum + bp, 0)
-  const free = FULL - used
-
-  function change(envelopeId: string, delta: number) {
-    const now = key.get(envelopeId) ?? 0
-    const next = Math.max(0, Math.min(now + delta, now + free))
-    const copy = new Map(key)
-    if (next === 0) copy.delete(envelopeId)
-    else copy.set(envelopeId, next)
-    setKey(copy)
-  }
+  const free = keyFree(key)
+  const changed =
+    JSON.stringify(keyShares(key)) !== JSON.stringify(keyShares(stored(split)))
 
   const save = useMutation({
-    mutationFn: () =>
-      setSplitKey(split.accountId, {
-        shares: [...key.entries()]
-          .filter(([, bp]) => bp > 0)
-          .map(([envelopeId, basisPoints]) => ({ envelopeId, basisPoints })),
-      }),
+    mutationFn: () => setSplitKey(split.accountId, { shares: keyShares(key) }),
     onSuccess: async () => {
       await afterEnvelopesChanged(queryClient)
       toast.success('Clé enregistrée')
@@ -75,87 +70,63 @@ export function SplitKeySheet({
     onError: (e) => toast.error(envelopeErrorMessage(e)),
   })
 
+  const shown = envelopes.find((envelope) => envelope.id === openId)
+  const share = shown ? (key.get(shown.id) ?? 0) : 0
   return (
-    <EnvelopeSheet
+    <HalfFormSheet
       open={open}
-      onOpenChange={onOpenChange}
+      onClose={() => onOpenChange(false)}
       title="Clé de répartition"
-      description={`Pour ${formatWholeEuros(EXAMPLE_CENTS)} épargnés sur ce compte`}
-      actionLabel="Enregistrer"
+      description="La part de chaque enveloppe dans ce que vous épargnez sur ce compte"
+      unsaved={changed}
+      disabled={!changed}
       loading={save.isPending}
       onSubmit={() => save.mutate()}
+      page={
+        shown && {
+          title: shown.name,
+          onBack: () => setOpenId(null),
+          content: (
+            <StepFigure
+              value={formatBasisPoints(share)}
+              note={`Libre ${formatBasisPoints(free)}`}
+              color={envelopeColor(shown)}
+              less={{ label: `Moins pour ${shown.name}`, off: share === 0 }}
+              more={{ label: `Plus pour ${shown.name}`, off: free === 0 }}
+              onStep={(direction) =>
+                setKey(changeKey(key, shown.id, direction * KEY_STEP_BP))
+              }
+            />
+          ),
+        }
+      }
     >
-      <ul
-        className="card-surface rounded-card space-y-1 py-1"
-        aria-label="Parts"
-      >
-        {envelopes.map((envelope) => {
-          const bp = key.get(envelope.id) ?? 0
-          return (
-            <li key={envelope.id} className="flex items-center gap-2.5 p-2.5">
-              <EnvelopeAvatar envelope={envelope} size="sm" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">
-                  {envelope.name}
-                </span>
-                <span className="text-muted-foreground block text-xs tabular-nums">
-                  {formatWholeEuros(Math.floor((EXAMPLE_CENTS * bp) / FULL))}
-                </span>
-              </span>
-              <Button
-                type="button"
-                variant="secondary"
-                outline
-                iconOnly
-                aria-label={`Moins pour ${envelope.name}`}
-                disabled={bp === 0}
-                onClick={() => change(envelope.id, -STEP)}
-              >
-                <MinusIcon />
-              </Button>
-              <span className="w-12 text-center text-sm font-semibold tabular-nums">
-                {formatBasisPoints(bp)}
-              </span>
-              <Button
-                type="button"
-                variant="secondary"
-                outline
-                iconOnly
-                aria-label={`Plus pour ${envelope.name}`}
-                disabled={free === 0}
-                onClick={() => change(envelope.id, STEP)}
-              >
-                <PlusIcon />
-              </Button>
-            </li>
-          )
-        })}
-        <li className="flex items-center gap-2.5 p-2.5">
-          <FreeAvatar size="sm" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-medium">Libre</span>
-            <span className="text-muted-foreground block text-xs tabular-nums">
-              {formatWholeEuros(
-                EXAMPLE_CENTS -
-                  envelopes.reduce(
-                    (sum, e) =>
-                      sum +
-                      Math.floor((EXAMPLE_CENTS * (key.get(e.id) ?? 0)) / FULL),
-                    0,
-                  ),
-              )}
-            </span>
-          </span>
-          <span className="w-[calc(2*2.75rem+3rem+1rem)] text-center text-sm font-semibold tabular-nums">
-            {formatBasisPoints(free)}
-          </span>
-        </li>
-      </ul>
-      {envelopes.length === 0 && (
-        <p className="text-muted-foreground text-sm">
+      {all.data?.length === 0 ? (
+        <p className="text-muted-foreground text-[16px]">
           Créez d’abord une enveloppe.
         </p>
+      ) : (
+        <ValueRows
+          label="Parts"
+          rows={[
+            ...envelopes.map((envelope) => ({
+              id: envelope.id,
+              icon: (
+                <EnvelopeAvatar envelope={envelope} className={NARROW_HIDDEN} />
+              ),
+              name: envelope.name,
+              value: formatBasisPoints(key.get(envelope.id) ?? 0),
+              onOpen: () => setOpenId(envelope.id),
+            })),
+            {
+              id: 'free',
+              icon: <FreeAvatar className={NARROW_HIDDEN} />,
+              name: 'Libre',
+              value: formatBasisPoints(free),
+            },
+          ]}
+        />
       )}
-    </EnvelopeSheet>
+    </HalfFormSheet>
   )
 }

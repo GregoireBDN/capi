@@ -1,9 +1,9 @@
 import { createContext, useContext } from 'react'
 import type { ComponentType } from 'react'
 import type { TransactionDto, TransactionKind } from '#/api/types.gen'
-import type { Person } from '#/components/owed'
 import type { PendingEntry } from '#/lib/offline/queue'
 import type { TransactionEditActions } from './edit-options'
+import type { Person } from '@capi/shared/shares'
 
 /**
  * The transaction editor (#398) as rows and pages open it: the props of

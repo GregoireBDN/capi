@@ -8,7 +8,7 @@ import {
 } from '@capi/shared/amounts'
 import { AmountField, BigAmountField } from '#/components/amount'
 import { formatWholeEuros } from '@capi/shared/money'
-import { RoundKey } from './EstimateCard'
+import { RoundKey } from './RoundKey'
 
 interface AmountStepperProps {
   id: string

@@ -35,7 +35,6 @@ import {
   FormSheetBody,
   editorSide,
 } from '#/components/sheets'
-import { plural } from '@capi/shared/plural'
 import { ApiRequestError } from '#/lib/queries'
 import {
   afterHoldingsChanged,
@@ -48,11 +47,14 @@ import {
 import {
   answeredText,
   candidateText,
-  coins,
+  pendingChoices,
+  pendingStatus,
+  pendingStepTitle,
   question,
   whenText,
   savedText,
-} from './pending-text'
+} from '@capi/shared/crypto-pending'
+import { coins } from '@capi/shared/crypto-format'
 
 /** French message for a failed answer. */
 function answerErrorMessage(error: unknown): string {
@@ -77,56 +79,6 @@ function refresh(queryClient: QueryClient) {
 }
 
 type Step = 'choice' | 'pick' | 'cost'
-
-/** What a tap on an answer does, by the movement's type. */
-interface Choice {
-  label: string
-  hint: string
-  next: Step | AnswerCryptoMovementDto
-}
-
-function choices(item: CryptoPendingItemDto): Choice[] {
-  const linkable = item.candidates.length > 0
-  if (item.type === 'departure') {
-    return [
-      ...(linkable
-        ? [
-            {
-              label: 'Vers une plateforme',
-              hint: 'Ils sont arrivés sur un autre de vos comptes : leur coût les suit.',
-              next: 'pick' as const,
-            },
-          ]
-        : []),
-      {
-        label: 'Vendus ou donnés',
-        hint: 'Ils sortent au prix de revient moyen.',
-        next: { answer: 'disposed' },
-      },
-    ]
-  }
-  return [
-    ...(linkable
-      ? [
-          {
-            label: 'Depuis une plateforme',
-            hint: 'Envoyés d’un autre de vos comptes : leur coût les suit.',
-            next: 'pick' as const,
-          },
-        ]
-      : []),
-    {
-      label: 'Achetés ailleurs',
-      hint: 'Indiquez ce qu’ils vous ont coûté.',
-      next: 'cost',
-    },
-    {
-      label: 'Reçus gratuitement',
-      hint: 'Un cadeau, un airdrop, des récompenses : coût 0 €.',
-      next: { answer: 'gift' },
-    },
-  ]
-}
 
 /**
  * « À préciser » (#373): the coins of a crypto account that arrived from,
@@ -163,11 +115,7 @@ export function PendingCard({
     <Card role="region" aria-label="À préciser" className="min-w-0">
       <DashboardCardHeader
         title="À préciser"
-        status={
-          data.items.length > 0
-            ? `${plural(data.items.length, 'mouvement', 'mouvements')} dont l’app ne connaît pas l’origine : leur coût compte dès votre réponse.`
-            : 'Tout est précisé.'
-        }
+        status={pendingStatus(data.items.length)}
       />
       <CardContent className="space-y-3">
         {data.items.length > 0 && (
@@ -325,7 +273,6 @@ function AnswerSheet({
   })
 
   const cents = parseAmountToCents(amount)
-  const title = item ? question(item) : 'À préciser'
 
   function submit(event: React.FormEvent) {
     event.preventDefault()
@@ -346,15 +293,7 @@ function AnswerSheet({
         <form noValidate onSubmit={submit} className={FORM_SHEET_FORM}>
           <SheetBar
             titleRef={headingRef}
-            title={
-              step === 'pick'
-                ? item?.type === 'departure'
-                  ? 'Vers quel compte ?'
-                  : 'Depuis quel envoi ?'
-                : step === 'cost'
-                  ? 'Prix de revient'
-                  : title
-            }
+            title={item ? pendingStepTitle(item, step) : 'À préciser'}
             description={item ? whenText(item) : undefined}
             onBack={step !== 'choice' ? () => setStep('choice') : undefined}
             action={
@@ -373,7 +312,7 @@ function AnswerSheet({
             {item && step === 'choice' && (
               <>
                 <div className="space-y-2">
-                  {choices(item).map((choice) => (
+                  {pendingChoices(item).map((choice) => (
                     <Button
                       key={choice.label}
                       type="button"

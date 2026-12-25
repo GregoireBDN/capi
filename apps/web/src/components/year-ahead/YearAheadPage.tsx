@@ -10,9 +10,9 @@ import {
   SECTIONS,
   SubscriptionMark,
   useItemPanels,
-  yearAhead,
 } from '#/components/subscriptions'
-import type { YearAhead, YearAheadMonth } from '#/components/subscriptions'
+import { yearAhead } from '@capi/shared/year-ahead'
+import type { YearAhead, YearAheadMonth } from '@capi/shared/year-ahead'
 import { currentDay, formatMonth } from '@capi/shared/calendar'
 import { ModuleGate } from '#/lib/modules'
 import { formatWholeEuros } from '@capi/shared/money'
@@ -33,7 +33,7 @@ export function YearAheadPage() {
   const { onEdit, panels } = useItemPanels(today)
   const year = list.data ? yearAhead(list.data, today) : null
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="@container space-y-6">
       <PageHeader
         title="L’année qui vient"
         back={{ to: ROUTES.subscriptions, label: 'Abonnements' }}
@@ -83,7 +83,7 @@ function YearCalendar({
   year,
   onEdit,
 }: {
-  year: YearAhead
+  year: YearAhead<RecurringItemDto>
   onEdit: (item: RecurringItemDto) => void
 }) {
   const [chosen, setChosen] = useState<string | null>(null)

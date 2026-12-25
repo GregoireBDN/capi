@@ -1,4 +1,5 @@
 import { Button, EmptyState, Skeleton } from '@capi/ui'
+import { personLines } from '@capi/shared/owed'
 import { useQuery } from '@tanstack/react-query'
 import { CheckIcon, ReceiptTextIcon, UsersRoundIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -9,7 +10,6 @@ import { LoadError } from '#/components/errors'
 import { LinkRequestCard } from './LinkSheets'
 import { PersonCard } from './PersonCard'
 import { PaidForMeEditor } from './paid-for-me-slot'
-import { personLines } from './PersonRow'
 import { owedSummaryQuery } from './queries'
 
 /**

@@ -28,7 +28,7 @@ import { menuPageLead, PageHeader } from '#/components/app-shell'
 import { MonthTitleKeys, MonthTitleLabel } from '#/components/month'
 import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 import { MoneyFlowLink } from '#/components/money-flow'
-import { formatMonth } from '@capi/shared/calendar'
+import { closeAnywayWords, closeKey } from '@capi/shared/month-review'
 import { useModules } from '#/lib/modules'
 import { LoadError } from '#/components/errors'
 import { MonthBudget, TopCategories } from './MonthAnswer'
@@ -60,12 +60,6 @@ function PageSkeleton() {
     </div>
   )
 }
-
-/** « 2026-10 » → « octobre ». */
-const monthName = (month: string) =>
-  formatMonth(month)
-    .toLowerCase()
-    .replace(/\s\d{4}$/, '')
 
 type PageSheet = 'report' | 'changes' | null
 
@@ -134,7 +128,7 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
   const yearEntry = useYearEntry()
 
   return (
-    <div className="@container mx-auto max-w-2xl space-y-4 pb-4">
+    <div className="@container space-y-4 pb-4">
       {/* The same head as Budget and Opérations (the owner, 2026-12-18):
           the menu's icon on a blue tile with its « ‹ » back to the menu,
           the month under the title, ‹ › at the end. The year is in the
@@ -228,11 +222,7 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
                   left === 0 ? close.mutate() : setConfirmOpen(true)
                 }
               >
-                {!data.closable
-                  ? 'Mois pas terminé'
-                  : left === 0
-                    ? `Clôturer ${monthName(data.month)}`
-                    : 'Clôturer'}
+                {closeKey(data, left).label}
               </Button>
             )}
           </div>
@@ -267,8 +257,7 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
             onConfirm={() => close.mutate()}
             loading={close.isPending}
             variant="warning"
-            title="Clôturer quand même ?"
-            description={`Il reste ${left} chose${left > 1 ? 's' : ''} à régler. Le rapport sera figé tel quel ; vous pourrez rouvrir le mois.`}
+            {...closeAnywayWords(left)}
             confirmLabel="Clôturer"
           />
         </>

@@ -1,0 +1,62 @@
+# An envelope: its page, « Modifier » and « Ajouter ».
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Menu.*'
+- extendedWaitUntil:
+    visible: 'Réserves'
+    timeout: 30000
+- tapOn: 'Réserves'
+- extendedWaitUntil:
+    visible: 'De côté'
+    timeout: 30000
+# « À ranger » comes after and pushes the cards down: a tap before it lands on it.
+- extendedWaitUntil:
+    visible: 'À ranger'
+    timeout: 30000
+- waitForAnimationToEnd
+- tapOn: 'Vacances d’été.*Régler'
+- extendedWaitUntil:
+    visible: 'Voir l’enveloppe'
+    timeout: 30000
+- tapOn: 'Voir l’enveloppe'
+- scrollUntilVisible:
+    element: 'Où est l’argent'
+    direction: DOWN
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: enveloppe-1-page
+- scrollUntilVisible:
+    element: 'Modifier'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- tapOn: 'Modifier'
+- extendedWaitUntil:
+    visible: 'Paie pour.*'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: enveloppe-2-modifier
+- tapOn: 'Paie pour.*'
+- extendedWaitUntil:
+    visible: 'Retour à l’enveloppe'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: enveloppe-3-paie-pour
+- swipe:
+    start: 50%, 22%
+    end: 50%, 95%
+- extendedWaitUntil:
+    visible: 'Modifier'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Ajouter'
+    direction: UP
+    centerElement: true
+    timeout: 60000
+- tapOn: 'Ajouter'
+- extendedWaitUntil:
+    visible: 'Pris sur le « libre ».*'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: enveloppe-4-ajouter

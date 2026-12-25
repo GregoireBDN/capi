@@ -5,16 +5,17 @@ import type { CategoryDto, RecurringItemDto } from '#/api/types.gen'
 import { parseEurosToCents } from '@capi/shared/amounts'
 import { HalfFormSheet, useWhileOpen } from '#/components/sheets'
 import { formatCents } from '@capi/shared/money'
-import { formatDayMonth } from './format'
+import { formatDayMonth } from '@capi/shared/recurring'
 import {
   isIncomplete,
   ownPartCents,
   planFigures,
   shareOf,
   shareWrong,
-  useNewSubscription,
-} from './new-subscription'
-import type { NewSubscription, Rhythm } from './new-subscription'
+} from '@capi/shared/new-subscription'
+import { useNewSubscription } from './use-new-subscription'
+import type { Rhythm } from '@capi/shared/new-subscription'
+import type { NewSubscription } from './use-new-subscription'
 import { pageOf } from './new-subscription-pages'
 import { ChargeRows, PaymentRowCard } from './NewSubscriptionRows'
 import type { NewSubscriptionPage } from './NewSubscriptionRows'

@@ -29,7 +29,6 @@ import { Route as AppCryptoRouteImport } from './routes/_app/crypto'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppDocumentsRouteImport } from './routes/_app/documents'
 import { Route as AppForecastRouteImport } from './routes/_app/forecast'
-import { Route as AppImportRouteImport } from './routes/_app/import'
 import { Route as AppMenuRouteImport } from './routes/_app/menu'
 import { Route as AppMonthReviewRouteImport } from './routes/_app/month-review'
 import { Route as AppNetWorthRouteImport } from './routes/_app/net-worth'
@@ -51,10 +50,13 @@ import { Route as AppSettingsRulesRouteImport } from './routes/_app/_settings/ru
 import { Route as AppAccountsIndexRouteImport } from './routes/_app/accounts.index'
 import { Route as AppAccountsAccountIdRouteImport } from './routes/_app/accounts.$accountId'
 import { Route as AppEnvelopesEnvelopeIdRouteImport } from './routes/_app/envelopes.$envelopeId'
+import { Route as AppImportIndexRouteImport } from './routes/_app/import.index'
+import { Route as AppImportImportIdRouteImport } from './routes/_app/import.$importId'
 import { Route as AppMoneyFlowIndexRouteImport } from './routes/_app/money-flow.index'
 import { Route as AppMoneyFlowBlockRouteImport } from './routes/_app/money-flow.$block'
 import { Route as AppOwedIndexRouteImport } from './routes/_app/owed.index'
 import { Route as AppOwedContactIdRouteImport } from './routes/_app/owed.$contactId'
+import { Route as AppSharedBudgetsBudgetIdRouteImport } from './routes/_app/shared-budgets.$budgetId'
 import { Route as AppSubscriptionsIndexRouteImport } from './routes/_app/subscriptions.index'
 import { Route as AppSubscriptionsYearRouteImport } from './routes/_app/subscriptions.year'
 import { Route as AppSettingsSettingsIndexRouteImport } from './routes/_app/_settings/settings.index'
@@ -171,11 +173,6 @@ const AppForecastRoute = AppForecastRouteImport.update({
   path: '/forecast',
   getParentRoute: () => AppRoute,
 } as any)
-const AppImportRoute = AppImportRouteImport.update({
-  id: '/import',
-  path: '/import',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppMenuRoute = AppMenuRouteImport.update({
   id: '/menu',
   path: '/menu',
@@ -281,6 +278,16 @@ const AppEnvelopesEnvelopeIdRoute = AppEnvelopesEnvelopeIdRouteImport.update({
   path: '/envelopes/$envelopeId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppImportIndexRoute = AppImportIndexRouteImport.update({
+  id: '/import/',
+  path: '/import/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppImportImportIdRoute = AppImportImportIdRouteImport.update({
+  id: '/import/$importId',
+  path: '/import/$importId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMoneyFlowIndexRoute = AppMoneyFlowIndexRouteImport.update({
   id: '/money-flow/',
   path: '/money-flow/',
@@ -301,6 +308,12 @@ const AppOwedContactIdRoute = AppOwedContactIdRouteImport.update({
   path: '/owed/$contactId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSharedBudgetsBudgetIdRoute =
+  AppSharedBudgetsBudgetIdRouteImport.update({
+    id: '/shared-budgets/$budgetId',
+    path: '/shared-budgets/$budgetId',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppSubscriptionsIndexRoute = AppSubscriptionsIndexRouteImport.update({
   id: '/subscriptions/',
   path: '/subscriptions/',
@@ -419,7 +432,6 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AppDashboardRoute
   '/documents': typeof AppDocumentsRoute
   '/forecast': typeof AppForecastRoute
-  '/import': typeof AppImportRoute
   '/menu': typeof AppMenuRoute
   '/month-review': typeof AppMonthReviewRoute
   '/net-worth': typeof AppNetWorthRoute
@@ -440,10 +452,13 @@ export interface FileRoutesByFullPath {
   '/rules': typeof AppSettingsRulesRoute
   '/accounts/$accountId': typeof AppAccountsAccountIdRoute
   '/envelopes/$envelopeId': typeof AppEnvelopesEnvelopeIdRoute
+  '/import/$importId': typeof AppImportImportIdRoute
   '/money-flow/$block': typeof AppMoneyFlowBlockRoute
   '/owed/$contactId': typeof AppOwedContactIdRoute
+  '/shared-budgets/$budgetId': typeof AppSharedBudgetsBudgetIdRoute
   '/subscriptions/year': typeof AppSubscriptionsYearRoute
   '/accounts/': typeof AppAccountsIndexRoute
+  '/import/': typeof AppImportIndexRoute
   '/money-flow/': typeof AppMoneyFlowIndexRoute
   '/owed/': typeof AppOwedIndexRoute
   '/subscriptions/': typeof AppSubscriptionsIndexRoute
@@ -482,7 +497,6 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AppDashboardRoute
   '/documents': typeof AppDocumentsRoute
   '/forecast': typeof AppForecastRoute
-  '/import': typeof AppImportRoute
   '/menu': typeof AppMenuRoute
   '/month-review': typeof AppMonthReviewRoute
   '/net-worth': typeof AppNetWorthRoute
@@ -503,10 +517,13 @@ export interface FileRoutesByTo {
   '/rules': typeof AppSettingsRulesRoute
   '/accounts/$accountId': typeof AppAccountsAccountIdRoute
   '/envelopes/$envelopeId': typeof AppEnvelopesEnvelopeIdRoute
+  '/import/$importId': typeof AppImportImportIdRoute
   '/money-flow/$block': typeof AppMoneyFlowBlockRoute
   '/owed/$contactId': typeof AppOwedContactIdRoute
+  '/shared-budgets/$budgetId': typeof AppSharedBudgetsBudgetIdRoute
   '/subscriptions/year': typeof AppSubscriptionsYearRoute
   '/accounts': typeof AppAccountsIndexRoute
+  '/import': typeof AppImportIndexRoute
   '/money-flow': typeof AppMoneyFlowIndexRoute
   '/owed': typeof AppOwedIndexRoute
   '/subscriptions': typeof AppSubscriptionsIndexRoute
@@ -548,7 +565,6 @@ export interface FileRoutesById {
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/documents': typeof AppDocumentsRoute
   '/_app/forecast': typeof AppForecastRoute
-  '/_app/import': typeof AppImportRoute
   '/_app/menu': typeof AppMenuRoute
   '/_app/month-review': typeof AppMonthReviewRoute
   '/_app/net-worth': typeof AppNetWorthRoute
@@ -569,10 +585,13 @@ export interface FileRoutesById {
   '/_app/_settings/rules': typeof AppSettingsRulesRoute
   '/_app/accounts/$accountId': typeof AppAccountsAccountIdRoute
   '/_app/envelopes/$envelopeId': typeof AppEnvelopesEnvelopeIdRoute
+  '/_app/import/$importId': typeof AppImportImportIdRoute
   '/_app/money-flow/$block': typeof AppMoneyFlowBlockRoute
   '/_app/owed/$contactId': typeof AppOwedContactIdRoute
+  '/_app/shared-budgets/$budgetId': typeof AppSharedBudgetsBudgetIdRoute
   '/_app/subscriptions/year': typeof AppSubscriptionsYearRoute
   '/_app/accounts/': typeof AppAccountsIndexRoute
+  '/_app/import/': typeof AppImportIndexRoute
   '/_app/money-flow/': typeof AppMoneyFlowIndexRoute
   '/_app/owed/': typeof AppOwedIndexRoute
   '/_app/subscriptions/': typeof AppSubscriptionsIndexRoute
@@ -613,7 +632,6 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/documents'
     | '/forecast'
-    | '/import'
     | '/menu'
     | '/month-review'
     | '/net-worth'
@@ -634,10 +652,13 @@ export interface FileRouteTypes {
     | '/rules'
     | '/accounts/$accountId'
     | '/envelopes/$envelopeId'
+    | '/import/$importId'
     | '/money-flow/$block'
     | '/owed/$contactId'
+    | '/shared-budgets/$budgetId'
     | '/subscriptions/year'
     | '/accounts/'
+    | '/import/'
     | '/money-flow/'
     | '/owed/'
     | '/subscriptions/'
@@ -676,7 +697,6 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/documents'
     | '/forecast'
-    | '/import'
     | '/menu'
     | '/month-review'
     | '/net-worth'
@@ -697,10 +717,13 @@ export interface FileRouteTypes {
     | '/rules'
     | '/accounts/$accountId'
     | '/envelopes/$envelopeId'
+    | '/import/$importId'
     | '/money-flow/$block'
     | '/owed/$contactId'
+    | '/shared-budgets/$budgetId'
     | '/subscriptions/year'
     | '/accounts'
+    | '/import'
     | '/money-flow'
     | '/owed'
     | '/subscriptions'
@@ -741,7 +764,6 @@ export interface FileRouteTypes {
     | '/_app/dashboard'
     | '/_app/documents'
     | '/_app/forecast'
-    | '/_app/import'
     | '/_app/menu'
     | '/_app/month-review'
     | '/_app/net-worth'
@@ -762,10 +784,13 @@ export interface FileRouteTypes {
     | '/_app/_settings/rules'
     | '/_app/accounts/$accountId'
     | '/_app/envelopes/$envelopeId'
+    | '/_app/import/$importId'
     | '/_app/money-flow/$block'
     | '/_app/owed/$contactId'
+    | '/_app/shared-budgets/$budgetId'
     | '/_app/subscriptions/year'
     | '/_app/accounts/'
+    | '/_app/import/'
     | '/_app/money-flow/'
     | '/_app/owed/'
     | '/_app/subscriptions/'
@@ -946,13 +971,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppForecastRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/import': {
-      id: '/_app/import'
-      path: '/import'
-      fullPath: '/import'
-      preLoaderRoute: typeof AppImportRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/menu': {
       id: '/_app/menu'
       path: '/menu'
@@ -1100,6 +1118,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppEnvelopesEnvelopeIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/import/': {
+      id: '/_app/import/'
+      path: '/import'
+      fullPath: '/import/'
+      preLoaderRoute: typeof AppImportIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/import/$importId': {
+      id: '/_app/import/$importId'
+      path: '/import/$importId'
+      fullPath: '/import/$importId'
+      preLoaderRoute: typeof AppImportImportIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/money-flow/': {
       id: '/_app/money-flow/'
       path: '/money-flow'
@@ -1126,6 +1158,13 @@ declare module '@tanstack/react-router' {
       path: '/owed/$contactId'
       fullPath: '/owed/$contactId'
       preLoaderRoute: typeof AppOwedContactIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/shared-budgets/$budgetId': {
+      id: '/_app/shared-budgets/$budgetId'
+      path: '/shared-budgets/$budgetId'
+      fullPath: '/shared-budgets/$budgetId'
+      preLoaderRoute: typeof AppSharedBudgetsBudgetIdRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/subscriptions/': {
@@ -1305,7 +1344,6 @@ interface AppRouteChildren {
   AppDashboardRoute: typeof AppDashboardRoute
   AppDocumentsRoute: typeof AppDocumentsRoute
   AppForecastRoute: typeof AppForecastRoute
-  AppImportRoute: typeof AppImportRoute
   AppMenuRoute: typeof AppMenuRoute
   AppMonthReviewRoute: typeof AppMonthReviewRoute
   AppNetWorthRoute: typeof AppNetWorthRoute
@@ -1320,10 +1358,13 @@ interface AppRouteChildren {
   AppYearReviewRoute: typeof AppYearReviewRoute
   AppAccountsAccountIdRoute: typeof AppAccountsAccountIdRoute
   AppEnvelopesEnvelopeIdRoute: typeof AppEnvelopesEnvelopeIdRoute
+  AppImportImportIdRoute: typeof AppImportImportIdRoute
   AppMoneyFlowBlockRoute: typeof AppMoneyFlowBlockRoute
   AppOwedContactIdRoute: typeof AppOwedContactIdRoute
+  AppSharedBudgetsBudgetIdRoute: typeof AppSharedBudgetsBudgetIdRoute
   AppSubscriptionsYearRoute: typeof AppSubscriptionsYearRoute
   AppAccountsIndexRoute: typeof AppAccountsIndexRoute
+  AppImportIndexRoute: typeof AppImportIndexRoute
   AppMoneyFlowIndexRoute: typeof AppMoneyFlowIndexRoute
   AppOwedIndexRoute: typeof AppOwedIndexRoute
   AppSubscriptionsIndexRoute: typeof AppSubscriptionsIndexRoute
@@ -1338,7 +1379,6 @@ const AppRouteChildren: AppRouteChildren = {
   AppDashboardRoute: AppDashboardRoute,
   AppDocumentsRoute: AppDocumentsRoute,
   AppForecastRoute: AppForecastRoute,
-  AppImportRoute: AppImportRoute,
   AppMenuRoute: AppMenuRoute,
   AppMonthReviewRoute: AppMonthReviewRoute,
   AppNetWorthRoute: AppNetWorthRoute,
@@ -1353,10 +1393,13 @@ const AppRouteChildren: AppRouteChildren = {
   AppYearReviewRoute: AppYearReviewRoute,
   AppAccountsAccountIdRoute: AppAccountsAccountIdRoute,
   AppEnvelopesEnvelopeIdRoute: AppEnvelopesEnvelopeIdRoute,
+  AppImportImportIdRoute: AppImportImportIdRoute,
   AppMoneyFlowBlockRoute: AppMoneyFlowBlockRoute,
   AppOwedContactIdRoute: AppOwedContactIdRoute,
+  AppSharedBudgetsBudgetIdRoute: AppSharedBudgetsBudgetIdRoute,
   AppSubscriptionsYearRoute: AppSubscriptionsYearRoute,
   AppAccountsIndexRoute: AppAccountsIndexRoute,
+  AppImportIndexRoute: AppImportIndexRoute,
   AppMoneyFlowIndexRoute: AppMoneyFlowIndexRoute,
   AppOwedIndexRoute: AppOwedIndexRoute,
   AppSubscriptionsIndexRoute: AppSubscriptionsIndexRoute,

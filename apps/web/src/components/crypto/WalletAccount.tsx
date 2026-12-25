@@ -42,13 +42,12 @@ import { plural } from '@capi/shared/plural'
 import {
   AddWalletKeySheet,
   keyScanText,
-  syncFailed,
   useWalletSync,
   WalletKeyTypeSheet,
   WalletTokenList,
-} from './CryptoSourceCard'
+} from './WalletKeyPanels'
 import { holdingErrorMessage } from './errors'
-import { formatPriceAge } from './format'
+import { groupHoldings, walletStatus } from '@capi/shared/crypto-account'
 import {
   afterHoldingsChanged,
   cryptoKeys,
@@ -57,10 +56,8 @@ import {
   walletKeysQuery,
   walletTokensQuery,
 } from './queries'
-import { groupHoldings } from './wallet-assets'
 import { PendingCard } from './PendingCard'
-import { chainFailureText } from './wallet-sync-status'
-import { pricesSettling, staleShown, useLiveRefresh } from './live-refresh'
+import { pricesSettling, useLiveRefresh } from './live-refresh'
 import { RowsCardSkeleton, ValueCardSkeleton } from './skeletons'
 import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 import { keySubtitle, keyTitle } from './wallet-key-labels'
@@ -135,6 +132,13 @@ function StatusLine({
  * that went wrong: a chain not read with its retry time, prices not
  * refreshed, an asset without a price. Never an alert block.
  */
+const FRESHNESS_ICONS = {
+  busy: <LoaderCircleIcon className="animate-spin" />,
+  off: <TriangleAlertIcon />,
+  never: <RefreshCwIcon />,
+  read: <CheckIcon className="text-success-foreground dark:text-success" />,
+}
+
 function WalletStatusLines({
   data,
   refreshing,
@@ -148,83 +152,36 @@ function WalletStatusLines({
   live: boolean
   now: Date
 }) {
-  const sync = data.sync
-  const failed = syncFailed(data)
-  const failures = failed && sync ? sync.failedChains : []
-  const { totals } = data
-  // A sync the live step left running in the background (#381).
-  const syncing = sync?.syncing ?? false
-  const busy = refreshing || live || syncing
-
-  let freshness: ReactNode
-  if (busy) {
-    // In place of the freshness line: the same height, nothing jumps.
-    freshness = (
-      <StatusLine icon={<LoaderCircleIcon className="animate-spin" />}>
-        {!sync?.enabled || (live && !refreshing && !syncing)
-          ? 'Actualisation des cours…'
-          : sync.syncedAt === null
-            ? 'Premier scan de vos clés : il peut prendre quelques minutes.'
-            : 'Lecture des chaînes…'}
-      </StatusLine>
-    )
-  } else if (!sync?.enabled) {
-    freshness = (
-      <StatusLine icon={<TriangleAlertIcon />}>
-        {sync?.syncedAt
-          ? `Soldes lus ${formatPriceAge(sync.syncedAt, now)} · synchronisation désactivée`
-          : 'Synchronisation désactivée sur ce serveur : les soldes ne sont pas lus sur la blockchain.'}
-      </StatusLine>
-    )
-  } else if (sync.syncedAt === null) {
-    freshness = (
-      <StatusLine icon={<RefreshCwIcon />}>
-        Jamais synchronisé : actualisez pour lire vos clés.
-      </StatusLine>
-    )
-  } else {
-    freshness = (
-      <StatusLine
-        icon={
-          <CheckIcon className="text-success-foreground dark:text-success" />
-        }
-      >
-        {`Soldes lus ${formatPriceAge(sync.syncedAt, now)}`}
-      </StatusLine>
-    )
-  }
-
+  const status = walletStatus(data, { refreshing, live, now })
+  const warnings = [status.stale, status.missing].filter(
+    (text): text is string => text !== null,
+  )
   return (
     <div className="space-y-0.5">
-      {freshness}
-      {failed && failures.length === 0 && (
+      <StatusLine icon={FRESHNESS_ICONS[status.freshness.kind]}>
+        {status.freshness.text}
+      </StatusLine>
+      {status.failed && (
         <StatusLine icon={<TriangleAlertIcon />} warning>
-          La dernière synchronisation a échoué : soldes de la précédente.
+          {status.failed}
         </StatusLine>
       )}
-      {failures.length > 0 && (
+      {status.chains.length > 0 && (
         <ul aria-label="Chaînes non lues" className="space-y-0.5">
-          {failures.map((failure) => (
-            <li key={failure.chain}>
+          {status.chains.map((text) => (
+            <li key={text}>
               <StatusLine icon={<TriangleAlertIcon />} warning>
-                {chainFailureText(failure, now)}
+                {text}
               </StatusLine>
             </li>
           ))}
         </ul>
       )}
-      {staleShown(data, busy) && (
-        <StatusLine icon={<TriangleAlertIcon />} warning>
-          Cours non actualisés : les derniers connus sont utilisés.
+      {warnings.map((text) => (
+        <StatusLine key={text} icon={<TriangleAlertIcon />} warning>
+          {text}
         </StatusLine>
-      )}
-      {totals.missingPriceCount > 0 && (
-        <StatusLine icon={<TriangleAlertIcon />} warning>
-          {totals.missingPriceCount === 1
-            ? 'Un actif sans cours connu : la valeur du compte n’est pas mise à jour.'
-            : `${totals.missingPriceCount} actifs sans cours connu : la valeur du compte n’est pas mise à jour.`}
-        </StatusLine>
-      )}
+      ))}
     </div>
   )
 }

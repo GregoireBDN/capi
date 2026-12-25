@@ -86,4 +86,13 @@ describe('PayslipEditor › Lire le PDF (#792)', () => {
       expect(toast.error).toHaveBeenCalledWith('Fiche pas encore reconnue.'),
     )
   })
+
+  it('opens on the PDF and keeps typing by hand a tap away (#1284)', async () => {
+    const { user } = setup()
+    expect(screen.queryByLabelText('Employeur')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Saisir à la main' }))
+    expect(screen.getByLabelText('Employeur')).toBeVisible()
+    expect(screen.getByLabelText('Net payé')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Lire le PDF' })).toBeVisible()
+  })
 })

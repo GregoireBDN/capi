@@ -1,6 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { QueryKey } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
+import { LIVE_REFRESH_MIN_INTERVAL_MS } from '@capi/shared/crypto-portfolio'
+
+export { pricesSettling } from '@capi/shared/crypto-portfolio'
 
 /*
  * Stored values first, live values second (#381). The crypto reads
@@ -16,9 +19,6 @@ import { useEffect, useRef } from 'react'
 function liveRefreshKey(target: string) {
   return ['crypto', 'live', target] as const
 }
-
-/** The same page fires the live step again at most this often. */
-const LIVE_REFRESH_MIN_INTERVAL_MS = 30_000
 
 /**
  * Fires `run` once the stored data says a live refresh is due, then writes
@@ -72,32 +72,6 @@ export function useLiveRefresh<T extends { refreshDue: boolean }>({
     mutate()
   }, [due, data, isPending, mutate])
   return isPending
-}
-
-/**
- * Whether the stored prices are still waiting for the live step (running,
- * or about to): their staleness is not news yet, so it is not said; the
- * in-place « Actualisation… » line stands for it. Said once the live step
- * failed or found nothing to ask.
- */
-export function pricesSettling(
-  data: { refreshDue: boolean },
-  refreshing: boolean,
-): boolean {
-  return refreshing || data.refreshDue
-}
-
-/** « Cours non actualisés » is worth saying. */
-export function staleShown(
-  data: {
-    refreshDue: boolean
-    refreshFailed: boolean
-    totals: { staleCount: number }
-  },
-  refreshing: boolean,
-): boolean {
-  if (refreshing) return false
-  return data.refreshFailed || (data.totals.staleCount > 0 && !data.refreshDue)
 }
 
 /** Polls a read while a wallet sync goes on in the background. */

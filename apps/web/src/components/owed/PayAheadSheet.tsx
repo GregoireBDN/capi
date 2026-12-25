@@ -39,8 +39,8 @@ import {
   defaultTicks,
   startChoices,
   transferRecap,
-} from './transfer-recap'
-import type { ComingLine } from './transfer-recap'
+} from '@capi/shared/transfer-recap'
+import type { ComingLine } from '@capi/shared/transfer-recap'
 
 /** « Réglé autrement »: no transfer (cash, another app). */
 const OTHERWISE = 'otherwise'

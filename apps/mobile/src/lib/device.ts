@@ -1,4 +1,5 @@
 import { applyDiscreet, isDiscreet } from '@capi/shared/discreet'
+import { DEFAULT_THRESHOLD_CENTS, storedThreshold } from '@capi/shared/forecast'
 import * as SecureStore from 'expo-secure-store'
 import { Appearance, Platform } from 'react-native'
 import type { UserDto } from '#/api/types.gen'
@@ -9,6 +10,10 @@ const DISCREET = 'capi.discreet'
 const THEME = 'capi.theme'
 const UNLOCKED = 'capi.unlocked'
 const SESSION = 'capi.session'
+const DRAFT = 'capi.draft'
+const WORTH_YEARS = 'capi.worth-years'
+const FORECAST_THRESHOLD = 'capi.forecast-threshold'
+const OFFLINE_USER = 'capi.offline-user'
 
 export type ThemeChoice = UserDto['theme']
 
@@ -58,8 +63,25 @@ export const locksWithFaceId = () => !web && read(UNLOCKED) !== '1'
 export const setLocksWithFaceId = (locks: boolean) =>
   keep(UNLOCKED, locks ? '0' : '1')
 
+/**
+ * What was being added when the app closed (#1334), as text. In the Keychain
+ * like the session: it holds an amount and a label.
+ */
+export const keptDraft = () => read(DRAFT) || null
+export const keepDraft = (text: string | null) => keep(DRAFT, text ?? '')
+
+/**
+ * Whose figures the phone keeps to open without a network (#1353): their id
+ * alone, read before the first screen. Null when it keeps none.
+ */
+export const keptOfflineUser = () => read(OFFLINE_USER) || null
+export const keepOfflineUser = (userId: string | null) =>
+  keep(OFFLINE_USER, userId ?? '')
+
 /** Signed out: this phone keeps nothing of the account, choices included. */
 export function forgetDevice() {
+  keepDraft(null)
+  keepForecastThreshold(DEFAULT_THRESHOLD_CENTS)
   applyTheme('auto')
   applyDiscreet(false)
   keep(DISCREET, '0')
@@ -71,6 +93,21 @@ export function applyTheme(theme: ThemeChoice) {
   // The browser build follows the browser.
   if (!web) Appearance.setColorScheme(theme)
   keep(THEME, theme)
+}
+
+/** The period last picked under the net worth's curve, in years. */
+export const worthYears = () => Number(read(WORTH_YEARS)) || 1
+export const keepWorthYears = (years: number) =>
+  keep(WORTH_YEARS, String(years))
+
+let threshold: number | undefined
+
+/** The forecast's low-balance threshold, in signed cents; 0 € until set. */
+export const forecastThreshold = () =>
+  (threshold ??= storedThreshold(read(FORECAST_THRESHOLD)))
+export function keepForecastThreshold(cents: number) {
+  threshold = cents
+  keep(FORECAST_THRESHOLD, String(cents))
 }
 
 export function toggleDiscreet() {

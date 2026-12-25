@@ -19,8 +19,12 @@ import {
   rulesKey,
   updateRule,
 } from './queries'
-import { bodyFromForm, conditionsFromForm, formFromRule } from './rule-form'
-import type { FormErrors, RuleDraft, RuleForm } from './rule-form'
+import {
+  bodyFromForm,
+  conditionsFromForm,
+  formFromRule,
+} from '@capi/shared/rule-form'
+import type { FormErrors, RuleDraft, RuleForm } from '@capi/shared/rule-form'
 
 /** Id the API gives a new rule in a preview. */
 const PREVIEW_RULE_ID = '00000000-0000-0000-0000-000000000000'

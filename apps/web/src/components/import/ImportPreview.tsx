@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Card, CardContent, FieldError } from '@capi/ui'
+import { CheckIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { ExpectedChargesPanel } from './ExpectedChargesPanel'
 import { toast } from 'sonner'
@@ -20,10 +21,9 @@ import {
   EMPTY_CHOICES,
   buildCommitPayload,
   countForReview,
-  isUnlinked,
-  willImport,
-} from './commit-payload'
-import type { PreviewChoices } from './commit-payload'
+  previewTotals,
+} from '@capi/shared/import-preview'
+import type { PreviewChoices } from '@capi/shared/import-preview'
 import {
   commitErrorMessage,
   genericErrorMessage,
@@ -39,7 +39,6 @@ import {
   PreviewSummary,
 } from './PreviewReport'
 import { PreviewRows } from './PreviewRows'
-import { isFoundPayment } from './PreviewSections'
 import { ProfileMappingForm } from './ProfileMappingForm'
 
 export interface CommitOutcome {
@@ -60,11 +59,14 @@ interface ImportPreviewProps {
   onClosed: () => void
   /** The file was read again with its changed format (#433). */
   onReplaced: (detail: ImportDetailDto) => void
+  /** The preview checked again after a line was typed (#433). */
+  onDetail: (detail: ImportDetailDto) => void
 }
 
 export function ImportPreview({
-  detail: initial,
+  detail,
   file,
+  onDetail: setDetail,
   onCommitted,
   onClosed,
   onReplaced,
@@ -72,8 +74,6 @@ export function ImportPreview({
   const queryClient = useQueryClient()
   const categories = useQuery(categoriesQuery)
   const profiles = useQuery(importProfilesQuery)
-  // Typing a line checks the preview again (#433): the latest one shows.
-  const [detail, setDetail] = useState(initial)
   const [choices, setChoices] = useState<PreviewChoices>(EMPTY_CHOICES)
   const [remap, setRemap] = useState<CsvInspectionDto | null>(null)
   const rows = detail.preview?.rows ?? []
@@ -82,13 +82,7 @@ export function ImportPreview({
     file !== undefined &&
     detail.source === 'csv_profile' &&
     profile !== undefined
-  const imported = rows.filter((row) => willImport(row, choices))
-  // Rows replacing a payment noted by hand are merged, not added (#1019).
-  const merged = imported.filter(
-    (row) => isFoundPayment(row) && !isUnlinked(row, choices),
-  ).length
-  const netCents = imported.reduce((sum, row) => sum + row.amountCents, 0)
-  const unreadable = detail.preview?.issues.length ?? 0
+  const { netCents } = previewTotals(rows, choices)
 
   const refreshAfterWrite = () =>
     Promise.all([
@@ -192,7 +186,7 @@ export function ImportPreview({
 
   return (
     <div className="space-y-6">
-      <PreviewSummary detail={detail} netCents={netCents} replacing={merged} />
+      <PreviewSummary detail={detail} netCents={netCents} />
       {canRemap && (
         <div className="space-y-1">
           <Button
@@ -252,39 +246,73 @@ export function ImportPreview({
         </>
       )}
 
-      <div className="space-y-2 pt-2">
-        {unreadable > 0 && (
-          <p className="text-muted-foreground text-center text-sm">
-            {plural(
-              unreadable,
-              'ligne illisible restera de côté',
-              'lignes illisibles resteront de côté',
-            )}
-          </p>
-        )}
-        <div className="flex flex-col gap-2">
-          <Button
-            size="lg"
-            fullWidth
-            disabled={busy}
-            loading={commit.isPending}
-            onClick={() => commit.mutate()}
-          >
-            Valider le relevé
-          </Button>
-          <Button
-            variant="secondary"
-            ghost
-            size="lg"
-            fullWidth
-            disabled={busy}
-            loading={discard.isPending}
-            onClick={() => discard.mutate()}
-          >
-            Abandonner ce relevé
-          </Button>
-        </div>
-      </div>
+      <LeftAside detail={detail} />
+      <PreviewBar
+        busy={busy}
+        committing={commit.isPending}
+        discarding={discard.isPending}
+        onCommit={() => commit.mutate()}
+        onDiscard={() => discard.mutate()}
+      />
+    </div>
+  )
+}
+
+/** A file's unreadable lines not typed: they stay out, said once. */
+function LeftAside({ detail }: { detail: ImportDetailDto }) {
+  const unreadable = detail.preview?.issues.length ?? 0
+  // A bank's are its « en attente » row: the next update brings them.
+  if (unreadable === 0 || detail.source === 'bank_connection') return null
+  return (
+    <p className="text-muted-foreground text-center text-sm">
+      {plural(
+        unreadable,
+        'ligne illisible restera de côté',
+        'lignes illisibles resteront de côté',
+      )}
+    </p>
+  )
+}
+
+/** The bar that stays at the bottom: drop the statement, or confirm it. */
+function PreviewBar({
+  busy,
+  committing,
+  discarding,
+  onCommit,
+  onDiscard,
+}: {
+  busy: boolean
+  committing: boolean
+  discarding: boolean
+  onCommit: () => void
+  onDiscard: () => void
+}) {
+  return (
+    <div
+      data-sticky-bottom-bar
+      className="glass-panel short-screen:py-2 rounded-card sticky bottom-[calc(1rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))] z-10 flex items-center gap-2 p-2"
+    >
+      <Button
+        variant="secondary"
+        iconOnly
+        className="size-12 shrink-0"
+        aria-label="Abandonner ce relevé"
+        disabled={busy}
+        loading={discarding}
+        onClick={onDiscard}
+      >
+        <Trash2Icon />
+      </Button>
+      <Button
+        className="min-h-12 min-w-0 flex-1 whitespace-nowrap max-[360px]:[&_svg]:hidden"
+        iconStart={<CheckIcon />}
+        disabled={busy}
+        loading={committing}
+        onClick={onCommit}
+      >
+        Valider le relevé
+      </Button>
     </div>
   )
 }

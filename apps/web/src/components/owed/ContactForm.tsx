@@ -11,7 +11,8 @@ import {
 } from '#/components/sheets'
 import { removeContactPhoto, setContactPhoto } from './contact-photo'
 import { SectionTitle } from '#/components/shared'
-import { WordRows, wordsToSave } from './ContactFields'
+import { wordsToSave } from '@capi/shared/people'
+import { WordRows } from './ContactFields'
 import { PhotoDisc, useShownPhoto } from './ContactPhotoField'
 import type { PhotoDraft } from './ContactPhotoField'
 import {

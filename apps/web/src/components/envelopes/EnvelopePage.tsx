@@ -16,9 +16,10 @@ import {
   TargetRing,
 } from './EnvelopeSections'
 import { EstimateCard } from './EstimateCard'
-import { EstimateLineSheet, EstimateMarginSheet } from './EstimateLineSheet'
-import { EnvelopeProgress, heroCents } from './EstimateProgress'
-import { dueText, envelopeColor, pagePlanText } from './format'
+import { EstimateLineSheet } from './EstimateLineSheet'
+import { dueText, heroCents, pagePlanText } from '@capi/shared/envelopes'
+import { envelopeColor } from './colors'
+import { EnvelopeProgress } from './EstimateProgress'
 import { AddWithdrawSheet } from './AddWithdrawSheet'
 import type { AddOrWithdraw } from './AddWithdrawSheet'
 import { envelopeQuery } from './queries'
@@ -37,7 +38,6 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
   const [editing, setEditing] = useState(false)
   /** The estimate line being edited: an index, 'new', or none (#940). */
   const [line, setLine] = useState<number | 'new' | null>(null)
-  const [editingMargin, setEditingMargin] = useState(false)
 
   if (detail.isPending) {
     return (
@@ -145,7 +145,6 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
           <EstimateCard
             envelope={{ ...envelope, estimate: envelope.estimate }}
             onEditLine={(index) => setLine(index ?? 'new')}
-            onEditMargin={() => setEditingMargin(true)}
           />
         )}
 
@@ -165,11 +164,6 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
         open={line !== null}
         index={typeof line === 'number' ? line : null}
         onClose={() => setLine(null)}
-        envelope={envelope}
-      />
-      <EstimateMarginSheet
-        open={editingMargin}
-        onClose={() => setEditingMargin(false)}
         envelope={envelope}
       />
       <EnvelopeEditor

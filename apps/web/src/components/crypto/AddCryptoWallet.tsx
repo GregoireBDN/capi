@@ -1,8 +1,7 @@
 import { ChoiceTiles, Field, FieldError, FieldLabel, Input } from '@capi/ui'
-import { WalletIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { Recap } from './AddCryptoParts'
-import { NAME_MAX } from './add-crypto-steps'
+import { KeyRoundIcon, WalletIcon } from 'lucide-react'
+import { SummaryCards } from './AddCryptoParts'
+import { NAME_MAX, SOURCE_COLORS } from './add-crypto-steps'
 import {
   CRYPTO_PROVIDERS,
   NewWalletKeys,
@@ -25,12 +24,13 @@ export function WalletProviderBody({
   return (
     <ChoiceTiles
       aria-label="Quel wallet ?"
-      layout="rows"
+      layout="cards"
       advance
       options={[...CRYPTO_PROVIDERS.wallet, OTHER_PROVIDER].map((choice) => ({
         value: choice,
         label: choice === OTHER_PROVIDER ? 'Un autre wallet' : choice,
         icon: <WalletIcon />,
+        color: SOURCE_COLORS.wallet,
       }))}
       value={provider || null}
       onValueChange={onPick}
@@ -101,23 +101,23 @@ export function WalletSummaryBody({
   syncOff: boolean
 }) {
   return (
-    <div className="space-y-3">
-      <Recap
-        rows={[
-          ['Wallet', name],
-          ...keys.map((key, index): [string, ReactNode] => [
-            keyRecapLabel(key, index, keys.length),
-            <span key={index} className="font-mono text-xs">
-              {maskPublicKey(key.publicKey.trim())}
-            </span>,
-          ]),
-        ]}
-      />
-      <p className="text-muted-foreground text-sm">
-        {syncOff
-          ? 'La synchronisation est désactivée sur ce serveur : ses soldes ne seront pas lus tant qu’elle le reste.'
-          : 'Ses soldes sont lus sur la blockchain juste après, sur sa page. Seules les clés publiques sont envoyées.'}
-      </p>
-    </div>
+    <SummaryCards
+      kind="Wallet"
+      name={name}
+      icon={<WalletIcon />}
+      color={SOURCE_COLORS.wallet}
+      facts={keys.map((key, index) => ({
+        icon: <KeyRoundIcon />,
+        label: keyRecapLabel(key, index, keys.length),
+        value: (
+          <span className="font-mono">
+            {maskPublicKey(key.publicKey.trim())}
+          </span>
+        ),
+      }))}
+      warning={
+        syncOff ? 'Synchronisation désactivée sur ce serveur' : undefined
+      }
+    />
   )
 }

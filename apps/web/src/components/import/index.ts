@@ -3,3 +3,4 @@
 export { importsQuery } from './api'
 export { FileDropzone } from './FileDropzone'
 export { ImportPage } from './ImportPage'
+export { ImportReviewPage } from './ImportReviewPage'

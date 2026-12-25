@@ -25,15 +25,9 @@ import {
 } from '#/components/settings'
 import { readPushState, turnPushOff } from '#/lib/pwa/push'
 import { useModules } from '#/lib/modules'
-import {
-  FAMILIES,
-  KINDS,
-  hourLabel,
-  isKindShown,
-  kindCopy,
-  kindLine,
-} from './kinds'
-import type { NotificationFamily } from './kinds'
+import { hourLabel, isKindShown, kindLine } from '@capi/shared/notifications'
+import type { NotificationFamily } from '@capi/shared/notifications'
+import { FAMILIES, KINDS, kindCopy } from './kinds'
 import { NotificationSheet } from './NotificationSheet'
 import { PreferenceSheet } from './PreferenceSheet'
 import type { PreferenceSheetKind } from './PreferenceSheet'

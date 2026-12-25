@@ -4,8 +4,8 @@ import type { ReactNode } from 'react'
 import type { AccountDto, TransactionDto } from '#/api/types.gen'
 import { DayStrip } from '#/components/dates'
 import { ContactAvatar } from '#/components/owed'
-import type { Person } from '#/components/owed'
 import { AccountRows, FixedAccount } from './manual-fields'
+import type { Person } from '@capi/shared/shares'
 
 /** A title above its card, in plain words (#1246: no grey capitals). */
 const GROUP_TITLE = 'px-1 text-[15px] font-semibold'

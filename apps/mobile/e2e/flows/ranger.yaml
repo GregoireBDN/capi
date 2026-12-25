@@ -1,0 +1,42 @@
+# « À ranger » on Réserves and its panel, « Mettre de côté » on the year page.
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Menu.*'
+- extendedWaitUntil:
+    visible: 'Réserves'
+    timeout: 30000
+- tapOn: 'Réserves'
+- extendedWaitUntil:
+    visible: 'À ranger'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: ranger-1-liste
+# An amount is written with no-break spaces: never a plain one in a flow.
+- tapOn: '\+400.*'
+- extendedWaitUntil:
+    visible: 'Non, laisser'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: ranger-2-panneau
+- swipe:
+    start: 50%, 22%
+    end: 50%, 95%
+- extendedWaitUntil:
+    visible: 'À ranger'
+    timeout: 30000
+- tapOn: 'Menu.*'
+- tapOn: 'Abonnements'
+- extendedWaitUntil:
+    visible: 'L’année qui vient.*'
+    timeout: 30000
+- tapOn: 'L’année qui vient.*'
+- extendedWaitUntil:
+    visible: 'Mettre de côté'
+    timeout: 30000
+- tapOn: 'Mettre de côté'
+- extendedWaitUntil:
+    visible: 'Pris sur le « libre ».*'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: ranger-3-mettre-de-cote

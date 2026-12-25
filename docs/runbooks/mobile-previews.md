@@ -11,6 +11,12 @@ push to a pull request that changes apps/mobile (a branch of this repository, ne
        ├─ publish   EAS Update, channel pr-<n>, with EXPO_TOKEN; then the comment with the QR code
        └─ remove    on closing: deletes the channel and branch of every closed pull request
 
+push to main that changes apps/mobile or packages
+  └─ the same build and publish, channel staging, QR code in the run's summary
+
+a release that deployed (release.yml succeeded on a tag vX.Y.Z)
+  └─ the tag's app, built for production, channel production, QR code in the run's summary
+
 on the iPhone: Expo Go, signed in to the owner's Expo account
   └─ project « Capi » › pr-<n>, or the QR code of the comment
 ```
@@ -23,6 +29,23 @@ The logic is in `scripts/mobile-preview/` (`lib.mjs` holds the rules, tested by 
 - **The project** on Expo is named after `slug` in `apps/mobile/app.json` and created by the first run: no id in the repository.
 - **What Expo receives**: the app's bundle, which is public code, and the phone's requests for it. Never an account, an amount or a password: those go from the phone to Capi.
 - **eas-cli** has its own lockfile in `scripts/mobile-preview/`, outside the workspace, with the same supply-chain settings: its 400 packages would otherwise move the app's own dependencies. `overrides` there replaces the ones with a high advisory.
+
+## Staging's app, always there
+
+A pull request's app goes away when it is merged. Main's app stays: every push to `main` that changes `apps/mobile/` or `packages/` publishes it on the channel `staging`, which is never removed and always talks to staging (`capi-staging.<domain>`, Tailscale on, demo data).
+
+- **One QR code for good**: in Expo Go, project « Capi » › `staging`, or the QR code in the summary of the workflow's last run on `main`. It only changes when the app moves to another Expo SDK (#1348).
+- **A new merge** publishes on the same channel a few minutes later: close the app and open it again. Staging's server is deployed by `staging.yml` at the same time and can be a few minutes behind the app.
+- **To publish main's again** without a merge: run « Mobile preview » by hand on `main` (Actions › Mobile preview › Run workflow).
+
+## Production's app, the released version
+
+The owner's real data, in Expo Go, until the installed app exists (#1349–#1355). The channel `production` holds the app of the **released tag**, built for `capi.<domain>` (Tailscale on): never main's, which can be ahead of production's server (#1424).
+
+- **When**: after `release.yml` succeeds on a pushed tag, so once the owner approved the deploy and it passed its health check. The app is built from the tag, with main's copy of `scripts/mobile-preview/`.
+- **One QR code for good**: in Expo Go, project « Capi » › `production`, or the QR code in the summary of the run. It only changes with the Expo SDK (#1348). No strip names the server: that is how production looks.
+- **By hand**: Actions › Mobile preview › Run workflow on `main`, `version` = the tag (`vX.Y.Z`, on `main`). Needed after a **rollback**, which redeploys an earlier tag without publishing its app: run it with that tag.
+- **What it changes for security**: the code that reads the real data on the phone is the one Expo serves on that channel. Whoever holds the owner's Expo account or `EXPO_TOKEN` can replace it: keep the account's second step on, and the token limited as below. The data itself still goes from the phone to Capi only.
 
 ## One-time setup (owner)
 

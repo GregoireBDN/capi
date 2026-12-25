@@ -2,10 +2,10 @@
 // Import it through this file only; its other files are internal (#971).
 
 export { sharedMonthQuery } from './queries'
+export { SharedBudgetPage } from './SharedBudgetPage'
 export {
   SharedBudgetSection,
   sharedBudgetsQuery,
-  sharedBudgetsShown,
   SharedInvitations,
   StartSharedBudgetSheet,
 } from './SharedBudgetSection'

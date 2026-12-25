@@ -178,7 +178,7 @@ Wallet crypto accounts can be read on chain from their public keys (#129). It is
   - **EVM**: point the chain at another key-less RPC or your own node through `EVM_RPC_URLS` (e.g. `{"137":"https://polygon-rpc.example/"}`), or turn an unused chain off with `""`, and `dc up -d api` (a restart also clears the backoff).
   - **Tokens** (`tokens`): the CoinGecko contracts lookup failed; it is cached 24 h once it succeeds, so it only matters for newly added tokens.
 - **An xpub that finds 0 BTC**: its key lists « 0 adresse utilisée » for its type (`scans` of `GET /api/accounts/:id/wallet-keys`): Ledger Live exports `xpub` for every account type, so pick the right one (« Changer »; Native SegWit `bc1q…` for most accounts) or « Détecter ».
-- **A wallet created as "Saisie manuelle"** (before #207, the Crypto page set up wallets as manual accounts): on its page, « Relier à un wallet ou une plateforme » turns it into a wallet with its public keys (remove any hand-typed holding first). 0 € values it recorded while empty are dropped.
+- **A wallet created as "Saisie manuelle"** (before #207, the Crypto page set up wallets as manual accounts): on its page, « Changer de source » (« Plus d’informations ») turns it into a wallet with its public keys (remove any hand-typed holding first). 0 € values it recorded while empty are dropped.
 - **Turn off**: `WALLET_SYNC_ENABLED=false` and `dc up -d api`. Synced lines stay as they are (shown as last synced); add manual lines to keep the accounts up to date.
 
 ## Client IPs and trusted proxies

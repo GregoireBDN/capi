@@ -3,22 +3,12 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import type { PositionLineDto } from '#/api/types.gen'
 import { centsToInput, parseAmountToCents } from '@capi/shared/amounts'
-import {
-  decimalToInput,
-  formatPrice,
-  parsePriceInput,
-} from '#/components/crypto'
+import { decimalToInput, formatPrice } from '#/components/crypto'
 import { currentDay } from '@capi/shared/calendar'
 import { AmountDateSheet, useWhileOpen } from '#/components/sheets'
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
-import { shortName } from './lines'
+import { readPrice, shortName } from '@capi/shared/positions'
 import { afterPositionsChanged, setCash, setPrice } from './queries'
-
-/** The typed price as an exact decimal string, null unless above zero. */
-function readPrice(text: string): string | null {
-  const price = parsePriceInput(text)
-  return price !== null && /[1-9]/.test(price) ? price : null
-}
 
 /** The price of one security on a day, typed by hand (« manuel »). */
 export function PriceSheet({

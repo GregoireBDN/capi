@@ -14,7 +14,7 @@ import {
   FormSheetBody,
   FormSheetSave,
 } from './form-sheet'
-import type { FormSheetSecondKey } from './form-sheet'
+import type { FormSheetMainKey, FormSheetSecondKey } from './form-sheet'
 import { useHeldHeight } from './held-height'
 
 /** A list or a calendar shown in place of the form, in the same panel. */
@@ -99,7 +99,10 @@ export function HalfFormSheet({
   onBack,
   disabled = false,
   loading,
+  main,
   second,
+  saveLabel,
+  unsaved,
   onSubmit,
   page,
   children,
@@ -112,7 +115,13 @@ export function HalfFormSheet({
   onBack?: () => void
   disabled?: boolean
   loading: boolean
+  /** The main key, when it is not « Enregistrer ». */
+  main?: FormSheetMainKey
   second?: FormSheetSecondKey | readonly FormSheetSecondKey[]
+  /** The main key's word when it does more than keep (« Réduire »). */
+  saveLabel?: string
+  /** Something was set without a field (− / + keys): leaving asks first. */
+  unsaved?: boolean
   onSubmit: () => void
   page?: HalfSheetPage
   children: ReactNode
@@ -143,7 +152,9 @@ export function HalfFormSheet({
           <FormSheetSave
             disabled={disabled}
             loading={loading}
+            main={main}
             second={second}
+            label={saveLabel}
           />
         </form>
       )}
@@ -151,7 +162,11 @@ export function HalfFormSheet({
   )
   if (inPanel) return open ? shown : null
   return (
-    <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
+    <Sheet
+      open={open}
+      onOpenChange={(next) => !next && onClose()}
+      unsaved={unsaved}
+    >
       <HalfSheetContent isMobile={isMobile} tall={page?.tall}>
         <PagedForm page={page}>{shown}</PagedForm>
       </HalfSheetContent>

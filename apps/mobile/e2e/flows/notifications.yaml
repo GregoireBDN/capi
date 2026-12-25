@@ -1,0 +1,48 @@
+# Réglages › Notifications: the list by family, a reminder's panel with its
+# time and days, then « Ne pas déranger ».
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Menu.*'
+- tapOn: '.*Réglages · Apparence.*'
+- extendedWaitUntil:
+    visible: 'Notifications'
+    timeout: 30000
+- tapOn: 'Notifications'
+- extendedWaitUntil:
+    visible: 'Rappels'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: notifications-1-liste
+- tapOn: 'Noter ma journée.*'
+- extendedWaitUntil:
+    visible: 'Aperçu'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: notifications-2-rappel
+- tapOn: 'Répéter.*'
+# The seven days open under it, the last ones below the panel's fold.
+- scrollUntilVisible:
+    element: 'dimanche'
+    direction: DOWN
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: notifications-3-jours
+# Drags from the panel's top: its content back up, then the panel closed.
+- repeat:
+    times: 3
+    commands:
+      - swipe:
+          start: 50%, 22%
+          end: 50%, 95%
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: 'Rappels'
+    timeout: 30000
+# The row, not the section's title « Ne pas déranger et résumé » over it.
+- tapOn: 'Ne pas déranger(?! et).*'
+- extendedWaitUntil:
+    visible: 'De.*'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: notifications-4-ne-pas-deranger

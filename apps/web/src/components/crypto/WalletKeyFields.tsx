@@ -1,7 +1,6 @@
 import {
   Checkbox,
   Field,
-  FieldDescription,
   FieldError,
   FieldLabel,
   Input,
@@ -12,10 +11,10 @@ import {
 } from '@capi/ui'
 import type { ReactNode } from 'react'
 import type {
-  CryptoChain,
-  WalletKeyAddressTypeChoice,
-  WalletKeyInputDto,
-} from '#/api/types.gen'
+  WalletKeyErrors,
+  WalletKeyValues,
+} from '@capi/shared/crypto-wallet-keys'
+import type { CryptoChain, WalletKeyAddressTypeChoice } from '#/api/types.gen'
 import {
   BITCOIN_ADDRESS_TYPE_LABELS,
   CRYPTO_CHAIN_LABELS,
@@ -25,53 +24,14 @@ import {
   XPUB_ADDRESS_TYPE_OPTIONS,
 } from './sources'
 
+export {
+  EMPTY_WALLET_KEY,
+  validateWalletKey,
+  walletKeyBody,
+} from '@capi/shared/crypto-wallet-keys'
+export type { WalletKeyErrors, WalletKeyValues }
+
 const LABEL_MAX = 100
-
-/** A public key being typed, with the chains to read it on. */
-export interface WalletKeyValues {
-  publicKey: string
-  /** EVM chains ticked (a Bitcoin key is read on Bitcoin only). */
-  chains: CryptoChain[]
-  label: string
-  /** Address type of an `xpub` (Ledger exports `xpub` for every account). */
-  addressType: WalletKeyAddressTypeChoice
-}
-
-export interface WalletKeyErrors {
-  publicKey?: string
-  chains?: string
-  label?: string
-}
-
-export const EMPTY_WALLET_KEY: WalletKeyValues = {
-  publicKey: '',
-  chains: ['ethereum'],
-  label: '',
-  addressType: 'native_segwit',
-}
-
-export function validateWalletKey(values: WalletKeyValues): WalletKeyErrors {
-  const errors: WalletKeyErrors = {}
-  const format = publicKeyFormat(values.publicKey)
-  if (format.error) errors.publicKey = format.error
-  else if (format.family === 'evm' && values.chains.length === 0)
-    errors.chains = 'Choisissez au moins un réseau'
-  if (values.label.trim().length > LABEL_MAX)
-    errors.label = '100 caractères maximum'
-  return errors
-}
-
-/** The key as sent to the API (validated again there, checksum included). */
-export function walletKeyBody(values: WalletKeyValues): WalletKeyInputDto {
-  const publicKey = values.publicKey.trim()
-  const format = publicKeyFormat(publicKey)
-  return {
-    publicKey,
-    chains: format.family === 'evm' ? values.chains : ['bitcoin'],
-    label: values.label.trim() || null,
-    ...(format.kind === 'xpub' && { addressType: values.addressType }),
-  }
-}
 
 /** "Où trouver ma clé ?": where the chosen wallet shows its public keys. */
 function WalletKeyHelp({ provider }: { provider?: string }) {
@@ -112,10 +72,6 @@ function BitcoinKeyType({
         <legend className="mb-1 text-sm font-medium">
           Type d’adresses du compte
         </legend>
-        <p className="text-muted-foreground text-xs">
-          Une xpub ne dit pas quel type d’adresses le compte utilise : Ledger
-          Live l’affiche pour tous ses comptes Bitcoin.
-        </p>
         <XpubAddressTypeRadios
           id={id}
           value={values.addressType}
@@ -128,9 +84,8 @@ function BitcoinKeyType({
     return (
       <p className="text-muted-foreground text-sm">
         Adresse Bitcoin ·{' '}
-        {format.addressType && BITCOIN_ADDRESS_TYPE_LABELS[format.addressType]}.
-        Seul le solde de cette adresse est lu : la xpub du compte suit aussi ses
-        autres adresses (monnaie rendue).
+        {format.addressType && BITCOIN_ADDRESS_TYPE_LABELS[format.addressType]}
+        {' · '}son solde seul
       </p>
     )
   }
@@ -254,14 +209,9 @@ export function WalletKeyFields({
           aria-invalid={keyError !== undefined}
           onChange={(event) => onChange({ publicKey: event.target.value })}
         />
-        {keyError ? (
-          <FieldError>{keyError}</FieldError>
-        ) : (
-          <FieldDescription>
-            Bitcoin : xpub, ypub, zpub ou une adresse. Ethereum et compatibles :
-            adresse 0x. Jamais la phrase de récupération ni une clé privée.
-          </FieldDescription>
-        )}
+        {/* The placeholder says what fits; a private key or a recovery
+            phrase is refused as it is pasted (few words, #1282). */}
+        {keyError && <FieldError>{keyError}</FieldError>}
         <WalletKeyHelp provider={provider} />
       </Field>
       <BitcoinKeyType id={id} values={values} onChange={onChange} />

@@ -1,3 +1,5 @@
+import { formatShortDay } from '@capi/shared/statements'
+import { formatForeign, isUnlinked } from '@capi/shared/import-preview'
 import {
   Amount,
   Card,
@@ -8,11 +10,7 @@ import {
 } from '@capi/ui'
 import { LandmarkIcon, NotebookPenIcon, SmartphoneIcon } from 'lucide-react'
 import type { ImportPreviewRowDto } from '#/api'
-import { isUnlinked } from './commit-payload'
-import type { PreviewChoices } from './commit-payload'
-import { formatShortDay } from './format'
-import { formatForeign } from './manual-match'
-import { PreviewSection } from './PreviewSections'
+import type { PreviewChoices } from '@capi/shared/import-preview'
 
 interface MergeCardProps {
   row: ImportPreviewRowDto
@@ -90,7 +88,7 @@ function MergeCard({ row, choices, onUnlinkChange }: MergeCardProps) {
   )
 }
 
-/** « À fusionner »: one card per payment noted by hand the file holds. */
+/** One card per payment noted by hand the file holds. */
 export function MergePayments({
   rows,
   choices,
@@ -102,17 +100,15 @@ export function MergePayments({
 }) {
   if (rows.length === 0) return null
   return (
-    <PreviewSection title="À fusionner" count={rows.length}>
-      <ul className="space-y-3">
-        {rows.map((row) => (
-          <MergeCard
-            key={row.lineNumber}
-            row={row}
-            choices={choices}
-            onUnlinkChange={onUnlinkChange}
-          />
-        ))}
-      </ul>
-    </PreviewSection>
+    <ul className="space-y-2">
+      {rows.map((row) => (
+        <MergeCard
+          key={row.lineNumber}
+          row={row}
+          choices={choices}
+          onUnlinkChange={onUnlinkChange}
+        />
+      ))}
+    </ul>
   )
 }

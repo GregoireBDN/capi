@@ -1,46 +1,46 @@
-# The tab bar, the Menu, a page not built yet and « Mode discret ».
+# The tab bar, the Menu, one of its pages and « Mode discret ».
 appId: ${APP_ID}
 ---
 - runFlow: sign-in.yaml
 - tapOn: 'Budget'
 - extendedWaitUntil:
-    visible: 'Ouvrir sur le web'
-    timeout: 10000
+    visible: 'Dépenses prévues'
+    timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/onglets-1-budget
+- takeScreenshot: onglets-1-budget
 - tapOn: 'Opérations.*'
 - extendedWaitUntil:
-    visible: 'Ouvrir sur le web'
-    timeout: 10000
+    visible: '.* opérations'
+    timeout: 30000
 - tapOn: 'Menu.*'
 - extendedWaitUntil:
-    visible: 'Abonnements'
-    timeout: 10000
+    visible: 'Patrimoine'
+    timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/onglets-2-menu
-- tapOn: 'Abonnements'
+- takeScreenshot: onglets-2-menu
+- tapOn: 'Patrimoine'
 - extendedWaitUntil:
-    visible: 'Bientôt dans l’app'
-    timeout: 10000
+    visible: 'Liquidités'
+    timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/onglets-3-page
+- takeScreenshot: onglets-3-page
 # The iPhone's own way back: a finger from the left edge.
 - swipe:
     start: 1%, 50%
     end: 90%, 50%
 - extendedWaitUntil:
     visible: 'Patrimoine'
-    timeout: 10000
+    timeout: 30000
 - tapOn: '.*Réglages · Apparence.*'
 - extendedWaitUntil:
-    visible: 'Se déconnecter'
-    timeout: 10000
+    visible: 'Sécurité'
+    timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/onglets-4-reglages
+- takeScreenshot: onglets-4-reglages
 - tapOn: 'Accueil'
 - tapOn: 'Masquer les montants'
 - extendedWaitUntil:
     visible: 'Afficher les montants'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/onglets-5-discret
+- takeScreenshot: onglets-5-discret

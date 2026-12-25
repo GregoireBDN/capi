@@ -1,14 +1,15 @@
 import { Button, cn } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
-import type {
-  IntegrityCheck,
-  IntegrityDto,
-  IntegrityFindingDto,
-} from '#/api/types.gen'
+import type { IntegrityDto, IntegrityFindingDto } from '#/api/types.gen'
 import { accountLinkSearch } from '#/components/account-core'
-import { formatQuantity } from '#/components/crypto'
 import { formatCents } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
+import {
+  findingSubject,
+  findingText,
+  INTEGRITY_WORDS,
+  uncheckedText,
+} from '@capi/shared/month-review'
 import { ROUTES } from '#/lib/routes'
 
 /** The integrity query as the step needs it (#427). */
@@ -19,47 +20,6 @@ export interface IntegrityState {
   refetch: () => void
 }
 
-export const INTEGRITY_TITLE = 'Cohérence des chiffres'
-
-const CHECK_NAMES: Record<IntegrityCheck, string> = {
-  balances: 'soldes',
-  crypto: 'crypto',
-  owed: 'dépenses partagées',
-  totals: 'totaux du mois',
-}
-
-/** Done once loaded with every check run and nothing found. */
-export function integrityDone(data: IntegrityDto): boolean {
-  return data.checks.every((check) => check.status === 'ok')
-}
-
-const quantity = (value: string | null) =>
-  value === null ? '?' : formatQuantity(value)
-
-/** French wording of a finding. */
-function findingText(finding: IntegrityFindingDto): string {
-  switch (finding.code) {
-    case 'balance_gap':
-      return finding.fromDate === null
-        ? 'Le solde recalculé ne suit pas celui de la banque'
-        : `Le solde recalculé ne suit plus celui de la banque depuis le ${formatShortDay(finding.fromDate)}`
-    case 'statement_gap':
-      return 'Le solde du relevé diffère du solde recalculé'
-    case 'manual_not_reconciled':
-      return 'Saisie jamais rapprochée d’une opération de la banque'
-    case 'holding_differs_from_read':
-      return `${finding.asset ?? ''} : ${quantity(finding.quantity)} détenus, ${quantity(finding.readQuantity)} à la dernière lecture complète`
-    case 'owed_negative':
-      return 'Remboursé au-delà de la part'
-    case 'repayment_over_transfer':
-      return 'Remboursements liés au-delà du virement'
-    case 'flow_mismatch':
-      return 'Revenus − dépenses ne donnent pas l’épargne affichée'
-    case 'internal_move_counted':
-      return `Virement entre vos comptes compté comme ${(finding.amountCents ?? 0) < 0 ? 'dépense' : 'revenu'}`
-  }
-}
-
 /**
  * « Cohérence des chiffres » (#427): what the stored data says against
  * itself, each finding with its account and day. Read only: a finding is
@@ -67,14 +27,12 @@ function findingText(finding: IntegrityFindingDto): string {
  */
 export function IntegrityStep({ integrity }: { integrity: IntegrityState }) {
   if (integrity.isPending) {
-    return <p className="text-muted-foreground">Vérification en cours…</p>
+    return <p className="text-muted-foreground">{INTEGRITY_WORDS.pending}</p>
   }
   if (integrity.isError || !integrity.data) {
     return (
       <>
-        <p className="text-muted-foreground">
-          La vérification n’a pas pu se faire.
-        </p>
+        <p className="text-muted-foreground">{INTEGRITY_WORDS.failed}</p>
         <Button size="sm" outline onClick={() => integrity.refetch()}>
           Réessayer
         </Button>
@@ -82,13 +40,11 @@ export function IntegrityStep({ integrity }: { integrity: IntegrityState }) {
     )
   }
   const { checks, findings } = integrity.data
-  const failed = checks.filter((check) => check.status === 'failed')
+  const unchecked = uncheckedText(checks)
   return (
     <>
       {findings.length === 0 ? (
-        <p className="text-muted-foreground">
-          Soldes, crypto, dépenses partagées et totaux du mois concordent.
-        </p>
+        <p className="text-muted-foreground">{INTEGRITY_WORDS.fine}</p>
       ) : (
         <ul className="space-y-1" aria-label="Incohérences">
           {findings.map((finding, index) => (
@@ -96,16 +52,12 @@ export function IntegrityStep({ integrity }: { integrity: IntegrityState }) {
           ))}
         </ul>
       )}
-      {failed.length > 0 && (
-        <p className="text-warning-foreground dark:text-warning">
-          Non vérifié :{' '}
-          {failed.map((check) => CHECK_NAMES[check.key]).join(', ')}.
-        </p>
+      {unchecked && (
+        <p className="text-warning-foreground dark:text-warning">{unchecked}</p>
       )}
       {findings.length > 0 && (
         <p className="text-muted-foreground text-xs">
-          Rien n’est corrigé automatiquement : vérifiez chaque point là où il se
-          trouve.
+          {INTEGRITY_WORDS.readOnly}
         </p>
       )}
     </>
@@ -131,9 +83,7 @@ function FindingRow({ finding }: { finding: IntegrityFindingDto }) {
             {finding.accountName}
           </Link>
         ) : (
-          <span className="font-medium">
-            {finding.check === 'totals' ? 'Totaux du mois' : 'Sans compte'}
-          </span>
+          <span className="font-medium">{findingSubject(finding)}</span>
         )}
         {finding.date !== null && (
           <>

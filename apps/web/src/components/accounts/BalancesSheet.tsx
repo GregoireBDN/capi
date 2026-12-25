@@ -9,7 +9,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { AccountDto } from '#/api/types.gen'
-import { LARGE_AMOUNT_CENTS, parseAmountToCents } from '@capi/shared/amounts'
+import { typedBalances } from '@capi/shared/account-values'
+import { LARGE_AMOUNT_CENTS } from '@capi/shared/amounts'
 import { AmountField, useSignedText } from '#/components/amount'
 import {
   editorSide,
@@ -28,13 +29,6 @@ import {
   afterSnapshotsChanged,
   saveSnapshot,
 } from '#/components/account-core'
-
-/** The open « Solde seul » accounts (#775), in their order. */
-export function balanceOnlyAccounts(accounts: readonly AccountDto[]) {
-  return accounts.filter(
-    (account) => account.balanceOnly && account.archivedAt === null,
-  )
-}
 
 /**
  * « Mes soldes » (#775, the owner's « B · Par compte + Mes soldes »): every
@@ -66,11 +60,7 @@ export function BalancesSheet({
     setSubmitted(false)
   }, [open])
 
-  const entries = accounts.flatMap((account) => {
-    const text = (typed[account.id] as string | undefined)?.trim() ?? ''
-    if (text === '' || text === '-') return []
-    return [{ account, cents: parseAmountToCents(text) }]
-  })
+  const entries = typedBalances(accounts, typed)
   const invalid = new Set(
     entries.filter((e) => e.cents === null).map((e) => e.account.id),
   )

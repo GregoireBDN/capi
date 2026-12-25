@@ -8,9 +8,9 @@ import {
   SmartphoneIcon,
 } from 'lucide-react'
 import { SETTINGS_TONES } from '#/components/settings'
-import { formatAge } from './access-labels'
-import type { AccessItem } from './accesses'
-import { assistantOfHost } from './assistants'
+import { formatAge } from '@capi/shared/access-labels'
+import type { AccessItem } from '@capi/shared/accesses'
+import { assistantOfHost } from '@capi/shared/assistants'
 import { AssistantLogo } from './AssistantLogo'
 
 /** What it may do, as an icon and one word (the sentence is in its sheet). */
@@ -51,7 +51,7 @@ export function AccessRow({
       <button
         type="button"
         onClick={onOpen}
-        className="hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-ring/50 flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
+        className="hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-ring/50 flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left max-[359px]:gap-2 max-[359px]:px-2 transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
       >
         {assistant ? (
           <AssistantLogo id={assistant} size="sm" muted={access.expired} />
@@ -75,7 +75,7 @@ export function AccessRow({
           </span>
         </span>
         <span className="bg-muted text-foreground inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-medium">
-          <scope.icon aria-hidden className="size-3.5" />
+          <scope.icon aria-hidden className="size-3.5 max-[359px]:hidden" />
           {scope.label}
         </span>
         <ChevronRightIcon

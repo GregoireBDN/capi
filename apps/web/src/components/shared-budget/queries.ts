@@ -17,6 +17,7 @@ import type {
   MapSharedLineDto,
   UpdateSharedLineDto,
 } from '#/api/types.gen'
+import { currentMonth } from '@capi/shared/calendar'
 import { ApiRequestError, unwrap } from '#/lib/queries'
 
 const sharedBudgetKeys = {
@@ -111,3 +112,7 @@ export function sharedBudgetErrorMessage(error: unknown): string {
   if (error.status === 400) return 'Vérifiez les catégories choisies.'
   return 'Une erreur est survenue. Réessayez.'
 }
+
+/** A shared budget page's search: the current month stays out of the URL. */
+export const sharedBudgetSearch = (month: string): { month?: string } =>
+  month === currentMonth() ? {} : { month }

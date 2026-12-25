@@ -29,7 +29,3 @@ export const removeTotp = () =>
 
 export const regenerateRecoveryCodes = () =>
   unwrap(secondFactorControllerRegenerateRecoveryCodes({ throwOnError: false }))
-
-/** `JBSWY3DPEHPK3PXP` → `JBSW Y3DP EHPK 3PXP`: easier to type by hand. */
-export const groupSecret = (secret: string) =>
-  secret.replace(/(.{4})/g, '$1 ').trim()

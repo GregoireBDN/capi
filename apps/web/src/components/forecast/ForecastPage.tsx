@@ -26,9 +26,13 @@ import type { ForecastDto } from '#/api/types.gen'
 import { PageHeader, PageTile } from '#/components/app-shell'
 import { ManualTransactionSheet } from '#/components/expenses'
 import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
-import { formatShortDay } from '#/components/subscriptions'
-import { formatCents } from '@capi/shared/money'
-import { accountsQuery, isImportedAccount } from '#/lib/queries'
+import {
+  belowThresholdWords,
+  forecastSpan,
+  isProjectedAccount,
+  staleWords,
+} from '@capi/shared/forecast'
+import { accountsQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
 import { LoadError } from '#/components/errors'
 import { ForecastCurve } from './ForecastCurve'
@@ -39,19 +43,13 @@ import { useForecastThreshold } from './threshold'
 
 /** Warning shown when the projection goes under the threshold. */
 function BelowThresholdAlert({ forecast }: { forecast: ForecastDto }) {
-  const below = forecast.belowThreshold
-  if (!below) return null
+  const words = belowThresholdWords(forecast)
+  if (!words) return null
   return (
     <Alert variant="warning">
       <TriangleAlertIcon aria-hidden />
-      <AlertTitle>
-        Solde sous {formatCents(forecast.thresholdCents)} le{' '}
-        {formatShortDay(below.date)}
-      </AlertTitle>
-      <AlertDescription>
-        Point bas prévu : {formatCents(forecast.lowest.balanceCents)} le{' '}
-        {formatShortDay(forecast.lowest.date)}
-      </AlertDescription>
+      <AlertTitle>{words.title}</AlertTitle>
+      <AlertDescription>{words.note}</AlertDescription>
     </Alert>
   )
 }
@@ -64,6 +62,7 @@ function BelowThresholdAlert({ forecast }: { forecast: ForecastDto }) {
 function StaleForecastNotice({ forecast }: { forecast: ForecastDto }) {
   const [addOpen, setAddOpen] = useState(false)
   if (!forecast.stale) return null
+  const words = staleWords(forecast)
   // One line and two keys (owner, 2026-12-18: « on a la flemme de lire »):
   // how far the statements go, then import or note an expense.
   return (
@@ -76,13 +75,9 @@ function StaleForecastNotice({ forecast }: { forecast: ForecastDto }) {
           <HistoryIcon />
         </IconDisc>
         <p className="min-w-0 flex-1">
-          <span className="block font-semibold">
-            {forecast.knownUntil
-              ? `Relevés au ${formatShortDay(forecast.knownUntil)}`
-              : 'Aucun relevé'}
-          </span>
+          <span className="block font-semibold">{words.title}</span>
           <span className="text-muted-foreground block text-xs">
-            Prévision indicative
+            {words.note}
           </span>
         </p>
       </div>
@@ -161,24 +156,18 @@ export function ForecastPage() {
     forecastQuery({ accountIds, thresholdCents, includeVariable }),
   )
   const data = forecast.data
-  const choices = (accounts.data ?? []).filter(
-    (account) => isImportedAccount(account) && account.archivedAt === null,
-  )
+  const choices = (accounts.data ?? []).filter(isProjectedAccount)
 
   return (
     // One column on every screen (E), sections titled on the page.
-    <div className="@container mx-auto max-w-2xl space-y-6 pb-4">
+    <div className="@container space-y-6 pb-4">
       <PageHeader
         title="Prévision"
         // Under « Accueil » in the menus: its tile goes back there (owner,
         // 2026-12-18), like Où va l'argent's.
         back={{ label: 'Accueil', to: ROUTES.dashboard }}
         leading={<PageTile icon={<TrendingUpIcon />} back />}
-        description={
-          data
-            ? `Du ${formatShortDay(data.projectedFrom)} au ${formatShortDay(data.monthEnd)}`
-            : undefined
-        }
+        description={data ? forecastSpan(data) : undefined}
       />
 
       <Sheet open={settingsOpen} onOpenChange={setSettingsOpen}>

@@ -1,0 +1,100 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
+import { Skeleton } from '@capi/ui'
+import { useState } from 'react'
+import type { ImportDetailDto } from '#/api'
+import { PageHeader } from '#/components/app-shell'
+import { LoadError } from '#/components/errors'
+import { AccountLogo } from '#/components/shared'
+import { ROUTES } from '#/lib/routes'
+import { accountsQuery, importQuery } from './api'
+import { nextOfRun, runHasNext, useImportRun } from './import-run'
+import { ImportPreview } from './ImportPreview'
+import type { CommitOutcome } from './ImportPreview'
+import { ImportSuccess } from './ImportSuccess'
+
+/** « Suivant » while others wait; after a bank's, no other file to import. */
+function anotherLabel({ source }: ImportDetailDto, hasNext: boolean) {
+  if (hasNext) return 'Suivant'
+  return source === 'bank_connection' ? 'Terminé' : undefined
+}
+
+/**
+ * `/import/<id>`: one account's statement to confirm, on a page of its own
+ * (the owner, 2026-12-25: not among the other accounts of Relevés). Opened
+ * once a file or a bank is read, or from « Reprendre »; nothing is written
+ * before « Valider le relevé », then the page says what was added.
+ */
+export function ImportReviewPage({ importId }: { importId: string }) {
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const query = importQuery(importId)
+  const detail = useQuery(query)
+  const accounts = useQuery(accountsQuery)
+  const run = useImportRun()
+  const file = run.files.get(importId)
+  const [outcome, setOutcome] = useState<CommitOutcome | null>(null)
+  const account = accounts.data?.find((a) => a.id === detail.data?.accountId)
+
+  /** The next account read, else back to Relevés (and its next file). */
+  const leave = () => {
+    const next = nextOfRun()
+    if (next) {
+      queryClient.setQueryData(importQuery(next.id).queryKey, next)
+      return void navigate({
+        to: ROUTES.importReview,
+        params: { importId: next.id },
+        replace: true,
+      })
+    }
+    void navigate({ to: ROUTES.import, replace: true })
+  }
+
+  let main: React.ReactNode
+  if (detail.isPending) {
+    main = <Skeleton className="h-64 w-full" aria-label="Chargement" />
+  } else if (detail.isError) {
+    main = <LoadError error={detail.error} onRetry={() => detail.refetch()} />
+  } else if (outcome || detail.data.status !== 'pending') {
+    // Just confirmed, or confirmed earlier: nothing left to decide.
+    const done = outcome ?? { detail: detail.data, forReview: 0 }
+    main = (
+      <ImportSuccess
+        outcome={done}
+        file={file}
+        anotherLabel={anotherLabel(done.detail, runHasNext(run))}
+        onAnother={leave}
+      />
+    )
+  } else {
+    main = (
+      <ImportPreview
+        detail={detail.data}
+        file={file}
+        onDetail={(next) => queryClient.setQueryData(query.queryKey, next)}
+        onReplaced={(next) => {
+          queryClient.setQueryData(importQuery(next.id).queryKey, next)
+          void navigate({
+            to: ROUTES.importReview,
+            params: { importId: next.id },
+            replace: true,
+          })
+        }}
+        onCommitted={setOutcome}
+        onClosed={leave}
+      />
+    )
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Relevé à valider"
+        description={detail.data?.accountName}
+        back={{ label: 'Relevés', to: ROUTES.import }}
+        leading={account && <AccountLogo type={account.type} back />}
+      />
+      {main}
+    </div>
+  )
+}

@@ -9,35 +9,13 @@ import type { MonthReportDto, ReportCategoryDto } from '#/api/types.gen'
 import { Link } from '@tanstack/react-router'
 import { SectionTitle } from '#/components/shared'
 import { ROUTES } from '#/lib/routes'
-
-/** Categories listed under the answer. */
-const TOP_CATEGORIES = 5
-
-const categoryName = (category: { name: string | null }) =>
-  category.name ?? 'Sans catégorie'
-
-/** What a month's report says at a glance (#541). */
-function answerFigures(report: MonthReportDto) {
-  const expenses = report.categories.filter((c) => c.kind === 'expense')
-  const budgeted = expenses.filter((c) => c.targetCents !== null)
-  return {
-    previousExpenseCents: expenses.reduce(
-      (sum, c) => sum + c.previousAmountCents,
-      0,
-    ),
-    budget:
-      budgeted.length === 0
-        ? null
-        : {
-            spentCents: budgeted.reduce((sum, c) => sum + c.amountCents, 0),
-            targetCents: budgeted.reduce((sum, c) => sum + c.targetCents!, 0),
-          },
-    plannedIncomeCents:
-      report.plan && report.plan.plannedIncomeCents > 0
-        ? report.plan.plannedIncomeCents
-        : null,
-  }
-}
+import {
+  categoryLine,
+  categoryName,
+  monthBudget,
+  spentCategories,
+  TOP_CATEGORIES,
+} from '@capi/shared/month-review'
 
 /** An amount up or down against the month before, green when it is good. */
 function Delta({ cents, good }: { cents: number; good: boolean }) {
@@ -63,7 +41,7 @@ function Delta({ cents, good }: { cents: number; good: boolean }) {
 
 /** The budgeted categories' spending against their targets, titled. */
 export function MonthBudget({ report }: { report: MonthReportDto }) {
-  const { budget } = answerFigures(report)
+  const budget = monthBudget(report)
   if (!budget) return null
   return (
     <section aria-labelledby="month-budget-title" className="space-y-1.5">
@@ -86,11 +64,7 @@ export function MonthBudget({ report }: { report: MonthReportDto }) {
           max={Math.max(budget.targetCents, 1)}
           size="md"
           track="glass"
-          color={
-            budget.spentCents > budget.targetCents
-              ? 'var(--chart-delta-bad)'
-              : 'var(--primary)'
-          }
+          color={budget.over ? 'var(--chart-delta-bad)' : 'var(--primary)'}
         />
       </div>
     </section>
@@ -112,9 +86,7 @@ export function TopCategories({
   month: string
   onShowAll: () => void
 }) {
-  const expenses = report.categories
-    .filter((c) => c.kind === 'expense' && c.amountCents > 0)
-    .sort((a, b) => b.amountCents - a.amountCents)
+  const expenses = spentCategories(report)
   if (expenses.length === 0) return null
   return (
     <section aria-labelledby="top-categories-title" className="space-y-1.5">
@@ -152,8 +124,7 @@ function CategoryLine({
   category: ReportCategoryDto
   month: string
 }) {
-  const over =
-    category.targetCents !== null && category.amountCents > category.targetCents
+  const { over, deltaCents, good } = categoryLine(category)
   return (
     <li>
       <ItemRow
@@ -173,12 +144,7 @@ function CategoryLine({
           </span>
         }
         // Under the name, so a long name keeps its width beside the amount.
-        subtitle={
-          <Delta
-            cents={category.amountCents - category.previousAmountCents}
-            good={category.amountCents <= category.previousAmountCents}
-          />
-        }
+        subtitle={<Delta cents={deltaCents} good={good} />}
       >
         <Link
           to={ROUTES.transactions}

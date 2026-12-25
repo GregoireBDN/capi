@@ -1,3 +1,8 @@
+import {
+  formatForeign,
+  buildCommitPayload,
+  EMPTY_CHOICES,
+} from '@capi/shared/import-preview'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type {
@@ -5,8 +10,7 @@ import type {
   ImportPreviewRowDto,
   ManualExpenseMatchDto,
 } from '#/api'
-import { buildCommitPayload, EMPTY_CHOICES } from './commit-payload'
-import { formatForeign, ManualMatchNote } from './manual-match'
+import { ManualMatchNote } from './manual-match'
 import { MergePayments } from './MergePayments'
 import { MissingPayments } from './PreviewSections'
 import { pendingDetail, previewRows } from './test-fixtures'
@@ -141,7 +145,7 @@ describe('undone matches (#1019)', () => {
         onUnlinkChange={onUnlinkChange}
       />,
     )
-    const section = screen.getByRole('region', { name: 'À fusionner' })
+    const section = screen.getByRole('list')
     expect(section).toHaveTextContent('Dans Capi')
     expect(section).toHaveTextContent('Relevé')
     expect(screen.getByRole('radio', { name: 'Fusionner' })).toBeChecked()

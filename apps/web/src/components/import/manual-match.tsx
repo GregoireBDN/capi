@@ -1,27 +1,11 @@
+import { formatShortDay } from '@capi/shared/statements'
 import { Button } from '@capi/ui'
 import type { ImportPreviewRowDto } from '#/api'
+import { formatForeign } from '@capi/shared/import-preview'
 import { formatCents } from '@capi/shared/money'
-import { formatDate, formatShortDay } from './format'
+import { formatDate } from './format'
 
 type Match = NonNullable<ImportPreviewRowDto['manualMatch']>
-
-/**
- * A foreign amount as typed (`-14.990`, `USD`) → `14,99 USD`, read from its
- * digits, never through a float: trailing zeros past the cents dropped.
- */
-export function formatForeign({
-  amount,
-  currency,
-}: {
-  amount: string
-  currency: string
-}): string {
-  const [units, decimals = ''] = amount.replace(/^[-+]/, '').split('.')
-  const cents = decimals.padEnd(2, '0')
-  const shown =
-    cents.length > 2 ? cents.replace(/0+$/, '').padEnd(2, '0') : cents
-  return `${units},${shown} ${currency}`
-}
 
 /** Why the row replaces the manual transaction (#1019), when it says more. */
 function matchReasonFr(match: Match): string | null {

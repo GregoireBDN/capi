@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { isElementShown } from '#/components/dashboard/layout/catalogue'
-import { isKindShown } from '#/components/notifications/kinds'
+import { isElementShown } from '@capi/shared/dashboard'
+import { isKindShown } from '@capi/shared/notifications'
 import { isModuleOn } from './modules'
 
 /** What the core hides of a switched-off module (ADR 0013, #982). */

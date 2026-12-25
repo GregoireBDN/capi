@@ -25,10 +25,10 @@ import {
 import { ContactAvatar } from './ContactAvatar'
 import { shortCents } from './DebtArrows'
 import { owedErrorMessage, repaymentOptionsQuery } from './queries'
-import type { RepaymentDraft } from './repayment-draft'
 import { useRepaymentForm } from './repayment-form'
-import type { RepaymentForm } from './repayment-form'
 import { RepaymentPerson } from './RepaymentPerson'
+import { repaymentKeyText } from '@capi/shared/repayment-form'
+import type { RepaymentDraft } from '@capi/shared/transaction-draft'
 
 const BODY = 'space-y-3 px-4 pt-3 pb-4'
 
@@ -155,21 +155,12 @@ function RepaymentFields({
             }}
           >
             {!form.clears && <CheckIcon aria-hidden strokeWidth={2.6} />}
-            <span aria-live="polite">{keyText(form)}</span>
+            <span aria-live="polite">{repaymentKeyText(form, shortCents)}</span>
           </Button>
         </FormSheetFooter>
       )}
     </>
   )
-}
-
-/** The key says what it does, or why it can't. */
-function keyText({ rest, clears, total }: RepaymentForm): string {
-  if (rest < 0) return `${shortCents(-rest)} de trop`
-  if (clears) return 'Retirer le remboursement'
-  return total > 0
-    ? `Marquer ${shortCents(total)} remboursés`
-    : 'Marquer remboursé'
 }
 
 /** What of the transfer stays in its own category. */

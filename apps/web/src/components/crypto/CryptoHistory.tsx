@@ -13,8 +13,13 @@ import type { AccountPerformanceDto } from '#/api/types.gen'
 import { historyPoints } from '#/components/account-core'
 import { DashboardCardHeader } from '#/components/shared'
 import { formatCalendarDate } from '@capi/shared/money'
-import { chartRanges, monthsBefore, RANGE_LABELS } from './wallet-assets'
-import type { Range } from './wallet-assets'
+import {
+  chartRanges,
+  RANGE_LABELS,
+  rangeStart,
+  shownRange,
+} from '@capi/shared/crypto-account'
+import type { Range } from '@capi/shared/crypto-account'
 
 const chartConfig = {
   value: { label: 'Valeur', color: 'var(--chart-1)' },
@@ -43,15 +48,8 @@ export function CryptoHistory({
   const snapshots = historyPoints(performance)
   const ranges = chartRanges(snapshots, today)
   const [chosen, setChosen] = useState<Range>('1y')
-  const range: Range = ranges.includes(chosen)
-    ? chosen
-    : (ranges.find((r) => r !== 'all') ?? 'all')
-  const from =
-    range === '6m'
-      ? monthsBefore(today, 6)
-      : range === '1y'
-        ? monthsBefore(today, 12)
-        : ''
+  const range = shownRange(ranges, chosen)
+  const from = rangeStart(range, today)
   const shown = snapshots.filter((snapshot) => snapshot.date >= from)
   // The coins' cost at each value (#296), from the linked movements.
   const invested = new Map(

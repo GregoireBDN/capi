@@ -13,9 +13,13 @@ import { currentMonth } from '@capi/shared/calendar'
 import { ROUTES } from '#/lib/routes'
 import { LoadError } from '#/components/errors'
 import { Breakdown } from './Breakdown'
-import { HistoryTop, pointTitle } from './HistoryTop'
-import { NET_WORTH_HISTORY_MONTHS, netWorthSeries } from './net-worth'
-import type { NetWorthPeriod } from './net-worth'
+import { HistoryTop } from './HistoryTop'
+import {
+  NET_WORTH_HISTORY_MONTHS,
+  netWorthSeries,
+  pointTitle,
+} from '@capi/shared/net-worth'
+import type { NetWorthPeriod } from '@capi/shared/net-worth'
 
 function PageSkeleton() {
   return (
@@ -79,9 +83,7 @@ export function NetWorthPage({ period, onPeriodChange }: NetWorthPageProps) {
               onMonthChange={select}
               max={lastMonth}
             />
-          ) : (
-            'La somme de vos comptes, mois par mois.'
-          )
+          ) : undefined
         }
         trailing={
           selected && (

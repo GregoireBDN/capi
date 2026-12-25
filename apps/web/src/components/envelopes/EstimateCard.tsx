@@ -1,111 +1,30 @@
 import { Meter } from '@capi/ui'
-import { cn } from '@capi/ui/lib/utils'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ChevronRightIcon, PlusIcon } from 'lucide-react'
-import { toast } from 'sonner'
-import type {
-  EnvelopeDetailDto,
-  EnvelopeEstimateDto,
-  EstimateLineInputDto,
-} from '#/api/types.gen'
+import type { EnvelopeDetailDto, EnvelopeEstimateDto } from '#/api/types.gen'
 import { categoryIconComponent } from '#/components/categories'
+import { linePaidRatio, linesByAmount } from '@capi/shared/estimate'
 import { formatWholeEuros } from '@capi/shared/money'
-import { HATCHED } from './EnvelopeAvatar'
-import {
-  afterEnvelopesChanged,
-  envelopeErrorMessage,
-  envelopeKeys,
-  setEnvelopeEstimate,
-} from './queries'
-
-/** A line's colour, in its order (#940). */
-export const LINE_COLORS = [
-  'var(--chart-1)',
-  'var(--chart-7)',
-  'var(--chart-4)',
-  'var(--chart-2)',
-  'var(--chart-3)',
-  'var(--chart-6)',
-  'var(--chart-5)',
-  'var(--chart-other)',
-]
-export const lineColor = (index: number) =>
-  LINE_COLORS[index % LINE_COLORS.length]
-
-/** A tap on − / + moves a line by 10 €; the margin by 5 %. */
-export const LINE_STEP_CENTS = 1_000
-export const MARGIN_STEP_BP = 500
-export const MARGIN_MAX_BP = 5_000
-
-export interface EstimateDraft {
-  lines: EstimateLineInputDto[]
-  marginBp: number | null
-}
-
-export function draftOf(estimate: EnvelopeEstimateDto | null): EstimateDraft {
-  return {
-    lines: (estimate?.lines ?? []).map(({ id, label, icon, amountCents }) => ({
-      id,
-      label,
-      icon,
-      amountCents,
-    })),
-    marginBp: estimate?.marginBp ?? null,
-  }
-}
-
-/** The margin in cents, rounded like the database (half away from zero). */
-export function marginCents(draft: EstimateDraft): number {
-  const sum = draft.lines.reduce((s, l) => s + l.amountCents, 0)
-  return Math.round((sum * (draft.marginBp ?? 0)) / 10_000)
-}
-
-/** Saves an envelope's whole estimate, showing it at once. */
-export function useSaveEstimate(envelope: EnvelopeDetailDto) {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (draft: EstimateDraft) =>
-      setEnvelopeEstimate(envelope.id, {
-        lines: draft.lines,
-        marginBp: draft.lines.length > 0 ? draft.marginBp : null,
-      }),
-    onSuccess: async (detail) => {
-      queryClient.setQueryData(envelopeKeys.detail(envelope.id), detail)
-      await afterEnvelopesChanged(queryClient)
-    },
-    onError: (e) => toast.error(envelopeErrorMessage(e)),
-  })
-}
-
-/** Lines from the largest amount down, each keeping its colour (#940). */
-export function linesByAmount(estimate: EnvelopeEstimateDto) {
-  return estimate.lines
-    .map((line, index) => ({ line, index }))
-    .sort(
-      (a, b) => b.line.amountCents - a.line.amountCents || a.index - b.index,
-    )
-}
+import { MarginCard } from './MarginCard'
+import { lineColor } from './estimate-save'
 
 /**
  * « Estimation » (the owner's « B · Cartes teintées », after #940): each line
  * its own white card, largest first, tinted from the left as far as what is
  * already paid for it, with no extra line (the owner wants every card the
- * same height; the amount paid is in its sheet); the margin hatched last,
- * then « + Une ligne ». A card opens its sheet (name, amount, icon, what was paid).
+ * same height; the amount paid is in its sheet); the margin last,
+ * set there with − / + (#1273), then « + Une ligne ». A card opens its sheet
+ * (name, amount, icon, what was paid).
  * The bars against the largest line read as nothing (the owner, 11 Dec).
  */
 export function EstimateCard({
   envelope,
   onEditLine,
-  onEditMargin,
 }: {
   envelope: EnvelopeDetailDto & { estimate: EnvelopeEstimateDto }
   /** Opens the line's sheet by its stored index; null = a new line. */
   onEditLine: (index: number | null) => void
-  onEditMargin: () => void
 }) {
   const { estimate } = envelope
-  const marginPercent = (estimate.marginBp ?? 0) / 100
 
   return (
     <section
@@ -119,10 +38,7 @@ export function EstimateCard({
         {linesByAmount(estimate).map(({ line, index }) => {
           const color = lineColor(index)
           const Icon = categoryIconComponent(line.icon)
-          const paid = Math.min(
-            Math.max(line.paidCents / line.amountCents, 0),
-            1,
-          )
+          const paid = linePaidRatio(line)
           return (
             <li key={line.id}>
               <LineCard
@@ -150,24 +66,7 @@ export function EstimateCard({
           )
         })}
         <li>
-          <LineCard
-            label={`Marge, ${formatWholeEuros(estimate.marginCents)} : modifier`}
-            onClick={onEditMargin}
-            fill={null}
-            disc={
-              <span
-                aria-hidden
-                className="relative size-9 shrink-0 rounded-full"
-                style={{ background: HATCHED }}
-              />
-            }
-            name={
-              <span className="text-muted-foreground truncate">
-                {marginPercent > 0 ? `Marge ${marginPercent} %` : 'Marge'}
-              </span>
-            }
-            amount={estimate.marginCents}
-          />
+          <MarginCard envelope={envelope} />
         </li>
       </ul>
       <button
@@ -234,50 +133,6 @@ function LineCard({
         aria-hidden
         className="text-muted-foreground relative size-4 shrink-0"
       />
-    </button>
-  )
-}
-
-/** A round 44px key: filled (+), light (−) or plain (pencil). */
-export function RoundKey({
-  label,
-  tone,
-  color,
-  disabled,
-  onClick,
-  children,
-}: {
-  label: string
-  tone: 'filled' | 'light' | 'plain'
-  color: string
-  disabled?: boolean
-  onClick: () => void
-  children: React.ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      disabled={disabled}
-      onClick={onClick}
-      className={cn(
-        'focus-visible:ring-ring grid size-11 place-items-center rounded-full outline-none focus-visible:ring-2 disabled:opacity-40 [&_svg]:size-5',
-        tone === 'plain' && 'text-muted-foreground [&_svg]:size-4',
-      )}
-      style={
-        tone === 'plain'
-          ? undefined
-          : {
-              background:
-                tone === 'filled'
-                  ? color
-                  : `color-mix(in srgb, ${color} 14%, transparent)`,
-              color: tone === 'filled' ? 'white' : color,
-            }
-      }
-    >
-      {children}
     </button>
   )
 }

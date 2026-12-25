@@ -3,7 +3,11 @@ import { CalendarIcon, FileTextIcon, TrendingUpIcon } from 'lucide-react'
 import { LARGE_AMOUNT_CENTS } from '@capi/shared/amounts'
 import { useSignedText } from '#/components/amount'
 import { BARE_DATE, BareAmountField, FieldLine } from '#/components/sheets'
-import { isGiftCardType, startsWithValue, takesFollow } from './account-form'
+import {
+  isGiftCardType,
+  startsWithValue,
+  takesFollow,
+} from '@capi/shared/account-form'
 import type { FormErrors, FormValues } from './account-form'
 
 interface RowsProps {

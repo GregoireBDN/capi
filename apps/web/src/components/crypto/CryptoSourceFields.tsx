@@ -8,6 +8,20 @@ import {
   FieldLabel,
   Input,
 } from '@capi/ui'
+import {
+  CRYPTO_PROVIDERS,
+  cryptoProviderName,
+  cryptoSourceBody,
+  EMPTY_CRYPTO_SOURCE,
+  OTHER_PROVIDER,
+  validateCryptoSource,
+  WALLET_KEYS_MAX,
+} from '@capi/shared/crypto-wallet-keys'
+import type {
+  CryptoKind,
+  CryptoSourceErrors,
+  CryptoSourceValues,
+} from '@capi/shared/crypto-wallet-keys'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { toast } from 'sonner'
@@ -18,38 +32,11 @@ import {
   Trash2Icon,
   WalletIcon,
 } from 'lucide-react'
-import type { CreateAccountDto } from '#/api/types.gen'
 import { cryptoSettingsQuery } from './queries'
-import { exchangeProviderOf } from './sources'
-import {
-  EMPTY_WALLET_KEY,
-  validateWalletKey,
-  walletKeyBody,
-  WalletKeyFields,
-} from './WalletKeyFields'
+import { EMPTY_WALLET_KEY, WalletKeyFields } from './WalletKeyFields'
 import type { WalletKeyErrors, WalletKeyValues } from './WalletKeyFields'
 
 const NAME_MAX = 100
-/** Keys typed when a wallet is set up (more can be added from its page). */
-const WALLET_KEYS_MAX = 20
-
-/**
- * Where a crypto account's holdings come from: an exchange (its exports), a
- * self-custody wallet (its public key) or typed by hand.
- */
-export type CryptoKind = 'exchange' | 'wallet' | 'manual'
-
-/** "Autre…" in the provider list: the owner types the name. */
-export const OTHER_PROVIDER = 'other'
-
-/** Common providers, in the order of the list ("Autre…" comes last). */
-export const CRYPTO_PROVIDERS: Record<
-  Exclude<CryptoKind, 'manual'>,
-  readonly string[]
-> = {
-  exchange: ['Binance', 'Coinbase', 'Kraken', 'Bitpanda'],
-  wallet: ['Ledger', 'Trezor', 'MetaMask'],
-}
 
 const CRYPTO_KIND_TEXT: Record<
   CryptoKind,
@@ -85,103 +72,15 @@ const CRYPTO_KIND_TEXT: Record<
   },
 }
 
-/** The exchange or wallet a new crypto account is set up from. */
-export interface CryptoSourceValues {
-  cryptoKind: CryptoKind | ''
-  /** A name from `CRYPTO_PROVIDERS`, `OTHER_PROVIDER` or '' (none yet). */
-  provider: string
-  /** Name typed after "Autre…", or where manual holdings are (optional). */
-  otherProvider: string
-  /**
-   * Wallet source: the public keys to read it from (a Ledger often has a
-   * Bitcoin xpub / zpub and an EVM address). Never empty.
-   */
-  walletKeys: WalletKeyValues[]
+export {
+  CRYPTO_PROVIDERS,
+  cryptoProviderName,
+  cryptoSourceBody,
+  EMPTY_CRYPTO_SOURCE,
+  OTHER_PROVIDER,
+  validateCryptoSource,
 }
-
-export interface CryptoSourceErrors {
-  cryptoKind?: string
-  provider?: string
-  otherProvider?: string
-  /** Per key, in the order of `walletKeys`; set only when one has errors. */
-  walletKeys?: WalletKeyErrors[]
-  /** A key the API refused (it does not say which one). */
-  walletKeysError?: string
-}
-
-export const EMPTY_CRYPTO_SOURCE: CryptoSourceValues = {
-  cryptoKind: '',
-  provider: '',
-  otherProvider: '',
-  walletKeys: [EMPTY_WALLET_KEY],
-}
-
-/** The exchange or wallet chosen (or typed for manual holdings), or ''. */
-export function cryptoProviderName(values: CryptoSourceValues): string {
-  return values.provider === OTHER_PROVIDER || values.cryptoKind === 'manual'
-    ? values.otherProvider.trim()
-    : values.provider
-}
-
-/**
- * Source fields of the account to create (or of a manual account turned into
- * an exchange or a wallet): the source, the exchange provider and the wallet
- * keys. For forms where the choice sets the source (`withSource`).
- */
-export function cryptoSourceBody(
-  values: CryptoSourceValues,
-): Pick<CreateAccountDto, 'cryptoSource' | 'cryptoProvider' | 'walletKeys'> {
-  if (values.cryptoKind === 'exchange')
-    return {
-      cryptoSource: 'exchange',
-      cryptoProvider: exchangeProviderOf(cryptoProviderName(values)),
-    }
-  if (values.cryptoKind === 'wallet')
-    return {
-      cryptoSource: 'wallet',
-      walletKeys: values.walletKeys.map(walletKeyBody),
-    }
-  return { cryptoSource: 'manual' }
-}
-
-export function validateCryptoSource(
-  values: CryptoSourceValues,
-  { withSource = false }: { withSource?: boolean } = {},
-): CryptoSourceErrors {
-  const errors: CryptoSourceErrors = {}
-  if (values.cryptoKind === '')
-    errors.cryptoKind = withSource
-      ? 'Choisissez d’où viennent les avoirs'
-      : 'Choisissez une plateforme ou un wallet'
-  else if (values.cryptoKind === 'manual') {
-    if (values.otherProvider.trim().length > NAME_MAX)
-      errors.otherProvider = '100 caractères maximum'
-  } else if (values.provider === '')
-    errors.provider =
-      values.cryptoKind === 'exchange'
-        ? 'Choisissez la plateforme'
-        : 'Choisissez le wallet'
-  else if (values.provider === OTHER_PROVIDER) {
-    const other = values.otherProvider.trim()
-    if (other === '') errors.otherProvider = 'Indiquez son nom'
-    else if (other.length > NAME_MAX)
-      errors.otherProvider = '100 caractères maximum'
-  }
-  if (withSource && values.cryptoKind === 'wallet') {
-    const seen = new Set<string>()
-    const keyErrors = values.walletKeys.map((key) => {
-      const keyError = validateWalletKey(key)
-      const text = key.publicKey.trim().toLowerCase()
-      if (!keyError.publicKey && seen.has(text))
-        keyError.publicKey = 'Cette clé est déjà saisie ci-dessus'
-      seen.add(text)
-      return keyError
-    })
-    if (keyErrors.some((keyError) => Object.keys(keyError).length > 0))
-      errors.walletKeys = keyErrors
-  }
-  return errors
-}
+export type { CryptoKind, CryptoSourceErrors, CryptoSourceValues }
 
 /** How long « Annuler » stays offered after a key is removed. */
 const UNDO_TOAST_MS = 6_000
@@ -300,10 +199,6 @@ export function NewWalletKeys({
           Ajouter une autre clé
         </Button>
       )}
-      <p className="text-muted-foreground text-xs">
-        Une clé par compte du wallet : par exemple la xpub du compte Bitcoin et
-        l’adresse 0x d’Ethereum.
-      </p>
     </div>
   )
 }
@@ -320,10 +215,7 @@ export function WalletSyncOffNotice() {
   return (
     <Alert variant="warning">
       <AlertDescription>
-        <p>
-          Synchronisation des wallets désactivée sur ce serveur : vous saisirez
-          les avoirs à la main.
-        </p>
+        <p>Synchronisation désactivée sur ce serveur.</p>
         <details className="mt-1">
           <summary className="flex min-h-11 cursor-pointer items-center font-medium">
             En savoir plus

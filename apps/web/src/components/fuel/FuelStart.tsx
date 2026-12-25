@@ -10,9 +10,10 @@ import {
   owedErrorMessage,
   PeoplePicker,
 } from '#/components/owed'
-import type { Person } from '#/components/owed'
 import { categoriesQuery } from '#/lib/queries'
-import { CategoryChoice, looksLikeFuel } from './CategoriesSheet'
+import { looksLikeFuel } from '@capi/shared/fuel'
+import { CategoryChoice } from './CategoriesSheet'
+import type { Person } from '@capi/shared/shares'
 
 /**
  * Before fuel is shared (#963): with whom, and which categories are the

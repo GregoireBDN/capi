@@ -8,8 +8,20 @@ import type { EnvelopeOfferDto } from '#/api/types.gen'
 import { parseEurosToCents } from '@capi/shared/amounts'
 import { AmountField } from '#/components/amount'
 import { formatWholeEuros } from '@capi/shared/money'
+import {
+  centsText,
+  firstParts,
+  offerAmount,
+  offerChoices,
+  partLimit,
+  partShares,
+  partsTotal,
+  toggledPart,
+  typedPart,
+} from '@capi/shared/offers'
+import type { OfferKind } from '@capi/shared/offers'
 import { EnvelopeAvatar } from './EnvelopeAvatar'
-import { envelopeColor, FREE_COLOR } from './format'
+import { envelopeColor, FREE_COLOR } from './colors'
 import {
   afterEnvelopesChanged,
   applySplit,
@@ -17,8 +29,6 @@ import {
   dismissOffer,
   envelopeErrorMessage,
 } from './queries'
-
-export type OfferKind = 'saving' | 'transfer' | 'expense'
 
 export interface OfferEnvelope {
   id: string
@@ -30,32 +40,12 @@ export interface OfferEnvelope {
 /** Discs shown before « +N »: two rows of four. */
 const SHOWN_DISCS = 7
 
-/**
- * Money out comes from one envelope: the first that holds it all, else the
- * one that holds the most (the owner can change it).
- */
-function outOf(offer: EnvelopeOfferDto, amount: number): Map<string, number> {
-  const choices = offer.envelopes
-  if (choices.length === 0) return new Map()
-  const best =
-    choices.find((e) => e.amountCents >= amount) ??
-    choices.reduce((a, b) => (b.amountCents > a.amountCents ? b : a))
-  return new Map([[best.envelopeId, Math.min(best.amountCents, amount)]])
-}
-
 /** « 28 nov. »: the calendar day, never shifted. */
 export const DAY_MONTH = new Intl.DateTimeFormat('fr-FR', {
   day: 'numeric',
   month: 'short',
   timeZone: 'UTC',
 })
-
-/** Cents as the amount field shows them (« 120 », « 12,5 »). */
-function centsText(cents: number) {
-  return cents % 100 === 0
-    ? String(cents / 100)
-    : (cents / 100).toFixed(2).replace('.', ',')
-}
 
 /**
  * One « À ranger » item (#996, the owner's « Z · Choisir, ajuster,
@@ -85,22 +75,14 @@ export function OfferItem({
 }) {
   const queryClient = useQueryClient()
   const t = offer.transaction
-  const amount = Math.abs(t.amountCents)
+  const item = { kind, offer }
+  const amount = offerAmount(offer)
   const incoming = kind === 'saving'
-  const holds = new Map(
-    offer.envelopes.map((e) => [e.envelopeId, e.amountCents]),
+  const choices = offerChoices(
+    item,
+    envelopes.map((e) => e.id),
   )
-  const choices = incoming
-    ? [
-        ...offer.envelopes.map((e) => e.envelopeId),
-        ...envelopes.map((e) => e.id).filter((id) => !holds.has(id)),
-      ]
-    : offer.envelopes.map((e) => e.envelopeId)
-  const [parts, setParts] = useState<Map<string, number>>(() =>
-    incoming
-      ? new Map(offer.envelopes.map((e) => [e.envelopeId, e.amountCents]))
-      : outOf(offer, amount),
-  )
+  const [parts, setParts] = useState(() => firstParts(item))
   const [all, setAll] = useState(false)
   const shown =
     all || choices.length <= SHOWN_DISCS + 1
@@ -108,7 +90,7 @@ export function OfferItem({
       : choices.slice(0, SHOWN_DISCS)
   const [editing, setEditing] = useState<string | null>(null)
   const [text, setText] = useState('')
-  const total = [...parts.values()].reduce((s, c) => s + c, 0)
+  const total = partsTotal(parts)
   const look = (id: string) =>
     envelopes.find((e) => e.id === id) ?? {
       id,
@@ -116,10 +98,7 @@ export function OfferItem({
       icon: null,
       color: null,
     }
-  const limit = (id: string) =>
-    incoming
-      ? amount - total + (parts.get(id) ?? 0)
-      : Math.min(holds.get(id) ?? 0, amount)
+  const limit = (id: string) => partLimit(item, parts, id)
 
   const done = {
     onSuccess: async () => {
@@ -130,16 +109,9 @@ export function OfferItem({
   }
   const save = useMutation({
     mutationFn: async () => {
-      const shares = [...parts].filter(([, c]) => c > 0)
-      if (incoming) {
-        return applySplit(t.transactionId, {
-          shares: shares.map(([envelopeId, amountCents]) => ({
-            envelopeId,
-            amountCents,
-          })),
-        })
-      }
-      const [envelopeId, amountCents] = shares[0]
+      const shares = partShares(parts)
+      if (incoming) return applySplit(t.transactionId, { shares })
+      const [{ envelopeId, amountCents }] = shares
       return attachToEnvelope(envelopeId, t.transactionId, amountCents)
     },
     ...done,
@@ -152,14 +124,8 @@ export function OfferItem({
   const busy = save.isPending || dismiss.isPending
 
   const toggle = (id: string) => {
-    const next = new Map(incoming ? parts : [])
-    if (parts.has(id)) {
-      if (incoming) next.delete(id)
-      setEditing(null)
-    } else {
-      next.set(id, Math.max(limit(id), 0))
-    }
-    setParts(next)
+    if (parts.has(id)) setEditing(null)
+    setParts(toggledPart(item, parts, id))
   }
   const edit = (id: string) => {
     if (!parts.has(id)) toggle(id)
@@ -170,7 +136,7 @@ export function OfferItem({
     setText(value)
     const cents = parseEurosToCents(value)
     if (editing === null || cents === null) return
-    setParts(new Map(parts).set(editing, Math.min(cents, limit(editing))))
+    setParts(typedPart(item, parts, { id: editing, cents }))
   }
 
   const segments = [...parts].filter(([, c]) => c > 0)

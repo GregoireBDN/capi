@@ -1,33 +1,37 @@
 import {
-  Button,
-  cn,
-  Field,
-  FieldLabel,
-  Input,
-  NativeSelect,
-  NativeSelectOption,
-  Sheet,
-  SheetContent,
-  ToggleGroup,
-  ToggleGroupItem,
-  useIsMobile,
+  ConfirmDialog,
+  SETTING_GROUP_CLASS,
+  SettingDisc,
+  SettingRow,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FileTextIcon, Trash2Icon } from 'lucide-react'
-import { useEffect, useId, useState } from 'react'
-import { toast } from 'sonner'
-import type { DocumentDto, DocumentKind } from '#/api/types.gen'
-import { CHIP_CLASS, CHIP_ON } from '#/components/shared'
 import {
-  EditorHeader,
-  editorSide,
-  FORM_SHEET_SCREEN,
-  FormSheetMoreActions,
+  CalendarIcon,
+  CheckIcon,
+  EyeIcon,
+  LandmarkIcon,
+  Trash2Icon,
+} from 'lucide-react'
+import { useEffect, useId, useState } from 'react'
+import type { ReactNode } from 'react'
+import { toast } from 'sonner'
+import type { AccountDto, DocumentDto, DocumentKind } from '#/api/types.gen'
+import { MonthPickerPanel } from '#/components/month'
+import {
+  FieldLine,
+  HalfFormSheet,
   SheetScroll,
+  WHOLE_VALUE,
 } from '#/components/sheets'
+import type { HalfSheetPage } from '#/components/sheets'
+import { formatMonth } from '@capi/shared/calendar'
 import { accountsQuery } from '#/lib/queries'
-import { documentMonth, monthPeriod } from './document-groups'
-import { KIND_LOOK } from './DocumentDisc'
+import {
+  documentMonth,
+  documentPlace,
+  FILED_KINDS,
+} from '@capi/shared/documents'
+import { DocumentDisc, KIND_LOOK } from './DocumentDisc'
 import { PdfViewer } from './PdfViewer'
 import { ReceiptViewer } from './Receipt'
 import {
@@ -69,7 +73,6 @@ export function DocumentSheet({
   target: DocumentSheetTarget | null
   onOpenChange: (open: boolean) => void
 }) {
-  const isMobile = useIsMobile()
   const queryClient = useQueryClient()
   const id = useId()
   const accounts = useQuery(accountsQuery)
@@ -111,16 +114,15 @@ export function DocumentSheet({
 
   const save = useMutation({
     mutationFn: async () => {
-      const period = /^\d{4}-\d{2}$/.test(month) ? monthPeriod(month) : null
-      const account = kind === 'bank_statement' && accountId ? accountId : null
+      const place = documentPlace(kind, accountId, month)
       if (target?.mode === 'add') {
         return fileDocument({
           file: target.file,
           kind,
           title: title.trim(),
-          ...(account ? { accountId: account } : {}),
-          ...(period
-            ? { periodStart: period.start, periodEnd: period.end }
+          ...(place.accountId ? { accountId: place.accountId } : {}),
+          ...(place.periodStart && place.periodEnd
+            ? { periodStart: place.periodStart, periodEnd: place.periodEnd }
             : {}),
         })
       }
@@ -133,9 +135,7 @@ export function DocumentSheet({
       return updateDocument(document.id, {
         title: title.trim(),
         kind,
-        accountId: account,
-        periodStart: period?.start ?? null,
-        periodEnd: period?.end ?? null,
+        ...place,
       })
     },
     onSuccess: async (result) => {
@@ -169,149 +169,107 @@ export function DocumentSheet({
   const photo =
     target?.mode === 'edit' && target.document.mediaType !== 'application/pdf'
 
-  function submit(event: React.FormEvent) {
-    event.preventDefault()
-    if (!title.trim()) return
-    save.mutate()
-  }
+  const [page, setPage] = useState<'form' | 'month' | 'account'>('form')
+  useEffect(() => setPage('form'), [target])
+  const toForm = () => setPage('form')
+  const forAccount =
+    !receipt && kind === 'bank_statement' && bankAccounts.length > 0
+  const panelPage = documentPage(page, toForm, {
+    month,
+    onMonth: setMonth,
+    accounts: bankAccounts,
+    accountId,
+    onAccount: setAccountId,
+  })
 
   return (
     <>
-      <Sheet open={target !== null} onOpenChange={onOpenChange}>
-        <SheetContent
-          side={editorSide(isMobile)}
-          className={isMobile ? FORM_SHEET_SCREEN : 'overflow-y-auto'}
-        >
-          {target && (
-            <>
-              <EditorHeader
-                title={target.mode === 'add' ? 'Ranger le PDF' : 'Document'}
-                action={{
-                  type: 'submit',
-                  form: `${id}-form`,
-                  label: target.mode === 'add' ? 'Ranger' : 'Enregistrer',
-                  disabled: !title.trim(),
-                  loading: save.isPending,
-                }}
+      <HalfFormSheet
+        open={target !== null}
+        onClose={() => onOpenChange(false)}
+        title={target?.mode === 'add' ? 'Ranger le PDF' : 'Document'}
+        description="Le nom du document, son type, son compte et son mois."
+        disabled={!title.trim()}
+        loading={save.isPending}
+        second={
+          target?.mode === 'edit'
+            ? {
+                icon: Trash2Icon,
+                label: 'Supprimer',
+                variant: 'danger',
+                solid: true,
+                onClick: () => setConfirmDelete(true),
+              }
+            : undefined
+        }
+        onSubmit={() => save.mutate()}
+        page={panelPage}
+      >
+        <div className={SETTING_GROUP_CLASS}>
+          <FieldLine
+            icon={KIND_LOOK[kind].icon}
+            color={KIND_LOOK[kind].tone}
+            label="Nom"
+            htmlFor={`${id}-title`}
+            stacks
+          >
+            <input
+              id={`${id}-title`}
+              autoComplete="off"
+              maxLength={TITLE_MAX}
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              className="h-[44px] w-full min-w-0 bg-transparent px-1 text-right text-[16px] font-semibold outline-none max-[359px]:text-left"
+            />
+          </FieldLine>
+        </div>
+        {!receipt && <KindTiles value={kind} onChange={setKind} />}
+        {!receipt && (
+          <div className={SETTING_GROUP_CLASS}>
+            {forAccount && (
+              <SettingRow
+                icon={LandmarkIcon}
+                label="Compte"
+                className={WHOLE_VALUE}
+                value={
+                  <RowValue>
+                    {bankAccounts.find((a) => a.id === accountId)?.name}
+                  </RowValue>
+                }
+                onClick={() => setPage('account')}
               />
-              <SheetScroll>
-                <form
-                  id={`${id}-form`}
-                  noValidate
-                  onSubmit={submit}
-                  className="space-y-4 px-4 pb-6"
-                >
-                  {target.mode === 'edit' && (
-                    <Button
-                      type="button"
-                      size="lg"
-                      className="w-full"
-                      iconStart={<FileTextIcon />}
-                      onClick={() => setViewing(true)}
-                    >
-                      {photo ? 'Voir la photo' : 'Voir le PDF'}
-                    </Button>
-                  )}
-                  <Field>
-                    <FieldLabel htmlFor={`${id}-title`}>Nom</FieldLabel>
-                    <Input
-                      id={`${id}-title`}
-                      autoComplete="off"
-                      maxLength={TITLE_MAX}
-                      value={title}
-                      onChange={(event) => setTitle(event.target.value)}
-                    />
-                  </Field>
-                  {!receipt && (
-                    <Field>
-                      <FieldLabel id={`${id}-kind`}>Type</FieldLabel>
-                      <ToggleGroup
-                        type="single"
-                        spacing={1.5}
-                        aria-labelledby={`${id}-kind`}
-                        className="flex-wrap"
-                        value={kind}
-                        onValueChange={(next) => {
-                          if (next) setKind(next as DocumentKind)
-                        }}
-                      >
-                        {(Object.keys(KIND_LOOK) as DocumentKind[])
-                          // A receipt is made on its operation (#889), a
-                          // proof on its subscription (#948).
-                          .filter(
-                            (k) => k !== 'receipt' && k !== 'cancellation',
-                          )
-                          .map((k) => (
-                            <ToggleGroupItem
-                              key={k}
-                              value={k}
-                              className={cn(CHIP_CLASS, CHIP_ON)}
-                            >
-                              {KIND_LOOK[k].one}
-                            </ToggleGroupItem>
-                          ))}
-                      </ToggleGroup>
-                    </Field>
-                  )}
-                  {!receipt &&
-                    kind === 'bank_statement' &&
-                    bankAccounts.length > 0 && (
-                      <Field>
-                        <FieldLabel htmlFor={`${id}-account`}>
-                          Compte
-                        </FieldLabel>
-                        <NativeSelect
-                          id={`${id}-account`}
-                          className="w-full"
-                          value={accountId}
-                          onChange={(event) => setAccountId(event.target.value)}
-                        >
-                          {bankAccounts.map((account) => (
-                            <NativeSelectOption
-                              key={account.id}
-                              value={account.id}
-                            >
-                              {account.name}
-                            </NativeSelectOption>
-                          ))}
-                        </NativeSelect>
-                      </Field>
-                    )}
-                  {!receipt && (
-                    <Field>
-                      <FieldLabel htmlFor={`${id}-month`}>Mois</FieldLabel>
-                      <Input
-                        id={`${id}-month`}
-                        type="month"
-                        value={month}
-                        onChange={(event) => setMonth(event.target.value)}
-                      />
-                    </Field>
-                  )}
-                  {target.mode === 'edit' && (
-                    <FormSheetMoreActions>
-                      <Button
-                        type="button"
-                        variant="danger"
-                        ghost={!confirmDelete}
-                        loading={remove.isPending}
-                        onClick={() =>
-                          confirmDelete
-                            ? remove.mutate()
-                            : setConfirmDelete(true)
-                        }
-                      >
-                        <Trash2Icon aria-hidden />
-                        {confirmDelete ? 'Supprimer pour de bon' : 'Supprimer'}
-                      </Button>
-                    </FormSheetMoreActions>
-                  )}
-                </form>
-              </SheetScroll>
-            </>
-          )}
-        </SheetContent>
-      </Sheet>
+            )}
+            <SettingRow
+              icon={CalendarIcon}
+              label="Mois"
+              className={WHOLE_VALUE}
+              value={
+                <RowValue>{month ? formatMonth(month) : 'Choisir'}</RowValue>
+              }
+              onClick={() => setPage('month')}
+            />
+          </div>
+        )}
+        {target?.mode === 'edit' && (
+          <div className={SETTING_GROUP_CLASS}>
+            <SettingRow
+              icon={EyeIcon}
+              label={photo ? 'Voir la photo' : 'Voir le PDF'}
+              onClick={() => setViewing(true)}
+            />
+          </div>
+        )}
+      </HalfFormSheet>
+      <ConfirmDialog
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        title="Supprimer ce document ?"
+        description="Il quitte le coffre pour de bon."
+        confirmLabel="Supprimer"
+        variant="danger"
+        loading={remove.isPending}
+        onConfirm={() => remove.mutate()}
+      />
       <PdfViewer
         url={
           target?.mode === 'edit' ? documentFileUrl(target.document.id) : null
@@ -326,4 +284,110 @@ export function DocumentSheet({
       />
     </>
   )
+}
+
+const RowValue = ({ children }: { children: ReactNode }) => (
+  <span className="text-foreground font-semibold">{children}</span>
+)
+
+const PAGE_SCROLL =
+  'space-y-2 px-4 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))]'
+
+/** The kinds a document is filed under, a tile each (#1285). */
+function KindTiles({
+  value,
+  onChange,
+}: {
+  value: DocumentKind
+  onChange: (kind: DocumentKind) => void
+}) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label="Type"
+      className="grid grid-cols-3 items-start gap-2 max-[359px]:items-stretch"
+    >
+      {FILED_KINDS.map((kind) => (
+        <button
+          key={kind}
+          type="button"
+          role="radio"
+          aria-checked={value === kind}
+          onClick={() => onChange(kind)}
+          className="card-surface rounded-card aria-checked:ring-primary focus-visible:ring-ring/85 flex min-h-[84px] flex-col items-center justify-center gap-1.5 px-1 py-2 text-[13px] font-medium outline-none focus-visible:ring-3 aria-checked:ring-2"
+        >
+          <DocumentDisc kind={kind} />
+          <span className="text-center leading-tight break-normal">
+            {KIND_LOOK[kind].one}
+          </span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+interface PageFields {
+  month: string
+  onMonth: (month: string) => void
+  accounts: readonly AccountDto[]
+  accountId: string
+  onAccount: (id: string) => void
+}
+
+/** The calendar or the accounts, in the form's place in the same panel. */
+function documentPage(
+  page: 'form' | 'month' | 'account',
+  toForm: () => void,
+  fields: PageFields,
+): HalfSheetPage | undefined {
+  if (page === 'form') return undefined
+  if (page === 'month') {
+    const max = thisMonth()
+    return {
+      title: 'Mois',
+      onBack: toForm,
+      content: (
+        <SheetScroll className={PAGE_SCROLL}>
+          <MonthPickerPanel
+            open
+            large
+            month={fields.month || max}
+            max={max}
+            onSelect={(month) => {
+              fields.onMonth(month)
+              toForm()
+            }}
+          />
+        </SheetScroll>
+      ),
+    }
+  }
+  return {
+    title: 'Compte',
+    onBack: toForm,
+    content: (
+      <SheetScroll className={PAGE_SCROLL}>
+        {fields.accounts.map((account) => (
+          <button
+            key={account.id}
+            type="button"
+            aria-pressed={fields.accountId === account.id}
+            className="card-surface rounded-card aria-pressed:ring-primary focus-visible:ring-ring/85 flex min-h-[64px] w-full items-center gap-3 px-3 text-left text-[16px] outline-none focus-visible:ring-3 aria-pressed:ring-2"
+            onClick={() => {
+              fields.onAccount(account.id)
+              toForm()
+            }}
+          >
+            <SettingDisc icon={LandmarkIcon} />
+            <span className="flex-1 font-medium break-normal">
+              {account.name}
+            </span>
+            {fields.accountId === account.id && (
+              <CheckIcon aria-hidden className="text-primary size-5" />
+            )}
+          </button>
+        ))}
+      </SheetScroll>
+    ),
+  }
 }

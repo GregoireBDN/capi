@@ -4,7 +4,8 @@ import type {
   BudgetCategoryFixedChargesDto,
   BudgetLineDto,
 } from '#/api/types.gen'
-import { FixedLines, isFixedLine } from './FixedLines'
+import { isFixedLine } from '@capi/shared/budget'
+import { FixedLines } from './FixedLines'
 
 /** Text with its narrow spaces made plain. */
 const text = (s: string | null) => (s ?? '').replace(/\s/g, ' ')

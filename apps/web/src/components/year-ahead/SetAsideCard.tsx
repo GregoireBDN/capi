@@ -4,11 +4,11 @@ import { Link } from '@tanstack/react-router'
 import { CheckIcon, ChevronRightIcon, PiggyBankIcon } from 'lucide-react'
 import { useState } from 'react'
 import { envelopesQuery } from '#/components/envelopes'
-import type { YearAhead } from '#/components/subscriptions'
+import type { YearAhead } from '@capi/shared/year-ahead'
 import { formatWholeEuros } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 import { SetAsideSheet } from './SetAsideSheet'
-import { setAsidePlan, yearEnvelope } from './set-aside'
+import { setAsidePlan, yearEnvelope } from '@capi/shared/set-aside'
 
 /**
  * « Mettre de côté » (#1250): what the year's charges make a month, the

@@ -1,7 +1,9 @@
 import { Button } from '@capi/ui'
 import { BanIcon, CheckIcon } from 'lucide-react'
 import { useState } from 'react'
-import type { FollowCadence, TransactionDto } from '#/api/types.gen'
+import type { TransactionDto } from '#/api/types.gen'
+import { DEFAULT_TERM } from '@capi/shared/subscription-follow'
+import type { FollowChoice } from '@capi/shared/subscription-follow'
 import { displayLabel } from '@capi/shared/transaction-labels'
 import {
   FORM_SHEET_KEY,
@@ -10,29 +12,12 @@ import {
 } from '#/components/sheets'
 import { formatCents } from '@capi/shared/money'
 import { currentDay } from '@capi/shared/calendar'
-import { formatDayMonth } from './format'
-import { DEFAULT_TERM, planFigures } from './new-subscription'
-import type { Rhythm } from './new-subscription'
+import { formatDayMonth } from '@capi/shared/recurring'
+import { planFigures } from '@capi/shared/new-subscription'
+import type { Rhythm } from '@capi/shared/new-subscription'
 import { PlanCard, PlanFigure } from './PlanCard'
 import { PrepaidTermControl } from './PrepaidTermControl'
 import { RhythmList } from './RhythmList'
-
-/** What the « Abonnement » screen chooses: one of the two, or neither. */
-export interface FollowChoice {
-  cadence: FollowCadence | null
-  termMonths: number | null
-}
-
-const CADENCE_LABELS: Record<FollowCadence, string> = {
-  monthly: 'Chaque mois',
-  weekly: 'Chaque semaine',
-}
-
-/** The value of the editor's « Abonnement » row (#784). */
-export function followLabel(choice: FollowChoice): string {
-  if (choice.termMonths) return `${choice.termMonths} mois`
-  return choice.cadence ? CADENCE_LABELS[choice.cadence] : 'Non'
-}
 
 /** The rhythm shown first: the one chosen, else what the expense suggests. */
 function firstRhythm(value: FollowChoice, suggested: number | null): Rhythm {

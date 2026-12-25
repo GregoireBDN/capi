@@ -51,8 +51,8 @@ import { ROUTES } from '#/lib/routes'
 import { AccountChoice } from './AccountChoice'
 import { ChoiceList } from './ChoiceList'
 import { EnvelopeAvatar } from './EnvelopeAvatar'
-import { addMonthsTo, ENVELOPE_TEMPLATES, monthsUntil } from './format'
-import type { EnvelopeTemplate } from './format'
+import { addMonthsTo, ENVELOPE_TEMPLATES } from '@capi/shared/envelopes'
+import type { EnvelopeTemplate } from '@capi/shared/envelopes'
 import {
   accountEnvelopesQuery,
   afterEnvelopesChanged,
@@ -62,13 +62,15 @@ import {
 import { RecapRow } from './RecapRow'
 import {
   dueDateOf,
+  monthlyNeed,
   NAME_MAX,
   STEP_LABELS,
-  STEPS,
+  stepErrors,
+  stepsOf,
   TITLES,
   WHEN_CHOICES,
-} from './create-envelope-steps'
-import type { Step, When } from './create-envelope-steps'
+} from '@capi/shared/envelope-steps'
+import type { Step, When } from '@capi/shared/envelope-steps'
 import { StepFrame, StepFrameBody } from '#/components/sheets'
 
 /**
@@ -169,23 +171,16 @@ export function CreateEnvelopeSheet({
     return found ? [found.id] : []
   })
 
-  const errors: Partial<Record<Step, string>> = {
-    name: name.trim() === '' ? 'Indiquez un nom.' : undefined,
-    amount:
-      !noTarget && (targetCents === null || targetCents <= 0)
-        ? 'Indiquez un montant.'
-        : undefined,
-    when:
-      when === null
-        ? 'Choisissez une échéance.'
-        : when === 'date' && (!date || date <= today)
-          ? 'Choisissez une date à venir.'
-          : undefined,
-    start:
-      startTotal > startFree
-        ? `Au plus ${formatCents(startFree)} sur ce compte.`
-        : undefined,
+  const answers = {
+    name,
+    noTarget,
+    targetCents,
+    when,
+    date,
+    startCents: startTotal,
+    freeCents: startFree,
   }
+  const errors = stepErrors(answers, today)
   const error = errors[step]
 
   const create = useMutation({
@@ -211,8 +206,7 @@ export function CreateEnvelopeSheet({
     onError: (e) => toast.error(envelopeErrorMessage(e)),
   })
 
-  // Without a target, no due date: « Pour quand ? » is skipped (#430).
-  const steps = noTarget ? STEPS.filter((s) => s !== 'when') : STEPS
+  const steps = stepsOf(noTarget)
   const index = steps.indexOf(step)
   const next = () => {
     setTried(true)
@@ -227,22 +221,12 @@ export function CreateEnvelopeSheet({
   function pickTemplate(t: EnvelopeTemplate) {
     setTemplate(t)
     setName(t.name)
-    setIcon(t.icon)
+    setIcon(t.icon as CategoryIcon)
     setStep('name')
   }
 
-  const monthlyFor = (due: string) =>
-    targetCents
-      ? Math.ceil(
-          Math.max(0, targetCents - startTotal) / monthsUntil(today, due),
-        )
-      : null
-  const perMonth =
-    targetCents && dueDate
-      ? Math.ceil(
-          Math.max(0, targetCents - startTotal) / monthsUntil(today, dueDate),
-        )
-      : null
+  const monthlyFor = (due: string) => monthlyNeed(answers, today, due)
+  const perMonth = dueDate ? monthlyFor(dueDate) : null
 
   let body: ReactNode
   switch (step) {

@@ -2,35 +2,22 @@ import { cn, formatSignedPercent } from '@capi/ui'
 import { TrendingDownIcon, TrendingUpIcon } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import type { CryptoPortfolioDto } from '#/api/types.gen'
+import { isHexColor } from '@capi/shared/crypto-colors'
+import {
+  heroParts,
+  partName,
+  shareText,
+  sinceBought,
+} from '@capi/shared/crypto-portfolio'
+import type { SplitPart } from '@capi/shared/crypto-portfolio'
 import { formatSignedWholeEuros } from '@capi/shared/money'
-import { isHexColor } from './asset-colors'
 import { CoinLogo } from './CoinLogo'
-import { shareText, splitParts } from './wallet-assets'
-import type { SplitPart } from './wallet-assets'
+import { SPLIT_PALETTE } from './wallet-assets'
 
 /** The split bar's parts, white, each one paler than the larger before it. */
 const PART_OPACITY = [1, 0.7, 0.45, 0.3, 0.2, 0.15]
 /** Logos stacked at the card's corner, the largest parts first. */
 const STACKED_LOGOS = 3
-
-function heroParts(data: CryptoPortfolioDto): SplitPart[] {
-  return [
-    ...splitParts(data.assets),
-    ...(data.totals.fiatCents > 0
-      ? [
-          {
-            key: 'fiat',
-            label: '€',
-            valueCents: data.totals.fiatCents,
-            color: 'var(--chart-other)',
-          },
-        ]
-      : []),
-  ]
-}
-
-const partName = (part: SplitPart) =>
-  part.label === '€' ? 'Euros' : part.label
 
 /**
  * The card's colour: the largest coin's own (BTC orange), lighter at the
@@ -125,7 +112,7 @@ export function CryptoHero({
   /** The touchable curve, or nothing when there are too few month ends. */
   curve: ReactNode
 }) {
-  const parts = heroParts(data)
+  const parts = heroParts(data, SPLIT_PALETTE)
   return (
     <div
       className="@container overflow-hidden rounded-[28px] px-4 pt-4 text-white [--foreground:#fff] [--muted-foreground:rgb(255_255_255/0.85)]"
@@ -159,13 +146,9 @@ export function SinceBoughtChip({
 }: {
   totals: CryptoPortfolioDto['totals']
 }) {
-  const invested =
-    totals.investedCents === null
-      ? null
-      : totals.investedCents - totals.fiatCents
-  const gain = totals.gainCents
-  if (invested === null || invested <= 0 || gain === null) return null
-  const rate = gain / invested
+  const since = sinceBought(totals)
+  if (since === null) return null
+  const { gainCents: gain, rate } = since
   const Trend = rate < 0 ? TrendingDownIcon : TrendingUpIcon
   return (
     <p className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 text-[0.65rem] leading-none font-bold whitespace-nowrap tabular-nums">

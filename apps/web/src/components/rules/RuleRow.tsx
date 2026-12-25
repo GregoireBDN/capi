@@ -6,7 +6,7 @@ import type {
   CategoryDto,
 } from '#/api/types.gen'
 import { plural } from '@capi/shared/plural'
-import { describeConditions, MATCH_TYPE_LABELS } from './describe'
+import { MATCH_TYPE_LABELS, ruleDetails } from '@capi/shared/rules'
 
 interface RuleRowProps {
   rule: CategorizationRuleDto
@@ -31,15 +31,7 @@ export function RuleRow({
   onEdit,
 }: RuleRowProps) {
   const category = categories.find((c) => c.id === rule.categoryId)
-  const destination =
-    rule.counterpartAccountId === null
-      ? null
-      : (accounts.find((a) => a.id === rule.counterpartAccountId)?.name ?? null)
-  const details = [
-    rule.enabled ? null : 'Désactivée',
-    describeConditions(rule, accounts),
-    destination ? `vers ${destination}` : null,
-  ].filter(Boolean)
+  const details = ruleDetails(rule, accounts)
   const sentence = `${MATCH_TYPE_LABELS[rule.matchType]} « ${rule.labelPattern} »`
 
   return (
@@ -71,7 +63,7 @@ function RuleDetails({
   details,
 }: {
   merchant: string | null
-  details: readonly (string | null)[]
+  details: readonly string[]
 }) {
   if (!merchant && details.length === 0) return null
   return (

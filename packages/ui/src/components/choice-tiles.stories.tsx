@@ -157,7 +157,7 @@ function Steps() {
           {
             value: 'exchange',
             label: 'Une plateforme',
-            description: 'Binance, Coinbase… depuis son export',
+            description: 'Binance, Coinbase…',
             icon: <Building2Icon />,
           },
           {
@@ -184,5 +184,51 @@ export const Advance: Story = {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('radio', { name: /Une plateforme/ }))
     await expect(canvas.getByText('Suivant : exchange')).toBeVisible()
+  },
+}
+
+function Cards() {
+  const [value, setValue] = React.useState<string | null>('wallet')
+  return (
+    <div className="panel-surface max-w-sm rounded-xl p-4">
+      <ChoiceTiles
+        aria-label="Relier à quoi ?"
+        layout="cards"
+        advance
+        options={[
+          {
+            value: 'exchange',
+            label: 'Une plateforme',
+            description: 'Binance, Coinbase…',
+            icon: <Building2Icon />,
+            color: 'var(--chart-7)',
+          },
+          {
+            value: 'wallet',
+            label: 'Un wallet',
+            description: 'Ledger, MetaMask…',
+            icon: <PencilLineIcon />,
+            color: 'var(--chart-1)',
+          },
+        ]}
+        value={value}
+        onValueChange={setValue}
+      />
+    </div>
+  )
+}
+
+/**
+ * The few big answers of a step (#1282): one white card each, a large disc
+ * in its colour, ringed in it once chosen.
+ */
+export const CardsLayout: Story = {
+  render: () => <Cards />,
+  play: async ({ canvasElement, userEvent }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('radio', { name: /Une plateforme/ }))
+    await expect(
+      canvas.getByRole('radio', { name: /Une plateforme/ }),
+    ).toBeChecked()
   },
 }

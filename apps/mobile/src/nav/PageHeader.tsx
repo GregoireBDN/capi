@@ -1,4 +1,5 @@
 import { router } from 'expo-router'
+import type { Href } from 'expo-router'
 import { ChevronLeft, Eye, EyeOff } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
@@ -23,19 +24,28 @@ export function PageHeader({
   title,
   subtitle,
   icon,
+  color,
   picture,
   back,
+  beside,
 }: {
   title: string
   subtitle?: string
   icon?: LucideIcon
+  /** The tile's colour: an envelope's own. The primary without one. */
+  color?: string
   /** Instead of the icon's tile: the home screen's calendar. */
   picture?: ReactNode
   /** The page before this one: its name, and its address if none was open. */
-  back?: { label: string; href: '/menu' }
+  back?: {
+    label: string
+    href: Href
+  }
+  /** Beside the eye: a round key, the crossed-out cloud without a network. */
+  beside?: ReactNode
 }) {
   const theme = useTheme()
-  const tile = picture ?? (icon && <PageTile icon={icon} />)
+  const tile = picture ?? (icon && <PageTile icon={icon} color={color} />)
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
       {back ? (
@@ -71,13 +81,15 @@ export function PageHeader({
           </T>
         )}
       </View>
+      {beside}
       <DiscreetKey />
     </View>
   )
 }
 
-function PageTile({ icon: Icon }: { icon: LucideIcon }) {
+function PageTile({ icon: Icon, color }: { icon: LucideIcon; color?: string }) {
   const theme = useTheme()
+  const tone = color ?? theme.primary
   return (
     <View
       style={{
@@ -86,11 +98,11 @@ function PageTile({ icon: Icon }: { icon: LucideIcon }) {
         borderRadius: 17,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: theme.primary,
-        boxShadow: `0 8px 18px -10px ${theme.primary}`,
+        backgroundColor: tone,
+        boxShadow: `0 8px 18px -10px ${tone}`,
       }}
     >
-      <Icon size={26} color={theme.onPrimary} />
+      <Icon size={26} color={color ? '#ffffff' : theme.onPrimary} />
     </View>
   )
 }

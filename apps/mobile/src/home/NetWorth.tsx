@@ -1,50 +1,34 @@
+import {
+  monthEnds,
+  pickAccounts,
+  worthCurve,
+  worthPointLabel,
+} from '@capi/shared/dashboard'
+import type { WorthPeriod } from '@capi/shared/dashboard'
+import { formatSignedWholeEuros, formatWholeEuros } from '@capi/shared/money'
+import { plural } from '@capi/shared/plural'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { View } from 'react-native'
-import { formatShortMonth } from '@capi/shared/calendar'
-import { formatSignedWholeEuros, formatWholeEuros } from '@capi/shared/money'
+import { keepWorthYears, worthYears } from '#/lib/device'
 import { historyQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
-import type {
-  DashboardHistoryDto,
-  DashboardOverviewDto,
-  DashboardWidgetDto,
-} from '#/api/types.gen'
+import type { DashboardOverviewDto, DashboardWidgetDto } from '#/api/types.gen'
 import { BigFigure } from '#/ui/BigFigure'
 import { Card } from '#/ui/Card'
+import { PillChoice } from '#/ui/PillChoice'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T } from '#/ui/T'
 import { TouchCurve } from '#/ui/TouchCurve'
-import type { CurvePoint } from '#/ui/TouchCurve'
+import { openEditor, openPage } from './open'
+import { Loading, Quiet } from './Quiet'
 
-/** Past month ends of the chosen accounts, then today's figure. */
-function pointsOf(
-  history: DashboardHistoryDto | undefined,
-  overview: DashboardOverviewDto,
-  accountIds: string[] | null,
-): CurvePoint[] {
-  const past = (history?.months.slice(0, -1) ?? []).flatMap((month) => {
-    const mine = month.accounts.filter((a) => accountIds?.includes(a.accountId))
-    const cents =
-      accountIds === null
-        ? month.netWorthCents
-        : mine.length > 0
-          ? mine.reduce((sum, a) => sum + a.balanceCents, 0)
-          : null
-    return cents === null
-      ? []
-      : [{ cents, label: `Fin ${formatShortMonth(month.month)}` }]
-  })
-  const now =
-    accountIds === null
-      ? overview.netWorth.totalCents
-      : overview.accounts
-          .filter((a) => accountIds.includes(a.id))
-          .reduce((sum, a) => sum + (a.balanceCents ?? 0), 0)
-  return [...past, { cents: now, label: 'Aujourd’hui' }]
-}
-
-/** « Patrimoine »: a finger on the curve changes the big figure. */
+/**
+ * « Patrimoine »: today's net worth and what the period gained, the month
+ * ends as a curve a finger reads, and « 1 an · 3 ans · 10 ans » under it,
+ * remembered on the phone. On chosen accounts, « n comptes » under the title
+ * and every figure is those accounts' own.
+ */
 export function NetWorthSection({
   overview,
   widget,
@@ -52,44 +36,94 @@ export function NetWorthSection({
   overview: DashboardOverviewDto
   widget: DashboardWidgetDto
 }) {
-  const theme = useTheme()
-  const { data } = useQuery(historyQuery)
+  const history = useQuery(historyQuery)
+  const [picked, setPicked] = useState(worthYears() as WorthPeriod)
   const [active, setActive] = useState<number | null>(null)
-  const points = pointsOf(data, overview, widget.accountIds)
+  const accounts =
+    widget.accountIds === null
+      ? null
+      : pickAccounts(overview.accounts, widget.accountIds)
+  const title = (
+    <SectionTitle
+      note={accounts ? plural(accounts.length, 'compte') : undefined}
+      onOpen={() => openPage('/accounts')}
+    >
+      Patrimoine
+    </SectionTitle>
+  )
+  if (accounts?.length === 0)
+    return (
+      <View style={{ gap: 6 }}>
+        {title}
+        <Quiet onChoose={() => openEditor(widget.type)}>Aucun compte</Quiet>
+      </View>
+    )
+  const total = accounts
+    ? accounts.reduce((sum, account) => sum + (account.balanceCents ?? 0), 0)
+    : overview.netWorth.totalCents
+  const ends = monthEnds(
+    history.data?.months ?? [],
+    accounts && new Set(accounts.map((account) => account.id)),
+  )
+  const { periods, period, points } = worthCurve(ends, total, picked)
   const shown = points[active ?? points.length - 1] ?? points[points.length - 1]
-  const gain = shown.cents - points[0].cents
+  const gain = points.length > 1 ? shown.cents - points[0].cents : null
   return (
     <View style={{ gap: 8 }}>
-      <SectionTitle>Patrimoine</SectionTitle>
+      {title}
       <BigFigure
         value={formatWholeEuros(shown.cents)}
-        aside={
-          <View style={{ alignItems: 'flex-end' }}>
-            {points.length > 1 && (
-              <T
-                weight={600}
-                tabular
-                color={gain >= 0 ? theme.good : theme.bad}
-              >
-                {formatSignedWholeEuros(gain)}
-              </T>
-            )}
-            <T size={16.5} weight={500} color={theme.muted}>
-              {shown.label}
-            </T>
-          </View>
-        }
+        aside={<WorthAside gain={gain} label={worthPointLabel(shown)} />}
       />
-      {points.length > 2 && (
-        <Card style={{ paddingVertical: 18, paddingHorizontal: 16 }}>
-          <TouchCurve
-            label="Patrimoine en fin de mois"
-            points={points}
-            active={active}
-            onActive={setActive}
-          />
-        </Card>
+      {history.isPending ? (
+        <Loading />
+      ) : (
+        points.length > 2 && (
+          <Card style={{ paddingVertical: 18, paddingHorizontal: 16 }}>
+            <TouchCurve
+              label="Patrimoine en fin de mois"
+              points={points.map((point) => ({
+                cents: point.cents,
+                label: worthPointLabel(point),
+              }))}
+              active={active}
+              onActive={setActive}
+            />
+          </Card>
+        )
       )}
+      {points.length > 2 && periods.length > 1 && (
+        <PillChoice
+          label="Période du graphique"
+          options={periods.map((years) => ({
+            value: years,
+            label: years === 1 ? '1 an' : `${years} ans`,
+          }))}
+          value={period}
+          onChange={(years) => {
+            setPicked(years)
+            setActive(null)
+            keepWorthYears(years)
+          }}
+        />
+      )}
+    </View>
+  )
+}
+
+/** What the period gained up to the point shown, and that point's date. */
+function WorthAside({ gain, label }: { gain: number | null; label: string }) {
+  const theme = useTheme()
+  return (
+    <View style={{ alignItems: 'flex-end' }}>
+      {gain !== null && (
+        <T weight={600} tabular color={gain >= 0 ? theme.good : theme.bad}>
+          {formatSignedWholeEuros(gain)}
+        </T>
+      )}
+      <T size={16.5} weight={500} color={theme.muted}>
+        {label}
+      </T>
     </View>
   )
 }

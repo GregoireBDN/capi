@@ -1,30 +1,9 @@
 import { CategoryIcon } from '@capi/ui'
 import { CheckIcon, Clock3Icon, LockIcon } from 'lucide-react'
-import type {
-  BudgetCategoryFixedChargesDto,
-  BudgetLineDto,
-} from '#/api/types.gen'
+import type { BudgetLineDto } from '#/api/types.gen'
 import { OverPill } from '#/components/vivid-row'
 import { formatWholeEuros } from '@capi/shared/money'
 import { SectionTitle } from '#/components/shared'
-
-/**
- * A budget is fixed when its subscriptions and fixed charges make at least
- * half of its target (rent, energy, phone, subscriptions): the month holds
- * no surprise there, so it leaves the top of the page (the owner's « A ·
- * Fixes à part », 2026-12-15).
- */
-export function isFixedLine(
-  item: BudgetLineDto,
-  fixed: BudgetCategoryFixedChargesDto | undefined,
-): boolean {
-  return (
-    fixed !== undefined &&
-    item.targetCents > 0 &&
-    fixed.charges.length > 0 &&
-    fixed.fixedCents * 2 >= item.targetCents
-  )
-}
 
 /**
  * « Fixes »: the fixed budgets in one compact white block under the others,

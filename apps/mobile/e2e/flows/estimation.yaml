@@ -1,0 +1,49 @@
+# An envelope's estimate: its lines on the page, a line's panel, the margin
+# set on the page.
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Menu.*'
+- extendedWaitUntil:
+    visible: 'Réserves'
+    timeout: 30000
+- tapOn: 'Réserves'
+- extendedWaitUntil:
+    visible: 'De côté'
+    timeout: 30000
+# « À ranger » comes after and pushes the cards down: a tap before it lands on it.
+- extendedWaitUntil:
+    visible: 'À ranger'
+    timeout: 30000
+- waitForAnimationToEnd
+- tapOn: 'Vacances d’été.*Régler'
+- extendedWaitUntil:
+    visible: 'Voir l’enveloppe'
+    timeout: 30000
+- tapOn: 'Voir l’enveloppe'
+- extendedWaitUntil:
+    visible: 'Estimation'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Marge.*'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: estimation-1-lignes
+- tapOn: 'Avion.*ouvrir'
+- extendedWaitUntil:
+    visible: 'Déjà payé'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: estimation-2-ligne
+- swipe:
+    start: 50%, 22%
+    end: 50%, 95%
+- extendedWaitUntil:
+    visible: 'Estimation'
+    timeout: 30000
+- tapOn: 'Marge, plus 5.*%'
+- waitForAnimationToEnd
+- takeScreenshot: estimation-3-marge
+- tapOn: 'Marge, moins 5.*%'

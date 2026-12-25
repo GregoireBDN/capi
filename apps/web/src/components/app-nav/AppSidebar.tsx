@@ -26,7 +26,7 @@ import {
   cn,
   useSidebar,
 } from '@capi/ui'
-import { REVIEW_SEARCH } from '#/components/shared'
+import { REVIEW_SEARCH } from '@capi/shared/transaction-search'
 import { plural } from '@capi/shared/plural'
 import { useReviewCount } from '#/lib/review-count'
 import { ROUTES } from '#/lib/routes'

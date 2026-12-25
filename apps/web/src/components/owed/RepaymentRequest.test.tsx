@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ContactDto } from '#/api/types.gen'
 import { ok, renderWithClient } from '#/components/import/test-fixtures'
-import { askedWhen, RepaymentRequest } from './RepaymentRequest'
+import { RepaymentRequest } from './RepaymentRequest'
 
 const api = vi.hoisted(() => ({
   linkedControllerRepaymentRequest: vi.fn(),
@@ -84,15 +84,5 @@ describe('RepaymentRequest (#580, « A · Sur la personne »)', () => {
       expect(api.linkedControllerRepaymentRequest).toHaveBeenCalled(),
     )
     expect(screen.queryByRole('button', { name: 'Demander' })).toBeNull()
-  })
-})
-
-describe('askedWhen', () => {
-  const now = new Date('2026-12-04T10:00:00Z')
-  it('counts Paris days', () => {
-    expect(askedWhen('2026-12-04T07:00:00Z', now)).toBe('aujourd’hui')
-    expect(askedWhen('2026-12-03T23:30:00Z', now)).toBe('aujourd’hui')
-    expect(askedWhen('2026-12-03T10:00:00Z', now)).toBe('hier')
-    expect(askedWhen('2026-11-30T10:00:00Z', now)).toBe('il y a 4 j')
   })
 })

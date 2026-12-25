@@ -1,0 +1,28 @@
+import { createFileRoute } from '@tanstack/react-router'
+import { ImportPage } from '#/components/import'
+
+interface ImportSearch {
+  /** Account preselected in the upload form (from an account page). */
+  account?: string
+  /** The bank just connected, whose panel opens (`/import/bank`, #1314). */
+  bank?: string
+}
+
+function id(key: keyof ImportSearch, search: Record<string, unknown>) {
+  const value = search[key]
+  return typeof value === 'string' && value !== '' ? { [key]: value } : {}
+}
+
+export const Route = createFileRoute('/_app/import/')({
+  validateSearch: (search: Record<string, unknown>): ImportSearch => ({
+    ...id('account', search),
+    ...id('bank', search),
+  }),
+  head: () => ({ meta: [{ title: 'Relevés · Capi' }] }),
+  component: ImportRoute,
+})
+
+function ImportRoute() {
+  const { account, bank } = Route.useSearch()
+  return <ImportPage accountId={account} bankId={bank} />
+}

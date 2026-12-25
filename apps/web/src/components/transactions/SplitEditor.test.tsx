@@ -9,8 +9,8 @@ import {
   chooseCategory,
   pickCategory,
 } from '#/test/category-picker'
-import type { SplitPartDraft } from './edit-draft'
 import { SplitEditor } from './SplitEditor'
+import type { SplitPartDraft } from '@capi/shared/transaction-split'
 
 /** With a query client: the category picker reads the most used. */
 function render(ui: React.ReactElement) {

@@ -14,7 +14,7 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 import type { WalletKeyDto } from '#/api/types.gen'
-import { keyErrorMessage, keyScanText } from './CryptoSourceCard'
+import { keyErrorMessage, keyScanText } from './WalletKeyPanels'
 import {
   cryptoKeys,
   removeWalletKey,

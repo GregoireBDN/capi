@@ -19,12 +19,20 @@ import type {
 import { formatMonth } from '@capi/shared/calendar'
 import { formatCents } from '@capi/shared/money'
 import { OWE_TONE, OWED_TONE, shortCents } from './DebtArrows'
-import { ledgerEntries, ledgerMonths, ledgerTotal, sinceEven } from './ledger'
-import type { LedgerEntry } from './ledger'
+import {
+  ledgerEntries,
+  ledgerMonths,
+  ledgerTotal,
+  sinceEven,
+} from '@capi/shared/owed-ledger'
+import type { LedgerEntry as Entry } from '@capi/shared/owed-ledger'
 import { shortDay } from './format'
-import { isNewForMe } from './LinkedClaim'
+import { isNewForMe } from '@capi/shared/owed-item'
 import { SectionTitle } from '#/components/shared'
 import { MonthBlock } from './PageSection'
+
+/** A flow of « Les comptes », with the API's own rows. */
+type LedgerEntry = Entry<ReceivableDto, PendingClaimDto, ExpectedRepaymentDto>
 
 /** Rows without chevron: the amounts keep the room on a phone. */
 const ROW = 'rounded-2xl [&>svg:last-child]:hidden'

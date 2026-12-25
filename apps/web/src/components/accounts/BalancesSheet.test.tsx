@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AccountDto } from '#/api/types.gen'
-import { BalancesSheet, balanceOnlyAccounts } from './BalancesSheet'
+import { BalancesSheet } from './BalancesSheet'
 
 const api = vi.hoisted(() => ({
   accountSnapshotsControllerUpsert: vi.fn(),
@@ -69,16 +69,6 @@ describe('BalancesSheet (#775)', () => {
   })
 
   afterEach(() => vi.useRealTimers())
-
-  it('keeps the open « Solde seul » accounts only', () => {
-    expect(
-      balanceOnlyAccounts([
-        LIVRET,
-        account({ id: 'x', balanceOnly: false }),
-        account({ id: 'y', archivedAt: '2026-11-01T00:00:00.000Z' }),
-      ]),
-    ).toEqual([LIVRET])
-  })
 
   it('saves only the balances typed, as of today', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })

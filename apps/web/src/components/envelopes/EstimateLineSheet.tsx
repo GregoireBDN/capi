@@ -1,32 +1,75 @@
-import { Button, Field, FieldError, FieldLabel, Input } from '@capi/ui'
-import { useEffect, useId, useState } from 'react'
+import { FieldError, SETTING_GROUP_CLASS, SettingRow } from '@capi/ui'
+import { CircleCheckIcon, Trash2Icon } from 'lucide-react'
+import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { CategoryIcon, EnvelopeDetailDto } from '#/api/types.gen'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
-import { IconBadgeField } from '#/components/categories'
-import { FormSheetMoreActions } from '#/components/sheets'
-import { AmountStepper } from './AmountStepper'
-import { EnvelopeSheet } from './EnvelopeSheet'
-import { LinePayments } from './LinePayments'
-import { MinusIcon, PlusIcon, Trash2Icon } from 'lucide-react'
-import { formatWholeEuros } from '@capi/shared/money'
 import {
   draftOf,
+  LINE_LABEL_MAX,
   LINE_STEP_CENTS,
-  lineColor,
-  MARGIN_MAX_BP,
-  MARGIN_STEP_BP,
-  marginCents,
-  RoundKey,
-  useSaveEstimate,
-} from './EstimateCard'
+  lineErrors,
+  withLine,
+  withoutLine,
+} from '@capi/shared/estimate'
+import type { EstimateLineInput } from '@capi/shared/estimate'
+import { formatWholeEuros } from '@capi/shared/money'
+import { IdentityCard } from '#/components/categories'
+import { HalfFormSheet } from '#/components/sheets'
+import type { HalfSheetPage } from '#/components/sheets'
+import { AmountStepper } from './AmountStepper'
+import { lineColor, useSaveEstimate } from './estimate-save'
+import { PaidPage, PickPaidPage } from './LinePayments'
 
-const LABEL_MAX = 60
+/** What takes the form's place in the panel; null, the form itself. */
+type LinePage = 'paid' | 'pick' | null
+
+interface Typed {
+  label: string
+  amount: string
+  icon: CategoryIcon
+}
+
+const typedOf = (line: EstimateLineInput | undefined): Typed => ({
+  label: line?.label ?? '',
+  amount: line ? centsToInput(line.amountCents) : '',
+  icon: (line?.icon as CategoryIcon | null | undefined) ?? 'tag',
+})
+
+/** What is typed for the line since the panel opened, and its page. */
+function useLine(open: boolean, existing: EstimateLineInput | undefined) {
+  const [typed, setTyped] = useState(() => typedOf(existing))
+  const [page, setPage] = useState<LinePage>(null)
+  const [tried, setTried] = useState(false)
+  // Before the panel is drawn, or it would open on the last line's values.
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) {
+      setTyped(typedOf(existing))
+      setPage(null)
+      setTried(false)
+    }
+  }
+  const change = (part: Partial<Typed>) =>
+    setTyped((current) => ({ ...current, ...part }))
+
+  const from = typedOf(existing)
+  const changed =
+    typed.label !== from.label ||
+    typed.amount !== from.amount ||
+    typed.icon !== from.icon
+  return { typed, change, changed, page, setPage, tried, setTried }
+}
 
 /**
- * One line of an envelope's estimate (#940): its name, amount and icon, or
- * « Supprimer ». `index` null adds a line (the first one starts the
- * estimate: the target then follows the lines).
+ * One line of an envelope's estimate (#940; a half panel like the app's
+ * since #1273): its badge (a tap changes the icon) and its name on its
+ * colour, its amount as the big figure between − / + by 10 €, and « Déjà
+ * payé », a row that opens the expenses paid for it as a page of the same
+ * panel. « Enregistrer » keeps it, « Supprimer » under. `index` null adds a
+ * line (the first one starts the estimate: the target then follows the
+ * lines).
  */
 export function EstimateLineSheet({
   open,
@@ -39,198 +82,170 @@ export function EstimateLineSheet({
   onClose: () => void
   envelope: EnvelopeDetailDto
 }) {
-  const id = useId()
   const save = useSaveEstimate(envelope)
   const draft = draftOf(envelope.estimate)
   const existing = index === null ? undefined : draft.lines[index]
-  const stored = storedLine(envelope, index)
-  const position = index ?? draft.lines.length
-  const [label, setLabel] = useState('')
-  const [amount, setAmount] = useState('')
-  const [icon, setIcon] = useState<CategoryIcon>('tag')
-  const [tried, setTried] = useState(false)
-
-  useEffect(() => {
-    if (!open) return
-    setLabel(existing?.label ?? '')
-    setAmount(existing ? centsToInput(existing.amountCents) : '')
-    setIcon((existing?.icon as CategoryIcon | null) ?? 'tag')
-    setTried(false)
-    // Only when it opens.
-  }, [open, index])
-
-  const cents = parseEurosToCents(amount)
-  const labelError = label.trim() === '' ? 'Indiquez un nom.' : null
-  const amountError =
-    cents === null || cents <= 0 ? 'Indiquez un montant.' : null
+  const stored = index === null ? undefined : envelope.estimate?.lines[index]
+  const color = lineColor(index ?? draft.lines.length)
+  const { typed, change, changed, page, setPage, tried, setTried } = useLine(
+    open,
+    existing,
+  )
+  const cents = parseEurosToCents(typed.amount)
+  const errors = lineErrors(typed.label, cents)
 
   function submit() {
     setTried(true)
-    if (labelError || amountError) return
+    if (errors.label || errors.amount || cents === null) return
     const line = {
       id: existing?.id,
-      label: label.trim(),
-      icon,
-      amountCents: cents!,
+      label: typed.label.trim(),
+      icon: typed.icon,
+      amountCents: cents,
     }
-    const lines =
-      index === null
-        ? [...draft.lines, line]
-        : draft.lines.map((l, i) => (i === index ? line : l))
-    save.mutate(
-      { ...draft, lines },
-      {
-        onSuccess: () => {
-          toast.success(index === null ? 'Ligne ajoutée' : 'Ligne enregistrée')
-          onClose()
-        },
+    save.mutate(withLine(draft, index, line), {
+      onSuccess: () => {
+        toast.success(index === null ? 'Ligne ajoutée' : 'Ligne enregistrée')
+        onClose()
       },
-    )
+    })
   }
 
   function remove() {
     if (index === null) return
-    save.mutate(
-      { ...draft, lines: draft.lines.filter((_, i) => i !== index) },
-      {
-        onSuccess: () => {
-          toast.success('Ligne supprimée')
-          onClose()
-        },
+    save.mutate(withoutLine(draft, index), {
+      onSuccess: () => {
+        toast.success('Ligne supprimée')
+        onClose()
       },
-    )
+    })
+  }
+
+  function shownPage(): HalfSheetPage | undefined {
+    if (!stored || page === null) return undefined
+    if (page === 'pick')
+      return {
+        title: 'Une dépense payée',
+        onBack: () => setPage('paid'),
+        tall: true,
+        content: (
+          <PickPaidPage
+            envelope={envelope}
+            line={stored}
+            onPicked={() => setPage('paid')}
+          />
+        ),
+      }
+    return {
+      title: 'Déjà payé',
+      onBack: () => setPage(null),
+      content: (
+        <PaidPage
+          envelope={envelope}
+          line={stored}
+          onPick={() => setPage('pick')}
+        />
+      ),
+    }
   }
 
   return (
-    <EnvelopeSheet
+    <HalfFormSheet
       open={open}
-      onOpenChange={(next) => !next && onClose()}
-      title={existing?.label ?? 'Une ligne'}
-      actionLabel={index === null ? 'Ajouter' : 'Enregistrer'}
+      onClose={onClose}
+      title="Ligne"
+      description="Son nom, son icône, son montant et ce qui est déjà payé."
+      unsaved={changed}
+      disabled={index !== null && !changed}
       loading={save.isPending}
+      saveLabel={index === null ? 'Ajouter' : undefined}
       onSubmit={submit}
+      page={shownPage()}
+      second={
+        index === null
+          ? undefined
+          : {
+              icon: Trash2Icon,
+              label: 'Supprimer',
+              name: 'Supprimer la ligne',
+              variant: 'danger',
+              disabled: save.isPending,
+              onClick: remove,
+            }
+      }
     >
-      <div className="flex items-center gap-4">
-        <IconBadgeField
-          value={icon}
-          color={lineColor(position)}
-          onChange={setIcon}
-        />
-        <Field className="flex-1" data-invalid={tried && !!labelError}>
-          <FieldLabel htmlFor={`${id}-label`}>Nom</FieldLabel>
-          <Input
-            id={`${id}-label`}
-            value={label}
-            maxLength={LABEL_MAX}
-            autoComplete="off"
-            placeholder="Logement"
-            onChange={(event) => setLabel(event.target.value)}
+      <LineFields
+        typed={typed}
+        color={color}
+        errors={tried ? errors : NO_ERROR}
+        onChange={change}
+      />
+      {stored && (
+        <div className={SETTING_GROUP_CLASS}>
+          <SettingRow
+            icon={CircleCheckIcon}
+            color="var(--chart-delta-good)"
+            label="Déjà payé"
+            value={
+              stored.paidCents > 0 ? formatWholeEuros(stored.paidCents) : 'Rien'
+            }
+            onClick={() => setPage('paid')}
           />
-          {tried && labelError && <FieldError>{labelError}</FieldError>}
-        </Field>
-      </div>
-      <Field data-invalid={tried && !!amountError}>
-        <FieldLabel htmlFor={`${id}-amount`}>Montant</FieldLabel>
-        <AmountStepper
-          id={`${id}-amount`}
-          stepCents={LINE_STEP_CENTS}
-          minCents={LINE_STEP_CENTS}
-          color={lineColor(position)}
-          value={amount}
-          onChange={setAmount}
-        />
-        {tried && amountError && <FieldError>{amountError}</FieldError>}
-      </Field>
-      <LinePayments envelope={envelope} line={stored} />
-      {index !== null && (
-        <FormSheetMoreActions>
-          <Button
-            type="button"
-            variant="danger"
-            outline
-            disabled={save.isPending}
-            onClick={remove}
-          >
-            <Trash2Icon aria-hidden />
-            Supprimer
-          </Button>
-        </FormSheetMoreActions>
+        </div>
       )}
-    </EnvelopeSheet>
+    </HalfFormSheet>
   )
 }
 
-/** The line as the server has it, with what was paid for it. */
-function storedLine(envelope: EnvelopeDetailDto, index: number | null) {
-  return index === null ? undefined : envelope.estimate?.lines[index]
-}
+const NO_ERROR = { label: null, amount: null }
 
-/**
- * « Marge » (#940): − / + by 5 %, up to 50 %, with what it adds and the
- * target it makes; 0 % = no margin.
- */
-export function EstimateMarginSheet({
-  open,
-  onClose,
-  envelope,
+/** The line's card and its amount, with what is wrong once « Enregistrer » was tried. */
+function LineFields({
+  typed,
+  color,
+  errors,
+  onChange,
 }: {
-  open: boolean
-  onClose: () => void
-  envelope: EnvelopeDetailDto
+  typed: Typed
+  color: string
+  errors: { label: string | null; amount: string | null }
+  onChange: (part: Partial<Typed>) => void
 }) {
-  const save = useSaveEstimate(envelope)
-  const draft = draftOf(envelope.estimate)
-  const [bp, setBp] = useState(0)
-  useEffect(() => {
-    if (open) setBp(envelope.estimate?.marginBp ?? 0)
-  }, [open, envelope.estimate])
-  const next = { ...draft, marginBp: bp === 0 ? null : bp }
-  const sum = draft.lines.reduce((s, l) => s + l.amountCents, 0)
-  const margin = marginCents(next)
-  const color = 'var(--muted-foreground)'
-
+  const id = useId()
   return (
-    <EnvelopeSheet
-      open={open}
-      onOpenChange={(value) => !value && onClose()}
-      title="Marge"
-      actionLabel="Enregistrer"
-      loading={save.isPending}
-      onSubmit={() =>
-        save.mutate(next, {
-          onSuccess: () => {
-            toast.success('Marge enregistrée')
-            onClose()
-          },
-        })
-      }
-    >
-      <div className="flex items-center justify-center gap-6 py-2">
-        <RoundKey
-          label="− 5 %"
-          tone="light"
+    <>
+      {/* A missing name turns its placeholder red: no line added, the
+          panel keeps its height (the owner, #1279). */}
+      <IdentityCard
+        palette={false}
+        placeholder="Logement"
+        value={{ name: typed.label, icon: typed.icon, color }}
+        maxLength={LINE_LABEL_MAX}
+        invalid={errors.label !== null}
+        onChange={({ name, icon }) =>
+          onChange({
+            ...(name !== undefined && { label: name }),
+            ...(icon !== undefined && { icon }),
+          })
+        }
+      />
+      <div className="card-surface rounded-card px-3 pt-3 pb-4">
+        <AmountStepper
+          big
+          id={`${id}-amount`}
           color={color}
-          disabled={bp <= 0}
-          onClick={() => setBp(Math.max(0, bp - MARGIN_STEP_BP))}
-        >
-          <MinusIcon />
-        </RoundKey>
-        <span className="w-24 text-center text-3xl font-semibold tabular-nums">
-          {bp / 100} %
-        </span>
-        <RoundKey
-          label="+ 5 %"
-          tone="filled"
-          color="var(--primary)"
-          disabled={bp >= MARGIN_MAX_BP}
-          onClick={() => setBp(Math.min(MARGIN_MAX_BP, bp + MARGIN_STEP_BP))}
-        >
-          <PlusIcon />
-        </RoundKey>
+          stepCents={LINE_STEP_CENTS}
+          minCents={LINE_STEP_CENTS}
+          value={typed.amount}
+          onChange={(amount) => onChange({ amount })}
+          error={errors.amount}
+        />
+        {errors.amount ? (
+          <FieldError className="justify-center">{errors.amount}</FieldError>
+        ) : (
+          <p className="text-muted-foreground text-center text-sm">prévus</p>
+        )}
       </div>
-      <p className="text-muted-foreground text-center text-sm tabular-nums">
-        + {formatWholeEuros(margin)} · objectif {formatWholeEuros(sum + margin)}
-      </p>
-    </EnvelopeSheet>
+    </>
   )
 }

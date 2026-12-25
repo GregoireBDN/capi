@@ -1,0 +1,27 @@
+# Voitures: the fuel share in Réglages, from its pot down to its last key.
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Menu.*'
+# Réglages has no tile: its way in is the account's row, at the top of Menu.
+- tapOn: '.*Réglages · Apparence.*'
+- extendedWaitUntil:
+    visible: 'Sécurité'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Voitures'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- tapOn: 'Voitures'
+- extendedWaitUntil:
+    visible: 'Au km'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: voitures-1-page
+- scrollUntilVisible:
+    element: 'Arrêter le partage'
+    direction: DOWN
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: voitures-2-bas

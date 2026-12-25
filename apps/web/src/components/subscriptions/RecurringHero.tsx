@@ -4,21 +4,12 @@ import type { RecurringItemDto } from '#/api/types.gen'
 import { formatCents } from '@capi/shared/money'
 import {
   formatAmountPerPeriod,
-  formatDayMonth,
   formatPrepaid,
   formatPriceChange,
-} from './format'
+} from '@capi/shared/recurring'
+import { dueText } from '@capi/shared/recurring-page'
 import { HeroCard } from './HeroCard'
 import { SubscriptionMark } from './SubscriptionMark'
-
-/** When it comes next (or came last), in a few words. */
-function dueText(item: RecurringItemDto, today: string): string {
-  const next = item.termMonths ? item.renewalDate : item.nextExpectedDate
-  if (next && (item.endedOn === null || next < item.endedOn)) {
-    return `${item.termMonths ? 'Renouvelé' : 'Prochain'} le ${formatDayMonth(next, today)}`
-  }
-  return `Dernier le ${formatDayMonth(item.lastSeenDate, today)}`
-}
 
 /** « ↗ +1,50 € depuis septembre » (#545), on the card. */
 function PriceChange({

@@ -3,13 +3,14 @@ import {
   cn,
   Sheet,
   SheetBar,
-  SheetContent,
   SheetDescription,
+  useIsMobile,
 } from '@capi/ui'
 import { ChevronRightIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { ROW_BUTTON } from '#/lib/row-list'
+import { HalfSheetContent, useWhileOpen } from '#/components/sheets'
 import { RecurringAvatar } from './RecurringAvatar'
 
 interface SheetAction {
@@ -19,14 +20,118 @@ interface SheetAction {
 }
 
 /**
+ * The shape of every yes or no on Abonnements (#1268): what it is, its
+ * amount, a few short facts, one sentence saying what each key does, then
+ * the two keys; a quiet third way under them.
+ */
+export function DecisionFrame({
+  open,
+  mark,
+  name,
+  amount,
+  facts,
+  explain,
+  confirm,
+  refuse,
+  more,
+  onOpenChange,
+}: {
+  open: boolean
+  mark: ReactNode
+  name: string
+  amount: ReactNode
+  facts: readonly (string | null)[]
+  /** What the two keys do, in one or two short sentences. */
+  explain: string
+  confirm: SheetAction
+  refuse: SheetAction & { danger?: boolean }
+  more?: SheetAction
+  onOpenChange: (open: boolean) => void
+}) {
+  // Read here, mounted while closed: it says « computer » at first.
+  const isMobile = useIsMobile()
+  const busy =
+    confirm.loading === true ||
+    refuse.loading === true ||
+    more?.loading === true
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <HalfSheetContent isMobile={isMobile}>
+        <SheetBar
+          title={
+            <span className="flex min-w-0 items-center gap-3">
+              {mark}
+              <span className="truncate">{name}</span>
+            </span>
+          }
+        />
+        <SheetDescription className="sr-only">{explain}</SheetDescription>
+        <div className="space-y-5 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div className="space-y-1">
+            <p className="text-3xl font-bold tracking-tight tabular-nums">
+              {amount}
+            </p>
+            {facts
+              .filter((fact) => fact !== null)
+              .map((fact) => (
+                <p
+                  key={fact}
+                  className="text-muted-foreground text-sm break-words"
+                >
+                  {fact}
+                </p>
+              ))}
+          </div>
+          <p aria-hidden="true" className="text-sm">
+            {explain}
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              size="lg"
+              outline
+              variant={refuse.danger ? 'danger' : 'secondary'}
+              loading={refuse.loading}
+              disabled={busy}
+              onClick={refuse.onClick}
+            >
+              {refuse.label}
+            </Button>
+            <Button
+              size="lg"
+              className="min-w-0"
+              loading={confirm.loading}
+              disabled={busy}
+              onClick={confirm.onClick}
+            >
+              <span className="truncate">{confirm.label}</span>
+            </Button>
+          </div>
+          {more && (
+            <Button
+              ghost
+              size="sm"
+              variant="secondary"
+              className="w-full"
+              loading={more.loading}
+              disabled={busy}
+              onClick={more.onClick}
+            >
+              {more.label}
+            </Button>
+          )}
+        </div>
+      </HalfSheetContent>
+    </Sheet>
+  )
+}
+
+/**
  * A decision on one item, opened from its row in « À traiter »
  * (2026-12-19, the owner: the row stays short, a tap opens a panel with
- * more to read before deciding). The amount, a few short facts, one
- * sentence saying what each key does, then the two keys; « Tout voir »
- * opens the full editor.
+ * more to read before deciding); « Tout voir » opens the full editor.
  */
 export function DecisionSheet({
-  item,
+  item: opened,
   today,
   color,
   amount,
@@ -43,83 +148,27 @@ export function DecisionSheet({
   color: string
   amount: (item: RecurringItemDto) => ReactNode
   facts: (item: RecurringItemDto) => readonly (string | null)[]
-  /** What the two keys do, in one or two short sentences. */
   explain: string
   confirm: SheetAction
   refuse: SheetAction & { danger?: boolean }
   onMore?: (item: RecurringItemDto) => void
   onOpenChange: (open: boolean) => void
 }) {
-  const busy = confirm.loading === true || refuse.loading === true
+  const item = useWhileOpen(opened !== null, opened)
+  if (!item) return null
   return (
-    <Sheet open={item !== null} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="bottom"
-        className="data-[side=bottom]:pb-[max(1rem,env(safe-area-inset-bottom))]"
-      >
-        {item && (
-          <>
-            <SheetBar
-              title={
-                <span className="flex min-w-0 items-center gap-3">
-                  <RecurringAvatar item={item} today={today} color={color} />
-                  <span className="truncate">{item.name}</span>
-                </span>
-              }
-            />
-            <SheetDescription className="sr-only">{explain}</SheetDescription>
-            <div className="space-y-5 px-4 pt-2">
-              <div className="space-y-1">
-                <p className="text-3xl font-bold tracking-tight tabular-nums">
-                  {amount(item)}
-                </p>
-                {facts(item)
-                  .filter((fact) => fact !== null)
-                  .map((fact) => (
-                    <p key={fact} className="text-muted-foreground text-sm">
-                      {fact}
-                    </p>
-                  ))}
-              </div>
-              <p aria-hidden="true" className="text-sm">
-                {explain}
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  size="lg"
-                  outline
-                  variant={refuse.danger ? 'danger' : 'secondary'}
-                  loading={refuse.loading}
-                  disabled={busy}
-                  onClick={refuse.onClick}
-                >
-                  {refuse.label}
-                </Button>
-                <Button
-                  size="lg"
-                  loading={confirm.loading}
-                  disabled={busy}
-                  onClick={confirm.onClick}
-                >
-                  {confirm.label}
-                </Button>
-              </div>
-              {onMore && (
-                <Button
-                  ghost
-                  size="sm"
-                  variant="secondary"
-                  className="w-full"
-                  onClick={() => onMore(item)}
-                >
-                  Tout voir
-                </Button>
-              )}
-            </div>
-          </>
-        )}
-      </SheetContent>
-    </Sheet>
+    <DecisionFrame
+      open={opened !== null}
+      mark={<RecurringAvatar item={item} today={today} color={color} />}
+      name={item.name}
+      amount={amount(item)}
+      facts={facts(item)}
+      explain={explain}
+      confirm={confirm}
+      refuse={refuse}
+      more={onMore && { label: 'Tout voir', onClick: () => onMore(item) }}
+      onOpenChange={onOpenChange}
+    />
   )
 }
 

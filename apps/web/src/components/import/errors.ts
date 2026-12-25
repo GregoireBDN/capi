@@ -1,192 +1,44 @@
+import {
+  isUnrecognisedFormat as isUnrecognisedFormatOf,
+  uploadErrorMessage as uploadErrorMessageOf,
+  profileErrorMessage as profileErrorMessageOf,
+  commitErrorMessage as commitErrorMessageOf,
+  genericErrorMessage as genericErrorMessageOf,
+  fixLineErrorMessage as fixLineErrorMessageOf,
+} from '@capi/shared/import-errors'
+import type { ApiRefusal } from '@capi/shared/import-errors'
 import { ApiRequestError } from './api'
 
-const NETWORK =
-  'Impossible de joindre le serveur. Vérifiez votre connexion puis réessayez.'
-const SESSION = 'Votre session a expiré. Reconnectez-vous puis réessayez.'
-const SERVER = 'Le serveur a rencontré une erreur. Réessayez dans un instant.'
-
-/** Start of the API's 400 for a file no format reads (#431). */
-const UNRECOGNISED = 'Unrecognised CSV format'
+/** What the shared words read of a failed call; null: not an API refusal. */
+const refusalOf = (error: unknown): ApiRefusal | null =>
+  error instanceof ApiRequestError
+    ? { status: error.status, apiMessage: error.apiMessage }
+    : null
 
 /** Whether a failed preview is a file of a format the app does not know yet. */
-export function isUnrecognisedFormat(error: unknown): boolean {
-  return (
-    error instanceof ApiRequestError &&
-    error.status === 400 &&
-    (error.apiMessage ?? '').startsWith(UNRECOGNISED)
-  )
-}
-
-/** A PDF Capi cannot read: pointing to Claude only while « Assistant IA » is on. */
-function unreadablePdf(assistant: boolean) {
-  return assistant
-    ? {
-        otherFormat:
-          'Capi ne lit que les relevés PDF du CIC. Pour un autre document, passez par Claude.',
-        noText:
-          'Ce PDF ne contient pas de texte (document scanné ?) : passez par Claude.',
-      }
-    : {
-        otherFormat: 'Capi ne lit que les relevés PDF du CIC.',
-        noText: 'Ce PDF ne contient pas de texte (document scanné ?).',
-      }
-}
+export const isUnrecognisedFormat = (error: unknown): boolean =>
+  isUnrecognisedFormatOf(refusalOf(error))
 
 /**
  * French message for a failed `POST /imports/preview`; `assistant`: the
  * user has « Assistant IA » on (#1053), so a PDF Capi cannot read points
  * to Claude.
  */
-export function uploadErrorMessage(error: unknown, assistant = false): string {
-  const pdf = unreadablePdf(assistant)
-  if (!(error instanceof ApiRequestError) || error.status === null) {
-    return NETWORK
-  }
-  const message = error.apiMessage ?? ''
-  switch (error.status) {
-    case 400:
-      if (message.startsWith(UNRECOGNISED)) {
-        return 'Ce fichier n’est dans aucun format connu.'
-      }
-      if (message.startsWith('The file has more than')) {
-        return 'Le fichier dépasse 20 000 lignes : exportez une période plus courte.'
-      }
-      if (message.startsWith('Unrecognised PDF format')) {
-        return pdf.otherFormat
-      }
-      if (message.includes('holds no text')) {
-        return pdf.noText
-      }
-      if (message.includes('password')) {
-        return 'Ce PDF est protégé par un mot de passe.'
-      }
-      if (message.includes('does not add up')) {
-        return 'Ce relevé n’a pas pu être lu sans erreur : rien n’a été importé. Utilisez l’export CSV.'
-      }
-      if (message.includes('no statement for this kind')) {
-        return 'Ce relevé ne contient aucun compte de ce type : vérifiez le compte choisi.'
-      }
-      if (message.includes('several statements')) {
-        return 'Ce relevé contient plusieurs comptes de ce type : utilisez l’export CSV.'
-      }
-      if (message.includes('The PDF')) {
-        return 'Ce PDF n’a pas pu être lu.'
-      }
-      if (message.includes('investment movements')) {
-        return 'Ce fichier contient des mouvements de placement : il ne s’importe pas sur un compte bancaire.'
-      }
-      if (message.startsWith('Missing column')) {
-        return 'Il manque à ce fichier une colonne du format enregistré pour cette source.'
-      }
-      if (message === 'The file is empty') return 'Le fichier est vide.'
-      if (message.includes('not valid UTF-8')) {
-        return 'Le fichier n’est pas dans l’encodage attendu par son format enregistré.'
-      }
-      if (message.startsWith('Not a CIC CSV export')) {
-        return message.includes('empty')
-          ? 'Le fichier est vide.'
-          : 'Ce fichier n’est pas un export CSV CIC. Téléchargez les opérations au format CSV depuis votre espace CIC.'
-      }
-      if (message.includes('checking or savings')) {
-        return 'Ce compte ne peut pas recevoir d’import : choisissez un compte courant ou un livret.'
-      }
-      if (message.includes('archived')) {
-        return 'Ce compte est archivé : il ne peut plus recevoir d’import.'
-      }
-      if (message.includes('accountId')) {
-        return 'Compte introuvable. Rechargez la page puis réessayez.'
-      }
-      return 'Le fichier n’a pas pu être lu. Vérifiez qu’il s’agit bien d’un export CSV de votre banque.'
-    case 401:
-      return SESSION
-    case 413:
-      return 'Le fichier dépasse la taille maximale de 5 Mo.'
-    case 415:
-      return 'Le fichier n’a pas pu être envoyé. Réessayez.'
-    case 502:
-    case 503:
-    case 504:
-      return NETWORK
-    default:
-      return SERVER
-  }
-}
+export const uploadErrorMessage = (error: unknown, assistant = false): string =>
+  uploadErrorMessageOf(refusalOf(error), assistant)
 
 /** French message for a failed `POST /import-profiles`. */
-export function profileErrorMessage(error: unknown): string {
-  if (!(error instanceof ApiRequestError) || error.status === null) {
-    return NETWORK
-  }
-  const message = error.apiMessage ?? ''
-  switch (error.status) {
-    case 409:
-      return 'Un format enregistré lit déjà ces colonnes.'
-    case 400:
-      if (message.includes('already read without a profile')) {
-        return 'Ce fichier est déjà reconnu : importez-le directement.'
-      }
-      if (message.includes('amount') || message.includes('debit')) {
-        return 'Choisissez une colonne de montant, ou une colonne de débit et une de crédit.'
-      }
-      if (message.includes('already mapped')) {
-        return 'Une même colonne est choisie deux fois.'
-      }
-      return 'Ce format n’a pas pu être enregistré : vérifiez les colonnes choisies.'
-    case 401:
-      return SESSION
-    default:
-      return error.status >= 502 && error.status <= 504 ? NETWORK : SERVER
-  }
-}
+export const profileErrorMessage = (error: unknown): string =>
+  profileErrorMessageOf(refusalOf(error))
 
 /** French message for a failed commit. */
-export function commitErrorMessage(error: unknown): string {
-  if (!(error instanceof ApiRequestError) || error.status === null) {
-    return NETWORK
-  }
-  switch (error.status) {
-    case 409:
-      return error.apiMessage?.includes('outdated')
-        ? 'Cet aperçu est périmé : importez à nouveau le fichier.'
-        : 'Cet import a déjà été validé.'
-    case 404:
-      return 'Cet aperçu a expiré : importez à nouveau le fichier.'
-    case 400:
-      return 'Certains choix ne sont plus valides : importez à nouveau le fichier.'
-    case 401:
-      return SESSION
-    default:
-      return error.status >= 502 && error.status <= 504 ? NETWORK : SERVER
-  }
-}
+export const commitErrorMessage = (error: unknown): string =>
+  commitErrorMessageOf(refusalOf(error))
 
 /** Generic French message for the other calls (accounts, history, delete). */
-export function genericErrorMessage(error: unknown): string {
-  if (!(error instanceof ApiRequestError) || error.status === null) {
-    return NETWORK
-  }
-  if (error.status === 401) return SESSION
-  if (error.status === 404) return 'Cet import n’existe plus.'
-  return error.status >= 502 && error.status <= 504 ? NETWORK : SERVER
-}
+export const genericErrorMessage = (error: unknown): string =>
+  genericErrorMessageOf(refusalOf(error))
 
 /** French message for a failed `PUT /imports/:id/lines/:lineNumber` (#433). */
-export function fixLineErrorMessage(error: unknown): string {
-  if (!(error instanceof ApiRequestError) || error.status === null) {
-    return NETWORK
-  }
-  switch (error.status) {
-    case 400:
-      return 'Ces valeurs ne sont pas valides : vérifiez la date, le montant et le libellé.'
-    case 404:
-      return 'Cette ligne ou cet aperçu n’existe plus : importez à nouveau le fichier.'
-    case 409:
-      return error.apiMessage?.includes('outdated')
-        ? 'Cet aperçu est périmé : importez à nouveau le fichier.'
-        : 'Cet import a déjà été validé.'
-    case 401:
-      return SESSION
-    default:
-      return error.status >= 502 && error.status <= 504 ? NETWORK : SERVER
-  }
-}
+export const fixLineErrorMessage = (error: unknown): string =>
+  fixLineErrorMessageOf(refusalOf(error))

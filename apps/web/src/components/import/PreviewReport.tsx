@@ -1,61 +1,33 @@
 import { Alert, AlertDescription, AlertTitle, AnswerFigure } from '@capi/ui'
 import { Columns3Icon, CopyIcon, TriangleAlertIcon } from 'lucide-react'
-import type {
-  ContinuityGapDto,
-  ContinuityReportDto,
-  ImportDetailDto,
-} from '#/api'
-import { formatCents, formatSignedWholeEuros } from '@capi/shared/money'
-import {
-  formatDateTime,
-  formatShortDay,
-  formatShortPeriod,
-  plural,
-} from './format'
-
-/** « 3 nouvelles · 12 déjà là »: what the file holds, in a few words. */
-function countsText(
-  counts: ImportDetailDto['counts'],
-  replacing: number,
-): string {
-  return [
-    counts.issues > 0 && plural(counts.issues, 'à corriger', 'à corriger'),
-    counts.conflicts > 0 && plural(counts.conflicts, 'doublon ?', 'doublons ?'),
-    replacing > 0 && plural(replacing, 'à fusionner', 'à fusionner'),
-    (counts.new > replacing || replacing === 0) &&
-      plural(counts.new - replacing, 'nouvelle', 'nouvelles'),
-    counts.duplicates > 0 && `${counts.duplicates} déjà là`,
-  ]
-    .filter(Boolean)
-    .join(' · ')
-}
+import type { ContinuityReportDto, ImportDetailDto } from '#/api'
+import { continuityLines } from '@capi/shared/import-preview'
+import { formatSignedWholeEuros } from '@capi/shared/money'
+import { formatShortPeriod } from '@capi/shared/statements'
+import { formatDateTime, plural } from './format'
 
 /**
- * The top of the preview (#1019, direction « A · Sections »): the account
- * and the days the file covers, then one figure, what the rows to import
- * add up to, and the counts in a pill.
+ * The top of a statement's page: the days it covers and one figure, what
+ * the rows to import add up to. The account is the page's subtitle (the
+ * owner, 2026-12-25); the counts are the folded rows' under it.
  */
 export function PreviewSummary({
   detail,
   netCents,
-  replacing = 0,
 }: {
   detail: ImportDetailDto
   /** The rows that will be imported, added up. */
   netCents: number
-  /** New rows replacing a payment noted by hand (#1019): not added. */
-  replacing?: number
 }) {
   return (
     <section aria-label="Résumé" title={detail.fileName}>
       <AnswerFigure
-        label={`${detail.accountName} · ${formatShortPeriod(detail.periodStart, detail.periodEnd, String(new Date().getFullYear()))}`}
+        label={formatShortPeriod(
+          detail.periodStart,
+          detail.periodEnd,
+          String(new Date().getFullYear()),
+        )}
         value={formatSignedWholeEuros(netCents)}
-        pill={
-          <span className="bg-month-band text-muted-foreground inline-flex w-fit max-w-full rounded-full px-2.5 py-1 text-[0.7rem] whitespace-nowrap">
-            {countsText(detail.counts, replacing)}
-          </span>
-        }
       />
     </section>
   )
@@ -73,38 +45,21 @@ export function AlreadyImportedBanner({ detail }: { detail: ImportDetailDto }) {
   )
 }
 
-/** « 3 → 4 mars · écart −12,00 € »: where the balances stop following. */
-function gapText(gap: ContinuityGapDto): string {
-  const days = formatShortPeriod(
-    gap.fromDate ?? gap.toDate,
-    gap.toDate,
-    gap.toDate.slice(0, 4),
-  )
-  return `${days} · écart ${formatCents(gap.actualCents - gap.expectedCents)}`
-}
-
 /**
  * Said only when the balances do not follow: operations seem missing.
  * Balances that follow, or a file without balances, say nothing.
  */
 export function ContinuityPanel({ report }: { report: ContinuityReportDto }) {
-  if (!report.checked || report.ok) return null
-  const opening = report.openingMismatch
+  const lines = continuityLines(report)
+  if (lines.length === 0) return null
   return (
     <Alert variant="warning">
       <TriangleAlertIcon />
       <AlertTitle>Des opérations semblent manquer</AlertTitle>
       <AlertDescription>
         <ul className="mt-1 space-y-0.5">
-          {opening && (
-            <li>
-              Avant le{' '}
-              {formatShortDay(opening.toDate, opening.toDate.slice(0, 4))} ·
-              écart {formatCents(opening.actualCents - opening.expectedCents)}
-            </li>
-          )}
-          {report.gaps.map((gap) => (
-            <li key={`${gap.lineNumber}-${gap.toDate}`}>{gapText(gap)}</li>
+          {lines.map((line) => (
+            <li key={line}>{line}</li>
           ))}
         </ul>
       </AlertDescription>

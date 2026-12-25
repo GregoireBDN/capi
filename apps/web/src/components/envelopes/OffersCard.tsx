@@ -14,13 +14,12 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import type { EnvelopeOfferDto } from '#/api/types.gen'
 import { SectionTitle } from '#/components/shared'
 import { withModule } from '#/lib/modules'
-import { formatWholeEuros } from '@capi/shared/money'
 import { accountsQuery } from '#/lib/queries'
 import { DAY_MONTH, OfferItem } from './OfferItem'
-import type { OfferKind } from './OfferItem'
+import { offerItems, offerWhere, signedOffer } from '@capi/shared/offers'
+import type { OfferItem as Offer, OfferKind } from '@capi/shared/offers'
 import { envelopeOffersQuery, envelopesQuery } from './queries'
 
 /** Rows shown before « Voir les … autres »: the screen stays light. */
@@ -48,8 +47,6 @@ const KIND_LOOK: Record<
   },
 }
 
-type Offer = { kind: OfferKind; offer: EnvelopeOfferDto }
-
 /**
  * « À ranger » (#428; « Z · Choisir, ajuster, Ranger », #996; « A · Une
  * ligne par mouvement », #1095): savings arrived on an account with a split
@@ -67,21 +64,11 @@ export function OffersCard() {
   const [openId, setOpenId] = useState<string | null>(null)
   const data = offers.data
   if (!data) return null
-  const items: Offer[] = [
-    ...data.savings.map((offer) => ({ kind: 'saving' as const, offer })),
-    ...data.transfers.map((offer) => ({ kind: 'transfer' as const, offer })),
-    ...data.expenses.map((offer) => ({ kind: 'expense' as const, offer })),
-  ]
+  const items = offerItems(data)
   if (items.length === 0) return null
   const accountName = (id: string | null) =>
     (accounts.data ?? []).find((a) => a.id === id)?.name ?? ''
-  const where = ({ kind, offer }: Offer) => {
-    const t = offer.transaction
-    if (kind === 'transfer') {
-      return `${accountName(t.accountId)} → ${accountName(t.counterpartAccountId)}`
-    }
-    return kind === 'saving' ? accountName(t.accountId) : t.label
-  }
+  const where = (item: Offer) => offerWhere(item, accountName)
   // Once ranged or dismissed it leaves the list, and its sheet closes.
   const opened =
     items.find((i) => i.offer.transaction.transactionId === openId) ?? null
@@ -152,10 +139,7 @@ export function OffersCard() {
   )
 }
 
-function signed({ kind, offer }: Offer) {
-  const amount = formatWholeEuros(Math.abs(offer.transaction.amountCents))
-  return `${kind === 'saving' ? '+' : '−'}${amount}`
-}
+const signed = signedOffer
 
 function dayOf({ offer }: Offer) {
   return DAY_MONTH.format(

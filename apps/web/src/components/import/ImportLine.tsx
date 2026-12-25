@@ -1,8 +1,8 @@
+import { formatShortDay, formatShortPeriod } from '@capi/shared/statements'
 import { Button } from '@capi/ui'
 import { FileCheckIcon } from 'lucide-react'
 import type { ImportSummaryDto } from '#/api'
 import { currentDay } from '@capi/shared/calendar'
-import { formatShortDay, formatShortPeriod } from './format'
 
 /** A committed import: its period, what it added and when, « Annuler ». */
 export function ImportLine({

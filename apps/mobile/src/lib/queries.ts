@@ -14,29 +14,40 @@ import {
   dashboardControllerHistory,
   dashboardControllerOverview,
   dashboardLayoutControllerGet,
+  dashboardLayoutControllerReplace,
+  dashboardLayoutControllerReset,
+  envelopesControllerList,
+  investmentsControllerSummary,
   modulesControllerList,
   oidcControllerProviders,
   owedControllerSummary,
   profileControllerUpdate,
+  recurringControllerList,
+  sharedBudgetsControllerList,
+  sharedBudgetsControllerMonth,
   todosControllerTodos,
   transactionsControllerCreateManual,
-  transactionsControllerManualSuggestions,
   transactionsControllerRemoveManual,
   transactionsControllerReviewCount,
   userKeysControllerStatus,
   userKeysControllerUnlock,
 } from '#/api'
-import type { CreateManualTransactionDto, UserDto } from '#/api/types.gen'
-import { applyTheme, forgetDevice } from './device'
+import { WORTH_MONTHS } from '@capi/shared/dashboard'
+import type {
+  CreateManualTransactionDto,
+  DashboardWidgetDto,
+  UserDto,
+} from '#/api/types.gen'
+import { applyTheme, forgetDevice, keptOfflineUser } from './device'
 import type { ThemeChoice } from './device'
 import type { IsOn } from './pages'
-import { isSignedOut, sendAgain } from './session-fetch'
+import { isOffline } from './offline/mode'
+import { forgetKept, wipeOffline } from './offline/phone'
+import { isSignedOut, mayPassLater, sendAgain } from './session-fetch'
 
 const ME = ['me'] as const
 const RETRIES = 2
 const STALE_MS = 30_000
-/** A year of month ends and the current one. */
-const HISTORY_MONTHS = 13
 
 export const queryClient: QueryClient = new QueryClient({
   queryCache: new QueryCache({
@@ -52,9 +63,14 @@ export const queryClient: QueryClient = new QueryClient({
   },
 })
 
-/** Nobody is signed in any more: nothing read under the session stays. */
+/**
+ * Nobody is signed in any more: nothing read under the session stays, on
+ * the screen or kept to open without a network. What waits to be sent stays
+ * until its user signs out, or comes back.
+ */
 function leave() {
   jar?.clear()
+  forgetKept()
   queryClient.removeQueries({
     predicate: ({ queryKey }) => queryKey[0] !== 'me',
   })
@@ -62,7 +78,7 @@ function leave() {
 }
 
 /** What a call answers: the client throws an `ApiError` on anything else. */
-async function dataOf<T>(call: Promise<{ data: T }>): Promise<T> {
+export async function dataOf<T>(call: Promise<{ data: T }>): Promise<T> {
   return (await call).data
 }
 
@@ -76,7 +92,28 @@ export const useMe = () =>
         throw error
       }),
     staleTime: Infinity,
+    // Open without a network, Capi asks by itself (`use-server-back.ts`).
+    refetchOnWindowFocus: () => !isOffline(),
+    // With figures kept, no answer opens Capi without a network at once.
+    retry: (count, error) =>
+      count < RETRIES && !isSignedOut(error) && !opensOffline(error),
   })
+
+/** No answer, and this phone keeps what Capi shows without one (#1353). */
+export const opensOffline = (error: unknown): boolean =>
+  mayPassLater(error) && keptOfflineUser() !== null
+
+/**
+ * The server answered again: Capi opens on `user`, and nothing shown
+ * without a network stays behind.
+ */
+export function enter(user: UserDto | null) {
+  if (!user) return leave()
+  queryClient.removeQueries({
+    predicate: ({ queryKey }) => queryKey[0] !== 'me',
+  })
+  queryClient.setQueryData(ME, user)
+}
 
 export const signedIn = () => queryClient.refetchQueries({ queryKey: ME })
 
@@ -89,11 +126,12 @@ export const providersQuery = queryOptions({
 export async function signOut() {
   await authControllerLogout<true>().catch(() => undefined)
   leave()
+  await wipeOffline()
   forgetDevice()
 }
 
 /** Whether this session holds the data key (#745): without it, « Verrouillé ». */
-const dataKeyQuery = queryOptions({
+export const dataKeyQuery = queryOptions({
   queryKey: ['data-key'],
   queryFn: () => dataOf(userKeysControllerStatus<true>()),
 })
@@ -116,6 +154,15 @@ export const layoutQuery = queryOptions({
   queryKey: ['dashboard', 'layout'],
   queryFn: () => dataOf(dashboardLayoutControllerGet<true>()),
 })
+/** The whole layout saved at once; without `widgets`, today's dashboard back. */
+export async function saveLayout(widgets: DashboardWidgetDto[] | null) {
+  const layout = await dataOf(
+    widgets
+      ? dashboardLayoutControllerReplace<true>({ body: { widgets } })
+      : dashboardLayoutControllerReset<true>(),
+  )
+  queryClient.setQueryData(layoutQuery.queryKey, layout)
+}
 export const overviewQuery = queryOptions({
   queryKey: ['dashboard', 'overview'],
   queryFn: () => dataOf(dashboardControllerOverview<true>()),
@@ -124,7 +171,7 @@ export const historyQuery = queryOptions({
   queryKey: ['dashboard', 'history'],
   queryFn: () =>
     dataOf(
-      dashboardControllerHistory<true>({ query: { months: HISTORY_MONTHS } }),
+      dashboardControllerHistory<true>({ query: { months: WORTH_MONTHS } }),
     ),
 })
 export const budgetsQuery = (all: boolean) =>
@@ -135,6 +182,29 @@ export const budgetsQuery = (all: boolean) =>
         budgetsControllerEnvelopes<true>({ query: all ? { all } : undefined }),
       ),
   })
+/** The shared budgets (#562), then one's month. */
+export const sharedBudgetsQuery = queryOptions({
+  queryKey: ['budgets', 'shared'],
+  queryFn: () => dataOf(sharedBudgetsControllerList<true>()),
+})
+export const sharedMonthQuery = (budget: string, month: string) =>
+  queryOptions({
+    queryKey: ['budgets', 'shared', budget, month],
+    queryFn: () =>
+      dataOf(sharedBudgetsControllerMonth<true>({ query: { budget, month } })),
+  })
+export const envelopesQuery = queryOptions({
+  queryKey: ['envelopes'],
+  queryFn: () => dataOf(envelopesControllerList<true>()),
+})
+export const investmentsQuery = queryOptions({
+  queryKey: ['investments'],
+  queryFn: () => dataOf(investmentsControllerSummary<true>()),
+})
+export const recurringQuery = queryOptions({
+  queryKey: ['recurring'],
+  queryFn: () => dataOf(recurringControllerList<true>()),
+})
 export const categoriesQuery = queryOptions({
   queryKey: ['categories'],
   queryFn: () => dataOf(categoriesControllerList<true>()),
@@ -143,16 +213,6 @@ export const accountsQuery = queryOptions({
   queryKey: ['accounts'],
   queryFn: () => dataOf(accountsControllerList<true>()),
 })
-export const suggestionsQuery = queryOptions({
-  queryKey: ['suggestions'],
-  queryFn: () =>
-    dataOf(
-      transactionsControllerManualSuggestions<true>({
-        query: { kind: 'expense' },
-      }),
-    ),
-})
-
 /** Read again each time the app or the Menu comes back: a switch shows at once. */
 export const modulesQuery = queryOptions({
   queryKey: ['modules'],
@@ -198,21 +258,43 @@ const MOVED = [
   'todos',
   'review-count',
   'owed',
+  'fuel',
+  'payslips',
+  'envelopes',
+  'investments',
+  'recurring',
   'data-key',
+  'transactions',
+  'coverage',
+  'contacts',
+  'crypto',
 ]
 
+const moved = new Set<() => void>()
+
+/** Calls `listener` each time something was changed and read again. */
+export function onMoved(listener: () => void): () => void {
+  moved.add(listener)
+  return () => moved.delete(listener)
+}
+
 /** Everything a transaction moves, and what waits, read again. */
-export const refreshAll = () =>
-  Promise.all(
+export function refreshAll() {
+  moved.forEach((run) => run())
+  return Promise.all(
     MOVED.map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
   )
+}
 
 /** `key` is required: without it, sending again could write twice. */
 export async function addExpense(
   body: CreateManualTransactionDto & { key: string },
+  /** `[]`: sent once, for an entry the phone keeps when no answer comes. */
+  waits?: readonly number[],
 ) {
-  const saved = await sendAgain(() =>
-    dataOf(transactionsControllerCreateManual<true>({ body })),
+  const saved = await sendAgain(
+    () => dataOf(transactionsControllerCreateManual<true>({ body })),
+    waits,
   )
   void refreshAll()
   return saved

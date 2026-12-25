@@ -4,7 +4,8 @@ import type { TransactionDto, TransactionKind } from '#/api/types.gen'
 import { manualSuggestionsQuery } from '#/components/categories'
 import { pickableCategories } from '@capi/shared/categories'
 import { useSavedLists } from '#/lib/offline/use-saved-lists'
-import { accountsQuery, categoriesQuery, isTransactional } from '#/lib/queries'
+import { accountsQuery, categoriesQuery } from '#/lib/queries'
+import { isTransactional } from '@capi/shared/manual-entry'
 
 /**
  * The server's lists, else the names kept on the phone (#1294): without a

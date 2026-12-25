@@ -8,7 +8,7 @@ import {
 import { useId } from 'react'
 import type { CategorizationRuleDto, CategoryDto } from '#/api/types.gen'
 import { plural } from '@capi/shared/plural'
-import { MATCH_TYPE_LABELS } from './describe'
+import { MATCH_TYPE_LABELS } from '@capi/shared/rules'
 import { useDragOrder } from './use-drag-order'
 
 /**

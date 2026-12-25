@@ -8,59 +8,28 @@ import {
   TrendingUpIcon,
 } from 'lucide-react'
 import { useState } from 'react'
-import type { AccountDto, InvestmentAccountSummaryDto } from '#/api/types.gen'
+import {
+  investmentRows,
+  isInvestmentType,
+  listItem,
+} from '@capi/shared/accounts'
+import type { AccountDto } from '#/api/types.gen'
 import { PageHeader, menuPageLead } from '#/components/app-shell'
 import { SectionTitle } from '#/components/shared'
 import { useAccountTypeShown, useModuleOn, useModuleQuery } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
 import { AccountEditor } from './AccountEditor'
-import { AddInvestmentSheet } from './AddInvestmentSheet'
 import { InvestmentsHeader, InvestmentsTools } from './InvestmentsHeader'
 import { formatCents } from '@capi/shared/money'
-import { BALANCE_ONLY_STALE_AFTER_DAYS } from './BalanceOnlyAccount'
-import { BalancesSheet, balanceOnlyAccounts } from './BalancesSheet'
-import { daysBetween } from '@capi/shared/days'
-import { currentDay } from '@capi/shared/calendar'
+import { balanceOnlyAccounts } from '@capi/shared/account-values'
+import { BalancesSheet } from './BalancesSheet'
 import { AccountList } from './AccountList'
-import type { AccountListItem } from './AccountList'
-import { cryptoRow } from './crypto-row'
-import { isInvestmentType } from './labels'
 import {
   archivedAccountsQuery,
   investmentsSummaryQuery,
 } from '#/components/account-core'
 import { LoadError } from '#/components/errors'
-
-/** A row of the lists: investments carry their value, gain and staleness. */
-function listItem(
-  account: AccountDto,
-  summary?: InvestmentAccountSummaryDto,
-): AccountListItem {
-  return {
-    id: account.id,
-    name: account.name,
-    type: account.type,
-    institution: account.institution,
-    valueCents: summary ? summary.valueCents : account.balanceCents,
-    valueDate: summary ? summary.valueDate : account.balanceDate,
-    valueEstimated: summary
-      ? summary.valueEstimated
-      : account.balanceEstimated === true,
-    gainCents: summary?.gainCents ?? null,
-    returnRate: summary?.returnRate ?? null,
-    stale: summary?.stale ?? (account.balanceOnly && balanceDue(account)),
-  }
-}
-
-/** A « Solde seul » balance a month old or missing (#775). */
-function balanceDue(account: AccountDto): boolean {
-  return (
-    account.balanceDate === null ||
-    daysBetween(account.balanceDate, currentDay()) >
-      BALANCE_ONLY_STALE_AFTER_DAYS
-  )
-}
 
 /** The accounts shown: one of a module off leaves, its value counts (#983). */
 function shownAccounts(
@@ -93,17 +62,10 @@ export function AccountsPage({
   const cash = list.filter((account) => !isInvestmentType(account.type))
   const investments = list.filter((account) => isInvestmentType(account.type))
   const byId = new Map(summary.data?.accounts.map((row) => [row.id, row]))
-  const investmentRows = investments.map((account) =>
-    listItem(account, byId.get(account.id)),
-  )
   // Crypto is one row of the list, opening its page (#713).
-  const crypto = cryptoRow(
-    investmentRows.filter((row) => row.type === 'crypto'),
+  const investmentList = investmentRows(
+    investments.map((account) => listItem(account, byId.get(account.id))),
   )
-  const investmentList = [
-    ...investmentRows.filter((row) => row.type !== 'crypto'),
-    ...(crypto ? [crypto] : []),
-  ]
   const archivedShown = shownAccounts(archived.data, shown)
   const typedBalances = balanceOnlyAccounts(list)
   const sum = (items: AccountDto[]) =>
@@ -150,13 +112,10 @@ export function AccountsPage({
           accounts={typedBalances}
         />
       )}
-      <AddInvestmentSheet
-        open={adding === 'investment'}
-        onOpenChange={(open) => setAdding(open ? 'investment' : null)}
-      />
       <AccountEditor
-        open={adding === 'account'}
-        onOpenChange={(open) => setAdding(open ? 'account' : null)}
+        open={adding !== null}
+        onOpenChange={(open) => !open && setAdding(null)}
+        only={adding === 'investment' ? 'investments' : undefined}
       />
 
       {accounts.isPending && (

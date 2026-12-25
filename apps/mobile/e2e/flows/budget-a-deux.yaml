@@ -1,0 +1,32 @@
+# « Budget à deux » (#1267): the page of the budget kept with someone, a
+# line's panel, then the form of a new line.
+# Nothing is saved: both passes find the same demo lines.
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Budget'
+- extendedWaitUntil:
+    visible: 'Dépenses prévues'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Avec Alex.*'
+    direction: DOWN
+    timeout: 30000
+- tapOn: 'Avec Alex.*'
+- extendedWaitUntil:
+    visible: 'Reste à deux'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: budget-a-deux-1-page
+- tapOn: 'Courses, .*'
+- extendedWaitUntil:
+    visible: 'Modifier la ligne'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: budget-a-deux-2-ligne
+- tapOn: 'Modifier la ligne'
+- extendedWaitUntil:
+    visible: 'Objectif par mois.*'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: budget-a-deux-3-formulaire

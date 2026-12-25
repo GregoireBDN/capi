@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { isPdf, pdfTitle } from './ImportSuccess'
+import { pdfTitle } from '@capi/shared/import-preview'
+import { isPdf } from './ImportSuccess'
 
 describe('Garder le PDF (#789)', () => {
   it('offers it for a PDF only', () => {
@@ -13,7 +14,7 @@ describe('Garder le PDF (#789)', () => {
   })
 
   it('names the document after its file', () => {
-    expect(pdfTitle(new File([''], 'Releve mars.pdf'))).toBe('Releve mars')
-    expect(pdfTitle(new File([''], '.pdf'))).toBe('Relevé')
+    expect(pdfTitle('Releve mars.pdf')).toBe('Releve mars')
+    expect(pdfTitle('.pdf')).toBe('Relevé')
   })
 })

@@ -28,11 +28,14 @@ import { AskButton } from '#/components/access'
 import { documentErrorMessage, fileDocument } from '#/components/documents'
 import { PayslipEditor } from '#/components/payslips'
 import { unwrap } from './api'
-import { isPdfFile, queueLabel } from './document-queue'
-import type { QueueItem } from './document-queue'
+import { isPdfFile, queueLabel } from '@capi/shared/import-queue'
+import type { QueueItem as Queued } from '@capi/shared/import-queue'
 import { uploadErrorMessage } from './errors'
-import { accountLabel } from './UploadCard'
+import { pdfTitle } from '@capi/shared/import-preview'
+import { accountLabel } from '@capi/shared/statements'
 import { ModuleGate, useModuleOn } from '#/lib/modules'
+
+type QueueItem = Queued<File>
 
 const ICONS: Record<QueueItem['kind'], ReactNode> = {
   statement: <LandmarkIcon />,
@@ -256,11 +259,7 @@ export function UnknownStep({
     mutationFn: () =>
       fileDocument({
         kind: 'other',
-        title:
-          item.file.name
-            .replace(/\.pdf$/i, '')
-            .trim()
-            .slice(0, 200) || 'Document',
+        title: pdfTitle(item.file.name, 'Document'),
         file: item.file,
       }),
     onError: (error) => toast.error(documentErrorMessage(error)),

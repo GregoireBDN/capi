@@ -1,7 +1,11 @@
 import { drawHero, HERO_HEIGHT } from './recap-hero'
 import { drawTile, loadIcons } from './recap-icons'
-import { pages, pictureBlocks } from './recap-layout'
-import type { PictureBlock, PictureLine, RecapFit } from './recap-layout'
+import { pages, pictureBlocks } from '@capi/shared/recap-layout'
+import type {
+  PictureBlock,
+  PictureLine,
+  RecapFit,
+} from '@capi/shared/recap-layout'
 import {
   fit,
   GREEN,
@@ -16,7 +20,7 @@ import {
   WIDTH,
 } from './recap-paint'
 import type { Ctx } from './recap-paint'
-import type { TransferRecap } from './transfer-recap'
+import type { TransferRecap } from '@capi/shared/transfer-recap'
 
 /*
  * The recap as pictures the owner sends to the person (#1178): drawn on a

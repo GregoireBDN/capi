@@ -1,0 +1,37 @@
+# Relevés: the accounts and the months their imports cover, an account's
+# imports, then Documents with its vault closed.
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Menu.*'
+- extendedWaitUntil:
+    visible: 'Relevés'
+    timeout: 30000
+- tapOn: 'Relevés'
+- extendedWaitUntil:
+    visible: 'Ajouter un relevé'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: releves-1-comptes
+- tapOn: 'Compte courant.*voir les imports'
+- extendedWaitUntil:
+    visible: 'Dernier import.*'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: releves-2-imports
+- swipe:
+    start: 50%, 22%
+    end: 50%, 95%
+- extendedWaitUntil:
+    visible: 'Ajouter un relevé'
+    timeout: 30000
+- tapOn: 'Retour à Menu'
+- extendedWaitUntil:
+    visible: 'Documents'
+    timeout: 30000
+- tapOn: 'Documents'
+- extendedWaitUntil:
+    visible: 'Coffre fermé'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: releves-3-coffre

@@ -17,13 +17,16 @@ export function MonthBar({
   onChange,
   onOpen,
 }: {
-  month: string
+  /** A month, or null when the page shows every date. */
+  month: string | null
   /** The last month that can be reached. */
   max: string
   onChange: (month: string) => void
   onOpen: () => void
 }) {
+  const name = month ? formatMonth(month) : 'Toutes les dates'
   const turn = (by: number) => {
+    if (!month) return
     haptic.key()
     onChange(shiftMonth(month, by))
   }
@@ -33,11 +36,12 @@ export function MonthBar({
         kind="band"
         label="Mois précédent"
         icon={ChevronLeft}
+        disabled={!month}
         onPress={() => turn(-1)}
       />
       <Press
         sink={0.97}
-        accessibilityLabel={`${formatMonth(month)}, choisir un mois`}
+        accessibilityLabel={`${name}, choisir un mois`}
         onPress={onOpen}
         style={{
           flex: 1,
@@ -53,14 +57,14 @@ export function MonthBar({
           adjustsFontSizeToFit
           maxFontSizeMultiplier={TIGHT_TEXT}
         >
-          {formatMonth(month)}
+          {name}
         </T>
       </Press>
       <RoundKey
         kind="band"
         label="Mois suivant"
         icon={ChevronRight}
-        disabled={month >= max}
+        disabled={!month || month >= max}
         onPress={() => turn(1)}
       />
     </View>
@@ -80,6 +84,8 @@ export interface MonthPickerProps {
   onPick: (month: string) => void
   /** « Toute l’année », on the pages that have one. */
   onYear?: (year: number) => void
+  /** « Toutes les dates », on a list that can show them all. */
+  onAll?: () => void
 }
 
 /** A year of months between ‹ ›, the shortcuts under the thumb. */
@@ -91,6 +97,7 @@ export function MonthPicker({
   withData,
   onPick,
   onYear,
+  onAll,
 }: MonthPickerProps) {
   const [year, setYear] = useState(yearOf(month ?? max))
   const turn = (by: number) => {
@@ -145,6 +152,18 @@ export function MonthPicker({
               onPress={() => {
                 haptic.choice()
                 onYear(year)
+              }}
+            />
+          </View>
+        )}
+        {onAll && (
+          <View style={{ flex: 1 }}>
+            <Button
+              kind="quiet"
+              label="Toutes les dates"
+              onPress={() => {
+                haptic.choice()
+                onAll()
               }}
             />
           </View>

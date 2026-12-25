@@ -9,42 +9,15 @@ import { Link } from '@tanstack/react-router'
 import { LandmarkIcon, TrendingUpIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { AccountType } from '#/api/types.gen'
-import {
-  ACCOUNT_TYPE_ICONS,
-  ACCOUNT_TYPE_LABELS,
-  EstimatedCents,
-} from '#/components/shared'
+import { accountSubtitle, rowAside, signedCents } from '@capi/shared/accounts'
+import type { AccountListItem } from '@capi/shared/accounts'
+import { ACCOUNT_TYPE_ICONS, EstimatedCents } from '#/components/shared'
 import { formatCents } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 import { accountLinkSearch } from '#/components/account-core'
 import type { AccountOrigin } from '#/components/account-core'
 import { NewAccountButton } from './AccountEditor'
-import { AddInvestmentButton } from './AddInvestmentSheet'
-import { currentDay } from '@capi/shared/calendar'
 import { useModuleOn } from '#/lib/modules'
-
-export interface AccountListItem {
-  id: string
-  name: string
-  type: AccountType
-  institution: string | null
-  valueCents: number | null
-  /** Date the value is known at; null without any. */
-  valueDate: string | null
-  /** The value is an estimated month end (#939). */
-  valueEstimated?: boolean
-  /** Investments: value - contributions, null when contributions are unknown. */
-  gainCents?: number | null
-  returnRate?: number | null
-  /** Investments: the value is older than the account's update rhythm. */
-  stale?: boolean
-  /**
-   * What the row opens: the account page (default), the transactions of
-   * the account (cash accounts on the dashboard), or the Crypto page (the
-   * crypto accounts' one row on Comptes, #713).
-   */
-  link?: 'account' | 'transactions' | 'crypto'
-}
 
 export interface AccountListGroup {
   id: string
@@ -58,62 +31,6 @@ export interface AccountListGroup {
 
 /** The add buttons under the list, and which of them is the usual action. */
 export type AccountListPrimaryAction = 'investment' | 'account'
-
-/** Words that, in an account's name, already say its type. */
-const TYPE_WORDS: Record<AccountType, string[]> = {
-  checking: ['compte courant', 'courant', 'compte cheques', 'compte joint'],
-  savings: ['livret', 'ldds', 'lep', 'pel', 'cel', 'epargne'],
-  brokerage: ['pea'],
-  securities: ['cto', 'compte titres', 'compte-titres', 'bourse'],
-  life_insurance: ['assurance vie', 'assurance-vie', 'per'],
-  employee_savings: ['pee', 'perco', 'pereco', 'epargne salariale'],
-  crypto: ['crypto', 'bitcoin', 'btc', 'ethereum', 'eth', 'wallet'],
-  meal_voucher: [
-    'titres-restaurant',
-    'titres restaurant',
-    'titre-restaurant',
-    'titre restaurant',
-    'tickets restaurant',
-    'ticket restaurant',
-    'ticket resto',
-    'carte resto',
-  ],
-  gift_card: ['carte cadeau', 'cheque cadeau', 'bon d achat', 'bon cadeau'],
-}
-
-function normalize(text: string): string {
-  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-}
-
-/** True when the account's name already says its type (« Livret A »). */
-function nameSaysType(name: string, type: AccountType): boolean {
-  const words = ` ${normalize(name).replace(/[^a-z0-9-]+/g, ' ')} `
-  return TYPE_WORDS[type].some((word) => words.includes(` ${word} `))
-}
-
-const shortDate = new Intl.DateTimeFormat('fr-FR', {
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'UTC',
-})
-const longDate = new Intl.DateTimeFormat('fr-FR', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
-
-/** `au 31 oct.` this year (Europe/Paris), `au 31 oct. 2025` before. */
-function valueDateText(date: string, today = currentDay()): string {
-  const [year, month, day] = date.split('-').map(Number)
-  const utc = new Date(Date.UTC(year, month - 1, day))
-  const format = date.slice(0, 4) === today.slice(0, 4) ? shortDate : longDate
-  return `au ${format.format(utc)}`
-}
-
-function signedCents(cents: number): string {
-  return `${cents > 0 ? '+' : ''}${formatCents(cents)}`
-}
 
 /** Right, second line: what to do (stale), else the gain, else nothing. */
 function rowDetail(account: AccountListItem): ReactNode {
@@ -148,29 +65,26 @@ function rowDetail(account: AccountListItem): ReactNode {
  * and « institution · date » are on wider rows and the account page.
  */
 function compactDetail(account: AccountListItem): ReactNode {
-  if (account.stale) {
+  const aside = rowAside(account)
+  if (!aside) return null
+  if (aside.tone === 'stale') {
     return (
       <span className="text-warning-foreground dark:text-warning inline-flex items-center gap-1 font-medium">
         <span aria-hidden className="bg-warning size-1.5 rounded-full" />
         <span className="sr-only">À mettre à jour, valeur </span>
-        {account.valueDate === null
-          ? 'à mettre à jour'
-          : valueDateText(account.valueDate).replace(/^au /, '')}
+        {aside.text}
       </span>
     )
   }
-  if (account.gainCents == null) return null
   return (
     <span
       className={cn(
-        account.gainCents > 0 && 'text-chart-delta-good',
-        account.gainCents < 0 && 'text-chart-delta-bad',
-        account.gainCents === 0 && 'text-muted-foreground',
+        aside.tone === 'good' && 'text-chart-delta-good',
+        aside.tone === 'bad' && 'text-chart-delta-bad',
+        aside.tone === 'neutral' && 'text-muted-foreground',
       )}
     >
-      {account.returnRate != null
-        ? formatSignedPercent(account.returnRate)
-        : signedCents(account.gainCents)}
+      {aside.text}
     </span>
   )
 }
@@ -201,20 +115,8 @@ function AccountListRow({
 }) {
   const { icon: Icon, className: iconClassName } =
     ACCOUNT_TYPE_ICONS[account.type]
-  const showType =
-    !impliedTypes.includes(account.type) &&
-    !nameSaysType(account.name, account.type)
-  const parts = [
-    showType ? ACCOUNT_TYPE_LABELS[account.type] : null,
-    account.institution,
-    account.valueDate === null
-      ? 'aucune valeur'
-      : account.valueEstimated
-        ? `estimé ${valueDateText(account.valueDate)}`
-        : valueDateText(account.valueDate),
-  ].filter((part): part is string => Boolean(part))
   // One string: the row cuts it with … at its end when it doesn't fit.
-  const subtitle = parts.join(' · ')
+  const subtitle = accountSubtitle(account, impliedTypes)
   const row = {
     icon: <Icon />,
     iconClassName,
@@ -282,11 +184,14 @@ export function AccountList({
 }) {
   // « Ajouter un placement » only with Placements on (#983).
   const investment = useModuleOn('investments') && (
-    <AddInvestmentButton
+    <NewAccountButton
       key="investment"
+      label="Ajouter un placement"
+      only="investments"
       icon={<TrendingUpIcon />}
       outline={primaryAction !== 'investment'}
       className="w-full"
+      from={from}
       inPageMenu
     />
   )

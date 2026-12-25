@@ -2,24 +2,9 @@ import { SplitBar } from '@capi/ui'
 import { CheckIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { EnvelopeDetailDto, EnvelopeEstimateDto } from '#/api/types.gen'
+import { estimateProgress } from '@capi/shared/envelopes'
 import { formatWholeEuros } from '@capi/shared/money'
 import { EnvelopeTalkBar } from './EnvelopeTalkBar'
-
-/** What an itemised envelope already counts: paid (any way) + held. */
-function estimateProgress(
-  envelope: EnvelopeDetailDto,
-  estimate: EnvelopeEstimateDto,
-) {
-  const paid = envelope.paidCents + estimate.paidOutsideCents
-  return { paid, held: envelope.totalCents, done: paid + envelope.totalCents }
-}
-
-/** The big figure of an envelope's page: held, plus paid when itemised. */
-export function heroCents(envelope: EnvelopeDetailDto): number {
-  return envelope.estimate
-    ? estimateProgress(envelope, envelope.estimate).done
-    : envelope.totalCents
-}
 
 /**
  * Under the big figure: the paid / set aside bar and chips when itemised,

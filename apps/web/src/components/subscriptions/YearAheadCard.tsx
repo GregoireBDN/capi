@@ -4,7 +4,7 @@ import { CalendarRangeIcon, ChevronRightIcon } from 'lucide-react'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { formatWholeEuros } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
-import { yearAhead } from './year-ahead'
+import { yearAhead } from '@capi/shared/year-ahead'
 
 /** The lowest bar of a charged month, in percent, so it still shows. */
 const MIN_BAR_PERCENT = 18

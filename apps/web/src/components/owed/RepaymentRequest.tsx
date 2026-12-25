@@ -25,19 +25,7 @@ import {
   owedErrorMessage,
   repaymentRequestQuery,
 } from './queries'
-import { DAY_MS } from '@capi/shared/durations'
-
-/** « aujourd’hui », « hier », « il y a 3 j » (Paris days). */
-export function askedWhen(at: string, now: Date = new Date()): string {
-  const day = (d: Date) =>
-    new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(d)
-  const days = Math.round(
-    (Date.parse(day(now)) - Date.parse(day(new Date(at)))) / DAY_MS,
-  )
-  if (days <= 0) return 'aujourd’hui'
-  if (days === 1) return 'hier'
-  return `il y a ${days} j`
-}
+import { askedWhen } from '@capi/shared/owed-item'
 
 /**
  * « Demander » on a linked person's page (#580, the owner's « A · Sur la

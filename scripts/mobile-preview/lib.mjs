@@ -3,6 +3,19 @@
 /** The Expo channel (and branch) of a pull request. */
 export const channelOf = (number) => `pr-${number}`
 
+/** The channel of main's app, which talks to staging and is never removed. */
+export const STAGING_CHANNEL = 'staging'
+
+/** The channel of the released app, which talks to production (#1424). */
+export const PRODUCTION_CHANNEL = 'production'
+
+/** A release's tag, or an error: the only versions production's app takes. */
+export function releaseOf(version) {
+  if (!/^v[0-9]+\.[0-9]+\.[0-9]+$/.test(version))
+    throw new Error(`'${version}' is not a release tag (vX.Y.Z)`)
+  return version
+}
+
 /** The pull request of a channel made here, or null for any other channel. */
 export function pullOf(channel) {
   const match = /^pr-([1-9][0-9]{0,5})$/.exec(channel)
@@ -71,5 +84,35 @@ export function commentBody({ published, commit, server, steps }) {
     '',
     `Commit \`${commit.slice(0, 7)}\`, serveur ${server} (Tailscale, données de démo). Le code reste le même à chaque nouveau commit : ferme l'app et rouvre-la. Elle disparaît à la fermeture de la PR.`,
     ...(steps ? ['', '**À tester**', '', steps] : []),
+  ].join('\n')
+}
+
+/** The summary of the run that published main's app, in the owner's language. */
+export function stagingSummary({ published, commit, server }) {
+  return [
+    "**L'app de staging sur l'iPhone**",
+    '',
+    `Dans Expo Go, connecté à ton compte Expo : projet « ${published.name} » › \`${published.channel}\`. Ou scanne ce code, qui ne change pas d'une version à l'autre :`,
+    '',
+    `<img src="${qrPicture(published).replaceAll('&', '&amp;')}" width="220" alt="Code QR de l'app de staging">`,
+    '',
+    `\`${appAddress(published)}\``,
+    '',
+    `Commit \`${commit.slice(0, 7)}\`, serveur ${server} (Tailscale, données de démo).`,
+  ].join('\n')
+}
+
+/** The summary of the run that published a release's app. */
+export function productionSummary({ published, release, server }) {
+  return [
+    "**L'app de production sur l'iPhone**",
+    '',
+    `Dans Expo Go, connecté à ton compte Expo : projet « ${published.name} » › \`${published.channel}\`. Ou scanne ce code, qui ne change pas d'une version à l'autre :`,
+    '',
+    `<img src="${qrPicture(published).replaceAll('&', '&amp;')}" width="220" alt="Code QR de l'app de production">`,
+    '',
+    `\`${appAddress(published)}\``,
+    '',
+    `Version \`${release}\`, serveur ${server} (Tailscale, tes vraies données).`,
   ].join('\n')
 }

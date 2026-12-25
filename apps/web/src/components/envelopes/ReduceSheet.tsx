@@ -1,25 +1,28 @@
-import { Button } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { MinusIcon, PlusIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import type { AccountEnvelopesDto } from '#/api/types.gen'
+import { changeCut, cutsLeft } from '@capi/shared/account-envelopes'
 import { formatCents } from '@capi/shared/money'
+import { HalfFormSheet } from '#/components/sheets'
+import { envelopeColor } from './colors'
 import { EnvelopeAvatar } from './EnvelopeAvatar'
-import { EnvelopeSheet } from './EnvelopeSheet'
 import {
   afterEnvelopesChanged,
   envelopeErrorMessage,
   moveEnvelopeMoney,
 } from './queries'
-
-const STEP_CENTS = 1_000
+import { StepFigure } from './StepFigure'
+import { NARROW_HIDDEN, ValueRows } from './ValueRows'
 
 /**
- * « Choisir quoi réduire » (#428, proposal 2): the balance fell under its
- * envelopes; the owner takes exactly what is missing from the envelopes he
- * picks (− / +), and only then « Réduire » works. Nothing is reduced
- * without him.
+ * « Choisir quoi réduire » (#428, proposal 2; a half panel of plain rows
+ * since #1275): the balance fell under its envelopes; the owner takes
+ * exactly what is missing from the envelopes he picks. A row per envelope
+ * with its whole name and what it gives up; it opens that amount as a page
+ * of the panel (− / + by 10 €), ‹ goes back to the rows, and only once
+ * nothing is left to choose « Réduire » works. Nothing is reduced without
+ * him.
  */
 export function ReduceSheet({
   open,
@@ -33,19 +36,13 @@ export function ReduceSheet({
   const queryClient = useQueryClient()
   const missing = split.shortfallCents
   const [cuts, setCuts] = useState<Map<string, number>>(new Map())
+  const [openId, setOpenId] = useState<string | null>(null)
   useEffect(() => {
-    if (open) setCuts(new Map())
+    if (!open) return
+    setCuts(new Map())
+    setOpenId(null)
   }, [open])
-  const chosen = [...cuts.values()].reduce((sum, c) => sum + c, 0)
-  const left = missing - chosen
-
-  function change(envelopeId: string, held: number, up: boolean) {
-    const now = cuts.get(envelopeId) ?? 0
-    const next = up
-      ? now + Math.min(STEP_CENTS, left, held - now)
-      : Math.max(0, now - STEP_CENTS)
-    setCuts(new Map(cuts).set(envelopeId, next))
-  }
+  const left = cutsLeft(cuts, missing)
 
   const reduce = useMutation({
     mutationFn: async () => {
@@ -67,77 +64,69 @@ export function ReduceSheet({
     onSettled: () => afterEnvelopesChanged(queryClient),
   })
 
+  const held = split.envelopes.filter((e) => e.amountCents > 0)
+  const shown = held.find((envelope) => envelope.envelopeId === openId)
+  const cut = shown ? (cuts.get(shown.envelopeId) ?? 0) : 0
+  const leftText =
+    left > 0 ? `Encore ${formatCents(left)} à choisir` : 'Tout est choisi'
   return (
-    <EnvelopeSheet
+    <HalfFormSheet
       open={open}
-      onOpenChange={onOpenChange}
+      onClose={() => onOpenChange(false)}
       title="Choisir quoi réduire"
-      description={
-        left > 0
-          ? `Encore ${formatCents(left)} à choisir`
-          : `${formatCents(missing)} choisis`
-      }
-      actionLabel="Réduire"
+      description="Ce qui manque au solde est repris aux enveloppes choisies"
+      unsaved={left !== missing}
+      saveLabel="Réduire"
+      disabled={left !== 0 || missing === 0}
       loading={reduce.isPending}
-      disabled={left !== 0}
       onSubmit={() => reduce.mutate()}
+      page={
+        shown && {
+          title: shown.name,
+          onBack: () => setOpenId(null),
+          content: (
+            <StepFigure
+              value={`−${formatCents(cut)}`}
+              note={leftText}
+              color={envelopeColor(shown)}
+              less={{ label: `Réduire moins ${shown.name}`, off: cut === 0 }}
+              more={{
+                label: `Réduire plus ${shown.name}`,
+                off: left === 0 || cut >= shown.amountCents,
+              }}
+              onStep={(direction) =>
+                setCuts(
+                  changeCut(cuts, {
+                    id: shown.envelopeId,
+                    heldCents: shown.amountCents,
+                    up: direction === 1,
+                    missingCents: missing,
+                  }),
+                )
+              }
+            />
+          ),
+        }
+      }
     >
-      <ul
-        className="card-surface rounded-card space-y-1 py-1"
-        aria-label="Enveloppes"
-      >
-        {split.envelopes
-          .filter((e) => e.amountCents > 0)
-          .map((envelope) => {
-            const cut = cuts.get(envelope.envelopeId) ?? 0
-            return (
-              <li
-                key={envelope.envelopeId}
-                className="flex items-center gap-2.5 p-2.5"
-              >
-                <EnvelopeAvatar envelope={envelope} size="sm" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">
-                    {envelope.name}
-                  </span>
-                  <span className="text-muted-foreground block text-xs whitespace-nowrap tabular-nums">
-                    {formatCents(envelope.amountCents)} →{' '}
-                    {formatCents(envelope.amountCents - cut)}
-                  </span>
-                </span>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  outline
-                  iconOnly
-                  aria-label={`Réduire moins ${envelope.name}`}
-                  disabled={cut === 0}
-                  onClick={() =>
-                    change(envelope.envelopeId, envelope.amountCents, false)
-                  }
-                >
-                  <MinusIcon />
-                </Button>
-                <span className="w-20 text-center text-sm font-semibold whitespace-nowrap tabular-nums">
-                  −{formatCents(cut)}
-                </span>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  outline
-                  iconOnly
-                  aria-label={`Réduire plus ${envelope.name}`}
-                  disabled={left === 0 || cut >= envelope.amountCents}
-                  onClick={() =>
-                    change(envelope.envelopeId, envelope.amountCents, true)
-                  }
-                >
-                  <PlusIcon />
-                </Button>
-              </li>
-            )
-          })}
-      </ul>
-    </EnvelopeSheet>
+      <p className="text-muted-foreground px-1.5 text-[16px] tabular-nums">
+        {leftText}
+      </p>
+      <ValueRows
+        label="Enveloppes"
+        rows={held.map((envelope) => {
+          const taken = cuts.get(envelope.envelopeId) ?? 0
+          return {
+            id: envelope.envelopeId,
+            icon: (
+              <EnvelopeAvatar envelope={envelope} className={NARROW_HIDDEN} />
+            ),
+            name: envelope.name,
+            value: taken > 0 ? `−${formatCents(taken)}` : '',
+            onOpen: () => setOpenId(envelope.envelopeId),
+          }
+        })}
+      />
+    </HalfFormSheet>
   )
 }

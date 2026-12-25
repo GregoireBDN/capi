@@ -10,14 +10,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { PlusIcon, WandSparklesIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import type {
-  CategorizationRuleDto,
-  CategoryDto,
-  TransactionKind,
-} from '#/api/types.gen'
+import type { CategorizationRuleDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
-import { TRANSACTION_KINDS } from '@capi/shared/transaction-labels'
 import { plural } from '@capi/shared/plural'
+import { groupRules } from '@capi/shared/rules'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
 import { LoadError } from '#/components/errors'
 import { ruleErrorMessage } from './errors'
@@ -34,52 +30,6 @@ import { RuleRow } from './RuleRow'
 import { useRuleActions } from './use-rule-actions'
 
 type Editing = { rule: CategorizationRuleDto | null } | null
-
-interface RuleGroup {
-  categoryId: string
-  category: CategoryDto | undefined
-  rules: CategorizationRuleDto[]
-}
-
-const KIND_ORDER: Record<TransactionKind, number> = Object.fromEntries(
-  TRANSACTION_KINDS.map((kind, index) => [kind, index]),
-) as Record<TransactionKind, number>
-
-/**
- * The rules by target category (#299): expenses, income, then internal
- * moves, each by name; an unknown category last. Inside a group the rules
- * keep the evaluation order.
- */
-export function groupRules(
-  rules: readonly CategorizationRuleDto[],
-  categories: readonly CategoryDto[],
-): RuleGroup[] {
-  const groups = new Map<string, RuleGroup>()
-  for (const rule of rules) {
-    let group = groups.get(rule.categoryId)
-    if (!group) {
-      group = {
-        categoryId: rule.categoryId,
-        category: categories.find((c) => c.id === rule.categoryId),
-        rules: [],
-      }
-      groups.set(rule.categoryId, group)
-    }
-    group.rules.push(rule)
-  }
-  for (const group of groups.values()) {
-    group.rules.sort((a, b) => a.rank - b.rank)
-  }
-  return [...groups.values()].sort((a, b) => {
-    if (!a.category || !b.category) {
-      return a.category ? -1 : b.category ? 1 : 0
-    }
-    return (
-      KIND_ORDER[a.category.kind] - KIND_ORDER[b.category.kind] ||
-      a.category.name.localeCompare(b.category.name, 'fr')
-    )
-  })
-}
 
 /**
  * Settings page of the categorization rules (#299), read as sentences: the
@@ -130,7 +80,6 @@ export function RulesPage() {
     <div className="@container space-y-6">
       <PageHeader
         title="Règles"
-        description="Chaque opération importée est classée par la règle la plus précise qui la reconnaît."
         actions={[
           {
             label: 'Nouvelle règle',

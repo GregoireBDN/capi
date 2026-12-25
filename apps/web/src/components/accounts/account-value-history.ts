@@ -4,12 +4,12 @@ import type {
   AccountPerformanceDto,
   SnapshotDto,
 } from '#/api/types.gen'
-import { isInvestmentType } from './labels'
+import { valueHistoryKind } from '@capi/shared/account-values'
 import { valueHistoryDetail } from './ValueHistory'
 
 /**
  * An account's typed values as a row of « Plus d’informations » (#420,
- * #447): an investment's values with their invested amount, a « Solde
+ * #447): an investment's values, a « Solde
  * seul » account's balances, a bank account's statement balances, a
  * meal-voucher card's corrections. A crypto account's are computed every
  * day, never typed (#366), and a gift card has none (#941). The handlers
@@ -20,29 +20,15 @@ export function accountValueHistory(
   performance: AccountPerformanceDto,
   handlers: {
     editor?: (back: () => void, snapshot?: SnapshotDto) => ReactNode
-    onPaste?: () => void
+    statements?: ReadonlyMap<string, string>
   },
 ) {
-  if (account.type === 'crypto' || account.type === 'gift_card') return null
-  const investment = isInvestmentType(account.type)
-  const mealVoucher = account.type === 'meal_voucher'
+  const kind = valueHistoryKind(account)
+  if (kind === null) return null
   return valueHistoryDetail({
-    kind: account.balanceOnly
-      ? 'balances'
-      : investment || mealVoucher
-        ? 'values'
-        : 'statements',
+    kind,
     snapshots: performance.snapshots,
-    withContributions: investment,
-    invested: investment
-      ? new Map(
-          performance.contributionsHistory.map((p) => [
-            p.date,
-            p.contributionsCents,
-          ]),
-        )
-      : undefined,
+    statements: handlers.statements,
     editor: handlers.editor,
-    onPaste: mealVoucher ? undefined : handlers.onPaste,
   })
 }

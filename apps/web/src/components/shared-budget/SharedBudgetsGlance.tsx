@@ -9,8 +9,12 @@ import { currentMonth } from '@capi/shared/calendar'
 import { formatWholeEuros } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 import { DuoBar } from './DuoBar'
-import { sharedBudgetsQuery, sharedMonthQuery } from './queries'
-import { sharedBudgetsShown } from './SharedBudgetSection'
+import {
+  sharedBudgetSearch,
+  sharedBudgetsQuery,
+  sharedMonthQuery,
+} from './queries'
+import { sharedBudgetsShown } from '@capi/shared/shared-budgets'
 
 /**
  * The shared budgets in the dashboard's « Budgets suivis » (#562): one row
@@ -41,14 +45,12 @@ export function SharedBudgetsGlance({
         const me = data.members.find((m) => m.member === 'me')!
         const partner = data.members.find((m) => m.member === 'partner')!
         const over = data.totals.remainingCents < 0
-        const search = {
-          avec: tab.id,
-          ...(month === currentMonth() ? {} : { month }),
-        }
+        const search = sharedBudgetSearch(month)
         if (vivid) {
           return (
             <li key={tab.id}>
               <VividRow
+                budgetId={tab.id}
                 name={`Avec ${tab.partnerName}`}
                 remainingCents={data.totals.remainingCents}
                 targetCents={data.totals.targetCents}
@@ -60,7 +62,8 @@ export function SharedBudgetsGlance({
         return (
           <li key={tab.id}>
             <Link
-              to={ROUTES.budget}
+              to={ROUTES.sharedBudget}
+              params={{ budgetId: tab.id }}
               search={search}
               className="hover:bg-muted/50 focus-visible:ring-ring/50 flex min-h-11 items-center gap-2.5 rounded-lg p-2 outline-none focus-visible:ring-[3px]"
             >
@@ -98,21 +101,24 @@ export function SharedBudgetsGlance({
 
 /** One shared budget as the dashboard's filled row. */
 function VividRow({
+  budgetId,
   name,
   remainingCents,
   targetCents,
   search,
 }: {
+  budgetId: string
   name: string
   remainingCents: number
   targetCents: number
-  search: { avec: string; month?: string }
+  search: { month?: string }
 }) {
   const over = remainingCents < 0
   const left = targetCents > 0 ? Math.max(remainingCents, 0) / targetCents : 0
   return (
     <Link
-      to={ROUTES.budget}
+      to={ROUTES.sharedBudget}
+      params={{ budgetId }}
       search={search}
       className="card-surface focus-visible:ring-ring/50 relative isolate flex min-h-11 items-center gap-2 overflow-hidden rounded-2xl py-3 pr-3 pl-2 text-sm outline-none focus-visible:ring-[3px] transition-transform duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
     >

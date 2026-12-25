@@ -34,14 +34,3 @@ export const unlockDataKey = (body: {
   password?: string
   recoveryKey?: string
 }) => unwrap(userKeysControllerUnlock({ body, throwOnError: false }))
-
-/** Same reading as the API: case, spaces and dashes ignored, O as 0, I/L as 1. */
-export function sameRecoveryKey(a: string, b: string): boolean {
-  const clean = (value: string) =>
-    value
-      .toUpperCase()
-      .replace(/[\s-]/g, '')
-      .replace(/O/g, '0')
-      .replace(/[IL]/g, '1')
-  return clean(a) === clean(b)
-}

@@ -1,10 +1,11 @@
+import { leftShare } from '@capi/shared/dashboard'
 import { Button, EmptyState, Meter, Skeleton, cn, wholeEuros } from '@capi/ui'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { PlusIcon, ReceiptIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { AccountDto, TransactionDto } from '#/api/types.gen'
 import { CategoryAvatar } from '#/components/categories'
-import { daysBetween } from '@capi/shared/days'
+import { giftCardEndsSoon } from '@capi/shared/account-page'
 import { ManualTransactionSheet } from '#/components/expenses'
 import { displayLabel } from '@capi/shared/transaction-labels'
 import { Amount, transactionListQuery } from '#/components/transactions'
@@ -13,8 +14,6 @@ import { formatShortDay } from '@capi/shared/period'
 
 /** Rows of the card's purchases shown on its page (a card has a few). */
 const ROWS = 20
-/** From this many days before its last day, the date turns amber. */
-const GIFT_CARD_SOON_DAYS = 30
 
 /**
  * The big figure (#1162): whole euros.
@@ -33,16 +32,6 @@ function GiftCardFigure({
   )
 }
 
-/** What is left as a share of what was put on the card, 0 to 100. */
-export function leftShare(account: AccountDto): number {
-  const credit = account.creditCents ?? 0
-  if (credit <= 0) return 0
-  return Math.min(
-    100,
-    Math.max(0, ((account.balanceCents ?? 0) / credit) * 100),
-  )
-}
-
 /** The card's last day as a pill, amber in its last month. */
 /** Its last day as a plain line (no badge, owner 2026-12-14), amber when near. */
 function ExpiryLine({
@@ -52,7 +41,7 @@ function ExpiryLine({
   expiresOn: string
   today: string
 }) {
-  const soon = daysBetween(today, expiresOn) <= GIFT_CARD_SOON_DAYS
+  const soon = giftCardEndsSoon(expiresOn, today)
   return (
     <p
       className={cn(

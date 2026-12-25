@@ -11,12 +11,7 @@ import {
   owedErrorMessage,
   updateFuelShare,
 } from '#/components/owed'
-import { costPerKmText } from './cost-text'
-
-/** « 1 140 km », never broken. */
-function kmText(km: number): string {
-  return `${km.toLocaleString('fr-FR')} km`
-}
+import { costPerKmText, kmText } from '@capi/shared/fuel'
 
 function Driver({ car, name }: { car: CarDto; name: string }) {
   return car.driver === 'me' ? (

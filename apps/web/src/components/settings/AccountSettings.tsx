@@ -1,3 +1,4 @@
+import { MAX_NAME_LENGTH, memberSince } from '@capi/shared/profile'
 import { Input } from '@capi/ui'
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -13,15 +14,6 @@ import {
   SettingsGroup,
   SettingsLinkRow,
 } from './SettingsList'
-
-const MAX_NAME_LENGTH = 255
-
-const memberSinceFormat = new Intl.DateTimeFormat('fr-FR', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'Europe/Paris',
-})
 
 /**
  * Compte (#300): the name edited in place and saved when the field is left
@@ -124,7 +116,7 @@ export function AccountSettings({ user }: { user: UserDto }) {
           </p>
         )}
         <p className="text-muted-foreground px-3 text-xs">
-          Membre depuis le {memberSinceFormat.format(new Date(user.createdAt))}.
+          Membre depuis le {memberSince(user.createdAt)}.
         </p>
       </div>
 

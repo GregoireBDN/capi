@@ -1,0 +1,108 @@
+# Patrimoine: the accounts, the investments, then « Patrimoine net ».
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Menu.*'
+- extendedWaitUntil:
+    visible: 'Patrimoine'
+    timeout: 30000
+- tapOn: 'Patrimoine'
+- extendedWaitUntil:
+    visible: 'Liquidités'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: patrimoine-1-comptes
+- scrollUntilVisible:
+    element: 'Investissements'
+    direction: DOWN
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: patrimoine-2-investissements
+- scrollUntilVisible:
+    element: 'Patrimoine net'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- tapOn: 'Patrimoine net'
+- extendedWaitUntil:
+    visible: 'Retour à Patrimoine'
+    timeout: 30000
+- extendedWaitUntil:
+    visible: '12 mois'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: patrimoine-3-net
+- tapOn: 'Mois précédent'
+- waitForAnimationToEnd
+- takeScreenshot: patrimoine-4-mois
+- scrollUntilVisible:
+    element: 'Répartition'
+    direction: DOWN
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: patrimoine-5-repartition
+# An account's page: the balance and its curve, then its latest operations.
+# The header left the screen with the page scrolled: back up to its « ‹ »,
+# centred so that it is not under the strip at the top of the screen.
+- scrollUntilVisible:
+    element: 'Retour à Patrimoine'
+    direction: UP
+    centerElement: true
+    timeout: 60000
+- tapOn: 'Retour à Patrimoine'
+# Patrimoine comes back where it was left. « Liquidités » is also written on
+# « Patrimoine net » and would not tell the two pages apart.
+- extendedWaitUntil:
+    visible: 'Investissements|Ajouter un compte'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Compte courant.*'
+    direction: UP
+    centerElement: true
+    timeout: 60000
+- tapOn: 'Compte courant.*'
+# Its operations are under the fold: the header says the page is there.
+- extendedWaitUntil:
+    visible: 'Retour à Patrimoine'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: patrimoine-6-compte
+- scrollUntilVisible:
+    element: 'Plus d’informations'
+    direction: DOWN
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: patrimoine-7-compte-informations
+# The account's half panel: « Quel compte ? », then the form on its card.
+- scrollUntilVisible:
+    element: 'Retour à Patrimoine'
+    direction: UP
+    centerElement: true
+    timeout: 60000
+- tapOn: 'Retour à Patrimoine'
+# Patrimoine comes back where it was left. « Liquidités » is also written on
+# « Patrimoine net » and would not tell the two pages apart.
+- extendedWaitUntil:
+    visible: 'Investissements|Ajouter un compte'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Ajouter un compte'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- tapOn: 'Ajouter un compte'
+- extendedWaitUntil:
+    visible: 'Quel compte ?'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: patrimoine-8-quel-compte
+- scrollUntilVisible:
+    element: 'Carte cadeau.*'
+    direction: DOWN
+    timeout: 60000
+- tapOn: 'Carte cadeau.*'
+- extendedWaitUntil:
+    visible: 'Nouveau compte'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: patrimoine-9-nouveau-compte

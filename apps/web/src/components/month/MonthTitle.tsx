@@ -79,7 +79,7 @@ export function MonthTitleLabel({
       type="button"
       data-slot="month-title"
       aria-label={`${name}, ${wholeYear ? 'choisir un mois ou l’année' : 'choisir un mois'}`}
-      className="text-primary focus-visible:ring-ring/50 pointer-coarse:touch-hitbox relative -mx-1 rounded-md px-1 text-sm font-semibold whitespace-nowrap capitalize outline-none focus-visible:ring-[3px] md:text-base"
+      className="text-primary focus-visible:ring-ring/50 pointer-coarse:touch-hitbox relative -mx-1 rounded-md px-1 text-sm font-semibold whitespace-nowrap capitalize outline-none focus-visible:ring-[3px]"
     >
       <span className="@max-[330px]:hidden">{name}</span>
       <span aria-hidden className="hidden @max-[330px]:inline">

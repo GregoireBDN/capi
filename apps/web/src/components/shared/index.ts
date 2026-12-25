@@ -1,7 +1,6 @@
 // Public surface of components/shared: what the rest of the app uses.
 // Import it through this file only; its other files are internal (#971).
-export { ACCOUNT_TYPE_ICONS, ACCOUNT_TYPE_LABELS } from './account-types'
-export { CHIP_CLASS, CHIP_ON } from './chips'
+export { ACCOUNT_TYPE_ICONS } from './account-types'
 export { dashboardKeys } from './dashboard-keys'
 export { DatedAmountList } from './DatedAmountList'
 export { EstimatedCents } from './EstimatedCents'
@@ -13,7 +12,6 @@ export { DashboardCardHeader, SeeLink } from './DashboardCardHeader'
 
 export { LegalLinks } from './LegalLinks'
 export { type DiscState, StateDisc } from './StateDisc'
-export { ALL_MONTHS, REVIEW_SEARCH } from './transaction-search'
 export { AddPill, SectionTitle } from './SectionTitle'
 export { FlowBar } from './FlowBar'
 export { GapBars } from './GapBars'

@@ -1,16 +1,6 @@
-import {
-  Button,
-  ConfirmDialog,
-  DateField,
-  Field,
-  FieldError,
-  FieldLabel,
-  Input,
-  Label,
-  Switch,
-} from '@capi/ui'
+import { Button, ConfirmDialog, Label, Switch } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CheckIcon, FileTextIcon, WalletIcon } from 'lucide-react'
+import { CheckIcon, FileTextIcon, PencilIcon, WalletIcon } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type {
@@ -20,8 +10,15 @@ import type {
   SalaryDto,
 } from '#/api/types.gen'
 import { afterBudgetsChanged, saveBudget } from '#/components/budget/queries'
-import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
-import { AmountField } from '#/components/amount'
+import {
+  newPayslipDraft,
+  offersSalary as salaryOffered,
+  payslipDraftOf,
+  payslipErrors,
+  payslipFields,
+  payslipNotices,
+} from '@capi/shared/payslip-form'
+import type { PayslipDraft } from '@capi/shared/payslip-form'
 import { EnvelopeSheet } from '#/components/envelopes'
 import { FormSheetMoreActions } from '#/components/sheets'
 import { formatCents } from '@capi/shared/money'
@@ -38,30 +35,8 @@ import {
   removePayslip,
   updatePayslip,
 } from './queries'
+import { PayslipFields } from './PayslipFields'
 import { Notice, PreviewSummary } from './PayslipNotices'
-
-const AMOUNTS = [
-  ['gross', 'Brut'],
-  ['beforeTax', 'Net avant impôt'],
-  ['tax', 'Impôt prélevé'],
-  ['paid', 'Net payé'],
-  ['taxable', 'Net imposable'],
-] as const
-type AmountKey = (typeof AMOUNTS)[number][0]
-
-const EMPTY: Record<AmountKey, string> = {
-  gross: '',
-  beforeTax: '',
-  tax: '',
-  paid: '',
-  taxable: '',
-}
-
-/** The month before `day`'s, `YYYY-MM`: a payslip is usually entered after. */
-function lastMonth(today = new Date()): string {
-  const d = new Date(Date.UTC(today.getFullYear(), today.getMonth() - 1, 1))
-  return d.toISOString().slice(0, 7)
-}
 
 /**
  * Adding (two steps: the fields, then what Capi checked and the bank row
@@ -91,14 +66,16 @@ export function PayslipEditor({
 }) {
   const id = useId()
   const queryClient = useQueryClient()
-  const [payMonth, setPayMonth] = useState('')
-  const [employer, setEmployer] = useState('')
-  const [amounts, setAmounts] = useState(EMPTY)
-  const [paidOn, setPaidOn] = useState('')
+  const [draft, setDraft] = useState<PayslipDraft>(newPayslipDraft)
+  const { payMonth, employer, paidOn } = draft
+  const set = (change: Partial<PayslipDraft>) =>
+    setDraft((current) => ({ ...current, ...change }))
   const [tried, setTried] = useState(false)
   const [preview, setPreview] = useState<PayslipPreviewDto | null>(null)
   const [link, setLink] = useState(true)
   const [confirmOpen, setConfirmOpen] = useState(false)
+  // A new payslip starts on its PDF (#1284); typing by hand is a tap away.
+  const [byHand, setByHand] = useState(false)
   // What a PDF gives beyond the five figures (#842): kept for « Ajouter ».
   const [details, setDetails] = useState<Pick<
     PayslipInputDto,
@@ -117,75 +94,26 @@ export function PayslipEditor({
     setDetails(null)
     setFollowSalary(true)
     setPdfFile(null)
-    if (payslip) {
-      setPayMonth(payslip.payMonth)
-      setEmployer(payslip.employer)
-      setAmounts({
-        gross: centsToInput(payslip.grossCents),
-        beforeTax: centsToInput(payslip.netBeforeTaxCents),
-        tax: centsToInput(payslip.incomeTaxCents),
-        paid: centsToInput(payslip.netPaidCents),
-        taxable: centsToInput(payslip.netTaxableCents),
-      })
-      setPaidOn(payslip.paidOn)
-    } else {
-      setPayMonth(initialMonth ?? lastMonth())
-      setAmounts(EMPTY)
-      setPaidOn('')
-    }
+    setByHand(false)
+    // A new one keeps the employer typed before, as it always did.
+    setDraft((current) =>
+      payslip
+        ? payslipDraftOf(payslip)
+        : { ...newPayslipDraft(initialMonth), employer: current.employer },
+    )
   }, [open, payslip, initialMonth])
 
-  const cents = Object.fromEntries(
-    AMOUNTS.map(([key]) => [key, parseEurosToCents(amounts[key])]),
-  ) as Record<AmountKey, number | null>
-  const errors = {
-    payMonth: /^\d{4}-(0[1-9]|1[0-2])$/.test(payMonth)
-      ? null
-      : 'Choisissez le mois.',
-    employer: employer.trim() === '' ? 'Indiquez l’employeur.' : null,
-    gross:
-      cents.gross === null || cents.gross <= 0 ? 'Montant invalide.' : null,
-    beforeTax:
-      cents.beforeTax === null
-        ? 'Montant invalide.'
-        : cents.gross !== null && cents.beforeTax > cents.gross
-          ? 'Plus que le brut.'
-          : null,
-    tax:
-      cents.tax === null
-        ? 'Montant invalide.'
-        : cents.beforeTax !== null && cents.tax > cents.beforeTax
-          ? 'Plus que le net avant impôt.'
-          : null,
-    paid:
-      cents.paid === null
-        ? 'Montant invalide.'
-        : cents.gross !== null && cents.paid > cents.gross
-          ? 'Plus que le brut.'
-          : null,
-    taxable: cents.taxable === null ? 'Montant invalide.' : null,
-    paidOn: paidOn ? null : 'Choisissez le jour du virement.',
-  }
-  const valid = Object.values(errors).every((error) => error === null)
+  const errors = payslipErrors(draft)
+  const fields = payslipFields(draft)
+  const valid = fields !== null
+  const start = !payslip && !byHand && !pdfFile
 
   const input = (): PayslipInputDto => ({
-    payMonth,
-    employer: employer.trim(),
-    grossCents: cents.gross!,
-    netBeforeTaxCents: cents.beforeTax!,
-    incomeTaxCents: cents.tax!,
-    netPaidCents: cents.paid!,
-    netTaxableCents: cents.taxable!,
-    paidOn,
+    ...fields!,
     ...(payslip ? {} : (details ?? {})),
   })
   // The planned salary follows the newest payslip, when the owner keeps it.
-  const offersSalary =
-    !payslip &&
-    !!salary?.categoryId &&
-    cents.paid !== null &&
-    cents.paid !== salary.currentCents &&
-    payMonth >= (salary.since ?? '')
+  const offersSalary = !payslip && salaryOffered(salary, fields)
 
   const check = useMutation({
     mutationFn: () => previewPayslip(input()),
@@ -201,7 +129,7 @@ export function PayslipEditor({
         transactionId: link && proposed ? proposed.id : null,
       })
       if (offersSalary && followSalary) {
-        await saveBudget(salary.categoryId!, payMonth, cents.paid!)
+        await saveBudget(salary!.categoryId!, payMonth, fields!.netPaidCents)
       }
       if (pdfFile) {
         // Best effort: the payslip is added whether the vault keeps it.
@@ -227,16 +155,7 @@ export function PayslipEditor({
     mutationFn: (file: File) => readPayslipPdf(file),
     onSuccess: ({ payslip: read, preview: checked }, file) => {
       setPdfFile(file)
-      setPayMonth(read.payMonth)
-      setEmployer(read.employer)
-      setAmounts({
-        gross: centsToInput(read.grossCents),
-        beforeTax: centsToInput(read.netBeforeTaxCents),
-        tax: centsToInput(read.incomeTaxCents),
-        paid: centsToInput(read.netPaidCents),
-        taxable: centsToInput(read.netTaxableCents),
-      })
-      setPaidOn(read.paidOn)
+      setDraft(payslipDraftOf(read))
       setDetails({
         lines: read.lines ?? [],
         incomeTaxRate: read.incomeTaxRate ?? null,
@@ -303,15 +222,9 @@ export function PayslipEditor({
             ...input(),
           }}
         />
-        {preview.existingId !== null && (
-          <Notice>Ce mois a déjà sa fiche de cet employeur.</Notice>
-        )}
-        {preview.warnings.includes('net_does_not_add_up') && (
-          <Notice>Net avant impôt − impôt ≠ net payé.</Notice>
-        )}
-        {preview.warnings.includes('lines_do_not_add_up') && (
-          <Notice>Les lignes ne retombent pas sur le net.</Notice>
-        )}
+        {payslipNotices(preview).map((text) => (
+          <Notice key={text}>{text}</Notice>
+        ))}
         {proposed ? (
           <Label className="raised-surface rounded-card flex min-h-11 items-center gap-3 p-3 font-normal">
             <span className="bg-chart-income/15 text-chart-income grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-4">
@@ -339,7 +252,8 @@ export function PayslipEditor({
             <span className="min-w-0 flex-1">
               <span className="block font-medium">Salaire prévu</span>
               <span className="text-muted-foreground block text-sm tabular-nums">
-                {formatCents(salary.currentCents)} → {formatCents(cents.paid!)}
+                {formatCents(salary!.currentCents)} →{' '}
+                {formatCents(fields!.netPaidCents)}
               </span>
             </span>
             <Switch checked={followSalary} onCheckedChange={setFollowSalary} />
@@ -365,7 +279,7 @@ export function PayslipEditor({
         title={payslip ? 'Fiche de paie' : 'Nouvelle fiche de paie'}
         actionLabel={payslip ? 'Enregistrer' : 'Vérifier'}
         loading={payslip ? save.isPending : check.isPending}
-        disabled={busy}
+        disabled={busy || start}
         onSubmit={() => {
           setTried(true)
           if (!valid) return
@@ -375,18 +289,41 @@ export function PayslipEditor({
       >
         {!payslip && (
           <>
-            <Button
-              type="button"
-              variant="secondary"
-              outline
-              fullWidth
-              iconStart={<FileTextIcon />}
-              loading={readPdf.isPending}
-              disabled={busy}
-              onClick={() => pdfInput.current?.click()}
-            >
-              Lire le PDF
-            </Button>
+            {start ? (
+              <div className="grid gap-3">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => pdfInput.current?.click()}
+                  className="key-primary rounded-card flex min-h-[7.5rem] flex-col items-center justify-center gap-2 text-lg font-semibold"
+                >
+                  <FileTextIcon aria-hidden className="size-8" />
+                  <span className="cap-trim block">Lire le PDF</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setByHand(true)}
+                  className="card-surface rounded-card flex min-h-[4.5rem] items-center justify-center gap-2 font-medium"
+                >
+                  <PencilIcon aria-hidden className="size-5" />
+                  <span className="cap-trim block">Saisir à la main</span>
+                </button>
+              </div>
+            ) : (
+              <Button
+                type="button"
+                variant="secondary"
+                outline
+                fullWidth
+                iconStart={<FileTextIcon />}
+                loading={readPdf.isPending}
+                disabled={busy}
+                onClick={() => pdfInput.current?.click()}
+              >
+                Lire le PDF
+              </Button>
+            )}
             <input
               ref={pdfInput}
               type="file"
@@ -402,52 +339,15 @@ export function PayslipEditor({
             />
           </>
         )}
-        <div className="grid grid-cols-2 gap-3">
-          <Field data-invalid={tried && !!errors.payMonth}>
-            <FieldLabel htmlFor={`${id}-month`}>Mois</FieldLabel>
-            <Input
-              id={`${id}-month`}
-              type="month"
-              value={payMonth}
-              onChange={(event) => setPayMonth(event.target.value)}
-            />
-          </Field>
-          <Field data-invalid={tried && !!errors.paidOn}>
-            <FieldLabel htmlFor={`${id}-paid-on`}>Payé le</FieldLabel>
-            <DateField
-              id={`${id}-paid-on`}
-              title="Payé le"
-              value={paidOn}
-              onChange={(day) => setPaidOn(day)}
-            />
-          </Field>
-        </div>
-        <Field data-invalid={tried && !!errors.employer}>
-          <FieldLabel htmlFor={`${id}-employer`}>Employeur</FieldLabel>
-          <Input
-            id={`${id}-employer`}
-            value={employer}
-            maxLength={80}
-            autoComplete="organization"
-            onChange={(event) => setEmployer(event.target.value)}
+        {!start && (
+          <PayslipFields
+            id={id}
+            draft={draft}
+            errors={errors}
+            tried={tried}
+            onChange={set}
           />
-          {tried && errors.employer && (
-            <FieldError>{errors.employer}</FieldError>
-          )}
-        </Field>
-        {AMOUNTS.map(([key, label]) => (
-          <Field key={key} data-invalid={tried && !!errors[key]}>
-            <FieldLabel htmlFor={`${id}-${key}`}>{label}</FieldLabel>
-            <AmountField
-              id={`${id}-${key}`}
-              value={amounts[key]}
-              onValueChange={(typed) =>
-                setAmounts((current) => ({ ...current, [key]: typed }))
-              }
-            />
-            {tried && errors[key] && <FieldError>{errors[key]}</FieldError>}
-          </Field>
-        ))}
+        )}
         {payslip && (
           <FormSheetMoreActions>
             {payslip.transaction && (

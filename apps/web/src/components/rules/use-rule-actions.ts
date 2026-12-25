@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type { CategorizationRuleDto } from '#/api/types.gen'
 import { UNDO_TOAST_MS } from '#/components/transactions'
-import { plural } from '@capi/shared/plural'
 import { ruleErrorMessage } from './errors'
 import {
   afterTransactionsChanged,
@@ -14,13 +13,10 @@ import {
   rulesKey,
   updateRule,
 } from './queries'
-import { bodyFromRule } from './rule-form'
+import { bodyFromRule } from '@capi/shared/rule-form'
+import { reclassified } from '@capi/shared/rules'
 
-function changedText(updated: number): string {
-  return updated === 0
-    ? 'Aucune opération n’a changé.'
-    : `${plural(updated, 'opération reclassée', 'opérations reclassées')}.`
-}
+const changedText = (updated: number) => `${reclassified(updated)}.`
 
 /**
  * Rule changes as the page makes them (#299): every change is applied to the

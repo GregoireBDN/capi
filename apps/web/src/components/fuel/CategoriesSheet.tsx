@@ -8,7 +8,7 @@ import {
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import type { CategoryDto, FuelShareDto } from '#/api/types.gen'
+import type { FuelShareDto } from '#/api/types.gen'
 import {
   afterFuelChanged,
   owedErrorMessage,
@@ -21,20 +21,7 @@ import {
   FormSheetBody,
 } from '#/components/sheets'
 import { categoriesQuery } from '#/lib/queries'
-
-/** The expense categories, fuel-like names first (Carburant, Essence…). */
-function fuelCandidates(categories: readonly CategoryDto[]) {
-  const fuelLike = (category: CategoryDto) =>
-    /carbu|essence|gasoil|diesel|fuel|plein/i.test(category.name)
-  return categories
-    .filter((category) => category.kind === 'expense')
-    .sort((a, b) => Number(fuelLike(b)) - Number(fuelLike(a)))
-}
-
-/** Whether a category's name says fuel: picked at the start. */
-export function looksLikeFuel(category: CategoryDto): boolean {
-  return /carbu|essence|gasoil|diesel|fuel/i.test(category.name)
-}
+import { fuelCandidates, toggledCategories } from '@capi/shared/fuel'
 
 /** The categories whose expenses fill the pot, one tap each (#963). */
 export function CategoryChoice({
@@ -80,11 +67,9 @@ export function CategoriesSheet({
     onError: (error) => toast.error(owedErrorMessage(error)),
   })
   const toggle = (id: string) => {
-    const next = share.categoryIds.includes(id)
-      ? share.categoryIds.filter((other) => other !== id)
-      : [...share.categoryIds, id]
     // A pot is filled by one category at least.
-    if (next.length > 0) save.mutate(next)
+    const next = toggledCategories(share.categoryIds, id)
+    if (next) save.mutate(next)
   }
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>

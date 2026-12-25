@@ -2,7 +2,7 @@ import { Meter } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { WalletIcon } from 'lucide-react'
 import { categoryIconComponent } from '#/components/categories'
-import { envelopeColor, FREE_COLOR } from './format'
+import { envelopeColor, FREE_COLOR } from './colors'
 
 type Size = 'sm' | 'md' | 'lg'
 

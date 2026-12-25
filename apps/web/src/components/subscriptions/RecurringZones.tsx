@@ -3,10 +3,11 @@ import type { RecurringItemDto } from '#/api/types.gen'
 import { Zone } from './BandCard'
 import { ofAccount } from './AccountFilter'
 import { EndedSection } from './EndedSection'
-import type { RecurringGroups } from './format'
+import type { RecurringGroups } from '@capi/shared/recurring'
 import { unfollowedQuery } from './queries'
 import { RecurringList } from './RecurringList'
-import { dueRenewals, RenewalReminders } from './RenewalReminders'
+import { dueRenewals } from '@capi/shared/recurring-page'
+import { RenewalReminders } from './RenewalReminders'
 import { SECTIONS } from './sections'
 import { SuggestionsSection } from './SuggestionsSection'
 import { UnfollowedSection } from './UnfollowedSection'
@@ -33,7 +34,7 @@ export function RecurringZones({
   onEdit,
   onEnd,
 }: {
-  groups: RecurringGroups
+  groups: RecurringGroups<RecurringItemDto>
   items: readonly RecurringItemDto[]
   /** Set when the page is filtered on an account (#1277). */
   accountId?: string

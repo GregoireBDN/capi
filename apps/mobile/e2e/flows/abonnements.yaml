@@ -1,0 +1,66 @@
+# Abonnements: the page, an item's panel, cancelling, a decision, the year.
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Menu.*'
+- extendedWaitUntil:
+    visible: 'Abonnements'
+    timeout: 30000
+- tapOn: 'Abonnements'
+- extendedWaitUntil:
+    visible: 'Chaque mois.*'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: abonnements-1-page
+- scrollUntilVisible:
+    element: 'Ce qui part'
+    direction: DOWN
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: abonnements-2-liste
+- scrollUntilVisible:
+    element: 'Netflix.*'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- tapOn: 'Netflix.*'
+- extendedWaitUntil:
+    visible: 'Enregistrer'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: abonnements-3-fiche
+- tapOn: 'Changer l’icône'
+- extendedWaitUntil:
+    visible: 'Logos'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: abonnements-6-icone
+- tapOn: 'Retour à Netflix'
+- extendedWaitUntil:
+    visible: 'Enregistrer'
+    timeout: 30000
+- tapOn: 'Résilier'
+- extendedWaitUntil:
+    visible: 'Résilier Netflix'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: abonnements-4-resilier
+# A full-height panel closes with a drag from its top.
+- swipe:
+    start: 50%, 22%
+    end: 50%, 95%
+# The list is where it was: on Netflix, its zone's title above the screen.
+- extendedWaitUntil:
+    visible: 'Netflix.*'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'L’année qui vient.*'
+    direction: UP
+    centerElement: true
+    timeout: 60000
+- tapOn: 'L’année qui vient.*'
+- extendedWaitUntil:
+    visible: 'Retour à Abonnements'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: abonnements-5-annee

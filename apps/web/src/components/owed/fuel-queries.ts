@@ -33,7 +33,6 @@ import type {
   CreateFuelShareDto,
   FuelMonthDto,
   FuelShareDto,
-  FuelShareMode,
   PointDto,
   TripInputDto,
   UpdateCarDto,
@@ -202,35 +201,6 @@ export const addAway = (shareId: string, body: AwayInputDto) =>
 
 export const removeAway = (id: string) =>
   unwrap(perKmControllerRemoveAway({ path: { id }, throwOnError: false }))
-
-/** Half to even, as the API rounds. */
-function halfEven(numerator: number, denominator: number): number {
-  const quotient = Math.floor(numerator / denominator)
-  const remainder = numerator - quotient * denominator
-  if (remainder * 2 > denominator) return quotient + 1
-  if (remainder * 2 < denominator) return quotient
-  return quotient % 2 === 0 ? quotient : quotient + 1
-}
-
-/**
- * The contact's part of a pot for a mode, as the API's month end splits it
- * (`fuel/split.ts`): Réglages › Voitures redraws its bar with each mode.
- */
-export function contactPartOf(
-  pot: NonNullable<FuelShareDto['lastPot']>,
-  mode: FuelShareMode,
-  contactBps: number | null,
-): number {
-  if (mode === 'half') return halfEven(pot.potCents, 2)
-  if (mode === 'per_km') return pot.perKmContactCents
-  if (mode === 'percent') {
-    return halfEven(pot.potCents * (contactBps ?? 5_000), 10_000)
-  }
-  return Math.min(
-    pot.potCents,
-    pot.contactCarCents + pot.contactTripsCents - pot.ownerTripsCents,
-  )
-}
 
 /** Address suggestions for a trip (#1125), asked of IGN by the API. */
 export const searchPlaces = (text: string, signal?: AbortSignal) =>

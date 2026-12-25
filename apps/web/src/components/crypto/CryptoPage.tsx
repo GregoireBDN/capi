@@ -5,6 +5,11 @@ import { CoinsIcon, PlusIcon, RefreshCwIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { CryptoPortfolioDto } from '#/api/types.gen'
+import {
+  assetCards,
+  canRefresh,
+  refreshedToast,
+} from '@capi/shared/crypto-portfolio'
 import { formatWholeEuros } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 import { AddCryptoSheet } from './AddCryptoSheet'
@@ -45,17 +50,10 @@ function AssetsCard({
   live: boolean
   now: Date
 }) {
-  const priced = data.assets.filter((asset) => asset.valueCents !== null)
-  const unpriced = data.assets.filter((asset) => asset.valueCents === null)
   const colors = new Map(
     splitParts(data.assets).map((part) => [part.key, part.color]),
   )
-  const fiat = data.totals.fiatCents
-  const total =
-    priced.reduce((sum, asset) => sum + asset.valueCents!, 0) +
-    Math.max(fiat, 0)
-  const shareOf = (cents: number | null) =>
-    cents === null || total <= 0 ? null : cents / total
+  const { priced, unpriced, fiatCents: fiat, shareOf } = assetCards(data)
   const item = (asset: CryptoPortfolioDto['assets'][number]) => (
     <AssetItem
       key={asset.assetId}
@@ -132,16 +130,9 @@ export function CryptoPage() {
     mutationFn: refreshPortfolio,
     onSuccess: async (result) => {
       queryClient.setQueryData(cryptoKeys.portfolio, result)
-      const failedWallet = result.accounts.some(
-        (account) => account.source === 'wallet' && account.sync?.failedAt,
-      )
-      if (result.refreshFailed) {
-        toast.error('Cours non actualisés : le service ne répond pas.')
-      } else if (failedWallet) {
-        toast.error(
-          'Un wallet n’a pas pu être lu : ses soldes précédents restent.',
-        )
-      } else toast.success('Cryptos actualisées')
+      const { ok, text } = refreshedToast(result)
+      if (ok) toast.success(text)
+      else toast.error(text)
       await afterHoldingsChanged(queryClient)
     },
     onError: (error) => toast.error(holdingErrorMessage(error)),
@@ -149,11 +140,7 @@ export function CryptoPage() {
 
   const data = portfolio.data
   const accounts = data?.accounts ?? []
-  const canRefresh =
-    data !== undefined &&
-    (data.priceApiEnabled ||
-      (data.walletSyncEnabled &&
-        accounts.some((account) => account.source === 'wallet')))
+  const refreshable = data !== undefined && canRefresh(data)
 
   return (
     <div className="@container space-y-6">
@@ -163,13 +150,12 @@ export function CryptoPage() {
         back={{ label: 'Comptes', to: ROUTES.accounts }}
         // A tile that goes back (the owner, #1095).
         leading={<PageTile icon={<CoinsIcon />} back />}
-        description="Vos cryptos, toutes plateformes et wallets confondus."
         actions={
           // While the first answer comes, « Ajouter » is there already.
           data !== undefined && accounts.length === 0
             ? []
             : [
-                ...(canRefresh
+                ...(refreshable
                   ? [
                       {
                         label: 'Actualiser',

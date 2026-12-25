@@ -1,0 +1,67 @@
+# Budget: the month, a budget's panel, its form and the month it starts,
+# the proposals, then what was spent outside any budget.
+# Nothing is saved: both passes find the same demo budgets.
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Budget'
+- extendedWaitUntil:
+    visible: 'Dépenses prévues'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: budget-1-page
+- tapOn: 'Shopping.*'
+- extendedWaitUntil:
+    visible: 'Modifier le budget Shopping'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: budget-2-un-budget
+- tapOn: 'Modifier le budget Shopping'
+- extendedWaitUntil:
+    visible: 'À partir de.*'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: budget-3-formulaire
+- tapOn: 'À partir de.*'
+- extendedWaitUntil:
+    visible: 'Ce mois'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: budget-4-mois
+- tapOn: 'Retour au formulaire'
+- extendedWaitUntil:
+    visible: 'Enregistrer'
+    timeout: 30000
+# Nothing was typed: the panel closes without asking.
+- swipe:
+    start: 50%, 22%
+    end: 50%, 95%
+- extendedWaitUntil:
+    visible: 'Dépenses prévues'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Proposer les objectifs'
+    direction: DOWN
+    timeout: 30000
+# To the very foot, so that the keys stand clear of the tab bar.
+- scroll
+- waitForAnimationToEnd
+- takeScreenshot: budget-5-bas
+- tapOn: 'Proposer les objectifs'
+- extendedWaitUntil:
+    visible: 'Objectifs proposés'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: budget-6-objectifs
+- swipe:
+    start: 50%, 22%
+    end: 50%, 95%
+- extendedWaitUntil:
+    visible: 'Proposer les revenus'
+    timeout: 30000
+- tapOn: 'Hors budget.*'
+- extendedWaitUntil:
+    visible: 'Dépensé sans budget'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: budget-7-hors-budget

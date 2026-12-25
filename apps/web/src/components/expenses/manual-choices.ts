@@ -2,7 +2,10 @@ import type { CategoryDto, TransactionKind } from '#/api/types.gen'
 import type { CategoryHabit } from '#/components/categories'
 import type { useManualFields, useManualFlow } from './manual-editor-state'
 import type { useManualLists } from './manual-lists'
-import { defaultDirection, MEAL_VOUCHER_CATEGORY_SLUG } from './manual-steps'
+import {
+  defaultDirection,
+  MEAL_VOUCHER_CATEGORY_SLUG,
+} from '@capi/shared/manual-entry'
 
 /**
  * The meal-voucher card (#298) a category takes at once: its credit goes on

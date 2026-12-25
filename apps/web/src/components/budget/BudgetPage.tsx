@@ -1,3 +1,7 @@
+import { sharedCategoryIds } from '@capi/shared/budget'
+import { freeCategories } from '@capi/shared/budget-plan'
+import type { Plan } from '@capi/shared/budget-plan'
+import { sharedBudgetsShown } from '@capi/shared/shared-budgets'
 import { PageHeader, PageTile } from '#/components/app-shell'
 import { Button, Skeleton, EmptyState } from '@capi/ui'
 import { useQueries, useQuery } from '@tanstack/react-query'
@@ -8,7 +12,6 @@ import { useModuleQuery } from '#/lib/modules'
 import { currentMonth } from '@capi/shared/calendar'
 import { categoriesQuery } from '#/lib/queries'
 import { PlanSheet } from './PlanSheet'
-import type { Plan } from './plan-form'
 import { useBudgetPageActions } from './page-actions'
 import { useAddExpenseSheet } from './AddExpenseSheet'
 import { EnvelopeMonthLinesIfOn } from '#/components/envelopes'
@@ -21,13 +24,11 @@ import {
   budgetMonthQuery,
 } from './queries'
 import { IncomePlanCard } from './IncomePlanCard'
-import { IncomeSuggestionsSheet } from './IncomeSuggestionsSheet'
-import { SuggestionsSheet } from './SuggestionsSheet'
+import { ProposalsSheet } from './ProposalsSheet'
 import { AddPill, SectionTitle } from '#/components/shared'
 import { UnbudgetedCard } from './UnbudgetedCard'
 import {
   SharedBudgetSection,
-  sharedBudgetsShown,
   SharedInvitations,
   sharedBudgetsQuery,
   StartSharedBudgetSheet,
@@ -39,9 +40,8 @@ interface BudgetPageProps {
   /** Month from the URL; the current month when absent. */
   month?: string
   onMonthChange: (month: string | undefined) => void
-  /** The shared budget whose sheet is open (#562), from the URL. */
-  sharedId?: string
-  onSharedChange?: (budgetId: string | undefined) => void
+  /** Opens a shared budget's page (#1267), once joined or started. */
+  onSharedOpen?: (budgetId: string) => void
   /**
    * Opens « Ajouter un budget » with « Suivre pendant le mois » ticked, once
    * the month is loaded: the dashboard's « Budgets suivis » sends here when
@@ -85,8 +85,7 @@ function PageSkeleton() {
 export function BudgetPage({
   month: monthParam,
   onMonthChange,
-  sharedId,
-  onSharedChange = () => {},
+  onSharedOpen = () => {},
   addTracked = false,
   onAddTrackedDone = () => {},
 }: BudgetPageProps) {
@@ -105,9 +104,7 @@ export function BudgetPage({
     .flatMap((q) => (q.data ? [q.data] : []))
     .filter((data) => data.lines.length > 0)
   // Its categories that fill a shared line are counted there, not here.
-  const sharedCategoryIds = new Set(
-    sharedMonths.flatMap((data) => data.lines.flatMap((l) => l.categoryIds)),
-  )
+  const inShared = sharedCategoryIds(sharedMonths)
   const [startOpen, setStartOpen] = useState(false)
   const history = useQuery(budgetHistoryQuery(month))
   // Each budget's last months, in its sheet (2026-12-15: « Réel vs cible »
@@ -130,22 +127,16 @@ export function BudgetPage({
     setPlan({ kind: 'expense', month, tracked: true })
     onAddTrackedDone()
   }, [addTracked, ready, month, onAddTrackedDone])
-  const [prepareOpen, setPrepareOpen] = useState(false)
   const addExpense = useAddExpenseSheet()
 
-  const available = useMemo(() => {
-    const budgeted = new Set([
-      ...(budget.data?.items.map((item) => item.categoryId) ?? []),
-      ...(budget.data?.income.items.map((item) => item.categoryId) ?? []),
-    ])
-    const free = (categories.data ?? [])
-      .filter((c) => !c.archivedAt && !budgeted.has(c.id))
-      .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
-    return {
-      expense: free.filter((c) => c.kind === 'expense'),
-      income: free.filter((c) => c.kind === 'income'),
-    }
-  }, [budget.data, categories.data])
+  const available = useMemo(
+    () =>
+      freeCategories(categories.data ?? [], [
+        ...(budget.data?.items.map((item) => item.categoryId) ?? []),
+        ...(budget.data?.income.items.map((item) => item.categoryId) ?? []),
+      ]),
+    [budget.data, categories.data],
+  )
 
   const empty = budget.isSuccess && budget.data.items.length === 0
   const inMenu = useBudgetPageActions({
@@ -157,8 +148,7 @@ export function BudgetPage({
     open: {
       expense: () => setPlan({ kind: 'expense', month }),
       income: () => setPlan({ kind: 'income', month }),
-      targets: () => setSuggestOpen(true),
-      plannedIncome: () => setPrepareOpen(true),
+      proposals: () => setSuggestOpen(true),
       shared: () => setStartOpen(true),
     },
   })
@@ -183,13 +173,13 @@ export function BudgetPage({
         invitations={(shared.data?.budgets ?? []).filter(
           (b) => b.state === 'invited',
         )}
-        onJoined={onSharedChange}
+        onJoined={onSharedOpen}
       />
       <StartSharedBudgetSheet
         open={startOpen}
         onOpenChange={setStartOpen}
         candidates={shared.data?.candidates ?? []}
-        onCreated={onSharedChange}
+        onCreated={onSharedOpen}
       />
 
       {budget.isPending && <PageSkeleton />}
@@ -254,7 +244,7 @@ export function BudgetPage({
           <BudgetList
             month={month}
             items={budget.data.items.filter(
-              (item) => !sharedCategoryIds.has(item.categoryId),
+              (item) => !inShared.has(item.categoryId),
             )}
             fixed={fixed.data}
             history={historyByCategory}
@@ -274,20 +264,14 @@ export function BudgetPage({
       )}
 
       {sharedBudgets.map((b) => (
-        <SharedBudgetSection
-          key={b.id}
-          budget={b}
-          month={month}
-          open={b.id === sharedId}
-          onOpenChange={(open) => onSharedChange(open ? b.id : undefined)}
-        />
+        <SharedBudgetSection key={b.id} budget={b} month={month} />
       ))}
 
       {budget.isSuccess && (
         <IncomePlanCard
           income={budget.data.income}
           plan={budget.data.plan}
-          onPrepare={() => setPrepareOpen(true)}
+          onPrepare={() => setSuggestOpen(true)}
           addInPageMenu={inMenu}
           onAdd={
             available.income.length > 0
@@ -325,14 +309,9 @@ export function BudgetPage({
         onClose={closePlan}
         available={available[plan?.kind ?? 'expense']}
       />
-      <SuggestionsSheet
+      <ProposalsSheet
         open={suggestOpen}
-        onOpenChange={setSuggestOpen}
-        month={month}
-      />
-      <IncomeSuggestionsSheet
-        open={prepareOpen}
-        onOpenChange={setPrepareOpen}
+        onClose={() => setSuggestOpen(false)}
         month={month}
       />
     </div>

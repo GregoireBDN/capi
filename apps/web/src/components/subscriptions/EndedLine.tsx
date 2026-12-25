@@ -7,7 +7,7 @@ import {
 } from 'lucide-react'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { KEY, ProofKeyIfOn } from './CancellationProof'
-import { formatDayMonth } from './format'
+import { formatDayMonth } from '@capi/shared/recurring'
 
 /**
  * The end of a cancelled item, in its editor (#948, « Y · Une ligne », the

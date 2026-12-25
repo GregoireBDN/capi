@@ -1,0 +1,78 @@
+import type { Ref } from 'react'
+import { TextInput, View } from 'react-native'
+import type { TextInputInstance } from 'react-native'
+import { face, T } from '#/ui/T'
+import { useTheme } from '#/lib/theme'
+import { typedText } from './draft'
+
+/**
+ * An amount typed on the phone's decimal keyboard, as wide as its text (a
+ * hidden copy sizes the field). Exact text, never a float.
+ */
+export function AmountField({
+  ref,
+  label,
+  value,
+  onChange,
+  size,
+  color,
+  autoFocus = false,
+  onFocus,
+  maxCents,
+}: {
+  ref?: Ref<TextInputInstance>
+  /** « Montant », for VoiceOver. */
+  label: string
+  value: string
+  onChange: (value: string) => void
+  size: number
+  color: string
+  autoFocus?: boolean
+  onFocus?: () => void
+  /** The highest amount typed: the API's own for a payment without it. */
+  maxCents?: number
+}) {
+  const theme = useTheme()
+  return (
+    <View>
+      <T
+        size={size}
+        weight={700}
+        maxFontSizeMultiplier={1}
+        style={{ opacity: 0, paddingHorizontal: 3 }}
+      >
+        {value || '0'}
+      </T>
+      <TextInput
+        ref={ref}
+        autoFocus={autoFocus}
+        accessibilityLabel={label}
+        value={value}
+        placeholder="0"
+        placeholderTextColor={color}
+        keyboardType="decimal-pad"
+        maxFontSizeMultiplier={1}
+        selectionColor={theme.primary}
+        selectTextOnFocus={!autoFocus}
+        onFocus={onFocus}
+        onChangeText={(text) => {
+          const next = typedText(text, maxCents)
+          if (next !== null) onChange(next)
+        }}
+        style={{
+          fontFamily: face(700),
+          fontSize: size,
+          color,
+          position: 'absolute',
+          top: 0,
+          right: -6,
+          bottom: 0,
+          left: -6,
+          padding: 0,
+          textAlign: 'center',
+          letterSpacing: size * -0.022,
+        }}
+      />
+    </View>
+  )
+}

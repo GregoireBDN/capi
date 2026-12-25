@@ -3,12 +3,17 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   MARKER,
+  PRODUCTION_CHANNEL,
+  STAGING_CHANNEL,
   apiOrigin,
   appAddress,
   channelOf,
   commentBody,
+  productionSummary,
   publishedConfig,
   pullOf,
+  releaseOf,
+  stagingSummary,
   testSteps,
 } from './lib.mjs'
 
@@ -21,7 +26,14 @@ const published = {
 
 test('only a channel named by this tool belongs to a pull request', () => {
   assert.equal(pullOf(channelOf(12)), 12)
-  for (const name of ['main', 'production', 'pr-', 'pr-0', 'pr-12-old'])
+  for (const name of [
+    STAGING_CHANNEL,
+    PRODUCTION_CHANNEL,
+    'main',
+    'pr-',
+    'pr-0',
+    'pr-12-old',
+  ])
     assert.equal(pullOf(name), null)
 })
 
@@ -74,4 +86,37 @@ test('the comment carries the code, the server and the steps', () => {
   assert.ok(body.includes('`abcdef1`'))
   assert.ok(body.endsWith('**À tester**\n\n1. Accueil'))
   assert.ok(!commentBody({ ...shared, steps: '' }).includes('À tester'))
+})
+
+test("the summary of main's app gives the address of the staging channel", () => {
+  const body = stagingSummary({
+    published: { ...published, channel: STAGING_CHANNEL },
+    commit: '0123456789abcdef',
+    server: 'https://staging',
+  })
+  assert.match(body, /channel-name=staging`/)
+  assert.match(body, /Commit `0123456`, serveur https:\/\/staging /)
+})
+
+test("production's app only takes a release tag", () => {
+  assert.equal(releaseOf('v0.14.0'), 'v0.14.0')
+  for (const version of [
+    '',
+    'main',
+    '0.14.0',
+    'v0.14',
+    'v0.14.0-rc1',
+    'v1.2.3\n',
+  ])
+    assert.throws(() => releaseOf(version), /not a release tag/)
+})
+
+test("the summary of a release's app gives the address of the production channel", () => {
+  const body = productionSummary({
+    published: { ...published, channel: PRODUCTION_CHANNEL },
+    release: 'v0.14.0',
+    server: 'https://capi',
+  })
+  assert.match(body, /channel-name=production`/)
+  assert.match(body, /Version `v0\.14\.0`, serveur https:\/\/capi /)
 })

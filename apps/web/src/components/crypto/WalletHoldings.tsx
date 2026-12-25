@@ -23,12 +23,22 @@ import { formatCents } from '@capi/shared/money'
 import { plural } from '@capi/shared/plural'
 import { AssetBadge } from './AssetBadge'
 import { holdingErrorMessage } from './errors'
-import { formatPrice, formatPriceAge, formatQuantity } from './format'
+import {
+  formatPrice,
+  formatPriceAge,
+  formatQuantity,
+} from '@capi/shared/crypto-format'
 import { afterHoldingsChanged, removeHolding } from './queries'
-import { DERIVED_ORIGIN_LABELS } from './sources'
+import {
+  costLines,
+  DERIVED_ORIGIN_LABELS,
+  mixedOrigins,
+} from '@capi/shared/crypto-account'
+import type { WalletAsset as SharedAsset } from '@capi/shared/crypto-account'
 import { shareText, splitParts } from './wallet-assets'
-import { costLines } from './pending-text'
-import type { SplitPart, WalletAsset } from './wallet-assets'
+import type { SplitPart } from './wallet-assets'
+
+type WalletAsset = SharedAsset<ValuedHoldingDto>
 
 /** A wallet's split by asset: one bar and its legend (`@capi/ui`, #1102). */
 function HoldingsSplit({
@@ -268,9 +278,7 @@ export function WalletHoldings({
   const parts = splitParts(assets)
   const partsTotal = parts.reduce((sum, part) => sum + part.valueCents, 0)
   const colors = new Map(parts.map((part) => [part.key, part.color]))
-  const mixed =
-    data.holdings.some((holding) => holding.origin !== 'manual') &&
-    data.holdings.some((holding) => holding.origin === 'manual')
+  const mixed = mixedOrigins(data.holdings)
   const chains = new Set(data.holdings.map((holding) => holding.location))
   const status = [
     assets.length > 0 && plural(assets.length, 'actif'),

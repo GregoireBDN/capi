@@ -1,27 +1,13 @@
-import {
-  BellIcon,
-  BlocksIcon,
-  CarFrontIcon,
-  DatabaseIcon,
-  DownloadIcon,
-  EyeIcon,
-  ListFilterIcon,
-  ShieldCheckIcon,
-  SunMoonIcon,
-  TagsIcon,
-  UserIcon,
-  UsersIcon,
-  UsersRoundIcon,
-  ZapIcon,
-} from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { UserDto } from '#/api/types.gen'
-import { PageHeader } from '#/components/app-shell'
+import { SettingsIcon } from 'lucide-react'
+import { PageHeader, PageTile } from '#/components/app-shell'
 import { isAdminAccount } from '#/lib/admin-account'
 import { useModuleOn } from '#/lib/modules'
 import { isStandalone } from '#/lib/pwa/browser'
 import { ROUTES } from '#/lib/routes'
 import { PhoneSignOut } from './PhoneAccountSettings'
+import { SETTINGS_ICONS } from './settings-icons'
 import { SettingsLinkRow, SettingsSection } from './SettingsList'
 
 /**
@@ -42,19 +28,22 @@ export function SettingsPage({ user }: { user: UserDto }) {
 
   return (
     <div className="@container space-y-6">
-      <PageHeader title="Réglages" />
+      <PageHeader
+        title="Réglages"
+        leading={<PageTile icon={<SettingsIcon />} />}
+      />
 
       <div className="space-y-7">
         <SettingsSection title="Moi">
           <SettingsLinkRow
             to={ROUTES.settingsAccount}
-            icon={UserIcon}
+            icon={SETTINGS_ICONS[ROUTES.settingsAccount]}
             tone="primary"
             title="Compte"
           />
           <SettingsLinkRow
             to={ROUTES.settingsSecurity}
-            icon={ShieldCheckIcon}
+            icon={SETTINGS_ICONS[ROUTES.settingsSecurity]}
             tone="primary"
             title="Sécurité"
           />
@@ -63,14 +52,14 @@ export function SettingsPage({ user }: { user: UserDto }) {
           {!admin && (
             <SettingsLinkRow
               to={ROUTES.settingsNotifications}
-              icon={BellIcon}
+              icon={SETTINGS_ICONS[ROUTES.settingsNotifications]}
               tone="primary"
               title="Notifications"
             />
           )}
           <SettingsLinkRow
             to={ROUTES.settingsAppearance}
-            icon={SunMoonIcon}
+            icon={SETTINGS_ICONS[ROUTES.settingsAppearance]}
             tone="primary"
             title="Apparence"
           />
@@ -82,14 +71,14 @@ export function SettingsPage({ user }: { user: UserDto }) {
           <SettingsSection title="Mon Capi">
             <SettingsLinkRow
               to={ROUTES.settingsModules}
-              icon={BlocksIcon}
+              icon={SETTINGS_ICONS[ROUTES.settingsModules]}
               tone="info"
               title="Modules"
             />
             {/* The iPhone shortcut: Apple Pay and Siri (#1018). */}
             <SettingsLinkRow
               to={ROUTES.settingsCapture}
-              icon={ZapIcon}
+              icon={SETTINGS_ICONS[ROUTES.settingsCapture]}
               tone="info"
               title="Saisie automatique"
             />
@@ -100,19 +89,19 @@ export function SettingsPage({ user }: { user: UserDto }) {
           <SettingsSection title="Classement">
             <SettingsLinkRow
               to={ROUTES.categories}
-              icon={TagsIcon}
+              icon={SETTINGS_ICONS[ROUTES.categories]}
               tone="warning"
               title="Catégories"
             />
             <SettingsLinkRow
               to={ROUTES.rules}
-              icon={ListFilterIcon}
+              icon={SETTINGS_ICONS[ROUTES.rules]}
               tone="warning"
               title="Règles"
             />
             <SettingsLinkRow
               to={ROUTES.settingsContacts}
-              icon={UsersIcon}
+              icon={SETTINGS_ICONS[ROUTES.settingsContacts]}
               tone="warning"
               title="Contacts"
             />
@@ -120,7 +109,7 @@ export function SettingsPage({ user }: { user: UserDto }) {
             {fuel && (
               <SettingsLinkRow
                 to={ROUTES.settingsCars}
-                icon={CarFrontIcon}
+                icon={SETTINGS_ICONS[ROUTES.settingsCars]}
                 tone="warning"
                 title="Voitures"
               />
@@ -132,7 +121,7 @@ export function SettingsPage({ user }: { user: UserDto }) {
           <SettingsSection title="Administration">
             <SettingsLinkRow
               to={ROUTES.settingsUsers}
-              icon={UsersRoundIcon}
+              icon={SETTINGS_ICONS[ROUTES.settingsUsers]}
               tone="success"
               title="Utilisateurs"
             />
@@ -145,7 +134,7 @@ export function SettingsPage({ user }: { user: UserDto }) {
           <SettingsSection title="Application">
             <SettingsLinkRow
               to={ROUTES.settingsInstall}
-              icon={DownloadIcon}
+              icon={SETTINGS_ICONS[ROUTES.settingsInstall]}
               tone="info"
               title="Installer l’app"
             />
@@ -156,13 +145,13 @@ export function SettingsPage({ user }: { user: UserDto }) {
           <SettingsSection title="Données">
             <SettingsLinkRow
               to={ROUTES.settingsData}
-              icon={DatabaseIcon}
+              icon={SETTINGS_ICONS[ROUTES.settingsData]}
               tone="violet"
               title="Mes données"
             />
             <SettingsLinkRow
               to={ROUTES.settingsPrivacy}
-              icon={EyeIcon}
+              icon={SETTINGS_ICONS[ROUTES.settingsPrivacy]}
               tone="violet"
               title="Vos données ici"
             />

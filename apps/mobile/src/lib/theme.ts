@@ -53,6 +53,8 @@ function themeOf(c: Tokens, dark: boolean) {
     chart6: c.chart6,
     chart7: c.chart7,
     chart8: c.chart8,
+    /** « Autres » in a split, what has no colour of its own. */
+    chartOther: c.chartOther,
     onChart: dark ? c.background : c.foreground,
     shadow: dark
       ? '0 10px 24px -14px #000000cc'

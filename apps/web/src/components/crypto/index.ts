@@ -1,7 +1,7 @@
 // Public surface of components/crypto: what the rest of the app uses.
 // Import it through this file only; its other files are internal (#971).
 export { CryptoPage } from './CryptoPage'
-export { cryptoSourceDetail } from './CryptoSourceCard'
+export { useCryptoSourceDetail } from './source-detail'
 export {
   cryptoProviderName,
   cryptoSourceBody,
@@ -17,7 +17,7 @@ export {
   formatQuantity,
   parsePriceInput,
   parseQuantityInput,
-} from './format'
+} from '@capi/shared/crypto-format'
 export { HoldingsPanel, rowAmount } from './HoldingsPanel'
 export { PendingCard } from './PendingCard'
 export { afterHoldingsChanged } from './queries'

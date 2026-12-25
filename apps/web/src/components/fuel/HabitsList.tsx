@@ -10,12 +10,8 @@ import {
   owedErrorMessage,
   updateHabit,
 } from '#/components/owed'
+import { kmText } from '@capi/shared/fuel'
 import { HabitSheet, TimesStepper } from './HabitSheet'
-
-/** « 1 000 km », never broken. */
-function kmText(km: number): string {
-  return `${km.toLocaleString('fr-FR')} km`
-}
 
 /**
  * « Au km » (#964): no bar (the owner, 2026-12-13). For each of the two,
