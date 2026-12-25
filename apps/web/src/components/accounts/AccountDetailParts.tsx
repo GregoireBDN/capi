@@ -17,7 +17,7 @@ import type { AccountDto, AccountPerformanceDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
 import { AccountLogo } from '#/components/shared'
 import type { PageBackLink, PageAction } from '#/components/app-shell'
-import { cryptoSourceDetail } from '#/components/crypto'
+import { ExchangeImportSheet, useCryptoSourceDetail } from '#/components/crypto'
 import { useMovementsDetail, AccountDetails } from '#/components/account-core'
 import type { AccountDetail } from '#/components/account-core'
 import { AccountEditor } from './AccountEditor'
@@ -150,19 +150,38 @@ export function InvestmentDetails({
 
 /**
  * « Plus d’informations » of an exchange or a manual crypto account (#447):
- * its movements, then where its holdings come from.
+ * its movements, then its export to import or its source to change (#1282).
+ * An exchange's « Importer un export » panel lives here, opened by its row
+ * and by the page's action.
  */
 export function CryptoDetails({
   account,
   writable,
+  exportOpen,
+  onExportOpen,
 }: {
   account: AccountDto
   writable: boolean
+  exportOpen: boolean
+  onExportOpen: (open: boolean) => void
 }) {
   const movements = useMovementsDetail(account.id)
+  const source = useCryptoSourceDetail({
+    account,
+    writable,
+    onImport: () => onExportOpen(true),
+  })
   return (
-    <AccountDetails
-      items={[movements, cryptoSourceDetail(account, writable)]}
-    />
+    <>
+      <AccountDetails items={[movements, source.detail]} />
+      {source.sheets}
+      {writable && account.cryptoSource === 'exchange' && (
+        <ExchangeImportSheet
+          open={exportOpen}
+          onOpenChange={onExportOpen}
+          accountId={account.id}
+        />
+      )}
+    </>
   )
 }

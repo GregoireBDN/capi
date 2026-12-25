@@ -45,7 +45,7 @@ import {
   useWalletSync,
   WalletKeyTypeSheet,
   WalletTokenList,
-} from './CryptoSourceCard'
+} from './WalletKeyPanels'
 import { holdingErrorMessage } from './errors'
 import { groupHoldings, walletStatus } from '@capi/shared/crypto-account'
 import {

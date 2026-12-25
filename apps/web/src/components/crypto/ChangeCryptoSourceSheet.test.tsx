@@ -8,7 +8,8 @@ import type {
   ValuedHoldingDto,
 } from '#/api/types.gen'
 import { guessCryptoSource } from './ChangeCryptoSourceSheet'
-import { CryptoSourceCard } from './CryptoSourceCard'
+import { AccountDetails } from '#/components/account-core'
+import { useCryptoSourceDetail } from './source-detail'
 
 const api = vi.hoisted(() => ({
   accountsControllerChangeCryptoSource: vi.fn(),
@@ -100,15 +101,36 @@ function failure(status: number, message: string) {
   })
 }
 
-function renderCard(value: AccountDto = account()) {
+/** The manual account's row of « Plus d’informations », as the page shows it. */
+function SourceRow({ value }: { value: AccountDto }) {
+  const source = useCryptoSourceDetail({
+    account: value,
+    writable: true,
+    onImport: () => undefined,
+  })
+  return (
+    <>
+      <AccountDetails items={[source.detail]} />
+      {source.sheets}
+    </>
+  )
+}
+
+/** Renders the row and opens it: the flow comes at once (#1282). */
+async function openFlow(
+  user: ReturnType<typeof userEvent.setup>,
+  value: AccountDto = account(),
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
   render(
     <QueryClientProvider client={queryClient}>
-      <CryptoSourceCard account={value} writable />
+      <SourceRow value={value} />
     </QueryClientProvider>,
   )
+  await user.click(screen.getByRole('button', { name: /^Changer de source/ }))
+  return within(await screen.findByRole('dialog'))
 }
 
 describe('guessCryptoSource', () => {
@@ -147,28 +169,41 @@ describe('ChangeCryptoSourceSheet', () => {
 
   it('turns a manual Ledger account into a wallet read from its keys', async () => {
     const user = userEvent.setup()
-    renderCard()
-    await user.click(
+    const sheet = await openFlow(user)
+    // The row says where the holdings come from, and opens the choice itself.
+    expect(
       screen.getByRole('button', {
+        name: 'Changer de sourceSaisie manuelle · Ledger',
+        hidden: true,
+      }),
+    ).toBeInTheDocument()
+    expect(
+      sheet.getByRole('heading', {
         name: 'Relier à un wallet ou une plateforme',
       }),
-    )
-    const sheet = within(await screen.findByRole('dialog'))
-    // Guessed from the institution; no "Saisie manuelle" to go back to.
-    expect(sheet.getByRole('radio', { name: /^Wallet/ })).toBeChecked()
-    expect(sheet.getByRole('radio', { name: 'Ledger' })).toBeChecked()
+    ).toBeInTheDocument()
+    // No "Saisie manuelle" to go back to; the wallet is guessed.
     expect(
       sheet.queryByRole('radio', { name: /^Saisie manuelle/ }),
     ).not.toBeInTheDocument()
+    await user.click(sheet.getByRole('button', { name: /^Suivant/ }))
+    expect(
+      await sheet.findByRole('heading', { name: 'Quel wallet ?' }),
+    ).toBeInTheDocument()
+    await user.click(sheet.getByRole('button', { name: /^Suivant/ }))
 
-    await user.click(sheet.getByLabelText('Clé publique'))
+    await user.click(await sheet.findByLabelText('Clé publique'))
     await user.paste(XPUB)
     await user.click(
       sheet.getByRole('button', { name: 'Ajouter une autre clé' }),
     )
     await user.click(sheet.getByLabelText('Clé publique 2'))
     await user.paste(ADDRESS)
-    await user.click(sheet.getByRole('button', { name: 'Relier au wallet' }))
+    await user.click(sheet.getByRole('button', { name: /^Suivant/ }))
+    expect(
+      await sheet.findByRole('heading', { name: 'Récapitulatif' }),
+    ).toBeInTheDocument()
+    await user.click(sheet.getByRole('button', { name: 'Relier' }))
 
     await waitFor(() =>
       expect(api.accountsControllerChangeCryptoSource).toHaveBeenCalledWith(
@@ -200,18 +235,10 @@ describe('ChangeCryptoSourceSheet', () => {
 
   it('turns it into an exchange and names the account after it', async () => {
     const user = userEvent.setup()
-    renderCard(account({ institution: 'Coffre test' }))
-    await user.click(
-      screen.getByRole('button', {
-        name: 'Relier à un wallet ou une plateforme',
-      }),
-    )
-    const sheet = within(await screen.findByRole('dialog'))
-    await user.click(sheet.getByRole('radio', { name: /^Plateforme/ }))
-    await user.click(sheet.getByRole('radio', { name: 'Coinbase' }))
-    await user.click(
-      sheet.getByRole('button', { name: 'Relier à la plateforme' }),
-    )
+    const sheet = await openFlow(user, account({ institution: 'Coffre test' }))
+    await user.click(sheet.getByRole('radio', { name: /^Une plateforme/ }))
+    await user.click(await sheet.findByRole('radio', { name: 'Coinbase' }))
+    await user.click(await sheet.findByRole('button', { name: 'Relier' }))
     await waitFor(() =>
       expect(api.accountsControllerUpdate).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -227,24 +254,46 @@ describe('ChangeCryptoSourceSheet', () => {
     )
   })
 
+  it('asks the name of another platform before the summary', async () => {
+    const user = userEvent.setup()
+    const sheet = await openFlow(user, account({ institution: null }))
+    await user.click(sheet.getByRole('radio', { name: /^Une plateforme/ }))
+    await user.click(
+      await sheet.findByRole('radio', { name: 'Une autre plateforme' }),
+    )
+    await user.click(sheet.getByRole('button', { name: /^Suivant/ }))
+    expect(sheet.getByLabelText('Nom de la plateforme')).toBeInvalid()
+    await user.type(sheet.getByLabelText('Nom de la plateforme'), 'Bitstamp')
+    await user.click(sheet.getByRole('button', { name: /^Suivant/ }))
+    await user.click(await sheet.findByRole('button', { name: 'Relier' }))
+    await waitFor(() =>
+      expect(api.accountsControllerChangeCryptoSource).toHaveBeenCalledWith(
+        expect.objectContaining({
+          body: { cryptoSource: 'exchange', cryptoProvider: 'other' },
+        }),
+      ),
+    )
+    expect(api.accountsControllerUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ body: { institution: 'Bitstamp' } }),
+    )
+  })
+
   it('asks to remove the holdings typed by hand first', async () => {
     const user = userEvent.setup()
     api.accountHoldingsControllerList.mockImplementation(() =>
       ok(holdings([{ id: 'h1', symbol: 'BTC', origin: 'manual' }])),
     )
-    renderCard()
-    await user.click(
-      screen.getByRole('button', {
-        name: 'Relier à un wallet ou une plateforme',
-      }),
-    )
-    const sheet = within(await screen.findByRole('dialog'))
+    const sheet = await openFlow(user)
     expect(
       await sheet.findByText('Ce compte a des avoirs saisis à la main'),
     ).toBeInTheDocument()
+    // Nothing to choose, nothing to send.
     expect(
-      sheet.getByRole('button', { name: 'Relier au wallet' }),
-    ).toBeDisabled()
+      sheet.queryByRole('radio', { name: /^Un wallet/ }),
+    ).not.toBeInTheDocument()
+    expect(
+      sheet.queryByRole('button', { name: /^Suivant/ }),
+    ).not.toBeInTheDocument()
   })
 
   it('explains a refusal of the API in French', async () => {
@@ -252,17 +301,14 @@ describe('ChangeCryptoSourceSheet', () => {
     api.accountsControllerChangeCryptoSource.mockImplementation(() =>
       failure(409, 'This public key is already tracked by an account'),
     )
-    renderCard()
-    await user.click(
-      screen.getByRole('button', {
-        name: 'Relier à un wallet ou une plateforme',
-      }),
-    )
-    const sheet = within(await screen.findByRole('dialog'))
-    await user.click(sheet.getByLabelText('Clé publique'))
+    const sheet = await openFlow(user)
+    await user.click(sheet.getByRole('button', { name: /^Suivant/ }))
+    await user.click(sheet.getByRole('button', { name: /^Suivant/ }))
+    await user.click(await sheet.findByLabelText('Clé publique'))
     await user.paste(XPUB)
-    await user.click(sheet.getByRole('button', { name: 'Relier au wallet' }))
-    // Under the key field, and as a toast.
+    await user.click(sheet.getByRole('button', { name: /^Suivant/ }))
+    await user.click(await sheet.findByRole('button', { name: 'Relier' }))
+    // Back on the keys' screen, under the key field, and as a toast.
     expect(
       await sheet.findByText('Cette clé est déjà suivie par un compte.'),
     ).toBeInTheDocument()

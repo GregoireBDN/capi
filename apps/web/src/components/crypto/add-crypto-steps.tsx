@@ -36,8 +36,6 @@ export type Screen =
   | 'manual-amount'
   | 'manual-summary'
 
-export const STEP_COUNT = 4
-
 /** The source's first screen. */
 export const FIRST: Record<Source, Screen> = {
   exchange: 'exchange-provider',

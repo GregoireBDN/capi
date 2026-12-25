@@ -1,7 +1,7 @@
 import { SheetBar, SheetBarAction, SheetSteps } from '@capi/ui'
 import { ChevronRightIcon, CompassIcon, ListChecksIcon } from 'lucide-react'
 import type { FormEvent, ReactNode, RefObject } from 'react'
-import { routeSteps, STEP_COUNT } from './add-crypto-steps'
+import { routeSteps } from './add-crypto-steps'
 import type { Screen } from './add-crypto-steps'
 import { StepFrame, StepFrameBody } from '#/components/sheets'
 
@@ -9,6 +9,13 @@ import { StepFrame, StepFrameBody } from '#/components/sheets'
 export interface StepAction {
   label: ReactNode
   loading?: boolean
+  disabled?: boolean
+}
+
+/** One step of the bar. */
+export interface FlowStep {
+  label: string
+  icon: ReactNode
   disabled?: boolean
 }
 
@@ -25,105 +32,132 @@ interface StepPlace {
   onBack?: () => void
 }
 
-/** The flow's bar: title, steps, back and the step's button. */
-function AddCryptoBar({
-  title,
-  action,
-  place,
-}: {
-  title: string
-  action: StepAction | null
-  place: StepPlace
-}) {
-  const { step, routeScreen } = place
-  const [second, third] = routeSteps(routeScreen)
-  const word = typeof action?.label === 'string' ? action.label : null
-  return (
-    <SheetBar
-      title="Ajouter des cryptos"
-      description={`Étape ${step} sur ${STEP_COUNT} : ${title}`}
-      steps={
-        <SheetSteps
-          current={String(step)}
-          onSelect={(key) => place.onSelect(Number(key))}
-          steps={[
-            { key: '1', label: 'Origine', icon: <CompassIcon aria-hidden /> },
-            { key: '2', ...second, disabled: step < 2 && !place.sourceChosen },
-            {
-              key: '3',
-              ...third,
-              disabled: step < 3 && place.entryScreen === null,
-            },
-            {
-              key: '4',
-              label: 'Vérifier',
-              icon: <ListChecksIcon aria-hidden />,
-              disabled: step < 4,
-            },
-          ]}
-        />
-      }
-      onBack={place.onBack}
-      action={
-        action && (
-          <SheetBarAction
-            type="submit"
-            label={word ?? 'Suivant'}
-            icon={
-              word === null ? (
-                <ChevronRightIcon aria-hidden strokeWidth={2.6} />
-              ) : undefined
-            }
-            loading={action.loading}
-            disabled={action.disabled}
-          />
-        )
-      }
-    />
-  )
+/** The first step of both flows: where the cryptos come from. */
+export const ORIGIN_STEP: FlowStep = {
+  label: 'Origine',
+  icon: <CompassIcon aria-hidden />,
 }
 
-/** The flow's sheet on a phone, its dialog beside the page. */
-export function AddCryptoFrame({
+/** The last step of both flows: the summary. */
+export const CHECK_STEP: FlowStep = {
+  label: 'Vérifier',
+  icon: <ListChecksIcon aria-hidden />,
+}
+
+/**
+ * A crypto flow's sheet on a phone, its dialog beside the page: the bar
+ * (name, steps, back and the step's button), then the step's question and
+ * body. « Ajouter des cryptos » and « Changer de source » (#1282) share it.
+ */
+export function CryptoStepsFrame({
   open,
   onOpenChange,
   headingRef,
+  name,
   title,
   body,
   action,
   onSubmit,
-  place,
+  steps,
+  step,
+  onSelect,
+  onBack,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   headingRef: RefObject<HTMLHeadingElement | null>
+  /** The flow's name, in the bar. */
+  name: string
+  /** The step's question. */
   title: string
   body: ReactNode
   action: StepAction | null
   onSubmit: () => void
-  place: StepPlace
+  steps: readonly FlowStep[]
+  /** The current step, from 1. */
+  step: number
+  onSelect: (step: number) => void
+  onBack?: () => void
 }) {
   function submit(event: FormEvent) {
     event.preventDefault()
     onSubmit()
   }
-  const content = (
-    <form noValidate onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
-      <AddCryptoBar title={title} action={action} place={place} />
-      <StepFrameBody title={title} headingRef={headingRef}>
-        {body}
-      </StepFrameBody>
-      {/* Beside the page: the step's button at the end; on a phone it is
-          the bar's round button (#385). */}
-    </form>
-  )
+  const word = typeof action?.label === 'string' ? action.label : null
   return (
     <StepFrame
       open={open}
       onOpenChange={onOpenChange}
       focus={() => headingRef.current?.focus()}
     >
-      {content}
+      <form
+        noValidate
+        onSubmit={submit}
+        className="flex min-h-0 flex-1 flex-col"
+      >
+        <SheetBar
+          title={name}
+          description={`Étape ${step} sur ${steps.length} : ${title}`}
+          steps={
+            <SheetSteps
+              current={String(step)}
+              onSelect={(key) => onSelect(Number(key))}
+              steps={steps.map((item, index) => ({
+                key: String(index + 1),
+                ...item,
+              }))}
+            />
+          }
+          onBack={onBack}
+          action={
+            action && (
+              <SheetBarAction
+                type="submit"
+                label={word ?? 'Suivant'}
+                icon={
+                  word === null ? (
+                    <ChevronRightIcon aria-hidden strokeWidth={2.6} />
+                  ) : undefined
+                }
+                loading={action.loading}
+                disabled={action.disabled}
+              />
+            )
+          }
+        />
+        {/* The step's button is the bar's, on a phone and beside the page
+            (#385). */}
+        <StepFrameBody title={title} headingRef={headingRef}>
+          {body}
+        </StepFrameBody>
+      </form>
     </StepFrame>
+  )
+}
+
+/** « Ajouter des cryptos »: its four steps, named after the source chosen. */
+export function AddCryptoFrame({
+  place,
+  ...frame
+}: Omit<
+  Parameters<typeof CryptoStepsFrame>[0],
+  'name' | 'steps' | 'step' | 'onSelect' | 'onBack'
+> & { place: StepPlace }) {
+  const { step } = place
+  const [second, third] = routeSteps(place.routeScreen)
+  return (
+    <CryptoStepsFrame
+      {...frame}
+      name="Ajouter des cryptos"
+      step={step}
+      onSelect={place.onSelect}
+      onBack={place.onBack}
+      steps={[
+        ORIGIN_STEP,
+        { ...second, disabled: step < 2 && !place.sourceChosen },
+        { ...third, disabled: step < 3 && place.entryScreen === null },
+        { ...CHECK_STEP, disabled: step < 4 },
+      ]}
+    />
   )
 }
