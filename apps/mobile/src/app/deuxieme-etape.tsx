@@ -1,5 +1,4 @@
-import { plural } from '@capi/shared/plural'
-import { groupSecret, secondStepHints } from '@capi/shared/security'
+import { groupSecret, secondStepLines } from '@capi/shared/security'
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import {
@@ -39,31 +38,42 @@ import { Sheet } from '#/ui/Sheet'
 import { T } from '#/ui/T'
 import { toast } from '#/ui/Toast'
 
-/** One way through: its disc, its name, its state in a few words. */
+type Line = ReturnType<typeof secondStepLines>['email']
+
+/**
+ * One way: its disc, its name, a few words saying what it is, then « Actif »
+ * or its key in a word (the owner, 2026-12-25: names alone were not clear).
+ * Without `onPress` the key is not offered here (Face ID is added on the web).
+ */
 function Way({
   icon,
   color,
   label,
-  hint,
-  state,
+  line,
   onPress,
 }: {
   icon: LucideIcon
   color: string
   label: string
-  hint: string
-  state: string
+  line: Line
   onPress?: () => void
 }) {
   const theme = useTheme()
+  const key = onPress ? line.key : undefined
+  const word = key?.label ?? (line.on ? 'Actif' : 'Sur le web')
   return (
     <Row
       leading={<Disc icon={icon} color={color} solid />}
       title={label}
-      subtitle={hint}
+      subtitle={line.on && key ? `Actif · ${line.hint}` : line.hint}
       amount={
-        <T size={16.5} color={theme.muted} numberOfLines={1}>
-          {state}
+        <T
+          size={16.5}
+          weight={key?.main ? 600 : 400}
+          color={key?.main ? theme.primary : theme.muted}
+          numberOfLines={1}
+        >
+          {word}
         </T>
       }
       onPress={onPress}
@@ -137,7 +147,7 @@ function Codes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
         Chacun sert une fois. Ils ne seront plus affichés.
       </T>
       <Card
-        accessibilityLabel="Codes de récupération"
+        accessibilityLabel="Codes de secours"
         style={{
           padding: 16,
           flexDirection: 'row',
@@ -181,7 +191,7 @@ function Codes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
 export default function SecondStepPanel() {
   const theme = useTheme()
   const status = useQuery(secondFactorQuery).data
-  const hints = secondStepHints(status)
+  const lines = secondStepLines(status)
   const [setup, setSetup] = useState<TotpSetupDto | null>(null)
   const [codes, setCodes] = useState<string[] | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
@@ -193,7 +203,7 @@ export default function SecondStepPanel() {
     void fresh.run(work)
   }
   const title = codes
-    ? 'Codes de récupération'
+    ? 'Codes de secours'
     : setup
       ? 'Authentificateur'
       : 'Double authentification'
@@ -233,15 +243,13 @@ export default function SecondStepPanel() {
               icon={Mail}
               color={theme.chart1}
               label="Email"
-              hint={hints.email}
-              state="Toujours"
+              line={lines.email}
             />
             <Way
               icon={Smartphone}
               color={theme.chart7}
               label="Authentificateur"
-              hint={hints.totp}
-              state={status?.totp ? 'Retirer' : 'Ajouter'}
+              line={lines.totp}
               onPress={() =>
                 status?.totp
                   ? ask({
@@ -263,19 +271,13 @@ export default function SecondStepPanel() {
               icon={ScanFace}
               color={theme.primary}
               label="Face ID"
-              hint={hints.faceId}
-              state={(status?.passkeys ?? 0) > 0 ? 'Actif' : 'Aucune clé'}
+              line={lines.faceId}
             />
             <Way
               icon={ListOrdered}
               color={theme.chart4}
-              label="Récupération"
-              hint={hints.recovery}
-              state={
-                status && status.recoveryCodesLeft > 0
-                  ? plural(status.recoveryCodesLeft, 'code')
-                  : 'Créer'
-              }
+              label="Codes de secours"
+              line={lines.codes}
               onPress={() =>
                 run(async () => setCodes(await newRecoveryCodes()))
               }

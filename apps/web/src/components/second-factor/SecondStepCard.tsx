@@ -1,4 +1,4 @@
-import { groupSecret, secondStepHints } from '@capi/shared/security'
+import { groupSecret, secondStepLines } from '@capi/shared/security'
 import {
   Alert,
   AlertDescription,
@@ -21,7 +21,6 @@ import { FaceIdIcon, ReauthSheet } from '#/components/auth'
 import { PasskeySheet } from '#/components/passkeys'
 import { ApiRequestError } from '#/lib/queries'
 import { needsReauth } from '#/lib/reauth'
-import { faceIdWayState } from './face-id-way'
 import { Way } from './Way'
 import {
   confirmTotp,
@@ -49,7 +48,7 @@ const REAUTH: Record<
     continueDescription: 'Les codes viendront ensuite par email.',
   },
   'new-codes': {
-    purpose: 'faire de nouveaux codes de récupération',
+    purpose: 'faire de nouveaux codes de secours',
     continueLabel: 'Nouveaux codes',
     continueDescription: 'Les anciens cesseront de marcher.',
   },
@@ -102,27 +101,21 @@ export function SecondStepCard({ email, onFaceId }: Props) {
   }
 
   const data = status.data
-  const hints = secondStepHints(data)
+  const ways = secondStepLines(data)
   return (
     <>
-      <ul className="space-y-1" aria-label="Double authentification">
+      <ul aria-label="Double authentification">
         <Way
           icon={<MailIcon className="size-5" />}
           colour="var(--chart-1)"
           label="Email"
-          hint={hints.email}
-          state={{ kind: 'on', label: 'Toujours actif' }}
+          way={ways.email}
         />
         <Way
           icon={<SmartphoneIcon className="size-5" />}
           colour="var(--chart-7)"
           label="Authentificateur"
-          hint={hints.totp}
-          state={
-            data?.totp
-              ? { kind: 'on', label: 'Actif, retirer' }
-              : { kind: 'add', label: 'Ajouter' }
-          }
+          way={ways.totp}
           loading={pending === 'add-app' || pending === 'remove-app'}
           onClick={() =>
             data?.totp ? setConfirmRemove(true) : void run('add-app')
@@ -132,24 +125,14 @@ export function SecondStepCard({ email, onFaceId }: Props) {
           icon={<FaceIdIcon className="size-5" />}
           colour="var(--primary)"
           label="Face ID"
-          hint={hints.faceId}
-          state={faceIdWayState(data?.passkeys ?? 0, Boolean(onFaceId))}
+          way={ways.faceId}
           onClick={onFaceId}
         />
         <Way
           icon={<ListOrderedIcon className="size-5" />}
           colour="var(--chart-4)"
-          label="Récupération"
-          hint={hints.recovery}
-          state={
-            data && data.recoveryCodesLeft > 0
-              ? {
-                  kind: 'count',
-                  count: data.recoveryCodesLeft,
-                  label: `${data.recoveryCodesLeft} codes restants, en refaire`,
-                }
-              : { kind: 'add', label: 'Créer les codes' }
-          }
+          label="Codes de secours"
+          way={ways.codes}
           loading={pending === 'new-codes'}
           onClick={() => void run('new-codes')}
         />
@@ -308,13 +291,13 @@ function RecoveryCodesSheet({
       onOpenChange={(open) => {
         if (!open) onClose()
       }}
-      title="Codes de récupération"
+      title="Codes de secours"
       description="Chacun sert une fois. Ils ne seront plus affichés."
     >
       {codes && (
         <>
           <ol
-            aria-label="Codes de récupération"
+            aria-label="Codes de secours"
             className="card-surface rounded-card grid grid-cols-2 gap-x-4 gap-y-2 p-4 font-mono text-base tabular-nums"
           >
             {codes.map((code) => (

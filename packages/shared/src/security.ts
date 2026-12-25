@@ -82,28 +82,56 @@ const REUSE_TIME = new Intl.DateTimeFormat('fr-FR', {
 export const reuseWords = (reuseDetectedAt: string): string =>
   `Déconnecté : réutilisation détectée le ${REUSE_TIME.format(new Date(reuseDetectedAt))}`
 
+/** A way's key: what a tap does, in a word. `main` is the solid key. */
+export interface SecondStepKey {
+  label: string
+  main: boolean
+}
+
+interface SecondStepWay {
+  /** What it is, in a few words under its name. */
+  hint: string
+  /** In place: the tick and « Actif » are shown. */
+  on: boolean
+  key?: SecondStepKey
+}
+
+const ADD: SecondStepKey = { label: 'Ajouter', main: true }
+
 /**
- * What each way of the second step is, in a few words under its name (the
- * owner, 2026-12-25: the names alone were not clear), on the web and in the
- * app.
+ * The four ways of « Double authentification », on the web and in the app
+ * (the owner, 2026-12-25: names and discs alone were not clear): what each
+ * is, whether it is in place, and its key in a word.
  */
-export function secondStepHints(status?: {
+export function secondStepLines(status?: {
   totp: boolean
   passkeys: number
   recoveryCodesLeft: number
-}) {
+}): Record<'email' | 'totp' | 'faceId' | 'codes', SecondStepWay> {
   const passkeys = status?.passkeys ?? 0
   const codes = status?.recoveryCodesLeft ?? 0
-  const devices = passkeys > 1 ? `Sur ${passkeys} appareils` : 'Sur 1 appareil'
   return {
-    email: 'Un code par email',
-    totp: status?.totp
-      ? 'Les codes viennent de votre app'
-      : 'Une app qui donne les codes',
-    faceId: passkeys > 0 ? devices : 'Sans mot de passe ni code',
-    recovery:
-      codes > 0
-        ? `${codes} code${codes > 1 ? 's' : ''} de secours`
-        : 'Des codes à garder, sans téléphone',
+    email: { hint: 'Un code par email', on: true },
+    totp: {
+      hint: 'Les codes d’une app',
+      on: status?.totp ?? false,
+      key: status?.totp ? { label: 'Retirer', main: false } : ADD,
+    },
+    faceId: {
+      hint:
+        passkeys > 0
+          ? `Sur ${passkeys} appareil${passkeys > 1 ? 's' : ''}`
+          : 'Sans mot de passe ni code',
+      on: passkeys > 0,
+      key: passkeys > 0 ? { label: 'Gérer', main: false } : ADD,
+    },
+    codes: {
+      hint:
+        codes > 0
+          ? `${codes} code${codes > 1 ? 's' : ''} restant${codes > 1 ? 's' : ''}`
+          : 'Si le téléphone est perdu',
+      on: codes > 0,
+      key: codes > 0 ? { label: 'Refaire', main: false } : ADD,
+    },
   }
 }
