@@ -79,7 +79,7 @@ function Tile({
 /**
  * « Ce qu’il peut faire » (#1290), a half panel: the two rules every
  * assistant keeps as two pills, then one tile per thing it reaches, greyed
- * when its module is off; a tap on a tile says what to ask, word for word.
+ * when its module is off; a tap on a tile says how, then what to ask, word for word.
  */
 export default function CapabilitiesPanel() {
   const theme = useTheme()
@@ -99,6 +99,20 @@ export default function CapabilitiesPanel() {
             {ASSISTANT_RULES.neverDeletes}
           </Pill>
         </View>
+        <View accessibilityLiveRegion="polite" style={{ minHeight: 48 }}>
+          <T size={16.5} color={theme.muted} style={{ textAlign: 'center' }}>
+            {asked
+              ? isOff(asked)
+                ? 'Module coupé'
+                : asked.detail
+              : 'Touche une case pour un exemple'}
+          </T>
+          {asked && !isOff(asked) && (
+            <T size={16.5} style={{ textAlign: 'center' }}>
+              {asked.ask}
+            </T>
+          )}
+        </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', margin: -4 }}>
           {ALL.map((capability) => (
             <Tile
@@ -113,18 +127,6 @@ export default function CapabilitiesPanel() {
             />
           ))}
         </View>
-        <T
-          size={16.5}
-          color={theme.muted}
-          accessibilityLiveRegion="polite"
-          style={{ textAlign: 'center', minHeight: 24 }}
-        >
-          {asked
-            ? isOff(asked)
-              ? 'Module coupé'
-              : asked.ask
-            : 'Touche une case pour un exemple'}
-        </T>
       </PanelPage>
     </Sheet>
   )

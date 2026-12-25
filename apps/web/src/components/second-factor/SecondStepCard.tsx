@@ -24,6 +24,7 @@ import { StateDisc } from '#/components/shared'
 import type { DiscState } from '#/components/shared'
 import { ApiRequestError } from '#/lib/queries'
 import { needsReauth } from '#/lib/reauth'
+import { faceIdWayState } from './face-id-way'
 import {
   confirmTotp,
   regenerateRecoveryCodes,
@@ -61,9 +62,11 @@ const REAUTH: Record<
  * the second step, one row each with its coloured disc (the sign-in's
  * « B · Pastilles »): the email (always), the authenticator app, Face ID
  * (the passkeys, below) and the recovery codes. Adding or removing the app
- * and new recovery codes need a fresh sign-in (`ReauthSheet`).
+ * and new recovery codes need a fresh sign-in (`ReauthSheet`). `onFaceId`
+ * opens the passkeys: Face ID is managed from here only (#1288).
  */
-export function SecondStepCard({ email }: { email: string }) {
+type Props = { email: string; onFaceId?: () => void }
+export function SecondStepCard({ email, onFaceId }: Props) {
   const queryClient = useQueryClient()
   const status = useQuery(secondFactorQuery)
   const [setup, setSetup] = useState<{ secret: string; uri: string } | null>(
@@ -128,11 +131,8 @@ export function SecondStepCard({ email }: { email: string }) {
           icon={<FaceIdIcon className="size-5" />}
           colour="var(--primary)"
           label="Face ID"
-          state={
-            (data?.passkeys ?? 0) > 0
-              ? { kind: 'on', label: 'Actif' }
-              : { kind: 'none', label: 'Aucune clé' }
-          }
+          state={faceIdWayState(data?.passkeys ?? 0, Boolean(onFaceId))}
+          onClick={onFaceId}
         />
         <Way
           icon={<ListOrderedIcon className="size-5" />}

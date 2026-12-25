@@ -9,6 +9,7 @@ import { cn } from '@capi/ui/lib/utils'
 import { useQuery } from '@tanstack/react-query'
 import {
   AsteriskIcon,
+  ChevronLeftIcon,
   KeyRoundIcon,
   RectangleEllipsisIcon,
   LockKeyholeIcon,
@@ -16,10 +17,9 @@ import {
   MonitorSmartphoneIcon,
   ShieldCheckIcon,
 } from 'lucide-react'
-import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { PageHeader } from '#/components/app-shell'
-import { FaceIdIcon, GoogleIcon } from '#/components/auth'
+import { GoogleIcon } from '#/components/auth'
 import { GoogleCard, identitiesQuery } from '#/components/oidc'
 import {
   dataKeyQuery,
@@ -34,16 +34,8 @@ import { ChangePasswordCard } from '#/components/profile'
 import { SecondStepCard, secondFactorQuery } from '#/components/second-factor'
 import { SessionsCard, sessionsQuery } from '#/components/sessions'
 import { SettingsSection } from '#/components/settings'
-import { StateDisc } from '#/components/shared'
 
-type Sheet =
-  | 'unlock'
-  | 'password'
-  | 'faceid'
-  | 'google'
-  | 'second'
-  | 'key'
-  | 'devices'
+type Sheet = 'unlock' | 'password' | 'faceid' | 'google' | 'second' | 'devices'
 
 /** Each row's sheet: its title and one short line. */
 const SHEETS: Record<Sheet, { title: string; description: string }> = {
@@ -67,10 +59,6 @@ const SHEETS: Record<Sheet, { title: string; description: string }> = {
   second: {
     title: 'Deuxième étape',
     description: 'Un code après le mot de passe.',
-  },
-  key: {
-    title: 'Clé de secours',
-    description: 'Mot de passe oublié ? Elle seule rouvre vos données.',
   },
   devices: {
     title: 'Appareils',
@@ -131,22 +119,6 @@ export function SecurityPage({
           title="Mot de passe"
           onClick={() => show('password')}
         />
-        <SecurityRow
-          icon={FaceIdIcon}
-          title="Face ID"
-          state={
-            passkeys === undefined
-              ? undefined
-              : passkeys.length > 0
-                ? {
-                    kind: 'count',
-                    count: passkeys.length,
-                    label: `${passkeys.length} passkey${passkeys.length > 1 ? 's' : ''}`,
-                  }
-                : { kind: 'add', label: 'Ajouter' }
-          }
-          onClick={() => show('faceid')}
-        />
         {google && (
           <SecurityRow
             icon={GoogleIcon}
@@ -180,7 +152,7 @@ export function SecurityPage({
                 ? { kind: 'on', label: 'Rangée' }
                 : { kind: 'warn', label: 'À ranger' }
             }
-            onClick={() => show('key')}
+            onClick={() => (locked ? show('unlock') : setKeySheet(true))}
           />
         )}
         <SecurityRow
@@ -211,19 +183,24 @@ export function SecurityPage({
         {shown === 'password' && (
           <ChangePasswordCard email={email} onDone={close} />
         )}
-        {shown === 'faceid' && <PasskeysCard email={email} />}
+        {shown === 'faceid' && (
+          <>
+            <Button
+              variant="secondary"
+              link
+              size="sm"
+              className="touch-hitbox -ml-1"
+              iconStart={<ChevronLeftIcon />}
+              onClick={() => show('second')}
+            >
+              Deuxième étape
+            </Button>
+            <PasskeysCard email={email} />
+          </>
+        )}
         {shown === 'google' && <GoogleCard email={email} />}
-        {shown === 'second' && <SecondStepCard email={email} />}
-        {shown === 'key' && (
-          <KeyPanel
-            state={dataKey?.recoveryKey ?? 'none'}
-            locked={locked}
-            onNew={() => {
-              close()
-              setKeySheet(true)
-            }}
-            onUnlock={() => show('unlock')}
-          />
+        {shown === 'second' && (
+          <SecondStepCard email={email} onFaceId={() => show('faceid')} />
         )}
         {shown === 'devices' && <SessionsCard email={email} />}
       </PasskeySheet>
@@ -231,6 +208,7 @@ export function SecurityPage({
         open={keySheet}
         onOpenChange={setKeySheet}
         email={email}
+        replaces={dataKey?.recoveryKey === 'confirmed'}
       />
     </div>
   )
@@ -307,57 +285,5 @@ function Hero({
         </Button>
       )}
     </section>
-  )
-}
-
-/** The « Clé de secours » sheet: kept or not, and a new one. */
-function KeyPanel({
-  state,
-  locked,
-  onNew,
-  onUnlock,
-}: {
-  state: 'none' | 'unconfirmed' | 'confirmed'
-  locked: boolean
-  onNew: () => void
-  onUnlock: () => void
-}): ReactNode {
-  return (
-    <>
-      <div className="flex min-h-12 items-center gap-2.5 px-1">
-        <span
-          aria-hidden
-          className="bg-chart-4 grid size-9 shrink-0 place-items-center rounded-full text-white [&_svg]:size-5"
-        >
-          <KeyRoundIcon />
-        </span>
-        <span className="min-w-0 flex-1 truncate text-sm font-medium">
-          {state === 'confirmed' ? 'Rangée' : 'À ranger'}
-        </span>
-        <StateDisc
-          state={
-            state === 'confirmed'
-              ? { kind: 'on', label: 'Rangée' }
-              : { kind: 'warn', label: 'À ranger' }
-          }
-        />
-      </div>
-      {locked ? (
-        <Button size="lg" fullWidth onClick={onUnlock}>
-          <LockKeyholeOpenIcon />
-          Ouvrir mes données d’abord
-        </Button>
-      ) : (
-        <Button
-          size="lg"
-          fullWidth
-          variant={state === 'confirmed' ? 'secondary' : 'primary'}
-          onClick={onNew}
-        >
-          <KeyRoundIcon />
-          {state === 'confirmed' ? 'Nouvelle clé' : 'Ranger ma clé'}
-        </Button>
-      )}
-    </>
   )
 }

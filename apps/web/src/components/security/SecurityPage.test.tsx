@@ -101,7 +101,8 @@ describe('SecurityPage', () => {
           ).getByRole('img', { name: state }),
         ).toBeInTheDocument(),
       )
-    await disc('Face ID', '2 passkeys')
+    // Face ID is managed from « Deuxième étape » only (#1288).
+    expect(screen.queryByRole('button', { name: /^Face ID/ })).toBeNull()
     await disc('Deuxième étape', '3 moyens')
     await disc('Clé de secours', 'Rangée')
     await disc('Appareils', '3 appareils')
