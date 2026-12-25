@@ -4,7 +4,7 @@ import {
   buildCommitPayload,
   countForReview,
   EMPTY_CHOICES,
-} from './commit-payload'
+} from '@capi/shared/import-preview'
 import { commitErrorMessage, uploadErrorMessage } from './errors'
 import {
   conflictReasonFr,

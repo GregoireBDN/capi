@@ -5,7 +5,7 @@ import type {
   ImportPreviewRowDto,
   ManualExpenseMatchDto,
 } from '#/api'
-import { buildCommitPayload, EMPTY_CHOICES } from './commit-payload'
+import { buildCommitPayload, EMPTY_CHOICES } from '@capi/shared/import-preview'
 import { formatForeign, ManualMatchNote } from './manual-match'
 import { MergePayments } from './MergePayments'
 import { MissingPayments } from './PreviewSections'

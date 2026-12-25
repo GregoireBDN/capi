@@ -31,6 +31,7 @@ import { unwrap } from './api'
 import { isPdfFile, queueLabel } from './document-queue'
 import type { QueueItem } from './document-queue'
 import { uploadErrorMessage } from './errors'
+import { pdfTitle } from '@capi/shared/import-preview'
 import { accountLabel } from '@capi/shared/statements'
 import { ModuleGate, useModuleOn } from '#/lib/modules'
 
@@ -256,11 +257,7 @@ export function UnknownStep({
     mutationFn: () =>
       fileDocument({
         kind: 'other',
-        title:
-          item.file.name
-            .replace(/\.pdf$/i, '')
-            .trim()
-            .slice(0, 200) || 'Document',
+        title: pdfTitle(item.file.name, 'Document'),
         file: item.file,
       }),
     onError: (error) => toast.error(documentErrorMessage(error)),

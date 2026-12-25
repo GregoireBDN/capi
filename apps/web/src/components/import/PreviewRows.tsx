@@ -14,9 +14,10 @@ import { importKeys, unwrap } from './api'
 import {
   conflictAction,
   effectiveCategoryId,
+  previewSections,
   willImport,
-} from './commit-payload'
-import type { PreviewChoices } from './commit-payload'
+} from '@capi/shared/import-preview'
+import type { PreviewChoices } from '@capi/shared/import-preview'
 import { fixLineErrorMessage } from './errors'
 import {
   conflictReasonFr,
@@ -42,7 +43,6 @@ import {
   NewOperationRow,
   PreviewSection,
   RowsList,
-  isFoundPayment,
 } from './PreviewSections'
 
 interface PreviewRowsProps extends UnlinkChoice {
@@ -78,13 +78,7 @@ export function PreviewRows(props: PreviewRowsProps) {
   const [editing, setEditing] = useState<Editing>(null)
   const lineProps: LineProps = { ...props, editing, setEditing }
   const issues = [...preview.issues].sort(byLine)
-  const rows = [...preview.rows].sort(byLine)
-  const conflicts = rows.filter((row) => row.status === 'conflict')
-  const found = rows.filter(isFoundPayment)
-  const news = rows.filter(
-    (row) => row.status === 'new' && !isFoundPayment(row),
-  )
-  const duplicates = rows.filter((row) => row.status === 'duplicate')
+  const { conflicts, found, news, duplicates } = previewSections(preview.rows)
   const empty =
     issues.length + conflicts.length + found.length + news.length === 0
 
