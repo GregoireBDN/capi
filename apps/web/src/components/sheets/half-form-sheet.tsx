@@ -14,7 +14,7 @@ import {
   FormSheetBody,
   FormSheetSave,
 } from './form-sheet'
-import type { FormSheetSecondKey } from './form-sheet'
+import type { FormSheetMainKey, FormSheetSecondKey } from './form-sheet'
 import { useHeldHeight } from './held-height'
 
 /** A list or a calendar shown in place of the form, in the same panel. */
@@ -99,6 +99,7 @@ export function HalfFormSheet({
   onBack,
   disabled = false,
   loading,
+  main,
   second,
   saveLabel,
   unsaved,
@@ -114,6 +115,8 @@ export function HalfFormSheet({
   onBack?: () => void
   disabled?: boolean
   loading: boolean
+  /** The main key, when it is not « Enregistrer ». */
+  main?: FormSheetMainKey
   second?: FormSheetSecondKey | readonly FormSheetSecondKey[]
   /** The main key's word when it does more than keep (« Réduire »). */
   saveLabel?: string
@@ -149,6 +152,7 @@ export function HalfFormSheet({
           <FormSheetSave
             disabled={disabled}
             loading={loading}
+            main={main}
             second={second}
             label={saveLabel}
           />

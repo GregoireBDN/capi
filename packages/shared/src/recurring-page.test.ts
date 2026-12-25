@@ -6,6 +6,9 @@ import {
   byMonthlyShare,
   countedItems,
   dueRenewals,
+  endHint,
+  endSummary,
+  endWhen,
   isCalendarDate,
   nextDate,
   prepaidProgress,
@@ -14,6 +17,8 @@ import {
   sameCharges,
   savedMessage,
   sectionMonthlyCents,
+  seenDays,
+  unfollowedExplain,
 } from './recurring-page'
 
 const TODAY = '2026-06-10'
@@ -139,6 +144,28 @@ describe('a cancellation', () => {
     ).toBeNull()
   })
 
+  it('says the day chosen in a few words (#1268)', () => {
+    const item = recurringItem({ nextExpectedDate: '2026-06-30' })
+    expect(endSummary(item, TODAY, TODAY)).toBe('Aujourd’hui')
+    expect(endWhen(item, '2026-07-01', TODAY)).toBe('next')
+    expect(endSummary(item, '2026-07-01', TODAY)).toBe('Après le 30 juin')
+    expect(endSummary(item, '2026-05-02', TODAY)).toBe('2 mai')
+    expect(endSummary(item, '', TODAY)).toBe('Choisir')
+    const prepaid = recurringItem({
+      nextExpectedDate: '2026-12-01',
+      termMonths: 12,
+    })
+    expect(endSummary(prepaid, '2026-12-01', TODAY)).toBe('Au renouvellement')
+  })
+
+  it('says until when it still counts', () => {
+    expect(endHint('2026-07-01', TODAY)).toBe('Dernier jour compté : 30 juin')
+    expect(endHint(TODAY, TODAY)).toBe('Il sort des totaux dès maintenant.')
+    expect(endHint('2026-05-02', TODAY)).toBe(
+      'Il sort des totaux dès maintenant.',
+    )
+  })
+
   it('refuses a day that does not exist', () => {
     expect(isCalendarDate('2026-02-28')).toBe(true)
     expect(isCalendarDate('2026-02-30')).toBe(false)
@@ -177,5 +204,29 @@ describe('sameCharges', () => {
     expect(
       sameCharges({ transactionId: 't1', amountCents: 999, occurrences: [] }),
     ).toEqual(['t1'])
+  })
+})
+
+describe('an unfollowed expense (#1268)', () => {
+  const expense = {
+    bookingDate: '2026-06-04',
+    occurrences: [{ date: '2026-06-04' }, { date: '2026-05-04' }],
+    looksLike: null,
+  }
+
+  it('reads the days it was charged, oldest first, four at most', () => {
+    expect(seenDays(expense)).toEqual(['2026-05-04', '2026-06-04'])
+    expect(seenDays({ ...expense, occurrences: [] })).toEqual(['2026-06-04'])
+    const many = ['01', '02', '03', '04', '05'].map((month) => ({
+      date: `2026-${month}-04`,
+    }))
+    expect(seenDays({ ...expense, occurrences: many })).toHaveLength(4)
+  })
+
+  it('says what it looks like to a screen reader', () => {
+    const like = { name: 'Musicly', amountCents: 799, day: 1 }
+    expect(unfollowedExplain({ ...expense, looksLike: like })).toBe(
+      'Il ressemble à Musicly, 7,99\u00a0€ le 1er du mois.',
+    )
   })
 })
