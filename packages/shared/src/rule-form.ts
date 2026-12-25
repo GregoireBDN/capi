@@ -1,17 +1,45 @@
-import type {
-  CategorizationRuleDto,
-  CategorizationRuleMatchesQueryDto,
-  CreateCategorizationRuleDto,
-  RuleMatchType,
-  TransactionKind,
-} from '#/api/types.gen'
-import type { AmountSign } from '@capi/shared/amounts'
-import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
+/**
+ * A categorization rule's form (#299, #1254), for the web and the phone: the
+ * fields as typed, the amount condition signed, what is sent to the API and
+ * what is not valid yet.
+ */
+
+import { centsToInput, parseEurosToCents } from './amounts'
+import type { AmountSign } from './amounts'
+import { describeAmount } from './rules'
+import type { Rule, RuleMatchType } from './rules'
+import type { TransactionKind } from './transaction-labels'
 
 /** Bounds of a rule's amount condition, signed cents (null = none). */
 interface AmountBounds {
   minAmountCents: number | null
   maxAmountCents: number | null
+}
+
+/** What a rule catches, as the API takes it. */
+export interface RuleConditions extends AmountBounds {
+  matchType: RuleMatchType
+  labelPattern: string
+  accountId: string | null
+}
+
+/** A whole rule, as the API takes it. */
+export interface RuleBody extends RuleConditions {
+  enabled: boolean
+  priority: number
+  categoryId: string
+  merchant: string | null
+  counterpartAccountId: string | null
+}
+
+/** Bounds of `priority` (API). */
+export const PRIORITY_MIN = -1000
+export const PRIORITY_MAX = 1000
+
+/** « Normale », « +2 », « -1 ». */
+export function priorityText(priority: number): string {
+  if (priority === 0) return 'Normale'
+  return priority > 0 ? `+${priority}` : String(priority)
 }
 
 /** The form as typed: amounts stay text until they are checked. */
@@ -74,6 +102,16 @@ export function boundsOf(
   }
 }
 
+const flipped = (cents: number | null) =>
+  cents === null ? null : negate(cents)
+const below0 = (cents: number | null) => cents !== null && cents < 0
+
+/** Money out when the bounds stop at 0 or under it. */
+function signOf({ minAmountCents: min, maxAmountCents: max }: AmountBounds) {
+  const out = max === null ? min !== null && min < 0 : max <= 0
+  return out ? 'out' : 'in'
+}
+
 /**
  * The fields showing saved bounds, or null when they can't show them
  * exactly (a condition spanning both signs, or a lone bound across 0).
@@ -84,27 +122,22 @@ export function amountFieldsOf(
   const { minAmountCents: min, maxAmountCents: max } = bounds
   if (min === null && max === null)
     return { minAmount: '', maxAmount: '', amountSign: 'out' }
-  const sign: AmountSign = (max !== null ? max <= 0 : min! < 0) ? 'out' : 'in'
-  const low = sign === 'out' ? (max === null ? null : negate(max)) : min
-  const high = sign === 'out' ? (min === null ? null : negate(min)) : max
+  const sign: AmountSign = signOf(bounds)
+  const [low, high] = sign === 'out' ? [flipped(max), flipped(min)] : [min, max]
   // A condition spanning both signs.
-  if ((low !== null && low < 0) || (high !== null && high < 0)) return null
+  if (below0(low) || below0(high)) return null
   const shown = {
-    minAmount: low === null || low === 0 ? '' : centsToInput(low),
+    minAmount: low ? centsToInput(low) : '',
     maxAmount: high === null ? '' : centsToInput(high),
     amountSign: sign,
   }
-  const back = boundsOf(
-    shown.minAmount === '' ? null : low,
-    shown.maxAmount === '' ? null : high,
-    sign,
-  )
+  const back = boundsOf(low || null, high, sign)
   return back.minAmountCents === min && back.maxAmountCents === max
     ? shown
     : null
 }
 
-export function formFromRule(rule: CategorizationRuleDto | null): RuleForm {
+export function formFromRule(rule: Rule | null): RuleForm {
   const bounds: AmountBounds = {
     minAmountCents: rule?.minAmountCents ?? null,
     maxAmountCents: rule?.maxAmountCents ?? null,
@@ -125,9 +158,7 @@ export function formFromRule(rule: CategorizationRuleDto | null): RuleForm {
 }
 
 /** The body that re-creates or restores `rule` (undo). */
-export function bodyFromRule(
-  rule: CategorizationRuleDto,
-): Required<CreateCategorizationRuleDto> {
+export function bodyFromRule(rule: Rule): RuleBody {
   return {
     enabled: rule.enabled,
     priority: rule.priority,
@@ -177,9 +208,7 @@ function readAmounts(
  */
 export function conditionsFromForm(
   form: RuleForm,
-):
-  | { conditions: Required<CategorizationRuleMatchesQueryDto> }
-  | { errors: FormErrors } {
+): { conditions: RuleConditions } | { errors: FormErrors } {
   const errors: FormErrors = {}
   const labelPattern = form.labelPattern.trim()
   if (labelPattern === '') errors.labelPattern = 'Saisissez un texte.'
@@ -204,7 +233,7 @@ export function bodyFromForm(
   form: RuleForm,
   /** Kind of the chosen category: a destination only goes with transfers. */
   categoryKind?: TransactionKind,
-): { body: Required<CreateCategorizationRuleDto> } | { errors: FormErrors } {
+): { body: RuleBody } | { errors: FormErrors } {
   const result = conditionsFromForm(form)
   const errors: FormErrors = 'errors' in result ? { ...result.errors } : {}
   if (form.categoryId === '') errors.categoryId = 'Choisissez une catégorie.'
@@ -223,4 +252,11 @@ export function bodyFromForm(
           : null,
     },
   }
+}
+
+/** The amount condition as typed, in a few words: « Tous » without one. */
+export function amountText(form: RuleForm): string {
+  const read = conditionsFromForm({ ...form, labelPattern: '-' })
+  if ('errors' in read) return 'À corriger'
+  return describeAmount(read.conditions) ?? 'Tous'
 }

@@ -904,7 +904,7 @@
       }
     },
     "complex": {
-      "count": 104,
+      "count": 103,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1076,7 +1076,6 @@
           22
         ],
         "apps/web/src/components/positions/LineEditor.tsx LineEditor": [17],
-        "apps/web/src/components/rules/rule-form.ts amountFieldsOf": [20],
         "apps/web/src/components/security/SecurityPage.tsx SecurityPage": [24],
         "apps/web/src/components/subscriptions/EndRecurringSheet.tsx EndRecurringSheet": [
           21

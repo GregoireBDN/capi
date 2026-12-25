@@ -39,7 +39,7 @@ export function RuleOfferCard({ offer }: { offer: RuleOffer }) {
         label="Créer une règle"
         onPress={() => {
           haptic.open()
-          router.push('/regle')
+          router.push({ pathname: '/regle', params: { offer: '1' } })
         }}
       />
     </Card>

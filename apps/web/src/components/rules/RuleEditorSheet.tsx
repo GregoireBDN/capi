@@ -24,21 +24,15 @@ import {
   FormSheetBody,
   FormSheetSave,
 } from '#/components/sheets'
-import {
-  PRIORITY_MAX,
-  RuleAdvanced,
-  RuleSettingScreen,
-  SETTING_TITLES,
-} from './RuleAdvanced'
+import { RuleAdvanced, RuleSettingScreen, SETTING_TITLES } from './RuleAdvanced'
 import type { RuleSetting } from './RuleAdvanced'
 import { RuleFlow } from './RuleFlow'
 import { RuleOperations } from './RuleOperations'
 import { RuleOverlap } from './RuleOverlap'
-import type { RuleDraft } from './rule-form'
+import { PRIORITY_MAX } from '@capi/shared/rule-form'
+import type { RuleDraft } from '@capi/shared/rule-form'
 import { useRuleEditor } from './use-rule-editor'
 import type { RuleEditor } from './use-rule-editor'
-
-export { bodyFromForm, formFromRule, type RuleForm } from './rule-form'
 
 /** The rule itself, or the screen of what is being chosen. */
 type Screen = 'rule' | 'category' | RuleSetting
