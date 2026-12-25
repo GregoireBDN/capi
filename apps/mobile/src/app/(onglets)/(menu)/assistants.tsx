@@ -1,8 +1,11 @@
 import { askLabel, askModule, PAGE_PHRASES } from '@capi/shared/ask-phrases'
+import { journalWeekLine } from '@capi/shared/assistant-journal'
 import type { AssistantState } from '@capi/shared/assistants'
+import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import {
   Bot,
+  History,
   Plus,
   ShieldCheck,
   Smartphone,
@@ -11,6 +14,7 @@ import {
 import { AccessRow } from '#/assistants/AccessRow'
 import { AssistantLogo } from '#/assistants/AssistantLogo'
 import { PHRASE_LOOKS } from '#/assistants/icons'
+import { assistantJournalQuery } from '#/assistants/queries'
 import { useAccesses } from '#/assistants/use-accesses'
 import { haptic } from '#/lib/haptics'
 import { useModules } from '#/lib/queries'
@@ -85,6 +89,22 @@ function Questions() {
   )
 }
 
+/** « Journal » (#1058): shown once an assistant has written something. */
+function Journal() {
+  const theme = useTheme()
+  const entries = useQuery(assistantJournalQuery).data ?? []
+  if (entries.length === 0) return null
+  return (
+    <SettingsLink
+      icon={History}
+      color={theme.chart7}
+      title="Journal"
+      state={journalWeekLine(entries, new Date())}
+      to="/journal"
+    />
+  )
+}
+
 /**
  * Assistants (#1054): Claude, ChatGPT and Gemini with their state, the
  * ready questions once one is connected, what they can do, then every
@@ -113,6 +133,7 @@ export default function AssistantsPage() {
             title="Ce qu’il peut faire"
             to="/pouvoirs"
           />
+          <Journal />
         </SettingsSection>
       )}
       <SettingsSection title="Accès">

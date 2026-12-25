@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { FileUp, Info, Landmark, Plus } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
+import { AskRow } from '#/assistants/AskRow'
 import { haptic } from '#/lib/haptics'
 import { accountsQuery, useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
@@ -110,6 +111,7 @@ export default function Statements() {
           />
         ))}
       </View>
+      <AskRow phrase="import-pdf" title="Lire un PDF avec l’IA" />
       <HowItWorks />
     </Screen>
   )
