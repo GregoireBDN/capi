@@ -33,7 +33,6 @@ import { queryClient } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
-import { ChoiceRows } from '#/ui/Choices'
 import { EmptyState } from '#/ui/EmptyState'
 import { SaveDock } from '#/ui/KeyboardDock'
 import { T } from '#/ui/T'
@@ -90,17 +89,22 @@ function ProviderFields({
   const words = WORDS[kind]
   return (
     <>
-      <ChoiceRows
-        options={[
-          ...CRYPTO_PROVIDERS[kind].map((name) => ({
-            value: name,
-            label: name,
-          })),
-          { value: OTHER_PROVIDER, label: words.other },
-        ]}
-        value={values.provider || null}
-        onChange={(provider) => set({ provider })}
-      />
+      <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
+        {[...CRYPTO_PROVIDERS[kind], OTHER_PROVIDER].map((name) => (
+          <AnswerKey
+            key={name}
+            label={name === OTHER_PROVIDER ? words.other : name}
+            icon={kind === 'wallet' ? Wallet : Landmark}
+            color={kind === 'wallet' ? theme.chart1 : theme.chart7}
+            chosen={values.provider === name}
+            chevron={false}
+            onPress={() => {
+              if (values.provider !== name) haptic.choice()
+              set({ provider: name })
+            }}
+          />
+        ))}
+      </View>
       {errors.provider && (
         <T
           size={15.5}
@@ -245,6 +249,7 @@ export function AddPanel({
   /** Its lines typed by hand: it changes source only without any. */
   held?: number
 }) {
+  const theme = useTheme()
   const [page, setPage] = useState<Page>('source')
   const [values, setValues] = useState<CryptoSourceValues>(() =>
     account ? guessCryptoSource(account.institution) : EMPTY_CRYPTO_SOURCE,
@@ -330,22 +335,46 @@ export function AddPanel({
   if (page === 'source')
     return (
       <PanelPage
-        title={account ? 'Relier à quoi ?' : 'D’où viennent ces cryptos ?'}
+        title={
+          account
+            ? `Relier ${account.name} à quoi ?`
+            : 'D’où viennent ces cryptos ?'
+        }
+        heading={
+          account && (
+            <>
+              Relier{' '}
+              <T size={22} weight={600} color={theme.primary}>
+                {account.name}
+              </T>{' '}
+              à quoi ?
+            </>
+          )
+        }
       >
         <AnswerKey
           label="Une plateforme"
           hint="Binance, Coinbase…"
+          icon={Landmark}
+          color={theme.chart7}
+          chosen={values.cryptoKind === 'exchange'}
           onPress={() => choose('exchange')}
         />
         <AnswerKey
           label="Un wallet"
           hint="Ledger, MetaMask…"
+          icon={Wallet}
+          color={theme.chart1}
+          chosen={values.cryptoKind === 'wallet'}
           onPress={() => choose('wallet')}
         />
         {!account && (
           <AnswerKey
             label="Saisie manuelle"
             hint="Un actif et sa quantité"
+            icon={PencilLine}
+            color={theme.chart4}
+            chosen={false}
             onPress={() => {
               haptic.choice()
               go('manual')
