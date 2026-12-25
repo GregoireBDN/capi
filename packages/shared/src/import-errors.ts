@@ -39,6 +39,95 @@ function unreadablePdf(assistant: boolean) {
       }
 }
 
+type PdfWords = ReturnType<typeof unreadablePdf>
+
+/**
+ * What a refused file (400) says, the first sentence of the API that matches:
+ * `starts` at its beginning, `has` anywhere in it.
+ */
+const REFUSED_FILES: readonly {
+  starts?: string
+  has?: string
+  text: (message: string, pdf: PdfWords) => string
+}[] = [
+  {
+    starts: UNRECOGNISED,
+    text: () => 'Ce fichier n’est dans aucun format connu.',
+  },
+  {
+    starts: 'The file has more than',
+    text: () =>
+      'Le fichier dépasse 20 000 lignes : exportez une période plus courte.',
+  },
+  { starts: 'Unrecognised PDF format', text: (_, pdf) => pdf.otherFormat },
+  { has: 'holds no text', text: (_, pdf) => pdf.noText },
+  { has: 'password', text: () => 'Ce PDF est protégé par un mot de passe.' },
+  {
+    has: 'does not add up',
+    text: () =>
+      'Ce relevé n’a pas pu être lu sans erreur : rien n’a été importé. Utilisez l’export CSV.',
+  },
+  {
+    has: 'no statement for this kind',
+    text: () =>
+      'Ce relevé ne contient aucun compte de ce type : vérifiez le compte choisi.',
+  },
+  {
+    has: 'several statements',
+    text: () =>
+      'Ce relevé contient plusieurs comptes de ce type : utilisez l’export CSV.',
+  },
+  { has: 'The PDF', text: () => 'Ce PDF n’a pas pu être lu.' },
+  {
+    has: 'investment movements',
+    text: () =>
+      'Ce fichier contient des mouvements de placement : il ne s’importe pas sur un compte bancaire.',
+  },
+  {
+    starts: 'Missing column',
+    text: () =>
+      'Il manque à ce fichier une colonne du format enregistré pour cette source.',
+  },
+  { starts: 'The file is empty', text: () => 'Le fichier est vide.' },
+  {
+    has: 'not valid UTF-8',
+    text: () =>
+      'Le fichier n’est pas dans l’encodage attendu par son format enregistré.',
+  },
+  {
+    starts: 'Not a CIC CSV export',
+    text: (message) =>
+      message.includes('empty')
+        ? 'Le fichier est vide.'
+        : 'Ce fichier n’est pas un export CSV CIC. Téléchargez les opérations au format CSV depuis votre espace CIC.',
+  },
+  {
+    has: 'checking or savings',
+    text: () =>
+      'Ce compte ne peut pas recevoir d’import : choisissez un compte courant ou un livret.',
+  },
+  {
+    has: 'archived',
+    text: () => 'Ce compte est archivé : il ne peut plus recevoir d’import.',
+  },
+  {
+    has: 'accountId',
+    text: () => 'Compte introuvable. Rechargez la page puis réessayez.',
+  },
+]
+
+function refusedFileMessage(message: string, pdf: PdfWords): string {
+  const found = REFUSED_FILES.find(
+    ({ starts, has }) =>
+      (starts !== undefined && message.startsWith(starts)) ||
+      (has !== undefined && message.includes(has)),
+  )
+  return (
+    found?.text(message, pdf) ??
+    'Le fichier n’a pas pu être lu. Vérifiez qu’il s’agit bien d’un export CSV de votre banque.'
+  )
+}
+
 /**
  * French message for a failed `POST /imports/preview`; `assistant`: the
  * user has « Assistant IA » on (#1053), so a PDF Capi cannot read points
@@ -48,65 +137,15 @@ export function uploadErrorMessage(
   refusal: ApiRefusal | null,
   assistant = false,
 ): string {
-  const pdf = unreadablePdf(assistant)
   if (!refusal || refusal.status === null) {
     return NETWORK
   }
-  const message = refusal.apiMessage ?? ''
   switch (refusal.status) {
     case 400:
-      if (message.startsWith(UNRECOGNISED)) {
-        return 'Ce fichier n’est dans aucun format connu.'
-      }
-      if (message.startsWith('The file has more than')) {
-        return 'Le fichier dépasse 20 000 lignes : exportez une période plus courte.'
-      }
-      if (message.startsWith('Unrecognised PDF format')) {
-        return pdf.otherFormat
-      }
-      if (message.includes('holds no text')) {
-        return pdf.noText
-      }
-      if (message.includes('password')) {
-        return 'Ce PDF est protégé par un mot de passe.'
-      }
-      if (message.includes('does not add up')) {
-        return 'Ce relevé n’a pas pu être lu sans erreur : rien n’a été importé. Utilisez l’export CSV.'
-      }
-      if (message.includes('no statement for this kind')) {
-        return 'Ce relevé ne contient aucun compte de ce type : vérifiez le compte choisi.'
-      }
-      if (message.includes('several statements')) {
-        return 'Ce relevé contient plusieurs comptes de ce type : utilisez l’export CSV.'
-      }
-      if (message.includes('The PDF')) {
-        return 'Ce PDF n’a pas pu être lu.'
-      }
-      if (message.includes('investment movements')) {
-        return 'Ce fichier contient des mouvements de placement : il ne s’importe pas sur un compte bancaire.'
-      }
-      if (message.startsWith('Missing column')) {
-        return 'Il manque à ce fichier une colonne du format enregistré pour cette source.'
-      }
-      if (message === 'The file is empty') return 'Le fichier est vide.'
-      if (message.includes('not valid UTF-8')) {
-        return 'Le fichier n’est pas dans l’encodage attendu par son format enregistré.'
-      }
-      if (message.startsWith('Not a CIC CSV export')) {
-        return message.includes('empty')
-          ? 'Le fichier est vide.'
-          : 'Ce fichier n’est pas un export CSV CIC. Téléchargez les opérations au format CSV depuis votre espace CIC.'
-      }
-      if (message.includes('checking or savings')) {
-        return 'Ce compte ne peut pas recevoir d’import : choisissez un compte courant ou un livret.'
-      }
-      if (message.includes('archived')) {
-        return 'Ce compte est archivé : il ne peut plus recevoir d’import.'
-      }
-      if (message.includes('accountId')) {
-        return 'Compte introuvable. Rechargez la page puis réessayez.'
-      }
-      return 'Le fichier n’a pas pu être lu. Vérifiez qu’il s’agit bien d’un export CSV de votre banque.'
+      return refusedFileMessage(
+        refusal.apiMessage ?? '',
+        unreadablePdf(assistant),
+      )
     case 401:
       return SESSION
     case 413:

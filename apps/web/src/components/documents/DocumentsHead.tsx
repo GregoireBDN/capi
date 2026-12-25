@@ -3,8 +3,6 @@ import { FolderLockIcon } from 'lucide-react'
 import { menuPageLead, PageHeader } from '#/components/app-shell'
 import { YearTitleKeys } from '#/components/month'
 import { currentYear, documentYears, shownYear } from '@capi/shared/documents'
-
-export { shownYear }
 import { documentsQuery } from './queries'
 
 /**

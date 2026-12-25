@@ -1,3 +1,9 @@
+import {
+  IMPORT_MAX_BYTES,
+  buildQueue,
+  isPdfFile,
+  isStatementFile,
+} from '@capi/shared/import-queue'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Alert,
@@ -16,17 +22,12 @@ import {
   importsControllerPreview,
 } from '#/api'
 import type { AccountDto, CsvInspectionDto, ImportDetailDto } from '#/api'
-import { importKeys, importsQuery, MAX_FILE_BYTES, unwrap } from './api'
+import { importKeys, importsQuery, unwrap } from './api'
 import {
   accountLabel,
   firstAccountId,
   guessAccountId,
 } from '@capi/shared/statements'
-import {
-  buildQueue,
-  isPdfFile,
-  isStatementFile,
-} from '@capi/shared/import-queue'
 import type {
   DroppedFile as Dropped,
   QueueItem as Queued,
@@ -115,7 +116,7 @@ export function UploadCard({
     mutationFn: async (files: File[]) => {
       const dropped: DroppedFile[] = []
       for (const file of files) {
-        if (file.size > MAX_FILE_BYTES) {
+        if (file.size > IMPORT_MAX_BYTES) {
           dropped.push({ file, error: 'Plus de 5 Mo.' })
         } else if (isPdfFile(file)) {
           try {
@@ -167,7 +168,7 @@ export function UploadCard({
       setError('Choisissez un export .csv ou un relevé .pdf de votre banque.')
       return
     }
-    if (file.size > MAX_FILE_BYTES) {
+    if (file.size > IMPORT_MAX_BYTES) {
       setError('Le fichier dépasse la taille maximale de 5 Mo.')
       return
     }

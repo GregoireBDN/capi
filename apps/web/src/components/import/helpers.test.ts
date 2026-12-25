@@ -1,3 +1,9 @@
+import {
+  conflictReasonFr,
+  fileValuesOf,
+  issueSentence,
+  parseIssueFr,
+} from '@capi/shared/import-lines'
 import { describe, expect, it } from 'vitest'
 import { ApiRequestError } from './api'
 import {
@@ -6,14 +12,7 @@ import {
   EMPTY_CHOICES,
 } from '@capi/shared/import-preview'
 import { commitErrorMessage, uploadErrorMessage } from './errors'
-import {
-  conflictReasonFr,
-  fileValuesOf,
-  formatDate,
-  issueSentence,
-  formatPeriod,
-  parseIssueFr,
-} from './format'
+import { formatDate, formatPeriod } from './format'
 import { previewRows } from './test-fixtures'
 
 describe('format', () => {

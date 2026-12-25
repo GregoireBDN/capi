@@ -1,3 +1,8 @@
+import {
+  conflictReasonFr,
+  fileValuesOf,
+  issueSentence,
+} from '@capi/shared/import-lines'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Amount, Button, Card, CardContent, FieldError, cn } from '@capi/ui'
 import { ChevronDownIcon, CircleAlertIcon, CopyCheckIcon } from 'lucide-react'
@@ -19,13 +24,7 @@ import {
 } from '@capi/shared/import-preview'
 import type { PreviewChoices } from '@capi/shared/import-preview'
 import { fixLineErrorMessage } from './errors'
-import {
-  conflictReasonFr,
-  fileValuesOf,
-  formatDate,
-  issueSentence,
-  plural,
-} from './format'
+import { formatDate, plural } from './format'
 import { LineFixForm } from './LineFixForm'
 import { MergePayments } from './MergePayments'
 import type { LineValues } from './LineFixForm'

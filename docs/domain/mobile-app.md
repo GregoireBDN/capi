@@ -15,15 +15,15 @@ pnpm --filter @capi/mobile start   # then scan the QR code with the iPhone
 
 ## Folders
 
-| Folder         | What it holds                                                                                                                     |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `src/app/`     | The routes (Expo Router): one file per screen, at the web app's address                                                           |
-| `src/nav/`     | The tab bar, the page headers, the strip of the server, the pages to come                                                         |
-| `src/<area>`   | The parts of a screen (`home` and its `editor`, `add`, `capture`, `auth`, `operations`, `owed`, `budget`, `accounts`, `reserves`) |
-| `src/ui/`      | The shared components, all of them in the [gallery](#gallery)                                                                     |
-| `src/gallery/` | The gallery's examples, made-up figures only                                                                                      |
-| `src/lib/`     | The phone's own services: session, queries, words for a day, theme, haptics                                                       |
-| `src/api/`     | The generated client, never edited (`pnpm generate`)                                                                              |
+| Folder         | What it holds                                                                                                                                                |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/app/`     | The routes (Expo Router): one file per screen, at the web app's address                                                                                      |
+| `src/nav/`     | The tab bar, the page headers, the strip of the server, the pages to come                                                                                    |
+| `src/<area>`   | The parts of a screen (`home` and its `editor`, `add`, `capture`, `auth`, `operations`, `owed`, `budget`, `accounts`, `reserves`, `statements`, `documents`) |
+| `src/ui/`      | The shared components, all of them in the [gallery](#gallery)                                                                                                |
+| `src/gallery/` | The gallery's examples, made-up figures only                                                                                                                 |
+| `src/lib/`     | The phone's own services: session, queries, words for a day, theme, haptics                                                                                  |
+| `src/api/`     | The generated client, never edited (`pnpm generate`)                                                                                                         |
 
 `#/` is `src/`. A folder never imports one that imports it back, and the size limits of the `capi-propre` skill apply (`pnpm arch:check`).
 
@@ -107,10 +107,10 @@ The home screen draws the layout saved by « Personnaliser », the same one as t
 - **An operation** is the `/operation?id=…` panel. It keeps one draft and saves it at once with `POST /api/transactions/:id/edit`, built by `fieldChanges` of `@capi/shared/transaction-edit` like the web editor. « Classer » opens it on its categories (`on=category`) and saves on the tap.
 - **Its options** (`OptionPages`, `SplitPage`, `SharePage`) change the same draft, `EditDraft` of `@capi/shared/transaction-draft`, saved by `editBody`: a transfer's other account, who shares it, its split (a part's category is the panel's third page). The toast's « Annuler » sends `undoBody`.
 - **A swipe to the left** on a row (`SwipeRow`, the owner's choice: one gesture, one way) validates it, opens its categories when it has none, or puts a validated row back « À revoir ». VoiceOver gets it as the row's action.
-- **More** (`MorePages`): « Suivre comme abonnement » and « Payé d'avance » (`FollowChoice` of `@capi/shared/subscription-follow`), the envelope that pays it, and a joined receipt, which can only be taken off here.
+- **More** (`MorePages`): « Suivre comme abonnement » and « Payé d'avance » (`FollowChoice` of `@capi/shared/subscription-follow`), the envelope that pays it, and a joined receipt, read in Documents (« Voir le reçu » leaves the panel for `/documents/<id>`, behind the lock) or taken off here.
 - **A rule from a correction** (`rule-offer.ts`, `RuleOfferCard`, the `/regle` half panel): after a save that changed the category, the list offers the rule the API suggests; creating it applies it, and the toast's « Annuler » removes it.
 - **Money owed on an operation** (#1338): « On me rembourse » / « Je rembourse », named by the way the money goes and shown only when something is open that way, is a page of the same panel (`settle/RepaymentPage`, its row `settle/RepaymentRows`, passed to the options by `app/operation.tsx`: `operations/` never imports `settle/`). A card per person, the one whose bank words match the label open on their lines with the suggestion ticked; a ticked line's amount can be typed to pay a part of it; what the transfer repays already is on top with « Retirer ». The key « Marquer 45 € remboursés » changes the draft only, saved by « Enregistrer » (#435). The rules are the web's (`@capi/shared/repayment-form`). « Je dois à Camille », on an expense paid for him, opens the person's page.
-- **Left to their own screens**: a fuel fill (#1345), reading or adding a receipt (#1343), the full rule editor (#1346). Several rows at once is not built: the swipe does its work one row at a time.
+- **Left to their own screens**: a fuel fill (#1345), the full rule editor (#1346); a receipt is read in Documents. Several rows at once is not built: the swipe does its work one row at a time.
 
 ## Abonnements (#1337)
 
@@ -207,6 +207,28 @@ The home screen draws the layout saved by « Personnaliser », the same one as t
 - **An account's envelopes** (#428, `envelopes/AccountEnvelopes.tsx`, rules in `@capi/shared/account-envelopes`), on a checking or savings account's page while the module is on: the warning « Solde sous vos enveloppes » with « Choisir quoi réduire », a card per envelope with its share of the balance as a bar (it opens the envelope), « Libre » last, the keys « Déplacer » and « Nouvelle », then « Clé de répartition » with « Modifier la clé ». An archived account only shows. Three half panels, each on `?account=`: **`/deplacer`** (« De », « Vers », an amount, « Tout »; `?from=` picks where it leaves), **`/cle`** (each envelope's share of a saving, − / + by 5 %, with what it takes of 300 €) and **`/reduire`** (exactly what is missing, taken − / + by 10 € from the envelopes picked; « Réduire » only then). Their lines are `envelopes/StepRow.tsx`.
 - **« À ranger »** (#428, `envelopes/Offers.tsx`, rules in `@capi/shared/offers`, the web's own), under the big figure while there is something to offer: a white row per saving arrived, transfer out or expense (its disc says which), three then « Voir les … autres ». A row opens **`/ranger?id=<transaction>`**, a half panel: the amount on a bar cut by envelope, a line per envelope set by − / + (ten euros a step, never past what is left or what the envelope holds; + on an envelope left out takes all it can), « Libre » last, « Ranger » and « Non, laisser ». A saving opens on the account's split key and goes to any envelope; money out comes from one envelope holding money there. Nothing is attached without « Ranger ».
 - **Not in the app** (#1342 closes with them listed): an amount typed to the cent in « Ranger » (the keys step by ten euros); « À ranger » above the operations to review (it is on Réserves); « Plus tard » on the warning of an account under its envelopes.
+
+## Relevés (#1343)
+
+`(menu)/import/index.tsx`, parts in `src/statements/`. The rules are the web's, in `@capi/shared`: `statements` (an account's months, what is missing, an import in words), `import-queue` (the files chosen together), `import-preview` (the choices of a preview and what « Valider » sends), `import-lines` and `import-errors` (a line or a refusal in French). Parsers and dedupe stay the API's: the app sends the file and shows what comes back.
+
+- **The page**: « Ajouter un relevé » with the account a bank export goes to (a pill each), then a card per bank account (`AccountCard`): its year of months ringed where an import covers them, what is missing in amber, the balance gaps. `?account=` (an account's page) picks that account and lists it first. A PDF is identified by the API; a statement of a known account goes straight to its preview.
+- **Files** come from the phone's own picker (`lib/pick-files.ts`, `expo-document-picker`): bank exports and PDFs, several at once, 5 MB each. They wait in `statements/queue.ts` for this session only, one preview after the other (« Suivant », « Passer »).
+- **The preview** is a page, `/import/<id>` (`Preview`): the net figure and the counts, what must be seen first (already imported, balances that do not follow, ignored columns), the subscriptions' charges the file replaces or lacks (`ExpectedCharges`: Résilier, Plus tard, Supprimer), then the sections of the web: « À corriger », « Doublons probables » (« C’est la même » / « Ce sont deux opérations »), « À fusionner » (Fusionner / Séparer), « Nouvelles », « Pas dans le relevé », and the lines already stored folded into one row. Nothing is written before « Valider le relevé »; « Abandonner ce relevé » drops it.
+- **A line's category** is the `/classer` half panel (`askCategory`, the kind then its categories): the choice goes with « Valider », nothing is saved before.
+- **An account's imports** are the `/imports?account=` half panel: a preview that waits with « Reprendre » and its bin, then each import with its days, what it added and « Annuler », which first says what undoing loses (#371).
+- **After « Valider »** the page says what was added, with « Voir les opérations », « À revoir » when rows lack a category, « Garder le PDF » (`KeepPdf`, the statement filed in the vault on its account and month) and « Suivant » or « Terminé ».
+- **Left to the web**: connecting or updating a bank, giving an unknown file its format or changing it, typing an unreadable line by hand (the app shows its sentence and leaves it out), a file from Google Drive. A payslip is read with #1345, a PDF Capi cannot read goes to Claude with #1347, and « Partager vers Capi » needs the installed app (#1349).
+
+## Documents (#1343)
+
+`(menu)/documents/index.tsx`, parts in `src/documents/`, behind the `documents` module (`Gated`). The rules are `@capi/shared/documents`: the month a document belongs to, a year's folders, a file's tile, the kinds' names, the time left, why the vault refused.
+
+- **Closed**: a lock and « Ouvrir ». The API opens the vault for five minutes to a session signed in within the last five that holds the data key; any other gets the `/coffre` half panel, where the password signs in again (`signInAgain`, with the second step when the account has one) and the vault then opens. This is the app's one way to prove who holds the phone until passkeys (#1349).
+- **Open**: « Ajouter un PDF », the time left on a pill that closes the vault when tapped, the year between ‹ ›, then a card per folder (an account's statements, the payslips, the receipts, the proofs, the rest), opening in place on its files, each a tile with its month. An empty vault shows its three folders with a + each.
+- **A document** is the `/document` half panel: a file just picked (« Ranger le PDF ») or `?id=`, with its name, its kind, a statement's account and its month, the month being a page of the same panel (`MonthPicker`), « Enregistrer » and « Supprimer ». A receipt or a cancellation proof only changes its name.
+- **Reading** is a page, `/documents/<id>`: a PDF in the phone's own viewer (`PdfView`, `react-native-webview`: asked from the API with the session's cookies, no script, no storage, a link inside the file goes nowhere), a photo as a picture. The file is never written to the phone, and the vault closing sends back to the lock. The browser build has its own `PdfView.web.tsx`.
+- **Left to the web**: a PDF from Google Drive, « Face ID la prochaine fois » (passkeys, #1349).
 
 ## Gallery
 

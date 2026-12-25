@@ -1,3 +1,13 @@
+import {
+  shownYear,
+  fileTile,
+  folderName,
+  formatSize,
+  MONTH_NAMES,
+  SHORT_MONTHS,
+  vaultTimeLeft,
+  yearSections,
+} from '@capi/shared/documents'
 import { Button, cn, EmptyState, Spinner } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -16,20 +26,11 @@ import { dataKeyKeys, dataKeyQuery } from '#/components/data-key'
 import { passkeysSupported, protectDataWithPasskey } from '#/lib/passkeys'
 import { accountsQuery } from '#/lib/queries'
 import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
-import {
-  fileTile,
-  folderName,
-  formatSize,
-  MONTH_NAMES,
-  SHORT_MONTHS,
-  vaultTimeLeft,
-  yearSections,
-} from '@capi/shared/documents'
-import type { DocumentSection as Section } from '@capi/shared/documents'
+import type { DocumentSection } from '@capi/shared/documents'
 import { DocumentDisc, KIND_LOOK } from './DocumentDisc'
 import type { DocumentSheetTarget } from './DocumentSheet'
 import { DocumentSheet } from './DocumentSheet'
-import { DocumentsHead, shownYear } from './DocumentsHead'
+import { DocumentsHead } from './DocumentsHead'
 import { VaultClosed } from './VaultClosed'
 import { AddPdfButton, rise, useFolderPick, VaultEmpty } from './VaultEmpty'
 import {
@@ -61,8 +62,6 @@ function VaultTimer({
   return <span className="tabular-nums">{text}</span>
 }
 
-type DocumentSection = Section<DocumentDto>
-
 /**
  * The year's folders, one row each (the owner, 2026-12-09: « juste compte
  * courant, et après on voit les différents mois »): an account's
@@ -77,10 +76,10 @@ function FolderList({
   onToggle,
   onOpen,
 }: {
-  sections: DocumentSection[]
+  sections: DocumentSection<DocumentDto>[]
   accounts: AccountDto[]
   openKey: string | null
-  onToggle: (section: DocumentSection) => void
+  onToggle: (section: DocumentSection<DocumentDto>) => void
   onOpen: (doc: DocumentDto) => void
 }) {
   return (
@@ -133,7 +132,7 @@ function FolderFiles({
   section,
   onOpen,
 }: {
-  section: DocumentSection
+  section: DocumentSection<DocumentDto>
   onOpen: (doc: DocumentDto) => void
 }) {
   const tone = KIND_LOOK[section.kind].tone

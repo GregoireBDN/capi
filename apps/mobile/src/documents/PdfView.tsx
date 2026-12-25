@@ -3,7 +3,9 @@ import { WebView } from 'react-native-webview'
 /**
  * A PDF read in place by the phone's own viewer: asked from the API with
  * the session's cookies, never written to the phone's storage. No script
- * runs in it and a link inside the file goes nowhere.
+ * runs in it and a link inside the file goes nowhere: every address passes
+ * the web view's own list (what it refuses, it hands to Safari), and only
+ * the file's is then let through.
  */
 export function PdfView({
   source,
@@ -16,7 +18,7 @@ export function PdfView({
     <WebView
       source={source}
       style={{ flex: 1, backgroundColor: 'transparent' }}
-      originWhitelist={[source.uri]}
+      originWhitelist={['*']}
       onShouldStartLoadWithRequest={({ url }) => url === source.uri}
       javaScriptEnabled={false}
       domStorageEnabled={false}

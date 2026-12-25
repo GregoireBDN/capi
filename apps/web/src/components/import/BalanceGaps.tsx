@@ -1,10 +1,11 @@
+import { formatShortDay } from '@capi/shared/statements'
 import { useQuery } from '@tanstack/react-query'
 import { CheckIcon, TriangleAlertIcon } from 'lucide-react'
 import type { ImportSummaryDto } from '#/api'
 import { balanceHistoryQuery } from '#/components/account-core'
 import { maskAmount } from '@capi/ui/lib/discreet'
 import { formatCents } from '@capi/shared/money'
-import { formatShortDay, plural } from './format'
+import { plural } from './format'
 
 /** « +42,00 € », « -42,00 € », masked in « Mode discret ». */
 function signed(cents: number): string {

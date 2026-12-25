@@ -1,3 +1,5 @@
+import { formatShortDay } from '@capi/shared/statements'
+import { formatForeign, isUnlinked } from '@capi/shared/import-preview'
 import {
   Amount,
   Card,
@@ -8,10 +10,7 @@ import {
 } from '@capi/ui'
 import { LandmarkIcon, NotebookPenIcon, SmartphoneIcon } from 'lucide-react'
 import type { ImportPreviewRowDto } from '#/api'
-import { isUnlinked } from '@capi/shared/import-preview'
 import type { PreviewChoices } from '@capi/shared/import-preview'
-import { formatShortDay } from './format'
-import { formatForeign } from './manual-match'
 import { PreviewSection } from './PreviewSections'
 
 interface MergeCardProps {

@@ -1,14 +1,8 @@
 import { YearCalendar } from '@capi/ui'
 import type { YearCalendarMark } from '@capi/ui'
 import type { AccountType, ImportSummaryDto } from '#/api'
-import {
-  coverageLabel,
-  coverageMonths,
-  missingMonths,
-} from '@capi/shared/statements'
+import { coverageLabel, coverageMonths } from '@capi/shared/statements'
 import type { CoverageMonth, MonthCoverage } from '@capi/shared/statements'
-
-export { missingMonths }
 
 /** One vivid colour for every account (owner, 2026-12-18). */
 const IMPORTED = 'var(--chart-7)'

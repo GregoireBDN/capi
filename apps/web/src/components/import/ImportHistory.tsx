@@ -1,5 +1,5 @@
+import { undoDescription, groupByAccount } from '@capi/shared/statements'
 import { SectionTitle } from '#/components/shared'
-import { groupByAccount } from '@capi/shared/statements'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Button,
@@ -21,7 +21,7 @@ import { currentDay } from '@capi/shared/calendar'
 import { bankConnectionsQuery, bankKeys } from '#/components/bank-connections'
 import { importKeys, importsQuery, unwrap } from './api'
 import { genericErrorMessage } from './errors'
-import { plural, undoDescription } from './format'
+import { plural } from './format'
 import { ImportLine } from './ImportLine'
 import { BalanceGaps } from './BalanceGaps'
 import { AccountMonths } from './ImportedMonths'

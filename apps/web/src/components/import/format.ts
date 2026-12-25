@@ -2,12 +2,6 @@ import { format, parseISO } from 'date-fns'
 import { plural } from '@capi/shared/plural'
 
 export { plural }
-export {
-  formatShortDay,
-  formatShortPeriod,
-  undoDescription,
-} from '@capi/shared/statements'
-
 /**
  * Calendar date `YYYY-MM-DD` → `dd/MM/yyyy`. Parsed as a local date (no time
  * zone shift), so the day shown is always the day stored.
@@ -27,15 +21,3 @@ export function formatPeriod(start: string | null, end: string | null): string {
   if (start === end) return `le ${formatDate(start)}`
   return `du ${formatDate(start)} au ${formatDate(end)}`
 }
-
-export {
-  conflictReasonFr,
-  fileValuesOf,
-  issueSentence,
-  parseIssueFr,
-} from '@capi/shared/import-lines'
-export type {
-  FileValues,
-  FixField,
-  SentencePart,
-} from '@capi/shared/import-lines'

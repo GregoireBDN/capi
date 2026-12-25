@@ -29,10 +29,10 @@ export interface IdentifiedDocument {
  * dropped (a statement PDF of several accounts: one entry per account), each
  * opening its own preview in turn.
  */
-export type QueueItem<F extends QueuedFile = QueuedFile> =
+export type QueueItem<TFile extends QueuedFile = QueuedFile> =
   | {
       kind: 'statement'
-      file: F
+      file: TFile
       /** The statement of a PDF of several accounts; none for a CSV. */
       statement?: number
       /** Its kind, for a statement PDF (the accounts the picker offers). */
@@ -40,18 +40,18 @@ export type QueueItem<F extends QueuedFile = QueuedFile> =
       /** Where it goes; null: the owner is asked. */
       accountId: string | null
     }
-  | { kind: 'payslip'; file: F }
+  | { kind: 'payslip'; file: TFile }
   /** Capi cannot read it: the Claude route, never a guess. */
-  | { kind: 'unknown'; file: F }
+  | { kind: 'unknown'; file: TFile }
   /** The file could not be read at all (too large, does not add up…). */
-  | { kind: 'error'; file: F; message: string }
+  | { kind: 'error'; file: TFile; message: string }
 
 /** What the drop area learnt about each file. */
-export type DroppedFile<F extends QueuedFile = QueuedFile> =
-  | { file: F; identified: IdentifiedDocument }
+export type DroppedFile<TFile extends QueuedFile = QueuedFile> =
+  | { file: TFile; identified: IdentifiedDocument }
   /** A CSV: read as a bank export, its account from its name. */
-  | { file: F; csv: true }
-  | { file: F; error: string }
+  | { file: TFile; csv: true }
+  | { file: TFile; error: string }
 
 export function isPdfFile(file: QueuedFile): boolean {
   return file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
@@ -63,8 +63,8 @@ export function isPdfFile(file: QueuedFile): boolean {
  * else the only account of its kind, else `fallback` for a CSV and nobody
  * (asked) for a PDF.
  */
-export function buildQueue<F extends QueuedFile>(
-  dropped: readonly DroppedFile<F>[],
+export function buildQueue<TFile extends QueuedFile>(
+  dropped: readonly DroppedFile<TFile>[],
   context: {
     accounts: readonly { id: string; type: string }[]
     imports: readonly {
@@ -77,14 +77,14 @@ export function buildQueue<F extends QueuedFile>(
     /** The account shown in the drop area. */
     fallback: string
   },
-): QueueItem<F>[] {
+): QueueItem<TFile>[] {
   const { accounts, imports, picked, fallback } = context
   const known = (id: string | null | undefined) =>
     id && accounts.some((a) => a.id === id) ? id : null
   const ofKind = (id: string | null, kind: string) =>
     known(id) && accounts.find((a) => a.id === id)?.type === kind ? id : null
 
-  return dropped.flatMap((entry): QueueItem<F>[] => {
+  return dropped.flatMap((entry): QueueItem<TFile>[] => {
     const { file } = entry
     if ('error' in entry) return [{ kind: 'error', file, message: entry.error }]
     if ('csv' in entry) {

@@ -44,7 +44,6 @@ export default function ImportPreviewPage() {
     <Screen>
       <PageHeader
         title={outcome ? 'Relevés' : 'Aperçu'}
-        subtitle={detail.data?.accountName}
         icon={FileSearch}
         back={{ label: 'Relevés', href: '/import' }}
       />

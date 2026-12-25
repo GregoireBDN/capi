@@ -1,3 +1,8 @@
+import {
+  formatForeign,
+  buildCommitPayload,
+  EMPTY_CHOICES,
+} from '@capi/shared/import-preview'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type {
@@ -5,8 +10,7 @@ import type {
   ImportPreviewRowDto,
   ManualExpenseMatchDto,
 } from '#/api'
-import { buildCommitPayload, EMPTY_CHOICES } from '@capi/shared/import-preview'
-import { formatForeign, ManualMatchNote } from './manual-match'
+import { ManualMatchNote } from './manual-match'
 import { MergePayments } from './MergePayments'
 import { MissingPayments } from './PreviewSections'
 import { pendingDetail, previewRows } from './test-fixtures'

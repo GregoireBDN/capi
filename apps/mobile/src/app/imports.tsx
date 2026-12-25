@@ -158,9 +158,14 @@ export default function AccountImportsPanel() {
             }}
           >
             <Hourglass size={20} color={theme.amber} />
-            <T weight={600} style={{ flex: 1 }} numberOfLines={1}>
-              En attente
-            </T>
+            <View style={{ flex: 1 }}>
+              <T weight={600} numberOfLines={1}>
+                En attente
+              </T>
+              <T size={15.5} color={theme.muted} tabular numberOfLines={1}>
+                {formatShortPeriod(item.periodStart, item.periodEnd, year)}
+              </T>
+            </View>
             <TextLink
               label="Reprendre"
               disabled={busyId === item.id}

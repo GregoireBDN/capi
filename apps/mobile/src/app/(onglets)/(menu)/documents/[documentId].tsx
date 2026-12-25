@@ -41,10 +41,12 @@ export default function DocumentReader() {
   const closed =
     vault.data?.open === false ||
     vaultLockedReason(refusal(documents.error)) !== null
+  // Closed (five minutes passed, or opened from an operation's receipt):
+  // the lock takes this page's place.
   useEffect(() => {
     if (!closed) return
     void afterVault()
-    leave()
+    router.replace('/documents')
   }, [closed])
   // Read once per opening: the cookies of now, renewed by the list's read.
   const [source, setSource] = useState<ReturnType<typeof documentSource>>()

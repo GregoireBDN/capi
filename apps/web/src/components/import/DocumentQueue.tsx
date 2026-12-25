@@ -30,12 +30,12 @@ import { PayslipEditor } from '#/components/payslips'
 import { unwrap } from './api'
 import { isPdfFile, queueLabel } from '@capi/shared/import-queue'
 import type { QueueItem as Queued } from '@capi/shared/import-queue'
-
-type QueueItem = Queued<File>
 import { uploadErrorMessage } from './errors'
 import { pdfTitle } from '@capi/shared/import-preview'
 import { accountLabel } from '@capi/shared/statements'
 import { ModuleGate, useModuleOn } from '#/lib/modules'
+
+type QueueItem = Queued<File>
 
 const ICONS: Record<QueueItem['kind'], ReactNode> = {
   statement: <LandmarkIcon />,

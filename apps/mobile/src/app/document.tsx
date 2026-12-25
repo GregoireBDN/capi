@@ -82,65 +82,69 @@ export default function DocumentPanel() {
   )
 }
 
-function Form({
-  target,
-  accounts,
-  months,
-}: {
-  target: Target
-  accounts: AccountDto[]
-  months: ReadonlySet<string>
-}) {
-  const theme = useTheme()
-  const doc = 'doc' in target ? target.doc : null
-  const first = {
-    title: doc
-      ? doc.title
-      : pdfTitle((target as { file: PickedFile }).file.name, 'Document'),
-    kind: doc
-      ? doc.kind
-      : ('kind' in target && target.kind) || 'bank_statement',
-    accountId: doc ? (doc.accountId ?? '') : (accounts[0]?.id ?? ''),
-    month: doc ? documentMonth(doc) : currentMonth(),
+interface Fields {
+  title: string
+  kind: DocumentKind
+  accountId: string
+  month: string
+}
+
+/** What the form opens on: the document's own, or a new file's guesses. */
+function firstFields(target: Target, accounts: AccountDto[]): Fields {
+  if ('doc' in target) {
+    const { doc } = target
+    return {
+      title: doc.title,
+      kind: doc.kind,
+      accountId: doc.accountId ?? '',
+      month: documentMonth(doc),
+    }
   }
-  const [fields, setFields] = useState(first)
-  const [step, setStep] = useState(0)
+  return {
+    title: pdfTitle(target.file.name, 'Document'),
+    kind: target.kind ?? 'bank_statement',
+    accountId: accounts.at(0)?.id ?? '',
+    month: currentMonth(),
+  }
+}
+
+/**
+ * Attached where it was made: a receipt keeps its kind and its operation
+ * (#889), a cancellation proof its subscription (#948): only its name.
+ */
+const isAttached = (target: Target): boolean =>
+  'doc' in target &&
+  (target.doc.kind === 'receipt' || target.doc.kind === 'cancellation')
+
+/** Files the PDF or saves the document; answers what the toast says. */
+async function sendDocument(target: Target, fields: Fields): Promise<string> {
+  const title = fields.title.trim()
+  const place = documentPlace(fields.kind, fields.accountId, fields.month)
+  if ('doc' in target) {
+    await updateDocument(
+      target.doc.id,
+      isAttached(target) ? { title } : { title, kind: fields.kind, ...place },
+    )
+    return 'Enregistré'
+  }
+  const filed = await fileInVault(target.file, {
+    kind: fields.kind,
+    title,
+    ...(place.accountId && { accountId: place.accountId }),
+    ...(place.periodStart &&
+      place.periodEnd && {
+        periodStart: place.periodStart,
+        periodEnd: place.periodEnd,
+      }),
+  })
+  await afterVault()
+  return filed.duplicate ? 'Déjà dans le coffre' : 'Rangé dans le coffre'
+}
+
+/** One save or delete at a time; the panel closes on what it answers. */
+function usePanelWork(letGo: () => void) {
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string>()
-  const change = (next: Partial<typeof first>) =>
-    setFields((now) => ({ ...now, ...next }))
-  const changed = (Object.keys(first) as (keyof typeof first)[]).some(
-    (key) => first[key] !== fields[key],
-  )
-  const letGo = useUnsaved(doc ? changed : true)
-  // Attached where it was made: a receipt keeps its kind and its operation
-  // (#889), a cancellation proof its subscription (#948): only its name.
-  const attached = doc?.kind === 'receipt' || doc?.kind === 'cancellation'
-  const photo = doc !== null && doc.mediaType !== 'application/pdf'
-  const title = fields.title.trim()
-
-  const send = async (): Promise<string> => {
-    const place = documentPlace(fields.kind, fields.accountId, fields.month)
-    if (doc) {
-      await updateDocument(
-        doc.id,
-        attached ? { title } : { title, kind: fields.kind, ...place },
-      )
-      return 'Enregistré'
-    }
-    const filed = await fileInVault((target as { file: PickedFile }).file, {
-      kind: fields.kind,
-      title,
-      ...(place.accountId && { accountId: place.accountId }),
-      ...(place.periodStart &&
-        place.periodEnd && {
-          periodStart: place.periodStart,
-          periodEnd: place.periodEnd,
-        }),
-    })
-    await afterVault()
-    return filed.duplicate ? 'Déjà dans le coffre' : 'Rangé dans le coffre'
-  }
   const run = async (work: () => Promise<string>) => {
     if (busy) return
     setBusy(true)
@@ -157,11 +161,34 @@ function Form({
       setBusy(false)
     }
   }
-  const remove = () => {
-    if (!doc) return
+  return { busy, failure, run }
+}
+
+function Form({
+  target,
+  accounts,
+  months,
+}: {
+  target: Target
+  accounts: AccountDto[]
+  months: ReadonlySet<string>
+}) {
+  const doc = 'doc' in target ? target.doc : null
+  const [first] = useState(() => firstFields(target, accounts))
+  const [fields, setFields] = useState(first)
+  const [step, setStep] = useState(0)
+  const change = (next: Partial<Fields>) =>
+    setFields((now) => ({ ...now, ...next }))
+  const changed = (Object.keys(first) as (keyof Fields)[]).some(
+    (key) => first[key] !== fields[key],
+  )
+  const letGo = useUnsaved(doc ? changed : true)
+  const { busy, failure, run } = usePanelWork(letGo)
+
+  const remove = (id: string) => {
     const go = () =>
       void run(async () => {
-        await removeDocument(doc.id)
+        await removeDocument(id)
         return 'Document supprimé'
       })
     // A browser has no such question: that build is for screenshots only.
@@ -172,13 +199,12 @@ function Form({
       { text: 'Supprimer', style: 'destructive', onPress: go },
     ])
   }
-  const view = () => {
-    if (!doc) return
+  const view = (id: string) => {
     haptic.open()
     letGo()
     // The panel leaves before the page comes: never one over it.
     router.back()
-    router.push(`/documents/${doc.id}`)
+    router.push(`/documents/${id}`)
   }
 
   return (
@@ -192,53 +218,21 @@ function Form({
             <Button
               kind="quiet"
               icon={FileText}
-              label={photo ? 'Voir la photo' : 'Voir le PDF'}
-              onPress={view}
+              label={
+                doc.mediaType === 'application/pdf'
+                  ? 'Voir le PDF'
+                  : 'Voir la photo'
+              }
+              onPress={() => view(doc.id)}
             />
           )}
-          <Card style={{ paddingHorizontal: 14, paddingVertical: 6 }}>
-            <TextRow
-              icon={PenLine}
-              color={theme[KIND_LOOK[fields.kind].tone]}
-              label="Nom"
-              value={fields.title}
-              maxLength={TITLE_MAX}
-              onChange={(next) => change({ title: next })}
-            />
-            {!attached && (
-              <ValueRow
-                icon={CalendarDays}
-                color={theme.chart7}
-                label="Mois"
-                value={formatMonth(fields.month)}
-                onPress={() => {
-                  haptic.key()
-                  setStep(1)
-                }}
-              />
-            )}
-          </Card>
-          {!attached && (
-            <ChoiceTiles
-              options={FILED_KINDS.map((kind) => ({
-                value: kind,
-                label: KIND_NAMES[kind].one,
-                icon: KIND_LOOK[kind].icon,
-                color: theme[KIND_LOOK[kind].tone],
-              }))}
-              value={fields.kind}
-              onChange={(kind) => change({ kind })}
-            />
-          )}
-          {!attached &&
-            fields.kind === 'bank_statement' &&
-            accounts.length > 0 && (
-              <AccountPills
-                accounts={accounts}
-                value={fields.accountId}
-                onChange={(accountId) => change({ accountId })}
-              />
-            )}
+          <FieldCards
+            fields={fields}
+            accounts={accounts}
+            attached={isAttached(target)}
+            onChange={change}
+            onMonth={() => setStep(1)}
+          />
         </PanelPage>
         <PanelPage
           title="Mois"
@@ -261,10 +255,72 @@ function Form({
         <SaveDock
           label={doc ? 'Enregistrer' : 'Ranger'}
           busy={busy}
-          disabled={!title}
-          onSave={() => void run(send)}
-          onDelete={doc ? remove : undefined}
+          disabled={!fields.title.trim()}
+          onSave={() => void run(() => sendDocument(target, fields))}
+          onDelete={doc ? () => remove(doc.id) : undefined}
           above={<PanelNote>{failure}</PanelNote>}
+        />
+      )}
+    </>
+  )
+}
+
+/** The name and the month on a card, then the kind and a statement's account. */
+function FieldCards({
+  fields,
+  accounts,
+  attached,
+  onChange,
+  onMonth,
+}: {
+  fields: Fields
+  accounts: AccountDto[]
+  attached: boolean
+  onChange: (next: Partial<Fields>) => void
+  onMonth: () => void
+}) {
+  const theme = useTheme()
+  return (
+    <>
+      <Card style={{ paddingHorizontal: 14, paddingVertical: 6 }}>
+        <TextRow
+          icon={PenLine}
+          color={theme[KIND_LOOK[fields.kind].tone]}
+          label="Nom"
+          value={fields.title}
+          maxLength={TITLE_MAX}
+          onChange={(title) => onChange({ title })}
+        />
+        {!attached && (
+          <ValueRow
+            icon={CalendarDays}
+            color={theme.chart7}
+            label="Mois"
+            value={formatMonth(fields.month)}
+            onPress={() => {
+              haptic.key()
+              onMonth()
+            }}
+          />
+        )}
+      </Card>
+      {!attached && (
+        <ChoiceTiles
+          options={FILED_KINDS.map((kind) => ({
+            value: kind,
+            label: KIND_NAMES[kind].one,
+            icon: KIND_LOOK[kind].icon,
+            color: theme[KIND_LOOK[kind].tone],
+          }))}
+          value={fields.kind}
+          onChange={(kind) => onChange({ kind })}
+        />
+      )}
+      {!attached && fields.kind === 'bank_statement' && accounts.length > 0 && (
+        <AccountPills
+          accounts={accounts}
+          value={fields.accountId}
+          onChange={(accountId) => onChange({ accountId })}
         />
       )}
     </>

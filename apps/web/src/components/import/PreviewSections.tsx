@@ -1,3 +1,5 @@
+import { formatShortDay } from '@capi/shared/statements'
+import { formatForeign, effectiveCategoryId } from '@capi/shared/import-preview'
 import { Amount, CategoryIcon, IconDisc, ItemRow } from '@capi/ui'
 import { CircleHelpIcon } from 'lucide-react'
 import { useId, useState } from 'react'
@@ -5,15 +7,7 @@ import type { ReactNode } from 'react'
 import type { CategoryDto, ImportPreviewDto, ImportPreviewRowDto } from '#/api'
 import { CategoryPickerSheet } from '#/components/categories'
 import { SectionTitle } from '#/components/shared'
-import {
-  effectiveCategoryId,
-  isFoundPayment,
-} from '@capi/shared/import-preview'
-
-export { isFoundPayment }
 import type { PreviewChoices } from '@capi/shared/import-preview'
-import { formatShortDay } from './format'
-import { formatForeign } from './manual-match'
 
 /**
  * The sections of an import preview (#1019, direction « A · Sections »,

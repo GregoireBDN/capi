@@ -103,36 +103,33 @@ function cellOf(cells: Cells, field: string): string {
 
 function sentenceFor(part: string, cells: Cells): SentencePart[] | null {
   const value = (field: string) => cellOf(cells, field)
+  /** `[before, after]` around the file's value, or `missing` without one. */
   const withValue = (
     field: string,
-    before: string,
-    after: string,
+    around: readonly [before: string, after: string],
     missing: string,
   ): SentencePart[] => {
     const v = value(field)
-    return v ? [before, { value: v }, after] : [missing]
+    return v ? [around[0], { value: v }, around[1]] : [missing]
   }
   if (/^Invalid or missing date$/i.test(part)) {
     return withValue(
       'date',
-      'La date ',
-      ' n’existe pas.',
+      ['La date ', ' n’existe pas.'],
       'La date est manquante.',
     )
   }
   if (/^Invalid value date$/i.test(part)) {
     return withValue(
       'valueDate',
-      'La date de valeur ',
-      ' n’est pas valide.',
+      ['La date de valeur ', ' n’est pas valide.'],
       'La date de valeur est manquante.',
     )
   }
   if (/^Invalid balance$/i.test(part)) {
     return withValue(
       'balance',
-      'Le solde ',
-      ' n’est pas un montant.',
+      ['Le solde ', ' n’est pas un montant.'],
       'Le solde est illisible.',
     )
   }
@@ -152,8 +149,7 @@ function sentenceFor(part: string, cells: Cells): SentencePart[] | null {
   if (/^Negative credit amount$/i.test(part)) {
     return withValue(
       'credit',
-      'Le crédit ',
-      ' est négatif.',
+      ['Le crédit ', ' est négatif.'],
       'Le montant est manquant.',
     )
   }
@@ -167,8 +163,7 @@ function sentenceFor(part: string, cells: Cells): SentencePart[] | null {
   if (amountField) {
     return withValue(
       amountField,
-      'Le montant ',
-      ' n’est pas lisible.',
+      ['Le montant ', ' n’est pas lisible.'],
       'Le montant est manquant.',
     )
   }
