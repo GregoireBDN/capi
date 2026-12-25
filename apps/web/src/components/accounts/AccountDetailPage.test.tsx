@@ -592,9 +592,7 @@ describe('AccountDetailPage', () => {
     // Its own fact: dividends, never a ceiling or 5 years.
     const summary = screen.getByRole('region', { name: 'Valeur' })
     await waitFor(() =>
-      expect(text(summary.textContent)).toContain(
-        'Dividendes60,00 € sur 1 an',
-      ),
+      expect(text(summary.textContent)).toContain('Dividendes60,00 € sur 1 an'),
     )
     const content = text(summary.textContent)
     expect(content).not.toMatch(/Plafond|5 ans/)
@@ -2390,7 +2388,7 @@ describe('AccountDetailPage', () => {
       .click(await detailRow('Changer de source'))
     expect(
       await screen.findByRole('heading', {
-        name: 'Relier à quoi ?',
+        name: /^Relier .* à quoi \?$/,
       }),
     ).toBeInTheDocument()
     await closeDetail('Changer de source')

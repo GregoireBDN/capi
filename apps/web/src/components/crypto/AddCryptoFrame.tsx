@@ -55,6 +55,7 @@ export function CryptoStepsFrame({
   headingRef,
   name,
   title,
+  heading,
   body,
   action,
   onSubmit,
@@ -70,6 +71,8 @@ export function CryptoStepsFrame({
   name: string
   /** The step's question. */
   title: string
+  /** The question drawn another way than its plain words. */
+  heading?: ReactNode
   body: ReactNode
   action: StepAction | null
   onSubmit: () => void
@@ -127,7 +130,7 @@ export function CryptoStepsFrame({
         />
         {/* The step's button is the bar's, on a phone and beside the page
             (#385). */}
-        <StepFrameBody title={title} headingRef={headingRef}>
+        <StepFrameBody title={heading ?? title} headingRef={headingRef}>
           {body}
         </StepFrameBody>
       </form>

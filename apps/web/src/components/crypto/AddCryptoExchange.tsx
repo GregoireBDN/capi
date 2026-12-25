@@ -3,7 +3,7 @@ import { Building2Icon, PencilLineIcon } from 'lucide-react'
 import type { CryptoImportDto, PortfolioAccountDto } from '#/api/types.gen'
 import { FileDropzone } from '#/components/import'
 import { ErrorAlert } from './AddCryptoParts'
-import { IMPORTABLE } from './add-crypto-steps'
+import { IMPORTABLE, SOURCE_COLORS } from './add-crypto-steps'
 import type { ExchangeTarget } from './add-crypto-steps'
 import { Preview } from './ExchangeImportSheet'
 import type { Asset } from './HoldingEditor'
@@ -43,13 +43,14 @@ export function ExchangeProviderBody({
           </h4>
           <ChoiceTiles
             aria-label="Déjà suivies"
-            layout="rows"
+            layout="cards"
             advance
             options={exchanges.map((account) => ({
               value: `existing:${account.accountId}`,
               label: account.name,
               description: 'Importer un nouvel export',
               icon: <Building2Icon />,
+              color: SOURCE_COLORS.exchange,
             }))}
             value={chosen}
             onValueChange={(value) => {
@@ -73,20 +74,21 @@ export function ExchangeProviderBody({
         )}
         <ChoiceTiles
           aria-label="Nouvelle plateforme"
-          layout="rows"
+          layout="cards"
           advance
           options={[
             ...IMPORTABLE.map((provider) => ({
               value: `new:${provider}`,
               label: CRYPTO_EXCHANGE_PROVIDER_LABELS[provider],
               icon: <Building2Icon />,
+              color: SOURCE_COLORS.exchange,
             })),
             {
               value: OTHER,
               label: 'Une autre plateforme',
-              description:
-                'Ses exports ne sont pas lus : saisissez ce que vous y détenez.',
+              description: 'Saisie à la main',
               icon: <PencilLineIcon />,
+              color: SOURCE_COLORS.manual,
             },
           ]}
           value={chosen}

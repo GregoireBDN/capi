@@ -91,29 +91,40 @@ export const BACK: Record<Exclude<Screen, 'source'>, Screen> = {
   'manual-summary': 'manual-amount',
 }
 
+/** One colour per source, on its choice and in its summary (#1282). */
+export const SOURCE_COLORS: Record<Source, string> = {
+  exchange: 'var(--chart-7)',
+  wallet: 'var(--chart-1)',
+  manual: 'var(--chart-4)',
+}
+
 export const SOURCES: {
   value: Source
   label: string
   description: string
   icon: ReactNode
+  color: string
 }[] = [
   {
     value: 'exchange',
     label: 'Une plateforme',
     description: 'Binance, Coinbase…',
     icon: <Building2Icon />,
+    color: SOURCE_COLORS.exchange,
   },
   {
     value: 'wallet',
     label: 'Un wallet',
     description: 'Ledger, MetaMask…',
     icon: <WalletIcon />,
+    color: SOURCE_COLORS.wallet,
   },
   {
     value: 'manual',
     label: 'Saisie manuelle',
     description: 'Un actif et sa quantité',
     icon: <PencilLineIcon />,
+    color: SOURCE_COLORS.manual,
   },
 ]
 

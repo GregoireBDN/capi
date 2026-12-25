@@ -9,8 +9,8 @@ import {
   Input,
 } from '@capi/ui'
 import { Building2Icon } from 'lucide-react'
-import { NAME_MAX } from './add-crypto-steps'
-import { Recap } from './AddCryptoParts'
+import { NAME_MAX, SOURCE_COLORS } from './add-crypto-steps'
+import { SummaryCards } from './AddCryptoParts'
 import { WalletSummaryBody } from './AddCryptoWallet'
 import {
   CRYPTO_PROVIDERS,
@@ -50,13 +50,14 @@ export function ExchangeBody({
     <div className="space-y-4">
       <ChoiceTiles
         aria-label="Quelle plateforme ?"
-        layout="rows"
+        layout="cards"
         advance
         options={[...CRYPTO_PROVIDERS.exchange, OTHER_PROVIDER].map(
           (choice) => ({
             value: choice,
             label: choice === OTHER_PROVIDER ? 'Une autre plateforme' : choice,
             icon: <Building2Icon />,
+            color: SOURCE_COLORS.exchange,
           }),
         )}
         value={values.provider || null}
@@ -100,5 +101,21 @@ export function SummaryBody({
       />
     )
   }
-  return <Recap rows={[['Plateforme', name]]} />
+  return (
+    <SummaryCards
+      kind="Plateforme"
+      name={name}
+      icon={<Building2Icon />}
+      color={SOURCE_COLORS.exchange}
+    />
+  )
+}
+
+/** « Relier Ledger à quoi ? »: the first step's question, the account in colour. */
+export function LinkHeading({ account }: { account: string }) {
+  return (
+    <span className="block text-[26px] leading-[1.15] font-bold tracking-tight text-balance">
+      Relier <span className="text-primary">{account}</span> à quoi ?
+    </span>
+  )
 }

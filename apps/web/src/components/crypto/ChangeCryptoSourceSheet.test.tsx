@@ -178,9 +178,7 @@ describe('ChangeCryptoSourceSheet', () => {
       }),
     ).toBeInTheDocument()
     expect(
-      sheet.getByRole('heading', {
-        name: 'Relier à quoi ?',
-      }),
+      sheet.getByRole('heading', { name: 'Relier Ledger test à quoi ?' }),
     ).toBeInTheDocument()
     // No "Saisie manuelle" to go back to; the wallet is guessed.
     expect(

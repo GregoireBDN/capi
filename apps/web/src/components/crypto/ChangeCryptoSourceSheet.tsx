@@ -17,6 +17,7 @@ import { WalletKeysBody, WalletProviderBody } from './AddCryptoWallet'
 import {
   ExchangeBody,
   HeldNotice,
+  LinkHeading,
   SummaryBody,
 } from './ChangeCryptoSourceParts'
 import {
@@ -201,6 +202,7 @@ export function ChangeCryptoSourceSheet({
   })
 
   let title: string
+  let heading: ReactNode
   let body: ReactNode
   let action: StepAction | null = null
   let onSubmit: () => void = () => undefined
@@ -208,12 +210,13 @@ export function ChangeCryptoSourceSheet({
   switch (screen) {
     case 'source':
       title = TITLE
+      heading = <LinkHeading account={account.name} />
       body = held ? (
         <HeldNotice />
       ) : (
         <ChoiceTiles
           aria-label={title}
-          layout="rows"
+          layout="cards"
           advance
           options={KINDS}
           value={kind || null}
@@ -309,6 +312,7 @@ export function ChangeCryptoSourceSheet({
       headingRef={headingRef}
       name="Changer de source"
       title={title}
+      heading={heading}
       body={body}
       action={action}
       onSubmit={onSubmit}
