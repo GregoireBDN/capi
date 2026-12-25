@@ -8,9 +8,9 @@ import {
   SmartphoneIcon,
 } from 'lucide-react'
 import { SETTINGS_TONES } from '#/components/settings'
-import { formatAge } from './access-labels'
-import type { AccessItem } from './accesses'
-import { assistantOfHost } from './assistants'
+import { formatAge } from '@capi/shared/access-labels'
+import type { AccessItem } from '@capi/shared/accesses'
+import { assistantOfHost } from '@capi/shared/assistants'
 import { AssistantLogo } from './AssistantLogo'
 
 /** What it may do, as an icon and one word (the sentence is in its sheet). */

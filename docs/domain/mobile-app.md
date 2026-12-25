@@ -1,6 +1,6 @@
 # Phone app (`apps/mobile`)
 
-The Expo app that will replace the web app on the phone (epic #1325, decision in [ADR 0015](../adr/0015-expo-app.md)). Today: the navigation, the whole dashboard and « À faire » (#1333), « Opérations », « Dépenses partagées » and the contacts (#1338), Budget (#1336), Abonnements and « L'année qui vient » (#1337), Patrimoine and « Patrimoine net » (#1339), an investment account's page (#1340), Réserves (#1342), the Crypto page (#1341), the month's and the year's review, the forecast and « Répartition » (#1344), Salaire and Voitures (#1345), Catégories and Règles (#1346), Réglages with the account, the modules, the security and the data (#1347), adding an expense, the theme, the ways in and the Face ID lock; the other pages say « Bientôt dans l’app » and open the web app's. The web app stays in service.
+The Expo app that will replace the web app on the phone (epic #1325, decision in [ADR 0015](../adr/0015-expo-app.md)). Today: the navigation, the whole dashboard and « À faire » (#1333), « Opérations », « Dépenses partagées » and the contacts (#1338), Budget (#1336), Abonnements and « L'année qui vient » (#1337), Patrimoine and « Patrimoine net » (#1339), an investment account's page (#1340), Réserves (#1342), the Crypto page (#1341), the month's and the year's review, the forecast and « Répartition » (#1344), Salaire and Voitures (#1345), Catégories and Règles (#1346), Réglages with the account, the modules, the security, the data and the notifications, and Assistants (#1347), adding an expense, the theme, the ways in and the Face ID lock; the other pages say « Bientôt dans l’app » and open the web app's. The web app stays in service.
 
 ## Running it
 
@@ -86,7 +86,7 @@ The « + » opens `/ajouter`, the web panel's three steps as `PanelPages`: the a
 - **The receipt** (`add/receipt.ts`) is a photo taken, a photo chosen or a file, 10 MB at most, sent to the vault once the operation exists. A receipt that cannot be filed never undoes the operation: a toast says so.
 - **The draft is kept on the phone** (`add/kept-draft.ts`, Keychain) while the panel is open, so an app closed in the middle finds it again (« Brouillon repris · Effacer »). Saving or « Abandonner » forgets it; the receipt is never kept.
 - **« À confirmer »** (`/to-confirm`, reached from « À faire », then the `/confirmer` panel): a payment noted on the phone gets its category, « Toujours » for a rule, the account of a card seen for the first time, or is deleted.
-- **Left to the web**: the capture key (« Clé de capture », with the assistants, #1347). Entering offline comes with #1353.
+- The capture key (« Clé de capture ») is made in [Assistants](#assistants-1347). Entering offline comes with #1353.
 - **« Quelqu’un a payé pour moi »** from « Dépenses partagées » is this panel: `paidBy=other` opens it on « Qui a payé ? », `payerId` and `payerName` on that person.
 
 ## Dashboard (#1333)
@@ -292,7 +292,20 @@ A PEA, a compte-titres, a life insurance or an employee savings account opens `i
 - **Mes données** (`/settings/data`): what the archive holds, as tiles, and « Télécharger le zip »: downloaded to the cache, handed to the share sheet, deleted (`settings/export.ts`).
 - **Vos données ici** (`/settings/privacy`): the web notice's words (`PRIVACY_WORDS`) and the times the database was opened outside the app.
 - **Notifications** (`/settings/notifications`, parts in `src/notifications/`; [the rules](notifications.md)): the devices that receive them (✕ takes one off; this phone joins them with the installed app, #1349: Expo Go cannot receive Capi's), « Ne pas déranger » and « Résumé du jour », then every notification by family, a switch each (`KindRow`). A tap on a name opens **`/notification?kind=`**, a half panel: on or off, where it goes, a reminder's time (the iPhone's wheel, `TimeRow`) and days (« Répéter », like the iPhone's Réveil) or its day of the month, its own options (a delay, a threshold as « − 80 % + » where the web has a slider, the categories or accounts as pills), and what it looks like on the locked screen. **`/horaires?on=quiet|digest`**, a half panel: the times of « Ne pas déranger » or of the digest. Every change is shown at once, then saved; a refusal says so and reads the truth again. Words and rules are `@capi/shared/notifications`; each app draws its icons.
-- **Not in the app yet**: Assistants (next pull request of #1347); « Saisie automatique » opens the web page; linking Google and passkeys are on the web; receiving notifications on this phone and « Envoyer un test » wait for the installed app.
+- **Not in the app yet**: « Saisie automatique » opens the web page; linking Google and passkeys are on the web; receiving notifications on this phone and « Envoyer un test » wait for the installed app.
+
+## Assistants (#1347)
+
+`/assistants` (`(menu)/assistants.tsx`, parts in `src/assistants/`), the web page's own order, every rule shared with it (`@capi/shared/assistants`, `accesses`, `access-labels`, `ask-phrases`, `assistant-capabilities`, `assistant-connectors`).
+
+- **The three assistants**, their own marks (`AssistantLogo`, never redrawn), a ✓ once connected. A tap opens **`/assistant?id=`**, a half panel: its state and last use, Claude's Skill state, then the connector's steps and its address, handed to the share sheet (« Copier l’adresse »). The consent page an assistant opens stays the web app's.
+- **« Demander à l’IA »**, once one is connected: the ready questions of the modules that are on. **`/question?phrase=`** (`&month=`), a half panel: the question, one line per connected assistant that opens it with the question typed (Gemini takes none in a link: the share sheet), and « Copier ». A question carries at most a month.
+- **« Ce qu’il peut faire »**: **`/pouvoirs`**, a half panel (#1290, the tiles): the two rules as pills, one tile per thing an assistant reaches, grey when its module is off; a tap gives a sentence to say.
+- **« Accès »**, on the page itself with the script keys (#1291): each key or connected app is a row (its last use, what it may do in a word). **`/acces?key=`**, a half panel: what it may do, its last use, its end, its last calls as sentences, « Renommer » (a key, a page of the same panel), « Révoquer » or « Déconnecter », asked first.
+- **`/nouvelle-cle?pour=script|phone`**, a half panel, one decision a page: what it may do as a table (#1289; the capture key skips it, it only notes payments), for how long, then the key, shown once and kept only in the panel's state; leaving asks first. The capture key comes with the address the « Capi » shortcut sends to and « Installer le raccourci », which opens the signed shortcut from the web app.
+- With « Assistant IA » off the page keeps « Accès » alone: a script reads Capi whatever that switch says (#1053). Réglages › Sécurité › « Scripts » leads here.
+- **Left to the web**: connecting on a computer (Claude on a Mac, Gemini CLI: the configuration to paste), downloading the Skill, the `curl` examples of a key, the assistants' consent page.
+- **Not in the app yet**: the journal of what the assistants did, and the questions on the other pages (the month's review, a statement Capi cannot read, the investments), next pull request of #1347.
 
 ## Gallery
 

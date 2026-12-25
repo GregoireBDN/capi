@@ -5,6 +5,7 @@ import {
   askLinks,
   askModule,
   askText,
+  isAskPhrase,
   PAGE_PHRASES,
 } from './ask-phrases'
 import type { AskContext, AskPhraseId } from './ask-phrases'
@@ -41,9 +42,8 @@ describe('ask phrases (#1059)', () => {
         expect(text).toContain('Capi')
         for (const { id: assistant } of ASSISTANTS) {
           for (const link of askLinks(assistant, text, { mac: true })) {
-            const url = new URL(link.href)
-            expect([...url.searchParams.keys()]).toEqual(['q'])
-            expect(url.searchParams.get('q')).toBe(text)
+            const [, query] = link.href.split('?')
+            expect(query).toBe(`q=${encodeURIComponent(text)}`)
           }
         }
       }
@@ -90,5 +90,11 @@ describe('ask phrases (#1059)', () => {
       'envelopes',
       'shared-expenses',
     ])
+  })
+
+  it('knows a ready question from any other word', () => {
+    expect(isAskPhrase('import-pdf')).toBe(true)
+    expect(isAskPhrase('toString')).toBe(false)
+    expect(isAskPhrase(undefined)).toBe(false)
   })
 })

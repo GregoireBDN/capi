@@ -8,7 +8,7 @@ import {
 } from '#/components/access-tokens'
 import { AccessDetailSheet } from './AccessDetailSheet'
 import { AccessRow } from './AccessRows'
-import { mergeAccesses } from './accesses'
+import { mergeAccesses } from '@capi/shared/accesses'
 import { ConnectSheet } from './ConnectSheet'
 import type { TokenTarget } from './ConnectSheet'
 

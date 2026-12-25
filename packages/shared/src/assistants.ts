@@ -1,4 +1,4 @@
-import type { AccessTokenDto, OAuthGrantDto } from '#/api/types.gen'
+import type { AccessKey, ConnectedApp } from './accesses'
 
 /** The assistants Capi works with (#1052): Claude today, then ChatGPT, Gemini. */
 export type AssistantId = 'claude' | 'chatgpt' | 'gemini'
@@ -75,8 +75,8 @@ const latest = (dates: readonly (string | null)[]) =>
  * CLI », #1056).
  */
 export function assistantStates(
-  tokens: readonly AccessTokenDto[],
-  grants: readonly OAuthGrantDto[] | null | undefined,
+  tokens: readonly AccessKey[],
+  grants: readonly ConnectedApp[] | null | undefined,
   now: Date,
 ): AssistantState[] {
   return ASSISTANTS.map((assistant) => {
@@ -115,8 +115,8 @@ const skillDay = (version: string) => version.slice(0, 10)
  */
 export function skillStateOf(
   accesses: {
-    tokens: readonly AccessTokenDto[]
-    grants: readonly OAuthGrantDto[] | null | undefined
+    tokens: readonly AccessKey[]
+    grants: readonly ConnectedApp[] | null | undefined
   },
   capi: string,
   now: Date,

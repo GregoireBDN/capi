@@ -2,8 +2,8 @@ import { useMemo } from 'react'
 import { accessTokensQuery } from '#/components/access-tokens'
 import { grantsQuery } from '#/components/oauth'
 import { useModuleQuery } from '#/lib/modules'
-import { assistantStates } from './assistants'
-import type { AssistantId } from './assistants'
+import { assistantStates } from '@capi/shared/assistants'
+import type { AssistantId } from '@capi/shared/assistants'
 
 /**
  * The assistants connected right now (#1059), read only while the
