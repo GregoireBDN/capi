@@ -30,17 +30,19 @@ import { AmountField } from '#/components/amount'
 import type { AmountSign } from '@capi/shared/amounts'
 import { SectionTitle } from '#/components/shared'
 import { isTransactional } from '@capi/shared/manual-entry'
-import { describeAmount } from './describe'
-import { conditionsFromForm } from './rule-form'
-import type { RuleForm } from './rule-form'
+import { describeAmount } from '@capi/shared/rules'
+import {
+  amountText,
+  PRIORITY_MAX,
+  PRIORITY_MIN,
+  priorityText,
+} from '@capi/shared/rule-form'
+import type { RuleForm } from '@capi/shared/rule-form'
 import type { RuleEditor } from './use-rule-editor'
 
 /** Largest amount a rule's condition takes (1 000 000 000 €). */
 const RULE_MAX_AMOUNT_CENTS = 100_000_000_000
 const MERCHANT_MAX = 255
-/** Bounds of `priority` (API). */
-const PRIORITY_MIN = -1000
-export const PRIORITY_MAX = 1000
 
 /** The settings of « Avancé » that open a screen of their own. */
 export const SETTING_TITLES = {
@@ -52,17 +54,6 @@ export const SETTING_TITLES = {
   priority: 'Priorité',
 } as const
 export type RuleSetting = keyof typeof SETTING_TITLES
-
-function priorityText(priority: number): string {
-  if (priority === 0) return 'Normale'
-  return priority > 0 ? `+${priority}` : String(priority)
-}
-
-function amountText(form: RuleForm): string {
-  const read = conditionsFromForm({ ...form, labelPattern: '-' })
-  if ('errors' in read) return 'À corriger'
-  return describeAmount(read.conditions) ?? 'Tous'
-}
 
 /** « Avancé » (#1254): one row a setting, its value beside it. */
 export function RuleAdvanced({

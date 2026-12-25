@@ -13,7 +13,12 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
-import type { CategoryDto, CategoryUsageDto } from '#/api/types.gen'
+import {
+  categoryInUse,
+  describeUsage,
+  moveTargets,
+} from '@capi/shared/categories'
+import type { CategoryDto } from '#/api/types.gen'
 import { CategoryField } from './CategoryPicker'
 import { categoryErrorMessage } from './errors'
 import {
@@ -28,31 +33,6 @@ interface DeleteCategoryDialogProps {
   /** Every category (targets are picked among them). */
   categories: readonly CategoryDto[]
   onClose: () => void
-}
-
-function plural(n: number, one: string, many: string): string {
-  return `${n} ${n > 1 ? many : one}`
-}
-
-/** "12 opérations, 1 règle et 3 objectifs de budget". */
-export function describeUsage(usage: CategoryUsageDto): string {
-  const parts = [
-    usage.transactions > 0 &&
-      plural(usage.transactions, 'opération', 'opérations'),
-    usage.rules > 0 && plural(usage.rules, 'règle', 'règles'),
-    usage.budgets > 0 &&
-      plural(usage.budgets, 'objectif de budget', 'objectifs de budget'),
-    usage.recurringItems > 0 &&
-      plural(usage.recurringItems, 'abonnement', 'abonnements'),
-  ].filter((part): part is string => typeof part === 'string')
-  if (parts.length <= 1) return parts.join('')
-  return `${parts.slice(0, -1).join(', ')} et ${parts.at(-1)}`
-}
-
-function inUse(usage: CategoryUsageDto): boolean {
-  return (
-    usage.transactions + usage.rules + usage.budgets + usage.recurringItems > 0
-  )
 }
 
 /**
@@ -71,15 +51,13 @@ export function DeleteCategoryDialog({
 
   const usage = useQuery(categoryUsageQuery(category?.id))
 
-  const targets = categories.filter(
-    (c) => c.kind === category?.kind && c.id !== category.id && !c.archivedAt,
-  )
+  const targets = moveTargets(categories, category)
 
   useEffect(() => {
     setTarget('')
   }, [category?.id])
 
-  const needsTarget = usage.data ? inUse(usage.data) : false
+  const needsTarget = usage.data ? categoryInUse(usage.data) : false
 
   const remove = useMutation({
     mutationFn: () =>

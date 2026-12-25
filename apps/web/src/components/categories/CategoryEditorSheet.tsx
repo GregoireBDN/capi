@@ -11,6 +11,7 @@ import { ArchiveIcon, ArchiveRestoreIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { CategoryDto } from '#/api/types.gen'
+import { kindLocked } from '@capi/shared/categories'
 import { TRANSACTION_KINDS } from '@capi/shared/transaction-labels'
 import {
   FORM_SHEET_FORM,
@@ -151,8 +152,7 @@ function CategoryForm({
  */
 function useKindLocked(category: CategoryDto | null): boolean {
   const usage = useQuery(categoryUsageQuery(category?.id))
-  if (!category) return false
-  return !usage.data || usage.data.transactions + usage.data.budgets > 0
+  return category !== null && kindLocked(usage.data)
 }
 
 /** The category as it will look: badge and name on its colour, the colours. */

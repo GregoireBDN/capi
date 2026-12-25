@@ -11,6 +11,7 @@ import { SectionTitle } from '#/components/shared'
 import { Amount } from '#/components/transactions'
 import { formatCalendarDate } from '@capi/shared/money'
 import { plural } from '@capi/shared/plural'
+import { ruleOperations } from '@capi/shared/rules'
 import type { RuleEditor } from './use-rule-editor'
 
 /** Rows shown before « Voir tout », so « Avancé » below stays near. */
@@ -22,28 +23,6 @@ type Row = (Changed | Matched) & {
   /** Where it goes once saved; undefined = it stays where it is. */
   next?: string | null
   manual?: boolean
-}
-
-/**
- * The transactions to show: those saving the rule would move, then those
- * it files already, then the ones another rule or the owner filed.
- */
-function operationRows(
-  matches: CategorizationRuleMatchesDto | undefined,
-  preview: CategorizationRulePreviewDto | undefined,
-  categoryId: string,
-): Row[] {
-  const changed = (preview?.transactions ?? []).map((transaction) => ({
-    ...transaction,
-    next: transaction.nextCategoryId,
-  }))
-  const moved = new Set(changed.map((transaction) => transaction.id))
-  const others = (matches?.transactions ?? []).filter((t) => !moved.has(t.id))
-  return [
-    ...changed,
-    ...others.filter((t) => t.categoryId === categoryId),
-    ...others.filter((t) => t.categoryId !== categoryId),
-  ]
 }
 
 /** « Opérations »: what the draft catches, and what saving it changes. */
@@ -67,7 +46,11 @@ export function RuleOperations({
   }
   if (idle) return null
   if (!matches) return <Skeleton aria-hidden className="h-32 w-full" />
-  const rows = operationRows(matches, preview, form.categoryId)
+  const rows: Row[] = ruleOperations(
+    matches.transactions,
+    preview?.transactions ?? [],
+    form.categoryId,
+  )
   const shown = all ? rows : rows.slice(0, SHOWN)
   const older = matches.total - matches.transactions.length
   return (

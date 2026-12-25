@@ -3,7 +3,7 @@ import { categorizationRulesControllerSuggest } from '#/api'
 import type { CorrectionRuleProps, RuleOffer } from '#/components/transactions'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
 import { rulesKey, rulesQuery } from './queries'
-import type { RuleDraft } from './rule-form'
+import type { RuleDraft } from '@capi/shared/rule-form'
 import { RuleEditorSheet } from './RuleEditorSheet'
 import { useRuleActions } from './use-rule-actions'
 

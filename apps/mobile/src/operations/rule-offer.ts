@@ -1,17 +1,9 @@
 import { queryOptions } from '@tanstack/react-query'
 import { useSyncExternalStore } from 'react'
-import {
-  categorizationRulesControllerApply,
-  categorizationRulesControllerCreate,
-  categorizationRulesControllerRemove,
-  categorizationRulesControllerSuggest,
-} from '#/api'
-import type {
-  CategoryDto,
-  CreateCategorizationRuleDto,
-  TransactionDto,
-} from '#/api/types.gen'
-import { dataOf, refreshAll } from '#/lib/queries'
+import type { RuleDraft } from '@capi/shared/rule-form'
+import { categorizationRulesControllerSuggest } from '#/api'
+import type { CategoryDto, TransactionDto } from '#/api/types.gen'
+import { dataOf } from '#/lib/queries'
 
 /** The correction a rule can be created from (#1264). */
 export interface RuleOffer {
@@ -41,18 +33,17 @@ export const useRuleOffer = () =>
     () => offer,
   )
 
-type Draft = Required<
-  Pick<CreateCategorizationRuleDto, 'matchType' | 'labelPattern' | 'categoryId'>
->
-
 /**
  * The rule the API proposes for a correction. The merchant, else the whole
  * label, when it can't say, or for an expense paid by a contact, on no
  * account.
  */
-async function suggest({ transaction, category }: RuleOffer): Promise<Draft> {
+async function suggest({
+  transaction,
+  category,
+}: RuleOffer): Promise<RuleDraft> {
   const { rawLabel, merchant, amountCents, accountId } = transaction
-  const fallback: Draft = {
+  const fallback: RuleDraft = {
     matchType: 'contains',
     labelPattern: merchant ?? rawLabel,
     categoryId: category.id,
@@ -78,27 +69,8 @@ async function suggest({ transaction, category }: RuleOffer): Promise<Draft> {
 
 export const suggestedRuleQuery = (asked: RuleOffer) =>
   queryOptions({
-    queryKey: ['rules', 'suggestion', asked.transaction.id, asked.category.id],
+    queryKey: ['rule-suggestion', asked.transaction.id, asked.category.id],
     queryFn: () => suggest(asked),
     // Never replaced under the owner's typing.
     staleTime: Infinity,
   })
-
-/** Applies the rules to what is there, never to what was filed by hand. */
-async function apply(): Promise<number> {
-  const { updated } = await dataOf(categorizationRulesControllerApply<true>())
-  void refreshAll()
-  return updated
-}
-
-/** Creates the rule and applies it at once: how many operations it moved. */
-export async function addRule(body: Draft) {
-  const rule = await dataOf(categorizationRulesControllerCreate<true>({ body }))
-  return { rule, updated: await apply() }
-}
-
-/** « Annuler » of a new rule: it goes, and the others are applied again. */
-export async function removeRule(id: string) {
-  await categorizationRulesControllerRemove<true>({ path: { id } })
-  return apply()
-}
