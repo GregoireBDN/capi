@@ -2,6 +2,7 @@ import {
   Button,
   ChoiceTiles,
   Input,
+  SettingDisc,
   Sheet,
   SheetBar,
   SheetContent,
@@ -9,9 +10,17 @@ import {
 } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CarIcon, MinusIcon, PlusIcon, UserIcon } from 'lucide-react'
+import {
+  CarIcon,
+  CoinsIcon,
+  MinusIcon,
+  PlusIcon,
+  RepeatIcon,
+  RouteIcon,
+  TagIcon,
+  UserIcon,
+} from 'lucide-react'
 import { useState } from 'react'
-import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 import type { FuelDriver, FuelShareDto, HabitDto } from '#/api/types.gen'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
@@ -30,7 +39,9 @@ import {
   updateHabit,
 } from '#/components/owed'
 import {
+  BARE_TEXT,
   editorSide,
+  FieldLine,
   FORM_SHEET_SCREEN,
   FORM_SHEET_SIDE,
   FormSheetBody,
@@ -38,9 +49,10 @@ import {
 import { RouteKm } from './RouteKm'
 
 /**
- * A habitual trip (#964) in three groups (#1269, as in the phone app): who
- * makes it and in which car, the trip (its name, how far, its toll), how
- * many times a month. New when `habit` is `'new'`.
+ * A habitual trip (#964, #1269): who makes it and in which car as tiles,
+ * then its name, km, toll and times a month as labelled rows of one card,
+ * and under them the two addresses that work the km out. New when `habit`
+ * is `'new'`.
  */
 export function HabitSheet({
   share,
@@ -68,32 +80,6 @@ export function HabitSheet({
         )}
       </SheetContent>
     </Sheet>
-  )
-}
-
-/** A group of the trip's panel: a few muted words, then its card. */
-function Group({
-  title,
-  bare = false,
-  children,
-}: {
-  title: string
-  bare?: boolean
-  children: ReactNode
-}) {
-  return (
-    <section aria-label={title} className="space-y-2">
-      <h3 className="text-muted-foreground px-1 text-sm font-medium">
-        {title}
-      </h3>
-      <div
-        className={
-          bare ? 'space-y-3' : 'card-surface rounded-card space-y-3 p-3'
-        }
-      >
-        {children}
-      </div>
-    </section>
   )
 }
 
@@ -159,7 +145,7 @@ function HabitForm({
             if (valid) save.mutate()
           }}
         >
-          <Group title="Qui" bare>
+          <div className="space-y-3">
             <ChoiceTiles
               aria-label="Qui"
               options={[
@@ -186,37 +172,75 @@ function HabitForm({
               value={carId}
               onValueChange={setCarId}
             />
-          </Group>
-          <Group title="Trajet">
-            <Input
-              id="habit-name"
-              aria-label="Nom"
-              value={name}
-              maxLength={60}
-              placeholder="Nom : Boulot"
-              autoFocus={habit === null}
-              onChange={(event) => setName(event.target.value)}
-            />
-            <RouteKm km={km} onKm={setKm} />
-            <div className="relative">
+          </div>
+          <div className="card-surface rounded-card py-1">
+            <FieldLine
+              icon={TagIcon}
+              color="var(--primary)"
+              label="Nom"
+              htmlFor="habit-name"
+            >
+              <Input
+                id="habit-name"
+                value={name}
+                maxLength={60}
+                placeholder="Boulot"
+                autoFocus={habit === null}
+                className={BARE_TEXT}
+                onChange={(event) => setName(event.target.value)}
+              />
+            </FieldLine>
+            <FieldLine
+              icon={RouteIcon}
+              color="var(--chart-1)"
+              label="Distance (km)"
+              htmlFor="habit-km"
+            >
+              <Input
+                id="habit-km"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                placeholder="30"
+                value={km}
+                className={cn(BARE_TEXT, 'font-semibold tabular-nums')}
+                onChange={(event) =>
+                  setKm(event.target.value.replace(/\D/g, ''))
+                }
+              />
+            </FieldLine>
+            <FieldLine
+              icon={CoinsIcon}
+              color="var(--warning)"
+              label="Péage (€)"
+              htmlFor="habit-toll"
+            >
               <Input
                 id="habit-toll"
-                aria-label="Péage en euros"
                 inputMode="decimal"
-                placeholder="Péage"
+                placeholder="0"
                 value={toll.text}
                 aria-invalid={!toll.valid}
-                className="pr-10"
+                className={cn(BARE_TEXT, 'tabular-nums')}
                 onChange={(event) => toll.setText(event.target.value)}
               />
-              <span className="text-muted-foreground pointer-events-none absolute inset-y-0 right-3 flex items-center">
-                €
+            </FieldLine>
+            <div className="flex min-h-[56px] items-center gap-3 px-3 text-[16px]">
+              {/* No room for the disc beside the stepper on the narrowest phones. */}
+              <span className="max-[359px]:hidden">
+                <SettingDisc icon={RepeatIcon} color="var(--chart-5)" />
               </span>
+              <span className="min-w-0 flex-1 whitespace-nowrap">Par mois</span>
+              <TimesStepper bare value={times} onChange={setTimes} />
             </div>
-          </Group>
-          <Group title="Chaque mois">
-            <TimesStepper wide value={times} onChange={setTimes} />
-          </Group>
+          </div>
+          <section aria-label="Calculer les km" className="space-y-2">
+            <h3 className="text-muted-foreground px-1 text-sm font-medium">
+              Calculer les km
+            </h3>
+            <div className="card-surface rounded-card p-3">
+              <RouteKm onKm={setKm} />
+            </div>
+          </section>
           <Button
             type="submit"
             variant="primary"
@@ -243,15 +267,20 @@ function HabitForm({
   )
 }
 
-/** « × 20 / mois », − and + around it; `wide` spans its line (in a trip card). */
+/**
+ * « × 20 / mois », − and + around it; `wide` spans its
+ * line, `bare` sits in a row that says « Par mois ».
+ */
 export function TimesStepper({
   value,
   onChange,
   wide = false,
+  bare = false,
 }: {
   value: number
   onChange: (value: number) => void
   wide?: boolean
+  bare?: boolean
 }) {
   return (
     <div
@@ -273,9 +302,14 @@ export function TimesStepper({
       >
         <MinusIcon />
       </Button>
-      <span className="min-w-[3.2rem] text-center whitespace-nowrap tabular-nums">
+      <span
+        className={cn(
+          'text-center whitespace-nowrap tabular-nums',
+          bare ? 'min-w-[2.4rem]' : 'min-w-[3.2rem]',
+        )}
+      >
         × {value}
-        <span className="text-muted-foreground text-xs"> /mois</span>
+        {!bare && <span className="text-muted-foreground text-xs"> /mois</span>}
       </span>
       <Button
         type="button"

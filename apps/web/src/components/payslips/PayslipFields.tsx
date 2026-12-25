@@ -16,10 +16,12 @@ import type {
   PayslipDraft,
   PayslipErrors,
 } from '@capi/shared/payslip-form'
-import { BARE_DATE, BareAmountField, FieldLine } from '#/components/sheets'
-
-const BARE_TEXT =
-  'h-[44px] w-full rounded-lg border-0 bg-transparent! bg-none! px-1 text-right text-[16px] shadow-none! md:text-[16px]'
+import {
+  BARE_DATE,
+  BARE_TEXT,
+  BareAmountField,
+  FieldLine,
+} from '#/components/sheets'
 
 /** Each figure's disc, in the cascade's colours. */
 const LOOK: Record<PayslipAmountKey, { icon: LucideIcon; color: string }> = {
