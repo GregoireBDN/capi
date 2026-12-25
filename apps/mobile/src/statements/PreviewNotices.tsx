@@ -1,8 +1,4 @@
-import {
-  continuityLines,
-  countsText,
-  previewLabel,
-} from '@capi/shared/import-preview'
+import { continuityLines, previewLabel } from '@capi/shared/import-preview'
 import { formatSignedWholeEuros } from '@capi/shared/money'
 import { plural } from '@capi/shared/plural'
 import { formatShortDay } from '@capi/shared/statements'
@@ -16,43 +12,22 @@ import { T } from '#/ui/T'
 
 /**
  * The top of the preview (#1019): the account and the days the file covers,
- * what the rows to import add up to, and the counts in a few words when the
- * file holds more than new lines.
+ * and what the rows to import add up to. The counts are on the folded rows
+ * under it.
  */
 export function PreviewSummary({
   detail,
   netCents,
-  replacing,
   year,
 }: {
   detail: ImportDetailDto
   netCents: number
-  /** New rows replacing a payment noted by hand: not added. */
-  replacing: number
   year: string
 }) {
-  const theme = useTheme()
-  const { counts } = detail
-  const onlyNew =
-    counts.issues + counts.conflicts + counts.duplicates + replacing === 0
   return (
     <BigFigure
       label={previewLabel(detail, year)}
       value={formatSignedWholeEuros(netCents)}
-      pill={
-        // The new lines alone are counted by their days below.
-        onlyNew ? undefined : (
-          <T
-            size={15}
-            color={theme.muted}
-            tabular
-            numberOfLines={2}
-            style={{ marginHorizontal: 5 }}
-          >
-            {countsText(detail.counts, replacing)}
-          </T>
-        )
-      }
     />
   )
 }
