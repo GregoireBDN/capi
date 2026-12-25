@@ -11,7 +11,7 @@ import { lineColor } from './estimate-save'
  * « Estimation » (the owner's « B · Cartes teintées », after #940): each line
  * its own white card, largest first, tinted from the left as far as what is
  * already paid for it, with no extra line (the owner wants every card the
- * same height; the amount paid is in its sheet); the margin hatched last,
+ * same height; the amount paid is in its sheet); the margin last,
  * set there with − / + (#1273), then « + Une ligne ». A card opens its sheet
  * (name, amount, icon, what was paid).
  * The bars against the largest line read as nothing (the owner, 11 Dec).

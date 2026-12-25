@@ -6,7 +6,6 @@ export function RoundKey({
   tone,
   color,
   disabled,
-  className,
   onClick,
   children,
 }: {
@@ -14,7 +13,6 @@ export function RoundKey({
   tone: 'filled' | 'light' | 'plain'
   color: string
   disabled?: boolean
-  className?: string
   onClick: () => void
   children: React.ReactNode
 }) {
@@ -28,7 +26,6 @@ export function RoundKey({
       className={cn(
         'focus-visible:ring-ring grid size-11 place-items-center rounded-full outline-none focus-visible:ring-2 disabled:opacity-40 [&_svg]:size-5',
         tone === 'plain' && 'text-muted-foreground [&_svg]:size-4',
-        className,
       )}
       style={
         tone === 'plain'

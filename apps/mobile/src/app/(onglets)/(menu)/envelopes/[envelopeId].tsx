@@ -56,7 +56,7 @@ function Envelope() {
     )
   const color = envelope.color ?? theme.primary
   const open = (
-    pathname: '/de-cote' | '/enveloppe' | '/ligne-estimation' | '/marge',
+    pathname: '/de-cote' | '/enveloppe' | '/ligne-estimation',
     more: { mode?: string; index?: string } = {},
   ) => {
     haptic.open()
@@ -80,9 +80,9 @@ function Envelope() {
       />
       {envelope.estimate && (
         <Estimate
+          envelopeId={envelope.id}
           estimate={envelope.estimate}
           onLine={line}
-          onMargin={() => open('/marge')}
         />
       )}
       <Where envelope={envelope} />

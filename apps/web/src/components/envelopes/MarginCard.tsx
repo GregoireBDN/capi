@@ -8,12 +8,8 @@ import {
   stepMargin,
 } from '@capi/shared/estimate'
 import { formatWholeEuros } from '@capi/shared/money'
-import { HATCHED } from './EnvelopeAvatar'
 import { useSaveEstimate } from './estimate-save'
 import { RoundKey } from './RoundKey'
-
-/** 44px whatever the root size: two keys and the figure fit beside the name. */
-const KEY = 'size-[44px] [&_svg]:size-[18px]'
 
 /** After the last tap on − / +, how long before the margin is saved. */
 const SAVE_AFTER_MS = 500
@@ -62,9 +58,11 @@ function useMargin(envelope: EnvelopeDetailDto) {
 
 /**
  * « Marge » on the envelope's page (#1273, from the panel review: « un
- * − 10 % + directement sur la page »): hatched last under the lines, what
- * it adds under its name, − / + by 5 % up to 50 %; 0 % = no margin. No
- * panel and no « Enregistrer »: a tap is kept.
+ * − 10 % + directement sur la page »), last under the lines: the owner's
+ * « C · Grand chiffre » (2026-12-25, he found a one-line card with small
+ * grey keys « pas fou »): the margin as a big figure between − and +, by
+ * 5 % up to 50 % (0 % = no margin), over « Marge · + 163 € », what it adds.
+ * No panel and no « Enregistrer »: a tap is kept.
  */
 export function MarginCard({
   envelope,
@@ -73,50 +71,42 @@ export function MarginCard({
 }) {
   const { bp, step } = useMargin(envelope)
   const cents = marginCents({ ...draftOf(envelope.estimate), marginBp: bp })
-  const color = 'var(--muted-foreground)'
+  const color = 'var(--primary)'
   return (
     <div
       role="group"
       aria-label="Marge"
-      className="card-surface flex min-h-14 w-full items-center gap-2 rounded-2xl py-1.5 pr-2 pl-3 max-[379px]:gap-1"
+      className="card-surface rounded-card w-full px-3 pt-2 pb-3"
     >
-      <span
-        aria-hidden
-        className="mr-1 size-9 shrink-0 rounded-full max-[379px]:hidden"
-        style={{ background: HATCHED }}
-      />
-      <span className="min-w-0 flex-1 leading-tight">
-        <span className="text-muted-foreground block truncate">Marge</span>
-        <span className="text-muted-foreground block text-sm whitespace-nowrap tabular-nums">
-          + {formatWholeEuros(cents)}
-        </span>
-      </span>
-      <RoundKey
-        label="Marge : − 5 %"
-        tone="light"
-        color={color}
-        className={KEY}
-        disabled={bp <= 0}
-        onClick={() => step(-1)}
-      >
-        <MinusIcon />
-      </RoundKey>
-      <output
-        aria-live="polite"
-        className="w-[2.9em] shrink-0 max-[379px]:w-[2.6em] text-center font-semibold whitespace-nowrap tabular-nums"
-      >
-        {bp / 100} %
-      </output>
-      <RoundKey
-        label="Marge : + 5 %"
-        tone="light"
-        color={color}
-        className={KEY}
-        disabled={bp >= MARGIN_MAX_BP}
-        onClick={() => step(1)}
-      >
-        <PlusIcon />
-      </RoundKey>
+      <div className="flex items-center justify-between gap-2">
+        <RoundKey
+          label="Marge : − 5 %"
+          tone="light"
+          color={color}
+          disabled={bp <= 0}
+          onClick={() => step(-1)}
+        >
+          <MinusIcon />
+        </RoundKey>
+        <output
+          aria-live="polite"
+          className="font-figure min-w-0 flex-1 text-center text-[40px] leading-[56px] whitespace-nowrap tabular-nums"
+        >
+          {bp / 100} %
+        </output>
+        <RoundKey
+          label="Marge : + 5 %"
+          tone="light"
+          color={color}
+          disabled={bp >= MARGIN_MAX_BP}
+          onClick={() => step(1)}
+        >
+          <PlusIcon />
+        </RoundKey>
+      </div>
+      <p className="text-muted-foreground text-center text-sm tabular-nums">
+        Marge · + {formatWholeEuros(cents)}
+      </p>
     </div>
   )
 }

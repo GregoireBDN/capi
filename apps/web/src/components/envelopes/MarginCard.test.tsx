@@ -58,7 +58,7 @@ describe('MarginCard', () => {
     tap('Marge : + 5 %')
     tap('Marge : + 5 %')
     expect(screen.getByRole('status')).toHaveTextContent('20 %')
-    expect(screen.getByText('+ 200 €')).toBeInTheDocument()
+    expect(screen.getByText('Marge · + 200 €')).toBeInTheDocument()
     expect(sent()).toEqual([])
     await act(() => vi.advanceTimersByTimeAsync(600))
     expect(sent()).toHaveLength(1)
