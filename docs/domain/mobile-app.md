@@ -229,7 +229,7 @@ A PEA, a compte-titres, a life insurance or an employee savings account opens `i
 - **A line's category** is the `/classer` half panel (`askCategory`, the kind then its categories): the choice goes with « Valider », nothing is saved before.
 - **An account's imports** are the `/imports?account=` half panel: a preview that waits with « Reprendre » and its bin, then each import with its days, what it added and « Annuler », which first says what undoing loses (#371).
 - **After « Valider »** the page says what was added, with « Voir les opérations », « À revoir » when rows lack a category, « Garder le PDF » (`KeepPdf`, the statement filed in the vault on its account and month) and « Suivant » or « Terminé ».
-- **Left to the web**: connecting or updating a bank, giving an unknown file its format or changing it, typing an unreadable line by hand (the app shows its sentence and leaves it out), a file from Google Drive. A payslip among the files has « Lire la fiche », which opens the new payslip's panel on it ([Salaire](#salaire-1345)); a PDF Capi cannot read goes to Claude with #1347, and « Partager vers Capi » needs the installed app (#1349).
+- **Left to the web**: connecting or updating a bank, giving an unknown file its format or changing it, typing an unreadable line by hand (the app shows its sentence and leaves it out), a file from Google Drive. A payslip among the files has « Lire la fiche », which opens the new payslip's panel on it ([Salaire](#salaire-1345)); a PDF Capi cannot read goes to the assistant (« Lire un PDF avec l’IA », [Assistants](#assistants-1347)), and « Partager vers Capi » needs the installed app (#1349).
 
 ## Documents (#1343)
 
@@ -250,7 +250,7 @@ A PEA, a compte-titres, a life insurance or an employee savings account opens `i
 - **Bilan de l'année** (`/year-review?year=`): the year's ‹ ›, the two bars, the twelve months as rings (a ring opens its month), the categories that cost the most, the one that grew the most, then the net worth, the subscriptions and the envelopes as tiles. « Bilans » in the Menu opens the month, or the year while the month close is off.
 - **Prévision** (`/forecast`, a Menu tile: no other page of the app leads to it): the statements' notice with « Importer » and « Dépense », the warning of a balance under the threshold, the blue card (the month's end, or the day a finger marks on the curve below; today's balance; the gear), « Jour par jour » (`TouchCurve`, the balance written at each end) and « D’ici la fin du mois », the expected items by day then the day-to-day estimate. **`/reglages-prevision`**, a half panel: a switch per bank account (one stays on), the threshold with its « + / − » key (saved as typed, kept on the phone, `lib/device.ts`), « Dépenses du quotidien ». The accounts and that switch last until the app closes, like on the web (`forecast/settings.ts`).
 - **Répartition** (`/money-flow?month=`, opened from the month's review): the money in as the big figure, then the flow drawn upright (`FlowDiagram`, the geometry of `money-flow-layout`): what came in as bars on the left, ribbons, one card per block as tall as its share and never under a touch target. A card opens **`/money-flow/<block>`**, a page: its total and a row per category, filled as far as its share of the biggest.
-- **Not in the app** (#1344 closes with them listed): the report as a CSV file; the flow as a PNG to share (the app draws the flow itself); asking the assistant about the month (#1347); reading a cancellation's proof (#1343); « Importer » leads to the web page until Relevés is built (#1343).
+- **Not in the app** (#1344 closes with them listed): the report as a CSV file; the flow as a PNG to share (the app draws the flow itself); reading a cancellation's proof (#1343); « Importer » leads to the web page until Relevés is built (#1343).
 
 ## Catégories, Règles (#1346)
 
@@ -278,7 +278,7 @@ A PEA, a compte-titres, a life insurance or an employee savings account opens `i
 - **The page**: the cheque's month ‹ › under the header (the latest payslip's at first; a month of another year loads that year), the month's payslip as the blue cheque with « Voir la fiche » (`PayCheque`; a month without one offers « Ajouter la fiche », before any payslip « Salaire prévu »), the years as pills, the year's net taxable over its gross (`YearBar`), the twelve months as rings with their sign (`SalaryCalendar`), « Reçu ? » for a pay whose bank row was found, the recurring incomes in the band card of Abonnements (`Incomes`), then « Ajouter une fiche de paie » and « Salaire prévu » (the planned income's form, `/prevoir`).
 - **`/fiche?id=`**, a half panel: the month's PDF (« Voir le PDF » leaves for the vault's page, or its lock; « Ajouter le PDF » reads one, refuses another month's, gives its lines to a payslip typed by hand and seals it in the vault), the cascade from the gross to the net paid (`Cascade`: the contributions fold out on their families, a family on its printed lines), the employer's part, the bank row. « Modifier » turns to the figures (`EditPage`), with « Délier le virement » and « Supprimer ».
 - **`/nouvelle-fiche?month=`**, a half panel in two pages: the fields with « Lire le PDF » first (`lib/pick-files`, `POST /api/payslips/read`: the PDF fills them and goes straight on), then what Capi checked (`CheckPage`): the notices, « Arrivé le … » to link the bank row found, « Salaire prévu » to follow the net paid, both tiles ticked at first. Nothing is written before « Ajouter »; the PDF read is then kept in the vault (best effort). A payslip among the files of Relevés opens this panel on its PDF.
-- **Not in the app**: a PDF no reader knows is not handed to Claude here (#1347).
+- A payslip no reader knows is not handed to an assistant from the app.
 
 ## Réglages (#1347)
 
@@ -296,7 +296,7 @@ A PEA, a compte-titres, a life insurance or an employee savings account opens `i
 
 ## Assistants (#1347)
 
-`/assistants` (`(menu)/assistants.tsx`, parts in `src/assistants/`), the web page's own order, every rule shared with it (`@capi/shared/assistants`, `accesses`, `access-labels`, `ask-phrases`, `assistant-capabilities`, `assistant-connectors`).
+`/assistants` (`(menu)/assistants.tsx`, parts in `src/assistants/`), the web page's own order, every rule shared with it (`@capi/shared/assistants`, `accesses`, `access-labels`, `ask-phrases`, `assistant-capabilities`, `assistant-connectors`, `assistant-journal`).
 
 - **The three assistants**, their own marks (`AssistantLogo`, never redrawn), a ✓ once connected. A tap opens **`/assistant?id=`**, a half panel: its state and last use, Claude's Skill state, then the connector's steps and its address, handed to the share sheet (« Copier l’adresse »). The consent page an assistant opens stays the web app's.
 - **« Demander à l’IA »**, once one is connected: the ready questions of the modules that are on. **`/question?phrase=`** (`&month=`), a half panel: the question, one line per connected assistant that opens it with the question typed (Gemini takes none in a link: the share sheet), and « Copier ». A question carries at most a month.
@@ -305,7 +305,8 @@ A PEA, a compte-titres, a life insurance or an employee savings account opens `i
 - **`/nouvelle-cle?pour=script|phone`**, a half panel, one decision a page: what it may do as a table (#1289; the capture key skips it, it only notes payments), for how long, then the key, shown once and kept only in the panel's state; leaving asks first. The capture key comes with the address the « Capi » shortcut sends to and « Installer le raccourci », which opens the signed shortcut from the web app.
 - With « Assistant IA » off the page keeps « Accès » alone: a script reads Capi whatever that switch says (#1053). Réglages › Sécurité › « Scripts » leads here.
 - **Left to the web**: connecting on a computer (Claude on a Mac, Gemini CLI: the configuration to paste), downloading the Skill, the `curl` examples of a key, the assistants' consent page.
-- **Not in the app yet**: the journal of what the assistants did, and the questions on the other pages (the month's review, a statement Capi cannot read, the investments), next pull request of #1347.
+- **« Journal »** (#1058), under « Ce qu’il peut faire » once an assistant wrote something, with how many this week: **`/journal`**, a half panel, the days, the newest first (`@capi/shared/assistant-journal`). A tap on an entry shows the operations it touched as they are now, on a page of the same panel, or leaves it for the page of what changed.
+- **On the other pages** (`assistants/AskRow.tsx`): « Demander à l’IA » under the month's figures of Bilan (the question carries the month), « Lire un PDF avec l’IA » on Relevés, « Mettre à jour avec l’IA » under the investments of Patrimoine. Each opens `/question`; none shows while « Assistant IA » or the question's module is off, or while no assistant is connected.
 
 ## Gallery
 

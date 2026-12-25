@@ -5,14 +5,14 @@ import { displayLabel } from '@capi/shared/transaction-labels'
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import { unwrap } from '#/lib/queries'
 import { StepDialog } from './StepDialog'
-import type { JournalEntry } from './journal'
+import type { JournalEntry } from '@capi/shared/assistant-journal'
 import {
   journalAuthor,
   journalDayLabel,
   journalDayOf,
   journalTime,
   journalTitle,
-} from './journal'
+} from '@capi/shared/assistant-journal'
 
 /** The API reads at most this many ids at once. */
 const SHOWN_MAX = 100

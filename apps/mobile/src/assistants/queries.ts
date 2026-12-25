@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import type { AccessItem, AccessScope } from '@capi/shared/accesses'
 import {
+  assistantJournalControllerList,
   accessTokensControllerAudit,
   accessTokensControllerCreate,
   accessTokensControllerList,
@@ -10,6 +11,7 @@ import {
   oAuthConsentControllerGrants,
   oAuthConsentControllerRevokeGrant,
   oAuthControllerMetadata,
+  transactionsControllerList,
 } from '#/api'
 import { dataOf, queryClient } from '#/lib/queries'
 import { ApiError } from '#/lib/session-fetch'
@@ -102,4 +104,41 @@ export async function endAccess(access: Pick<AccessItem, 'kind' | 'id'>) {
     await oAuthConsentControllerRevokeGrant<true>({ path: { id: access.id } })
   else await accessTokensControllerRevoke<true>({ path: { id: access.id } })
   await changed()
+}
+
+/** Entries read at once: a few weeks of an assistant's work. */
+const JOURNAL_LIMIT = 100
+
+/** What the assistants did (#1058), the newest first. */
+export const assistantJournalQuery = queryOptions({
+  queryKey: ['assistant-journal'],
+  queryFn: () =>
+    dataOf(
+      assistantJournalControllerList<true>({ query: { limit: JOURNAL_LIMIT } }),
+    ),
+  staleTime: 0,
+})
+
+/** The API reads at most this many ids at once. */
+const TOUCHED_MAX = 100
+
+/** The operations an entry touched, as they are now: one deleted since is gone. */
+export function touchedQuery(ids: readonly string[]) {
+  const shown = ids.slice(0, TOUCHED_MAX)
+  return queryOptions({
+    // Under `transactions`: read again with every change to an operation.
+    queryKey: ['transactions', 'journal', shown],
+    queryFn: async () =>
+      (
+        await dataOf(
+          transactionsControllerList<true>({
+            query: {
+              ids: shown.join(','),
+              limit: TOUCHED_MAX,
+              sort: 'date_desc',
+            },
+          }),
+        )
+      ).items,
+  })
 }

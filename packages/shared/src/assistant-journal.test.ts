@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { JournalEntry } from './journal'
+import type { JournalEntry } from './assistant-journal'
 import {
   journalAuthor,
   journalDayLabel,
@@ -7,13 +7,13 @@ import {
   journalTarget,
   journalTime,
   journalTitle,
-} from './journal'
+} from './assistant-journal'
 
 const ROW = '0b6f8a52-3c1d-4e8f-9a7b-2d5c6e1f0a9b'
 
 function entry(over: Partial<JournalEntry> = {}): JournalEntry {
   return {
-    id: crypto.randomUUID(),
+    id: 'e1',
     createdAt: '2026-12-13T07:12:00.000Z',
     subject: 'transactions',
     verb: 'changed',

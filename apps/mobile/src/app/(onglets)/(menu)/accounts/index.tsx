@@ -13,6 +13,7 @@ import { Landmark, LineChart, PencilLine, Plus } from 'lucide-react-native'
 import { useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
+import { AskRow } from '#/assistants/AskRow'
 import { AccountLine } from '#/accounts/AccountLine'
 import { InvestmentsTop, LeftOut } from '#/accounts/InvestmentsTop'
 import { archivedAccountsQuery } from '#/accounts/queries'
@@ -129,6 +130,9 @@ export default function Accounts() {
             ),
           )}
         />
+      )}
+      {investments.length > 0 && (
+        <AskRow phrase="investments" title="Mettre à jour avec l’IA" />
       )}
       <Section
         title="Archivés"

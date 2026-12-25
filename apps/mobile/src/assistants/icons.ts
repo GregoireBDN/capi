@@ -1,4 +1,5 @@
 import type { AskPhraseId } from '@capi/shared/ask-phrases'
+import type { JournalSubject } from '@capi/shared/assistant-journal'
 import {
   ArrowRightLeft,
   Banknote,
@@ -9,14 +10,21 @@ import {
   ClipboardCheck,
   FileUp,
   FolderLock,
+  HandCoins,
   Landmark,
   Mail,
   NotebookPen,
+  PiggyBank,
   Plane,
+  ReceiptText,
+  Repeat,
+  Target,
   Telescope,
   TrendingUp,
+  Upload,
   Users,
   UsersRound,
+  WandSparkles,
 } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import type { Tone } from '#/lib/theme'
@@ -49,4 +57,20 @@ export const PHRASE_LOOKS: Partial<
   pea: { icon: TrendingUp, tone: 'chart7' },
   trip: { icon: Plane, tone: 'chart3' },
   owed: { icon: Users, tone: 'chart5' },
+}
+
+/** The icon of each kind of row of the assistants' journal. */
+export const JOURNAL_ICONS: Record<JournalSubject, LucideIcon> = {
+  transactions: ReceiptText,
+  rules: WandSparkles,
+  subscriptions: Repeat,
+  accounts: Landmark,
+  envelopes: Mail,
+  imports: Upload,
+  months: CalendarCheck,
+  budgets: Target,
+  owed: HandCoins,
+  payslips: Banknote,
+  documents: FolderLock,
+  savings: PiggyBank,
 }
