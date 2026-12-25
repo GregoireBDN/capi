@@ -229,6 +229,7 @@ const MOVED = [
   'todos',
   'review-count',
   'owed',
+  'fuel',
   'envelopes',
   'investments',
   'recurring',

@@ -21,7 +21,7 @@ const TONES: readonly Tone[] = [
 ]
 
 /** A contact's colour, always theirs, never a meaning (#359). */
-function usePersonColor(name: string): string {
+export function usePersonColor(name: string): string {
   return useTheme()[TONES[contactTone(name)]]
 }
 

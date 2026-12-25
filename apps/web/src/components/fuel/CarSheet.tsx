@@ -22,33 +22,13 @@ import {
   removeCar,
   updateCar,
 } from '#/components/owed'
+import { parseCostPerKm, parseWearPerKm, perKmInput } from '@capi/shared/fuel'
 import {
   editorSide,
   FORM_SHEET_SCREEN,
   FORM_SHEET_SIDE,
   FormSheetBody,
 } from '#/components/sheets'
-
-/** « 9,5 » (cts/km) → 95 tenths of a cent; null when empty or wrong. */
-function parseCostPerKm(text: string): number | null {
-  const trimmed = text.trim().replace(',', '.')
-  if (!/^\d{1,4}(\.\d)?$/.test(trimmed)) return null
-  const [whole, tenth = '0'] = trimmed.split('.')
-  const value = Number(whole) * 10 + Number(tenth)
-  return value > 0 && value <= 10_000 ? value : null
-}
-
-/** « 3 » (cts/km of wear) → 30 tenths of a cent; 0 allowed (#1125). */
-export function parseWearPerKm(text: string): number | null {
-  const trimmed = text.trim()
-  if (trimmed === '0') return 0
-  return parseCostPerKm(trimmed)
-}
-
-function costText(costPerKm: number | null): string {
-  if (costPerKm === null) return ''
-  return (costPerKm / 10).toLocaleString('fr-FR', { maximumFractionDigits: 1 })
-}
 
 /**
  * A car of the fuel share (#963): its name, who usually drives it, what a
@@ -88,7 +68,7 @@ function usePerKmField(
   initial: number | null,
   parse: (text: string) => number | null,
 ) {
-  const [text, setText] = useState(costText(initial))
+  const [text, setText] = useState(perKmInput(initial))
   const value = text.trim() === '' ? null : parse(text)
   return { text, setText, value, valid: text.trim() === '' || value !== null }
 }

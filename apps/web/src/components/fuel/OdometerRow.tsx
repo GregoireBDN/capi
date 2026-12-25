@@ -11,6 +11,7 @@ import {
   useFuelShares,
 } from '#/components/owed'
 import { ApiRequestError } from '#/lib/queries'
+import { fillShare, odometerInput, odometerTooLow } from '@capi/shared/fuel'
 
 /** « 87 630 », never broken. */
 function odometerText(km: number): string {
@@ -25,13 +26,7 @@ function odometerText(km: number): string {
  */
 export function OdometerRow({ item }: { item: TransactionDto }) {
   const shares = useFuelShares()
-  const isFill =
-    item.amountCents < 0 &&
-    item.categoryId !== null &&
-    (shares.data?.shares ?? []).some(
-      (row) =>
-        row.cars.length > 0 && row.categoryIds.includes(item.categoryId ?? ''),
-    )
+  const isFill = fillShare(shares.data?.shares ?? [], item, 1) !== null
   const reading = useQuery({ ...odometerQuery(item.id), enabled: isFill })
   if (!isFill || !reading.data) return null
   return (
@@ -63,7 +58,7 @@ function OdometerField({
       setText(km === null ? '' : String(km))
       toast.error(
         error instanceof ApiRequestError && error.status === 409
-          ? `Plus bas que le relevé d’avant${previousKm === null ? '' : ` (${odometerText(previousKm)} km)`}.`
+          ? odometerTooLow(previousKm)
           : owedErrorMessage(error),
       )
     },
@@ -92,9 +87,7 @@ function OdometerField({
           className="placeholder:text-muted-foreground w-[5.5rem] bg-transparent text-right text-base tabular-nums outline-none"
           value={shown}
           onFocus={() => setFocused(true)}
-          onChange={(event) =>
-            setText(event.target.value.replace(/\D/g, '').slice(0, 7))
-          }
+          onChange={(event) => setText(odometerInput(event.target.value))}
           onBlur={commit}
           data-saves-itself=""
           onKeyDown={(event) => {

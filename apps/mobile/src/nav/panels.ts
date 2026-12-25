@@ -24,6 +24,7 @@ export const PANELS: readonly { name: string; height?: number }[] = [
   { name: 'deplacer' },
   { name: 'dividendes' },
   { name: 'enveloppe' },
+  { name: 'essence' },
   { name: 'filtres', height: 0.7 },
   { name: 'hors-budget', height: 0.7 },
   { name: 'investi' },
@@ -43,6 +44,7 @@ export const PANELS: readonly { name: string; height?: number }[] = [
   { name: 'part' },
   { name: 'pas-suivi', height: 0.7 },
   { name: 'personnaliser' },
+  { name: 'pleins', height: 0.7 },
   { name: 'preciser' },
   { name: 'prevoir' },
   { name: 'proposer' },
@@ -55,5 +57,7 @@ export const PANELS: readonly { name: string; height?: number }[] = [
   { name: 'remboursement' },
   { name: 'solde' },
   { name: 'soldes', height: 0.7 },
+  { name: 'trajet' },
   { name: 'virements-lies' },
+  { name: 'voiture' },
 ]

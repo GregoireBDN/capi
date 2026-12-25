@@ -8,7 +8,6 @@ import type { CarDto, FuelShareDto, FuelShareMode } from '#/api/types.gen'
 import {
   afterFuelChanged,
   ContactAvatar,
-  contactPartOf,
   owedErrorMessage,
   PotBar,
   removeFuelShare,
@@ -16,6 +15,7 @@ import {
   useFuelShares,
 } from '#/components/owed'
 import { formatShortMonth } from '@capi/shared/calendar'
+import { contactPartOf } from '@capi/shared/fuel'
 import { formatCents, formatWholeEuros } from '@capi/shared/money'
 import { categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'

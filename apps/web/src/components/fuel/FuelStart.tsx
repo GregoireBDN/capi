@@ -11,7 +11,8 @@ import {
   PeoplePicker,
 } from '#/components/owed'
 import { categoriesQuery } from '#/lib/queries'
-import { CategoryChoice, looksLikeFuel } from './CategoriesSheet'
+import { looksLikeFuel } from '@capi/shared/fuel'
+import { CategoryChoice } from './CategoriesSheet'
 import type { Person } from '@capi/shared/shares'
 
 /**
