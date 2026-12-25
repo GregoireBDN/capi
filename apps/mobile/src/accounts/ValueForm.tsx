@@ -5,10 +5,11 @@ import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import { ChevronLeft, Minus, NotebookPen, Plus } from 'lucide-react-native'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { Alert, Platform, ScrollView, View } from 'react-native'
+import { ScrollView, View } from 'react-native'
 import { AmountField } from '#/add/AmountField'
 import { WeekCard } from '#/add/WeekCard'
 import type { SnapshotDto } from '#/api/types.gen'
+import { ask } from '#/lib/ask'
 import { haptic } from '#/lib/haptics'
 import { refreshAll } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
@@ -18,10 +19,63 @@ import { RoundKey } from '#/ui/RoundKey'
 import { T } from '#/ui/T'
 import { TextField } from '#/ui/TextField'
 import { toast } from '#/ui/Toast'
+import { InvestedField, investedOf } from './InvestedField'
 import { removeSnapshot, saveSnapshot } from './queries'
 import { valueDraft } from './value-draft'
 
 const NOTE_MAX = 500
+
+/**
+ * What « Supprimer » takes off: a typed value, or the statement a value comes
+ * from (#1281). Nothing for a value computed without a statement.
+ */
+function deletionOf(
+  snapshot: SnapshotDto,
+  words: { removeTitle: string },
+  statement: unknown,
+) {
+  const day = formatCalendarDate(snapshot.date)
+  if (snapshot.source === 'typed')
+    return {
+      day,
+      label: undefined,
+      title: `${words.removeTitle} du ${day} ?`,
+      about: 'Le solde et l’historique du compte seront recalculés.',
+      action: 'Supprimer',
+    }
+  if (!statement) return null
+  return {
+    day,
+    label: 'Supprimer le relevé',
+    title: `Supprimer le relevé du ${day} ?`,
+    about:
+      'Ses lignes et la valeur qu’elles donnaient seront retirées ; les valeurs saisies restent.',
+    action: 'Supprimer',
+  }
+}
+
+/** « + / − » beside a balance: an overdraft is below zero. */
+function SignKey({
+  sign,
+  onTurn,
+}: {
+  sign: AmountSign
+  onTurn: (sign: AmountSign) => void
+}) {
+  const out = sign === 'out'
+  return (
+    <RoundKey
+      label={
+        out
+          ? 'Solde négatif, le passer en positif'
+          : 'Solde positif, le passer en négatif'
+      }
+      icon={out ? Minus : Plus}
+      kind={out ? 'solid' : 'card'}
+      onPress={() => onTurn(out ? 'in' : 'out')}
+    />
+  )
+}
 
 /**
  * Adds, corrects or deletes the value of an account on one day (a statement,
@@ -35,6 +89,8 @@ export function ValueForm({
   balance,
   today,
   snapshot,
+  invested,
+  statement,
   opening = 0,
   onDone,
   onBack,
@@ -46,6 +102,16 @@ export function ValueForm({
   today: string
   /** The value to correct; a new one without it. */
   snapshot?: SnapshotDto
+  /**
+   * An investment's value (#360): it can carry « Investi à cette date »,
+   * under « Plus d’options »; a new one starts on `startCents`.
+   */
+  invested?: { startCents: number | null }
+  /**
+   * The statement of the lines this day's value comes from (#1281): the
+   * value is not typed, so « Supprimer le relevé » takes the statement off.
+   */
+  statement?: { remove: () => Promise<unknown> }
   /** Counts each opening from the list: the form starts again. */
   opening?: number
   /** Saved or deleted: the panel closes, or turns back to its list. */
@@ -57,13 +123,14 @@ export function ValueForm({
 }) {
   const theme = useTheme()
   const words = balance ? SNAPSHOT_WORDS.balance : SNAPSHOT_WORDS.value
-  const [draft, setDraft] = useState(() => valueDraft(snapshot, today))
+  const start = () => valueDraft(snapshot, today, invested?.startCents)
+  const [draft, setDraft] = useState(start)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [opened, setOpened] = useState(opening)
   if (opened !== opening) {
     setOpened(opening)
-    setDraft(valueDraft(snapshot, today))
+    setDraft(start())
     setError(null)
     setBusy(false)
   }
@@ -86,14 +153,19 @@ export function ValueForm({
       setBusy(false)
     }
   }
+  const { cents: investedCents, wrong: investedWrong } = investedOf(
+    draft.invested,
+  )
   const save = () => {
-    if (cents === null) return
+    if (cents === null || investedWrong) return
     void run(
       () =>
         saveSnapshot(accountId, draft.date, {
           valueCents: cents,
-          // The phone does not show the invested amount: the day keeps its own.
-          contributionsCents: snapshot?.contributionsCents ?? null,
+          // Where it is not shown, the day keeps its own.
+          contributionsCents: invested
+            ? investedCents
+            : (snapshot?.contributionsCents ?? null),
           note: draft.note.trim() || null,
         }),
       `${words.label} du ${formatCalendarDate(draft.date)} : ${formatCents(cents)}`,
@@ -107,6 +179,15 @@ export function ValueForm({
   const turn = (sign: AmountSign) => {
     haptic.choice()
     setDraft((before) => ({ ...before, sign }))
+  }
+
+  const what = snapshot ? deletionOf(snapshot, words, statement) : null
+  const deletion = what && {
+    ...what,
+    run: () =>
+      statement && snapshot?.source !== 'typed'
+        ? void run(statement.remove, `Relevé du ${what.day} supprimé`)
+        : remove(),
   }
 
   const title = snapshot
@@ -154,18 +235,7 @@ export function ValueForm({
           justifyContent: 'center',
         }}
       >
-        {balance && (
-          <RoundKey
-            label={
-              draft.sign === 'out'
-                ? 'Solde négatif, le passer en positif'
-                : 'Solde positif, le passer en négatif'
-            }
-            icon={draft.sign === 'out' ? Minus : Plus}
-            kind={draft.sign === 'out' ? 'solid' : 'card'}
-            onPress={() => turn(draft.sign === 'out' ? 'in' : 'out')}
-          />
-        )}
+        {balance && <SignKey sign={draft.sign} onTurn={turn} />}
         <AmountField
           label={words.label}
           value={draft.amount}
@@ -193,13 +263,23 @@ export function ValueForm({
         maxLength={NOTE_MAX}
         onChange={(note) => setDraft((before) => ({ ...before, note }))}
       />
+      {invested && (
+        <InvestedField
+          key={opened}
+          text={draft.invested}
+          onChange={(text) =>
+            setDraft((before) => ({ ...before, invested: text }))
+          }
+        />
+      )}
     </ScrollView>
   )
   const dock = (
     <SaveDock
       onSave={save}
       busy={busy}
-      disabled={cents === null}
+      disabled={cents === null || investedWrong}
+      deleteLabel={deletion?.label}
       above={
         error && (
           <T
@@ -213,27 +293,7 @@ export function ValueForm({
           </T>
         )
       }
-      onDelete={
-        snapshot?.source === 'typed'
-          ? () => {
-              haptic.key()
-              // A browser has no such question: that build is for screenshots only.
-              if (Platform.OS === 'web') return remove()
-              Alert.alert(
-                `${words.removeTitle} du ${formatCalendarDate(snapshot.date)} ?`,
-                'Le solde et l’historique du compte seront recalculés.',
-                [
-                  { text: 'Garder', style: 'cancel' },
-                  {
-                    text: 'Supprimer',
-                    style: 'destructive',
-                    onPress: remove,
-                  },
-                ],
-              )
-            }
-          : undefined
-      }
+      onDelete={deletion ? () => ask(deletion) : undefined}
     />
   )
   return children(page, dock)

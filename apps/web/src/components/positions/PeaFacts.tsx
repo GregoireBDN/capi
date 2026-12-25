@@ -12,7 +12,6 @@ import {
   useIsMobile,
 } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { DAY_MS } from '@capi/shared/durations'
 
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
@@ -26,54 +25,14 @@ import {
   FormSheetBody,
   FormSheetMoreActions,
 } from '#/components/sheets'
-import { addMonths } from '@capi/shared/days'
+import {
+  ceilingShare,
+  fiveYearsOn,
+  PEA_CEILING_CENTS,
+  timeElapsed,
+  timeLeftText,
+} from '@capi/shared/positions'
 import { formatCalendarDate, formatWholeEuros } from '@capi/shared/money'
-
-/** What can be paid into a PEA (its ceiling); the app says « Investi ». */
-const PEA_CEILING_CENTS = 15_000_000
-
-/** The day a PEA is 5 years old: from then on, withdrawals keep it open. */
-export function fiveYearsOn(openedOn: string): string {
-  return addMonths(openedOn, 60)
-}
-
-const dayNumber = (date: string) =>
-  Date.UTC(
-    Number(date.slice(0, 4)),
-    Number(date.slice(5, 7)) - 1,
-    Number(date.slice(8, 10)),
-  ) / DAY_MS
-
-/** The share of the 5 years gone on `today`, 0 to 1. */
-export function timeElapsed(opened: string, mark: string, today: string) {
-  const total = dayNumber(mark) - dayNumber(opened)
-  if (total <= 0) return 1
-  return Math.min(
-    1,
-    Math.max(0, (dayNumber(today) - dayNumber(opened)) / total),
-  )
-}
-
-/** « Encore 1 an et 4 mois », « Encore 12 jours », « Atteints ». */
-export function timeLeftText(today: string, mark: string): string {
-  if (mark <= today) return 'Atteints'
-  let months =
-    (Number(mark.slice(0, 4)) - Number(today.slice(0, 4))) * 12 +
-    Number(mark.slice(5, 7)) -
-    Number(today.slice(5, 7))
-  if (Number(mark.slice(8, 10)) < Number(today.slice(8, 10))) months -= 1
-  if (months <= 0) {
-    const days = dayNumber(mark) - dayNumber(today)
-    return `Encore ${days} jour${days > 1 ? 's' : ''}`
-  }
-  const years = Math.floor(months / 12)
-  const rest = months % 12
-  const parts = [
-    years > 0 && `${years} an${years > 1 ? 's' : ''}`,
-    rest > 0 && `${rest} mois`,
-  ].filter(Boolean)
-  return `Encore ${parts.join(' et ')}`
-}
 
 /**
  * A PEA's own facts (ADR 0006 § 7), at the end of its summary (#413, A):
@@ -97,10 +56,7 @@ export function PeaFacts({
   const mark = opened ? fiveYearsOn(opened) : null
   const elapsed = opened && mark ? timeElapsed(opened, mark, today) : 0
   const remaining = mark ? timeLeftText(today, mark) : null
-  const share =
-    investedCents === null
-      ? 0
-      : Math.min(1, Math.max(0, investedCents / PEA_CEILING_CENTS))
+  const share = investedCents === null ? 0 : ceilingShare(investedCents)
   return (
     <div className="space-y-3 pt-4">
       {investedCents !== null && (

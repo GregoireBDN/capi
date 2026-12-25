@@ -1,0 +1,147 @@
+import { queryOptions } from '@tanstack/react-query'
+import {
+  accountSnapshotsControllerClearInvestedBase,
+  accountSnapshotsControllerSetInvestedBase,
+  dividendsControllerCreate,
+  dividendsControllerList,
+  dividendsControllerRemove,
+  dividendsControllerUpdate,
+  positionsControllerGet,
+  positionsControllerRemoveLine,
+  positionsControllerRemoveStatement,
+  positionsControllerSetCash,
+  positionsControllerUpsertLine,
+  securitiesControllerList,
+  securitiesControllerSetPrice,
+  transactionsControllerList,
+} from '#/api'
+import type {
+  InvestedBaseDto,
+  SaveDividendDto,
+  UpsertLineDto,
+} from '#/api/types.gen'
+import { dataOf, queryClient, refreshAll } from '#/lib/queries'
+
+/** The lines of a PEA or a compte-titres as of today, and its statements. */
+export const positionsQuery = (accountId: string) =>
+  queryOptions({
+    queryKey: ['accounts', accountId, 'positions'],
+    queryFn: () =>
+      dataOf(positionsControllerGet<true>({ path: { id: accountId } })),
+    staleTime: 0,
+  })
+
+/** The securities the owner named before, offered when a line is added. */
+export const securitiesQuery = queryOptions({
+  queryKey: ['securities'],
+  queryFn: () => dataOf(securitiesControllerList<true>()),
+})
+
+/** A compte-titres' dividends (#414), newest first, information only. */
+export const dividendsQuery = (accountId: string) =>
+  queryOptions({
+    queryKey: ['accounts', accountId, 'dividends'],
+    queryFn: () =>
+      dataOf(dividendsControllerList<true>({ path: { id: accountId } })),
+    staleTime: 0,
+  })
+
+/** Latest linked transfers shown on the account page. */
+const LINKED_TRANSFERS_SHOWN = 10
+
+/** The bank transfers linked to an investment account (#296), newest first. */
+export const linkedTransfersQuery = (accountId: string) =>
+  queryOptions({
+    // Under `transactions`: read again with every transaction edit.
+    queryKey: ['transactions', 'linked', accountId],
+    queryFn: () =>
+      dataOf(
+        transactionsControllerList<true>({
+          query: {
+            counterpartAccountId: accountId,
+            limit: LINKED_TRANSFERS_SHOWN,
+            sort: 'date_desc',
+          },
+        }),
+      ),
+    staleTime: 0,
+  })
+
+/** A line added or changed as of today (the past is never rewritten). */
+export const saveLine = (
+  accountId: string,
+  isin: string,
+  body: UpsertLineDto,
+) =>
+  dataOf(
+    positionsControllerUpsertLine<true>({
+      path: { id: accountId, isin },
+      body,
+    }),
+  )
+
+/** A line sold: it no longer counts from today. */
+export const removeLine = (accountId: string, isin: string) =>
+  positionsControllerRemoveLine<true>({ path: { id: accountId, isin } })
+
+/** « Liquidités » as of today. */
+export const saveCash = (accountId: string, cashCents: number) =>
+  dataOf(
+    positionsControllerSetCash<true>({
+      path: { id: accountId },
+      body: { cashCents },
+    }),
+  )
+
+/** A statement of the lines taken away, with the value it gave. */
+export const removeStatement = (accountId: string, asOf: string) =>
+  positionsControllerRemoveStatement<true>({ path: { id: accountId, asOf } })
+
+/** A security's price on a day, typed by hand (« manuel »). */
+export const savePrice = (isin: string, day: string, priceEur: string) =>
+  securitiesControllerSetPrice<true>({
+    path: { isin, day },
+    body: { priceEur },
+  })
+
+/** What the owner invested up to a day (#360), or none again (null). */
+export const saveInvestedBase = (
+  accountId: string,
+  base: InvestedBaseDto | null,
+) =>
+  base
+    ? accountSnapshotsControllerSetInvestedBase<true>({
+        path: { id: accountId },
+        body: base,
+      })
+    : accountSnapshotsControllerClearInvestedBase<true>({
+        path: { id: accountId },
+      })
+
+/** A dividend added (no id), corrected, or removed (no body). */
+export const saveDividend = (
+  accountId: string,
+  dividendId: string | undefined,
+  body: SaveDividendDto,
+) =>
+  dataOf(
+    dividendId
+      ? dividendsControllerUpdate<true>({
+          path: { id: accountId, dividendId },
+          body,
+        })
+      : dividendsControllerCreate<true>({ path: { id: accountId }, body }),
+  )
+
+export const removeDividend = (accountId: string, dividendId: string) =>
+  dividendsControllerRemove<true>({ path: { id: accountId, dividendId } })
+
+/**
+ * Lines, prices, values and what was invested change the account's
+ * figures, the lists, the net worth and the dashboard: all read again.
+ */
+export const afterInvestmentChanged = () =>
+  Promise.all([
+    refreshAll(),
+    queryClient.invalidateQueries({ queryKey: ['securities'] }),
+  ])

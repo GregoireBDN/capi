@@ -1,5 +1,7 @@
 import { valueHistoryKind } from '@capi/shared/account-values'
+import { isInvestmentType } from '@capi/shared/accounts'
 import { currentDay } from '@capi/shared/calendar'
+import { statementWords } from '@capi/shared/positions'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { SearchX } from 'lucide-react-native'
@@ -8,7 +10,13 @@ import { Keyboard, View } from 'react-native'
 import { accountQuery, performanceQuery } from '#/accounts/queries'
 import { ValueForm } from '#/accounts/ValueForm'
 import { ValueList } from '#/accounts/ValueList'
-import type { AccountDto, SnapshotDto } from '#/api/types.gen'
+import type { AccountDto, AccountPerformanceDto } from '#/api/types.gen'
+import {
+  afterInvestmentChanged,
+  positionsQuery,
+  removeStatement,
+} from '#/investments/queries'
+import { useModules } from '#/lib/queries'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
 import { PanelPages } from '#/ui/PanelPages'
@@ -38,7 +46,7 @@ export default function ValuePanel() {
       {account.data && performance.data ? (
         <Pages
           account={account.data}
-          snapshots={performance.data.snapshots}
+          performance={performance.data}
           date={params.date}
           list={params.liste === '1'}
         />
@@ -55,17 +63,58 @@ export default function ValuePanel() {
   )
 }
 
+/**
+ * What an investment's values carry (#360, #1281): the invested amount that
+ * counts at each date, the one a new value starts on (only while it is
+ * typed on the values: a base counts from its own day), and the statements
+ * of a PEA's or a compte-titres' lines by their day.
+ */
+function useInvestment(
+  account: AccountDto,
+  performance: AccountPerformanceDto,
+) {
+  const investment = isInvestmentType(account.type)
+  const withLines =
+    account.type === 'brokerage' || account.type === 'securities'
+  const positions = useQuery({
+    ...positionsQuery(account.id),
+    enabled: withLines,
+  })
+  const assistant = useModules()('assistant')
+  if (!investment) return null
+  return {
+    invested: new Map(
+      performance.contributionsHistory.map((point) => [
+        point.date,
+        point.contributionsCents,
+      ]),
+    ),
+    startCents:
+      performance.investedBase || performance.contributionsSource === 'links'
+        ? null
+        : performance.contributionsCents,
+    statements: new Map(
+      (positions.data?.statements ?? []).map((statement) => [
+        statement.asOf,
+        statementWords(statement, assistant),
+      ]),
+    ),
+  }
+}
+
 function Pages({
   account,
-  snapshots,
+  performance,
   date,
   list,
 }: {
   account: AccountDto
-  snapshots: SnapshotDto[]
+  performance: AccountPerformanceDto
   date?: string
   list: boolean
 }) {
+  const { snapshots } = performance
+  const investment = useInvestment(account, performance)
   const today = currentDay()
   const kind = valueHistoryKind(account)
   const writable = account.archivedAt === null
@@ -93,6 +142,17 @@ function Pages({
       balance={account.balanceOnly}
       today={today}
       snapshot={editing}
+      invested={investment ?? undefined}
+      statement={
+        editing && investment?.statements.has(editing.date)
+          ? {
+              remove: () =>
+                removeStatement(account.id, editing.date).then(
+                  afterInvestmentChanged,
+                ),
+            }
+          : undefined
+      }
       onDone={done}
       onBack={list ? done : undefined}
     >
@@ -107,6 +167,8 @@ function Pages({
                   key="list"
                   kind={kind}
                   snapshots={snapshots}
+                  invested={investment?.invested}
+                  statements={investment?.statements}
                   onEdit={
                     writable
                       ? (snapshot) => {

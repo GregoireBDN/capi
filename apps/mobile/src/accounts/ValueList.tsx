@@ -1,4 +1,4 @@
-import { VALUE_HISTORY_WORDS } from '@capi/shared/account-values'
+import { VALUE_HISTORY_WORDS, valueNotes } from '@capi/shared/account-values'
 import type { ValueHistoryKind } from '@capi/shared/account-values'
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import { History, Plus } from 'lucide-react-native'
@@ -20,16 +20,23 @@ import { T } from '#/ui/T'
 export function ValueList({
   kind,
   snapshots,
+  invested,
+  statements,
   onEdit,
 }: {
   kind: ValueHistoryKind
   /** Oldest first, as the server gives them. */
   snapshots: readonly SnapshotDto[]
+  /** An investment: the invested amount that counts at each date (#360). */
+  invested?: ReadonlyMap<string, number | null>
+  /** « 3 lignes · saisi », by the day of a statement of the lines (#1281). */
+  statements?: ReadonlyMap<string, string>
   /** Absent when the account can't be changed (archived). */
   onEdit?: (snapshot?: SnapshotDto) => void
 }) {
   const theme = useTheme()
   const words = VALUE_HISTORY_WORDS[kind]
+  const notes = valueNotes(snapshots, { invested, statements, compact: true })
   const open = (snapshot?: SnapshotDto) =>
     onEdit &&
     (() => {
@@ -69,20 +76,23 @@ export function ValueList({
         />
       ) : (
         <Card style={{ paddingVertical: 4 }}>
-          {[...snapshots].reverse().map((snapshot) => (
-            <Row
-              key={snapshot.id}
-              title={formatCalendarDate(snapshot.date)}
-              subtitle={snapshot.note ?? undefined}
-              // An estimated month end (#939) after « ≈ ».
-              amount={
-                snapshot.source === 'estimated'
-                  ? `≈ ${formatCents(snapshot.valueCents)}`
-                  : formatCents(snapshot.valueCents)
-              }
-              onPress={open(snapshot)}
-            />
-          ))}
+          {snapshots
+            .map((snapshot, index) => ({ snapshot, note: notes[index] }))
+            .reverse()
+            .map(({ snapshot, note }) => (
+              <Row
+                key={snapshot.id}
+                title={formatCalendarDate(snapshot.date)}
+                subtitle={note ?? undefined}
+                // An estimated month end (#939) after « ≈ ».
+                amount={
+                  snapshot.source === 'estimated'
+                    ? `≈ ${formatCents(snapshot.valueCents)}`
+                    : formatCents(snapshot.valueCents)
+                }
+                onPress={open(snapshot)}
+              />
+            ))}
         </Card>
       )}
     </ScrollView>

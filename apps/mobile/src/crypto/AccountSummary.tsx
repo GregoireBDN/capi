@@ -187,7 +187,7 @@ function Realised({
 }
 
 /** A result or a change: the amount in its colour, its rate under it. */
-function GainFact({
+export function GainFact({
   label,
   cents,
   rate,

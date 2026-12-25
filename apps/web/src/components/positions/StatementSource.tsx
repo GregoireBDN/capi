@@ -1,3 +1,4 @@
+import { statementSource } from '@capi/shared/positions'
 import { useModuleOn } from '#/lib/modules'
 
 /**
@@ -6,7 +7,5 @@ import { useModuleOn } from '#/lib/modules'
  * trace of AI then; else « saisi ».
  */
 export function StatementSource({ source }: { source: string }) {
-  const assistant = useModuleOn('assistant')
-  if (source !== 'mcp') return 'saisi'
-  return assistant ? 'lu par Claude' : 'importé'
+  return statementSource(source, useModuleOn('assistant'))
 }

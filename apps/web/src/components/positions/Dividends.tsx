@@ -19,7 +19,7 @@ import { DatedAmountList } from '#/components/shared'
 import { AmountDateSheet } from '#/components/sheets'
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
-import { shortName } from './lines'
+import { dividendErrors, shortName } from '@capi/shared/positions'
 import {
   createDividend,
   dividendsQuery,
@@ -28,7 +28,6 @@ import {
   removeDividend,
   updateDividend,
 } from './queries'
-import { dividendErrors } from './dividend-errors'
 
 /**
  * A compte-titres' own facts (#414), at the end of its summary like a PEA's
