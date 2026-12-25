@@ -157,11 +157,14 @@ export function FormSheetSave({
   disabled,
   loading,
   second,
+  label,
 }: {
   adding?: boolean
   disabled: boolean
   loading: boolean
   second?: FormSheetSecondKey | readonly FormSheetSecondKey[]
+  /** In place of « Enregistrer », when the key does more than keep. */
+  label?: string
 }) {
   const MainIcon = adding ? PlusIcon : CheckIcon
   const seconds = second ? [second].flat() : []
@@ -174,7 +177,7 @@ export function FormSheetSave({
         className={FORM_SHEET_KEY}
       >
         {!loading && <MainIcon aria-hidden strokeWidth={2.6} />}
-        {adding ? 'Ajouter' : 'Enregistrer'}
+        {label ?? (adding ? 'Ajouter' : 'Enregistrer')}
       </Button>
       {seconds.length > 0 && (
         <div
