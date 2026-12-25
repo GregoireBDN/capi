@@ -12,7 +12,7 @@ import { barRoom } from '#/ui/TabBar'
 const EDGE = 20
 
 /** What every page under the tab bar shares: its room, its pull to read again. */
-function usePage() {
+function usePage(onPull: () => Promise<unknown> = refreshAll) {
   const theme = useTheme()
   const insets = useSafeAreaInsets()
   const [pulling, setPulling] = useState(false)
@@ -32,7 +32,7 @@ function usePage() {
         onRefresh={() => {
           haptic.key()
           setPulling(true)
-          void refreshAll().finally(() => setPulling(false))
+          void onPull().finally(() => setPulling(false))
         }}
       />
     ),
@@ -47,14 +47,17 @@ export function Screen({
   children,
   scroll: given,
   still = false,
+  onPull,
 }: {
   children: ReactNode
+  /** What pulling down does instead of reading everything again. */
+  onPull?: () => Promise<unknown>
   /** A row is being dragged: the page stays where it is. */
   still?: boolean
   /** The page's own hold on its scroll, to go to one of its parts. */
   scroll?: RefObject<ComponentRef<typeof ScrollView> | null>
 }) {
-  const { style, room, pull } = usePage()
+  const { style, room, pull } = usePage(onPull)
   const own = useRef<ComponentRef<typeof ScrollView>>(null)
   const scroll = given ?? own
   useScrollToTop(scroll)

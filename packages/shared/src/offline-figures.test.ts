@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { keptSince, keptTime } from './kept-time'
+import { keptSince, keptTime } from './offline-figures'
 
 const now = new Date('2026-12-23T09:00:00Z')
 const read = (instant: string) => keptTime(Date.parse(instant), now)

@@ -19,9 +19,12 @@ const SIZE = 44
 /** The chosen kind is a blue pill with its word, the two others round icons. */
 export function KindSwitch({
   kind,
+  own = false,
   onChange,
 }: {
   kind: EntryKind
+  /** Only what is the owner's own: no transfer, which needs the network. */
+  own?: boolean
   onChange: (kind: EntryKind) => void
 }) {
   const theme = useTheme()
@@ -31,11 +34,12 @@ export function KindSwitch({
       accessibilityLabel="Type d’opération"
       style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}
     >
-      {KINDS.map(({ kind: own, label, icon: Icon }) => {
-        const chosen = own === kind
+      {KINDS.filter((each) => !own || each.kind !== 'transfer').map((each) => {
+        const { label, icon: Icon } = each
+        const chosen = each.kind === kind
         return (
           <Press
-            key={own}
+            key={each.kind}
             sink={0.92}
             accessibilityRole="radio"
             accessibilityLabel={label}
@@ -43,7 +47,7 @@ export function KindSwitch({
             onPress={() => {
               if (chosen) return
               haptic.choice()
-              onChange(own)
+              onChange(each.kind)
             }}
             style={{
               height: SIZE,

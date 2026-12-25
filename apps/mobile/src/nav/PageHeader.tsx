@@ -27,6 +27,7 @@ export function PageHeader({
   color,
   picture,
   back,
+  beside,
 }: {
   title: string
   subtitle?: string
@@ -40,6 +41,8 @@ export function PageHeader({
     label: string
     href: Href
   }
+  /** Beside the eye: a round key, the crossed-out cloud without a network. */
+  beside?: ReactNode
 }) {
   const theme = useTheme()
   const tile = picture ?? (icon && <PageTile icon={icon} color={color} />)
@@ -78,6 +81,7 @@ export function PageHeader({
           </T>
         )}
       </View>
+      {beside}
       <DiscreetKey />
     </View>
   )
