@@ -8,20 +8,23 @@ import { PanelPage } from '#/budget/PanelPage'
 import { EnvelopeDisc } from '#/envelopes/AccountEnvelopes'
 import { PanelNote } from '#/envelopes/PanelNote'
 import { accountEnvelopesQuery, reduceEnvelopes } from '#/envelopes/queries'
-import { StepRow } from '#/envelopes/StepRow'
+import { StepFigure } from '#/envelopes/StepFigure'
 import { usePanelSave } from '#/envelopes/use-panel-save'
+import { ValueRows } from '#/envelopes/ValueRows'
 import { useTheme } from '#/lib/theme'
-import { Card } from '#/ui/Card'
 import { SaveDock } from '#/ui/KeyboardDock'
 import { LoadError } from '#/ui/LoadError'
+import { PanelPages } from '#/ui/PanelPages'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
 import { T } from '#/ui/T'
 
 /**
- * « Choisir quoi réduire » (#428), a half panel: the balance fell under its
- * envelopes; exactly what is missing is taken from the envelopes picked
- * (− / + by 10 €), and only then « Réduire » works. Nothing is reduced
- * without the owner.
+ * « Choisir quoi réduire » (#428; plain rows since #1275, as on the web), a
+ * half panel: the balance fell under its envelopes; exactly what is missing
+ * is taken from the envelopes picked. A row per envelope with its whole name
+ * and what it gives up; it turns to that amount, a page of the same panel
+ * (− / + by 10 €); ‹ goes back to the rows, and only once nothing is left to
+ * choose « Réduire » works. Nothing is reduced without the owner.
  */
 export default function ReducePanel() {
   const { account } = useLocalSearchParams<{ account: string }>()
@@ -49,66 +52,90 @@ function Reduce({ split }: { split: AccountEnvelopesDto }) {
   const [missing] = useState(split.shortfallCents)
   const [held] = useState(split.envelopes.filter((own) => own.amountCents > 0))
   const [cuts, setCuts] = useState(new Map<string, number>())
+  const [openId, setOpenId] = useState<string | null>(null)
+  // Kept while the page slides away.
+  const [lastId, setLastId] = useState<string | null>(null)
   const left = cutsLeft(cuts, missing)
   const letGo = useUnsaved(left !== missing)
   const { busy, failure, save } = usePanelSave(letGo)
+  const shown = held.find((envelope) => envelope.envelopeId === lastId)
+  const cut = shown ? (cuts.get(shown.envelopeId) ?? 0) : 0
+  const leftText =
+    left > 0 ? `Encore ${formatCents(left)} à choisir` : 'Tout est choisi'
   return (
     <>
-      <PanelPage title="Choisir quoi réduire" foot={110}>
-        <T size={16.5} color={theme.muted} style={{ marginTop: -8 }}>
-          {left > 0
-            ? `Encore ${formatCents(left)} à choisir`
-            : `${formatCents(missing)} choisis`}
-        </T>
-        <Card style={{ padding: 6 }}>
-          {held.map((envelope) => {
-            const cut = cuts.get(envelope.envelopeId) ?? 0
-            const own = {
-              id: envelope.envelopeId,
-              heldCents: envelope.amountCents,
-            }
-            return (
-              <StepRow
-                key={envelope.envelopeId}
-                disc={<EnvelopeDisc envelope={envelope} />}
-                name={envelope.name}
-                note={`${formatCents(envelope.amountCents)} → ${formatCents(envelope.amountCents - cut)}`}
-                value={`−${formatCents(cut)}`}
-                stacked
-                less={{
-                  label: `Réduire moins ${envelope.name}`,
-                  off: cut === 0,
-                }}
-                more={{
-                  label: `Réduire plus ${envelope.name}`,
-                  off: left === 0 || cut >= envelope.amountCents,
-                }}
-                onStep={(direction) =>
-                  setCuts(
-                    changeCut(cuts, {
-                      ...own,
-                      up: direction === 1,
-                      missingCents: missing,
-                    }),
-                  )
-                }
-              />
+      <PanelPages step={openId ? 1 : 0} onStep={() => undefined} locked>
+        <PanelPage title="Choisir quoi réduire" foot={110}>
+          <T
+            size={16.5}
+            color={theme.muted}
+            tabular
+            accessibilityLiveRegion="polite"
+            style={{ marginTop: -8 }}
+          >
+            {leftText}
+          </T>
+          <ValueRows
+            rows={held.map((envelope) => {
+              const taken = cuts.get(envelope.envelopeId) ?? 0
+              return {
+                id: envelope.envelopeId,
+                disc: <EnvelopeDisc envelope={envelope} />,
+                name: envelope.name,
+                value: taken > 0 ? `−${formatCents(taken)}` : '',
+                onOpen: () => {
+                  setLastId(envelope.envelopeId)
+                  setOpenId(envelope.envelopeId)
+                },
+              }
+            })}
+          />
+        </PanelPage>
+        <PanelPage
+          title={shown?.name ?? ''}
+          titleLines={3}
+          back={{
+            label: 'Retour aux enveloppes',
+            onPress: () => setOpenId(null),
+          }}
+        >
+          {shown && (
+            <StepFigure
+              value={`−${formatCents(cut)}`}
+              note={leftText}
+              less={{ label: `Réduire moins ${shown.name}`, off: cut === 0 }}
+              more={{
+                label: `Réduire plus ${shown.name}`,
+                off: left === 0 || cut >= shown.amountCents,
+              }}
+              onStep={(direction) =>
+                setCuts(
+                  changeCut(cuts, {
+                    id: shown.envelopeId,
+                    heldCents: shown.amountCents,
+                    up: direction === 1,
+                    missingCents: missing,
+                  }),
+                )
+              }
+            />
+          )}
+        </PanelPage>
+      </PanelPages>
+      {!openId && (
+        <SaveDock
+          label="Réduire"
+          onSave={() =>
+            void save(
+              () => reduceEnvelopes(split.accountId, cuts),
+              'Enveloppes réduites',
             )
-          })}
-        </Card>
-      </PanelPage>
-      <SaveDock
-        label="Réduire"
-        onSave={() =>
-          void save(
-            () => reduceEnvelopes(split.accountId, cuts),
-            'Enveloppes réduites',
-          )
-        }
-        busy={busy}
-        disabled={left !== 0 || missing === 0}
-        above={<PanelNote>{failure}</PanelNote>}
-      />
+          }
+          busy={busy}
+          disabled={left !== 0 || missing === 0}
+          above={<PanelNote>{failure}</PanelNote>}
+        />
+      )}
     </>
   )
 }

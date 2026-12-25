@@ -100,6 +100,8 @@ export function HalfFormSheet({
   disabled = false,
   loading,
   second,
+  saveLabel,
+  unsaved,
   onSubmit,
   page,
   children,
@@ -113,6 +115,10 @@ export function HalfFormSheet({
   disabled?: boolean
   loading: boolean
   second?: FormSheetSecondKey | readonly FormSheetSecondKey[]
+  /** The main key's word when it does more than keep (« Réduire »). */
+  saveLabel?: string
+  /** Something was set without a field (− / + keys): leaving asks first. */
+  unsaved?: boolean
   onSubmit: () => void
   page?: HalfSheetPage
   children: ReactNode
@@ -144,6 +150,7 @@ export function HalfFormSheet({
             disabled={disabled}
             loading={loading}
             second={second}
+            label={saveLabel}
           />
         </form>
       )}
@@ -151,7 +158,11 @@ export function HalfFormSheet({
   )
   if (inPanel) return open ? shown : null
   return (
-    <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
+    <Sheet
+      open={open}
+      onOpenChange={(next) => !next && onClose()}
+      unsaved={unsaved}
+    >
       <HalfSheetContent isMobile={isMobile} tall={page?.tall}>
         <PagedForm page={page}>{shown}</PagedForm>
       </HalfSheetContent>
