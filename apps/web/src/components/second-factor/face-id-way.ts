@@ -1,5 +1,5 @@
 /**
- * The state of the « Face ID » way in « Deuxième étape » (#1288): how many
+ * The state of the « Face ID » way in « Double authentification » (#1288): how many
  * passkeys there are, a tap away from managing them, or « Ajouter ».
  */
 export function faceIdWayState(passkeys: number, canManage: boolean) {

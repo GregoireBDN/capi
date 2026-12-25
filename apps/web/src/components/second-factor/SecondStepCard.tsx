@@ -56,7 +56,7 @@ const REAUTH: Record<
 }
 
 /**
- * Réglages › Sécurité › « Deuxième étape » sheet (#566): the ways through
+ * Réglages › Sécurité › « Double authentification » sheet (#566): the ways through
  * the second step, one row each with its coloured disc (the sign-in's
  * « B · Pastilles »): the email (always), the authenticator app, Face ID
  * (the passkeys, below) and the recovery codes. Adding or removing the app
@@ -105,7 +105,7 @@ export function SecondStepCard({ email, onFaceId }: Props) {
   const hints = secondStepHints(data)
   return (
     <>
-      <ul className="space-y-1" aria-label="Deuxième étape">
+      <ul className="space-y-1" aria-label="Double authentification">
         <Way
           icon={<MailIcon className="size-5" />}
           colour="var(--chart-1)"

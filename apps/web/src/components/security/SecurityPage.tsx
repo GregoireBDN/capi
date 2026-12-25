@@ -57,7 +57,7 @@ const SHEETS: Record<Sheet, { title: string; description: string }> = {
     description: 'Google, puis Face ID ou le mot de passe.',
   },
   second: {
-    title: 'Deuxième étape',
+    title: 'Double authentification',
     description: 'Un code après le mot de passe.',
   },
   devices: {
@@ -135,7 +135,7 @@ export function SecurityPage({
         )}
         <SecurityRow
           icon={RectangleEllipsisIcon}
-          title="Deuxième étape"
+          title="Double authentification"
           state={
             secondFactor
               ? { kind: 'count', count: ways, label: `${ways} moyens` }
@@ -193,7 +193,7 @@ export function SecurityPage({
               iconStart={<ChevronLeftIcon />}
               onClick={() => show('second')}
             >
-              Deuxième étape
+              Double authentification
             </Button>
             <PasskeysCard email={email} />
           </>

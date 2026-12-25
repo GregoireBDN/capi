@@ -172,7 +172,7 @@ function Codes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
 }
 
 /**
- * Sécurité › « Deuxième étape », a half panel (#566): the ways through the
+ * Sécurité › « Double authentification », a half panel (#566): the ways through the
  * second step, one row each: the email (always), the authenticator app,
  * Face ID (the passkeys, #1351) and the recovery codes. Adding or removing
  * the app and new codes need a sign-in of the last five minutes. Adding the
@@ -196,7 +196,7 @@ export default function SecondStepPanel() {
     ? 'Codes de récupération'
     : setup
       ? 'Authentificateur'
-      : 'Deuxième étape'
+      : 'Double authentification'
   const back =
     setup && !codes
       ? { label: 'Retour aux moyens', onPress: () => setSetup(null) }
@@ -226,7 +226,7 @@ export default function SecondStepPanel() {
           />
         ) : (
           <Card
-            accessibilityLabel="Deuxième étape"
+            accessibilityLabel="Double authentification"
             style={{ paddingVertical: 4, opacity: fresh.busy ? 0.5 : 1 }}
           >
             <Way
