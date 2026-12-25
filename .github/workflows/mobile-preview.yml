@@ -9,6 +9,11 @@
 # `staging`, which talks to staging and is never removed: one QR code that
 # always opens the latest app. Run it by hand to publish main's again.
 #
+# Every release that deployed publishes its tag's app on the channel
+# `production`, which talks to production (#1424): the app never runs ahead of
+# the server. Run it by hand with a version to publish that release's (the
+# first time, or after a rollback).
+#
 # All the logic is in scripts/mobile-preview/.
 #
 # EXPO_TOKEN is a repository secret of the owner. It is given to eas-cli
@@ -30,14 +35,22 @@ on:
       - 'packages/**'
       - 'scripts/mobile-preview/**'
       - '.github/workflows/mobile-preview.yml'
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
   workflow_dispatch:
+    inputs:
+      version:
+        description: Release tag whose app goes to production's channel (vX.Y.Z); empty publishes main's on staging
+        required: false
+        type: string
 
 permissions:
   contents: read
 
 # A newer push, or the closing, replaces the version being published.
 concurrency:
-  group: mobile-preview-${{ github.event.pull_request.number || 'staging' }}
+  group: mobile-preview-${{ github.event.pull_request.number || ((github.event_name == 'workflow_run' || inputs.version) && 'production') || 'staging' }}
   cancel-in-progress: true
 
 env:
@@ -46,12 +59,19 @@ env:
   PR_NUMBER: ${{ github.event.pull_request.number }}
   HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
   PREVIEW_DOMAIN: ${{ vars.PREVIEW_DOMAIN || 'gbodin.cloud' }}
+  # The release whose app goes to production's channel; empty otherwise.
+  RELEASE: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || inputs.version }}
 
 jobs:
   build:
     name: Build the app
     if: >-
-      (github.event_name != 'pull_request' && github.ref == 'refs/heads/main')
+      (github.event_name == 'workflow_run'
+      && github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.event == 'push')
+      || (github.event_name != 'pull_request'
+      && github.event_name != 'workflow_run'
+      && github.ref == 'refs/heads/main')
       || (github.event_name == 'pull_request'
       && github.event.action != 'closed'
       && github.event.pull_request.head.repo.full_name == github.repository
@@ -67,6 +87,30 @@ jobs:
         with:
           persist-credentials: false
 
+      # A release's app is built from its tag, beside this checkout, whose
+      # scripts are main's: an older tag need not know this channel.
+      - name: Fetch the release's app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ -z $RELEASE ]]; then
+            echo "APP_ROOT=$GITHUB_WORKSPACE" >>"$GITHUB_ENV"
+            exit 0
+          fi
+          if [[ ! $RELEASE =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$RELEASE' is not a release tag (vX.Y.Z)"
+            exit 1
+          fi
+          # main is ahead of, or at, a tag that is on it.
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$RELEASE...main" --jq .status)
+          if [[ $status != ahead && $status != identical ]]; then
+            echo "::error::tag $RELEASE is not on main"
+            exit 1
+          fi
+          git clone --depth 1 --branch "$RELEASE" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$RUNNER_TEMP/release"
+          echo "APP_ROOT=$RUNNER_TEMP/release" >>"$GITHUB_ENV"
+          echo "APP_DIR=$RUNNER_TEMP/release/apps/mobile" >>"$GITHUB_ENV"
+
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
@@ -80,10 +124,12 @@ jobs:
         run: node --test scripts/mobile-preview/lib.test.mjs
 
       - name: Install dependencies
+        working-directory: ${{ env.APP_ROOT }}
         run: pnpm install --frozen-lockfile
 
       # The generated API client (git-ignored) and what the app depends on.
       - name: Generate the API client
+        working-directory: ${{ env.APP_ROOT }}
         run: |
           pnpm turbo run generate --filter=@capi/mobile
           pnpm turbo run build --filter=@capi/mobile^...
@@ -148,7 +194,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/mobile-preview/preview.mjs comment "$RUNNER_TEMP/app"
 
-      - name: Write staging's QR code in the summary
+      - name: Write staging's or production's QR code in the summary
         if: env.HAS_TOKEN == 'true' && github.event_name != 'pull_request'
         run: node scripts/mobile-preview/preview.mjs summary "$RUNNER_TEMP/app"
 
