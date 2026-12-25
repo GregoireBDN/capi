@@ -3,6 +3,7 @@
  * phone: why it may be a duplicate, why it cannot be read, and what the
  * file holds for each field of its correction.
  */
+import { plural } from './plural'
 
 /** What the rules read of an unreadable line. */
 export interface ParseIssue {
@@ -234,3 +235,20 @@ export function fileValuesOf(
   }
   return { values, bad }
 }
+
+/**
+ * What a connected bank's read left out, in a few words: an operation the
+ * bank has not confirmed yet « en attente », anything else « non lue ».
+ * Nothing is typed for it: the next update brings it back.
+ */
+export function bankWaitingTitle(issues: readonly ParseIssue[]): string {
+  const unconfirmed = issues.every((issue) =>
+    /^Unknown status$/i.test(issue.message),
+  )
+  return unconfirmed
+    ? plural(issues.length, 'opération en attente', 'opérations en attente')
+    : plural(issues.length, 'opération non lue', 'opérations non lues')
+}
+
+/** Under it. */
+export const BANK_WAITING_NOTE = 'Reviendra plus tard'

@@ -1,5 +1,9 @@
 import { formatCents } from '@capi/shared/money'
-import { conflictReasonFr, issueSentence } from '@capi/shared/import-lines'
+import {
+  BANK_WAITING_NOTE,
+  bankWaitingTitle,
+  issueSentence,
+} from '@capi/shared/import-lines'
 import {
   conflictAction,
   effectiveCategoryId,
@@ -11,7 +15,6 @@ import type {
   ConflictAction,
   PreviewChoices,
 } from '@capi/shared/import-preview'
-import { plural } from '@capi/shared/plural'
 import { formatShortDay } from '@capi/shared/statements'
 import {
   CircleAlert,
@@ -19,11 +22,11 @@ import {
   CircleHelp,
   CopyCheck,
   CopyPlus,
+  Hourglass,
   Landmark,
   NotebookPen,
   Smartphone,
 } from 'lucide-react-native'
-import { useState } from 'react'
 import { View } from 'react-native'
 import type {
   CategoryDto,
@@ -32,18 +35,17 @@ import type {
   ManualExpenseMatchDto,
   ParseIssueDto,
 } from '#/api/types.gen'
-import { haptic } from '#/lib/haptics'
 import { categoryIcon } from '#/lib/icons'
 import { mix, useTheme } from '#/lib/theme'
 import { Amount } from '#/ui/Amount'
 import { Card } from '#/ui/Card'
-import { ChoiceTiles } from '#/ui/Choices'
 import { Disc } from '#/ui/Disc'
 import { PillChoice } from '#/ui/PillChoice'
 import { Press } from '#/ui/Press'
 import { Row } from '#/ui/Row'
 import { T } from '#/ui/T'
 import { askCategory } from './ask-category'
+import { askDuplicate } from './ask-duplicate'
 
 /** What every line of the preview is given. */
 export interface LineProps {
@@ -96,125 +98,82 @@ export function IssueCard({ issue }: { issue: ParseIssueDto }) {
   )
 }
 
-/** One side of a probable duplicate: where it is, its day, name and amount. */
-function Side({
-  where,
-  label,
-  cents,
-}: {
-  where: string
-  label: string
-  cents: number
-}) {
-  const theme = useTheme()
-  return (
-    <View
-      accessible
-      style={{
-        borderRadius: 18,
-        padding: 12,
-        gap: 2,
-        backgroundColor: theme.control,
-      }}
-    >
-      <T size={15} color={theme.muted} tabular>
-        {where}
-      </T>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <T weight={500} numberOfLines={1} style={{ flex: 1 }}>
-          {label}
-        </T>
-        <Amount cents={cents} />
-      </View>
-    </View>
-  )
-}
-
-/** The category of a line that will be imported: a tap opens « Classer dans ». */
-function CategoryRow({
+/**
+ * A probable duplicate, in one line: left out unless the owner says they are
+ * two operations. A tap opens the bank's line over the stored one, with the
+ * two answers (`/doublon`).
+ */
+export function ConflictRow({
   row,
-  categories,
   choices,
-  onCategory,
-}: LineProps & { row: ImportPreviewRowDto }) {
+  year,
+  fromBank,
+  onConflict,
+}: LineProps & { row: ImportPreviewRowDto; fromBank: boolean }) {
   const theme = useTheme()
-  const categoryId = effectiveCategoryId(row, choices)
-  const category = categories.find(({ id }) => id === categoryId)
+  const imported = conflictAction(row, choices) === 'import'
+  const name = row.merchant ?? row.rawLabel
   return (
-    <Row
-      leading={
-        <Disc
-          icon={category ? categoryIcon(category.icon) : CircleDashed}
-          color={category?.color ?? theme.amber}
-        />
-      }
-      title={category?.name ?? 'À classer'}
-      subtitle="Catégorie"
+    <Press
+      sink={0.98}
+      accessibilityLabel={`Doublon probable, ${name}, ${imported ? 'importée en plus' : 'pas importée'}`}
+      accessibilityHint="Compare les deux opérations"
       onPress={() =>
-        askCategory({
-          name: row.merchant ?? row.rawLabel,
-          kind: category?.kind ?? row.kind,
-          categoryId,
-          onPick: (id) => onCategory(row.lineNumber, id),
+        askDuplicate({
+          row,
+          fromBank,
+          year,
+          onAnswer: (action) => onConflict(row.lineNumber, action),
         })
       }
-    />
+      style={{
+        minHeight: 64,
+        gap: 13,
+        paddingVertical: 10,
+        paddingHorizontal: 14,
+        flexDirection: 'row',
+        alignItems: 'center',
+      }}
+    >
+      <Disc
+        icon={imported ? CopyPlus : CopyCheck}
+        color={imported ? theme.good : theme.muted}
+      />
+      <View style={{ flex: 1, gap: 1 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <T weight={500} numberOfLines={1} style={{ flex: 1 }}>
+            {name}
+          </T>
+          <Amount cents={row.amountCents} />
+        </View>
+        <T
+          size={16.5}
+          weight={imported ? 500 : 400}
+          color={imported ? theme.good : theme.muted}
+          numberOfLines={1}
+        >
+          {imported
+            ? 'Importée en plus'
+            : formatShortDay(row.bookingDate, year)}
+        </T>
+      </View>
+    </Press>
   )
 }
 
-/** A probable duplicate, over the stored one, and the owner's answer. */
-export function ConflictCard(props: LineProps & { row: ImportPreviewRowDto }) {
-  const { row, choices, year, onConflict } = props
+/**
+ * What a bank's read left out: nothing to type (a typed line would come
+ * back a second time), the next update brings it once the bank confirms it.
+ */
+export function BankWaiting({ issues }: { issues: ParseIssueDto[] }) {
   const theme = useTheme()
-  const action = conflictAction(row, choices)
-  const { existing } = row
   return (
-    <Card
-      style={{
-        padding: 12,
-        gap: 10,
-        backgroundColor: mix(theme.warning, theme.card, 0.1),
-      }}
-    >
-      <T size={15.5} color={theme.muted} style={{ paddingHorizontal: 4 }}>
-        {conflictReasonFr(row.conflictReason) ?? 'Doublon probable'}
-      </T>
-      <Side
-        where={`Dans le fichier · ${formatShortDay(row.bookingDate, year)}`}
-        label={row.rawLabel}
-        cents={row.amountCents}
-      />
-      {existing ? (
-        <Side
-          where={`Déjà enregistrée · ${formatShortDay(existing.bookingDate, year)}`}
-          label={existing.rawLabel}
-          cents={existing.amountCents}
-        />
-      ) : (
-        <T size={15.5} color={theme.muted} style={{ paddingHorizontal: 4 }}>
-          Opération enregistrée introuvable
-        </T>
-      )}
-      <ChoiceTiles
-        options={[
-          {
-            value: 'skip',
-            label: 'C’est la même',
-            icon: CopyCheck,
-            color: theme.muted,
-          },
-          {
-            value: 'import',
-            label: 'Ce sont deux opérations',
-            icon: CopyPlus,
-            color: theme.good,
-          },
-        ]}
-        value={action}
-        onChange={(next) => onConflict(row.lineNumber, next)}
-      />
-      {action === 'import' && <CategoryRow {...props} />}
-    </Card>
+    <Row
+      card
+      leading={<Disc icon={Hourglass} color={theme.amber} />}
+      title={bankWaitingTitle(issues)}
+      subtitle={BANK_WAITING_NOTE}
+    />
   )
 }
 
@@ -348,41 +307,25 @@ export function MissingRow({
   )
 }
 
-/** The lines already imported, folded into one row. */
-export function AlreadyStored({
+/** The lines already imported, under their folded row. */
+export function StoredLines({
   rows,
   year,
 }: {
   rows: ImportPreviewRowDto[]
   year: string
 }) {
-  const theme = useTheme()
-  const [open, setOpen] = useState(false)
   return (
-    <View style={{ borderRadius: 26, backgroundColor: theme.band }}>
-      <Row
-        leading={<CopyCheck size={22} color={theme.muted} />}
-        title={plural(
-          rows.length,
-          'ligne déjà dans tes opérations',
-          'lignes déjà dans tes opérations',
-        )}
-        open={open}
-        onPress={() => {
-          haptic.key()
-          setOpen(!open)
-        }}
-      />
-      {open &&
-        rows.map((row) => (
-          <Row
-            key={row.lineNumber}
-            title={row.rawLabel}
-            subtitle={formatShortDay(row.bookingDate, year)}
-            amount={<Amount cents={row.amountCents} tone="muted" />}
-          />
-        ))}
-    </View>
+    <Card style={{ paddingVertical: 4 }}>
+      {rows.map((row) => (
+        <Row
+          key={row.lineNumber}
+          title={row.rawLabel}
+          subtitle={formatShortDay(row.bookingDate, year)}
+          amount={<Amount cents={row.amountCents} tone="muted" />}
+        />
+      ))}
+    </Card>
   )
 }
 

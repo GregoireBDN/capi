@@ -1,4 +1,9 @@
-import { fileValuesOf, issueSentence } from '@capi/shared/import-lines'
+import {
+  BANK_WAITING_NOTE,
+  bankWaitingTitle,
+  fileValuesOf,
+  issueSentence,
+} from '@capi/shared/import-lines'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Amount,
@@ -34,7 +39,7 @@ import { importKeys, unwrap } from './api'
 import { previewSections } from '@capi/shared/import-preview'
 import type { PreviewChoices } from '@capi/shared/import-preview'
 import { fixLineErrorMessage } from './errors'
-import { formatDate, plural } from './format'
+import { formatDate } from './format'
 import { LineFixForm } from './LineFixForm'
 import { MergePayments } from './MergePayments'
 import type { LineValues } from './LineFixForm'
@@ -189,10 +194,6 @@ const LIST_CARD = 'card-surface rounded-card space-y-0.5 px-1 py-1'
  * back a second time), the next update brings it once the bank confirms it.
  */
 function BankWaiting({ issues }: { issues: ParseIssueDto[] }) {
-  const count = issues.length
-  const unconfirmed = issues.every((issue) =>
-    /^Unknown status$/i.test(issue.message),
-  )
   return (
     <ItemRow
       variant="card"
@@ -201,12 +202,8 @@ function BankWaiting({ issues }: { issues: ParseIssueDto[] }) {
           <HourglassIcon />
         </IconDisc>
       }
-      title={
-        unconfirmed
-          ? plural(count, 'opération en attente', 'opérations en attente')
-          : plural(count, 'opération non lue', 'opérations non lues')
-      }
-      subtitle="Reviendra plus tard"
+      title={bankWaitingTitle(issues)}
+      subtitle={BANK_WAITING_NOTE}
     />
   )
 }

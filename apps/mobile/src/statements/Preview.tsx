@@ -13,6 +13,7 @@ import type { PreviewChoices } from '@capi/shared/import-preview'
 import { plural } from '@capi/shared/plural'
 import { groupByDay } from '@capi/shared/transaction-changes'
 import { useQuery } from '@tanstack/react-query'
+import { CheckCheck, CopyCheck, Merge } from 'lucide-react-native'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
@@ -27,13 +28,15 @@ import { SectionTitle } from '#/ui/SectionTitle'
 import { T } from '#/ui/T'
 import { toast } from '#/ui/Toast'
 import { ExpectedCharges } from './ExpectedCharges'
+import { FoldSection } from './FoldSection'
 import {
-  AlreadyStored,
-  ConflictCard,
+  BankWaiting,
+  ConflictRow,
   IssueCard,
   MergeCard,
   MissingRow,
   NewRow,
+  StoredLines,
 } from './PreviewLines'
 import type { LineProps } from './PreviewLines'
 import { PreviewNotices, PreviewSummary } from './PreviewNotices'
@@ -103,12 +106,13 @@ export function Preview({
   const [choices, setChoices] = useState<PreviewChoices>(EMPTY_CHOICES)
   const [busy, setBusy] = useState<'commit' | 'discard' | null>(null)
   const preview = detail.preview
+  const fromBank = detail.source === 'bank_connection'
   const rows = preview?.rows ?? []
   const issues = [...(preview?.issues ?? [])].sort(
     (a, b) => a.lineNumber - b.lineNumber,
   )
   const { conflicts, found, news, duplicates } = previewSections(rows)
-  const { netCents, merged } = previewTotals(rows, choices)
+  const { netCents } = previewTotals(rows, choices)
   // As in Opérations: the month is said once the lines span several.
   const manyMonths =
     new Set(news.map((row) => row.bookingDate.slice(0, 7))).size > 1
@@ -164,12 +168,7 @@ export function Preview({
 
   return (
     <>
-      <PreviewSummary
-        detail={detail}
-        netCents={netCents}
-        replacing={merged}
-        year={year}
-      />
+      <PreviewSummary detail={detail} netCents={netCents} year={year} />
       <PreviewNotices detail={detail} year={year} />
       {preview && (
         <ExpectedCharges
@@ -188,21 +187,42 @@ export function Preview({
           </T>
         </Card>
       )}
-      <Section title="À corriger" count={issues.length}>
-        {issues.map((issue) => (
-          <IssueCard key={issue.lineNumber} issue={issue} />
-        ))}
-      </Section>
-      <Section title="Doublons probables" count={conflicts.length}>
-        {conflicts.map((row) => (
-          <ConflictCard key={row.lineNumber} {...line} row={row} />
-        ))}
-      </Section>
-      <Section title="À fusionner" count={found.length}>
+      {fromBank ? (
+        issues.length > 0 && <BankWaiting issues={issues} />
+      ) : (
+        <Section title="À corriger" count={issues.length}>
+          {issues.map((issue) => (
+            <IssueCard key={issue.lineNumber} issue={issue} />
+          ))}
+        </Section>
+      )}
+      <FoldSection
+        icon={CopyCheck}
+        color={theme.muted}
+        title="Doublons"
+        count={conflicts.length}
+      >
+        <Card style={{ paddingVertical: 4 }}>
+          {conflicts.map((row) => (
+            <ConflictRow
+              key={row.lineNumber}
+              {...line}
+              row={row}
+              fromBank={fromBank}
+            />
+          ))}
+        </Card>
+      </FoldSection>
+      <FoldSection
+        icon={Merge}
+        color={theme.chart7}
+        title="Fusionnées"
+        count={found.length}
+      >
         {found.map((row) => (
           <MergeCard key={row.lineNumber} {...line} row={row} />
         ))}
-      </Section>
+      </FoldSection>
       {groupByDay(news).map((group) => (
         <View key={group.date}>
           <DayHeading group={group} manyMonths={manyMonths} />
@@ -221,9 +241,16 @@ export function Preview({
           <MissingRow key={expense.id} expense={expense} year={year} />
         ))}
       </Section>
-      {duplicates.length > 0 && <AlreadyStored rows={duplicates} year={year} />}
+      <FoldSection
+        icon={CheckCheck}
+        color={theme.muted}
+        title="Déjà là"
+        count={duplicates.length}
+      >
+        <StoredLines rows={duplicates} year={year} />
+      </FoldSection>
       <View style={{ gap: 10, paddingTop: 6 }}>
-        {issues.length > 0 && (
+        {!fromBank && issues.length > 0 && (
           <T size={16} color={theme.muted} style={{ textAlign: 'center' }}>
             {plural(
               issues.length,
