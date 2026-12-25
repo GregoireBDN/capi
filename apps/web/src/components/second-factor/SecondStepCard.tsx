@@ -1,4 +1,4 @@
-import { groupSecret } from '@capi/shared/security'
+import { groupSecret, secondStepHints } from '@capi/shared/security'
 import {
   Alert,
   AlertDescription,
@@ -15,16 +15,14 @@ import {
   MailIcon,
   SmartphoneIcon,
 } from 'lucide-react'
-import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { FaceIdIcon, ReauthSheet } from '#/components/auth'
 import { PasskeySheet } from '#/components/passkeys'
-import { StateDisc } from '#/components/shared'
-import type { DiscState } from '#/components/shared'
 import { ApiRequestError } from '#/lib/queries'
 import { needsReauth } from '#/lib/reauth'
 import { faceIdWayState } from './face-id-way'
+import { Way } from './Way'
 import {
   confirmTotp,
   regenerateRecoveryCodes,
@@ -104,6 +102,7 @@ export function SecondStepCard({ email, onFaceId }: Props) {
   }
 
   const data = status.data
+  const hints = secondStepHints(data)
   return (
     <>
       <ul className="space-y-1" aria-label="Deuxième étape">
@@ -111,12 +110,14 @@ export function SecondStepCard({ email, onFaceId }: Props) {
           icon={<MailIcon className="size-5" />}
           colour="var(--chart-1)"
           label="Email"
+          hint={hints.email}
           state={{ kind: 'on', label: 'Toujours actif' }}
         />
         <Way
           icon={<SmartphoneIcon className="size-5" />}
           colour="var(--chart-7)"
           label="Authentificateur"
+          hint={hints.totp}
           state={
             data?.totp
               ? { kind: 'on', label: 'Actif, retirer' }
@@ -131,6 +132,7 @@ export function SecondStepCard({ email, onFaceId }: Props) {
           icon={<FaceIdIcon className="size-5" />}
           colour="var(--primary)"
           label="Face ID"
+          hint={hints.faceId}
           state={faceIdWayState(data?.passkeys ?? 0, Boolean(onFaceId))}
           onClick={onFaceId}
         />
@@ -138,6 +140,7 @@ export function SecondStepCard({ email, onFaceId }: Props) {
           icon={<ListOrderedIcon className="size-5" />}
           colour="var(--chart-4)"
           label="Récupération"
+          hint={hints.recovery}
           state={
             data && data.recoveryCodesLeft > 0
               ? {
@@ -189,61 +192,6 @@ export function SecondStepCard({ email, onFaceId }: Props) {
         }}
       />
     </>
-  )
-}
-
-type WayState = DiscState
-
-/**
- * One way through: its disc, its name, its state as a small disc (a tick,
- * a « + » to add, a count, a dash); a tap when it acts. No words on the
- * right, so every name stays on one line on the phone.
- */
-function Way({
-  icon,
-  colour,
-  label,
-  state,
-  loading,
-  onClick,
-}: {
-  icon: ReactNode
-  colour: string
-  label: string
-  state: WayState
-  loading?: boolean
-  onClick?: () => void
-}) {
-  const body = (
-    <>
-      <span
-        aria-hidden
-        className="grid size-9 shrink-0 place-items-center rounded-full text-white"
-        style={{ background: colour }}
-      >
-        {icon}
-      </span>
-      <span className="min-w-0 flex-1 truncate text-sm font-medium">
-        {label}
-      </span>
-      <StateDisc state={state} loading={loading} />
-    </>
-  )
-  return (
-    <li>
-      {onClick ? (
-        <button
-          type="button"
-          disabled={loading}
-          onClick={onClick}
-          className="hover:bg-muted focus-visible:ring-ring/50 rounded-control flex min-h-12 w-full items-center gap-2.5 px-1 text-left outline-none focus-visible:ring-[3px]"
-        >
-          {body}
-        </button>
-      ) : (
-        <div className="flex min-h-12 items-center gap-2.5 px-1">{body}</div>
-      )}
-    </li>
   )
 }
 

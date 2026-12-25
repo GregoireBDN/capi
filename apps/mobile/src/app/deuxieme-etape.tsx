@@ -1,5 +1,5 @@
 import { plural } from '@capi/shared/plural'
-import { groupSecret } from '@capi/shared/security'
+import { groupSecret, secondStepHints } from '@capi/shared/security'
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import {
@@ -44,12 +44,14 @@ function Way({
   icon,
   color,
   label,
+  hint,
   state,
   onPress,
 }: {
   icon: LucideIcon
   color: string
   label: string
+  hint: string
   state: string
   onPress?: () => void
 }) {
@@ -58,6 +60,7 @@ function Way({
     <Row
       leading={<Disc icon={icon} color={color} solid />}
       title={label}
+      subtitle={hint}
       amount={
         <T size={16.5} color={theme.muted} numberOfLines={1}>
           {state}
@@ -178,6 +181,7 @@ function Codes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
 export default function SecondStepPanel() {
   const theme = useTheme()
   const status = useQuery(secondFactorQuery).data
+  const hints = secondStepHints(status)
   const [setup, setSetup] = useState<TotpSetupDto | null>(null)
   const [codes, setCodes] = useState<string[] | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
@@ -229,12 +233,14 @@ export default function SecondStepPanel() {
               icon={Mail}
               color={theme.chart1}
               label="Email"
+              hint={hints.email}
               state="Toujours"
             />
             <Way
               icon={Smartphone}
               color={theme.chart7}
               label="Authentificateur"
+              hint={hints.totp}
               state={status?.totp ? 'Retirer' : 'Ajouter'}
               onPress={() =>
                 status?.totp
@@ -257,12 +263,14 @@ export default function SecondStepPanel() {
               icon={ScanFace}
               color={theme.primary}
               label="Face ID"
+              hint={hints.faceId}
               state={(status?.passkeys ?? 0) > 0 ? 'Actif' : 'Aucune clé'}
             />
             <Way
               icon={ListOrdered}
               color={theme.chart4}
               label="Récupération"
+              hint={hints.recovery}
               state={
                 status && status.recoveryCodesLeft > 0
                   ? plural(status.recoveryCodesLeft, 'code')

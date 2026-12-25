@@ -390,7 +390,6 @@
       "apps/api/src/auth/auth.controller.ts": 422,
       "apps/api/src/common/labels/label.ts": 422,
       "apps/api/src/accounts/dto/account.dto.ts": 407,
-      "apps/web/src/components/second-factor/SecondStepCard.tsx": 413,
       "apps/mcp/src/tools/subscription-writes.ts": 405,
       "apps/web/src/lib/passkeys.ts": 406
     }

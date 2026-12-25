@@ -81,3 +81,29 @@ const REUSE_TIME = new Intl.DateTimeFormat('fr-FR', {
 /** What a session cut by reuse detection says (#292). */
 export const reuseWords = (reuseDetectedAt: string): string =>
   `Déconnecté : réutilisation détectée le ${REUSE_TIME.format(new Date(reuseDetectedAt))}`
+
+/**
+ * What each way of the second step is, in a few words under its name (the
+ * owner, 2026-12-25: the names alone were not clear), on the web and in the
+ * app.
+ */
+export function secondStepHints(status?: {
+  totp: boolean
+  passkeys: number
+  recoveryCodesLeft: number
+}) {
+  const passkeys = status?.passkeys ?? 0
+  const codes = status?.recoveryCodesLeft ?? 0
+  const devices = passkeys > 1 ? `Sur ${passkeys} appareils` : 'Sur 1 appareil'
+  return {
+    email: 'Un code par email',
+    totp: status?.totp
+      ? 'Les codes viennent de votre app'
+      : 'Une app qui donne les codes',
+    faceId: passkeys > 0 ? devices : 'Sans mot de passe ni code',
+    recovery:
+      codes > 0
+        ? `${codes} code${codes > 1 ? 's' : ''} de secours`
+        : 'Des codes à garder, sans téléphone',
+  }
+}
