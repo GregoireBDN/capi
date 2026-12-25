@@ -1,5 +1,4 @@
-import { plural } from '@capi/shared/plural'
-import { groupSecret } from '@capi/shared/security'
+import { groupSecret, secondStepLines } from '@capi/shared/security'
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import {
@@ -21,7 +20,7 @@ import { useFresh } from '#/auth/use-fresh'
 import { PanelPage } from '#/budget/PanelPage'
 import { ask } from '#/lib/ask'
 import { haptic } from '#/lib/haptics'
-import { useTheme } from '#/lib/theme'
+import { mix, useTheme } from '#/lib/theme'
 import {
   confirmTotp,
   newRecoveryCodes,
@@ -39,29 +38,59 @@ import { Sheet } from '#/ui/Sheet'
 import { T } from '#/ui/T'
 import { toast } from '#/ui/Toast'
 
-/** One way through: its disc, its name, its state in a few words. */
+type Line = ReturnType<typeof secondStepLines>['email']
+
+/**
+ * One way: its disc, its name, a few words saying what it is, then « Actif »
+ * or its key in a word (the owner, 2026-12-25: names alone were not clear).
+ * Without `onPress` the key is not offered here (Face ID is added on the web).
+ */
 function Way({
   icon,
   color,
   label,
-  state,
+  line,
   onPress,
 }: {
   icon: LucideIcon
   color: string
   label: string
-  state: string
+  line: Line
   onPress?: () => void
 }) {
   const theme = useTheme()
+  const key = onPress ? line.key : undefined
+  const word = key?.label ?? (line.on ? 'Actif' : 'Sur le web')
   return (
     <Row
       leading={<Disc icon={icon} color={color} solid />}
       title={label}
+      subtitle={line.on && key ? `Actif · ${line.hint}` : line.hint}
       amount={
-        <T size={16.5} color={theme.muted} numberOfLines={1}>
-          {state}
-        </T>
+        !key && line.on ? (
+          <View
+            style={{
+              minHeight: 30,
+              borderRadius: 15,
+              paddingHorizontal: 12,
+              justifyContent: 'center',
+              backgroundColor: mix(theme.primary, theme.panel, 0.13),
+            }}
+          >
+            <T size={15} weight={600} color={theme.primary}>
+              Actif
+            </T>
+          </View>
+        ) : (
+          <T
+            size={16.5}
+            weight={key?.main ? 600 : 400}
+            color={key?.main ? theme.primary : theme.muted}
+            numberOfLines={1}
+          >
+            {word}
+          </T>
+        )
       }
       onPress={onPress}
     />
@@ -134,7 +163,7 @@ function Codes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
         Chacun sert une fois. Ils ne seront plus affichés.
       </T>
       <Card
-        accessibilityLabel="Codes de récupération"
+        accessibilityLabel="Codes de secours"
         style={{
           padding: 16,
           flexDirection: 'row',
@@ -169,7 +198,7 @@ function Codes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
 }
 
 /**
- * Sécurité › « Deuxième étape », a half panel (#566): the ways through the
+ * Sécurité › « Double authentification », a half panel (#566): the ways through the
  * second step, one row each: the email (always), the authenticator app,
  * Face ID (the passkeys, #1351) and the recovery codes. Adding or removing
  * the app and new codes need a sign-in of the last five minutes. Adding the
@@ -178,6 +207,7 @@ function Codes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
 export default function SecondStepPanel() {
   const theme = useTheme()
   const status = useQuery(secondFactorQuery).data
+  const lines = secondStepLines(status)
   const [setup, setSetup] = useState<TotpSetupDto | null>(null)
   const [codes, setCodes] = useState<string[] | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
@@ -189,10 +219,10 @@ export default function SecondStepPanel() {
     void fresh.run(work)
   }
   const title = codes
-    ? 'Codes de récupération'
+    ? 'Codes de secours'
     : setup
       ? 'Authentificateur'
-      : 'Deuxième étape'
+      : 'Double authentification'
   const back =
     setup && !codes
       ? { label: 'Retour aux moyens', onPress: () => setSetup(null) }
@@ -222,20 +252,20 @@ export default function SecondStepPanel() {
           />
         ) : (
           <Card
-            accessibilityLabel="Deuxième étape"
+            accessibilityLabel="Double authentification"
             style={{ paddingVertical: 4, opacity: fresh.busy ? 0.5 : 1 }}
           >
             <Way
               icon={Mail}
               color={theme.chart1}
               label="Email"
-              state="Toujours"
+              line={lines.email}
             />
             <Way
               icon={Smartphone}
               color={theme.chart7}
               label="Authentificateur"
-              state={status?.totp ? 'Retirer' : 'Ajouter'}
+              line={lines.totp}
               onPress={() =>
                 status?.totp
                   ? ask({
@@ -257,17 +287,13 @@ export default function SecondStepPanel() {
               icon={ScanFace}
               color={theme.primary}
               label="Face ID"
-              state={(status?.passkeys ?? 0) > 0 ? 'Actif' : 'Aucune clé'}
+              line={lines.faceId}
             />
             <Way
               icon={ListOrdered}
               color={theme.chart4}
-              label="Récupération"
-              state={
-                status && status.recoveryCodesLeft > 0
-                  ? plural(status.recoveryCodesLeft, 'code')
-                  : 'Créer'
-              }
+              label="Codes de secours"
+              line={lines.codes}
               onPress={() =>
                 run(async () => setCodes(await newRecoveryCodes()))
               }

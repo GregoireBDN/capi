@@ -46,11 +46,14 @@ export function RecoveryKeySheet({
   open,
   onOpenChange,
   email,
+  replaces = false,
   onLater,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   email: string
+  /** A key is already kept: the new one replaces it, said before making it. */
+  replaces?: boolean
   /** Shown on the first step: puts it off until the next visit. */
   onLater?: () => void
 }) {
@@ -165,13 +168,18 @@ export function RecoveryKeySheet({
 
             {step === 'create' && (
               <div className="flex flex-col gap-2">
+                {replaces && (
+                  <p className="text-warning-foreground dark:text-warning text-center text-sm font-medium">
+                    Elle remplace l’ancienne, qui ne marchera plus.
+                  </p>
+                )}
                 <Button
                   size="lg"
                   className="w-full"
                   loading={pending}
                   onClick={() => void create()}
                 >
-                  Créer ma clé
+                  {replaces ? 'Nouvelle clé' : 'Créer ma clé'}
                 </Button>
                 {onLater && (
                   <Button

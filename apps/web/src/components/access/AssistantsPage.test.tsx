@@ -151,9 +151,8 @@ async function openAssistant(
   await user.click(await screen.findByRole('button', { name: ROW_NAMES[name] }))
 }
 
-/** Opens « Accès » and returns its list. */
-async function openAccesses(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole('button', { name: /^Accès/ }))
+/** « Accès », on the page itself (#1291): its list. */
+function openAccesses(_user?: ReturnType<typeof userEvent.setup>) {
   return screen.findByRole('list', { name: 'Accès actifs' })
 }
 
@@ -210,7 +209,7 @@ describe('AssistantsPage', () => {
     const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveTextContent('Que peut faire Gemini ?')
     await user.click(
-      within(dialog).getByRole('radio', { name: /Lire seulement/ }),
+      within(dialog).getByRole('button', { name: 'Lire seulement' }),
     )
     await user.click(within(dialog).getByRole('radio', { name: /30 jours/ }))
     await waitFor(() =>
@@ -282,24 +281,35 @@ describe('AssistantsPage', () => {
     ).toBeInTheDocument()
   })
 
-  it('lists what it can see by theme, greying a switched-off module (#1054)', async () => {
+  it('shows what it can do as tiles with its two rules, greying a switched-off module (#1290)', async () => {
     const user = userEvent.setup()
     renderPage('claude', [
       { id: 'crypto', enabled: false },
       { id: 'salary', enabled: true },
     ] as ModuleStateDto[])
-    // One row on the page, the parts in its sheet.
+    // One row on the page, the parts in its panel.
     expect(screen.queryByTestId('capability-crypto')).toBeNull()
     await user.click(
-      await screen.findByRole('button', { name: /Ce qu’il peut voir/ }),
+      await screen.findByRole('button', { name: /Ce qu’il peut faire/ }),
     )
-    expect(screen.getByRole('region', { name: 'Épargne' })).toBeInTheDocument()
+    const rules = screen.getByRole('list', { name: 'Ses règles' })
+    expect(rules).toHaveTextContent('Demande avant')
+    expect(rules).toHaveTextContent('Ne supprime jamais')
+
     const crypto = screen.getByTestId('capability-crypto')
     expect(crypto).toHaveAttribute('data-on', 'false')
-    expect(crypto).toHaveTextContent(/^Suivre la cryptoCoupé/)
-    expect(screen.getByTestId('capability-envelopes')).toHaveTextContent(
-      'Mets 50 € dans l’enveloppe Vacances',
-    )
+    expect(crypto).toHaveAccessibleName('Suivre la crypto, module coupé')
+    await user.click(crypto)
+    expect(screen.getByText('Module coupé')).toBeInTheDocument()
+
+    // A tap says how, and gives something to ask.
+    await user.click(screen.getByTestId('capability-envelopes'))
+    expect(
+      screen.getByText('Mettre de côté pour un projet'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('« Mets 50 € dans l’enveloppe Vacances »'),
+    ).toBeInTheDocument()
 
     expect(screen.getByTestId('capability-salary')).toHaveAttribute(
       'data-on',
@@ -381,7 +391,7 @@ describe('AssistantsPage', () => {
     ).toHaveAttribute('aria-current', 'step')
     expect(dialog).toHaveTextContent('Que peut faire Claude ?')
     await user.click(
-      within(dialog).getByRole('radio', { name: /Lire et classer/ }),
+      within(dialog).getByRole('button', { name: 'Lire et classer' }),
     )
     expect(
       within(dialog).getByRole('button', { name: '2. Durée' }),
@@ -458,7 +468,7 @@ describe('AssistantsPage', () => {
     expect(dialog).toHaveTextContent('Que peut faire ce script')
     expect(dialog).not.toHaveTextContent('Claude')
     await user.click(
-      within(dialog).getByRole('radio', { name: /Lire seulement/ }),
+      within(dialog).getByRole('button', { name: 'Lire seulement' }),
     )
     await user.click(within(dialog).getByRole('radio', { name: /Sans limite/ }))
 
@@ -494,7 +504,7 @@ describe('AssistantsPage', () => {
     )
     const dialog = await screen.findByRole('dialog')
     await user.click(
-      within(dialog).getByRole('radio', { name: /Lire seulement/ }),
+      within(dialog).getByRole('button', { name: 'Lire seulement' }),
     )
     await user.click(within(dialog).getByRole('radio', { name: /30 jours/ }))
 

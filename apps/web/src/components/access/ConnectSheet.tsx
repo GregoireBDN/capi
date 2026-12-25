@@ -11,10 +11,10 @@ import {
 } from '#/components/access-tokens'
 import { ReauthSheet } from '#/components/auth'
 import { needsReauth } from '#/lib/reauth'
-import { SCOPE_DESCRIPTIONS, SCOPE_LABELS } from '@capi/shared/access-labels'
 import { KEY_DURATIONS, uniqueName } from '@capi/shared/accesses'
 import type { TokenTarget } from './mcp-setup'
 import { Setup } from './LocalSetup'
+import { ScopeTable } from './ScopeTable'
 import { StepDialog } from './StepDialog'
 
 export type { TokenTarget }
@@ -154,9 +154,6 @@ export function ConnectSheet({
         onBack={
           step === 'duration' && !fixed ? () => setStep('scope') : undefined
         }
-        next={
-          step === 'scope' ? { onSelect: () => setStep('duration') } : undefined
-        }
         steps={{
           current: step,
           // Back to « Accès » from the duration; the token, once shown,
@@ -200,17 +197,8 @@ export function ConnectSheet({
         }
       >
         {step === 'scope' && (
-          <ChoiceTiles
-            aria-label="Ce qu’il peut faire"
-            layout="rows"
-            advance
-            options={(['read', 'write'] as const).map((value) => ({
-              value,
-              label: SCOPE_LABELS[value],
-              description: SCOPE_DESCRIPTIONS[value],
-            }))}
-            value={scope}
-            onValueChange={(value) => {
+          <ScopeTable
+            onChoose={(value) => {
               setScope(value)
               setStep('duration')
             }}

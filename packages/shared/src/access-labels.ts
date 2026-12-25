@@ -11,14 +11,6 @@ export const SCOPE_LABELS: Record<AccessScope, string> = {
   capture: 'Noter des paiements',
 }
 
-export const SCOPE_DESCRIPTIONS: Record<AccessScope, string> = {
-  read: 'Répondre à vos questions sur vos comptes, opérations, budgets et prévisions.',
-  write:
-    'Aussi classer des opérations, ajouter des notes et des règles, fixer des budgets, importer un relevé CIC. Toujours après votre accord, jamais de suppression.',
-  capture:
-    'Envoyer les paiements notés sur le téléphone, « à confirmer ». Ne lit rien.',
-}
-
 /** The two rules every assistant keeps, a few words each (#1290). */
 export const ASSISTANT_RULES = {
   asks: 'Demande avant',

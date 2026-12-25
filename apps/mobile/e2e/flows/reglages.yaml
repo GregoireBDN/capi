@@ -46,7 +46,7 @@ appId: ${APP_ID}
 - tapOn: 'Retour à Réglages'
 - tapOn: 'Sécurité'
 - extendedWaitUntil:
-    visible: 'Deuxième étape'
+    visible: 'Double authentification'
     timeout: 10000
 - waitForAnimationToEnd
 - takeScreenshot: reglages-5-securite
@@ -59,7 +59,7 @@ appId: ${APP_ID}
 - swipe:
     start: 50%, 12%
     end: 50%, 98%
-- tapOn: 'Deuxième étape.*'
+- tapOn: 'Double authentification.*'
 - extendedWaitUntil:
     visible: 'Authentificateur'
     timeout: 10000

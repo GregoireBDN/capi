@@ -1,4 +1,4 @@
-import { groupSecret } from '@capi/shared/security'
+import { groupSecret, secondStepLines } from '@capi/shared/security'
 import {
   Alert,
   AlertDescription,
@@ -15,15 +15,13 @@ import {
   MailIcon,
   SmartphoneIcon,
 } from 'lucide-react'
-import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { FaceIdIcon, ReauthSheet } from '#/components/auth'
 import { PasskeySheet } from '#/components/passkeys'
-import { StateDisc } from '#/components/shared'
-import type { DiscState } from '#/components/shared'
 import { ApiRequestError } from '#/lib/queries'
 import { needsReauth } from '#/lib/reauth'
+import { Way } from './Way'
 import {
   confirmTotp,
   regenerateRecoveryCodes,
@@ -50,20 +48,22 @@ const REAUTH: Record<
     continueDescription: 'Les codes viendront ensuite par email.',
   },
   'new-codes': {
-    purpose: 'faire de nouveaux codes de récupération',
+    purpose: 'faire de nouveaux codes de secours',
     continueLabel: 'Nouveaux codes',
     continueDescription: 'Les anciens cesseront de marcher.',
   },
 }
 
 /**
- * Réglages › Sécurité › « Deuxième étape » sheet (#566): the ways through
+ * Réglages › Sécurité › « Double authentification » sheet (#566): the ways through
  * the second step, one row each with its coloured disc (the sign-in's
  * « B · Pastilles »): the email (always), the authenticator app, Face ID
  * (the passkeys, below) and the recovery codes. Adding or removing the app
- * and new recovery codes need a fresh sign-in (`ReauthSheet`).
+ * and new recovery codes need a fresh sign-in (`ReauthSheet`). `onFaceId`
+ * opens the passkeys: Face ID is managed from here only (#1288).
  */
-export function SecondStepCard({ email }: { email: string }) {
+type Props = { email: string; onFaceId?: () => void }
+export function SecondStepCard({ email, onFaceId }: Props) {
   const queryClient = useQueryClient()
   const status = useQuery(secondFactorQuery)
   const [setup, setSetup] = useState<{ secret: string; uri: string } | null>(
@@ -101,24 +101,21 @@ export function SecondStepCard({ email }: { email: string }) {
   }
 
   const data = status.data
+  const ways = secondStepLines(data)
   return (
     <>
-      <ul className="space-y-1" aria-label="Deuxième étape">
+      <ul aria-label="Double authentification">
         <Way
           icon={<MailIcon className="size-5" />}
           colour="var(--chart-1)"
           label="Email"
-          state={{ kind: 'on', label: 'Toujours actif' }}
+          way={ways.email}
         />
         <Way
           icon={<SmartphoneIcon className="size-5" />}
           colour="var(--chart-7)"
           label="Authentificateur"
-          state={
-            data?.totp
-              ? { kind: 'on', label: 'Actif, retirer' }
-              : { kind: 'add', label: 'Ajouter' }
-          }
+          way={ways.totp}
           loading={pending === 'add-app' || pending === 'remove-app'}
           onClick={() =>
             data?.totp ? setConfirmRemove(true) : void run('add-app')
@@ -128,25 +125,14 @@ export function SecondStepCard({ email }: { email: string }) {
           icon={<FaceIdIcon className="size-5" />}
           colour="var(--primary)"
           label="Face ID"
-          state={
-            (data?.passkeys ?? 0) > 0
-              ? { kind: 'on', label: 'Actif' }
-              : { kind: 'none', label: 'Aucune clé' }
-          }
+          way={ways.faceId}
+          onClick={onFaceId}
         />
         <Way
           icon={<ListOrderedIcon className="size-5" />}
           colour="var(--chart-4)"
-          label="Récupération"
-          state={
-            data && data.recoveryCodesLeft > 0
-              ? {
-                  kind: 'count',
-                  count: data.recoveryCodesLeft,
-                  label: `${data.recoveryCodesLeft} codes restants, en refaire`,
-                }
-              : { kind: 'add', label: 'Créer les codes' }
-          }
+          label="Codes de secours"
+          way={ways.codes}
           loading={pending === 'new-codes'}
           onClick={() => void run('new-codes')}
         />
@@ -189,61 +175,6 @@ export function SecondStepCard({ email }: { email: string }) {
         }}
       />
     </>
-  )
-}
-
-type WayState = DiscState
-
-/**
- * One way through: its disc, its name, its state as a small disc (a tick,
- * a « + » to add, a count, a dash); a tap when it acts. No words on the
- * right, so every name stays on one line on the phone.
- */
-function Way({
-  icon,
-  colour,
-  label,
-  state,
-  loading,
-  onClick,
-}: {
-  icon: ReactNode
-  colour: string
-  label: string
-  state: WayState
-  loading?: boolean
-  onClick?: () => void
-}) {
-  const body = (
-    <>
-      <span
-        aria-hidden
-        className="grid size-9 shrink-0 place-items-center rounded-full text-white"
-        style={{ background: colour }}
-      >
-        {icon}
-      </span>
-      <span className="min-w-0 flex-1 truncate text-sm font-medium">
-        {label}
-      </span>
-      <StateDisc state={state} loading={loading} />
-    </>
-  )
-  return (
-    <li>
-      {onClick ? (
-        <button
-          type="button"
-          disabled={loading}
-          onClick={onClick}
-          className="hover:bg-muted focus-visible:ring-ring/50 rounded-control flex min-h-12 w-full items-center gap-2.5 px-1 text-left outline-none focus-visible:ring-[3px]"
-        >
-          {body}
-        </button>
-      ) : (
-        <div className="flex min-h-12 items-center gap-2.5 px-1">{body}</div>
-      )}
-    </li>
   )
 }
 
@@ -360,13 +291,13 @@ function RecoveryCodesSheet({
       onOpenChange={(open) => {
         if (!open) onClose()
       }}
-      title="Codes de récupération"
+      title="Codes de secours"
       description="Chacun sert une fois. Ils ne seront plus affichés."
     >
       {codes && (
         <>
           <ol
-            aria-label="Codes de récupération"
+            aria-label="Codes de secours"
             className="card-surface rounded-card grid grid-cols-2 gap-x-4 gap-y-2 p-4 font-mono text-base tabular-nums"
           >
             {codes.map((code) => (
