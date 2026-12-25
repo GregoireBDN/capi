@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { EnvelopeDetailDto } from '#/api/types.gen'
-import { draftBody, draftError, editorDraft } from './editor-draft'
+import {
+  draftBody,
+  draftChanged,
+  draftError,
+  editorDraft,
+} from './envelope-editor'
 
 const envelope = {
   name: 'Vacances',
@@ -9,7 +13,7 @@ const envelope = {
   targetCents: 1_200_00,
   dueDate: '2027-07-01',
   categoryIds: ['c1'],
-} as EnvelopeDetailDto
+}
 
 describe('an envelope’s editor draft', () => {
   it('starts from the envelope', () => {
@@ -43,5 +47,11 @@ describe('an envelope’s editor draft', () => {
       dueDate: '2027-07-01',
     })
     expect(draftBody(draft, true)).not.toHaveProperty('targetCents')
+  })
+
+  it('knows when something was changed', () => {
+    const draft = editorDraft(envelope)
+    expect(draftChanged(draft, envelope)).toBe(false)
+    expect(draftChanged({ ...draft, categoryIds: [] }, envelope)).toBe(true)
   })
 })
