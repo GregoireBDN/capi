@@ -30,6 +30,13 @@ appId: ${APP_ID}
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: operations-4-filtree
+# Dark mode plays on what light mode left: the expenses it added push this row
+# under the tab bar, where a tap does nothing.
+- scrollUntilVisible:
+    element: 'Supérette Démo.*'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
 - tapOn: 'Supérette Démo.*'
 - extendedWaitUntil:
     visible: 'Modifier la dépense'
