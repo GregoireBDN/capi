@@ -9,7 +9,7 @@ type WayFacts = ReturnType<typeof secondStepLines>['email']
 function WayKey({ way, loading }: { way: WayFacts; loading?: boolean }) {
   if (!way.key)
     return (
-      <span className="text-success inline-flex h-[34px] shrink-0 items-center gap-1 text-[14px] font-semibold">
+      <span className="bg-primary/10 text-primary inline-flex h-[34px] shrink-0 items-center gap-1 rounded-full px-[12px] text-[14px] font-semibold max-[359px]:px-[10px]">
         <CheckIcon aria-hidden className="size-4" /> Actif
       </span>
     )

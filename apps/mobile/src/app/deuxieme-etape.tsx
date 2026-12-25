@@ -20,7 +20,7 @@ import { useFresh } from '#/auth/use-fresh'
 import { PanelPage } from '#/budget/PanelPage'
 import { ask } from '#/lib/ask'
 import { haptic } from '#/lib/haptics'
-import { useTheme } from '#/lib/theme'
+import { mix, useTheme } from '#/lib/theme'
 import {
   confirmTotp,
   newRecoveryCodes,
@@ -67,14 +67,30 @@ function Way({
       title={label}
       subtitle={line.on && key ? `Actif · ${line.hint}` : line.hint}
       amount={
-        <T
-          size={16.5}
-          weight={key?.main ? 600 : 400}
-          color={key?.main ? theme.primary : theme.muted}
-          numberOfLines={1}
-        >
-          {word}
-        </T>
+        !key && line.on ? (
+          <View
+            style={{
+              minHeight: 30,
+              borderRadius: 15,
+              paddingHorizontal: 12,
+              justifyContent: 'center',
+              backgroundColor: mix(theme.primary, theme.panel, 0.13),
+            }}
+          >
+            <T size={15} weight={600} color={theme.primary}>
+              Actif
+            </T>
+          </View>
+        ) : (
+          <T
+            size={16.5}
+            weight={key?.main ? 600 : 400}
+            color={key?.main ? theme.primary : theme.muted}
+            numberOfLines={1}
+          >
+            {word}
+          </T>
+        )
       }
       onPress={onPress}
     />
