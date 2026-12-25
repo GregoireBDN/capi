@@ -1,8 +1,6 @@
 import {
   Button,
   ChoiceTiles,
-  Field,
-  FieldLabel,
   Input,
   Sheet,
   SheetBar,
@@ -13,6 +11,7 @@ import { cn } from '@capi/ui/lib/utils'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CarIcon, MinusIcon, PlusIcon, UserIcon } from 'lucide-react'
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 import type { FuelDriver, FuelShareDto, HabitDto } from '#/api/types.gen'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
@@ -39,8 +38,9 @@ import {
 import { RouteKm } from './RouteKm'
 
 /**
- * A habitual trip (#964): its name, who makes it, in which car, how far
- * and how many times a month. New when `habit` is `'new'`.
+ * A habitual trip (#964) in three groups (#1269, as in the phone app): who
+ * makes it and in which car, the trip (its name, how far, its toll), how
+ * many times a month. New when `habit` is `'new'`.
  */
 export function HabitSheet({
   share,
@@ -68,6 +68,32 @@ export function HabitSheet({
         )}
       </SheetContent>
     </Sheet>
+  )
+}
+
+/** A group of the trip's panel: a few muted words, then its card. */
+function Group({
+  title,
+  bare = false,
+  children,
+}: {
+  title: string
+  bare?: boolean
+  children: ReactNode
+}) {
+  return (
+    <section aria-label={title} className="space-y-2">
+      <h3 className="text-muted-foreground px-1 text-sm font-medium">
+        {title}
+      </h3>
+      <div
+        className={
+          bare ? 'space-y-3' : 'card-surface rounded-card space-y-3 p-3'
+        }
+      >
+        {children}
+      </div>
+    </section>
   )
 }
 
@@ -133,58 +159,64 @@ function HabitForm({
             if (valid) save.mutate()
           }}
         >
-          <Field>
-            <FieldLabel htmlFor="habit-name">Nom</FieldLabel>
+          <Group title="Qui" bare>
+            <ChoiceTiles
+              aria-label="Qui"
+              options={[
+                { value: 'me', label: 'Moi', icon: <UserIcon /> },
+                {
+                  value: 'contact',
+                  label: share.contactName,
+                  icon: <ContactAvatar name={share.contactName} size="sm" />,
+                },
+              ]}
+              value={driver}
+              onValueChange={(value) => {
+                setDriver(value)
+                if (!habit) setCarId(usualCar(share.cars, value))
+              }}
+            />
+            <ChoiceTiles
+              aria-label="Voiture"
+              options={share.cars.map((car) => ({
+                value: car.id,
+                label: car.name,
+                icon: <CarIcon />,
+              }))}
+              value={carId}
+              onValueChange={setCarId}
+            />
+          </Group>
+          <Group title="Trajet">
             <Input
               id="habit-name"
+              aria-label="Nom"
               value={name}
               maxLength={60}
-              placeholder="Boulot"
+              placeholder="Nom : Boulot"
               autoFocus={habit === null}
               onChange={(event) => setName(event.target.value)}
             />
-          </Field>
-          <ChoiceTiles
-            aria-label="Qui"
-            options={[
-              { value: 'me', label: 'Moi', icon: <UserIcon /> },
-              {
-                value: 'contact',
-                label: share.contactName,
-                icon: <ContactAvatar name={share.contactName} size="sm" />,
-              },
-            ]}
-            value={driver}
-            onValueChange={(value) => {
-              setDriver(value)
-              if (!habit) setCarId(usualCar(share.cars, value))
-            }}
-          />
-          <ChoiceTiles
-            aria-label="Voiture"
-            options={share.cars.map((car) => ({
-              value: car.id,
-              label: car.name,
-              icon: <CarIcon />,
-            }))}
-            value={carId}
-            onValueChange={setCarId}
-          />
-          <RouteKm km={km} onKm={setKm} />
-          <div className="flex items-end gap-3">
-            <Field className="min-w-0 flex-1">
-              <FieldLabel htmlFor="habit-toll">Péage €</FieldLabel>
+            <RouteKm km={km} onKm={setKm} />
+            <div className="relative">
               <Input
                 id="habit-toll"
+                aria-label="Péage en euros"
                 inputMode="decimal"
-                placeholder="0"
+                placeholder="Péage"
                 value={toll.text}
                 aria-invalid={!toll.valid}
+                className="pr-10"
                 onChange={(event) => toll.setText(event.target.value)}
               />
-            </Field>
-            <TimesStepper value={times} onChange={setTimes} />
-          </div>
+              <span className="text-muted-foreground pointer-events-none absolute inset-y-0 right-3 flex items-center">
+                €
+              </span>
+            </div>
+          </Group>
+          <Group title="Chaque mois">
+            <TimesStepper wide value={times} onChange={setTimes} />
+          </Group>
           <Button
             type="submit"
             variant="primary"
