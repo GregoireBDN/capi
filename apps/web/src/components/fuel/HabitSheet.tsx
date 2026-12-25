@@ -216,11 +216,13 @@ function HabitForm({
               />
             </FieldLine>
             <div className="flex min-h-[56px] items-center gap-3 px-3 text-[16px]">
-              {/* No room for the disc beside the stepper on the narrowest phones. */}
+              {/* No room for the disc beside − and + on the narrowest phones. */}
               <span className="max-[359px]:hidden">
                 <SettingDisc icon={RepeatIcon} color="var(--chart-5)" />
               </span>
-              <span className="min-w-0 flex-1 whitespace-nowrap">Par mois</span>
+              <span className="min-w-0 flex-1 whitespace-nowrap">
+                Fois par mois
+              </span>
               <TimesStepper bare value={times} onChange={setTimes} />
             </div>
           </div>
@@ -259,8 +261,10 @@ function HabitForm({
 }
 
 /**
- * « × 20 / mois », − and + around it; `wide` spans its
- * line, `bare` sits in a row that says « Par mois ».
+ * « × 20 / mois », − and + around it on one track; `wide` spans its line.
+ * `bare`, in a row that already says « Fois par mois »: the number alone,
+ * as the other rows' values, between two small round keys (his « bizarre »
+ * of 2026-12-25 on the track squeezed in the row).
  */
 export function TimesStepper({
   value,
@@ -278,14 +282,16 @@ export function TimesStepper({
       role="group"
       aria-label="Fois par mois"
       className={cn(
-        'track-surface flex h-[2.6rem] shrink-0 items-center gap-1 rounded-full px-1',
+        'flex shrink-0 items-center gap-1',
+        !bare && 'track-surface h-[2.6rem] rounded-full px-1',
         wide && 'w-full justify-between',
       )}
     >
       <Button
         type="button"
         variant="secondary"
-        ghost
+        ghost={!bare}
+        size={bare ? 'sm' : undefined}
         iconOnly
         aria-label="Une fois de moins"
         disabled={value <= 0}
@@ -296,16 +302,18 @@ export function TimesStepper({
       <span
         className={cn(
           'text-center whitespace-nowrap tabular-nums',
-          bare ? 'min-w-[2.4rem]' : 'min-w-[3.2rem]',
+          bare ? 'min-w-[2rem] text-[16px] font-semibold' : 'min-w-[3.2rem]',
         )}
       >
-        × {value}
+        {!bare && '× '}
+        {value}
         {!bare && <span className="text-muted-foreground text-xs"> /mois</span>}
       </span>
       <Button
         type="button"
         variant="secondary"
-        ghost
+        ghost={!bare}
+        size={bare ? 'sm' : undefined}
         iconOnly
         aria-label="Une fois de plus"
         disabled={value >= TIMES_MAX}
