@@ -221,7 +221,7 @@
       "data-export": { "in": 0, "out": 2 },
       "data-key": { "in": 2, "out": 2 },
       "dates": { "in": 1, "out": 0 },
-      "documents": { "in": 5, "out": 7 },
+      "documents": { "in": 5, "out": 6 },
       "drive": { "in": 3, "out": 1 },
       "envelopes": { "in": 9, "out": 6 },
       "errors": { "in": 22, "out": 0 },
@@ -256,7 +256,7 @@
       "security": { "in": 0, "out": 12 },
       "sessions": { "in": 1, "out": 1 },
       "settings": { "in": 6, "out": 1 },
-      "shared": { "in": 33, "out": 0 },
+      "shared": { "in": 32, "out": 0 },
       "shared-budget": { "in": 3, "out": 8 },
       "sheets": { "in": 27, "out": 1 },
       "spending": { "in": 1, "out": 0 },
@@ -1047,7 +1047,7 @@
           17
         ],
         "apps/web/src/components/documents/DocumentSheet.tsx DocumentSheet": [
-          23
+          20
         ],
         "apps/web/src/components/documents/Receipt.tsx ReceiptViewer": [16],
         "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx CreateEnvelopeSheet": [
