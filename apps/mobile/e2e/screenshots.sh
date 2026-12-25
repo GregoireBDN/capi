@@ -86,7 +86,7 @@ for mode in light dark; do
   if [ "$failed" = 1 ]; then
     # What each flow saw when it failed, what is on screen, and why the app stopped if it did.
     find "$work/maestro-$mode" -name '*.png' ! -path '*takeScreenshot*' |
-      sort | tail -n 6 | while read -r shot; do
+      sort | tail -n 20 | while read -r shot; do
         cp "$shot" "$shots/$mode/echec-$(basename "$shot" | tr -cd '[:alnum:].-')"
       done
     xcrun simctl io "$phone" screenshot "$shots/$mode/echec.png" || true
