@@ -282,7 +282,7 @@ A PEA, a compte-titres, a life insurance or an employee savings account opens `i
 
 ## Réglages (#1347)
 
-`/settings` and its pages (`(menu)/settings/`, parts in `src/settings/`), at the web's addresses. The hub is the web's: one card per setting, its icon and its name, « Se déconnecter » last. Every rule is shared with the web (`@capi/shared/profile`, `module-settings`, `module-pictures`, `security`, `data-export`, `privacy`).
+`/settings` and its pages (`(menu)/settings/`, parts in `src/settings/`), at the web's addresses. The hub is the web's: one card per setting, its icon and its name, « Se déconnecter » last. Every rule is shared with the web (`@capi/shared/profile`, `module-settings`, `module-pictures`, `security`, `data-export`, `privacy`, `notifications`).
 
 - **Compte** (`/settings/account`): the name, saved when the field is left, with « Annuler » on the toast; the email; « Supprimer le compte » (`/settings/danger`): three steps, what is erased and when, who is there (`auth/Identity`: the password, then the second step), then the word to type. The last admin is refused in words.
 - **Apparence** (`/settings/appearance`): the three themes, drawn.
@@ -291,7 +291,8 @@ A PEA, a compte-titres, a life insurance or an employee savings account opens `i
 - **A sign-in of the last five minutes**: the API wants one before the password, the second step, the recovery key, the archive and the account's deletion. `auth/use-fresh.ts` keeps the refused work, the panel shows `Identity`, then the work is sent again as it was.
 - **Mes données** (`/settings/data`): what the archive holds, as tiles, and « Télécharger le zip »: downloaded to the cache, handed to the share sheet, deleted (`settings/export.ts`).
 - **Vos données ici** (`/settings/privacy`): the web notice's words (`PRIVACY_WORDS`) and the times the database was opened outside the app.
-- **Not in the app yet**: Notifications and Assistants (next pull requests of #1347); « Saisie automatique » opens the web page; linking Google and passkeys are on the web.
+- **Notifications** (`/settings/notifications`, parts in `src/notifications/`; [the rules](notifications.md)): the devices that receive them (✕ takes one off; this phone joins them with the installed app, #1349: Expo Go cannot receive Capi's), « Ne pas déranger » and « Résumé du jour », then every notification by family, a switch each (`KindRow`). A tap on a name opens **`/notification?kind=`**, a half panel: on or off, where it goes, a reminder's time (the iPhone's wheel, `TimeRow`) and days (« Répéter », like the iPhone's Réveil) or its day of the month, its own options (a delay, a threshold as « − 80 % + » where the web has a slider, the categories or accounts as pills), and what it looks like on the locked screen. **`/horaires?on=quiet|digest`**, a half panel: the times of « Ne pas déranger » or of the digest. Every change is shown at once, then saved; a refusal says so and reads the truth again. Words and rules are `@capi/shared/notifications`; each app draws its icons.
+- **Not in the app yet**: Assistants (next pull request of #1347); « Saisie automatique » opens the web page; linking Google and passkeys are on the web; receiving notifications on this phone and « Envoyer un test » wait for the installed app.
 
 ## Gallery
 
