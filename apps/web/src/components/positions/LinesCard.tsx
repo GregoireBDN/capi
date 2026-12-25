@@ -16,7 +16,7 @@ import { useQuery } from '@tanstack/react-query'
 import { BanknoteIcon, ListPlusIcon, PencilIcon, TagIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { PositionLineDto } from '#/api/types.gen'
-import { formatPrice, formatQuantity, rowAmount } from '#/components/crypto'
+import { formatPrice, formatQuantity } from '#/components/crypto'
 import { SectionTitle } from '#/components/shared'
 import { formatCents, formatWholeEuros } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
@@ -122,18 +122,15 @@ function PositionLine({
       : null
   const share =
     line.valueCents !== null ? lineShare(line.valueCents, totalCents) : null
-  // From 1 000 € without cents, like the crypto lines: room for the name.
+  // Whole euros: one figure a row; the cents are in what unfolds.
   const value =
     line.valueCents === null ? (
       <Badge variant="warning" outline>
         Sans cours
       </Badge>
     ) : (
-      rowAmount(line.valueCents)
+      formatWholeEuros(line.valueCents)
     )
-  const rateText = rate !== null && line.gainCents !== null && (
-    <span className={tone(line.gainCents)}>{formatSignedPercent(rate)}</span>
-  )
   const label = [
     line.name,
     line.valueCents === null ? 'sans cours' : formatCents(line.valueCents),
@@ -154,11 +151,9 @@ function PositionLine({
         className="gap-2 @min-[400px]:gap-3"
         leading={<LineBadge line={line} index={index} />}
         title={shortName(line.name)}
-        // Its share under the name, drawn by its own bar (#1340, the
-        // owner's « Une barre par ligne »); the parts unfold.
-        subtitle={<span className="tabular-nums">{share ?? 'Sans cours'}</span>}
+        // A name, an amount, its own bar (#1340, the owner's « Nom,
+        // montant, barre »): the share, the result and the parts unfold.
         amount={value}
-        amountNote={rateText}
         meter={
           <ShareBar
             cents={line.valueCents}
@@ -235,7 +230,8 @@ function ShareBar({
  * « Lignes » (#413, the owner's « A. Comme le Crypto »): one row per ETF
  * like the Crypto page's « Actifs », each with its own bar as long as its
  * share (#1340, « Une barre par ligne »: no chart and no legend on top),
- * the cash last, the lines' cost. Its statements are in « Plus d’informations » (#447).
+ * the cash last. A row is a name, an amount in whole euros and its bar
+ * (« Nom, montant, barre »); everything else unfolds. Its statements are in « Plus d’informations » (#447).
  */
 export function LinesCard({
   accountId,
@@ -323,14 +319,7 @@ export function LinesCard({
                       </IconDisc>
                     }
                     title="Liquidités"
-                    subtitle={
-                      total > 0 && (
-                        <span className="tabular-nums">
-                          {lineShare(data.cashCents, total)}
-                        </span>
-                      )
-                    }
-                    amount={rowAmount(data.cashCents)}
+                    amount={formatWholeEuros(data.cashCents)}
                     meter={
                       <ShareBar
                         cents={data.cashCents}
@@ -342,36 +331,6 @@ export function LinesCard({
                   />
                 </li>
               </ul>
-              {/* What the lines are worth, what they cost and the difference
-                (#413, the owner: « prix de revient » said plainly). */}
-              {data.totals.costCents > 0 && (
-                <div className="grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-0.5 px-2 pt-3 text-sm">
-                  <span className="min-w-0 truncate font-medium">Total</span>
-                  <span className="text-right font-medium whitespace-nowrap tabular-nums">
-                    {formatCents(data.totals.costCents + data.totals.gainCents)}
-                  </span>
-                  <span className="text-muted-foreground min-w-0 text-xs break-normal tabular-nums">
-                    <span className="whitespace-nowrap">
-                      acheté {formatWholeEuros(data.totals.costCents)}
-                    </span>
-                    {data.totals.withoutCostCount > 0 && (
-                      <span className="whitespace-nowrap">
-                        {' '}
-                        · hors {data.totals.withoutCostCount} sans PRU
-                      </span>
-                    )}
-                  </span>
-                  <span
-                    className={cn(
-                      'text-right text-xs whitespace-nowrap tabular-nums',
-                      tone(data.totals.gainCents),
-                    )}
-                  >
-                    {data.totals.gainCents > 0 ? '+' : ''}
-                    {formatWholeEuros(data.totals.gainCents)}
-                  </span>
-                </div>
-              )}
             </>
           )}
         </CardContent>

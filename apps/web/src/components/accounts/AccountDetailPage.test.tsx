@@ -520,9 +520,9 @@ describe('AccountDetailPage', () => {
     const row = within(lines).getByRole('button', {
       name: /^ETF Monde \(test\)/,
     })
-    // The name and the value, the line's own bar, its share and the result
-    // (#1340): no chart and no legend above the rows.
-    expect(text(row.textContent)).toContain('ETF Monde10 000 €80 %+25 %')
+    // A name, an amount and the line's own bar, nothing else (#1340): no
+    // chart above the rows, the share and the result unfold.
+    expect(text(row.textContent)).toBe('MONDETF Monde10 000 €')
     expect(
       within(row).getByRole('meter', { name: 'Part de la valeur' }),
     ).toHaveAttribute('aria-valuetext', '80 %')
@@ -540,9 +540,7 @@ describe('AccountDetailPage', () => {
     expect(details).toContain('Part80 %')
     expect(details).toContain('Quantité20')
     expect(details).toContain('Liquidités')
-    expect(details).toContain(
-      'Total10 000,00 €acheté 8 000 € · hors 1 sans PRU+2 000 €',
-    )
+    expect(details).not.toContain('Total')
 
     const summary = screen.getByRole('region', { name: 'Valeur' })
     const content = text(summary.textContent)
