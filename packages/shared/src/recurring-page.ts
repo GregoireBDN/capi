@@ -313,35 +313,24 @@ export function sameCharges(expense: {
 /** What the panel of an unfollowed expense reads (#938, #1268). */
 interface UnfollowedExpense {
   bookingDate: string
-  accountName: string
-  rawLabel: string
   occurrences: readonly { date: string }[]
   looksLike: { name: string; amountCents: number; day: number } | null
 }
 
-/**
- * Under its amount: its day and account, « Vu 3 fois depuis le 4 oct. » for
- * a label seen more than once, then its full bank label.
- */
-export function unfollowedFacts(
-  expense: UnfollowedExpense,
-  today: string,
-): (string | null)[] {
-  const days = expense.occurrences.map((one) => one.date).sort()
-  return [
-    `${formatDayMonth(expense.bookingDate, today)} · ${expense.accountName}`,
-    days.length > 1
-      ? `Vu ${days.length} fois depuis le ${formatDayMonth(days[0], today)}`
-      : null,
-    expense.rawLabel,
-  ]
+/** The days it was charged, oldest first, the latest four at most. */
+export function seenDays(expense: UnfollowedExpense): string[] {
+  const days = new Set([
+    expense.bookingDate,
+    ...expense.occurrences.map((one) => one.date),
+  ])
+  return [...days].sort().slice(-SEEN_DAYS)
 }
+const SEEN_DAYS = 4
 
-/** What its two keys do, in the words of « Garder ou résilier ». */
+/** For screen readers: what it is, and what it looks like. */
 export function unfollowedExplain(expense: UnfollowedExpense): string {
-  const ignore = 'Ignorer\u00a0: ce n’est pas un abonnement.'
   const like = expense.looksLike
-  if (!like) return `Suivre\u00a0: il compte chaque mois. ${ignore}`
+  if (!like) return 'Un prélèvement classé Abonnements, pas encore suivi.'
   const day = like.day === 1 ? '1er' : like.day
-  return `Il ressemble à ${like.name}, ${formatCents(like.amountCents)} le ${day} du mois. ${ignore}`
+  return `Il ressemble à ${like.name}, ${formatCents(like.amountCents)} le ${day} du mois.`
 }

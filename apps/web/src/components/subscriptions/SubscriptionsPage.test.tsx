@@ -486,8 +486,8 @@ describe('SubscriptionsPage', () => {
       user.click(within(card).getByRole('button', { name: /^Eur/ }))
     await open()
     expect(
-      await screen.findByText('PAIEMENT CB 1210 PARIS 7,99 EUR'),
-    ).toBeInTheDocument()
+      await screen.findByRole('dialog', { name: 'Pas suivi' }),
+    ).toHaveTextContent('12 oct.')
     await user.click(screen.getByRole('button', { name: 'C’est Musicly' }))
     await waitFor(() =>
       expect(api.recurringControllerAttachCharges).toHaveBeenCalledWith(
@@ -517,7 +517,9 @@ describe('SubscriptionsPage', () => {
       ),
     )
     await open()
-    await user.click(await screen.findByRole('button', { name: 'Ignorer' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Pas un abonnement' }),
+    )
     await waitFor(() =>
       expect(api.recurringControllerFollow).toHaveBeenLastCalledWith(
         expect.objectContaining({

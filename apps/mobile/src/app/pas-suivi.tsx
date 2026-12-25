@@ -1,20 +1,18 @@
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
-import { SearchX } from 'lucide-react-native'
+import { Ban, Check, Repeat, SearchX } from 'lucide-react-native'
 import { useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { currentDay } from '@capi/shared/calendar'
 import { formatCents } from '@capi/shared/money'
-import {
-  sameCharges,
-  unfollowedExplain,
-  unfollowedFacts,
-} from '@capi/shared/recurring-page'
+import { formatDayMonth } from '@capi/shared/recurring'
+import { sameCharges, seenDays } from '@capi/shared/recurring-page'
 import type { UnfollowedExpenseDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
 import { ROOM } from '#/operations/DetailPage'
+import { bandFill } from '#/subscriptions/BandCard'
 import { Mark } from '#/subscriptions/Mark'
 import {
   attachCharges,
@@ -30,15 +28,17 @@ import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
 import { Sheet } from '#/ui/Sheet'
 import { T, TIGHT_TEXT } from '#/ui/T'
-import { TextLink } from '#/ui/TextLink'
 import { toast } from '#/ui/Toast'
 
+const WHITE = '#ffffff'
+
 /**
- * An unfollowed « Abonnements » charge, a half panel (#938) in the shape of
- * every yes or no of the page (#1268, one design with the web): its amount,
- * day, account and bank label, one sentence, then « Ignorer » and
- * « Suivre »; when it looks like a followed item, « C'est … » is the answer
- * and « Suivre comme nouveau » the quiet way under it.
+ * An unfollowed « Abonnements » charge, a half panel (#938; the owner's
+ * « Carte de couleur », #1268, one design with the web): a card filled with
+ * the section's colour with its name, account, amount and the days it was
+ * charged; then « Suivre chaque mois » and, under it, « Pas un
+ * abonnement ». When it looks like a followed item, « C'est … » is the main
+ * key and « Suivre comme nouveau » goes under it.
  */
 export default function UnfollowedRoute() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -75,6 +75,7 @@ function Answer({ expense }: { expense: UnfollowedExpenseDto }) {
   const [sending, setSending] = useState<Sending>(null)
   const [error, setError] = useState<string | null>(null)
   const like = expense.looksLike
+  const tone = theme[SECTIONS.unfollowed.tone]
   const busy = sending !== null
 
   /** One answer, then the panel closes on what it did, with its undo. */
@@ -140,79 +141,106 @@ function Answer({ expense }: { expense: UnfollowedExpenseDto }) {
       <ScrollView
         contentContainerStyle={{ ...ROOM, paddingBottom: 60, gap: 18 }}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 13 }}>
-          <Mark
-            item={{ name: expense.name, icon: null }}
-            color={theme[SECTIONS.unfollowed.tone]}
-            size={44}
-          />
+        <View
+          style={{
+            borderRadius: 30,
+            padding: 18,
+            gap: 14,
+            backgroundColor: bandFill(tone),
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 13 }}>
+            <Mark
+              item={{ name: expense.name, icon: null }}
+              color={tone}
+              size={44}
+              onFill
+            />
+            <View style={{ flex: 1 }}>
+              <T
+                size={20}
+                weight={600}
+                color={WHITE}
+                accessibilityRole="header"
+                numberOfLines={1}
+              >
+                {expense.name}
+              </T>
+              <T size={15.5} color={WHITE} numberOfLines={1}>
+                {expense.accountName}
+              </T>
+            </View>
+          </View>
           <T
-            size={22}
-            weight={600}
-            accessibilityRole="header"
-            numberOfLines={2}
-            style={{ flex: 1 }}
-          >
-            {expense.name}
-          </T>
-        </View>
-        <View style={{ gap: 3 }}>
-          <T
-            size={36}
-            weight={700}
-            tabular
+            size={40}
+            weight="figure"
+            color={WHITE}
             numberOfLines={1}
             adjustsFontSizeToFit
             maxFontSizeMultiplier={TIGHT_TEXT}
           >
             {formatCents(expense.amountCents)}
           </T>
-          {unfollowedFacts(expense, today)
-            .filter((fact) => fact !== null)
-            .map((fact) => (
-              <T key={fact} size={17} color={theme.muted} selectable>
-                {fact}
-              </T>
+          <View
+            accessibilityLabel={`Prélevé ${seenDays(expense)
+              .map((day) => formatDayMonth(day, today))
+              .join(', ')}`}
+            style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}
+          >
+            {seenDays(expense).map((day) => (
+              <View
+                key={day}
+                style={{
+                  borderRadius: 14,
+                  paddingVertical: 5,
+                  paddingHorizontal: 11,
+                  backgroundColor: 'rgba(255,255,255,0.2)',
+                }}
+              >
+                <T size={15} weight={500} color={WHITE} tabular>
+                  {formatDayMonth(day, today)}
+                </T>
+              </View>
             ))}
+          </View>
         </View>
-        <T size={17}>{unfollowedExplain(expense)}</T>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <View style={{ flex: 1 }}>
+        <View style={{ gap: 8 }}>
+          {like ? (
             <Button
-              kind="quiet"
-              label="Ignorer"
-              busy={sending === 'not'}
+              icon={Check}
+              label={`C’est ${like.name}`}
+              busy={sending === 'attach'}
               disabled={busy}
-              onPress={() => follow(false)}
+              onPress={() => attach(like.id)}
             />
-          </View>
-          <View style={{ flex: 1 }}>
-            {like ? (
-              <Button
-                label={`C’est ${like.name}`}
-                busy={sending === 'attach'}
-                disabled={busy}
-                onPress={() => attach(like.id)}
-              />
-            ) : (
-              <Button
-                label="Suivre"
-                busy={sending === 'follow'}
-                disabled={busy}
-                onPress={() => follow(true)}
-              />
-            )}
-          </View>
-        </View>
-        {like && (
-          <View style={{ alignItems: 'center' }}>
-            <TextLink
-              label="Suivre comme nouveau"
+          ) : (
+            <Button
+              icon={Repeat}
+              label="Suivre chaque mois"
+              busy={sending === 'follow'}
               disabled={busy}
               onPress={() => follow(true)}
             />
-          </View>
-        )}
+          )}
+          {like && (
+            <Button
+              kind="quiet"
+              icon={Repeat}
+              label="Suivre comme nouveau"
+              busy={sending === 'follow'}
+              disabled={busy}
+              onPress={() => follow(true)}
+            />
+          )}
+          <Button
+            kind="quiet"
+            icon={Ban}
+            label="Pas un abonnement"
+            busy={sending === 'not'}
+            disabled={busy}
+            onPress={() => follow(false)}
+          />
+        </View>
         {error && (
           <T size={16} color={theme.destructive}>
             {error}

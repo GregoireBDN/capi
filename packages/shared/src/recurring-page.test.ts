@@ -17,8 +17,8 @@ import {
   sameCharges,
   savedMessage,
   sectionMonthlyCents,
+  seenDays,
   unfollowedExplain,
-  unfollowedFacts,
 } from './recurring-page'
 
 const TODAY = '2026-06-10'
@@ -210,29 +210,22 @@ describe('sameCharges', () => {
 describe('an unfollowed expense (#1268)', () => {
   const expense = {
     bookingDate: '2026-06-04',
-    accountName: 'Compte courant',
-    rawLabel: 'PRLV SEPA EXEMPLE DEMO',
     occurrences: [{ date: '2026-06-04' }, { date: '2026-05-04' }],
     looksLike: null,
   }
 
-  it('reads its day, how often it was seen and its bank label', () => {
-    expect(unfollowedFacts(expense, TODAY)).toEqual([
-      '4 juin · Compte courant',
-      'Vu 2 fois depuis le 4 mai',
-      'PRLV SEPA EXEMPLE DEMO',
-    ])
-    expect(
-      unfollowedFacts({ ...expense, occurrences: [] }, TODAY)[1],
-    ).toBeNull()
+  it('reads the days it was charged, oldest first, four at most', () => {
+    expect(seenDays(expense)).toEqual(['2026-05-04', '2026-06-04'])
+    expect(seenDays({ ...expense, occurrences: [] })).toEqual(['2026-06-04'])
+    const many = ['01', '02', '03', '04', '05'].map((month) => ({
+      date: `2026-${month}-04`,
+    }))
+    expect(seenDays({ ...expense, occurrences: many })).toHaveLength(4)
   })
 
-  it('says what the keys do, and what it looks like', () => {
-    expect(unfollowedExplain(expense)).toBe(
-      'Suivre\u00a0: il compte chaque mois. Ignorer\u00a0: ce n’est pas un abonnement.',
-    )
+  it('says what it looks like to a screen reader', () => {
     const like = { name: 'Musicly', amountCents: 799, day: 1 }
-    expect(unfollowedExplain({ ...expense, looksLike: like })).toContain(
+    expect(unfollowedExplain({ ...expense, looksLike: like })).toBe(
       'Il ressemble à Musicly, 7,99\u00a0€ le 1er du mois.',
     )
   })
