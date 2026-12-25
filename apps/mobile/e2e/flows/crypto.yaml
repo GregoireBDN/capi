@@ -24,31 +24,32 @@ appId: ${APP_ID}
     timeout: 15000
 - waitForAnimationToEnd
 - takeScreenshot: crypto-1-valeur
+# A fact, a row or a title is read whole with what it holds: « Cours, 82 500 € ».
 - tapOn: 'Bitcoin, .*'
 - scrollUntilVisible:
-    element: 'Cours'
+    element: 'Cours.*'
     direction: DOWN
 - waitForAnimationToEnd
 - takeScreenshot: crypto-2-actif
 - scrollUntilVisible:
-    element: 'Où sont mes cryptos'
+    element: 'Où sont mes cryptos.*'
     direction: DOWN
 - waitForAnimationToEnd
 - takeScreenshot: crypto-3-comptes
-- tapOn: 'Binance'
+- tapOn: 'Binance.*'
 - extendedWaitUntil:
-    visible: 'Avoirs'
+    visible: 'Avoirs.*'
     timeout: 15000
 - waitForAnimationToEnd
 - takeScreenshot: crypto-4-compte
 - scrollUntilVisible:
-    element: 'Évolution'
+    element: 'Évolution.*'
     direction: DOWN
 - waitForAnimationToEnd
 - takeScreenshot: crypto-5-evolution
 - scrollUntilVisible:
-    element: 'Mouvements'
+    element: 'Mouvements.*'
     direction: DOWN
-- tapOn: 'Mouvements'
+- tapOn: 'Mouvements.*'
 - waitForAnimationToEnd
 - takeScreenshot: crypto-6-mouvements
