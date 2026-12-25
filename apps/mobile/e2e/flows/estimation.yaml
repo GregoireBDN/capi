@@ -1,4 +1,5 @@
-# An envelope's estimate: its lines on the page, a line's panel, the margin.
+# An envelope's estimate: its lines on the page, a line's panel, the margin
+# set on the page.
 appId: ${APP_ID}
 ---
 - runFlow: sign-in.yaml
@@ -42,9 +43,7 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Estimation'
     timeout: 30000
-- tapOn: 'Marge.*modifier'
-- extendedWaitUntil:
-    visible: 'Plus 5.*%'
-    timeout: 30000
+- tapOn: 'Marge, plus 5.*%'
 - waitForAnimationToEnd
 - takeScreenshot: estimation-3-marge
+- tapOn: 'Marge, moins 5.*%'

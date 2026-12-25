@@ -14,13 +14,12 @@ import { mix, useTheme } from '#/lib/theme'
 import type { Theme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
-import { Hatch } from '#/ui/Hatch'
 import { Press } from '#/ui/Press'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T, TIGHT_TEXT } from '#/ui/T'
+import { Margin } from './Margin'
 
 const HEIGHT = 64
-const DISC = 36
 
 /** A line's colour, in its order (#940): the web's, from the charts. */
 export function lineColor(index: number, theme: Theme): string {
@@ -40,21 +39,20 @@ export function lineColor(index: number, theme: Theme): string {
 /**
  * « Estimation » (the owner's « B · Cartes teintées », after #940): each
  * line its own white card, largest first, tinted from the left as far as
- * what is already paid for it; the margin hatched last, then « Une ligne ».
- * A card opens its panel.
+ * what is already paid for it; the margin hatched last, set there with
+ * − / + (#1273), then « Une ligne ». A line's card opens its panel.
  */
 export function Estimate({
+  envelopeId,
   estimate,
   onLine,
-  onMargin,
 }: {
+  envelopeId: string
   estimate: EnvelopeEstimateDto
   /** A line's panel by its stored index; null = a new line. */
   onLine: (index: number | null) => void
-  onMargin: () => void
 }) {
   const theme = useTheme()
-  const percent = (estimate.marginBp ?? 0) / 100
   return (
     <View style={{ gap: 11 }}>
       <SectionTitle>Estimation</SectionTitle>
@@ -78,26 +76,7 @@ export function Estimate({
           />
         )
       })}
-      <LineCard
-        label={`Marge, ${formatWholeEuros(estimate.marginCents)}, modifier`}
-        disc={
-          <View
-            style={{
-              width: DISC,
-              height: DISC,
-              borderRadius: DISC / 2,
-              overflow: 'hidden',
-              backgroundColor: theme.control,
-            }}
-          >
-            <Hatch color={theme.muted} height={DISC} />
-          </View>
-        }
-        name={percent > 0 ? `Marge ${percent} %` : 'Marge'}
-        muted
-        cents={estimate.marginCents}
-        onPress={onMargin}
-      />
+      <Margin envelopeId={envelopeId} estimate={estimate} />
       <Press
         sink={0.98}
         accessibilityLabel="Ajouter une ligne"
@@ -128,7 +107,6 @@ function LineCard({
   fill,
   disc,
   name,
-  muted = false,
   cents,
   onPress,
 }: {
@@ -136,7 +114,6 @@ function LineCard({
   fill?: { ratio: number; color: string }
   disc: ReactNode
   name: string
-  muted?: boolean
   cents: number
   onPress: () => void
 }) {
@@ -173,13 +150,7 @@ function LineCard({
         }}
       >
         {disc}
-        <T
-          size={18}
-          weight={muted ? 400 : 600}
-          color={muted ? theme.muted : undefined}
-          numberOfLines={2}
-          style={{ flex: 1 }}
-        >
+        <T size={18} weight={600} numberOfLines={2} style={{ flex: 1 }}>
           {name}
         </T>
         <T
