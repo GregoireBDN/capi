@@ -1,0 +1,52 @@
+import { router } from 'expo-router'
+import type { FixKey } from '@capi/shared/month-review'
+import { UNCATEGORIZED } from '@capi/shared/transaction-search'
+import { haptic } from '#/lib/haptics'
+
+/** The month's whole report, or what moved since its close, a half panel. */
+export function openReport(month: string, on?: 'changes') {
+  haptic.open()
+  router.push({ pathname: '/rapport', params: on ? { month, on } : { month } })
+}
+
+/** A step left before the close, a half panel. */
+export function openFix(month: string, fix: FixKey) {
+  haptic.open()
+  router.push({ pathname: '/a-regler', params: { month, fix } })
+}
+
+/** Opérations on the month's rows to review. */
+export function openReviewQueue(month: string) {
+  haptic.open()
+  router.push({ pathname: '/transactions', params: { month, review: 'true' } })
+}
+
+/** Opérations on a category's rows of the month. */
+export function openCategory(month: string, categoryId: string | null) {
+  haptic.open()
+  router.push({
+    pathname: '/transactions',
+    params: { month, category: categoryId ?? UNCATEGORIZED },
+  })
+}
+
+/** A page of the app, from the page or from a panel, which closes first. */
+export function openPage(
+  href:
+    | '/subscriptions'
+    | '/import'
+    | '/forecast'
+    | `/accounts/${string}`
+    | `/money-flow?month=${string}`
+    | `/year-review?year=${number}`,
+  fromPanel = false,
+) {
+  haptic.open()
+  if (fromPanel) router.back()
+  router.push(href)
+}
+
+/** The month the page shows, kept in its address like on the web. */
+export function showMonth(month: string, previous: string) {
+  router.setParams({ month: month === previous ? undefined : month })
+}

@@ -3,6 +3,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { MonthCloseDto } from '#/api/types.gen'
+import { cleanNote, NOTE_SAVE_DELAY_MS } from '@capi/shared/month-review'
 import { DRAFTS_KEY } from '#/lib/drafts'
 import {
   monthCloseErrorMessage,
@@ -10,14 +11,8 @@ import {
   updateMonthClose,
 } from './queries'
 
-/** Typing stops this long before the note is saved. */
-const SAVE_DELAY_MS = 1_000
-
 /** One toast, however many saves fail in a row. */
 const ERROR_TOAST = 'month-note'
-
-/** What the note holds: nothing typed (or only spaces) is no note. */
-const cleanNote = (note: string) => (note.trim() === '' ? null : note.trim())
 
 const draftKey = (month: string) => [DRAFTS_KEY, 'month-note', month] as const
 
@@ -74,7 +69,7 @@ function useDelayedSave(save: () => void) {
   return {
     start: () => {
       clearTimeout(timer.current)
-      timer.current = setTimeout(() => latest.current(), SAVE_DELAY_MS)
+      timer.current = setTimeout(() => latest.current(), NOTE_SAVE_DELAY_MS)
     },
     cancel: () => clearTimeout(timer.current),
     /** Something was typed since the field is on screen. */

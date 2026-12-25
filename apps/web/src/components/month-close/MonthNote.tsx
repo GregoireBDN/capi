@@ -1,6 +1,7 @@
 import { Textarea } from '@capi/ui'
 import { CheckIcon, RotateCwIcon } from 'lucide-react'
 import type { MonthCloseDto } from '#/api/types.gen'
+import { NOTE_MAX_LENGTH } from '@capi/shared/month-review'
 import { ActionPill, SectionTitle } from '#/components/shared'
 import { useMonthNote } from './month-note'
 import type { NoteStatus } from './month-note'
@@ -52,7 +53,7 @@ function NoteField({
         aria-label="Note du mois"
         className="rounded-card min-h-24 resize-none p-4"
         value={note.text}
-        maxLength={4000}
+        maxLength={NOTE_MAX_LENGTH}
         placeholder="Ce qui a marqué le mois…"
         onChange={(event) => note.type(event.target.value)}
         onBlur={note.leave}

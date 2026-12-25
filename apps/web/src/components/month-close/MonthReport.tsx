@@ -23,22 +23,21 @@ import type {
   ReportCategoryDto,
   ReportChangeDto,
 } from '#/api/types.gen'
-import { ofMonth } from '@capi/shared/calendar'
 import { formatCents } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
+import {
+  categoryName,
+  changeLabel,
+  increaseText,
+  incomeShortText,
+  overBudgetText,
+  planRows,
+  reportHighlights,
+  reportState,
+  reportTitle,
+  reportTotals,
+} from '@capi/shared/month-review'
 import { downloadReportCsv } from './csv'
-
-/** Highlights listed per kind. */
-const HIGHLIGHTS = 3
-
-const closedAtFormat = new Intl.DateTimeFormat('fr-FR', {
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'Europe/Paris',
-})
-
-const categoryName = (category: { name: string | null }) =>
-  category.name ?? 'Sans catégorie'
 
 /**
  * The month's report: the frozen one once the month is closed (with what
@@ -48,49 +47,17 @@ const categoryName = (category: { name: string | null }) =>
  */
 export function MonthReport({ review }: { review: MonthCloseDto }) {
   const report = review.closedReport ?? review.report
-  const expenses = report.categories.filter(
-    (category) => category.kind === 'expense' && category.amountCents > 0,
-  )
-  const increases = expenses
-    .filter((c) => c.amountCents > c.previousAmountCents)
-    .sort(
-      (a, b) =>
-        b.amountCents -
-        b.previousAmountCents -
-        (a.amountCents - a.previousAmountCents),
-    )
-    .slice(0, HIGHLIGHTS)
-  const overBudget = report.categories
-    .filter(
-      (c) =>
-        c.kind === 'expense' &&
-        c.targetCents !== null &&
-        c.amountCents > c.targetCents,
-    )
-    .sort(
-      (a, b) =>
-        b.amountCents - b.targetCents! - (a.amountCents - a.targetCents!),
-    )
-    .slice(0, HIGHLIGHTS)
-  const incomeShort = report.categories.filter(
-    (c) =>
-      c.kind === 'income' &&
-      c.targetCents !== null &&
-      c.amountCents < c.targetCents,
-  )
+  const { expenses, increases, overBudget, incomeShort } =
+    reportHighlights(report)
 
   return (
     <section aria-labelledby="month-report-title" className="min-w-0">
       <Card className="min-w-0">
         <CardHeader>
           <CardTitle id="month-report-title">
-            Rapport {ofMonth(report.month)} {report.month.slice(0, 4)}
+            {reportTitle(report.month)}
           </CardTitle>
-          <CardDescription>
-            {review.closedAt
-              ? `Figé à la clôture, le ${closedAtFormat.format(new Date(review.closedAt))}`
-              : 'Chiffres actuels, figés à la clôture.'}
-          </CardDescription>
+          <CardDescription>{reportState(review.closedAt)}</CardDescription>
           <CardAction>
             <Button
               size="sm"
@@ -116,11 +83,7 @@ export function MonthReport({ review }: { review: MonthCloseDto }) {
                 <CategoryLine
                   key={`${c.kind}-${c.categoryId}`}
                   category={c}
-                  value={
-                    c.amountCents <= 0
-                      ? 'pas reçu'
-                      : `${formatWholeEuros(c.targetCents! - c.amountCents)} de moins`
-                  }
+                  value={incomeShortText(c)}
                   tone="bad"
                 />
               ))}
@@ -133,9 +96,7 @@ export function MonthReport({ review }: { review: MonthCloseDto }) {
                 <CategoryLine
                   key={`${c.kind}-${c.categoryId}`}
                   category={c}
-                  value={maskAmount(
-                    `+${formatWholeEuros(c.amountCents - c.previousAmountCents)}`,
-                  )}
+                  value={maskAmount(increaseText(c))}
                   tone="bad"
                 />
               ))}
@@ -147,7 +108,7 @@ export function MonthReport({ review }: { review: MonthCloseDto }) {
                 <CategoryLine
                   key={`${c.kind}-${c.categoryId}`}
                   category={c}
-                  value={`${formatWholeEuros(c.amountCents - c.targetCents!)} de trop`}
+                  value={overBudgetText(c)}
                   tone="bad"
                 />
               ))}
@@ -189,24 +150,13 @@ export function MonthReport({ review }: { review: MonthCloseDto }) {
 }
 
 function Totals({ report }: { report: MonthReportDto }) {
-  const { flow } = report
-  const items = [
-    { label: 'Revenus', value: formatWholeEuros(flow.incomeCents) },
-    { label: 'Dépenses', value: formatWholeEuros(-flow.expenseCents) },
-    {
-      label: 'Épargné',
-      value: formatWholeEuros(flow.netCents),
-      detail:
-        flow.savingsRate === null ? undefined : formatPercent(flow.savingsRate),
-    },
-    {
-      label: 'Patrimoine fin de mois',
-      value:
-        report.netWorthCents === null
-          ? '—'
-          : formatWholeEuros(report.netWorthCents),
-    },
-  ]
+  const items = reportTotals(report).map((item) => ({
+    ...item,
+    detail:
+      item.rate === null || item.rate === undefined
+        ? undefined
+        : formatPercent(item.rate),
+  }))
   return (
     <dl className="grid grid-cols-2 gap-3">
       {items.map((item) => (
@@ -232,24 +182,8 @@ function Totals({ report }: { report: MonthReportDto }) {
  * vs actual savings. Left out of reports frozen before planned income.
  */
 function PlanVsActual({ report }: { report: MonthReportDto }) {
-  const plan = report.plan!
-  const rows = [
-    {
-      label: 'Revenus',
-      planned: plan.plannedIncomeCents,
-      actual: plan.receivedIncomeCents,
-    },
-    ...(plan.plannedSavingsCents === null
-      ? []
-      : [
-          {
-            label: 'Épargne',
-            planned: plan.plannedSavingsCents,
-            actual: plan.actualSavingsCents,
-          },
-        ]),
-  ]
-  if (plan.plannedIncomeCents === 0) return null
+  const rows = planRows(report)
+  if (rows.length === 0) return null
   return (
     <div className="space-y-1">
       <p className="font-medium">Prévu et réalisé</p>
@@ -367,16 +301,6 @@ function SpendingBars({ expenses }: { expenses: ReportCategoryDto[] }) {
   )
 }
 
-const CHANGE_LABELS: Record<
-  Exclude<ReportChangeDto['field'], 'category'>,
-  string
-> = {
-  income: 'Revenus',
-  expense: 'Dépenses',
-  net: 'Épargné',
-  net_worth: 'Patrimoine fin de mois',
-}
-
 /** Figures that moved since the close: the report above keeps the old ones. */
 export function Changes({ changes }: { changes: ReportChangeDto[] }) {
   const show = (cents: number | null) =>
@@ -392,11 +316,7 @@ export function Changes({ changes }: { changes: ReportChangeDto[] }) {
               key={`${change.field}-${change.kind}-${change.categoryId}`}
               className="flex flex-wrap justify-between gap-x-3"
             >
-              <span className="min-w-[7rem] flex-1">
-                {change.field === 'category'
-                  ? `${categoryName(change)} (${change.kind === 'income' ? 'revenu' : 'dépense'})`
-                  : CHANGE_LABELS[change.field]}
-              </span>
+              <span className="min-w-[7rem] flex-1">{changeLabel(change)}</span>
               <span className="ml-auto whitespace-nowrap tabular-nums">
                 {show(change.closedCents)} → {show(change.currentCents)}
               </span>
