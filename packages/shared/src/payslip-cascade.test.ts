@@ -1,32 +1,26 @@
 import { describe, expect, it } from 'vitest'
-import type { PayslipDto, PayslipLineDto } from '#/api/types.gen'
 import { barOf, cascadeOf, formatRate } from './payslip-cascade'
+import type { PayslipFigures, PayslipLine } from './payslip-cascade'
 
 // A fictional payslip (#842).
 const line = (
-  group: PayslipLineDto['group'],
+  group: PayslipLine['group'],
   employeeCents: number | null,
   employerCents: number | null = null,
-): PayslipLineDto => ({
+): PayslipLine => ({
   group,
   label: `Ligne ${group}`,
-  baseCents: null,
   employeeRate: null,
   employeeCents,
   employerRate: null,
   employerCents,
 })
 
-const PAYSLIP: PayslipDto = {
-  id: 'p',
-  payMonth: '2026-11',
-  employer: 'Employeur Fictif',
+const PAYSLIP: PayslipFigures = {
   grossCents: 300_000,
   netBeforeTaxCents: 225_000,
   incomeTaxCents: 10_000,
   netPaidCents: 215_000,
-  netTaxableCents: 240_000,
-  paidOn: '2026-11-28',
   lines: [
     line('pay', 300_000),
     line('retirement', -30_000, 45_000),
@@ -38,9 +32,6 @@ const PAYSLIP: PayslipDto = {
   ],
   incomeTaxRate: '4.5000',
   employerChargesCents: null,
-  employerCostCents: null,
-  transaction: null,
-  proposedTransaction: null,
 }
 
 describe('cascadeOf', () => {

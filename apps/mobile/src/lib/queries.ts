@@ -230,6 +230,7 @@ const MOVED = [
   'review-count',
   'owed',
   'fuel',
+  'payslips',
   'envelopes',
   'investments',
   'recurring',
