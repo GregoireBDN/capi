@@ -8,8 +8,9 @@ appId: ${APP_ID}
     visible: 'Bilans'
     timeout: 10000
 - tapOn: 'Bilans'
+# The top of the page once loaded: what follows can be under the fold.
 - extendedWaitUntil:
-    visible: 'Catégories.*'
+    visible: 'Le mois en bref'
     timeout: 15000
 - waitForAnimationToEnd
 - takeScreenshot: bilans-1-mois

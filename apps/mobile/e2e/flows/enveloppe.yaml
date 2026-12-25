@@ -15,9 +15,10 @@ appId: ${APP_ID}
     visible: 'Voir l’enveloppe'
     timeout: 10000
 - tapOn: 'Voir l’enveloppe'
-- extendedWaitUntil:
-    visible: 'Où est l’argent'
-    timeout: 15000
+- scrollUntilVisible:
+    element: 'Où est l’argent'
+    direction: DOWN
+    timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: enveloppe-1-page
 - scrollUntilVisible:
@@ -41,7 +42,7 @@ appId: ${APP_ID}
     start: 50%, 22%
     end: 50%, 95%
 - extendedWaitUntil:
-    visible: 'Où est l’argent'
+    visible: 'Modifier'
     timeout: 10000
 - scrollUntilVisible:
     element: 'Ajouter'

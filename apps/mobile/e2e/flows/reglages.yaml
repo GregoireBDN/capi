@@ -43,6 +43,11 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Au quotidien|À plusieurs|Épargne'
     timeout: 10000
+# The header left the screen with the page scrolled: back up to its « ‹ ».
+- scrollUntilVisible:
+    element: 'Retour à Réglages'
+    direction: UP
+    timeout: 60000
 - tapOn: 'Retour à Réglages'
 - tapOn: 'Sécurité'
 - extendedWaitUntil:

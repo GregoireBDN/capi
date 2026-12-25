@@ -39,7 +39,8 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Rappels'
     timeout: 10000
-- tapOn: 'Ne pas déranger.*'
+# The row, not the section's title « Ne pas déranger et résumé » over it.
+- tapOn: 'Ne pas déranger(?! et).*'
 - extendedWaitUntil:
     visible: 'De.*'
     timeout: 10000
