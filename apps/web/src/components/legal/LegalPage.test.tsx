@@ -6,7 +6,7 @@ import {
 } from '@tanstack/react-router'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { BACKUP_RETENTION_MONTHS } from '#/components/privacy/privacy-facts'
+import { BACKUP_RETENTION_MONTHS } from '@capi/shared/privacy'
 import { CONTROLLER } from './controller'
 import { LegalPage } from './LegalPage'
 import { PRIVACY_POLICY } from './privacy-policy'

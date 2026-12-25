@@ -230,7 +230,7 @@
       "fuel": { "in": 1, "out": 2 },
       "import": { "in": 2, "out": 13 },
       "invitations": { "in": 1, "out": 0 },
-      "legal": { "in": 0, "out": 2 },
+      "legal": { "in": 0, "out": 1 },
       "modules-settings": { "in": 2, "out": 0 },
       "money-flow": { "in": 1, "out": 5 },
       "month": { "in": 9, "out": 2 },
@@ -245,8 +245,8 @@
       "passkeys": { "in": 3, "out": 1 },
       "payslips": { "in": 1, "out": 11 },
       "positions": { "in": 1, "out": 4 },
-      "privacy": { "in": 3, "out": 1 },
-      "profile": { "in": 1, "out": 3 },
+      "privacy": { "in": 1, "out": 1 },
+      "profile": { "in": 1, "out": 2 },
       "pwa": { "in": 0, "out": 0 },
       "reserves": { "in": 0, "out": 6 },
       "review": { "in": 0, "out": 2 },
@@ -1076,7 +1076,7 @@
           22
         ],
         "apps/web/src/components/positions/LineEditor.tsx LineEditor": [17],
-        "apps/web/src/components/security/SecurityPage.tsx SecurityPage": [30],
+        "apps/web/src/components/security/SecurityPage.tsx SecurityPage": [24],
         "apps/web/src/components/subscriptions/EndRecurringSheet.tsx EndRecurringSheet": [
           21
         ],

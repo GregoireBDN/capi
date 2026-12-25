@@ -1,3 +1,4 @@
+import { sameRecoveryKey } from '@capi/shared/security'
 import {
   Button,
   Field,
@@ -24,12 +25,7 @@ import { toast } from 'sonner'
 import { ReauthSheet } from '#/components/auth'
 import { ApiRequestError } from '#/lib/queries'
 import { needsReauth } from '#/lib/reauth'
-import {
-  confirmRecoveryKey,
-  createRecoveryKey,
-  dataKeyKeys,
-  sameRecoveryKey,
-} from './queries'
+import { confirmRecoveryKey, createRecoveryKey, dataKeyKeys } from './queries'
 
 type Step = 'create' | 'keep' | 'check'
 

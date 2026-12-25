@@ -1,0 +1,202 @@
+import { plural } from '@capi/shared/plural'
+import {
+  secondStepWays,
+  SECURITY_WORDS,
+  securityScore,
+  securityState,
+} from '@capi/shared/security'
+import { useQuery } from '@tanstack/react-query'
+import { router } from 'expo-router'
+import {
+  Asterisk,
+  KeyRound,
+  LockKeyhole,
+  LockKeyholeOpen,
+  MonitorSmartphone,
+  RectangleEllipsis,
+  ScanFace,
+  ShieldCheck,
+  Terminal,
+} from 'lucide-react-native'
+import type { LucideIcon } from 'lucide-react-native'
+import { useState } from 'react'
+import { View } from 'react-native'
+import type { UserKeyStatusDto } from '#/api/types.gen'
+import { jar } from '#/lib/api-client'
+import { locksWithFaceId, setLocksWithFaceId } from '#/lib/device'
+import { askOwner, canAskOwner } from '#/lib/face-id'
+import { haptic } from '#/lib/haptics'
+import { dataKeyQuery, useMe } from '#/lib/queries'
+import { useTheme } from '#/lib/theme'
+import { PageHeader } from '#/nav/PageHeader'
+import { Screen } from '#/nav/Screen'
+import { secondFactorQuery, sessionsQuery } from '#/settings/security-queries'
+import { SettingsLink, SettingsSection } from '#/settings/SettingsRows'
+import { Button } from '#/ui/Button'
+import { Card } from '#/ui/Card'
+import { Disc } from '#/ui/Disc'
+import { SwitchRow } from '#/ui/SettingRow'
+import { T } from '#/ui/T'
+import { toast } from '#/ui/Toast'
+
+const HERO = {
+  ok: { icon: ShieldCheck, action: null },
+  locked: {
+    icon: LockKeyhole,
+    action: { icon: LockKeyholeOpen, label: 'Ouvrir', to: '/ouvrir' },
+  },
+  key: {
+    icon: KeyRound,
+    action: { icon: KeyRound, label: 'Ranger ma clé', to: '/cle-de-secours' },
+  },
+} as const satisfies Record<
+  string,
+  {
+    icon: LucideIcon
+    action: { icon: LucideIcon; label: string; to: string } | null
+  }
+>
+
+/**
+ * The answer first, flat on the page (the owner's « C · Grand chiffre »,
+ * #1097): how many safeguards are in place as the big figure, the state's
+ * badge beside it, the words under it, then the one button when something
+ * is to do.
+ */
+function Hero({ dataKey }: { dataKey: UserKeyStatusDto }) {
+  const theme = useTheme()
+  const state = securityState(dataKey)
+  const { done, total } = securityScore(dataKey)
+  const { icon, action } = HERO[state]
+  return (
+    <View accessibilityLabel="État" style={{ gap: 12, paddingHorizontal: 5 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
+        <T
+          size={52}
+          weight="figure"
+          allowFontScaling={false}
+          style={{ lineHeight: 56 }}
+        >
+          {`${done} sur ${total}`}
+        </T>
+        <Disc
+          icon={icon}
+          solid
+          size={38}
+          color={state === 'ok' ? theme.chart6 : theme.chart4}
+          style={{ marginBottom: 8 }}
+        />
+      </View>
+      <T weight={500} color={theme.muted}>
+        {SECURITY_WORDS[state]}
+      </T>
+      {action && (
+        <Button
+          icon={action.icon}
+          label={action.label}
+          onPress={() => {
+            haptic.open()
+            router.push(action.to)
+          }}
+        />
+      )}
+    </View>
+  )
+}
+
+/** Face ID at the door of the app, on this phone (#1332). */
+function FaceIdLock() {
+  const theme = useTheme()
+  const [on, setOn] = useState(locksWithFaceId)
+  const change = async (next: boolean) => {
+    if (!(await canAskOwner()))
+      return toast({ text: 'Ajoute d’abord un code à ton iPhone' })
+    // Whoever holds the open phone does not take the lock off.
+    if (!(await askOwner())) return
+    setLocksWithFaceId(next)
+    setOn(next)
+  }
+  // A browser build keeps no session of its own: nothing to lock.
+  if (!jar) return null
+  return (
+    <Card
+      style={{ paddingHorizontal: 14, paddingVertical: 4, borderRadius: 30 }}
+    >
+      <SwitchRow
+        icon={ScanFace}
+        color={theme.primary}
+        label="Verrouiller avec Face ID"
+        value={on}
+        onChange={(next) => void change(next)}
+      />
+    </Card>
+  )
+}
+
+/**
+ * Réglages › Sécurité, « B · La réponse d'abord » (2026-12-06): the top says
+ * whether anything needs doing, then one line per topic with its state; the
+ * rest is in the half panel a tap opens. The recovery key opens its
+ * creation at once and the script keys are listed with the assistants'
+ * accesses (#1288, #1291). Passkeys come with #1351; Google is linked from
+ * the web app.
+ */
+export default function SecurityPage() {
+  const theme = useTheme()
+  const admin = useMe().data?.role === 'admin'
+  const dataKey = useQuery(dataKeyQuery).data
+  const second = useQuery(secondFactorQuery).data
+  const sessions = useQuery(sessionsQuery).data
+  const ways = second && secondStepWays(second.totp, second.passkeys)
+  return (
+    <Screen>
+      <PageHeader
+        title="Sécurité"
+        icon={ShieldCheck}
+        back={{ label: 'Réglages', href: '/settings' }}
+      />
+      {dataKey && <Hero dataKey={dataKey} />}
+      <SettingsSection>
+        <FaceIdLock />
+        <SettingsLink
+          icon={Asterisk}
+          color={theme.primary}
+          title="Mot de passe"
+          to="/mot-de-passe"
+        />
+        <SettingsLink
+          icon={RectangleEllipsis}
+          color={theme.primary}
+          title="Deuxième étape"
+          state={ways ? plural(ways, 'moyen') : undefined}
+          to="/deuxieme-etape"
+        />
+        {dataKey?.hasKey && (
+          <SettingsLink
+            icon={KeyRound}
+            color={theme.primary}
+            title="Clé de secours"
+            state={dataKey.recoveryKey === 'confirmed' ? 'Rangée' : 'À ranger'}
+            warn={dataKey.recoveryKey !== 'confirmed'}
+            to={dataKey.unlocked ? '/cle-de-secours' : '/ouvrir'}
+          />
+        )}
+        <SettingsLink
+          icon={MonitorSmartphone}
+          color={theme.primary}
+          title="Appareils"
+          state={sessions ? plural(sessions.length, 'appareil') : undefined}
+          to="/appareils"
+        />
+        {!admin && (
+          <SettingsLink
+            icon={Terminal}
+            color={theme.primary}
+            title="Scripts"
+            to="/assistants"
+          />
+        )}
+      </SettingsSection>
+    </Screen>
+  )
+}

@@ -1,3 +1,4 @@
+import { deviceKind, deviceName, reuseWords } from '@capi/shared/security'
 import { ConfirmDialog } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { LaptopIcon, SmartphoneIcon, TabletIcon, XIcon } from 'lucide-react'
@@ -14,12 +15,11 @@ import {
   sessionsQuery,
 } from './queries'
 
-const deviceName = (session: SessionDto) => session.device ?? 'Appareil inconnu'
-
 /** A phone, a tablet or a computer, from the coarse device name. */
 function DeviceIcon({ device }: { device: string | null }) {
-  if (device && /iPhone|Android/.test(device)) return <SmartphoneIcon />
-  if (device?.includes('iPad')) return <TabletIcon />
+  const kind = deviceKind(device)
+  if (kind === 'phone') return <SmartphoneIcon />
+  if (kind === 'tablet') return <TabletIcon />
   return <LaptopIcon />
 }
 
@@ -53,7 +53,7 @@ function SessionRow({
       ) : session.reuseDetectedAt ? (
         <span
           role="img"
-          aria-label={`Déconnecté : réutilisation détectée le ${dateTimeFormat.format(new Date(session.reuseDetectedAt))}`}
+          aria-label={reuseWords(session.reuseDetectedAt)}
           className="bg-destructive grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold text-white"
         >
           !
@@ -71,14 +71,6 @@ function SessionRow({
     </li>
   )
 }
-
-const dateTimeFormat = new Intl.DateTimeFormat('fr-FR', {
-  day: 'numeric',
-  month: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZone: 'Europe/Paris',
-})
 
 /**
  * Sécurité › « Appareils » sheet (#217, ASVS 3.3.4): the browsers and devices signed in to

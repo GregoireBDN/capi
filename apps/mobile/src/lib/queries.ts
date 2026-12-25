@@ -102,7 +102,7 @@ export async function signOut() {
 }
 
 /** Whether this session holds the data key (#745): without it, « Verrouillé ». */
-const dataKeyQuery = queryOptions({
+export const dataKeyQuery = queryOptions({
   queryKey: ['data-key'],
   queryFn: () => dataOf(userKeysControllerStatus<true>()),
 })

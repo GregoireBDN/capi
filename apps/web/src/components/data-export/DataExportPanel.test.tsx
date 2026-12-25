@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DataExportPanel, fileNameOf } from './DataExportPanel'
+import { DataExportPanel } from './DataExportPanel'
 
 const api = vi.hoisted(() => ({
   dataExportControllerSummary: vi.fn(),
@@ -109,12 +109,5 @@ describe('DataExportPanel (#548)', () => {
       await screen.findByText(/télécharger vos données/),
     ).toBeInTheDocument()
     expect(toast.error).not.toHaveBeenCalled()
-  })
-
-  it('reads the file name from the header', () => {
-    expect(fileNameOf('attachment; filename="capi-2026-01-02.zip"')).toBe(
-      'capi-2026-01-02.zip',
-    )
-    expect(fileNameOf(null)).toBe('capi.zip')
   })
 })
