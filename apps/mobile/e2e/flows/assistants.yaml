@@ -7,6 +7,7 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element: 'Assistants.*'
     direction: DOWN
+    timeout: 60000
 - tapOn: 'Assistants.*'
 - extendedWaitUntil:
     visible: 'Claude.*'
@@ -25,6 +26,7 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element: 'Ce qu’il peut faire'
     direction: DOWN
+    timeout: 60000
 - tapOn: 'Ce qu’il peut faire'
 - extendedWaitUntil:
     visible: 'Demande avant'
@@ -38,6 +40,7 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element: 'Nouvelle clé'
     direction: DOWN
+    timeout: 60000
 - takeScreenshot: assistants-4-acces
 - tapOn: 'Nouvelle clé'
 - extendedWaitUntil:

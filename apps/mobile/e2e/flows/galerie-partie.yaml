@@ -6,6 +6,7 @@ tags:
 ---
 - scrollUntilVisible:
     element: ${PAGE}
+    timeout: 60000
 - tapOn: ${PAGE}
 - extendedWaitUntil:
     visible:

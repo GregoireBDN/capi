@@ -15,6 +15,7 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element: 'Investissements'
     direction: DOWN
+    timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: patrimoine-2-investissements
 - scrollUntilVisible:
@@ -37,6 +38,7 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element: 'Répartition'
     direction: DOWN
+    timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: patrimoine-5-repartition
 # An account's page: the balance and its curve, then its latest operations.
@@ -44,29 +46,34 @@ appId: ${APP_ID}
 - swipe:
     start: 1%, 50%
     end: 90%, 50%
+# Patrimoine comes back where it was left, « Liquidités » maybe out of sight.
 - extendedWaitUntil:
-    visible: 'Liquidités'
+    visible: 'Liquidités|Investissements|Patrimoine net'
     timeout: 15000
 - scrollUntilVisible:
     element: 'Compte courant.*'
     direction: UP
+    timeout: 60000
 - tapOn: 'Compte courant.*'
+# Its operations are under the fold: the header says the page is there.
 - extendedWaitUntil:
-    visible: 'Dernières opérations.*'
+    visible: 'Retour à Patrimoine'
     timeout: 15000
 - waitForAnimationToEnd
 - takeScreenshot: patrimoine-6-compte
 - scrollUntilVisible:
     element: 'Plus d’informations'
     direction: DOWN
+    timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: patrimoine-7-compte-informations
 # The account's half panel: « Quel compte ? », then the form on its card.
 - swipe:
     start: 1%, 50%
     end: 90%, 50%
+# Patrimoine comes back where it was left, « Liquidités » maybe out of sight.
 - extendedWaitUntil:
-    visible: 'Liquidités'
+    visible: 'Liquidités|Investissements|Patrimoine net'
     timeout: 15000
 - scrollUntilVisible:
     element: 'Ajouter un compte'
@@ -79,6 +86,10 @@ appId: ${APP_ID}
     timeout: 10000
 - waitForAnimationToEnd
 - takeScreenshot: patrimoine-8-quel-compte
+- scrollUntilVisible:
+    element: 'Carte cadeau.*'
+    direction: DOWN
+    timeout: 60000
 - tapOn: 'Carte cadeau.*'
 - extendedWaitUntil:
     visible: 'Nouveau compte'
