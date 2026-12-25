@@ -167,7 +167,6 @@ function Pages({
                   key="list"
                   kind={kind}
                   snapshots={snapshots}
-                  invested={investment?.invested}
                   statements={investment?.statements}
                   onEdit={
                     writable

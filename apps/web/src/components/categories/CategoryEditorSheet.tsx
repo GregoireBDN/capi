@@ -1,6 +1,5 @@
 import {
   ChoiceTiles,
-  cn,
   Sheet,
   SheetBar,
   SheetContent,
@@ -20,22 +19,13 @@ import {
 } from '#/components/sheets'
 import { DEFAULT_CATEGORY_ICON } from './category-icons'
 import { KIND_TILES } from './CategoryPicker'
-import { ColorPalette } from './ColorPalette'
-import { IconBadgeField } from './IconBadgeField'
+import { IdentityCard } from './IdentityCard'
 import { DEFAULT_CATEGORY_COLOR } from '@capi/shared/palette'
 import { categoryUsageQuery } from './queries'
 import { useCategoryActions } from './use-category-actions'
 import type { CategoryDraft } from './use-category-actions'
 
 const NAME_MAX = 100
-
-/**
- * The name as big as fits beside the badge: the card's width less the badge
- * and the gaps, over its letters (about 0.56em each). Never under 16px, where
- * an iPhone zooms on the field.
- */
-const nameSize = (name: string) =>
-  `clamp(16px, calc((100cqi - 148px) / ${Math.max(name.length, 1) * 0.56}), 27px)`
 
 interface CategoryEditorProps {
   /** The category to edit, or null for a new one. */
@@ -103,7 +93,7 @@ function CategoryForm({
     <form noValidate onSubmit={submit} className={FORM_SHEET_FORM}>
       <SheetBar title={category ? 'Catégorie' : 'Nouvelle catégorie'} />
       <FormSheetBody className="space-y-5 in-data-keyboard-open:pb-4!">
-        <CategoryCard draft={draft} onChange={change} />
+        <IdentityCard value={draft} maxLength={NAME_MAX} onChange={change} />
         <ChoiceTiles
           aria-label="Type"
           options={TRANSACTION_KINDS.map((kind) => ({
@@ -153,52 +143,4 @@ function CategoryForm({
 function useKindLocked(category: CategoryDto | null): boolean {
   const usage = useQuery(categoryUsageQuery(category?.id))
   return category !== null && kindLocked(usage.data)
-}
-
-/** The category as it will look: badge and name on its colour, the colours. */
-function CategoryCard({
-  draft,
-  onChange,
-}: {
-  draft: CategoryDraft
-  onChange: (part: Partial<CategoryDraft>) => void
-}) {
-  return (
-    <div className="card-surface rounded-card @container overflow-hidden">
-      <div
-        className="flex items-center gap-4 p-4 transition-colors"
-        style={{
-          backgroundColor: `color-mix(in srgb, ${draft.color} 18%, var(--card))`,
-        }}
-      >
-        <IconBadgeField
-          value={draft.icon}
-          color={draft.color}
-          onChange={(icon) => onChange({ icon })}
-        />
-        <input
-          aria-label="Nom"
-          placeholder="Nom"
-          autoComplete="off"
-          enterKeyHint="done"
-          maxLength={NAME_MAX}
-          value={draft.name}
-          onChange={(event) => onChange({ name: event.target.value })}
-          style={{ fontSize: nameSize(draft.name) }}
-          className={cn(
-            'placeholder:text-muted-foreground h-[56px] w-full min-w-0 bg-transparent font-bold tracking-tight outline-none',
-            'focus-visible:ring-ring/50 -mx-2 rounded-xl px-2 focus-visible:ring-[3px]',
-          )}
-        />
-      </div>
-      <div className="px-2 py-5">
-        <ColorPalette
-          grid
-          label="Couleur"
-          value={draft.color}
-          onChange={(color) => onChange({ color })}
-        />
-      </div>
-    </div>
-  )
 }

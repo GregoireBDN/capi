@@ -101,7 +101,7 @@ export function InvestmentSummary({
 }
 
 /** The value, its label and date, its change since the previous value. */
-function ValueHeading({
+export function ValueHeading({
   id,
   label,
   asOf,
@@ -109,6 +109,7 @@ function ValueHeading({
   caption,
   status,
   performance,
+  line,
 }: {
   id: string
   label: string
@@ -117,6 +118,8 @@ function ValueHeading({
   caption?: ReactNode
   status?: ReactNode
   performance: AccountPerformanceDto
+  /** Under the value in place of its change since the value before (#1340). */
+  line?: ReactNode
 }) {
   const { sincePrevious } = performance
   const year = (performance.valueDate ?? '').slice(0, 4)
@@ -142,7 +145,8 @@ function ValueHeading({
         )}
       </p>
       {caption && <p className="text-muted-foreground text-sm">{caption}</p>}
-      {sincePrevious && (
+      {line && <p className="text-[16px]">{line}</p>}
+      {!line && sincePrevious && (
         <p className="text-sm tabular-nums">
           <span className={tone(sincePrevious.changeCents)}>
             {sincePrevious.changeCents > 0 ? '+' : ''}
@@ -229,7 +233,7 @@ function ResultTiles({
 }
 
 /** Sales into euros (#373): realised, apart from the result. */
-function RealisedLine({
+export function RealisedLine({
   realised,
 }: {
   realised: AccountPerformanceDto['realised']
@@ -260,7 +264,7 @@ function RealisedLine({
  * types it (#413), here otherwise (a crypto account's coins of unknown
  * cost); then what was paid in or out since the last value.
  */
-function InvestedNotes({
+export function InvestedNotes({
   account,
   performance,
   known,

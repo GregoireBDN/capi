@@ -332,7 +332,7 @@
       "apps/api/src/imports/dto/import.dto.ts": 435,
       "apps/api/src/spending/spending.service.ts": 583,
       "apps/api/src/positions/positions.service.ts": 571,
-      "apps/web/src/components/accounts/AccountDetailPage.tsx": 547,
+      "apps/web/src/components/accounts/AccountDetailPage.tsx": 512,
       "apps/api/src/accounts/accounts.service.ts": 540,
       "apps/web/src/components/owed/ReceivableSheet.tsx": 504,
       "apps/api/src/month-close/month-close.service.ts": 511,
@@ -353,7 +353,6 @@
       "apps/web/src/components/crypto/HoldingEditor.tsx": 494,
       "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts": 556,
       "apps/web/src/components/crypto/HoldingsPanel.tsx": 480,
-      "apps/web/src/components/positions/LinesCard.tsx": 411,
       "apps/api/src/auth/second-factor/second-factor.service.ts": 545,
       "apps/api/src/payslips/dto/payslip.dto.ts": 546,
       "apps/api/src/integrity/integrity.service.ts": 542,
@@ -381,7 +380,6 @@
       "apps/api/src/dashboard/dashboard.service.ts": 433,
       "apps/web/src/lib/server-session.ts": 439,
       "apps/api/src/positions/dto/positions.dto.ts": 438,
-      "apps/web/src/components/accounts/AddInvestmentSheet.tsx": 405,
       "apps/web/src/components/transactions/use-transaction-actions.ts": 409,
       "packages/ui/src/components/button.tsx": 436,
       "apps/mcp/src/tools/investments.ts": 427,
@@ -548,7 +546,7 @@
         "apps/mcp/src/tools/transaction-writes.ts editManualTransaction": [150],
         "apps/mcp/src/tools/transaction-writes.ts run": [103],
         "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
-          466
+          435
         ],
         "apps/web/src/components/auth/use-reauthentication.ts useReauthentication": [
           87
@@ -901,7 +899,7 @@
       }
     },
     "complex": {
-      "count": 103,
+      "count": 102,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1025,7 +1023,7 @@
         "apps/mcp/src/tools/transaction-writes.ts run": [28],
         "apps/mcp/src/tools/transactions.ts run": [25],
         "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
-          72
+          66
         ],
         "apps/web/src/components/admin-users/UserSheet.tsx UserDetail": [16],
         "apps/web/src/components/budget/BudgetPage.tsx BudgetPage": [18],
@@ -1072,11 +1070,8 @@
         "apps/web/src/components/payslips/PayslipEditor.tsx PayslipEditor": [
           22
         ],
-        "apps/web/src/components/positions/LineEditor.tsx LineEditor": [17],
+        "apps/web/src/components/positions/LineEditor.tsx LineEditor": [16],
         "apps/web/src/components/security/SecurityPage.tsx SecurityPage": [19],
-        "apps/web/src/components/subscriptions/EndRecurringSheet.tsx EndRecurringSheet": [
-          21
-        ],
         "apps/web/src/components/subscriptions/SubscriptionsPage.tsx SubscriptionsPage": [
           18
         ],

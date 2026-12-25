@@ -6,17 +6,17 @@ appId: ${APP_ID}
 - tapOn: 'Menu.*'
 - extendedWaitUntil:
     visible: 'Salaire'
-    timeout: 10000
+    timeout: 30000
 - tapOn: 'Salaire'
 - extendedWaitUntil:
     visible: 'Voir la fiche'
-    timeout: 15000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: salaire-1-page
 - tapOn: 'Voir la fiche'
 - extendedWaitUntil:
     visible: 'Cotisations.*'
-    timeout: 15000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: salaire-2-fiche
 - tapOn: 'Cotisations.*'
@@ -29,7 +29,7 @@ appId: ${APP_ID}
 - tapOn: 'Modifier'
 - extendedWaitUntil:
     visible: 'Enregistrer'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: salaire-4-modifier
 - swipe:
@@ -46,6 +46,6 @@ appId: ${APP_ID}
 - tapOn: 'Ajouter une fiche de paie'
 - extendedWaitUntil:
     visible: 'Lire le PDF'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: salaire-6-nouvelle

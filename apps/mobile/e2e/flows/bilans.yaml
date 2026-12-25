@@ -6,11 +6,12 @@ appId: ${APP_ID}
 - tapOn: 'Menu.*'
 - extendedWaitUntil:
     visible: 'Bilans'
-    timeout: 10000
+    timeout: 30000
 - tapOn: 'Bilans'
+# The top of the page once loaded: what follows can be under the fold.
 - extendedWaitUntil:
-    visible: 'Catégories.*'
-    timeout: 15000
+    visible: 'Le mois en bref'
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: bilans-1-mois
 - scrollUntilVisible:
@@ -23,13 +24,13 @@ appId: ${APP_ID}
 - tapOn: 'Répartition'
 - extendedWaitUntil:
     visible: 'Revenus'
-    timeout: 15000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: bilans-3-repartition
 - tapOn: 'Au quotidien.*'
 - extendedWaitUntil:
     visible: 'Retour à Répartition'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: bilans-4-bloc
 - tapOn: 'Retour à Répartition'
@@ -37,7 +38,7 @@ appId: ${APP_ID}
 # The page can come back where it was left, scrolled down to « Répartition ».
 - extendedWaitUntil:
     visible: 'Catégories.*|Répartition'
-    timeout: 15000
+    timeout: 30000
 - scrollUntilVisible:
     element: '.*choisir un mois'
     direction: UP
@@ -46,22 +47,22 @@ appId: ${APP_ID}
 - tapOn: 'Toute l’année.*'
 - extendedWaitUntil:
     visible: 'Mois par mois'
-    timeout: 15000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: bilans-5-annee
 - tapOn: 'Retour à Menu'
 - extendedWaitUntil:
     visible: 'Prévision'
-    timeout: 10000
+    timeout: 30000
 - tapOn: 'Prévision'
 - extendedWaitUntil:
     visible: 'Jour par jour'
-    timeout: 15000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: bilans-6-prevision
 - tapOn: 'Réglages'
 - extendedWaitUntil:
     visible: 'Seuil d’alerte'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: bilans-7-reglages

@@ -23,7 +23,7 @@ import type { AccountDetail } from '#/components/account-core'
 import { AccountEditor } from './AccountEditor'
 import { valueAgeText } from './labels'
 import { useLinkedTransfersDetail } from './LinkedTransfers'
-import { useDividendsDetail, useStatementsDetail } from '#/components/positions'
+import { useDividendsDetail } from '#/components/positions'
 
 export function AccountHeader({
   account,
@@ -115,8 +115,8 @@ export function NoValueYet({ onAdd }: { onAdd?: () => void }) {
 
 /**
  * « Plus d’informations » of a PEA, a compte-titres, a life insurance or
- * employee savings (#447): the linked transfers, the statements of the lines
- * (#413), a compte-titres' dividends (#414), the typed values.
+ * employee savings (#447): the linked transfers, a compte-titres' dividends
+ * (#414), the values, where a statement of the lines is its day's row (#1281).
  */
 export function InvestmentDetails({
   account,
@@ -133,19 +133,12 @@ export function InvestmentDetails({
     accountId: account.id,
     performance,
   })
-  const statements = useStatementsDetail({
-    accountId: account.id,
-    writable,
-    enabled: account.type === 'brokerage' || account.type === 'securities',
-  })
   const dividends = useDividendsDetail({
     accountId: account.id,
     enabled: account.type === 'securities',
     writable,
   })
-  return (
-    <AccountDetails items={[transfers, statements, dividends, valueHistory]} />
-  )
+  return <AccountDetails items={[transfers, dividends, valueHistory]} />
 }
 
 /**

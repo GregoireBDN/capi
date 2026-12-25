@@ -34,6 +34,8 @@ interface AccountEditorProps {
   account?: AccountDto
   /** The type when creating: the list of types is skipped. */
   defaultType?: AccountType
+  /** « Ajouter un placement » (#1278): the list offers the investments alone. */
+  only?: 'investments'
   /** The page it is opened on: the new account page's way back (#324). */
   from?: AccountOrigin
 }
@@ -112,6 +114,7 @@ export function AccountEditor({
   onOpenChange,
   account,
   defaultType,
+  only,
   from = 'accounts',
 }: AccountEditorProps) {
   const id = useId()
@@ -149,9 +152,10 @@ export function AccountEditor({
     const onBack = () => setPage(null)
     if (page === 'type')
       return {
-        title: 'Quel compte ?',
+        title: only ? 'Quel placement ?' : 'Quel compte ?',
         content: (
           <AccountTypePage
+            only={only}
             onPick={(type) => {
               form.choose({ type })
               setPage(null)
@@ -185,7 +189,9 @@ export function AccountEditor({
     <HalfFormSheet
       open={open}
       onClose={close}
-      title={creating ? 'Nouveau compte' : 'Compte'}
+      title={
+        creating ? (only ? 'Nouveau placement' : 'Nouveau compte') : 'Compte'
+      }
       description="Son nom, son établissement et son suivi."
       disabled={archive.isPending}
       loading={create.isPending || save.isPending}
@@ -247,6 +253,7 @@ export function AccountEditor({
 export function NewAccountButton({
   label = 'Nouveau compte',
   defaultType,
+  only,
   size,
   outline,
   ghost = false,
@@ -257,6 +264,7 @@ export function NewAccountButton({
 }: {
   label?: string
   defaultType?: AccountType
+  only?: 'investments'
   size?: 'sm'
   outline?: boolean
   /** The small ghost button of an empty state's second way. */
@@ -296,6 +304,7 @@ export function NewAccountButton({
         open={open}
         onOpenChange={setOpen}
         defaultType={defaultType}
+        only={only}
         from={from}
       />
     </>

@@ -21,21 +21,27 @@ const snapshots = [
 ]
 
 describe('SnapshotRows', () => {
-  it('writes the invested amount only where it changed (#1279)', () => {
-    render(<SnapshotRows snapshots={snapshots} withContributions />)
+  it('shows a date and an amount per row, a sheet for a statement (#1340)', () => {
+    render(
+      <SnapshotRows
+        snapshots={snapshots}
+        statements={new Map([['2026-09-30', '3 lignes']])}
+      />,
+    )
     const rows = within(screen.getByRole('list')).getAllByRole('listitem')
     // Newest first.
-    expect(rows[0]).toHaveTextContent(/30 sept\. 2026.*Investi 950,00/)
+    expect(rows[0]).toHaveTextContent('30 sept. 2026')
+    expect(within(rows[0]).getByRole('img', { name: 'Relevé' })).toBeVisible()
     expect(rows[1]).toHaveTextContent('31 août 2026')
-    expect(rows[1]).not.toHaveTextContent('Investi')
-    expect(rows[2]).toHaveTextContent(/31 juil\. 2026.*Investi 900,00/)
+    expect(within(rows[1]).queryByRole('img')).not.toBeInTheDocument()
+    expect(screen.getByRole('list')).not.toHaveTextContent('Investi')
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
   it('opens the value that was tapped', async () => {
     const onEdit = vi.fn()
     render(
-      <SnapshotRows snapshots={snapshots} withContributions onEdit={onEdit} />,
+      <SnapshotRows snapshots={snapshots} onEdit={onEdit} />,
     )
     await userEvent.click(
       screen.getByRole('button', {

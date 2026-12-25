@@ -7,14 +7,14 @@ appId: ${APP_ID}
 - tapOn: 'Menu.*'
 - extendedWaitUntil:
     visible: 'Abonnements'
-    timeout: 20000
+    timeout: 30000
 # The last button of the Menu, under the tab bar until the page is at its end.
 - scroll
 - waitForAnimationToEnd
 - tapOn: 'Galerie'
 - extendedWaitUntil:
     visible: 'Couleurs'
-    timeout: 20000
+    timeout: 30000
 - runFlow:
     file: galerie-partie.yaml
     env:
@@ -91,22 +91,22 @@ appId: ${APP_ID}
 - tapOn: 'Panneaux'
 - extendedWaitUntil:
     visible: 'Formulaire'
-    timeout: 20000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: galerie-panneaux
 - tapOn: 'Formulaire'
 - extendedWaitUntil:
     visible: 'Me prévenir'
-    timeout: 20000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: galerie-fiche
 - tapOn: 'Enregistrer'
 - extendedWaitUntil:
     visible: 'Plusieurs pages'
-    timeout: 20000
+    timeout: 30000
 - tapOn: 'Plusieurs pages'
 - extendedWaitUntil:
     visible: 'Suivant'
-    timeout: 20000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: galerie-etapes

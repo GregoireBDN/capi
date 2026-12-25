@@ -1,36 +1,45 @@
 import {
-  Button,
-  Checkbox,
-  ConfirmDialog,
-  Field,
-  FieldError,
-  FieldLabel,
   DateField,
-  Input,
-  Label,
+  FieldError,
+  SETTING_GROUP_CLASS,
+  SettingRow,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { ArchiveIcon, ArchiveRestoreIcon, Trash2Icon } from 'lucide-react'
-import { useEffect, useId, useState } from 'react'
+import {
+  ArchiveIcon,
+  ArchiveRestoreIcon,
+  CalendarIcon,
+  TagsIcon,
+  TargetIcon,
+  Trash2Icon,
+} from 'lucide-react'
+import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { CategoryIcon, EnvelopeSummaryDto } from '#/api/types.gen'
+import { LARGE_AMOUNT_CENTS } from '@capi/shared/amounts'
 import {
-  centsToInput,
-  LARGE_AMOUNT_CENTS,
-  parseEurosToCents,
-} from '@capi/shared/amounts'
-import { AmountField } from '#/components/amount'
+  draftBody,
+  draftChanged,
+  draftError,
+  editorDraft,
+} from '@capi/shared/envelope-editor'
+import type { EditorDraft } from '@capi/shared/envelope-editor'
+import { NAME_MAX } from '@capi/shared/envelope-steps'
+import { DEFAULT_CATEGORY_COLOR } from '@capi/shared/palette'
+import { plural } from '@capi/shared/plural'
+import { IdentityCard } from '#/components/categories'
 import {
-  CategoryAvatar,
-  ColorPalette,
-  IconBadgeField,
-} from '#/components/categories'
-import { FormSheetMoreActions } from '#/components/sheets'
+  BARE_DATE,
+  BareAmountField,
+  FieldLine,
+  HalfFormSheet,
+  WHOLE_VALUE,
+} from '#/components/sheets'
+import type { HalfSheetPage } from '#/components/sheets'
 import { categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
-import { EnvelopeSheet } from './EnvelopeSheet'
-import { DEFAULT_ENVELOPE_COLOR } from './colors'
+import { DeleteEnvelopePage, PaysPage } from './EnvelopeEditorPages'
 import {
   afterEnvelopesChanged,
   envelopeErrorMessage,
@@ -38,12 +47,58 @@ import {
   updateEnvelope,
 } from './queries'
 
-const NAME_MAX = 100
+/** What takes the form's place in the panel; null, the form itself. */
+type EditorPage = 'pays' | 'delete' | null
+
+/** The envelope's requests; each one closes the panel on what it did. */
+function useEnvelopeActions(envelope: EnvelopeSummaryDto, close: () => void) {
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const onError = (e: unknown) => toast.error(envelopeErrorMessage(e))
+  const save = useMutation({
+    mutationFn: (draft: EditorDraft) =>
+      updateEnvelope(envelope.id, {
+        ...draftBody(draft, envelope.estimate !== null),
+        icon: draft.icon,
+      }),
+    onSuccess: async () => {
+      await afterEnvelopesChanged(queryClient)
+      toast.success('Enveloppe enregistrée')
+      close()
+    },
+    onError,
+  })
+  const archive = useMutation({
+    mutationFn: () =>
+      updateEnvelope(envelope.id, { archived: !envelope.archived }),
+    onSuccess: async () => {
+      await afterEnvelopesChanged(queryClient)
+      toast.success(
+        envelope.archived ? 'Enveloppe restaurée' : 'Enveloppe archivée',
+      )
+      close()
+    },
+    onError,
+  })
+  const remove = useMutation({
+    mutationFn: () => removeEnvelope(envelope.id),
+    onSuccess: async () => {
+      close()
+      void navigate({ to: ROUTES.reserves })
+      await afterEnvelopesChanged(queryClient)
+      toast.success('Enveloppe supprimée')
+    },
+    onError,
+  })
+  return { save, archive, remove }
+}
 
 /**
- * « Modifier » an envelope: its name, icon and colour, target, due date
- * and the categories it pays for; archive or delete it (its money goes
- * back to « libre »).
+ * « Modifier » an envelope (#1271), a half panel like a category's: a card in
+ * its colour holds its badge (a tap changes the icon), its name and the
+ * colours, then a row each for what it aims at, for when, and the categories
+ * it pays for, ticked on a page of the same panel. « Enregistrer » keeps it
+ * all at once; archive or delete it under (its money goes back to « libre »).
  */
 export function EnvelopeEditor({
   open,
@@ -54,207 +109,178 @@ export function EnvelopeEditor({
   onOpenChange: (open: boolean) => void
   envelope: EnvelopeSummaryDto
 }) {
-  const id = useId()
-  const navigate = useNavigate()
-  const queryClient = useQueryClient()
   const categories = useQuery({ ...categoriesQuery, enabled: open })
-  const [name, setName] = useState('')
-  const [icon, setIcon] = useState<CategoryIcon>('piggy-bank')
-  const [color, setColor] = useState<string>('')
-  const [target, setTarget] = useState('')
-  const [dueDate, setDueDate] = useState('')
-  const [categoryIds, setCategoryIds] = useState<string[]>([])
+  const [draft, setDraft] = useState(() => editorDraft(envelope))
+  const [page, setPage] = useState<EditorPage>(null)
   const [tried, setTried] = useState(false)
-  const [confirmOpen, setConfirmOpen] = useState(false)
+  // Before the panel is drawn, or it would open on the last one's values.
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) {
+      setDraft(editorDraft(envelope))
+      setPage(null)
+      setTried(false)
+    }
+  }
+  const change = (part: Partial<EditorDraft>) =>
+    setDraft((current) => ({ ...current, ...part }))
 
-  useEffect(() => {
-    if (!open) return
-    setName(envelope.name)
-    setIcon((envelope.icon as CategoryIcon | null) ?? 'piggy-bank')
-    setColor(envelope.color ?? DEFAULT_ENVELOPE_COLOR)
-    setTarget(
-      envelope.targetCents === null ? '' : centsToInput(envelope.targetCents),
-    )
-    setDueDate(envelope.dueDate ?? '')
-    setCategoryIds(envelope.categoryIds)
-    setTried(false)
-  }, [open, envelope])
+  const close = () => onOpenChange(false)
+  const { save, archive, remove } = useEnvelopeActions(envelope, close)
+  const itemised = envelope.estimate !== null
+  const busy = archive.isPending || remove.isPending
+  const changed = draftChanged(draft, envelope)
+  const error = tried ? draftError(draft, itemised) : null
+  const noName = draft.name.trim() === ''
 
-  const targetCents = target.trim() === '' ? null : parseEurosToCents(target)
-  const nameError = name.trim() === '' ? 'Indiquez un nom.' : null
-  const targetError =
-    target.trim() !== '' && (targetCents === null || targetCents <= 0)
-      ? 'Montant invalide.'
-      : null
-
-  const save = useMutation({
-    mutationFn: () =>
-      updateEnvelope(envelope.id, {
-        name: name.trim(),
-        icon,
-        color: color.startsWith('#') ? color : null,
-        // With an estimate, the target is its lines (#940).
-        ...(envelope.estimate ? {} : { targetCents }),
-        dueDate: dueDate || null,
-        categoryIds,
-      }),
-    onSuccess: async () => {
-      await afterEnvelopesChanged(queryClient)
-      toast.success('Enveloppe enregistrée')
-      onOpenChange(false)
-    },
-    onError: (e) => toast.error(envelopeErrorMessage(e)),
-  })
-  const archive = useMutation({
-    mutationFn: () =>
-      updateEnvelope(envelope.id, { archived: !envelope.archived }),
-    onSuccess: async () => {
-      await afterEnvelopesChanged(queryClient)
-      toast.success(
-        envelope.archived ? 'Enveloppe restaurée' : 'Enveloppe archivée',
-      )
-      onOpenChange(false)
-    },
-    onError: (e) => toast.error(envelopeErrorMessage(e)),
-  })
-  const remove = useMutation({
-    mutationFn: () => removeEnvelope(envelope.id),
-    onSuccess: async () => {
-      setConfirmOpen(false)
-      onOpenChange(false)
-      void navigate({ to: ROUTES.reserves })
-      await afterEnvelopesChanged(queryClient)
-      toast.success('Enveloppe supprimée')
-    },
-    onError: (e) => toast.error(envelopeErrorMessage(e)),
-  })
-  const busy = save.isPending || archive.isPending || remove.isPending
-  const expenseCategories = (categories.data ?? []).filter(
-    (c) =>
-      c.kind === 'expense' &&
-      (c.archivedAt === null || categoryIds.includes(c.id)),
-  )
+  function shownPage(): HalfSheetPage | undefined {
+    const onBack = () => setPage(null)
+    if (page === 'pays')
+      return {
+        title: 'Paie pour',
+        onBack,
+        content: (
+          <PaysPage
+            categories={categories.data ?? []}
+            value={draft.categoryIds}
+            onChange={(categoryIds) => change({ categoryIds })}
+          />
+        ),
+      }
+    if (page === 'delete')
+      return {
+        title: `Supprimer « ${envelope.name} » ?`,
+        onBack,
+        content: (
+          <DeleteEnvelopePage
+            loading={remove.isPending}
+            onDelete={() => remove.mutate()}
+          />
+        ),
+      }
+    return undefined
+  }
 
   return (
-    <>
-      <EnvelopeSheet
-        open={open}
-        onOpenChange={onOpenChange}
-        title={envelope.name}
-        actionLabel="Enregistrer"
-        loading={save.isPending}
-        disabled={busy}
-        onSubmit={() => {
-          setTried(true)
-          if (!nameError && (envelope.estimate || !targetError)) save.mutate()
-        }}
-      >
-        <div className="flex items-center gap-4">
-          <IconBadgeField value={icon} color={color} onChange={setIcon} />
-          <Field className="flex-1" data-invalid={tried && !!nameError}>
-            <FieldLabel htmlFor={`${id}-name`}>Nom</FieldLabel>
-            <Input
-              id={`${id}-name`}
-              value={name}
-              maxLength={NAME_MAX}
-              autoComplete="off"
-              onChange={(event) => setName(event.target.value)}
-            />
-            {tried && nameError && <FieldError>{nameError}</FieldError>}
-          </Field>
-        </div>
-        <ColorPalette label="Couleur" value={color} onChange={setColor} />
-        {!envelope.estimate && (
-          <Field data-invalid={tried && !!targetError}>
-            <FieldLabel htmlFor={`${id}-target`}>Montant visé</FieldLabel>
-            <AmountField
-              id={`${id}-target`}
-              maxCents={LARGE_AMOUNT_CENTS}
-              placeholder="Sans objectif"
-              value={target}
-              onValueChange={(typed) => setTarget(typed)}
-            />
-            {tried && targetError && <FieldError>{targetError}</FieldError>}
-          </Field>
-        )}
-        <Field>
-          <FieldLabel htmlFor={`${id}-date`}>Pour le</FieldLabel>
-          <DateField
-            id={`${id}-date`}
-            title="Pour le"
-            clearable
-            value={dueDate}
-            onChange={(day) => setDueDate(day)}
-          />
-        </Field>
-        <fieldset className="space-y-1">
-          <legend className="pb-1 text-sm font-medium">Paie pour</legend>
-          {expenseCategories.map((category) => {
-            const checked = categoryIds.includes(category.id)
-            return (
-              <Label
-                key={category.id}
-                className="flex min-h-11 items-center gap-2.5 font-normal"
-              >
-                <Checkbox
-                  checked={checked}
-                  onCheckedChange={(value) =>
-                    setCategoryIds(
-                      value === true
-                        ? [...categoryIds, category.id]
-                        : categoryIds.filter((c) => c !== category.id),
-                    )
-                  }
-                />
-                <CategoryAvatar category={category} />
-                {category.name}
-              </Label>
-            )
-          })}
-        </fieldset>
-        <FormSheetMoreActions>
-          <Button
-            type="button"
-            variant="secondary"
-            outline
-            loading={archive.isPending}
-            disabled={busy}
-            onClick={() => archive.mutate()}
-          >
-            <ArchiveLabel archived={envelope.archived} />
-          </Button>
-          <Button
-            type="button"
-            variant="danger"
-            outline
-            disabled={busy}
-            onClick={() => setConfirmOpen(true)}
-          >
-            <Trash2Icon aria-hidden />
-            Supprimer
-          </Button>
-        </FormSheetMoreActions>
-      </EnvelopeSheet>
-      <ConfirmDialog
-        open={confirmOpen}
-        onOpenChange={setConfirmOpen}
-        title={`Supprimer ${envelope.name} ?`}
-        description="Son argent redevient « libre ». Les dépenses qu’elle a payées restent dans leur mois."
-        confirmLabel="Supprimer"
-        variant="danger"
-        loading={remove.isPending}
-        onConfirm={() => remove.mutate()}
+    <HalfFormSheet
+      open={open}
+      onClose={close}
+      title="Enveloppe"
+      description="Son nom, son icône, sa couleur, son objectif et ce qu’elle paie."
+      unsaved={changed}
+      disabled={!changed || busy}
+      loading={save.isPending}
+      onSubmit={() => {
+        setTried(true)
+        if (draftError(draft, itemised) === null) save.mutate(draft)
+      }}
+      page={shownPage()}
+      second={[
+        {
+          icon: envelope.archived ? ArchiveRestoreIcon : ArchiveIcon,
+          label: envelope.archived ? 'Restaurer' : 'Archiver',
+          variant: 'secondary',
+          disabled: busy || save.isPending,
+          onClick: () => archive.mutate(),
+        },
+        {
+          icon: Trash2Icon,
+          label: 'Supprimer',
+          name: 'Supprimer l’enveloppe',
+          variant: 'danger',
+          disabled: busy || save.isPending,
+          onClick: () => setPage('delete'),
+        },
+      ]}
+    >
+      <div className="space-y-2">
+        <IdentityCard
+          value={{
+            name: draft.name,
+            icon: draft.icon as CategoryIcon,
+            color: draft.color ?? DEFAULT_CATEGORY_COLOR,
+          }}
+          maxLength={NAME_MAX}
+          invalid={tried && noName}
+          onChange={change}
+        />
+        {error && noName && <FieldError className="px-1">{error}</FieldError>}
+      </div>
+      <EnvelopeRows
+        draft={draft}
+        itemised={itemised}
+        error={error && !noName ? error : undefined}
+        onChange={change}
+        onPays={() => setPage('pays')}
       />
-    </>
+    </HalfFormSheet>
   )
 }
 
-function ArchiveLabel({ archived }: { archived: boolean }) {
-  const Icon = archived ? ArchiveRestoreIcon : ArchiveIcon
+/** What it aims at, for when, and what it pays for: a row each. */
+function EnvelopeRows({
+  draft,
+  itemised,
+  error,
+  onChange,
+  onPays,
+}: {
+  draft: EditorDraft
+  /** With an estimate the target is its lines: not typed here. */
+  itemised: boolean
+  /** What is wrong with the amount. */
+  error?: string
+  onChange: (part: Partial<EditorDraft>) => void
+  onPays: () => void
+}) {
+  const id = useId()
+  const paid = draft.categoryIds.length
   return (
-    <>
-      <Icon aria-hidden />
-      {archived ? 'Restaurer' : 'Archiver'}
-    </>
+    <div className={SETTING_GROUP_CLASS}>
+      {!itemised && (
+        <FieldLine
+          icon={TargetIcon}
+          color="var(--chart-1)"
+          label="Montant visé"
+          htmlFor={`${id}-target`}
+          stacks
+          error={error}
+        >
+          <BareAmountField
+            id={`${id}-target`}
+            maxCents={LARGE_AMOUNT_CENTS}
+            placeholder="Sans objectif"
+            aria-invalid={error !== undefined}
+            value={draft.target}
+            onValueChange={(target) => onChange({ target })}
+          />
+        </FieldLine>
+      )}
+      <FieldLine
+        icon={CalendarIcon}
+        color="var(--chart-2)"
+        label="Pour le"
+        htmlFor={`${id}-date`}
+      >
+        <DateField
+          id={`${id}-date`}
+          title="Pour le"
+          clearable
+          placeholder="Sans échéance"
+          value={draft.dueDate ?? ''}
+          onChange={(day) => onChange({ dueDate: day || null })}
+          className={BARE_DATE}
+        />
+      </FieldLine>
+      <SettingRow
+        className={WHOLE_VALUE}
+        icon={TagsIcon}
+        color="var(--chart-4)"
+        label="Paie pour"
+        value={paid === 0 ? 'Rien' : plural(paid, 'catégorie', 'catégories')}
+        onClick={onPays}
+      />
+    </div>
   )
 }

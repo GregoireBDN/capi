@@ -1,10 +1,22 @@
 import DateTimePicker from '@react-native-community/datetimepicker'
-import { Ban, Check, FileCheck, StickyNote } from 'lucide-react-native'
+import {
+  Ban,
+  CalendarDays,
+  Check,
+  FileCheck,
+  StickyNote,
+} from 'lucide-react-native'
 import { useState } from 'react'
 import { Platform, View } from 'react-native'
-import { addDays } from '@capi/shared/days'
 import { formatDayMonth } from '@capi/shared/recurring'
-import { afterNextCharge } from '@capi/shared/recurring-page'
+import {
+  afterNextCharge,
+  afterNextLabel,
+  endHint,
+  endSummary,
+  endWhen,
+} from '@capi/shared/recurring-page'
+import type { EndWhen } from '@capi/shared/recurring-page'
 import type { Receipt } from '#/add/receipt'
 import { ReceiptRow } from '#/add/ReceiptRow'
 import type { RecurringItemDto } from '#/api/types.gen'
@@ -15,29 +27,23 @@ import { DetailPage } from '#/operations/DetailPage'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { ChoiceRows } from '#/ui/Choices'
-import { SettingRow, TextRow } from '#/ui/SettingRow'
+import { SettingRow, TextRow, ValueRow } from '#/ui/SettingRow'
 import { T } from '#/ui/T'
 
 const NOTES_MAX = 1000
-
-type When = 'today' | 'next' | 'other'
 
 /** The day chosen, and the three ways to choose it. */
 function useEndDay(item: RecurringItemDto, today: string) {
   const afterNext = afterNextCharge(item, today)
   const [endedOn, setEndedOn] = useState(item.endedOn ?? afterNext ?? today)
-  const [other, setOther] = useState(endedOn !== today && endedOn !== afterNext)
-  let when: When = 'other'
-  if (!other && endedOn === today) when = 'today'
-  else if (!other && endedOn === afterNext) when = 'next'
+  const [other, setOther] = useState(endWhen(item, endedOn, today) === 'other')
+  const when: EndWhen = other ? 'other' : endWhen(item, endedOn, today)
   const next =
     afterNext && item.nextExpectedDate
       ? [
           {
             value: 'next' as const,
-            label: item.termMonths
-              ? 'Au renouvellement'
-              : 'Après la prochaine échéance',
+            label: afterNextLabel(item),
             note: formatDayMonth(item.nextExpectedDate, today),
           },
         ]
@@ -51,7 +57,7 @@ function useEndDay(item: RecurringItemDto, today: string) {
       note: other ? formatDayMonth(endedOn, today) : undefined,
     },
   ]
-  const choose = (value: When) => {
+  const choose = (value: EndWhen) => {
     setOther(value === 'other')
     if (value === 'today') setEndedOn(today)
     if (value === 'next' && afterNext) setEndedOn(afterNext)
@@ -60,9 +66,11 @@ function useEndDay(item: RecurringItemDto, today: string) {
 }
 
 /**
- * « Résilier » (#270): the first day no charge is expected any more, today,
- * after the next charge or any day, and a note. Saved by its own key, at
- * once: a cancellation is not part of the editor's draft.
+ * « Résilier » (#270, short in #1268, one design with the web): three rows,
+ * « Fin » (the first day no charge is expected any more; today, after the
+ * next charge or any day are a page of their own), a note and the proof.
+ * Saved by its own key, at once: a cancellation is not part of the editor's
+ * draft.
  */
 export function EndPage({
   item,
@@ -90,41 +98,58 @@ export function EndPage({
   const [proof, setProof] = useState<Receipt | null>(null)
   const vault = useModules()('documents')
   const editing = item.endedOn !== null
+  const [choosing, setChoosing] = useState(false)
+  if (choosing) {
+    return (
+      <DetailPage
+        title="Fin"
+        back={editing ? 'Retour à la date de fin' : 'Retour à Résilier'}
+        onBack={() => setChoosing(false)}
+      >
+        <Card style={{ padding: 7 }}>
+          <ChoiceRows<EndWhen>
+            value={when}
+            onChange={(value) => {
+              choose(value)
+              // Another day is picked on the calendar under the rows.
+              if (value !== 'other') setChoosing(false)
+            }}
+            options={options}
+          />
+        </Card>
+        {other && Platform.OS !== 'web' && (
+          <Card style={{ padding: 8 }}>
+            <DateTimePicker
+              mode="date"
+              display={Platform.OS === 'ios' ? 'inline' : 'default'}
+              locale="fr-FR"
+              accentColor={theme.primary}
+              themeVariant={theme.dark ? 'dark' : 'light'}
+              value={toLocalDate(endedOn)}
+              onChange={(event, date) => {
+                if (event.type === 'set' && date)
+                  setEndedOn(fromLocalDate(date))
+              }}
+            />
+          </Card>
+        )}
+      </DetailPage>
+    )
+  }
   return (
     <DetailPage
       title={editing ? 'Date de fin' : 'Résilier'}
       back={`Retour à ${item.name}`}
       onBack={onBack}
     >
-      <T size={16.5} color={theme.muted}>
-        {item.termMonths
-          ? 'Payé jusqu’à son renouvellement : il n’est pas renouvelé, puis sort de la prévision et des totaux.'
-          : 'À partir de la date de fin, plus aucun prélèvement n’est attendu : il sort de la prévision et des totaux.'}
-      </T>
-      <Card style={{ padding: 7 }}>
-        <ChoiceRows<When> value={when} onChange={choose} options={options} />
-      </Card>
-      {other && Platform.OS !== 'web' && (
-        <Card style={{ padding: 8 }}>
-          <DateTimePicker
-            mode="date"
-            display={Platform.OS === 'ios' ? 'inline' : 'default'}
-            locale="fr-FR"
-            accentColor={theme.primary}
-            themeVariant={theme.dark ? 'dark' : 'light'}
-            value={toLocalDate(endedOn)}
-            onChange={(event, date) => {
-              if (event.type === 'set' && date) setEndedOn(fromLocalDate(date))
-            }}
-          />
-        </Card>
-      )}
-      <T size={15.5} color={theme.muted}>
-        {endedOn <= today
-          ? 'Il sort des totaux dès maintenant.'
-          : `Dernier jour compté : ${formatDayMonth(addDays(endedOn, -1), today)}`}
-      </T>
       <Card style={{ paddingVertical: 6, paddingHorizontal: 14 }}>
+        <ValueRow
+          icon={CalendarDays}
+          color={theme.chart1}
+          label="Fin"
+          value={endSummary(item, endedOn, today)}
+          onPress={() => setChoosing(true)}
+        />
         <TextRow
           icon={StickyNote}
           color={theme.chart5}
@@ -133,10 +158,8 @@ export function EndPage({
           maxLength={NOTES_MAX}
           onChange={setNotes}
         />
-      </Card>
-      {vault && (
-        <Card style={{ paddingVertical: 6, paddingHorizontal: 14 }}>
-          {item.cancellationProofId ? (
+        {vault &&
+          (item.cancellationProofId ? (
             <SettingRow icon={FileCheck} color={theme.chart3}>
               <View style={{ flex: 1 }}>
                 <T size={18}>Preuve</T>
@@ -152,9 +175,11 @@ export function EndPage({
               receipt={proof}
               onChange={setProof}
             />
-          )}
-        </Card>
-      )}
+          ))}
+      </Card>
+      <T size={15.5} color={theme.muted}>
+        {endHint(endedOn, today)}
+      </T>
       <Button
         kind={editing ? 'solid' : 'danger'}
         icon={editing ? Check : Ban}
