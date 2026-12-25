@@ -12,7 +12,7 @@ import {
   parseThreshold,
   THRESHOLD_LIMIT,
   thresholdToInput,
-} from '#/components/forecast'
+} from '@capi/shared/forecast'
 import { budgetMonthQuery } from '#/components/budget/queries'
 import { DelayChoice } from './DelayChoice'
 import { accountsQuery, categoriesQuery, isBankAccount } from '#/lib/queries'
