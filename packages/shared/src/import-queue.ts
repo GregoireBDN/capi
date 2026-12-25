@@ -1,0 +1,146 @@
+/**
+ * Files added together to Relevés (#793), for the web and the phone: what
+ * each one is and the account it goes to. A file is the browser's `File` or
+ * what the phone's picker hands over.
+ */
+
+import { guessAccountId } from './statements'
+
+/** What the rules read of a file. */
+export interface QueuedFile {
+  name: string
+  /** Its media type, when the device says it. */
+  type?: string | null
+}
+
+/** What the API says of a PDF. */
+export interface IdentifiedDocument {
+  kind: 'bank_statement' | 'payslip' | 'unknown'
+  statements: {
+    index: number
+    accountKind: 'checking' | 'savings'
+    accountId: string | null
+    matchedBy: 'number' | 'kind' | null
+  }[]
+}
+
+/**
+ * Files dropped together (#793), one entry each in the order they were
+ * dropped (a statement PDF of several accounts: one entry per account), each
+ * opening its own preview in turn.
+ */
+export type QueueItem<TFile extends QueuedFile = QueuedFile> =
+  | {
+      kind: 'statement'
+      file: TFile
+      /** The statement of a PDF of several accounts; none for a CSV. */
+      statement?: number
+      /** Its kind, for a statement PDF (the accounts the picker offers). */
+      accountKind?: 'checking' | 'savings'
+      /** Where it goes; null: the owner is asked. */
+      accountId: string | null
+    }
+  | { kind: 'payslip'; file: TFile }
+  /** Capi cannot read it: the Claude route, never a guess. */
+  | { kind: 'unknown'; file: TFile }
+  /** The file could not be read at all (too large, does not add up…). */
+  | { kind: 'error'; file: TFile; message: string }
+
+/** What the drop area learnt about each file. */
+export type DroppedFile<TFile extends QueuedFile = QueuedFile> =
+  | { file: TFile; identified: IdentifiedDocument }
+  /** A CSV: read as a bank export, its account from its name. */
+  | { file: TFile; csv: true }
+  | { file: TFile; error: string }
+
+export function isPdfFile(file: QueuedFile): boolean {
+  return file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
+}
+
+/**
+ * The queue of a drop. A statement's account: the one its number was
+ * imported into, else the name guess (one statement in the file only),
+ * else the only account of its kind, else `fallback` for a CSV and nobody
+ * (asked) for a PDF.
+ */
+export function buildQueue<TFile extends QueuedFile>(
+  dropped: readonly DroppedFile<TFile>[],
+  context: {
+    accounts: readonly { id: string; type: string }[]
+    imports: readonly {
+      accountId: string
+      fileName: string
+      createdAt: string
+    }[]
+    /** The account chosen in the drop area by hand, if any. */
+    picked: string | null
+    /** The account shown in the drop area. */
+    fallback: string
+  },
+): QueueItem<TFile>[] {
+  const { accounts, imports, picked, fallback } = context
+  const known = (id: string | null | undefined) =>
+    id && accounts.some((a) => a.id === id) ? id : null
+  const ofKind = (id: string | null, kind: string) =>
+    known(id) && accounts.find((a) => a.id === id)?.type === kind ? id : null
+
+  return dropped.flatMap((entry): QueueItem<TFile>[] => {
+    const { file } = entry
+    if ('error' in entry) return [{ kind: 'error', file, message: entry.error }]
+    if ('csv' in entry) {
+      const accountId =
+        known(picked) ??
+        known(guessAccountId(file.name, imports, accounts)) ??
+        known(fallback)
+      return [{ kind: 'statement', file, accountId }]
+    }
+    const { identified } = entry
+    if (identified.kind === 'payslip') return [{ kind: 'payslip', file }]
+    if (identified.kind === 'unknown') return [{ kind: 'unknown', file }]
+    const single = identified.statements.length === 1
+    return identified.statements.map((statement) => {
+      const byNumber =
+        statement.matchedBy === 'number' ? known(statement.accountId) : null
+      const byName = single
+        ? (ofKind(picked, statement.accountKind) ??
+          ofKind(
+            guessAccountId(file.name, imports, accounts) ?? null,
+            statement.accountKind,
+          ))
+        : null
+      return {
+        kind: 'statement',
+        file,
+        statement: statement.index,
+        accountKind: statement.accountKind,
+        accountId: byNumber ?? byName ?? known(statement.accountId),
+      }
+    })
+  })
+}
+
+/** The icon family and the short word of an entry, for the strip. */
+export function queueLabel(item: QueueItem): string {
+  switch (item.kind) {
+    case 'statement':
+      return isPdfFile(item.file) ? 'Relevé' : 'Export'
+    case 'payslip':
+      return 'Fiche de paie'
+    case 'unknown':
+      return 'Inconnu'
+    case 'error':
+      return 'Illisible'
+  }
+}
+
+/** A bank export (.csv) or a statement PDF (#790). */
+export function isStatementFile(file: QueuedFile): boolean {
+  return (
+    /\.(csv|pdf)$/i.test(file.name) ||
+    (file.type ?? '').includes('csv') ||
+    file.type === 'application/pdf'
+  )
+}
+
+/** Largest file the API reads (mirrors `IMPORT_FILE_MAX_BYTES`). */
+export const IMPORT_MAX_BYTES = 5 * 1024 * 1024

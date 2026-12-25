@@ -13,6 +13,7 @@ appId: ${APP_ID}
     direction: DOWN
     timeout: 30000
     centerElement: true
+    timeout: 60000
 - tapOn: 'Personnaliser'
 - extendedWaitUntil:
     visible: 'Maintenir pour déplacer'

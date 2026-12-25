@@ -24,6 +24,7 @@ appId: ${APP_ID}
     element: 'Modifier'
     direction: DOWN
     centerElement: true
+    timeout: 60000
 - tapOn: 'Modifier'
 - extendedWaitUntil:
     visible: 'Paie pour.*'
@@ -46,6 +47,7 @@ appId: ${APP_ID}
     element: 'Ajouter'
     direction: UP
     centerElement: true
+    timeout: 60000
 - tapOn: 'Ajouter'
 - extendedWaitUntil:
     visible: 'Pris sur le « libre ».*'

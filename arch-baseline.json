@@ -216,7 +216,7 @@
       "budget": { "in": 5, "out": 11 },
       "capture": { "in": 0, "out": 9 },
       "categories": { "in": 14, "out": 3 },
-      "crypto": { "in": 3, "out": 9 },
+      "crypto": { "in": 2, "out": 9 },
       "dashboard": { "in": 5, "out": 15 },
       "data-export": { "in": 0, "out": 2 },
       "data-key": { "in": 2, "out": 2 },
@@ -226,7 +226,7 @@
       "envelopes": { "in": 9, "out": 6 },
       "errors": { "in": 22, "out": 0 },
       "expenses": { "in": 6, "out": 8 },
-      "forecast": { "in": 1, "out": 7 },
+      "forecast": { "in": 0, "out": 7 },
       "fuel": { "in": 1, "out": 2 },
       "import": { "in": 2, "out": 13 },
       "invitations": { "in": 1, "out": 0 },
@@ -234,9 +234,9 @@
       "modules-settings": { "in": 2, "out": 0 },
       "money-flow": { "in": 1, "out": 5 },
       "month": { "in": 9, "out": 2 },
-      "month-close": { "in": 0, "out": 12 },
+      "month-close": { "in": 0, "out": 11 },
       "net-worth": { "in": 0, "out": 7 },
-      "notifications": { "in": 0, "out": 4 },
+      "notifications": { "in": 0, "out": 3 },
       "oauth": { "in": 1, "out": 1 },
       "offline": { "in": 1, "out": 5 },
       "offline-page": { "in": 0, "out": 10 },
@@ -359,10 +359,10 @@
       "apps/api/src/payslips/dto/payslip.dto.ts": 546,
       "apps/api/src/integrity/integrity.service.ts": 542,
       "apps/api/src/documents/documents.service.ts": 533,
-      "apps/web/src/components/payslips/PayslipEditor.tsx": 488,
+      "apps/web/src/components/payslips/PayslipEditor.tsx": 409,
       "apps/web/src/components/categories/CategoryPicker.tsx": 423,
       "apps/mcp/src/tools/envelope-writes.ts": 487,
-      "apps/web/src/components/documents/DocumentsPage.tsx": 444,
+      "apps/web/src/components/documents/DocumentsPage.tsx": 425,
       "apps/api/src/payslips/pdf/payslip-pdf.parser.ts": 505,
       "apps/web/src/components/crypto/ExchangeImportSheet.tsx": 465,
       "apps/api/src/auth/oidc/oidc.service.ts": 449,
@@ -388,7 +388,6 @@
       "apps/mcp/src/tools/investments.ts": 427,
       "apps/api/src/auth/auth.controller.ts": 422,
       "apps/api/src/common/labels/label.ts": 422,
-      "apps/web/src/components/month-close/MonthReport.tsx": 409,
       "apps/api/src/accounts/dto/account.dto.ts": 407,
       "apps/web/src/components/second-factor/SecondStepCard.tsx": 413,
       "apps/mcp/src/tools/subscription-writes.ts": 405,
@@ -577,7 +576,7 @@
           344
         ],
         "apps/web/src/components/payslips/PayslipEditor.tsx PayslipEditor": [
-          418
+          353
         ],
         "apps/web/src/components/rules/EvaluationOrder.tsx EvaluationOrder › map callback": [
           84
@@ -598,7 +597,7 @@
       }
     },
     "manyParams": {
-      "count": 166,
+      "count": 165,
       "items": {
         "apps/api/src/accounts/balance-history.ts balanceHistory": [4],
         "apps/api/src/auth/admin-audit.ts recordAdminAction": [4],
@@ -880,7 +879,6 @@
         "apps/mcp/src/tools/preview-id.ts makePreviewId": [4],
         "apps/mcp/src/tools/savings.ts line": [4],
         "apps/web/src/components/budget/queries.ts saveBudget": [5],
-        "apps/web/src/components/import/format.ts withValue": [4],
         "apps/web/src/components/subscriptions/queries.ts undoableRecurringToast": [
           4
         ],
@@ -905,7 +903,7 @@
       }
     },
     "complex": {
-      "count": 106,
+      "count": 103,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1069,19 +1067,14 @@
         "apps/web/src/components/import/ProfileMappingForm.tsx ProfileMappingForm": [
           31
         ],
-        "apps/web/src/components/import/errors.ts uploadErrorMessage": [29],
-        "apps/web/src/components/month-close/MonthClosePage.tsx MonthClosePage": [
-          17
-        ],
         "apps/web/src/components/owed/ReceivableSheet.tsx ReceivableContent": [
           32
         ],
         "apps/web/src/components/owed/queries.ts owedErrorMessage": [22],
         "apps/web/src/components/payslips/PayslipEditor.tsx PayslipEditor": [
-          44
+          22
         ],
         "apps/web/src/components/positions/LineEditor.tsx LineEditor": [16],
-        "apps/web/src/components/rules/rule-form.ts amountFieldsOf": [20],
         "apps/web/src/components/security/SecurityPage.tsx SecurityPage": [30],
         "apps/web/src/components/subscriptions/EndRecurringSheet.tsx EndRecurringSheet": [
           21

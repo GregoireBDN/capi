@@ -23,7 +23,13 @@ import type {
 } from '#/api/types.gen'
 import { OnFillDisc, VividCard } from '#/components/shared'
 import { FlowPreview } from './FlowPreview'
-import { BLOCK_LOOKS, partName, SOURCE_LOOKS } from './blocks'
+import {
+  flowShare as share,
+  partName,
+  sortedParts,
+  takenNote,
+} from '@capi/shared/money-flow'
+import { BLOCK_LOOKS, SOURCE_LOOKS } from './blocks'
 
 /*
  * « Où va l'argent » as cards (owner's « A · Une carte par bloc »,
@@ -41,9 +47,6 @@ export const BLOCK_ICONS: Record<MoneyFlowBlockKey, LucideIcon> = {
   left: WalletIcon,
 }
 
-const share = (cents: number, total: number) =>
-  total > 0 ? `${Math.round((cents / total) * 100)} %` : undefined
-
 /** The month: money in, then a card per block. */
 export function MonthFlowCards({ data }: { data: MoneyFlowDto }) {
   const [main, ...others] = data.sources
@@ -56,12 +59,7 @@ export function MonthFlowCards({ data }: { data: MoneyFlowDto }) {
       >
         {others.length > 0 && (
           <p className="text-muted-foreground -mt-2 text-sm">
-            {others
-              .map(
-                (s) =>
-                  `+ ${formatWholeEuros(s.amountCents)} ${s.key === 'reserves' ? 'pris en réserve' : 'pris sur le compte'}`,
-              )
-              .join(' · ')}
+            {takenNote(others)}
           </p>
         )}
       </AnswerFigure>
@@ -118,8 +116,7 @@ function BlockCard({
  */
 export function BlockFlowCards({ block }: { block: MoneyFlowBlockDto }) {
   const look = BLOCK_LOOKS[block.key]
-  const parts = [...block.parts].sort((a, b) => b.amountCents - a.amountCents)
-  const biggest = parts[0]?.amountCents ?? 0
+  const { parts, biggest } = sortedParts(block.parts)
   return (
     <div className="space-y-4">
       <AnswerFigure

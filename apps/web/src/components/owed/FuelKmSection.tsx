@@ -12,6 +12,7 @@ import {
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { FuelDriver, FuelMonthDto, FuelShareDto } from '#/api/types.gen'
+import { kmText } from '@capi/shared/fuel'
 import { ContactAvatar } from './ContactAvatar'
 import {
   addAway,
@@ -37,7 +38,7 @@ function Who({ driver, name }: { driver: FuelDriver; name: string }) {
   )
 }
 
-const km = (value: number) => `${value.toLocaleString('fr-FR')} km`
+const km = kmText
 
 /** Each one's km of the month, side by side. */
 export function KmLine({

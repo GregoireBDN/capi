@@ -10,11 +10,11 @@ import { openPage } from './open'
 
 /**
  * The budgets shared with a linked user (#562), a row each: what is left
- * for both; a tap opens its tab of Budget.
+ * for both; a tap opens its tab of Budget. This month's, or `month`'s on
+ * the month's review.
  */
-export function SharedBudgets() {
+export function SharedBudgets({ month = currentMonth() }: { month?: string }) {
   const theme = useTheme()
-  const month = currentMonth()
   const tabs = sharedBudgetsShown(useQuery(sharedBudgetsQuery).data)
   const months = useQueries({
     queries: tabs.map((tab) => sharedMonthQuery(tab.id, month)),

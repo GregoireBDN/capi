@@ -270,16 +270,20 @@ export function EnvelopePage({
 }
 
 /**
- * « Reçu » (#889): the photo kept in the vault with this expense. It can
- * be taken off here; it is read on the web, where the vault opens.
+ * « Reçu » (#889): the photo kept in the vault with this expense. It is
+ * read in Documents, behind the vault's lock (#1343), and can be taken off
+ * here.
  */
 export function ReceiptPage({
   detached,
   onChange,
+  onView,
   onBack,
 }: {
   detached: boolean
   onChange: (detached: boolean) => void
+  /** Leaves the panel for the receipt's page. */
+  onView: () => void
   onBack: () => void
 }) {
   const theme = useTheme()
@@ -288,8 +292,16 @@ export function ReceiptPage({
       <T size={16.5} color={theme.muted}>
         {detached
           ? 'Le reçu sera détaché à l’enregistrement. Il reste dans vos documents.'
-          : 'Un reçu est joint à cette opération. Il se lit sur le web, dans vos documents.'}
+          : 'Un reçu est joint à cette opération, gardé dans le coffre.'}
       </T>
+      {!detached && (
+        <Button
+          kind="quiet"
+          icon={ReceiptText}
+          label="Voir le reçu"
+          onPress={onView}
+        />
+      )}
       {detached ? (
         <Button
           kind="quiet"

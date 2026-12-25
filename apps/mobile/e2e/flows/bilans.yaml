@@ -1,0 +1,64 @@
+# Bilans: the month's review, its report, the year, then Prévision and
+# Répartition with one of its blocks.
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Menu.*'
+- extendedWaitUntil:
+    visible: 'Bilans'
+    timeout: 10000
+- tapOn: 'Bilans'
+- extendedWaitUntil:
+    visible: 'Catégories.*'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: bilans-1-mois
+- scrollUntilVisible:
+    element: 'Répartition'
+    direction: DOWN
+    centerElement: true
+- waitForAnimationToEnd
+- takeScreenshot: bilans-2-categories
+- tapOn: 'Répartition'
+- extendedWaitUntil:
+    visible: 'Revenus'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: bilans-3-repartition
+- tapOn: 'Au quotidien.*'
+- extendedWaitUntil:
+    visible: 'Retour à Répartition'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: bilans-4-bloc
+- tapOn: 'Retour à Répartition'
+- tapOn: 'Retour à Bilan'
+- extendedWaitUntil:
+    visible: 'Catégories.*'
+    timeout: 15000
+- scrollUntilVisible:
+    element: '.*choisir un mois'
+    direction: UP
+- tapOn: '.*choisir un mois'
+- tapOn: 'Toute l’année.*'
+- extendedWaitUntil:
+    visible: 'Mois par mois'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: bilans-5-annee
+- tapOn: 'Retour à Menu'
+- extendedWaitUntil:
+    visible: 'Prévision'
+    timeout: 10000
+- tapOn: 'Prévision'
+- extendedWaitUntil:
+    visible: 'Jour par jour'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: bilans-6-prevision
+- tapOn: 'Réglages'
+- extendedWaitUntil:
+    visible: 'Seuil d’alerte'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: bilans-7-reglages

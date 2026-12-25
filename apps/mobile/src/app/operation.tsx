@@ -15,6 +15,7 @@ import type {
   SaveTransactionEditDto,
   TransactionDto,
 } from '#/api/types.gen'
+import { FillRows } from '#/cars/FillRows'
 import { haptic } from '#/lib/haptics'
 import {
   accountsQuery,
@@ -111,6 +112,25 @@ export default function Operation() {
       )}
     </Sheet>
   )
+}
+
+function confirmRemove(run: () => void) {
+  haptic.key()
+  // A browser has no such question: that build is for screenshots only.
+  if (Platform.OS === 'web') return run()
+  Alert.alert('Supprimer cette opération ?', undefined, [
+    { text: 'Garder', style: 'cancel' },
+    { text: 'Supprimer', style: 'destructive', onPress: run },
+  ])
+}
+
+/** Leaves the panel for the receipt's page: never a page over a panel. */
+function viewReceipt(id: string | null, letGo: () => void) {
+  if (!id) return
+  haptic.open()
+  letGo()
+  router.back()
+  router.push(`/documents/${id}`)
 }
 
 function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
@@ -227,15 +247,7 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
     }
   }
 
-  function askRemove() {
-    haptic.key()
-    // A browser has no such question: that build is for screenshots only.
-    if (Platform.OS === 'web') return void remove()
-    Alert.alert('Supprimer cette opération ?', undefined, [
-      { text: 'Garder', style: 'cancel' },
-      { text: 'Supprimer', style: 'destructive', onPress: () => void remove() },
-    ])
-  }
+  const askRemove = () => confirmRemove(() => void remove())
 
   const back = () => setStep(0)
   const pages = {
@@ -313,7 +325,12 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
       />
     ),
     receipt: (
-      <ReceiptPage detached={detached} onChange={setDetached} onBack={back} />
+      <ReceiptPage
+        detached={detached}
+        onChange={setDetached}
+        onView={() => viewReceipt(item.receiptId, letGo)}
+        onBack={back}
+      />
     ),
     repayment: (
       <RepaymentPage
@@ -374,6 +391,7 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
                     detached={detached}
                     onOpen={open}
                   />
+                  {isOn('fuel') && <FillRows item={item} />}
                 </>
               }
               onOpen={open}

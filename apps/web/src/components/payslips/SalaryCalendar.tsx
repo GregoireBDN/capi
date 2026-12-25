@@ -10,7 +10,8 @@ import type {
 } from '#/api/types.gen'
 import { formatWholeEuros } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
-import { barOf } from './payslip-cascade'
+import { barOf } from '@capi/shared/payslip-cascade'
+import { payMonthName } from '@capi/shared/payslip-form'
 import { PAY_COLOURS } from './PayslipSheet'
 import {
   afterPayslipsChanged,
@@ -18,21 +19,8 @@ import {
   updatePayslip,
 } from './queries'
 
-const longMonth = new Intl.DateTimeFormat('fr-FR', {
-  month: 'long',
-  timeZone: 'UTC',
-})
-
-function dateOf(month: string): Date {
-  const [year, number] = month.split('-').map(Number)
-  return new Date(Date.UTC(year, number - 1, 1))
-}
-
 /** `2026-11` → « Novembre ». */
-export function nameOf(month: string): string {
-  const text = longMonth.format(dateOf(month))
-  return text.charAt(0).toUpperCase() + text.slice(1)
-}
+export const nameOf = payMonthName
 
 /** Where a month's pay stands: its sign, and the words for screen readers. */
 function stateOf(

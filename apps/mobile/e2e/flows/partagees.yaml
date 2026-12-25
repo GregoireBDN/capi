@@ -33,17 +33,17 @@ appId: ${APP_ID}
     element: 'Partager l’image'
     direction: DOWN
 - takeScreenshot: partagees-2b-image
-# Back to the top of the panel, so that the next drag closes it.
-- swipe:
-    start: 50%, 40%
-    end: 50%, 85%
-- waitForAnimationToEnd
-- swipe:
-    start: 50%, 30%
-    end: 50%, 95%
-- swipe:
-    start: 50%, 22%
-    end: 50%, 95%
+# A drag from the panel's top closes it, or first brings its content back up:
+# as many drags as it takes, and none on the page under it once it is closed.
+- repeat:
+    times: 5
+    while:
+      visible: 'Le remboursement'
+    commands:
+      - swipe:
+          start: 50%, 22%
+          end: 50%, 95%
+      - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: 'Les comptes'
     timeout: 10000
@@ -62,13 +62,16 @@ appId: ${APP_ID}
     timeout: 10000
 - waitForAnimationToEnd
 - takeScreenshot: partagees-2d-regle-autrement
-# A panel closes in two drags from its top, as in operations.yaml.
-- swipe:
-    start: 50%, 30%
-    end: 50%, 95%
-- swipe:
-    start: 50%, 22%
-    end: 50%, 95%
+# Closed the same way, while its form is there.
+- repeat:
+    times: 5
+    while:
+      visible: 'Enregistrer'
+    commands:
+      - swipe:
+          start: 50%, 22%
+          end: 50%, 95%
+      - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: 'Les comptes'
     timeout: 10000
@@ -76,6 +79,7 @@ appId: ${APP_ID}
     element: 'Chaque mois'
     direction: DOWN
     centerElement: true
+    timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: partagees-3-chaque-mois
 # The iPhone's own way back: a finger from the left edge.

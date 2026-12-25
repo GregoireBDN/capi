@@ -1,38 +1,8 @@
 import { YearCalendar } from '@capi/ui'
 import type { YearCalendarMark } from '@capi/ui'
 import type { AccountType, ImportSummaryDto } from '#/api'
-import { coverageMonths } from './import-coverage'
-import type { CoverageMonth, MonthCoverage } from './import-coverage'
-
-const SPOKEN: Record<MonthCoverage, string> = {
-  full: 'importé',
-  partial: 'en partie',
-  gap: 'manquant',
-  before: 'avant le premier import',
-  current: 'en cours',
-}
-
-const monthName = new Intl.DateTimeFormat('fr-FR', {
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
-
-function date(month: string): Date {
-  return new Date(`${month}-01T00:00:00Z`)
-}
-
-/** « mars », « mars et juin »: the months a statement is missing for. */
-export function missingMonths(months: readonly CoverageMonth[]): string[] {
-  return months
-    .filter(({ coverage }) => coverage === 'gap')
-    .map(({ month }) =>
-      new Intl.DateTimeFormat('fr-FR', {
-        month: 'long',
-        timeZone: 'UTC',
-      }).format(date(month)),
-    )
-}
+import { coverageLabel, coverageMonths } from '@capi/shared/statements'
+import type { CoverageMonth, MonthCoverage } from '@capi/shared/statements'
 
 /** One vivid colour for every account (owner, 2026-12-18). */
 const IMPORTED = 'var(--chart-7)'
@@ -63,7 +33,7 @@ export function ImportedMonths({
         const share = RING[coverage]
         return {
           month,
-          label: `${monthName.format(date(month))} : ${SPOKEN[coverage]}`,
+          label: coverageLabel({ month, coverage }),
           ring: share ? [{ value: share, color: IMPORTED }] : undefined,
           mark: MARK[coverage],
           empty: coverage === 'before',

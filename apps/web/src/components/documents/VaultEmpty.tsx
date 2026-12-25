@@ -1,12 +1,10 @@
+import { FILED_KINDS } from '@capi/shared/documents'
 import { Button, cn } from '@capi/ui'
 import { PlusIcon } from 'lucide-react'
 import { useRef } from 'react'
 import type { DocumentKind } from '#/api/types.gen'
 import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
 import { DocumentDisc, KIND_LOOK } from './DocumentDisc'
-
-/** The folders a PDF is filed in by hand (receipts come from operations). */
-const FOLDERS: DocumentKind[] = ['bank_statement', 'payslip', 'other']
 
 /**
  * The vault open with nothing in it (« B · Dossiers prêts », the owner,
@@ -16,7 +14,7 @@ const FOLDERS: DocumentKind[] = ['bank_statement', 'payslip', 'other']
 export function VaultEmpty({ onAdd }: { onAdd: (kind: DocumentKind) => void }) {
   return (
     <section aria-label="Coffre vide" className="space-y-3">
-      {FOLDERS.map((kind, index) => (
+      {FILED_KINDS.map((kind, index) => (
         <div key={kind} {...rise(index)}>
           <div className={ROW_LIST}>
             <button

@@ -4,21 +4,11 @@ import { MapPinIcon } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { PlaceDto } from '#/api/types.gen'
 import { searchPlaces } from '#/components/owed'
-
-/** Wait after the last key before asking for suggestions. */
-const PACE_MS = 350
-/** Shortest text worth asking about (the API's bound). */
-const TEXT_MIN = 3
-
-/**
- * « 8 Rue de la Paix 75002 Paris » → the street, then « 75002 Paris », so
- * a whole address reads on a phone (the owner, #1125). A label without a
- * postcode stays on one line.
- */
-export function addressLines(label: string): [string, string | null] {
-  const match = /^(.*\S)\s+(\d{5}\s.*)$/.exec(label)
-  return match ? [match[1], match[2]] : [label, null]
-}
+import {
+  addressLines,
+  PLACE_PACE_MS as PACE_MS,
+  PLACE_TEXT_MIN as TEXT_MIN,
+} from '@capi/shared/fuel'
 
 /** An address on its two lines. */
 function AddressLines({ label }: { label: string }) {

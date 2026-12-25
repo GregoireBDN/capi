@@ -6,7 +6,7 @@ import type { YearReviewDto } from '#/api/types.gen'
 import { menuPageLead, PageHeader } from '#/components/app-shell'
 import { SpendingCategoryIcon, OTHER_COLOR } from '#/components/spending'
 import { formatWholeEuros } from '@capi/shared/money'
-import { formatShortDay } from '@capi/shared/period'
+import { yearCompared, yearGap } from '@capi/shared/year-review'
 import { ROUTES } from '#/lib/routes'
 import { MonthTitleLabel, YearTitleKeys } from '#/components/month'
 import { GapBars, SectionTitle } from '#/components/shared'
@@ -98,45 +98,24 @@ export function YearReviewPage({ year, onYearChange }: YearReviewPageProps) {
   )
 }
 
-/** "Données jusqu’au 28 nov." while partial, "Année complète" once done. */
-function describe(data: YearReviewDto): string {
-  const { period } = data
-  if (period.status === 'partial' && period.until) {
-    return `Données jusqu’au ${formatShortDay(period.until)}`
-  }
-  if (period.status === 'complete') return 'Année complète'
-  return 'L’année d’un coup d’œil'
-}
-
 /**
  * The year's answer like the month's (owner, 2026-12-18): money in and out
  * as two bars, the saved block at the end (`GapBars`), how far the data
  * goes and the year before in one muted line under them. No big figure.
  */
 function SavedAnswer({ data }: { data: YearReviewDto }) {
-  const { totals, previous, period } = data
-  const diff = previous ? totals.savedCents - previous.savedCents : null
   return (
     <section
       aria-label="L’année en bref"
       data-slot="year-saved"
       className="space-y-2"
     >
-      <GapBars
-        incomeCents={Math.max(totals.incomeCents, 0)}
-        expenseCents={Math.max(-totals.expenseCents, 0)}
-      />
+      <GapBars {...yearGap(data.totals)} />
       <p
         className="text-muted-foreground px-1 text-sm"
         data-slot="year-compared"
       >
-        {describe(data)}
-        {diff !== null &&
-          ` · ${
-            diff === 0
-              ? `autant qu’en ${period.previousYear}`
-              : `${diff > 0 ? '+' : '−'}${formatWholeEuros(Math.abs(diff))} vs ${period.previousYear}`
-          }`}
+        {yearCompared(data)}
       </p>
     </section>
   )

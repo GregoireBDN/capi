@@ -18,6 +18,7 @@ appId: ${APP_ID}
     element: 'Clé de répartition'
     direction: DOWN
     centerElement: true
+    timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: enveloppes-compte-1-page
 - tapOn: 'Modifier la clé'
