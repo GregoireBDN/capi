@@ -3,7 +3,7 @@ import { router } from 'expo-router'
 import { FileUp, History, Plus, TriangleAlert } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
-import { View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 import type { ForecastDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
@@ -12,6 +12,8 @@ import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { T } from '#/ui/T'
+
+const NARROW = 360
 
 /** A disc, two short lines, at most a pair of keys under them. */
 function Notice({
@@ -62,13 +64,15 @@ export function BelowThreshold({ forecast }: { forecast: ForecastDto }) {
  * or note an expense.
  */
 export function Stale({ forecast }: { forecast: ForecastDto }) {
+  // A narrow phone keeps the room for the two words.
+  const small = useWindowDimensions().width < NARROW
   if (!forecast.stale) return null
   return (
     <Notice icon={History} {...staleWords(forecast)}>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <View style={{ flex: 1 }}>
           <Button
-            icon={FileUp}
+            icon={small ? undefined : FileUp}
             label="Importer"
             onPress={() => openPage('/import')}
           />
@@ -76,7 +80,7 @@ export function Stale({ forecast }: { forecast: ForecastDto }) {
         <View style={{ flex: 1 }}>
           <Button
             kind="quiet"
-            icon={Plus}
+            icon={small ? undefined : Plus}
             label="Dépense"
             onPress={() => {
               haptic.open()
