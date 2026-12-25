@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { parisToday } from '#/common/calendar'
 import { describeBankConnector } from '../testing/bank-connector-contract'
 import { DemoBankConnector } from './demo-bank.connector'
 
@@ -25,5 +26,13 @@ describe('DemoBankConnector', () => {
     expect(back.pathname).toBe('/import/bank')
     expect(back.searchParams.get('state')).toBe('state-1')
     expect(back.searchParams.get('code')).toBe('CIC')
+  })
+
+  it('leaves one operation unconfirmed on a read that reaches today', async () => {
+    const today = parisToday()
+    const read = (to: string) =>
+      connector().readOperations('checking:CIC', { from: '2026-01-01', to })
+    expect((await read(today)).unreadable).toEqual({ status: 1 })
+    expect((await read('2026-01-07')).unreadable).toEqual({})
   })
 })

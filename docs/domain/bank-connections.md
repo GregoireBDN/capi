@@ -54,7 +54,7 @@ On Relevés (`components/bank-connections/`), the owner's « Carte banque en hau
 - **Panels**: « Ma banque » (the list, the banks of the user's accounts first), then the bank's own: which account each one feeds, « Renouveler », « Ne plus relier ». A new bank's accounts are guessed only when there is one of the kind on both sides, and saved with the first « Mettre à jour ». The provider gives no account name: two of a kind are numbered.
 - **Logos**: a well-known bank shows its logo, served by Capi (`public/banks/`, `bank-logos.ts`), never fetched from a third party; the others keep their initial.
 - **The way back** (`/import/bank`, outside the signed-in layout) sends `state` and `code` once, then opens the bank's panel. A phone may come back in its browser rather than in the installed app: signed out there, the user signs in and comes back to the same address (`safeReturnPath`), and the installed app shows the bank when it is looked at again.
-- **Demo bank** (`demo/demo-bank.connector.ts`): staging and previews (the `_staging` database named by `DEMO_STAGING_DATABASE`, `isDemoDatabase`) get a made-up provider that asks nothing and sends straight back, and a demo connection that ends 5 days after the seed. Never on `finances`.
+- **Demo bank** (`demo/demo-bank.connector.ts`): staging and previews (the `_staging` database named by `DEMO_STAGING_DATABASE`, `isDemoDatabase`) get a made-up provider that asks nothing and sends straight back, and a demo connection that ends 5 days after the seed. One operation of the current account is left unconfirmed when a read reaches today, so the statement's page shows its « en attente » row. Never on `finances`.
 
 ## A consent about to end (#1315)
 

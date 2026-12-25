@@ -11,7 +11,6 @@ import {
 import { LandmarkIcon, NotebookPenIcon, SmartphoneIcon } from 'lucide-react'
 import type { ImportPreviewRowDto } from '#/api'
 import type { PreviewChoices } from '@capi/shared/import-preview'
-import { PreviewSection } from './PreviewSections'
 
 interface MergeCardProps {
   row: ImportPreviewRowDto
@@ -89,7 +88,7 @@ function MergeCard({ row, choices, onUnlinkChange }: MergeCardProps) {
   )
 }
 
-/** « À fusionner »: one card per payment noted by hand the file holds. */
+/** One card per payment noted by hand the file holds. */
 export function MergePayments({
   rows,
   choices,
@@ -101,17 +100,15 @@ export function MergePayments({
 }) {
   if (rows.length === 0) return null
   return (
-    <PreviewSection title="À fusionner" count={rows.length}>
-      <ul className="space-y-3">
-        {rows.map((row) => (
-          <MergeCard
-            key={row.lineNumber}
-            row={row}
-            choices={choices}
-            onUnlinkChange={onUnlinkChange}
-          />
-        ))}
-      </ul>
-    </PreviewSection>
+    <ul className="space-y-2">
+      {rows.map((row) => (
+        <MergeCard
+          key={row.lineNumber}
+          row={row}
+          choices={choices}
+          onUnlinkChange={onUnlinkChange}
+        />
+      ))}
+    </ul>
   )
 }

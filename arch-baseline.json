@@ -207,7 +207,7 @@
       "account-core": { "in": 8, "out": 4 },
       "accounts": { "in": 3, "out": 16 },
       "admin-users": { "in": 0, "out": 4 },
-      "amount": { "in": 13, "out": 0 },
+      "amount": { "in": 12, "out": 0 },
       "app-nav": { "in": 1, "out": 6 },
       "app-shell": { "in": 32, "out": 1 },
       "auth": { "in": 14, "out": 4 },
@@ -228,7 +228,7 @@
       "expenses": { "in": 6, "out": 8 },
       "forecast": { "in": 0, "out": 7 },
       "fuel": { "in": 1, "out": 2 },
-      "import": { "in": 2, "out": 13 },
+      "import": { "in": 2, "out": 15 },
       "invitations": { "in": 1, "out": 0 },
       "legal": { "in": 0, "out": 1 },
       "modules-settings": { "in": 2, "out": 0 },
@@ -258,11 +258,11 @@
       "settings": { "in": 6, "out": 1 },
       "shared": { "in": 31, "out": 0 },
       "shared-budget": { "in": 3, "out": 8 },
-      "sheets": { "in": 27, "out": 1 },
+      "sheets": { "in": 28, "out": 1 },
       "spending": { "in": 1, "out": 0 },
       "subscriptions": { "in": 7, "out": 8 },
       "todos": { "in": 1, "out": 2 },
-      "transactions": { "in": 9, "out": 11 },
+      "transactions": { "in": 10, "out": 11 },
       "vivid-row": { "in": 3, "out": 0 },
       "welcome": { "in": 0, "out": 1 },
       "year-ahead": { "in": 0, "out": 6 },
@@ -900,7 +900,7 @@
       }
     },
     "complex": {
-      "count": 102,
+      "count": 101,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1060,7 +1060,6 @@
           16
         ],
         "apps/web/src/components/import/FileDropzone.tsx FileDropzone": [19],
-        "apps/web/src/components/import/ImportPage.tsx ImportPage": [19],
         "apps/web/src/components/import/ProfileMappingForm.tsx ProfileMappingForm": [
           31
         ],

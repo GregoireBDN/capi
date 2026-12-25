@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Button,
   Popover,
@@ -7,13 +7,13 @@ import {
   Skeleton,
 } from '@capi/ui'
 import { FileUpIcon, InfoIcon } from 'lucide-react'
+import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { AccountDto, ImportDetailDto } from '#/api'
 import {
   accountPageLead,
   PageHeader,
   menuPageLead,
-  scrollAppTo,
 } from '#/components/app-shell'
 import { AccountSetupForm } from './AccountSetupForm'
 import {
@@ -23,26 +23,28 @@ import {
 import { useAuth } from '#/lib/auth-context'
 import { ModuleGate } from '#/lib/modules'
 import { LoadError } from '#/components/errors'
-import { accountsQuery, importsQuery, isImportedAccount } from './api'
+import {
+  accountsQuery,
+  importQuery,
+  importsQuery,
+  isImportedAccount,
+} from './api'
 import { ImportHistory } from './ImportHistory'
-import { ImportPreview } from './ImportPreview'
-import type { CommitOutcome } from './ImportPreview'
-import { ImportSuccess } from './ImportSuccess'
+import {
+  nextOfRun,
+  previewOpened,
+  setReads,
+  startQueue,
+  useImportRun,
+} from './import-run'
 import { UploadStep } from './UploadStep'
-import type { QueueItem as Queued } from '@capi/shared/import-queue'
+import { ROUTES } from '#/lib/routes'
 import {
   PayslipStep,
   QueueStrip,
   StatementStep,
   UnknownStep,
 } from './DocumentQueue'
-
-type QueueItem = Queued<File>
-
-type Step =
-  | { name: 'upload' }
-  | { name: 'preview'; detail: ImportDetailDto; file?: File }
-  | { name: 'done'; outcome: CommitOutcome; file?: File }
 
 /** « ‹ » to the account the page was opened from (#1277), else to the menu. */
 function pageLead(accounts: AccountDto[] | undefined, accountId?: string) {
@@ -52,14 +54,9 @@ function pageLead(accounts: AccountDto[] | undefined, accountId?: string) {
     : menuPageLead(<FileUpIcon />)
 }
 
-/** « Suivant » while others wait; after a bank's, no other file to import. */
-function anotherLabel({ source }: ImportDetailDto, hasNext: boolean) {
-  if (hasNext) return 'Suivant'
-  return source === 'bank_connection' ? 'Terminé' : undefined
-}
-
 /**
- * `/import`: account → upload → preview → commit, plus the import history.
+ * `/import`: the bank or a file, then the accounts and what was imported.
+ * A statement read is confirmed on its own page (`/import/<id>`).
  * `accountId` (from an account page) preselects the account, lists its
  * imports first and makes the account the way back (#1277). `bankId`: the
  * bank just connected, whose panel opens (#1314).
@@ -69,70 +66,52 @@ export function ImportPage({
   bankId,
 }: { accountId?: string; bankId?: string } = {}) {
   const accounts = useQuery(accountsQuery)
-  const [step, setStep] = useState<Step>({ name: 'upload' })
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { user } = useAuth()
   const history = useQuery(importsQuery)
   /** Closed for this visit (« J'ai compris » also dates it on the server). */
   const [noticeClosed, setNoticeClosed] = useState(false)
   const showNotice =
-    !noticeClosed &&
-    offersFirstImportNotice(user, history.data?.length) &&
-    step.name === 'upload'
+    !noticeClosed && offersFirstImportNotice(user, history.data?.length)
   const transactional = (accounts.data ?? []).filter(
     (a) => isImportedAccount(a) && !a.archivedAt,
   )
-
-  /** Files dropped together (#793): one preview each, in order. */
-  const [queue, setQueue] = useState<{
-    items: QueueItem[]
-    at: number
-  } | null>(null)
+  const { queue } = useImportRun()
   const current = queue?.items[queue.at]
-  /** Accounts read from a bank together (#1314), after the one shown. */
-  const [reads, setReads] = useState<ImportDetailDto[]>([])
-  const hasNext =
-    reads.length > 0 || (queue !== null && queue.at + 1 < queue.items.length)
 
-  /** `file`: the file just dropped, kept to change its format (#433). */
+  /** The statement's own page; `file`: the file just dropped (#433). */
   const openPreview = (detail: ImportDetailDto, file?: File) => {
-    setStep({ name: 'preview', detail, file })
-    scrollAppTo({ top: 0 })
+    previewOpened(detail.id, file)
+    queryClient.setQueryData(importQuery(detail.id).queryKey, detail)
+    void navigate({ to: ROUTES.importReview, params: { importId: detail.id } })
   }
   const openReads = ([first, ...others]: ImportDetailDto[]) => {
     setReads(others)
     openPreview(first)
   }
-  /** The next account read or file of the drop, or back to the start. */
-  const next = () => {
-    if (reads.length > 0) return openReads(reads)
-    setQueue(queue && hasNext ? { ...queue, at: queue.at + 1 } : null)
-    setStep({ name: 'upload' })
-    scrollAppTo({ top: 0 })
-  }
 
   let main: React.ReactNode
-  if (step.name === 'preview') {
+  if (current && queue.importId) {
+    // Its page was left before the end: back to it, or on to the next.
     main = (
-      <ImportPreview
-        key={step.detail.id}
-        detail={step.detail}
-        file={step.file}
-        onReplaced={(detail) => openPreview(detail, step.file)}
-        onCommitted={(outcome) => {
-          setStep({ name: 'done', outcome, file: step.file })
-          scrollAppTo({ top: 0 })
-        }}
-        onClosed={next}
-      />
-    )
-  } else if (step.name === 'done') {
-    main = (
-      <ImportSuccess
-        outcome={step.outcome}
-        file={step.file}
-        anotherLabel={anotherLabel(step.outcome.detail, hasNext)}
-        onAnother={next}
-      />
+      <div className="flex flex-col gap-2">
+        <Button
+          size="lg"
+          fullWidth
+          onClick={() =>
+            void navigate({
+              to: ROUTES.importReview,
+              params: { importId: queue.importId! },
+            })
+          }
+        >
+          Reprendre la validation
+        </Button>
+        <Button variant="secondary" ghost fullWidth onClick={nextOfRun}>
+          Plus tard
+        </Button>
+      </div>
     )
   } else if (current) {
     const key = `${queue.at}`
@@ -143,12 +122,12 @@ export function ImportPage({
           item={current}
           accounts={transactional}
           onPreview={openPreview}
-          onSkip={next}
+          onSkip={nextOfRun}
         />
       ) : current.kind === 'payslip' ? (
-        <PayslipStep key={key} item={current} onDone={next} />
+        <PayslipStep key={key} item={current} onDone={nextOfRun} />
       ) : (
-        <UnknownStep key={key} item={current} onNext={next} />
+        <UnknownStep key={key} item={current} onNext={nextOfRun} />
       )
   } else if (accounts.isPending) {
     main = (
@@ -168,9 +147,7 @@ export function ImportPage({
         bankId={bankId}
         onReads={openReads}
         onPreview={openPreview}
-        onQueue={(items) => {
-          if (items.length > 0) setQueue({ items, at: 0 })
-        }}
+        onQueue={startQueue}
       />
     )
   }
@@ -183,10 +160,7 @@ export function ImportPage({
         titleAddon={<HowItWorks />}
       />
       {queue && queue.items.length > 1 && (
-        <QueueStrip
-          items={queue.items}
-          at={step.name === 'done' ? queue.at + 1 : queue.at}
-        />
+        <QueueStrip items={queue.items} at={queue.at} />
       )}
       {main}
       {showNotice && (
@@ -196,7 +170,6 @@ export function ImportPage({
         accounts={transactional}
         firstId={accountId}
         onResume={(detail) => openPreview(detail)}
-        activeId={step.name === 'preview' ? step.detail.id : undefined}
       />
     </div>
   )

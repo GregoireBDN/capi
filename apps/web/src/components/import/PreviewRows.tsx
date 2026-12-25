@@ -1,12 +1,27 @@
-import {
-  conflictReasonFr,
-  fileValuesOf,
-  issueSentence,
-} from '@capi/shared/import-lines'
+import { fileValuesOf, issueSentence } from '@capi/shared/import-lines'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Amount, Button, Card, CardContent, FieldError, cn } from '@capi/ui'
-import { ChevronDownIcon, CircleAlertIcon, CopyCheckIcon } from 'lucide-react'
-import { useId, useState } from 'react'
+import {
+  Amount,
+  Button,
+  Card,
+  CardContent,
+  FieldError,
+  IconDisc,
+  ItemRow,
+} from '@capi/ui'
+import {
+  CircleAlertIcon,
+  CopyCheckIcon,
+  HourglassIcon,
+  ListChecksIcon,
+  MergeIcon,
+} from 'lucide-react'
+import { formatListDay } from '@capi/shared/calendar'
+import { groupByDay } from '@capi/shared/transaction-changes'
+import { DayHeading } from '#/components/transactions'
+import { ConflictRow } from './ConflictRow'
+import { FoldSection } from './FoldSection'
+import { useState } from 'react'
 import { importsControllerUnfixLine } from '#/api'
 import type {
   CategoryDto,
@@ -16,32 +31,19 @@ import type {
   ParseIssueDto,
 } from '#/api'
 import { importKeys, unwrap } from './api'
-import {
-  conflictAction,
-  effectiveCategoryId,
-  previewSections,
-  willImport,
-} from '@capi/shared/import-preview'
+import { previewSections } from '@capi/shared/import-preview'
 import type { PreviewChoices } from '@capi/shared/import-preview'
 import { fixLineErrorMessage } from './errors'
 import { formatDate, plural } from './format'
 import { LineFixForm } from './LineFixForm'
 import { MergePayments } from './MergePayments'
 import type { LineValues } from './LineFixForm'
-import {
-  CategorySelect,
-  ConflictChoice,
-  ConflictCompare,
-  ExistingMatch,
-  FixedBadge,
-  KindIcon,
-} from './preview-parts'
+import { ExistingMatch, FixedBadge } from './preview-parts'
 import type { UnlinkChoice } from './manual-match'
 import {
   MissingPayments,
   NewOperationRow,
   PreviewSection,
-  RowsList,
 } from './PreviewSections'
 
 interface PreviewRowsProps extends UnlinkChoice {
@@ -66,23 +68,28 @@ const byLine = <T extends { lineNumber: number }>(a: T, b: T) =>
   a.lineNumber - b.lineNumber
 
 /**
- * The lines of the file (#1019, direction « A · Sections »): one titled
- * card per kind, what needs the owner first (the unreadable lines, the
- * probable duplicates), then the payments found, the new operations, the
- * payments noted by hand missing from the file, and the lines already
- * imported folded into one row. Nothing is written before « Importer ».
+ * The lines of a statement on its page: what needs the owner first (the
+ * unreadable lines of a file), then one folded row per kind already dealt
+ * with (probable duplicates left out, payments merged with what was noted
+ * by hand), the new operations by day as in Opérations, the payments noted
+ * by hand missing from the file, and the lines already imported, folded.
+ * Nothing is written before « Valider le relevé ».
  */
 export function PreviewRows(props: PreviewRowsProps) {
   const preview = props.detail.preview!
   const [editing, setEditing] = useState<Editing>(null)
   const lineProps: LineProps = { ...props, editing, setEditing }
   const issues = [...preview.issues].sort(byLine)
+  const fromBank = props.detail.source === 'bank_connection'
   const { conflicts, found, news, duplicates } = previewSections(preview.rows)
   const empty =
     issues.length + conflicts.length + found.length + news.length === 0
+  // As in Opérations: the month is said once the lines span several.
+  const manyMonths =
+    new Set(news.map((row) => row.bookingDate.slice(0, 7))).size > 1
 
   return (
-    <section aria-label="Opérations du fichier" className="space-y-6">
+    <section aria-label="Opérations du relevé" className="space-y-6">
       {empty && (
         <Card size="sm">
           <CardContent className="text-muted-foreground text-center text-sm">
@@ -90,7 +97,7 @@ export function PreviewRows(props: PreviewRowsProps) {
           </CardContent>
         </Card>
       )}
-      {issues.length > 0 && (
+      {issues.length > 0 && !fromBank && (
         <PreviewSection title="À corriger" count={issues.length}>
           <ul className="space-y-3">
             {issues.map((issue) => (
@@ -99,40 +106,108 @@ export function PreviewRows(props: PreviewRowsProps) {
           </ul>
         </PreviewSection>
       )}
-      {conflicts.length > 0 && (
-        <PreviewSection title="Doublons probables" count={conflicts.length}>
-          <ul className="space-y-3">
-            {conflicts.map((row) => (
-              <ConflictCard key={row.lineNumber} {...lineProps} row={row} />
-            ))}
-          </ul>
-        </PreviewSection>
-      )}
-      <MergePayments
-        rows={found}
-        choices={props.choices}
-        onUnlinkChange={props.onUnlinkChange}
-      />
+      {(fromBank && issues.length > 0) ||
+      conflicts.length + found.length > 0 ? (
+        <div className="space-y-2">
+          {fromBank && issues.length > 0 && <BankWaiting issues={issues} />}
+          {conflicts.length > 0 && (
+            <FoldSection
+              icon={<CopyCheckIcon />}
+              color="var(--muted-foreground)"
+              title="Doublons"
+              count={conflicts.length}
+            >
+              <ul className={LIST_CARD}>
+                {conflicts.map((row) => (
+                  <ConflictRow
+                    key={row.lineNumber}
+                    row={row}
+                    fromBank={fromBank}
+                    choices={props.choices}
+                    onChange={props.onConflictChange}
+                  />
+                ))}
+              </ul>
+            </FoldSection>
+          )}
+          {found.length > 0 && (
+            <FoldSection
+              icon={<MergeIcon />}
+              color="var(--chart-7)"
+              title="Fusionnées"
+              count={found.length}
+            >
+              <MergePayments
+                rows={found}
+                choices={props.choices}
+                onUnlinkChange={props.onUnlinkChange}
+              />
+            </FoldSection>
+          )}
+        </div>
+      ) : null}
       {news.length > 0 && (
-        <PreviewSection title="Nouvelles" count={news.length}>
-          <RowsList>
-            {news.map((row) => (
-              <NewOperationRow key={row.lineNumber} {...lineProps} row={row}>
-                {row.fixedFrom && (
-                  <div className="px-3 pb-2">
-                    <FixedActions {...lineProps} row={row} />
-                  </div>
-                )}
-              </NewOperationRow>
-            ))}
-          </RowsList>
-        </PreviewSection>
+        <div className="space-y-4">
+          {groupByDay(news).map((group) => {
+            const heading = formatListDay(group.date, manyMonths)
+            return (
+              <section key={group.date} aria-label={heading}>
+                <DayHeading group={group} heading={heading} />
+                <ul className={LIST_CARD}>
+                  {group.items.map((row) => (
+                    <NewOperationRow
+                      key={row.lineNumber}
+                      {...lineProps}
+                      row={row}
+                    >
+                      {row.fixedFrom && (
+                        <div className="px-3 pb-2">
+                          <FixedActions {...lineProps} row={row} />
+                        </div>
+                      )}
+                    </NewOperationRow>
+                  ))}
+                </ul>
+              </section>
+            )
+          })}
+        </div>
       )}
       <MissingPayments preview={preview} />
       {duplicates.length > 0 && (
         <AlreadyStored {...lineProps} rows={duplicates} />
       )}
     </section>
+  )
+}
+
+/** A day's lines in one white card, as in Opérations. */
+const LIST_CARD = 'card-surface rounded-card space-y-0.5 px-1 py-1'
+
+/**
+ * What a bank's read left out: nothing to type (a typed line would come
+ * back a second time), the next update brings it once the bank confirms it.
+ */
+function BankWaiting({ issues }: { issues: ParseIssueDto[] }) {
+  const count = issues.length
+  const unconfirmed = issues.every((issue) =>
+    /^Unknown status$/i.test(issue.message),
+  )
+  return (
+    <ItemRow
+      variant="card"
+      leading={
+        <IconDisc color="var(--chart-warning)" tone="tint" size="lg">
+          <HourglassIcon />
+        </IconDisc>
+      }
+      title={
+        unconfirmed
+          ? plural(count, 'opération en attente', 'opérations en attente')
+          : plural(count, 'opération non lue', 'opérations non lues')
+      }
+      subtitle="Reviendra plus tard"
+    />
   )
 }
 
@@ -184,61 +259,6 @@ function IssueCard({
           <p className="text-muted-foreground text-xs">
             Laissée de côté tant qu’elle n’est pas corrigée.
           </p>
-        </CardContent>
-      </Card>
-    </li>
-  )
-}
-
-function RowCategory({
-  row,
-  categories,
-  choices,
-  onCategoryChange,
-}: LineProps & { row: ImportPreviewRowDto }) {
-  return (
-    <CategorySelect
-      row={row}
-      categories={categories}
-      value={effectiveCategoryId(row, choices)}
-      disabled={!willImport(row, choices)}
-      onChange={(categoryId) => onCategoryChange(row.lineNumber, categoryId)}
-    />
-  )
-}
-
-/** A probable duplicate, side by side with the stored one. */
-function ConflictCard(props: LineProps & { row: ImportPreviewRowDto }) {
-  const { row, choices, onConflictChange } = props
-  const action = conflictAction(row, choices)
-  const reason = conflictReasonFr(row.conflictReason)
-  return (
-    <li data-testid={`line-${row.lineNumber}`}>
-      <Card
-        size="sm"
-        className="bg-[color-mix(in_oklch,var(--warning)_7%,var(--card))]"
-      >
-        <CardContent className="@container space-y-3">
-          <div className="text-muted-foreground flex justify-between gap-2 text-xs">
-            <span>{reason ?? 'Doublon probable'}</span>
-            <span className="shrink-0 tabular-nums">
-              Ligne {row.lineNumber}
-            </span>
-          </div>
-          <ConflictCompare row={row} />
-          <ConflictChoice
-            row={row}
-            value={action}
-            onChange={(next) => onConflictChange(row.lineNumber, next)}
-          />
-          {action === 'import' ? (
-            <RowCategory {...props} />
-          ) : (
-            <p className="text-muted-foreground text-xs">
-              Pas importée : l’opération est déjà enregistrée.
-            </p>
-          )}
-          {row.fixedFrom && <FixedActions {...props} />}
         </CardContent>
       </Card>
     </li>
@@ -324,68 +344,45 @@ function FixedActions(props: LineProps & { row: ImportPreviewRowDto }) {
 /** The lines already imported, folded into one row. */
 function AlreadyStored(props: LineProps & { rows: ImportPreviewRowDto[] }) {
   const { rows, detail } = props
-  const [open, setOpen] = useState(false)
-  const listId = useId()
   return (
-    <div className="bg-muted/50 rounded-2xl">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={listId}
-        className="flex min-h-11 w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm"
-        onClick={() => setOpen(!open)}
-      >
-        <CopyCheckIcon
-          aria-hidden
-          className="text-muted-foreground size-4 shrink-0"
-        />
-        <span className="flex-1">
-          {plural(
-            rows.length,
-            'ligne déjà dans vos opérations',
-            'lignes déjà dans vos opérations',
-          )}
-        </span>
-        <ChevronDownIcon
-          aria-hidden
-          className={cn('size-4 transition-transform', open && 'rotate-180')}
-        />
-      </button>
-      {open && (
-        <ul id={listId} className="space-y-1 px-3">
-          {rows.map((row) => (
-            <li
-              key={row.lineNumber}
-              data-testid={`line-${row.lineNumber}`}
-              className="space-y-1 py-2.5"
-            >
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <KindIcon kind="duplicate" />
-                <div className="min-w-[7rem] flex-1">
-                  <p
-                    className="truncate text-sm font-medium"
-                    title={row.rawLabel}
-                  >
-                    {row.rawLabel}
-                  </p>
-                  <p className="text-muted-foreground text-xs tabular-nums">
-                    {formatDate(row.bookingDate)} · ligne {row.lineNumber}
-                  </p>
-                </div>
-                {row.fixedFrom && <FixedBadge />}
-                <Amount cents={row.amountCents} className="ml-auto" />
+    <FoldSection
+      icon={<ListChecksIcon />}
+      color="var(--muted-foreground)"
+      title="Déjà là"
+      count={rows.length}
+    >
+      <ul className={LIST_CARD}>
+        {rows.map((row) => (
+          <li
+            key={row.lineNumber}
+            data-testid={`line-${row.lineNumber}`}
+            className="space-y-1 px-3 py-2.5"
+          >
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <div className="min-w-[7rem] flex-1">
+                <p
+                  className="truncate text-sm font-medium"
+                  title={row.rawLabel}
+                >
+                  {row.merchant ?? row.rawLabel}
+                </p>
+                <p className="text-muted-foreground text-xs tabular-nums">
+                  {formatDate(row.bookingDate)}
+                </p>
               </div>
-              {row.existing && (
-                <ExistingMatch
-                  existing={row.existing}
-                  accountId={detail.accountId}
-                />
-              )}
-              {row.fixedFrom && <FixedActions {...props} row={row} />}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+              {row.fixedFrom && <FixedBadge />}
+              <Amount cents={row.amountCents} className="ml-auto" />
+            </div>
+            {row.existing && (
+              <ExistingMatch
+                existing={row.existing}
+                accountId={detail.accountId}
+              />
+            )}
+            {row.fixedFrom && <FixedActions {...props} row={row} />}
+          </li>
+        ))}
+      </ul>
+    </FoldSection>
   )
 }

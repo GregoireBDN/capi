@@ -47,7 +47,7 @@ export function PreviewSection({
 }
 
 /** A section's lines, each its own white card (owner, 2026-12-18). */
-export function RowsList({ children }: { children: ReactNode }) {
+function RowsList({ children }: { children: ReactNode }) {
   return <ul className="space-y-2">{children}</ul>
 }
 
@@ -78,7 +78,6 @@ export function NewOperationRow({
   return (
     <li data-testid={`line-${row.lineNumber}`}>
       <ItemRow
-        variant="card"
         leading={
           <CategoryIcon
             icon={category?.icon ?? null}
@@ -86,9 +85,10 @@ export function NewOperationRow({
           />
         }
         title={name}
+        chevron="none"
         subtitle={
           category ? (
-            `${formatShortDay(row.bookingDate)} · ${category.name}`
+            category.name
           ) : (
             <span className="text-warning-foreground dark:text-warning font-medium">
               À classer

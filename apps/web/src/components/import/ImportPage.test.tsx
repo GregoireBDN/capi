@@ -1,10 +1,13 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { categoryField, chooseCategory } from '#/test/category-picker'
 import { PRIVACY_FACTS } from '#/components/privacy/privacy-facts'
 import { ImportPage } from './ImportPage'
+import { ImportReviewPage } from './ImportReviewPage'
+import { resetImportRun } from './import-run'
 import { AI_WORDS, AssistantOff } from '#/test/assistant-off'
 import {
   account,
@@ -63,8 +66,19 @@ vi.mock('#/components/documents/queries', () => ({
   documentErrorMessage: () => 'Erreur',
 }))
 vi.mock('sonner', () => ({ toast }))
+/** Where the router is: Relevés, or one statement's page (`/import/<id>`). */
+const nav = vi.hoisted(() => ({
+  importId: null as string | null,
+  listeners: new Set<() => void>(),
+}))
 vi.mock('@tanstack/react-router', () => ({
-  useNavigate: () => vi.fn(),
+  useNavigate:
+    () =>
+    ({ to, params }: { to: string; params?: { importId?: string } }) => {
+      nav.importId =
+        to === '/import/$importId' ? (params?.importId ?? null) : null
+      nav.listeners.forEach((listener) => listener())
+    },
   Link: ({
     to,
     params,
@@ -96,6 +110,22 @@ function csv(name = 'export.csv', type = 'text/csv') {
   })
 }
 
+/** Relevés and the page of the statement it opens, as the router shows them. */
+function Flow({ accountId }: { accountId?: string }) {
+  const importId = useSyncExternalStore(
+    (listener) => {
+      nav.listeners.add(listener)
+      return () => nav.listeners.delete(listener)
+    },
+    () => nav.importId,
+  )
+  return importId ? (
+    <ImportReviewPage key={importId} importId={importId} />
+  ) : (
+    <ImportPage accountId={accountId} />
+  )
+}
+
 function setup({
   assistant = true,
   accountId,
@@ -103,10 +133,10 @@ function setup({
   const user = userEvent.setup({ applyAccept: false })
   renderWithClient(
     assistant ? (
-      <ImportPage accountId={accountId} />
+      <Flow accountId={accountId} />
     ) : (
       <AssistantOff>
-        <ImportPage />
+        <Flow />
       </AssistantOff>
     ),
   )
@@ -116,7 +146,7 @@ function setup({
 async function uploadPreview(user: ReturnType<typeof userEvent.setup>) {
   api.importsControllerPreview.mockResolvedValue(ok(pendingDetail))
   await user.upload(await screen.findByLabelText('Fichier CSV ou PDF'), csv())
-  return screen.findByRole('region', { name: 'Opérations du fichier' })
+  return screen.findByRole('region', { name: 'Opérations du relevé' })
 }
 
 /** A line of the file in the preview (fixture rows are lines 2 to 5). */
@@ -126,6 +156,8 @@ function lineEl(lineNumber: number) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  nav.importId = null
+  resetImportRun()
   auth.user = null
   api.accountsControllerList.mockResolvedValue(ok([account]))
   api.categoriesControllerList.mockResolvedValue(ok(categories))
@@ -315,7 +347,7 @@ describe('ImportPage — drop any PDF (#793)', () => {
       await screen.findByLabelText('Fichier CSV ou PDF'),
       pdf('releve.pdf'),
     )
-    await screen.findByRole('region', { name: 'Opérations du fichier' })
+    await screen.findByRole('region', { name: 'Opérations du relevé' })
     expect(api.importsControllerPreview).toHaveBeenCalledWith({
       body: { file: expect.any(File), accountId: account.id, statement: 0 },
       throwOnError: false,
@@ -343,7 +375,7 @@ describe('ImportPage — drop any PDF (#793)', () => {
         { name: /Compte test/ },
       ),
     )
-    await screen.findByRole('region', { name: 'Opérations du fichier' })
+    await screen.findByRole('region', { name: 'Opérations du relevé' })
     expect(api.importsControllerPreview).toHaveBeenCalledWith({
       body: { file: expect.any(File), accountId: account.id, statement: 0 },
       throwOnError: false,
@@ -489,7 +521,7 @@ describe('ImportPage — a file in no known format (#431)', () => {
     await user.click(submit)
 
     expect(
-      await screen.findByRole('region', { name: 'Opérations du fichier' }),
+      await screen.findByRole('region', { name: 'Opérations du relevé' }),
     ).toBeInTheDocument()
     expect(api.importProfilesControllerCreate).toHaveBeenCalledWith({
       body: {
@@ -569,7 +601,7 @@ describe('ImportPage — a file in no known format (#431)', () => {
     )
 
     expect(
-      await screen.findByRole('region', { name: 'Opérations du fichier' }),
+      await screen.findByRole('region', { name: 'Opérations du relevé' }),
     ).toBeInTheDocument()
     expect(api.importProfilesControllerUpdate).toHaveBeenCalledWith({
       path: { id: saved.id },
@@ -628,11 +660,11 @@ describe('ImportPage — preview', () => {
     const { user } = setup()
     const rows = await uploadPreview(user)
 
-    const summary = screen.getByRole('region', { name: 'Résumé' })
-    expect(summary).toHaveTextContent(
-      '1 à corriger · 1 doublon ? · 2 nouvelles · 1 déjà là',
+    // The account under the page's title, the days covered over the figure.
+    expect(screen.getByText('Compte test')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Résumé' })).toHaveTextContent(
+      /2 → 5 mars/,
     )
-    expect(summary).toHaveTextContent(/2 → 5 mars/)
 
     expect(
       screen.getByText('Des opérations semblent manquer'),
@@ -640,18 +672,21 @@ describe('ImportPage — preview', () => {
     expect(screen.getByText(/^3 → 4 mars · écart/)).toBeInTheDocument()
     expect(screen.queryByText('Fichier déjà importé')).not.toBeInTheDocument()
 
-    // What needs action first, one titled section each; the line already
-    // imported is folded.
+    // What needs the owner first, then the duplicates folded into one row,
+    // the new lines by day, and the line already imported folded too.
     expect(
       within(rows)
-        .getAllByRole('heading')
-        .map((heading) => heading.textContent),
-    ).toEqual(['À corriger', 'Doublons probables', 'Nouvelles'])
+        .getAllByRole('region')
+        .flatMap((region) => region.getAttribute('aria-label') ?? []),
+    ).toEqual(['Doublons', 'Lundi 2', 'Déjà là'])
+    expect(
+      within(rows).getByRole('button', { name: /^Doublons/ }),
+    ).toHaveAttribute('aria-expanded', 'false')
     expect(
       within(rows)
         .getAllByTestId(/^line-/)
         .map((el) => el.dataset.testid),
-    ).toEqual(['line-7', 'line-4', 'line-2', 'line-3'])
+    ).toEqual(['line-7', 'line-2', 'line-3'])
     // One sentence names the faulty value; the form shows the file's values.
     expect(
       lineEl(7).querySelector('[data-slot="issue-sentence"]'),
@@ -683,12 +718,34 @@ describe('ImportPage — preview', () => {
     expect(within(rows).queryByText('CB FAKE GARAGE')).not.toBeInTheDocument()
 
     const folded = within(rows).getByRole('button', {
-      name: '1 ligne déjà dans vos opérations',
+      name: /^Déjà là/,
     })
     expect(folded).toHaveAttribute('aria-expanded', 'false')
     await user.click(folded)
     expect(folded).toHaveAttribute('aria-expanded', 'true')
-    expect(within(lineEl(5)).getByText('CB FAKE GARAGE')).toBeInTheDocument()
+    expect(lineEl(5)).toHaveTextContent('CB FAKE GARAGE')
+  })
+
+  it('shows what a bank has not confirmed as waiting, with nothing to type', async () => {
+    const { user } = setup()
+    api.importsControllerPreview.mockResolvedValue(
+      ok({
+        ...pendingDetail,
+        source: 'bank_connection',
+        preview: {
+          ...pendingDetail.preview!,
+          issues: [{ lineNumber: 7, message: 'Unknown status' }],
+        },
+      }),
+    )
+    await user.upload(await screen.findByLabelText('Fichier CSV ou PDF'), csv())
+    const rows = await screen.findByRole('region', {
+      name: 'Opérations du relevé',
+    })
+    expect(within(rows).getByText('1 opération en attente')).toBeVisible()
+    // A line typed here would come back a second time at the next read.
+    expect(screen.queryByRole('form')).not.toBeInTheDocument()
+    expect(screen.queryByText(/restera de côté/)).not.toBeInTheDocument()
   })
 
   it('shows the stored transaction a line already imported matches, with a link', async () => {
@@ -696,7 +753,7 @@ describe('ImportPage — preview', () => {
     const rows = await uploadPreview(user)
     await user.click(
       within(rows).getByRole('button', {
-        name: '1 ligne déjà dans vos opérations',
+        name: /^Déjà là/,
       }),
     )
     expect(lineEl(5)).toHaveTextContent(
@@ -765,12 +822,12 @@ describe('ImportPage — preview', () => {
         throwOnError: false,
       }),
     )
-    // Now a new transaction, in step 3.
+    // Now a new transaction, under its day.
     expect(
       await within(lineEl(7)).findByText(/saisie à la main/),
     ).toBeInTheDocument()
     expect(
-      within(screen.getByRole('region', { name: 'Nouvelles' })).getByTestId(
+      within(screen.getByRole('region', { name: 'Mardi 31' })).getByTestId(
         'line-7',
       ),
     ).toBeInTheDocument()
@@ -800,25 +857,23 @@ describe('ImportPage — preview', () => {
     const { user } = setup()
     const rows = await uploadPreview(user)
 
-    expect(within(rows).getByText('FAKE CINEMA SHEET')).toBeInTheDocument()
-    expect(
-      within(rows).getByText(/Même montant, 1 jour d’écart/),
-    ).toBeInTheDocument()
-    const decision = within(rows).getByRole('group', {
-      name: /Décision pour/,
-    })
-    expect(
-      within(decision).getByRole('button', { name: 'C’est la même' }),
-    ).toHaveAttribute('aria-pressed', 'true')
-    expect(
-      within(decision).getByRole('button', {
-        name: 'Ce sont deux opérations',
+    // One line in the folded row, left out; a tap puts both side by side.
+    await user.click(within(rows).getByRole('button', { name: /^Doublons/ }))
+    await user.click(
+      within(lineEl(4)).getByRole('button', {
+        name: 'Doublon probable « CB FAKE CINEMA » : pas importée',
       }),
-    ).toHaveAttribute('aria-pressed', 'false')
-    // A skipped row has no category to pick.
+    )
+    const panel = await screen.findByRole('dialog', {
+      name: 'La même opération ?',
+    })
+    expect(within(panel).getByText('FAKE CINEMA SHEET')).toBeInTheDocument()
+    await user.click(
+      within(panel).getByRole('button', { name: 'Garder les deux' }),
+    )
     expect(
-      screen.queryByLabelText('Catégorie de « CB FAKE CINEMA »'),
-    ).not.toBeInTheDocument()
+      await within(lineEl(4)).findByText('Importée en plus'),
+    ).toBeInTheDocument()
   })
 
   it('warns when the same file was already imported', async () => {
@@ -851,19 +906,21 @@ describe('ImportPage — preview', () => {
     const { user } = setup()
     await uploadPreview(user)
 
-    // Category picked for a new row, then for the conflict once imported.
+    // A category picked for a new row; the duplicate said to be another
+    // operation keeps the category the rules gave it.
     await chooseCategory(
       user,
       categoryField('Catégorie de « CB FAKE BAKERY »'),
       'Loisirs',
     )
+    await user.click(screen.getByRole('button', { name: /^Doublons/ }))
     await user.click(
-      screen.getByRole('button', { name: 'Ce sont deux opérations' }),
+      screen.getByRole('button', {
+        name: /^Doublon probable « CB FAKE CINEMA »/,
+      }),
     )
-    await chooseCategory(
-      user,
-      categoryField('Catégorie de « CB FAKE CINEMA »'),
-      'Loisirs',
+    await user.click(
+      await screen.findByRole('button', { name: 'Garder les deux' }),
     )
 
     const historyCalls = api.importsControllerList.mock.calls.length
@@ -874,10 +931,7 @@ describe('ImportPage — preview', () => {
         path: { id: pendingDetail.id },
         body: {
           conflictResolutions: [{ rowIndex: 2, action: 'import' }],
-          categoryOverrides: [
-            { rowIndex: 0, categoryId: 'cat-fun' },
-            { rowIndex: 2, categoryId: 'cat-fun' },
-          ],
+          categoryOverrides: [{ rowIndex: 0, categoryId: 'cat-fun' }],
         },
         throwOnError: false,
       }),
@@ -894,13 +948,16 @@ describe('ImportPage — preview', () => {
       'href',
       '/transactions?review=true&month=all',
     )
-    // History and balances are refetched.
+    // Balances are refetched, and the history once back on Relevés.
+    expect(api.accountsControllerList.mock.calls.length).toBeGreaterThan(1)
+    await user.click(
+      screen.getByRole('button', { name: 'Importer un autre fichier' }),
+    )
     await waitFor(() =>
       expect(api.importsControllerList.mock.calls.length).toBeGreaterThan(
         historyCalls,
       ),
     )
-    expect(api.accountsControllerList.mock.calls.length).toBeGreaterThan(1)
   })
 
   it('discards the pending import on cancel', async () => {
@@ -1172,7 +1229,7 @@ describe('ImportPage — history', () => {
     expect(item).toHaveTextContent('En attente')
     await user.click(within(item).getByRole('button', { name: 'Reprendre' }))
     expect(
-      await screen.findByRole('region', { name: 'Opérations du fichier' }),
+      await screen.findByRole('region', { name: 'Opérations du relevé' }),
     ).toBeInTheDocument()
   })
 })

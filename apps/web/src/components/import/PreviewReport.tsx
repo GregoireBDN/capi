@@ -1,40 +1,33 @@
 import { Alert, AlertDescription, AlertTitle, AnswerFigure } from '@capi/ui'
 import { Columns3Icon, CopyIcon, TriangleAlertIcon } from 'lucide-react'
 import type { ContinuityReportDto, ImportDetailDto } from '#/api'
-import {
-  continuityLines,
-  countsText,
-  previewLabel,
-} from '@capi/shared/import-preview'
+import { continuityLines } from '@capi/shared/import-preview'
 import { formatSignedWholeEuros } from '@capi/shared/money'
+import { formatShortPeriod } from '@capi/shared/statements'
 import { formatDateTime, plural } from './format'
 
 /**
- * The top of the preview (#1019, direction « A · Sections »): the account
- * and the days the file covers, then one figure, what the rows to import
- * add up to, and the counts in a pill.
+ * The top of a statement's page: the days it covers and one figure, what
+ * the rows to import add up to. The account is the page's subtitle (the
+ * owner, 2026-12-25); the counts are the folded rows' under it.
  */
 export function PreviewSummary({
   detail,
   netCents,
-  replacing = 0,
 }: {
   detail: ImportDetailDto
   /** The rows that will be imported, added up. */
   netCents: number
-  /** New rows replacing a payment noted by hand (#1019): not added. */
-  replacing?: number
 }) {
   return (
     <section aria-label="Résumé" title={detail.fileName}>
       <AnswerFigure
-        label={previewLabel(detail, String(new Date().getFullYear()))}
+        label={formatShortPeriod(
+          detail.periodStart,
+          detail.periodEnd,
+          String(new Date().getFullYear()),
+        )}
         value={formatSignedWholeEuros(netCents)}
-        pill={
-          <span className="bg-month-band text-muted-foreground inline-flex w-fit max-w-full rounded-full px-2.5 py-1 text-[0.7rem] whitespace-nowrap">
-            {countsText(detail.counts, replacing)}
-          </span>
-        }
       />
     </section>
   )
