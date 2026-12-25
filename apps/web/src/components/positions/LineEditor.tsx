@@ -16,11 +16,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { PositionLineDto } from '#/api/types.gen'
-import {
-  decimalToInput,
-  parsePriceInput,
-  parseQuantityInput,
-} from '#/components/crypto'
+import { decimalToInput } from '#/components/crypto'
 import {
   editorSide,
   FORM_SHEET_FORM,
@@ -29,7 +25,13 @@ import {
   FormSheetBody,
   FormSheetMoreActions,
 } from '#/components/sheets'
-import { isValidIsin, normalizeIsin } from '#/lib/isin'
+import {
+  lineBody,
+  lineErrors,
+  normalizeIsin,
+  shortName,
+} from '@capi/shared/positions'
+import type { LineFormErrors } from '@capi/shared/positions'
 import { ApiRequestError } from '#/lib/queries'
 import {
   afterPositionsChanged,
@@ -37,37 +39,6 @@ import {
   securitiesQuery,
   upsertLine,
 } from './queries'
-import { shortName } from './lines'
-
-interface Errors {
-  isin?: string
-  name?: string
-  quantity?: string
-  unitCost?: string
-}
-
-function lineErrors(
-  values: { isin: string; name: string; quantity: string; unitCost: string },
-  knownName: string | null,
-): Errors {
-  const errors: Errors = {}
-  const isin = normalizeIsin(values.isin)
-  if (isin === '') errors.isin = 'Indiquez l’ISIN'
-  else if (!isValidIsin(isin))
-    errors.isin = 'ISIN invalide : 12 caractères, dont la clé à la fin'
-  if (values.name.trim() === '' && knownName === null)
-    errors.name = 'Indiquez le nom de la ligne'
-  const quantity = parseQuantityInput(values.quantity)
-  if (values.quantity.trim() === '') errors.quantity = 'Indiquez la quantité'
-  else if (quantity === null || !/[1-9]/.test(quantity))
-    errors.quantity = 'Quantité invalide (ex. 12 ou 3,5)'
-  if (
-    values.unitCost.trim() !== '' &&
-    parsePriceInput(values.unitCost) === null
-  )
-    errors.unitCost = 'PRU invalide (ex. 412,52)'
-  return errors
-}
 
 /**
  * Adds or changes a line as of today (ADR 0006: today's statement, or a copy
@@ -119,7 +90,7 @@ export function LineEditor({
   // The save stays greyed out while a field is wrong; a field's error shows
   // once something is typed in it (an empty field only greys the save out).
   const typed = { isin, name, quantity, unitCost }
-  const shown: Errors = submitted
+  const shown: LineFormErrors = submitted
     ? errors
     : Object.fromEntries(
         Object.entries(errors).filter(
@@ -129,11 +100,11 @@ export function LineEditor({
 
   const save = useMutation({
     mutationFn: () =>
-      upsertLine(accountId, normalized, {
-        name: name.trim() === '' ? undefined : name.trim(),
-        quantity: parseQuantityInput(quantity)!,
-        unitCostEur: unitCost.trim() === '' ? null : parsePriceInput(unitCost),
-      }),
+      upsertLine(
+        accountId,
+        normalized,
+        lineBody({ isin, name, quantity, unitCost }),
+      ),
     onSuccess: async () => {
       toast.success(
         line
