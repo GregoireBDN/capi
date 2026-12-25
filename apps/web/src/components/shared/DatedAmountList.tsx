@@ -64,22 +64,25 @@ const CARD =
 
 function RowBody({ row }: { row: DatedAmount }) {
   return (
-    // The amount goes under the date when both don't fit side by side.
-    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5">
-      <span className="min-w-[6rem] flex-1">
-        <span className="block font-medium whitespace-nowrap">{row.day}</span>
-        {row.note && (
-          <span className="text-muted-foreground block truncate text-xs">
-            {row.note}
-          </span>
-        )}
+    // The amount goes under the date when both don't fit side by side; the
+    // note has the whole width under them, never cut (#1281).
+    <span className="min-w-0 flex-1">
+      <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+        <span className="min-w-[6rem] flex-1 font-medium whitespace-nowrap">
+          {row.day}
+        </span>
+        <span
+          data-amount
+          className="font-semibold whitespace-nowrap tabular-nums"
+        >
+          {row.amount}
+        </span>
       </span>
-      <span
-        data-amount
-        className="font-semibold whitespace-nowrap tabular-nums"
-      >
-        {row.amount}
-      </span>
+      {row.note && (
+        <span className="text-muted-foreground block text-xs break-normal">
+          {row.note}
+        </span>
+      )}
     </span>
   )
 }

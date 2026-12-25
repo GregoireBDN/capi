@@ -1,30 +1,11 @@
-import {
-  Button,
-  DateField,
-  Field,
-  FieldError,
-  FieldLabel,
-  Meter,
-  Sheet,
-  SheetBar,
-  SheetBarAction,
-  SheetContent,
-  useIsMobile,
-} from '@capi/ui'
+import { cn, DateField, Meter } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
-import { useEffect, useId, useState } from 'react'
+import { useId } from 'react'
 import { toast } from 'sonner'
 import type { AccountDto } from '#/api/types.gen'
 import { afterAccountsChanged, updateAccount } from '#/components/account-core'
-import {
-  editorSide,
-  FORM_SHEET_FORM,
-  FORM_SHEET_SCREEN,
-  FORM_SHEET_SIDE,
-  FormSheetBody,
-  FormSheetMoreActions,
-} from '#/components/sheets'
+import { BARE_DATE } from '#/components/sheets'
 import {
   ceilingShare,
   fiveYearsOn,
@@ -51,7 +32,6 @@ export function PeaFacts({
   today: string
   writable: boolean
 }) {
-  const [editing, setEditing] = useState(false)
   const opened = account.openedOn
   const mark = opened ? fiveYearsOn(opened) : null
   const elapsed = opened && mark ? timeElapsed(opened, mark, today) : 0
@@ -85,69 +65,48 @@ export function PeaFacts({
         </div>
       )}
       {/* Shaped like the ceiling (#413, the owner): the date, a bar of the
-          time gone, what is left; the whole block opens the opening date. */}
-      <button
-        type="button"
-        disabled={!writable}
-        onClick={() => setEditing(true)}
-        aria-label={
-          mark
-            ? `5 ans le ${formatCalendarDate(mark)}, ${remaining!.toLowerCase()} : modifier la date d’ouverture`
-            : 'Renseigner la date d’ouverture du PEA'
-        }
-        className="hover:bg-muted/60 focus-visible:ring-ring -mx-2 block min-h-11 w-[calc(100%+1rem)] space-y-1.5 rounded-lg px-2 py-1.5 text-left outline-none focus-visible:ring-2 disabled:hover:bg-transparent"
-      >
-        <span className="flex flex-wrap items-baseline gap-x-3 text-sm">
-          <span className="text-muted-foreground">5 ans</span>
-          <span className="ml-auto font-semibold whitespace-nowrap">
-            {mark ? (
-              formatCalendarDate(mark)
-            ) : (
-              <span className="text-muted-foreground font-normal">
-                Date d’ouverture ›
-              </span>
-            )}
-          </span>
-        </span>
-        {mark && (
-          <>
-            <Meter value={elapsed} max={1} size="md" />
-            <span className="text-muted-foreground block text-xs tabular-nums">
-              {remaining}
+          time gone, what is left. */}
+      {mark && (
+        <div className="space-y-1.5">
+          <p className="flex flex-wrap items-baseline gap-x-3 text-sm">
+            <span className="text-muted-foreground">5 ans</span>
+            <span className="ml-auto font-semibold whitespace-nowrap">
+              {formatCalendarDate(mark)}
             </span>
-          </>
-        )}
-      </button>
-      <OpeningDateSheet
-        open={editing}
-        onOpenChange={setEditing}
-        account={account}
-        today={today}
-      />
+          </p>
+          <Meter
+            value={elapsed}
+            max={1}
+            size="md"
+            label="Temps écoulé avant les 5 ans"
+          />
+          <p className="text-muted-foreground text-xs tabular-nums">
+            {remaining}
+          </p>
+        </div>
+      )}
+      {(writable || opened) && (
+        <OpeningDay account={account} today={today} writable={writable} />
+      )}
     </div>
   )
 }
 
-function OpeningDateSheet({
-  open,
-  onOpenChange,
+/**
+ * « Ouvert le » (#1281): the row opens the calendar itself and the day
+ * picked is saved at once; « Effacer » there takes the date off.
+ */
+function OpeningDay({
   account,
   today,
+  writable,
 }: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
   account: Pick<AccountDto, 'id' | 'openedOn'>
   today: string
+  writable: boolean
 }) {
-  const isMobile = useIsMobile()
   const queryClient = useQueryClient()
   const id = useId()
-  const [day, setDay] = useState('')
-  useEffect(() => {
-    if (open) setDay(account.openedOn ?? '')
-  }, [open, account.openedOn])
-  const error =
-    day > today ? 'La date ne peut pas être dans le futur' : undefined
   const save = useMutation({
     mutationFn: (openedOn: string | null) =>
       updateAccount(account.id, { openedOn }),
@@ -157,67 +116,26 @@ function OpeningDateSheet({
           ? `Ouvert le ${formatCalendarDate(saved.openedOn)}`
           : 'Date d’ouverture retirée',
       )
-      onOpenChange(false)
       await afterAccountsChanged(queryClient)
     },
     onError: () => toast.error('Impossible d’enregistrer la date.'),
   })
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side={editorSide(isMobile)}
-        className={isMobile ? FORM_SHEET_SCREEN : FORM_SHEET_SIDE}
-      >
-        <SheetBar
-          title="Date d’ouverture"
-          description="Sur votre contrat ou votre premier relevé : les 5 ans du PEA se comptent depuis ce jour."
-          action={
-            <SheetBarAction
-              type="submit"
-              form={`${id}-form`}
-              label="Enregistrer"
-              loading={save.isPending}
-              disabled={day === '' || error !== undefined}
-            />
-          }
-        />
-        <form
-          id={`${id}-form`}
-          noValidate
-          className={FORM_SHEET_FORM}
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (day !== '' && !error) save.mutate(day)
-          }}
-        >
-          <FormSheetBody>
-            <Field data-invalid={error !== undefined}>
-              <FieldLabel htmlFor={`${id}-day`}>Ouvert le</FieldLabel>
-              <DateField
-                id={`${id}-day`}
-                title="Ouvert le"
-                max={today}
-                value={day}
-                aria-invalid={error !== undefined}
-                onChange={setDay}
-              />
-              {error && <FieldError>{error}</FieldError>}
-            </Field>
-            {account.openedOn && (
-              <FormSheetMoreActions>
-                <Button
-                  type="button"
-                  variant="danger"
-                  outline
-                  onClick={() => save.mutate(null)}
-                >
-                  Retirer la date
-                </Button>
-              </FormSheetMoreActions>
-            )}
-          </FormSheetBody>
-        </form>
-      </SheetContent>
-    </Sheet>
+    <div className="flex min-h-11 items-center gap-3 text-sm">
+      <label htmlFor={id} className="text-muted-foreground shrink-0">
+        Ouvert le
+      </label>
+      <DateField
+        id={id}
+        title="Ouvert le"
+        placeholder="Choisir la date"
+        className={cn(BARE_DATE, 'ml-auto w-auto font-semibold')}
+        max={today}
+        clearable
+        disabled={!writable || save.isPending}
+        value={account.openedOn ?? ''}
+        onChange={(day) => save.mutate(day === '' ? null : day)}
+      />
+    </div>
   )
 }

@@ -20,7 +20,6 @@ import { useAccountTypeShown, useModuleOn, useModuleQuery } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
 import { AccountEditor } from './AccountEditor'
-import { AddInvestmentSheet } from './AddInvestmentSheet'
 import { InvestmentsHeader, InvestmentsTools } from './InvestmentsHeader'
 import { formatCents } from '@capi/shared/money'
 import { balanceOnlyAccounts } from '@capi/shared/account-values'
@@ -113,13 +112,10 @@ export function AccountsPage({
           accounts={typedBalances}
         />
       )}
-      <AddInvestmentSheet
-        open={adding === 'investment'}
-        onOpenChange={(open) => setAdding(open ? 'investment' : null)}
-      />
       <AccountEditor
-        open={adding === 'account'}
-        onOpenChange={(open) => setAdding(open ? 'account' : null)}
+        open={adding !== null}
+        onOpenChange={(open) => !open && setAdding(null)}
+        only={adding === 'investment' ? 'investments' : undefined}
       />
 
       {accounts.isPending && (

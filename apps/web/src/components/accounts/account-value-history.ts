@@ -21,7 +21,7 @@ export function accountValueHistory(
   performance: AccountPerformanceDto,
   handlers: {
     editor?: (back: () => void, snapshot?: SnapshotDto) => ReactNode
-    onPaste?: () => void
+    statements?: ReadonlyMap<string, string>
   },
 ) {
   const kind = valueHistoryKind(account)
@@ -39,7 +39,7 @@ export function accountValueHistory(
           ]),
         )
       : undefined,
+    statements: handlers.statements,
     editor: handlers.editor,
-    onPaste: account.type === 'meal_voucher' ? undefined : handlers.onPaste,
   })
 }

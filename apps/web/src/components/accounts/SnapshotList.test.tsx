@@ -25,10 +25,10 @@ describe('SnapshotRows', () => {
     render(<SnapshotRows snapshots={snapshots} withContributions />)
     const rows = within(screen.getByRole('list')).getAllByRole('listitem')
     // Newest first.
-    expect(rows[0]).toHaveTextContent(/30 sept\. 2026.*Investi 950,00/)
+    expect(rows[0]).toHaveTextContent(/30 sept\. 2026.*Investi 950\s€/)
     expect(rows[1]).toHaveTextContent('31 août 2026')
     expect(rows[1]).not.toHaveTextContent('Investi')
-    expect(rows[2]).toHaveTextContent(/31 juil\. 2026.*Investi 900,00/)
+    expect(rows[2]).toHaveTextContent(/31 juil\. 2026.*Investi 900\s€/)
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 

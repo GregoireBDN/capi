@@ -9,7 +9,6 @@ import {
   accountsControllerMonthFlows,
   accountsControllerRemove,
   accountsControllerUpdate,
-  accountSnapshotsControllerBulk,
   accountSnapshotsControllerClearInvestedBase,
   accountSnapshotsControllerPerformance,
   accountSnapshotsControllerRemove,
@@ -18,7 +17,6 @@ import {
   investmentsControllerSummary,
 } from '#/api'
 import type {
-  BulkSnapshotRowDto,
   CreateAccountDto,
   SetInvestedBaseDto,
   UpdateAccountDto,
@@ -112,16 +110,6 @@ export function removeSnapshot(id: string, date: string) {
   return unwrap(
     accountSnapshotsControllerRemove({
       path: { id, date },
-      throwOnError: false,
-    }),
-  )
-}
-
-export function saveSnapshotHistory(id: string, rows: BulkSnapshotRowDto[]) {
-  return unwrap(
-    accountSnapshotsControllerBulk({
-      path: { id },
-      body: { rows },
       throwOnError: false,
     }),
   )

@@ -14,6 +14,8 @@ interface SnapshotListProps {
    * place of what is typed on the snapshot; editing still shows that.
    */
   invested?: ReadonlyMap<string, number | null>
+  /** The statement a day's value comes from, in words (#1281). */
+  statements?: ReadonlyMap<string, string>
 }
 
 /**
@@ -25,6 +27,7 @@ export function SnapshotRows({
   withContributions,
   onEdit,
   invested,
+  statements,
   label = 'Valeurs enregistrées',
   editLabel = 'Modifier la valeur du',
 }: SnapshotListProps & {
@@ -35,6 +38,8 @@ export function SnapshotRows({
 }) {
   const notes = valueNotes(snapshots, {
     invested: withContributions ? (invested ?? new Map()) : undefined,
+    statements,
+    compact: true,
   })
   const rows = snapshots.map((snapshot, index) => ({
     id: snapshot.id,

@@ -28,7 +28,6 @@ const api = vi.hoisted(() => ({
   accountSnapshotsControllerPerformance: vi.fn(),
   accountSnapshotsControllerUpsert: vi.fn(),
   accountSnapshotsControllerRemove: vi.fn(),
-  accountSnapshotsControllerBulk: vi.fn(),
   accountHoldingsControllerList: vi.fn(),
   walletKeysControllerList: vi.fn(),
   walletKeysControllerAdd: vi.fn(),
@@ -341,9 +340,6 @@ describe('AccountDetailPage', () => {
     api.accountSnapshotsControllerRemove.mockImplementation(() =>
       ok(undefined, 204),
     )
-    api.accountSnapshotsControllerBulk.mockImplementation(() =>
-      ok({ created: 2, updated: 1 }),
-    )
   })
 
   afterEach(() => {
@@ -427,13 +423,14 @@ describe('AccountDetailPage', () => {
     // Newest first.
     expect(text(rows[0].textContent)).toContain('30 sept. 2026')
     expect(text(rows[0].textContent)).toContain('Relevé T3')
-    expect(text(rows[0].textContent)).toContain('Investi 10 200,00 €')
+    expect(text(rows[0].textContent)).toContain('Investi 10 200 €')
     expect(
       within(history).getByRole('button', { name: 'Ajouter une valeur' }),
     ).toBeInTheDocument()
+    // « Coller un historique » is gone (#1278): the assistant enters them.
     expect(
-      within(history).getByRole('button', { name: 'Coller un historique' }),
-    ).toBeInTheDocument()
+      within(history).queryByRole('button', { name: /Coller/ }),
+    ).not.toBeInTheDocument()
   })
 
   it('keeps a PEA’s transfers, statements and values one tap away (#447)', async () => {
@@ -496,7 +493,6 @@ describe('AccountDetailPage', () => {
           .map((row) => text(row.textContent)),
       ).toEqual([
         'Virements liés1 · le dernier le 4 nov.',
-        'Relevés de portefeuille1 · au 30 sept.',
         'Historique des valeurs3 valeurs',
       ]),
     )
@@ -512,13 +508,9 @@ describe('AccountDetailPage', () => {
     expect(text(transfers.textContent)).toContain('+500,00 €')
     await closeDetail('Virements liés')
 
-    const statements = await openDetail('Relevés de portefeuille', user)
-    expect(text(statements.textContent)).toContain('2 lignes · lu par Claude')
-    expect(
-      within(statements).getByRole('button', {
-        name: 'Supprimer le relevé du 30 sept. 2026',
-      }),
-    ).toBeInTheDocument()
+    // A statement of the lines is its day's row of the values (#1281).
+    const values = await openDetail('Historique des valeurs', user)
+    expect(text(values.textContent)).toContain('2 lignes · lu par Claude')
   })
 
   it('lists a PEA’s lines, its ceiling and its 5 years (#413)', async () => {
@@ -558,7 +550,8 @@ describe('AccountDetailPage', () => {
     expect(content).toContain('Plafond 150 000 €10 200 €')
     expect(content).toContain('Encore 139 800 € possibles')
     expect(content).toContain('5 ans12 mars 2027Encore 4 mois')
-    expect(content).not.toContain('Ouvert le')
+    // The opening day is a row that opens the calendar itself (#1281).
+    expect(content).toContain('Ouvert le')
     expect(content).not.toMatch(/Versements|Plus-value|—/)
   })
 
@@ -664,20 +657,28 @@ describe('AccountDetailPage', () => {
     const dialog = await screen.findByRole('dialog', {
       name: 'Ajouter une ligne',
     })
-    const add = within(dialog).getByRole('button', { name: 'Ajouter' })
+    // Which security first, alone on its page (#1280).
+    const next = within(dialog).getByRole('button', { name: 'Suivant' })
     await user.type(within(dialog).getByLabelText('ISIN'), 'ZZ00MSCIWD04')
+    await user.click(next)
     expect(
       within(dialog).getByText(
         'ISIN invalide : 12 caractères, dont la clé à la fin',
       ),
     ).toBeInTheDocument()
-    expect(add).toBeDisabled()
     await user.clear(within(dialog).getByLabelText('ISIN'))
     await user.type(within(dialog).getByLabelText('ISIN'), 'zz00 msciwd03')
-    await user.type(within(dialog).getByLabelText('Nom'), 'ETF Monde (test)')
+    await user.click(next)
+    // Then its figures.
+    await user.type(
+      await within(dialog).findByLabelText('Nom'),
+      'ETF Monde (test)',
+    )
     await user.type(within(dialog).getByLabelText('Quantité'), '12,5')
     await user.type(within(dialog).getByLabelText('PRU'), '401,125')
-    await user.click(add)
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Enregistrer' }),
+    )
     await waitFor(() =>
       expect(api.positionsControllerUpsertLine).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -846,58 +847,6 @@ describe('AccountDetailPage', () => {
           path: { id: ACCOUNT_ID, date: '2026-09-30' },
         }),
       ),
-    )
-  })
-
-  it('previews a pasted history and saves the valid lines', async () => {
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-    renderPage()
-
-    await user.click(
-      await screen.findByRole('button', { name: 'Coller un historique' }),
-    )
-    const dialog = await screen.findByRole('dialog')
-    const save = within(dialog).getByRole('button', { name: 'Enregistrer' })
-    expect(save).toBeDisabled()
-
-    await user.click(within(dialog).getByLabelText('Historique'))
-    await user.paste(
-      '31/12/2024;9 000,00;8 500\n31/13/2024;1\n31/03/2025;9 500,5\n31/12/2026;1',
-    )
-    const preview = within(dialog).getByRole('region', { name: 'Aperçu' })
-    expect(within(preview).getAllByRole('listitem')).toHaveLength(2)
-    expect(text(preview.textContent)).toContain('9 500,50 €')
-    const warning = within(dialog).getByRole('alert')
-    expect(text(warning.textContent)).toContain('2 lignes ignorées')
-    expect(text(warning.textContent)).toContain('Ligne 2 : Date invalide')
-    expect(text(warning.textContent)).toContain('Ligne 4 : Date dans le futur')
-
-    await user.click(
-      within(dialog).getByRole('button', { name: 'Enregistrer 2 valeurs' }),
-    )
-    await waitFor(() =>
-      expect(api.accountSnapshotsControllerBulk).toHaveBeenCalledWith(
-        expect.objectContaining({
-          path: { id: ACCOUNT_ID },
-          body: {
-            rows: [
-              {
-                date: '2024-12-31',
-                valueCents: 900_000,
-                contributionsCents: 850_000,
-              },
-              {
-                date: '2025-03-31',
-                valueCents: 950_050,
-                contributionsCents: null,
-              },
-            ],
-          },
-        }),
-      ),
-    )
-    expect(toast.success).toHaveBeenCalledWith(
-      '2 valeurs ajoutées, 1 mise à jour',
     )
   })
 
@@ -1179,12 +1128,6 @@ describe('AccountDetailPage', () => {
         name: 'Soldes de relevés',
       })
       expect(within(list).getAllByRole('listitem')).toHaveLength(1)
-      expect(
-        within(valuesScreen).getByRole('button', {
-          name: 'Coller un historique',
-        }),
-      ).toBeInTheDocument()
-
       await user.click(
         within(valuesScreen).getByRole('button', {
           name: 'Ajouter un solde de relevé',

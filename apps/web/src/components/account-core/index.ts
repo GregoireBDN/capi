@@ -34,7 +34,6 @@ export {
   performanceQuery,
   removeSnapshot,
   saveSnapshot,
-  saveSnapshotHistory,
   setInvestedBase,
   updateAccount,
 } from './queries'
