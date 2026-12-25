@@ -1,6 +1,5 @@
 import { centsToInput } from './amounts'
 import { currentMonth, formatMonth, formatShortMonth } from './calendar'
-import { formatCents, formatWholeEuros } from './money'
 
 /**
  * A budget or a planned income as a plan to set: the one form both apps
@@ -87,9 +86,13 @@ export function planDraftOf<TCategory extends PlanCategory>(
   }
 }
 
-/** « à partir de janvier 2027 », what a saved or ended plan says. */
-export const planSince = (from: string) =>
-  `à partir de ${formatMonth(from).toLowerCase()}`
+/** « à partir de janvier 2027 », « à partir d’avril 2027 »: what a saved or ended plan says. */
+export function planSince(from: string): string {
+  const month = formatMonth(from).toLowerCase()
+  return /^[aeiouy]/.test(month)
+    ? `à partir d’${month}`
+    : `à partir de ${month}`
+}
 
 /** « déc. », « janv. 27 » in another year: whole at 320px. */
 export function planStartName(
@@ -122,39 +125,4 @@ export function freeCategories<T extends Categorised>(
     expense: free.filter((c) => c.kind === 'expense'),
     income: free.filter((c) => c.kind === 'income'),
   }
-}
-
-/* ---------------------------------------------------------------------------
- * Proposer les objectifs, les revenus
- * ------------------------------------------------------------------------- */
-
-/**
- * What a prepared target is made of (#999), in words: its fixed charges,
- * the average of the rest, the target in effect.
- */
-export function preparedWords(item: {
-  fixedCents: number
-  restCents: number
-  currentTargetCents: number | null
-}): string[] {
-  return [
-    item.fixedCents > 0 && `${formatWholeEuros(item.fixedCents)} fixes`,
-    // Without fixed charges the amount is the average: nothing to add.
-    item.fixedCents > 0 &&
-      item.restCents > 0 &&
-      `${formatWholeEuros(item.restCents)} en moyenne`,
-    item.currentTargetCents !== null &&
-      `actuel ${formatWholeEuros(item.currentTargetCents)}`,
-  ].filter((word): word is string => Boolean(word))
-}
-
-/** Where a suggested income comes from, in words. */
-export function incomeSourceText(item: {
-  currentPlannedCents: number | null
-  sources: readonly string[]
-}): string {
-  if (item.currentPlannedCents !== null) {
-    return `Déjà prévu : ${formatCents(item.currentPlannedCents)} (reporté)`
-  }
-  return `D’après ${item.sources.join(', ')}`
 }

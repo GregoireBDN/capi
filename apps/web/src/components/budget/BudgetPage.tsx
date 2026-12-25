@@ -24,8 +24,7 @@ import {
   budgetMonthQuery,
 } from './queries'
 import { IncomePlanCard } from './IncomePlanCard'
-import { IncomeSuggestionsSheet } from './IncomeSuggestionsSheet'
-import { SuggestionsSheet } from './SuggestionsSheet'
+import { ProposalsSheet } from './ProposalsSheet'
 import { AddPill, SectionTitle } from '#/components/shared'
 import { UnbudgetedCard } from './UnbudgetedCard'
 import {
@@ -128,7 +127,6 @@ export function BudgetPage({
     setPlan({ kind: 'expense', month, tracked: true })
     onAddTrackedDone()
   }, [addTracked, ready, month, onAddTrackedDone])
-  const [prepareOpen, setPrepareOpen] = useState(false)
   const addExpense = useAddExpenseSheet()
 
   const available = useMemo(
@@ -150,8 +148,7 @@ export function BudgetPage({
     open: {
       expense: () => setPlan({ kind: 'expense', month }),
       income: () => setPlan({ kind: 'income', month }),
-      targets: () => setSuggestOpen(true),
-      plannedIncome: () => setPrepareOpen(true),
+      proposals: () => setSuggestOpen(true),
       shared: () => setStartOpen(true),
     },
   })
@@ -274,7 +271,7 @@ export function BudgetPage({
         <IncomePlanCard
           income={budget.data.income}
           plan={budget.data.plan}
-          onPrepare={() => setPrepareOpen(true)}
+          onPrepare={() => setSuggestOpen(true)}
           addInPageMenu={inMenu}
           onAdd={
             available.income.length > 0
@@ -312,14 +309,9 @@ export function BudgetPage({
         onClose={closePlan}
         available={available[plan?.kind ?? 'expense']}
       />
-      <SuggestionsSheet
+      <ProposalsSheet
         open={suggestOpen}
-        onOpenChange={setSuggestOpen}
-        month={month}
-      />
-      <IncomeSuggestionsSheet
-        open={prepareOpen}
-        onOpenChange={setPrepareOpen}
+        onClose={() => setSuggestOpen(false)}
         month={month}
       />
     </div>
