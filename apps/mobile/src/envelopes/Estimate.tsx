@@ -39,7 +39,7 @@ export function lineColor(index: number, theme: Theme): string {
 /**
  * « Estimation » (the owner's « B · Cartes teintées », after #940): each
  * line its own white card, largest first, tinted from the left as far as
- * what is already paid for it; the margin hatched last, set there with
+ * what is already paid for it; the margin last, set there with
  * − / + (#1273), then « Une ligne ». A line's card opens its panel.
  */
 export function Estimate({

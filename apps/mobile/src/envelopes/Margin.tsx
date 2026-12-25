@@ -1,6 +1,4 @@
-import { Minus, Plus } from 'lucide-react-native'
 import { useEffect, useRef, useState } from 'react'
-import { useWindowDimensions, View } from 'react-native'
 import {
   draftOf,
   MARGIN_MAX_BP,
@@ -11,20 +9,13 @@ import { formatWholeEuros } from '@capi/shared/money'
 import type { EnvelopeEstimateDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { saveFailure } from '#/lib/session-fetch'
-import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
-import { Hatch } from '#/ui/Hatch'
-import { RoundKey } from '#/ui/RoundKey'
-import { T, TIGHT_TEXT } from '#/ui/T'
 import { toast } from '#/ui/Toast'
 import { saveEstimate } from './queries'
+import { StepFigure } from './StepFigure'
 
-const HEIGHT = 64
-const DISC = 36
 /** After the last tap on − / +, how long before the margin is saved. */
 const SAVE_AFTER_MS = 500
-/** Under this width the hatched disc goes: the name keeps its room. */
-const NARROW = 380
 
 /**
  * The margin tapped on the page: shown at once, saved once the taps stop
@@ -57,7 +48,6 @@ function useMargin(envelopeId: string, estimate: EnvelopeEstimateDto) {
     setTapped((current) => (current === bp ? null : current))
   }
   function step(direction: 1 | -1) {
-    haptic.key()
     const bp = stepMargin(tapped ?? stored, direction)
     setTapped(bp)
     if (waiting.current) clearTimeout(waiting.current.timer)
@@ -76,9 +66,10 @@ function useMargin(envelopeId: string, estimate: EnvelopeEstimateDto) {
 }
 
 /**
- * « Marge » on the envelope's page (#1273, like the web's `MarginCard`):
- * hatched last under the lines, what it adds under its name, − / + by 5 %
- * up to 50 %; 0 % = no margin. No panel and no « Enregistrer »: a tap is
+ * « Marge » on the envelope's page (#1273, like the web's `MarginCard`),
+ * last under the lines: the owner's « C · Grand chiffre » (2026-12-25), the
+ * margin as a big figure between − and +, by 5 % up to 50 % (0 % = no
+ * margin), over what it adds. No panel and no « Enregistrer »: a tap is
  * kept.
  */
 export function Margin({
@@ -88,77 +79,24 @@ export function Margin({
   envelopeId: string
   estimate: EnvelopeEstimateDto
 }) {
-  const theme = useTheme()
-  const { width } = useWindowDimensions()
   const { bp, step } = useMargin(envelopeId, estimate)
   const cents = marginCents({ ...draftOf(estimate), marginBp: bp })
   return (
-    <Card style={{ borderRadius: 30 }}>
-      <View
-        accessibilityLabel={`Marge, ${bp / 100} %, ${formatWholeEuros(cents)}`}
-        style={{
-          minHeight: HEIGHT,
-          gap: 10,
-          paddingVertical: 10,
-          paddingLeft: 14,
-          paddingRight: 10,
-          flexDirection: 'row',
-          alignItems: 'center',
-        }}
-      >
-        {width >= NARROW && (
-          <View
-            style={{
-              width: DISC,
-              height: DISC,
-              borderRadius: DISC / 2,
-              overflow: 'hidden',
-              backgroundColor: theme.control,
-            }}
-          >
-            <Hatch color={theme.muted} height={DISC} />
-          </View>
-        )}
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <T size={18} color={theme.muted} numberOfLines={1}>
-            Marge
-          </T>
-          <T
-            size={15}
-            color={theme.muted}
-            tabular
-            numberOfLines={1}
-            maxFontSizeMultiplier={TIGHT_TEXT}
-          >
-            + {formatWholeEuros(cents)}
-          </T>
-        </View>
-        <RoundKey
-          kind="band"
-          label="Marge, moins 5 %"
-          icon={Minus}
-          disabled={bp <= 0}
-          onPress={() => step(-1)}
-        />
-        <T
-          size={19}
-          weight={600}
-          tabular
-          numberOfLines={1}
-          maxFontSizeMultiplier={1}
-          accessibilityLiveRegion="polite"
-          style={{ width: 58, textAlign: 'center' }}
-        >
-          {bp / 100} %
-        </T>
-        <RoundKey
-          kind="band"
-          label="Marge, plus 5 %"
-          icon={Plus}
-          disabled={bp >= MARGIN_MAX_BP}
-          onPress={() => step(1)}
-        />
-      </View>
+    <Card
+      style={{
+        borderRadius: 30,
+        paddingHorizontal: 14,
+        paddingTop: 4,
+        paddingBottom: 14,
+      }}
+    >
+      <StepFigure
+        value={`${bp / 100} %`}
+        note={`Marge · + ${formatWholeEuros(cents)}`}
+        less={{ label: 'Marge, moins 5 %', off: bp <= 0 }}
+        more={{ label: 'Marge, plus 5 %', off: bp >= MARGIN_MAX_BP }}
+        onStep={step}
+      />
     </Card>
   )
 }
