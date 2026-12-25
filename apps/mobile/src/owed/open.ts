@@ -15,6 +15,12 @@ export function openPart(
   router.push({ pathname: '/part', params })
 }
 
+/** A fuel month of « Les comptes » (#963), in its half panel. */
+export function openFuel(contactId: string, month: string) {
+  haptic.open()
+  router.push({ pathname: '/essence', params: { contactId, month } })
+}
+
 /** « Voir le remboursement » with a person, in its half panel. */
 export function openRefund(contactId: string) {
   haptic.open()

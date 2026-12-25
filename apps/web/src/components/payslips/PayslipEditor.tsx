@@ -20,7 +20,16 @@ import type {
   SalaryDto,
 } from '#/api/types.gen'
 import { afterBudgetsChanged, saveBudget } from '#/components/budget/queries'
-import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
+import {
+  newPayslipDraft,
+  offersSalary as salaryOffered,
+  PAYSLIP_AMOUNTS as AMOUNTS,
+  payslipDraftOf,
+  payslipErrors,
+  payslipFields,
+  payslipNotices,
+} from '@capi/shared/payslip-form'
+import type { PayslipDraft } from '@capi/shared/payslip-form'
 import { AmountField } from '#/components/amount'
 import { EnvelopeSheet } from '#/components/envelopes'
 import { FormSheetMoreActions } from '#/components/sheets'
@@ -39,29 +48,6 @@ import {
   updatePayslip,
 } from './queries'
 import { Notice, PreviewSummary } from './PayslipNotices'
-
-const AMOUNTS = [
-  ['gross', 'Brut'],
-  ['beforeTax', 'Net avant impôt'],
-  ['tax', 'Impôt prélevé'],
-  ['paid', 'Net payé'],
-  ['taxable', 'Net imposable'],
-] as const
-type AmountKey = (typeof AMOUNTS)[number][0]
-
-const EMPTY: Record<AmountKey, string> = {
-  gross: '',
-  beforeTax: '',
-  tax: '',
-  paid: '',
-  taxable: '',
-}
-
-/** The month before `day`'s, `YYYY-MM`: a payslip is usually entered after. */
-function lastMonth(today = new Date()): string {
-  const d = new Date(Date.UTC(today.getFullYear(), today.getMonth() - 1, 1))
-  return d.toISOString().slice(0, 7)
-}
 
 /**
  * Adding (two steps: the fields, then what Capi checked and the bank row
@@ -91,10 +77,10 @@ export function PayslipEditor({
 }) {
   const id = useId()
   const queryClient = useQueryClient()
-  const [payMonth, setPayMonth] = useState('')
-  const [employer, setEmployer] = useState('')
-  const [amounts, setAmounts] = useState(EMPTY)
-  const [paidOn, setPaidOn] = useState('')
+  const [draft, setDraft] = useState<PayslipDraft>(newPayslipDraft)
+  const { payMonth, employer, amounts, paidOn } = draft
+  const set = (change: Partial<PayslipDraft>) =>
+    setDraft((current) => ({ ...current, ...change }))
   const [tried, setTried] = useState(false)
   const [preview, setPreview] = useState<PayslipPreviewDto | null>(null)
   const [link, setLink] = useState(true)
@@ -117,75 +103,24 @@ export function PayslipEditor({
     setDetails(null)
     setFollowSalary(true)
     setPdfFile(null)
-    if (payslip) {
-      setPayMonth(payslip.payMonth)
-      setEmployer(payslip.employer)
-      setAmounts({
-        gross: centsToInput(payslip.grossCents),
-        beforeTax: centsToInput(payslip.netBeforeTaxCents),
-        tax: centsToInput(payslip.incomeTaxCents),
-        paid: centsToInput(payslip.netPaidCents),
-        taxable: centsToInput(payslip.netTaxableCents),
-      })
-      setPaidOn(payslip.paidOn)
-    } else {
-      setPayMonth(initialMonth ?? lastMonth())
-      setAmounts(EMPTY)
-      setPaidOn('')
-    }
+    // A new one keeps the employer typed before, as it always did.
+    setDraft((current) =>
+      payslip
+        ? payslipDraftOf(payslip)
+        : { ...newPayslipDraft(initialMonth), employer: current.employer },
+    )
   }, [open, payslip, initialMonth])
 
-  const cents = Object.fromEntries(
-    AMOUNTS.map(([key]) => [key, parseEurosToCents(amounts[key])]),
-  ) as Record<AmountKey, number | null>
-  const errors = {
-    payMonth: /^\d{4}-(0[1-9]|1[0-2])$/.test(payMonth)
-      ? null
-      : 'Choisissez le mois.',
-    employer: employer.trim() === '' ? 'Indiquez l’employeur.' : null,
-    gross:
-      cents.gross === null || cents.gross <= 0 ? 'Montant invalide.' : null,
-    beforeTax:
-      cents.beforeTax === null
-        ? 'Montant invalide.'
-        : cents.gross !== null && cents.beforeTax > cents.gross
-          ? 'Plus que le brut.'
-          : null,
-    tax:
-      cents.tax === null
-        ? 'Montant invalide.'
-        : cents.beforeTax !== null && cents.tax > cents.beforeTax
-          ? 'Plus que le net avant impôt.'
-          : null,
-    paid:
-      cents.paid === null
-        ? 'Montant invalide.'
-        : cents.gross !== null && cents.paid > cents.gross
-          ? 'Plus que le brut.'
-          : null,
-    taxable: cents.taxable === null ? 'Montant invalide.' : null,
-    paidOn: paidOn ? null : 'Choisissez le jour du virement.',
-  }
-  const valid = Object.values(errors).every((error) => error === null)
+  const errors = payslipErrors(draft)
+  const fields = payslipFields(draft)
+  const valid = fields !== null
 
   const input = (): PayslipInputDto => ({
-    payMonth,
-    employer: employer.trim(),
-    grossCents: cents.gross!,
-    netBeforeTaxCents: cents.beforeTax!,
-    incomeTaxCents: cents.tax!,
-    netPaidCents: cents.paid!,
-    netTaxableCents: cents.taxable!,
-    paidOn,
+    ...fields!,
     ...(payslip ? {} : (details ?? {})),
   })
   // The planned salary follows the newest payslip, when the owner keeps it.
-  const offersSalary =
-    !payslip &&
-    !!salary?.categoryId &&
-    cents.paid !== null &&
-    cents.paid !== salary.currentCents &&
-    payMonth >= (salary.since ?? '')
+  const offersSalary = !payslip && salaryOffered(salary, fields)
 
   const check = useMutation({
     mutationFn: () => previewPayslip(input()),
@@ -201,7 +136,7 @@ export function PayslipEditor({
         transactionId: link && proposed ? proposed.id : null,
       })
       if (offersSalary && followSalary) {
-        await saveBudget(salary.categoryId!, payMonth, cents.paid!)
+        await saveBudget(salary!.categoryId!, payMonth, fields!.netPaidCents)
       }
       if (pdfFile) {
         // Best effort: the payslip is added whether the vault keeps it.
@@ -227,16 +162,7 @@ export function PayslipEditor({
     mutationFn: (file: File) => readPayslipPdf(file),
     onSuccess: ({ payslip: read, preview: checked }, file) => {
       setPdfFile(file)
-      setPayMonth(read.payMonth)
-      setEmployer(read.employer)
-      setAmounts({
-        gross: centsToInput(read.grossCents),
-        beforeTax: centsToInput(read.netBeforeTaxCents),
-        tax: centsToInput(read.incomeTaxCents),
-        paid: centsToInput(read.netPaidCents),
-        taxable: centsToInput(read.netTaxableCents),
-      })
-      setPaidOn(read.paidOn)
+      setDraft(payslipDraftOf(read))
       setDetails({
         lines: read.lines ?? [],
         incomeTaxRate: read.incomeTaxRate ?? null,
@@ -303,15 +229,9 @@ export function PayslipEditor({
             ...input(),
           }}
         />
-        {preview.existingId !== null && (
-          <Notice>Ce mois a déjà sa fiche de cet employeur.</Notice>
-        )}
-        {preview.warnings.includes('net_does_not_add_up') && (
-          <Notice>Net avant impôt − impôt ≠ net payé.</Notice>
-        )}
-        {preview.warnings.includes('lines_do_not_add_up') && (
-          <Notice>Les lignes ne retombent pas sur le net.</Notice>
-        )}
+        {payslipNotices(preview).map((text) => (
+          <Notice key={text}>{text}</Notice>
+        ))}
         {proposed ? (
           <Label className="raised-surface rounded-card flex min-h-11 items-center gap-3 p-3 font-normal">
             <span className="bg-chart-income/15 text-chart-income grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-4">
@@ -339,7 +259,8 @@ export function PayslipEditor({
             <span className="min-w-0 flex-1">
               <span className="block font-medium">Salaire prévu</span>
               <span className="text-muted-foreground block text-sm tabular-nums">
-                {formatCents(salary.currentCents)} → {formatCents(cents.paid!)}
+                {formatCents(salary!.currentCents)} →{' '}
+                {formatCents(fields!.netPaidCents)}
               </span>
             </span>
             <Switch checked={followSalary} onCheckedChange={setFollowSalary} />
@@ -409,7 +330,7 @@ export function PayslipEditor({
               id={`${id}-month`}
               type="month"
               value={payMonth}
-              onChange={(event) => setPayMonth(event.target.value)}
+              onChange={(event) => set({ payMonth: event.target.value })}
             />
           </Field>
           <Field data-invalid={tried && !!errors.paidOn}>
@@ -418,7 +339,7 @@ export function PayslipEditor({
               id={`${id}-paid-on`}
               title="Payé le"
               value={paidOn}
-              onChange={(day) => setPaidOn(day)}
+              onChange={(day) => set({ paidOn: day })}
             />
           </Field>
         </div>
@@ -429,7 +350,7 @@ export function PayslipEditor({
             value={employer}
             maxLength={80}
             autoComplete="organization"
-            onChange={(event) => setEmployer(event.target.value)}
+            onChange={(event) => set({ employer: event.target.value })}
           />
           {tried && errors.employer && (
             <FieldError>{errors.employer}</FieldError>
@@ -442,7 +363,7 @@ export function PayslipEditor({
               id={`${id}-${key}`}
               value={amounts[key]}
               onValueChange={(typed) =>
-                setAmounts((current) => ({ ...current, [key]: typed }))
+                set({ amounts: { ...amounts, [key]: typed } })
               }
             />
             {tried && errors[key] && <FieldError>{errors[key]}</FieldError>}

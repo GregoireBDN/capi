@@ -3,13 +3,9 @@ import { cn } from '@capi/ui/lib/utils'
 import { ArrowLeftRightIcon, CircleDotIcon, MapPinIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { PlaceDto } from '#/api/types.gen'
+import { kmOf } from '@capi/shared/fuel'
 import { roadKm } from '#/components/owed'
 import { AddressInput } from './AddressInput'
-
-/** The km to save: one way, or there and back; at most the API's 5 000. */
-export function kmOf(oneWay: number, roundTrip: boolean): string {
-  return String(Math.min(5000, oneWay * (roundTrip ? 2 : 1)))
-}
 
 /** What the road distance gave, for a hint under the km. */
 type RouteState =

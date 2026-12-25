@@ -3,8 +3,8 @@ import { CheckIcon, ChevronRightIcon, ReceiptTextIcon } from 'lucide-react'
 import type { PayslipDto } from '#/api/types.gen'
 import { formatWholeEuros } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
-import { eurosInWords } from './amount-in-words'
-import { barOf } from './payslip-cascade'
+import { eurosInWords } from '@capi/shared/amount-in-words'
+import { barOf } from '@capi/shared/payslip-cascade'
 
 /** Thin white waves behind the cheque, drawn once. */
 const WAVES = `url("data:image/svg+xml,${encodeURIComponent(

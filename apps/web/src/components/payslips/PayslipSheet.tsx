@@ -26,7 +26,7 @@ import {
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
-import type { PayslipDto, PayslipLineDto } from '#/api/types.gen'
+import type { PayslipDto } from '#/api/types.gen'
 import {
   EditorHeader,
   editorSide,
@@ -35,8 +35,8 @@ import {
 } from '#/components/sheets'
 import { formatCents, formatWholeEuros } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
-import { cascadeOf, formatRate } from './payslip-cascade'
-import type { CascadeGroup } from './payslip-cascade'
+import { cascadeOf, formatRate } from '@capi/shared/payslip-cascade'
+import type { CascadeGroup, PayslipLine } from '@capi/shared/payslip-cascade'
 import {
   afterPayslipsChanged,
   payslipErrorMessage,
@@ -358,7 +358,7 @@ function PrintedLine({
   line,
   side,
 }: {
-  line: PayslipLineDto
+  line: PayslipLine
   side: 'employee' | 'employer'
 }) {
   const cents =

@@ -5,7 +5,7 @@ import {
   ledgerTotal,
   sinceEven,
 } from '@capi/shared/owed-ledger'
-import type { LedgerEntry } from '@capi/shared/owed-ledger'
+import type { LedgerEntry, LedgerFuelMonth } from '@capi/shared/owed-ledger'
 import { isNewForMe } from '@capi/shared/owed-item'
 import {
   Banknote,
@@ -36,7 +36,7 @@ import { Press } from '#/ui/Press'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import { shortCents, signedCents } from './format'
-import { openPart } from './open'
+import { openFuel, openPart } from './open'
 
 /** A flow of « Les comptes », with the API's own rows. */
 type Entry = LedgerEntry<ReceivableDto, PendingClaimDto, ExpectedRepaymentDto>
@@ -52,11 +52,21 @@ const toneOf = (cents: number, theme: Theme) =>
  * month with each month's sum, newest first; the sum beside the title is
  * what is left to settle (green they owe, orange he owes). Settled expenses
  * stay, marked ✓. This month's shared charges paid ahead are shown and not
- * counted.
+ * counted. `fuelMonths`: the months of the fuel shared with them (#963),
+ * one « Essence » row each that opens the month, pale while not shared out.
  */
-export function Ledger({ data }: { data: ContactOwedDto }) {
+export function Ledger({
+  data,
+  fuelMonths,
+}: {
+  data: ContactOwedDto
+  /** None while « Essence » is off or nothing is shared with them. */
+  fuelMonths?: readonly LedgerFuelMonth[]
+}) {
   const theme = useTheme()
-  const entries = sinceEven(ledgerEntries(data))
+  const entries = sinceEven(ledgerEntries(data, fuelMonths))
+  // A fuel row opens its month only where there is a share to read.
+  const fuel = fuelMonths ? data.contact.id : null
   if (entries.length === 0) return null
   const total = ledgerTotal(entries)
   return (
@@ -113,6 +123,7 @@ export function Ledger({ data }: { data: ContactOwedDto }) {
                 key={entry.key}
                 entry={entry}
                 name={data.contact.name}
+                fuel={fuel}
               />
             ))}
           </Card>
@@ -127,7 +138,17 @@ const MARKS = {
   forgiven: { icon: HandHeart, label: 'abandonné' },
 } as const
 
-function EntryRow({ entry, name }: { entry: Entry; name: string }) {
+function EntryRow({
+  entry,
+  name,
+  fuel,
+}: {
+  entry: Entry
+  name: string
+  /** The contact whose fuel months open, if any. */
+  fuel: string | null
+}) {
+  const month = (of: string) => (fuel ? () => openFuel(fuel, of) : undefined)
   const theme = useTheme()
   const day = shortDay(entry.on)
   switch (entry.kind) {
@@ -158,6 +179,7 @@ function EntryRow({ entry, name }: { entry: Entry; name: string }) {
           subtitle={day}
           mark={entry.settled}
           cents={entry.cents}
+          onPress={month(entry.month)}
         />
       )
     case 'fuelPending':
@@ -168,6 +190,7 @@ function EntryRow({ entry, name }: { entry: Entry; name: string }) {
           subtitle="En cours"
           cents={entry.cents}
           pale
+          onPress={month(entry.month)}
         />
       )
     case 'pending':

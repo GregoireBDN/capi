@@ -19,7 +19,9 @@ import type { ReactNode } from 'react'
 import { ActivityIndicator, View } from 'react-native'
 import type { AccountDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
+import { moduleOff } from '#/lib/pages'
 import { useModules } from '#/lib/queries'
+import { openNewPayslip } from '#/salary/open'
 import { useTheme } from '#/lib/theme'
 import type { Theme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
@@ -197,6 +199,7 @@ function Step({
   importId: string | null
   accounts: AccountDto[]
 }) {
+  const salary = !moduleOff('/salary', useModules())
   if (item.kind === 'statement')
     return <Statement item={item} importId={importId} accounts={accounts} />
   if (item.kind === 'error')
@@ -209,12 +212,14 @@ function Step({
     <StepCard
       item={item}
       title={item.kind === 'payslip' ? 'Fiche de paie' : 'Illisible pour Capi'}
-      note={
-        item.kind === 'payslip'
-          ? 'Les fiches de paie se lisent sur le web pour l’instant.'
-          : undefined
-      }
     >
+      {item.kind === 'payslip' && salary && (
+        <Button
+          icon={ReceiptEuro}
+          label="Lire la fiche"
+          onPress={() => openNewPayslip(undefined, item.file)}
+        />
+      )}
       <KeepPdf
         file={item.file}
         fields={{ kind: 'other', title: pdfTitle(item.file.name, 'Document') }}

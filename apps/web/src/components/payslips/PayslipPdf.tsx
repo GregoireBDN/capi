@@ -19,7 +19,9 @@ import {
 import { useAuth } from '#/lib/auth-context'
 import { useModuleOn, withModule } from '#/lib/modules'
 import { needsReauth } from '#/lib/reauth'
-import { filePayslipPdf, payslipDocumentOf } from './payslip-vault'
+import { formatMonth } from '@capi/shared/calendar'
+import { payslipDocumentOf } from '@capi/shared/payslip-vault'
+import { filePayslipPdf } from './payslip-vault'
 import {
   afterPayslipsChanged,
   payslipPdfErrorMessage,
@@ -27,21 +29,11 @@ import {
   updatePayslip,
 } from './queries'
 
-const monthYear = new Intl.DateTimeFormat('fr-FR', {
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
-
 class OtherMonth extends Error {}
 class Unreadable extends Error {}
 
 /** `2026-11` → « Novembre 2026 ». */
-export function monthTitle(month: string): string {
-  const [year, number] = month.split('-').map(Number)
-  const text = monthYear.format(new Date(Date.UTC(year, number - 1, 1)))
-  return text.charAt(0).toUpperCase() + text.slice(1)
-}
+export const monthTitle = formatMonth
 
 /**
  * The month's PDF (#842, #789), on top of the sheet: « Voir le PDF » opens
