@@ -1,6 +1,5 @@
 import {
   Button,
-  ChoiceTiles,
   Input,
   SettingDisc,
   Sheet,
@@ -11,14 +10,12 @@ import {
 import { cn } from '@capi/ui/lib/utils'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
-  CarIcon,
   CoinsIcon,
   MinusIcon,
   PlusIcon,
   RepeatIcon,
   RouteIcon,
   TagIcon,
-  UserIcon,
 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -33,7 +30,6 @@ import {
 import {
   addHabit,
   afterFuelChanged,
-  ContactAvatar,
   owedErrorMessage,
   removeHabit,
   updateHabit,
@@ -46,12 +42,14 @@ import {
   FORM_SHEET_SIDE,
   FormSheetBody,
 } from '#/components/sheets'
+import { DriverPage, DriverRow } from './HabitDriver'
 import { RouteKm } from './RouteKm'
 
 /**
- * A habitual trip (#964, #1269): who makes it and in which car as tiles,
- * then its name, km, toll and times a month as labelled rows of one card,
- * and under them the two addresses that work the km out. New when `habit`
+ * A habitual trip (#964, #1269): one row says who makes it and in which
+ * car (a tap turns to the page that chooses them), then its name, km, toll
+ * and times a month as labelled rows of one card, and under them the two
+ * addresses that work the km out. New when `habit`
  * is `'new'`.
  */
 export function HabitSheet({
@@ -108,6 +106,7 @@ function HabitForm({
   const [km, setKm] = useState(habit ? String(habit.km) : '')
   const [times, setTimes] = useState(habit?.timesPerMonth ?? 4)
   const toll = useTollField(habit?.tollCents ?? null)
+  const [choosing, setChoosing] = useState(false)
   const kmValue = Number.parseInt(km, 10)
   const valid = habitValid({ name, carId, km: kmValue }) && toll.valid
   const done = async () => {
@@ -138,41 +137,33 @@ function HabitForm({
     <>
       <SheetBar title={habit ? habit.name : 'Nouveau trajet'} />
       <FormSheetBody>
+        {choosing && (
+          <DriverPage
+            share={share}
+            driver={driver}
+            carId={carId}
+            onDriver={(value) => {
+              setDriver(value)
+              if (!habit) setCarId(usualCar(share.cars, value))
+            }}
+            onCar={setCarId}
+            onBack={() => setChoosing(false)}
+          />
+        )}
         <form
+          hidden={choosing}
           className="space-y-5"
           onSubmit={(event) => {
             event.preventDefault()
             if (valid) save.mutate()
           }}
         >
-          <div className="space-y-3">
-            <ChoiceTiles
-              aria-label="Qui"
-              options={[
-                { value: 'me', label: 'Moi', icon: <UserIcon /> },
-                {
-                  value: 'contact',
-                  label: share.contactName,
-                  icon: <ContactAvatar name={share.contactName} size="sm" />,
-                },
-              ]}
-              value={driver}
-              onValueChange={(value) => {
-                setDriver(value)
-                if (!habit) setCarId(usualCar(share.cars, value))
-              }}
-            />
-            <ChoiceTiles
-              aria-label="Voiture"
-              options={share.cars.map((car) => ({
-                value: car.id,
-                label: car.name,
-                icon: <CarIcon />,
-              }))}
-              value={carId}
-              onValueChange={setCarId}
-            />
-          </div>
+          <DriverRow
+            share={share}
+            driver={driver}
+            carId={carId}
+            onOpen={() => setChoosing(true)}
+          />
           <div className="card-surface rounded-card py-1">
             <FieldLine
               icon={TagIcon}
