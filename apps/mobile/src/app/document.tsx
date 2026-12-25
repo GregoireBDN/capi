@@ -10,7 +10,7 @@ import type { DocumentKind } from '@capi/shared/documents'
 import { pdfTitle } from '@capi/shared/import-preview'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
-import { CalendarDays, FileText, PenLine } from 'lucide-react-native'
+import { CalendarDays, FileText, Landmark, PenLine } from 'lucide-react-native'
 import { useState } from 'react'
 import { Alert, Platform } from 'react-native'
 import { fileInVault } from '#/add/queries'
@@ -30,11 +30,10 @@ import type { PickedFile } from '#/lib/pick-files'
 import { accountsQuery } from '#/lib/queries'
 import { refusal } from '#/lib/refusal'
 import { useTheme } from '#/lib/theme'
-import { AccountPills } from '#/statements/AccountPills'
 import { takesImports } from '#/statements/queries'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
-import { ChoiceTiles } from '#/ui/Choices'
+import { ChoiceRows, ChoiceTiles } from '#/ui/Choices'
 import { SaveDock } from '#/ui/KeyboardDock'
 import { MonthPicker } from '#/ui/Months'
 import { PanelPages } from '#/ui/PanelPages'
@@ -49,8 +48,8 @@ type Target = { file: PickedFile; kind?: DocumentKind } | { doc: DocumentDto }
 /**
  * A document of the vault (#789), one half panel: filing a PDF just chosen
  * (« Ranger le PDF »), or `?id=`, a document's name, kind, account and
- * month, « Voir le PDF » and « Supprimer ». The month is a page of the same
- * panel.
+ * month, « Voir le PDF » and « Supprimer ». The account and the month are
+ * pages of the same panel (#1285).
  */
 export default function DocumentPanel() {
   const { id } = useLocalSearchParams<{ id?: string }>()
@@ -177,6 +176,12 @@ function Form({
   const [first] = useState(() => firstFields(target, accounts))
   const [fields, setFields] = useState(first)
   const [step, setStep] = useState(0)
+  const [detail, setDetail] = useState<'month' | 'account'>('month')
+  const open = (next: 'month' | 'account') => {
+    haptic.key()
+    setDetail(next)
+    setStep(1)
+  }
   const change = (next: Partial<Fields>) =>
     setFields((now) => ({ ...now, ...next }))
   const changed = (Object.keys(first) as (keyof Fields)[]).some(
@@ -231,24 +236,41 @@ function Form({
             accounts={accounts}
             attached={isAttached(target)}
             onChange={change}
-            onMonth={() => setStep(1)}
+            onOpen={open}
           />
         </PanelPage>
         <PanelPage
-          title="Mois"
+          title={detail === 'month' ? 'Mois' : 'Compte'}
           back={{ label: 'Retour au document', onPress: () => setStep(0) }}
         >
-          <MonthPicker
-            month={fields.month}
-            current={currentMonth()}
-            max={currentMonth()}
-            firstYear={Number(currentMonth().slice(0, 4)) - 15}
-            withData={months}
-            onPick={(month) => {
-              change({ month })
-              setStep(0)
-            }}
-          />
+          {detail === 'month' ? (
+            <MonthPicker
+              month={fields.month}
+              current={currentMonth()}
+              max={currentMonth()}
+              firstYear={Number(currentMonth().slice(0, 4)) - 15}
+              withData={months}
+              onPick={(month) => {
+                change({ month })
+                setStep(0)
+              }}
+            />
+          ) : (
+            <Card style={{ padding: 6 }}>
+              <ChoiceRows
+                options={accounts.map(({ id, name }) => ({
+                  value: id,
+                  label: name,
+                  icon: Landmark,
+                }))}
+                value={fields.accountId}
+                onChange={(accountId) => {
+                  change({ accountId })
+                  setStep(0)
+                }}
+              />
+            </Card>
+          )}
         </PanelPage>
       </PanelPages>
       {step === 0 && (
@@ -265,21 +287,22 @@ function Form({
   )
 }
 
-/** The name and the month on a card, then the kind and a statement's account. */
+/** The name, the kind's tiles, then a statement's account and the month. */
 function FieldCards({
   fields,
   accounts,
   attached,
   onChange,
-  onMonth,
+  onOpen,
 }: {
   fields: Fields
   accounts: AccountDto[]
   attached: boolean
   onChange: (next: Partial<Fields>) => void
-  onMonth: () => void
+  onOpen: (page: 'month' | 'account') => void
 }) {
   const theme = useTheme()
+  const account = accounts.find(({ id }) => id === fields.accountId)
   return (
     <>
       <Card style={{ paddingHorizontal: 14, paddingVertical: 6 }}>
@@ -291,18 +314,6 @@ function FieldCards({
           maxLength={TITLE_MAX}
           onChange={(title) => onChange({ title })}
         />
-        {!attached && (
-          <ValueRow
-            icon={CalendarDays}
-            color={theme.chart7}
-            label="Mois"
-            value={formatMonth(fields.month)}
-            onPress={() => {
-              haptic.key()
-              onMonth()
-            }}
-          />
-        )}
       </Card>
       {!attached && (
         <ChoiceTiles
@@ -316,12 +327,25 @@ function FieldCards({
           onChange={(kind) => onChange({ kind })}
         />
       )}
-      {!attached && fields.kind === 'bank_statement' && accounts.length > 0 && (
-        <AccountPills
-          accounts={accounts}
-          value={fields.accountId}
-          onChange={(accountId) => onChange({ accountId })}
-        />
+      {!attached && (
+        <Card style={{ paddingHorizontal: 14, paddingVertical: 6 }}>
+          {fields.kind === 'bank_statement' && account && (
+            <ValueRow
+              icon={Landmark}
+              color={theme.chart1}
+              label="Compte"
+              value={account.name}
+              onPress={() => onOpen('account')}
+            />
+          )}
+          <ValueRow
+            icon={CalendarDays}
+            color={theme.chart7}
+            label="Mois"
+            value={formatMonth(fields.month)}
+            onPress={() => onOpen('month')}
+          />
+        </Card>
       )}
     </>
   )
