@@ -10,13 +10,18 @@ import {
 import { useState } from 'react'
 import { Alert, Platform, ScrollView, View } from 'react-native'
 import { currentDay } from '@capi/shared/calendar'
+import {
+  draftBody,
+  draftChanged,
+  draftError,
+  editorDraft,
+} from '@capi/shared/envelope-editor'
+import type { EditorDraft } from '@capi/shared/envelope-editor'
 import { formatCalendarDate } from '@capi/shared/money'
 import { DEFAULT_CATEGORY_COLOR } from '@capi/shared/palette'
 import { plural } from '@capi/shared/plural'
 import { AmountField } from '#/add/AmountField'
 import type { EnvelopeDetailDto } from '#/api/types.gen'
-import { draftBody, draftError, editorDraft } from '#/envelopes/editor-draft'
-import type { EditorDraft } from '#/envelopes/editor-draft'
 import { DuePage, IconPage, PaysPage, Swatches } from '#/envelopes/EditorPages'
 import { Identity } from '#/envelopes/Identity'
 import {
@@ -79,8 +84,7 @@ function Editor({ envelope }: { envelope: EnvelopeDetailDto }) {
   const categories = useQuery(categoriesQuery).data ?? []
   const itemised = envelope.estimate !== null
   const busy = sending !== null
-  const changed =
-    JSON.stringify(draft) !== JSON.stringify(editorDraft(envelope))
+  const changed = draftChanged(draft, envelope)
   const letGo = useUnsaved(changed && !busy)
   const color = draft.color ?? DEFAULT_CATEGORY_COLOR
   const change = (patch: Partial<EditorDraft>) =>
