@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { ImportPreviewDto, ManualExpenseMatchDto } from '#/api'
-import { buildCommitPayload, EMPTY_CHOICES } from './commit-payload'
+import { buildCommitPayload, EMPTY_CHOICES } from '@capi/shared/import-preview'
 import { ExpectedChargesPanel } from './ExpectedChargesPanel'
 import { pendingDetail, previewRows } from './test-fixtures'
 

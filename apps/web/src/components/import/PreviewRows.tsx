@@ -1,3 +1,8 @@
+import {
+  conflictReasonFr,
+  fileValuesOf,
+  issueSentence,
+} from '@capi/shared/import-lines'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Amount, Button, Card, CardContent, FieldError, cn } from '@capi/ui'
 import { ChevronDownIcon, CircleAlertIcon, CopyCheckIcon } from 'lucide-react'
@@ -14,17 +19,12 @@ import { importKeys, unwrap } from './api'
 import {
   conflictAction,
   effectiveCategoryId,
+  previewSections,
   willImport,
-} from './commit-payload'
-import type { PreviewChoices } from './commit-payload'
+} from '@capi/shared/import-preview'
+import type { PreviewChoices } from '@capi/shared/import-preview'
 import { fixLineErrorMessage } from './errors'
-import {
-  conflictReasonFr,
-  fileValuesOf,
-  formatDate,
-  issueSentence,
-  plural,
-} from './format'
+import { formatDate, plural } from './format'
 import { LineFixForm } from './LineFixForm'
 import { MergePayments } from './MergePayments'
 import type { LineValues } from './LineFixForm'
@@ -42,7 +42,6 @@ import {
   NewOperationRow,
   PreviewSection,
   RowsList,
-  isFoundPayment,
 } from './PreviewSections'
 
 interface PreviewRowsProps extends UnlinkChoice {
@@ -78,13 +77,7 @@ export function PreviewRows(props: PreviewRowsProps) {
   const [editing, setEditing] = useState<Editing>(null)
   const lineProps: LineProps = { ...props, editing, setEditing }
   const issues = [...preview.issues].sort(byLine)
-  const rows = [...preview.rows].sort(byLine)
-  const conflicts = rows.filter((row) => row.status === 'conflict')
-  const found = rows.filter(isFoundPayment)
-  const news = rows.filter(
-    (row) => row.status === 'new' && !isFoundPayment(row),
-  )
-  const duplicates = rows.filter((row) => row.status === 'duplicate')
+  const { conflicts, found, news, duplicates } = previewSections(preview.rows)
   const empty =
     issues.length + conflicts.length + found.length + news.length === 0
 

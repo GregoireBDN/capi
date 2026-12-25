@@ -28,4 +28,3 @@ export const importProfilesQuery = queryOptions({
 })
 
 /** Largest file the API accepts (mirrors `IMPORT_FILE_MAX_BYTES`). */
-export const MAX_FILE_BYTES = 5 * 1024 * 1024

@@ -6,6 +6,11 @@ import { toast } from 'sonner'
 import type { ImportDetailDto } from '#/api'
 import { documentErrorMessage, fileDocument } from '#/components/documents'
 import { ROUTES } from '#/lib/routes'
+import {
+  committedDetails,
+  forReviewWords,
+  pdfTitle,
+} from '@capi/shared/import-preview'
 import { REVIEW_SEARCH } from '@capi/shared/transaction-search'
 import { formatPeriod, plural } from './format'
 import type { CommitOutcome } from './ImportPreview'
@@ -30,14 +35,7 @@ export function ImportSuccess({
   // The vault, with the documents module (#982).
   const documentsOn = useModuleOn('documents')
   const { counts } = detail
-  const details = [
-    counts.duplicates > 0 &&
-      plural(counts.duplicates, 'doublon ignoré', 'doublons ignorés'),
-    counts.skipped > 0 &&
-      plural(counts.skipped, 'opération écartée', 'opérations écartées'),
-    counts.issues > 0 &&
-      plural(counts.issues, 'ligne illisible', 'lignes illisibles'),
-  ].filter(Boolean)
+  const details = committedDetails(counts)
 
   return (
     <Card>
@@ -54,16 +52,11 @@ export function ImportSuccess({
             à {detail.accountName}{' '}
             {formatPeriod(detail.periodStart, detail.periodEnd)}.
           </p>
-          {details.length > 0 && (
-            <p className="text-muted-foreground text-sm">
-              {details.join(' · ')}
-            </p>
+          {details && (
+            <p className="text-muted-foreground text-sm">{details}</p>
           )}
           {forReview > 0 && (
-            <p className="text-sm">
-              {plural(forReview, 'opération', 'opérations')} sans catégorie{' '}
-              {forReview > 1 ? 'attendent' : 'attend'} votre revue.
-            </p>
+            <p className="text-sm">{forReviewWords(forReview)}</p>
           )}
         </div>
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
@@ -101,16 +94,6 @@ export function isPdf(file: File): boolean {
   return file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
 }
 
-/** The statement's title in the vault: its file name, without `.pdf`. */
-export function pdfTitle(file: File): string {
-  return (
-    file.name
-      .replace(/\.pdf$/i, '')
-      .trim()
-      .slice(0, 200) || 'Relevé'
-  )
-}
-
 /**
  * « Garder le PDF » (#789): the statement just imported goes to the vault,
  * on its account and month, linked to its import. The vault need not be
@@ -121,7 +104,7 @@ function KeepPdf({ file, detail }: { file: File; detail: ImportDetailDto }) {
     mutationFn: () =>
       fileDocument({
         kind: 'bank_statement',
-        title: pdfTitle(file),
+        title: pdfTitle(file.name),
         accountId: detail.accountId,
         importId: detail.id,
         periodStart: detail.periodStart ?? undefined,
