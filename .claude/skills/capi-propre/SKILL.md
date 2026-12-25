@@ -25,7 +25,7 @@ The « Code propre » epic (#968) brings Capi to every clean code principle befo
 - `pnpm arch:check` (after `pnpm generate`, about 15 s) prints `::error::` for each regression and lists what went down. `--update` only lowers figures, never adds an exception.
 - `pnpm arch:report` prints every figure beside the baseline. `pnpm arch:report --baseline` resets everything: only with the owner's go-ahead.
 - The Claude Code hook (`.claude/hooks/file-size.mjs`) warns after an edit that leaves a file over 400 lines or above its baseline.
-- `arch-baseline.json` conflicts when two PRs lower it: take `main`'s, then `pnpm arch:check --update`.
+- `arch-baseline.json` conflicts only when two PRs lower the same lines (#1427): take `main`'s, then `pnpm arch:check --update`.
 
 ## The 8 patterns, only for the problem they solve
 
