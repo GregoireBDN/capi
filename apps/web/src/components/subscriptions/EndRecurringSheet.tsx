@@ -3,32 +3,38 @@ import {
   Button,
   cn,
   DateField,
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-  Sheet,
-  SheetContent,
-  Textarea,
-  ToggleGroup,
-  ToggleGroupItem,
-  useIsMobile,
+  Input,
+  OptionRow,
+  SETTING_GROUP_CLASS,
+  SettingDisc,
+  SettingRow,
 } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { PaperclipIcon, XIcon } from 'lucide-react'
-import { useEffect, useId, useState } from 'react'
+import {
+  BanIcon,
+  CalendarIcon,
+  CalendarPlusIcon,
+  PaperclipIcon,
+  StickyNoteIcon,
+  XIcon,
+} from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { RecurringItemDto } from '#/api/types.gen'
-import { CHIP_CLASS, CHIP_ON } from '#/components/shared'
-import { addDays } from '@capi/shared/days'
-import { afterNextCharge, isCalendarDate } from '@capi/shared/recurring-page'
+import { formatSize } from '@capi/shared/documents'
+import {
+  afterNextCharge,
+  afterNextLabel,
+  endHint,
+  endSummary,
+  endWhen,
+  isCalendarDate,
+} from '@capi/shared/recurring-page'
 import { formatDayMonth } from '@capi/shared/recurring'
 import {
   afterVaultChanged,
   documentErrorMessage,
-  PILL,
   RECEIPT_ACCEPT,
-  formatSize,
 } from '#/components/documents'
 import {
   fileCancellationProof,
@@ -42,13 +48,18 @@ import {
   updateRecurringItem,
 } from './queries'
 import {
-  EditorHeader,
-  editorSide,
-  FORM_SHEET_SCREEN,
+  BARE_DATE,
+  BARE_TEXT,
+  FieldLine,
+  HalfFormSheet,
   SheetScroll,
+  useWhileOpen,
+  WHOLE_VALUE,
 } from '#/components/sheets'
+import type { HalfSheetPage } from '#/components/sheets'
 
 const NOTES_MAX = 1000
+
 interface EndRecurringSheetProps {
   item: RecurringItemDto | null
   onOpenChange: (open: boolean) => void
@@ -56,36 +67,155 @@ interface EndRecurringSheetProps {
 }
 
 /**
- * « Résilier » (#270): the date from which no charge is expected any more
- * (today, the day after the next charge, or any day, past included) and an
- * optional note. From that day the item leaves the forecast, the totals and
- * the upcoming debits. A bottom sheet on phones; the toast offers
- * « Annuler ». Also changes the date of an item already cancelled.
+ * The page « Fin », in the form's place: today, after the next charge, or
+ * any day (past included) from the calendar. A choice goes back to the form.
+ */
+function EndDayPage({
+  item,
+  endedOn,
+  today,
+  onPick,
+}: {
+  item: RecurringItemDto
+  endedOn: string
+  today: string
+  onPick: (endedOn: string) => void
+}) {
+  const id = useId()
+  const afterNext = afterNextCharge(item, today)
+  const when = endWhen(item, endedOn, today)
+  return (
+    <SheetScroll className="space-y-3 px-4 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div
+        role="radiogroup"
+        aria-label="Fin"
+        className="card-surface rounded-card overflow-hidden py-1.5"
+      >
+        <OptionRow
+          tone="tint"
+          selected={when === 'today'}
+          label="Aujourd’hui"
+          onClick={() => onPick(today)}
+        />
+        {afterNext && item.nextExpectedDate && (
+          <OptionRow
+            tone="tint"
+            selected={when === 'next'}
+            label={afterNextLabel(item)}
+            detail={formatDayMonth(item.nextExpectedDate, today)}
+            onClick={() => onPick(afterNext)}
+          />
+        )}
+      </div>
+      <div className={SETTING_GROUP_CLASS}>
+        <FieldLine
+          icon={CalendarPlusIcon}
+          color="var(--chart-1)"
+          label="Un autre jour"
+          htmlFor={`${id}-day`}
+          stacks
+        >
+          <DateField
+            id={`${id}-day`}
+            title="Fin"
+            today={today}
+            value={when === 'other' ? endedOn : ''}
+            placeholder="Choisir"
+            onChange={(day) => day && onPick(day)}
+            className={cn(
+              BARE_DATE,
+              'max-[359px]:justify-start max-[359px]:px-0',
+            )}
+          />
+        </FieldLine>
+      </div>
+    </SheetScroll>
+  )
+}
+
+/** The provider's letter (#948), picked now and filed once the end is saved. */
+function ProofRow({
+  proof,
+  onChange,
+}: {
+  proof: File | null
+  onChange: (proof: File | null) => void
+}) {
+  const input = useRef<HTMLInputElement>(null)
+  return (
+    <>
+      <input
+        ref={input}
+        type="file"
+        accept={RECEIPT_ACCEPT}
+        aria-label={PROOF_TITLE}
+        className="sr-only"
+        tabIndex={-1}
+        onChange={(event) => onChange(pickedFile(event))}
+      />
+      {proof ? (
+        <div className="flex min-h-[56px] items-center gap-3 px-3 text-[16px]">
+          <SettingDisc icon={PaperclipIcon} color="var(--chart-3)" />
+          <span className="flex-1 py-2 break-normal">Preuve</span>
+          <span className="text-muted-foreground tabular-nums">
+            {formatSize(proof.size)}
+          </span>
+          <Button
+            type="button"
+            iconOnly
+            ghost
+            variant="secondary"
+            className="touch-hitbox -mr-1"
+            aria-label="Retirer la preuve"
+            iconStart={<XIcon />}
+            onClick={() => onChange(null)}
+          />
+        </div>
+      ) : (
+        <SettingRow
+          className={WHOLE_VALUE}
+          icon={PaperclipIcon}
+          color="var(--chart-3)"
+          label="Preuve"
+          value="Ajouter"
+          onClick={() => input.current?.click()}
+        />
+      )}
+    </>
+  )
+}
+
+/**
+ * « Résilier » (#270, redone short in #1268, one design with the app): three
+ * rows, « Fin » (the first day no charge is expected any more; its choices
+ * are a page of the panel), a note and the provider's letter (#948), then
+ * the key. From that day the item leaves the forecast, the totals and the
+ * upcoming debits; the toast offers « Annuler ». Also changes the date of an
+ * item already cancelled.
  */
 export function EndRecurringSheet({
-  item,
+  item: opened,
   onOpenChange,
   today,
 }: EndRecurringSheetProps) {
-  const isMobile = useIsMobile()
   const queryClient = useQueryClient()
   const id = useId()
+  const open = opened !== null
+  const item = useWhileOpen(open, opened)
   const [endedOn, setEndedOn] = useState('')
   const [notes, setNotes] = useState('')
-  const [submitted, setSubmitted] = useState(false)
-  /** The provider's letter, filed once the date is saved (#948). */
+  const [choosingDay, setChoosingDay] = useState(false)
+  /** Filed once the date is saved. */
   const [proof, setProof] = useState<File | null>(null)
-
-  const afterNext = item ? afterNextCharge(item, today) : null
 
   // Fresh form on every opening.
   useEffect(() => {
-    if (!item) return
-    setEndedOn(item.endedOn ?? afterNextCharge(item, today) ?? today)
-    setNotes(item.notes ?? '')
-    setSubmitted(false)
+    if (!opened) return
+    setEndedOn(opened.endedOn ?? afterNextCharge(opened, today) ?? today)
+    setNotes(opened.notes ?? '')
+    setChoosingDay(false)
     setProof(null)
-  }, [item, today])
+  }, [opened, today])
 
   const save = useMutation({
     mutationFn: (body: { endedOn: string; notes: string | null }) =>
@@ -114,170 +244,79 @@ export function EndRecurringSheet({
     onError: (error) => toast.error(recurringErrorMessage(error)),
   })
 
-  const dateError = !isCalendarDate(endedOn)
-    ? 'Indiquez une date de fin.'
-    : null
-  const quick =
-    endedOn === today ? 'today' : endedOn === afterNext ? 'after-next' : ''
-  const editing = item?.endedOn != null
-
-  function submit(event: React.FormEvent) {
-    event.preventDefault()
-    setSubmitted(true)
-    if (dateError) return
-    save.mutate({ endedOn, notes: notes.trim() || null })
-  }
+  if (!item) return null
+  const editing = item.endedOn != null
+  const page: HalfSheetPage | undefined = choosingDay
+    ? {
+        title: 'Fin',
+        onBack: () => setChoosingDay(false),
+        content: (
+          <EndDayPage
+            item={item}
+            endedOn={endedOn}
+            today={today}
+            onPick={(day) => {
+              setEndedOn(day)
+              setChoosingDay(false)
+            }}
+          />
+        ),
+      }
+    : undefined
 
   return (
-    <Sheet open={item !== null} onOpenChange={onOpenChange}>
-      <SheetContent
-        side={editorSide(isMobile)}
-        className={isMobile ? FORM_SHEET_SCREEN : 'overflow-y-auto'}
-      >
-        {item && (
-          <>
-            <EditorHeader
-              className="pb-0"
-              title={
-                editing ? 'Modifier la date de fin' : `Résilier ${item.name}`
-              }
-              description={
-                item.termMonths
-                  ? 'Payé jusqu’à son renouvellement : résilié à cette date, il n’est pas renouvelé et sort ensuite de la prévision et des totaux.'
-                  : 'À partir de la date de fin, plus aucun prélèvement n’est attendu : il sort de la prévision et des totaux.'
-              }
-            />
-            <SheetScroll>
-              <form
-                noValidate
-                onSubmit={submit}
-                className="space-y-4 px-4 pb-6"
-              >
-                <Field data-invalid={submitted && dateError !== null}>
-                  <FieldLabel htmlFor={`${id}-date`}>Date de fin</FieldLabel>
-                  <ToggleGroup
-                    type="single"
-                    spacing={1.5}
-                    aria-label="Date de fin rapide"
-                    className="flex-wrap"
-                    value={quick}
-                    onValueChange={(next) => {
-                      if (next === 'today') setEndedOn(today)
-                      else if (next === 'after-next' && afterNext)
-                        setEndedOn(afterNext)
-                    }}
-                  >
-                    <ToggleGroupItem
-                      value="today"
-                      className={cn(CHIP_CLASS, CHIP_ON)}
-                    >
-                      Aujourd’hui
-                    </ToggleGroupItem>
-                    {afterNext && item.nextExpectedDate && (
-                      <ToggleGroupItem
-                        value="after-next"
-                        // Long: wraps on narrow phones instead of overflowing.
-                        className={cn(
-                          CHIP_CLASS,
-                          CHIP_ON,
-                          'h-auto min-h-8 max-w-full shrink rounded-2xl py-1 text-left whitespace-normal',
-                        )}
-                      >
-                        <span>
-                          {item.termMonths
-                            ? 'Au renouvellement'
-                            : 'Après la prochaine échéance'}{' '}
-                          ({formatDayMonth(item.nextExpectedDate, today)})
-                        </span>
-                      </ToggleGroupItem>
-                    )}
-                  </ToggleGroup>
-                  <DateField
-                    id={`${id}-date`}
-                    title="Date de fin"
-                    value={endedOn}
-                    aria-invalid={submitted && dateError !== null}
-                    onChange={setEndedOn}
-                  />
-                  {submitted && dateError ? (
-                    <FieldError>{dateError}</FieldError>
-                  ) : (
-                    <FieldDescription>
-                      {endedOn <= today
-                        ? 'Premier jour sans prélèvement. Passée ou du jour : il sort des totaux dès maintenant.'
-                        : `Premier jour sans prélèvement. Dernier jour compté : ${formatDayMonth(addDays(endedOn, -1), today)}`}
-                    </FieldDescription>
-                  )}
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor={`${id}-notes`}>Note</FieldLabel>
-                  <Textarea
-                    id={`${id}-notes`}
-                    rows={2}
-                    maxLength={NOTES_MAX}
-                    value={notes}
-                    placeholder="Ex. : résilié en ligne, confirmation reçue"
-                    onChange={(event) => setNotes(event.target.value)}
-                  />
-                  <FieldDescription>Facultative.</FieldDescription>
-                </Field>
-                {/* #948: the provider's letter, now or later from the editor. */}
-                <ModuleGate id="documents">
-                  {!item.cancellationProofId &&
-                    (proof ? (
-                      <div className="flex items-center justify-center gap-2 text-sm">
-                        <PaperclipIcon
-                          className="text-primary size-4"
-                          aria-hidden
-                        />
-                        <span className="font-medium">{PROOF_TITLE}</span>
-                        <span className="text-muted-foreground">
-                          {formatSize(proof.size)}
-                        </span>
-                        <Button
-                          type="button"
-                          size="sm"
-                          iconOnly
-                          ghost
-                          variant="secondary"
-                          aria-label={`Retirer la ${PROOF_TITLE.toLowerCase()}`}
-                          iconStart={<XIcon />}
-                          onClick={() => setProof(null)}
-                        />
-                      </div>
-                    ) : (
-                      <div className="flex justify-center">
-                        <label className={PILL}>
-                          <PaperclipIcon
-                            className="text-primary size-[0.8rem]"
-                            aria-hidden
-                          />
-                          {PROOF_TITLE}
-                          <input
-                            type="file"
-                            accept={RECEIPT_ACCEPT}
-                            className="sr-only"
-                            onChange={(event) => setProof(pickedFile(event))}
-                          />
-                        </label>
-                      </div>
-                    ))}
-                </ModuleGate>
-                <div className="grid gap-2 pt-2">
-                  <Button
-                    type="submit"
-                    variant={editing ? undefined : 'danger'}
-                    loading={save.isPending}
-                  >
-                    {editing ? 'Enregistrer' : 'Résilier'}
-                  </Button>
-                  {/* A phone: the bar's ✕ cancels. */}
-                </div>
-              </form>
-            </SheetScroll>
-          </>
-        )}
-      </SheetContent>
-    </Sheet>
+    <HalfFormSheet
+      open={open}
+      onClose={() => onOpenChange(false)}
+      title={editing ? 'Date de fin' : `Résilier ${item.name}`}
+      description="Le jour de fin, une note et la preuve de résiliation."
+      disabled={!isCalendarDate(endedOn)}
+      loading={save.isPending}
+      main={
+        editing
+          ? undefined
+          : { icon: BanIcon, label: 'Résilier', variant: 'danger' }
+      }
+      onSubmit={() => save.mutate({ endedOn, notes: notes.trim() || null })}
+      page={page}
+    >
+      <div className={SETTING_GROUP_CLASS}>
+        <SettingRow
+          className={WHOLE_VALUE}
+          icon={CalendarIcon}
+          color="var(--chart-1)"
+          label="Fin"
+          value={endSummary(item, endedOn, today)}
+          onClick={() => setChoosingDay(true)}
+        />
+        <FieldLine
+          icon={StickyNoteIcon}
+          color="var(--chart-5)"
+          label="Note"
+          htmlFor={`${id}-notes`}
+        >
+          <Input
+            id={`${id}-notes`}
+            maxLength={NOTES_MAX}
+            value={notes}
+            placeholder="Facultative"
+            autoComplete="off"
+            className={BARE_TEXT}
+            onChange={(event) => setNotes(event.target.value)}
+          />
+        </FieldLine>
+        {/* Now, or later from the editor. */}
+        <ModuleGate id="documents">
+          {!item.cancellationProofId && (
+            <ProofRow proof={proof} onChange={setProof} />
+          )}
+        </ModuleGate>
+      </div>
+      {isCalendarDate(endedOn) && (
+        <p className="text-muted-foreground px-3 text-sm">
+          {endHint(endedOn, today)}
+        </p>
+      )}
+    </HalfFormSheet>
   )
 }

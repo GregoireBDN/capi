@@ -414,7 +414,9 @@ describe('SubscriptionsPage', () => {
         name: 'Résilier Hébergeur Exemple',
       }),
     ).toBeInTheDocument()
-    expect(screen.getByLabelText('Date de fin')).toHaveTextContent('20/11/2026')
+    expect(
+      screen.getByRole('button', { name: 'FinAu renouvellement' }),
+    ).toBeInTheDocument()
   })
 
   it('confirms or dismisses a suggestion', async () => {
@@ -515,9 +517,7 @@ describe('SubscriptionsPage', () => {
       ),
     )
     await open()
-    await user.click(
-      await screen.findByRole('button', { name: 'Pas un abonnement' }),
-    )
+    await user.click(await screen.findByRole('button', { name: 'Ignorer' }))
     await waitFor(() =>
       expect(api.recurringControllerFollow).toHaveBeenLastCalledWith(
         expect.objectContaining({
@@ -655,13 +655,20 @@ describe('SubscriptionsPage', () => {
         name: 'Résilier Streamflix',
       })
       // Opens on the day after the next charge (November 11).
-      expect(within(sheet).getByLabelText('Date de fin')).toHaveTextContent(
-        '12/11/2026',
-      )
-      const afterNext = within(sheet).getByRole('radio', {
-        name: /Après la prochaine échéance \(11 nov\.\)/,
+      const end = within(sheet).getByRole('button', {
+        name: 'FinAprès le 11 nov.',
       })
-      expect(afterNext).toHaveAttribute('data-state', 'on')
+      expect(
+        within(sheet).getByText('Dernier jour compté : 11 nov.'),
+      ).toBeVisible()
+      // Its choices are a page of the same panel.
+      await user.click(end)
+      expect(
+        within(sheet).getByRole('radio', {
+          name: 'Après l’échéance11 nov.',
+        }),
+      ).toBeChecked()
+      await user.click(within(sheet).getByRole('button', { name: 'Retour' }))
       await user.type(within(sheet).getByLabelText('Note'), 'En ligne')
       await user.click(within(sheet).getByRole('button', { name: 'Résilier' }))
 
@@ -699,14 +706,22 @@ describe('SubscriptionsPage', () => {
       const sheet = await screen.findByRole('dialog', {
         name: 'Résilier Streamflix',
       })
+      await user.click(within(sheet).getByRole('button', { name: /^Fin/ }))
       await user.click(
         within(sheet).getByRole('radio', { name: 'Aujourd’hui' }),
       )
-      expect(within(sheet).getByLabelText('Date de fin')).toHaveTextContent(
-        '06/11/2026',
+      // A choice goes back to the rows.
+      await user.click(
+        within(sheet).getByRole('button', { name: 'FinAujourd’hui' }),
       )
-      const date = within(sheet).getByLabelText('Date de fin')
-      await pickDay(user, date, '2026-10-01')
+      await pickDay(
+        user,
+        within(sheet).getByLabelText('Un autre jour'),
+        '2026-10-01',
+      )
+      expect(
+        within(sheet).getByRole('button', { name: 'Fin1er oct.' }),
+      ).toBeInTheDocument()
       expect(within(sheet).getByText(/dès maintenant/)).toBeInTheDocument()
       await user.click(within(sheet).getByRole('button', { name: 'Résilier' }))
       await waitFor(() =>

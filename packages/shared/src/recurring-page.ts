@@ -220,6 +220,54 @@ export function afterNextCharge(
     : addDays(item.nextExpectedDate, 1)
 }
 
+/** How the end of a cancellation was chosen. */
+export type EndWhen = 'today' | 'next' | 'other'
+
+/** Which of the quick choices `endedOn` is, else another day. */
+export function endWhen(
+  item: Pick<RecurringItem, 'nextExpectedDate'> &
+    Partial<Pick<RecurringItem, 'termMonths'>>,
+  endedOn: string,
+  today: string,
+): EndWhen {
+  if (endedOn === today) return 'today'
+  return endedOn === afterNextCharge(item, today) ? 'next' : 'other'
+}
+
+/** « Après l’échéance » (short: whole at 320px), or a renewal. */
+export function afterNextLabel(
+  item: Partial<Pick<RecurringItem, 'termMonths'>>,
+): string {
+  return item.termMonths ? 'Au renouvellement' : 'Après l’échéance'
+}
+
+/**
+ * What the row « Fin » says of the day chosen (#1268): « Aujourd’hui »,
+ * « Après le 7 janv. » (the next charge still leaves), « Au renouvellement »
+ * or the day itself.
+ */
+export function endSummary(
+  item: Pick<RecurringItem, 'nextExpectedDate'> &
+    Partial<Pick<RecurringItem, 'termMonths'>>,
+  endedOn: string,
+  today: string,
+): string {
+  const when = endWhen(item, endedOn, today)
+  if (when === 'today') return 'Aujourd’hui'
+  if (when === 'other' || !item.nextExpectedDate)
+    return isCalendarDate(endedOn) ? formatDayMonth(endedOn, today) : 'Choisir'
+  return item.termMonths
+    ? 'Au renouvellement'
+    : `Après le ${formatDayMonth(item.nextExpectedDate, today)}`
+}
+
+/** Under the rows of « Résilier »: until when it still counts. */
+export function endHint(endedOn: string, today: string): string {
+  return endedOn <= today
+    ? 'Il sort des totaux dès maintenant.'
+    : `Dernier jour compté : ${formatDayMonth(addDays(endedOn, -1), today)}`
+}
+
 /**
  * « Assurance confirmé », or « … confirmé, prépayé 12 mois » for a
  * quarterly or yearly debit, which confirming makes prepaid (#439).
@@ -260,4 +308,40 @@ export function sameCharges(expense: {
   return same.includes(expense.transactionId)
     ? same
     : [expense.transactionId, ...same]
+}
+
+/** What the panel of an unfollowed expense reads (#938, #1268). */
+interface UnfollowedExpense {
+  bookingDate: string
+  accountName: string
+  rawLabel: string
+  occurrences: readonly { date: string }[]
+  looksLike: { name: string; amountCents: number; day: number } | null
+}
+
+/**
+ * Under its amount: its day and account, « Vu 3 fois depuis le 4 oct. » for
+ * a label seen more than once, then its full bank label.
+ */
+export function unfollowedFacts(
+  expense: UnfollowedExpense,
+  today: string,
+): (string | null)[] {
+  const days = expense.occurrences.map((one) => one.date).sort()
+  return [
+    `${formatDayMonth(expense.bookingDate, today)} · ${expense.accountName}`,
+    days.length > 1
+      ? `Vu ${days.length} fois depuis le ${formatDayMonth(days[0], today)}`
+      : null,
+    expense.rawLabel,
+  ]
+}
+
+/** What its two keys do, in the words of « Garder ou résilier ». */
+export function unfollowedExplain(expense: UnfollowedExpense): string {
+  const ignore = 'Ignorer\u00a0: ce n’est pas un abonnement.'
+  const like = expense.looksLike
+  if (!like) return `Suivre\u00a0: il compte chaque mois. ${ignore}`
+  const day = like.day === 1 ? '1er' : like.day
+  return `Il ressemble à ${like.name}, ${formatCents(like.amountCents)} le ${day} du mois. ${ignore}`
 }

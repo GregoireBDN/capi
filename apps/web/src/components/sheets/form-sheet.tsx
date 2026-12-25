@@ -145,6 +145,13 @@ export interface FormSheetSecondKey {
   onClick: () => void
 }
 
+/** The main key when it is not « Enregistrer » (« Résilier », #1268). */
+export interface FormSheetMainKey {
+  icon: LucideIcon
+  label: string
+  variant?: 'danger'
+}
+
 /**
  * The bottom of an edit (#1246, #1253, #1254), under what scrolls: ✓
  * « Enregistrer » across (+ « Ajouter » when `adding`), then the `second`
@@ -154,27 +161,31 @@ export interface FormSheetSecondKey {
  */
 export function FormSheetSave({
   adding = false,
+  main,
   disabled,
   loading,
   second,
 }: {
   adding?: boolean
+  main?: FormSheetMainKey
   disabled: boolean
   loading: boolean
   second?: FormSheetSecondKey | readonly FormSheetSecondKey[]
 }) {
-  const MainIcon = adding ? PlusIcon : CheckIcon
+  const MainIcon = main?.icon ?? (adding ? PlusIcon : CheckIcon)
+  const mainLabel = adding ? 'Ajouter' : 'Enregistrer'
   const seconds = second ? [second].flat() : []
   return (
     <FormSheetFooter>
       <Button
         type="submit"
+        variant={main?.variant}
         disabled={disabled}
         loading={loading}
         className={FORM_SHEET_KEY}
       >
         {!loading && <MainIcon aria-hidden strokeWidth={2.6} />}
-        {adding ? 'Ajouter' : 'Enregistrer'}
+        {main?.label ?? mainLabel}
       </Button>
       {seconds.length > 0 && (
         <div

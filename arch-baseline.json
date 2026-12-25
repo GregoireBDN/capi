@@ -256,7 +256,7 @@
       "security": { "in": 0, "out": 12 },
       "sessions": { "in": 1, "out": 1 },
       "settings": { "in": 6, "out": 1 },
-      "shared": { "in": 32, "out": 0 },
+      "shared": { "in": 31, "out": 0 },
       "shared-budget": { "in": 3, "out": 8 },
       "sheets": { "in": 27, "out": 1 },
       "spending": { "in": 1, "out": 0 },
@@ -902,7 +902,7 @@
       }
     },
     "complex": {
-      "count": 103,
+      "count": 102,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1075,9 +1075,6 @@
         ],
         "apps/web/src/components/positions/LineEditor.tsx LineEditor": [17],
         "apps/web/src/components/security/SecurityPage.tsx SecurityPage": [19],
-        "apps/web/src/components/subscriptions/EndRecurringSheet.tsx EndRecurringSheet": [
-          21
-        ],
         "apps/web/src/components/subscriptions/SubscriptionsPage.tsx SubscriptionsPage": [
           18
         ],

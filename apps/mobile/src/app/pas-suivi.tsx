@@ -5,12 +5,15 @@ import { useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { currentDay } from '@capi/shared/calendar'
 import { formatCents } from '@capi/shared/money'
-import { formatDayMonth } from '@capi/shared/recurring'
-import { sameCharges } from '@capi/shared/recurring-page'
+import {
+  sameCharges,
+  unfollowedExplain,
+  unfollowedFacts,
+} from '@capi/shared/recurring-page'
 import type { UnfollowedExpenseDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { saveFailure } from '#/lib/session-fetch'
-import { pale, useTheme } from '#/lib/theme'
+import { useTheme } from '#/lib/theme'
 import { ROOM } from '#/operations/DetailPage'
 import { Mark } from '#/subscriptions/Mark'
 import {
@@ -27,13 +30,15 @@ import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
 import { Sheet } from '#/ui/Sheet'
 import { T, TIGHT_TEXT } from '#/ui/T'
+import { TextLink } from '#/ui/TextLink'
 import { toast } from '#/ui/Toast'
 
 /**
- * An unfollowed « Abonnements » charge, a half panel (#938, the owner's
- * « La réponse d'abord »): its amount, day and account; the followed item
- * it probably is, with « C'est … » first; then « Suivre » and « Pas un
- * abonnement »; its series and its full bank label last.
+ * An unfollowed « Abonnements » charge, a half panel (#938) in the shape of
+ * every yes or no of the page (#1268, one design with the web): its amount,
+ * day, account and bank label, one sentence, then « Ignorer » and
+ * « Suivre »; when it looks like a followed item, « C'est … » is the answer
+ * and « Suivre comme nouveau » the quiet way under it.
  */
 export default function UnfollowedRoute() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -162,101 +167,57 @@ function Answer({ expense }: { expense: UnfollowedExpenseDto }) {
           >
             {formatCents(expense.amountCents)}
           </T>
-          <T size={17} color={theme.muted}>
-            {formatDayMonth(expense.bookingDate, today)} · {expense.accountName}
-          </T>
+          {unfollowedFacts(expense, today)
+            .filter((fact) => fact !== null)
+            .map((fact) => (
+              <T key={fact} size={17} color={theme.muted} selectable>
+                {fact}
+              </T>
+            ))}
+        </View>
+        <T size={17}>{unfollowedExplain(expense)}</T>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flex: 1 }}>
+            <Button
+              kind="quiet"
+              label="Ignorer"
+              busy={sending === 'not'}
+              disabled={busy}
+              onPress={() => follow(false)}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            {like ? (
+              <Button
+                label={`C’est ${like.name}`}
+                busy={sending === 'attach'}
+                disabled={busy}
+                onPress={() => attach(like.id)}
+              />
+            ) : (
+              <Button
+                label="Suivre"
+                busy={sending === 'follow'}
+                disabled={busy}
+                onPress={() => follow(true)}
+              />
+            )}
+          </View>
         </View>
         {like && (
-          <View
-            style={{
-              gap: 12,
-              padding: 12,
-              borderRadius: 22,
-              backgroundColor: pale(
-                like.categoryColor ?? theme[SECTIONS.subscription.tone],
-                theme.card,
-                theme,
-              ),
-            }}
-          >
-            <View
-              accessible
-              accessibilityLabel={`Ressemble à ${like.name}, ${formatCents(like.amountCents)}, le ${like.day} du mois`}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
-            >
-              <Mark
-                item={{ name: like.name, icon: null }}
-                color={like.categoryColor ?? theme[SECTIONS.subscription.tone]}
-              />
-              <View style={{ flex: 1 }}>
-                <T weight={600} numberOfLines={1}>
-                  {like.name}
-                </T>
-                <T size={16} color={theme.muted} tabular>
-                  {formatCents(like.amountCents)} · le{' '}
-                  {like.day === 1 ? '1er' : like.day} du mois
-                </T>
-              </View>
-            </View>
-            <Button
-              label={`C’est ${like.name}`}
-              busy={sending === 'attach'}
+          <View style={{ alignItems: 'center' }}>
+            <TextLink
+              label="Suivre comme nouveau"
               disabled={busy}
-              onPress={() => attach(like.id)}
+              onPress={() => follow(true)}
             />
           </View>
         )}
-        <View style={{ gap: 8 }}>
-          <Button
-            kind={like ? 'quiet' : 'solid'}
-            label={like ? 'Suivre comme nouveau' : 'Suivre chaque mois'}
-            busy={sending === 'follow'}
-            disabled={busy}
-            onPress={() => follow(true)}
-          />
-          <Button
-            kind="quiet"
-            label="Pas un abonnement"
-            busy={sending === 'not'}
-            disabled={busy}
-            onPress={() => follow(false)}
-          />
-        </View>
         {error && (
           <T size={16} color={theme.destructive}>
             {error}
           </T>
         )}
-        {expense.occurrences.length > 1 && (
-          <View
-            accessibilityLabel="Même libellé"
-            style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}
-          >
-            {expense.occurrences.map((charge) => (
-              <View
-                key={charge.transactionId}
-                style={{
-                  borderRadius: 14,
-                  paddingVertical: 5,
-                  paddingHorizontal: 11,
-                  backgroundColor: theme.control,
-                }}
-              >
-                <T size={15} color={theme.muted} tabular>
-                  {formatDayMonth(charge.date, today)} ·{' '}
-                  {formatCents(charge.amountCents)}
-                </T>
-              </View>
-            ))}
-          </View>
-        )}
-        <View
-          style={{ borderRadius: 18, padding: 13, backgroundColor: theme.card }}
-        >
-          <T size={15} color={theme.muted} selectable>
-            {expense.rawLabel}
-          </T>
-        </View>
       </ScrollView>
     </Sheet>
   )
