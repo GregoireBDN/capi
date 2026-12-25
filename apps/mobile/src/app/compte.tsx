@@ -8,7 +8,6 @@ import {
   validateAccount,
 } from '@capi/shared/account-form'
 import type { AccountFormValues } from '@capi/shared/account-form'
-import { isInvestmentType } from '@capi/shared/accounts'
 import { currentDay } from '@capi/shared/calendar'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -150,8 +149,7 @@ function Editor({ account }: { account?: AccountDto }) {
       const created = await createAccount(createAccountBody(values))
       return {
         text: createdWords(created, await saveStart(created, values)),
-        // An investment's page is not in the app yet (#1340).
-        open: isInvestmentType(created.type) ? undefined : created.id,
+        open: created.id,
       }
     })
   }

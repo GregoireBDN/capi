@@ -44,6 +44,7 @@ export function SaveDock({
   label = 'Enregistrer',
   onSave,
   onDelete,
+  deleteLabel = 'Supprimer',
   busy = false,
   disabled = false,
   above,
@@ -51,6 +52,8 @@ export function SaveDock({
   label?: string
   onSave: () => void
   onDelete?: () => void
+  /** « Retirer » for what is taken off, not destroyed. */
+  deleteLabel?: string
   busy?: boolean
   disabled?: boolean
   /** Over the keys: why a save failed. */
@@ -70,7 +73,7 @@ export function SaveDock({
         <Button
           kind="danger"
           icon={Trash2}
-          label="Supprimer"
+          label={deleteLabel}
           onPress={onDelete}
           disabled={busy}
         />
