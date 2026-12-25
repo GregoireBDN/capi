@@ -51,9 +51,7 @@ interface Keys {
 /** A month of the year: to come, to add, or its payslip's ring. */
 function monthOf(
   month: string,
-  data: PayslipYearDto,
-  theme: Theme,
-  { onOpen, onAdd }: Keys,
+  { data, theme, onOpen, onAdd }: Keys & { data: PayslipYearDto; theme: Theme },
 ): CalendarMonth {
   const name = payMonthName(month)
   const entry = data.months.find((one) => one.month === month)
@@ -101,7 +99,7 @@ export function SalaryCalendar({
         <YearCalendar
           ringTotal={max}
           months={monthsOf(year).map((month) =>
-            monthOf(month, data, theme, keys),
+            monthOf(month, { data, theme, ...keys }),
           )}
         />
       </Card>

@@ -130,7 +130,11 @@ function Step({
         {folds && <Turn open={open} />}
       </Fold>
       <View style={{ marginLeft: DISC + 12 }}>
-        <Meter value={Math.abs(cents)} max={Math.max(1, gross)} color={colour} />
+        <Meter
+          value={Math.abs(cents)}
+          max={Math.max(1, gross)}
+          color={colour}
+        />
       </View>
       {open && <Groups groups={groups} side="employee" />}
     </View>

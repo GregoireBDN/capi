@@ -359,7 +359,7 @@
       "apps/api/src/payslips/dto/payslip.dto.ts": 546,
       "apps/api/src/integrity/integrity.service.ts": 542,
       "apps/api/src/documents/documents.service.ts": 533,
-      "apps/web/src/components/payslips/PayslipEditor.tsx": 488,
+      "apps/web/src/components/payslips/PayslipEditor.tsx": 409,
       "apps/web/src/components/categories/CategoryPicker.tsx": 423,
       "apps/mcp/src/tools/envelope-writes.ts": 487,
       "apps/web/src/components/documents/DocumentsPage.tsx": 425,
@@ -577,7 +577,7 @@
           344
         ],
         "apps/web/src/components/payslips/PayslipEditor.tsx PayslipEditor": [
-          418
+          353
         ],
         "apps/web/src/components/rules/EvaluationOrder.tsx EvaluationOrder › map callback": [
           84
@@ -1073,7 +1073,7 @@
         ],
         "apps/web/src/components/owed/queries.ts owedErrorMessage": [22],
         "apps/web/src/components/payslips/PayslipEditor.tsx PayslipEditor": [
-          44
+          22
         ],
         "apps/web/src/components/positions/LineEditor.tsx LineEditor": [17],
         "apps/web/src/components/rules/rule-form.ts amountFieldsOf": [20],
