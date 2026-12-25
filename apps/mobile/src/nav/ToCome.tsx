@@ -1,6 +1,7 @@
 import { ExternalLink, House, ToggleLeft } from 'lucide-react-native'
 import { router } from 'expo-router'
 import { MODULES } from '@capi/shared/modules'
+import { haptic } from '#/lib/haptics'
 import { moduleOff, pageOf, PAGES } from '#/lib/pages'
 import { useModules } from '#/lib/queries'
 import { Button } from '#/ui/Button'
@@ -54,9 +55,15 @@ export function ToCome({
           note={MODULES[off].label}
         >
           <Button
-            icon={ExternalLink}
-            label="Rallumer sur le web"
-            onPress={() => openWeb(`/settings/modules?module=${off}`)}
+            icon={ToggleLeft}
+            label="Rallumer"
+            onPress={() => {
+              haptic.open()
+              router.push({
+                pathname: '/settings/modules',
+                params: { module: off },
+              })
+            }}
           />
         </EmptyState>
       ) : (

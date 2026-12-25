@@ -1,4 +1,4 @@
-import { BACKUP_RETENTION_MONTHS } from '#/components/privacy'
+import { BACKUP_RETENTION_MONTHS } from '@capi/shared/privacy'
 import { CONTROLLER } from './controller'
 import type { LegalSection } from './legal-text'
 

@@ -1,3 +1,4 @@
+import { groupSecret } from '@capi/shared/security'
 import {
   Alert,
   AlertDescription,
@@ -25,7 +26,6 @@ import { ApiRequestError } from '#/lib/queries'
 import { needsReauth } from '#/lib/reauth'
 import {
   confirmTotp,
-  groupSecret,
   regenerateRecoveryCodes,
   removeTotp,
   secondFactorKeys,

@@ -3,6 +3,7 @@ import type { ModuleId } from '@capi/shared/modules'
 import { Check } from 'lucide-react-native'
 import { View } from 'react-native'
 import { haptic } from '#/lib/haptics'
+import { SECTION_TONES } from '#/lib/module-tones'
 import { pageOf } from '#/lib/pages'
 import { pale, useTheme } from '#/lib/theme'
 import type { Tone } from '#/lib/theme'
@@ -12,15 +13,6 @@ import { Press } from '#/ui/Press'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T } from '#/ui/T'
 
-/** One colour a section, as in the web app's Réglages › Modules. */
-const TONES: readonly Tone[] = [
-  'chart5',
-  'chart1',
-  'chart2',
-  'chart3',
-  'chart7',
-  'chart4',
-]
 const HEIGHT = 56
 
 /** « De quoi as-tu besoin ? » (#985): one pill per module, ticked or not. */
@@ -40,7 +32,7 @@ export function NeedPills({
             <NeedPill
               key={id}
               id={id}
-              tone={TONES[group % TONES.length] ?? 'chart1'}
+              tone={SECTION_TONES[group % SECTION_TONES.length] ?? 'chart1'}
               on={chosen.has(id)}
               onFlip={() => onFlip(id)}
             />

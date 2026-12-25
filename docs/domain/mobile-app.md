@@ -1,6 +1,6 @@
 # Phone app (`apps/mobile`)
 
-The Expo app that will replace the web app on the phone (epic #1325, decision in [ADR 0015](../adr/0015-expo-app.md)). Today: the navigation, the whole dashboard and « À faire » (#1333), « Opérations », « Dépenses partagées » and the contacts (#1338), Budget (#1336), Abonnements and « L'année qui vient » (#1337), Patrimoine and « Patrimoine net » (#1339), an investment account's page (#1340), Réserves (#1342), the Crypto page (#1341), the month's and the year's review, the forecast and « Répartition » (#1344), Salaire and Voitures (#1345), Catégories and Règles (#1346), adding an expense, the theme, the ways in and the Face ID lock; the other pages say « Bientôt dans l’app » and open the web app's. The web app stays in service.
+The Expo app that will replace the web app on the phone (epic #1325, decision in [ADR 0015](../adr/0015-expo-app.md)). Today: the navigation, the whole dashboard and « À faire » (#1333), « Opérations », « Dépenses partagées » and the contacts (#1338), Budget (#1336), Abonnements and « L'année qui vient » (#1337), Patrimoine and « Patrimoine net » (#1339), an investment account's page (#1340), Réserves (#1342), the Crypto page (#1341), the month's and the year's review, the forecast and « Répartition » (#1344), Salaire and Voitures (#1345), Catégories and Règles (#1346), Réglages with the account, the modules, the security and the data (#1347), adding an expense, the theme, the ways in and the Face ID lock; the other pages say « Bientôt dans l’app » and open the web app's. The web app stays in service.
 
 ## Running it
 
@@ -280,6 +280,19 @@ A PEA, a compte-titres, a life insurance or an employee savings account opens `i
 - **`/nouvelle-fiche?month=`**, a half panel in two pages: the fields with « Lire le PDF » first (`lib/pick-files`, `POST /api/payslips/read`: the PDF fills them and goes straight on), then what Capi checked (`CheckPage`): the notices, « Arrivé le … » to link the bank row found, « Salaire prévu » to follow the net paid, both tiles ticked at first. Nothing is written before « Ajouter »; the PDF read is then kept in the vault (best effort). A payslip among the files of Relevés opens this panel on its PDF.
 - **Not in the app**: a PDF no reader knows is not handed to Claude here (#1347).
 
+## Réglages (#1347)
+
+`/settings` and its pages (`(menu)/settings/`, parts in `src/settings/`), at the web's addresses. The hub is the web's: one card per setting, its icon and its name, « Se déconnecter » last. Every rule is shared with the web (`@capi/shared/profile`, `module-settings`, `module-pictures`, `security`, `data-export`, `privacy`).
+
+- **Compte** (`/settings/account`): the name, saved when the field is left, with « Annuler » on the toast; the email; « Supprimer le compte » (`/settings/danger`): three steps, what is erased and when, who is there (`auth/Identity`: the password, then the second step), then the word to type. The last admin is refused in words.
+- **Apparence** (`/settings/appearance`): the three themes, drawn.
+- **Modules** (`/settings/modules?module=`): one card per module with its picture (`ModulePicture` draws the shapes of `MODULE_PICTURES`, grey when off), its sub-modules as tiles under it. `?module=` rings one and scrolls to it: « Rallumer » on a page whose module is off leads there. Switching off a module with sub-modules asks first in **`/eteindre?module=`**, a half panel. [The rule](modules.md): a switch hides, nothing is recomputed.
+- **Sécurité** (`/settings/security`): « N sur M » and the one thing to do next (`securityScore`, `securityState`), the Face ID lock's switch, then one half panel each: **`/mot-de-passe`** (the others are signed out), **`/deuxieme-etape`** (the ways of the second step; the authenticator app and the recovery codes are pages of the same panel; passkeys wait for the installed app, #1351), **`/cle-de-secours`** (create, keep, check; replacing a kept key is asked first; `/ouvrir` instead while the data is locked), **`/appareils`** (every session, ✕ ends one). « Scripts » leads to Assistants.
+- **A sign-in of the last five minutes**: the API wants one before the password, the second step, the recovery key, the archive and the account's deletion. `auth/use-fresh.ts` keeps the refused work, the panel shows `Identity`, then the work is sent again as it was.
+- **Mes données** (`/settings/data`): what the archive holds, as tiles, and « Télécharger le zip »: downloaded to the cache, handed to the share sheet, deleted (`settings/export.ts`).
+- **Vos données ici** (`/settings/privacy`): the web notice's words (`PRIVACY_WORDS`) and the times the database was opened outside the app.
+- **Not in the app yet**: Notifications and Assistants (next pull requests of #1347); « Saisie automatique » opens the web page; linking Google and passkeys are on the web.
+
 ## Gallery
 
 `/galerie` shows every component, in light or dark as the phone is, with a key for the largest text. It exists in development and in a build made with `EXPO_PUBLIC_GALLERY=1`; elsewhere its address leads to the sign-in or the home screen. It needs no server and no sign-in. One part has its own address, for screenshots: `/galerie/<couleurs|montants|lignes|barres|ordre|boutons|choix|champs|verrou|vides|erreurs|courbes|calendrier|navigation|panneaux>`, and its two panels `/galerie/fiche` and `/galerie/etapes`. On the phone: `exp://<host>:<port>/--/galerie`.
@@ -312,18 +325,18 @@ The same routes as the web app; passkeys come with #1351, Apple with #897. Scree
 - **Proof of work** (#567): solved on the phone in plain JavaScript (`lib/proof-of-work.ts`), in short slices so the screen stays alive; asked after a wrong try, and searched while a form that always needs one is filled.
 - **Google** opens in the system's sign-in window, then the password opens the data key (ADR 0012). The trip is bound to the app that began it: [how](auth-and-sessions.md#sign-in-with-google-896-adr-0012). Only a server with a Google client shows the button, so neither staging nor a preview does.
 - **`/ouvrir`** opens by itself once after the app starts locked; closed, it waits in Menu › Réglages › Sécurité.
-- The recovery key and new terms to accept are still shown by the web app only (#1347).
+- The recovery key is made and checked in Réglages › Sécurité (#1347). New terms to accept are still shown by the web app only.
 
 **Face ID** (`auth/LockGate.tsx`): asked when Capi opens with a session and after a minute away (`lib/lock.ts`), over whatever was open, panels and drafts included. The phone's code stands in for Face ID; a phone without a code is not locked. On by default, off in Réglages › Sécurité after Face ID passes. In the app switcher iOS shows Capi blurred. In Expo Go the phone may ask for its code instead of Face ID: only the installed app (#1349) carries Capi's own permission text.
 
-**Signing out** ends the session on the server, empties the Keychain entry and everything read, and puts the theme, the discreet mode and the lock back to their first state. Without network the phone forgets the session all the same; the server's ends after 30 days unused, or from Réglages › Sécurité on the web.
+**Signing out** ends the session on the server, empties the Keychain entry and everything read, and puts the theme, the discreet mode and the lock back to their first state. Without network the phone forgets the session all the same; the server's ends after 30 days unused, or from Réglages › Sécurité › Appareils, in the app or on the web.
 
 ### What a lost phone exposes
 
 - **Phone locked**: nothing. The Keychain entry and the app's folder are encrypted by the phone's code.
 - **Phone unlocked, in someone's hands**: Capi asks for Face ID or the phone's code. Within a minute of the last use it opens where it was. The lock is a screen, not encryption: the cookies are not tied to Face ID.
 - **Phone unlocked and broken into** (jailbreak, forensic tool): the session and the data key's cookie can be read, so the account's data too, until the session is ended.
-- **What to do**: Réglages › Sécurité on the web, sign that device out; its cookies stop working at once. Nothing else of the account is stored on the phone: figures are held in memory only, but for the one entry being typed in the add panel (#1334), kept in the Keychain until it is saved or dropped, and forgotten on sign-out.
+- **What to do**: Réglages › Sécurité › Appareils, from another device, sign that one out; its cookies stop working at once. Nothing else of the account is stored on the phone: figures are held in memory only, but for the one entry being typed in the add panel (#1334), kept in the Keychain until it is saved or dropped, and forgotten on sign-out. The archive of « Mes données » (#1347) is written to the app's cache only for the time of the share sheet, then deleted.
 - **Deleting the app does not empty the Keychain** (iOS keeps it): sign out before giving the phone away, or erase the phone.
 
 ## Versions

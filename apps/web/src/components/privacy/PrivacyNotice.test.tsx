@@ -9,7 +9,8 @@ import { describe, expect, it } from 'vitest'
 import { ROUTES } from '#/lib/routes'
 import { AI_WORDS, AssistantOff } from '#/test/assistant-off'
 import { PrivacyNotice } from './PrivacyNotice'
-import { BACKUP_RETENTION_MONTHS, PRIVACY_FACTS } from './privacy-facts'
+import { BACKUP_RETENTION_MONTHS } from '@capi/shared/privacy'
+import { PRIVACY_FACTS } from './privacy-facts'
 
 async function renderNotice({ assistant = true } = {}) {
   const rootRoute = createRootRoute({
