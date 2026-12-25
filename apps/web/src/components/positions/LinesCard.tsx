@@ -10,13 +10,12 @@ import {
   FactList,
   IconDisc,
   ItemRow,
-  Legend,
-  SplitBar,
+  Meter,
 } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { BanknoteIcon, ListPlusIcon, PencilIcon, TagIcon } from 'lucide-react'
 import { useId, useState } from 'react'
-import type { PositionLineDto, PositionsDto } from '#/api/types.gen'
+import type { PositionLineDto } from '#/api/types.gen'
 import { formatPrice, formatQuantity, rowAmount } from '#/components/crypto'
 import { SectionTitle } from '#/components/shared'
 import { formatCents, formatWholeEuros } from '@capi/shared/money'
@@ -155,13 +154,18 @@ function PositionLine({
         className="gap-2 @min-[400px]:gap-3"
         leading={<LineBadge line={line} index={index} />}
         title={shortName(line.name)}
-        subtitle={
-          <span className="tabular-nums">
-            {formatQuantity(line.quantity)} parts
-          </span>
-        }
+        // Its share under the name, drawn by its own bar (#1340, the
+        // owner's « Une barre par ligne »); the parts unfold.
+        subtitle={<span className="tabular-nums">{share ?? 'Sans cours'}</span>}
         amount={value}
         amountNote={rateText}
+        meter={
+          <ShareBar
+            cents={line.valueCents}
+            totalCents={totalCents}
+            color={lineColor(index)}
+          />
+        }
       />
       <div
         id={id}
@@ -204,60 +208,34 @@ function PositionLine({
   )
 }
 
-/** The value as one bar of its lines and its cash, with a legend. */
-function LinesSplit({ data }: { data: PositionsDto }) {
-  const priced = data.lines.filter((line) => line.valueCents !== null)
-  const total = data.totals.pricedValueCents
-  if (total <= 0) return null
-  const parts = [
-    ...priced.map((line) => ({
-      key: line.isin,
-      label: shortName(line.name),
-      cents: line.valueCents!,
-      color: lineColor(data.lines.indexOf(line)),
-    })),
-    ...(data.cashCents > 0
-      ? [
-          {
-            key: 'cash',
-            label: 'Liquidités',
-            cents: data.cashCents,
-            color: 'var(--chart-other)',
-          },
-        ]
-      : []),
-  ]
+/** A row's own bar, as long as its share of the value (#1340). */
+function ShareBar({
+  cents,
+  totalCents,
+  color,
+}: {
+  cents: number | null
+  totalCents: number
+  color: string
+}) {
+  if (cents === null || totalCents <= 0) return null
   return (
-    <div className="space-y-2">
-      <SplitBar
-        label={`Répartition : ${parts
-          .map((part) => `${part.label} ${lineShare(part.cents, total)}`)
-          .join(', ')}`}
-        className="h-2.5"
-        track="none"
-        parts={parts.map((part) => ({
-          key: part.key,
-          value: part.cents,
-          color: part.color,
-        }))}
-      />
-      <Legend
-        aria-hidden
-        items={parts.map((part) => ({
-          key: part.key,
-          label: part.label,
-          color: part.color,
-          amount: lineShare(part.cents, total),
-        }))}
-      />
-    </div>
+    <Meter
+      value={cents}
+      max={totalCents}
+      size="sm"
+      color={color}
+      label="Part de la valeur"
+      valueText={lineShare(cents, totalCents)}
+    />
   )
 }
 
 /**
- * « Lignes » (#413, the owner's « A. Comme le Crypto »): the split of the
- * value, one row per ETF like the Crypto page's « Actifs », the cash last,
- * the lines' cost. Its statements are in « Plus d’informations » (#447).
+ * « Lignes » (#413, the owner's « A. Comme le Crypto »): one row per ETF
+ * like the Crypto page's « Actifs », each with its own bar as long as its
+ * share (#1340, « Une barre par ligne »: no chart and no legend on top),
+ * the cash last, the lines' cost. Its statements are in « Plus d’informations » (#447).
  */
 export function LinesCard({
   accountId,
@@ -316,7 +294,6 @@ export function LinesCard({
             />
           ) : (
             <>
-              <LinesSplit data={data} />
               <ul aria-label="Lignes" className="space-y-0.5">
                 {data.lines.map((line, index) => (
                   <PositionLine
@@ -331,45 +308,38 @@ export function LinesCard({
                   />
                 ))}
                 <li>
-                  <button
-                    type="button"
+                  <ItemRow
+                    aria-label={`Liquidités, ${formatCents(data.cashCents)}`}
                     disabled={!writable}
                     onClick={onEditCash}
-                    aria-label={`Liquidités, ${formatCents(data.cashCents)}`}
-                    className="hover:bg-muted/60 focus-visible:ring-ring flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm outline-none focus-visible:ring-2 disabled:hover:bg-transparent @min-[400px]:gap-3"
-                  >
-                    <span
-                      aria-hidden
-                      className="bg-muted text-muted-foreground grid size-8 shrink-0 place-items-center rounded-full @max-[18rem]:hidden"
-                    >
-                      <BanknoteIcon className="size-4" />
-                    </span>
-                    {/* Two lines like an ETF: the word and the amount, then
-                      its share. */}
-                    {/* The amount goes under the word when both don't fit
-                      (320px, #684). */}
-                    <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5">
-                      <span className="font-medium break-normal">
-                        Liquidités
-                      </span>
-                      <span className="ml-auto text-right font-medium whitespace-nowrap tabular-nums">
-                        {rowAmount(data.cashCents)}
-                      </span>
-                      {total > 0 && (
-                        <span className="text-muted-foreground basis-full text-xs tabular-nums">
+                    className="gap-2 @min-[400px]:gap-3"
+                    leading={
+                      <IconDisc
+                        color="var(--chart-other)"
+                        size="lg"
+                        className="@max-[18rem]:hidden"
+                      >
+                        <BanknoteIcon />
+                      </IconDisc>
+                    }
+                    title="Liquidités"
+                    subtitle={
+                      total > 0 && (
+                        <span className="tabular-nums">
                           {lineShare(data.cashCents, total)}
                         </span>
-                      )}
-                    </span>
-                    {writable ? (
-                      <PencilIcon
-                        aria-hidden
-                        className="text-muted-foreground size-4 shrink-0"
+                      )
+                    }
+                    amount={rowAmount(data.cashCents)}
+                    meter={
+                      <ShareBar
+                        cents={data.cashCents}
+                        totalCents={total}
+                        color="var(--chart-other)"
                       />
-                    ) : (
-                      <span aria-hidden className="size-4 shrink-0" />
-                    )}
-                  </button>
+                    }
+                    chevron={writable ? 'right' : 'none'}
+                  />
                 </li>
               </ul>
               {/* What the lines are worth, what they cost and the difference

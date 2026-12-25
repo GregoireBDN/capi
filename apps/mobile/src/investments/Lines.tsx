@@ -6,10 +6,8 @@ import { formatShortDay } from '@capi/shared/period'
 import {
   lineRate,
   lineShare,
-  linesSplit,
   linesStatus,
   shortName,
-  splitLabel,
   tickerOf,
 } from '@capi/shared/positions'
 import { Banknote, ListPlus, Pencil, Tag } from 'lucide-react-native'
@@ -24,10 +22,9 @@ import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { EmptyState } from '#/ui/EmptyState'
-import { Legend } from '#/ui/Legend'
+import { Meter } from '#/ui/Meter'
 import { Row } from '#/ui/Row'
 import { SectionTitle } from '#/ui/SectionTitle'
-import { SplitBar } from '#/ui/SplitBar'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import { openCash, openLine } from './open'
 
@@ -162,7 +159,7 @@ function LineDetails({
   )
 }
 
-/** One ETF on two lines; a tap unfolds its cost, result and price. */
+/** One ETF with its own bar; a tap unfolds its cost, result and price. */
 function LineRow({
   accountId,
   line,
@@ -179,16 +176,26 @@ function LineRow({
   const theme = useTheme()
   const [open, setOpen] = useState(false)
   const rate = lineRate(line)
+  const total = data.totals.pricedValueCents
   const share =
-    line.valueCents !== null
-      ? lineShare(line.valueCents, data.totals.pricedValueCents)
-      : null
+    line.valueCents !== null ? lineShare(line.valueCents, total) : null
   return (
     <View>
       <Row
         leading={<Ticker line={line} color={lineColor(index, theme)} />}
         title={shortName(line.name)}
-        subtitle={`${formatQuantity(line.quantity)} parts`}
+        // Its share under its own bar (#1340, the owner's « Une barre par
+        // ligne »); the parts unfold.
+        subtitle={share ?? undefined}
+        meter={
+          line.valueCents !== null && total > 0 ? (
+            <Meter
+              value={line.valueCents}
+              max={total}
+              color={lineColor(index, theme)}
+            />
+          ) : undefined
+        }
         amount={
           line.valueCents === null ? 'Sans cours' : rowAmount(line.valueCents)
         }
@@ -215,40 +222,6 @@ function LineRow({
           writable={writable}
         />
       )}
-    </View>
-  )
-}
-
-/** The value as one bar of its lines and its cash, with their names. */
-function Split({ data }: { data: PositionsDto }) {
-  const theme = useTheme()
-  const parts = linesSplit(data)
-  if (parts.length === 0) return null
-  const total = data.totals.pricedValueCents
-  const colorOf = (index: number | null) =>
-    index === null ? theme.chartOther : lineColor(index, theme)
-  return (
-    <View style={{ gap: 10, paddingHorizontal: 14, paddingTop: 12 }}>
-      <SplitBar
-        label={splitLabel(parts, total)}
-        parts={parts.map((part) => ({
-          key: part.key,
-          value: part.cents,
-          color: colorOf(part.index),
-        }))}
-      />
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
-        <Legend
-          items={parts.map((part) => ({
-            label: part.label,
-            color: colorOf(part.index),
-            amount: lineShare(part.cents, total),
-          }))}
-        />
-      </View>
     </View>
   )
 }
@@ -288,8 +261,9 @@ function Total({ totals }: { totals: PositionsDto['totals'] }) {
 
 /**
  * « Lignes » (#413, the owner's « A. Comme le Crypto »; a compte-titres
- * alike, #414): the split of the value, one row per ETF largest first, the
- * cash last, then what the lines cost. A row unfolds its figures and the
+ * alike, #414): one row per ETF largest first, each with its own bar as
+ * long as its share (#1340, « Une barre par ligne »: no chart and no legend
+ * on top), the cash last, then what the lines cost. A row unfolds its figures and the
  * keys that change it; « Liquidités » opens its amount.
  */
 export function Lines({
@@ -331,7 +305,6 @@ export function Lines({
           </EmptyState>
         ) : (
           <>
-            <Split data={data} />
             {data.lines.map((line, index) => (
               <LineRow
                 key={line.isin}
@@ -347,6 +320,15 @@ export function Lines({
               title="Liquidités"
               subtitle={
                 total > 0 ? lineShare(data.cashCents, total) : undefined
+              }
+              meter={
+                total > 0 ? (
+                  <Meter
+                    value={data.cashCents}
+                    max={total}
+                    color={theme.chartOther}
+                  />
+                ) : undefined
               }
               amount={rowAmount(data.cashCents)}
               onPress={writable ? () => openCash(accountId) : undefined}

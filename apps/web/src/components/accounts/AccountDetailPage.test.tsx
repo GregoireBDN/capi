@@ -520,8 +520,13 @@ describe('AccountDetailPage', () => {
     const row = within(lines).getByRole('button', {
       name: /^ETF Monde \(test\)/,
     })
-    // Two lines: the name and the value, the parts and the result.
-    expect(text(row.textContent)).toContain('ETF Monde20 parts10 000 €+25 %')
+    // The name and the value, the line's own bar, its share and the result
+    // (#1340): no chart and no legend above the rows.
+    expect(text(row.textContent)).toContain('ETF Monde10 000 €80 %+25 %')
+    expect(
+      within(row).getByRole('meter', { name: 'Part de la valeur' }),
+    ).toHaveAttribute('aria-valuetext', '80 %')
+    expect(within(lines).queryByRole('img')).not.toBeInTheDocument()
     expect(text(row.getAttribute('aria-label'))).toBe(
       'ETF Monde (test), 10 000,00 €, 20 parts, résultat +25 %',
     )

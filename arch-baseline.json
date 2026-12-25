@@ -354,7 +354,6 @@
       "apps/web/src/components/crypto/HoldingEditor.tsx": 494,
       "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts": 556,
       "apps/web/src/components/crypto/HoldingsPanel.tsx": 480,
-      "apps/web/src/components/positions/LinesCard.tsx": 411,
       "apps/api/src/auth/second-factor/second-factor.service.ts": 545,
       "apps/api/src/payslips/dto/payslip.dto.ts": 546,
       "apps/api/src/integrity/integrity.service.ts": 542,
