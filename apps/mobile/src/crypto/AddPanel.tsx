@@ -153,8 +153,7 @@ function NewKeys({
     <>
       {settings.data?.walletSyncEnabled === false && (
         <T size={15.5} color={theme.amber} style={{ paddingHorizontal: 6 }}>
-          Synchronisation des wallets désactivée sur ce serveur : vous saisirez
-          les avoirs à la main.
+          Synchronisation désactivée sur ce serveur.
         </T>
       )}
       {keys.map((key, index) => (
@@ -319,40 +318,34 @@ export function AddPanel({
 
   if (account && held > 0)
     return (
-      <PanelPage title="Relier à un wallet ou une plateforme">
+      <PanelPage title="Relier à quoi ?">
         <EmptyState
           icon={TriangleAlert}
           title="Ce compte a des avoirs saisis à la main"
         >
-          <T style={{ textAlign: 'center' }}>
-            Supprimez-les d’abord : ils seraient comptés deux fois.
-          </T>
+          <T style={{ textAlign: 'center' }}>Supprimez-les d’abord.</T>
         </EmptyState>
       </PanelPage>
     )
   if (page === 'source')
     return (
       <PanelPage
-        title={
-          account
-            ? 'Relier à un wallet ou une plateforme'
-            : 'D’où viennent ces cryptos ?'
-        }
+        title={account ? 'Relier à quoi ?' : 'D’où viennent ces cryptos ?'}
       >
         <AnswerKey
           label="Une plateforme"
-          hint="Binance, Coinbase… ses avoirs saisis ici, son export importé sur le web."
+          hint="Binance, Coinbase…"
           onPress={() => choose('exchange')}
         />
         <AnswerKey
           label="Un wallet"
-          hint="Ledger, MetaMask… lu avec ses clés publiques."
+          hint="Ledger, MetaMask…"
           onPress={() => choose('wallet')}
         />
         {!account && (
           <AnswerKey
             label="Saisie manuelle"
-            hint="Un actif et sa quantité, mis à jour par vous."
+            hint="Un actif et sa quantité"
             onPress={() => {
               haptic.choice()
               go('manual')
@@ -370,11 +363,6 @@ export function AddPanel({
             : page === 'manual'
               ? 'Saisie manuelle'
               : WORDS[page].title
-        }
-        about={
-          page === 'keys'
-            ? 'Une clé par compte du wallet : par exemple la xpub du compte Bitcoin et l’adresse 0x d’Ethereum.'
-            : undefined
         }
         onBack={() => go(page === 'keys' ? 'wallet' : 'source')}
         foot={150}

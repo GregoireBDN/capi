@@ -157,7 +157,7 @@ function Steps() {
           {
             value: 'exchange',
             label: 'Une plateforme',
-            description: 'Binance, Coinbase… depuis son export',
+            description: 'Binance, Coinbase…',
             icon: <Building2Icon />,
           },
           {

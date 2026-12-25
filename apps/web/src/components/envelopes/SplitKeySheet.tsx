@@ -111,7 +111,9 @@ export function SplitKeySheet({
           rows={[
             ...envelopes.map((envelope) => ({
               id: envelope.id,
-              icon: <EnvelopeAvatar envelope={envelope} className={NARROW_HIDDEN} />,
+              icon: (
+                <EnvelopeAvatar envelope={envelope} className={NARROW_HIDDEN} />
+              ),
               name: envelope.name,
               value: formatBasisPoints(key.get(envelope.id) ?? 0),
               onOpen: () => setOpenId(envelope.id),

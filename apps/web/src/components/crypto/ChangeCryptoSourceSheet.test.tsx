@@ -179,7 +179,7 @@ describe('ChangeCryptoSourceSheet', () => {
     ).toBeInTheDocument()
     expect(
       sheet.getByRole('heading', {
-        name: 'Relier à un wallet ou une plateforme',
+        name: 'Relier à quoi ?',
       }),
     ).toBeInTheDocument()
     // No "Saisie manuelle" to go back to; the wallet is guessed.

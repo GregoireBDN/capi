@@ -113,11 +113,11 @@ export function WalletSummaryBody({
           ]),
         ]}
       />
-      <p className="text-muted-foreground text-sm">
-        {syncOff
-          ? 'La synchronisation est désactivée sur ce serveur : ses soldes ne seront pas lus tant qu’elle le reste.'
-          : 'Ses soldes sont lus sur la blockchain juste après, sur sa page. Seules les clés publiques sont envoyées.'}
-      </p>
+      {syncOff && (
+        <p className="text-muted-foreground text-sm">
+          Synchronisation désactivée : ses soldes ne seront pas lus.
+        </p>
+      )}
     </div>
   )
 }

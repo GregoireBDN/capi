@@ -79,22 +79,22 @@ export const XPUB_ADDRESS_TYPE_OPTIONS: readonly {
   {
     value: 'native_segwit',
     label: BITCOIN_ADDRESS_TYPE_LABELS.native_segwit,
-    description: 'Le plus courant. Chemin 84’ dans Ledger Live.',
+    description: 'Le plus courant · chemin 84’',
   },
   {
     value: 'nested_segwit',
     label: BITCOIN_ADDRESS_TYPE_LABELS.nested_segwit,
-    description: 'Chemin 49’.',
+    description: 'Chemin 49’',
   },
   {
     value: 'legacy',
     label: BITCOIN_ADDRESS_TYPE_LABELS.legacy,
-    description: 'Chemin 44’.',
+    description: 'Chemin 44’',
   },
   {
     value: 'detect',
     label: 'Je ne sais pas',
-    description: 'Le type est trouvé à la première synchronisation.',
+    description: 'Trouvé à la synchronisation',
   },
 ]
 

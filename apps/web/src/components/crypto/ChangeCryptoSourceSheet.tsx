@@ -44,7 +44,7 @@ export { guessCryptoSource }
 type Kind = 'wallet' | 'exchange'
 type Screen = 'source' | 'exchange' | 'wallet' | 'keys' | 'summary'
 
-const TITLE = 'Relier à un wallet ou une plateforme'
+const TITLE = 'Relier à quoi ?'
 
 /** The same two answers as « Ajouter des cryptos », without the manual one. */
 const KINDS = SOURCES.filter((source) => source.value !== 'manual')

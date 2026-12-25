@@ -199,11 +199,7 @@ function TypePage({
         (line) => line.value === walletKey.addressTypes?.[0],
       )?.value ?? null)
   return (
-    <PanelPage
-      title="Type d’adresses"
-      about="Une xpub ne dit pas quel type d’adresses le compte utilise : Ledger Live l’affiche pour tous ses comptes Bitcoin."
-      onBack={onBack}
-    >
+    <PanelPage title="Type d’adresses" onBack={onBack}>
       <ChoiceRows
         options={XPUB_TYPE_LINES.map((line) => ({ ...line, disabled: busy }))}
         value={now}

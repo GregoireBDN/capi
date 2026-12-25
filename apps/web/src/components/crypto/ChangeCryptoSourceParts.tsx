@@ -26,9 +26,7 @@ export function HeldNotice() {
   return (
     <Alert variant="warning">
       <AlertTitle>Ce compte a des avoirs saisis à la main</AlertTitle>
-      <AlertDescription>
-        Supprimez-les d’abord : ils seraient comptés deux fois.
-      </AlertDescription>
+      <AlertDescription>Supprimez-les d’abord.</AlertDescription>
     </Alert>
   )
 }
@@ -102,13 +100,5 @@ export function SummaryBody({
       />
     )
   }
-  return (
-    <div className="space-y-3">
-      <Recap rows={[['Plateforme', name]]} />
-      <p className="text-muted-foreground text-sm">
-        Ses avoirs viendront de ses exports : importez-en un juste après, sur la
-        page du compte.
-      </p>
-    </div>
-  )
+  return <Recap rows={[['Plateforme', name]]} />
 }

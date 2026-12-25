@@ -2452,7 +2452,7 @@ describe('AccountDetailPage', () => {
       .click(await detailRow('Changer de source'))
     expect(
       await screen.findByRole('heading', {
-        name: 'Relier à un wallet ou une plateforme',
+        name: 'Relier à quoi ?',
       }),
     ).toBeInTheDocument()
     await closeDetail('Changer de source')

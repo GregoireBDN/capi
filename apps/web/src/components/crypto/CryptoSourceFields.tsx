@@ -199,10 +199,6 @@ export function NewWalletKeys({
           Ajouter une autre clé
         </Button>
       )}
-      <p className="text-muted-foreground text-xs">
-        Une clé par compte du wallet : par exemple la xpub du compte Bitcoin et
-        l’adresse 0x d’Ethereum.
-      </p>
     </div>
   )
 }
@@ -219,10 +215,7 @@ export function WalletSyncOffNotice() {
   return (
     <Alert variant="warning">
       <AlertDescription>
-        <p>
-          Synchronisation des wallets désactivée sur ce serveur : vous saisirez
-          les avoirs à la main.
-        </p>
+        <p>Synchronisation désactivée sur ce serveur.</p>
         <details className="mt-1">
           <summary className="flex min-h-11 cursor-pointer items-center font-medium">
             En savoir plus

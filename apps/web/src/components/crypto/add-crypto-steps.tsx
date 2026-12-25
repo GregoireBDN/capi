@@ -100,19 +100,19 @@ export const SOURCES: {
   {
     value: 'exchange',
     label: 'Une plateforme',
-    description: 'Binance, Coinbase… depuis son export',
+    description: 'Binance, Coinbase…',
     icon: <Building2Icon />,
   },
   {
     value: 'wallet',
     label: 'Un wallet',
-    description: 'Ledger, MetaMask… lu avec ses clés publiques',
+    description: 'Ledger, MetaMask…',
     icon: <WalletIcon />,
   },
   {
     value: 'manual',
     label: 'Saisie manuelle',
-    description: 'Un actif et sa quantité, mis à jour par vous',
+    description: 'Un actif et sa quantité',
     icon: <PencilLineIcon />,
   },
 ]

@@ -1,7 +1,6 @@
 import {
   Checkbox,
   Field,
-  FieldDescription,
   FieldError,
   FieldLabel,
   Input,
@@ -73,10 +72,6 @@ function BitcoinKeyType({
         <legend className="mb-1 text-sm font-medium">
           Type d’adresses du compte
         </legend>
-        <p className="text-muted-foreground text-xs">
-          Une xpub ne dit pas quel type d’adresses le compte utilise : Ledger
-          Live l’affiche pour tous ses comptes Bitcoin.
-        </p>
         <XpubAddressTypeRadios
           id={id}
           value={values.addressType}
@@ -89,9 +84,8 @@ function BitcoinKeyType({
     return (
       <p className="text-muted-foreground text-sm">
         Adresse Bitcoin ·{' '}
-        {format.addressType && BITCOIN_ADDRESS_TYPE_LABELS[format.addressType]}.
-        Seul le solde de cette adresse est lu : la xpub du compte suit aussi ses
-        autres adresses (monnaie rendue).
+        {format.addressType && BITCOIN_ADDRESS_TYPE_LABELS[format.addressType]}
+        {' · '}son solde seul
       </p>
     )
   }
@@ -215,14 +209,9 @@ export function WalletKeyFields({
           aria-invalid={keyError !== undefined}
           onChange={(event) => onChange({ publicKey: event.target.value })}
         />
-        {keyError ? (
-          <FieldError>{keyError}</FieldError>
-        ) : (
-          <FieldDescription>
-            Bitcoin : xpub, ypub, zpub ou une adresse. Ethereum et compatibles :
-            adresse 0x. Jamais la phrase de récupération ni une clé privée.
-          </FieldDescription>
-        )}
+        {/* The placeholder says what fits; a private key or a recovery
+            phrase is refused as it is pasted (few words, #1282). */}
+        {keyError && <FieldError>{keyError}</FieldError>}
         <WalletKeyHelp provider={provider} />
       </Field>
       <BitcoinKeyType id={id} values={values} onChange={onChange} />
