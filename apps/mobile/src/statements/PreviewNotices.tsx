@@ -10,13 +10,14 @@ import { Columns3, Copy, TriangleAlert } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { View } from 'react-native'
 import type { ImportDetailDto } from '#/api/types.gen'
-import { mix, useTheme } from '#/lib/theme'
+import { useTheme } from '#/lib/theme'
 import { BigFigure } from '#/ui/BigFigure'
 import { T } from '#/ui/T'
 
 /**
  * The top of the preview (#1019): the account and the days the file covers,
- * what the rows to import add up to, and the counts in a pill.
+ * what the rows to import add up to, and the counts in a few words when the
+ * file holds more than new lines.
  */
 export function PreviewSummary({
   detail,
@@ -31,32 +32,35 @@ export function PreviewSummary({
   year: string
 }) {
   const theme = useTheme()
+  const { counts } = detail
+  const onlyNew =
+    counts.issues + counts.conflicts + counts.duplicates + replacing === 0
   return (
     <BigFigure
       label={previewLabel(detail, year)}
       value={formatSignedWholeEuros(netCents)}
       pill={
-        <View
-          style={{
-            alignSelf: 'flex-start',
-            maxWidth: '100%',
-            marginHorizontal: 5,
-            paddingHorizontal: 14,
-            paddingVertical: 6,
-            borderRadius: 99,
-            backgroundColor: theme.band,
-          }}
-        >
-          <T size={15} color={theme.muted} tabular numberOfLines={2}>
+        // The new lines alone are counted by their days below.
+        onlyNew ? undefined : (
+          <T
+            size={15}
+            color={theme.muted}
+            tabular
+            numberOfLines={2}
+            style={{ marginHorizontal: 5 }}
+          >
             {countsText(detail.counts, replacing)}
           </T>
-        </View>
+        )
       }
     />
   )
 }
 
-/** A few words the owner must see before « Valider », on a tinted band. */
+/**
+ * What the owner must see before « Valider », in one quiet line: its icon
+ * (amber when it warns) and its facts, or its title when it has none.
+ */
 function Notice({
   icon: Icon,
   title,
@@ -72,21 +76,18 @@ function Notice({
   const theme = useTheme()
   return (
     <View
+      accessible
       accessibilityRole={quiet ? undefined : 'alert'}
-      style={{
-        borderRadius: 24,
-        padding: 15,
-        gap: 12,
-        flexDirection: 'row',
-        backgroundColor: quiet
-          ? theme.band
-          : mix(theme.warning, theme.background, 0.16),
-      }}
+      accessibilityLabel={[title, ...lines].join(', ')}
+      style={{ flexDirection: 'row', gap: 9, paddingHorizontal: 8 }}
     >
-      <Icon size={22} color={quiet ? theme.muted : theme.amber} />
-      <View style={{ flex: 1, gap: 3 }}>
-        <T weight={600}>{title}</T>
-        {lines.map((line) => (
+      <Icon
+        size={18}
+        color={quiet ? theme.muted : theme.amber}
+        style={{ marginTop: 2 }}
+      />
+      <View style={{ flex: 1, gap: 2 }}>
+        {(lines.length > 0 ? lines : [title]).map((line) => (
           <T key={line} size={16} color={theme.muted} tabular>
             {line}
           </T>

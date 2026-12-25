@@ -11,12 +11,14 @@ import {
 } from '@capi/shared/import-preview'
 import type { PreviewChoices } from '@capi/shared/import-preview'
 import { plural } from '@capi/shared/plural'
+import { groupByDay } from '@capi/shared/transaction-changes'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import type { ImportDetailDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
+import { DayHeading } from '#/operations/OperationsList'
 import { categoriesQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
@@ -80,7 +82,7 @@ const withChoice = <TKey extends keyof PreviewChoices>(
 /**
  * A file's preview (#1019, « A · Sections »): what needs the owner first
  * (unreadable lines, probable duplicates), then the payments found, the new
- * operations, the payments noted by hand missing from the file, and the
+ * operations by day as in Opérations, the payments noted by hand missing from the file, and the
  * lines already imported folded into one row. Nothing is written before
  * « Valider le relevé ».
  */
@@ -107,6 +109,9 @@ export function Preview({
   )
   const { conflicts, found, news, duplicates } = previewSections(rows)
   const { netCents, merged } = previewTotals(rows, choices)
+  // As in Opérations: the month is said once the lines span several.
+  const manyMonths =
+    new Set(news.map((row) => row.bookingDate.slice(0, 7))).size > 1
   const nothing =
     issues.length + conflicts.length + found.length + news.length === 0
   const line: LineProps = {
@@ -198,11 +203,16 @@ export function Preview({
           <MergeCard key={row.lineNumber} {...line} row={row} />
         ))}
       </Section>
-      <Section title="Nouvelles" count={news.length}>
-        {news.map((row) => (
-          <NewRow key={row.lineNumber} {...line} row={row} />
-        ))}
-      </Section>
+      {groupByDay(news).map((group) => (
+        <View key={group.date}>
+          <DayHeading group={group} manyMonths={manyMonths} />
+          <Card style={{ paddingVertical: 4 }}>
+            {group.items.map((row) => (
+              <NewRow key={row.lineNumber} {...line} row={row} />
+            ))}
+          </Card>
+        </View>
+      ))}
       <Section
         title="Pas dans le relevé"
         count={preview?.unmatchedManual.length ?? 0}
