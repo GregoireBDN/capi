@@ -1,22 +1,25 @@
 import { describe, expect, it } from 'vitest'
-import type { AccountDto, ImportSummaryDto } from '#/api'
-import { account } from './test-fixtures'
-import { buildQueue } from './document-queue'
+import { buildQueue } from './import-queue'
 
-const livret: AccountDto = {
+/** Synthetic data only. */
+const account = {
+  id: '00000000-0000-4000-8000-000000000001',
+  name: 'Compte test',
+  type: 'checking',
+}
+const livret = {
   ...account,
   id: '00000000-0000-4000-8000-000000000002',
   name: 'Livret test',
   type: 'savings',
 }
-const joint: AccountDto = {
+const joint = {
   ...account,
   id: '00000000-0000-4000-8000-000000000003',
   name: 'Joint test',
 }
 const accounts = [account, livret, joint]
-const pdf = (name: string) =>
-  new File(['%PDF'], name, { type: 'application/pdf' })
+const pdf = (name: string) => ({ name, type: 'application/pdf' })
 const statement = (overrides = {}) => ({
   index: 0,
   accountKind: 'checking' as const,
@@ -27,15 +30,14 @@ const statement = (overrides = {}) => ({
   rowCount: 1,
   ...overrides,
 })
-const imported = (fileName: string, accountId: string) =>
-  ({
-    fileName,
-    accountId,
-    createdAt: '2026-11-01T08:00:00Z',
-  }) as ImportSummaryDto
+const imported = (fileName: string, accountId: string) => ({
+  fileName,
+  accountId,
+  createdAt: '2026-11-01T08:00:00Z',
+})
 const context = {
   accounts,
-  imports: [] as ImportSummaryDto[],
+  imports: [] as ReturnType<typeof imported>[],
   picked: null,
   fallback: account.id,
 }
@@ -120,7 +122,7 @@ describe('buildQueue (#793)', () => {
   })
 
   it('sends a CSV to the account picked, else named, else shown', () => {
-    const csv = new File(['a'], 'export.csv', { type: 'text/csv' })
+    const csv = { name: 'export.csv', type: 'text/csv' }
     expect(buildQueue([{ file: csv, csv: true }], context)[0]).toMatchObject({
       kind: 'statement',
       accountId: account.id,

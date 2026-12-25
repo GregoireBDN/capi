@@ -28,4 +28,4 @@ export const importProfilesQuery = queryOptions({
 })
 
 /** Largest file the API accepts (mirrors `IMPORT_FILE_MAX_BYTES`). */
-export const MAX_FILE_BYTES = 5 * 1024 * 1024
+export { IMPORT_MAX_BYTES as MAX_FILE_BYTES } from '@capi/shared/import-queue'

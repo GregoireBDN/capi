@@ -28,8 +28,10 @@ import { AskButton } from '#/components/access'
 import { documentErrorMessage, fileDocument } from '#/components/documents'
 import { PayslipEditor } from '#/components/payslips'
 import { unwrap } from './api'
-import { isPdfFile, queueLabel } from './document-queue'
-import type { QueueItem } from './document-queue'
+import { isPdfFile, queueLabel } from '@capi/shared/import-queue'
+import type { QueueItem as Queued } from '@capi/shared/import-queue'
+
+type QueueItem = Queued<File>
 import { uploadErrorMessage } from './errors'
 import { pdfTitle } from '@capi/shared/import-preview'
 import { accountLabel } from '@capi/shared/statements'

@@ -22,13 +22,23 @@ import {
   firstAccountId,
   guessAccountId,
 } from '@capi/shared/statements'
-import { buildQueue, isPdfFile } from './document-queue'
-import type { DroppedFile, QueueItem } from './document-queue'
+import {
+  buildQueue,
+  isPdfFile,
+  isStatementFile,
+} from '@capi/shared/import-queue'
+import type {
+  DroppedFile as Dropped,
+  QueueItem as Queued,
+} from '@capi/shared/import-queue'
 import { isUnrecognisedFormat, uploadErrorMessage } from './errors'
 import { FileDropzone } from './FileDropzone'
 import { useModuleOn } from '#/lib/modules'
 import { ProfileMappingForm } from './ProfileMappingForm'
 import { SavedFormats } from './SavedFormats'
+
+type QueueItem = Queued<File>
+type DroppedFile = Dropped<File>
 
 interface UploadCardProps {
   /** Transactional accounts only. */
@@ -39,15 +49,6 @@ interface UploadCardProps {
   onPreview: (detail: ImportDetailDto, file: File) => void
   /** Several files, or a PDF: one preview each, in order (#793). */
   onQueue: (queue: QueueItem[]) => void
-}
-
-/** A bank export (.csv) or a statement PDF (#790). */
-function isStatementFile(file: File): boolean {
-  return (
-    /\.(csv|pdf)$/i.test(file.name) ||
-    file.type.includes('csv') ||
-    file.type === 'application/pdf'
-  )
 }
 
 export function UploadCard({
