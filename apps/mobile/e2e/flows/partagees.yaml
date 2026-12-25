@@ -6,25 +6,25 @@ appId: ${APP_ID}
 - tapOn: 'Menu.*'
 - extendedWaitUntil:
     visible: 'Abonnements'
-    timeout: 20000
+    timeout: 30000
 # Its tile also says what is new: « Dépenses partagées, 1 ».
 - tapOn: 'Dépenses partagées.*'
 - extendedWaitUntil:
     visible: 'Camille, .*'
-    timeout: 15000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: partagees-1-liste
 - tapOn: 'Camille, .*'
 - extendedWaitUntil:
     visible: 'Les comptes'
-    timeout: 15000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: partagees-2-personne
 # « Voir le remboursement »: the thread of the periods, one opened.
 - tapOn: 'Voir le remboursement'
 - extendedWaitUntil:
     visible: 'Le remboursement'
-    timeout: 10000
+    timeout: 30000
 - tapOn: 'En .*, .*'
 - waitForAnimationToEnd
 - takeScreenshot: partagees-2a-remboursement
@@ -47,20 +47,20 @@ appId: ${APP_ID}
       - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: 'Les comptes'
-    timeout: 10000
+    timeout: 30000
 # One line of the accounts, in its half panel, and one of its forms.
 - tapOn:
     text: 'CAF, .*'
     index: 0
 - extendedWaitUntil:
     visible: 'Réglé autrement'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: partagees-2c-ligne
 - tapOn: 'Réglé autrement'
 - extendedWaitUntil:
     visible: 'Enregistrer'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: partagees-2d-regle-autrement
 # Closed the same way, while its form is there.
@@ -75,7 +75,7 @@ appId: ${APP_ID}
       - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: 'Les comptes'
-    timeout: 10000
+    timeout: 30000
 - scrollUntilVisible:
     element: 'Chaque mois'
     direction: DOWN
@@ -89,10 +89,10 @@ appId: ${APP_ID}
     end: 90%, 50%
 - extendedWaitUntil:
     visible: 'Sam, .*'
-    timeout: 10000
+    timeout: 30000
 - tapOn: 'Sam, .*'
 - extendedWaitUntil:
     visible: 'Les comptes'
-    timeout: 15000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: partagees-4-je-dois

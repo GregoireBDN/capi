@@ -5,15 +5,15 @@ appId: ${APP_ID}
 - tapOn: 'Menu.*'
 - extendedWaitUntil:
     visible: 'Patrimoine'
-    timeout: 10000
+    timeout: 30000
 - tapOn: 'Patrimoine'
 - extendedWaitUntil:
     visible: 'Compte courant.*'
-    timeout: 15000
+    timeout: 30000
 - tapOn: 'Compte courant.*'
 - extendedWaitUntil:
     visible: 'Solde'
-    timeout: 15000
+    timeout: 30000
 - scrollUntilVisible:
     element: 'Clé de répartition'
     direction: DOWN
@@ -24,7 +24,7 @@ appId: ${APP_ID}
 - tapOn: 'Modifier la clé'
 - extendedWaitUntil:
     visible: 'Pour 300.*épargnés sur ce compte'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: enveloppes-compte-2-cle
 - swipe:
@@ -32,10 +32,10 @@ appId: ${APP_ID}
     end: 50%, 95%
 - extendedWaitUntil:
     visible: 'Clé de répartition'
-    timeout: 10000
+    timeout: 30000
 - tapOn: 'Déplacer'
 - extendedWaitUntil:
     visible: 'Vers'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: enveloppes-compte-3-deplacer

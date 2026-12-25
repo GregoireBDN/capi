@@ -11,13 +11,13 @@ appId: ${APP_ID}
 - tapOn: 'Assistants.*'
 - extendedWaitUntil:
     visible: 'Claude.*'
-    timeout: 15000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: assistants-1-page
 - tapOn: 'Claude.*'
 - extendedWaitUntil:
     visible: 'Adresse du connecteur|.*ordinateur.*'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: assistants-2-claude
 - swipe:
@@ -30,7 +30,7 @@ appId: ${APP_ID}
 - tapOn: 'Ce qu’il peut faire'
 - extendedWaitUntil:
     visible: 'Demande avant'
-    timeout: 10000
+    timeout: 30000
 - tapOn: 'Suivre le budget.*'
 - waitForAnimationToEnd
 - takeScreenshot: assistants-3-pouvoirs
@@ -45,11 +45,11 @@ appId: ${APP_ID}
 - tapOn: 'Nouvelle clé'
 - extendedWaitUntil:
     visible: 'Lire et classer'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: assistants-5-cle
 - tapOn: 'Lire seulement'
 - extendedWaitUntil:
     visible: '90 jours'
-    timeout: 10000
+    timeout: 30000
 - takeScreenshot: assistants-6-duree

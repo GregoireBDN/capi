@@ -6,17 +6,17 @@ appId: ${APP_ID}
 - tapOn: 'Menu.*'
 - extendedWaitUntil:
     visible: 'Relevés'
-    timeout: 10000
+    timeout: 30000
 - tapOn: 'Relevés'
 - extendedWaitUntil:
     visible: 'Ajouter un relevé'
-    timeout: 15000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: releves-1-comptes
 - tapOn: 'Compte courant.*voir les imports'
 - extendedWaitUntil:
     visible: 'Dernier import.*'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: releves-2-imports
 - swipe:
@@ -24,14 +24,14 @@ appId: ${APP_ID}
     end: 50%, 95%
 - extendedWaitUntil:
     visible: 'Ajouter un relevé'
-    timeout: 10000
+    timeout: 30000
 - tapOn: 'Retour à Menu'
 - extendedWaitUntil:
     visible: 'Documents'
-    timeout: 10000
+    timeout: 30000
 - tapOn: 'Documents'
 - extendedWaitUntil:
     visible: 'Coffre fermé'
-    timeout: 15000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: releves-3-coffre

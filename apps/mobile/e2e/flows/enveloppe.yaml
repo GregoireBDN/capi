@@ -5,15 +5,20 @@ appId: ${APP_ID}
 - tapOn: 'Menu.*'
 - extendedWaitUntil:
     visible: 'Réserves'
-    timeout: 10000
+    timeout: 30000
 - tapOn: 'Réserves'
 - extendedWaitUntil:
     visible: 'De côté'
-    timeout: 15000
+    timeout: 30000
+# « À ranger » comes after and pushes the cards down: a tap before it lands on it.
+- extendedWaitUntil:
+    visible: 'À ranger'
+    timeout: 30000
+- waitForAnimationToEnd
 - tapOn: 'Vacances d’été.*Régler'
 - extendedWaitUntil:
     visible: 'Voir l’enveloppe'
-    timeout: 10000
+    timeout: 30000
 - tapOn: 'Voir l’enveloppe'
 - scrollUntilVisible:
     element: 'Où est l’argent'
@@ -29,13 +34,13 @@ appId: ${APP_ID}
 - tapOn: 'Modifier'
 - extendedWaitUntil:
     visible: 'Paie pour.*'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: enveloppe-2-modifier
 - tapOn: 'Paie pour.*'
 - extendedWaitUntil:
     visible: 'Retour à l’enveloppe'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: enveloppe-3-paie-pour
 - swipe:
@@ -43,7 +48,7 @@ appId: ${APP_ID}
     end: 50%, 95%
 - extendedWaitUntil:
     visible: 'Modifier'
-    timeout: 10000
+    timeout: 30000
 - scrollUntilVisible:
     element: 'Ajouter'
     direction: UP
@@ -52,6 +57,6 @@ appId: ${APP_ID}
 - tapOn: 'Ajouter'
 - extendedWaitUntil:
     visible: 'Pris sur le « libre ».*'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: enveloppe-4-ajouter

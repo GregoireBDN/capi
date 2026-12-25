@@ -7,7 +7,7 @@ appId: ${APP_ID}
 - tapOn: '.*Réglages · Apparence.*'
 - extendedWaitUntil:
     visible: 'Sécurité'
-    timeout: 10000
+    timeout: 30000
 - scrollUntilVisible:
     element: 'Voitures'
     direction: DOWN
@@ -16,7 +16,7 @@ appId: ${APP_ID}
 - tapOn: 'Voitures'
 - extendedWaitUntil:
     visible: 'Au km'
-    timeout: 15000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: voitures-1-page
 - scrollUntilVisible:

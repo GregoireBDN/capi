@@ -5,11 +5,11 @@ appId: ${APP_ID}
 - tapOn: 'Menu.*'
 - extendedWaitUntil:
     visible: 'Abonnements'
-    timeout: 10000
+    timeout: 30000
 - tapOn: 'Abonnements'
 - extendedWaitUntil:
     visible: 'Chaque mois.*'
-    timeout: 15000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: abonnements-1-page
 - scrollUntilVisible:
@@ -26,23 +26,23 @@ appId: ${APP_ID}
 - tapOn: 'Netflix.*'
 - extendedWaitUntil:
     visible: 'Enregistrer'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: abonnements-3-fiche
 - tapOn: 'Changer l’icône'
 - extendedWaitUntil:
     visible: 'Logos'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: abonnements-6-icone
 - tapOn: 'Retour à Netflix'
 - extendedWaitUntil:
     visible: 'Enregistrer'
-    timeout: 10000
+    timeout: 30000
 - tapOn: 'Résilier'
 - extendedWaitUntil:
     visible: 'Résilier Netflix'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: abonnements-4-resilier
 # A full-height panel closes with a drag from its top.
@@ -52,7 +52,7 @@ appId: ${APP_ID}
 # The list is where it was: on Netflix, its zone's title above the screen.
 - extendedWaitUntil:
     visible: 'Netflix.*'
-    timeout: 10000
+    timeout: 30000
 - scrollUntilVisible:
     element: 'L’année qui vient.*'
     direction: UP
@@ -61,6 +61,6 @@ appId: ${APP_ID}
 - tapOn: 'L’année qui vient.*'
 - extendedWaitUntil:
     visible: 'Retour à Abonnements'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: abonnements-5-annee

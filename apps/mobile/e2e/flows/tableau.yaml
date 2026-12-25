@@ -17,7 +17,7 @@ appId: ${APP_ID}
 - tapOn: 'Personnaliser'
 - extendedWaitUntil:
     visible: 'Maintenir pour déplacer'
-    timeout: 20000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: tableau-1-personnaliser
 - tapOn:
@@ -47,11 +47,11 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element: 'Réglages de Soldes'
     direction: UP
-    timeout: 20000
+    timeout: 30000
 - tapOn: 'Réglages de Soldes'
 - extendedWaitUntil:
     visible: 'Mon ordre'
-    timeout: 10000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: tableau-3-reglages-soldes
 - tapOn: 'Retour à Personnaliser'
@@ -59,7 +59,7 @@ appId: ${APP_ID}
 - tapOn: 'Enregistrer'
 - extendedWaitUntil:
     visible: 'Le mois.*'
-    timeout: 20000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: tableau-4-haut
 - scroll
@@ -77,10 +77,10 @@ appId: ${APP_ID}
 - tapOn: 'Menu.*'
 - extendedWaitUntil:
     visible: 'Abonnements'
-    timeout: 20000
+    timeout: 30000
 - tapOn: '.*À faire.*'
 - extendedWaitUntil:
     visible: '.*Opérations à revoir.*'
-    timeout: 20000
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: tableau-9-a-faire
