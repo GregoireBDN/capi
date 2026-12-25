@@ -11,11 +11,11 @@ import type { LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { SectionTitle } from '#/components/shared'
 import { useModules } from '#/lib/modules'
-import type { AssistantId } from './assistants'
+import type { AssistantId } from '@capi/shared/assistants'
 import { AskSheet } from './AskSheet'
 import type { Asking } from './AskSheet'
-import { askLabel, askModule, PAGE_PHRASES } from './ask-phrases'
-import type { AskPhraseId } from './ask-phrases'
+import { askLabel, askModule, PAGE_PHRASES } from '@capi/shared/ask-phrases'
+import type { AskPhraseId } from '@capi/shared/ask-phrases'
 
 /** Each shortcut's icon and hue (a chart token). */
 const LOOKS: Partial<Record<AskPhraseId, { icon: LucideIcon; tone: string }>> =

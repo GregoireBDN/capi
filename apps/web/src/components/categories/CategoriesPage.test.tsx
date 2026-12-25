@@ -6,7 +6,6 @@ import type { ReactNode } from 'react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CategoryDto } from '#/api/types.gen'
 import { CategoriesPage } from './CategoriesPage'
-import { describeUsage } from './DeleteCategoryDialog'
 
 const api = vi.hoisted(() => ({
   categoriesControllerList: vi.fn(),
@@ -307,26 +306,5 @@ describe('CategoriesPage', () => {
         throwOnError: false,
       }),
     )
-  })
-})
-
-describe('describeUsage', () => {
-  it('joins the counts in French', () => {
-    expect(
-      describeUsage({
-        transactions: 1,
-        rules: 2,
-        budgets: 1,
-        recurringItems: 3,
-      }),
-    ).toBe('1 opération, 2 règles, 1 objectif de budget et 3 abonnements')
-    expect(
-      describeUsage({
-        transactions: 0,
-        rules: 0,
-        budgets: 2,
-        recurringItems: 0,
-      }),
-    ).toBe('2 objectifs de budget')
   })
 })

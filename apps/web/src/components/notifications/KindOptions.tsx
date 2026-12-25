@@ -14,22 +14,15 @@ import {
   thresholdToInput,
 } from '@capi/shared/forecast'
 import { budgetMonthQuery } from '#/components/budget/queries'
+import {
+  DELAY_DAYS,
+  DELAY_LABEL,
+  PERCENT_MAX,
+  PERCENT_MIN,
+  PERCENT_STEP,
+} from '@capi/shared/notifications'
 import { DelayChoice } from './DelayChoice'
 import { accountsQuery, categoriesQuery, isBankAccount } from '#/lib/queries'
-
-/** « Budget presque atteint »'s threshold, in percent (#725, #910). */
-const PERCENT_MIN = 50
-const PERCENT_MAX = 95
-const PERCENT_STEP = 5
-/** The delays each kind offers, in days (#725, #909). */
-const DELAY_DAYS: Partial<Record<string, readonly number[]>> = {
-  envelope_due: [3, 7, 15, 30, 60],
-  expected_not_arrived: [1, 3, 5, 7, 10],
-}
-const DELAY_LABEL: Record<string, string> = {
-  envelope_due: 'Avant',
-  expected_not_arrived: 'Après',
-}
 
 function Label({ children }: { children: string }) {
   return (

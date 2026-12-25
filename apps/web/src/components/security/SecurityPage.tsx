@@ -1,3 +1,9 @@
+import {
+  secondStepWays,
+  SECURITY_WORDS,
+  securityScore,
+  securityState,
+} from '@capi/shared/security'
 import { Button } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { useQuery } from '@tanstack/react-query'
@@ -22,7 +28,6 @@ import {
 } from '#/components/data-key'
 import { PasskeySheet, passkeysQuery } from '#/components/passkeys'
 import { PasskeysCard } from './PasskeysCard'
-import { securityScore } from './security-score'
 import { ScriptsRow } from './ScriptsRow'
 import { SecurityRow } from './SecurityRow'
 import { ChangePasswordCard } from '#/components/profile'
@@ -106,10 +111,7 @@ export function SecurityPage({
   const close = () => setOpen(null)
 
   const locked = !!dataKey?.hasKey && !dataKey.unlocked
-  const keyToKeep =
-    !!dataKey?.hasKey && dataKey.unlocked && dataKey.recoveryKey !== 'confirmed'
-  const ways =
-    1 + (secondFactor?.totp ? 1 : 0) + ((passkeys?.length ?? 0) > 0 ? 1 : 0)
+  const ways = secondStepWays(!!secondFactor?.totp, passkeys?.length ?? 0)
 
   return (
     <div className="@container space-y-6">
@@ -117,7 +119,7 @@ export function SecurityPage({
 
       {dataKey && (
         <Hero
-          state={locked ? 'locked' : keyToKeep ? 'key' : 'ok'}
+          state={securityState(dataKey)}
           score={securityScore(dataKey)}
           onAct={() => (locked ? show('unlock') : setKeySheet(true))}
         />
@@ -237,17 +239,17 @@ export function SecurityPage({
 const HERO = {
   ok: {
     icon: <ShieldCheckIcon />,
-    title: 'Tout est en ordre',
+    title: SECURITY_WORDS.ok,
     action: null,
   },
   locked: {
     icon: <LockKeyholeIcon />,
-    title: 'Données fermées ici',
+    title: SECURITY_WORDS.locked,
     action: { icon: <LockKeyholeOpenIcon />, label: 'Ouvrir' },
   },
   key: {
     icon: <KeyRoundIcon />,
-    title: 'Clé de secours à ranger',
+    title: SECURITY_WORDS.key,
     action: { icon: <KeyRoundIcon />, label: 'Ranger ma clé' },
   },
 } as const

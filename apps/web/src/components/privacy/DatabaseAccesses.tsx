@@ -1,3 +1,4 @@
+import { accessTime, DATABASE_ACCESS_LABELS } from '@capi/shared/privacy'
 import { useQuery, queryOptions } from '@tanstack/react-query'
 import { CopyIcon, ShieldCheckIcon, TerminalIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -20,18 +21,13 @@ const ACCESS_KINDS: Record<
   Access['kind'],
   { label: string; icon: LucideIcon; tone: SettingsTone }
 > = {
-  direct: { label: 'Accès direct', icon: TerminalIcon, tone: 'warning' },
-  dump: { label: 'Copie de la base', icon: CopyIcon, tone: 'danger' },
+  direct: {
+    label: DATABASE_ACCESS_LABELS.direct,
+    icon: TerminalIcon,
+    tone: 'warning',
+  },
+  dump: { label: DATABASE_ACCESS_LABELS.dump, icon: CopyIcon, tone: 'danger' },
 }
-
-const dateTime = new Intl.DateTimeFormat('fr-FR', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZone: 'Europe/Paris',
-})
 
 /**
  * « Transparence » (#743, ADR 0011 option A): every time the person who
@@ -81,7 +77,7 @@ export function DatabaseAccessesView({ data }: { data: DatabaseAccessesDto }) {
                     dateTime={access.at}
                     className="text-muted-foreground block text-xs tabular-nums"
                   >
-                    {dateTime.format(new Date(access.at))}
+                    {accessTime(access.at)}
                   </time>
                 </span>
               </li>

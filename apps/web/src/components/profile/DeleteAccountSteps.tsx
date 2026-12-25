@@ -9,6 +9,12 @@ import {
   SheetSteps,
 } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
+import {
+  DELETE_WORD,
+  DELETED_WHEN,
+  isDeleteWord,
+  LAST_ADMIN,
+} from '@capi/shared/profile'
 import { Link } from '@tanstack/react-router'
 import { ArchiveIcon, KeyboardIcon, Trash2Icon } from 'lucide-react'
 import type { ComponentType, SVGProps } from 'react'
@@ -20,36 +26,12 @@ import {
   SecondFactorStep,
   useReauthentication,
 } from '#/components/auth'
-import { BACKUP_RETENTION_MONTHS } from '#/components/privacy'
 import { ApiRequestError, unwrap } from '#/lib/queries'
 import { needsReauth } from '#/lib/reauth'
 import { ROUTES } from '#/lib/routes'
 
-/** The word typed at the last step, whatever the case. */
-const DELETE_WORD = 'SUPPRIMER'
-
-/**
- * When the data goes (#547): every row the user owns at once, the backups'
- * copy once they expire. A small vertical timeline, a date and two words
- * each (#786: the owner found two sentences inconsistent and wrapped, then
- * side-by-side tiles cramped; « B · Frise »).
- */
-const WHEN = [
-  {
-    icon: Trash2Icon,
-    figure: 'Aujourd’hui',
-    caption: 'Dans Capi',
-    now: true,
-  },
-  {
-    icon: ArchiveIcon,
-    figure: `${BACKUP_RETENTION_MONTHS} mois`,
-    caption: 'Sauvegardes',
-    now: false,
-  },
-] as const
-/** 409: the last admin stays while other users have an account. */
-const LAST_ADMIN = 'Administrateur : d’autres comptes existent encore'
+/** Each moment's icon: today in Capi, then the backups (`DELETED_WHEN`). */
+const WHEN_ICONS = [Trash2Icon, ArchiveIcon] as const
 
 type Step = 'what' | 'you' | 'type'
 
@@ -103,7 +85,7 @@ export function DeleteAccountSteps({
   const [word, setWord] = useState('')
   const [deleting, setDeleting] = useState(false)
   const reauth = useReauthentication({ email, enabled: step === 'you' })
-  const wordOk = word.trim().toUpperCase() === DELETE_WORD
+  const wordOk = isDeleteWord(word)
 
   // Once Face ID or the password succeeded, on to the last step.
   if (step === 'you' && reauth.confirmed) setStep('type')
@@ -142,29 +124,35 @@ export function DeleteAccountSteps({
                 aria-hidden
                 className="bg-border absolute top-4 bottom-4 left-4 w-0.5 -translate-x-1/2"
               />
-              {WHEN.map(({ icon: Icon, figure, caption, now }) => (
-                <li key={caption} className="relative flex items-center gap-3">
-                  <span
-                    aria-hidden
-                    className={cn(
-                      'relative flex size-8 shrink-0 items-center justify-center rounded-full',
-                      now
-                        ? 'bg-destructive text-white'
-                        : 'bg-muted text-muted-foreground',
-                    )}
+              {DELETED_WHEN.map(({ figure, caption, now }, index) => {
+                const Icon = WHEN_ICONS[index]
+                return (
+                  <li
+                    key={caption}
+                    className="relative flex items-center gap-3"
                   >
-                    <Icon className="size-4" />
-                  </span>
-                  <span className="whitespace-nowrap">
-                    <span className="block text-base font-semibold">
-                      {figure}
+                    <span
+                      aria-hidden
+                      className={cn(
+                        'relative flex size-8 shrink-0 items-center justify-center rounded-full',
+                        now
+                          ? 'bg-destructive text-white'
+                          : 'bg-muted text-muted-foreground',
+                      )}
+                    >
+                      <Icon className="size-4" />
                     </span>
-                    <span className="text-muted-foreground block text-sm">
-                      {caption}
+                    <span className="whitespace-nowrap">
+                      <span className="block text-base font-semibold">
+                        {figure}
+                      </span>
+                      <span className="text-muted-foreground block text-sm">
+                        {caption}
+                      </span>
                     </span>
-                  </span>
-                </li>
-              ))}
+                  </li>
+                )
+              })}
             </ol>
             <div className="space-y-2 pt-2">
               <Button

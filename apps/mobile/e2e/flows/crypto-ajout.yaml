@@ -28,11 +28,11 @@ appId: ${APP_ID}
     timeout: 60000
 - tapOn: 'Ajouter des cryptos'
 - extendedWaitUntil:
-    visible: 'Un wallet'
+    visible: 'Un wallet.*'
     timeout: 15000
 - waitForAnimationToEnd
 - takeScreenshot: crypto-ajout-1-source
-- tapOn: 'Un wallet'
+- tapOn: 'Un wallet.*'
 - tapOn: 'Ledger'
 - waitForAnimationToEnd
 - takeScreenshot: crypto-ajout-2-wallet

@@ -2,8 +2,8 @@ import { Button, CategoryIcon, cn } from '@capi/ui'
 import { ArrowUpDownIcon, CheckIcon } from 'lucide-react'
 import type { CategoryDto } from '#/api/types.gen'
 import { plural } from '@capi/shared/plural'
-import { quoted, ruleName } from './describe'
-import type { NamedRule } from './describe'
+import { quoted, ruleName } from '@capi/shared/rules'
+import type { NamedRule } from '@capi/shared/rules'
 
 /**
  * Two rules that catch the same transactions (#1187), one card: the winning

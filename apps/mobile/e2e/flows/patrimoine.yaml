@@ -40,7 +40,10 @@ appId: ${APP_ID}
 - waitForAnimationToEnd
 - takeScreenshot: patrimoine-5-repartition
 # An account's page: the balance and its curve, then its latest operations.
-- tapOn: 'Retour à Patrimoine'
+# The page's « ‹ » left the screen with its header: the iPhone's own way back.
+- swipe:
+    start: 1%, 50%
+    end: 90%, 50%
 - extendedWaitUntil:
     visible: 'Liquidités'
     timeout: 15000
@@ -59,7 +62,9 @@ appId: ${APP_ID}
 - waitForAnimationToEnd
 - takeScreenshot: patrimoine-7-compte-informations
 # The account's half panel: « Quel compte ? », then the form on its card.
-- tapOn: 'Retour à Patrimoine'
+- swipe:
+    start: 1%, 50%
+    end: 90%, 50%
 - extendedWaitUntil:
     visible: 'Liquidités'
     timeout: 15000

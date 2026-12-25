@@ -1,3 +1,4 @@
+import { captureUrl } from '@capi/shared/accesses'
 import { getMovedItem } from '#/lib/legacy-storage'
 
 /**
@@ -89,14 +90,6 @@ export function scriptExample({
   ].join(' \\\n')
 }
 
-/**
- * Where the « Capi » shortcut sends a payment with the capture key (#1018):
- * the phrase said to Siri or the Apple Pay automation's text.
- */
-export function captureUrl(apiUrl: string): string {
-  return `${apiUrl}/api/capture/phone`
-}
-
 /** The « Capi » shortcut, signed for any iPhone (#1018, `apps/web/shortcuts/`). */
 export const SHORTCUT_URL = '/shortcuts/Capi.shortcut'
 
@@ -140,18 +133,5 @@ export function saveServerPath(path: string): void {
     else localStorage.removeItem(SERVER_PATH_KEY)
   } catch {
     // Private window or blocked storage: the path is typed again next time.
-  }
-}
-
-/**
- * A name for a new token that no active one has: « Claude sur Mac », then
- * « Claude sur Mac 2 »…
- */
-export function uniqueName(base: string, taken: readonly string[]): string {
-  const names = new Set(taken.map((name) => name.trim().toLowerCase()))
-  if (!names.has(base.toLowerCase())) return base
-  for (let n = 2; ; n++) {
-    const name = `${base} ${n}`
-    if (!names.has(name.toLowerCase())) return name
   }
 }

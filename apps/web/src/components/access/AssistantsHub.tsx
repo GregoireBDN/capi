@@ -3,7 +3,7 @@ import { LaptopIcon, PlusIcon, SmartphoneIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { AssistantLogo } from './AssistantLogo'
 import type { UpcomingId } from './AssistantLogo'
-import type { AssistantId, AssistantState } from './assistants'
+import type { AssistantId, AssistantState } from '@capi/shared/assistants'
 
 /** The drawing is a 100 × 100 square: Capi in the middle, two orbits. */
 const CENTRE = { x: 50, y: 49 }

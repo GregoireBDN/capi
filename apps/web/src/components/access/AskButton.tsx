@@ -4,8 +4,8 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { useModules } from '#/lib/modules'
 import { AskSheet } from './AskSheet'
-import { askModule } from './ask-phrases'
-import type { AskContext, AskPhraseId } from './ask-phrases'
+import { askModule } from '@capi/shared/ask-phrases'
+import type { AskContext, AskPhraseId } from '@capi/shared/ask-phrases'
 import { useConnectedAssistants } from './use-connected'
 
 /**

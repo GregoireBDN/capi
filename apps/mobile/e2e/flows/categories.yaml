@@ -1,0 +1,47 @@
+# Catégories and Règles: the list of categories, a category's panel, the
+# rules, a rule's panel.
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Menu.*'
+- extendedWaitUntil:
+    visible: 'Réglages'
+    timeout: 10000
+- tapOn: 'Réglages'
+- scrollUntilVisible:
+    element: 'Catégories'
+    direction: DOWN
+- tapOn: 'Catégories'
+- extendedWaitUntil:
+    visible: 'Ajouter une catégorie'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: categories-1-liste
+- tapOn: 'Courses.*'
+- extendedWaitUntil:
+    visible: 'Archiver'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: categories-2-panneau
+- swipe:
+    start: 50%, 22%
+    end: 50%, 95%
+- extendedWaitUntil:
+    visible: 'Ajouter une catégorie'
+    timeout: 10000
+- tapOn: 'Retour à Réglages'
+- scrollUntilVisible:
+    element: 'Règles'
+    direction: DOWN
+- tapOn: 'Règles'
+- extendedWaitUntil:
+    visible: 'Nouvelle règle'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: categories-3-regles
+- tapOn: 'Nouvelle règle'
+- extendedWaitUntil:
+    visible: 'Créer la règle'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: categories-4-regle

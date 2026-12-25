@@ -3,9 +3,12 @@ import { useEffect } from 'react'
 import type { AccountDto, TransactionDto } from '#/api/types.gen'
 import { parseEurosToCents } from '@capi/shared/amounts'
 import type { Repeat } from '#/components/owed'
-import { isTransactional, entryAccounts ,
+import {
+  isTransactional,
+  entryAccounts,
   MEAL_VOUCHER_DAILY_CAP_CENTS,
-  voucherWhenOf } from '@capi/shared/manual-entry'
+  voucherWhenOf,
+} from '@capi/shared/manual-entry'
 import type { ManualAdd } from './manual-create'
 import { VoucherDayGauge } from './manual-fields'
 import type { ManualFields } from './manual-editor-state'

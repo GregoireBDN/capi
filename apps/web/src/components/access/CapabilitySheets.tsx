@@ -5,8 +5,9 @@ import type { LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { moduleColour } from '#/components/modules-settings'
 import { useModules } from '#/lib/modules'
-import { CAPABILITY_PANELS } from './capabilities'
-import type { Capability } from './capabilities'
+import { CAPABILITY_ICONS } from './capabilities'
+import { CAPABILITY_PANELS } from '@capi/shared/assistant-capabilities'
+import type { Capability } from '@capi/shared/assistant-capabilities'
 import { StepDialog } from './StepDialog'
 
 /** An icon on its colour's tint (greyed when `colour` is absent). */
@@ -169,7 +170,7 @@ export function AssistantCapabilities() {
                   <CapabilityLine
                     key={capability.key}
                     testId={`capability-${capability.key}`}
-                    icon={capability.icon}
+                    icon={CAPABILITY_ICONS[capability.key]}
                     colour={colourOf(capability)}
                     title={capability.does}
                     detail={capability.detail}

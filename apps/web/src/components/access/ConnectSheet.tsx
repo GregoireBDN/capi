@@ -11,8 +11,8 @@ import {
 } from '#/components/access-tokens'
 import { ReauthSheet } from '#/components/auth'
 import { needsReauth } from '#/lib/reauth'
-import { SCOPE_DESCRIPTIONS, SCOPE_LABELS } from './access-labels'
-import { uniqueName } from './mcp-setup'
+import { SCOPE_DESCRIPTIONS, SCOPE_LABELS } from '@capi/shared/access-labels'
+import { KEY_DURATIONS, uniqueName } from '@capi/shared/accesses'
 import type { TokenTarget } from './mcp-setup'
 import { Setup } from './LocalSetup'
 import { StepDialog } from './StepDialog'
@@ -40,14 +40,6 @@ const LABELS: Record<TokenTarget, string> = {
   script: 'Connecter un script',
   phone: 'Clé de capture',
 }
-
-/** Durations, in days; `null` = no end. */
-const DURATIONS: { days: number | null; label: string }[] = [
-  { days: 30, label: '30 jours' },
-  { days: 90, label: '90 jours' },
-  { days: 365, label: '1 an' },
-  { days: null, label: 'Sans limite' },
-]
 
 type Step = 'scope' | 'duration' | 'setup'
 const STEP_NUMBER: Record<Step, number> = { scope: 1, duration: 2, setup: 3 }
@@ -231,14 +223,15 @@ export function ConnectSheet({
               layout="rows"
               advance
               disabled={create.isPending}
-              options={DURATIONS.map((duration) => ({
+              options={KEY_DURATIONS.map((duration) => ({
                 value: duration.label,
                 label: duration.label,
               }))}
               value={null}
               onValueChange={(label) =>
                 create.mutate(
-                  DURATIONS.find((duration) => duration.label === label)!.days,
+                  KEY_DURATIONS.find((duration) => duration.label === label)!
+                    .days,
                 )
               }
             />

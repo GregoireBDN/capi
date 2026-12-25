@@ -8,17 +8,18 @@ import { assistantJournalControllerList } from '#/api'
 import { unwrap } from '#/lib/queries'
 import { JournalTransactions } from './JournalTransactions'
 import { StepDialog } from './StepDialog'
-import type { JournalEntry } from './journal'
+import { JOURNAL_ICONS } from './journal-icons'
+import type { JournalEntry } from '@capi/shared/assistant-journal'
 import {
-  JOURNAL_SUBJECTS,
+  JOURNAL_CHARTS,
   journalAuthor,
   journalDayLabel,
   journalDays,
   journalTarget,
   journalTime,
   journalTitle,
-} from './journal'
-import { DAY_MS } from '@capi/shared/durations'
+  journalWeekLine,
+} from '@capi/shared/assistant-journal'
 
 const assistantJournalQuery = queryOptions({
   queryKey: ['assistant-journal'] as const,
@@ -34,7 +35,8 @@ const assistantJournalQuery = queryOptions({
 
 /** An entry's icon on its colour's tint. */
 function SubjectTile({ entry }: { entry: JournalEntry }) {
-  const { icon: Icon, colour } = JOURNAL_SUBJECTS[entry.subject]
+  const Icon = JOURNAL_ICONS[entry.subject]
+  const colour = `var(--chart-${JOURNAL_CHARTS[entry.subject]})`
   return (
     <span
       aria-hidden
@@ -143,15 +145,6 @@ function Days({
   )
 }
 
-/** « 5 cette semaine », « Rien cette semaine »: whole on a 320px phone. */
-function weekLine(entries: readonly JournalEntry[], now: Date): string {
-  const week = entries.filter(
-    (entry) => now.getTime() - Date.parse(entry.createdAt) < 7 * DAY_MS,
-  ).length
-  if (week === 0) return 'Rien cette semaine'
-  return `${week} cette semaine`
-}
-
 /**
  * « Journal » (#1058), a row of the page's « En détail » card: how many
  * actions this week; a tap opens the days, newest first, in a sheet, and a
@@ -174,14 +167,14 @@ export function AssistantJournal() {
           </IconDisc>
         }
         title="Journal"
-        subtitle={weekLine(entries, now)}
+        subtitle={journalWeekLine(entries, now)}
         onClick={() => setOpen(true)}
       />
       <StepDialog
         open={open}
         onOpenChange={setOpen}
         label="Journal des assistants"
-        description={weekLine(entries, now)}
+        description={journalWeekLine(entries, now)}
         title="Journal"
       >
         <div className="-mx-3">

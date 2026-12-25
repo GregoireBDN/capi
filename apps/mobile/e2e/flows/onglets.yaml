@@ -33,7 +33,7 @@ appId: ${APP_ID}
     timeout: 10000
 - tapOn: '.*Réglages · Apparence.*'
 - extendedWaitUntil:
-    visible: 'Se déconnecter'
+    visible: 'Sécurité'
     timeout: 10000
 - waitForAnimationToEnd
 - takeScreenshot: onglets-4-reglages

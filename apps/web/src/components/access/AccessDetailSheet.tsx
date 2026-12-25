@@ -38,9 +38,9 @@ import {
   formatAge,
   formatDay,
   SCOPE_LABELS,
-} from './access-labels'
-import type { AuditCall } from './access-labels'
-import type { AccessItem } from './accesses'
+} from '@capi/shared/access-labels'
+import type { AuditCall } from '@capi/shared/access-labels'
+import type { AccessItem } from '@capi/shared/accesses'
 import {
   EditorHeader,
   editorSide,

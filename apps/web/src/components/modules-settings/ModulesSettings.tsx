@@ -3,38 +3,22 @@ import { useRouter } from '@tanstack/react-router'
 import { Switch } from '@capi/ui'
 import { CheckIcon } from 'lucide-react'
 import { cn } from '@capi/ui/lib/utils'
+import { moduleChildren, statesOfModules } from '@capi/shared/module-settings'
 import {
   MODULES,
   MODULE_GROUPS,
-  MODULE_IDS,
   dependentsOf,
-  moduleStates,
   switchModule,
 } from '@capi/shared/modules'
 import type { ModuleId, ModuleStates } from '@capi/shared/modules'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import { modulesControllerSwitch } from '#/api'
-import type { ModuleStateDto } from '#/api/types.gen'
 import { useModuleStates } from '#/lib/modules'
 import { ModuleOffDialog } from './ModuleOffDialog'
 import { ModulePicture, colourOf } from './ModulePicture'
 
 const SAVE_ERROR = 'Le module n’a pas pu être changé. Réessayez.'
-
-/** A module's parent on the screen: the first module it depends on. */
-function parentOf(id: ModuleId): ModuleId | undefined {
-  return MODULES[id].dependsOn[0]
-}
-
-const childrenOf = (id: ModuleId) =>
-  MODULE_IDS.filter((other) => parentOf(other) === id)
-
-function statesOf(modules: readonly ModuleStateDto[]): ModuleStates {
-  return moduleStates(
-    Object.fromEntries(modules.map((state) => [state.id, state.enabled])),
-  )
-}
 
 /**
  * One module: its picture, its name, its few words and its switch, saved
@@ -158,7 +142,7 @@ function ModuleItem({
   highlight?: ModuleId
   onSwitch: (id: ModuleId, on: boolean) => void
 }) {
-  const kids = childrenOf(id)
+  const kids = moduleChildren(id)
   return (
     <li
       id={`module-${id}`}
@@ -196,12 +180,12 @@ function ModuleItem({
 export function ModulesSettings({ highlight }: { highlight?: ModuleId }) {
   const loaded = useModuleStates()
   const router = useRouter()
-  const [states, setStates] = useState(() => loaded && statesOf(loaded))
+  const [states, setStates] = useState(() => loaded && statesOfModules(loaded))
   const [asking, setAsking] = useState<ModuleId | null>(null)
 
   // The layout reads the modules again on each navigation.
   useEffect(() => {
-    if (loaded) setStates(statesOf(loaded))
+    if (loaded) setStates(statesOfModules(loaded))
   }, [loaded])
 
   useEffect(() => {
@@ -225,7 +209,7 @@ export function ModulesSettings({ highlight }: { highlight?: ModuleId }) {
       return before
     },
     onSuccess: async (data) => {
-      setStates(statesOf(data.modules))
+      setStates(statesOfModules(data.modules))
       // Navigation, dashboard and guards read the new states.
       await router.invalidate()
     },

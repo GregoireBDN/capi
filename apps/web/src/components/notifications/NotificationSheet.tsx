@@ -25,11 +25,12 @@ import { SettingsIcon } from '#/components/settings'
 import {
   DAY_NAMES,
   dayOfMonthLabel,
-  FAMILIES,
-  kindCopy,
   LAST_DAY_OF_MONTH,
+  MIN_COUNTS,
   repeatLabel,
-} from './kinds'
+  STALE_AFTER_CHOICES,
+} from '@capi/shared/notifications'
+import { FAMILIES, kindCopy } from './kinds'
 import { ChannelChoice } from './ChannelChoice'
 import { DelayChoice } from './DelayChoice'
 import { KindOptions } from './KindOptions'
@@ -170,7 +171,7 @@ function Detail({
         {setting.staleAfterDays !== null && (
           <DelayChoice
             label="Après"
-            choices={STALE_AFTER_DAYS}
+            choices={STALE_AFTER_CHOICES}
             value={setting.staleAfterDays}
             onChange={(staleAfterDays) =>
               onChange({
@@ -221,10 +222,6 @@ function Detail({
     </>
   )
 }
-
-/** « Relevé à importer »'s delays and « Opérations à revoir »'s thresholds (#724). */
-const STALE_AFTER_DAYS = [7, 14, 21, 30, 60] as const
-const MIN_COUNTS = [1, 10] as const
 
 /**
  * A weekly reminder's days, at least one (#908, the owner's « B · Comme le
