@@ -14,6 +14,7 @@ import type { ModuleId, ModuleStates } from '@capi/shared/modules'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import { modulesControllerSwitch } from '#/api'
+import { forgetModules } from '#/lib/module-guard'
 import { useModuleStates } from '#/lib/modules'
 import { ModuleOffDialog } from './ModuleOffDialog'
 import { ModulePicture, colourOf } from './ModulePicture'
@@ -211,6 +212,7 @@ export function ModulesSettings({ highlight }: { highlight?: ModuleId }) {
     onSuccess: async (data) => {
       setStates(statesOfModules(data.modules))
       // Navigation, dashboard and guards read the new states.
+      forgetModules()
       await router.invalidate()
     },
     onError: (_error, _body, before) => {

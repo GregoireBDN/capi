@@ -8,7 +8,7 @@ import {
   vaultTimeLeft,
   yearSections,
 } from '@capi/shared/documents'
-import { Button, cn, EmptyState, Spinner } from '@capi/ui'
+import { Button, cn, EmptyState } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ChevronRightIcon,
@@ -27,6 +27,7 @@ import { passkeysSupported, protectDataWithPasskey } from '#/lib/passkeys'
 import { accountsQuery } from '#/lib/queries'
 import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
 import type { DocumentSection } from '@capi/shared/documents'
+import { DocumentsSkeleton } from './DocumentsSkeleton'
 import { DocumentDisc, KIND_LOOK } from './DocumentDisc'
 import type { DocumentSheetTarget } from './DocumentSheet'
 import { DocumentSheet } from './DocumentSheet'
@@ -346,11 +347,7 @@ function VaultOpen({
       <FaceIdNextTime />
       {drive.sheet}
 
-      {documents.isPending && (
-        <div className="flex justify-center py-10">
-          <Spinner />
-        </div>
-      )}
+      {documents.isPending && <DocumentsSkeleton />}
 
       {documents.data && docs.length === 0 && (
         <VaultEmpty onAdd={adding.pick} />
@@ -409,11 +406,7 @@ export function DocumentsPage({ email }: { email: string }) {
         year={year}
         onYearChange={setYear}
       />
-      {vault.isPending && (
-        <div className="flex justify-center py-10">
-          <Spinner />
-        </div>
-      )}
+      {vault.isPending && <DocumentsSkeleton />}
       {vault.data &&
         (vault.data.open ? (
           <VaultOpen status={vault.data} year={year} />

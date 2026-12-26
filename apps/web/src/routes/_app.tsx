@@ -19,7 +19,12 @@ import { useAppEnvironment } from '#/lib/app-environment'
 import { useAuth } from '#/lib/auth-context'
 import { isAdminAccount, isAdminPage } from '#/lib/admin-account'
 import { requireUser } from '#/lib/auth-guard'
-import { fetchModules, requireModuleOf } from '#/lib/module-guard'
+import { rememberCurrentUser } from '#/lib/current-user'
+import {
+  fetchModules,
+  rememberModules,
+  requireModuleOf,
+} from '#/lib/module-guard'
 import { ManualTransactionSheet } from '#/components/expenses'
 import { CorrectionRuleSheet } from '#/components/rules'
 import { CorrectionRuleProvider, TransactionEditorProvider } from '#/components/transactions'
@@ -65,6 +70,12 @@ export const Route = createFileRoute('/_app')({
 
 function AppLayout() {
   const { user: guardUser, sidebarOpen, modules } = Route.useRouteContext()
+  // The server ran the guard for the first page: the browser's guard learns
+  // its answer, so the first change of page does not wait for the API.
+  useEffect(() => {
+    rememberCurrentUser(guardUser)
+    rememberModules(modules)
+  }, [guardUser, modules])
   // Prefer the live auth state (updated after profile edits), fall back to the
   // user resolved by the guard while the client auth context is loading.
   const { user } = useAuth()

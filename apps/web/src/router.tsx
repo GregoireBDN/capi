@@ -7,6 +7,7 @@ import { APP_SCROLL_ID } from '#/components/app-shell'
 import { PagePending } from './components/PagePending'
 import { RouteError } from './components/RouteError'
 import { getCspNonce } from './lib/csp-nonce'
+import { onGuardStale } from './lib/current-user'
 import { routeTree } from './routeTree.gen'
 
 export function getRouter() {
@@ -30,13 +31,20 @@ export function getRouter() {
     // (English, no retry), e.g. for in-app navigations while offline.
     defaultErrorComponent: RouteError,
     // Page skeleton instead of the previous page when a navigation takes
-    // longer than a second (the `_app` guard on a slow network).
+    // longer than a second: only the first page after signing in, later
+    // ones never wait for the guard (`loadCurrentUser`).
     defaultPendingComponent: PagePending,
     defaultPendingMs: 1000,
     // Nonce of the response's Content-Security-Policy, for TanStack's inline
     // scripts (`src/start.ts`); the client reads it back from the page.
     ssr: { nonce: getCspNonce() },
   })
+
+  // What a guard answered from memory changed behind the page (signed out,
+  // other modules): the guards run again and redirect if they must.
+  if (typeof window !== 'undefined') {
+    onGuardStale(() => void router.invalidate())
+  }
 
   // Wraps the app in a QueryClientProvider and streams SSR-fetched queries.
   setupRouterSsrQueryIntegration({ router, queryClient })

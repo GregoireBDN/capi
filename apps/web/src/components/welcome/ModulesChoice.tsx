@@ -14,6 +14,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { modulesControllerChoose } from '#/api'
 import { ModulePicture, moduleColour } from '#/components/modules-settings'
+import { forgetModules } from '#/lib/module-guard'
 import { useModuleStates } from '#/lib/modules'
 
 const SAVE_ERROR = 'Les modules n’ont pas pu être enregistrés. Réessayez.'
@@ -106,6 +107,7 @@ export function ModulesChoice({ onDone }: { onDone: () => void }) {
       ).data,
     onSuccess: async () => {
       // Navigation, dashboard and guards read the new states.
+      forgetModules()
       await router.invalidate()
       onDone()
     },
