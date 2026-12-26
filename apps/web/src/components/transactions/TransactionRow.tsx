@@ -1,7 +1,7 @@
 import { Button, cn } from '@capi/ui'
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, TagIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { CategoryDto, TransactionDto } from '#/api/types.gen'
 import { CategoryAvatar } from '#/components/categories'
 import { TransactionEditor } from './editor-slot'
@@ -24,22 +24,14 @@ import { AccountCornerBadge, RowFlags, useAccountTypes } from './row-flags'
 import { InlineAmount } from './InlineAmount'
 
 /**
- * Columns once the page is ≥ 36rem wide (rems of the 22px root, container
- * query on the page): selection, label, category, amount; the account gets
- * its own column from 42rem, when it is shown at all (#266).
+ * Once the page is ≥ 36rem wide (rems of the 22px root, container query on
+ * the page): the same two lines as a phone (the owner's « B · Deux lignes »,
+ * 2026-12-26), the amount in a column of its own, and « Valider » last
+ * while « À revoir » is filtered (#322).
  */
 const ROW_COLUMNS =
-  '@xl:grid @xl:grid-cols-[2rem_minmax(0,1fr)_11rem_7.5rem] @xl:items-center @xl:gap-3'
-const ROW_COLUMNS_WITH_ACCOUNT =
-  '@2xl:grid-cols-[2rem_minmax(0,1fr)_11rem_8rem_7.5rem]'
-/**
- * The same with « Valider » last, while « À revoir » is filtered (#322),
- * after « Prépayé 12 mois ? » on a large debit (#439).
- */
-const REVIEW_ROW_COLUMNS =
-  '@xl:grid-cols-[2rem_minmax(0,1fr)_11rem_7.5rem_8.5rem]'
-const REVIEW_ROW_COLUMNS_WITH_ACCOUNT =
-  '@2xl:grid-cols-[2rem_minmax(0,1fr)_11rem_8rem_7.5rem_8.5rem]'
+  '@xl:grid @xl:grid-cols-[2rem_minmax(0,1fr)_7.5rem] @xl:items-center @xl:gap-x-3'
+const REVIEW_ROW_COLUMNS = '@xl:grid-cols-[2rem_minmax(0,1fr)_7.5rem_8.5rem]'
 /**
  * The review action: a 36px icon on narrow pages (its touch area stays
  * 44px), its name beside the icon in the wide row (#684, the owner: 44px
@@ -50,12 +42,9 @@ const REVIEW_ACTION_TEXT = 'sr-only @xl:not-sr-only'
 
 /**
  * A row the bank did not send (typed by hand, or « Prévu ») is not white
- * like a statement's rows: a flat pale tint of the primary colour.
+ * like a statement's rows: the page's grey, as if hollowed in the card.
  */
-const MANUAL_ROW = 'flat-fill rounded-[0.9rem]'
-const MANUAL_FILL = {
-  '--fill': 'color-mix(in oklab, var(--primary) 45%, var(--card))',
-} as CSSProperties
+const MANUAL_ROW = 'bg-background rounded-[0.9rem]'
 
 /** The row's `li`, tinted when the bank did not send it. */
 function RowItem({
@@ -72,7 +61,6 @@ function RowItem({
   return (
     <li
       className={cn(className, item.manual && MANUAL_ROW)}
-      style={item.manual ? MANUAL_FILL : undefined}
       data-selected={selected || undefined}
       data-manual={item.manual || undefined}
       aria-label={displayLabel(item)}
@@ -147,6 +135,7 @@ export function TransactionRow({
   const accountTypes = useAccountTypes()
   // A transfer linked to its other account (#296).
   const link = transfer && item.counterpartAccountName !== null
+  const pickable = !link && item.splits.length === 0 && !showDate
   const LinkArrow = item.amountCents < 0 ? ArrowRightIcon : ArrowLeftIcon
 
   // Leaving the amount edit hands the focus back to its button.
@@ -167,7 +156,7 @@ export function TransactionRow({
       type="button"
       aria-label={`Modifier ${name}`}
       aria-haspopup="dialog"
-      className="hover:bg-muted/50 focus-visible:ring-ring/50 min-w-0 flex-1 rounded-lg px-1.5 py-1.5 text-left outline-none focus-visible:ring-[3px]"
+      className="hover:bg-muted/50 focus-visible:ring-ring/50 grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] gap-x-2 rounded-lg @xl:col-start-2 @xl:row-start-1 px-1.5 py-1.5 text-left outline-none focus-visible:ring-[3px]"
       onClick={() => {
         setOpenOn('options')
         setOpen(true)
@@ -177,7 +166,7 @@ export function TransactionRow({
        * Always two lines (#512, the owner's « tout le temps sur 2 lignes »):
        * the label on one line, cut with « … », and the amount beside it.
        */}
-      <span className="flex min-w-0 items-baseline justify-between gap-x-2">
+      <span className="col-span-2 flex min-w-0 items-baseline justify-between gap-x-2 @xl:col-span-1">
         <span className="min-w-0 flex-1 truncate text-sm font-medium">
           {name}
         </span>
@@ -194,12 +183,12 @@ export function TransactionRow({
         />
       </span>
       {/*
-       * Line 2: the category (the owner's « A · La catégorie », 2026-12-15:
-       * the account is the badge on the icon's corner), « Compte courant →
-       * PEA » for a linked transfer, then the flags, right-aligned under the
-       * amount. Wide pages have the category and account columns.
+       * Line 2: the category (the owner's « A · La catégorie », 2026-12-15),
+       * then the account on wide pages, or « Compte courant → PEA » for a
+       * linked transfer. The flags sit at its end under the amount, or, on
+       * wide pages, beside the two lines with their names (2026-12-26).
        */}
-      <span className="text-muted-foreground mt-0.5 flex h-[1.1rem] min-w-0 @xl:h-[1.3rem] items-center gap-x-1.5 text-xs">
+      <span className="text-muted-foreground col-start-1 mt-0.5 flex h-[1.1rem] min-w-0 items-center gap-x-1.5 text-xs">
         {showDate && (
           <time
             dateTime={item.bookingDate}
@@ -210,15 +199,20 @@ export function TransactionRow({
         )}
         <span
           className={cn(
-            'min-w-0 truncate @xl:hidden',
+            'min-w-0 truncate',
             link && 'sr-only',
+            // Wide pages pick it in place: `CategoryMenu` is drawn over it.
+            pickable && '@xl:invisible',
             category === null && 'italic',
           )}
         >
           {category ?? 'Sans catégorie'}
         </span>
         {showAccount && !link && (
-          <span className="sr-only @xl:not-sr-only @xl:min-w-0 @xl:truncate @2xl:hidden">
+          <span className="sr-only @xl:not-sr-only @xl:min-w-0 @xl:shrink-[2] @xl:truncate">
+            <span aria-hidden="true" className="mr-1.5">
+              ·
+            </span>
             {accountLabel(item)}
           </span>
         )}
@@ -239,31 +233,31 @@ export function TransactionRow({
           </span>
         )}
         {raw && (
-          <span className="hidden min-w-0 shrink-[2] truncate @xl:inline">
+          <span className="hidden min-w-0 shrink-[3] truncate @2xl:inline">
             {raw}
           </span>
         )}
-        <span className="ml-auto flex shrink-0 items-center gap-1 pl-1 empty:hidden">
-          <RowFlags item={item} />
-          {/* Filtered on « À revoir », every row is: no badge (#322). */}
-          {item.needsReview && !onValidate && (
-            <span className="bg-warning text-warning-foreground rounded-full px-1.5 text-[0.62rem] font-medium whitespace-nowrap">
-              À revoir
-            </span>
-          )}
-          {/* What the action beside « Valider » answers (#439). */}
-          {item.needsReview && onValidate && item.prepaidSuggestion && (
-            <PrepaidSuggestionPillIfOn item={item} />
-          )}
-          {onValidate && (
-            <Amount
-              cents={item.amountCents}
-              transfer={transfer}
-              icon={false}
-              className="hidden text-xs @max-[360px]:inline-flex"
-            />
-          )}
-        </span>
+      </span>
+      <span className="mt-0.5 flex shrink-0 items-center gap-1 self-center pl-1 empty:hidden @xl:row-span-2 @xl:row-start-1 @xl:col-start-2 @xl:mt-0 @xl:gap-1.5">
+        <RowFlags item={item} />
+        {/* Filtered on « À revoir », every row is: no badge (#322). */}
+        {item.needsReview && !onValidate && (
+          <span className="bg-warning text-warning-foreground rounded-full px-1.5 text-[0.62rem] font-medium whitespace-nowrap">
+            À revoir
+          </span>
+        )}
+        {/* What the action beside « Valider » answers (#439). */}
+        {item.needsReview && onValidate && item.prepaidSuggestion && (
+          <PrepaidSuggestionPillIfOn item={item} />
+        )}
+        {onValidate && (
+          <Amount
+            cents={item.amountCents}
+            transfer={transfer}
+            icon={false}
+            className="hidden text-xs @max-[360px]:inline-flex"
+          />
+        )}
       </span>
     </button>
   )
@@ -298,9 +292,7 @@ export function TransactionRow({
       className={cn(
         'flex items-center gap-1.5 px-1 py-1',
         ROW_COLUMNS,
-        showAccount && ROW_COLUMNS_WITH_ACCOUNT,
         onValidate && REVIEW_ROW_COLUMNS,
-        onValidate && showAccount && REVIEW_ROW_COLUMNS_WITH_ACCOUNT,
       )}
       item={item}
       selected={selected}
@@ -313,12 +305,12 @@ export function TransactionRow({
           aria-label={`Sélectionner ${name}`}
           title={selected ? 'Désélectionner' : 'Sélectionner'}
           onClick={() => onSelectedChange(!selected)}
-          className="focus-visible:ring-ring/50 relative flex size-8 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-[3px]"
+          className="focus-visible:ring-ring/50 relative flex size-8 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-[3px] @xl:col-start-1 @xl:row-start-1"
         >
           {tile}
         </button>
       ) : (
-        <span className="flex size-8 shrink-0 items-center justify-center">
+        <span className="flex size-8 shrink-0 items-center justify-center @xl:col-start-1 @xl:row-start-1">
           {tile}
         </span>
       )}
@@ -336,33 +328,18 @@ export function TransactionRow({
         }}
       />
 
-      {/* Wide pages: the category, picked in place. */}
-      <span className="hidden min-w-0 @xl:block">
-        {item.splits.length > 0 ? (
-          <span
-            className="text-muted-foreground block truncate px-1.5 text-sm"
-            title={category ?? undefined}
-          >
-            {category}
-          </span>
-        ) : (
+      {/* Wide pages: the category, picked in place, over line 2. */}
+      {pickable && (
+        <span className="z-10 col-start-2 row-start-1 mb-1.5 ml-1.5 hidden h-[1.1rem] max-w-[45%] items-center self-end justify-self-start @xl:flex">
           <CategoryMenu
             categories={categories}
             value={item.categoryId}
             onChange={(categoryId) => change({ categoryId })}
             label={`Catégorie de ${name}`}
           />
-        )}
-      </span>
-      {showAccount && (
-        <span
-          className="text-muted-foreground hidden truncate text-xs @2xl:block"
-          title={accountLabel(item)}
-        >
-          {accountLabel(item)}
         </span>
       )}
-      <span className="hidden text-right text-sm @xl:block">
+      <span className="col-start-3 row-start-1 hidden text-right text-sm @xl:block">
         {editingAmount && item.manual ? (
           <InlineAmount
             item={item}
@@ -373,7 +350,7 @@ export function TransactionRow({
           <button
             ref={amountButton}
             type="button"
-            className="hover:bg-muted/50 rounded-md px-1 py-0.5"
+            className="hover:bg-muted/50 -mr-1 rounded-md px-1 py-0.5"
             aria-label={`Modifier le montant de ${name}`}
             title="Modifier le montant"
             onClick={() => setEditingAmount(true)}
@@ -386,7 +363,7 @@ export function TransactionRow({
       </span>
 
       {onValidate && (
-        <span className="flex shrink-0 justify-end gap-2 @xl:gap-1">
+        <span className="flex shrink-0 justify-end gap-2 @xl:col-start-4 @xl:row-start-1 @xl:gap-1">
           {item.needsReview && (
             <PrepaidSuggestionButtonIfOn
               item={item}

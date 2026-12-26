@@ -7,7 +7,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@capi/ui'
-import { ChevronDownIcon } from 'lucide-react'
 import { Fragment } from 'react'
 import type { CategoryDto } from '#/api/types.gen'
 import { categoryIconComponent } from '#/components/categories'
@@ -27,9 +26,10 @@ interface CategoryMenuProps {
 }
 
 /**
- * The category of a row on wide pages (#266): its full name as text, which
- * opens the categories grouped by kind (click, Entrée or Espace). One click
- * picks; the list reads as a list, not as a form field per row.
+ * The category of a row on wide pages (#266): its name as the row's second
+ * line writes it, which opens the categories grouped by kind (click, Entrée
+ * or Espace). One click picks; the list reads as a list, not as a form
+ * field per row.
  */
 export function CategoryMenu({
   categories,
@@ -52,19 +52,13 @@ export function CategoryMenu({
           type="button"
           aria-label={label}
           title={current?.name}
-          className="group hover:bg-muted/60 focus-visible:ring-ring/50 data-[state=open]:bg-muted/60 flex max-w-full min-w-0 items-center gap-1 rounded-md px-1.5 py-1 text-left text-sm outline-none focus-visible:ring-[3px]"
+          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 data-[state=open]:text-foreground block max-w-full min-w-0 rounded-sm text-left text-xs outline-none hover:underline focus-visible:ring-[3px] data-[state=open]:underline"
         >
           <span
-            className={
-              current ? 'truncate' : 'text-muted-foreground truncate italic'
-            }
+            className={current ? 'block truncate' : 'block truncate italic'}
           >
-            {current?.name ?? 'Choisir une catégorie'}
+            {current?.name ?? 'Sans catégorie'}
           </span>
-          <ChevronDownIcon
-            aria-hidden="true"
-            className="text-muted-foreground size-[0.7rem] shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 group-data-[state=open]:opacity-100"
-          />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
