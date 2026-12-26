@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   cleanup,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -534,6 +535,13 @@ describe('TransactionsPage', () => {
     // Its category (the account only with several open ones), its flags.
     expect(row).toHaveTextContent('Courses')
     expect(row).toHaveTextContent('Saisie à la main')
+    // Wide pages write the flag's name beside its glyph.
+    expect(row).toHaveTextContent('À la main')
+    // Typed by hand: not white like a statement's row.
+    expect(row).toHaveAttribute('data-manual')
+    expect(
+      screen.getByRole('listitem', { name: 'Vers PEA' }),
+    ).not.toHaveAttribute('data-manual')
     await waitFor(() =>
       expect(row).toHaveTextContent(
         `Enveloppe Vacances test : ${euros(2_000)}`,
@@ -1250,6 +1258,7 @@ describe('TransactionsPage', () => {
   it('changes the type of a selection only when none has a category (#368)', async () => {
     const { user } = setup()
     await waitForRows()
+    await user.click(screen.getByRole('button', { name: 'Sélectionner' }))
     await user.click(
       screen.getByRole('checkbox', { name: 'Sélectionner Fakemart' }),
     )
@@ -1337,6 +1346,7 @@ describe('TransactionsPage', () => {
     await waitForRows()
     api.transactionsControllerBulkUpdate.mockReturnValue(ok({ updated: 2 }))
 
+    await user.click(screen.getByRole('button', { name: 'Sélectionner' }))
     await user.click(
       screen.getByRole('checkbox', {
         name: `Sélectionner ${salaryRow.rawLabel}`,
@@ -1392,6 +1402,7 @@ describe('TransactionsPage', () => {
     await waitForRows()
     api.transactionsControllerBulkUpdate.mockReturnValue(ok({ updated: 3 }))
 
+    await user.click(screen.getByRole('button', { name: 'Sélectionner' }))
     await user.click(screen.getByLabelText('Tout sélectionner'))
     const bar = screen.getByRole('region', { name: 'Actions groupées' })
     await user.click(
@@ -1719,133 +1730,44 @@ describe('TransactionsPage', () => {
         screen.queryByLabelText('Note de Fakemart'),
       ).not.toBeInTheDocument()
       expect(
-        screen.getByRole('checkbox', { name: 'Sélectionner Fakemart' }),
-      ).not.toBeChecked()
-    })
-
-    it('picks the category from its name in the row, and its toast undoes', async () => {
-      const { user } = setup()
-      await waitForRows()
-      api.transactionsControllerUpdate.mockReturnValueOnce(
-        ok({
-          ...shopRow,
-          categoryId: groceries.id,
-          category: { ...groceries },
-          needsReview: false,
-        }),
-      )
-
-      // No select per row: the category is text that opens the list (#266).
-      expect(
-        within(screen.getByRole('listitem', { name: 'Fakemart' })).queryByRole(
-          'combobox',
-        ),
+        screen.queryByRole('checkbox', { name: 'Sélectionner Fakemart' }),
       ).not.toBeInTheDocument()
-      screen.getByRole('button', { name: 'Modifier Fakemart' }).focus()
-      await user.tab()
-      const trigger = screen.getByRole('button', {
-        name: 'Catégorie de Fakemart',
-      })
-      expect(trigger).toHaveFocus()
-      await user.keyboard('{Enter}')
-      await user.click(
-        await screen.findByRole('menuitemradio', { name: 'Courses' }),
-      )
-      expect(api.transactionsControllerUpdate).toHaveBeenLastCalledWith({
-        path: { id: shopRow.id },
-        body: { categoryId: groceries.id },
-        throwOnError: false,
-      })
-      await waitFor(() =>
-        expect(toast.success).toHaveBeenCalledWith(
-          'Classée dans « Courses »',
-          expect.objectContaining({ description: 'Fakemart' }),
-        ),
-      )
-
-      api.transactionsControllerUpdate.mockReturnValueOnce(ok(shopRow))
-      expect(lastToastAction().label).toBe('Annuler')
-      lastToastAction().onClick()
-      await waitFor(() =>
-        expect(api.transactionsControllerUpdate).toHaveBeenLastCalledWith({
-          path: { id: shopRow.id },
-          body: expect.objectContaining({ categoryId: null }),
-          throwOnError: false,
-        }),
-      )
     })
 
-    it('edits the amount of a manual row in place and undoes it from the toast', async () => {
+    it('edits nothing piece by piece in the row: a click opens the operation', async () => {
       api.transactionsControllerList.mockReturnValue(
         listOf([...rows, manualRow]),
       )
-      api.transactionsControllerUpdateManual.mockImplementation(
-        ({ body }: { body: { amountCents?: number } }) =>
-          ok({ ...manualRow, amountCents: -(body.amountCents ?? 1_250) }),
-      )
       const { user } = setup()
       await waitForRows()
 
-      // Tab from the row reaches its amount, Enter opens it.
-      screen.getByRole('button', { name: 'Modifier Marché' }).focus()
-      await user.tab()
-      await user.tab()
       expect(
-        screen.getByRole('button', { name: 'Modifier le montant de Marché' }),
-      ).toHaveFocus()
-      await user.keyboard('{Enter}')
-      const amount = screen.getByLabelText('Montant de Marché')
-      expect(amount).toHaveValue('12,50')
-      await user.clear(amount)
-      await user.type(amount, '30{Enter}')
-      await waitFor(() =>
-        expect(api.transactionsControllerUpdateManual).toHaveBeenCalledWith({
-          path: { id: manualRow.id },
-          body: { amountCents: 3_000 },
-          throwOnError: false,
-        }),
-      )
-      await waitFor(() =>
-        expect(toast.success).toHaveBeenCalledWith(
-          'Montant modifié',
-          expect.objectContaining({ description: 'Marché' }),
-        ),
-      )
-      expect(
-        screen.getByRole('listitem', { name: 'Marché' }),
-      ).toHaveTextContent(euros(-3_000).replace('-', '−'))
-
-      // Leaving the edit hands the focus back to the amount.
-      expect(
-        screen.getByRole('button', { name: 'Modifier le montant de Marché' }),
-      ).toHaveFocus()
-      // An imported row has no amount edit in place.
-      expect(
-        screen.queryByRole('button', {
-          name: 'Modifier le montant de Fakemart',
-        }),
+        screen.queryByRole('button', { name: 'Catégorie de Fakemart' }),
       ).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('button', { name: 'Modifier le montant de Marché' }),
+      ).not.toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Modifier Marché' }))
+      expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    })
 
-      lastToastAction().onClick()
-      await waitFor(() =>
-        expect(api.transactionsControllerUpdateManual).toHaveBeenLastCalledWith(
-          {
-            path: { id: manualRow.id },
-            body: {
-              amountCents: 1_250,
-              direction: 'out',
-              kind: 'expense',
-              categoryId: groceries.id,
-              bookingDate: '2026-11-03',
-              label: 'Marché',
-              accountId: ACCOUNT_ID,
-              isOneOff: false,
-              note: null,
-            },
-            throwOnError: false,
-          },
-        ),
+    it('starts selecting on a long press, and a tap then ticks a row', async () => {
+      const { user } = setup()
+      await waitForRows()
+
+      fireEvent.pointerDown(screen.getByRole('listitem', { name: 'Fakemart' }))
+      const ticked = await screen.findByRole(
+        'checkbox',
+        { name: 'Sélectionner Fakemart' },
+        { timeout: 2_000 },
       )
+      expect(ticked).toBeChecked()
+      // A tap no longer opens the operation: it unticks, which ends it.
+      await user.click(ticked)
+      expect(
+        screen.queryByRole('checkbox', { name: 'Sélectionner Fakemart' }),
+      ).not.toBeInTheDocument()
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
 
     it('splits a transaction between categories and undoes it', async () => {

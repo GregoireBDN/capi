@@ -392,7 +392,7 @@
   },
   "functions": {
     "long": {
-      "count": 95,
+      "count": 94,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           174
@@ -580,9 +580,6 @@
         "apps/web/src/components/rules/use-drag-order.ts useDragOrder": [120],
         "apps/web/src/components/rules/use-rule-actions.ts useRuleActions": [
           123
-        ],
-        "apps/web/src/components/transactions/TransactionRow.tsx TransactionRow": [
-          307
         ],
         "apps/web/src/components/transactions/use-transaction-actions.ts useTransactionActions": [
           315
@@ -1075,16 +1072,16 @@
           18
         ],
         "apps/web/src/components/transactions/TransactionRow.tsx TransactionRow": [
-          43
+          39
         ],
         "apps/web/src/components/transactions/TransactionsPage.tsx TransactionsPage": [
-          45
+          42
         ],
         "packages/shared/src/transaction-changes.ts applyChanges": [19],
         "apps/web/src/components/transactions/edit-options.tsx EditOptionRows": [
           56
         ],
-        "apps/web/src/components/transactions/row-flags.tsx RowFlags": [22],
+        "apps/web/src/components/transactions/row-flags.tsx RowFlags": [21],
         "apps/web/src/lib/pwa/install-decision.ts decideInstallPrompt": [18],
         "packages/ui/src/components/calendar.tsx CalendarDayButton": [17],
         "packages/ui/src/components/date-field.tsx DateFieldPanel": [16],

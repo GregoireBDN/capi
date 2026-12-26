@@ -1,6 +1,6 @@
 import { Button } from '@capi/ui'
 import { useEffect, useRef } from 'react'
-import type { CategoryDto, TransactionDto } from '#/api/types.gen'
+import type { TransactionDto } from '#/api/types.gen'
 import { formatListDay } from '@capi/shared/calendar'
 import { groupByDay } from '@capi/shared/transaction-changes'
 import { DayHeading } from './DayHeading'
@@ -9,7 +9,6 @@ import type { TransactionRowActions } from './TransactionRow'
 
 interface TransactionListProps {
   items: readonly TransactionDto[]
-  categories: readonly CategoryDto[]
   /** Group rows under day headers (date sorts only). */
   groupByDate: boolean
   /** Show each row's account (several open accounts, not filtered to one). */
@@ -18,7 +17,11 @@ interface TransactionListProps {
   manyMonths?: boolean
   /** Rows to tick for bulk edits; without it, no box (a short list). */
   selected?: ReadonlySet<string>
+  /** Rows are being selected: a tap ticks a row instead of opening it. */
+  selecting?: boolean
   onSelectedChange?: (id: string, selected: boolean) => void
+  /** A long press on a row: start selecting with it. */
+  onSelectStart?: (id: string) => void
   /** Edits of one transaction (category, note, amount, split, ...). */
   actionsFor: (item: TransactionDto) => TransactionRowActions
   /** « Valider » of a row, while the list is filtered on « À revoir ». */
@@ -41,12 +44,13 @@ const LIST_CARD = 'card-surface rounded-card space-y-0.5 px-1 py-1'
  */
 export function TransactionList({
   items,
-  categories,
   groupByDate,
   showAccount,
   manyMonths = false,
   selected,
+  selecting,
   onSelectedChange,
+  onSelectStart,
   actionsFor,
   onValidate,
   remaining,
@@ -77,8 +81,9 @@ export function TransactionList({
     <TransactionRow
       key={item.id}
       item={item}
-      categories={categories}
       selected={selected?.has(item.id)}
+      selecting={selecting}
+      onSelectStart={onSelectStart && (() => onSelectStart(item.id))}
       onSelectedChange={
         onSelectedChange && ((on) => onSelectedChange(item.id, on))
       }

@@ -118,7 +118,7 @@ const RULES: readonly Rule[] = [
     item.expectedRecurringItemId === null && {
       key: 'manual',
       icon: Hand,
-      tone: 'muted',
+      tone: 'primary',
       label: 'Saisie à la main',
     },
 ]

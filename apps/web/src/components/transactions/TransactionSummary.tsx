@@ -5,16 +5,17 @@ import { formatCents } from '@capi/shared/money'
 /**
  * The sum of what a search or a filter lists (#434): income minus
  * expenses, transfers between the user's own accounts left out. The
- * month's own totals are Mouvements'; the count heads the list.
+ * month's own totals are Mouvements'. It sits in the list's header, after
+ * the count.
  */
 export function FilterSum({ summary }: { summary: TransactionSummaryDto }) {
   const cents = summary.netCents
   return (
-    <p
+    <span
       data-slot="filter-sum"
-      className="flex items-baseline justify-between gap-3 px-1 text-[15px]"
+      className="flex items-baseline gap-2 text-[15px] @[672px]:text-sm"
     >
-      <span className="text-muted-foreground">Somme</span>
+      <span className="text-muted-foreground @[672px]:sr-only">Somme</span>
       <span
         className={cn(
           'font-semibold whitespace-nowrap tabular-nums',
@@ -24,6 +25,6 @@ export function FilterSum({ summary }: { summary: TransactionSummaryDto }) {
         {cents > 0 ? '+' : ''}
         {formatCents(cents)}
       </span>
-    </p>
+    </span>
   )
 }
