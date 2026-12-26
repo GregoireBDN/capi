@@ -1,4 +1,4 @@
-import { formatShortDay } from '@capi/shared/statements'
+import { formatShortDay, statementWarning } from '@capi/shared/statements'
 import { useQuery } from '@tanstack/react-query'
 import { CheckIcon, TriangleAlertIcon } from 'lucide-react'
 import type { ImportSummaryDto } from '#/api'
@@ -47,14 +47,7 @@ export function BalanceStatus({
 }) {
   const gaps = useGaps(group)
   if (!gaps) return null
-  const warning =
-    missing.length > 1
-      ? `Manque ${missing.length} mois`
-      : missing.length === 1
-        ? `Manque ${missing[0]}`
-        : gaps.length > 0
-          ? plural(gaps.length, 'écart', 'écarts')
-          : null
+  const warning = statementWarning(missing, gaps.length)
   return warning ? (
     <p
       className={`${PILL} bg-warning/15 text-warning-foreground dark:text-warning`}

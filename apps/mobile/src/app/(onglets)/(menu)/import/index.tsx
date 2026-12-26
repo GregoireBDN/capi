@@ -1,17 +1,18 @@
 import { currentDay } from '@capi/shared/calendar'
 import { groupByAccount } from '@capi/shared/statements'
 import { useQuery } from '@tanstack/react-query'
-import { router, useLocalSearchParams } from 'expo-router'
+import { router } from 'expo-router'
 import { FileUp, Info, Landmark, Plus } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { AskRow } from '#/assistants/AskRow'
 import { haptic } from '#/lib/haptics'
+import { openImports } from '#/accounts/open'
 import { accountsQuery, useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
-import { AccountCard } from '#/statements/AccountCard'
+import { AccountLines } from '#/statements/AccountLines'
 import { AddFiles } from '#/statements/AddFiles'
 import { importsQuery, takesImports } from '#/statements/queries'
 import { Button } from '#/ui/Button'
@@ -25,24 +26,18 @@ import { T } from '#/ui/T'
 /**
  * Relevés (#540, #1277): a bank export or a statement added from the
  * phone's files, read by the server and shown as a preview before anything
- * is written; then each bank account with the months its imports cover.
- * `?account=` (from an account's page) picks that account and lists it
- * first.
+ * is written; then one line per bank account (the owner's « Une ligne par
+ * compte », 2026-12-26), which opens the account's page of Relevés.
  */
 export default function Statements() {
   const theme = useTheme()
-  const { account } = useLocalSearchParams<{ account?: string }>()
   const accounts = useQuery(accountsQuery)
   const history = useQuery(importsQuery)
   const header = (
     <PageHeader
       title="Relevés"
       icon={FileUp}
-      back={
-        account
-          ? { label: 'Patrimoine', href: '/accounts' }
-          : { label: 'Menu', href: '/menu' }
-      }
+      back={{ label: 'Menu', href: '/menu' }}
     />
   )
   const failed = accounts.isError ? accounts : history.isError ? history : null
@@ -89,30 +84,17 @@ export default function Statements() {
         </EmptyState>
       </Screen>
     )
-  const today = currentDay()
   return (
     <Screen>
       {header}
-      <AddFiles accounts={bank} defaultAccountId={account} />
+      <AddFiles accounts={bank} />
       <View style={{ gap: 11 }}>
         <SectionTitle>Comptes</SectionTitle>
-        {/* Each account's months sit on the page: room between two accounts. */}
-        <View style={{ gap: 28 }}>
-          {groupByAccount(bank, history.data, account).map((group) => (
-            <AccountCard
-              key={group.id}
-              group={group}
-              today={today}
-              onOpen={() => {
-                haptic.open()
-                router.push({
-                  pathname: '/imports',
-                  params: { account: group.id },
-                })
-              }}
-            />
-          ))}
-        </View>
+        <AccountLines
+          groups={groupByAccount(bank, history.data)}
+          today={currentDay()}
+          onOpen={openImports}
+        />
       </View>
       <AskRow phrase="import-pdf" title="Lire un PDF avec l’IA" />
       <HowItWorks />

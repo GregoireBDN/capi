@@ -5,8 +5,8 @@ import {
   coverageLabel,
   coverageMonths,
   formatShortDay,
-  importsStatus,
-  statusLine,
+  missingMonths,
+  statementWarning,
 } from '@capi/shared/statements'
 import type {
   AccountImports,
@@ -14,20 +14,11 @@ import type {
   MonthCoverage,
 } from '@capi/shared/statements'
 import { useQuery } from '@tanstack/react-query'
-import {
-  Check,
-  ChevronRight,
-  Hourglass,
-  TriangleAlert,
-} from 'lucide-react-native'
+import { Check, TriangleAlert } from 'lucide-react-native'
 import { View } from 'react-native'
 import { balanceHistoryQuery } from '#/accounts/queries'
 import type { ImportSummaryDto } from '#/api/types.gen'
-import { ACCOUNT_ICONS } from '#/lib/icons'
 import { mix, useTheme } from '#/lib/theme'
-import { Card } from '#/ui/Card'
-import { Disc } from '#/ui/Disc'
-import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
 import { YearCalendar } from '#/ui/YearCalendar'
 import type { CalendarMonth } from '#/ui/YearCalendar'
@@ -69,72 +60,52 @@ export function ImportedMonths({
   )
 }
 
+/** The account's balance gaps over 12 months; none before its first import. */
+function useGaps(group: Group) {
+  const imported = group.imports.some((item) => item.status === 'committed')
+  const history = useQuery({
+    ...balanceHistoryQuery(group.id),
+    enabled: imported,
+  })
+  return imported && history.data?.to ? history.data.gaps : undefined
+}
+
 /**
- * One account of Relevés: a card with its icon, its name, the months missing
- * or the day of its last import (an hourglass while a preview waits), which
- * opens its imports; then, on the page itself without a card (the owner,
- * 2026-12-26, #1488), its twelve months and the days where its balances do
- * not follow.
+ * The account's state as a pill at the end of the calendar's title (the
+ * owner, 2026-12-26, as on the web): in amber the month missing or how many
+ * balance gaps `Gaps` lists, else green « Complet ».
  */
-export function AccountCard({
-  group,
-  today,
-  onOpen,
-}: {
-  group: Group
-  today: string
-  onOpen: () => void
-}) {
+export function StatusPill({ group, today }: { group: Group; today: string }) {
   const theme = useTheme()
-  const icon = ACCOUNT_ICONS[group.type]
-  const status = importsStatus(group, today)
-  const words = statusLine(status)
-  const late = status.missing.length > 0
-  const Sign = status.waiting ? Hourglass : status.last ? Check : null
+  const gaps = useGaps(group)
+  if (!gaps) return null
+  const warning = statementWarning(
+    missingMonths(coverageMonths(group.imports, today)),
+    gaps.length,
+  )
+  const Sign = warning ? TriangleAlert : Check
+  const ink = warning ? theme.amber : theme.good
   return (
-    <View style={{ gap: 14 }}>
-      <Card>
-        <Press
-          sink={0.98}
-          accessibilityLabel={`${group.name}, ${words}, voir les imports`}
-          onPress={onOpen}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 13,
-            padding: 14,
-          }}
-        >
-          <Disc icon={icon.icon} color={theme[icon.tone]} size={44} />
-          <View style={{ flex: 1, gap: 1 }}>
-            <T weight={600} numberOfLines={1}>
-              {group.name}
-            </T>
-            <View
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
-            >
-              {!late && Sign && (
-                <Sign
-                  size={15}
-                  color={status.waiting ? theme.amber : theme.good}
-                />
-              )}
-              <T
-                size={16.5}
-                weight={late ? 600 : 400}
-                color={late ? theme.amber : theme.muted}
-                numberOfLines={1}
-                style={{ flexShrink: 1 }}
-              >
-                {words}
-              </T>
-            </View>
-          </View>
-          <ChevronRight size={20} color={theme.muted} />
-        </Press>
-      </Card>
-      <ImportedMonths months={coverageMonths(group.imports, today)} />
-      <Gaps group={group} today={today} />
+    <View
+      style={{
+        flexShrink: 0,
+        gap: 5,
+        borderRadius: 14,
+        paddingHorizontal: 11,
+        paddingVertical: 5,
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: mix(
+          warning ? theme.warning : theme.good,
+          theme.background,
+          0.16,
+        ),
+      }}
+    >
+      <Sign size={14} color={ink} />
+      <T size={15} weight={600} color={ink} numberOfLines={1}>
+        {warning ?? 'Complet'}
+      </T>
     </View>
   )
 }
@@ -149,16 +120,10 @@ const signed = (cents: number) =>
  * how much. Nothing when they follow (no « Rien ne manque » under a
  * calendar, the owner, 2026-12-26) nor before its first import.
  */
-function Gaps({ group, today }: { group: Group; today: string }) {
+export function Gaps({ group, today }: { group: Group; today: string }) {
   const theme = useTheme()
-  const imported = group.imports.some((item) => item.status === 'committed')
-  const history = useQuery({
-    ...balanceHistoryQuery(group.id),
-    enabled: imported,
-  })
-  if (!imported || !history.data?.to) return null
-  const { gaps } = history.data
-  if (gaps.length === 0) return null
+  const gaps = useGaps(group)
+  if (!gaps || gaps.length === 0) return null
   const year = today.slice(0, 4)
   return (
     <View
