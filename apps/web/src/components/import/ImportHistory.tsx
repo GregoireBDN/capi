@@ -7,19 +7,13 @@ import { bankConnectionsQuery } from '#/components/bank-connections'
 import { SectionTitle } from '#/components/shared'
 import { importsQuery } from './api'
 import { genericErrorMessage } from './errors'
-import { ImportAccountCard, ImportAccountLine } from './ImportAccountRow'
+import { ImportAccountLine } from './ImportAccountRow'
 
 interface ImportHistoryProps {
   /** The bank accounts, one row each (#540). */
   accounts: readonly AccountDto[]
   /** The account the page was opened from: listed first (#1277). */
   firstId?: string
-}
-
-/** MOCKUP ONLY: the direction shown, `?v=a|b|c`. */
-function variant(): string {
-  if (typeof window === 'undefined') return 'a'
-  return new URLSearchParams(window.location.search).get('v') ?? 'a'
 }
 
 /**
@@ -64,16 +58,15 @@ export function ImportHistory({ accounts, firstId }: ImportHistoryProps) {
 
   const today = currentDay()
   const groups = groupByAccount(accounts, history.data, firstId)
-  const v = variant()
 
   return (
     <section aria-label="Imports par compte" className="space-y-2">
       <SectionTitle title="Comptes" />
-      {v === 'b' ? (
-        <ul className="space-y-3">
+      <Card className="gap-1 px-3 py-2">
+        <ul>
           {groups.map((group) => (
             <li key={group.id}>
-              <ImportAccountCard
+              <ImportAccountLine
                 group={group}
                 today={today}
                 fed={isFed(group.id)}
@@ -81,22 +74,7 @@ export function ImportHistory({ accounts, firstId }: ImportHistoryProps) {
             </li>
           ))}
         </ul>
-      ) : (
-        <Card className="gap-1 px-3 py-2">
-          <ul>
-            {groups.map((group) => (
-              <li key={group.id}>
-                <ImportAccountLine
-                  group={group}
-                  today={today}
-                  fed={isFed(group.id)}
-                  strip={v === 'c'}
-                />
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
+      </Card>
     </section>
   )
 }

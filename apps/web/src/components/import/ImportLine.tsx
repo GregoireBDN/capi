@@ -24,7 +24,7 @@ export function ImportLine({
     >
       <span
         aria-hidden
-        className="bg-success/15 text-success-foreground dark:text-success grid size-8 shrink-0 place-items-center rounded-full"
+        className="bg-success/15 text-success-foreground dark:text-success grid size-8 shrink-0 place-items-center rounded-full max-[360px]:hidden"
       >
         <FileCheckIcon className="size-4" />
       </span>

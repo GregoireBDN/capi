@@ -10,6 +10,64 @@ import { importKeys, unwrap } from './api'
 import { genericErrorMessage } from './errors'
 import { plural } from './format'
 
+/** What the toast says once an import is undone or a preview thrown away. */
+function removedMessage(result: {
+  result: string
+  removedTransactions: number
+  restoredManual: number
+}): string {
+  if (result.result !== 'undone') return 'Aperçu supprimé'
+  const removed = plural(
+    result.removedTransactions,
+    'opération supprimée',
+    'opérations supprimées',
+  )
+  const restored =
+    result.restoredManual > 0
+      ? `, ${plural(result.restoredManual, 'saisie remise', 'saisies remises')}`
+      : ''
+  return `Import annulé : ${removed}${restored}`
+}
+
+/** « Annuler cet import ? », with what undoing loses (#371). */
+function UndoDialog({
+  detail,
+  loading,
+  onClose,
+  onConfirm,
+}: {
+  detail: ImportDetailDto | null
+  loading: boolean
+  onClose: () => void
+  onConfirm: () => void
+}) {
+  return (
+    <ConfirmDialog
+      open={detail !== null}
+      onOpenChange={(open) => {
+        if (!open && !loading) onClose()
+      }}
+      onConfirm={onConfirm}
+      title="Annuler cet import ?"
+      description={
+        detail
+          ? undoDescription({
+              fileName: detail.fileName,
+              accountName: detail.accountName,
+              inserted: detail.counts.inserted,
+              edited: detail.undo?.editedCount ?? 0,
+              absorbed: detail.undo?.absorbedManualCount ?? 0,
+            })
+          : undefined
+      }
+      confirmLabel="Annuler l’import"
+      cancelLabel="Conserver"
+      variant="danger"
+      loading={loading}
+    />
+  )
+}
+
 /**
  * What an import of the list can do: be undone (after the question that
  * counts what undoing loses, #371), have its preview reopened or thrown away.
@@ -42,15 +100,7 @@ export function useImportActions(onResume: (detail: ImportDetailDto) => void) {
     onSuccess: async (result) => {
       setToUndo(null)
       await refresh()
-      toast.success(
-        result.result === 'undone'
-          ? `Import annulé : ${plural(result.removedTransactions, 'opération supprimée', 'opérations supprimées')}${
-              result.restoredManual > 0
-                ? `, ${plural(result.restoredManual, 'saisie remise', 'saisies remises')}`
-                : ''
-            }`
-          : 'Aperçu supprimé',
-      )
+      toast.success(removedMessage(result))
     },
     onError: (error) => toast.error(genericErrorMessage(error)),
   })
@@ -75,30 +125,13 @@ export function useImportActions(onResume: (detail: ImportDetailDto) => void) {
       : undefined
 
   const dialog = (
-    <ConfirmDialog
-      open={toUndo !== null}
-      onOpenChange={(open) => {
-        if (!open && !remove.isPending) setToUndo(null)
-      }}
+    <UndoDialog
+      detail={toUndo}
+      loading={remove.isPending}
+      onClose={() => setToUndo(null)}
       onConfirm={() => {
         if (toUndo) remove.mutate(toUndo)
       }}
-      title="Annuler cet import ?"
-      description={
-        toUndo
-          ? undoDescription({
-              fileName: toUndo.fileName,
-              accountName: toUndo.accountName,
-              inserted: toUndo.counts.inserted,
-              edited: toUndo.undo?.editedCount ?? 0,
-              absorbed: toUndo.undo?.absorbedManualCount ?? 0,
-            })
-          : undefined
-      }
-      confirmLabel="Annuler l’import"
-      cancelLabel="Conserver"
-      variant="danger"
-      loading={remove.isPending}
     />
   )
 

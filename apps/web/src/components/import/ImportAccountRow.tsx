@@ -3,13 +3,10 @@ import {
   missingMonths,
   coverageMonths,
 } from '@capi/shared/statements'
-import type {
-  AccountImports as Grouped,
-  CoverageMonth,
-} from '@capi/shared/statements'
+import type { AccountImports as Grouped } from '@capi/shared/statements'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { Card, cn, IconDisc, ItemRow } from '@capi/ui'
+import { IconDisc, ItemRow } from '@capi/ui'
 import {
   CheckIcon,
   HourglassIcon,
@@ -22,7 +19,6 @@ import { balanceHistoryQuery } from '#/components/account-core'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
 import { ROUTES } from '#/lib/routes'
 import { plural } from './format'
-import { ImportedMonths } from './ImportedMonths'
 
 function lastDay(item: ImportSummaryDto, thisYear: string): string {
   return formatShortDay(
@@ -48,21 +44,22 @@ function useGapCount(group: AccountImports): number {
   return imported ? (history.data?.gaps.length ?? 0) : 0
 }
 
-/** The row itself: icon, name, state, the link to the account's page. */
-function AccountRow({
+/**
+ * One account of Relevés as a line (the owner's « Une ligne par compte »,
+ * 2026-12-26): icon, name, ✓ and the day of its last import or, in amber,
+ * what is missing; it opens the account's own page.
+ */
+export function ImportAccountLine({
   group,
   today,
   fed = false,
-  meter,
-  className,
-}: AccountRowProps & { meter?: React.ReactNode; className?: string }) {
+}: AccountRowProps) {
   const icon = ACCOUNT_TYPE_ICONS[group.type]
   const missing = missingMonths(coverageMonths(group.imports, today))
   const gaps = useGapCount(group)
   return (
     <ItemRow
       asChild
-      className={className}
       leading={
         <IconDisc color={icon.color} tone="tint" size="lg">
           <icon.icon />
@@ -78,7 +75,6 @@ function AccountRow({
           <ImportStatus group={group} today={today} />
         )
       }
-      meter={meter}
       trailing={
         fed && (
           <LinkIcon
@@ -100,57 +96,6 @@ function Warning({ children }: { children: React.ReactNode }) {
       <TriangleAlertIcon aria-hidden className="size-3.5 shrink-0" />
       {children}
     </span>
-  )
-}
-
-/**
- * One account of Relevés as a line: icon, name, ✓ and the day of its last
- * import or what is missing; with `strip`, its twelve months as dots.
- */
-export function ImportAccountLine({
-  strip = false,
-  ...row
-}: AccountRowProps & { strip?: boolean }) {
-  return (
-    <AccountRow
-      {...row}
-      meter={
-        strip && (
-          <MonthDots months={coverageMonths(row.group.imports, row.today)} />
-        )
-      }
-    />
-  )
-}
-
-/** MOCKUP ONLY: twelve months as dots. */
-function MonthDots({ months }: { months: readonly CoverageMonth[] }) {
-  return (
-    <span aria-hidden className="flex gap-1">
-      {months.map(({ month, coverage }) => (
-        <span
-          key={month}
-          className={cn(
-            'h-1.5 flex-1 rounded-full',
-            coverage === 'full' && 'bg-chart-7',
-            coverage === 'partial' && 'bg-chart-7/40',
-            coverage === 'current' && 'bg-chart-7/40',
-            coverage === 'gap' && 'bg-warning',
-            coverage === 'before' && 'bg-muted',
-          )}
-        />
-      ))}
-    </span>
-  )
-}
-
-/** MOCKUP ONLY (direction B): the line, then its twelve months as rings. */
-export function ImportAccountCard(row: AccountRowProps) {
-  return (
-    <Card className="gap-3 px-3 py-3">
-      <AccountRow {...row} className="px-0" />
-      <ImportedMonths months={coverageMonths(row.group.imports, row.today)} />
-    </Card>
   )
 }
 

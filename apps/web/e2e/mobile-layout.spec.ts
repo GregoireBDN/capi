@@ -383,6 +383,15 @@ const SCENARIOS: Array<Scenario> = [
     },
   },
   { name: 'import', path: '/import' },
+  {
+    // One account's statements: its months, gaps and imports.
+    name: 'import-account',
+    path: '/import',
+    step: async (page) => {
+      await page.locator('a[href^="/import/account/"]').first().click()
+      await page.getByRole('list', { name: 'Mois importés' }).waitFor()
+    },
+  },
   // The vault, closed (#789): opening it needs a fresh sign-in.
   { name: 'documents', path: '/documents' },
   {
