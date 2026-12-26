@@ -1,6 +1,6 @@
 import { Link, useRouterState } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import { LayoutGridIcon, SettingsIcon, UsersRoundIcon } from 'lucide-react'
+import { MenuIcon, SettingsIcon, UsersRoundIcon } from 'lucide-react'
 import { TabBar, TabBarLink } from '@capi/ui'
 import { isAdminAccount } from '#/lib/admin-account'
 import { useAuth } from '#/lib/auth-context'
@@ -100,7 +100,7 @@ export function AppTabBar() {
       {after.map(tab)}
       <TabBarLink
         asChild
-        icon={<LayoutGridIcon aria-hidden />}
+        icon={<MenuIcon aria-hidden />}
         label="Menu"
         count={waiting}
         countLabel="à faire"

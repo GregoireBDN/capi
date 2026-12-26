@@ -4,17 +4,18 @@ import {
   CheckIcon,
   ChevronRightIcon,
   ListChecksIcon,
+  MenuIcon,
   PencilIcon,
 } from 'lucide-react'
 import { useState } from 'react'
-import { CountPill, NavTile, NavTiles } from '@capi/ui'
+import { Button, CountPill, NavTile, NavTiles, cn } from '@capi/ui'
 import type { UserDto } from '#/api/types.gen'
 import { owedSummaryQuery } from '#/components/owed'
 import { useTodos } from '#/components/todos'
 import { useModuleOn, useModules } from '#/lib/modules'
 import { ROUTES } from '#/lib/routes'
 import { Avatar } from './AccountMenu'
-import { PageHeader } from '#/components/app-shell'
+import { PageHeader, PageTile } from '#/components/app-shell'
 import { ActionPill, SectionTitle } from '#/components/shared'
 import { useSidebarPages } from '#/lib/sidebar-pages'
 import { PagesEditor } from './PagesEditor'
@@ -49,14 +50,19 @@ export function MenuPage({ user }: { user: UserDto }) {
     isOn,
   ).flatMap((group) => group.items)
   const todos = useTodos()
+  // While he sorts the pages on a computer, only the two columns show.
+  const [editing, setEditing] = useState(false)
+  const card = cn(
+    'card-surface rounded-card flex min-h-16 items-center gap-3 p-3 no-underline focus-visible:ring-ring/50 outline-none focus-visible:ring-3',
+    editing && 'md:hidden',
+  )
   return (
     <div className="@container space-y-6">
-      <PageHeader title="Menu" />
+      {/* The sidebar's and the tab bar's « Menu » icon: three lines, nothing
+          like the dashboard's squares (the owner, 2026-12-26). */}
+      <PageHeader title="Menu" leading={<PageTile icon={<MenuIcon />} />} />
 
-      <Link
-        to={ROUTES.settings}
-        className="card-surface rounded-card flex min-h-16 items-center gap-3 p-3 no-underline focus-visible:ring-ring/50 outline-none focus-visible:ring-3"
-      >
+      <Link to={ROUTES.settings} className={card}>
         <Avatar name={user.name} size="sm" />
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="text-foreground truncate font-semibold">
@@ -75,10 +81,7 @@ export function MenuPage({ user }: { user: UserDto }) {
       {/* What is waiting (#949), only while something waits: its own
           screen, the count the Menu tab carries. */}
       {todos.length > 0 && (
-        <Link
-          to={ROUTES.todo}
-          className="card-surface rounded-card flex min-h-16 items-center gap-3 p-3 no-underline focus-visible:ring-ring/50 outline-none focus-visible:ring-3"
-        >
+        <Link to={ROUTES.todo} className={card}>
           <span
             aria-hidden
             className="bg-primary/10 text-primary grid size-10 shrink-0 place-items-center rounded-full [&_svg]:size-5"
@@ -96,7 +99,11 @@ export function MenuPage({ user }: { user: UserDto }) {
         </Link>
       )}
 
-      <ComputerPages owedCents={owed} />
+      <ComputerPages
+        owedCents={owed}
+        editing={editing}
+        setEditing={setEditing}
+      />
 
       <nav aria-label="Toutes les pages" className="md:hidden">
         <NavTiles>
@@ -112,11 +119,19 @@ export function MenuPage({ user }: { user: UserDto }) {
 /**
  * The Menu on a computer (#1475, the owner's ask): the pages out of the
  * sidebar as tiles, like the phone's Menu, in his order. « Modifier » opens
- * the two columns where he drags every page to its place (`PagesEditor`);
+ * the two columns where he drags every page to its place (`PagesEditor`),
+ * alone on the page with « Terminé » under them;
  * the choice is kept in this browser (`useSidebarPages`).
  */
-function ComputerPages({ owedCents }: { owedCents: number }) {
-  const [editing, setEditing] = useState(false)
+function ComputerPages({
+  owedCents,
+  editing,
+  setEditing,
+}: {
+  owedCents: number
+  editing: boolean
+  setEditing: (editing: boolean) => void
+}) {
   const chosen = useSidebarPages()
   const { main, more } = sidebarEntries(
     shownNavGroups(NAV_GROUPS, useModules()),
@@ -129,11 +144,10 @@ function ComputerPages({ owedCents }: { owedCents: number }) {
         more={more}
         chosen={chosen}
         end={
-          <ActionPill
-            icon={<CheckIcon aria-hidden />}
-            label="Terminé"
-            onClick={() => setEditing(false)}
-          />
+          <Button onClick={() => setEditing(false)}>
+            <CheckIcon aria-hidden />
+            Terminé
+          </Button>
         }
       />
     )

@@ -110,7 +110,12 @@ describe('MenuPage on a computer (#1475)', () => {
       ],
     })
 
+    // « Moi » leaves the computer's page while he sorts.
+    const me = screen.getByRole('link', { name: /Réglages/ })
+    expect(me).toHaveClass('md:hidden')
+
     await userEvent.click(screen.getByRole('button', { name: 'Terminé' }))
+    expect(me).not.toHaveClass('md:hidden')
     const nav = within(screen.getByRole('navigation', { name: 'Autres pages' }))
     expect(nav.getAllByRole('link').at(-1)).toHaveTextContent('Abonnements')
     expect(nav.queryByRole('link', { name: 'Bilans' })).toBeNull()

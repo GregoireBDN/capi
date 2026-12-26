@@ -29,7 +29,7 @@ export function PagesEditor({
   more: readonly NavItem[]
   /** What is stored, to keep the place of switched-off modules' pages. */
   chosen: SidebarPages | null
-  /** « Terminé », level with the first column's title. */
+  /** « Terminé », under the two columns. */
   end: ReactNode
 }) {
   const fixed = main.filter(isSidebarFixed)
@@ -74,24 +74,27 @@ export function PagesEditor({
     })
 
   return (
-    <div className="grid grid-cols-2 items-stretch gap-6 max-md:hidden">
-      <section aria-labelledby="pages-bar" className="flex flex-col gap-2">
-        <SectionTitle id="pages-bar" title="Barre" />
-        <ul ref={column('bar')} className="flex grow flex-col gap-2.5">
-          {fixed.map((item) => (
-            <li key={item.to}>
-              <PageRow item={item} />
-            </li>
-          ))}
-          {rows('bar')}
-        </ul>
-      </section>
-      <section aria-labelledby="pages-menu" className="flex flex-col gap-2">
-        <SectionTitle id="pages-menu" title="Menu" end={end} />
-        <ul ref={column('menu')} className="flex grow flex-col gap-2.5">
-          {rows('menu')}
-        </ul>
-      </section>
+    <div className="flex flex-col gap-8 max-md:hidden">
+      <div className="grid grid-cols-2 items-stretch gap-6">
+        <section aria-labelledby="pages-bar" className="flex flex-col gap-2">
+          <SectionTitle id="pages-bar" title="Barre" />
+          <ul ref={column('bar')} className="flex grow flex-col gap-2.5">
+            {fixed.map((item) => (
+              <li key={item.to}>
+                <PageRow item={item} />
+              </li>
+            ))}
+            {rows('bar')}
+          </ul>
+        </section>
+        <section aria-labelledby="pages-menu" className="flex flex-col gap-2">
+          <SectionTitle id="pages-menu" title="Menu" />
+          <ul ref={column('menu')} className="flex grow flex-col gap-2.5">
+            {rows('menu')}
+          </ul>
+        </section>
+      </div>
+      <div className="flex justify-center [&>*]:min-w-48">{end}</div>
       {drag && (
         <span
           aria-hidden
