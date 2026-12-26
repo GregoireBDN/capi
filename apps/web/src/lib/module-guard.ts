@@ -4,6 +4,12 @@ import { moduleOfPath } from '@capi/shared/modules'
 import { createClient } from '#/api/client'
 import { modulesControllerList } from '#/api'
 import type { ModuleStateDto } from '#/api/types.gen'
+import {
+  CURRENT_USER_CACHE_MS,
+  notifyGuardStale,
+  onCurrentUserForgotten,
+} from '#/lib/current-user'
+import { isOffline } from '#/lib/network-error'
 import { ROUTES } from '#/lib/routes'
 import {
   serverApiUrl,
@@ -30,13 +36,75 @@ const getModules = createServerFn().handler(
   },
 )
 
+type Modules = ModuleStateDto[] | null
+
+let known: { modules: ModuleStateDto[]; until: number } | undefined
+let inFlight: Promise<Modules> | undefined
+
+/** Drops the remembered modules: they were switched, or the user left. */
+export function forgetModules(): void {
+  known = undefined
+  inFlight = undefined
+}
+onCurrentUserForgotten(forgetModules)
+
+/** The modules the server rendered the page with (`rememberCurrentUser`). */
+export function rememberModules(modules: Modules, now = Date.now): void {
+  if (modules) known ??= { modules, until: now() + CURRENT_USER_CACHE_MS }
+}
+
+/**
+ * The modules in the browser, like the user (`loadCurrentUser`): the known
+ * ones at once, so a change of page never waits, asked again behind the
+ * page once they are older than `CURRENT_USER_CACHE_MS`; a change runs the
+ * guards again.
+ */
+export async function loadModules(
+  list: () => Promise<Modules>,
+  now: () => number = Date.now,
+): Promise<Modules> {
+  if (!known) return askOnce(list, now)
+  if (known.until <= now() && !isOffline()) {
+    const before = JSON.stringify(known.modules)
+    askOnce(list, now).then(
+      (modules) => {
+        if (modules && JSON.stringify(modules) !== before) notifyGuardStale()
+      },
+      () => undefined,
+    )
+  }
+  return known.modules
+}
+
+function askOnce(
+  list: () => Promise<Modules>,
+  now: () => number,
+): Promise<Modules> {
+  const request = (inFlight ??= list().then(
+    (modules) => {
+      if (inFlight === request) {
+        inFlight = undefined
+        if (modules) known = { modules, until: now() + CURRENT_USER_CACHE_MS }
+      }
+      return modules
+    },
+    (error: unknown) => {
+      if (inFlight === request) inFlight = undefined
+      throw error
+    },
+  ))
+  return request
+}
+
 /** The signed-in user's modules, or null when the API can't say. */
 export const fetchModules = createIsomorphicFn()
   .server(() => getModules())
-  .client(
-    async (): Promise<ModuleStateDto[] | null> =>
-      (await modulesControllerList({ throwOnError: false })).data?.modules ??
-      null,
+  .client(() =>
+    loadModules(
+      async () =>
+        (await modulesControllerList({ throwOnError: false })).data?.modules ??
+        null,
+    ),
   )
 
 /**

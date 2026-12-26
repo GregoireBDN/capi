@@ -7,6 +7,8 @@ import {
   currentUserFromResult,
   forgetCurrentUser,
   loadCurrentUser,
+  onGuardStale,
+  rememberCurrentUser,
 } from './current-user'
 import type { MeResult } from './current-user'
 import { NetworkUnavailableError } from './network-error'
@@ -180,5 +182,93 @@ describe('loadCurrentUser', () => {
 
     await expect(loadCurrentUser(me)).resolves.toBeNull()
     await expect(loadCurrentUser(me)).resolves.toBe(user)
+  })
+
+  describe('a user already known in this tab (a change of page never waits)', () => {
+    it('opens the page at once while the browser is offline, asking nothing', async () => {
+      const me = vi.fn().mockResolvedValue(answer(200))
+      await loadCurrentUser(me)
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+
+      await expect(
+        loadCurrentUser(me, { now: () => Date.now() + CURRENT_USER_CACHE_MS }),
+      ).resolves.toBe(user)
+      expect(me).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not wait for an API that never answers', async () => {
+      rememberCurrentUser(user, () => 0)
+      const me = vi.fn(() => new Promise<MeResult>(() => undefined))
+
+      await expect(
+        loadCurrentUser(me, { now: () => CURRENT_USER_CACHE_MS }),
+      ).resolves.toBe(user)
+      expect(me).toHaveBeenCalledTimes(1)
+    })
+
+    it('learns the user the server rendered the page for', async () => {
+      rememberCurrentUser(user)
+      const me = vi.fn()
+      await expect(loadCurrentUser(me)).resolves.toBe(user)
+      expect(me).not.toHaveBeenCalled()
+    })
+
+    it('runs the guards again when the check behind the page says signed out', async () => {
+      rememberCurrentUser(user, () => 0)
+      const stale = vi.fn()
+      const stop = onGuardStale(stale)
+      const me = vi.fn().mockResolvedValue(answer(401))
+      const options = { now: () => CURRENT_USER_CACHE_MS }
+
+      await expect(loadCurrentUser(me, options)).resolves.toBe(user)
+      await vi.waitFor(() => {
+        expect(stale).toHaveBeenCalledTimes(1)
+      })
+      // The guard that runs again no longer knows anyone.
+      await expect(loadCurrentUser(me, options)).resolves.toBeNull()
+      stop()
+    })
+
+    it('runs the guards again when the user changed, not when it is the same', async () => {
+      rememberCurrentUser(user, () => 0)
+      const stale = vi.fn()
+      const stop = onGuardStale(stale)
+      let now = CURRENT_USER_CACHE_MS
+      const options = { now: () => now }
+      const me = vi
+        .fn()
+        .mockResolvedValueOnce(answer(200))
+        .mockResolvedValueOnce({
+          data: { ...user, name: 'Renamed' },
+          response: new Response(),
+        })
+
+      await loadCurrentUser(me, options)
+      await Promise.resolve()
+      await Promise.resolve()
+      expect(stale).not.toHaveBeenCalled()
+
+      now += CURRENT_USER_CACHE_MS
+      await loadCurrentUser(me, options)
+      await vi.waitFor(() => {
+        expect(stale).toHaveBeenCalledTimes(1)
+      })
+      stop()
+    })
+
+    it('keeps the page when the check behind it gets no answer', async () => {
+      rememberCurrentUser(user, () => 0)
+      const stale = vi.fn()
+      const stop = onGuardStale(stale)
+      const me = vi.fn().mockResolvedValue({ error: new TypeError('Load failed') })
+      const options = { now: () => CURRENT_USER_CACHE_MS }
+
+      await loadCurrentUser(me, options)
+      await Promise.resolve()
+      await Promise.resolve()
+      await expect(loadCurrentUser(me, options)).resolves.toBe(user)
+      expect(stale).not.toHaveBeenCalled()
+      stop()
+    })
   })
 })
