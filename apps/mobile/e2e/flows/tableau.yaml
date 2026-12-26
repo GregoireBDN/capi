@@ -11,7 +11,6 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element: 'Personnaliser'
     direction: DOWN
-    timeout: 30000
     centerElement: true
     timeout: 60000
 - tapOn: 'Personnaliser'
@@ -57,9 +56,18 @@ appId: ${APP_ID}
 - tapOn: 'Retour à Personnaliser'
 - waitForAnimationToEnd
 - tapOn: 'Enregistrer'
+# The page comes back scrolled as it was left: at its end in dark mode, which
+# plays on the blocks light mode saved.
 - extendedWaitUntil:
-    visible: 'Le mois.*'
+    visible: 'Personnaliser|Le mois.*'
     timeout: 30000
+- scrollUntilVisible:
+    element: 'Le mois.*'
+    direction: UP
+    timeout: 60000
+- swipe:
+    start: 50%, 40%
+    end: 50%, 80%
 - waitForAnimationToEnd
 - takeScreenshot: tableau-4-haut
 - scroll
@@ -75,6 +83,7 @@ appId: ${APP_ID}
 - waitForAnimationToEnd
 - takeScreenshot: tableau-8
 - tapOn: 'Menu.*'
+- runFlow: menu-pret.yaml
 - extendedWaitUntil:
     visible: 'Abonnements'
     timeout: 30000

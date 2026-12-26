@@ -5,6 +5,7 @@ appId: ${APP_ID}
 - runFlow: sign-in.yaml
 # Through Patrimoine and Crypto, as in crypto.yaml.
 - tapOn: 'Menu.*'
+- runFlow: menu-pret.yaml
 - extendedWaitUntil:
     visible: 'Patrimoine'
     timeout: 30000

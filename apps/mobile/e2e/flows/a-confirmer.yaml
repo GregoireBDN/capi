@@ -4,6 +4,7 @@ appId: ${APP_ID}
 ---
 - runFlow: sign-in.yaml
 - tapOn: 'Menu.*'
+- runFlow: menu-pret.yaml
 - extendedWaitUntil:
     visible: 'Abonnements'
     timeout: 30000

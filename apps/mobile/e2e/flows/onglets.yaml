@@ -13,6 +13,7 @@ appId: ${APP_ID}
     visible: '.* opérations'
     timeout: 30000
 - tapOn: 'Menu.*'
+- runFlow: menu-pret.yaml
 - extendedWaitUntil:
     visible: 'Patrimoine'
     timeout: 30000
