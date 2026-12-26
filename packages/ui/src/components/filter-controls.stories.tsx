@@ -21,7 +21,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'The filters of a toolbar (#406): `FilterControl` opens its options in a popover and reads « Compte Tous ⌄ » until a value is chosen, then « [icon] Compte Livret A × » tinted with the value’s colour; `FilterToggle` is an on / off filter with a check box. All 44px high, the search’s corners and background.',
+          'The filters of a toolbar (#406): `FilterControl` opens its options in a popover and reads « Compte Tous ⌄ » until a value is chosen, then « [icon] Compte Livret A × » tinted with the value’s colour; `FilterToggle` is an on / off filter, a check at its end only while it is on. All 44px high, the search’s corners and background.',
       },
     },
   },

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   balanceSections,
+  withoutPlacements,
   chosenFirst,
   chosenIds,
   debitDay,
@@ -107,6 +108,30 @@ describe('Soldes', () => {
       { type: 'checking' as const },
     ])
     expect(sections.map((s) => s.title)).toEqual(['Liquidités', 'Crypto'])
+  })
+
+  it('leaves to « Placements » the investments it shows on the same dashboard', () => {
+    const accounts = [
+      { id: 'courant', type: 'checking' as const },
+      { id: 'pea', type: 'brokerage' as const },
+      { id: 'ledger', type: 'crypto' as const },
+    ]
+    const ids = (shown: Parameters<typeof withoutPlacements>[1]) =>
+      withoutPlacements(accounts, shown).map((account) => account.id)
+    // No « Placements » on the dashboard: every account stays.
+    expect(ids([{ type: 'balances', accountIds: null }])).toEqual([
+      'courant',
+      'pea',
+      'ledger',
+    ])
+    expect(ids([{ type: 'investments', accountIds: null }])).toEqual([
+      'courant',
+    ])
+    // Only the ones it was set to show.
+    expect(ids([{ type: 'investments', accountIds: ['pea'] }])).toEqual([
+      'courant',
+      'ledger',
+    ])
   })
 
   it('sorts by balance, an unknown one last', () => {

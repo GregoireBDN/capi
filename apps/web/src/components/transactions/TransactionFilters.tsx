@@ -129,7 +129,7 @@ function ReviewButton({
  * title, then one toolbar. On a computer the search fills its row and the
  * filters follow as controls of the same family (44px, the search's corners
  * and background): « Compte Tous ⌄ », tinted with the value's colour once
- * set, « Exceptionnelles » with its check box, « Effacer ». On a phone
+ * set, « Exceptionnelles » with a check once on, « Effacer ». On a phone
  * « Filtres » sits inside the search and opens a half-height sheet with every
  * filter (`FiltersPanel`, #1262);
  * the filters set show under the search as the computer's controls, each
@@ -262,10 +262,11 @@ export function TransactionFilters({
           {/* A computer: the four filters under the search, one size each
               (the owner: nothing moves as they are set), then
               « Effacer », greyed out while none is. Room above them for the
-              names that move onto their top edge. */}
+              names that move onto their top edge. « Exceptionnelles » is
+              never cut: its column is at least as wide as its name. */}
           <div
             data-slot="filter-controls"
-            className="hidden basis-full grid-cols-[repeat(4,minmax(0,1fr))_auto] items-center gap-2 pt-1.5 @[672px]:grid"
+            className="hidden basis-full grid-cols-[repeat(3,minmax(0,1fr))_minmax(max-content,1fr)_auto] items-center gap-2 pt-1.5 @[672px]:grid"
           >
             {LISTS.map((filter) => {
               const meta = LIST_FILTERS[filter]
