@@ -13,7 +13,6 @@ import type {
 import { monthsOf } from '#/lib/months'
 import { mix, useTheme } from '#/lib/theme'
 import type { Theme } from '#/lib/theme'
-import { Card } from '#/ui/Card'
 import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
 import { YearCalendar } from '#/ui/YearCalendar'
@@ -81,7 +80,8 @@ function monthOf(
  * where its gross went, its net paid under it, and a sign for where the pay
  * stands (✓ on the account, a clock before, « ! » a gap); a tap opens its
  * payslip. A month gone without one has a +; a month to come stays faint.
- * Under it, any pay waiting for « Reçu ? ».
+ * Under it, any pay waiting for « Reçu ? ». The calendar sits on the page
+ * itself, without a card (#1488).
  */
 export function SalaryCalendar({
   data,
@@ -95,14 +95,12 @@ export function SalaryCalendar({
   )
   return (
     <View style={{ gap: 14 }}>
-      <Card style={{ paddingVertical: 16, paddingHorizontal: 6 }}>
-        <YearCalendar
-          ringTotal={max}
-          months={monthsOf(year).map((month) =>
-            monthOf(month, { data, theme, ...keys }),
-          )}
-        />
-      </Card>
+      <YearCalendar
+        ringTotal={max}
+        months={monthsOf(year).map((month) =>
+          monthOf(month, { data, theme, ...keys }),
+        )}
+      />
       {waiting.map((payslip) => (
         <Waiting key={payslip.id} payslip={payslip} />
       ))}
