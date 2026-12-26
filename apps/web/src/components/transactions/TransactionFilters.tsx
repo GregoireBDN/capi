@@ -74,7 +74,9 @@ function withoutChipFilters(search: TransactionsSearch): TransactionsSearch {
  * « À revoir » at the end of the search's row (#406, Opérations in E,
  * 2026-12-15: the big figure left, the owner wanted the pill to fill its
  * row): amber, the colour of the rows to review, never one of the filters.
- * Off, its number and › (the words from 480px); on, solid with ×.
+ * Off, a white key with its number on an amber disc and › (the words from
+ * 480px): the pale amber it had was lost on the grey page (the owner,
+ * 2026-12-26); on, solid amber with ×.
  */
 function ReviewButton({
   on,
@@ -97,7 +99,7 @@ function ReviewButton({
         'focus-visible:ring-ring/85 focus-visible:ring-[3px]',
         on
           ? 'bg-warning text-warning-foreground key-shadow pl-3.5 [--glass-tint:var(--warning)]'
-          : 'text-warning-foreground bg-[color-mix(in_srgb,var(--warning)_20%,var(--card))] hover:bg-[color-mix(in_srgb,var(--warning)_30%,var(--card))] dark:text-warning',
+          : 'text-foreground raised-surface',
       )}
     >
       {counted && (
