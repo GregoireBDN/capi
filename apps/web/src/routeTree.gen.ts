@@ -75,6 +75,7 @@ import { Route as AppSettingsSettingsNotificationsRouteImport } from './routes/_
 import { Route as AppSettingsSettingsPrivacyRouteImport } from './routes/_app/_settings/settings.privacy'
 import { Route as AppSettingsSettingsSecurityRouteImport } from './routes/_app/_settings/settings.security'
 import { Route as AppSettingsSettingsUsersRouteImport } from './routes/_app/_settings/settings.users'
+import { Route as AppImportAccountAccountIdRouteImport } from './routes/_app/import.account.$accountId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -418,6 +419,12 @@ const AppSettingsSettingsUsersRoute =
     path: '/settings/users',
     getParentRoute: () => AppSettingsRoute,
   } as any)
+const AppImportAccountAccountIdRoute =
+  AppImportAccountAccountIdRouteImport.update({
+    id: '/import/account/$accountId',
+    path: '/import/account/$accountId',
+    getParentRoute: () => AppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -483,6 +490,7 @@ export interface FileRoutesByFullPath {
   '/settings/privacy': typeof AppSettingsSettingsPrivacyRoute
   '/settings/security': typeof AppSettingsSettingsSecurityRoute
   '/settings/users': typeof AppSettingsSettingsUsersRoute
+  '/import/account/$accountId': typeof AppImportAccountAccountIdRoute
   '/settings/': typeof AppSettingsSettingsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -549,6 +557,7 @@ export interface FileRoutesByTo {
   '/settings/privacy': typeof AppSettingsSettingsPrivacyRoute
   '/settings/security': typeof AppSettingsSettingsSecurityRoute
   '/settings/users': typeof AppSettingsSettingsUsersRoute
+  '/import/account/$accountId': typeof AppImportAccountAccountIdRoute
   '/settings': typeof AppSettingsSettingsIndexRoute
 }
 export interface FileRoutesById {
@@ -618,6 +627,7 @@ export interface FileRoutesById {
   '/_app/_settings/settings/privacy': typeof AppSettingsSettingsPrivacyRoute
   '/_app/_settings/settings/security': typeof AppSettingsSettingsSecurityRoute
   '/_app/_settings/settings/users': typeof AppSettingsSettingsUsersRoute
+  '/_app/import/account/$accountId': typeof AppImportAccountAccountIdRoute
   '/_app/_settings/settings/': typeof AppSettingsSettingsIndexRoute
 }
 export interface FileRouteTypes {
@@ -686,6 +696,7 @@ export interface FileRouteTypes {
     | '/settings/privacy'
     | '/settings/security'
     | '/settings/users'
+    | '/import/account/$accountId'
     | '/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -752,6 +763,7 @@ export interface FileRouteTypes {
     | '/settings/privacy'
     | '/settings/security'
     | '/settings/users'
+    | '/import/account/$accountId'
     | '/settings'
   id:
     | '__root__'
@@ -820,6 +832,7 @@ export interface FileRouteTypes {
     | '/_app/_settings/settings/privacy'
     | '/_app/_settings/settings/security'
     | '/_app/_settings/settings/users'
+    | '/_app/import/account/$accountId'
     | '/_app/_settings/settings/'
   fileRoutesById: FileRoutesById
 }
@@ -1305,6 +1318,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsSettingsUsersRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/import/account/$accountId': {
+      id: '/_app/import/account/$accountId'
+      path: '/import/account/$accountId'
+      fullPath: '/import/account/$accountId'
+      preLoaderRoute: typeof AppImportAccountAccountIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -1388,6 +1408,7 @@ interface AppRouteChildren {
   AppMoneyFlowIndexRoute: typeof AppMoneyFlowIndexRoute
   AppOwedIndexRoute: typeof AppOwedIndexRoute
   AppSubscriptionsIndexRoute: typeof AppSubscriptionsIndexRoute
+  AppImportAccountAccountIdRoute: typeof AppImportAccountAccountIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -1424,6 +1445,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMoneyFlowIndexRoute: AppMoneyFlowIndexRoute,
   AppOwedIndexRoute: AppOwedIndexRoute,
   AppSubscriptionsIndexRoute: AppSubscriptionsIndexRoute,
+  AppImportAccountAccountIdRoute: AppImportAccountAccountIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

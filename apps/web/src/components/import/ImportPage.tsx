@@ -155,11 +155,7 @@ export function ImportPage({
       {showNotice && (
         <FirstImportNotice onClose={() => setNoticeClosed(true)} />
       )}
-      <ImportHistory
-        accounts={transactional}
-        firstId={accountId}
-        onResume={(detail) => openPreview(detail)}
-      />
+      <ImportHistory accounts={transactional} firstId={accountId} />
     </div>
   )
 }
