@@ -8,7 +8,6 @@ import {
   FolderLockIcon,
   HouseIcon,
   LandmarkIcon,
-  LayoutDashboardIcon,
   NotebookPenIcon,
   PiggyBankIcon,
   UsersRoundIcon,
@@ -127,11 +126,12 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       {
         label: 'Tableau de bord',
         to: ROUTES.dashboard,
-        icon: LayoutDashboardIcon,
+        // A house, on the computer as on the phone: the Menu has the grid
+        // of squares, and two grids looked alike (the owner, 2026-12-26).
+        icon: HouseIcon,
         // Its cards open the forecast and the net worth: still « Accueil ».
         tab: {
           label: 'Accueil',
-          icon: HouseIcon,
           alsoActiveOn: [ROUTES.forecast, ROUTES.netWorth],
         },
       },

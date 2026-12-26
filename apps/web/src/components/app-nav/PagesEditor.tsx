@@ -1,7 +1,11 @@
-import { GripVerticalIcon, PinIcon } from 'lucide-react'
+import {
+  GripVerticalIcon,
+  LayoutGridIcon,
+  PanelLeftIcon,
+  PinIcon,
+} from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import { NAV_TILE_TONES, cn } from '@capi/ui'
-import { SectionTitle } from '#/components/shared'
 import { saveSidebarPages } from '#/lib/sidebar-pages'
 import type { SidebarPages } from '#/lib/sidebar-pages'
 import { isSidebarFixed, navKey } from './nav-items'
@@ -74,11 +78,10 @@ export function PagesEditor({
     })
 
   return (
-    <div className="flex flex-col gap-8 max-md:hidden">
-      <div className="grid grid-cols-2 items-stretch gap-6">
-        <section aria-labelledby="pages-bar" className="flex flex-col gap-2">
-          <SectionTitle id="pages-bar" title="Barre" />
-          <ul ref={column('bar')} className="flex grow flex-col gap-2.5">
+    <div className="flex flex-col gap-4 max-md:hidden">
+      <div className="grid grid-cols-2 items-stretch gap-4">
+        <PagesColumn id="pages-bar" title="Barre" icon={<PanelLeftIcon />}>
+          <ul ref={column('bar')} className={COLUMN_ROWS}>
             {fixed.map((item) => (
               <li key={item.to}>
                 <PageRow item={item} />
@@ -86,15 +89,17 @@ export function PagesEditor({
             ))}
             {rows('bar')}
           </ul>
-        </section>
-        <section aria-labelledby="pages-menu" className="flex flex-col gap-2">
-          <SectionTitle id="pages-menu" title="Menu" />
-          <ul ref={column('menu')} className="flex grow flex-col gap-2.5">
+        </PagesColumn>
+        <PagesColumn id="pages-menu" title="Menu" icon={<LayoutGridIcon />}>
+          <ul ref={column('menu')} className={COLUMN_ROWS}>
             {rows('menu')}
           </ul>
-        </section>
+        </PagesColumn>
       </div>
-      <div className="flex justify-center [&>*]:min-w-48">{end}</div>
+      {/* As wide as the two trays, like a panel's « Enregistrer ». */}
+      <div className="[&>*]:rounded-card [&>*]:min-h-12 [&>*]:w-full">
+        {end}
+      </div>
       {drag && (
         <span
           aria-hidden
@@ -104,6 +109,40 @@ export function PagesEditor({
         />
       )}
     </div>
+  )
+}
+
+const COLUMN_ROWS = 'flex grow flex-col gap-2'
+
+/**
+ * One of the two places, as a tray the rows sit in: its icon and its name
+ * on top, the rows under, the whole tray taking a dropped row.
+ */
+function PagesColumn({
+  id,
+  title,
+  icon,
+  children,
+}: {
+  id: string
+  title: string
+  icon: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <section
+      aria-labelledby={id}
+      className="track-surface flex flex-col gap-3 rounded-[calc(var(--radius-card)+0.5rem)] p-2"
+    >
+      <h2
+        id={id}
+        className="text-muted-foreground flex items-center gap-2 px-2 pt-2 font-semibold [&_svg]:size-5"
+      >
+        <span aria-hidden>{icon}</span>
+        {title}
+      </h2>
+      {children}
+    </section>
   )
 }
 

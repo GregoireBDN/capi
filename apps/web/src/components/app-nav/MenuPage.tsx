@@ -4,7 +4,7 @@ import {
   CheckIcon,
   ChevronRightIcon,
   ListChecksIcon,
-  MenuIcon,
+  LayoutGridIcon,
   PencilIcon,
 } from 'lucide-react'
 import { useState } from 'react'
@@ -58,9 +58,10 @@ export function MenuPage({ user }: { user: UserDto }) {
   )
   return (
     <div className="@container space-y-6">
-      {/* The sidebar's and the tab bar's « Menu » icon: three lines, nothing
-          like the dashboard's squares (the owner, 2026-12-26). */}
-      <PageHeader title="Menu" leading={<PageTile icon={<MenuIcon />} />} />
+      <PageHeader
+        title="Menu"
+        leading={<PageTile icon={<LayoutGridIcon />} />}
+      />
 
       <Link to={ROUTES.settings} className={card}>
         <Avatar name={user.name} size="sm" />

@@ -5,7 +5,7 @@ import { useTodos } from '#/components/todos'
 import { owedSummaryQuery } from '#/components/owed'
 import { formatCents, formatWholeEuros } from '@capi/shared/money'
 import {
-  MenuIcon,
+  LayoutGridIcon,
   ListChecksIcon,
   PanelLeftCloseIcon,
   PanelLeftOpenIcon,
@@ -213,7 +213,7 @@ export function AppSidebar() {
                           to={ROUTES.menu}
                           aria-current={onMore ? 'page' : undefined}
                         >
-                          <MenuIcon />
+                          <LayoutGridIcon />
                           <span>Menu</span>
                         </Link>
                       </SidebarMenuButton>
