@@ -8,7 +8,7 @@ import {
   vaultTimeLeft,
   yearSections,
 } from '@capi/shared/documents'
-import { Button, cn, EmptyState, Skeleton } from '@capi/ui'
+import { Button, cn, EmptyState } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ChevronRightIcon,
@@ -27,6 +27,7 @@ import { passkeysSupported, protectDataWithPasskey } from '#/lib/passkeys'
 import { accountsQuery } from '#/lib/queries'
 import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
 import type { DocumentSection } from '@capi/shared/documents'
+import { DocumentsSkeleton } from './DocumentsSkeleton'
 import { DocumentDisc, KIND_LOOK } from './DocumentDisc'
 import type { DocumentSheetTarget } from './DocumentSheet'
 import { DocumentSheet } from './DocumentSheet'
@@ -412,21 +413,6 @@ export function DocumentsPage({ email }: { email: string }) {
         ) : (
           <VaultClosed status={vault.data} email={email} />
         ))}
-    </div>
-  )
-}
-
-/** The folders' places while the vault or its documents load. */
-function DocumentsSkeleton() {
-  return (
-    <div
-      role="status"
-      aria-label="Chargement des documents"
-      className="space-y-3"
-    >
-      <Skeleton className="rounded-card h-16" />
-      <Skeleton className="rounded-card h-16" />
-      <Skeleton className="rounded-card h-16" />
     </div>
   )
 }
