@@ -69,7 +69,11 @@ export interface PageDrag {
   mark: Box
 }
 
-const box = (el: Element): Box => el.getBoundingClientRect()
+/** A plain copy: a `DOMRect`'s sides are getters, lost when it is spread. */
+function box(el: Element): Box {
+  const { left, top, width, height } = el.getBoundingClientRect()
+  return { left, top, width, height }
+}
 
 /** The list under the pointer: the column it is over, else the nearer one. */
 function listAt(columns: Record<ListId, Box>, x: number): ListId {
