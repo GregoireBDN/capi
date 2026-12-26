@@ -44,7 +44,13 @@ const REVIEW_ACTION_TEXT = 'sr-only @xl:not-sr-only'
  * A row the bank did not send (typed by hand, or « Prévu ») is not white
  * like a statement's rows: the page's grey, as if hollowed in the card.
  */
-const MANUAL_ROW = 'bg-background rounded-[0.9rem]'
+const MANUAL_ROW = 'bg-background'
+/**
+ * The pointer over a row tints the whole row (the owner, 2026-12-26: a grey
+ * block under the text alone read oddly), in the hover blue, not the grey
+ * of a row typed by hand.
+ */
+const ROW_HOVER = 'hover:bg-accent/60 rounded-[0.9rem] transition-colors'
 
 /** The row's `li`, tinted when the bank did not send it. */
 function RowItem({
@@ -60,7 +66,7 @@ function RowItem({
 }) {
   return (
     <li
-      className={cn(className, item.manual && MANUAL_ROW)}
+      className={cn(className, ROW_HOVER, item.manual && MANUAL_ROW)}
       data-selected={selected || undefined}
       data-manual={item.manual || undefined}
       aria-label={displayLabel(item)}
@@ -156,7 +162,7 @@ export function TransactionRow({
       type="button"
       aria-label={`Modifier ${name}`}
       aria-haspopup="dialog"
-      className="hover:bg-muted/50 focus-visible:ring-ring/50 grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] gap-x-2 rounded-lg @xl:col-start-2 @xl:row-start-1 px-1.5 py-1.5 text-left outline-none focus-visible:ring-[3px]"
+      className="focus-visible:ring-ring/50 grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] gap-x-2 rounded-lg @xl:col-start-2 @xl:row-start-1 px-1.5 py-1.5 text-left outline-none focus-visible:ring-[3px]"
       onClick={() => {
         setOpenOn('options')
         setOpen(true)
