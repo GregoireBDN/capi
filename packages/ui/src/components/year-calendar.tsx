@@ -279,7 +279,8 @@ function Month({
  * Anneaux »): twelve round months, four a row on every screen. The screen
  * says what a month carries: a ring (how much, or its parts), a figure
  * under it, a sign (✓, !, a clock, +), a tap. Empty, current and chosen
- * months look the same everywhere.
+ * months look the same everywhere. On a page it sits on the page itself,
+ * never in a card (#1488): a month's disc carries its own light shadow.
  *
  * @example
  * <YearCalendar

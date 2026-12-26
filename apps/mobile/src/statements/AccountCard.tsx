@@ -70,9 +70,11 @@ export function ImportedMonths({
 }
 
 /**
- * One account of Relevés: its icon, its name, the months missing or the day
- * of its last import (an hourglass while a preview waits), its twelve
- * months, and whether its balances follow. The head opens its imports.
+ * One account of Relevés: a card with its icon, its name, the months missing
+ * or the day of its last import (an hourglass while a preview waits), which
+ * opens its imports; then, on the page itself without a card (the owner,
+ * 2026-12-26, #1488), its twelve months and the days where its balances do
+ * not follow.
  */
 export function AccountCard({
   group,
@@ -90,41 +92,50 @@ export function AccountCard({
   const late = status.missing.length > 0
   const Sign = status.waiting ? Hourglass : status.last ? Check : null
   return (
-    <Card style={{ padding: 14, gap: 16 }}>
-      <Press
-        sink={0.98}
-        accessibilityLabel={`${group.name}, ${words}, voir les imports`}
-        onPress={onOpen}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 13 }}
-      >
-        <Disc icon={icon.icon} color={theme[icon.tone]} size={44} />
-        <View style={{ flex: 1, gap: 1 }}>
-          <T weight={600} numberOfLines={1}>
-            {group.name}
-          </T>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            {!late && Sign && (
-              <Sign
-                size={15}
-                color={status.waiting ? theme.amber : theme.good}
-              />
-            )}
-            <T
-              size={16.5}
-              weight={late ? 600 : 400}
-              color={late ? theme.amber : theme.muted}
-              numberOfLines={1}
-              style={{ flexShrink: 1 }}
-            >
-              {words}
+    <View style={{ gap: 14 }}>
+      <Card>
+        <Press
+          sink={0.98}
+          accessibilityLabel={`${group.name}, ${words}, voir les imports`}
+          onPress={onOpen}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 13,
+            padding: 14,
+          }}
+        >
+          <Disc icon={icon.icon} color={theme[icon.tone]} size={44} />
+          <View style={{ flex: 1, gap: 1 }}>
+            <T weight={600} numberOfLines={1}>
+              {group.name}
             </T>
+            <View
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+            >
+              {!late && Sign && (
+                <Sign
+                  size={15}
+                  color={status.waiting ? theme.amber : theme.good}
+                />
+              )}
+              <T
+                size={16.5}
+                weight={late ? 600 : 400}
+                color={late ? theme.amber : theme.muted}
+                numberOfLines={1}
+                style={{ flexShrink: 1 }}
+              >
+                {words}
+              </T>
+            </View>
           </View>
-        </View>
-        <ChevronRight size={20} color={theme.muted} />
-      </Press>
+          <ChevronRight size={20} color={theme.muted} />
+        </Press>
+      </Card>
       <ImportedMonths months={coverageMonths(group.imports, today)} />
       <Gaps group={group} today={today} />
-    </Card>
+    </View>
   )
 }
 
@@ -133,9 +144,10 @@ const signed = (cents: number) =>
   maskAmount(`${cents > 0 ? '+' : ''}${formatCents(cents)}`)
 
 /**
- * Whether the account's balances follow on over the last 12 months (#1277):
- * ✓, or in amber the days between which operations are missing, and for how
- * much. Nothing before its first import.
+ * Where the account's balances do not follow on over the last 12 months
+ * (#1277): in amber the days between which operations are missing, and for
+ * how much. Nothing when they follow (no « Rien ne manque » under a
+ * calendar, the owner, 2026-12-26) nor before its first import.
  */
 function Gaps({ group, today }: { group: Group; today: string }) {
   const theme = useTheme()
@@ -146,16 +158,8 @@ function Gaps({ group, today }: { group: Group; today: string }) {
   })
   if (!imported || !history.data?.to) return null
   const { gaps } = history.data
+  if (gaps.length === 0) return null
   const year = today.slice(0, 4)
-  if (gaps.length === 0)
-    return (
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-        <Check size={15} color={theme.good} />
-        <T size={15.5} color={theme.muted}>
-          Rien ne manque
-        </T>
-      </View>
-    )
   return (
     <View
       accessibilityLabel={`Écarts de solde de ${group.name}`}
@@ -164,7 +168,7 @@ function Gaps({ group, today }: { group: Group; today: string }) {
         paddingHorizontal: 13,
         paddingVertical: 10,
         gap: 5,
-        backgroundColor: mix(theme.warning, theme.card, 0.14),
+        backgroundColor: mix(theme.warning, theme.background, 0.14),
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>

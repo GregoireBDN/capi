@@ -96,20 +96,23 @@ export default function Statements() {
       <AddFiles accounts={bank} defaultAccountId={account} />
       <View style={{ gap: 11 }}>
         <SectionTitle>Comptes</SectionTitle>
-        {groupByAccount(bank, history.data, account).map((group) => (
-          <AccountCard
-            key={group.id}
-            group={group}
-            today={today}
-            onOpen={() => {
-              haptic.open()
-              router.push({
-                pathname: '/imports',
-                params: { account: group.id },
-              })
-            }}
-          />
-        ))}
+        {/* Each account's months sit on the page: room between two accounts. */}
+        <View style={{ gap: 28 }}>
+          {groupByAccount(bank, history.data, account).map((group) => (
+            <AccountCard
+              key={group.id}
+              group={group}
+              today={today}
+              onOpen={() => {
+                haptic.open()
+                router.push({
+                  pathname: '/imports',
+                  params: { account: group.id },
+                })
+              }}
+            />
+          ))}
+        </View>
       </View>
       <AskRow phrase="import-pdf" title="Lire un PDF avec l’IA" />
       <HowItWorks />
