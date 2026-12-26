@@ -32,36 +32,12 @@ interface BulkActionsBarProps {
   onClear: () => void
 }
 
-/**
- * Each action keeps one colour, so it is found without reading: on a phone
- * the colour is the disc's, the word stays in the text colour; on a computer
- * the whole pill is tinted.
- */
+/** Each action keeps one colour, so it is found without reading. */
 const TONES = {
-  primary: {
-    ink: 'text-primary',
-    word: '@xl:text-primary',
-    fill: 'bg-primary/12',
-    pill: '@xl:bg-primary/12',
-  },
-  info: {
-    ink: 'text-info-foreground dark:text-info',
-    word: '@xl:text-info-foreground dark:@xl:text-info',
-    fill: 'bg-info/15',
-    pill: '@xl:bg-info/15',
-  },
-  warning: {
-    ink: 'text-warning-foreground dark:text-warning',
-    word: '@xl:text-warning-foreground dark:@xl:text-warning',
-    fill: 'bg-warning/25',
-    pill: '@xl:bg-warning/20',
-  },
-  success: {
-    ink: 'text-success-foreground dark:text-success',
-    word: '@xl:text-success-foreground dark:@xl:text-success',
-    fill: 'bg-success/15',
-    pill: '@xl:bg-success/15',
-  },
+  primary: 'bg-primary/12 text-primary',
+  info: 'bg-info/15 text-info-foreground dark:text-info',
+  warning: 'bg-warning/20 text-warning-foreground dark:text-warning',
+  success: 'bg-success/15 text-success-foreground dark:text-success',
 } as const
 
 interface BarKeyProps extends ComponentProps<'button'> {
@@ -70,32 +46,22 @@ interface BarKeyProps extends ComponentProps<'button'> {
 }
 
 /**
- * One action of the bar: on a phone its icon on a tinted disc over one word;
- * on a computer the icon before the word in a tinted pill. The four are the
- * same size and shape.
+ * One action of the bar: its icon and one word on a tile of its colour. On a
+ * phone the four are tiles in two columns, on a computer pills on one line.
  */
 function BarKey({ tone, icon, className, children, ...props }: BarKeyProps) {
-  const { ink, word, fill, pill } = TONES[tone]
   return (
     <button
       type="button"
       className={cn(
-        'group/key rounded-control focus-visible:ring-ring/85 flex min-w-11 shrink-0 flex-col items-center justify-center gap-1.5 py-1 text-[0.55rem] font-medium whitespace-nowrap outline-none select-none focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-40 @xl:min-h-11 @xl:shrink-0 @xl:flex-row @xl:gap-2 @xl:rounded-full @xl:px-3 @xl:text-xs',
-        pill,
+        'rounded-control focus-visible:ring-ring/85 flex h-10 min-w-0 items-center gap-1.5 px-2 text-[0.58rem] font-medium whitespace-nowrap outline-none select-none focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-40 aria-pressed:ring-2 aria-pressed:ring-current @[14rem]:text-[0.66rem] @xl:px-3 @xl:h-11 @xl:shrink-0 @xl:rounded-full @xl:text-xs [&_svg]:size-4 [&_svg]:shrink-0',
+        TONES[tone],
         className,
       )}
       {...props}
     >
-      <span
-        className={cn(
-          'grid size-8 place-items-center rounded-full group-aria-pressed/key:ring-2 group-aria-pressed/key:ring-current @xl:size-auto @xl:bg-transparent @xl:ring-0 [&_svg]:size-[1.125rem] @xl:[&_svg]:size-4',
-          ink,
-          fill,
-        )}
-      >
-        {icon}
-      </span>
-      <span className={cn('cap-trim', word)}>{children}</span>
+      {icon}
+      <span className="cap-trim">{children}</span>
     </button>
   )
 }
@@ -103,8 +69,8 @@ function BarKey({ tone, icon, className, children, ...props }: BarKeyProps) {
 /**
  * Actions on the selected transactions, docked at the bottom: ✕ and the
  * count, then four keys of one shape (the owner's « A · Quatre touches »,
- * 2026-12-26). On a phone the keys are a row of tinted discs, each over its word, under
- * the count.
+ * 2026-12-26). On a phone the keys are four tinted tiles in two columns under the count
+ * (his « 2 · Quatre tuiles »).
  */
 export function BulkActionsBar({
   selected,
@@ -133,7 +99,7 @@ export function BulkActionsBar({
       // (globals.css), so the list keeps its middle (#709).
       data-replaces-tab-bar
       aria-label="Actions groupées"
-      className="glass-panel rounded-card sticky bottom-[calc(1rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))] z-10 flex flex-col gap-1 p-2 @xl:flex-row short-screen:sm:flex-row @xl:items-center short-screen:sm:items-center @xl:gap-3 short-screen:sm:gap-3 @xl:rounded-full"
+      className="glass-panel rounded-card sticky bottom-[calc(1rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))] z-10 flex flex-col gap-1.5 p-1.5 @xl:p-2 @xl:flex-row short-screen:sm:flex-row @xl:items-center short-screen:sm:items-center @xl:gap-3 short-screen:sm:gap-3 @xl:rounded-full"
     >
       <div className="flex min-w-0 items-center gap-2">
         <button
@@ -152,7 +118,7 @@ export function BulkActionsBar({
           {selected.length > 1 ? 'sélectionnées' : 'sélectionnée'}
         </p>
       </div>
-      <div className="flex items-start justify-between @xl:ml-auto short-screen:sm:ml-auto @xl:shrink-0 short-screen:sm:shrink-0 @xl:justify-end short-screen:sm:gap-1 @xl:gap-1.5">
+      <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-1.5 @xl:ml-auto @xl:flex @xl:shrink-0 short-screen:sm:ml-auto short-screen:sm:flex short-screen:sm:shrink-0">
         <BarKey
           tone="primary"
           icon={<TagIcon />}
