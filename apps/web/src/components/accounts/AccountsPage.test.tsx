@@ -1,6 +1,5 @@
-import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type {
@@ -240,27 +239,24 @@ describe('AccountsPage', () => {
     }
   })
 
-  it('heads the investments with a ring, the total and the result (#944)', async () => {
-    const user = userEvent.setup()
+  it('heads each section with its total alone, as a big figure', async () => {
     renderPage()
 
-    const ring = await screen.findByText(/Résultat :/)
-    // On the page, out of any card (the owner, 2026-12-18).
-    const header = ring.closest('[data-slot="answer-figure"]') as HTMLElement
-    expect(header).toHaveTextContent(text('Résultat : +33 %'))
-    expect(header).toHaveTextContent(text('3 100 €'))
-    expect(header).toHaveTextContent(text('Résultat +270,00 €'))
-    // No sentence: the account left out is a count, its words a tap away.
-    expect(header).not.toHaveTextContent('sans montant investi')
-    // The count sits at the end of the section's title (E, #1093).
-    await user.click(
-      screen.getByRole('button', {
-        name: 'Hors résultat : 1 compte sans montant investi',
-      }),
-    )
+    await screen.findByRole('link', { name: /PEA test/ })
+    // On the page, out of any card (the owner, 2026-12-18); no rate ring
+    // and no latent gain beside it (the owner, 2026-12-26).
+    const figures = [
+      ...document.querySelectorAll('[data-slot="answer-figure"]'),
+    ] as HTMLElement[]
+    expect(figures).toHaveLength(2)
+    await waitFor(() => expect(figures[1]).toHaveTextContent(text('3 100 €')))
+    for (const figure of figures) {
+      expect(figure).not.toHaveTextContent('%')
+      expect(figure).not.toHaveTextContent(/Résultat/)
+    }
     expect(
-      await screen.findByText('Hors résultat : 1 compte sans montant investi'),
-    ).toBeInTheDocument()
+      screen.queryByRole('button', { name: /Hors résultat/ }),
+    ).not.toBeInTheDocument()
   })
 
   it('leaves out the accounts of a kind switched off (#983)', async () => {
@@ -273,7 +269,7 @@ describe('AccountsPage', () => {
       screen.getByRole('link', { name: /Contrat test/ }),
     ).toBeInTheDocument()
     // The figures stay: the investments' total still counts the PEA.
-    expect(await screen.findByText(/Résultat :/)).toBeInTheDocument()
+    expect(await screen.findByText(text('3 100 €'))).toBeInTheDocument()
     expect(
       screen.getAllByRole('button', { name: 'Ajouter un placement' }).length,
     ).toBeGreaterThan(0)
