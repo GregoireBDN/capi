@@ -55,7 +55,7 @@ function BarKey({ tone, icon, className, children, ...props }: BarKeyProps) {
     <button
       type="button"
       className={cn(
-        'rounded-control focus-visible:ring-ring/85 flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 px-1 py-1.5 text-[0.62rem] font-medium whitespace-nowrap outline-none select-none focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-40 aria-pressed:font-semibold @xl:flex-row @xl:gap-2 @xl:shrink-0 @xl:rounded-full @xl:px-3 @xl:text-xs [&_svg]:size-5 @xl:[&_svg]:size-4',
+        'rounded-control focus-visible:ring-ring/85 flex min-h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-1 px-0.5 py-1.5 text-[0.58rem] font-medium whitespace-nowrap outline-none select-none focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-40 aria-pressed:font-semibold @xl:flex-row @xl:gap-2 @xl:shrink-0 @xl:rounded-full @xl:px-3 @xl:text-xs [&_svg]:size-5 @xl:[&_svg]:size-4',
         TONES[tone],
         className,
       )}
@@ -99,7 +99,7 @@ export function BulkActionsBar({
       // (globals.css), so the list keeps its middle (#709).
       data-replaces-tab-bar
       aria-label="Actions groupées"
-      className="glass-panel rounded-card sticky bottom-[calc(1rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))] z-10 flex flex-col gap-1 p-2 @xl:flex-row @xl:items-center @xl:gap-3 @xl:rounded-full"
+      className="glass-panel rounded-card sticky bottom-[calc(1rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))] z-10 flex flex-col gap-1 p-2 @xl:flex-row short-screen:sm:flex-row @xl:items-center short-screen:sm:items-center @xl:gap-3 short-screen:sm:gap-3 @xl:rounded-full"
     >
       <div className="flex min-w-0 items-center gap-2">
         <button
@@ -118,7 +118,7 @@ export function BulkActionsBar({
           {selected.length > 1 ? 'sélectionnées' : 'sélectionnée'}
         </p>
       </div>
-      <div className="flex justify-around gap-1 @xl:ml-auto @xl:shrink-0 @xl:justify-end @xl:gap-1.5">
+      <div className="flex justify-between @xl:ml-auto short-screen:sm:ml-auto @xl:shrink-0 short-screen:sm:shrink-0 @xl:justify-end short-screen:sm:gap-1 @xl:gap-1.5">
         <BarKey
           tone="primary"
           icon={<TagIcon />}
