@@ -36,7 +36,10 @@ const RADIUS = (DISC - STROKE) / 2
 const TURN = 2 * Math.PI * RADIUS
 const A_LINE = 4
 
-/** A year as twelve round months, four a line (#1272). */
+/**
+ * A year as twelve round months, four a line (#1272). On a page it sits on
+ * the page itself, never in a card (#1488): a month's disc has its shadow.
+ */
 export function YearCalendar({
   months,
   ringTotal = 1,
