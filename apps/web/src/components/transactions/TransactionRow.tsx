@@ -1,13 +1,12 @@
 import { Button, cn } from '@capi/ui'
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, TagIcon } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
-import type { CategoryDto, TransactionDto } from '#/api/types.gen'
+import { useState } from 'react'
+import type { ComponentProps } from 'react'
+import type { TransactionDto } from '#/api/types.gen'
 import { CategoryAvatar } from '#/components/categories'
 import { TransactionEditor } from './editor-slot'
 import { formatCalendarDate } from '@capi/shared/money'
 import { Amount } from './Amount'
-import { CategoryMenu } from './CategoryMenu'
 import type { TransactionChanges } from './changes'
 import {
   accountLabel,
@@ -21,7 +20,7 @@ import {
 } from '#/components/subscriptions'
 import type { TransactionEditActions } from './edit-options'
 import { AccountCornerBadge, RowFlags, useAccountTypes } from './row-flags'
-import { InlineAmount } from './InlineAmount'
+import { useLongPress } from './use-long-press'
 
 /**
  * Once the page is ≥ 36rem wide (rems of the 22px root, container query on
@@ -46,26 +45,28 @@ const REVIEW_ACTION_TEXT = 'sr-only @xl:not-sr-only'
  */
 const MANUAL_ROW = 'bg-background'
 /**
- * The pointer over a row tints the whole row (the owner, 2026-12-26: a grey
- * block under the text alone read oddly), in the hover blue, not the grey
- * of a row typed by hand.
+ * The pointer over a row shades the whole row (the owner, 2026-12-26: a
+ * block under the text alone read oddly), a tone under the grey of a row
+ * typed by hand.
  */
-const ROW_HOVER = 'hover:bg-accent/60 rounded-[0.9rem] transition-colors'
+const ROW_HOVER = 'hover:bg-muted relative rounded-[0.9rem] transition-colors'
+/** The row's one control covers the whole row. */
+/** While selecting, a row not ticked yet shows an empty ring on its icon. */
+const TICK_RING =
+  'bg-card ring-muted-foreground/60 absolute -right-1 -bottom-1 size-[0.8rem] rounded-full ring-2 ring-inset'
+const ROW_TARGET = 'after:absolute after:inset-0 after:rounded-[0.9rem]'
 
-/** The row's `li`, tinted when the bank did not send it. */
+/** The row's `li`, grey when the bank did not send it. */
 function RowItem({
   item,
   selected,
   className,
   children,
-}: {
-  item: TransactionDto
-  selected: boolean
-  className: string
-  children: ReactNode
-}) {
+  ...press
+}: ComponentProps<'li'> & { item: TransactionDto; selected: boolean }) {
   return (
     <li
+      {...press}
       className={cn(className, ROW_HOVER, item.manual && MANUAL_ROW)}
       data-selected={selected || undefined}
       data-manual={item.manual || undefined}
@@ -81,13 +82,16 @@ export type TransactionRowActions = TransactionEditActions
 
 interface TransactionRowProps extends TransactionRowActions {
   item: TransactionDto
-  categories: readonly CategoryDto[]
   selected?: boolean
   /**
-   * Selects the row (its category icon is a checkbox); without it the row
-   * cannot be selected (a short list with no bulk actions).
+   * The list is being selected: a tap ticks the row instead of opening it.
+   * Without `onSelectedChange` the row cannot be selected (a short list
+   * with no bulk actions).
    */
+  selecting?: boolean
   onSelectedChange?: (selected: boolean) => void
+  /** A long press on the row: start selecting with it. */
+  onSelectStart?: () => void
   /** Show the date in the row (lists not grouped by day). */
   showDate?: boolean
   /** Show the account (more than one open account, list not filtered to one). */
@@ -111,18 +115,19 @@ function categoryText(item: TransactionDto): string | null {
 }
 
 /**
- * One transaction (#266): the category's icon (which selects the row), one
- * label, the category, the account when it helps, small flag icons and the
- * amount. Stacked on narrow pages, in columns on wide ones. Activating the
- * label opens its editor (#398: the four steps of adding one, filled in,
- * `ManualTransactionSheet`); on wide pages the category is picked in the
- * row, as is the amount of a transaction entered by hand.
+ * One transaction (#266, then the owner's « B · Deux lignes », 2026-12-26):
+ * the category's icon, the label, under it the category and the account
+ * when it helps, the flags and the amount. The row is one control (his
+ * rule: nothing is edited piece by piece in the row): a tap opens its
+ * editor (#398, `ManualTransactionSheet`), a long press starts selecting,
+ * and while selecting a tap ticks it.
  */
 export function TransactionRow({
   item,
-  categories,
   selected = false,
+  selecting = false,
   onSelectedChange,
+  onSelectStart,
   onChange,
   onUpdateManual,
   onSave,
@@ -132,8 +137,6 @@ export function TransactionRow({
 }: TransactionRowProps) {
   const [open, setOpen] = useState(false)
   const [openOn, setOpenOn] = useState<'options' | 'category'>('options')
-  const [editingAmount, setEditingAmount] = useState(false)
-  const amountButton = useRef<HTMLButtonElement>(null)
   const name = displayLabel(item)
   const raw = secondaryLabel(item)
   const category = categoryText(item)
@@ -141,15 +144,9 @@ export function TransactionRow({
   const accountTypes = useAccountTypes()
   // A transfer linked to its other account (#296).
   const link = transfer && item.counterpartAccountName !== null
-  const pickable = !link && item.splits.length === 0 && !showDate
+  const press = useLongPress(selecting ? undefined : onSelectStart)
+  const ticking = selecting && onSelectedChange !== undefined
   const LinkArrow = item.amountCents < 0 ? ArrowRightIcon : ArrowLeftIcon
-
-  // Leaving the amount edit hands the focus back to its button.
-  const wasEditing = useRef(editingAmount)
-  useEffect(() => {
-    if (wasEditing.current && !editingAmount) amountButton.current?.focus()
-    wasEditing.current = editingAmount
-  }, [editingAmount])
 
   function change(changes: TransactionChanges) {
     // A new category offers a rule above the list: get out of the way.
@@ -160,10 +157,18 @@ export function TransactionRow({
   const triggerButton = (
     <button
       type="button"
-      aria-label={`Modifier ${name}`}
-      aria-haspopup="dialog"
-      className="focus-visible:ring-ring/50 grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] gap-x-2 rounded-lg @xl:col-start-2 @xl:row-start-1 px-1.5 py-1.5 text-left outline-none focus-visible:ring-[3px]"
+      role={ticking ? 'checkbox' : undefined}
+      aria-checked={ticking ? selected : undefined}
+      aria-label={ticking ? `Sélectionner ${name}` : `Modifier ${name}`}
+      aria-haspopup={ticking ? undefined : 'dialog'}
+      className={cn(
+        'focus-visible:ring-ring/50 grid min-w-0 flex-1 touch-manipulation grid-cols-[minmax(0,1fr)_auto] gap-x-2 rounded-lg px-1.5 py-1.5 text-left outline-none select-none focus-visible:ring-[3px] @xl:col-start-2 @xl:row-start-1',
+        ROW_TARGET,
+      )}
       onClick={() => {
+        // The click that ends a long press already ticked the row.
+        if (press.consume()) return
+        if (ticking) return onSelectedChange(!selected)
         setOpenOn('options')
         setOpen(true)
       }}
@@ -207,8 +212,6 @@ export function TransactionRow({
           className={cn(
             'min-w-0 truncate',
             link && 'sr-only',
-            // Wide pages pick it in place: `CategoryMenu` is drawn over it.
-            pickable && '@xl:invisible',
             category === null && 'italic',
           )}
         >
@@ -289,7 +292,8 @@ export function TransactionRow({
   const tile = (
     <span className="relative">
       {avatar}
-      {accountType && !selected && <AccountCornerBadge type={accountType} />}
+      {accountType && !ticking && <AccountCornerBadge type={accountType} />}
+      {ticking && !selected && <span aria-hidden className={TICK_RING} />}
     </span>
   )
 
@@ -302,24 +306,11 @@ export function TransactionRow({
       )}
       item={item}
       selected={selected}
+      {...press.handlers}
     >
-      {onSelectedChange ? (
-        <button
-          type="button"
-          role="checkbox"
-          aria-checked={selected}
-          aria-label={`Sélectionner ${name}`}
-          title={selected ? 'Désélectionner' : 'Sélectionner'}
-          onClick={() => onSelectedChange(!selected)}
-          className="focus-visible:ring-ring/50 relative flex size-8 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-[3px] @xl:col-start-1 @xl:row-start-1"
-        >
-          {tile}
-        </button>
-      ) : (
-        <span className="flex size-8 shrink-0 items-center justify-center @xl:col-start-1 @xl:row-start-1">
-          {tile}
-        </span>
-      )}
+      <span className="flex size-8 shrink-0 items-center justify-center @xl:col-start-1 @xl:row-start-1">
+        {tile}
+      </span>
       {triggerButton}
       {/* The editor (#398): the same four steps as adding one. */}
       <TransactionEditor
@@ -334,42 +325,12 @@ export function TransactionRow({
         }}
       />
 
-      {/* Wide pages: the category, picked in place, over line 2. */}
-      {pickable && (
-        <span className="z-10 col-start-2 row-start-1 mb-1.5 ml-1.5 hidden h-[1.1rem] max-w-[45%] items-center self-end justify-self-start @xl:flex">
-          <CategoryMenu
-            categories={categories}
-            value={item.categoryId}
-            onChange={(categoryId) => change({ categoryId })}
-            label={`Catégorie de ${name}`}
-          />
-        </span>
-      )}
       <span className="col-start-3 row-start-1 hidden text-right text-sm @xl:block">
-        {editingAmount && item.manual ? (
-          <InlineAmount
-            item={item}
-            onSave={(amountCents) => onUpdateManual({ amountCents })}
-            onDone={() => setEditingAmount(false)}
-          />
-        ) : item.manual ? (
-          <button
-            ref={amountButton}
-            type="button"
-            className="hover:bg-muted/50 -mr-1 rounded-md px-1 py-0.5"
-            aria-label={`Modifier le montant de ${name}`}
-            title="Modifier le montant"
-            onClick={() => setEditingAmount(true)}
-          >
-            <Amount cents={item.amountCents} transfer={transfer} />
-          </button>
-        ) : (
-          <Amount cents={item.amountCents} transfer={transfer} />
-        )}
+        <Amount cents={item.amountCents} transfer={transfer} />
       </span>
 
       {onValidate && (
-        <span className="flex shrink-0 justify-end gap-2 @xl:col-start-4 @xl:row-start-1 @xl:gap-1">
+        <span className="relative z-10 flex shrink-0 justify-end gap-2 @xl:col-start-4 @xl:row-start-1 @xl:gap-1">
           {item.needsReview && (
             <PrepaidSuggestionButtonIfOn
               item={item}
@@ -392,7 +353,6 @@ export function TransactionRow({
             </Button>
           )}
           {item.needsReview && item.categoryId === null && (
-            // Wide pages pick the category in its column.
             <Button
               size="sm"
               variant="secondary"
@@ -400,7 +360,7 @@ export function TransactionRow({
               iconStart={<TagIcon />}
               aria-label={`Classer ${name}`}
               title="Choisir une catégorie"
-              className={cn(REVIEW_ACTION, '@xl:hidden')}
+              className={REVIEW_ACTION}
               onClick={() => {
                 setOpenOn('category')
                 setOpen(true)

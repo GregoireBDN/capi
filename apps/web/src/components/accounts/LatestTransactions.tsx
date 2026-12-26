@@ -98,7 +98,6 @@ export function LatestTransactions({
             {/* By day, as on Opérations (the owner, 2026-12-18). */}
             <TransactionList
               items={items}
-              categories={categoryList}
               groupByDate
               // « Samedi 28 nov. » when they span months, never two « 28 ».
               manyMonths={

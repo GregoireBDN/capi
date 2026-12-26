@@ -1072,10 +1072,10 @@
           18
         ],
         "apps/web/src/components/transactions/TransactionRow.tsx TransactionRow": [
-          40
+          39
         ],
         "apps/web/src/components/transactions/TransactionsPage.tsx TransactionsPage": [
-          45
+          42
         ],
         "packages/shared/src/transaction-changes.ts applyChanges": [19],
         "apps/web/src/components/transactions/edit-options.tsx EditOptionRows": [
