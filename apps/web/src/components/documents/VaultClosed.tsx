@@ -1,6 +1,4 @@
-import { Button, Spinner } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ScanFaceIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { VaultStatusDto } from '#/api/types.gen'
@@ -8,14 +6,8 @@ import { ReauthSheet } from '#/components/auth'
 import { dataKeyKeys } from '#/components/data-key'
 import { needsReauth } from '#/lib/reauth'
 import { STILL_LOCKED, vaultContents } from '@capi/shared/documents'
-import {
-  VAULT_OK_MS,
-  VAULT_ENTER_MS,
-  VAULT_OPENING_MS,
-  VAULT_SCAN_MIN_MS,
-  VaultDoor,
-} from './VaultDoor'
-import type { VaultPhase } from './VaultDoor'
+import { VAULT_OK_MS, VAULT_SCAN_MIN_MS, VaultScan } from './VaultScan'
+import type { VaultPhase } from './VaultScan'
 import { diveIn } from './vault-dive'
 import { accountsQuery } from '#/lib/queries'
 import {
@@ -41,13 +33,13 @@ export function VaultClosed({
 }) {
   const queryClient = useQueryClient()
   const [ask, setAsk] = useState<'reauth' | 'password' | null>(null)
-  // The face scan while the vault checks, the door once it said yes,
+  // The face scan while the vault checks, the green yes once it said so,
   // never before (the owner, 2026-12-18).
   const [phase, setPhase] = useState<VaultPhase>('closed')
   const scanStart = useRef(0)
   const scan = () => {
     scanStart.current = Date.now()
-    setPhase('scanning')
+    setPhase('checking')
   }
   const unlock = useMutation({
     mutationFn: unlockVault,
@@ -56,16 +48,12 @@ export function VaultClosed({
       if (!reducedMotion()) {
         await wait(VAULT_SCAN_MIN_MS - (Date.now() - scanStart.current))
         setPhase('ok')
-        await wait(VAULT_OK_MS)
-        setPhase('opening')
-        // The list loads while the door swings: no spinner after it.
+        // The list loads while the ring draws: no spinner after it.
         await Promise.all([
-          wait(VAULT_OPENING_MS),
+          wait(VAULT_OK_MS),
           queryClient.prefetchQuery(documentsQuery),
           queryClient.prefetchQuery(accountsQuery),
         ])
-        setPhase('entering')
-        await wait(VAULT_ENTER_MS)
       }
       const swap = async () => {
         await queryClient.invalidateQueries({ queryKey: dataKeyKeys.all })
@@ -96,37 +84,29 @@ export function VaultClosed({
         aria-label="Coffre"
         data-phase={phase}
         style={{ viewTransitionName: 'vault' }}
-        className="group/vault flex flex-col items-center gap-5 overflow-x-clip pt-4 text-center"
+        className="flex flex-col items-center overflow-x-clip pt-6"
       >
-        <VaultDoor phase={phase} />
-        <div className="space-y-1 transition-opacity duration-150 group-data-[phase=entering]/vault:opacity-0">
-          <h2 className="text-lg font-semibold tracking-tight">
-            {PHASE_TITLES[phase]}
-          </h2>
-          {status.count > 0 && (
-            <p className="text-muted-foreground text-sm">
-              {vaultContents(status.count, status.usedBytes)}
-            </p>
-          )}
-        </div>
-        <Button
-          iconStart={
-            unlock.isPending && phase === 'closed' ? (
-              <Spinner />
-            ) : (
-              <ScanFaceIcon />
-            )
+        {/* The face scan alone, as wide as the page allows, is what opens
+            the vault: no button, no words (the owner, 2026-12-26). */}
+        <h2 className="sr-only">Coffre fermé</h2>
+        <button
+          type="button"
+          aria-label={
+            status.count > 0
+              ? `Ouvrir le coffre, ${vaultContents(status.count, status.usedBytes)}`
+              : 'Ouvrir le coffre'
           }
-          disabled={unlock.isPending || phase !== 'closed'}
-          className="transition-opacity duration-150 group-data-[phase=entering]/vault:opacity-0!"
+          aria-busy={phase === 'checking'}
+          className="focus-visible:ring-ring/85 w-full max-w-[300px] cursor-pointer rounded-[20%] outline-none transition-[scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:ring-3 active:scale-[0.97]"
           onClick={() => {
+            if (phase !== 'closed') return
             if (!status.keyUnlocked) return setAsk('password')
             scan()
             unlock.mutate()
           }}
         >
-          Ouvrir
-        </Button>
+          <VaultScan phase={phase} />
+        </button>
       </section>
       <ReauthSheet
         open={ask !== null}
@@ -154,14 +134,6 @@ export function VaultClosed({
 
 function reducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
-
-const PHASE_TITLES: Record<VaultPhase, string> = {
-  closed: 'Coffre fermé',
-  scanning: 'Vérification…',
-  ok: 'C’est vous',
-  opening: 'Ouverture…',
-  entering: 'Ouverture…',
 }
 
 function wait(ms: number): Promise<void> {
