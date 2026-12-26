@@ -131,7 +131,7 @@ describe('shownNavGroups (#982)', () => {
 })
 
 describe('sidebarEntries (#1475)', () => {
-  const names = (chosen: readonly string[] | null) => {
+  const names = (chosen: { bar: string[]; menu: string[] } | null) => {
     const { main, more } = sidebarEntries(NAV_GROUPS, chosen)
     return [main, more].map((items) => items.map((item) => item.label))
   }
@@ -150,16 +150,36 @@ describe('sidebarEntries (#1475)', () => {
     ])
   })
 
-  it('follows the owner’s list, in the navigation’s order, the dashboard always', () => {
-    const [main, more] = names(['/import', '/budget'])
-    expect(main).toEqual(['Tableau de bord', 'Budget', 'Relevés'])
+  it('follows the owner’s lists and order, the dashboard always first', () => {
+    const all = NAV_ITEMS.map((item) => item.to as string)
+    const bar = ['/import', '/budget']
+    const menu = all.filter((to) => !bar.includes(to)).reverse()
+    const [main, more] = names({ bar, menu })
+    expect(main).toEqual(['Tableau de bord', 'Relevés', 'Budget'])
+    expect(more[0]).toBe('Assistants')
+    expect(more).not.toContain('Tableau de bord')
     expect(more).toHaveLength(NAV_ITEMS.length - 3)
-    expect(names([])[0]).toEqual(['Tableau de bord'])
+  })
+
+  it('puts a page he has not placed where it is by default', () => {
+    const [main, more] = names({ bar: ['/month-review'], menu: ['/budget'] })
+    expect(main.slice(0, 3)).toEqual([
+      'Tableau de bord',
+      'Bilans',
+      'Opérations',
+    ])
+    expect(more.slice(0, 2)).toEqual(['Budget', 'Réserves'])
   })
 
   it('knows Bilans by its own page while it opens on the year', () => {
     const groups = shownNavGroups(NAV_GROUPS, (id) => id !== 'month-close')
-    const { main } = sidebarEntries(groups, ['/month-review'])
-    expect(main.map((item) => item.to)).toEqual(['/dashboard', '/year-review'])
+    const { main } = sidebarEntries(groups, {
+      bar: ['/month-review'],
+      menu: [],
+    })
+    expect(main.slice(0, 2).map((item) => item.to)).toEqual([
+      '/dashboard',
+      '/year-review',
+    ])
   })
 })

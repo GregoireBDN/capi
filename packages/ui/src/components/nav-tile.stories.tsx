@@ -88,39 +88,3 @@ export const Phone: Story = {
   render: () => <Tiles />,
   globals: { viewport: { value: 'mobile', isRotated: false } },
 }
-
-/** Sorting the pages (#1475): a tap moves a tile to the other list. */
-export const Sorting: Story = {
-  render: () => (
-    <div className="bg-background max-w-md">
-      <NavTiles>
-        <NavTile
-          href="#"
-          icon={<LandmarkIcon />}
-          label="Patrimoine"
-          tone="blue"
-          mark="remove"
-        />
-        <NavTile
-          href="#"
-          icon={<PiggyBankIcon />}
-          label="Réserves"
-          tone="green"
-          mark="add"
-        />
-        <NavTile
-          href="#"
-          icon={<FileUpIcon />}
-          label="Relevés"
-          tone="muted"
-          mark="add"
-        />
-      </NavTiles>
-    </div>
-  ),
-  play: async ({ canvasElement }) => {
-    const marks = canvasElement.querySelectorAll('[data-slot=nav-tile-mark]')
-    await expect(marks).toHaveLength(3)
-    await expect(marks[0]).toHaveAttribute('data-mark', 'remove')
-  },
-}

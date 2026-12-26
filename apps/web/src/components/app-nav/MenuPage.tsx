@@ -16,13 +16,11 @@ import { ROUTES } from '#/lib/routes'
 import { Avatar } from './AccountMenu'
 import { PageHeader } from '#/components/app-shell'
 import { ActionPill, SectionTitle } from '#/components/shared'
-import { saveSidebarPages, useSidebarPages } from '#/lib/sidebar-pages'
+import { useSidebarPages } from '#/lib/sidebar-pages'
+import { PagesEditor } from './PagesEditor'
 import {
   MENU_ITEMS,
   NAV_GROUPS,
-  NAV_ITEMS,
-  isSidebarFixed,
-  navKey,
   shownNavGroups,
   sidebarEntries,
 } from './nav-items'
@@ -34,8 +32,8 @@ import type { NavItem } from './nav-items'
  * owner's name, to Réglages, where a phone finds the theme and the
  * sign-out since #714), then one large tile per page, in the sidebar's order
  * (`MENU_ITEMS`). On a computer it is the sidebar's « Menu » entry (#1475): the
- * pages the sidebar does not hold, and « Modifier » to choose which are
- * where (`ComputerPages`).
+ * pages the sidebar does not hold, and « Modifier » to drag every page to
+ * its place (`ComputerPages`).
  */
 export function MenuPage({ user }: { user: UserDto }) {
   // What people owe the owner (#359), under « Dépenses partagées ».
@@ -113,10 +111,9 @@ export function MenuPage({ user }: { user: UserDto }) {
 
 /**
  * The Menu on a computer (#1475, the owner's ask): the pages out of the
- * sidebar as tiles, like the phone's Menu. « Modifier » sorts them: every
- * page then shows under « Dans la barre » or « Dans le Menu », and a tap moves
- * it to the other; the dashboard stays in the sidebar. The choice is kept
- * in this browser (`useSidebarPages`).
+ * sidebar as tiles, like the phone's Menu, in his order. « Modifier » opens
+ * the two columns where he drags every page to its place (`PagesEditor`);
+ * the choice is kept in this browser (`useSidebarPages`).
  */
 function ComputerPages({ owedCents }: { owedCents: number }) {
   const [editing, setEditing] = useState(false)
@@ -125,108 +122,40 @@ function ComputerPages({ owedCents }: { owedCents: number }) {
     shownNavGroups(NAV_GROUPS, useModules()),
     chosen,
   )
-  const movable = main.filter((item) => !isSidebarFixed(item))
-
-  function move(item: NavItem, toSidebar: boolean) {
-    // From every page's place, so a switched-off module keeps its own.
-    const current =
-      chosen ?? NAV_ITEMS.filter((entry) => !entry.more).map(navKey)
-    const key = navKey(item)
-    saveSidebarPages(
-      toSidebar
-        ? [...current.filter((entry) => entry !== key), key]
-        : current.filter((entry) => entry !== key),
-    )
-  }
-
-  if (!editing) {
+  if (editing) {
     return (
-      <nav aria-label="Autres pages" className="space-y-2 max-md:hidden">
-        <SectionTitle
-          title="Pages"
-          end={
-            <ActionPill
-              icon={<PencilIcon aria-hidden />}
-              label="Modifier"
-              onClick={() => setEditing(true)}
-            />
-          }
-        />
-        <NavTiles>
-          {more.map((item) => (
-            <MenuTile key={item.to} item={item} owedCents={owedCents} />
-          ))}
-        </NavTiles>
-      </nav>
+      <PagesEditor
+        main={main}
+        more={more}
+        chosen={chosen}
+        end={
+          <ActionPill
+            icon={<CheckIcon aria-hidden />}
+            label="Terminé"
+            onClick={() => setEditing(false)}
+          />
+        }
+      />
     )
   }
   return (
-    <div className="space-y-6 max-md:hidden">
-      <section aria-labelledby="menu-in-sidebar" className="space-y-2">
-        <SectionTitle
-          id="menu-in-sidebar"
-          title="Dans la barre"
-          end={
-            <ActionPill
-              icon={<CheckIcon aria-hidden />}
-              label="Terminé"
-              onClick={() => setEditing(false)}
-            />
-          }
-        />
-        <NavTiles>
-          {movable.map((item) => (
-            <SortTile
-              key={item.to}
-              item={item}
-              mark="remove"
-              onMove={() => move(item, false)}
-            />
-          ))}
-        </NavTiles>
-      </section>
-      <section aria-labelledby="menu-in-more" className="space-y-2">
-        <SectionTitle id="menu-in-more" title="Dans le Menu" />
-        <NavTiles>
-          {more.map((item) => (
-            <SortTile
-              key={item.to}
-              item={item}
-              mark="add"
-              onMove={() => move(item, true)}
-            />
-          ))}
-        </NavTiles>
-      </section>
-    </div>
-  )
-}
-
-/** A page being sorted: a tap moves it to the other list. */
-function SortTile({
-  item,
-  mark,
-  onMove,
-}: {
-  item: NavItem
-  mark: 'add' | 'remove'
-  onMove: () => void
-}) {
-  const Icon = item.icon
-  return (
-    <NavTile
-      asChild
-      icon={<Icon aria-hidden />}
-      label={item.label}
-      tone={item.tone}
-      mark={mark}
-    >
-      <button
-        type="button"
-        onClick={onMove}
-        title={mark === 'add' ? 'Mettre dans la barre' : 'Mettre dans le Menu'}
+    <nav aria-label="Autres pages" className="space-y-2 max-md:hidden">
+      <SectionTitle
+        title="Pages"
+        end={
+          <ActionPill
+            icon={<PencilIcon aria-hidden />}
+            label="Modifier"
+            onClick={() => setEditing(true)}
+          />
+        }
       />
-    </NavTile>
+      <NavTiles>
+        {more.map((item) => (
+          <MenuTile key={item.to} item={item} owedCents={owedCents} />
+        ))}
+      </NavTiles>
+    </nav>
   )
 }
 

@@ -19,6 +19,7 @@ import { moduleOfPath } from '@capi/shared/modules'
 import type { ModuleId } from '@capi/shared/modules'
 import { isMonth } from '@capi/shared/calendar'
 import { ROUTES } from '#/lib/routes'
+import type { SidebarPages } from '#/lib/sidebar-pages'
 
 export interface NavItem {
   label: string
@@ -143,7 +144,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         // A shared budget's page (#1267) is part of Budget.
         alsoActiveOn: ['/shared-budgets'],
         tab: { label: 'Budget' },
-        // Tiles only while the computer's Menu is being sorted (#1475).
+        // Its hue where the computer's pages are sorted (#1475).
         tone: 'amber',
       },
       // Mouvements' only page since its « Résumé » left (the owner,
@@ -300,28 +301,38 @@ export function navKey(item: NavItem): string {
   )
 }
 
-/** The dashboard never leaves the sidebar: the way home. */
+/** The dashboard never leaves the sidebar, first: the way home. */
 export function isSidebarFixed(item: NavItem): boolean {
   return navKey(item) === ROUTES.dashboard
 }
 
 /**
  * The computer's navigation in two lists (#1475): the pages of the sidebar,
- * then those of the Menu page, each in the navigation's order. `chosen` is the
- * owner's list (`useSidebarPages`); without one, every page not marked
- * `more` is in the sidebar.
+ * the dashboard first, then those of the Menu page. `chosen` is where the
+ * owner put each page and in which order (`useSidebarPages`); without it,
+ * and for a page he has not placed yet, a page marked `more` is in the Menu
+ * and the others in the sidebar, in the navigation's order.
  */
 export function sidebarEntries(
   groups: readonly NavGroup[],
-  chosen: readonly string[] | null,
+  chosen: SidebarPages | null,
 ): { main: NavItem[]; more: NavItem[] } {
   const items = groups.flatMap((group) => group.items)
-  const inSidebar = (item: NavItem) =>
-    isSidebarFixed(item) ||
-    (chosen === null ? !item.more : chosen.includes(navKey(item)))
+  const placed = new Set(chosen ? [...chosen.bar, ...chosen.menu] : [])
+  const listed = (keys: readonly string[]) =>
+    keys.flatMap((key) =>
+      items.filter((item) => navKey(item) === key && !isSidebarFixed(item)),
+    )
+  const fresh = items.filter(
+    (item) => !isSidebarFixed(item) && !placed.has(navKey(item)),
+  )
   return {
-    main: items.filter(inSidebar),
-    more: items.filter((item) => !inSidebar(item)),
+    main: [
+      ...items.filter(isSidebarFixed),
+      ...listed(chosen?.bar ?? []),
+      ...fresh.filter((item) => !item.more),
+    ],
+    more: [...listed(chosen?.menu ?? []), ...fresh.filter((item) => item.more)],
   }
 }
 

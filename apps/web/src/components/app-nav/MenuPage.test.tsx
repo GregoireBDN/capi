@@ -37,10 +37,10 @@ function renderMenu() {
   )
 }
 
-const tiles = (name: string) =>
+const rows = (name: string) =>
   within(screen.getByRole('region', { name }))
     .getAllByRole('listitem')
-    .map((tile) => tile.textContent)
+    .map((row) => row.textContent)
 
 describe('MenuPage on a computer (#1475)', () => {
   beforeEach(() => localStorage.clear())
@@ -58,42 +58,61 @@ describe('MenuPage on a computer (#1475)', () => {
     ])
   })
 
-  it('« Modifier » moves a page between the sidebar and the Menu', async () => {
+  it('« Modifier » shows two columns, the dashboard pinned first', async () => {
     renderMenu()
     await userEvent.click(screen.getByRole('button', { name: 'Modifier' }))
-    // The dashboard stays in the sidebar: not offered.
-    expect(tiles('Dans la barre')).toEqual([
+    expect(rows('Barre')).toEqual([
+      'Tableau de bord',
       'Budget',
       'Opérations',
       'Abonnements',
       'Patrimoine',
       'Dépenses partagées',
     ])
+    expect(rows('Menu')[0]).toBe('Bilans')
+    // The dashboard cannot be moved.
+    expect(
+      screen.queryByRole('button', { name: 'Déplacer Tableau de bord' }),
+    ).toBeNull()
+  })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Bilans' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Abonnements' }))
-    expect(tiles('Dans la barre')).toEqual([
+  it('moves a page with the arrows, across columns and in its column', async () => {
+    renderMenu()
+    await userEvent.click(screen.getByRole('button', { name: 'Modifier' }))
+
+    screen.getByRole('button', { name: 'Déplacer Bilans' }).focus()
+    await userEvent.keyboard('{ArrowLeft}')
+    screen.getByRole('button', { name: 'Déplacer Bilans' }).focus()
+    await userEvent.keyboard('{ArrowUp}{ArrowUp}')
+    screen.getByRole('button', { name: 'Déplacer Abonnements' }).focus()
+    await userEvent.keyboard('{ArrowRight}')
+
+    expect(rows('Barre')).toEqual([
+      'Tableau de bord',
       'Budget',
       'Opérations',
       'Bilans',
       'Patrimoine',
       'Dépenses partagées',
     ])
-    expect(tiles('Dans le Menu')[0]).toBe('Abonnements')
+    expect(rows('Menu').at(-1)).toBe('Abonnements')
     expect(
-      JSON.parse(localStorage.getItem(SIDEBAR_PAGES_STORAGE_KEY) ?? '[]'),
-    ).toEqual([
-      '/dashboard',
-      '/budget',
-      '/transactions',
-      '/accounts',
-      '/owed',
-      '/month-review',
-    ])
+      JSON.parse(localStorage.getItem(SIDEBAR_PAGES_STORAGE_KEY) ?? '{}'),
+    ).toEqual({
+      bar: ['/budget', '/transactions', '/month-review', '/accounts', '/owed'],
+      menu: [
+        '/reserves',
+        '/salary',
+        '/import',
+        '/documents',
+        '/assistants',
+        '/subscriptions',
+      ],
+    })
 
     await userEvent.click(screen.getByRole('button', { name: 'Terminé' }))
     const nav = within(screen.getByRole('navigation', { name: 'Autres pages' }))
-    expect(nav.getByRole('link', { name: 'Abonnements' })).toBeInTheDocument()
+    expect(nav.getAllByRole('link').at(-1)).toHaveTextContent('Abonnements')
     expect(nav.queryByRole('link', { name: 'Bilans' })).toBeNull()
   })
 })

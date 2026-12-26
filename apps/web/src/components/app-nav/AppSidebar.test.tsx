@@ -15,7 +15,7 @@ import { resetReviewCount, setReviewCount } from '#/lib/review-count'
 
 import { AppSidebar } from './AppSidebar'
 import { SIDEBAR_PAGES_STORAGE_KEY } from '#/lib/sidebar-pages'
-import { isNavItemActive, isSettingsPage } from './nav-items'
+import { NAV_ITEMS, isNavItemActive, isSettingsPage } from './nav-items'
 
 vi.mock('#/api', () => ({
   profileControllerUpdate: vi.fn(),
@@ -141,16 +141,21 @@ describe('AppSidebar', () => {
     expect(nav.queryByRole('link', { name: 'Mouvements' })).toBeNull()
   })
 
-  it('shows the pages the owner chose, the dashboard always (#1475)', async () => {
+  it('shows the pages the owner chose, in his order, the dashboard first (#1475)', async () => {
     localStorage.setItem(
       SIDEBAR_PAGES_STORAGE_KEY,
-      JSON.stringify(['/month-review', '/budget']),
+      JSON.stringify({
+        bar: ['/month-review', '/budget'],
+        menu: NAV_ITEMS.map((item) => item.to).filter(
+          (to) => to !== '/month-review' && to !== '/budget',
+        ),
+      }),
     )
     const nav = await renderAt('/dashboard')
     expect(links(nav)).toEqual([
       ['Tableau de bord', '/dashboard'],
-      ['Budget', '/budget'],
       ['Bilans', '/month-review'],
+      ['Budget', '/budget'],
       ['Menu', '/menu'],
     ])
   })
@@ -222,7 +227,10 @@ describe('AppSidebar', () => {
   it.each(['/reserves', '/envelopes/00000000-0000-0000-0000-000000000003'])(
     'highlights "Réserves" alone on %s (#996)',
     async (path) => {
-      localStorage.setItem(SIDEBAR_PAGES_STORAGE_KEY, '["/reserves"]')
+      localStorage.setItem(
+        SIDEBAR_PAGES_STORAGE_KEY,
+        '{"bar":["/reserves"],"menu":[]}',
+      )
       const nav = await renderAt(path)
       const current = nav
         .getAllByRole('link')
@@ -253,7 +261,10 @@ describe('AppSidebar', () => {
   it.each(['/month-review', '/year-review'])(
     'highlights "Bilans" alone on %s, one of its two tabs (#712)',
     async (path) => {
-      localStorage.setItem(SIDEBAR_PAGES_STORAGE_KEY, '["/month-review"]')
+      localStorage.setItem(
+        SIDEBAR_PAGES_STORAGE_KEY,
+        '{"bar":["/month-review"],"menu":[]}',
+      )
       const nav = await renderAt(path)
       const current = nav
         .getAllByRole('link')
