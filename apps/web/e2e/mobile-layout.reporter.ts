@@ -13,6 +13,7 @@ const CHECK_NAMES: Record<Check, string> = {
   smallTargets: 'cible < 44 px',
   overflowingText: 'texte qui dépasse',
   smallInputs: 'champ < 16 px',
+  looseHitAreas: 'zone de clic hors de son bouton',
 }
 
 const cell = (text: string) =>
