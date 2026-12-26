@@ -9,6 +9,8 @@ export type Feeds = Record<string, string | null>
 
 export interface BankReads {
   reads: ImportDetailDto[]
+  /** The accounts read that had nothing new, by their Capi id. */
+  upToDate: string[]
   /** What stopped it, in the user's words; what came before is kept. */
   problem: string | null
 }
@@ -17,6 +19,7 @@ export interface BankReads {
 async function readBank(
   connection: BankConnectionDto,
   feeds?: Feeds,
+  onRead?: () => void,
 ): Promise<BankReads> {
   const { id } = connection
   for (const [connectedAccountId, accountId] of Object.entries(feeds ?? {})) {
@@ -26,22 +29,26 @@ async function readBank(
     ? connection.accounts.filter((account) => feeds[account.id])
     : feedsOf(connection)
   const reads: ImportDetailDto[] = []
+  const upToDate: string[] = []
   for (const account of fed) {
     try {
       const read = await readAccount({ id, connectedAccountId: account.id })
       if (read.state === 'consent_ended') {
         return {
           reads,
+          upToDate,
           problem: `${connection.bankName} redemande votre accord.`,
         }
       }
       if (read.import) reads.push(read.import)
+      else if (account.accountId) upToDate.push(account.accountId)
+      onRead?.()
     } catch (error) {
       // What the accounts before it gave is still to confirm.
-      return { reads, problem: bankErrorMessage(error) }
+      return { reads, upToDate, problem: bankErrorMessage(error) }
     }
   }
-  return { reads, problem: null }
+  return { reads, upToDate, problem: null }
 }
 
 /**
@@ -51,11 +58,18 @@ async function readBank(
  */
 export async function readBanks(
   connections: readonly BankConnectionDto[],
+  /** After each account read: the dashboard's key fills as they come. */
+  onRead?: () => void,
 ): Promise<BankReads> {
-  const all: BankReads = { reads: [], problem: null }
+  const all: BankReads = { reads: [], upToDate: [], problem: null }
   for (const connection of connections) {
-    const { reads, problem } = await readBank(connection)
+    const { reads, upToDate, problem } = await readBank(
+      connection,
+      undefined,
+      onRead,
+    )
     all.reads.push(...reads)
+    all.upToDate.push(...upToDate)
     all.problem ??= problem
   }
   return all

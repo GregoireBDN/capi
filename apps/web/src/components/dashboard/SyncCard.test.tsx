@@ -10,14 +10,27 @@ const api = vi.hoisted(() => ({
   accountsControllerList: vi.fn(),
   bankConnectionsControllerList: vi.fn(),
   bankSyncControllerSync: vi.fn(),
+  cryptoControllerPortfolio: vi.fn(),
   cryptoControllerRefreshPortfolio: vi.fn(),
+  importsControllerList: vi.fn(),
 }))
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
-const openReads = vi.hoisted(() => vi.fn())
+const openSync = vi.hoisted(() => vi.fn())
 const cryptoOn = vi.hoisted(() => ({ value: true }))
 vi.mock('#/api', () => api)
 vi.mock('sonner', () => ({ toast }))
-vi.mock('#/components/import', () => ({ useOpenReads: () => openReads }))
+vi.mock('#/components/import', async () => {
+  const { queryOptions } = await import('@tanstack/react-query')
+  const { importsControllerList } = await import('#/api')
+  return {
+    useOpenSync: () => openSync,
+    importsQuery: queryOptions({
+      queryKey: ['imports'],
+      queryFn: async () =>
+        (await importsControllerList({ throwOnError: false })).data ?? [],
+    }),
+  }
+})
 vi.mock('#/lib/modules', () => ({ useModuleOn: () => cryptoOn.value }))
 
 const ok = <T,>(data: T) => ({ data, response: { ok: true, status: 200 } })
@@ -47,10 +60,19 @@ const bank = (id: string): BankConnectionDto => ({
 })
 const WALLET = {
   id: 'ledger',
+  name: 'Ledger',
   type: 'crypto',
   cryptoSource: 'wallet',
+  cryptoSyncedAt: null,
   archivedAt: null,
 } as AccountDto
+const COURANT = { id: 'capi-CIC', name: 'Mon courant' } as AccountDto
+const portfolio = (valueCents: number) =>
+  ok({
+    accounts: [
+      { accountId: 'ledger', name: 'Ledger', source: 'wallet', valueCents },
+    ],
+  })
 
 function show(connections: BankConnectionDto[], accounts: AccountDto[] = []) {
   api.bankConnectionsControllerList.mockResolvedValue(
@@ -79,7 +101,9 @@ describe('SyncCard', () => {
     vi.clearAllMocks()
     window.localStorage.clear()
     cryptoOn.value = true
-    api.cryptoControllerRefreshPortfolio.mockResolvedValue(ok({}))
+    api.importsControllerList.mockResolvedValue(ok([]))
+    api.cryptoControllerPortfolio.mockResolvedValue(portfolio(100_000))
+    api.cryptoControllerRefreshPortfolio.mockResolvedValue(portfolio(112_000))
   })
 
   it('is not there with nothing connected', async () => {
@@ -94,31 +118,31 @@ describe('SyncCard', () => {
     expect(screen.queryByText('CIC')).toBeNull()
   })
 
-  it('reads every bank and the wallets, then hands over what is to confirm', async () => {
-    api.bankSyncControllerSync
-      .mockResolvedValueOnce(toConfirm('import-1'))
-      .mockResolvedValueOnce(toConfirm('import-2'))
-    show([bank('CIC'), bank('Autre')], [WALLET])
-    await userEvent.click(await key())
-    await waitFor(() =>
-      expect(openReads).toHaveBeenCalledWith([
-        { id: 'import-1' },
-        { id: 'import-2' },
+  it('shows the day of the last import', async () => {
+    api.importsControllerList.mockResolvedValue(
+      ok([
+        { source: 'bank_connection', createdAt: '2026-03-04T10:00:00.000Z' },
+        { source: 'cic_csv', createdAt: '2026-05-01T10:00:00.000Z' },
       ]),
     )
-    expect(api.cryptoControllerRefreshPortfolio).toHaveBeenCalledTimes(1)
-    expect(toast.success).not.toHaveBeenCalled()
+    show([bank('CIC')])
+    expect(await screen.findByText(/4 mars/)).toBeVisible()
   })
 
-  it('says « Déjà à jour », then leaves for an hour', async () => {
-    api.bankSyncControllerSync.mockResolvedValue(UP_TO_DATE)
-    show([bank('CIC')])
+  it('reads every bank and the wallets, then opens the steps', async () => {
+    api.bankSyncControllerSync
+      .mockResolvedValueOnce(UP_TO_DATE)
+      .mockResolvedValueOnce(toConfirm('import-2'))
+    show([bank('CIC'), bank('Autre')], [WALLET, COURANT])
     await userEvent.click(await key())
     await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith('Déjà à jour'),
+      expect(openSync).toHaveBeenCalledWith([{ id: 'import-2' }], {
+        unchanged: ['Mon courant'],
+        placements: [
+          { name: 'Ledger', valueCents: 112_000, deltaCents: 12_000 },
+        ],
+      }),
     )
-    expect(openReads).not.toHaveBeenCalled()
-    expect(screen.queryByRole('button')).toBeNull()
     expect(readLately()).toBe(true)
   })
 
@@ -138,9 +162,7 @@ describe('SyncCard', () => {
   it('shows for a wallet alone, and reads no bank', async () => {
     show([], [WALLET])
     await userEvent.click(await key())
-    await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith('Déjà à jour'),
-    )
+    await waitFor(() => expect(openSync).toHaveBeenCalled())
     expect(api.bankSyncControllerSync).not.toHaveBeenCalled()
   })
 
@@ -151,14 +173,17 @@ describe('SyncCard', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it('stays, and keeps what a bank gave, when another does not answer', async () => {
+  it('stays to be tried again, and keeps what a bank gave, when another does not answer', async () => {
     api.bankSyncControllerSync
       .mockResolvedValueOnce(fail(503))
       .mockResolvedValueOnce(toConfirm('import-2'))
     show([bank('CIC'), bank('Autre')])
     await userEvent.click(await key())
     await waitFor(() =>
-      expect(openReads).toHaveBeenCalledWith([{ id: 'import-2' }]),
+      expect(openSync).toHaveBeenCalledWith([{ id: 'import-2' }], {
+        unchanged: [],
+        placements: [],
+      }),
     )
     expect(toast.error).toHaveBeenCalledWith(
       'La banque ne répond pas. Réessayez plus tard.',
@@ -169,10 +194,13 @@ describe('SyncCard', () => {
   it('a chain that fails does not fail the banks', async () => {
     api.cryptoControllerRefreshPortfolio.mockResolvedValue(fail(503))
     api.bankSyncControllerSync.mockResolvedValue(UP_TO_DATE)
-    show([bank('CIC')], [WALLET])
+    show([bank('CIC')], [WALLET, COURANT])
     await userEvent.click(await key())
     await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith('Déjà à jour'),
+      expect(openSync).toHaveBeenCalledWith([], {
+        unchanged: ['Mon courant'],
+        placements: [],
+      }),
     )
   })
 })

@@ -22,9 +22,31 @@ interface Run {
   reads: ImportDetailDto[]
   /** The file each preview was read from, to change its format (#433). */
   files: ReadonlyMap<string, File>
+  /** A read of everything connected (the dashboard, #1478), in steps. */
+  sync: SyncRun | null
 }
 
-const EMPTY: Run = { queue: null, reads: [], files: new Map() }
+/** A placement read on its chain: what it is worth, and since the last read. */
+export interface PlacementChange {
+  name: string
+  valueCents: number
+  deltaCents: number
+}
+
+/** What a read of everything shows after its statements. */
+export interface SyncAfter {
+  /** Names of the accounts read that had nothing new. */
+  unchanged: string[]
+  placements: PlacementChange[]
+}
+
+interface SyncRun {
+  /** Statements to confirm, one step each. */
+  statements: number
+  after: SyncAfter
+}
+
+const EMPTY: Run = { queue: null, reads: [], files: new Map(), sync: null }
 
 let run: Run = EMPTY
 const listeners = new Set<() => void>()
@@ -85,6 +107,46 @@ export function nextOfRun(): ImportDetailDto | null {
   const more = queue !== null && queue.at + 1 < queue.items.length
   set({ ...run, queue: more ? { items: queue.items, at: queue.at + 1 } : null })
   return null
+}
+
+/** The steps after the statements: « Rien de nouveau », « Placements ». */
+export function afterSteps(after: SyncAfter): ('unchanged' | 'placements')[] {
+  return [
+    ...(after.unchanged.length > 0 ? (['unchanged'] as const) : []),
+    ...(after.placements.length > 0 ? (['placements'] as const) : []),
+  ]
+}
+
+/**
+ * A read of everything starts: its statements wait, the first one shown by
+ * the caller, then what `after` holds.
+ */
+export function startSync(reads: ImportDetailDto[], after: SyncAfter) {
+  set({
+    ...run,
+    reads: reads.slice(1),
+    sync: { statements: reads.length, after },
+  })
+}
+
+/** The read of everything is over, or was left. */
+export function endSync() {
+  if (run.sync) set({ ...run, sync: null })
+}
+
+/**
+ * Where the statement shown stands among the steps of a sync, from 1;
+ * null outside a sync.
+ */
+export function statementStep({
+  sync,
+  reads,
+}: Run): { at: number; total: number } | null {
+  if (!sync) return null
+  return {
+    at: sync.statements - reads.length,
+    total: sync.statements + afterSteps(sync.after).length,
+  }
 }
 
 /** For the specs: nothing under way. */
