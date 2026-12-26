@@ -32,12 +32,36 @@ interface BulkActionsBarProps {
   onClear: () => void
 }
 
-/** Each action keeps one colour, so it is found without reading. */
+/**
+ * Each action keeps one colour, so it is found without reading: on a phone
+ * the colour is the disc's, the word stays in the text colour; on a computer
+ * the whole pill is tinted.
+ */
 const TONES = {
-  primary: 'text-primary @xl:bg-primary/12',
-  info: 'text-info-foreground dark:text-info @xl:bg-info/15',
-  warning: 'text-warning-foreground dark:text-warning @xl:bg-warning/20',
-  success: 'text-success-foreground dark:text-success @xl:bg-success/15',
+  primary: {
+    ink: 'text-primary',
+    word: '@xl:text-primary',
+    fill: 'bg-primary/12',
+    pill: '@xl:bg-primary/12',
+  },
+  info: {
+    ink: 'text-info-foreground dark:text-info',
+    word: '@xl:text-info-foreground dark:@xl:text-info',
+    fill: 'bg-info/15',
+    pill: '@xl:bg-info/15',
+  },
+  warning: {
+    ink: 'text-warning-foreground dark:text-warning',
+    word: '@xl:text-warning-foreground dark:@xl:text-warning',
+    fill: 'bg-warning/25',
+    pill: '@xl:bg-warning/20',
+  },
+  success: {
+    ink: 'text-success-foreground dark:text-success',
+    word: '@xl:text-success-foreground dark:@xl:text-success',
+    fill: 'bg-success/15',
+    pill: '@xl:bg-success/15',
+  },
 } as const
 
 interface BarKeyProps extends ComponentProps<'button'> {
@@ -46,23 +70,32 @@ interface BarKeyProps extends ComponentProps<'button'> {
 }
 
 /**
- * One action of the bar: its icon over one word on a phone (like a tab), the
- * icon before the word in a tinted pill on a computer. The four are the same
- * size and shape.
+ * One action of the bar: on a phone its icon on a tinted disc over one word;
+ * on a computer the icon before the word in a tinted pill. The four are the
+ * same size and shape.
  */
 function BarKey({ tone, icon, className, children, ...props }: BarKeyProps) {
+  const { ink, word, fill, pill } = TONES[tone]
   return (
     <button
       type="button"
       className={cn(
-        'rounded-control focus-visible:ring-ring/85 flex min-h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-1 px-0.5 py-1.5 text-[0.58rem] font-medium whitespace-nowrap outline-none select-none focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-40 aria-pressed:font-semibold @xl:flex-row @xl:gap-2 @xl:shrink-0 @xl:rounded-full @xl:px-3 @xl:text-xs [&_svg]:size-5 @xl:[&_svg]:size-4',
-        TONES[tone],
+        'group/key rounded-control focus-visible:ring-ring/85 flex min-w-11 shrink-0 flex-col items-center justify-center gap-1.5 py-1 text-[0.55rem] font-medium whitespace-nowrap outline-none select-none focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-40 @xl:min-h-11 @xl:shrink-0 @xl:flex-row @xl:gap-2 @xl:rounded-full @xl:px-3 @xl:text-xs',
+        pill,
         className,
       )}
       {...props}
     >
-      {icon}
-      <span className="cap-trim">{children}</span>
+      <span
+        className={cn(
+          'grid size-8 place-items-center rounded-full group-aria-pressed/key:ring-2 group-aria-pressed/key:ring-current @xl:size-auto @xl:bg-transparent @xl:ring-0 [&_svg]:size-[1.125rem] @xl:[&_svg]:size-4',
+          ink,
+          fill,
+        )}
+      >
+        {icon}
+      </span>
+      <span className={cn('cap-trim', word)}>{children}</span>
     </button>
   )
 }
@@ -70,7 +103,8 @@ function BarKey({ tone, icon, className, children, ...props }: BarKeyProps) {
 /**
  * Actions on the selected transactions, docked at the bottom: ✕ and the
  * count, then four keys of one shape (the owner's « A · Quatre touches »,
- * 2026-12-26). On a phone the keys are a row of tabs under the count.
+ * 2026-12-26). On a phone the keys are a row of tinted discs, each over its word, under
+ * the count.
  */
 export function BulkActionsBar({
   selected,
@@ -118,7 +152,7 @@ export function BulkActionsBar({
           {selected.length > 1 ? 'sélectionnées' : 'sélectionnée'}
         </p>
       </div>
-      <div className="flex justify-between @xl:ml-auto short-screen:sm:ml-auto @xl:shrink-0 short-screen:sm:shrink-0 @xl:justify-end short-screen:sm:gap-1 @xl:gap-1.5">
+      <div className="flex items-start justify-between @xl:ml-auto short-screen:sm:ml-auto @xl:shrink-0 short-screen:sm:shrink-0 @xl:justify-end short-screen:sm:gap-1 @xl:gap-1.5">
         <BarKey
           tone="primary"
           icon={<TagIcon />}
