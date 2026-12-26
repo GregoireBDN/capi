@@ -8,6 +8,7 @@ import {
   currentPhoneTab,
   isNavEntryActive,
   shownNavGroups,
+  sidebarEntries,
 } from './nav-items'
 
 describe('carriedMonth', () => {
@@ -126,5 +127,39 @@ describe('shownNavGroups (#982)', () => {
     )
     const neither = labels(['month-close', 'year-review'])
     expect(neither.flatMap(([, items]) => items).join()).not.toContain('Bilans')
+  })
+})
+
+describe('sidebarEntries (#1475)', () => {
+  const names = (chosen: readonly string[] | null) => {
+    const { main, more } = sidebarEntries(NAV_GROUPS, chosen)
+    return [main, more].map((items) => items.map((item) => item.label))
+  }
+
+  it('keeps six pages in the sidebar until the owner chooses', () => {
+    expect(names(null)).toEqual([
+      [
+        'Tableau de bord',
+        'Budget',
+        'Opérations',
+        'Abonnements',
+        'Patrimoine',
+        'Dépenses partagées',
+      ],
+      ['Bilans', 'Réserves', 'Salaire', 'Relevés', 'Documents', 'Assistants'],
+    ])
+  })
+
+  it('follows the owner’s list, in the navigation’s order, the dashboard always', () => {
+    const [main, more] = names(['/import', '/budget'])
+    expect(main).toEqual(['Tableau de bord', 'Budget', 'Relevés'])
+    expect(more).toHaveLength(NAV_ITEMS.length - 3)
+    expect(names([])[0]).toEqual(['Tableau de bord'])
+  })
+
+  it('knows Bilans by its own page while it opens on the year', () => {
+    const groups = shownNavGroups(NAV_GROUPS, (id) => id !== 'month-close')
+    const { main } = sidebarEntries(groups, ['/month-review'])
+    expect(main.map((item) => item.to)).toEqual(['/dashboard', '/year-review'])
   })
 })

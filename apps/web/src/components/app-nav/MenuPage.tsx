@@ -1,6 +1,12 @@
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronRightIcon, ListChecksIcon } from 'lucide-react'
+import {
+  CheckIcon,
+  ChevronRightIcon,
+  ListChecksIcon,
+  PencilIcon,
+} from 'lucide-react'
+import { useState } from 'react'
 import { CountPill, NavTile, NavTiles } from '@capi/ui'
 import type { UserDto } from '#/api/types.gen'
 import { owedSummaryQuery } from '#/components/owed'
@@ -9,7 +15,17 @@ import { useModuleOn, useModules } from '#/lib/modules'
 import { ROUTES } from '#/lib/routes'
 import { Avatar } from './AccountMenu'
 import { PageHeader } from '#/components/app-shell'
-import { MENU_ITEMS, shownNavGroups } from './nav-items'
+import { ActionPill, SectionTitle } from '#/components/shared'
+import { saveSidebarPages, useSidebarPages } from '#/lib/sidebar-pages'
+import {
+  MENU_ITEMS,
+  NAV_GROUPS,
+  NAV_ITEMS,
+  isSidebarFixed,
+  navKey,
+  shownNavGroups,
+  sidebarEntries,
+} from './nav-items'
 import type { NavItem } from './nav-items'
 
 /**
@@ -17,8 +33,9 @@ import type { NavItem } from './nav-items'
  * has no place in the tab bar, two taps from any page. « Moi » on top (the
  * owner's name, to Réglages, where a phone finds the theme and the
  * sign-out since #714), then one large tile per page, in the sidebar's order
- * (`MENU_ITEMS`). Reachable on a computer too, where the sidebar already
- * lists them.
+ * (`MENU_ITEMS`). On a computer it is the sidebar's « Menu » entry (#1475): the
+ * pages the sidebar does not hold, and « Modifier » to choose which are
+ * where (`ComputerPages`).
  */
 export function MenuPage({ user }: { user: UserDto }) {
   // What people owe the owner (#359), under « Dépenses partagées ».
@@ -28,9 +45,10 @@ export function MenuPage({ user }: { user: UserDto }) {
       enabled: useModuleOn('shared-expenses'),
     }).data?.owedToMe.totalCents ?? 0
   // The tiles of the modules that are on (#982).
+  const isOn = useModules()
   const tiles = shownNavGroups(
     [{ label: '', items: MENU_ITEMS }],
-    useModules(),
+    isOn,
   ).flatMap((group) => group.items)
   const todos = useTodos()
   return (
@@ -80,7 +98,9 @@ export function MenuPage({ user }: { user: UserDto }) {
         </Link>
       )}
 
-      <nav aria-label="Toutes les pages">
+      <ComputerPages owedCents={owed} />
+
+      <nav aria-label="Toutes les pages" className="md:hidden">
         <NavTiles>
           {tiles.map((item) => (
             <MenuTile key={item.to} item={item} owedCents={owed} />
@@ -88,6 +108,125 @@ export function MenuPage({ user }: { user: UserDto }) {
         </NavTiles>
       </nav>
     </div>
+  )
+}
+
+/**
+ * The Menu on a computer (#1475, the owner's ask): the pages out of the
+ * sidebar as tiles, like the phone's Menu. « Modifier » sorts them: every
+ * page then shows under « Dans la barre » or « Dans le Menu », and a tap moves
+ * it to the other; the dashboard stays in the sidebar. The choice is kept
+ * in this browser (`useSidebarPages`).
+ */
+function ComputerPages({ owedCents }: { owedCents: number }) {
+  const [editing, setEditing] = useState(false)
+  const chosen = useSidebarPages()
+  const { main, more } = sidebarEntries(
+    shownNavGroups(NAV_GROUPS, useModules()),
+    chosen,
+  )
+  const movable = main.filter((item) => !isSidebarFixed(item))
+
+  function move(item: NavItem, toSidebar: boolean) {
+    // From every page's place, so a switched-off module keeps its own.
+    const current =
+      chosen ?? NAV_ITEMS.filter((entry) => !entry.more).map(navKey)
+    const key = navKey(item)
+    saveSidebarPages(
+      toSidebar
+        ? [...current.filter((entry) => entry !== key), key]
+        : current.filter((entry) => entry !== key),
+    )
+  }
+
+  if (!editing) {
+    return (
+      <nav aria-label="Autres pages" className="space-y-2 max-md:hidden">
+        <SectionTitle
+          title="Pages"
+          end={
+            <ActionPill
+              icon={<PencilIcon aria-hidden />}
+              label="Modifier"
+              onClick={() => setEditing(true)}
+            />
+          }
+        />
+        <NavTiles>
+          {more.map((item) => (
+            <MenuTile key={item.to} item={item} owedCents={owedCents} />
+          ))}
+        </NavTiles>
+      </nav>
+    )
+  }
+  return (
+    <div className="space-y-6 max-md:hidden">
+      <section aria-labelledby="menu-in-sidebar" className="space-y-2">
+        <SectionTitle
+          id="menu-in-sidebar"
+          title="Dans la barre"
+          end={
+            <ActionPill
+              icon={<CheckIcon aria-hidden />}
+              label="Terminé"
+              onClick={() => setEditing(false)}
+            />
+          }
+        />
+        <NavTiles>
+          {movable.map((item) => (
+            <SortTile
+              key={item.to}
+              item={item}
+              mark="remove"
+              onMove={() => move(item, false)}
+            />
+          ))}
+        </NavTiles>
+      </section>
+      <section aria-labelledby="menu-in-more" className="space-y-2">
+        <SectionTitle id="menu-in-more" title="Dans le Menu" />
+        <NavTiles>
+          {more.map((item) => (
+            <SortTile
+              key={item.to}
+              item={item}
+              mark="add"
+              onMove={() => move(item, true)}
+            />
+          ))}
+        </NavTiles>
+      </section>
+    </div>
+  )
+}
+
+/** A page being sorted: a tap moves it to the other list. */
+function SortTile({
+  item,
+  mark,
+  onMove,
+}: {
+  item: NavItem
+  mark: 'add' | 'remove'
+  onMove: () => void
+}) {
+  const Icon = item.icon
+  return (
+    <NavTile
+      asChild
+      icon={<Icon aria-hidden />}
+      label={item.label}
+      tone={item.tone}
+      mark={mark}
+    >
+      <button
+        type="button"
+        onClick={onMove}
+        title={mark === 'add' ? 'Mettre dans la barre' : 'Mettre dans le Menu'}
+      />
+    </NavTile>
   )
 }
 

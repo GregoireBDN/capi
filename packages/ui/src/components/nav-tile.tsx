@@ -1,3 +1,4 @@
+import { MinusIcon, PlusIcon } from 'lucide-react'
 import { Slot } from 'radix-ui'
 import * as React from 'react'
 
@@ -41,6 +42,12 @@ type NavTileProps = Omit<React.ComponentProps<'a'>, 'children'> & {
   dot?: boolean
   /** What the dot means, read by a screen reader. */
   dotLabel?: string
+  /**
+   * While the tiles are being sorted (#1475): a round mark on the card's
+   * corner saying what a tap does, `add` (a solid « + ») or `remove` (a
+   * quiet « − »).
+   */
+  mark?: 'add' | 'remove'
   /** Render the child (e.g. a router `Link`) instead of an `<a>`. */
   asChild?: boolean
   children?: React.ReactElement
@@ -84,6 +91,7 @@ function NavTile({
   tone = 'muted',
   dot = false,
   dotLabel,
+  mark,
   asChild = false,
   className,
   children,
@@ -112,13 +120,28 @@ function NavTile({
         {label}
         {dot && dotLabel && <span className="sr-only"> · {dotLabel}</span>}
       </span>
+      {mark && (
+        <span
+          aria-hidden
+          data-slot="nav-tile-mark"
+          data-mark={mark}
+          className={cn(
+            'absolute top-2 right-2 grid size-6 place-items-center rounded-full [&_svg]:size-3.5',
+            mark === 'add'
+              ? 'bg-primary text-primary-foreground'
+              : 'bg-muted text-muted-foreground',
+          )}
+        >
+          {mark === 'add' ? <PlusIcon /> : <MinusIcon />}
+        </span>
+      )}
     </>
   )
   return (
     <Comp
       data-slot="nav-tile"
       className={cn(
-        'card-surface rounded-card flex min-h-[104px] w-full flex-col items-center justify-center gap-2 px-2 py-3 text-center no-underline select-none',
+        'card-surface rounded-card relative flex min-h-[104px] w-full flex-col items-center justify-center gap-2 px-2 py-3 text-center no-underline select-none',
         'hover:bg-accent/40 active:translate-y-px',
         'focus-visible:ring-ring/50 outline-none focus-visible:ring-3',
         className,

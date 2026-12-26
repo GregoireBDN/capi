@@ -5,6 +5,7 @@ import { useTodos } from '#/components/todos'
 import { owedSummaryQuery } from '#/components/owed'
 import { formatCents, formatWholeEuros } from '@capi/shared/money'
 import {
+  LayoutGridIcon,
   ListChecksIcon,
   PanelLeftCloseIcon,
   PanelLeftOpenIcon,
@@ -18,7 +19,6 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -33,10 +33,12 @@ import { ROUTES } from '#/lib/routes'
 import { isAdminAccount } from '#/lib/admin-account'
 import { useAuth } from '#/lib/auth-context'
 import { useModules } from '#/lib/modules'
+import { useSidebarPages } from '#/lib/sidebar-pages'
 import {
   ADMIN_NAV_GROUPS,
   NAV_GROUPS,
   shownNavGroups,
+  sidebarEntries,
   carriedMonth,
   isNavEntryActive,
   isNavItemActive,
@@ -74,11 +76,12 @@ function monthSearch(month: string | undefined): { month?: string } {
 
 /**
  * Sidebar of the authenticated layout (#386, the owner's direction « A »,
- * after Azure DevOps): the navigation in titled groups, then at its foot
- * « Réglages » and the button that folds it. From `md` up it is a fixed
+ * after Azure DevOps): the pages the owner keeps there, six by default, then
+ * « Menu », the page of tiles for the others (the phone's Menu), where he
+ * chooses which are where (#1475, his « B · L'essentiel + Plus », then his
+ * ask: tiles on the page, not rows unfolding; no group titles, no page gone); at its foot « Réglages » and the button that folds it. From `md` up it is a fixed
  * column under the header (`AppHeader`), folded down to its icons and back
- * by that button (or Cmd/Ctrl+B); folded, the page names show as tooltips
- * and a short rule replaces each group's title. Below `md` it is not
+ * by that button (or Cmd/Ctrl+B); folded, the page names show as tooltips. Below `md` it is not
  * rendered: the tab bar at the bottom navigates (#709, `AppTabBar`). Who is signed in, the theme
  * and the sign-out are in the header's account menu (`AccountMenu`).
  */
@@ -94,7 +97,15 @@ export function AppSidebar() {
   const { user } = useAuth()
   const admin = user ? isAdminAccount(user) : false
   const isOn = useModules()
-  const groups = admin ? ADMIN_NAV_GROUPS : shownNavGroups(NAV_GROUPS, isOn)
+  const chosen = useSidebarPages()
+  const { main, more } = sidebarEntries(
+    admin ? ADMIN_NAV_GROUPS : shownNavGroups(NAV_GROUPS, isOn),
+    chosen,
+  )
+  // « Menu » is the current entry on its own page and on its tiles' pages.
+  const onMore =
+    pathname === ROUTES.menu ||
+    more.some((item) => isNavEntryActive(pathname, item))
   const onSettings =
     isSettingsPage(pathname) &&
     !(admin && isNavItemActive(pathname, ROUTES.settingsUsers))
@@ -184,36 +195,33 @@ export function AppSidebar() {
       >
         <SidebarContent>
           <nav aria-label="Navigation principale" className="contents">
-            {groups.map((group, index) => (
-              <SidebarGroup
-                key={group.label}
-                role="group"
-                aria-labelledby={groupId(group.label)}
-                // The titles already part the groups: less room around them;
-                // folded, a little more around the rule that replaces them.
-                className="py-1 group-data-[collapsible=icon]:py-1.5"
-              >
-                {/* Folded, the group titles give way to a short rule
-                    between the groups (the owner, #386). */}
-                {index > 0 && (
-                  <span
-                    aria-hidden
-                    data-testid="nav-group-divider"
-                    className="bg-sidebar-border pointer-events-none absolute top-0 left-1/2 hidden h-px w-6 -translate-x-1/2 group-data-[collapsible=icon]:block"
-                  />
-                )}
-                <SidebarGroupLabel id={groupId(group.label)}>
-                  {group.label}
-                </SidebarGroupLabel>
-                <SidebarGroupContent>
-                  {/* A little room between rows, so a hovered one beside the
-                      current one reads apart (#386). */}
-                  <SidebarMenu className="gap-0.5">
-                    {group.items.map(renderItem)}
-                  </SidebarMenu>
-                </SidebarGroupContent>
-              </SidebarGroup>
-            ))}
+            <SidebarGroup className="py-1 group-data-[collapsible=icon]:py-1.5">
+              <SidebarGroupContent>
+                {/* A little room between rows, so a hovered one beside the
+                    current one reads apart (#386). */}
+                <SidebarMenu className="gap-0.5">
+                  {main.map(renderItem)}
+                  {!admin && (
+                    <SidebarMenuItem>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={onMore}
+                        tooltip="Menu"
+                        className={RAIL_BUTTON}
+                      >
+                        <Link
+                          to={ROUTES.menu}
+                          aria-current={onMore ? 'page' : undefined}
+                        >
+                          <LayoutGridIcon />
+                          <span>Menu</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  )}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
           </nav>
         </SidebarContent>
 
@@ -303,14 +311,6 @@ function TodoEntry({ active }: { active: boolean }) {
       />
     </SidebarMenuItem>
   )
-}
-
-/**
- * The id of a group's title, which names its list: no spaces (« Au
- * quotidien », #409), since `aria-labelledby` reads a list of ids.
- */
-function groupId(label: string): string {
-  return `nav-group-${label.toLowerCase().replace(/\s+/g, '-')}`
 }
 
 /**
