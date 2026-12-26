@@ -170,6 +170,21 @@ html[data-discreet]:not([data-discreet-ready]) [data-app-shell] {
   }
 }
 
+/* The documents' vault at rest: a ring leaving the wheel's hub, the only
+   sign that the door is what to touch (the owner, 2026-12-26: no button,
+   no words). */
+@keyframes vault-hint {
+  0% {
+    opacity: 0.4;
+    transform: scale(1);
+  }
+  60%,
+  100% {
+    opacity: 0;
+    transform: scale(6);
+  }
+}
+
 /* Documents: diving into the opened vault (vault-dive.ts). The open door,
    frozen, zooms a little and fades while the folders fade in (the owner,
    2026-12-18: « un petit zoom et en même temps ça disparaît »). */
@@ -177,7 +192,7 @@ html[data-discreet]:not([data-discreet-ready]) [data-app-shell] {
   animation: none;
 }
 ::view-transition-old(vault) {
-  transform-origin: 50% 108px;
+  transform-origin: 50% 50%;
   animation: vault-dive-out 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 ::view-transition-new(vault) {

@@ -1,6 +1,4 @@
-import { Button, Spinner } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { LockKeyholeOpenIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { VaultStatusDto } from '#/api/types.gen'
@@ -80,28 +78,20 @@ export function VaultClosed({
         aria-label="Coffre"
         data-phase={phase}
         style={{ viewTransitionName: 'vault' }}
-        className="group/vault flex flex-col items-center gap-5 overflow-x-clip pt-4 text-center"
+        className="flex flex-col items-center overflow-x-clip pt-6"
       >
-        <VaultDoor phase={phase} />
-        {/* The words never change (the owner, 2026-12-26): they only
-            leave with the button as the door opens. */}
-        <div className="space-y-1 transition-opacity duration-150 group-data-[phase=opening]/vault:opacity-0">
-          <h2 className="text-lg font-semibold tracking-tight">Coffre fermé</h2>
-          {status.count > 0 && (
-            <p className="text-muted-foreground text-sm">
-              {vaultContents(status.count, status.usedBytes)}
-            </p>
-          )}
-        </div>
-        <Button
-          size="xl"
-          pill
-          iconStart={
-            phase === 'checking' ? <Spinner /> : <LockKeyholeOpenIcon />
+        {/* The door alone, as wide as the page allows, is what opens the
+            vault: no button, no words (the owner, 2026-12-26). */}
+        <h2 className="sr-only">Coffre fermé</h2>
+        <button
+          type="button"
+          aria-label={
+            status.count > 0
+              ? `Ouvrir le coffre, ${vaultContents(status.count, status.usedBytes)}`
+              : 'Ouvrir le coffre'
           }
           aria-busy={phase === 'checking'}
-          className="w-full max-w-56 transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-data-[phase=opening]/vault:opacity-0 active:scale-[0.97] data-[busy]:pointer-events-none"
-          data-busy={phase !== 'closed' || undefined}
+          className="focus-visible:ring-ring/85 w-full max-w-[340px] cursor-pointer rounded-[20%] outline-none transition-[scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:ring-3 active:scale-[0.97]"
           onClick={() => {
             if (phase !== 'closed') return
             if (!status.keyUnlocked) return setAsk('password')
@@ -109,8 +99,8 @@ export function VaultClosed({
             unlock.mutate()
           }}
         >
-          Ouvrir
-        </Button>
+          <VaultDoor phase={phase} />
+        </button>
       </section>
       <ReauthSheet
         open={ask !== null}
