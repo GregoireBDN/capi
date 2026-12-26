@@ -1,6 +1,7 @@
 // Public surface of components/import: what the rest of the app uses.
 // Import it through this file only; its other files are internal (#971).
 export { importsQuery } from './api'
+export { BankImports } from './BankImports'
 export { FileDropzone } from './FileDropzone'
 export { ImportPage } from './ImportPage'
 export { ImportReviewPage } from './ImportReviewPage'

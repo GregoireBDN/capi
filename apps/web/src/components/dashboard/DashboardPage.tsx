@@ -9,6 +9,7 @@ import {
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { DashboardOverviewDto, DashboardWidgetDto } from '#/api/types.gen'
+import { BankImports } from '#/components/import'
 import { NewAccountButton } from '#/components/accounts/AccountEditor'
 import { PageHeader, useRegisterPageAction } from '#/components/app-shell'
 import { currentDay } from '@capi/shared/calendar'
@@ -118,6 +119,9 @@ export function DashboardPage({ banner }: { banner?: ReactNode }) {
       />
 
       {banner}
+
+      {/* The connected banks, one tap from their new operations (#1478). */}
+      <BankImports />
 
       {(overview.isPending || layout.isPending) && <DashboardSkeleton />}
 
