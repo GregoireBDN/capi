@@ -9,7 +9,6 @@ import {
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { DashboardOverviewDto, DashboardWidgetDto } from '#/api/types.gen'
-import { BankImports } from '#/components/import'
 import { NewAccountButton } from '#/components/accounts/AccountEditor'
 import { PageHeader, useRegisterPageAction } from '#/components/app-shell'
 import { currentDay } from '@capi/shared/calendar'
@@ -30,6 +29,7 @@ import { LoadError } from '#/components/errors'
 import { defaultElements, shownElements } from '@capi/shared/dashboard'
 import { dashboardLayoutQuery } from './layout/queries'
 import { DayCalendar } from './DayCalendar'
+import { SyncCard } from './SyncCard'
 import { MonthEnvelopes } from './MonthEnvelopes'
 import { dashboardOverviewQuery } from './queries'
 
@@ -120,8 +120,8 @@ export function DashboardPage({ banner }: { banner?: ReactNode }) {
 
       {banner}
 
-      {/* The connected banks, one tap from their new operations (#1478). */}
-      <BankImports />
+      {/* Everything connected, one tap from its new operations (#1478). */}
+      <SyncCard />
 
       {(overview.isPending || layout.isPending) && <DashboardSkeleton />}
 
