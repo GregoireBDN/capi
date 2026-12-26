@@ -57,7 +57,7 @@ export function useFolderPick() {
 
 /**
  * The vault's folders rising one after another as it opens (the owner,
- * 2026-12-18: the list should not just pop in after the door): a short
+ * 2026-12-18: the list should not just pop in after the scan): a short
  * fade and lift, 70 ms apart, nothing under reduced motion.
  */
 export function rise(index: number) {

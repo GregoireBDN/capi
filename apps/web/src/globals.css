@@ -170,22 +170,24 @@ html[data-discreet]:not([data-discreet-ready]) [data-app-shell] {
   }
 }
 
-/* The documents' vault at rest: a ring leaving the wheel's hub, the only
-   sign that the door is what to touch (the owner, 2026-12-26: no button,
-   no words). */
-@keyframes vault-hint {
-  0% {
-    opacity: 0.4;
-    transform: scale(1);
+/* The documents' vault (the owner's « Cadre », 2026-12-26): the face
+   scan's frame breathes at rest, which says it can be touched, and closes
+   on the face while the vault checks. */
+@keyframes vault-breathe {
+  to {
+    transform: scale(0.955);
   }
-  60%,
-  100% {
-    opacity: 0;
-    transform: scale(6);
+}
+@keyframes vault-grip {
+  from {
+    transform: scale(0.955);
+  }
+  to {
+    transform: scale(0.86);
   }
 }
 
-/* Documents: diving into the opened vault (vault-dive.ts). The open door,
+/* Documents: diving into the opened vault (vault-dive.ts). The green yes,
    frozen, zooms a little and fades while the folders fade in (the owner,
    2026-12-18: « un petit zoom et en même temps ça disparaît »). */
 ::view-transition-group(vault) {
