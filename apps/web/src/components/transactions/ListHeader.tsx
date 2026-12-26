@@ -29,7 +29,7 @@ interface ListHeaderProps {
 /**
  * The list's header (#327), one line from 672px (the owner, 2026-12-26: a
  * « Somme » line over a « Tout sélectionner » line read poor): the count
- * and a filter's sum, then « Sélectionner » and the sort; once selecting,
+ * and a filter's sum, then « Sélectionner », a pale blue key (the owner, 2026-12-26), and the sort; once selecting,
  * the select-all box in the column of the rows' icons first, and
  * « Terminer ». On a phone the list starts with its days (E,
  * 2026-12-15): the sort is in « Filtres », a long press on a row starts
@@ -101,7 +101,7 @@ export function ListHeader({
       <div className="flex min-w-0 flex-1 items-center justify-end gap-2 @[672px]:min-w-[12rem]">
         <Button
           size="sm"
-          variant="secondary"
+          variant="primary"
           outline
           iconStart={selecting ? undefined : <ListChecksIcon />}
           className="hidden shrink-0 @[672px]:inline-flex"
