@@ -534,6 +534,11 @@ describe('TransactionsPage', () => {
     // Its category (the account only with several open ones), its flags.
     expect(row).toHaveTextContent('Courses')
     expect(row).toHaveTextContent('Saisie à la main')
+    // Typed by hand: not white like a statement's row.
+    expect(row).toHaveAttribute('data-manual')
+    expect(
+      screen.getByRole('listitem', { name: 'Vers PEA' }),
+    ).not.toHaveAttribute('data-manual')
     await waitFor(() =>
       expect(row).toHaveTextContent(
         `Enveloppe Vacances test : ${euros(2_000)}`,

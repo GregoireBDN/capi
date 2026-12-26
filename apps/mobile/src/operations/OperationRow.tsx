@@ -87,8 +87,11 @@ export const OperationRow = memo(function OperationRow({
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          // Hides what the swipe shows under it.
-          backgroundColor: theme.card,
+          // Hides what the swipe shows under it. A row the bank did not
+          // send is a pale blue, not white like a statement's (the web's).
+          backgroundColor: item.manual
+            ? mix(theme.primary, theme.card, theme.dark ? 0.13 : 0.1)
+            : theme.card,
         }}
       >
         <Press

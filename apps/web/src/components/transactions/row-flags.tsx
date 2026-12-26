@@ -180,6 +180,7 @@ export function RowFlags({
       item.expectedRecurringItemId === null && {
         key: 'manual',
         icon: HandIcon,
+        tone: 'text-primary',
         label: 'Saisie à la main',
       },
   ]
@@ -189,18 +190,21 @@ export function RowFlags({
   )
   if (shown.length === 0) return null
   return (
-    <span className={cn('inline-flex shrink-0 gap-0.5', className)}>
+    <span className={cn('inline-flex shrink-0 gap-0.5 @xl:gap-1', className)}>
       {shown.map(({ key, icon: Icon, label, tone, color }) => (
         <span
           key={key}
           title={label}
           className={cn(
-            'inline-flex size-[0.85rem] items-center justify-center rounded-full',
+            'inline-flex size-[0.85rem] items-center justify-center rounded-full @xl:size-[1.25rem]',
             tone ?? (color ? undefined : 'text-muted-foreground'),
           )}
           style={color ? { ...TINT, color } : TINT}
         >
-          <Icon className="size-[0.52rem]" aria-hidden="true" />
+          <Icon
+            className="size-[0.52rem] @xl:size-[0.72rem]"
+            aria-hidden="true"
+          />
           <span className="sr-only">{label}</span>
         </span>
       ))}
@@ -225,7 +229,7 @@ export function AccountCornerBadge({
     <span
       aria-hidden="true"
       className={cn(
-        'ring-card absolute -right-1 -bottom-1 grid size-[0.8rem] place-items-center rounded-full ring-2',
+        'ring-card absolute -right-1 -bottom-1 grid size-[0.8rem] place-items-center rounded-full ring-2 @xl:size-[1rem]',
         className,
       )}
       style={{
@@ -233,7 +237,7 @@ export function AccountCornerBadge({
         backgroundColor: `color-mix(in srgb, ${color} 22%, var(--card))`,
       }}
     >
-      <Icon className="size-[0.5rem]" />
+      <Icon className="size-[0.5rem] @xl:size-[0.62rem]" />
     </span>
   )
 }

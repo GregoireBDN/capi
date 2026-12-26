@@ -1,6 +1,7 @@
 import { Button, cn } from '@capi/ui'
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, TagIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import type { CategoryDto, TransactionDto } from '#/api/types.gen'
 import { CategoryAvatar } from '#/components/categories'
 import { TransactionEditor } from './editor-slot'
@@ -46,6 +47,40 @@ const REVIEW_ROW_COLUMNS_WITH_ACCOUNT =
  */
 const REVIEW_ACTION = 'size-[36px] p-0 @xl:size-auto @xl:pr-2 @xl:pl-1.5'
 const REVIEW_ACTION_TEXT = 'sr-only @xl:not-sr-only'
+
+/**
+ * A row the bank did not send (typed by hand, or « Prévu ») is not white
+ * like a statement's rows: a flat pale tint of the primary colour.
+ */
+const MANUAL_ROW = 'flat-fill rounded-[0.9rem]'
+const MANUAL_FILL = {
+  '--fill': 'color-mix(in oklab, var(--primary) 45%, var(--card))',
+} as CSSProperties
+
+/** The row's `li`, tinted when the bank did not send it. */
+function RowItem({
+  item,
+  selected,
+  className,
+  children,
+}: {
+  item: TransactionDto
+  selected: boolean
+  className: string
+  children: ReactNode
+}) {
+  return (
+    <li
+      className={cn(className, item.manual && MANUAL_ROW)}
+      style={item.manual ? MANUAL_FILL : undefined}
+      data-selected={selected || undefined}
+      data-manual={item.manual || undefined}
+      aria-label={displayLabel(item)}
+    >
+      {children}
+    </li>
+  )
+}
 
 /** What the row's editor applies (#398): `TransactionEditActions`. */
 export type TransactionRowActions = TransactionEditActions
@@ -164,7 +199,7 @@ export function TransactionRow({
        * PEA » for a linked transfer, then the flags, right-aligned under the
        * amount. Wide pages have the category and account columns.
        */}
-      <span className="text-muted-foreground mt-0.5 flex h-[1.1rem] min-w-0 items-center gap-x-1.5 text-xs">
+      <span className="text-muted-foreground mt-0.5 flex h-[1.1rem] min-w-0 @xl:h-[1.3rem] items-center gap-x-1.5 text-xs">
         {showDate && (
           <time
             dateTime={item.bookingDate}
@@ -259,7 +294,7 @@ export function TransactionRow({
   )
 
   return (
-    <li
+    <RowItem
       className={cn(
         'flex items-center gap-1.5 px-1 py-1',
         ROW_COLUMNS,
@@ -267,8 +302,8 @@ export function TransactionRow({
         onValidate && REVIEW_ROW_COLUMNS,
         onValidate && showAccount && REVIEW_ROW_COLUMNS_WITH_ACCOUNT,
       )}
-      data-selected={selected || undefined}
-      aria-label={name}
+      item={item}
+      selected={selected}
     >
       {onSelectedChange ? (
         <button
@@ -393,6 +428,6 @@ export function TransactionRow({
           )}
         </span>
       )}
-    </li>
+    </RowItem>
   )
 }
