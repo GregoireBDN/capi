@@ -32,10 +32,10 @@ export function ImportLine({
         <span className="block truncate text-sm leading-tight font-medium">
           {formatShortPeriod(item.periodStart, item.periodEnd, thisYear)}
         </span>
-        <span className="text-muted-foreground text-xs tabular-nums">
+        <span className="text-muted-foreground block truncate text-xs tabular-nums">
           +{item.counts.inserted}
           {item.committedAt &&
-            ` · importé le ${formatShortDay(
+            ` · ${formatShortDay(
               currentDay(new Date(item.committedAt)),
               thisYear,
             )}`}
