@@ -528,9 +528,9 @@ describe('DashboardPage', () => {
       screen.getByTestId('owed-bar').children,
     ) as HTMLElement[]
     expect(toMe).toHaveTextContent(euros(4_000))
-    expect(toMe.style.backgroundColor).toBe('var(--chart-income)')
+    expect(toMe.className).toContain('bg-primary ')
     expect(iOwe).toHaveTextContent(euros(1_500))
-    expect(iOwe.style.backgroundColor).toBe('var(--chart-expense)')
+    expect(iOwe.className).toContain('bg-primary/25')
     // One card per person, with what is left between us.
     expect(screen.getByRole('link', { name: /Alex test/ })).toBeInTheDocument()
     expect(screen.getByTestId('owed-person-balance')).toHaveTextContent(
@@ -738,6 +738,29 @@ describe('DashboardPage', () => {
         within(balances).getByRole('region', { name: 'Placements' }),
       ).getByRole('link'),
     ).toHaveTextContent('PEA test')
+  })
+
+  it('leaves the investments to « Placements » when both are shown, the total in large', async () => {
+    api.investmentsControllerSummary.mockImplementation(() =>
+      ok({ accounts: [] }),
+    )
+    api.dashboardLayoutControllerGet.mockImplementation(() =>
+      ok({
+        custom: true,
+        widgets: [widget('balances'), widget('investments')],
+      }),
+    )
+    renderPage()
+    const balances = (
+      await screen.findByRole('link', { name: 'Soldes' })
+    ).closest('[data-element]') as HTMLElement
+    expect(within(balances).getByText('Compte test')).toBeInTheDocument()
+    expect(within(balances).queryByText('PEA test')).not.toBeInTheDocument()
+    // What is listed, added up; one section alone has no name.
+    expect(screen.getByTestId('balances-total')).toHaveTextContent(
+      euros(checking.balanceCents!),
+    )
+    expect(within(balances).queryByText('Liquidités')).not.toBeInTheDocument()
   })
 
   it('says when every chosen account is gone and opens its settings, saved at once', async () => {
