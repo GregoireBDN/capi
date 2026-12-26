@@ -7,16 +7,14 @@ import type { AccountDto } from '#/api'
 import {
   bankConnectionsQuery,
   bankErrorMessage,
-  bankKeys,
   readableBanks,
   readBanks,
 } from '#/components/bank-connections'
-import { afterHoldingsChanged, refreshPortfolio } from '#/components/crypto'
 import { useOpenReads } from '#/components/import'
 import { currentDay } from '@capi/shared/calendar'
 import { useModuleOn } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
-import { readLately, rememberRead } from './sync-all'
+import { readLately, readWallets, rememberRead } from './sync-all'
 
 /** A crypto account read from its public keys (a Ledger), still open. */
 const isWallet = (account: AccountDto) =>
@@ -47,7 +45,7 @@ export function SyncCard() {
   const sync = useMutation({
     mutationFn: async () => {
       // A chain that fails never fails this: the Crypto page tells it.
-      const chains = wallets ? refreshPortfolio().catch(() => null) : null
+      const chains = wallets ? readWallets().catch(() => null) : null
       const [read] = await Promise.all([readBanks(readable), chains])
       return read
     },
@@ -61,12 +59,8 @@ export function SyncCard() {
       if (reads.length > 0) openReads(reads)
     },
     onError: (error) => toast.error(bankErrorMessage(error)),
-    onSettled: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: bankKeys.all }),
-        queryClient.invalidateQueries({ queryKey: ['imports'] }),
-        wallets ? afterHoldingsChanged(queryClient) : null,
-      ]),
+    // Balances, values and what is to do may all have moved.
+    onSettled: () => queryClient.invalidateQueries(),
   })
 
   if (lately || (readable.length === 0 && !wallets)) return null

@@ -20,7 +20,7 @@ export {
 } from '@capi/shared/crypto-format'
 export { HoldingsPanel, rowAmount } from './HoldingsPanel'
 export { PendingCard } from './PendingCard'
-export { afterHoldingsChanged, refreshPortfolio } from './queries'
+export { afterHoldingsChanged } from './queries'
 export { CRYPTO_SOURCE_LABELS, walletKeyErrorMessage } from './sources'
 export { CryptoHistory } from './CryptoHistory'
 export { useWalletRefresh, WalletAccount } from './WalletAccount'

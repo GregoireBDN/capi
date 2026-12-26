@@ -1,3 +1,5 @@
+import { cryptoControllerRefreshPortfolio } from '#/api'
+import { unwrap } from '#/lib/queries'
 import { MINUTE_MS } from '@capi/shared/durations'
 
 /** When « Importer » last read everything, on this device. */
@@ -23,4 +25,18 @@ export function rememberRead(now: number = Date.now()) {
   } catch {
     // Nothing to remember it in.
   }
+}
+
+/**
+ * Reads every wallet on its chains, then the prices (the Crypto page's
+ * « Actualiser »). Asked here and not through `components/crypto`, which
+ * reads the dashboard's history: the two folders would import each other.
+ */
+export function readWallets() {
+  return unwrap(
+    cryptoControllerRefreshPortfolio({
+      query: { mode: 'force' },
+      throwOnError: false,
+    }),
+  )
 }

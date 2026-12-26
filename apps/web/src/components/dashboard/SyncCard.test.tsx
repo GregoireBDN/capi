@@ -18,20 +18,6 @@ const cryptoOn = vi.hoisted(() => ({ value: true }))
 vi.mock('#/api', () => api)
 vi.mock('sonner', () => ({ toast }))
 vi.mock('#/components/import', () => ({ useOpenReads: () => openReads }))
-vi.mock('#/components/crypto', async () => {
-  const { cryptoControllerRefreshPortfolio } = await import('#/api')
-  return {
-    afterHoldingsChanged: () => Promise.resolve(),
-    // Like the real one: a refusal is thrown.
-    refreshPortfolio: async () => {
-      const answer = (await cryptoControllerRefreshPortfolio({
-        throwOnError: false,
-      })) as { response: { ok: boolean } }
-      if (!answer.response.ok) throw new Error('refused')
-      return answer
-    },
-  }
-})
 vi.mock('#/lib/modules', () => ({ useModuleOn: () => cryptoOn.value }))
 
 const ok = <T,>(data: T) => ({ data, response: { ok: true, status: 200 } })
