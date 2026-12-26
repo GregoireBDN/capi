@@ -213,7 +213,12 @@ function DashboardElements({
         )
       case 'balances':
         return (
-          <BalancesElement overview={overview} widget={widget} onEdit={edit} />
+          <BalancesElement
+            overview={overview}
+            widget={widget}
+            shown={shown}
+            onEdit={edit}
+          />
         )
       case 'owed':
         return <OwedElement widget={widget} />

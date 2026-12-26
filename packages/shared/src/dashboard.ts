@@ -263,6 +263,26 @@ const BALANCE_SECTIONS: readonly {
   { id: 'crypto', title: 'Crypto', types: ['crypto'] },
 ]
 
+/**
+ * The accounts « Soldes » lists: not the investments « Placements » already
+ * shows on the same dashboard (the owner, 2026-12-26, « A · Chacun son
+ * rôle »: listed twice, they read as a duplicate). Without « Placements » on
+ * the dashboard, every account stays.
+ */
+export function withoutPlacements<T extends { id: string; type: AccountKind }>(
+  accounts: T[],
+  shown: readonly Pick<DashboardElement, 'type' | 'accountIds'>[],
+): T[] {
+  const placements = shown.find((element) => element.type === 'investments')
+  if (!placements) return accounts
+  const { accountIds } = placements
+  return accounts.filter(
+    (account) =>
+      !INVESTMENTS.includes(account.type) ||
+      (accountIds !== null && !accountIds.includes(account.id)),
+  )
+}
+
 /** « Soldes »' sections, in their order, an empty one left out. */
 export function balanceSections<T extends { type: AccountKind }>(
   accounts: T[],

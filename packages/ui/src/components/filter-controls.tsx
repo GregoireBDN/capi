@@ -151,8 +151,9 @@ function FilterControl({
         className={cn(
           FILTER_CONTROL,
           value ? 'field-filled' : FILTER_CONTROL_OFF,
-          // The icon, the name and the ⌄ centred together (#544).
-          'justify-center gap-1.5 px-3',
+          // Like a field: the icon and the name at the start, the ⌄ at the
+          // end (the owner, 2026-12-26).
+          'gap-1.5 px-3 text-left',
           className,
         )}
       >
@@ -160,7 +161,7 @@ function FilterControl({
         {/* Its name in place of a value, like a field's placeholder. */}
         <span
           className={cn(
-            'min-w-0 truncate',
+            'min-w-0 flex-1 truncate',
             value ? 'font-semibold' : 'text-muted-foreground',
           )}
         >
@@ -232,8 +233,9 @@ function FilterControl({
 
 /**
  * Filter Toggle
- * An on / off filter of a toolbar (« Exceptionnelles »), told apart from the
- * filters that open a list by its check box (#406).
+ * An on / off filter of a toolbar (« Exceptionnelles »): its icon and name
+ * like the filters beside it, no check box; a check takes the place of
+ * their ⌄ only while it is on, tinted (the owner, 2026-12-26).
  */
 function FilterToggle({
   label,
@@ -252,30 +254,38 @@ function FilterToggle({
       onClick={() => onPressedChange(!pressed)}
       className={cn(
         FILTER_CONTROL,
-        'pr-3 pl-2.5 text-left',
+        'gap-1.5 px-3 text-left',
         pressed ? FILTER_CONTROL_ON : FILTER_CONTROL_OFF,
         className,
       )}
       {...props}
     >
+      <ControlIcon>{icon}</ControlIcon>
+      {/* As wide off as on (its bold name, unseen, holds the place), so a
+          toolbar sized on it never moves when it is pressed. */}
+      <span className="grid min-w-0 flex-1">
+        <span
+          className={cn(
+            'col-start-1 row-start-1 truncate',
+            pressed ? 'font-semibold' : 'text-muted-foreground',
+          )}
+        >
+          {label}
+        </span>
+        <span
+          aria-hidden
+          className="invisible col-start-1 row-start-1 h-0 truncate font-semibold"
+        >
+          {label}
+        </span>
+      </span>
+      {/* The place of the ⌄ of the filters beside it: nothing moves. */}
       <span
         aria-hidden
-        className={cn(
-          'flex size-[20px] shrink-0 items-center justify-center rounded-[6px]',
-          pressed
-            ? 'bg-primary text-primary-foreground shadow-glass-primary'
-            : 'bg-card shadow-[inset_0_0_0_1.5px_oklch(from_var(--foreground)_l_c_h/30%)]',
-        )}
+        className="text-primary -mr-0.5 flex size-[16px] shrink-0 items-center justify-center"
       >
-        {pressed && <CheckIcon className="size-[13px]" strokeWidth={3} />}
+        {pressed && <CheckIcon className="size-[16px]" strokeWidth={2.75} />}
       </span>
-      <span
-        aria-hidden
-        className="text-muted-foreground flex [&_svg]:size-[17px]"
-      >
-        {icon}
-      </span>
-      <span className={pressed ? 'font-semibold' : 'font-medium'}>{label}</span>
     </button>
   )
 }

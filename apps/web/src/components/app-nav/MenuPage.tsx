@@ -1,15 +1,30 @@
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronRightIcon, ListChecksIcon } from 'lucide-react'
-import { CountPill, NavTile, NavTiles } from '@capi/ui'
+import {
+  CheckIcon,
+  ChevronRightIcon,
+  ListChecksIcon,
+  LayoutGridIcon,
+  PencilIcon,
+} from 'lucide-react'
+import { useState } from 'react'
+import { Button, CountPill, NavTile, NavTiles, cn } from '@capi/ui'
 import type { UserDto } from '#/api/types.gen'
 import { owedSummaryQuery } from '#/components/owed'
 import { useTodos } from '#/components/todos'
 import { useModuleOn, useModules } from '#/lib/modules'
 import { ROUTES } from '#/lib/routes'
 import { Avatar } from './AccountMenu'
-import { PageHeader } from '#/components/app-shell'
-import { MENU_ITEMS, shownNavGroups } from './nav-items'
+import { PageHeader, PageTile } from '#/components/app-shell'
+import { ActionPill, SectionTitle } from '#/components/shared'
+import { useSidebarPages } from '#/lib/sidebar-pages'
+import { PagesEditor } from './PagesEditor'
+import {
+  MENU_ITEMS,
+  NAV_GROUPS,
+  shownNavGroups,
+  sidebarEntries,
+} from './nav-items'
 import type { NavItem } from './nav-items'
 
 /**
@@ -17,8 +32,9 @@ import type { NavItem } from './nav-items'
  * has no place in the tab bar, two taps from any page. « Moi » on top (the
  * owner's name, to Réglages, where a phone finds the theme and the
  * sign-out since #714), then one large tile per page, in the sidebar's order
- * (`MENU_ITEMS`). Reachable on a computer too, where the sidebar already
- * lists them.
+ * (`MENU_ITEMS`). On a computer it is the sidebar's « Menu » entry (#1475): the
+ * pages the sidebar does not hold, and « Modifier » to drag every page to
+ * its place (`ComputerPages`).
  */
 export function MenuPage({ user }: { user: UserDto }) {
   // What people owe the owner (#359), under « Dépenses partagées ».
@@ -28,19 +44,26 @@ export function MenuPage({ user }: { user: UserDto }) {
       enabled: useModuleOn('shared-expenses'),
     }).data?.owedToMe.totalCents ?? 0
   // The tiles of the modules that are on (#982).
+  const isOn = useModules()
   const tiles = shownNavGroups(
     [{ label: '', items: MENU_ITEMS }],
-    useModules(),
+    isOn,
   ).flatMap((group) => group.items)
   const todos = useTodos()
+  // While he sorts the pages on a computer, only the two columns show.
+  const [editing, setEditing] = useState(false)
+  const card = cn(
+    'card-surface rounded-card flex min-h-16 items-center gap-3 p-3 no-underline focus-visible:ring-ring/50 outline-none focus-visible:ring-3',
+    editing && 'md:hidden',
+  )
   return (
     <div className="@container space-y-6">
-      <PageHeader title="Menu" />
+      <PageHeader
+        title="Menu"
+        leading={<PageTile icon={<LayoutGridIcon />} />}
+      />
 
-      <Link
-        to={ROUTES.settings}
-        className="card-surface rounded-card flex min-h-16 items-center gap-3 p-3 no-underline focus-visible:ring-ring/50 outline-none focus-visible:ring-3"
-      >
+      <Link to={ROUTES.settings} className={card}>
         <Avatar name={user.name} size="sm" />
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="text-foreground truncate font-semibold">
@@ -59,10 +82,7 @@ export function MenuPage({ user }: { user: UserDto }) {
       {/* What is waiting (#949), only while something waits: its own
           screen, the count the Menu tab carries. */}
       {todos.length > 0 && (
-        <Link
-          to={ROUTES.todo}
-          className="card-surface rounded-card flex min-h-16 items-center gap-3 p-3 no-underline focus-visible:ring-ring/50 outline-none focus-visible:ring-3"
-        >
+        <Link to={ROUTES.todo} className={card}>
           <span
             aria-hidden
             className="bg-primary/10 text-primary grid size-10 shrink-0 place-items-center rounded-full [&_svg]:size-5"
@@ -80,7 +100,13 @@ export function MenuPage({ user }: { user: UserDto }) {
         </Link>
       )}
 
-      <nav aria-label="Toutes les pages">
+      <ComputerPages
+        owedCents={owed}
+        editing={editing}
+        setEditing={setEditing}
+      />
+
+      <nav aria-label="Toutes les pages" className="md:hidden">
         <NavTiles>
           {tiles.map((item) => (
             <MenuTile key={item.to} item={item} owedCents={owed} />
@@ -88,6 +114,63 @@ export function MenuPage({ user }: { user: UserDto }) {
         </NavTiles>
       </nav>
     </div>
+  )
+}
+
+/**
+ * The Menu on a computer (#1475, the owner's ask): the pages out of the
+ * sidebar as tiles, like the phone's Menu, in his order. « Modifier » opens
+ * the two columns where he drags every page to its place (`PagesEditor`),
+ * alone on the page with « Terminé » under them;
+ * the choice is kept in this browser (`useSidebarPages`).
+ */
+function ComputerPages({
+  owedCents,
+  editing,
+  setEditing,
+}: {
+  owedCents: number
+  editing: boolean
+  setEditing: (editing: boolean) => void
+}) {
+  const chosen = useSidebarPages()
+  const { main, more } = sidebarEntries(
+    shownNavGroups(NAV_GROUPS, useModules()),
+    chosen,
+  )
+  if (editing) {
+    return (
+      <PagesEditor
+        main={main}
+        more={more}
+        chosen={chosen}
+        end={
+          <Button onClick={() => setEditing(false)}>
+            <CheckIcon aria-hidden />
+            Terminé
+          </Button>
+        }
+      />
+    )
+  }
+  return (
+    <nav aria-label="Autres pages" className="space-y-2 max-md:hidden">
+      <SectionTitle
+        title="Pages"
+        end={
+          <ActionPill
+            icon={<PencilIcon aria-hidden />}
+            label="Modifier"
+            onClick={() => setEditing(true)}
+          />
+        }
+      />
+      <NavTiles>
+        {more.map((item) => (
+          <MenuTile key={item.to} item={item} owedCents={owedCents} />
+        ))}
+      </NavTiles>
+    </nav>
   )
 }
 

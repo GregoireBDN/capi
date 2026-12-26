@@ -52,6 +52,8 @@ export default function Home() {
     )
 
   const ready = overview.data && !layout.isPending
+  // A layout that fails to load leaves today's dashboard.
+  const shown = shownElements(layout.data?.widgets ?? defaultElements(), isOn)
   return (
     <Screen>
       <HomeHeader />
@@ -59,16 +61,14 @@ export default function Home() {
       {ready && overview.data.accounts.length === 0 && <NoAccount />}
       {ready && overview.data.accounts.length > 0 && (
         <>
-          {/* A layout that fails to load leaves today's dashboard. */}
-          {shownElements(layout.data?.widgets ?? defaultElements(), isOn).map(
-            (widget) => (
-              <Section
-                key={widget.type}
-                widget={widget}
-                overview={overview.data}
-              />
-            ),
-          )}
+          {shown.map((widget) => (
+            <Section
+              key={widget.type}
+              widget={widget}
+              shown={shown}
+              overview={overview.data}
+            />
+          ))}
           {layout.data && (
             <Button
               kind="quiet"
@@ -85,9 +85,12 @@ export default function Home() {
 
 function Section({
   widget,
+  shown,
   overview,
 }: {
   widget: DashboardWidgetDto
+  /** The elements drawn on the dashboard. */
+  shown: readonly DashboardWidgetDto[]
   overview: DashboardOverviewDto
 }) {
   switch (widget.type) {
@@ -98,7 +101,9 @@ function Section({
     case 'upcoming_debits':
       return <UpcomingSection widget={widget} />
     case 'balances':
-      return <BalancesSection widget={widget} overview={overview} />
+      return (
+        <BalancesSection widget={widget} shown={shown} overview={overview} />
+      )
     case 'net_worth':
       return <NetWorthSection widget={widget} overview={overview} />
     case 'owed':
