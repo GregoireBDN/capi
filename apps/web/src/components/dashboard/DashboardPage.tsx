@@ -29,6 +29,7 @@ import { LoadError } from '#/components/errors'
 import { defaultElements, shownElements } from '@capi/shared/dashboard'
 import { dashboardLayoutQuery } from './layout/queries'
 import { DayCalendar } from './DayCalendar'
+import { SyncCard } from './SyncCard'
 import { MonthEnvelopes } from './MonthEnvelopes'
 import { dashboardOverviewQuery } from './queries'
 
@@ -118,6 +119,9 @@ export function DashboardPage({ banner }: { banner?: ReactNode }) {
       />
 
       {banner}
+
+      {/* Everything connected, one tap from its new operations (#1478). */}
+      <SyncCard />
 
       {(overview.isPending || layout.isPending) && <DashboardSkeleton />}
 

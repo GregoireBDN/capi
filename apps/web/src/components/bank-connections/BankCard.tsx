@@ -66,7 +66,7 @@ export function BankCard({
 }
 
 /** « ✓ 22 déc. », or that the bank waits for the user's agreement. */
-function LastRead({
+export function LastRead({
   connection,
   today,
 }: {

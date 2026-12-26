@@ -8,7 +8,14 @@ import { LoadError } from '#/components/errors'
 import { AccountLogo } from '#/components/shared'
 import { ROUTES } from '#/lib/routes'
 import { accountsQuery, importQuery } from './api'
-import { nextOfRun, runHasNext, useImportRun } from './import-run'
+import {
+  afterSteps,
+  nextOfRun,
+  runHasNext,
+  statementStep,
+  useImportRun,
+} from './import-run'
+import { RunSteps } from './RunSteps'
 import { ImportPreview } from './ImportPreview'
 import type { CommitOutcome } from './ImportPreview'
 import { ImportSuccess } from './ImportSuccess'
@@ -34,6 +41,9 @@ export function ImportReviewPage({ importId }: { importId: string }) {
   const run = useImportRun()
   const file = run.files.get(importId)
   const [outcome, setOutcome] = useState<CommitOutcome | null>(null)
+  const step = statementStep(run)
+  /** After the last statement of a sync: what had nothing new, the placements. */
+  const summary = run.sync !== null && afterSteps(run.sync.after).length > 0
   const account = accounts.data?.find((a) => a.id === detail.data?.accountId)
 
   /** The next account read, else back to Relevés (and its next file). */
@@ -46,6 +56,9 @@ export function ImportReviewPage({ importId }: { importId: string }) {
         params: { importId: next.id },
         replace: true,
       })
+    }
+    if (summary) {
+      return void navigate({ to: ROUTES.importSummary, replace: true })
     }
     void navigate({ to: ROUTES.import, replace: true })
   }
@@ -62,7 +75,7 @@ export function ImportReviewPage({ importId }: { importId: string }) {
       <ImportSuccess
         outcome={done}
         file={file}
-        anotherLabel={anotherLabel(done.detail, runHasNext(run))}
+        anotherLabel={anotherLabel(done.detail, runHasNext(run) || summary)}
         onAnother={leave}
       />
     )
@@ -94,6 +107,7 @@ export function ImportReviewPage({ importId }: { importId: string }) {
         back={{ label: 'Relevés', to: ROUTES.import }}
         leading={account && <AccountLogo type={account.type} back />}
       />
+      {step && <RunSteps {...step} />}
       {main}
     </div>
   )
