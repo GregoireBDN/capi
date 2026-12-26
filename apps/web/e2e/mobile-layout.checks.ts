@@ -9,6 +9,7 @@ export const CHECKS = {
   smallTargets: 'targets < 44px',
   overflowingText: 'text wider than its box',
   smallInputs: 'inputs < 16px',
+  looseHitAreas: 'tap area off its control',
 } as const
 
 export type Check = keyof typeof CHECKS

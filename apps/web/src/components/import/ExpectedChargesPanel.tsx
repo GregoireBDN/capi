@@ -177,7 +177,7 @@ function MissingCard({
                   type="button"
                   aria-pressed={selected}
                   className={cn(
-                    'touch-hitbox flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border-2 px-1 py-1.5 text-xs font-medium transition-colors',
+                    'touch-hitbox relative flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border-2 px-1 py-1.5 text-xs font-medium transition-colors',
                     'focus-visible:ring-ring/50 outline-none focus-visible:ring-3',
                     selected
                       ? tone

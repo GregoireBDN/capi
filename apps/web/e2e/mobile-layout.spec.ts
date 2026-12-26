@@ -40,6 +40,84 @@ let nextClient = 0
 const clientAddress = (workerIndex: number) =>
   `198.18.${workerIndex % 256}.${nextClient++ % 256}`
 
+/** One expected charge the statement should have and does not (#661). */
+const missingCharge = (n: number, name: string, amountCents: number) => {
+  const id = `00000000-0000-4000-8000-00000000000${n}`
+  return {
+    id,
+    bookingDate: '2026-12-05',
+    amountCents,
+    rawLabel: name,
+    categoryId: null,
+    expected: { recurringItemId: id, name, on: '2026-12-05' },
+  }
+}
+
+/** A statement waiting for its confirmation, made up (synthetic data). */
+const EXPECTED_REVIEW = {
+  id: '00000000-0000-4000-8000-000000000000',
+  accountId: '00000000-0000-4000-8000-000000000009',
+  accountName: 'Compte courant',
+  source: 'standard_csv',
+  profileId: null,
+  profileName: null,
+  fileName: 'releve.csv',
+  status: 'pending',
+  periodStart: '2026-12-01',
+  periodEnd: '2026-12-20',
+  counts: {
+    rows: 1,
+    new: 1,
+    duplicates: 0,
+    conflicts: 0,
+    issues: 0,
+    inserted: 0,
+    skipped: 0,
+  },
+  createdAt: '2026-12-21T09:00:00.000Z',
+  committedAt: null,
+  alreadyImported: null,
+  undo: null,
+  preview: {
+    previousBalanceCents: 100000,
+    continuity: {
+      checked: false,
+      ok: true,
+      order: 'unknown',
+      gaps: [],
+      openingMismatch: null,
+    },
+    issues: [],
+    ignoredColumns: [],
+    rows: [
+      {
+        index: 0,
+        lineNumber: 2,
+        bookingDate: '2026-12-20',
+        valueDate: null,
+        amountCents: -1234,
+        balanceAfterCents: null,
+        rawLabel: 'CB BOULANGERIE',
+        merchant: 'Boulangerie',
+        status: 'new',
+        conflictReason: null,
+        existing: null,
+        categoryId: null,
+        ruleId: null,
+        kind: 'expense',
+        needsReview: true,
+        manualMatch: null,
+        fixedFrom: null,
+      },
+    ],
+    unmatchedManual: [],
+    missingExpected: [
+      missingCharge(1, 'Assurance habitation', -1790),
+      missingCharge(2, 'Assurance mobile', -1200),
+    ],
+  },
+}
+
 type Step = (page: Page) => Promise<void>
 type Scenario = {
   name: string
@@ -320,6 +398,40 @@ const SCENARIOS: Array<Scenario> = [
         .waitFor()
     },
   },
+  {
+    // A statement missing two expected charges (#1472): each « résilié ? »
+    // card answers its own buttons. The preview is made up here, the demo
+    // data has none waiting.
+    name: 'import-review-expected',
+    path: '/import',
+    step: async (page) => {
+      await page.route(`**/api/imports/${EXPECTED_REVIEW.id}`, (route) =>
+        route.request().method() === 'GET'
+          ? route.fulfill({ json: EXPECTED_REVIEW })
+          : route.abort(),
+      )
+      await page.goto(`/import/${EXPECTED_REVIEW.id}`)
+      const first = page.getByRole('group', {
+        name: 'Décision pour Assurance habitation',
+      })
+      const last = page.getByRole('group', {
+        name: 'Décision pour Assurance mobile',
+      })
+      const cancel = first.getByRole('button', { name: 'Résilier' })
+      // A tap before hydration does nothing: tap again.
+      await expect(async () => {
+        await cancel.click({ timeout: 2_000 })
+        await expect(cancel).toHaveAttribute('aria-pressed', 'true', {
+          timeout: 2_000,
+        })
+      }).toPass({ timeout: 20_000 })
+      await expect(
+        last.getByRole('button', { name: 'Plus tard' }),
+      ).toHaveAttribute('aria-pressed', 'true')
+      await last.getByRole('button', { name: 'Supprimer' }).click()
+      await expect(cancel).toHaveAttribute('aria-pressed', 'true')
+    },
+  },
   { name: 'accounts', path: '/accounts' },
   { name: 'accounts-actions', path: '/accounts', step: openPageActions },
   { name: 'settings', path: '/settings' },
@@ -567,6 +679,28 @@ function auditPage(min: { target: number; font: number; width: number }) {
         })
     }
   }
+  // A tap area (`touch-hitbox`, an invisible ::after) hung on an ancestor
+  // because its control is not positioned: it covers the page and takes the
+  // clicks of everything under it (#1472).
+  const looseHitAreas: Array<Issue> = []
+  for (const el of document.querySelectorAll('body *')) {
+    if (
+      !el.matches("[class*='touch-hitbox']") &&
+      !el.parentElement?.matches("[class*=':touch-hitbox']")
+    )
+      continue
+    if (!visible(el)) continue
+    const after = getComputedStyle(el, '::after')
+    if (after.content === 'none' || after.position !== 'absolute') continue
+    if (getComputedStyle(el).position !== 'static') continue
+    const r = el.getBoundingClientRect()
+    looseHitAreas.push({
+      tag: el.tagName.toLowerCase(),
+      text: describe(el),
+      w: Math.round(r.width),
+      h: Math.round(r.height),
+    })
+  }
   // Text wider than its box (e.g. an amount that cannot wrap), unless the box
   // scrolls or truncates with an ellipsis on purpose.
   const overflowingText: Array<Issue> = []
@@ -655,6 +789,7 @@ function auditPage(min: { target: number; font: number; width: number }) {
     overflow: pageWidth > min.width,
     smallTargets,
     smallInputs,
+    looseHitAreas,
   }
 }
 
@@ -759,6 +894,9 @@ test.describe('mobile layout', () => {
           ),
           smallInputs: result.smallInputs.map(
             (i) => `<${i.tag}> « ${i.text} » ${i.w}px`,
+          ),
+          looseHitAreas: result.looseHitAreas.map(
+            (i) => `<${i.tag}> « ${i.text} » ${i.w}×${i.h}px`,
           ),
         }
         const known = KNOWN_FAILURES[info.project.name]?.[s.name] ?? []

@@ -120,9 +120,18 @@
  * Touch Hit Area
  * Grows the hit area of a small control to at least 44×44 px (Apple HIG /
  * WCAG 2.5.5) with an invisible ::after, without changing its look or layout.
- * The element must be positioned (`relative`, `absolute`, ...).
- * Usage: relative touch-hitbox, or pointer-coarse:touch-hitbox
+ * The control is `relative` by itself (the base rule below), or what its own
+ * `absolute`, `fixed` or `sticky` says: its ::after never hangs on an
+ * ancestor, where it covered the whole page and took every click (#1472).
+ * Usage: touch-hitbox, or pointer-coarse:touch-hitbox
  */
+@layer base {
+  [class~='touch-hitbox'],
+  [class*=':touch-hitbox'] {
+    position: relative;
+  }
+}
+
 @utility touch-hitbox {
   &::after {
     content: '';
