@@ -8,7 +8,7 @@ import {
   vaultTimeLeft,
   yearSections,
 } from '@capi/shared/documents'
-import { Button, cn, EmptyState, Spinner } from '@capi/ui'
+import { Button, cn, EmptyState, Skeleton } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ChevronRightIcon,
@@ -346,11 +346,7 @@ function VaultOpen({
       <FaceIdNextTime />
       {drive.sheet}
 
-      {documents.isPending && (
-        <div className="flex justify-center py-10">
-          <Spinner />
-        </div>
-      )}
+      {documents.isPending && <DocumentsSkeleton />}
 
       {documents.data && docs.length === 0 && (
         <VaultEmpty onAdd={adding.pick} />
@@ -409,17 +405,28 @@ export function DocumentsPage({ email }: { email: string }) {
         year={year}
         onYearChange={setYear}
       />
-      {vault.isPending && (
-        <div className="flex justify-center py-10">
-          <Spinner />
-        </div>
-      )}
+      {vault.isPending && <DocumentsSkeleton />}
       {vault.data &&
         (vault.data.open ? (
           <VaultOpen status={vault.data} year={year} />
         ) : (
           <VaultClosed status={vault.data} email={email} />
         ))}
+    </div>
+  )
+}
+
+/** The folders' places while the vault or its documents load. */
+function DocumentsSkeleton() {
+  return (
+    <div
+      role="status"
+      aria-label="Chargement des documents"
+      className="space-y-3"
+    >
+      <Skeleton className="rounded-card h-16" />
+      <Skeleton className="rounded-card h-16" />
+      <Skeleton className="rounded-card h-16" />
     </div>
   )
 }
