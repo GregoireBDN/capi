@@ -12,7 +12,6 @@ import { AI_WORDS, AssistantOff } from '#/test/assistant-off'
 import {
   account,
   categories,
-  committedDetail,
   committedSummary,
   fail,
   networkFailure,
@@ -990,64 +989,45 @@ describe('ImportPage — preview', () => {
 })
 
 /** The account's row opens its imports; then the import's « Annuler ». */
-async function openUndo(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole('button', { name: 'Compte test' }))
-  const item = await screen.findByRole('listitem', {
-    name: 'Import old-export.csv',
-  })
-  expect(item).toHaveTextContent(
-    /^1 → 28 févr\.( 2026)?\+12 · importé le 1 marsAnnuler$/,
-  )
-  await user.click(
-    within(item).getByRole('button', {
-      name: 'Annuler l’import old-export.csv',
-    }),
-  )
-}
-
-describe('ImportPage — history', () => {
-  it('shows each account with its months and missing ones', async () => {
+describe('ImportPage — accounts', () => {
+  it('shows each account as one line, with what is missing', async () => {
     vi.useFakeTimers({
       toFake: ['Date'],
       now: new Date('2026-04-10T10:00:00Z'),
     })
     api.importsControllerList.mockResolvedValue(ok([committedSummary]))
     setup()
-    const row = await screen.findByRole('button', { name: 'Compte test' })
-    // March missing, said under the name.
+    const row = await screen.findByRole('link', { name: /Compte test/ })
+    // March missing, said under the name; the rest is on the account's page.
     expect(row).toHaveTextContent('Manque mars')
-    // February imported, March missing, April under way.
-    const months = within(
-      screen.getByRole('list', { name: 'Mois importés' }),
-    ).getAllByRole('img')
-    expect(months.map((m) => m.getAttribute('aria-label')).slice(-3)).toEqual([
-      'février 2026 : importé',
-      'mars 2026 : manquant',
-      'avril 2026 : en cours',
-    ])
+    expect(row).toHaveAttribute('href', `/import/account/${account.id}`)
+    expect(
+      screen.queryByRole('list', { name: 'Mois importés' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /Annuler l’import/ }),
+    ).not.toBeInTheDocument()
     vi.useRealTimers()
   })
 
-  it('opened from an account, lists it first, the way back to it (#1277)', async () => {
-    api.accountsControllerList.mockResolvedValue(
-      ok([account, { ...account, id: 'other-account', name: 'Livret test' }]),
-    )
-    api.importsControllerList.mockResolvedValue(ok([committedSummary]))
-    setup({ accountId: 'other-account' })
-    const list = await screen.findByRole('region', {
-      name: 'Imports par compte',
+  it('says ✓ and the day of the last import when nothing is missing', async () => {
+    vi.useFakeTimers({
+      toFake: ['Date'],
+      now: new Date('2026-03-05T10:00:00Z'),
     })
-    expect(
-      within(list)
-        .getAllByRole('button')
-        .map((button) => button.getAttribute('aria-label')),
-    ).toEqual(['Livret test', 'Compte test'])
-    expect(
-      screen.getByRole('link', { name: 'Retour à Livret test' }),
-    ).toHaveAttribute('href', '/accounts/other-account')
+    api.importsControllerList.mockResolvedValue(ok([committedSummary]))
+    setup()
+    const row = await screen.findByRole('link', { name: /Compte test/ })
+    expect(within(row).getByLabelText('Dernier import')).toBeInTheDocument()
+    expect(row).toHaveTextContent(/1 mars/)
+    vi.useRealTimers()
   })
 
-  it('says between which days transactions are missing (#1277)', async () => {
+  it('counts the balance gaps on the line (#1277)', async () => {
+    vi.useFakeTimers({
+      toFake: ['Date'],
+      now: new Date('2026-03-05T10:00:00Z'),
+    })
     api.importsControllerList.mockResolvedValue(ok([committedSummary]))
     api.accountsControllerBalanceHistory.mockResolvedValue(
       ok({
@@ -1062,174 +1042,31 @@ describe('ImportPage — history', () => {
       }),
     )
     setup()
-    const gaps = await screen.findByRole('region', {
-      name: 'Écarts de solde de Compte test',
+    expect(
+      await screen.findByRole('link', { name: /1 écart de solde/ }),
+    ).toHaveTextContent('Compte test')
+    vi.useRealTimers()
+  })
+
+  it('opened from an account, lists it first, the way back to it (#1277)', async () => {
+    api.accountsControllerList.mockResolvedValue(
+      ok([account, { ...account, id: 'other-account', name: 'Livret test' }]),
+    )
+    api.importsControllerList.mockResolvedValue(ok([committedSummary]))
+    setup({ accountId: 'other-account' })
+    const list = await screen.findByRole('region', {
+      name: 'Imports par compte',
     })
-    expect(gaps).toHaveTextContent('1 écart de solde')
-    expect(gaps).toHaveTextContent(/10 févr.* – 14 févr/)
-    expect(gaps).toHaveTextContent(/-42,00/)
-  })
-
-  it('says when no transaction is missing, once something is imported', async () => {
-    api.importsControllerList.mockResolvedValue(ok([committedSummary]))
-    setup()
-    expect(await screen.findByText('Rien ne manque')).toBeInTheDocument()
-  })
-
-  it('opens every account on a computer, its imports and « Annuler » in place', async () => {
-    const matchMedia = vi.spyOn(window, 'matchMedia').mockImplementation(
-      (query: string) =>
-        ({
-          matches: query === '(min-width: 1024px)',
-          media: query,
-          addEventListener: vi.fn(),
-          removeEventListener: vi.fn(),
-        }) as unknown as MediaQueryList,
-    )
-    const older = Array.from({ length: 5 }, (_, index) => ({
-      ...committedSummary,
-      id: `older-${index}`,
-      fileName: `older-${index}.csv`,
-      committedAt: `2025-0${index + 1}-01T10:00:00.000Z`,
-    }))
-    api.importsControllerList.mockResolvedValue(
-      ok([committedSummary, ...older]),
-    )
-    api.importsControllerFindOne.mockResolvedValue(ok(committedDetail))
-    const { user } = setup()
-
-    const card = await screen.findByRole('listitem', { name: 'Compte test' })
     expect(
-      screen.queryByRole('button', { name: 'Compte test' }),
-    ).not.toBeInTheDocument()
+      within(list)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual([
+      '/import/account/other-account',
+      `/import/account/${account.id}`,
+    ])
     expect(
-      within(card).getAllByRole('listitem', { name: /^Import / }),
-    ).toHaveLength(4)
-    await user.click(
-      within(card).getByRole('button', { name: 'Voir les 2 autres' }),
-    )
-    expect(
-      within(card).getAllByRole('listitem', { name: /^Import / }),
-    ).toHaveLength(6)
-
-    await user.click(
-      within(card).getByRole('button', {
-        name: 'Annuler l’import old-export.csv',
-      }),
-    )
-    expect(await screen.findByRole('dialog')).toHaveTextContent(
-      'Annuler cet import ?',
-    )
-    matchMedia.mockRestore()
-  })
-
-  it('undoes a committed import after confirmation', async () => {
-    api.importsControllerList.mockResolvedValue(ok([committedSummary]))
-    api.importsControllerFindOne.mockResolvedValue(ok(committedDetail))
-    api.importsControllerRemove.mockResolvedValue(
-      ok({
-        id: committedSummary.id,
-        result: 'undone',
-        removedTransactions: 12,
-        restoredManual: 0,
-      }),
-    )
-    const { user } = setup()
-
-    await openUndo(user)
-    const dialog = await screen.findByRole('dialog')
-    expect(dialog).toHaveTextContent(
-      '12 opérations ajoutées par « old-export.csv » sur Compte test seront supprimées. Cette action est irréversible.',
-    )
-    expect(api.importsControllerFindOne).toHaveBeenCalledWith({
-      path: { id: committedSummary.id },
-      throwOnError: false,
-    })
-    expect(api.importsControllerRemove).not.toHaveBeenCalled()
-
-    await user.click(
-      within(dialog).getByRole('button', { name: 'Annuler l’import' }),
-    )
-
-    await waitFor(() =>
-      expect(api.importsControllerRemove).toHaveBeenCalledWith({
-        path: { id: committedSummary.id },
-        throwOnError: false,
-      }),
-    )
-    await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith(
-        'Import annulé : 12 opérations supprimées',
-      ),
-    )
-  })
-
-  it('says what undoing loses and puts back before deleting', async () => {
-    api.importsControllerList.mockResolvedValue(ok([committedSummary]))
-    api.importsControllerFindOne.mockResolvedValue(
-      ok({
-        ...committedDetail,
-        undo: { editedCount: 4, absorbedManualCount: 2 },
-      }),
-    )
-    api.importsControllerRemove.mockResolvedValue(
-      ok({
-        id: committedSummary.id,
-        result: 'undone',
-        removedTransactions: 12,
-        restoredManual: 2,
-      }),
-    )
-    const { user } = setup()
-    await openUndo(user)
-    const dialog = await screen.findByRole('dialog')
-    expect(dialog).toHaveTextContent(
-      'dont 4 modifiées à la main et 2 rapprochées de vos saisies : ces 2 saisies seront remises comme saisies manuelles. Réimporter le fichier ne rendra pas les modifications.',
-    )
-    await user.click(
-      within(dialog).getByRole('button', { name: 'Annuler l’import' }),
-    )
-    await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith(
-        'Import annulé : 12 opérations supprimées, 2 saisies remises',
-      ),
-    )
-  })
-
-  it('keeps the import when the dialog is dismissed', async () => {
-    api.importsControllerList.mockResolvedValue(ok([committedSummary]))
-    api.importsControllerFindOne.mockResolvedValue(ok(committedDetail))
-    const { user } = setup()
-    await openUndo(user)
-    await user.click(await screen.findByRole('button', { name: 'Conserver' }))
-    await waitFor(() =>
-      expect(
-        screen.queryByText('Annuler cet import ?'),
-      ).not.toBeInTheDocument(),
-    )
-    // Back on the account's imports, still there.
-    expect(
-      screen.getByRole('listitem', { name: 'Import old-export.csv' }),
-    ).toBeInTheDocument()
-    expect(api.importsControllerRemove).not.toHaveBeenCalled()
-  })
-
-  it('resumes a pending import', async () => {
-    api.importsControllerList.mockResolvedValue(
-      ok([
-        { ...pendingDetail, alreadyImported: undefined, preview: undefined },
-      ]),
-    )
-    api.importsControllerFindOne.mockResolvedValue(ok(pendingDetail))
-    const { user } = setup()
-    await user.click(await screen.findByRole('button', { name: 'Compte test' }))
-    const item = await screen.findByRole('group', {
-      name: 'Aperçu en attente export-test.csv',
-    })
-    expect(item).toHaveTextContent('En attente')
-    await user.click(within(item).getByRole('button', { name: 'Reprendre' }))
-    expect(
-      await screen.findByRole('region', { name: 'Opérations du relevé' }),
-    ).toBeInTheDocument()
+      screen.getByRole('link', { name: 'Retour à Livret test' }),
+    ).toHaveAttribute('href', '/accounts/other-account')
   })
 })

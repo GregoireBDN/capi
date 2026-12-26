@@ -24,7 +24,7 @@ export function ImportLine({
     >
       <span
         aria-hidden
-        className="bg-success/15 text-success-foreground dark:text-success grid size-8 shrink-0 place-items-center rounded-full"
+        className="bg-success/15 text-success-foreground dark:text-success grid size-8 shrink-0 place-items-center rounded-full max-[360px]:hidden"
       >
         <FileCheckIcon className="size-4" />
       </span>
@@ -32,10 +32,10 @@ export function ImportLine({
         <span className="block truncate text-sm leading-tight font-medium">
           {formatShortPeriod(item.periodStart, item.periodEnd, thisYear)}
         </span>
-        <span className="text-muted-foreground text-xs tabular-nums">
+        <span className="text-muted-foreground block truncate text-xs tabular-nums">
           +{item.counts.inserted}
           {item.committedAt &&
-            ` · importé le ${formatShortDay(
+            ` · ${formatShortDay(
               currentDay(new Date(item.committedAt)),
               thisYear,
             )}`}

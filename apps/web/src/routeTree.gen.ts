@@ -52,6 +52,7 @@ import { Route as AppAccountsAccountIdRouteImport } from './routes/_app/accounts
 import { Route as AppEnvelopesEnvelopeIdRouteImport } from './routes/_app/envelopes.$envelopeId'
 import { Route as AppImportIndexRouteImport } from './routes/_app/import.index'
 import { Route as AppImportImportIdRouteImport } from './routes/_app/import.$importId'
+import { Route as AppImportSummaryRouteImport } from './routes/_app/import.summary'
 import { Route as AppMoneyFlowIndexRouteImport } from './routes/_app/money-flow.index'
 import { Route as AppMoneyFlowBlockRouteImport } from './routes/_app/money-flow.$block'
 import { Route as AppOwedIndexRouteImport } from './routes/_app/owed.index'
@@ -74,6 +75,7 @@ import { Route as AppSettingsSettingsNotificationsRouteImport } from './routes/_
 import { Route as AppSettingsSettingsPrivacyRouteImport } from './routes/_app/_settings/settings.privacy'
 import { Route as AppSettingsSettingsSecurityRouteImport } from './routes/_app/_settings/settings.security'
 import { Route as AppSettingsSettingsUsersRouteImport } from './routes/_app/_settings/settings.users'
+import { Route as AppImportAccountAccountIdRouteImport } from './routes/_app/import.account.$accountId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -288,6 +290,11 @@ const AppImportImportIdRoute = AppImportImportIdRouteImport.update({
   path: '/import/$importId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppImportSummaryRoute = AppImportSummaryRouteImport.update({
+  id: '/import/summary',
+  path: '/import/summary',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMoneyFlowIndexRoute = AppMoneyFlowIndexRouteImport.update({
   id: '/money-flow/',
   path: '/money-flow/',
@@ -412,6 +419,12 @@ const AppSettingsSettingsUsersRoute =
     path: '/settings/users',
     getParentRoute: () => AppSettingsRoute,
   } as any)
+const AppImportAccountAccountIdRoute =
+  AppImportAccountAccountIdRouteImport.update({
+    id: '/import/account/$accountId',
+    path: '/import/account/$accountId',
+    getParentRoute: () => AppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -453,6 +466,7 @@ export interface FileRoutesByFullPath {
   '/accounts/$accountId': typeof AppAccountsAccountIdRoute
   '/envelopes/$envelopeId': typeof AppEnvelopesEnvelopeIdRoute
   '/import/$importId': typeof AppImportImportIdRoute
+  '/import/summary': typeof AppImportSummaryRoute
   '/money-flow/$block': typeof AppMoneyFlowBlockRoute
   '/owed/$contactId': typeof AppOwedContactIdRoute
   '/shared-budgets/$budgetId': typeof AppSharedBudgetsBudgetIdRoute
@@ -476,6 +490,7 @@ export interface FileRoutesByFullPath {
   '/settings/privacy': typeof AppSettingsSettingsPrivacyRoute
   '/settings/security': typeof AppSettingsSettingsSecurityRoute
   '/settings/users': typeof AppSettingsSettingsUsersRoute
+  '/import/account/$accountId': typeof AppImportAccountAccountIdRoute
   '/settings/': typeof AppSettingsSettingsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -518,6 +533,7 @@ export interface FileRoutesByTo {
   '/accounts/$accountId': typeof AppAccountsAccountIdRoute
   '/envelopes/$envelopeId': typeof AppEnvelopesEnvelopeIdRoute
   '/import/$importId': typeof AppImportImportIdRoute
+  '/import/summary': typeof AppImportSummaryRoute
   '/money-flow/$block': typeof AppMoneyFlowBlockRoute
   '/owed/$contactId': typeof AppOwedContactIdRoute
   '/shared-budgets/$budgetId': typeof AppSharedBudgetsBudgetIdRoute
@@ -541,6 +557,7 @@ export interface FileRoutesByTo {
   '/settings/privacy': typeof AppSettingsSettingsPrivacyRoute
   '/settings/security': typeof AppSettingsSettingsSecurityRoute
   '/settings/users': typeof AppSettingsSettingsUsersRoute
+  '/import/account/$accountId': typeof AppImportAccountAccountIdRoute
   '/settings': typeof AppSettingsSettingsIndexRoute
 }
 export interface FileRoutesById {
@@ -586,6 +603,7 @@ export interface FileRoutesById {
   '/_app/accounts/$accountId': typeof AppAccountsAccountIdRoute
   '/_app/envelopes/$envelopeId': typeof AppEnvelopesEnvelopeIdRoute
   '/_app/import/$importId': typeof AppImportImportIdRoute
+  '/_app/import/summary': typeof AppImportSummaryRoute
   '/_app/money-flow/$block': typeof AppMoneyFlowBlockRoute
   '/_app/owed/$contactId': typeof AppOwedContactIdRoute
   '/_app/shared-budgets/$budgetId': typeof AppSharedBudgetsBudgetIdRoute
@@ -609,6 +627,7 @@ export interface FileRoutesById {
   '/_app/_settings/settings/privacy': typeof AppSettingsSettingsPrivacyRoute
   '/_app/_settings/settings/security': typeof AppSettingsSettingsSecurityRoute
   '/_app/_settings/settings/users': typeof AppSettingsSettingsUsersRoute
+  '/_app/import/account/$accountId': typeof AppImportAccountAccountIdRoute
   '/_app/_settings/settings/': typeof AppSettingsSettingsIndexRoute
 }
 export interface FileRouteTypes {
@@ -653,6 +672,7 @@ export interface FileRouteTypes {
     | '/accounts/$accountId'
     | '/envelopes/$envelopeId'
     | '/import/$importId'
+    | '/import/summary'
     | '/money-flow/$block'
     | '/owed/$contactId'
     | '/shared-budgets/$budgetId'
@@ -676,6 +696,7 @@ export interface FileRouteTypes {
     | '/settings/privacy'
     | '/settings/security'
     | '/settings/users'
+    | '/import/account/$accountId'
     | '/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -718,6 +739,7 @@ export interface FileRouteTypes {
     | '/accounts/$accountId'
     | '/envelopes/$envelopeId'
     | '/import/$importId'
+    | '/import/summary'
     | '/money-flow/$block'
     | '/owed/$contactId'
     | '/shared-budgets/$budgetId'
@@ -741,6 +763,7 @@ export interface FileRouteTypes {
     | '/settings/privacy'
     | '/settings/security'
     | '/settings/users'
+    | '/import/account/$accountId'
     | '/settings'
   id:
     | '__root__'
@@ -785,6 +808,7 @@ export interface FileRouteTypes {
     | '/_app/accounts/$accountId'
     | '/_app/envelopes/$envelopeId'
     | '/_app/import/$importId'
+    | '/_app/import/summary'
     | '/_app/money-flow/$block'
     | '/_app/owed/$contactId'
     | '/_app/shared-budgets/$budgetId'
@@ -808,6 +832,7 @@ export interface FileRouteTypes {
     | '/_app/_settings/settings/privacy'
     | '/_app/_settings/settings/security'
     | '/_app/_settings/settings/users'
+    | '/_app/import/account/$accountId'
     | '/_app/_settings/settings/'
   fileRoutesById: FileRoutesById
 }
@@ -1132,6 +1157,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppImportImportIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/import/summary': {
+      id: '/_app/import/summary'
+      path: '/import/summary'
+      fullPath: '/import/summary'
+      preLoaderRoute: typeof AppImportSummaryRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/money-flow/': {
       id: '/_app/money-flow/'
       path: '/money-flow'
@@ -1286,6 +1318,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsSettingsUsersRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/import/account/$accountId': {
+      id: '/_app/import/account/$accountId'
+      path: '/import/account/$accountId'
+      fullPath: '/import/account/$accountId'
+      preLoaderRoute: typeof AppImportAccountAccountIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -1359,6 +1398,7 @@ interface AppRouteChildren {
   AppAccountsAccountIdRoute: typeof AppAccountsAccountIdRoute
   AppEnvelopesEnvelopeIdRoute: typeof AppEnvelopesEnvelopeIdRoute
   AppImportImportIdRoute: typeof AppImportImportIdRoute
+  AppImportSummaryRoute: typeof AppImportSummaryRoute
   AppMoneyFlowBlockRoute: typeof AppMoneyFlowBlockRoute
   AppOwedContactIdRoute: typeof AppOwedContactIdRoute
   AppSharedBudgetsBudgetIdRoute: typeof AppSharedBudgetsBudgetIdRoute
@@ -1368,6 +1408,7 @@ interface AppRouteChildren {
   AppMoneyFlowIndexRoute: typeof AppMoneyFlowIndexRoute
   AppOwedIndexRoute: typeof AppOwedIndexRoute
   AppSubscriptionsIndexRoute: typeof AppSubscriptionsIndexRoute
+  AppImportAccountAccountIdRoute: typeof AppImportAccountAccountIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -1394,6 +1435,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAccountsAccountIdRoute: AppAccountsAccountIdRoute,
   AppEnvelopesEnvelopeIdRoute: AppEnvelopesEnvelopeIdRoute,
   AppImportImportIdRoute: AppImportImportIdRoute,
+  AppImportSummaryRoute: AppImportSummaryRoute,
   AppMoneyFlowBlockRoute: AppMoneyFlowBlockRoute,
   AppOwedContactIdRoute: AppOwedContactIdRoute,
   AppSharedBudgetsBudgetIdRoute: AppSharedBudgetsBudgetIdRoute,
@@ -1403,6 +1445,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMoneyFlowIndexRoute: AppMoneyFlowIndexRoute,
   AppOwedIndexRoute: AppOwedIndexRoute,
   AppSubscriptionsIndexRoute: AppSubscriptionsIndexRoute,
+  AppImportAccountAccountIdRoute: AppImportAccountAccountIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

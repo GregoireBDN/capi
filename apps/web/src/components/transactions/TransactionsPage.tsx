@@ -1,6 +1,6 @@
 import { Card } from '@capi/ui'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { TransactionsHeader } from './TransactionsHeader'
 import { ListHeader } from './ListHeader'
@@ -32,6 +32,7 @@ import { TransactionFilters } from './TransactionFilters'
 import type { SearchChangeOptions } from './TransactionFilters'
 import { TransactionList } from './TransactionList'
 import { FilterSum } from './TransactionSummary'
+import { useSelection } from './use-selection'
 import { useTransactionActions } from './use-transaction-actions'
 
 interface TransactionsPageProps {
@@ -96,7 +97,6 @@ export function TransactionsPage({
 
   const categoryList = categories.data ?? []
   const actions = useTransactionActions(categoryList)
-  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [bulkBusy, setBulkBusy] = useState(false)
   // The kind is chosen before adding (#398).
   const [addKind, setAddKind] = useState<TransactionKind | null>(null)
@@ -106,21 +106,9 @@ export function TransactionsPage({
     [list.data],
   )
   const total = list.data?.pages.at(-1)?.total ?? 0
-  const selectedItems = items.filter((item) => selected.has(item.id))
-  const allSelected = items.length > 0 && selectedItems.length === items.length
-
   // A new set of filters is a new list: forget the selection.
-  const filtersKey = JSON.stringify([filters, sort])
-  useEffect(() => setSelected(new Set()), [filtersKey])
-
-  function toggle(id: string, on: boolean) {
-    setSelected((current) => {
-      const next = new Set(current)
-      if (on) next.add(id)
-      else next.delete(id)
-      return next
-    })
-  }
+  const selection = useSelection(items, JSON.stringify([filters, sort]))
+  const selectedItems = selection.selectedItems
 
   const reviewing = search.review === true
   // Over every date, from the shell's store (#393: « À revoir » forward).
@@ -135,7 +123,7 @@ export function TransactionsPage({
       leaveReview: reviewing && leavesReview(changes),
     })
     setBulkBusy(false)
-    if (done) setSelected(new Set())
+    if (done) selection.stop()
   }
 
   // « Tout valider »: every row loaded, all of them with a category.
@@ -183,17 +171,6 @@ export function TransactionsPage({
       />
 
       {pending}
-
-      {/* A search or filter's sum (#434): the month's totals are
-          Mouvements'; transfers count in neither, so a list of them has no
-          sum. */}
-      {filtered &&
-      !reviewing &&
-      search.kind !== 'transfer' &&
-      summary.data &&
-      summary.data.count > 0 ? (
-        <FilterSum summary={summary.data} />
-      ) : null}
 
       {/* Transfers that look like someone's repayment (#359), first. */}
       {reviewing && <RepaymentSuggestionsIfOn />}
@@ -253,14 +230,12 @@ export function TransactionsPage({
           <ListHeader
             total={total}
             reviewing={reviewing}
-            selection={
-              allSelected ? true : selectedItems.length > 0 && 'indeterminate'
+            selecting={selection.selecting}
+            onSelectingChange={(on) =>
+              on ? selection.start() : selection.stop()
             }
-            onSelectAll={(on) =>
-              setSelected(
-                on ? new Set(items.map((item) => item.id)) : new Set(),
-              )
-            }
+            selection={selection.state}
+            onSelectAll={selection.selectAll}
             updating={list.isFetching && !list.isFetchingNextPage}
             onValidateAll={
               canValidateAll
@@ -268,6 +243,17 @@ export function TransactionsPage({
                 : undefined
             }
             busy={bulkBusy}
+            // A search or filter's sum (#434): the month's totals are
+            // Mouvements'; transfers count in neither.
+            sum={
+              filtered &&
+              !reviewing &&
+              search.kind !== 'transfer' &&
+              summary.data &&
+              summary.data.count > 0 ? (
+                <FilterSum summary={summary.data} />
+              ) : undefined
+            }
             sort={search.sort}
             onSortChange={(next) =>
               onSearchChange(compactSearch({ ...search, sort: next }))
@@ -275,7 +261,6 @@ export function TransactionsPage({
           />
           <TransactionList
             items={items}
-            categories={categoryList}
             groupByDate={sort === 'date_desc' || sort === 'date_asc'}
             manyMonths={allMonths}
             showAccount={
@@ -283,8 +268,10 @@ export function TransactionsPage({
               visibleAccounts.filter((account) => account.archivedAt === null)
                 .length > 1
             }
-            selected={selected}
-            onSelectedChange={toggle}
+            selected={selection.selected}
+            selecting={selection.selecting}
+            onSelectedChange={selection.toggle}
+            onSelectStart={selection.startWith}
             actionsFor={(item) => ({
               onChange: (changes) =>
                 void actions.update(item, changes, {
@@ -319,7 +306,7 @@ export function TransactionsPage({
           categories={categoryList}
           busy={bulkBusy}
           onApply={(changes) => void applyBulk(selectedItems, changes)}
-          onClear={() => setSelected(new Set())}
+          onClear={selection.stop}
         />
       )}
 

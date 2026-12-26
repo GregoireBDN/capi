@@ -6,6 +6,7 @@ import { useAppEnvironment } from '#/lib/app-environment'
 import { useReviewCount } from '#/lib/review-count'
 import { AccountMenu } from './AccountMenu'
 import { DiscreetToggle } from './DiscreetToggle'
+import { OfflineMark } from './OfflineMark'
 import { useSetPageActionsSlot, EnvironmentBadge } from '#/components/app-shell'
 import { CapiWordmark } from '#/components/brand'
 
@@ -90,6 +91,7 @@ export function AppHeader({ user }: { user: UserDto }) {
       </Link>
       <div className="ml-auto flex shrink-0 items-center gap-2">
         {/* « Mode discret » (#888); the admin account holds no money. */}
+        <OfflineMark />
         {!isAdminAccount(user) && <DiscreetToggle />}
         <div
           ref={setActionsSlot}

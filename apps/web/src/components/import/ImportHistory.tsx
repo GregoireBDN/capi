@@ -1,151 +1,32 @@
-import { undoDescription, groupByAccount } from '@capi/shared/statements'
-import { SectionTitle } from '#/components/shared'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  Button,
-  Card,
-  CardContent,
-  ConfirmDialog,
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  Skeleton,
-} from '@capi/ui'
-import { HourglassIcon, Trash2Icon } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { toast } from 'sonner'
-import { importsControllerFindOne, importsControllerRemove } from '#/api'
-import type { AccountDto, ImportDetailDto, ImportSummaryDto } from '#/api'
+import { groupByAccount } from '@capi/shared/statements'
 import { currentDay } from '@capi/shared/calendar'
-import { bankConnectionsQuery, bankKeys } from '#/components/bank-connections'
-import { importKeys, importsQuery, unwrap } from './api'
+import { useQuery } from '@tanstack/react-query'
+import { Button, Card, CardContent, Skeleton } from '@capi/ui'
+import type { AccountDto } from '#/api'
+import { bankConnectionsQuery } from '#/components/bank-connections'
+import { SectionTitle } from '#/components/shared'
+import { importsQuery } from './api'
 import { genericErrorMessage } from './errors'
-import { plural } from './format'
-import { ImportLine } from './ImportLine'
-import { BalanceGaps } from './BalanceGaps'
-import { AccountMonths } from './ImportedMonths'
-
-import {
-  AccountHeader,
-  AccountIcon,
-  ImportAccountCard,
-  LastImport,
-} from './ImportAccountRow'
-import type { AccountImports } from './ImportAccountRow'
+import { ImportAccountLine } from './ImportAccountRow'
 
 interface ImportHistoryProps {
-  /** The bank accounts, one card each (#540). */
+  /** The bank accounts, one row each (#540). */
   accounts: readonly AccountDto[]
   /** The account the page was opened from: listed first (#1277). */
   firstId?: string
-  /** Reopens a pending import's preview. */
-  onResume: (detail: ImportDetailDto) => void
-  /** Id of the import currently previewed, whose actions are hidden. */
-  activeId?: string
 }
-
-/** Above this width (16px pixels, as Tailwind's `lg`), every account is open. */
-const WIDE_QUERY = '(min-width: 1024px)'
 
 /**
- * Whether the screen is a computer's (#540, the owner's « Tout ouvert »):
- * false until mounted, so the server and a phone render the cards.
+ * The accounts of Relevés, one row each: its state at a glance, the rest
+ * (months, balance gaps, imports) on the account's own page.
  */
-function useWideScreen(): boolean {
-  const [wide, setWide] = useState(false)
-  useEffect(() => {
-    const query = window.matchMedia(WIDE_QUERY)
-    const onChange = () => setWide(query.matches)
-    onChange()
-    query.addEventListener('change', onChange)
-    return () => query.removeEventListener('change', onChange)
-  }, [])
-  return wide
-}
-
-export function ImportHistory({
-  accounts,
-  firstId,
-  onResume,
-  activeId,
-}: ImportHistoryProps) {
-  const queryClient = useQueryClient()
+export function ImportHistory({ accounts, firstId }: ImportHistoryProps) {
   const history = useQuery(importsQuery)
   const banks = useQuery(bankConnectionsQuery)
   const isFed = (id: string) =>
     (banks.data?.connections ?? []).some(({ accounts: opened }) =>
       opened.some(({ accountId }) => accountId === id),
     )
-  // The detail of the import to undo: it counts what undoing loses (#371).
-  const [toUndo, setToUndo] = useState<ImportDetailDto | null>(null)
-  // The account whose imports are open in the sheet.
-  const [openId, setOpenId] = useState<string | null>(null)
-  const wide = useWideScreen()
-
-  const refresh = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: importKeys.imports }),
-      queryClient.invalidateQueries({ queryKey: importKeys.accounts }),
-      queryClient.invalidateQueries({ queryKey: bankKeys.all }),
-    ])
-
-  const remove = useMutation({
-    mutationFn: (item: ImportSummaryDto) =>
-      unwrap(
-        importsControllerRemove({
-          path: { id: item.id },
-          throwOnError: false,
-        }),
-      ),
-    onSuccess: async (result) => {
-      setToUndo(null)
-      await refresh()
-      toast.success(
-        result.result === 'undone'
-          ? `Import annulé : ${plural(result.removedTransactions, 'opération supprimée', 'opérations supprimées')}${
-              result.restoredManual > 0
-                ? `, ${plural(result.restoredManual, 'saisie remise', 'saisies remises')}`
-                : ''
-            }`
-          : 'Aperçu supprimé',
-      )
-    },
-    onError: (error) => toast.error(genericErrorMessage(error)),
-  })
-
-  const prepareUndo = useMutation({
-    mutationFn: (item: ImportSummaryDto) =>
-      unwrap(
-        importsControllerFindOne({
-          path: { id: item.id },
-          throwOnError: false,
-        }),
-      ),
-    onSuccess: (detail) => setToUndo(detail),
-    onError: async (error) => {
-      toast.error(genericErrorMessage(error))
-      await refresh()
-    },
-  })
-
-  const resume = useMutation({
-    mutationFn: (item: ImportSummaryDto) =>
-      unwrap(
-        importsControllerFindOne({
-          path: { id: item.id },
-          throwOnError: false,
-        }),
-      ),
-    onSuccess: (detail) => {
-      if (detail.status === 'pending' && detail.preview) onResume(detail)
-      else void refresh()
-    },
-    onError: async (error) => {
-      toast.error(genericErrorMessage(error))
-      await refresh()
-    },
-  })
 
   if (history.isPending) {
     return (
@@ -178,229 +59,22 @@ export function ImportHistory({
   const today = currentDay()
   const groups = groupByAccount(accounts, history.data, firstId)
 
-  const busyId = remove.isPending
-    ? remove.variables.id
-    : resume.isPending
-      ? resume.variables.id
-      : undefined
-  const opened = groups.find((g) => g.id === openId)
-
   return (
     <section aria-label="Imports par compte" className="space-y-2">
       <SectionTitle title="Comptes" />
-      {wide ? (
-        <ul className="space-y-4">
-          {groups.map((group) => (
-            <li
-              key={group.id}
-              aria-label={group.name}
-              className="card-surface rounded-card space-y-4 px-5 py-4"
-            >
-              <AccountHeader group={group} today={today} activeId={activeId} />
-              <ImportsBody
-                group={group}
-                today={today}
-                activeId={activeId}
-                busyId={busyId}
-                limit={4}
-                onUndo={(item) => prepareUndo.mutate(item)}
-                onDiscard={(item) => remove.mutate(item)}
-                onResume={(item) => resume.mutate(item)}
-              />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <ul className="space-y-3">
+      <Card className="gap-1 px-3 py-2">
+        <ul>
           {groups.map((group) => (
             <li key={group.id}>
-              <ImportAccountCard
+              <ImportAccountLine
                 group={group}
                 today={today}
-                activeId={activeId}
                 fed={isFed(group.id)}
-                onOpen={() => setOpenId(group.id)}
               />
             </li>
           ))}
         </ul>
-      )}
-
-      <Sheet
-        open={!wide && opened !== undefined}
-        onOpenChange={(open) => {
-          if (!open) setOpenId(null)
-        }}
-      >
-        <SheetContent
-          side="bottom"
-          className="mx-auto max-h-[90svh] w-full max-w-2xl rounded-t-xl"
-        >
-          {opened && (
-            <>
-              <SheetHeader className="bg-glass-chrome shadow-glass-chrome relative z-10 shrink-0 touch-none flex-row items-center gap-3 rounded-t-xl pb-3 select-none">
-                <AccountIcon type={opened.type} />
-                <div className="min-w-0 flex-1">
-                  <SheetTitle className="truncate">{opened.name}</SheetTitle>
-                  <LastImport group={opened} today={today} />
-                </div>
-              </SheetHeader>
-              <div className="-mt-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-6">
-                <ImportsBody
-                  group={opened}
-                  months={false}
-                  today={today}
-                  activeId={activeId}
-                  busyId={busyId}
-                  onUndo={(item) => prepareUndo.mutate(item)}
-                  onDiscard={(item) => remove.mutate(item)}
-                  onResume={(item) => {
-                    setOpenId(null)
-                    resume.mutate(item)
-                  }}
-                />
-              </div>
-            </>
-          )}
-        </SheetContent>
-      </Sheet>
-
-      <ConfirmDialog
-        open={toUndo !== null}
-        onOpenChange={(open) => {
-          if (!open && !remove.isPending) setToUndo(null)
-        }}
-        onConfirm={() => {
-          if (toUndo) remove.mutate(toUndo)
-        }}
-        title="Annuler cet import ?"
-        description={
-          toUndo
-            ? undoDescription({
-                fileName: toUndo.fileName,
-                accountName: toUndo.accountName,
-                inserted: toUndo.counts.inserted,
-                edited: toUndo.undo?.editedCount ?? 0,
-                absorbed: toUndo.undo?.absorbedManualCount ?? 0,
-              })
-            : undefined
-        }
-        confirmLabel="Annuler l’import"
-        cancelLabel="Conserver"
-        variant="danger"
-        loading={remove.isPending}
-      />
+      </Card>
     </section>
-  )
-}
-
-interface ImportsBodyProps {
-  group: AccountImports
-  today: string
-  activeId?: string
-  busyId?: string
-  /** Imports shown before « Voir les N autres » (all when absent). */
-  limit?: number
-  /** Whether to show the months (the phone's card shows them already). */
-  months?: boolean
-  onUndo: (item: ImportSummaryDto) => void
-  onDiscard: (item: ImportSummaryDto) => void
-  onResume: (item: ImportSummaryDto) => void
-}
-
-/**
- * An account's months, then each import with « Annuler »: in its sheet on a
- * phone, open in its card on a computer.
- */
-function ImportsBody({
-  group,
-  today,
-  activeId,
-  busyId,
-  limit,
-  months = true,
-  onUndo,
-  onDiscard,
-  onResume,
-}: ImportsBodyProps) {
-  const [all, setAll] = useState(false)
-  const committed = group.imports.filter((i) => i.status === 'committed')
-  const pending = group.imports.filter(
-    (i) => i.status === 'pending' && i.id !== activeId,
-  )
-  const shown = limit && !all ? committed.slice(0, limit) : committed
-  const hidden = committed.length - shown.length
-  return (
-    <div className="space-y-4">
-      {months && (
-        <>
-          <AccountMonths group={group} today={today} />
-          <BalanceGaps group={group} today={today} />
-        </>
-      )}
-
-      {pending.map((item) => (
-        <div
-          key={item.id}
-          role="group"
-          aria-label={`Aperçu en attente ${item.fileName}`}
-          className="bg-warning/15 rounded-control flex items-center gap-2 py-1 pr-1 pl-3 text-sm"
-        >
-          <HourglassIcon
-            aria-hidden
-            className="text-warning-foreground dark:text-warning size-4 shrink-0"
-          />
-          <span className="min-w-0 flex-1 truncate font-medium">
-            En attente
-          </span>
-          <Button
-            size="sm"
-            variant="secondary"
-            outline
-            loading={busyId === item.id}
-            onClick={() => onResume(item)}
-          >
-            Reprendre
-          </Button>
-          <Button
-            size="sm"
-            iconOnly
-            variant="secondary"
-            ghost
-            aria-label="Supprimer l’aperçu"
-            disabled={busyId === item.id}
-            onClick={() => onDiscard(item)}
-          >
-            <Trash2Icon />
-          </Button>
-        </div>
-      ))}
-
-      {committed.length === 0 && pending.length === 0 ? (
-        <p className="text-muted-foreground text-sm">Aucun import.</p>
-      ) : (
-        <ul className="space-y-2">
-          {shown.map((item) => (
-            <ImportLine
-              key={item.id}
-              item={item}
-              today={today}
-              busy={busyId === item.id}
-              onUndo={() => onUndo(item)}
-            />
-          ))}
-        </ul>
-      )}
-      {hidden > 0 && (
-        <Button
-          size="sm"
-          variant="secondary"
-          ghost
-          onClick={() => setAll(true)}
-        >
-          {hidden === 1 ? 'Voir l’autre import' : `Voir les ${hidden} autres`}
-        </Button>
-      )}
-    </div>
   )
 }

@@ -1,12 +1,12 @@
 import { Button, cn } from '@capi/ui'
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, TagIcon } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import type { CategoryDto, TransactionDto } from '#/api/types.gen'
+import { useState } from 'react'
+import type { ComponentProps } from 'react'
+import type { TransactionDto } from '#/api/types.gen'
 import { CategoryAvatar } from '#/components/categories'
 import { TransactionEditor } from './editor-slot'
 import { formatCalendarDate } from '@capi/shared/money'
 import { Amount } from './Amount'
-import { CategoryMenu } from './CategoryMenu'
 import type { TransactionChanges } from './changes'
 import {
   accountLabel,
@@ -20,25 +20,17 @@ import {
 } from '#/components/subscriptions'
 import type { TransactionEditActions } from './edit-options'
 import { AccountCornerBadge, RowFlags, useAccountTypes } from './row-flags'
-import { InlineAmount } from './InlineAmount'
+import { useLongPress } from './use-long-press'
 
 /**
- * Columns once the page is ≥ 36rem wide (rems of the 22px root, container
- * query on the page): selection, label, category, amount; the account gets
- * its own column from 42rem, when it is shown at all (#266).
+ * Once the page is ≥ 36rem wide (rems of the 22px root, container query on
+ * the page): the same two lines as a phone (the owner's « B · Deux lignes »,
+ * 2026-12-26), the amount in a column of its own, and « Valider » last
+ * while « À revoir » is filtered (#322).
  */
 const ROW_COLUMNS =
-  '@xl:grid @xl:grid-cols-[2rem_minmax(0,1fr)_11rem_7.5rem] @xl:items-center @xl:gap-3'
-const ROW_COLUMNS_WITH_ACCOUNT =
-  '@2xl:grid-cols-[2rem_minmax(0,1fr)_11rem_8rem_7.5rem]'
-/**
- * The same with « Valider » last, while « À revoir » is filtered (#322),
- * after « Prépayé 12 mois ? » on a large debit (#439).
- */
-const REVIEW_ROW_COLUMNS =
-  '@xl:grid-cols-[2rem_minmax(0,1fr)_11rem_7.5rem_8.5rem]'
-const REVIEW_ROW_COLUMNS_WITH_ACCOUNT =
-  '@2xl:grid-cols-[2rem_minmax(0,1fr)_11rem_8rem_7.5rem_8.5rem]'
+  '@xl:grid @xl:grid-cols-[2rem_minmax(0,1fr)_7.5rem] @xl:items-center @xl:gap-x-3'
+const REVIEW_ROW_COLUMNS = '@xl:grid-cols-[2rem_minmax(0,1fr)_7.5rem_8.5rem]'
 /**
  * The review action: a 36px icon on narrow pages (its touch area stays
  * 44px), its name beside the icon in the wide row (#684, the owner: 44px
@@ -47,18 +39,59 @@ const REVIEW_ROW_COLUMNS_WITH_ACCOUNT =
 const REVIEW_ACTION = 'size-[36px] p-0 @xl:size-auto @xl:pr-2 @xl:pl-1.5'
 const REVIEW_ACTION_TEXT = 'sr-only @xl:not-sr-only'
 
+/**
+ * A row the bank did not send (typed by hand, or « Prévu ») is not white
+ * like a statement's rows: the page's grey, as if hollowed in the card.
+ */
+const MANUAL_ROW = 'bg-background'
+/**
+ * The pointer over a row shades the whole row (the owner, 2026-12-26: a
+ * block under the text alone read oddly), a tone under the grey of a row
+ * typed by hand.
+ */
+const ROW_HOVER = 'hover:bg-muted relative rounded-[0.9rem] transition-colors'
+/** The row's one control covers the whole row. */
+/** While selecting, a row not ticked yet shows an empty ring on its icon. */
+const TICK_RING =
+  'bg-card ring-muted-foreground/60 absolute -right-1 -bottom-1 size-[0.8rem] rounded-full ring-2 ring-inset'
+const ROW_TARGET = 'after:absolute after:inset-0 after:rounded-[0.9rem]'
+
+/** The row's `li`, grey when the bank did not send it. */
+function RowItem({
+  item,
+  selected,
+  className,
+  children,
+  ...press
+}: ComponentProps<'li'> & { item: TransactionDto; selected: boolean }) {
+  return (
+    <li
+      {...press}
+      className={cn(className, ROW_HOVER, item.manual && MANUAL_ROW)}
+      data-selected={selected || undefined}
+      data-manual={item.manual || undefined}
+      aria-label={displayLabel(item)}
+    >
+      {children}
+    </li>
+  )
+}
+
 /** What the row's editor applies (#398): `TransactionEditActions`. */
 export type TransactionRowActions = TransactionEditActions
 
 interface TransactionRowProps extends TransactionRowActions {
   item: TransactionDto
-  categories: readonly CategoryDto[]
   selected?: boolean
   /**
-   * Selects the row (its category icon is a checkbox); without it the row
-   * cannot be selected (a short list with no bulk actions).
+   * The list is being selected: a tap ticks the row instead of opening it.
+   * Without `onSelectedChange` the row cannot be selected (a short list
+   * with no bulk actions).
    */
+  selecting?: boolean
   onSelectedChange?: (selected: boolean) => void
+  /** A long press on the row: start selecting with it. */
+  onSelectStart?: () => void
   /** Show the date in the row (lists not grouped by day). */
   showDate?: boolean
   /** Show the account (more than one open account, list not filtered to one). */
@@ -82,18 +115,19 @@ function categoryText(item: TransactionDto): string | null {
 }
 
 /**
- * One transaction (#266): the category's icon (which selects the row), one
- * label, the category, the account when it helps, small flag icons and the
- * amount. Stacked on narrow pages, in columns on wide ones. Activating the
- * label opens its editor (#398: the four steps of adding one, filled in,
- * `ManualTransactionSheet`); on wide pages the category is picked in the
- * row, as is the amount of a transaction entered by hand.
+ * One transaction (#266, then the owner's « B · Deux lignes », 2026-12-26):
+ * the category's icon, the label, under it the category and the account
+ * when it helps, the flags and the amount. The row is one control (his
+ * rule: nothing is edited piece by piece in the row): a tap opens its
+ * editor (#398, `ManualTransactionSheet`), a long press starts selecting,
+ * and while selecting a tap ticks it.
  */
 export function TransactionRow({
   item,
-  categories,
   selected = false,
+  selecting = false,
   onSelectedChange,
+  onSelectStart,
   onChange,
   onUpdateManual,
   onSave,
@@ -103,8 +137,6 @@ export function TransactionRow({
 }: TransactionRowProps) {
   const [open, setOpen] = useState(false)
   const [openOn, setOpenOn] = useState<'options' | 'category'>('options')
-  const [editingAmount, setEditingAmount] = useState(false)
-  const amountButton = useRef<HTMLButtonElement>(null)
   const name = displayLabel(item)
   const raw = secondaryLabel(item)
   const category = categoryText(item)
@@ -112,14 +144,9 @@ export function TransactionRow({
   const accountTypes = useAccountTypes()
   // A transfer linked to its other account (#296).
   const link = transfer && item.counterpartAccountName !== null
+  const press = useLongPress(selecting ? undefined : onSelectStart)
+  const ticking = selecting && onSelectedChange !== undefined
   const LinkArrow = item.amountCents < 0 ? ArrowRightIcon : ArrowLeftIcon
-
-  // Leaving the amount edit hands the focus back to its button.
-  const wasEditing = useRef(editingAmount)
-  useEffect(() => {
-    if (wasEditing.current && !editingAmount) amountButton.current?.focus()
-    wasEditing.current = editingAmount
-  }, [editingAmount])
 
   function change(changes: TransactionChanges) {
     // A new category offers a rule above the list: get out of the way.
@@ -130,10 +157,18 @@ export function TransactionRow({
   const triggerButton = (
     <button
       type="button"
-      aria-label={`Modifier ${name}`}
-      aria-haspopup="dialog"
-      className="hover:bg-muted/50 focus-visible:ring-ring/50 min-w-0 flex-1 rounded-lg px-1.5 py-1.5 text-left outline-none focus-visible:ring-[3px]"
+      role={ticking ? 'checkbox' : undefined}
+      aria-checked={ticking ? selected : undefined}
+      aria-label={ticking ? `Sélectionner ${name}` : `Modifier ${name}`}
+      aria-haspopup={ticking ? undefined : 'dialog'}
+      className={cn(
+        'focus-visible:ring-ring/50 grid min-w-0 flex-1 touch-manipulation grid-cols-[minmax(0,1fr)_auto] gap-x-2 rounded-lg px-1.5 py-1.5 text-left outline-none select-none focus-visible:ring-[3px] @xl:col-start-2 @xl:row-start-1',
+        ROW_TARGET,
+      )}
       onClick={() => {
+        // The click that ends a long press already ticked the row.
+        if (press.consume()) return
+        if (ticking) return onSelectedChange(!selected)
         setOpenOn('options')
         setOpen(true)
       }}
@@ -142,7 +177,7 @@ export function TransactionRow({
        * Always two lines (#512, the owner's « tout le temps sur 2 lignes »):
        * the label on one line, cut with « … », and the amount beside it.
        */}
-      <span className="flex min-w-0 items-baseline justify-between gap-x-2">
+      <span className="col-span-2 flex min-w-0 items-baseline justify-between gap-x-2 @xl:col-span-1">
         <span className="min-w-0 flex-1 truncate text-sm font-medium">
           {name}
         </span>
@@ -159,12 +194,12 @@ export function TransactionRow({
         />
       </span>
       {/*
-       * Line 2: the category (the owner's « A · La catégorie », 2026-12-15:
-       * the account is the badge on the icon's corner), « Compte courant →
-       * PEA » for a linked transfer, then the flags, right-aligned under the
-       * amount. Wide pages have the category and account columns.
+       * Line 2: the category (the owner's « A · La catégorie », 2026-12-15),
+       * then the account on wide pages, or « Compte courant → PEA » for a
+       * linked transfer. The flags sit at its end under the amount, or, on
+       * wide pages, beside the two lines with their names (2026-12-26).
        */}
-      <span className="text-muted-foreground mt-0.5 flex h-[1.1rem] min-w-0 items-center gap-x-1.5 text-xs">
+      <span className="text-muted-foreground col-start-1 mt-0.5 flex h-[1.1rem] min-w-0 items-center gap-x-1.5 text-xs">
         {showDate && (
           <time
             dateTime={item.bookingDate}
@@ -175,7 +210,7 @@ export function TransactionRow({
         )}
         <span
           className={cn(
-            'min-w-0 truncate @xl:hidden',
+            'min-w-0 truncate',
             link && 'sr-only',
             category === null && 'italic',
           )}
@@ -183,7 +218,10 @@ export function TransactionRow({
           {category ?? 'Sans catégorie'}
         </span>
         {showAccount && !link && (
-          <span className="sr-only @xl:not-sr-only @xl:min-w-0 @xl:truncate @2xl:hidden">
+          <span className="sr-only @xl:not-sr-only @xl:min-w-0 @xl:shrink-[2] @xl:truncate">
+            <span aria-hidden="true" className="mr-1.5">
+              ·
+            </span>
             {accountLabel(item)}
           </span>
         )}
@@ -204,31 +242,31 @@ export function TransactionRow({
           </span>
         )}
         {raw && (
-          <span className="hidden min-w-0 shrink-[2] truncate @xl:inline">
+          <span className="hidden min-w-0 shrink-[3] truncate @2xl:inline">
             {raw}
           </span>
         )}
-        <span className="ml-auto flex shrink-0 items-center gap-1 pl-1 empty:hidden">
-          <RowFlags item={item} />
-          {/* Filtered on « À revoir », every row is: no badge (#322). */}
-          {item.needsReview && !onValidate && (
-            <span className="bg-warning text-warning-foreground rounded-full px-1.5 text-[0.62rem] font-medium whitespace-nowrap">
-              À revoir
-            </span>
-          )}
-          {/* What the action beside « Valider » answers (#439). */}
-          {item.needsReview && onValidate && item.prepaidSuggestion && (
-            <PrepaidSuggestionPillIfOn item={item} />
-          )}
-          {onValidate && (
-            <Amount
-              cents={item.amountCents}
-              transfer={transfer}
-              icon={false}
-              className="hidden text-xs @max-[360px]:inline-flex"
-            />
-          )}
-        </span>
+      </span>
+      <span className="mt-0.5 flex shrink-0 items-center gap-1 self-center pl-1 empty:hidden @xl:row-span-2 @xl:row-start-1 @xl:col-start-2 @xl:mt-0 @xl:gap-1.5">
+        <RowFlags item={item} />
+        {/* Filtered on « À revoir », every row is: no badge (#322). */}
+        {item.needsReview && !onValidate && (
+          <span className="bg-warning text-warning-foreground rounded-full px-1.5 text-[0.62rem] font-medium whitespace-nowrap">
+            À revoir
+          </span>
+        )}
+        {/* What the action beside « Valider » answers (#439). */}
+        {item.needsReview && onValidate && item.prepaidSuggestion && (
+          <PrepaidSuggestionPillIfOn item={item} />
+        )}
+        {onValidate && (
+          <Amount
+            cents={item.amountCents}
+            transfer={transfer}
+            icon={false}
+            className="hidden text-xs @max-[360px]:inline-flex"
+          />
+        )}
       </span>
     </button>
   )
@@ -254,39 +292,25 @@ export function TransactionRow({
   const tile = (
     <span className="relative">
       {avatar}
-      {accountType && !selected && <AccountCornerBadge type={accountType} />}
+      {accountType && !ticking && <AccountCornerBadge type={accountType} />}
+      {ticking && !selected && <span aria-hidden className={TICK_RING} />}
     </span>
   )
 
   return (
-    <li
+    <RowItem
       className={cn(
         'flex items-center gap-1.5 px-1 py-1',
         ROW_COLUMNS,
-        showAccount && ROW_COLUMNS_WITH_ACCOUNT,
         onValidate && REVIEW_ROW_COLUMNS,
-        onValidate && showAccount && REVIEW_ROW_COLUMNS_WITH_ACCOUNT,
       )}
-      data-selected={selected || undefined}
-      aria-label={name}
+      item={item}
+      selected={selected}
+      {...press.handlers}
     >
-      {onSelectedChange ? (
-        <button
-          type="button"
-          role="checkbox"
-          aria-checked={selected}
-          aria-label={`Sélectionner ${name}`}
-          title={selected ? 'Désélectionner' : 'Sélectionner'}
-          onClick={() => onSelectedChange(!selected)}
-          className="focus-visible:ring-ring/50 relative flex size-8 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-[3px]"
-        >
-          {tile}
-        </button>
-      ) : (
-        <span className="flex size-8 shrink-0 items-center justify-center">
-          {tile}
-        </span>
-      )}
+      <span className="flex size-8 shrink-0 items-center justify-center @xl:col-start-1 @xl:row-start-1">
+        {tile}
+      </span>
       {triggerButton}
       {/* The editor (#398): the same four steps as adding one. */}
       <TransactionEditor
@@ -301,57 +325,12 @@ export function TransactionRow({
         }}
       />
 
-      {/* Wide pages: the category, picked in place. */}
-      <span className="hidden min-w-0 @xl:block">
-        {item.splits.length > 0 ? (
-          <span
-            className="text-muted-foreground block truncate px-1.5 text-sm"
-            title={category ?? undefined}
-          >
-            {category}
-          </span>
-        ) : (
-          <CategoryMenu
-            categories={categories}
-            value={item.categoryId}
-            onChange={(categoryId) => change({ categoryId })}
-            label={`Catégorie de ${name}`}
-          />
-        )}
-      </span>
-      {showAccount && (
-        <span
-          className="text-muted-foreground hidden truncate text-xs @2xl:block"
-          title={accountLabel(item)}
-        >
-          {accountLabel(item)}
-        </span>
-      )}
-      <span className="hidden text-right text-sm @xl:block">
-        {editingAmount && item.manual ? (
-          <InlineAmount
-            item={item}
-            onSave={(amountCents) => onUpdateManual({ amountCents })}
-            onDone={() => setEditingAmount(false)}
-          />
-        ) : item.manual ? (
-          <button
-            ref={amountButton}
-            type="button"
-            className="hover:bg-muted/50 rounded-md px-1 py-0.5"
-            aria-label={`Modifier le montant de ${name}`}
-            title="Modifier le montant"
-            onClick={() => setEditingAmount(true)}
-          >
-            <Amount cents={item.amountCents} transfer={transfer} />
-          </button>
-        ) : (
-          <Amount cents={item.amountCents} transfer={transfer} />
-        )}
+      <span className="col-start-3 row-start-1 hidden text-right text-sm @xl:block">
+        <Amount cents={item.amountCents} transfer={transfer} />
       </span>
 
       {onValidate && (
-        <span className="flex shrink-0 justify-end gap-2 @xl:gap-1">
+        <span className="relative z-10 flex shrink-0 justify-end gap-2 @xl:col-start-4 @xl:row-start-1 @xl:gap-1">
           {item.needsReview && (
             <PrepaidSuggestionButtonIfOn
               item={item}
@@ -374,7 +353,6 @@ export function TransactionRow({
             </Button>
           )}
           {item.needsReview && item.categoryId === null && (
-            // Wide pages pick the category in its column.
             <Button
               size="sm"
               variant="secondary"
@@ -382,7 +360,7 @@ export function TransactionRow({
               iconStart={<TagIcon />}
               aria-label={`Classer ${name}`}
               title="Choisir une catégorie"
-              className={cn(REVIEW_ACTION, '@xl:hidden')}
+              className={REVIEW_ACTION}
               onClick={() => {
                 setOpenOn('category')
                 setOpen(true)
@@ -393,6 +371,6 @@ export function TransactionRow({
           )}
         </span>
       )}
-    </li>
+    </RowItem>
   )
 }

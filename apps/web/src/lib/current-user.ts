@@ -15,7 +15,9 @@ import {
 export const CURRENT_USER_TIMEOUT_MS = 8_000
 
 /**
- * How long a signed-in answer is reused by the guards (#292). The router
+ * How long a signed-in answer is taken as fresh by the guards (#292); after
+ * that the known user still opens the page, and is asked again behind it
+ * (`loadCurrentUser`). The router
  * preloads a page when a link is hovered or touched (`defaultPreload:
  * 'intent'`), running the `_app` guard each time: without it, moving over the
  * sidebar sent one `GET /api/auth/me` per link and could reach the API's rate
@@ -52,27 +54,65 @@ export function currentUserFromResult(result: MeResult): UserDto | null {
   throw new SessionUnavailableError(result.response.status)
 }
 
-let cached: { user: UserDto; until: number } | undefined
+let known: { user: UserDto; until: number } | undefined
 let inFlight: Promise<UserDto | null> | undefined
+const forgetListeners = new Set<() => void>()
+const staleListeners = new Set<() => void>()
+
+/** What else is dropped with the user (the modules the guard remembers). */
+export function onCurrentUserForgotten(listener: () => void): void {
+  forgetListeners.add(listener)
+}
+
+/**
+ * Called when what a guard answered from memory turned out to have changed
+ * (signed out, another profile, other modules): the router runs its guards
+ * again (`router.tsx`).
+ */
+export function onGuardStale(listener: () => void): () => void {
+  staleListeners.add(listener)
+  return () => staleListeners.delete(listener)
+}
+
+export function notifyGuardStale(): void {
+  for (const listener of staleListeners) listener()
+}
 
 /**
  * Drops the remembered user: on logout, and when a refresh is refused, so the
  * next navigation asks the API again.
  */
 export function forgetCurrentUser(): void {
-  cached = undefined
+  known = undefined
   inFlight = undefined
+  for (const listener of forgetListeners) listener()
 }
 
 /**
- * The current user in the browser, from `me` (`GET /api/auth/me`). While the
- * browser reports itself offline nothing is sent and a network error is thrown
- * at once, so the "Hors ligne" page shows without waiting for the request to
- * fail; otherwise the request is aborted after `CURRENT_USER_TIMEOUT_MS`.
+ * The user the server rendered the page for: the browser's guards did not
+ * run for that first page, so they learn it here and the first change of
+ * page does not wait for the API either.
+ */
+export function rememberCurrentUser(user: UserDto, now = Date.now): void {
+  known ??= { user, until: now() + CURRENT_USER_CACHE_MS }
+}
+
+/**
+ * The current user in the browser, from `me` (`GET /api/auth/me`).
  *
- * A signed-in answer is reused for `CURRENT_USER_CACHE_MS` and concurrent
- * calls share one request. A 429 / 5xx is retried once after a short delay
- * before the error is thrown.
+ * A user already known in this tab is returned at once, whatever the
+ * network: a change of page never waits for the API, the new page opens
+ * with its own skeletons (the owner, 2026-12-26). Once that answer is older
+ * than `CURRENT_USER_CACHE_MS` the API is asked again behind the page; a
+ * « signed out » or a changed user then runs the guards again
+ * (`onGuardStale`), and no answer changes nothing.
+ *
+ * With no known user (the first page after signing in): while the browser
+ * reports itself offline nothing is sent and a network error is thrown at
+ * once, so the "Hors ligne" page shows without waiting for the request to
+ * fail; otherwise the request is aborted after `CURRENT_USER_TIMEOUT_MS`.
+ * Concurrent calls share one request, and a 429 / 5xx is retried once after
+ * a short delay before the error is thrown.
  */
 export async function loadCurrentUser(
   me: (signal: AbortSignal) => Promise<MeResult>,
@@ -81,16 +121,29 @@ export async function loadCurrentUser(
     now = Date.now,
   }: { wait?: typeof sleep; now?: () => number } = {},
 ): Promise<UserDto | null> {
+  if (known) {
+    if (known.until <= now() && !isOffline()) checkBehind(me, wait, now)
+    return known.user
+  }
   if (isOffline()) throw new NetworkUnavailableError()
-  if (cached && cached.until > now()) return cached.user
+  return askOnce(me, wait, now)
+}
 
+/** One request shared by every caller; a signed-in answer is remembered. */
+function askOnce(
+  me: (signal: AbortSignal) => Promise<MeResult>,
+  wait: typeof sleep,
+  now: () => number,
+): Promise<UserDto | null> {
   const request = (inFlight ??= ask(me, wait).then(
     (user) => {
       if (inFlight === request) {
-        inFlight = undefined
-        cached = user
-          ? { user, until: now() + CURRENT_USER_CACHE_MS }
-          : undefined
+        if (user) {
+          inFlight = undefined
+          known = { user, until: now() + CURRENT_USER_CACHE_MS }
+        } else {
+          forgetCurrentUser()
+        }
       }
       return user
     },
@@ -100,6 +153,22 @@ export async function loadCurrentUser(
     },
   ))
   return request
+}
+
+/** Asks again behind an open page, and says so when the answer changed. */
+function checkBehind(
+  me: (signal: AbortSignal) => Promise<MeResult>,
+  wait: typeof sleep,
+  now: () => number,
+): void {
+  const before = JSON.stringify(known?.user)
+  askOnce(me, wait, now).then(
+    (user) => {
+      if (JSON.stringify(user) !== before) notifyGuardStale()
+    },
+    // No answer: the page stays, its own requests say what is wrong.
+    () => undefined,
+  )
 }
 
 async function ask(

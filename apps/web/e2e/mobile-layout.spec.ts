@@ -147,10 +147,23 @@ const openSignOut: Step = async (page) => {
   }).toPass({ timeout: 20_000 })
 }
 const clickFirst =
-  (name: RegExp, role: 'button' | 'checkbox' = 'button'): Step =>
+  (name: RegExp): Step =>
   async (page) => {
-    await page.getByRole(role, { name }).first().click()
+    await page.getByRole('button', { name }).first().click()
   }
+/**
+ * Starts selecting operations as a phone does: a long press on the first
+ * row (no « Sélectionner » button under 672px), which ticks it.
+ */
+const longPressFirstRow: Step = async (page) => {
+  const row = page.getByRole('button', { name: /^Modifier / }).first()
+  await row.waitFor()
+  await row.dispatchEvent('pointerdown', { button: 0, pointerType: 'touch' })
+  await page
+    .getByRole('checkbox', { name: /^Sélectionner / })
+    .first()
+    .waitFor()
+}
 /**
  * Runs a page action (`PageHeader`): an item of the header's « Actions de la
  * page » menu (« ⋮ », every width since #386), or a button of the page.
@@ -305,13 +318,13 @@ const SCENARIOS: Array<Scenario> = [
   {
     name: 'transactions-bulk',
     path: '/transactions?month=all',
-    step: clickFirst(/^Sélectionner /, 'checkbox'),
+    step: longPressFirstRow,
   },
   { name: 'review', path: '/transactions?review=true&month=all' },
   {
     name: 'review-bulk',
     path: '/transactions?review=true&month=all',
-    step: clickFirst(/^Sélectionner /, 'checkbox'),
+    step: longPressFirstRow,
   },
   { name: 'budget', path: '/budget' },
   {
@@ -383,6 +396,15 @@ const SCENARIOS: Array<Scenario> = [
     },
   },
   { name: 'import', path: '/import' },
+  {
+    // One account's statements: its months, gaps and imports.
+    name: 'import-account',
+    path: '/import',
+    step: async (page) => {
+      await page.locator('a[href^="/import/account/"]').first().click()
+      await page.getByRole('list', { name: 'Mois importés' }).waitFor()
+    },
+  },
   // The vault, closed (#789): opening it needs a fresh sign-in.
   { name: 'documents', path: '/documents' },
   {

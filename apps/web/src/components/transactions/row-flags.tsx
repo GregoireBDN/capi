@@ -35,6 +35,8 @@ interface Flag {
   key: string
   icon: LucideIcon
   label: string
+  /** Its name in a word or two, written beside the glyph on wide pages. */
+  short: string
   /** A text colour class, or a CSS colour in `color`. */
   tone?: string
   color?: string
@@ -97,12 +99,46 @@ function owedLabel(item: TransactionDto): string {
   return `Partagée : ma part ${formatCents(-item.amountCents - shared)} (${states})`
 }
 
+const DEBT_FLAG = { short: 'Je dois', icon: ReceiptTextIcon, tone: OWE_TONE }
+const SHARED_FLAG = { short: 'Partagée', icon: HandCoinsIcon, tone: OWED_TONE }
+
+/** A flag: a round glyph, or on wide pages a pill with its name. */
+function FlagPill({
+  flag: { icon: Icon, label, short, tone, color },
+}: {
+  flag: Flag
+}) {
+  return (
+    <span
+      title={label}
+      className={cn(
+        'inline-flex size-[0.85rem] items-center justify-center rounded-full @xl:h-[1.3rem] @xl:w-auto @xl:gap-1 @xl:px-2',
+        tone ?? (color ? undefined : 'text-muted-foreground'),
+      )}
+      style={color ? { ...TINT, color } : TINT}
+    >
+      <Icon
+        className="size-[0.52rem] shrink-0 @xl:size-[0.68rem]"
+        aria-hidden="true"
+      />
+      <span
+        aria-hidden="true"
+        className="hidden text-[0.62rem] font-medium whitespace-nowrap @xl:inline"
+      >
+        {short}
+      </span>
+      <span className="sr-only">{label}</span>
+    </span>
+  )
+}
+
 /**
  * A row's flags (#512, the owner's « A · Pastilles »), most telling first:
  * the envelope that paid it in its colour, money owed (green: owed to me,
  * orange: I owe, #484), a repayment, a prepaid subscription, a one-off, a
  * receipt (#889), a note, a hand correction, an entry by hand. Each a small tinted glyph with
- * its name for screen readers and as a tooltip.
+ * its name for screen readers and as a tooltip; on wide pages a pill, the
+ * glyph and its name in a word or two (the owner, 2026-12-26).
  */
 export function RowFlags({
   item,
@@ -118,6 +154,7 @@ export function RowFlags({
   const flags: (Flag | false)[] = [
     item.envelopeId !== null && {
       key: 'envelope',
+      short: 'Enveloppe',
       icon: categoryIconComponent(envelope?.icon ?? 'piggy-bank'),
       color: envelope ? envelopeColor(envelope) : 'var(--primary)',
       label: `Enveloppe${envelope ? ` ${envelope.name}` : ''}${item.envelopeAmountCents ? ` : ${formatCents(item.envelopeAmountCents)}` : ''}`,
@@ -125,12 +162,12 @@ export function RowFlags({
     item.shares.length > 0 && {
       key: 'shares',
       // Someone paid it for me (« Je dois à … ») or I paid for others.
-      icon: debt ? ReceiptTextIcon : HandCoinsIcon,
-      tone: debt ? OWE_TONE : OWED_TONE,
+      ...(debt ? DEBT_FLAG : SHARED_FLAG),
       label: owedLabel(item),
     },
     item.repayments.length > 0 && {
       key: 'repayment',
+      short: 'Remboursement',
       icon: HandshakeIcon,
       tone: OWED_TONE,
       label: `Remboursement : ${item.repayments
@@ -139,6 +176,7 @@ export function RowFlags({
     },
     item.prepaidItemId !== null && {
       key: 'prepaid',
+      short: 'Prépayé',
       icon: CalendarClockIcon,
       tone: 'text-chart-7',
       label: item.prepaidTermMonths
@@ -147,6 +185,7 @@ export function RowFlags({
     },
     item.isOneOff && {
       key: 'one-off',
+      short: 'Exceptionnelle',
       icon: ZapIcon,
       tone: 'text-chart-4',
       label: 'Exceptionnelle',
@@ -154,6 +193,7 @@ export function RowFlags({
     // Its receipt in the vault (#889).
     item.receiptId !== null && {
       key: 'receipt',
+      short: 'Justificatif',
       icon: PaperclipIcon,
       tone: 'text-chart-7',
       label: 'Justificatif',
@@ -161,17 +201,20 @@ export function RowFlags({
     item.note !== null &&
       item.note !== '' && {
         key: 'note',
+        short: 'Note',
         icon: StickyNoteIcon,
         label: `Note : ${item.note}`,
       },
     corrected && {
       key: 'corrected',
+      short: 'Corrigée',
       icon: PencilLineIcon,
       label: 'Montant ou date corrigé à la main',
     },
     // Created by Capi on a subscription's day (#661), not typed by hand.
     item.expectedRecurringItemId !== null && {
       key: 'expected',
+      short: 'Prévu',
       icon: CalendarCheckIcon,
       tone: 'text-chart-2',
       label: 'Prévu : prélèvement créé par Capi, remplacé au relevé',
@@ -179,7 +222,9 @@ export function RowFlags({
     item.manual &&
       item.expectedRecurringItemId === null && {
         key: 'manual',
+        short: 'À la main',
         icon: HandIcon,
+        tone: 'text-primary',
         label: 'Saisie à la main',
       },
   ]
@@ -189,20 +234,9 @@ export function RowFlags({
   )
   if (shown.length === 0) return null
   return (
-    <span className={cn('inline-flex shrink-0 gap-0.5', className)}>
-      {shown.map(({ key, icon: Icon, label, tone, color }) => (
-        <span
-          key={key}
-          title={label}
-          className={cn(
-            'inline-flex size-[0.85rem] items-center justify-center rounded-full',
-            tone ?? (color ? undefined : 'text-muted-foreground'),
-          )}
-          style={color ? { ...TINT, color } : TINT}
-        >
-          <Icon className="size-[0.52rem]" aria-hidden="true" />
-          <span className="sr-only">{label}</span>
-        </span>
+    <span className={cn('inline-flex shrink-0 gap-0.5 @xl:gap-1.5', className)}>
+      {shown.map((flag) => (
+        <FlagPill key={flag.key} flag={flag} />
       ))}
     </span>
   )
@@ -225,7 +259,7 @@ export function AccountCornerBadge({
     <span
       aria-hidden="true"
       className={cn(
-        'ring-card absolute -right-1 -bottom-1 grid size-[0.8rem] place-items-center rounded-full ring-2',
+        'ring-card absolute -right-1 -bottom-1 grid size-[0.8rem] place-items-center rounded-full ring-2 @xl:size-[1rem]',
         className,
       )}
       style={{
@@ -233,7 +267,7 @@ export function AccountCornerBadge({
         backgroundColor: `color-mix(in srgb, ${color} 22%, var(--card))`,
       }}
     >
-      <Icon className="size-[0.5rem]" />
+      <Icon className="size-[0.5rem] @xl:size-[0.62rem]" />
     </span>
   )
 }

@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   Button,
   Popover,
@@ -9,7 +9,7 @@ import {
 import { FileUpIcon, InfoIcon } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import type { AccountDto, ImportDetailDto } from '#/api'
+import type { AccountDto } from '#/api'
 import {
   accountPageLead,
   PageHeader,
@@ -25,18 +25,16 @@ import { ModuleGate } from '#/lib/modules'
 import { LoadError } from '#/components/errors'
 import {
   accountsQuery,
-  importQuery,
   importsQuery,
   isImportedAccount,
 } from './api'
 import { ImportHistory } from './ImportHistory'
 import {
   nextOfRun,
-  previewOpened,
-  setReads,
   startQueue,
   useImportRun,
 } from './import-run'
+import { useOpenPreview, useOpenReads } from './open-reads'
 import { UploadStep } from './UploadStep'
 import { ROUTES } from '#/lib/routes'
 import {
@@ -67,7 +65,6 @@ export function ImportPage({
 }: { accountId?: string; bankId?: string } = {}) {
   const accounts = useQuery(accountsQuery)
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
   const { user } = useAuth()
   const history = useQuery(importsQuery)
   /** Closed for this visit (« J'ai compris » also dates it on the server). */
@@ -80,16 +77,8 @@ export function ImportPage({
   const { queue } = useImportRun()
   const current = queue?.items[queue.at]
 
-  /** The statement's own page; `file`: the file just dropped (#433). */
-  const openPreview = (detail: ImportDetailDto, file?: File) => {
-    previewOpened(detail.id, file)
-    queryClient.setQueryData(importQuery(detail.id).queryKey, detail)
-    void navigate({ to: ROUTES.importReview, params: { importId: detail.id } })
-  }
-  const openReads = ([first, ...others]: ImportDetailDto[]) => {
-    setReads(others)
-    openPreview(first)
-  }
+  const openPreview = useOpenPreview()
+  const openReads = useOpenReads()
 
   let main: React.ReactNode
   if (current && queue.importId) {
@@ -166,11 +155,7 @@ export function ImportPage({
       {showNotice && (
         <FirstImportNotice onClose={() => setNoticeClosed(true)} />
       )}
-      <ImportHistory
-        accounts={transactional}
-        firstId={accountId}
-        onResume={(detail) => openPreview(detail)}
-      />
+      <ImportHistory accounts={transactional} firstId={accountId} />
     </div>
   )
 }
