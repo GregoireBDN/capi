@@ -1,4 +1,4 @@
-import { AnswerFigure, cn, Meter } from '@capi/ui'
+import { AnswerFigure, Card, cn, Meter } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { CheckIcon } from 'lucide-react'
@@ -41,8 +41,8 @@ const UPCOMING_ROWS = 5
 /**
  * « Prélèvements » (#495, the owner's « A. Total en tête »): what the
  * confirmed debits expected in the next 7 or 30 days (subscriptions, fixed
- * costs, prepaid renewals) add up to, in large, then each one with its
- * category's icon and its day, soonest first. A debit is always money out:
+ * costs, prepaid renewals) add up to, as the big figure on the page, then
+ * each one in a card with its category's icon and its day, soonest first. A debit is always money out:
  * no minus sign.
  */
 export function UpcomingElement({
@@ -80,42 +80,47 @@ export function UpcomingElement({
   // Nothing planned: the section is not drawn at all (owner, 2026-12-14).
   if (debits.length === 0) return null
   return (
-    <ElementCard title={title} to={ROUTES.subscriptions}>
-      <p
+    // The total as the big figure on the page, over the card of its rows,
+    // like « Soldes » (owner, 2026-12-26).
+    <section className="min-w-0 space-y-1.5">
+      <ElementTitle title={title} to={ROUTES.subscriptions} />
+      <AnswerFigure
+        size="card"
         data-testid="upcoming-total"
-        className="px-2 pb-2 text-[2rem] leading-tight font-semibold tracking-tight whitespace-nowrap tabular-nums"
-      >
-        {formatWholeEuros(total)}
-      </p>
-      <ul className="space-y-0.5">
-        {debits.slice(0, UPCOMING_ROWS).map((item) => (
-          <ElementRow
-            key={item.id}
-            badge={
-              <CategoryAvatar
-                category={
-                  item.categoryId === null
-                    ? null
-                    : { color: item.categoryColor, icon: item.categoryIcon }
-                }
-                className="size-[34px]"
-              />
-            }
-            title={item.name}
-            detail={debitDay(item.nextExpectedDate, today)}
-            value={formatWholeEuros(Math.abs(item.typicalAmountCents))}
-            link={{ to: ROUTES.subscriptions }}
-          />
-        ))}
-      </ul>
-      {debits.length > UPCOMING_ROWS && (
-        <p className="text-muted-foreground px-2 pt-1 text-xs">
-          {debits.length - UPCOMING_ROWS === 1
-            ? '1 autre'
-            : `${debits.length - UPCOMING_ROWS} autres`}
-        </p>
-      )}
-    </ElementCard>
+        value={formatWholeEuros(total)}
+        className="px-1 pb-2"
+      />
+      <Card className="min-w-0 gap-0.5 px-2 py-2">
+        <ul className="space-y-0.5">
+          {debits.slice(0, UPCOMING_ROWS).map((item) => (
+            <ElementRow
+              key={item.id}
+              badge={
+                <CategoryAvatar
+                  category={
+                    item.categoryId === null
+                      ? null
+                      : { color: item.categoryColor, icon: item.categoryIcon }
+                  }
+                  className="size-[34px]"
+                />
+              }
+              title={item.name}
+              detail={debitDay(item.nextExpectedDate, today)}
+              value={formatWholeEuros(Math.abs(item.typicalAmountCents))}
+              link={{ to: ROUTES.subscriptions }}
+            />
+          ))}
+        </ul>
+        {debits.length > UPCOMING_ROWS && (
+          <p className="text-muted-foreground px-2 pt-1 text-xs">
+            {debits.length - UPCOMING_ROWS === 1
+              ? '1 autre'
+              : `${debits.length - UPCOMING_ROWS} autres`}
+          </p>
+        )}
+      </Card>
+    </section>
   )
 }
 
