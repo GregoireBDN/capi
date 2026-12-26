@@ -8,6 +8,7 @@ import {
   currentPhoneTab,
   isNavEntryActive,
   shownNavGroups,
+  sidebarEntries,
 } from './nav-items'
 
 describe('carriedMonth', () => {
@@ -126,5 +127,59 @@ describe('shownNavGroups (#982)', () => {
     )
     const neither = labels(['month-close', 'year-review'])
     expect(neither.flatMap(([, items]) => items).join()).not.toContain('Bilans')
+  })
+})
+
+describe('sidebarEntries (#1475)', () => {
+  const names = (chosen: { bar: string[]; menu: string[] } | null) => {
+    const { main, more } = sidebarEntries(NAV_GROUPS, chosen)
+    return [main, more].map((items) => items.map((item) => item.label))
+  }
+
+  it('keeps six pages in the sidebar until the owner chooses', () => {
+    expect(names(null)).toEqual([
+      [
+        'Tableau de bord',
+        'Budget',
+        'Opérations',
+        'Abonnements',
+        'Patrimoine',
+        'Dépenses partagées',
+      ],
+      ['Bilans', 'Réserves', 'Salaire', 'Relevés', 'Documents', 'Assistants'],
+    ])
+  })
+
+  it('follows the owner’s lists and order, the dashboard always first', () => {
+    const all = NAV_ITEMS.map((item) => item.to as string)
+    const bar = ['/import', '/budget']
+    const menu = all.filter((to) => !bar.includes(to)).reverse()
+    const [main, more] = names({ bar, menu })
+    expect(main).toEqual(['Tableau de bord', 'Relevés', 'Budget'])
+    expect(more[0]).toBe('Assistants')
+    expect(more).not.toContain('Tableau de bord')
+    expect(more).toHaveLength(NAV_ITEMS.length - 3)
+  })
+
+  it('puts a page he has not placed where it is by default', () => {
+    const [main, more] = names({ bar: ['/month-review'], menu: ['/budget'] })
+    expect(main.slice(0, 3)).toEqual([
+      'Tableau de bord',
+      'Bilans',
+      'Opérations',
+    ])
+    expect(more.slice(0, 2)).toEqual(['Budget', 'Réserves'])
+  })
+
+  it('knows Bilans by its own page while it opens on the year', () => {
+    const groups = shownNavGroups(NAV_GROUPS, (id) => id !== 'month-close')
+    const { main } = sidebarEntries(groups, {
+      bar: ['/month-review'],
+      menu: [],
+    })
+    expect(main.slice(0, 2).map((item) => item.to)).toEqual([
+      '/dashboard',
+      '/year-review',
+    ])
   })
 })

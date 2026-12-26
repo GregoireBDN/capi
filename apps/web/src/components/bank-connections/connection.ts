@@ -39,6 +39,16 @@ export function consentLeft(
 export const feedsOf = ({ accounts }: BankConnectionDto) =>
   accounts.filter(({ accountId }) => accountId !== null)
 
+/** The banks a tap can read now: agreed to, and feeding an account. */
+export const readableBanks = (
+  connections: readonly BankConnectionDto[],
+  today: string,
+): BankConnectionDto[] =>
+  connections.filter(
+    (connection) =>
+      consentLeft(connection, today) !== null && feedsOf(connection).length > 0,
+  )
+
 /** The day every account it feeds is read up to; null before a first read. */
 export function readUntil(connection: BankConnectionDto): string | null {
   const days = feedsOf(connection).map(({ lastReadOn }) => lastReadOn)

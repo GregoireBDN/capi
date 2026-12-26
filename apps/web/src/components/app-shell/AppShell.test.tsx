@@ -282,8 +282,8 @@ describe('App shell sidebar (≥ md)', () => {
     expect(settings).toHaveAttribute('href', '/settings')
     // After the pages, and the only link to the settings.
     expect(
-      screen
-        .getByRole('link', { name: 'Relevés' })
+      within(sidebar() as HTMLElement)
+        .getByRole('link', { name: 'Menu' })
         .compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
     expect(document.querySelectorAll('a[href="/settings"]')).toHaveLength(1)

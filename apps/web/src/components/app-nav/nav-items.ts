@@ -8,7 +8,6 @@ import {
   FolderLockIcon,
   HouseIcon,
   LandmarkIcon,
-  LayoutDashboardIcon,
   NotebookPenIcon,
   PiggyBankIcon,
   UsersRoundIcon,
@@ -19,6 +18,7 @@ import { moduleOfPath } from '@capi/shared/modules'
 import type { ModuleId } from '@capi/shared/modules'
 import { isMonth } from '@capi/shared/calendar'
 import { ROUTES } from '#/lib/routes'
+import type { SidebarPages } from '#/lib/sidebar-pages'
 
 export interface NavItem {
   label: string
@@ -67,11 +67,18 @@ export interface NavItem {
    * « Bilans » opens the year when the month close is off.
    */
   fallbackTo?: NavItem['to']
+  /**
+   * A tile of the computer's Menu page until the owner moves it into
+   * the sidebar (#1475, his « B · L'essentiel + Plus »): a page he opens
+   * now and then, out of the default short list.
+   */
+  more?: true
 }
 
 /**
- * A titled group of the sidebar (#386; #409: « Au quotidien », « Patrimoine »,
- * « Outils »).
+ * A group of pages (#386; #409: « Au quotidien », « Avoirs », « Outils »):
+ * the order of the sidebar and of the phone's Menu. Its title is no longer
+ * shown (#1475).
  */
 export interface NavGroup {
   label: string
@@ -108,7 +115,9 @@ export function carriedMonth(
  * Main navigation of the authenticated app, in groups (#386, the owner's
  * direction « A »; #409): what the owner follows day to day (« Au quotidien »,
  * Abonnements a page of its own again since #942), what he holds and is owed
- * (« Avoirs », one « Patrimoine » entry since #713), then the tools. Navigation only: Réglages (and Catégories, Règles inside it) is reached from the account menu, the header's avatar.
+ * (« Avoirs », one « Patrimoine » entry since #713), then the tools. The
+ * computer's sidebar shows six of them and « Menu », a page of tiles for the
+ * others, and the owner chooses which are where (`sidebarEntries`, #1475). Navigation only: Réglages (and Catégories, Règles inside it) is reached from the account menu, the header's avatar.
  */
 export const NAV_GROUPS: readonly NavGroup[] = [
   {
@@ -117,11 +126,12 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       {
         label: 'Tableau de bord',
         to: ROUTES.dashboard,
-        icon: LayoutDashboardIcon,
+        // A house, on the computer as on the phone: the Menu has the grid
+        // of squares, and two grids looked alike (the owner, 2026-12-26).
+        icon: HouseIcon,
         // Its cards open the forecast and the net worth: still « Accueil ».
         tab: {
           label: 'Accueil',
-          icon: HouseIcon,
           alsoActiveOn: [ROUTES.forecast, ROUTES.netWorth],
         },
       },
@@ -134,6 +144,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         // A shared budget's page (#1267) is part of Budget.
         alsoActiveOn: ['/shared-budgets'],
         tab: { label: 'Budget' },
+        // Its hue where the computer's pages are sorted (#1475).
+        tone: 'amber',
       },
       // Mouvements' only page since its « Résumé » left (the owner,
       // 2026-12-12: Budget says it better); the « À revoir » count sits here.
@@ -143,6 +155,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: ArrowRightLeftIcon,
         badge: 'reviewCount',
         tab: { label: 'Opérations' },
+        tone: 'blue',
       },
       // Out of Budget's tabs (#711) into a Menu tile (#942, the owner): the
       // Budget screen keeps its room for the budget alone.
@@ -156,6 +169,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       // year (#666) keeps « Bilans » current.
       {
         label: 'Bilans',
+        more: true,
         to: ROUTES.monthReview,
         icon: NotebookPenIcon,
         alsoActiveOn: [ROUTES.yearReview],
@@ -180,6 +194,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       // pages keep it current.
       {
         label: 'Réserves',
+        more: true,
         to: ROUTES.reserves,
         icon: PiggyBankIcon,
         alsoActiveOn: ['/envelopes'],
@@ -188,6 +203,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       // The salary set by hand, its payslips and the bank row (#791).
       {
         label: 'Salaire',
+        more: true,
         to: ROUTES.salary,
         icon: BanknoteIcon,
         tone: 'green',
@@ -205,10 +221,17 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   {
     label: 'Outils',
     items: [
-      { label: 'Relevés', to: ROUTES.import, icon: FileUpIcon, tone: 'muted' },
+      {
+        label: 'Relevés',
+        to: ROUTES.import,
+        icon: FileUpIcon,
+        tone: 'muted',
+        more: true,
+      },
       // The vault of PDFs (#789), opened by a fresh sign-in.
       {
         label: 'Documents',
+        more: true,
         to: ROUTES.documents,
         icon: FolderLockIcon,
         tone: 'muted',
@@ -217,6 +240,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       // out of Réglages.
       {
         label: 'Assistants',
+        more: true,
         to: ROUTES.assistants,
         icon: BotIcon,
         tone: 'amber',
@@ -263,6 +287,53 @@ export function shownNavGroups(
       }),
     }))
     .filter((group) => group.items.length > 0)
+}
+
+/**
+ * The path that names an entry in the owner's choice of sidebar pages: its
+ * own page, even while a switched-off module sends it to its fallback.
+ */
+export function navKey(item: NavItem): string {
+  return (
+    NAV_GROUPS.flatMap((group) => group.items).find(
+      (entry) => entry.label === item.label,
+    )?.to ?? item.to
+  )
+}
+
+/** The dashboard never leaves the sidebar, first: the way home. */
+export function isSidebarFixed(item: NavItem): boolean {
+  return navKey(item) === ROUTES.dashboard
+}
+
+/**
+ * The computer's navigation in two lists (#1475): the pages of the sidebar,
+ * the dashboard first, then those of the Menu page. `chosen` is where the
+ * owner put each page and in which order (`useSidebarPages`); without it,
+ * and for a page he has not placed yet, a page marked `more` is in the Menu
+ * and the others in the sidebar, in the navigation's order.
+ */
+export function sidebarEntries(
+  groups: readonly NavGroup[],
+  chosen: SidebarPages | null,
+): { main: NavItem[]; more: NavItem[] } {
+  const items = groups.flatMap((group) => group.items)
+  const placed = new Set(chosen ? [...chosen.bar, ...chosen.menu] : [])
+  const listed = (keys: readonly string[]) =>
+    keys.flatMap((key) =>
+      items.filter((item) => navKey(item) === key && !isSidebarFixed(item)),
+    )
+  const fresh = items.filter(
+    (item) => !isSidebarFixed(item) && !placed.has(navKey(item)),
+  )
+  return {
+    main: [
+      ...items.filter(isSidebarFixed),
+      ...listed(chosen?.bar ?? []),
+      ...fresh.filter((item) => !item.more),
+    ],
+    more: [...listed(chosen?.menu ?? []), ...fresh.filter((item) => item.more)],
+  }
 }
 
 /** Every page of the navigation, in display order. */

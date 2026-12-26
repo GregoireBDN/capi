@@ -14,7 +14,8 @@ import { transactionsControllerReviewCount } from '#/api'
 import { resetReviewCount, setReviewCount } from '#/lib/review-count'
 
 import { AppSidebar } from './AppSidebar'
-import { NAV_GROUPS, isNavItemActive, isSettingsPage } from './nav-items'
+import { SIDEBAR_PAGES_STORAGE_KEY } from '#/lib/sidebar-pages'
+import { NAV_ITEMS, isNavItemActive, isSettingsPage } from './nav-items'
 
 vi.mock('#/api', () => ({
   profileControllerUpdate: vi.fn(),
@@ -33,6 +34,7 @@ function reviewCountIs(count: number) {
 }
 
 beforeEach(() => {
+  localStorage.clear()
   resetReviewCount()
   reviewCountIs(0)
 })
@@ -72,6 +74,8 @@ async function renderAtWithRouter(path: string) {
     '/accounts',
     '/accounts/$accountId',
     '/import',
+    '/menu',
+    '/owed',
     '/categories',
     '/rules',
     '/settings',
@@ -113,45 +117,59 @@ describe('AppSidebar', () => {
     expect(settings).not.toHaveAttribute('aria-current')
   })
 
-  it('renders every page with its link, in its group, in order (#386)', async () => {
-    const nav = await renderAt('/dashboard')
-    const group = (name: string) =>
-      within(nav.getByRole('group', { name }))
-        .getAllByRole('link')
-        .map((link) => [link.textContent, link.getAttribute('href')])
+  const links = (nav: { getAllByRole: (role: 'link') => HTMLElement[] }) =>
+    nav
+      .getAllByRole('link')
+      .map((link) => [link.textContent, link.getAttribute('href')])
 
-    expect(group('Au quotidien')).toEqual([
+  it('shows six pages then « Menu », without group titles (#1475)', async () => {
+    const nav = await renderAt('/dashboard')
+    expect(links(nav)).toEqual([
       ['Tableau de bord', '/dashboard'],
       ['Budget', '/budget'],
       ['Opérations', '/transactions'],
       ['Abonnements', '/subscriptions'],
-      ['Bilans', '/month-review'],
-    ])
-    // Comptes and Crypto are one « Patrimoine » entry (#713); Réserves its
-    // own since #996.
-    expect(group('Avoirs')).toEqual([
       ['Patrimoine', '/accounts'],
-      ['Réserves', '/reserves'],
-      ['Salaire', '/salary'],
       ['Dépenses partagées', '/owed'],
+      ['Menu', '/menu'],
     ])
-    expect(group('Outils')).toEqual([
-      ['Relevés', '/import'],
-      ['Documents', '/documents'],
-      ['Assistants', '/assistants'],
-    ])
-    expect(nav.getAllByRole('link')).toHaveLength(
-      NAV_GROUPS.flatMap((g) => g.items).length,
-    )
+    expect(nav.queryByRole('group')).toBeNull()
+    for (const title of ['Au quotidien', 'Avoirs', 'Outils']) {
+      expect(nav.queryByText(title)).toBeNull()
+    }
     // Mouvements' « Résumé » left (2026-12-12): no link to it.
     expect(nav.queryByRole('link', { name: 'Mouvements' })).toBeNull()
-    // The year's review is a tab of Bilans, out of the sidebar (#712).
-    expect(nav.queryByRole('link', { name: 'Bilan de l’année' })).toBeNull()
-    // A rule between groups, shown while folded in place of their titles.
-    expect(nav.getAllByTestId('nav-group-divider')).toHaveLength(
-      NAV_GROUPS.length - 1,
-    )
   })
+
+  it('shows the pages the owner chose, in his order, the dashboard first (#1475)', async () => {
+    localStorage.setItem(
+      SIDEBAR_PAGES_STORAGE_KEY,
+      JSON.stringify({
+        bar: ['/month-review', '/budget'],
+        menu: NAV_ITEMS.map((item) => item.to).filter(
+          (to) => to !== '/month-review' && to !== '/budget',
+        ),
+      }),
+    )
+    const nav = await renderAt('/dashboard')
+    expect(links(nav)).toEqual([
+      ['Tableau de bord', '/dashboard'],
+      ['Bilans', '/month-review'],
+      ['Budget', '/budget'],
+      ['Menu', '/menu'],
+    ])
+  })
+
+  it.each(['/menu', '/reserves', '/import'])(
+    'highlights « Menu » alone on %s, a page out of the sidebar (#1475)',
+    async (path) => {
+      const nav = await renderAt(path)
+      const current = nav
+        .getAllByRole('link')
+        .filter((link) => link.getAttribute('aria-current') === 'page')
+      expect(current).toEqual([nav.getByRole('link', { name: 'Menu' })])
+    },
+  )
 
   it('ends with Réglages, outside the pages: no account nor sign-out (#386)', async () => {
     const nav = await renderAt('/dashboard')
@@ -186,10 +204,9 @@ describe('AppSidebar', () => {
     expect(active).toHaveAttribute('aria-current', 'page')
     expect(active).toHaveAttribute('data-active', 'true')
 
-    for (const { label } of NAV_GROUPS.flatMap((g) => g.items).filter(
-      (item) => item.label !== 'Budget',
-    )) {
-      const link = screen.getByRole('link', { name: label })
+    for (const link of nav
+      .getAllByRole('link')
+      .filter((entry) => entry.textContent !== 'Budget')) {
       expect(link).not.toHaveAttribute('aria-current')
       expect(link).not.toHaveAttribute('data-active')
     }
@@ -210,6 +227,10 @@ describe('AppSidebar', () => {
   it.each(['/reserves', '/envelopes/00000000-0000-0000-0000-000000000003'])(
     'highlights "Réserves" alone on %s (#996)',
     async (path) => {
+      localStorage.setItem(
+        SIDEBAR_PAGES_STORAGE_KEY,
+        '{"bar":["/reserves"],"menu":[]}',
+      )
       const nav = await renderAt(path)
       const current = nav
         .getAllByRole('link')
@@ -240,6 +261,10 @@ describe('AppSidebar', () => {
   it.each(['/month-review', '/year-review'])(
     'highlights "Bilans" alone on %s, one of its two tabs (#712)',
     async (path) => {
+      localStorage.setItem(
+        SIDEBAR_PAGES_STORAGE_KEY,
+        '{"bar":["/month-review"],"menu":[]}',
+      )
       const nav = await renderAt(path)
       const current = nav
         .getAllByRole('link')
