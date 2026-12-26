@@ -170,25 +170,6 @@ html[data-discreet]:not([data-discreet-ready]) [data-app-shell] {
   }
 }
 
-/* The documents' vault (#1093): the face scan's line and face. */
-@keyframes vault-sweep {
-  from {
-    top: 10%;
-  }
-  to {
-    top: 88%;
-  }
-}
-
-@keyframes vault-breathe {
-  from {
-    opacity: 0.55;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 /* Documents: diving into the opened vault (vault-dive.ts). The open door,
    frozen, zooms a little and fades while the folders fade in (the owner,
    2026-12-18: « un petit zoom et en même temps ça disparaît »). */
@@ -196,7 +177,7 @@ html[data-discreet]:not([data-discreet-ready]) [data-app-shell] {
   animation: none;
 }
 ::view-transition-old(vault) {
-  transform-origin: 50% 142px;
+  transform-origin: 50% 108px;
   animation: vault-dive-out 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 ::view-transition-new(vault) {

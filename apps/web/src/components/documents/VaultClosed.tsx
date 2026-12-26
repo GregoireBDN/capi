@@ -1,20 +1,14 @@
 import { Button, Spinner } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ScanFaceIcon } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { LockKeyholeOpenIcon } from 'lucide-react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import type { VaultStatusDto } from '#/api/types.gen'
 import { ReauthSheet } from '#/components/auth'
 import { dataKeyKeys } from '#/components/data-key'
 import { needsReauth } from '#/lib/reauth'
 import { STILL_LOCKED, vaultContents } from '@capi/shared/documents'
-import {
-  VAULT_OK_MS,
-  VAULT_ENTER_MS,
-  VAULT_OPENING_MS,
-  VAULT_SCAN_MIN_MS,
-  VaultDoor,
-} from './VaultDoor'
+import { VAULT_OPENING_MS, VaultDoor } from './VaultDoor'
 import type { VaultPhase } from './VaultDoor'
 import { diveIn } from './vault-dive'
 import { accountsQuery } from '#/lib/queries'
@@ -41,22 +35,14 @@ export function VaultClosed({
 }) {
   const queryClient = useQueryClient()
   const [ask, setAsk] = useState<'reauth' | 'password' | null>(null)
-  // The face scan while the vault checks, the door once it said yes,
-  // never before (the owner, 2026-12-18).
+  // The door moves once the vault said yes, never before (the owner,
+  // 2026-12-18); while it checks, only the button shows the wait.
   const [phase, setPhase] = useState<VaultPhase>('closed')
-  const scanStart = useRef(0)
-  const scan = () => {
-    scanStart.current = Date.now()
-    setPhase('scanning')
-  }
   const unlock = useMutation({
     mutationFn: unlockVault,
     onSuccess: async () => {
       setAsk(null)
       if (!reducedMotion()) {
-        await wait(VAULT_SCAN_MIN_MS - (Date.now() - scanStart.current))
-        setPhase('ok')
-        await wait(VAULT_OK_MS)
         setPhase('opening')
         // The list loads while the door swings: no spinner after it.
         await Promise.all([
@@ -64,8 +50,6 @@ export function VaultClosed({
           queryClient.prefetchQuery(documentsQuery),
           queryClient.prefetchQuery(accountsQuery),
         ])
-        setPhase('entering')
-        await wait(VAULT_ENTER_MS)
       }
       const swap = async () => {
         await queryClient.invalidateQueries({ queryKey: dataKeyKeys.all })
@@ -99,10 +83,10 @@ export function VaultClosed({
         className="group/vault flex flex-col items-center gap-5 overflow-x-clip pt-4 text-center"
       >
         <VaultDoor phase={phase} />
-        <div className="space-y-1 transition-opacity duration-150 group-data-[phase=entering]/vault:opacity-0">
-          <h2 className="text-lg font-semibold tracking-tight">
-            {PHASE_TITLES[phase]}
-          </h2>
+        {/* The words never change (the owner, 2026-12-26): they only
+            leave with the button as the door opens. */}
+        <div className="space-y-1 transition-opacity duration-150 group-data-[phase=opening]/vault:opacity-0">
+          <h2 className="text-lg font-semibold tracking-tight">Coffre fermé</h2>
           {status.count > 0 && (
             <p className="text-muted-foreground text-sm">
               {vaultContents(status.count, status.usedBytes)}
@@ -110,18 +94,18 @@ export function VaultClosed({
           )}
         </div>
         <Button
+          size="xl"
+          pill
           iconStart={
-            unlock.isPending && phase === 'closed' ? (
-              <Spinner />
-            ) : (
-              <ScanFaceIcon />
-            )
+            phase === 'checking' ? <Spinner /> : <LockKeyholeOpenIcon />
           }
-          disabled={unlock.isPending || phase !== 'closed'}
-          className="transition-opacity duration-150 group-data-[phase=entering]/vault:opacity-0!"
+          aria-busy={phase === 'checking'}
+          className="w-full max-w-56 transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-data-[phase=opening]/vault:opacity-0 active:scale-[0.97] data-[busy]:pointer-events-none"
+          data-busy={phase !== 'closed' || undefined}
           onClick={() => {
+            if (phase !== 'closed') return
             if (!status.keyUnlocked) return setAsk('password')
-            scan()
+            setPhase('checking')
             unlock.mutate()
           }}
         >
@@ -144,7 +128,7 @@ export function VaultClosed({
         }
         passwordOnly={ask === 'password'}
         onContinue={() => {
-          scan()
+          setPhase('checking')
           unlock.mutate()
         }}
       />
@@ -154,14 +138,6 @@ export function VaultClosed({
 
 function reducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
-
-const PHASE_TITLES: Record<VaultPhase, string> = {
-  closed: 'Coffre fermé',
-  scanning: 'Vérification…',
-  ok: 'C’est vous',
-  opening: 'Ouverture…',
-  entering: 'Ouverture…',
 }
 
 function wait(ms: number): Promise<void> {
