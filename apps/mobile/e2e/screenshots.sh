@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# Plays every flow of `flows/` on a new iPhone simulator, in light then dark
-# mode, and keeps their screenshots in `$SHOTS_DIR/<mode>/`, with one page that
-# shows them all (`captures-iphone.html`). Fails when a flow fails: an app that
+# Plays every flow of `flows/` on a new iPhone simulator in light mode, then the
+# gallery alone in dark mode (every component is on it; `DARK_FLOWS=all` plays
+# every flow in dark too, which no longer fits in the job's two hours), and
+# keeps their screenshots in `$SHOTS_DIR/<mode>/`, with one page that shows
+# them all (`captures-iphone.html`). Fails when a flow fails: an app that
 # crashes at start never reaches its first screen.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -78,9 +80,15 @@ failed=0
 for mode in light dark; do
   xcrun simctl ui "$phone" appearance "$mode"
   mkdir -p "$shots/$mode"
-  echo "Playing the flows, $mode"
-  limit "${FLOWS_LIMIT:-3000}" maestro --device "$phone" test -e APP_ID="$app_id" \
-    --test-output-dir "$work/maestro-$mode" flows || failed=1
+  played=flows
+  seconds=${FLOWS_LIMIT:-4200}
+  if [ "$mode" = dark ] && [ "${DARK_FLOWS:-gallery}" != all ]; then
+    played=flows/galerie.yaml
+    seconds=900
+  fi
+  echo "Playing $played, $mode"
+  limit "$seconds" maestro --device "$phone" test -e APP_ID="$app_id" \
+    --test-output-dir "$work/maestro-$mode" "$played" || failed=1
   find "$work/maestro-$mode" -path '*takeScreenshot*' -name '*.png' \
     -exec cp {} "$shots/$mode/" \;
   if [ "$failed" = 1 ]; then
