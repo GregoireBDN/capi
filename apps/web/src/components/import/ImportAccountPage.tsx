@@ -1,4 +1,8 @@
-import { groupByAccount } from '@capi/shared/statements'
+import {
+  coverageMonths,
+  groupByAccount,
+  missingMonths,
+} from '@capi/shared/statements'
 import { currentDay } from '@capi/shared/calendar'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
@@ -10,7 +14,7 @@ import { AccountLogo, SectionTitle } from '#/components/shared'
 import { ROUTES } from '#/lib/routes'
 import { accountsQuery, importQuery, importsQuery } from './api'
 import { AccountImportsList } from './AccountImportsList'
-import { BalanceGaps } from './BalanceGaps'
+import { BalanceGaps, BalanceStatus } from './BalanceGaps'
 import { useImportActions } from './import-actions'
 import { AccountMonths } from './ImportedMonths'
 
@@ -66,10 +70,25 @@ export function ImportAccountPage({ accountId }: { accountId: string }) {
       {header}
       {/* On the page itself, no card (the owner, 2026-12-26): the months are
           white discs with their own light shadow. */}
-      <div className="space-y-3">
+      <section aria-label="Mois importés" className="space-y-2">
+        <SectionTitle
+          title={
+            // « Mois » alone on the narrowest phones, where the pill needs
+            // the room.
+            <>
+              Mois<span className="max-[360px]:hidden"> importés</span>
+            </>
+          }
+          end={
+            <BalanceStatus
+              group={group}
+              missing={missingMonths(coverageMonths(group.imports, today))}
+            />
+          }
+        />
         <AccountMonths group={group} today={today} />
         <BalanceGaps group={group} today={today} />
-      </div>
+      </section>
       <section aria-label="Imports" className="space-y-2">
         <SectionTitle title="Imports" />
         <AccountImportsList
