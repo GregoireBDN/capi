@@ -1,13 +1,15 @@
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-react-native'
 import { View } from 'react-native'
 import { formatWholeEuros } from '@capi/shared/money'
-import { useTheme } from '#/lib/theme'
+import { mix, useTheme } from '#/lib/theme'
 import { T } from '#/ui/T'
 
 /**
- * One thick bar where money in (green, from the left) and money out (orange,
- * from the right) pull against each other, each amount written in its part.
- * Both are positive cents.
+ * One thick bar where money in (the app's blue, from the left) and money out
+ * (the same blue, pale, from the right) pull against each other, each amount
+ * written in its part with its arrow (the owner's « A · Bleu et bleu pâle »,
+ * 2026-12-26: green against orange was too aggressive). Both are positive
+ * cents.
  */
 export function FlowBar({
   inCents,
@@ -26,8 +28,19 @@ export function FlowBar({
   // as a bare coloured bar.
   return (
     <View style={{ flexDirection: 'row', gap: 4, minHeight: 48 }}>
-      <Part cents={inCents} color={theme.income} label={inLabel} />
-      <Part cents={outCents} color={theme.expense} label={outLabel} out />
+      <Part
+        cents={inCents}
+        color={theme.primary}
+        ink={theme.onPrimary}
+        label={inLabel}
+      />
+      <Part
+        cents={outCents}
+        color={mix(theme.primary, theme.background, 0.25)}
+        ink={theme.foreground}
+        label={outLabel}
+        out
+      />
     </View>
   )
 }
@@ -35,15 +48,17 @@ export function FlowBar({
 function Part({
   cents,
   color,
+  ink,
   label,
   out = false,
 }: {
   cents: number
   color: string
+  /** The colour of its arrow and its amount. */
+  ink: string
   label: string
   out?: boolean
 }) {
-  const theme = useTheme()
   const Icon = out ? ArrowUpRight : ArrowDownLeft
   return (
     <View
@@ -61,8 +76,8 @@ function Part({
         backgroundColor: color,
       }}
     >
-      <Icon size={18} color={theme.onChart} strokeWidth={2.4} />
-      <T weight={700} tabular color={theme.onChart} numberOfLines={1}>
+      <Icon size={18} color={ink} strokeWidth={2.4} />
+      <T weight={700} tabular color={ink} numberOfLines={1}>
         {formatWholeEuros(cents)}
       </T>
     </View>
