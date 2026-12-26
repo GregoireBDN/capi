@@ -2,7 +2,7 @@ import { groupByAccount } from '@capi/shared/statements'
 import { currentDay } from '@capi/shared/calendar'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { Card, Skeleton } from '@capi/ui'
+import { Skeleton } from '@capi/ui'
 import type { ImportDetailDto } from '#/api'
 import { PageHeader } from '#/components/app-shell'
 import { LoadError } from '#/components/errors'
@@ -64,10 +64,12 @@ export function ImportAccountPage({ accountId }: { accountId: string }) {
   return (
     <div className="space-y-6">
       {header}
-      <Card className="gap-3 px-3 py-4">
+      {/* On the page itself, no card (the owner, 2026-12-26): the months are
+          white discs with their own light shadow. */}
+      <div className="space-y-3">
         <AccountMonths group={group} today={today} />
         <BalanceGaps group={group} today={today} />
-      </Card>
+      </div>
       <section aria-label="Imports" className="space-y-2">
         <SectionTitle title="Imports" />
         <AccountImportsList

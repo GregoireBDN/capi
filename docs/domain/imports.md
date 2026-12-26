@@ -74,7 +74,7 @@ One action and one list of accounts, almost no text (#540: the owner chose direc
 
 `ImportAccountPage`, on every width: the account as the title (its bank under it), « ‹ » back to Relevés.
 
-- **Its last 12 months** as the common calendar (`YearCalendar`, #1272; `import-coverage.ts`, `ImportedMonths`): a full violet ring and ✓ once imported (a few days at a statement's edges and up to 7 days between two statements do not count as missing), half a ring in part, « ! » when missing (a month with nothing between the first import and the current month), its name alone before the first import, a dot on the current month; today is Europe/Paris's.
+- **Its last 12 months** as the common calendar (`YearCalendar`, #1272; `import-coverage.ts`, `ImportedMonths`), on the page itself without a card (the owner, 2026-12-26: white discs, each with its light shadow): a full violet ring and ✓ once imported (a few days at a statement's edges and up to 7 days between two statements do not count as missing), half a ring in part, « ! » when missing (a month with nothing between the first import and the current month), its name alone before the first import, a dot on the current month; today is Europe/Paris's.
 - **Balance gaps** (#1277; `BalanceGaps`) under the months: « ✓ Rien ne manque » when its balances follow on over 12 months, else the gaps in amber (the days and the amount missing), from `GET /api/accounts/:id/balance-history`.
 - **Imports** (`AccountImportsList`, `useImportActions`): the pending preview (« Reprendre » opens `/import/<id>`, bin) and every committed import, newest first (period, rows added and the day it was imported on one line, « Annuler »; the confirmation below is unchanged).
 
