@@ -11,15 +11,11 @@ import {
 } from '@capi/shared/import-preview'
 import type { PreviewChoices } from '@capi/shared/import-preview'
 import { plural } from '@capi/shared/plural'
-import { groupByDay } from '@capi/shared/transaction-changes'
 import { useQuery } from '@tanstack/react-query'
-import { CheckCheck, CopyCheck, Merge } from 'lucide-react-native'
 import { useState } from 'react'
-import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import type { ImportDetailDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
-import { DayHeading } from '#/operations/OperationsList'
 import { categoriesQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
@@ -27,52 +23,18 @@ import { Card } from '#/ui/Card'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T } from '#/ui/T'
 import { toast } from '#/ui/Toast'
-import { ExpectedCharges } from './ExpectedCharges'
-import { FoldSection } from './FoldSection'
-import {
-  BankWaiting,
-  ConflictRow,
-  IssueCard,
-  MergeCard,
-  MissingRow,
-  NewRow,
-  StoredLines,
-} from './PreviewLines'
+import { MissingChargeRow } from './ExpectedCharges'
+import { ConflictRow } from './PreviewLines'
 import type { LineProps } from './PreviewLines'
 import { PreviewNotices, PreviewSummary } from './PreviewNotices'
+import { PreviewRest } from './PreviewRest'
+import { restFolds } from './rest-folds'
 import { commitImport, refusal, removeImport } from './queries'
 
 export interface Outcome {
   detail: ImportDetailDto
   /** Imported rows left without a category (sent to « À revoir »). */
   forReview: number
-}
-
-function Section({
-  title,
-  count,
-  children,
-}: {
-  title: string
-  count: number
-  children: ReactNode
-}) {
-  const theme = useTheme()
-  if (count === 0) return null
-  return (
-    <View style={{ gap: 11 }}>
-      <SectionTitle
-        end={
-          <T color={theme.muted} tabular>
-            {count}
-          </T>
-        }
-      >
-        {title}
-      </SectionTitle>
-      {children}
-    </View>
-  )
 }
 
 /** One choice of the preview changed: the others are kept. */
@@ -83,11 +45,11 @@ const withChoice = <TKey extends keyof PreviewChoices>(
 ): PreviewChoices => ({ ...choices, [key]: { ...choices[key], ...entry } })
 
 /**
- * A file's preview (#1019, « A · Sections »): what needs the owner first
- * (unreadable lines, probable duplicates), then the payments found, the new
- * operations by day as in Opérations, the payments noted by hand missing from the file, and the
- * lines already imported folded into one row. Nothing is written before
- * « Valider le relevé ».
+ * A file's preview (#1471, « À décider en haut »): the figure, then what
+ * waits for an answer in one card of one-line rows (a subscription's charge
+ * the file lacks, a probable duplicate; each opens its half panel), then
+ * « Le reste », every other kind of lines folded into one row
+ * (`restFolds`). Nothing is written before « Valider le relevé ».
  */
 export function Preview({
   detail,
@@ -111,11 +73,8 @@ export function Preview({
   const issues = [...(preview?.issues ?? [])].sort(
     (a, b) => a.lineNumber - b.lineNumber,
   )
-  const { conflicts, found, news, duplicates } = previewSections(rows)
+  const { conflicts, found, news } = previewSections(rows)
   const { netCents } = previewTotals(rows, choices)
-  // As in Opérations: the month is said once the lines span several.
-  const manyMonths =
-    new Set(news.map((row) => row.bookingDate.slice(0, 7))).size > 1
   const nothing =
     issues.length + conflicts.length + found.length + news.length === 0
   const line: LineProps = {
@@ -166,19 +125,47 @@ export function Preview({
     }
   }
 
+  const missing = preview?.missingExpected ?? []
+  const toDecide = missing.length + conflicts.length
   return (
     <>
       <PreviewSummary detail={detail} netCents={netCents} year={year} />
       <PreviewNotices detail={detail} year={year} />
-      {preview && (
-        <ExpectedCharges
-          preview={preview}
-          decisions={choices.expected ?? {}}
-          year={year}
-          onDecide={(id, action) =>
-            setChoices((c) => withChoice(c, 'expected', { [id]: action }))
-          }
-        />
+      {toDecide > 0 && (
+        <View style={{ gap: 11 }}>
+          <SectionTitle
+            end={
+              <T color={theme.muted} tabular>
+                {toDecide}
+              </T>
+            }
+          >
+            À décider
+          </SectionTitle>
+          <Card style={{ paddingVertical: 4 }}>
+            {missing.map((charge) => (
+              <MissingChargeRow
+                key={charge.id}
+                charge={charge}
+                year={year}
+                value={choices.expected?.[charge.id] ?? 'keep'}
+                onChange={(action) =>
+                  setChoices((c) =>
+                    withChoice(c, 'expected', { [charge.id]: action }),
+                  )
+                }
+              />
+            ))}
+            {conflicts.map((row) => (
+              <ConflictRow
+                key={row.lineNumber}
+                {...line}
+                row={row}
+                fromBank={fromBank}
+              />
+            ))}
+          </Card>
+        </View>
       )}
       {nothing && (
         <Card style={{ padding: 22 }}>
@@ -187,68 +174,11 @@ export function Preview({
           </T>
         </Card>
       )}
-      {fromBank ? (
-        issues.length > 0 && <BankWaiting issues={issues} />
-      ) : (
-        <Section title="À corriger" count={issues.length}>
-          {issues.map((issue) => (
-            <IssueCard key={issue.lineNumber} issue={issue} />
-          ))}
-        </Section>
-      )}
-      <FoldSection
-        icon={CopyCheck}
-        color={theme.muted}
-        title="Doublons"
-        count={conflicts.length}
-      >
-        <Card style={{ paddingVertical: 4 }}>
-          {conflicts.map((row) => (
-            <ConflictRow
-              key={row.lineNumber}
-              {...line}
-              row={row}
-              fromBank={fromBank}
-            />
-          ))}
-        </Card>
-      </FoldSection>
-      <FoldSection
-        icon={Merge}
-        color={theme.chart7}
-        title="Fusionnées"
-        count={found.length}
-      >
-        {found.map((row) => (
-          <MergeCard key={row.lineNumber} {...line} row={row} />
-        ))}
-      </FoldSection>
-      {groupByDay(news).map((group) => (
-        <View key={group.date}>
-          <DayHeading group={group} manyMonths={manyMonths} />
-          <Card style={{ paddingVertical: 4 }}>
-            {group.items.map((row) => (
-              <NewRow key={row.lineNumber} {...line} row={row} />
-            ))}
-          </Card>
-        </View>
-      ))}
-      <Section
-        title="Pas dans le relevé"
-        count={preview?.unmatchedManual.length ?? 0}
-      >
-        {preview?.unmatchedManual.map((expense) => (
-          <MissingRow key={expense.id} expense={expense} year={year} />
-        ))}
-      </Section>
-      <FoldSection
-        icon={CheckCheck}
-        color={theme.muted}
-        title="Déjà là"
-        count={duplicates.length}
-      >
-        <StoredLines rows={duplicates} year={year} />
-      </FoldSection>
+      <PreviewRest
+        title={toDecide > 0 ? 'Le reste' : undefined}
+        first={toDecide > 0 ? null : 'news'}
+        folds={restFolds({ detail, line, theme })}
+      />
       <View style={{ gap: 10, paddingTop: 6 }}>
         {!fromBank && issues.length > 0 && (
           <T size={16} color={theme.muted} style={{ textAlign: 'center' }}>

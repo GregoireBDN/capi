@@ -17,6 +17,7 @@ import type {
 } from '@capi/shared/import-preview'
 import { formatShortDay } from '@capi/shared/statements'
 import {
+  ChevronRight,
   CircleAlert,
   CircleDashed,
   CircleHelp,
@@ -27,6 +28,8 @@ import {
   NotebookPen,
   Smartphone,
 } from 'lucide-react-native'
+import type { LucideIcon } from 'lucide-react-native'
+import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import type {
   CategoryDto,
@@ -99,6 +102,71 @@ export function IssueCard({ issue }: { issue: ParseIssueDto }) {
 }
 
 /**
+ * A line of « À décider » (#1471): its disc, the name on one line (cut
+ * rather than wrapped, so the amount stays beside it down to 320), the
+ * amount, a few words under it, and the › of what opens a half panel.
+ */
+export function DecideRow({
+  icon,
+  color,
+  name,
+  amount,
+  words,
+  said,
+  label,
+  hint,
+  onPress,
+}: {
+  icon: LucideIcon
+  color: string
+  name: string
+  amount: ReactNode
+  words: string
+  /** The words are an answer given: in the disc's colour. */
+  said?: boolean
+  label: string
+  hint: string
+  onPress: () => void
+}) {
+  const theme = useTheme()
+  return (
+    <Press
+      sink={0.98}
+      accessibilityLabel={label}
+      accessibilityHint={hint}
+      onPress={onPress}
+      style={{
+        minHeight: 64,
+        gap: 13,
+        paddingVertical: 10,
+        paddingHorizontal: 14,
+        flexDirection: 'row',
+        alignItems: 'center',
+      }}
+    >
+      <Disc icon={icon} color={color} />
+      <View style={{ flex: 1, gap: 1 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <T weight={500} numberOfLines={1} style={{ flex: 1 }}>
+            {name}
+          </T>
+          {amount}
+        </View>
+        <T
+          size={16.5}
+          weight={said ? 500 : 400}
+          color={said ? color : theme.muted}
+          numberOfLines={1}
+        >
+          {words}
+        </T>
+      </View>
+      <ChevronRight size={20} color={theme.muted} />
+    </Press>
+  )
+}
+
+/**
  * A probable duplicate, in one line: left out unless the owner says they are
  * two operations. A tap opens the bank's line over the stored one, with the
  * two answers (`/doublon`).
@@ -114,10 +182,19 @@ export function ConflictRow({
   const imported = conflictAction(row, choices) === 'import'
   const name = row.merchant ?? row.rawLabel
   return (
-    <Press
-      sink={0.98}
-      accessibilityLabel={`Doublon probable, ${name}, ${imported ? 'importée en plus' : 'pas importée'}`}
-      accessibilityHint="Compare les deux opérations"
+    <DecideRow
+      icon={imported ? CopyPlus : CopyCheck}
+      color={imported ? theme.good : theme.amber}
+      name={name}
+      amount={<Amount cents={row.amountCents} />}
+      words={
+        imported
+          ? 'Importée en plus'
+          : `Doublon\u00A0? · ${formatShortDay(row.bookingDate, year)}`
+      }
+      said={imported}
+      label={`Doublon probable, ${name}, ${imported ? 'importée en plus' : 'pas importée'}`}
+      hint="Compare les deux opérations"
       onPress={() =>
         askDuplicate({
           row,
@@ -126,38 +203,7 @@ export function ConflictRow({
           onAnswer: (action) => onConflict(row.lineNumber, action),
         })
       }
-      style={{
-        minHeight: 64,
-        gap: 13,
-        paddingVertical: 10,
-        paddingHorizontal: 14,
-        flexDirection: 'row',
-        alignItems: 'center',
-      }}
-    >
-      <Disc
-        icon={imported ? CopyPlus : CopyCheck}
-        color={imported ? theme.good : theme.muted}
-      />
-      <View style={{ flex: 1, gap: 1 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <T weight={500} numberOfLines={1} style={{ flex: 1 }}>
-            {name}
-          </T>
-          <Amount cents={row.amountCents} />
-        </View>
-        <T
-          size={16.5}
-          weight={imported ? 500 : 400}
-          color={imported ? theme.good : theme.muted}
-          numberOfLines={1}
-        >
-          {imported
-            ? 'Importée en plus'
-            : formatShortDay(row.bookingDate, year)}
-        </T>
-      </View>
-    </Press>
+    />
   )
 }
 
