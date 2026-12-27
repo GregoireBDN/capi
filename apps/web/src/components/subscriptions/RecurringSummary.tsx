@@ -1,8 +1,8 @@
-import { useId } from 'react'
 import { formatWholeEuros } from '@capi/shared/money'
 import { sectionHeadingId } from './RecurringList'
 import { walletFill } from './wallet'
 import { SECTIONS } from './sections'
+import { ArchFigure } from '#/components/shared'
 import type { RecurringGroups } from '@capi/shared/recurring'
 import { recurringParts } from '@capi/shared/recurring-page'
 import type { RecurringPart } from '@capi/shared/recurring-page'
@@ -19,10 +19,6 @@ export function RecurringSummary({ groups }: { groups: RecurringGroups }) {
   if (parts.length === 0) return null
   const monthlyCents = parts.reduce((sum, part) => sum + part.monthlyCents, 0)
   const yearlyCents = parts.reduce((sum, part) => sum + part.yearlyCents, 0)
-  // The biggest part lends its colour to the halo.
-  const lead = parts.reduce((big, part) =>
-    part.monthlyCents > big.monthlyCents ? part : big,
-  )
   return (
     // « 4 · Jauge » with the Néon's halo (2026-12-19): a half ring of the
     // sections' colours, the total under its arch, a tile per section.
@@ -31,21 +27,23 @@ export function RecurringSummary({ groups }: { groups: RecurringGroups }) {
       aria-label="Chaque mois"
       className="space-y-4"
     >
-      <div className="relative mx-auto aspect-[40/22] w-full max-w-[16rem]">
-        <SectionGauge parts={parts} glow={PART_SECTIONS[lead.key].color} />
-        <div className="absolute inset-x-0 bottom-0 text-center">
-          <span className="font-figure block text-[2.625rem] leading-none whitespace-nowrap max-[359px]:text-[2.25rem]">
-            {formatWholeEuros(monthlyCents)}
-          </span>
-          <span className="text-muted-foreground mt-1 block text-[0.625rem] whitespace-nowrap">
-            par mois ·{' '}
-            <span className="text-foreground font-semibold tabular-nums">
-              {formatWholeEuros(yearlyCents)}
-            </span>{' '}
-            par an
-          </span>
-        </div>
-      </div>
+      <ArchFigure
+        label="Total par mois"
+        value={formatWholeEuros(monthlyCents)}
+        parts={parts.map((part) => ({
+          key: part.key,
+          value: part.monthlyCents,
+          color: PART_SECTIONS[part.key].color,
+        }))}
+      >
+        <span className="text-muted-foreground block text-[0.625rem] whitespace-nowrap">
+          par mois ·{' '}
+          <span className="text-foreground font-semibold tabular-nums">
+            {formatWholeEuros(yearlyCents)}
+          </span>{' '}
+          par an
+        </span>
+      </ArchFigure>
       <SectionTiles parts={parts} total={monthlyCents} />
     </section>
   )
@@ -64,98 +62,6 @@ const TILE_LABELS = {
   fixed: 'Charges fixes',
   variable: 'Variables',
 } as const
-
-/** The ring's radius: its circumference is 100, so a share is a length. */
-const RING_RADIUS = 15.915
-/** Room left between two arcs, out of 100. */
-const RING_GAP = 1.2
-/** The gauge is the top half of the ring: 50 of its 100. */
-const HALF = 50
-const RING_WIDTH = 5.5
-
-/**
- * The gauge: a half ring from left to right over the top, one arc per
- * section as long as its share, a gap between.
- */
-function SectionGauge({
-  parts,
-  glow,
-}: {
-  parts: readonly RecurringPart[]
-  /** The Néon's halo, in the biggest section's colour. */
-  glow: string
-}) {
-  const id = useId()
-  const total = Math.max(
-    1,
-    parts.reduce((sum, part) => sum + part.monthlyCents, 0),
-  )
-  const gap = parts.length > 1 ? RING_GAP : 0
-  let start = 0
-  const arcs = parts.map((part, index) => {
-    const share = (part.monthlyCents / total) * HALF
-    // A gap after each arc but the last, so both ends of the gauge stay
-    // square.
-    const room = index < parts.length - 1 ? gap : 0
-    const arc = { key: part.key, start, length: Math.max(1.5, share - room) }
-    start += share
-    return arc
-  })
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 40 22"
-      data-slot="section-gauge"
-      className="relative size-full overflow-visible"
-      style={{
-        filter: `drop-shadow(0 0.5rem 1.25rem color-mix(in oklab, ${glow} 45%, transparent))`,
-      }}
-    >
-      <defs>
-        {/* Each arc lighter at its start, deeper at its end. */}
-        {arcs.map((arc) => {
-          const color = PART_SECTIONS[arc.key].color
-          return (
-            <linearGradient
-              key={arc.key}
-              id={`${id}-${arc.key}`}
-              x1="0"
-              y1="0"
-              x2="1"
-              y2="1"
-            >
-              <stop
-                offset="0"
-                style={{
-                  stopColor: `color-mix(in oklab, ${color} 65%, white)`,
-                }}
-              />
-              <stop
-                offset="1"
-                style={{
-                  stopColor: `color-mix(in oklab, ${color} 85%, black)`,
-                }}
-              />
-            </linearGradient>
-          )
-        })}
-      </defs>
-      {arcs.map((arc) => (
-        <circle
-          key={arc.key}
-          cx="20"
-          cy="20"
-          r={RING_RADIUS}
-          fill="none"
-          strokeWidth={RING_WIDTH}
-          stroke={`url(#${id}-${arc.key})`}
-          strokeDasharray={`${arc.length} ${100 - arc.length}`}
-          strokeDashoffset={-(HALF + arc.start)}
-        />
-      ))}
-    </svg>
-  )
-}
 
 /**
  * A tile per section under the gauge, side by side: its share on a square

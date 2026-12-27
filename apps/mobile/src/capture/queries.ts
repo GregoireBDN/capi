@@ -1,13 +1,17 @@
 import { queryOptions } from '@tanstack/react-query'
 import {
+  captureControllerCards,
   captureControllerConfirm,
+  captureControllerForgetCard,
   captureControllerInbox,
+  captureControllerMoveCard,
   categorizationRulesControllerApply,
   categorizationRulesControllerCreate,
 } from '#/api'
-import { queryClient, refreshAll, removeExpense } from '#/lib/queries'
+import { dataOf, queryClient, refreshAll, removeExpense } from '#/lib/queries'
 
 const INBOX = ['capture', 'inbox']
+const CARDS = ['capture', 'cards']
 
 /** « À confirmer » (#1017): the payments captured on the phone, oldest first. */
 export const captureInboxQuery = queryOptions({
@@ -20,8 +24,28 @@ export const captureInboxQuery = queryOptions({
 const refresh = () =>
   Promise.all([
     queryClient.invalidateQueries({ queryKey: INBOX }),
+    queryClient.invalidateQueries({ queryKey: CARDS }),
     refreshAll(),
   ])
+
+/** The cards the Apple Pay shortcut named, with their account (#1018). */
+export const captureCardsQuery = queryOptions({
+  queryKey: CARDS,
+  queryFn: async () => (await dataOf(captureControllerCards<true>())).cards,
+  staleTime: 0,
+})
+
+/** A card onto another account: its waiting lines move with it. */
+export async function moveCard(id: string, accountId: string) {
+  await captureControllerMoveCard<true>({ path: { id }, body: { accountId } })
+  await refresh()
+}
+
+/** Forgets a card: its next payment asks again. */
+export async function forgetCard(id: string) {
+  await captureControllerForgetCard<true>({ path: { id } })
+  await refresh()
+}
 
 /** What « Valider » sends. */
 export interface Filing {
