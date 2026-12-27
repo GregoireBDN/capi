@@ -107,7 +107,7 @@ export function PortfolioSummary({
             setPicked(next)
             setActive(null)
           }}
-          className="justify-center px-1 pt-1.5"
+          className="px-1 pt-1.5"
         />
       )}
     </section>

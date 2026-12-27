@@ -1,17 +1,10 @@
-import {
-  AreaChart,
-  Card,
-  CardContent,
-  EmptyState,
-  SegmentedControl,
-  SegmentedControlItem,
-} from '@capi/ui'
+import { AreaChart, Card, CardContent, EmptyState } from '@capi/ui'
 import type { ChartConfig } from '@capi/ui'
 import { LineChartIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { AccountPerformanceDto } from '#/api/types.gen'
 import { historyPoints } from '#/components/account-core'
-import { DashboardCardHeader } from '#/components/shared'
+import { PillChoice, SectionTitle } from '#/components/shared'
 import { formatCalendarDate } from '@capi/shared/money'
 import {
   chartRanges,
@@ -63,31 +56,22 @@ export function CryptoHistory({
     [...invested.values()].some((cents) => cents !== null)
 
   return (
-    <Card role="region" aria-label="Évolution" className="min-w-0">
-      <DashboardCardHeader title="Évolution" />
-      <CardContent className="space-y-3">
-        {snapshots.length < 2 ? (
-          <EmptyState
-            variant="inline"
-            icon={<LineChartIcon />}
-            title="Courbe dès demain"
-          />
-        ) : (
-          <>
-            {ranges.length > 1 && (
-              <SegmentedControl
-                aria-label="Période"
-                value={range}
-                onValueChange={setChosen}
-                fullWidth
-              >
-                {ranges.map((r) => (
-                  <SegmentedControlItem key={r} value={r}>
-                    {RANGE_LABELS[r]}
-                  </SegmentedControlItem>
-                ))}
-              </SegmentedControl>
-            )}
+    // The title above the card and the periods under it on the left, as
+    // every curve (the owner, 2026-12-27, #1507).
+    <section
+      aria-labelledby="crypto-history-title"
+      className="min-w-0 space-y-1.5"
+    >
+      <SectionTitle id="crypto-history-title" title="Évolution" />
+      <Card className="min-w-0 py-4">
+        <CardContent className="px-4">
+          {snapshots.length < 2 ? (
+            <EmptyState
+              variant="inline"
+              icon={<LineChartIcon />}
+              title="Courbe dès demain"
+            />
+          ) : (
             <AreaChart
               data={shown.map((snapshot) => ({
                 date: snapshot.date,
@@ -102,15 +86,20 @@ export function CryptoHistory({
               tooltipIndexFormatter={formatCalendarDate}
               indexLabel="Date"
               label={label}
-              height={200}
+              height={220}
             />
-          </>
-        )}
-      </CardContent>
-    </Card>
+          )}
+        </CardContent>
+      </Card>
+      {snapshots.length >= 2 && ranges.length > 1 && (
+        <PillChoice
+          label="Période du graphique"
+          className="px-1 pt-1.5"
+          value={range}
+          options={ranges.map((r) => ({ value: r, label: RANGE_LABELS[r] }))}
+          onChange={setChosen}
+        />
+      )}
+    </section>
   )
 }
-
-/* ---------------------------------------------------------------------------
- * Keys and tokens: one screen each
- * ------------------------------------------------------------------------- */

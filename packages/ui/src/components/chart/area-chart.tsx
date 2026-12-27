@@ -106,7 +106,7 @@ function AreaChart<TDatum extends ChartDatum>(props: AreaChartProps<TDatum>) {
     emptyMessage,
     indexLabel,
     className,
-    legendFigures = true,
+    legendFigures = false,
     touchOnPhone = true,
     zeroBaseline = true,
     onActiveIndex,
@@ -173,7 +173,7 @@ function AreaChart<TDatum extends ChartDatum>(props: AreaChartProps<TDatum>) {
       className={className}
       footer={
         <CartesianFooter
-          showLegend={defaults.showLegend}
+          showLegend={props.showLegend ?? legendFigures}
           figures={defaults.figures}
           marker="square"
           dataTable={defaults.dataTable}

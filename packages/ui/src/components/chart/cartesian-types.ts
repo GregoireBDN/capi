@@ -46,10 +46,11 @@ type TimeSeriesChartProps = {
   /** Vertical reference lines at index values (e.g. today). */
   indexReferenceLines?: ReadonlyArray<ChartIndexReferenceLine>
   /**
-   * Writes each series' figure in the legend, which is then always shown,
-   * even for one series (DESIGN.md: every chart has its legend and its
-   * figures, #1091): the selected row's value, else the latest one. Hidden
-   * by the discreet mode like every amount. Default `true`.
+   * Shows a legend with each series' figure: the selected row's value, else
+   * the latest one, hidden by the discreet mode like every amount. Default
+   * `false`: a curve has no legend (the owner, 2026-12-27, #1507), the
+   * bubble at the pointer names its series; `showLegend` alone shows the
+   * names without figures.
    */
   legendFigures?: boolean
   /**

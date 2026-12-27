@@ -61,8 +61,6 @@ function DeskCurve({
       label={label}
       zeroBaseline={false}
       touchOnPhone={false}
-      legendFigures={false}
-      showLegend={false}
       valueFormatter={formatWholeEuros}
       indexFormatter={(i) => {
         const month = points[Number(i)]?.month

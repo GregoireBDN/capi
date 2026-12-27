@@ -109,7 +109,7 @@ function LineChart<TDatum extends ChartDatum>(props: LineChartProps<TDatum>) {
     className,
     selectedIndex,
     onSelectIndex,
-    legendFigures = true,
+    legendFigures = false,
     touchOnPhone = true,
   } = props
   const defaults = useCartesianDefaults(props, 'Courbe', legendFigures)
@@ -163,7 +163,7 @@ function LineChart<TDatum extends ChartDatum>(props: LineChartProps<TDatum>) {
       className={className}
       footer={
         <CartesianFooter
-          showLegend={defaults.showLegend}
+          showLegend={props.showLegend ?? legendFigures}
           figures={defaults.figures}
           selected={selectedIndex}
           marker="line"
