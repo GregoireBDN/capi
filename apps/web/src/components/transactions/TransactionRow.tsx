@@ -50,6 +50,12 @@ const MANUAL_ROW = 'bg-background'
  * typed by hand.
  */
 const ROW_HOVER = 'hover:bg-muted relative rounded-[0.9rem] transition-colors'
+/**
+ * A ticked row is pale blue, over the hover and over the grey of a row typed
+ * by hand (the owner, 2026-12-27: grey read as « typed by hand »).
+ */
+const SELECTED_ROW =
+  'data-selected:bg-primary/10 data-selected:hover:bg-primary/10'
 /** The row's one control covers the whole row. */
 /** While selecting, a row not ticked yet shows an empty ring on its icon. */
 const TICK_RING =
@@ -67,7 +73,12 @@ function RowItem({
   return (
     <li
       {...press}
-      className={cn(className, ROW_HOVER, item.manual && MANUAL_ROW)}
+      className={cn(
+        className,
+        ROW_HOVER,
+        item.manual && MANUAL_ROW,
+        SELECTED_ROW,
+      )}
       data-selected={selected || undefined}
       data-manual={item.manual || undefined}
       aria-label={displayLabel(item)}
