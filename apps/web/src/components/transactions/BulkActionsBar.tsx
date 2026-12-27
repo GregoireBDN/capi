@@ -32,13 +32,11 @@ interface BulkActionsBarProps {
   onClear: () => void
 }
 
-/** Each action keeps one colour, so it is found without reading. */
-const TONES = {
-  primary: 'bg-primary/12 text-primary',
-  info: 'bg-info/15 text-info-foreground dark:text-info',
-  warning: 'bg-warning/20 text-warning-foreground dark:text-warning',
-  success: 'bg-success/15 text-success-foreground dark:text-success',
-} as const
+/**
+ * Every key is the same pale blue: one colour each (blue, green, amber) read
+ * badly on the white bar (the owner, 2026-12-27).
+ */
+const AVAILABLE = 'bg-primary/12 text-primary'
 /**
  * A key that cannot act is plain grey, never a washed-out colour (the owner,
  * 2026-12-27: a pale « Type » read badly).
@@ -46,21 +44,20 @@ const TONES = {
 const UNAVAILABLE = 'bg-muted text-muted-foreground/70'
 
 interface BarKeyProps extends ComponentProps<'button'> {
-  tone: keyof typeof TONES
   icon: ReactNode
 }
 
 /**
- * One action of the bar: its icon and one word on a tile of its colour. On a
+ * One action of the bar: its icon and one word on a pale blue tile, the icons in line. On a
  * phone the four are tiles in two columns, on a computer pills on one line.
  */
-function BarKey({ tone, icon, className, children, ...props }: BarKeyProps) {
+function BarKey({ icon, className, children, ...props }: BarKeyProps) {
   return (
     <button
       type="button"
       className={cn(
-        'rounded-control focus-visible:ring-ring/85 flex h-10 min-w-0 items-center justify-center gap-1 px-1.5 text-[0.56rem] font-medium whitespace-nowrap outline-none select-none focus-visible:ring-3 disabled:pointer-events-none aria-pressed:ring-2 aria-pressed:ring-current @[14rem]:gap-1.5 @[14rem]:px-2 @[14rem]:text-[0.66rem] @xl:h-11 @xl:shrink-0 @xl:rounded-full @xl:px-3 @xl:text-xs [&_svg]:size-3.5 [&_svg]:shrink-0 @[14rem]:[&_svg]:size-4',
-        props.disabled ? UNAVAILABLE : TONES[tone],
+        'rounded-control focus-visible:ring-ring/85 flex h-10 min-w-0 items-center gap-1 px-1.5 text-[0.56rem] font-medium whitespace-nowrap outline-none select-none focus-visible:ring-3 disabled:pointer-events-none aria-pressed:ring-2 aria-pressed:ring-current @[14rem]:gap-1.5 @[14rem]:px-2 @[14rem]:text-[0.66rem] @xl:h-11 @xl:shrink-0 @xl:rounded-full @xl:px-3 @xl:text-xs [&_svg]:size-3.5 [&_svg]:shrink-0 @[14rem]:[&_svg]:size-4',
+        props.disabled ? UNAVAILABLE : AVAILABLE,
         className,
       )}
       {...props}
@@ -125,7 +122,6 @@ export function BulkActionsBar({
       </div>
       <div className="grid grid-cols-2 gap-1.5 @xl:ml-auto @xl:flex @xl:shrink-0 short-screen:sm:ml-auto short-screen:sm:flex short-screen:sm:shrink-0">
         <BarKey
-          tone="primary"
           icon={<TagIcon />}
           aria-haspopup="dialog"
           disabled={busy}
@@ -145,7 +141,6 @@ export function BulkActionsBar({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <BarKey
-              tone="info"
               icon={<ArrowLeftRightIcon />}
               title={
                 anyCategorized
@@ -166,7 +161,6 @@ export function BulkActionsBar({
           </DropdownMenuContent>
         </DropdownMenu>
         <BarKey
-          tone="warning"
           icon={<ZapIcon />}
           aria-pressed={allOneOff}
           disabled={busy}
@@ -175,7 +169,6 @@ export function BulkActionsBar({
           Exceptionnelle
         </BarKey>
         <BarKey
-          tone="success"
           icon={<CheckCheckIcon />}
           disabled={busy || !anyInReview}
           onClick={() => onApply({ needsReview: false })}
