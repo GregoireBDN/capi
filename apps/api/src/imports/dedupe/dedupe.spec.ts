@@ -1,15 +1,16 @@
 import { normalizeLabel } from '#/common/labels/label'
 import { describe, expect, it } from 'vitest'
+import type { ImportSource } from '#/database/schema'
 import {
+  type ClassifyOptions,
   classifyRows,
   computeDedupeHashes,
   type DedupeInput,
   type ExistingTransaction,
   normalizeLabelForHash,
   rekeyDedupeHashes,
-  significantTokens,
-  tokenOverlap,
 } from './dedupe'
+import { significantTokens, tokenOverlap } from './label-similarity'
 
 // Synthetic data only: fake merchants, towns, references and amounts.
 
@@ -57,7 +58,7 @@ function withMerchantKeys(rows: DedupeInput[]) {
 function classify(
   rows: DedupeInput[],
   existing: ExistingTransaction[],
-  options?: { dateToleranceDays?: number },
+  options?: ClassifyOptions,
 ) {
   return classifyRows(
     withMerchantKeys(rows),
@@ -342,6 +343,149 @@ describe('classifyRows', () => {
           reason: 'Same amount, same day, same merchant, same balance',
         },
       ])
+    })
+  })
+
+  describe('a bank read against a file (#1521)', () => {
+    /** As the bank's own export words them. */
+    const FILE = [
+      row('2026-12-18', -2_000, 'PAIEMENT CB 1812 LYON FAUXMARCHE CARTE 1234'),
+      row('2026-12-18', -1_350, 'PRLV SEPA ACME ASSURANCE 1234567890'),
+    ]
+    /** The same two operations as a provider words them: nothing in common. */
+    const READ = [
+      row('2026-12-18', -2_000, 'CARD PURCHASE REF 0098'),
+      row('2026-12-18', -1_350, 'DIRECT DEBIT CREDITOR FR00ZZZ'),
+    ]
+    const from = (source: ImportSource, existing: ExistingTransaction[]) =>
+      existing.map((tx) => ({ ...tx, source }))
+    const SAME_DAY = { status: 'conflict', reason: 'Same amount, same day' }
+
+    it('matches a bank read with a stored file row by day and amount, whatever the labels', () => {
+      const existing = from('cic_csv', stored(FILE))
+      expect(classify(READ, existing, { source: 'bank_connection' })).toEqual([
+        { ...SAME_DAY, existingId: 'existing-0' },
+        { ...SAME_DAY, existingId: 'existing-1' },
+      ])
+    })
+
+    it('matches a file with a stored bank read the same way', () => {
+      const existing = from('bank_connection', stored(READ))
+      for (const source of [
+        'cic_csv',
+        'cic_pdf',
+        'standard_csv',
+        'csv_profile',
+      ] as const) {
+        expect(classify(FILE, existing, { source })).toEqual([
+          { ...SAME_DAY, existingId: 'existing-0' },
+          { ...SAME_DAY, existingId: 'existing-1' },
+        ])
+      }
+    })
+
+    it('leaves two files, two bank reads and an unknown source to the labels', () => {
+      const allNew = [{ status: 'new' }, { status: 'new' }]
+      expect(
+        classify(READ, from('cic_csv', stored(FILE)), {
+          source: 'standard_csv',
+        }),
+      ).toEqual(allNew)
+      expect(
+        classify(READ, from('bank_connection', stored(FILE)), {
+          source: 'bank_connection',
+        }),
+      ).toEqual(allNew)
+      // The history import names no source; neither does a row without one.
+      expect(classify(READ, from('cic_csv', stored(FILE)))).toEqual(allNew)
+      expect(
+        classify(READ, stored(FILE), { source: 'bank_connection' }),
+      ).toEqual(allNew)
+    })
+
+    it('does not match a day apart, even within the date tolerance', () => {
+      const existing = from(
+        'cic_csv',
+        stored([row('2026-12-17', -2_000, FILE[0].rawLabel)]),
+      )
+      expect(
+        classify([READ[0]], existing, {
+          source: 'bank_connection',
+          dateToleranceDays: 1,
+        }),
+      ).toEqual([{ status: 'new' }])
+    })
+
+    it('still needs the same amount', () => {
+      const existing = from('cic_csv', stored(FILE))
+      expect(
+        classify([row('2026-12-18', -2_001, READ[0].rawLabel)], existing, {
+          source: 'bank_connection',
+        }),
+      ).toEqual([{ status: 'new' }])
+    })
+
+    it('is one to one: two identical file rows against one bank row leave one new', () => {
+      const existing = from('bank_connection', stored([READ[0]]))
+      expect(
+        classify([FILE[0], FILE[0]], existing, { source: 'cic_csv' }),
+      ).toEqual([{ ...SAME_DAY, existingId: 'existing-0' }, { status: 'new' }])
+      // And the other way round: one bank row against the two stored.
+      expect(
+        classify([READ[0]], from('cic_csv', stored([FILE[0], FILE[0]])), {
+          source: 'bank_connection',
+        }),
+      ).toEqual([{ ...SAME_DAY, existingId: 'existing-0' }])
+    })
+
+    it('lets the most similar label win among candidates of the same amount', () => {
+      const existing = from(
+        'cic_csv',
+        stored([
+          row('2026-12-18', -2_000, 'RETRAIT DAB 1812 VILLE-EXEMPLE'),
+          row('2026-12-18', -2_000, 'PAIEMENT CB 1812 LIBRAIRIE INVENTEE'),
+          FILE[0],
+        ]),
+      )
+      expect(
+        classify([row('2026-12-18', -2_000, 'FAUXMARCHE LYON')], existing, {
+          source: 'bank_connection',
+        }),
+      ).toEqual([
+        {
+          status: 'conflict',
+          existingId: 'existing-2',
+          reason: 'Same amount, same day, similar label',
+        },
+      ])
+    })
+
+    it('ranks the labels before the running balance', () => {
+      const existing = from(
+        'cic_csv',
+        stored(
+          [row('2026-12-18', -2_000, 'RETRAIT DAB 1812'), FILE[0]],
+          undefined,
+          [50_000, 48_000],
+        ),
+      )
+      const incoming = row('2026-12-18', -2_000, 'FAUXMARCHE LYON')
+      const statuses = classifyRows(
+        [{ ...withMerchantKeys([incoming])[0], balanceAfterCents: 50_000 }],
+        computeDedupeHashes([incoming]),
+        existing,
+        { source: 'bank_connection' },
+      )
+      expect(statuses).toMatchObject([{ existingId: 'existing-1' }])
+    })
+
+    it('keeps an exact duplicate of another bank read out of it', () => {
+      const existing = from('bank_connection', stored(READ))
+      expect(
+        classify(READ, existing, { source: 'bank_connection' }).map(
+          (s) => s.status,
+        ),
+      ).toEqual(['duplicate', 'duplicate'])
     })
   })
 

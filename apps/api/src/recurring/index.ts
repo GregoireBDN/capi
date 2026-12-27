@@ -21,7 +21,7 @@ export {
   PREPAID_TERM_MAX_MONTHS,
   PREPAID_TERM_MIN_MONTHS,
 } from './prepaid'
-export { adoptBankRowKey } from './recurring-text'
+export { adoptBankRowKey, joinExpectedSeries } from './recurring-text'
 export { keptItemId } from './series-rows'
 export { RecurringExtensions } from './recurring-extensions'
 export { RecurringModule } from './recurring.module'

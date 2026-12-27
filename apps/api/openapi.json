@@ -3080,6 +3080,172 @@
         ]
       }
     },
+    "/api/notifications/native-devices": {
+      "get": {
+        "operationId": "NativeDevicesController_devices",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NativeDeviceDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "The phones the installed app notifies",
+        "tags": [
+          "Notifications"
+        ]
+      },
+      "post": {
+        "operationId": "NativeDevicesController_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterNativeDeviceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NativeDeviceDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Register this phone (or renew its name and push service)",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/api/notifications/native-devices/{id}": {
+      "delete": {
+        "operationId": "NativeDevicesController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "« Retirer »: this phone no longer receives the notifications",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/api/notifications/native-devices/{id}/test": {
+      "post": {
+        "description": "Right away, whatever the quiet hours: the user is holding the phone.",
+        "operationId": "NativeDevicesController_test",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestNativePushResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "« Envoyer un essai »: a notification to this phone",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
     "/api/notifications/unsubscribe": {
       "post": {
         "description": "Signed link of a notification email (#580): that kind stops by email (still on the phone when it was set to both). Security notifications never stop. No session.",
@@ -15250,6 +15416,37 @@
         ]
       }
     },
+    "/api/welcome/summary": {
+      "get": {
+        "description": "The last complete month with operations (else the latest partial one): its expenses and their three biggest categories, what comes back every month, what went to savings, and the needs Capi can already answer. Transfers between the user’s own accounts are never an expense. Everything is null or empty before the first import; no label of an operation is returned.",
+        "operationId": "WelcomeController_summary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WelcomeSummaryDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "What the welcome says about a first import (« Ton mois »)",
+        "tags": [
+          "Welcome"
+        ]
+      }
+    },
     "/api/year-review": {
       "get": {
         "description": "Income, expenses and what was kept over the year and month by month (transfers between own accounts never count, one-offs do), the categories that cost the most and the one that grew the most against the year before (like for like while the year is partial), the net worth at the start of the year and now, and, for the current year, the recurring debits’ yearly cost and the envelopes reached.",
@@ -19131,6 +19328,92 @@
               "unknown_device"
             ],
             "description": "`gone`: the push service says the device unsubscribed (its row is deleted); `unknown_device`: not a device of this user."
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "NativeDeviceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deviceName": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "iphone",
+              "ipad"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "deviceName",
+          "model",
+          "createdAt",
+          "lastUsedAt"
+        ]
+      },
+      "RegisterNativeDeviceDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "The device token Apple's push service gave the app, hexadecimal."
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "iphone",
+              "ipad"
+            ]
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "production",
+              "sandbox"
+            ],
+            "description": "Which of Apple’s push services the token belongs to: `production` for the stores and TestFlight, `sandbox` for a development build."
+          },
+          "deviceName": {
+            "type": "string",
+            "description": "A name for the phone, e.g. « iPhone »."
+          }
+        },
+        "required": [
+          "token",
+          "model",
+          "environment",
+          "deviceName"
+        ]
+      },
+      "TestNativePushResultDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "sent",
+              "gone",
+              "failed",
+              "off"
+            ]
           }
         },
         "required": [
@@ -36074,6 +36357,180 @@
           }
         }
       },
+      "WelcomeCategoryDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Null for the expenses without a category."
+          },
+          "slug": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "color": {
+            "type": "string",
+            "nullable": true,
+            "example": "#d97706"
+          },
+          "icon": {
+            "nullable": true,
+            "description": "Icon shown with the category (a Lucide icon name).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CategoryIcon"
+              }
+            ]
+          },
+          "spentCents": {
+            "type": "integer",
+            "description": "Positive cents."
+          }
+        },
+        "required": [
+          "categoryId",
+          "slug",
+          "name",
+          "color",
+          "icon",
+          "spentCents"
+        ]
+      },
+      "WelcomeMonthDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-11",
+            "description": "YYYY-MM."
+          },
+          "status": {
+            "description": "`complete`: the data reaches the end of the month. `partial`: no complete month has operations yet, so this is the month the data stops in, known up to `throughDay`. Never `empty`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PeriodStatus"
+              }
+            ]
+          },
+          "throughDay": {
+            "type": "integer",
+            "nullable": true,
+            "example": 12,
+            "description": "Day of the month the figures go up to when `partial`, null otherwise."
+          },
+          "expenseCents": {
+            "type": "integer",
+            "description": "Expenses of the month in cents, money out positive, refunds netted, one-offs counted. Transfers between the user’s own accounts and income never count."
+          },
+          "categories": {
+            "description": "The three biggest categories at most, biggest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WelcomeCategoryDto"
+            }
+          },
+          "restCents": {
+            "type": "integer",
+            "description": "What the other categories add up to: `expenseCents` less `categories`."
+          }
+        },
+        "required": [
+          "month",
+          "status",
+          "throughDay",
+          "expenseCents",
+          "categories",
+          "restCents"
+        ]
+      },
+      "WelcomeRecurringDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "Recurring debits found (suggested or confirmed, still active, never the dismissed ones)."
+          },
+          "monthlyCents": {
+            "type": "integer",
+            "description": "Their cost a month in cents, positive: a yearly one counts for a twelfth, a shared one for the user’s part."
+          }
+        },
+        "required": [
+          "count",
+          "monthlyCents"
+        ]
+      },
+      "ModuleId": {
+        "type": "string",
+        "enum": [
+          "assistant",
+          "subscriptions",
+          "shared-expenses",
+          "shared-budget",
+          "fuel",
+          "envelopes",
+          "investments",
+          "pea",
+          "life-insurance",
+          "securities",
+          "crypto",
+          "documents",
+          "salary",
+          "forecast",
+          "month-close",
+          "year-review"
+        ],
+        "description": "The needs offered on the welcome that Capi found something for, in their order there: `subscriptions` with a recurring debit, `envelopes` with money moved to savings. The others are never guessed. Computed from the operations alone, never from the modules switched on."
+      },
+      "WelcomeSummaryDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "nullable": true,
+            "description": "Null while no month has imported operations.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WelcomeMonthDto"
+              }
+            ]
+          },
+          "recurring": {
+            "nullable": true,
+            "description": "Null while no recurring debit is found. The detection runs just after an import is confirmed: read again when it is null right after one.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WelcomeRecurringDto"
+              }
+            ]
+          },
+          "savedCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Net moved to savings accounts in `month` (« Mis de côté »), in cents; negative when more was taken back. Null without a month."
+          },
+          "suggested": {
+            "type": "array",
+            "description": "The needs offered on the welcome that Capi found something for, in their order there: `subscriptions` with a recurring debit, `envelopes` with money moved to savings. The others are never guessed. Computed from the operations alone, never from the modules switched on.",
+            "items": {
+              "$ref": "#/components/schemas/ModuleId"
+            }
+          }
+        },
+        "required": [
+          "month",
+          "recurring",
+          "savedCents",
+          "suggested"
+        ]
+      },
       "YearPeriodDto": {
         "type": "object",
         "properties": {
@@ -36407,27 +36864,6 @@
           "netWorth",
           "recurring",
           "envelopes"
-        ]
-      },
-      "ModuleId": {
-        "type": "string",
-        "enum": [
-          "assistant",
-          "subscriptions",
-          "shared-expenses",
-          "shared-budget",
-          "fuel",
-          "envelopes",
-          "investments",
-          "pea",
-          "life-insurance",
-          "securities",
-          "crypto",
-          "documents",
-          "salary",
-          "forecast",
-          "month-close",
-          "year-review"
         ]
       },
       "ModuleStateDto": {

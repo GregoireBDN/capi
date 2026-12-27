@@ -3,40 +3,16 @@ import { formatWholeEuros } from '@capi/shared/money'
 import { barOf } from '@capi/shared/payslip-cascade'
 import { formatShortDay } from '@capi/shared/period'
 import { Check, ChevronRight, ReceiptText } from 'lucide-react-native'
-import { useId } from 'react'
-import { StyleSheet, View } from 'react-native'
-import { Defs, LinearGradient, Rect, Stop, Svg } from 'react-native-svg'
+import { View } from 'react-native'
 import type { PayslipDto } from '#/api/types.gen'
-import { mix, useTheme } from '#/lib/theme'
+import { useTheme } from '#/lib/theme'
+import { ChequePaper } from '#/ui/ChequePaper'
 import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
 
 const WHITE = '#ffffff'
 const PALE = '#ffffffcc'
 const RADIUS = 22
-
-/** The cheque's blue paper: lighter at the top left, deeper at the bottom right. */
-function Paper({ color }: { color: string }) {
-  // A browser looks a gradient up by its id in the whole page.
-  const id = useId()
-  return (
-    <Svg
-      pointerEvents="none"
-      style={StyleSheet.absoluteFill}
-      width="100%"
-      height="100%"
-    >
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor={mix(color, WHITE, 0.8)} />
-          <Stop offset="0.55" stopColor={color} />
-          <Stop offset="1" stopColor={mix(color, '#000000', 0.7)} />
-        </LinearGradient>
-      </Defs>
-      <Rect width="100%" height="100%" fill={`url(#${id})`} />
-    </Svg>
-  )
-}
 
 /** A line of the stub: what the gross lost, or the gross itself. */
 function StubLine({ label, amount }: { label: string; amount: string }) {
@@ -92,7 +68,7 @@ export function PayCheque({
         boxShadow: theme.shadow,
       }}
     >
-      <Paper color={theme.primary} />
+      <ChequePaper color={theme.primary} />
       <View
         accessible
         accessibilityLabel={[

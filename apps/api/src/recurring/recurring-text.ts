@@ -6,6 +6,7 @@ import { expectedNameCopies } from '#/database/name-copies'
 import { encryptedColumnName } from '#/database/schema/encrypted'
 import { seriesMerchantKey } from './detect.rules'
 import { recurringItemsTable } from './recurring.schema'
+import { transactionsTable } from '#/database/schema'
 
 type PgDatabaseLike = PostgresJsDatabase<typeof schema>
 
@@ -95,4 +96,39 @@ export async function adoptBankRowKey(
     .set({ ...merchantKeyColumns(key), awaitingBankRow: false })
     .where(eq(recurringItemsTable.id, itemId))
   return true
+}
+
+/**
+ * The bank row that replaced an expected charge is an occurrence of its
+ * subscription, however the bank worded it (#1522): a row whose series key
+ * is not the item's joins its series (`series_item_id`, as a row joined by
+ * hand, #938), so the item's dates, amounts and shares count it.
+ */
+export async function joinExpectedSeries(
+  executor: {
+    select: PgDatabaseLike['select']
+    update: PgDatabaseLike['update']
+  },
+  itemId: string,
+  row: { id: string; rawLabel: string; amountCents: number },
+): Promise<void> {
+  const [item] = await executor
+    .select({
+      accountId: recurringItemsTable.accountId,
+      merchantKey: recurringItemsTable.merchantKey,
+    })
+    .from(recurringItemsTable)
+    .where(eq(recurringItemsTable.id, itemId))
+  const key = seriesMerchantKey(row.rawLabel, row.amountCents)?.slice(0, 255)
+  if (!item || key === item.merchantKey) return
+  await executor
+    .update(transactionsTable)
+    .set({ seriesItemId: itemId })
+    .where(
+      and(
+        eq(transactionsTable.id, row.id),
+        eq(transactionsTable.accountId, item.accountId),
+        eq(transactionsTable.manual, false),
+      ),
+    )
 }

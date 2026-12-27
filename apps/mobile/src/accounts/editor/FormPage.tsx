@@ -12,16 +12,20 @@ import type {
 } from '@capi/shared/account-form'
 import { ACCOUNT_TYPE_LABELS } from '@capi/shared/accounts'
 import { LARGE_AMOUNT_CENTS } from '@capi/shared/amounts'
+import { formatCents } from '@capi/shared/money'
+import type { AmountSign } from '@capi/shared/amounts'
 import {
   Archive,
   ArchiveRestore,
   CalendarClock,
   CalendarDays,
   ChevronLeft,
+  FileText,
   FileUp,
   PiggyBank,
   Trash2,
 } from 'lucide-react-native'
+import { useState } from 'react'
 import { ScrollView, TextInput, View } from 'react-native'
 import { AmountField } from '#/add/AmountField'
 import { typedText } from '#/add/draft'
@@ -31,117 +35,256 @@ import { ACCOUNT_ICONS } from '#/lib/icons'
 import { mix, useTheme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
+import { ChequePaper } from '#/ui/ChequePaper'
 import { RoundKey } from '#/ui/RoundKey'
 import { SettingRow, SwitchRow } from '#/ui/SettingRow'
-import { face, LARGEST_TEXT, T } from '#/ui/T'
+import { face, LARGEST_TEXT, T, TIGHT_TEXT } from '#/ui/T'
+import { SignKey } from '../ValueForm'
 import { DayRow } from './DayRow'
 
 /** White text keeps 4.5:1 on every type's colour, darkened this much. */
 const DEEP = 0.62
 const WHITE = '#ffffff'
-const FAINT = 'rgba(255,255,255,0.72)'
+const PALE = '#ffffffd9'
+/** A field on the cheque: a paler patch of its colour. */
+const PATCH = '#ffffff26'
+const STUB = 86
+
+/** The typed amount with its sign: « -120,50 » for an overdraft. */
+const signedText = (typed: string, sign: AmountSign) =>
+  sign === 'out' && typed !== '' ? `-${typed}` : typed
 
 /**
- * The account as a card filled with its type's colour (#1276): its name,
- * its bank, and what a new one starts from typed big on it. An account
- * followed by its statements says so instead of a field.
+ * What a new account starts from, typed as the cheque's figure. An
+ * overdraft: only a « Solde seul » balance goes below zero, as on the web,
+ * by its « − » key.
+ */
+function StartFigure({
+  label,
+  text,
+  overdraft,
+  onChange,
+}: {
+  label: string
+  /** The form's value: « 120,50 », or « -120,50 » below zero. */
+  text: string
+  overdraft: boolean
+  onChange: (text: string) => void
+}) {
+  // The sign chosen before anything is typed.
+  const [emptySign, setEmptySign] = useState<AmountSign>('in')
+  const typed = text.replace(/^-/, '')
+  const below = typed === '' ? emptySign === 'out' : typed !== text
+  const sign: AmountSign = overdraft && below ? 'out' : 'in'
+  return (
+    <View style={{ paddingTop: 4, gap: 2 }}>
+      <T size={13.5} color={PALE} numberOfLines={1}>
+        {label}
+      </T>
+      <View
+        style={{
+          minHeight: 52,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+        }}
+      >
+        {overdraft && (
+          <SignKey
+            sign={sign}
+            onTurn={(next) => {
+              setEmptySign(next)
+              onChange(signedText(typed, next))
+            }}
+          />
+        )}
+        <AmountField
+          label={label}
+          value={typed}
+          onChange={(value) => onChange(signedText(value, sign))}
+          size={44}
+          weight="figure"
+          color={WHITE}
+          maxCents={LARGE_AMOUNT_CENTS}
+        />
+        <T
+          size={44}
+          weight="figure"
+          color={PALE}
+          maxFontSizeMultiplier={1}
+          accessibilityElementsHidden
+        >
+          €
+        </T>
+      </View>
+    </View>
+  )
+}
+
+/**
+ * The account drawn like Salaire's cheque (#1530, the owner's « A · Chèque
+ * à talon », 2026-12-27, after the plain card of #1276): the same paper in
+ * its type's colour, a stub with the type's icon and name, the perforation,
+ * then its name and its bank typed on it and what a new one starts from as
+ * the figure. An account followed by its statements says so in its place,
+ * as tall, so the switch never moves the panel.
  */
 function IdentityCard({
   values,
   creating,
+  balanceCents,
   errors,
   onChange,
 }: {
   values: AccountFormValues
   creating: boolean
+  /** Of an account that exists. */
+  balanceCents?: number | null
   errors: AccountFormErrors
   onChange: (change: Partial<AccountFormValues>) => void
 }) {
   const theme = useTheme()
   const { icon: Icon, tone } = ACCOUNT_ICONS[values.type]
+  const colour = mix(theme[tone], '#000000', DEEP)
   const imported = takesFollow(values.type) && values.follow === 'imports'
   const start = creating && !imported ? startLabel(values.type) : null
   const input = {
-    placeholderTextColor: FAINT,
+    placeholderTextColor: PALE,
     selectionColor: WHITE,
     maxLength: NAME_MAX,
     maxFontSizeMultiplier: LARGEST_TEXT,
     returnKeyType: 'done' as const,
   }
+  const field = {
+    minHeight: 44,
+    borderRadius: 13,
+    paddingHorizontal: 12,
+    paddingVertical: 0,
+    color: WHITE,
+    backgroundColor: PATCH,
+  }
+  const refused = errors.name ?? errors.institution ?? errors.value
   return (
     <View
       style={{
-        gap: 4,
-        padding: 20,
-        borderRadius: 30,
-        backgroundColor: mix(theme[tone], '#000000', DEEP),
+        flexDirection: 'row',
+        overflow: 'hidden',
+        borderRadius: 22,
+        boxShadow: theme.shadow,
       }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Icon size={20} color={FAINT} />
-        <T size={15.5} weight={500} color={FAINT}>
+      {/* Lighter only in the corner the stub's white disc sits in. */}
+      <ChequePaper
+        color={colour}
+        light={mix(theme[tone], '#000000', 0.76)}
+        deep={mix(theme[tone], '#000000', 0.44)}
+      />
+      <View
+        style={{
+          width: STUB,
+          alignItems: 'center',
+          gap: 8,
+          paddingVertical: 16,
+          paddingHorizontal: 8,
+          backgroundColor: '#0000001f',
+          // The perforation between stub and cheque.
+          borderRightWidth: 2,
+          borderRightColor: '#ffffff80',
+          borderStyle: 'dotted',
+        }}
+      >
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: 22,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: WHITE,
+          }}
+        >
+          <Icon size={22} color={colour} />
+        </View>
+        <View style={{ flex: 1, minHeight: 4 }} />
+        <T
+          size={12.5}
+          weight={600}
+          color={PALE}
+          maxFontSizeMultiplier={TIGHT_TEXT}
+          style={{ textAlign: 'center', lineHeight: 15 }}
+        >
           {ACCOUNT_TYPE_LABELS[values.type]}
         </T>
       </View>
-      <TextInput
-        {...input}
-        accessibilityLabel="Nom du compte"
-        placeholder="Nom"
-        value={values.name}
-        onChangeText={(name) => onChange({ name })}
-        style={{
-          minHeight: 44,
-          fontSize: 24,
-          fontFamily: face(700),
-          color: WHITE,
-        }}
-      />
-      {values.type !== 'crypto' && (
+      <View style={{ flex: 1, padding: 16, paddingLeft: 14, gap: 8 }}>
         <TextInput
           {...input}
-          accessibilityLabel={institutionPlaceholder(values.type)}
-          placeholder={institutionPlaceholder(values.type)}
-          value={values.institution}
-          onChangeText={(institution) => onChange({ institution })}
-          style={{
-            minHeight: 44,
-            fontSize: 18,
-            fontFamily: face(500),
-            color: WHITE,
-          }}
+          accessibilityLabel="Nom du compte"
+          placeholder="Nom"
+          value={values.name}
+          onChangeText={(name) => onChange({ name })}
+          style={{ ...field, fontSize: 19, fontFamily: face(600) }}
         />
-      )}
-      {start ? (
-        <View style={{ paddingTop: 10, gap: 2 }}>
-          <T size={15.5} color={FAINT}>
-            {start}
-          </T>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <AmountField
-              label={start}
-              value={values.value}
-              onChange={(value) => onChange({ value })}
-              size={40}
-              color={WHITE}
-              maxCents={LARGE_AMOUNT_CENTS}
-            />
-            <T size={40} weight={700} color={FAINT} maxFontSizeMultiplier={1}>
-              €
+        {values.type !== 'crypto' && (
+          <TextInput
+            {...input}
+            accessibilityLabel={institutionPlaceholder(values.type)}
+            placeholder={institutionPlaceholder(values.type)}
+            value={values.institution}
+            onChangeText={(institution) => onChange({ institution })}
+            style={{ ...field, fontSize: 16, fontFamily: face(400) }}
+          />
+        )}
+        {start ? (
+          <StartFigure
+            label={start}
+            text={values.value}
+            overdraft={takesFollow(values.type)}
+            onChange={(value) => onChange({ value })}
+          />
+        ) : imported ? (
+          <View style={{ paddingTop: 4, gap: 2 }}>
+            <T size={13.5} color={PALE} numberOfLines={1}>
+              Solde
             </T>
+            <View
+              style={{
+                minHeight: 52,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 8,
+              }}
+            >
+              <FileText size={20} color={WHITE} />
+              <T size={16} weight={500} color={WHITE} style={{ flex: 1 }}>
+                Solde lu sur les relevés
+              </T>
+            </View>
           </View>
-        </View>
-      ) : (
-        imported && (
-          <T size={15.5} color={FAINT} style={{ paddingTop: 10 }}>
-            Solde lu sur les relevés
+        ) : (
+          // An account that exists: its balance, as on the web.
+          balanceCents != null && (
+            <T
+              size={38}
+              weight="figure"
+              color={WHITE}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              maxFontSizeMultiplier={TIGHT_TEXT}
+              style={{ paddingTop: 4, lineHeight: 52 }}
+            >
+              {formatCents(balanceCents)}
+            </T>
+          )
+        )}
+        {refused && (
+          <T size={15.5} weight={600} color={WHITE} accessibilityRole="alert">
+            {refused}
           </T>
-        )
-      )}
-      {(errors.name ?? errors.institution ?? errors.value) && (
-        <T size={15.5} weight={600} color={WHITE} accessibilityRole="alert">
-          {errors.name ?? errors.institution ?? errors.value}
-        </T>
-      )}
+        )}
+      </View>
     </View>
   )
 }
@@ -308,6 +451,7 @@ export function FormPage({
       <IdentityCard
         values={values}
         creating={creating}
+        balanceCents={account?.balanceCents}
         errors={errors}
         onChange={onChange}
       />

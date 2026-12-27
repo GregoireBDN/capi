@@ -18,10 +18,9 @@ import {
   X,
 } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
-import type { PushDeviceDto } from '#/api/types.gen'
 import { ask } from '#/lib/ask'
 import { haptic } from '#/lib/haptics'
-import { useModules } from '#/lib/queries'
+import { useMe, useModules } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
@@ -31,17 +30,20 @@ import { KindRow } from '#/notifications/KindRow'
 import {
   changeKind,
   changePreferences,
+  nativeDevicesQuery,
   notificationDevicesQuery,
   notificationSettingsQuery,
+  pushHereQuery,
   removeDevice,
+  removeNativeDevice,
 } from '#/notifications/queries'
+import { ThisPhone } from '#/notifications/ThisPhone'
 import { SettingsSection } from '#/settings/SettingsRows'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { LoadError } from '#/ui/LoadError'
 import { RoundKey } from '#/ui/RoundKey'
 import { Row } from '#/ui/Row'
-import { T } from '#/ui/T'
 import { toast } from '#/ui/Toast'
 
 const CARD = { paddingHorizontal: 14, paddingVertical: 2 } as const
@@ -52,25 +54,50 @@ function deviceIcon(name: string): LucideIcon {
   return Laptop
 }
 
+interface Device {
+  key: string
+  name: string
+  /** A few words under the name: which of the two it is. */
+  line?: string
+  remove: () => Promise<void>
+}
+
 /**
- * The devices that receive the notifications, ✕ to take one off. This
- * phone joins them with the installed app (#1349): Expo Go cannot receive
- * Capi's notifications.
+ * The devices that receive the notifications, ✕ to take one off: the
+ * browsers (the website's Web Push) and the phones of the installed app
+ * (#1352), this one named.
  */
 function Devices() {
   const theme = useTheme()
-  const devices = useQuery(notificationDevicesQuery).data ?? []
-  const remove = (device: PushDeviceDto) =>
+  const userId = useMe().data?.id
+  const here = useQuery(pushHereQuery(userId)).data?.id ?? null
+  const browsers = useQuery(notificationDevicesQuery).data ?? []
+  const phones = useQuery(nativeDevicesQuery).data ?? []
+  const devices: Device[] = [
+    ...phones.map((phone) => ({
+      key: phone.id,
+      name: phone.deviceName,
+      line: phone.id === here ? 'Cet iPhone' : 'App Capi',
+      remove: () => removeNativeDevice(phone.id, phone.id === here),
+    })),
+    ...browsers.map((browser) => ({
+      key: browser.id,
+      name: browser.deviceName,
+      remove: () => removeDevice(browser.id),
+    })),
+  ]
+  if (devices.length === 0) return null
+  const remove = (device: Device) =>
     ask({
-      title: `Retirer ${device.deviceName} ?`,
+      title: `Retirer ${device.name} ?`,
       about: 'Il ne recevra plus les notifications.',
       action: 'Retirer',
       cancel: 'Annuler',
       run: async () => {
         try {
-          await removeDevice(device.id)
+          await device.remove()
           haptic.done()
-          toast({ text: `${device.deviceName} retiré` })
+          toast({ text: `${device.name} retiré` })
         } catch (error) {
           haptic.refused()
           toast({ text: saveFailure(error) })
@@ -80,27 +107,19 @@ function Devices() {
   return (
     <SettingsSection title="Appareils">
       <Card style={{ paddingVertical: 4 }}>
-        <Row
-          leading={<Disc icon={Smartphone} color={theme.primary} />}
-          title="Cet iPhone"
-          amount={
-            <T size={16.5} color={theme.muted} numberOfLines={1}>
-              Avec l’app installée
-            </T>
-          }
-        />
         {devices.map((device) => (
           <Row
-            key={device.id}
+            key={device.key}
             leading={
-              <Disc icon={deviceIcon(device.deviceName)} color={theme.chart6} />
+              <Disc icon={deviceIcon(device.name)} color={theme.chart6} />
             }
-            title={device.deviceName}
+            title={device.name}
+            subtitle={device.line}
             trailing={
               <RoundKey
                 kind="band"
                 icon={X}
-                label={`Retirer ${device.deviceName}`}
+                label={`Retirer ${device.name}`}
                 onPress={() => remove(device)}
               />
             }
@@ -112,7 +131,8 @@ function Devices() {
 }
 
 /**
- * Réglages › Notifications (#722, « Liste + feuille »): the devices, « Ne
+ * Réglages › Notifications (#722, « Liste + feuille »): this phone and its
+ * test (#1352), the devices, « Ne
  * pas déranger » and « Résumé du jour », then every notification by family,
  * a switch each; a tap on the name opens its half panel. Security stays on.
  * Every change is saved at once.
@@ -142,6 +162,7 @@ export default function NotificationsPage() {
         icon={Bell}
         back={{ label: 'Réglages', href: '/settings' }}
       />
+      <ThisPhone />
       <Devices />
       {data ? (
         <>

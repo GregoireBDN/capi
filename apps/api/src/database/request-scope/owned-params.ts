@@ -25,6 +25,7 @@ import {
   importProfilesTable,
   importsTable,
   payslipsTable,
+  nativeDevicesTable,
   pushSubscriptionsTable,
   receivableAdvancesTable,
   receivablePaymentsTable,
@@ -97,6 +98,7 @@ const ID_BY_ROUTE: [RegExp, OwnedTable][] = [
   [/^\/api\/payslips\//, payslipsTable],
   [/^\/api\/documents\//, documentsTable],
   [/^\/api\/notifications\/devices\//, pushSubscriptionsTable],
+  [/^\/api\/notifications\/native-devices\//, nativeDevicesTable],
 ]
 
 /**

@@ -1,12 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import {
   bankWaitingTitle,
+  conflictReasonFr,
   lineFixBody,
   lineFixErrors,
   startLineFix,
 } from './import-lines'
 
 const issue = (message: string) => ({ message, cells: null })
+
+describe('conflictReasonFr', () => {
+  it('says a bank read and a file match by day and amount alone (#1521)', () => {
+    expect(conflictReasonFr('Same amount, same day')).toBe(
+      'Même montant, même jour',
+    )
+  })
+})
 
 describe('bankWaitingTitle', () => {
   it('says an operation the bank has not confirmed is waiting', () => {

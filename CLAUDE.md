@@ -65,7 +65,7 @@ Money set aside for a goal ([ADR 0008](docs/adr/0008-envelopes.md)), **never a t
 
 ### Notifications (#721)
 
-Every notification goes through `NotificationsService.notify` (the user's choice, quiet hours, digest), and **its text never carries an amount, a balance, a bank label or an account number** (checked in code and by the database). A push goes only to a known push service (`notifications/push-services.ts`, #764); a device is deleted only on a 404 / 410 from the push service or an endpoint outside that list. Details: [`docs/domain/notifications.md`](docs/domain/notifications.md).
+Every notification goes through `NotificationsService.notify` (the user's choice, quiet hours, digest), and **its text never carries an amount, a balance, a bank label or an account number** (checked in code and by the database). A push goes only to a known push service (`notifications/push-services.ts`, #764); a device is deleted only on a 404 / 410 from the push service or an endpoint outside that list, an installed app's phone only on Apple's 410 (#1501). Details: [`docs/domain/notifications.md`](docs/domain/notifications.md).
 
 ### Month comparisons
 
@@ -114,6 +114,7 @@ Details: [`docs/domain/privacy.md`](docs/domain/privacy.md), [`SECURITY.md`](SEC
 Every convention in full: [`docs/runbooks/workflow.md`](docs/runbooks/workflow.md).
 
 - **GitHub Flow**: never commit or push to `main`; changes only through a squash-merged PR with the four required checks green (rulesets: [`docs/security/threat-model.md`](docs/security/threat-model.md)). One branch per issue, `feat|fix|chore|docs/<issue>-<slug>`; conventional commits in English; PRs follow `.github/pull_request_template.md` with `Closes #<issue>`, and a PR that changes the app has its French « Aperçu » and « À tester » sections. Method: the `capi-pr` skill.
+- **Three versions** (the owner's rule, 2026-12-27): every new feature and every changed element is looked at in the Expo app, the web on a phone and the web on a computer, kept aligned, with no feature lost in one of them; a version left for later gets its issue before the merge ([`docs/domain/three-versions.md`](docs/domain/three-versions.md)).
 - **Auto-merge** (#600): a PR without the `visuel` or `à-valider` label is auto-merged by the session; a labelled one waits for the owner ([morning routine › Auto-merge](docs/runbooks/morning-routine.md#auto-merge)).
 - **Routines** (#601): ready issues are started one thread each and decided alone, the owner asked only by decision card ([`docs/runbooks/morning-routine.md`](docs/runbooks/morning-routine.md), [`docs/runbooks/routines.md`](docs/runbooks/routines.md)).
 - **Releases** are `vX.Y.Z` tags ([version rule](docs/runbooks/deploy.md#version-numbers)), created by the owner or by `/capi-release` after his « Oui » on a card; the deploy still waits for his `production` approval (#906); every push to `main` deploys staging (demo data, [`docs/runbooks/staging.md`](docs/runbooks/staging.md#in-short)); every PR that changes the app gets a preview at `capi-pr-<n>.gbodin.cloud` ([`docs/runbooks/previews.md`](docs/runbooks/previews.md#in-short)).

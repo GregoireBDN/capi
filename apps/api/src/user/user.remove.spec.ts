@@ -249,6 +249,11 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
       insert into push_subscriptions (user_id, endpoint, p256dh, auth, device_name)
       values (${friend}, 'https://fcm.googleapis.com/fcm/send/547', repeat('B', 87), repeat('a', 22), 'iPhone')
     `)
+    // #1501: a phone the installed app notifies.
+    await tx.execute(sql`
+      insert into native_devices (user_id, token, model, environment, device_name)
+      values (${friend}, repeat('a', 64), 'iphone', 'production', 'iPhone')
+    `)
     await tx.execute(sql`
       insert into notification_preferences (user_id) values (${friend})
     `)

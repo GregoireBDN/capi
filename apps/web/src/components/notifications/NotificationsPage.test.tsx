@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type {
@@ -24,6 +24,8 @@ const api = vi.hoisted(() => ({
   notificationsControllerUpdatePreferences: vi.fn(),
   notificationsControllerDevices: vi.fn(),
   notificationsControllerRemoveDevice: vi.fn(),
+  nativeDevicesControllerDevices: vi.fn(),
+  nativeDevicesControllerRemove: vi.fn(),
   categoriesControllerList: vi.fn(),
   budgetsControllerMonth: vi.fn(),
   accountsControllerList: vi.fn(),
@@ -144,6 +146,7 @@ beforeEach(() => {
     ok(structuredClone(SETTINGS)),
   )
   api.notificationsControllerDevices.mockImplementation(() => ok([]))
+  api.nativeDevicesControllerDevices.mockImplementation(() => ok([]))
   api.categoriesControllerList.mockImplementation(() => ok([]))
   api.budgetsControllerMonth.mockImplementation(() =>
     ok({ items: [{ categoryId: 'c1', name: 'Courses' }] }),
@@ -166,6 +169,31 @@ describe('Réglages › Notifications (#722)', () => {
       screen.getByRole('region', { name: 'Budget et soldes' }),
     ).toBeInTheDocument()
     expect(screen.getByText('22 h – 8 h')).toBeInTheDocument()
+  })
+
+  it('lists the phone of the installed app and takes it off (#1352)', async () => {
+    api.nativeDevicesControllerDevices.mockImplementation(() =>
+      ok([
+        {
+          id: 'p1',
+          deviceName: 'iPhone',
+          model: 'iphone',
+          createdAt: '2026-12-27T09:00:00.000Z',
+          lastUsedAt: null,
+        },
+      ]),
+    )
+    api.nativeDevicesControllerRemove.mockImplementation(() => ok(undefined))
+    renderPage()
+    expect(await screen.findByText('App Capi')).toBeInTheDocument()
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Retirer iPhone' }),
+    )
+    await waitFor(() =>
+      expect(api.nativeDevicesControllerRemove).toHaveBeenCalledWith(
+        expect.objectContaining({ path: { id: 'p1' } }),
+      ),
+    )
   })
 
   it('saves a switch at once', async () => {

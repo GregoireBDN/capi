@@ -4,6 +4,7 @@ import type * as schema from '#/database/schema'
 import {
   bankAmountCents,
   bankBookingDate,
+  importsTable,
   transactionsTable,
 } from '#/database/schema'
 import { normalizeLabel } from '#/common/labels/label'
@@ -30,7 +31,8 @@ export type DedupeExecutor = Db | Tx
  * Transactions of `accountId` booked between `from` and `to` (inclusive),
  * padded on both sides by the date tolerance of probable duplicates so rows
  * at the edges of the file can still be matched. Pass the same options as to
- * `classifyRows`. Expenses noted by hand are left out: they are not bank rows
+ * `classifyRows`. Each comes with the source of the import that brought it,
+ * for a bank read and a file to be told apart (#1521). Expenses noted by hand are left out: they are not bank rows
  * and are matched by `matchManualExpenses` instead.
  */
 export async function loadExistingForRange(
@@ -53,8 +55,10 @@ export async function loadExistingForRange(
       rawLabel: transactionsTable.rawLabel,
       balanceAfterCents: transactionsTable.balanceAfterCents,
       dedupeHash: transactionsTable.dedupeHash,
+      source: importsTable.source,
     })
     .from(transactionsTable)
+    .leftJoin(importsTable, eq(importsTable.id, transactionsTable.importId))
     .where(
       and(
         eq(transactionsTable.accountId, accountId),

@@ -498,6 +498,20 @@ describe.skipIf(!process.env.DATABASE_URL)(
       })
     })
 
+    it('reports no gap on an overdrawn account that holds no envelope', async () => {
+      await inRollback(async ({ tx, envelopes, checking }) => {
+        await insert(tx, row(checking, '2026-11-02', -250_000, 'expense'))
+        const split = await envelopes.forAccount(checking)
+        expect(split.balanceCents).toBeLessThan(0)
+        expect(split).toMatchObject({
+          envelopes: [],
+          allocatedCents: 0,
+          shortfallCents: 0,
+        })
+        expect(split.freeCents).toBe(split.balanceCents)
+      })
+    })
+
     it('offers each new saving by the split key and applies it once confirmed', async () => {
       await inRollback(async ({ tx, envelopes, livret, saving }) => {
         const a = await created(envelopes, { name: 'Lisbonne' })

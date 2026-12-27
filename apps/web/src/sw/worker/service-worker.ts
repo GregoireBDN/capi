@@ -21,7 +21,8 @@ import {
 } from '../routing'
 import type { PrecacheManifest } from '../routing'
 import { readWorkerRequest, versionReply } from '../messages'
-import { appPath, readPush } from '../push'
+import { appPath } from '@capi/shared/notification-tap'
+import { readPush } from '../push'
 
 declare const self: ServiceWorkerGlobalScope
 /** Replaced at build time with the precache manifest (JSON literal). */

@@ -10,9 +10,8 @@ export {
   computeDedupeHashes,
   KEYED_HASH_PREFIX,
   rekeyDedupeHashes,
-  significantTokens,
-  tokenOverlap,
 } from './dedupe/dedupe'
+export { significantTokens, tokenOverlap } from './dedupe/label-similarity'
 export {
   assertReportPathAllowed,
   buildReport,

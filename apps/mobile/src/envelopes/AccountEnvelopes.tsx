@@ -20,6 +20,7 @@ import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Hatch } from '#/ui/Hatch'
 import { Meter } from '#/ui/Meter'
+import { Press } from '#/ui/Press'
 import { Row } from '#/ui/Row'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T } from '#/ui/T'
@@ -130,7 +131,11 @@ export function AccountEnvelopes({
   )
 }
 
-/** « Solde sous vos enveloppes »: said, never fixed by itself. */
+/**
+ * The balance is under its envelopes (#1531, the owner's « A · Une ligne »,
+ * 2026-12-27, the sentences gone): a triangle, what is missing as the
+ * figure, « Réduire ». Said, never fixed by itself.
+ */
 function Shortfall({
   cents,
   onReduce,
@@ -140,20 +145,53 @@ function Shortfall({
 }) {
   const theme = useTheme()
   return (
-    <Card style={{ padding: 16, gap: 10 }}>
-      <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
-        <TriangleAlert size={20} color={theme.amber} style={{ marginTop: 2 }} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <T weight={600} color={theme.amber}>
-            Solde sous vos enveloppes
-          </T>
-          <T size={15.5} color={theme.muted}>
-            Il manque {formatCents(cents)} pour les couvrir. Rien n’est réduit
-            sans vous.
-          </T>
-        </View>
+    <Card
+      style={{
+        padding: 12,
+        paddingLeft: 14,
+        gap: 12,
+        flexDirection: 'row',
+        alignItems: 'center',
+      }}
+    >
+      <Disc icon={TriangleAlert} color={theme.amber} size={42} />
+      <View
+        accessible
+        accessibilityRole="alert"
+        accessibilityLabel={`Il manque ${formatCents(cents)} pour couvrir les enveloppes`}
+        style={{ flex: 1 }}
+      >
+        <T size={14.5} color={theme.muted} numberOfLines={1}>
+          Il manque
+        </T>
+        <T
+          size={21}
+          weight={700}
+          tabular
+          color={theme.amber}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+        >
+          {formatCents(cents)}
+        </T>
       </View>
-      {onReduce && <Button label="Choisir quoi réduire" onPress={onReduce} />}
+      {onReduce && (
+        <Press
+          accessibilityLabel="Réduire les enveloppes"
+          onPress={onReduce}
+          style={{
+            minHeight: 44,
+            borderRadius: 22,
+            paddingHorizontal: 18,
+            justifyContent: 'center',
+            backgroundColor: theme.primary,
+          }}
+        >
+          <T size={17} weight={600} color={theme.onPrimary} numberOfLines={1}>
+            Réduire
+          </T>
+        </Press>
+      )}
     </Card>
   )
 }

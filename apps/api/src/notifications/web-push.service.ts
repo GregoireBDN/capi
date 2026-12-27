@@ -74,14 +74,6 @@ export class WebPushService {
       .orderBy(pushSubscriptionsTable.createdAt)
   }
 
-  /** Sends `payload` to every device of the current owner. */
-  async sendToAll(kind: string, payload: PushPayload): Promise<PushOutcome[]> {
-    const devices = await this.devices()
-    return Promise.all(
-      devices.map((device) => this.sendTo(kind, device, payload)),
-    )
-  }
-
   /** Sends `payload` to one device of the current owner. */
   async sendTo(
     kind: string,

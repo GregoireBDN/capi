@@ -1,0 +1,37 @@
+# Three versions of every screen
+
+The owner's rule (2026-12-27, his words: « pour chaque nouvelle fonctionnalité et pour chaque élément qu'on modifie, il faut à la fois regarder le web responsive et l'application Expo pour que tout soit relativement aligné et qu'on perde pas des fonctionnalités »). Capi is seen in three places, and a change is never thought out for one of them alone:
+
+| Version               | Where it lives | Who uses it                                                              |
+| --------------------- | -------------- | ------------------------------------------------------------------------ |
+| The Expo app          | `apps/mobile`  | The owner's iPhone ([`mobile-app.md`](mobile-app.md))                    |
+| The web on a phone    | `apps/web`     | Invited friends, any phone without the app, the installed PWA            |
+| The web on a computer | `apps/web`     | Everyone at a desk ([`web-shell.md`](web-shell.md), wide pages, sidebar) |
+
+## The rule
+
+- **Every new feature and every changed element is looked at in the three versions**, a design as much as a fix: what it becomes in the Expo app, in the web on a phone and in the web on a computer.
+- **Aligned, not identical.** The same features, the same words, the same order, the same figures (always the API's) and the same design choice. Each version keeps the shape its screen calls for: a native panel in the app, a sheet on the web phone, a wide page or a dialog on a computer.
+- **No feature lost.** What one version can do, the other two can do. A change never removes from one version what it leaves in another, and a feature never ships in one version with nobody having decided what the others get.
+- **Only the web's phone pages changed is not done.** The responsive web is brought up to date as well as the Expo app, and the other way round.
+
+## What may differ
+
+Only what is written down:
+
+- **Web only**: the admin page, the legal pages and the public sign-up links ([ADR 0015](../adr/0015-expo-app.md), decision 4).
+- **App only**: what needs the phone itself, such as the Face ID lock and haptics ([`mobile/session.md`](mobile/session.md)).
+- **Not built yet in the app**: a page that says « Bientôt dans l’app » opens the web's; it is a gap to close, not a choice.
+
+A new difference is the owner's choice, asked by decision card, then written here and in the screen's file.
+
+## Method
+
+1. **The ticket** names the three versions in its Scope, each with what changes there or « nothing to change » and why (the `capi-ticket` skill).
+2. **The mockups** show the three: the app or the web at 390px, and the web at 1280px. One decision card for all of them (the `capi-design` and `capi-appli` skills).
+3. **The build** changes the three in the same pull request when it stays readable. Otherwise the other version gets its own issue, filed and linked before the first pull request merges, so nothing is left to memory. A rule both need is written once, in `@capi/shared` ([shared rules](../architecture/codebase.md#shared-rules-1329)).
+4. **The check** looks at the three: the web at 320, 390 and 1280px (the `capi-verif` skill) and the app's screen (the `capi-appli` skill).
+5. **The pull request** says in « How tested » what was looked at in each version, or which issue carries the one left for later. Its « À tester » steps cover each version it changes.
+6. **The docs** of both sides are updated: the feature's file in `docs/domain/` and the screen's file in [`mobile/`](mobile-app.md).
+
+A change with no screen (API, import, MCP, CI) has nothing to compare, but a new route or figure a screen will show still gets its three versions when the screen is built.

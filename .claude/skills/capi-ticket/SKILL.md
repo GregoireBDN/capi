@@ -10,6 +10,7 @@ Rules: [`docs/runbooks/morning-routine.md`](../../../docs/runbooks/morning-routi
 ## 1. Write one
 
 - One of `.github/ISSUE_TEMPLATE/` (`feature.md`, `bug.md`, `chore.md`), every heading filled: Context (why, linked issues), Scope (concrete files, routes, screens, tables), Acceptance criteria (checkable; tests for import, parsing, dedupe, categorization), Out of scope.
+- A ticket that changes a screen names the three versions in Scope (Expo app, web on a phone, web on a computer), each with what changes or « nothing to change »: [`three-versions.md`](../../../docs/domain/three-versions.md).
 - Labels: the template's type (`feat`, `fix`, `chore`) plus one `area:*`; `proposition` when it comes from an audit or a routine the owner has not said « Oui » to; `à-toi` for his own task. Never `prêt` or `en-cours` by hand.
 - Milestone: the open one the work belongs to (`repos/GregoireBDN/capi/milestones?state=open`); none fits, say so.
 - No real financial data: anonymised examples only.
