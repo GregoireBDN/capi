@@ -1,0 +1,117 @@
+# The installed app: a signed build made on Expo's Macs and sent to TestFlight
+# (#1350, runbook: docs/runbooks/mobile-builds.md).
+#
+# Every release that deployed builds its tag's app with the `production`
+# profile (the owner's real data): the app in TestFlight never runs ahead of
+# the server. Run it by hand to build a release's app again, or the `staging`
+# profile (demo data), which is main's code under the last release's version.
+#
+# The run only asks for the build: Expo builds, signs and uploads on its own
+# (about 20 minutes), with the signing key and the App Store Connect key the
+# owner set there once. Nothing of Apple's is a secret of this repository.
+#
+# EXPO_TOKEN is a repository secret of the owner. This workflow never runs on
+# a pull request: the code beside the token is main's or a release's.
+name: Mobile build
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: The app to build
+        required: true
+        type: choice
+        options: [production, staging]
+      version:
+        description: Release tag (vX.Y.Z); empty takes the last release
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+# One build per app at a time; a build asked for is never cancelled.
+concurrency:
+  group: mobile-build-${{ inputs.profile || 'production' }}
+  cancel-in-progress: false
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+  EXPO_NO_TELEMETRY: 1
+  PROFILE: ${{ inputs.profile || 'production' }}
+  RELEASE: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || inputs.version }}
+
+jobs:
+  build:
+    name: Ask Expo for the build
+    if: >-
+      github.ref == 'refs/heads/main'
+      && (github.event_name == 'workflow_dispatch'
+      || (github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Production's app is built from its tag, beside this checkout, whose
+      # scripts are main's. Staging's is main's code.
+      - name: Choose the code and the version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ -z $RELEASE ]]; then
+            RELEASE=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          fi
+          if [[ ! $RELEASE =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$RELEASE' is not a release tag (vX.Y.Z)"
+            exit 1
+          fi
+          echo "RELEASE=$RELEASE" >>"$GITHUB_ENV"
+          if [[ $PROFILE != production ]]; then
+            echo "APP_ROOT=$GITHUB_WORKSPACE" >>"$GITHUB_ENV"
+            exit 0
+          fi
+          # main is ahead of, or at, a tag that is on it.
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$RELEASE...main" --jq .status)
+          if [[ $status != ahead && $status != identical ]]; then
+            echo "::error::tag $RELEASE is not on main"
+            exit 1
+          fi
+          git clone --depth 1 --branch "$RELEASE" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$RUNNER_TEMP/release"
+          echo "APP_ROOT=$RUNNER_TEMP/release" >>"$GITHUB_ENV"
+          echo "APP_DIR=$RUNNER_TEMP/release/apps/mobile" >>"$GITHUB_ENV"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Test the build's rules
+        run: node --test scripts/mobile-preview/lib.test.mjs
+
+      # eas-cli reads the app's config, which needs the app's dependencies.
+      - name: Install dependencies
+        working-directory: ${{ env.APP_ROOT }}
+        run: pnpm install --frozen-lockfile
+
+      - name: Install eas-cli
+        run: pnpm --dir scripts/mobile-preview install --frozen-lockfile
+
+      - name: Ask for the build
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+          ASC_APP_ID: ${{ inputs.profile == 'staging' && vars.ASC_APP_ID_STAGING || vars.ASC_APP_ID }}
+          APP_BUILD: ${{ github.run_number }}
+        run: node scripts/mobile-preview/build.mjs
