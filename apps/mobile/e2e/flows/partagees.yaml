@@ -9,6 +9,13 @@ appId: ${APP_ID}
     visible: 'Abonnements'
     timeout: 30000
 # Its tile also says what is new: « Dépenses partagées, 1 ».
+# Under the two lines of the page's top, this may sit behind the tab bar,
+# where a tap lands on the bar.
+- scrollUntilVisible:
+    element: 'Dépenses partagées.*'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
 - tapOn: 'Dépenses partagées.*'
 - extendedWaitUntil:
     visible: 'Camille, .*'

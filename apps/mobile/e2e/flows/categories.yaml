@@ -21,6 +21,13 @@ appId: ${APP_ID}
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: categories-1-liste
+# Under the two lines of the page's top, this may sit behind the tab bar,
+# where a tap lands on the bar.
+- scrollUntilVisible:
+    element: 'Courses.*'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
 - tapOn: 'Courses.*'
 - extendedWaitUntil:
     visible: 'Archiver'
