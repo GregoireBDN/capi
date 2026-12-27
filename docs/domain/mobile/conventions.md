@@ -69,6 +69,7 @@ Look for one here (or in the gallery) before writing one; a new one gets its exa
 | A chart under a finger | `TouchCurve`, `TouchBars`                                                                                                                                  |
 | Months                 | `MonthBar`, `MonthPicker`, `YearCalendar`                                                                                                                  |
 | Nothing or a failure   | `EmptyState`, `LoadError` (a failed query), `ErrorScreen`                                                                                                  |
+| Capi's name            | `Wordmark` (a page's own, where the [opening](opening.md) brings its name), `Name` (the drawing alone)                                                     |
 | Navigation             | `TabBar`, `NavTile`, `CountBadge`                                                                                                                          |
 | A panel                | `Sheet`, `PanelPages`, `KeyboardDock`, `SaveDock` (« Enregistrer », « Supprimer » below), `StepDock`                                                       |
 
@@ -79,7 +80,7 @@ Look for one here (or in the gallery) before writing one; a new one gets its exa
 
 ## Gallery
 
-`/galerie` shows every component, in light or dark as the phone is, with a key for the largest text. It exists in development and in a build made with `EXPO_PUBLIC_GALLERY=1`; elsewhere its address leads to the sign-in or the home screen. It needs no server and no sign-in. One part has its own address, for screenshots: `/galerie/<couleurs|montants|lignes|barres|ordre|boutons|choix|champs|verrou|vides|erreurs|courbes|calendrier|navigation|panneaux>`, and its two panels `/galerie/fiche` and `/galerie/etapes`. On the phone: `exp://<host>:<port>/--/galerie`.
+`/galerie` shows every component, in light or dark as the phone is, with a key for the largest text. It exists in development and in a build made with `EXPO_PUBLIC_GALLERY=1`; elsewhere its address leads to the sign-in or the home screen. It needs no server and no sign-in. One part has its own address, for screenshots: `/galerie/<couleurs|montants|lignes|barres|ordre|boutons|choix|champs|verrou|vides|erreurs|ouverture|courbes|calendrier|navigation|panneaux>`, and its two panels `/galerie/fiche` and `/galerie/etapes`. On the phone: `exp://<host>:<port>/--/galerie`.
 
 ## Versions
 
