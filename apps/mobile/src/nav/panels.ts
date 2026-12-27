@@ -14,6 +14,7 @@ export const PANELS: readonly { name: string; height?: number }[] = [
   { name: 'appareils', height: 0.7 },
   { name: 'assistant' },
   { name: 'avoir' },
+  { name: 'banque' },
   { name: 'budget-commun', height: 0.6 },
   { name: 'carte', height: 0.7 },
   { name: 'categorie' },
@@ -80,6 +81,7 @@ export const PANELS: readonly { name: string; height?: number }[] = [
   { name: 'solde' },
   { name: 'soldes', height: 0.7 },
   { name: 'trajet' },
+  { name: 'type', height: 0.5 },
   { name: 'virements-lies' },
   { name: 'voiture' },
 ]

@@ -2,20 +2,15 @@ import {
   cryptoControllerPortfolio,
   cryptoControllerRefreshPortfolio,
 } from '#/api'
-import type { AccountDto, ImportSummaryDto } from '#/api'
-import type { PlacementChange } from '#/components/import'
 import { unwrap } from '#/lib/queries'
-import { currentDay } from '@capi/shared/calendar'
-import { MINUTE_MS } from '@capi/shared/durations'
+import { readLately as readWithinTheHour, walletChanges } from '@capi/shared/sync-all'
+import type { PlacementChange } from '@capi/shared/sync-all'
 
 /** When « Importer » last read everything, on this device. */
 const KEY = 'capi.sync-all.at'
 
-/** How long the key stays away after a read that went well. */
-const QUIET_MS = 60 * MINUTE_MS
-
 /** When everything was last read on this device; 0 when never. */
-function rememberedAt(): number {
+export function rememberedAt(): number {
   try {
     return Number(window.localStorage.getItem(KEY)) || 0
   } catch {
@@ -25,10 +20,8 @@ function rememberedAt(): number {
 }
 
 /** Whether everything was read less than an hour ago, on this device. */
-export function readLately(now: number = Date.now()): boolean {
-  const at = rememberedAt()
-  return at > 0 && now - at < QUIET_MS
-}
+export const readLately = (now: number = Date.now()): boolean =>
+  readWithinTheHour(rememberedAt(), now)
 
 export function rememberRead(now: number = Date.now()) {
   try {
@@ -36,31 +29,6 @@ export function rememberRead(now: number = Date.now()) {
   } catch {
     // Nothing to remember it in.
   }
-}
-
-/** A crypto account read from its public keys (a Ledger), still open. */
-export const isWallet = (account: AccountDto) =>
-  account.cryptoSource === 'wallet' && !account.archivedAt
-
-/**
- * The day of the last import, `YYYY-MM-DD` in Europe/Paris: the latest of a
- * bank's read, a wallet's and this device's last « Importer »; null when
- * nothing was ever read.
- */
-export function lastImportDay(
-  imports: readonly Pick<ImportSummaryDto, 'source' | 'createdAt'>[],
-  accounts: readonly AccountDto[],
-): string | null {
-  const times = [
-    rememberedAt(),
-    ...imports
-      .filter(({ source }) => source === 'bank_connection')
-      .map(({ createdAt }) => Date.parse(createdAt)),
-    ...accounts
-      .filter(isWallet)
-      .map(({ cryptoSyncedAt }) => Date.parse(cryptoSyncedAt ?? '')),
-  ].filter((time) => time > 0)
-  return times.length > 0 ? currentDay(new Date(Math.max(...times))) : null
 }
 
 /**
@@ -77,14 +45,5 @@ export async function readWallets(): Promise<PlacementChange[]> {
       throwOnError: false,
     }),
   )
-  const was = new Map(
-    before.accounts.map(({ accountId, valueCents }) => [accountId, valueCents]),
-  )
-  return after.accounts
-    .filter(({ source }) => source === 'wallet')
-    .map(({ accountId, name, valueCents }) => ({
-      name,
-      valueCents,
-      deltaCents: valueCents - (was.get(accountId) ?? valueCents),
-    }))
+  return walletChanges(before.accounts, after.accounts)
 }

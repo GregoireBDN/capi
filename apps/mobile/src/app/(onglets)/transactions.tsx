@@ -3,13 +3,18 @@ import { ArrowRightLeft } from 'lucide-react-native'
 import { useEffect, useMemo } from 'react'
 import { View } from 'react-native'
 import { nearestMonthWithData } from '@capi/shared/month-state'
+import { plural } from '@capi/shared/plural'
 import { ALL_MONTHS, compactSearch } from '@capi/shared/transaction-search'
 import type { TransactionsSearch } from '@capi/shared/transaction-search'
 import type { TransactionDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
+import { swapTabBar } from '#/nav/bar-swap'
 import { PageHeader } from '#/nav/PageHeader'
 import { Pending } from '#/offline/Pending'
 import { ScreenList } from '#/nav/Screen'
+import { askKind } from '#/operations/ask-kind'
+import { changeSelection, keyChange } from '#/operations/bulk'
+import type { BulkKey } from '#/operations/bulk'
 import { EmptyList, ReviewDone } from '#/operations/Empty'
 import {
   FilterSum,
@@ -18,6 +23,7 @@ import {
   OperationsSearch,
 } from '#/operations/ListHead'
 import { DayCard, ListSkeleton, ReadingMore } from '#/operations/OperationsList'
+import type { RowsSelection } from '#/operations/OperationsList'
 import { validateOperations } from '#/operations/queries'
 import {
   announceValidated,
@@ -27,8 +33,17 @@ import {
 import { useRuleOffer } from '#/operations/rule-offer'
 import { RuleOfferCard } from '#/operations/RuleOfferCard'
 import { searchOfParams, setSearch, useSearch } from '#/operations/search'
+import {
+  selectAgain,
+  selectRow,
+  stopSelecting,
+  tick,
+  useSelection,
+} from '#/operations/selection'
+import { SELECTION_ROOM, SelectionBar } from '#/operations/SelectionBar'
 import { useOperations } from '#/operations/use-operations'
 import type { Operations as Page } from '#/operations/use-operations'
+import { askCategory } from '#/statements/ask-category'
 import { LoadError } from '#/ui/LoadError'
 
 function validateAll(items: TransactionDto[]) {
@@ -52,6 +67,69 @@ function useAskedSearch() {
 }
 
 /**
+ * The rows ticked to be changed at once (#1510): a long press starts it, a
+ * new search forgets it, and its bar takes the tab bar's place meanwhile.
+ */
+function useTicked(search: TransactionsSearch, page: Page) {
+  const selection = useSelection()
+  useEffect(() => stopSelecting, [search])
+  const ticked = useMemo(
+    () => page.items.filter((item) => selection.selected.has(item.id)),
+    [page.items, selection.selected],
+  )
+  const shown = ticked.length > 0
+  useEffect(() => {
+    swapTabBar(shown)
+    return () => swapTabBar(false)
+  }, [shown])
+  const rows: RowsSelection = useMemo(
+    () => ({
+      ...selection,
+      onSelectStart: ({ id }) => {
+        haptic.open()
+        selectRow(id)
+      },
+      onTick: ({ id }, on) => {
+        haptic.choice()
+        tick(id, on)
+      },
+    }),
+    [selection],
+  )
+
+  /** The change is drawn at once and the bar leaves; refused, it is back. */
+  const apply =
+    (choice?: Parameters<typeof keyChange>[2]) => (key: BulkKey) => {
+      const changes = keyChange(key, ticked, choice)
+      if (!changes) return
+      stopSelecting()
+      void changeSelection(ticked, changes, {
+        categories: page.categories ?? [],
+        reviewing: page.reviewing,
+      }).then((done) => {
+        if (!done) selectAgain(ticked.map(({ id }) => id))
+      })
+    }
+  const name = plural(ticked.length, 'opération')
+  const onKey = (key: BulkKey) => {
+    if (key === 'category')
+      return askCategory({
+        name,
+        // The kind they share opens first; « Dépense » when they differ.
+        kind: ticked.every(({ kind }) => kind === ticked[0].kind)
+          ? ticked[0].kind
+          : 'expense',
+        categoryId: null,
+        onPick: (categoryId) => apply({ categoryId })(key),
+      })
+    if (key === 'kind')
+      return askKind({ name, onPick: (kind) => apply({ kind })(key) })
+    apply()(key)
+  }
+  return { rows, ticked, shown, onKey }
+}
+
+/**
  * Opérations answers « Quelle opération, et est-elle juste ? » (#434): find
  * an operation and fix it. The month, the search with « Filtres » inside
  * and « À revoir » at its end, then a white card per day. A search or a
@@ -64,6 +142,7 @@ export default function Operations() {
   const page = useOperations(search)
   const { list, categories } = page
   const actions = useMemo(() => rowActions(categories ?? []), [categories])
+  const { rows, ticked, shown, onKey } = useTicked(search, page)
 
   if (list.isError && !list.data)
     return (
@@ -74,22 +153,38 @@ export default function Operations() {
       />
     )
   return (
-    <ScreenList
-      data={page.groups}
-      keyExtractor={(group) => group.date || 'all'}
-      renderItem={({ item }) => (
-        <DayCard group={item} look={page.look} actions={actions} />
+    <View style={{ flex: 1 }}>
+      <ScreenList
+        data={page.groups}
+        keyExtractor={(group) => group.date || 'all'}
+        renderItem={({ item }) => (
+          <DayCard
+            group={item}
+            look={page.look}
+            actions={actions}
+            selection={rows}
+          />
+        )}
+        ListHeaderComponent={<Head search={search} page={page} />}
+        ListFooterComponent={
+          <>
+            <ReadingMore reading={list.isFetchingNextPage} />
+            {/* The last rows scroll clear of the bar, taller than the tabs'. */}
+            {shown && <View style={{ height: SELECTION_ROOM }} />}
+          </>
+        }
+        onEndReachedThreshold={1.5}
+        onEndReached={() => {
+          if (list.hasNextPage && !list.isFetchingNextPage)
+            void list.fetchNextPage()
+        }}
+        initialNumToRender={6}
+        windowSize={9}
+      />
+      {shown && (
+        <SelectionBar selected={ticked} onKey={onKey} onClear={stopSelecting} />
       )}
-      ListHeaderComponent={<Head search={search} page={page} />}
-      ListFooterComponent={<ReadingMore reading={list.isFetchingNextPage} />}
-      onEndReachedThreshold={1.5}
-      onEndReached={() => {
-        if (list.hasNextPage && !list.isFetchingNextPage)
-          void list.fetchNextPage()
-      }}
-      initialNumToRender={6}
-      windowSize={9}
-    />
+    </View>
   )
 }
 

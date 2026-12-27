@@ -8,6 +8,7 @@ import { View } from 'react-native'
 import { AskRow } from '#/assistants/AskRow'
 import { haptic } from '#/lib/haptics'
 import { openImports } from '#/accounts/open'
+import { AnotherBank, BankSection } from '#/bank/BankSection'
 import { accountsQuery, useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
@@ -26,7 +27,8 @@ import { T } from '#/ui/T'
 /**
  * Relevés (#540, #1277): a bank export or a statement added from the
  * phone's files, read by the server and shown as a preview before anything
- * is written; then one line per bank account (the owner's « Une ligne par
+ * is written, under the banks connected (#1502, the owner's « Carte banque
+ * en haut »); then one line per bank account (the owner's « Une ligne par
  * compte », 2026-12-26), which opens the account's page of Relevés.
  */
 export default function Statements() {
@@ -87,6 +89,7 @@ export default function Statements() {
   return (
     <Screen>
       {header}
+      <BankSection />
       <AddFiles accounts={bank} />
       <View style={{ gap: 11 }}>
         <SectionTitle>Comptes</SectionTitle>
@@ -98,6 +101,7 @@ export default function Statements() {
       </View>
       <AskRow phrase="import-pdf" title="Lire un PDF avec l’IA" />
       <HowItWorks />
+      <AnotherBank />
     </Screen>
   )
 }

@@ -1,9 +1,9 @@
+import { connectedLabel, inOrder } from '@capi/shared/bank-connection'
+import type { Feeds } from '@capi/shared/bank-connection'
 import { cn, IconDisc } from '@capi/ui'
 import { ChevronDownIcon } from 'lucide-react'
 import type { AccountDto, BankConnectionDto } from '#/api'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
-import { connectedLabel, inOrder } from './connection'
-import type { Feeds } from './use-bank-update'
 
 const NONE = ''
 

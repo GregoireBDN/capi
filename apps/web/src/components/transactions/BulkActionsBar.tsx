@@ -20,6 +20,7 @@ import type {
   TransactionKind,
 } from '#/api/types.gen'
 import { plural } from '@capi/shared/plural'
+import { bulkKeys } from '@capi/shared/transaction-selection'
 import { CategoryPickerSheet } from '#/components/categories'
 import type { BulkChanges } from './changes'
 import { KIND_LABELS, TRANSACTION_KINDS } from '@capi/shared/transaction-labels'
@@ -81,11 +82,12 @@ export function BulkActionsBar({
   onApply,
   onClear,
 }: BulkActionsBarProps) {
-  const allOneOff = selected.every((item) => item.isOneOff)
-  const anyInReview = selected.some((item) => item.needsReview)
   // A categorized transaction has its category's kind (#368): the type is
   // changed alone only on uncategorized ones, else by choosing a category.
-  const anyCategorized = selected.some((item) => item.categoryId !== null)
+  const keys = bulkKeys(selected)
+  const allOneOff = keys.allOneOff
+  const anyInReview = keys.review
+  const anyCategorized = !keys.kind
   const [picking, setPicking] = useState(false)
   const count = plural(
     selected.length,

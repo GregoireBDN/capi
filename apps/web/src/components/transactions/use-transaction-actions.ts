@@ -23,7 +23,7 @@ import {
   adjustReviewCount,
   scheduleReviewCountRefresh,
 } from '#/lib/review-count'
-import { describeBulkChange } from './bulk-change-text'
+import { describeBulkChange } from '@capi/shared/transaction-selection'
 import { applyChanges } from '@capi/shared/transaction-changes'
 import type { BulkChanges, TransactionChanges } from './changes'
 import {

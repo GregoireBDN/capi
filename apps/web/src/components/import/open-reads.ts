@@ -1,10 +1,10 @@
+import type { SyncAfter } from '@capi/shared/sync-all'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import type { ImportDetailDto } from '#/api'
 import { ROUTES } from '#/lib/routes'
 import { importQuery } from './api'
 import { previewOpened, setReads, startSync } from './import-run'
-import type { SyncAfter } from './import-run'
 
 /** Opens a statement's own page; `file`: the file just dropped (#433). */
 export function useOpenPreview() {

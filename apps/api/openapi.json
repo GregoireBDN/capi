@@ -8582,6 +8582,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenewBankConsentDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": "",
@@ -26808,6 +26818,14 @@
       "StartBankConsentDto": {
         "type": "object",
         "properties": {
+          "returnTo": {
+            "type": "string",
+            "enum": [
+              "web",
+              "app"
+            ],
+            "description": "`app`: asked from the phone app. The `state` then starts with `app.`, and the web page the bank comes back to hands it over to the app. `web` when left out."
+          },
           "provider": {
             "type": "string",
             "maxLength": 32
@@ -26856,6 +26874,19 @@
           "state",
           "code"
         ]
+      },
+      "RenewBankConsentDto": {
+        "type": "object",
+        "properties": {
+          "returnTo": {
+            "type": "string",
+            "enum": [
+              "web",
+              "app"
+            ],
+            "description": "`app`: asked from the phone app. The `state` then starts with `app.`, and the web page the bank comes back to hands it over to the app. `web` when left out."
+          }
+        }
       },
       "FeedAccountDto": {
         "type": "object",

@@ -6,22 +6,16 @@ import { toast } from 'sonner'
 import {
   bankConnectionsQuery,
   bankErrorMessage,
-  feedsOf,
-  readableBanks,
   readBanks,
 } from '#/components/bank-connections'
 import { importsQuery, useOpenSync } from '#/components/import'
+import { feedsOf, readableBanks } from '@capi/shared/bank-connection'
 import { currentDay } from '@capi/shared/calendar'
 import { formatShortDay } from '@capi/shared/period'
+import { isWallet, lastImportDay } from '@capi/shared/sync-all'
 import { useModuleOn } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
-import {
-  isWallet,
-  lastImportDay,
-  readLately,
-  readWallets,
-  rememberRead,
-} from './sync-all'
+import { readLately, readWallets, rememberRead, rememberedAt } from './sync-all'
 
 /**
  * « Importer » on the dashboard (#1478, the owner's « Grande pastille
@@ -51,7 +45,11 @@ export function SyncCard() {
   const total =
     readable.reduce((count, bank) => count + feedsOf(bank).length, 0) +
     Number(wallets)
-  const last = lastImportDay(imports.data ?? [], accounts.data ?? [])
+  const last = lastImportDay(
+    rememberedAt(),
+    imports.data ?? [],
+    accounts.data ?? [],
+  )
 
   const sync = useMutation({
     mutationFn: async () => {

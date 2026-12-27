@@ -8,11 +8,11 @@ import {
   Spinner,
   useIsMobile,
 } from '@capi/ui'
+import { findBanks } from '@capi/shared/bank-connection'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { AccountDto } from '#/api'
 import { FormSheetBody, HalfSheetContent } from '#/components/sheets'
-import { findBanks } from './connection'
 import { BankTile } from './parts'
 import { bankErrorMessage, banksQuery, startConsent } from './queries'
 import { useBankPage } from './use-bank-update'
