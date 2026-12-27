@@ -8,6 +8,11 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   resolve: {
     alias: [
+      // The generated client is not there when the tests run in CI.
+      {
+        find: /^#\/api$/,
+        replacement: path.resolve(import.meta.dirname, 'src/test/no-api.ts'),
+      },
       {
         find: /^#\//,
         replacement: path.resolve(import.meta.dirname, 'src') + '/',

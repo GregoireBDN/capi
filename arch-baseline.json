@@ -369,7 +369,6 @@
       "apps/api/src/auth/passkeys/passkeys.service.ts": 475,
       "apps/api/src/imports/history/history-csv.parser.ts": 470,
       "apps/api/src/auth/invitations/invitations.service.ts": 468,
-      "apps/web/src/components/import/ProfileMappingForm.tsx": 465,
       "apps/mcp/src/http/server.ts": 463,
       "apps/api/src/imports/profiles/parse-with-profile.ts": 416,
       "packages/ui/src/components/field.tsx": 454,
@@ -565,7 +564,7 @@
           467
         ],
         "apps/web/src/components/import/ProfileMappingForm.tsx ProfileMappingForm": [
-          352
+          309
         ],
         "apps/web/src/components/owed/ReceivableSheet.tsx ReceivableContent": [
           344
@@ -895,7 +894,7 @@
       }
     },
     "complex": {
-      "count": 101,
+      "count": 100,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1055,9 +1054,6 @@
           16
         ],
         "apps/web/src/components/import/FileDropzone.tsx FileDropzone": [19],
-        "apps/web/src/components/import/ProfileMappingForm.tsx ProfileMappingForm": [
-          31
-        ],
         "apps/web/src/components/owed/ReceivableSheet.tsx ReceivableContent": [
           32
         ],

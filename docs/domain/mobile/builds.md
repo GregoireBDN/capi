@@ -1,6 +1,6 @@
 # The installed app: identity, builds, and staying compatible with the API (#1500)
 
-What the phone app is once it is installed for good, without Expo Go. Everything here is in the repository and needs no Apple account; the signed build and TestFlight are #1350.
+What the phone app is once it is installed for good, without Expo Go. Everything here is in the repository and needs no Apple account; the signed build and TestFlight are in [`docs/runbooks/mobile-builds.md`](../../runbooks/mobile-builds.md) (#1350).
 
 ## In short
 
@@ -56,7 +56,7 @@ A spec (`src/lib/app-config.test.ts`) checks the variants, the profiles of `eas.
 - **Version**: `APP_VERSION` is the release's tag (`v0.15.0` or `0.15.0`), so the app in TestFlight says which Capi it is; a staging build takes the last tag. **Build number**: `APP_BUILD`, a number that only grows (the workflow run's). Both are read by `app.config.ts` (`appVersionSource: local`); without them the app says `0.0.1`, which never reaches TestFlight.
 - **Expo's project** is named by the build (`EAS_PROJECT_ID`), never written in the repository.
 - **Channels** are those of the Expo Go links ([mobile previews](../../runbooks/mobile-previews.md)). They are only names here: the installed app does not have `expo-updates`, so a new version reaches it through TestFlight alone. If #1350 adds code updates without a build, the installed app's get their own runtime version, apart from Expo Go's `exposdk:…`, and `docs/gdpr/processors.md` changes (Expo would then see each phone's address).
-- Nothing here runs yet: no workflow builds a profile until #1350.
+- **Who builds**: `mobile-build.yml`, after each release that deployed (production) or by hand (either profile), on Expo's Macs, then TestFlight: [`docs/runbooks/mobile-builds.md`](../../runbooks/mobile-builds.md) (#1350).
 
 ## Staying compatible with the API
 
@@ -78,7 +78,3 @@ The API and the web app are deployed together; an installed app is not. Between 
 4. **A security fix that cannot wait** may raise the minimum at once: say so in the pull request, and ship the app's build with the release.
 
 The generated client (`apps/mobile/src/api/`) changes with the API in the same pull request, so the type check tells which screens a change touches; it says nothing of the app already installed, which is what this rule is for.
-
-## What is left for #1350
-
-Written on the issue: what the owner creates in the Apple account, the secrets the build needs, and the workflow, which a cloud session cannot push.

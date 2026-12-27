@@ -59,6 +59,16 @@ done
 echo "What still runs"
 ps -Ao pcpu,time,comm -r | head -n 15 | cut -c 1-160 || true
 
+# The file of `releves-format.yaml`, where the iPhone's file picker finds it
+# (« On My iPhone »). Without it that flow fails alone.
+echo "Putting the statement of an unknown format in the phone's files"
+files=$(xcrun simctl get_app_container "$phone" com.apple.DocumentsApp groups 2>/dev/null |
+  awk '/FileProvider.LocalStorage/ { print $2 }') || true
+if [ -n "${files:-}" ]; then
+  mkdir -p "$files/File Provider Storage"
+  cp fixtures/format-inconnu.csv "$files/File Provider Storage/"
+fi
+
 echo "Installing Capi"
 limit 120 xcrun simctl install "$phone" "$app"
 app_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")

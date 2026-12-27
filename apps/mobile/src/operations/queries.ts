@@ -2,6 +2,9 @@ import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 import type { InfiniteData } from '@tanstack/react-query'
 import { applyChanges } from '@capi/shared/transaction-changes'
 import type { RowChanges } from '@capi/shared/transaction-changes'
+import { restoreRequests } from '@capi/shared/transaction-selection'
+import type { BulkChange } from '@capi/shared/transaction-selection'
+import { splitParts } from '@capi/shared/transaction-split'
 import type {
   TransactionFilters,
   TransactionSort,
@@ -13,6 +16,7 @@ import {
   transactionEditControllerSave,
   transactionsControllerBulkUpdate,
   transactionsControllerList,
+  transactionsControllerSplit,
   transactionsControllerSummary,
   transactionsControllerUpdate,
 } from '#/api'
@@ -190,6 +194,76 @@ export async function reviewAgain(items: readonly TransactionDto[]) {
     await transactionsControllerBulkUpdate<true>({
       body: { ids: items.map(({ id }) => id), needsReview: true },
     })
+  } finally {
+    void settle()
+  }
+}
+
+/**
+ * The same change on every ticked row (#1510), in one request and one
+ * database transaction: drawn at once, put back if refused. `leave`: it
+ * takes them out of « À revoir ».
+ */
+export async function changeOperations({
+  items,
+  changes,
+  categories,
+  leave = false,
+}: {
+  items: readonly TransactionDto[]
+  changes: BulkChange
+  categories: readonly CategoryDto[]
+  leave?: boolean
+}) {
+  const known = byId(categories)
+  await queryClient.cancelQueries({ queryKey: LISTS })
+  patch(items.map((item) => applyChanges(item, changes, known)))
+  if (leave)
+    leaveReview(items.filter((item) => item.needsReview).map(({ id }) => id))
+  try {
+    await transactionsControllerBulkUpdate<true>({
+      body: { ...changes, ids: items.map(({ id }) => id) },
+    })
+  } catch (failure) {
+    patch(items)
+    throw failure
+  } finally {
+    void settle()
+  }
+}
+
+/**
+ * « Annuler » of a change of several rows: each one as it was, identical
+ * ones in one request; a category for the whole ended a split, made again.
+ */
+export async function restoreOperations(previous: readonly TransactionDto[]) {
+  await queryClient.cancelQueries({ queryKey: LISTS })
+  patch(previous)
+  try {
+    await Promise.all(
+      restoreRequests(previous).flatMap(
+        ({ body, ids, oneByOne }): Promise<unknown>[] =>
+          oneByOne
+            ? ids.map((id) =>
+                transactionsControllerUpdate<true>({ path: { id }, body }),
+              )
+            : [
+                transactionsControllerBulkUpdate<true>({
+                  body: { ...body, ids },
+                }),
+              ],
+      ),
+    )
+    await Promise.all(
+      previous
+        .filter((item) => item.splits.length > 0)
+        .map((item) =>
+          transactionsControllerSplit<true>({
+            path: { id: item.id },
+            body: { parts: splitParts(item) },
+          }),
+        ),
+    )
   } finally {
     void settle()
   }

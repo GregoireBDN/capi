@@ -11,7 +11,8 @@
     "lint": "eslint",
     "check-types": "tsc --noEmit",
     "test": "vitest run",
-    "generate": "openapi-ts"
+    "generate": "openapi-ts",
+    "eas-build-post-install": "cd ../.. && pnpm turbo run generate --filter=@capi/mobile && pnpm turbo run build --filter=@capi/mobile^..."
   },
   "dependencies": {
     "@capi/shared": "workspace:*",

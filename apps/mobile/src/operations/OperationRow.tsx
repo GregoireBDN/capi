@@ -17,7 +17,9 @@ import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import type { Flag } from './flags'
-import { swipeLabel, swipeOf, SwipeRow } from './SwipeRow'
+import { rowGround, rowKey } from './row-key'
+import type { RowTicking } from './row-key'
+import { swipeOf, SwipeRow } from './SwipeRow'
 
 const DISC = 44
 const BADGE = 20
@@ -34,7 +36,7 @@ function categoryText(item: TransactionDto): string | null {
   return item.category?.name ?? null
 }
 
-interface RowProps {
+interface RowProps extends RowTicking {
   item: TransactionDto
   flags: Flag[]
   /** The type of its account, drawn on the disc's corner. */
@@ -53,7 +55,8 @@ interface RowProps {
 /**
  * One operation (#266, #512), always on two lines: its name and its amount,
  * then its category (or « Compte → Autre compte » for a transfer between
- * the owner's accounts) and its flags. A tap opens it.
+ * the owner's accounts) and its flags. A tap opens it; a long press starts
+ * a selection, where a tap ticks it and the tick takes its icon's place.
  */
 export const OperationRow = memo(function OperationRow({
   item,
@@ -65,9 +68,13 @@ export const OperationRow = memo(function OperationRow({
   onValidate,
   onFile,
   onReview,
+  ...ticks
 }: RowProps) {
   const transfer = item.kind === 'transfer'
-  const toReview = reviewing && item.needsReview
+  const ticking = ticks.selecting === true && ticks.onTick !== undefined
+  const selected = ticking && ticks.selected === true
+  // While ticking, the row is one key: no « Valider » beside it.
+  const toReview = reviewing && item.needsReview && !ticking
   // Its key takes the name's room on a small phone (#684).
   const tight = useWindowDimensions().width <= NARROW && toReview
   const amount = (
@@ -82,28 +89,22 @@ export const OperationRow = memo(function OperationRow({
   const swiped = () =>
     ({ validate: onValidate, file: onFile, review: onReview })[swipe](item)
   return (
-    <SwipeRow swipe={swipe} onSwipe={swiped}>
+    <SwipeRow swipe={swipe} onSwipe={swiped} enabled={!ticking}>
       <View
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          // Hides what the swipe shows under it. A row the bank did not
-          // send is the page's grey, not white like a statement's (the web's).
-          backgroundColor: item.manual ? theme.background : theme.card,
+          // Hides what the swipe shows under it.
+          backgroundColor: rowGround(item, selected, theme),
         }}
       >
         <Press
           sink={0.98}
-          accessibilityHint="Ouvre l’opération"
-          // The swipe, for VoiceOver.
-          accessibilityActions={[
-            { name: 'activate' },
-            { name: swipe, label: swipeLabel(swipe) },
-          ]}
-          onAccessibilityAction={({ nativeEvent }) =>
-            nativeEvent.actionName === swipe ? swiped() : onOpen(item)
-          }
-          onPress={() => onOpen(item)}
+          {...rowKey(item, ticks, {
+            swipe,
+            onSwipe: swiped,
+            onOpen: () => onOpen(item),
+          })}
           style={{
             flex: 1,
             minHeight: 64,
@@ -115,7 +116,11 @@ export const OperationRow = memo(function OperationRow({
             alignItems: 'center',
           }}
         >
-          <Picture item={item} accountType={accountType} />
+          {ticking ? (
+            <TickDisc selected={selected} />
+          ) : (
+            <Picture item={item} accountType={accountType} />
+          )}
           <View style={{ flex: 1, gap: 1 }}>
             <View
               style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}
@@ -234,6 +239,24 @@ function Picture({
         </View>
       )}
     </View>
+  )
+}
+
+/** In the icon's place while ticking: the tick, or an empty ring. */
+function TickDisc({ selected }: { selected: boolean }) {
+  const theme = useTheme()
+  if (selected)
+    return <Disc size={DISC} icon={Check} color={theme.primary} solid />
+  return (
+    <View
+      style={{
+        width: DISC,
+        height: DISC,
+        borderRadius: DISC / 2,
+        borderWidth: 2,
+        borderColor: theme.track,
+      }}
+    />
   )
 }
 

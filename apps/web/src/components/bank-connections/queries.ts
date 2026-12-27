@@ -10,6 +10,7 @@ import {
   bankSyncControllerSync,
 } from '#/api'
 import type { ConnectableBankDto } from '#/api'
+import { bankErrorMessage as bankErrorText } from '@capi/shared/bank-connection'
 import { MINUTE_MS } from '@capi/shared/durations'
 import { ApiRequestError, unwrap } from '#/lib/queries'
 
@@ -80,25 +81,10 @@ export function readAccount(path: { id: string; connectedAccountId: string }) {
   return unwrap(bankSyncControllerSync({ path, throwOnError: false }))
 }
 
+/** The HTTP status of a failed call; null when nothing answered. */
+export const statusOf = (error: unknown): number | null =>
+  error instanceof ApiRequestError ? error.status : null
+
 /** What to say when a bank, its provider or Capi does not answer. */
-export function bankErrorMessage(error: unknown): string {
-  const status = error instanceof ApiRequestError ? error.status : null
-  switch (status) {
-    case null:
-      return 'Impossible de joindre le serveur. Réessayez.'
-    case 401:
-      return 'Votre session a expiré. Reconnectez-vous.'
-    case 404:
-      return 'Cette demande n’est plus valable. Recommencez.'
-    case 409:
-      return 'La banque n’accepte pas cette demande.'
-    case 429:
-      return 'Trop d’essais. Réessayez dans une minute.'
-    case 502:
-      return 'La banque a refusé. Réessayez plus tard.'
-    case 503:
-      return 'La banque ne répond pas. Réessayez plus tard.'
-    default:
-      return 'Une erreur est survenue. Réessayez.'
-  }
-}
+export const bankErrorMessage = (error: unknown): string =>
+  bankErrorText(statusOf(error))

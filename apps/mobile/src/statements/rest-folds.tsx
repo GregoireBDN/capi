@@ -7,6 +7,7 @@ import {
   CircleHelp,
   Hourglass,
   Merge,
+  PenLine,
   Plus,
 } from 'lucide-react-native'
 import { View } from 'react-native'
@@ -14,9 +15,9 @@ import type { ImportDetailDto } from '#/api/types.gen'
 import type { Theme } from '#/lib/theme'
 import { DayHeading } from '#/operations/OperationsList'
 import { Card } from '#/ui/Card'
+import { IssueCard, TypedLines } from './AsideLines'
 import {
   BankWaiting,
-  IssueCard,
   MergeCard,
   MissingRow,
   NewRow,
@@ -95,7 +96,9 @@ function leftFolds({ detail, line, theme }: Folded): Fold[] {
   const issues = [...(preview?.issues ?? [])].sort(
     (a, b) => a.lineNumber - b.lineNumber,
   )
-  const { duplicates } = previewSections(preview?.rows ?? [])
+  const rows = preview?.rows ?? []
+  const { duplicates } = previewSections(rows)
+  const typed = rows.filter((row) => row.fixedFrom !== null)
   const unmatched = preview?.unmatchedManual ?? []
   return [
     {
@@ -120,9 +123,21 @@ function leftFolds({ detail, line, theme }: Folded): Fold[] {
           <BankWaiting issues={issues} />
         ) : (
           issues.map((issue) => (
-            <IssueCard key={issue.lineNumber} issue={issue} />
+            <IssueCard
+              key={issue.lineNumber}
+              issue={issue}
+              importId={detail.id}
+            />
           ))
         ),
+    },
+    {
+      key: 'typed',
+      icon: PenLine,
+      color: theme.primary,
+      title: 'Saisies à la main',
+      count: typed.length,
+      lines: () => <TypedLines rows={typed} importId={detail.id} year={year} />,
     },
     {
       key: 'stored',
@@ -140,7 +155,8 @@ function leftFolds({ detail, line, theme }: Folded): Fold[] {
  * operations by day as in Opérations, the payments found (Fusionner /
  * Séparer), the subscriptions' charges the file replaces, the payments noted
  * by hand it lacks, the lines left aside (unreadable in a file, not yet
- * confirmed by a connected bank), and the lines already imported.
+ * confirmed by a connected bank), those typed by hand in this preview, and
+ * the lines already imported.
  */
 export const restFolds = (folded: Folded): Fold[] => [
   ...broughtFolds(folded),

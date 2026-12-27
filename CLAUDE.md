@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository. Read the **Domain rules** and **Workflow conventions** before touching any import, transaction or stats code.
 
-It keeps the product, the non-negotiable rules, the workflow, the commands and the architecture, one line and a link each. Each feature's details live in [`docs/domain/`](docs/domain/README.md), one file per domain: read it before changing the feature, and update it (not this file) when a feature changes. The methods live in the skills of `.claude/skills/` (#691): `capi-design` before any screen, `capi-pr` for commits and pull requests, `capi-migration` for any schema change, `capi-verif` before calling a change done, `capi-propre` before a refactor or when a file grows, `capi-securite` for a security finding, `capi-import` for a file format, `capi-mcp-outil` for an MCP tool, `capi-ticket` for issues, `/capi-release` for a production release; every skill and budget at a glance in [`docs/ai/README.md`](docs/ai/README.md) (`pnpm ai:inventory`, #694). Budget: 25 KB (`scripts/check-claude-md.mjs`, run by `pnpm lint`, #626, #692).
+It keeps the product, the non-negotiable rules, the workflow, the commands and the architecture, one line and a link each. Each feature's details live in [`docs/domain/`](docs/domain/README.md), one file per domain: read it before changing the feature, and update it (not this file) when a feature changes. The methods live in the skills of `.claude/skills/` (#691): `capi-design` before any screen, `capi-pr` for commits and pull requests, `capi-migration` for any schema change, `capi-verif` before calling a change done, `capi-propre` before a refactor or when a file grows, `capi-securite` for a security finding, `capi-import` for a file format, `capi-mcp-outil` for an MCP tool, `capi-appli` for the Expo app, `capi-ticket` for issues, `/capi-release` for a production release; every skill and budget at a glance in [`docs/ai/README.md`](docs/ai/README.md) (`pnpm ai:inventory`, #694). Budget: 25 KB (`scripts/check-claude-md.mjs`, run by `pnpm lint`, #626, #692).
 
 ## Product vision
 
@@ -134,7 +134,7 @@ pnpm + Turborepo:
 - `apps/web` — React 19 + TanStack Start (SSR), port 3000
 - `apps/ui-docs` — Storybook v9 for `@capi/ui`, port 6006
 - `apps/mcp` — `@capi/mcp`, local MCP server (stdio)
-- `apps/mobile` — `@capi/mobile`, the Expo phone app being built ([ADR 0015](docs/adr/0015-expo-app.md)); the API and the web app stay. Conventions: [`docs/domain/mobile-app.md`](docs/domain/mobile-app.md)
+- `apps/mobile` — `@capi/mobile`, the Expo phone app being built ([ADR 0015](docs/adr/0015-expo-app.md)); the API and the web app stay. Index, one file per screen: [`docs/domain/mobile-app.md`](docs/domain/mobile-app.md)
 - `packages/shared` (`@capi/shared`, Zod schemas and the rules the web and phone apps share: [move one there, never copy it](docs/architecture/codebase.md#shared-rules-1329), #1329), `packages/ui` (`@capi/ui`, Radix + Tailwind components), `packages/config-typescript`
 
 ## Commands

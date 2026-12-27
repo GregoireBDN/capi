@@ -53,7 +53,7 @@ People concerned in every entry: **users** (invited adults with an account). Ent
 - **Legal basis**: legitimate interest and Art. 32 (availability and resilience).
 - **Data**: a nightly encrypted dump of the whole database (all of the above except logs), and the vault's files (#789), already encrypted with each user's own key.
 - **Recipients**: the backup storage processor (EU, encrypted before it leaves the server, key held by the owner).
-- **Retention**: 7 daily, 4 weekly, 12 monthly copies (ADR 0001 § 7); a deleted account disappears from the last copy after 12 months. Restoring a backup re-applies deletions made since (see [`rights.md`](rights.md#erasure)).
+- **Retention**: 7 daily, 4 weekly, 12 monthly copies (ADR 0001 § 7); a deleted account disappears from the last copy after 12 months. Restoring a backup re-applies deletions made since (see [`rights.md`](rights.md#erasure-and-restores)).
 
 ## Not processed
 

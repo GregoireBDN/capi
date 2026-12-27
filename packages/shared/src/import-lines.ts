@@ -3,6 +3,8 @@
  * phone: why it may be a duplicate, why it cannot be read, and what the
  * file holds for each field of its correction.
  */
+import { signedCents, splitSignedCents } from './amounts'
+import type { AmountSign } from './amounts'
 import { plural } from './plural'
 
 /** What the rules read of an unreadable line. */
@@ -234,6 +236,95 @@ export function fileValuesOf(
     if (fix) bad.add(fix)
   }
   return { values, bad }
+}
+
+/** The values a line starts from: what the file gave, or what was typed. */
+export interface LineValues {
+  bookingDate: string | null
+  valueDate: string | null
+  amountCents: number | null
+  balanceAfterCents: number | null
+  rawLabel: string | null
+}
+
+/** An amount as it is typed: unsigned text and its sign beside it. */
+export interface SignedText {
+  amount: string
+  sign: AmountSign
+}
+
+/** A line as it is typed by hand (#433). */
+export interface LineFixDraft {
+  /** `YYYY-MM-DD`, or empty. */
+  date: string
+  label: string
+  amount: SignedText
+  /** Empty: the line has no balance. */
+  balance: SignedText
+}
+
+/** What `PUT /imports/:id/lines/:lineNumber` takes. */
+export interface LineFixBody {
+  bookingDate: string
+  valueDate: string | null
+  amountCents: number
+  balanceAfterCents: number | null
+  rawLabel: string
+}
+
+/** Longest label (mirrors the API's `FIXED_LABEL_MAX`). */
+export const FIXED_LABEL_MAX = 500
+
+const signedText = (cents: number | null, emptySign: AmountSign): SignedText =>
+  cents === null ? { amount: '', sign: emptySign } : splitSignedCents(cents)
+
+/**
+ * What the form starts from: the values read from the file or typed before.
+ * An amount still to type is money out, a balance money in.
+ */
+export function startLineFix(initial: LineValues | null): LineFixDraft {
+  return {
+    date: initial?.bookingDate ?? '',
+    label: initial?.rawLabel ?? '',
+    amount: signedText(initial?.amountCents ?? null, 'out'),
+    balance: signedText(initial?.balanceAfterCents ?? null, 'in'),
+  }
+}
+
+/** What each required field lacks, in French; null where it is fine. */
+export function lineFixErrors(draft: LineFixDraft) {
+  const cents = signedCents(draft.amount.amount, draft.amount.sign)
+  return {
+    date: draft.date === '' ? 'Indiquez la date.' : null,
+    amount:
+      draft.amount.amount === '' || cents === null
+        ? 'Indiquez le montant.'
+        : null,
+    label: draft.label.trim() === '' ? 'Indiquez le libellé.' : null,
+  }
+}
+
+/**
+ * What is sent for a line typed by hand: signed integer cents, the label
+ * trimmed, the value date the file gave kept, no balance when none is
+ * typed. Null while a required field lacks.
+ */
+export function lineFixBody(
+  draft: LineFixDraft,
+  initial: LineValues | null,
+): LineFixBody | null {
+  if (Object.values(lineFixErrors(draft)).some((error) => error !== null)) {
+    return null
+  }
+  const { amount, balance } = draft
+  return {
+    bookingDate: draft.date,
+    valueDate: initial?.valueDate ?? null,
+    amountCents: signedCents(amount.amount, amount.sign)!,
+    balanceAfterCents:
+      balance.amount === '' ? null : signedCents(balance.amount, balance.sign),
+    rawLabel: draft.label.trim(),
+  }
 }
 
 /**

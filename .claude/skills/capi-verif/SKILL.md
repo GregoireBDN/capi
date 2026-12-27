@@ -7,6 +7,8 @@ description: How to check a Capi change really works before calling it done, on 
 
 Tests passing is not enough for a screen: the owner checks on his phone, so check what he will see first.
 
+A change to the Expo app (`apps/mobile`): the `capi-appli` skill says how to look at it and test it; sections 2 to 4 below are the web app's.
+
 ## 1. Tests of what changed
 
 - Specs of the touched files only, while working: `cd apps/api && pnpm vitest run <file>`, `cd apps/web && pnpm vitest run <file>`. Postgres must run (`docker compose up -d`); API specs use the `_test` database.

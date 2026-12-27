@@ -1,4 +1,14 @@
-import type { FileValues, FixField } from '@capi/shared/import-lines'
+import {
+  FIXED_LABEL_MAX,
+  lineFixBody,
+  lineFixErrors,
+  startLineFix,
+} from '@capi/shared/import-lines'
+import type {
+  FileValues,
+  FixField,
+  LineValues,
+} from '@capi/shared/import-lines'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Button,
@@ -13,24 +23,12 @@ import { CheckIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { importsControllerFixLine } from '#/api'
 import type { ImportDetailDto } from '#/api'
-import {
-  LARGE_AMOUNT_CENTS,
-  signedCents,
-  splitSignedCents,
-} from '@capi/shared/amounts'
+import { LARGE_AMOUNT_CENTS } from '@capi/shared/amounts'
 import { AmountField } from '#/components/amount'
-import type { AmountSign } from '@capi/shared/amounts'
 import { importKeys, unwrap } from './api'
 import { fixLineErrorMessage } from './errors'
 
-/** The values a line starts from: what the file gave, or what was typed. */
-export interface LineValues {
-  bookingDate: string | null
-  valueDate: string | null
-  amountCents: number | null
-  balanceAfterCents: number | null
-  rawLabel: string | null
-}
+export type { LineValues }
 
 interface LineFixFormProps {
   importId: string
@@ -66,18 +64,6 @@ function FileHint({ value, bad }: { value: string | undefined; bad: boolean }) {
   )
 }
 
-/** Longest label (mirrors `FIXED_LABEL_MAX`). */
-const LABEL_MAX = 500
-
-function signedText(
-  cents: number | null,
-  emptySign: AmountSign,
-): { amount: string; sign: AmountSign } {
-  return cents === null
-    ? { amount: '', sign: emptySign }
-    : splitSignedCents(cents)
-}
-
 /**
  * Types an unreadable line of the file in place (#433): its date, amount,
  * label and, when the file has one, its balance. Sent to the API, which
@@ -94,14 +80,8 @@ export function LineFixForm({
 }: LineFixFormProps) {
   const id = useId()
   const queryClient = useQueryClient()
-  const [date, setDate] = useState(initial?.bookingDate ?? '')
-  const [label, setLabel] = useState(initial?.rawLabel ?? '')
-  const [amount, setAmount] = useState(() =>
-    signedText(initial?.amountCents ?? null, 'out'),
-  )
-  const [balance, setBalance] = useState(() =>
-    signedText(initial?.balanceAfterCents ?? null, 'in'),
-  )
+  const [draft, setDraft] = useState(() => startLineFix(initial))
+  const { date, label, amount, balance } = draft
   const [submitted, setSubmitted] = useState(false)
   // Blamed fields stay red until the owner changes them.
   const [changed, setChanged] = useState<Set<FixField>>(() => new Set())
@@ -116,31 +96,15 @@ export function LineFixForm({
       <FileHint value={fileValues.values[field]} bad={blamed(field)} />
     )
 
-  const amountCents = signedCents(amount.amount, amount.sign)
-  const balanceCents =
-    balance.amount === '' ? null : signedCents(balance.amount, balance.sign)
-  const errors = {
-    date: date === '' ? 'Indiquez la date.' : null,
-    amount:
-      amount.amount === '' || amountCents === null
-        ? 'Indiquez le montant.'
-        : null,
-    label: label.trim() === '' ? 'Indiquez le libellé.' : null,
-  }
-  const invalid = Object.values(errors).some((error) => error !== null)
+  const errors = lineFixErrors(draft)
+  const body = lineFixBody(draft, initial)
 
   const fix = useMutation({
     mutationFn: () =>
       unwrap(
         importsControllerFixLine({
           path: { id: importId, lineNumber },
-          body: {
-            bookingDate: date,
-            valueDate: initial?.valueDate ?? null,
-            amountCents: amountCents!,
-            balanceAfterCents: balanceCents,
-            rawLabel: label.trim(),
-          },
+          body: body!,
           throwOnError: false,
         }),
       ),
@@ -161,7 +125,7 @@ export function LineFixForm({
       onSubmit={(event) => {
         event.preventDefault()
         setSubmitted(true)
-        if (!invalid) fix.mutate()
+        if (body) fix.mutate()
       }}
     >
       <div className="grid grid-cols-1 gap-3 @min-[17rem]:grid-cols-2">
@@ -174,7 +138,7 @@ export function LineFixForm({
             aria-invalid={red('date', errors.date)}
             disabled={fix.isPending}
             onChange={(day) => {
-              setDate(day)
+              setDraft((current) => ({ ...current, date: day }))
               touch('date')
             }}
           />
@@ -191,14 +155,20 @@ export function LineFixForm({
             aria-invalid={red('amount', errors.amount)}
             disabled={fix.isPending}
             onValueChange={(typed, typedSign) => {
-              setAmount((current) => ({
-                amount: typed,
-                sign: typedSign ?? current.sign,
+              setDraft((current) => ({
+                ...current,
+                amount: {
+                  amount: typed,
+                  sign: typedSign ?? current.amount.sign,
+                },
               }))
               touch('amount')
             }}
             onSignChange={(sign) => {
-              setAmount((current) => ({ ...current, sign }))
+              setDraft((current) => ({
+                ...current,
+                amount: { ...current.amount, sign },
+              }))
               touch('amount')
             }}
           />
@@ -213,11 +183,11 @@ export function LineFixForm({
           <Input
             id={`${id}-label`}
             value={label}
-            maxLength={LABEL_MAX}
+            maxLength={FIXED_LABEL_MAX}
             aria-invalid={red('label', errors.label)}
             disabled={fix.isPending}
             onChange={(event) => {
-              setLabel(event.target.value)
+              setDraft((current) => ({ ...current, label: event.target.value }))
               touch('label')
             }}
           />
@@ -234,14 +204,20 @@ export function LineFixForm({
             aria-invalid={blamed('balance')}
             disabled={fix.isPending}
             onValueChange={(typed, typedSign) => {
-              setBalance((current) => ({
-                amount: typed,
-                sign: typedSign ?? current.sign,
+              setDraft((current) => ({
+                ...current,
+                balance: {
+                  amount: typed,
+                  sign: typedSign ?? current.balance.sign,
+                },
               }))
               touch('balance')
             }}
             onSignChange={(sign) => {
-              setBalance((current) => ({ ...current, sign }))
+              setDraft((current) => ({
+                ...current,
+                balance: { ...current.balance, sign },
+              }))
               touch('balance')
             }}
           />

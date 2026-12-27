@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { haptic } from '#/lib/haptics'
 import { reviewCountQuery, todosQuery } from '#/lib/queries'
 import { TabBar } from '#/ui/TabBar'
+import { useTabBarSwapped } from './bar-swap'
 import type { Place } from '#/ui/TabBar'
 
 /** The four places by the name of their route, and what waits in them. */
@@ -45,6 +46,8 @@ export function AppTabBar({
   const { bottom } = useSafeAreaInsets()
   const current = state.routes[state.index]
   const pathname = usePathname()
+  const places = usePlaces()
+  const swapped = useTabBarSwapped()
   const go = (name: string) => {
     const route = state.routes.find((own) => own.name === name)
     if (!route) return
@@ -58,9 +61,11 @@ export function AppTabBar({
     haptic.choice()
     navigateToTab(route.key)
   }
+  // A page drew its own bar there: a selection's.
+  if (swapped) return null
   return (
     <TabBar
-      places={usePlaces()}
+      places={places}
       // A shared budget's page belongs to Budget, wherever the stack holds it.
       current={pathname.startsWith('/shared-budgets') ? 'budget' : current.name}
       safeBottom={bottom}

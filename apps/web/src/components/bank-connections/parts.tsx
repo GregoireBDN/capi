@@ -1,10 +1,10 @@
+import { bankLogo } from '@capi/shared/bank-logos'
 import { IconDisc } from '@capi/ui'
 import { ClockIcon } from 'lucide-react'
-import { bankLogoUrl } from './bank-logos'
 
 /** The bank's logo on a white tile, or its initial when Capi has none. */
 export function BankTile({ name }: { name: string }) {
-  const logo = bankLogoUrl(name)
+  const logo = bankLogo(name)
   if (!logo) {
     return (
       <IconDisc color="var(--primary)" size="lg" shape="tile" monogram={name} />
@@ -15,7 +15,7 @@ export function BankTile({ name }: { name: string }) {
       aria-hidden
       className="border-border grid size-[40px] shrink-0 place-items-center overflow-hidden rounded-[12px] border bg-white"
     >
-      <img src={logo} alt="" className="size-full" />
+      <img src={`/banks/${logo}.png`} alt="" className="size-full" />
     </span>
   )
 }

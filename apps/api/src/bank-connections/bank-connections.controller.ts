@@ -38,6 +38,7 @@ import {
   ConnectableBankDto,
   FeedAccountDto,
   FinishBankConsentDto,
+  RenewBankConsentDto,
   StartBankConsentDto,
 } from './bank-connections.dto'
 import { BankConnectionsService } from './bank-connections.service'
@@ -126,6 +127,7 @@ export class BankConnectionsController {
       'The current consent stays until the bank answers. Accounts known from it keep what they feed.',
   })
   @ApiParam(ID_PARAM)
+  @ApiBody({ type: RenewBankConsentDto, required: false })
   @ApiCreatedResponse({ type: BankConsentStartedDto })
   @ApiNotFoundResponse()
   @ApiConflictResponse({ description: 'The provider has no such bank.' })
@@ -134,8 +136,10 @@ export class BankConnectionsController {
   renew(
     @CurrentUser() user: RequestUser,
     @Param('id', ParseUUIDPipe) id: string,
+    // The web app sends no body at all.
+    @Body() dto?: RenewBankConsentDto,
   ): Promise<BankConsentStartedDto> {
-    return this.connections.renew(user.sub, id)
+    return this.connections.renew(user.sub, id, { returnTo: dto?.returnTo })
   }
 
   @Put(':id/accounts/:connectedAccountId')

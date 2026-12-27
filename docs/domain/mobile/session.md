@@ -1,0 +1,45 @@
+# Phone app: Session and signing in
+
+Part of the phone app's doc: [index](../mobile-app.md).
+
+## Session
+
+The app uses the web app's cookies, unchanged. `lib/session-fetch.ts` is the client's `fetch`:
+
+- it gives up after 10 seconds;
+- a 401 renews the session once, shared by the requests refused together, then sends the request again;
+- only a 401 of the renewal means signed out. No answer or a server error shows « Capi ne répond pas », never the sign-in screen (#292).
+
+Every failure reaches the screens as an `ApiError` with its `status` (0: no answer). `saveFailure` turns it into the panel's words: no answer, data locked (423), or the error's number. A write with a `key` goes through `sendAgain`, twice more when it got no answer.
+
+**Where the cookies live** (#1332): in the iPhone's Keychain, not in the system's cookie file, which is plain in the app's folder and in the phone's backups. `lib/cookie-jar.ts` writes the `cookie` header and keeps what each `set-cookie` says (session, renewal, data key); `lib/device.ts` stores them, one entry per server, under `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`: encrypted by the phone, never in a backup nor on another phone. The browser build leaves them to the browser.
+
+## Signing in (#1332)
+
+The same routes as the web app; passkeys come with #1351, Apple with #897. Screens in `src/app/`, their parts in `src/auth/`.
+
+| Screen          | What it does                                                                                                                                       |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/connexion`    | Email and password, Google when the server has it, « Compte démo » off production; then the second step (email code, authenticator, recovery code) |
+| `/oubli`        | Asks for the reset link, which opens in the browser                                                                                                |
+| `/inscription`  | The invitation's link or code pasted, then name and password. A tap on the link in the email opens the web app until the app owns Capi's links     |
+| `/verification` | An account whose email is not verified waits here; it asks again every 4 seconds and moves on by itself                                            |
+| `/bienvenue`    | After a sign-up only: « De quoi as-tu besoin ? » (modules), then a first account or statement                                                      |
+| `/ouvrir`       | A session without its [data key](../data-key.md): the password opens it, without signing out                                                       |
+
+- **Proof of work** (#567): solved on the phone in plain JavaScript (`lib/proof-of-work.ts`), in short slices so the screen stays alive; asked after a wrong try, and searched while a form that always needs one is filled.
+- **Google** opens in the system's sign-in window, then the password opens the data key (ADR 0012). The trip is bound to the app that began it: [how](../auth-and-sessions.md#sign-in-with-google-896-adr-0012). Only a server with a Google client shows the button, so neither staging nor a preview does.
+- **`/ouvrir`** opens by itself once after the app starts locked; closed, it waits in Menu › Réglages › Sécurité.
+- The recovery key is made and checked in Réglages › Sécurité (#1347). New terms to accept are still shown by the web app only.
+
+**Face ID** (`auth/LockGate.tsx`): asked when Capi opens with a session and after a minute away (`lib/lock.ts`), over whatever was open, panels and drafts included. The phone's code stands in for Face ID; a phone without a code is not locked. On by default, off in Réglages › Sécurité after Face ID passes. In the app switcher iOS shows Capi blurred. In Expo Go the phone may ask for its code instead of Face ID: only the installed app (#1349) carries Capi's own permission text.
+
+**Signing out** ends the session on the server, empties the Keychain entry and everything read, and puts the theme, the discreet mode and the lock back to their first state. Without network the phone forgets the session all the same; the server's ends after 30 days unused, or from Réglages › Sécurité › Appareils, in the app or on the web.
+
+### What a lost phone exposes
+
+- **Phone locked**: nothing. The Keychain entry and the app's folder are encrypted by the phone's code.
+- **Phone unlocked, in someone's hands**: Capi asks for Face ID or the phone's code. Within a minute of the last use it opens where it was. The lock is a screen, not encryption: the cookies are not tied to Face ID.
+- **Phone unlocked and broken into** (jailbreak, forensic tool): the session and the data key's cookie can be read, so the account's data too, until the session is ended.
+- **What to do**: Réglages › Sécurité › Appareils, from another device, sign that one out; its cookies stop working at once. Nothing else of the account is stored on the phone: figures are held in memory only, but for the one entry being typed in the add panel (#1334), kept in the Keychain until it is saved or dropped, and forgotten on sign-out. The archive of « Mes données » (#1347) is written to the app's cache only for the time of the share sheet, then deleted.
+- **Deleting the app does not empty the Keychain** (iOS keeps it): sign out before giving the phone away, or erase the phone.

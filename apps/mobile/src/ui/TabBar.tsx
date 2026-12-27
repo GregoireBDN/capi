@@ -22,6 +22,9 @@ const SPRING = { mass: 0.7, stiffness: 260, damping: 22 }
 /** The capsule sits a little into the home indicator's room, as Apple's. */
 const below = (safeBottom: number) => Math.max(safeBottom - 12, 12)
 
+/** Where the bar's foot is: a bar that takes its place sits there too. */
+export const barFoot = below
+
 /** What the bar covers at the bottom of the screen: a page ends above it. */
 export const barRoom = (safeBottom: number) => below(safeBottom) + HEIGHT
 
