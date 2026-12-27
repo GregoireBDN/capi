@@ -1,149 +1,263 @@
-import { MODULES, modulesOf, OFFERED_MODULES } from '@capi/shared/modules'
-import type { ModuleId } from '@capi/shared/modules'
-import { useQuery } from '@tanstack/react-query'
+import { uploadErrorMessage } from '@capi/shared/import-errors'
+import { previewNeedsReview } from '@capi/shared/welcome'
+import type { WelcomeAccountKind } from '@capi/shared/welcome'
 import { router } from 'expo-router'
-import { FileUp, Landmark } from 'lucide-react-native'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { ScrollView, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { modulesControllerChoose } from '#/api'
-import { Failure, Lights } from '#/auth/AuthFrame'
-import { NeedPills } from '#/auth/NeedPills'
-import { useAttempt } from '#/auth/use-attempt'
+import { View, useWindowDimensions } from 'react-native'
+import type { ImportDetailDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
-import type { PagePath } from '#/lib/pages'
-import { modulesQuery, refreshAll, useMe } from '#/lib/queries'
+import { pickFiles } from '#/lib/pick-files'
+import { queryClient, useMe } from '#/lib/queries'
+import { refusal } from '#/lib/refusal'
+import { importQuery } from '#/statements/queries'
 import { useTheme } from '#/lib/theme'
-import { Button } from '#/ui/Button'
-import { T } from '#/ui/T'
-import { TextLink } from '#/ui/TextLink'
-import { Wordmark } from '#/ui/Wordmark'
+import { toast } from '#/ui/Toast'
+import {
+  anotherAccount,
+  cancelStatement,
+  confirmStatement,
+  firstAccountId,
+  readStatement,
+  welcomeSummaryQuery,
+} from '#/welcome/flow'
+import { BlueContext } from '#/welcome/ink'
+import { Layer, OPENING, Screen } from '#/welcome/Stage'
+import type { Origin } from '#/welcome/Stage'
+import {
+  AnotherStep,
+  BalanceStep,
+  MonthStep,
+  NeedsStep,
+  ReadingStep,
+  WaysStep,
+} from '#/welcome/Steps'
 
-/** A new account's first screen (#985): what it needs, then its first data. */
-export default function Welcome() {
-  const [chosen, setChosen] = useState(false)
-  const modules = useQuery(modulesQuery).data?.modules
-  if (chosen) return <FirstData />
-  // The pills start from the account's own switches.
-  if (!modules) return <Page title="Bienvenue">{null}</Page>
-  return (
-    <Needs
-      start={OFFERED_MODULES.filter(
-        (id) =>
-          modules.find((module) => module.id === id)?.enabled ??
-          MODULES[id].defaultOn,
-      )}
-      onDone={() => setChosen(true)}
-    />
-  )
+type Step = 'ways' | 'another' | 'balance' | 'reading' | 'month' | 'needs'
+
+/** Where each screen is of the four steps (the dots). */
+const STEP_NUMBER: Record<Step, 1 | 2 | 3 | 4> = {
+  ways: 1,
+  balance: 1,
+  reading: 2,
+  month: 3,
+  another: 3,
+  needs: 4,
 }
 
-function Needs({
-  start,
-  onDone,
-}: {
-  start: readonly ModuleId[]
-  onDone: () => void
-}) {
+/** A screen kept as it was drawn, while the next one opens over it. */
+interface Kept {
+  turn: number
+  node: ReactNode
+}
+
+/**
+ * A new account's first screen (#1537), the web's four steps in the
+ * owner's « Plein bleu » (2026-12-27): where the operations come from,
+ * « Capi lit » (the import's preview), « Ton mois » on the pale page (where
+ * the other accounts are added), then « On garde quoi ? ». Every screen
+ * opens as a circle from the key just touched; « Passer » leaves at once.
+ */
+export default function Welcome() {
   const theme = useTheme()
   const name = useMe().data?.name.trim().split(' ')[0]
-  const [chosen, setChosen] = useState<ReadonlySet<ModuleId>>(
-    () => new Set(start),
-  )
-  const { busy, failure, run } = useAttempt()
-  const flip = (id: ModuleId) =>
-    setChosen((now) => {
-      const next = new Set(now)
-      if (!next.delete(id)) next.add(id)
-      return next
-    })
-  const save = () =>
-    void run(async () => {
-      await modulesControllerChoose<true>({
-        body: { enabled: modulesOf(chosen) },
-      })
-      haptic.done()
-      void refreshAll()
-      onDone()
-    }, 'Pas enregistré, réessaie')
-  return (
-    <Page
-      title={name ? `Bienvenue, ${name}` : 'Bienvenue'}
-      note="De quoi as-tu besoin ?"
-    >
-      <NeedPills chosen={chosen} onFlip={flip} />
-      <Failure>{failure}</Failure>
-      <Button label="Continuer" busy={busy} onPress={save} />
-      <T size={15} color={theme.muted} style={{ textAlign: 'center' }}>
-        Tout se change dans Réglages.
-      </T>
-    </Page>
-  )
-}
+  const [shown, setShown] = useState<{ turn: number; step: Step }>({
+    turn: 0,
+    step: 'ways',
+  })
+  const [under, setUnder] = useState<Kept | null>(null)
+  const [detail, setDetail] = useState<ImportDetailDto>()
+  const [another, setAnother] = useState<WelcomeAccountKind>()
+  const [busy, setBusy] = useState<'read' | 'confirm' | 'cancel' | null>(null)
+  /** Accounts made for a statement then dropped: used by the next one. */
+  const spare = useRef<Partial<Record<WelcomeAccountKind, string>>>({})
+  const window = useWindowDimensions()
+  const [room, setRoom] = useState({
+    width: window.width,
+    height: window.height,
+    top: 0,
+  })
+  const origin = useRef<Origin | null>(null)
+  const drawn = useRef<ReactNode>(null)
+  const { step, turn } = shown
+  const back: Step = another ? 'month' : 'ways'
 
-function FirstData() {
-  const leave = (page?: PagePath) => {
-    haptic.open()
-    router.back()
-    if (page) router.push(page)
+  // The screen under the one that opens goes once the circle has grown.
+  useEffect(() => {
+    if (!under) return
+    const done = setTimeout(() => setUnder(null), OPENING + 80)
+    return () => clearTimeout(done)
+  }, [under])
+
+  const go = (next: Step) => {
+    setUnder({ turn, node: drawn.current })
+    setShown({ turn: turn + 1, step: next })
   }
-  return (
-    <Page title="C’est prêt" note="Par quoi commencer ?">
-      <Button
-        icon={Landmark}
-        label="Ajouter un compte"
-        onPress={() => leave('/accounts')}
-      />
-      <Button
-        kind="quiet"
-        icon={FileUp}
-        label="Importer un relevé"
-        onPress={() => leave('/import')}
-      />
-      <TextLink label="Plus tard" onPress={() => leave()} />
-    </Page>
-  )
-}
+  const leave = () => router.back()
+  /** « Ton mois » is read afresh after anything was written. */
+  const toMonth = () => {
+    queryClient.removeQueries({ queryKey: welcomeSummaryQuery.queryKey })
+    go('month')
+  }
 
-function Page({
-  title,
-  note,
-  children,
-}: {
-  title: string
-  note?: string
-  children: ReactNode
-}) {
-  const theme = useTheme()
-  const { top, bottom } = useSafeAreaInsets()
-  return (
-    <View style={{ flex: 1, backgroundColor: theme.background }}>
-      <Lights />
-      <ScrollView
-        contentContainerStyle={{
-          flexGrow: 1,
-          justifyContent: 'center',
-          gap: 20,
-          padding: 20,
-          paddingTop: top + 24,
-          paddingBottom: bottom + 24,
-        }}
+  const take = async (kind?: WelcomeAccountKind) => {
+    setBusy('read')
+    try {
+      const file = (await pickFiles('statements')).at(0)
+      if (!file) return
+      setAnother(kind)
+      setDetail(undefined)
+      go('reading')
+      let accountId: string
+      if (kind) {
+        spare.current[kind] ??= (await anotherAccount(kind)).id
+        accountId = spare.current[kind]
+      } else accountId = await firstAccountId()
+      const result = await readStatement(file, accountId)
+      if ('unknown' in result) {
+        // Its columns are named in Relevés, where the format is kept.
+        toast({ text: 'Format inconnu : ajoute-le dans Relevés' })
+        leave()
+        return router.push('/import')
+      }
+      if (previewNeedsReview(result.read)) {
+        // Something to decide: the statement's own page, never from here.
+        queryClient.setQueryData(
+          importQuery(result.read.id).queryKey,
+          result.read,
+        )
+        leave()
+        return router.push(`/import/${result.read.id}`)
+      }
+      setDetail(result.read)
+    } catch (error) {
+      haptic.refused()
+      toast({ text: uploadErrorMessage(refusal(error)) })
+      setShown((now) =>
+        now.step === 'reading' ? { turn: now.turn + 1, step: back } : now,
+      )
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const confirm = async () => {
+    if (!detail) return
+    setBusy('confirm')
+    try {
+      await confirmStatement(detail)
+      haptic.done()
+      // The account now holds its statement: the next one gets its own.
+      if (another) spare.current[another] = undefined
+      toMonth()
+    } catch {
+      haptic.refused()
+      toast({ text: 'Pas enregistré, réessaie' })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const cancel = async () => {
+    if (!detail) return
+    setBusy('cancel')
+    try {
+      await cancelStatement(detail)
+    } catch {
+      // Left pending: Relevés offers to take it up again or drop it.
+    } finally {
+      setBusy(null)
+      setDetail(undefined)
+      go(back)
+    }
+  }
+
+  const blue = step !== 'month'
+  const node = (
+    <BlueContext value={blue}>
+      <Screen
+        step={another && step !== 'needs' ? 3 : STEP_NUMBER[step]}
+        onSkip={leave}
       >
-        <View style={{ alignItems: 'center', gap: 8 }}>
-          <Wordmark width={110} />
-          <T
-            size={27}
-            weight={600}
-            accessibilityRole="header"
-            style={{ textAlign: 'center' }}
-          >
-            {title}
-          </T>
-          {note && <T color={theme.muted}>{note}</T>}
-        </View>
-        {children}
-      </ScrollView>
+        {step === 'ways' && (
+          <WaysStep
+            name={name}
+            reading={busy === 'read'}
+            onFile={() => void take()}
+            onBalance={() => {
+              setAnother(undefined)
+              go('balance')
+            }}
+            onBank={() => {
+              leave()
+              router.push('/banque')
+            }}
+          />
+        )}
+        {step === 'another' && (
+          <AnotherStep
+            reading={busy === 'read'}
+            onFile={(kind) => void take(kind)}
+            onBalance={(kind) => {
+              setAnother(kind)
+              go('balance')
+            }}
+            onBack={() => go('month')}
+          />
+        )}
+        {step === 'balance' && (
+          <BalanceStep
+            another={another}
+            onDone={toMonth}
+            onBack={() => go(another ? 'another' : 'ways')}
+          />
+        )}
+        {step === 'reading' && (
+          <ReadingStep
+            detail={detail}
+            confirming={busy === 'confirm'}
+            cancelling={busy === 'cancel'}
+            onConfirm={() => void confirm()}
+            onCancel={() => void cancel()}
+          />
+        )}
+        {step === 'month' && (
+          <MonthStep onAdd={() => go('another')} onDone={() => go('needs')} />
+        )}
+        {step === 'needs' && (
+          <NeedsStep
+            summary={queryClient.getQueryData(welcomeSummaryQuery.queryKey)}
+            onDone={leave}
+          />
+        )}
+      </Screen>
+    </BlueContext>
+  )
+  drawn.current = node
+
+  return (
+    <View
+      style={{ flex: 1, backgroundColor: theme.primary }}
+      // Where the finger is: the next screen opens from there.
+      onStartShouldSetResponderCapture={({ nativeEvent }) => {
+        origin.current = {
+          x: nativeEvent.pageX,
+          y: nativeEvent.pageY - room.top,
+        }
+        return false
+      }}
+      onLayout={({ nativeEvent: { layout } }) =>
+        setRoom({ width: layout.width, height: layout.height, top: layout.y })
+      }
+    >
+      {under && (
+        <Layer key={under.turn} origin={null} {...room}>
+          {under.node}
+        </Layer>
+      )}
+      <Layer key={turn} origin={turn === 0 ? null : origin.current} {...room}>
+        {node}
+      </Layer>
     </View>
   )
 }

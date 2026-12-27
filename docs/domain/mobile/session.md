@@ -24,7 +24,7 @@ The same routes as the web app; passkeys come with #1351, Apple with #897. Scree
 | `/oubli`        | Asks for the reset link, which opens in the browser                                                                                                |
 | `/inscription`  | The invitation's link or code pasted, then name and password. A tap on the link in the email opens the web app until the app owns Capi's links     |
 | `/verification` | An account whose email is not verified waits here; it asks again every 4 seconds and moves on by itself                                            |
-| `/bienvenue`    | After a sign-up only: « De quoi as-tu besoin ? » (modules), then a first account or statement; the web's four steps come with #1537                |
+| `/bienvenue`    | After a sign-up only: the welcome's four steps, as on the web ([below](#the-welcome-1537))                                                         |
 | `/ouvrir`       | A session without its [data key](../data-key.md): the password opens it, without signing out                                                       |
 
 - **Proof of work** (#567): solved on the phone in plain JavaScript (`lib/proof-of-work.ts`), in short slices so the screen stays alive; asked after a wrong try, and searched while a form that always needs one is filled.
@@ -43,3 +43,12 @@ The same routes as the web app; passkeys come with #1351, Apple with #897. Scree
 - **Phone unlocked and broken into** (jailbreak, forensic tool): the session and the data key's cookie can be read, so the account's data too, until the session is ended.
 - **What to do**: Réglages › Sécurité › Appareils, from another device, sign that one out; its cookies stop working at once. Nothing else of the account is stored on the phone: figures are held in memory only, but for the one entry being typed in the add panel (#1334), kept in the Keychain until it is saved or dropped, and forgotten on sign-out. The archive of « Mes données » (#1347) is written to the app's cache only for the time of the share sheet, then deleted.
 - **Deleting the app does not empty the Keychain** (iOS keeps it): sign out before giving the phone away, or erase the phone.
+
+## The welcome (#1537)
+
+The web's four steps ([invitations › The welcome](../invitations.md)), in the owner's « Plein bleu » (2026-12-27), built in `src/welcome/` and `src/app/bienvenue.tsx`; the rules come from `@capi/shared/welcome`.
+
+- **Screens**: where the operations come from (« Déposer un relevé » opens the phone's file picker, « Taper mon solde », « Relier ma banque » paled with « Bientôt » until a bank can be connected, then the bank's panel), « Capi lit » (the import's preview: « Continuer » confirms, « Annuler » drops it; a preview with something to decide, or an unknown format, leaves for the statement's own page or Relevés), « Ton mois » on the pale page (`GET /api/welcome/summary`, « Ajouter un compte »: its kind as tiles, a statement or a balance, an investment by its value, its module switched on first), « On garde quoi ? » (`NeedPill`, what Capi found first and named by it).
+- **Look**: every screen in the action colour but « Ton mois »; what is written on the blue takes its colours from `useInk` (`welcome/ink.ts`), cards keep the theme's. Its own bar: Capi's name and « Passer », which closes the welcome; four dots under the screen.
+- **Motion**: a screen opens as a circle from the key just touched, over the one before kept as it was (`Layer`: a round window that grows, on the UI thread), its parts come up one after the other (`Rise`), the ring fills; with reduced motion nothing moves.
+- Not done yet: a Maestro flow for the journey.

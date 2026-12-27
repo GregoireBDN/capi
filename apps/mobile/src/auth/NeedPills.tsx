@@ -43,14 +43,23 @@ export function NeedPills({
   )
 }
 
-function NeedPill({
+/** The tone of a module's section, as in Réglages › Modules. */
+export const needTone = (id: ModuleId): Tone => {
+  const group = MODULE_GROUPS.findIndex(({ modules }) => modules.includes(id))
+  return SECTION_TONES[Math.max(group, 0) % SECTION_TONES.length] ?? 'chart1'
+}
+
+export function NeedPill({
   id,
   tone,
+  label = MODULES[id].need,
   on,
   onFlip,
 }: {
   id: ModuleId
   tone: Tone
+  /** What Capi found for it, in place of the need: « 6 abonnements trouvés ». */
+  label?: string
   on: boolean
   onFlip: () => void
 }) {
@@ -61,7 +70,7 @@ function NeedPill({
   return (
     <Press
       accessibilityRole="checkbox"
-      accessibilityLabel={MODULES[id].need}
+      accessibilityLabel={label}
       accessibilityState={{ checked: on }}
       onPress={() => {
         haptic.choice()
@@ -85,9 +94,10 @@ function NeedPill({
       <T
         weight={500}
         color={on ? theme.foreground : theme.muted}
+        numberOfLines={1}
         style={{ flex: 1 }}
       >
-        {MODULES[id].need}
+        {label}
       </T>
       {on && <Check size={20} strokeWidth={3} color={color} />}
     </Press>
