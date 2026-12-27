@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  WELCOME_WAIT_MS,
+  welcomeStillWaits,
   anotherAccountName,
   kindTakesStatement,
   foundLines,
@@ -185,5 +187,13 @@ describe('« Ajouter un compte »', () => {
     expect(anotherAccountName('savings', ['Livret', 'Livret 2'])).toBe(
       'Livret 3',
     )
+  })
+})
+
+describe('welcomeStillWaits', () => {
+  it('waits half an hour for a statement confirmed elsewhere', () => {
+    expect(welcomeStillWaits(null, 1_000)).toBe(false)
+    expect(welcomeStillWaits(1_000, 1_000 + WELCOME_WAIT_MS - 1)).toBe(true)
+    expect(welcomeStillWaits(1_000, 1_000 + WELCOME_WAIT_MS)).toBe(false)
   })
 })

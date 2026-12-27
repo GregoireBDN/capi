@@ -122,7 +122,9 @@ beforeEach(() => {
 describe('WelcomeFlow (#1536)', () => {
   it('greys « Relier ma banque » with « Bientôt » where no bank can be connected', async () => {
     renderFlow()
-    expect(await screen.findByRole('heading', { name: /Bienvenue,\s*Léa\./ })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: /Bienvenue,\s*Léa\./ }),
+    ).toBeInTheDocument()
     await waitFor(() =>
       expect(api.bankConnectionsControllerList).toHaveBeenCalled(),
     )
@@ -193,7 +195,9 @@ describe('WelcomeFlow (#1536)', () => {
     await userEvent.click(
       await screen.findByRole('button', { name: 'Annuler' }),
     )
-    expect(await screen.findByRole('heading', { name: /Bienvenue,\s*Léa\./ })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: /Bienvenue,\s*Léa\./ }),
+    ).toBeInTheDocument()
     expect(api.importsControllerRemove).toHaveBeenCalledWith(
       expect.objectContaining({ path: { id: 'import-1' } }),
     )

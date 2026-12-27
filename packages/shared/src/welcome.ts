@@ -303,3 +303,14 @@ export function anotherAccountName(
   while (taken.includes(`${base} ${number}`)) number += 1
   return `${base} ${number}`
 }
+
+/**
+ * How long the welcome waits for a statement confirmed outside it (the
+ * bank's own pages, a preview with something to decide): past it, the
+ * statement's page ends in Relevés as usual.
+ */
+export const WELCOME_WAIT_MS = 30 * 60_000
+
+/** Whether the welcome, left at `since` (ms), still waits at `now`. */
+export const welcomeStillWaits = (since: number | null, now: number): boolean =>
+  since !== null && now >= since && now - since < WELCOME_WAIT_MS

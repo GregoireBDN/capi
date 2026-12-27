@@ -12,6 +12,7 @@ import { queryClient, useMe } from '#/lib/queries'
 import { refusal } from '#/lib/refusal'
 import { importQuery } from '#/statements/queries'
 import { useTheme } from '#/lib/theme'
+import { takeWelcomeAtMonth, welcomeWaits } from '#/lib/welcome'
 import { toast } from '#/ui/Toast'
 import {
   anotherAccount,
@@ -61,10 +62,11 @@ interface Kept {
 export default function Welcome() {
   const theme = useTheme()
   const name = useMe().data?.name.trim().split(' ')[0]
-  const [shown, setShown] = useState<{ turn: number; step: Step }>({
+  // Back from a statement confirmed elsewhere: « Ton mois » at once.
+  const [shown, setShown] = useState<{ turn: number; step: Step }>(() => ({
     turn: 0,
-    step: 'ways',
-  })
+    step: takeWelcomeAtMonth() ? 'month' : 'ways',
+  }))
   const [under, setUnder] = useState<Kept | null>(null)
   const [detail, setDetail] = useState<ImportDetailDto>()
   const [another, setAnother] = useState<WelcomeAccountKind>()
@@ -117,6 +119,7 @@ export default function Welcome() {
       if ('unknown' in result) {
         // Its columns are named in Relevés, where the format is kept.
         toast({ text: 'Format inconnu : ajoute-le dans Relevés' })
+        welcomeWaits()
         leave()
         return router.push('/import')
       }
@@ -126,6 +129,7 @@ export default function Welcome() {
           importQuery(result.read.id).queryKey,
           result.read,
         )
+        welcomeWaits()
         leave()
         return router.push(`/import/${result.read.id}`)
       }
@@ -189,6 +193,8 @@ export default function Welcome() {
               go('balance')
             }}
             onBank={() => {
+              // The bank's statement is confirmed on its page, then back.
+              welcomeWaits()
               leave()
               router.push('/banque')
             }}

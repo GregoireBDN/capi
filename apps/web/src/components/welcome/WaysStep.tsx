@@ -18,6 +18,7 @@ import type { ReactNode } from 'react'
 import { BankPicker, bankConnectionsQuery } from '#/components/bank-connections'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
 import { accountsQuery, isImportedAccount } from '#/lib/queries'
+import { welcomeWaits } from '#/lib/welcome-resume'
 import { StepTitle } from './parts'
 
 const STATEMENT_TYPES =
@@ -169,7 +170,11 @@ export function WaysStep({
           label="Relier ma banque"
           color="var(--chart-7)"
           soon={!withBank}
-          onSelect={() => setPicking(true)}
+          onSelect={() => {
+            // The bank's statement is confirmed on its own page, then back.
+            welcomeWaits()
+            setPicking(true)
+          }}
         />
       </div>
       {picker.field}

@@ -3,7 +3,7 @@ import type { WelcomeAccountKind } from '@capi/shared/welcome'
 import { cn } from '@capi/ui/lib/utils'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { ImportDetailDto } from '#/api'
 import {
@@ -16,6 +16,7 @@ import {
   uploadErrorMessage,
 } from '#/components/import'
 import { ROUTES } from '#/lib/routes'
+import { takeWelcomeAtMonth, welcomeWaits } from '#/lib/welcome-resume'
 import { BalanceStep } from './BalanceStep'
 import { anotherAccount, firstAccountId } from './first-account'
 import { iris, irisFrom } from './iris'
@@ -65,6 +66,10 @@ export function WelcomeFlow({ name }: { name: string }) {
   /** Accounts made for a statement then dropped: used by the next one. */
   const spare = useRef<Partial<Record<WelcomeAccountKind, string>>>({})
   const back: Step = another ? 'month' : 'ways'
+  // Back from a statement confirmed elsewhere (the bank, its own page).
+  useEffect(() => {
+    if (takeWelcomeAtMonth()) setShown('month')
+  }, [])
   const setStep = (next: Step) => iris(() => setShown(next))
 
   /** The account a statement goes to, made now when it has to be. */
@@ -91,11 +96,13 @@ export function WelcomeFlow({ name }: { name: string }) {
       if ('unknown' in result) {
         // Its columns are named in Relevés, where the format is kept.
         toast.info('Format inconnu : dépose-le ici pour le décrire.')
+        welcomeWaits()
         return void navigate({ to: ROUTES.import })
       }
       if (previewNeedsReview(result.read)) {
         // Something to decide: the usual page, never from here.
         openInReview(queryClient, result.read, file)
+        welcomeWaits()
         return void navigate({
           to: ROUTES.importReview,
           params: { importId: result.read.id },

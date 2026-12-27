@@ -1,3 +1,4 @@
+import { welcomeBack } from '#/lib/welcome'
 import { currentDay } from '@capi/shared/calendar'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -21,7 +22,12 @@ import { LoadError } from '#/ui/LoadError'
  * read everything from there; Relevés otherwise, wherever the page was
  * opened from.
  */
-function leave(fromHome: boolean) {
+function leave(fromHome: boolean, confirmed: boolean) {
+  // The welcome was left for this statement: back to it, on « Ton mois ».
+  if (welcomeBack(confirmed)) {
+    router.dismissTo('/')
+    return router.push('/bienvenue')
+  }
   router.dismissTo(fromHome ? '/' : '/import')
 }
 
@@ -43,7 +49,8 @@ export default function ImportPreviewPage() {
   /** Done with this statement: the run's next step, else out of the run. */
   const onward = () => {
     const fromHome = run.shown === importId && run.sync !== null
-    if (!runNext(importId)) leave(fromHome)
+    if (!runNext(importId))
+      leave(fromHome, outcome !== null || detail.data?.status !== 'pending')
   }
   if (detail.isError && !detail.data)
     return (
