@@ -363,7 +363,6 @@
       "apps/api/src/payslips/pdf/payslip-pdf.parser.ts": 505,
       "apps/web/src/components/crypto/ExchangeImportSheet.tsx": 465,
       "apps/api/src/auth/oidc/oidc.service.ts": 449,
-      "packages/ui/src/components/chart/line-chart.tsx": 424,
       "apps/api/src/spending/dto/spending.dto.ts": 493,
       "apps/api/src/data-export/data-export.service.ts": 462,
       "apps/web/src/components/pwa/InstallPrompt.tsx": 477,
@@ -470,7 +469,7 @@
         "apps/api/src/investments/movements.service.ts MovementsService.list": [
           117
         ],
-        "apps/api/src/main.ts bootstrap": [145],
+        "apps/api/src/main.ts bootstrap": [144],
         "apps/api/src/month-close/month-close.service.ts MonthCloseService.get": [
           192
         ],

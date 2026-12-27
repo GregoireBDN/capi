@@ -24,3 +24,4 @@ This page is the index (#1498): each part has its file in [`mobile/`](mobile/con
 | [`categories.md`](mobile/categories.md)           | Catégories, Règles                                                                                         |
 | [`cars-salary.md`](mobile/cars-salary.md)         | Voitures, Salaire                                                                                          |
 | [`settings.md`](mobile/settings.md)               | Réglages, Assistants                                                                                       |
+| [`builds.md`](mobile/builds.md)                   | The installed app: identity, builds, staying compatible with the API (#1500)                               |

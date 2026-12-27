@@ -12,6 +12,7 @@ import { GALLERY } from '#/lib/gallery'
 import { setOffline } from '#/lib/offline/mode'
 import { opensOffline, queryClient, useMe } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
+import { Outdated } from '#/nav/Outdated'
 import { PANELS } from '#/nav/panels'
 import { SERVER, ServerStrip } from '#/nav/ServerStrip'
 import { MONTHS_HEIGHT } from '#/ui/ask-month'
@@ -40,9 +41,11 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <ServerStrip>
           <Dressed>
-            <LockGate>
-              <Screens />
-            </LockGate>
+            <Outdated>
+              <LockGate>
+                <Screens />
+              </LockGate>
+            </Outdated>
           </Dressed>
         </ServerStrip>
       </QueryClientProvider>

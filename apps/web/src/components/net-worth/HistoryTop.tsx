@@ -80,8 +80,8 @@ function MonthChange({ delta }: { delta: NetWorthDelta | undefined }) {
 
 /**
  * The chart's periods as the dashboard's « Patrimoine » (the owner's
- * « C · Pastille bleue »): centred under the curve, the chosen one a blue
- * pill.
+ * « C · Pastille bleue »): under the curve on the left (the owner,
+ * 2026-12-27, #1507), the chosen one a blue pill.
  */
 function PeriodPills({
   value,
@@ -93,7 +93,7 @@ function PeriodPills({
   return (
     <PillChoice
       label="Période du graphique"
-      className="justify-center"
+      className="px-1 pt-1.5"
       value={value}
       options={NET_WORTH_PERIODS.map((period) => ({
         value: period,
@@ -178,7 +178,6 @@ export function HistoryTop({
               valueFormatter={formatWholeEuros}
               tooltipIndexFormatter={formatMonthLong}
               label={`Patrimoine net en fin de mois, de ${formatMonthLong(first)} à ${formatMonthLong(last)}`}
-              dataTable="details"
               selectedIndex={selected.month}
               onSelectIndex={onSelect}
             />
