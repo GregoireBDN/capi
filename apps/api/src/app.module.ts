@@ -43,6 +43,7 @@ import { EnvelopesModule } from '#/envelopes'
 import { PayslipsModule } from '#/payslips'
 import { SpendingModule } from '#/spending'
 import { MoneyFlowModule } from '#/money-flow'
+import { WelcomeModule } from '#/welcome'
 import { TransactionEditModule } from '#/transaction-edit'
 import { TransactionsModule } from '#/transactions'
 import { CaptureModule } from '#/capture'
@@ -96,6 +97,7 @@ import { ModulesModule } from '#/modules'
     TodosModule,
     SpendingModule,
     MoneyFlowModule,
+    WelcomeModule,
     YearReviewModule,
     ModulesModule,
     AssistantJournalModule,

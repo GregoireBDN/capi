@@ -10,5 +10,7 @@ import { SpendingService } from './spending.service'
   imports: [AuthModule, RecurringModule],
   controllers: [SpendingController],
   providers: [SpendingService],
+  // The welcome (#1535) reads a month's expenses by category.
+  exports: [SpendingService],
 })
 export class SpendingModule {}
