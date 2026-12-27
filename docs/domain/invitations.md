@@ -14,6 +14,17 @@ Wrong, used, expired or revoked codes all get the same 400 (`Invalid or expired 
 The forgotten-password flow ignores invited users and lets a passkey-only account (an invitation finished with Face ID) set its first password.
 **The page** (`/inscription`, `InvitationSignUp`, the owner's « B · Face ID d'abord »): the `AuthFrame` card with who invites and the locked email, « Créer avec Face ID » first, « Avec un mot de passe » opening name and password in the same card; without a valid code, « Sur invitation ».
 The phone app takes the same link pasted in its « Sur invitation » screen, with a password only ([phone app](mobile/session.md#signing-in-1332)).
-After it, `/bienvenue` offers a first account or a first import.
+After it, `/bienvenue` is the welcome in four steps ([below](#the-welcome-1536)).
 **Demo**: `pnpm db:demo` adds a pending invitation from the demo owner (`DEMO_INVITATION`, `invitetest@finances.test`, code `demo-invitation`, 30 days), so a preview, which sends no email, can open `/inscription#code=demo-invitation`.
 `invitations` is an identity table (outside row-level security, ADR 0009).
+
+## The welcome (#1536)
+
+The owner's « Tes chiffres d'abord » (2026-12-27): a new user sees a figure of their own before any form. `/bienvenue` (`components/welcome/WelcomeFlow.tsx`), one column, the same on a phone and on a computer; every step can be left (« Plus tard », the dashboard). Its rules are shared with the phone app (`@capi/shared/welcome`; the app's screens are #1537).
+
+1. **« Bienvenue, <name> »**: the ways in as tiles, side by side on a computer. « Relier ma banque » only when a bank can be connected (`available` of `GET /api/bank-connections`; it opens the usual bank picker and goes on in Relevés), « Déposer un relevé » (the file picker at once, CSV or PDF), « Taper mon solde ». No account form: the checking account « Compte courant » is made for the user when the file is picked (`first-account.ts`; an existing one is reused), or as a « Solde seul » account (#775) from the one figure typed, which then goes to step 4.
+2. **« Capi lit »** is the import's preview (`readFirstStatement`): the ring, then what was found (operations, categories). **Nothing is written before « Continuer »**, which confirms the import; « Annuler » drops it (the owner, 2026-12-27). A preview with something to decide (an unknown column, an invalid line, a conflict, a row that touches what was typed by hand, nothing new: `previewNeedsReview`) opens its usual page `/import/<id>` instead, and a file in no known format goes to Relevés, where its columns are named: nothing is imported or left out silently.
+3. **« Ton mois »** from `GET /api/welcome/summary` ([its rules](months-and-dashboard.md#the-welcomes--ton-mois--1535)): the month's expenses as the big figure, its biggest categories as a bar and its legend (« Le reste » pale), then up to three cards (the biggest category, what comes back each month, what was set aside); a card with nothing to say is left out.
+4. **« On garde quoi ? »** (`ModulesChoice`, the pills of #985): every module without a parent, what Capi found first and named by it (« 6 abonnements trouvés », one line at 320px), ticked when it is on or in `suggested`; « C'est parti » saves through `PUT /api/modules` and opens the dashboard.
+
+Not built yet: « Voir un exemple » (#1538).

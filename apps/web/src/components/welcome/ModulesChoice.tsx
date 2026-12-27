@@ -3,13 +3,10 @@ import { useRouter } from '@tanstack/react-router'
 import { CheckIcon } from 'lucide-react'
 import { Button } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
-import {
-  MODULE_GROUPS,
-  MODULES,
-  modulesOf,
-  OFFERED_MODULES,
-} from '@capi/shared/modules'
+import { MODULES, modulesOf } from '@capi/shared/modules'
 import type { ModuleId } from '@capi/shared/modules'
+import { needLabel, offeredNeeds, tickedNeeds } from '@capi/shared/welcome'
+import type { WelcomeSummary } from '@capi/shared/welcome'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { modulesControllerChoose } from '#/api'
@@ -26,10 +23,13 @@ const SAVE_ERROR = 'Les modules n’ont pas pu être enregistrés. Réessayez.'
  */
 function ModulePill({
   id,
+  label,
   on,
   onFlip,
 }: {
   id: ModuleId
+  /** The need it answers, or what Capi found for it. */
+  label: string
   on: boolean
   onFlip: () => void
 }) {
@@ -59,9 +59,7 @@ function ModulePill({
           on && 'ring-card ring-2',
         )}
       />
-      <span className="cap-trim min-w-0 flex-1 whitespace-nowrap">
-        {MODULES[id].need}
-      </span>
+      <span className="cap-trim min-w-0 flex-1 whitespace-nowrap">{label}</span>
       {on && (
         <span
           aria-hidden
@@ -76,25 +74,31 @@ function ModulePill({
 }
 
 /**
- * « De quoi as-tu besoin ? » on the welcome screen (#985, the owner's
- * « A · Pastilles »): one full-width pill per module under its section (one width for all, one
- * line, always in colour: his asks), named by the need it answers, ticked at its current state (a
- * new user's defaults), saved at once by « Continuer ». A switch hides,
- * never deletes (ADR 0013 § 1); everything changes later in Réglages ›
- * Modules.
+ * 4. « On garde quoi ? » on the welcome (#985 the owner's « A · Pastilles »,
+ * #1536): one full-width pill per module without a parent (one width for
+ * all, one line, always in colour: his asks), what Capi found first and
+ * named by it (« 6 abonnements trouvés »), ticked when it is on or was
+ * found, saved at once by « C’est parti ». A switch hides, never deletes
+ * (ADR 0013 § 1); everything changes later in Réglages › Modules.
  */
-export function ModulesChoice({ onDone }: { onDone: () => void }) {
+export function ModulesChoice({
+  summary,
+  onDone,
+}: {
+  /** « Ton mois », when a statement was read: what it found is ticked. */
+  summary?: WelcomeSummary
+  onDone: () => void
+}) {
   const loaded = useModuleStates()
   const router = useRouter()
-  const [chosen, setChosen] = useState<ReadonlySet<ModuleId>>(
-    () =>
-      new Set(
-        OFFERED_MODULES.filter(
-          (id) =>
-            loaded?.find((state) => state.id === id)?.enabled ??
-            MODULES[id].defaultOn,
-        ),
-      ),
+  const suggested = summary?.suggested ?? []
+  const [chosen, setChosen] = useState<ReadonlySet<ModuleId>>(() =>
+    tickedNeeds(
+      (id) =>
+        loaded?.find((state) => state.id === id)?.enabled ??
+        MODULES[id].defaultOn,
+      suggested,
+    ),
   )
 
   const save = useMutation({
@@ -124,37 +128,25 @@ export function ModulesChoice({ onDone }: { onDone: () => void }) {
 
   return (
     <>
-      <div className="space-y-5">
-        {MODULE_GROUPS.map((group) => (
-          <section
-            key={group.label}
-            aria-label={group.label}
-            className="space-y-2"
-          >
-            <h2 className="text-muted-foreground px-3 text-sm font-medium">
-              {group.label}
-            </h2>
-            {group.modules.map((id) => (
-              <ModulePill
-                key={id}
-                id={id}
-                on={chosen.has(id)}
-                onFlip={() => flip(id)}
-              />
-            ))}
-          </section>
+      <div className="space-y-2">
+        {offeredNeeds(suggested).map((id) => (
+          <ModulePill
+            key={id}
+            id={id}
+            label={needLabel(id, summary)}
+            on={chosen.has(id)}
+            onFlip={() => flip(id)}
+          />
         ))}
       </div>
-      <p className="text-muted-foreground text-center text-xs">
-        Tout se change dans Réglages.
-      </p>
       <Button
         size="lg"
         fullWidth
+        className="mt-auto sm:mt-0"
         loading={save.isPending}
         onClick={() => save.mutate()}
       >
-        Continuer
+        C’est parti
       </Button>
     </>
   )

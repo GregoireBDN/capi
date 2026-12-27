@@ -24,7 +24,7 @@ The same routes as the web app; passkeys come with #1351, Apple with #897. Scree
 | `/oubli`        | Asks for the reset link, which opens in the browser                                                                                                |
 | `/inscription`  | The invitation's link or code pasted, then name and password. A tap on the link in the email opens the web app until the app owns Capi's links     |
 | `/verification` | An account whose email is not verified waits here; it asks again every 4 seconds and moves on by itself                                            |
-| `/bienvenue`    | After a sign-up only: « De quoi as-tu besoin ? » (modules), then a first account or statement                                                      |
+| `/bienvenue`    | After a sign-up only: « De quoi as-tu besoin ? » (modules), then a first account or statement; the web's four steps come with #1537                |
 | `/ouvrir`       | A session without its [data key](../data-key.md): the password opens it, without signing out                                                       |
 
 - **Proof of work** (#567): solved on the phone in plain JavaScript (`lib/proof-of-work.ts`), in short slices so the screen stays alive; asked after a wrong try, and searched while a form that always needs one is filled.

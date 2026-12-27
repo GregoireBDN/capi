@@ -1,0 +1,64 @@
+import { expect, test } from '@playwright/test'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+/**
+ * The welcome in four steps (#1536), on the demo data (`pnpm db:demo
+ * --reset`, which leaves one invitation waiting): the invited friend signs
+ * up, drops a statement, confirms what Capi read, sees their month, keeps
+ * what they need and lands on the dashboard.
+ *
+ *   WELCOME_E2E=1: the database is a demo one, freshly reset (the
+ *   invitation is spent by this run).
+ *
+ * The statement is synthetic (`fixtures/premier-releve.csv`, CIC format,
+ * Windows-1252): three months, the same debits each month.
+ */
+const STATEMENT = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  'fixtures/premier-releve.csv',
+)
+
+test.skip(!process.env['WELCOME_E2E'], 'no fresh demo database given')
+test.use({ viewport: { width: 390, height: 844 } })
+
+test('invitation, statement, month, needs, dashboard', async ({ page }) => {
+  // 0. The invited friend makes their account.
+  await page.goto('/inscription#code=demo-invitation')
+  await page.getByRole('button', { name: 'Avec un mot de passe' }).click()
+  await page
+    .getByPlaceholder('12 caractères ou plus')
+    .fill('synthetic-e2e-password')
+  await page.getByRole('button', { name: /Créer mon compte$/ }).click()
+
+  // 1. The ways in; nobody connected a bank here.
+  await expect(page.getByText('Regardons ton mois.')).toBeVisible()
+  // The recovery key is offered over the page (#745): later.
+  const key = page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Plus tard' })
+  await key.click()
+  await expect(key).toHaveCount(0)
+  await expect(
+    page.getByRole('button', { name: 'Relier ma banque' }),
+  ).toHaveCount(0)
+
+  // 2. « Capi lit »: nothing is written before « Continuer ».
+  await page.getByLabel('Relevé à déposer').setInputFiles(STATEMENT)
+  await expect(page.getByText('Capi lit 3 mois')).toBeVisible()
+  await expect(page.getByText('75 opérations')).toBeVisible()
+  const before = await page.request.get('/api/transactions')
+  expect(JSON.stringify(await before.json())).not.toContain('STREAMFLIX')
+  await page.getByRole('button', { name: 'Continuer' }).click()
+
+  // 3. « Ton mois »: the figure, and what comes back each month.
+  await expect(page.getByText(/^Dépensé (en|au) /)).toBeVisible()
+  await expect(page.getByText(/^\d+ abonnements$/)).toBeVisible()
+  await page.getByRole('button', { name: 'Continuer' }).click()
+
+  // 4. « On garde quoi ? »: what was found is ticked and named.
+  const found = page.getByRole('button', { name: /abonnements trouvés$/ })
+  await expect(found).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'C’est parti' }).click()
+  await expect(page).toHaveURL(/\/dashboard/)
+})
