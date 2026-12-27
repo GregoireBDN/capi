@@ -262,6 +262,21 @@ describe.skipIf(!process.env.DATABASE_URL)(
       })
     })
 
+    it('waits for the run after a write, and never throws', async () => {
+      await withFixture(async (f) => {
+        await seedHousehold(f)
+        const detect = vi.spyOn(f.service, 'detect')
+        detect.mockImplementationOnce(() => f.service.detect(TODAY))
+        await f.service.detectNow()
+        // Awaited: the suggestions are there when it returns.
+        expect(await f.service.list('suggested')).toHaveLength(3)
+
+        detect.mockRejectedValueOnce(new Error('refused'))
+        await expect(f.service.detectNow()).resolves.toBeUndefined()
+        detect.mockRestore()
+      })
+    })
+
     it('re-detects idempotently and keeps user decisions', async () => {
       await withFixture(async (f) => {
         await seedHousehold(f)

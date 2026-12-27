@@ -148,13 +148,13 @@ export class RecurringService {
   }
 
   /**
-   * Runs `detect` without waiting for it (after an import is committed or
-   * undone). A failure is logged, never thrown.
+   * Runs `detect` after an import is committed or undone, and waits: left
+   * behind, it lost the request's transaction (#1536). Logs a failure.
    */
-  detectInBackground(): void {
-    this.detect().catch((error: unknown) => {
+  async detectNow(): Promise<void> {
+    await this.detect().catch((error: unknown) => {
       this.logger.warn(
-        `Background recurring detection failed: ${error instanceof Error ? error.name : 'unknown error'}`,
+        `Recurring detection after a write failed: ${error instanceof Error ? error.name : 'unknown error'}`,
       )
     })
   }
