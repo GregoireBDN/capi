@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   foldSearchText,
+  monthlyWords,
+  owedWords,
   searchEverything,
   searchRank,
 } from './search-everything'
@@ -115,5 +117,19 @@ describe('searchRank', () => {
   it('says when an item does not match', () => {
     expect(searchRank(ITEMS[0], 'zzz')).toBeNull()
     expect(searchRank(ITEMS[0], '')).toBeNull()
+  })
+})
+
+describe('the words at the end of a row', () => {
+  const format = (cents: number) => `${cents / 100} €`
+
+  it('say who owes whom, or nothing once settled', () => {
+    expect(owedWords(1000, 0, format)).toBe('vous doit 10 €')
+    expect(owedWords(0, 500, format)).toBe('vous devez 5 €')
+    expect(owedWords(0, 0, format)).toBeUndefined()
+  })
+
+  it('say a debit by month, without its sign', () => {
+    expect(monthlyWords(-2990, format)).toBe('29.9 € par mois')
   })
 })

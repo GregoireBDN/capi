@@ -6,7 +6,9 @@ import type { SearchItem } from './search-everything'
  * The pages and settings the search opens (#1570), by their address, the
  * web app's own and the phone app's (`PAGES`). `also` holds the other words
  * a user types for the page: an older name, what it holds. One list for the
- * web and the app: each gives the page its icon and its route.
+ * web and the app: each gives the page its icon and its route. The order
+ * is the navigation's, the main pages first: it is the order of the pages
+ * shown before anything is typed, and of two pages that match alike.
  */
 interface SearchPage {
   path: string
@@ -27,28 +29,28 @@ export const SEARCH_PAGES: readonly SearchPage[] = [
     name: 'Abonnements',
     also: ['Charges fixes', 'Prélèvements'],
   },
-  { path: '/subscriptions/year', name: 'L’année qui vient' },
-  { path: '/month-review', name: 'Bilans', also: ['Clôturer le mois'] },
-  { path: '/year-review', name: 'Bilan de l’année' },
   { path: '/accounts', name: 'Patrimoine', also: ['Comptes', 'Soldes'] },
-  { path: '/net-worth', name: 'Patrimoine net' },
-  { path: '/crypto', name: 'Crypto' },
+  {
+    path: '/owed',
+    name: 'Dépenses partagées',
+    also: ['Argent dû', 'Remboursements'],
+  },
   {
     path: '/reserves',
     name: 'Réserves',
     also: ['Enveloppes', 'Épargne', 'Mettre de côté'],
   },
   { path: '/salary', name: 'Salaire', also: ['Fiches de paie'] },
-  {
-    path: '/owed',
-    name: 'Dépenses partagées',
-    also: ['Argent dû', 'Remboursements'],
-  },
+  { path: '/month-review', name: 'Bilans', also: ['Clôturer le mois'] },
   { path: '/import', name: 'Relevés', also: ['Importer', 'Banque'] },
   { path: '/documents', name: 'Documents', also: ['Coffre'] },
   { path: '/assistants', name: 'Assistants', also: ['IA', 'Claude'] },
   { path: '/forecast', name: 'Prévision', also: ['Fin de mois'] },
   { path: '/money-flow', name: 'Répartition', also: ['Où va l’argent'] },
+  { path: '/net-worth', name: 'Patrimoine net' },
+  { path: '/crypto', name: 'Crypto' },
+  { path: '/subscriptions/year', name: 'L’année qui vient' },
+  { path: '/year-review', name: 'Bilan de l’année' },
   { path: '/todo', name: 'À faire' },
   { path: '/to-confirm', name: 'À confirmer' },
   { path: '/settings', name: 'Réglages', also: ['Paramètres'] },

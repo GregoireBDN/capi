@@ -1,6 +1,6 @@
 import { router } from 'expo-router'
 import type { Href } from 'expo-router'
-import { ChevronLeft, Eye, EyeOff } from 'lucide-react-native'
+import { ChevronLeft, Eye, EyeOff, Search } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { useContext } from 'react'
 import type { ReactNode } from 'react'
@@ -61,6 +61,7 @@ export function PageHeader({
   const keys = (
     <>
       {beside}
+      <SearchKey />
       <DiscreetKey />
     </>
   )
@@ -244,6 +245,21 @@ function BackBadge({ small = false }: { small?: boolean }) {
 }
 
 /** The eye: open while the amounts show, crossed while they are hidden. */
+/** The search that finds anything (#1570), from every page, before the eye. */
+function SearchKey() {
+  return (
+    <RoundKey
+      kind="card"
+      label="Rechercher"
+      icon={Search}
+      onPress={() => {
+        haptic.open()
+        router.push('/rechercher')
+      }}
+    />
+  )
+}
+
 function DiscreetKey() {
   const discreet = useDiscreet()
   return (

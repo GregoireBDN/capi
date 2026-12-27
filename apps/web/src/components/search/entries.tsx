@@ -9,6 +9,7 @@ import { formatCents } from '@capi/shared/money'
 import type { ModuleId } from '@capi/shared/modules'
 import { searchPages } from '@capi/shared/search-pages'
 import { ALL_MONTHS } from '@capi/shared/transaction-search'
+import { monthlyWords, owedWords } from '@capi/shared/search-everything'
 import type { SearchItem } from '@capi/shared/search-everything'
 import { displayLabel } from '@capi/shared/transaction-labels'
 import type {
@@ -118,7 +119,7 @@ function subscriptionEntries(
           color={SECTIONS[item.isSubscription ? 'subscription' : 'fixed'].color}
         />
       ),
-      detail: `${formatCents(Math.abs(item.monthlyEquivalentCents))} par mois`,
+      detail: monthlyWords(item.monthlyEquivalentCents, formatCents),
       target: linkOptions({ to: ROUTES.subscriptions }),
     }))
 }
@@ -129,7 +130,7 @@ function personEntries(contacts: readonly ContactDto[]): SearchEntry[] {
     id: contact.id,
     name: contact.name,
     mark: <ContactAvatar name={contact.name} />,
-    detail: owedWords(contact.owedToMeCents, contact.iOweCents),
+    detail: owedWords(contact.owedToMeCents, contact.iOweCents, formatCents),
     target: linkOptions({
       to: ROUTES.owedContact,
       params: { contactId: contact.id },
@@ -194,13 +195,6 @@ export function useSearchEntries(): SearchEntry[] {
     ...envelopeEntries(envelopes.data ?? NONE),
     ...categoryEntries(categories.data ?? NONE),
   ]
-}
-
-/** What is owed between the owner and a person, in a few words. */
-function owedWords(owedToMe: number, iOwe: number): string | undefined {
-  if (owedToMe > 0) return `vous doit ${formatCents(owedToMe)}`
-  if (iOwe > 0) return `vous devez ${formatCents(iOwe)}`
-  return undefined
 }
 
 /** An operation found by `GET /api/transactions` as a row of the search. */

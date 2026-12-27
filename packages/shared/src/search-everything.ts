@@ -137,3 +137,33 @@ export function searchEverything<T extends SearchItem>(
   }
   return groups
 }
+
+/** Below this the operations' labels are not searched: one letter finds all. */
+export const SEARCH_OPERATIONS_FROM = 2
+/** How many operations the search lists; Opérations has the others. */
+export const SEARCH_OPERATIONS_SHOWN = 5
+/** How long typing must pause before the operations are asked. */
+export const SEARCH_PAUSE_MS = 250
+
+/**
+ * What is owed between the owner and a person, in a few words at the end
+ * of their row; nothing when all is settled. `format` writes the amount
+ * (the money formatter, so « Mode discret » hides it).
+ */
+export function owedWords(
+  owedToMeCents: number,
+  iOweCents: number,
+  format: (cents: number) => string,
+): string | undefined {
+  if (owedToMeCents > 0) return `vous doit ${format(owedToMeCents)}`
+  if (iOweCents > 0) return `vous devez ${format(iOweCents)}`
+  return undefined
+}
+
+/** A followed debit's cost at the end of its row: « 29,90 € par mois ». */
+export function monthlyWords(
+  monthlyCents: number,
+  format: (cents: number) => string,
+): string {
+  return `${format(Math.abs(monthlyCents))} par mois`
+}
