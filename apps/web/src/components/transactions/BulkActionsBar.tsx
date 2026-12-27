@@ -39,6 +39,11 @@ const TONES = {
   warning: 'bg-warning/20 text-warning-foreground dark:text-warning',
   success: 'bg-success/15 text-success-foreground dark:text-success',
 } as const
+/**
+ * A key that cannot act is plain grey, never a washed-out colour (the owner,
+ * 2026-12-27: a pale « Type » read badly).
+ */
+const UNAVAILABLE = 'bg-muted text-muted-foreground/70'
 
 interface BarKeyProps extends ComponentProps<'button'> {
   tone: keyof typeof TONES
@@ -54,8 +59,8 @@ function BarKey({ tone, icon, className, children, ...props }: BarKeyProps) {
     <button
       type="button"
       className={cn(
-        'rounded-control focus-visible:ring-ring/85 flex h-10 min-w-0 items-center gap-1.5 px-2 text-[0.58rem] font-medium whitespace-nowrap outline-none select-none focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-40 aria-pressed:ring-2 aria-pressed:ring-current @[14rem]:text-[0.66rem] @xl:px-3 @xl:h-11 @xl:shrink-0 @xl:rounded-full @xl:text-xs [&_svg]:size-4 [&_svg]:shrink-0',
-        TONES[tone],
+        'rounded-control focus-visible:ring-ring/85 flex h-10 min-w-0 items-center justify-center gap-1 px-1.5 text-[0.56rem] font-medium whitespace-nowrap outline-none select-none focus-visible:ring-3 disabled:pointer-events-none aria-pressed:ring-2 aria-pressed:ring-current @[14rem]:gap-1.5 @[14rem]:px-2 @[14rem]:text-[0.66rem] @xl:h-11 @xl:shrink-0 @xl:rounded-full @xl:px-3 @xl:text-xs [&_svg]:size-3.5 [&_svg]:shrink-0 @[14rem]:[&_svg]:size-4',
+        props.disabled ? UNAVAILABLE : TONES[tone],
         className,
       )}
       {...props}
@@ -69,8 +74,8 @@ function BarKey({ tone, icon, className, children, ...props }: BarKeyProps) {
 /**
  * Actions on the selected transactions, docked at the bottom: ✕ and the
  * count, then four keys of one shape (the owner's « A · Quatre touches »,
- * 2026-12-26). On a phone the keys are four tinted tiles in two columns under the count
- * (his « 2 · Quatre tuiles »).
+ * 2026-12-26). On a phone the keys are four tinted tiles of one width, in
+ * two columns under the count (his « 2 · Quatre tuiles »).
  */
 export function BulkActionsBar({
   selected,
@@ -118,7 +123,7 @@ export function BulkActionsBar({
           {selected.length > 1 ? 'sélectionnées' : 'sélectionnée'}
         </p>
       </div>
-      <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-1.5 @xl:ml-auto @xl:flex @xl:shrink-0 short-screen:sm:ml-auto short-screen:sm:flex short-screen:sm:shrink-0">
+      <div className="grid grid-cols-2 gap-1.5 @xl:ml-auto @xl:flex @xl:shrink-0 short-screen:sm:ml-auto short-screen:sm:flex short-screen:sm:shrink-0">
         <BarKey
           tone="primary"
           icon={<TagIcon />}
