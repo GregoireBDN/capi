@@ -4,6 +4,12 @@ import type { ReactNode } from 'react'
 /** What stays at the top of a page while it scrolls. */
 export type HeadPart = 'head' | 'under'
 
+/**
+ * What a page pinned with `Pinned`, for its header to draw under its title:
+ * null without one.
+ */
+export const HeadUnder = createContext<ReactNode>(null)
+
 /** Given by a `Screen` to what it holds: puts a part at its top. */
 export const HeadSlot = createContext<
   ((part: HeadPart, node: ReactNode) => void) | null
@@ -26,7 +32,8 @@ export function usePinned(part: HeadPart, node: ReactNode): boolean {
 
 /**
  * What goes with the page's header and stays in sight with it: the month's
- * ‹ › keys, the year's.
+ * ‹ › keys, the year's. The header draws it under its title, in place of
+ * its line of words (the owner, 2026-12-27: no row of its own).
  */
 export function Pinned({ children }: { children: ReactNode }) {
   return usePinned('under', children) ? null : children

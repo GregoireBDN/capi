@@ -9,7 +9,7 @@ import { haptic } from '#/lib/haptics'
 import { refreshAll } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { barRoom } from '#/ui/TabBar'
-import { HeadSlot } from './head-slot'
+import { HeadSlot, HeadUnder } from './head-slot'
 import type { HeadPart } from './head-slot'
 
 const EDGE = 20
@@ -52,6 +52,9 @@ function Held({ children }: { children: ReactNode }) {
     [],
   )
   const held = Boolean(parts.head ?? parts.under)
+  // The header draws the month's keys under its title; a page without a
+  // header keeps them on a row of their own.
+  const under = parts.head ? null : parts.under
   return (
     <HeadSlot.Provider value={put}>
       <View style={{ flex: 1, backgroundColor: theme.background }}>
@@ -65,8 +68,10 @@ function Held({ children }: { children: ReactNode }) {
             backgroundColor: theme.background,
           }}
         >
-          {parts.head}
-          {parts.under}
+          <HeadUnder.Provider value={parts.under ?? null}>
+            {parts.head}
+          </HeadUnder.Provider>
+          {under}
           {held && <Fade color={theme.background} />}
         </View>
         {children}
