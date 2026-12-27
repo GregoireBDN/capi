@@ -131,7 +131,7 @@ function Page({
         }}
       >
         <View style={{ alignItems: 'center', gap: 8 }}>
-          <Wordmark width={110} />
+          <Wordmark width={84} />
           <T
             size={27}
             weight={600}

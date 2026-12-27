@@ -1,7 +1,13 @@
 import { useScrollToTop } from 'expo-router'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { ComponentRef, ReactNode, RefObject } from 'react'
-import { FlatList, RefreshControl, ScrollView, View } from 'react-native'
+import {
+  FlatList,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native'
 import type {
   FlatListProps,
   NativeScrollEvent,
@@ -19,6 +25,7 @@ import { Defs, LinearGradient, Rect, Stop, Svg } from 'react-native-svg'
 import { haptic } from '#/lib/haptics'
 import { refreshAll } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
+import { Glass, liquidGlass } from '#/ui/Glass'
 import { barRoom } from '#/ui/TabBar'
 import { Wordmark } from '#/ui/Wordmark'
 import { HeadSlot, HeadUnder } from './head-slot'
@@ -82,7 +89,7 @@ function Brand({ fold, keys }: { fold: SharedValue<number>; keys: ReactNode }) {
       ]}
     >
       <Animated.View style={[{ transformOrigin: 'left center' }, mark]}>
-        <Wordmark width={78} />
+        <Wordmark width={52} />
       </Animated.View>
       <Animated.View
         style={[
@@ -155,14 +162,68 @@ function Fold({
   )
 }
 
+/** The folded header's capsule: how far from the screen's sides, how round. */
+const CAPSULE_EDGE = 10
+const CAPSULE_ROUND = 26
+const CAPSULE_INSIDE = EDGE - CAPSULE_EDGE + 4
+
+/**
+ * The page's top as a capsule of glass (the owner's « Capsule flottante »,
+ * 2026-12-27, as the tab bar): nothing behind « Capi » and the header at
+ * the page's very top, then a floating capsule once the page has moved,
+ * the rows passing under it.
+ */
+function Capsule({
+  fold,
+  folded,
+  children,
+}: {
+  fold: SharedValue<number>
+  folded: boolean
+  children: ReactNode
+}) {
+  const shape = useAnimatedStyle(() => ({
+    marginLeft: interpolate(fold.value, [0, 1], [0, CAPSULE_EDGE]),
+    marginRight: interpolate(fold.value, [0, 1], [0, CAPSULE_EDGE]),
+    paddingLeft: interpolate(fold.value, [0, 1], [EDGE, CAPSULE_INSIDE]),
+    paddingRight: interpolate(fold.value, [0, 1], [EDGE, CAPSULE_INSIDE]),
+    paddingTop: interpolate(fold.value, [0, 1], [0, 4]),
+    paddingBottom: interpolate(fold.value, [0, 1], [10, 8]),
+    gap: interpolate(fold.value, [0, 1], [8, 2]),
+  }))
+  // The iPhone's glass comes whole; the plain one fades in.
+  const glass = useAnimatedStyle(() => ({ opacity: fold.value }))
+  return (
+    <Animated.View style={shape}>
+      {liquidGlass() ? (
+        folded && <Glass radius={CAPSULE_ROUND} />
+      ) : (
+        <Animated.View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, glass]}
+        >
+          <Glass radius={CAPSULE_ROUND} />
+        </Animated.View>
+      )}
+      {children}
+    </Animated.View>
+  )
+}
+
 /**
  * A page with its top held still, on two lines (the owner, 2026-12-27):
  * « Capi » with the round keys, then the page's header (`PageHeader`),
  * whole at the page's top and folded into one small line once it has
- * moved. The header and what goes with it (`Pinned`) hand themselves over
- * from wherever the page draws them.
+ * moved, in a capsule of glass the page scrolls under. The header and what
+ * goes with it (`Pinned`) hand themselves over from wherever the page
+ * draws them. `children` get what to do on a scroll and the room the top
+ * takes over the page.
  */
-function Held({ children }: { children: (scrolled: Scrolled) => ReactNode }) {
+function Held({
+  children,
+}: {
+  children: (scrolled: Scrolled, top: number) => ReactNode
+}) {
   const theme = useTheme()
   const insets = useSafeAreaInsets()
   const [parts, setParts] = useState<Partial<Record<HeadPart, ReactNode>>>({})
@@ -181,44 +242,64 @@ function Held({ children }: { children: (scrolled: Scrolled) => ReactNode }) {
   useEffect(() => {
     fold.value = withTiming(folded ? 1 : 0, { duration: 200 })
   }, [fold, folded])
-  const held = Boolean(parts.head ?? parts.under)
+  // The room the whole header takes: the page starts under it, and keeps
+  // that room when the header folds, so folding moves nothing in the page.
+  const [top, setTop] = useState(0)
+  const floats = Boolean(parts.head)
   return (
     <HeadSlot.Provider value={put}>
       <View style={{ flex: 1, backgroundColor: theme.background }}>
-        <View
-          style={{
-            zIndex: 1,
-            gap: 8,
-            paddingTop: insets.top + (parts.head ? 4 : 12),
-            paddingHorizontal: EDGE,
-            paddingBottom: held ? 10 : 0,
-            backgroundColor: theme.background,
-          }}
-        >
-          {parts.head ? (
+        {!floats && (
+          // A page without a header keeps the month's keys on a row.
+          <View
+            style={{
+              zIndex: 1,
+              paddingTop: insets.top + 12,
+              paddingHorizontal: EDGE,
+              paddingBottom: parts.under ? 10 : 0,
+              backgroundColor: theme.background,
+            }}
+          >
+            {parts.under}
+            {parts.under ? <Fade color={theme.background} /> : null}
+          </View>
+        )}
+        {children(scrolled, floats ? top : 0)}
+        {floats && (
+          <View
+            pointerEvents="box-none"
+            onLayout={(event) => {
+              if (!folded) setTop(event.nativeEvent.layout.height)
+            }}
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              zIndex: 1,
+              paddingTop: insets.top + 6,
+            }}
+          >
             <HeadUnder.Provider value={parts.under ?? null}>
-              <Brand fold={fold} keys={parts.keys} />
-              <Fold
-                fold={fold}
-                folded={folded}
-                head={parts.head}
-                small={parts.small}
-              />
+              <Capsule fold={fold} folded={folded}>
+                <Brand fold={fold} keys={parts.keys} />
+                <Fold
+                  fold={fold}
+                  folded={folded}
+                  head={parts.head}
+                  small={parts.small}
+                />
+              </Capsule>
             </HeadUnder.Provider>
-          ) : (
-            // A page without a header keeps the month's keys on a row.
-            parts.under
-          )}
-          {held && <Fade color={theme.background} />}
-        </View>
-        {children(scrolled)}
+          </View>
+        )}
       </View>
     </HeadSlot.Provider>
   )
 }
 
 /** What every page under the tab bar shares: its room, its pull to read again. */
-function usePage(onPull: () => Promise<unknown> = refreshAll) {
+function usePage(top: number, onPull: () => Promise<unknown> = refreshAll) {
   const theme = useTheme()
   const insets = useSafeAreaInsets()
   const [pulling, setPulling] = useState(false)
@@ -228,12 +309,13 @@ function usePage(onPull: () => Promise<unknown> = refreshAll) {
       flexGrow: 1,
       padding: EDGE,
       // Under the page's top, which holds the room for the status bar.
-      paddingTop: FADE,
+      paddingTop: FADE + top,
       paddingBottom: barRoom(insets.bottom) + 28,
     },
     pull: (
       <RefreshControl
         refreshing={pulling}
+        progressViewOffset={top}
         tintColor={theme.primary}
         onRefresh={() => {
           haptic.key()
@@ -250,12 +332,7 @@ function usePage(onPull: () => Promise<unknown> = refreshAll) {
  * pulling it down reads everything again, tapping its tab goes to its top.
  * Its header stays in sight while it scrolls.
  */
-export function Screen({
-  children,
-  scroll: given,
-  still = false,
-  onPull,
-}: {
+type ScreenProps = {
   children: ReactNode
   /** What pulling down does instead of reading everything again. */
   onPull?: () => Promise<unknown>
@@ -263,27 +340,42 @@ export function Screen({
   still?: boolean
   /** The page's own hold on its scroll, to go to one of its parts. */
   scroll?: RefObject<ComponentRef<typeof ScrollView> | null>
-}) {
-  const { style, room, pull } = usePage(onPull)
+}
+
+export function Screen(props: ScreenProps) {
+  return (
+    <Held>
+      {(scrolled, top) => (
+        <Scrolling {...props} scrolled={scrolled} top={top} />
+      )}
+    </Held>
+  )
+}
+
+function Scrolling({
+  children,
+  scroll: given,
+  still = false,
+  onPull,
+  scrolled,
+  top,
+}: ScreenProps & { scrolled: Scrolled; top: number }) {
+  const { style, room, pull } = usePage(top, onPull)
   const own = useRef<ComponentRef<typeof ScrollView>>(null)
   const scroll = given ?? own
   useScrollToTop(scroll)
   return (
-    <Held>
-      {(scrolled) => (
-        <ScrollView
-          ref={scroll}
-          onScroll={scrolled}
-          scrollEventThrottle={16}
-          style={style}
-          contentContainerStyle={{ ...room, gap: 28 }}
-          scrollEnabled={!still}
-          refreshControl={pull}
-        >
-          {children}
-        </ScrollView>
-      )}
-    </Held>
+    <ScrollView
+      ref={scroll}
+      onScroll={scrolled}
+      scrollEventThrottle={16}
+      style={style}
+      contentContainerStyle={{ ...room, gap: 28 }}
+      scrollEnabled={!still}
+      refreshControl={pull}
+    >
+      {children}
+    </ScrollView>
   )
 }
 
@@ -291,33 +383,41 @@ export function Screen({
  * The same page for a long list: only the rows in sight are drawn. What
  * heads the list goes in `ListHeaderComponent`.
  */
-export function ScreenList<T>(
-  props: Omit<
-    FlatListProps<T>,
-    'style' | 'contentContainerStyle' | 'refreshControl'
-  >,
-) {
-  const { style, room, pull } = usePage()
+type ListProps<T> = Omit<
+  FlatListProps<T>,
+  'style' | 'contentContainerStyle' | 'refreshControl'
+>
+
+export function ScreenList<T>(props: ListProps<T>) {
+  return (
+    <Held>
+      {(scrolled, top) => <Listing {...props} scrolled={scrolled} top={top} />}
+    </Held>
+  )
+}
+
+function Listing<T>({
+  scrolled,
+  top,
+  ...props
+}: ListProps<T> & { scrolled: Scrolled; top: number }) {
+  const { style, room, pull } = usePage(top)
   const list = useRef<FlatList<T>>(null)
   useScrollToTop(list)
   return (
-    <Held>
-      {(scrolled) => (
-        <FlatList
-          ref={list}
-          style={style}
-          contentContainerStyle={room}
-          refreshControl={pull}
-          keyboardDismissMode="on-drag"
-          keyboardShouldPersistTaps="handled"
-          {...props}
-          scrollEventThrottle={16}
-          onScroll={(event) => {
-            scrolled(event)
-            props.onScroll?.(event)
-          }}
-        />
-      )}
-    </Held>
+    <FlatList
+      ref={list}
+      style={style}
+      contentContainerStyle={room}
+      refreshControl={pull}
+      keyboardDismissMode="on-drag"
+      keyboardShouldPersistTaps="handled"
+      {...props}
+      scrollEventThrottle={16}
+      onScroll={(event) => {
+        scrolled(event)
+        props.onScroll?.(event)
+      }}
+    />
   )
 }
