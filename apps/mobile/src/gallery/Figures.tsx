@@ -5,6 +5,7 @@ import type { Tone } from '#/lib/theme'
 import { Amount } from '#/ui/Amount'
 import { BigFigure, FigurePill } from '#/ui/BigFigure'
 import { Card } from '#/ui/Card'
+import { ChequePaper } from '#/ui/ChequePaper'
 import { T } from '#/ui/T'
 import { Shown } from './Frame'
 
@@ -68,6 +69,7 @@ const line = {
 }
 
 export function Amounts() {
+  const theme = useTheme()
   return (
     <>
       <Shown title="Grand chiffre">
@@ -89,6 +91,17 @@ export function Amounts() {
             value={`+${formatWholeEuros(42_000)}`}
           />
         </Card>
+      </Shown>
+      <Shown title="Papier de chèque">
+        <View style={{ overflow: 'hidden', borderRadius: 22, padding: 16 }}>
+          <ChequePaper color={theme.primary} />
+          <T size={13} color="#ffffffcc">
+            Payez contre ce chèque
+          </T>
+          <T size={46} weight="figure" color="#ffffff">
+            {formatWholeEuros(298_500)}
+          </T>
+        </View>
       </Shown>
       <Shown title="Montants">
         <Card style={{ padding: 18, gap: 12 }}>
