@@ -9,10 +9,12 @@ import {
   ListChecksIcon,
   PanelLeftCloseIcon,
   PanelLeftOpenIcon,
+  SearchIcon,
   SettingsIcon,
 } from 'lucide-react'
 import {
   COUNT_PILL,
+  Kbd,
   NotificationDot,
   Sidebar,
   SidebarContent,
@@ -33,6 +35,7 @@ import { ROUTES } from '#/lib/routes'
 import { isAdminAccount } from '#/lib/admin-account'
 import { useAuth } from '#/lib/auth-context'
 import { useModules } from '#/lib/modules'
+import { setSearchOpen, useSearchShortcut } from '#/lib/search-open'
 import { useSidebarPages } from '#/lib/sidebar-pages'
 import {
   ADMIN_NAV_GROUPS,
@@ -200,6 +203,7 @@ export function AppSidebar() {
                 {/* A little room between rows, so a hovered one beside the
                     current one reads apart (#386). */}
                 <SidebarMenu className="gap-0.5">
+                  {!admin && <SearchEntry />}
                   {main.map(renderItem)}
                   {!admin && (
                     <SidebarMenuItem>
@@ -268,6 +272,34 @@ export function AppSidebar() {
         </SidebarFooter>
       </Sidebar>
     </TooltipProvider>
+  )
+}
+
+/**
+ * « Rechercher » (#1570): the search that finds anything, the first row of
+ * the column, with the keys that open it from any page; folded, the
+ * magnifier alone. A phone has it in the header (`SearchKey`).
+ */
+function SearchEntry() {
+  const keys = useSearchShortcut()
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        tooltip="Rechercher"
+        aria-keyshortcuts="Meta+K Control+K"
+        onClick={() => setSearchOpen(true)}
+        className={cn(RAIL_BUTTON, 'text-muted-foreground')}
+      >
+        <SearchIcon />
+        <span>Rechercher</span>
+      </SidebarMenuButton>
+      <Kbd
+        aria-hidden
+        className="bg-glass-fill absolute top-1/2 right-2 -translate-y-1/2 group-data-[collapsible=icon]:hidden"
+      >
+        {keys}
+      </Kbd>
+    </SidebarMenuItem>
   )
 }
 

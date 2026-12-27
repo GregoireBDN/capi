@@ -1,0 +1,226 @@
+import { useQuery } from '@tanstack/react-query'
+import { linkOptions } from '@tanstack/react-router'
+import type { NavigateOptions } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
+import { ArrowRightLeftIcon } from 'lucide-react'
+import { CategoryIcon, IconDisc } from '@capi/ui'
+import { monthOf } from '@capi/shared/calendar'
+import { formatCents } from '@capi/shared/money'
+import type { ModuleId } from '@capi/shared/modules'
+import { searchPages } from '@capi/shared/search-pages'
+import { ALL_MONTHS } from '@capi/shared/transaction-search'
+import { monthlyWords, owedWords } from '@capi/shared/search-everything'
+import type { SearchItem } from '@capi/shared/search-everything'
+import { displayLabel } from '@capi/shared/transaction-labels'
+import type {
+  AccountDto,
+  CategoryDto,
+  ContactDto,
+  EnvelopeSummaryDto,
+  RecurringItemDto,
+  TransactionDto,
+} from '#/api/types.gen'
+import { EnvelopeAvatar, envelopesQuery } from '#/components/envelopes'
+import { ContactAvatar, contactsQuery } from '#/components/owed'
+import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
+import {
+  SECTIONS,
+  SubscriptionMark,
+  recurringListQuery,
+} from '#/components/subscriptions'
+import { useAccountTypeShown, useModuleQuery, useModules } from '#/lib/modules'
+import { accountsQuery, categoriesQuery } from '#/lib/queries'
+import { ROUTES } from '#/lib/routes'
+import { pageIcon } from './page-icons'
+
+/** Where a result leads: a link of the app, its params and its search. */
+type Target = NavigateOptions
+
+/** One row of the search: what is matched, what is drawn, where it leads. */
+export interface SearchEntry extends SearchItem {
+  mark: ReactNode
+  /** A few words or a figure at the row's end. */
+  detail?: string
+  target: Target
+}
+
+const shortDay = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+})
+
+/** `2026-12-05` → « 5 déc. », a calendar date never moved by a time zone. */
+function formatShortDay(date: string): string {
+  const [year, month, day] = date.split('-').map(Number)
+  return shortDay.format(new Date(Date.UTC(year, month - 1, day)))
+}
+
+function pageEntries(isOn: (id: ModuleId) => boolean): SearchEntry[] {
+  return searchPages(isOn).map((page) => {
+    const Icon = pageIcon(page.id)
+    return {
+      ...page,
+      mark: (
+        <IconDisc size="lg" color="var(--chart-1)" tone="tint">
+          <Icon />
+        </IconDisc>
+      ),
+      // The shared list's addresses are the web's (`pages.test.ts`).
+      target: { to: page.id } as NavigateOptions,
+    }
+  })
+}
+
+function accountEntries(
+  accounts: readonly AccountDto[],
+  typeShown: (type: string) => boolean,
+): SearchEntry[] {
+  return accounts
+    .filter((account) => !account.archivedAt && typeShown(account.type))
+    .map((account) => {
+      const { icon: Icon, color } = ACCOUNT_TYPE_ICONS[account.type]
+      return {
+        kind: 'account',
+        id: account.id,
+        name: account.name,
+        also: account.institution ? [account.institution] : undefined,
+        mark: (
+          <IconDisc size="lg" color={color} tone="tint">
+            <Icon />
+          </IconDisc>
+        ),
+        detail:
+          account.balanceCents === null
+            ? undefined
+            : formatCents(account.balanceCents),
+        target: linkOptions({
+          to: ROUTES.account,
+          params: { accountId: account.id },
+        }),
+      }
+    })
+}
+
+/** The debits the owner follows: subscriptions and fixed costs. */
+function subscriptionEntries(
+  items: readonly RecurringItemDto[],
+): SearchEntry[] {
+  return items
+    .filter((item) => item.status === 'confirmed' && item.direction === 'debit')
+    .map((item) => ({
+      kind: 'subscription',
+      id: item.id,
+      name: item.name,
+      mark: (
+        <SubscriptionMark
+          name={item.name}
+          icon={item.icon}
+          color={SECTIONS[item.isSubscription ? 'subscription' : 'fixed'].color}
+        />
+      ),
+      detail: monthlyWords(item.monthlyEquivalentCents, formatCents),
+      target: linkOptions({ to: ROUTES.subscriptions }),
+    }))
+}
+
+function personEntries(contacts: readonly ContactDto[]): SearchEntry[] {
+  return contacts.map((contact) => ({
+    kind: 'person',
+    id: contact.id,
+    name: contact.name,
+    mark: <ContactAvatar name={contact.name} />,
+    detail: owedWords(contact.owedToMeCents, contact.iOweCents, formatCents),
+    target: linkOptions({
+      to: ROUTES.owedContact,
+      params: { contactId: contact.id },
+    }),
+  }))
+}
+
+function envelopeEntries(
+  envelopes: readonly EnvelopeSummaryDto[],
+): SearchEntry[] {
+  return envelopes
+    .filter((envelope) => !envelope.archived)
+    .map((envelope) => ({
+      kind: 'envelope',
+      id: envelope.id,
+      name: envelope.name,
+      mark: <EnvelopeAvatar envelope={envelope} />,
+      target: linkOptions({
+        to: ROUTES.envelope,
+        params: { envelopeId: envelope.id },
+      }),
+    }))
+}
+
+function categoryEntries(categories: readonly CategoryDto[]): SearchEntry[] {
+  return categories
+    .filter((category) => !category.archivedAt)
+    .map((category) => ({
+      kind: 'category',
+      id: category.id,
+      name: category.name,
+      mark: <CategoryIcon icon={category.icon} color={category.color} />,
+      // Its operations, every month.
+      target: linkOptions({
+        to: ROUTES.transactions,
+        search: { category: category.id, month: ALL_MONTHS },
+      }),
+    }))
+}
+
+const NONE: readonly never[] = []
+
+/**
+ * Everything the search can open but the operations (#1570), read from what
+ * the pages already load: pages and settings, accounts, subscriptions and
+ * fixed costs, people, envelopes, categories. A module switched off brings
+ * nothing: its pages leave the list and its route is never asked (ADR 0013).
+ */
+export function useSearchEntries(): SearchEntry[] {
+  const isOn = useModules()
+  const typeShown = useAccountTypeShown()
+  const accounts = useQuery(accountsQuery)
+  const categories = useQuery(categoriesQuery)
+  const recurring = useModuleQuery('subscriptions', recurringListQuery)
+  const contacts = useModuleQuery('shared-expenses', contactsQuery())
+  const envelopes = useModuleQuery('envelopes', envelopesQuery())
+  return [
+    ...pageEntries(isOn),
+    ...accountEntries(accounts.data ?? NONE, typeShown),
+    ...subscriptionEntries(recurring.data ?? NONE),
+    ...personEntries(contacts.data ?? NONE),
+    ...envelopeEntries(envelopes.data ?? NONE),
+    ...categoryEntries(categories.data ?? NONE),
+  ]
+}
+
+/** An operation found by `GET /api/transactions` as a row of the search. */
+export interface OperationEntry {
+  id: string
+  name: string
+  mark: ReactNode
+  detail: string
+  target: Target
+}
+
+export function operationEntry(transaction: TransactionDto): OperationEntry {
+  const name = displayLabel(transaction)
+  return {
+    id: transaction.id,
+    name,
+    mark: (
+      <IconDisc size="lg">
+        <ArrowRightLeftIcon />
+      </IconDisc>
+    ),
+    detail: `${formatShortDay(transaction.bookingDate)} · ${formatCents(transaction.amountCents)}`,
+    // Opérations on its month, with the words that find it.
+    target: linkOptions({
+      to: ROUTES.transactions,
+      search: { month: monthOf(transaction.bookingDate), q: name },
+    }),
+  }
+}
