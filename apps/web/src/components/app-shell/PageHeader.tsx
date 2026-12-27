@@ -15,6 +15,7 @@ import {
 import { EllipsisVerticalIcon } from 'lucide-react'
 import { CHROME_DISC } from './chrome-disc'
 import { PageBack, usePageLead } from './PageBack'
+import { usePinnedHeader } from './pinned-header'
 import type { PageBackLink } from './PageBack'
 import {
   useInShell,
@@ -200,12 +201,26 @@ export function PageHeader({
 
   const lead = pageLead(back, leading)
   const fit = useTrailingFit(Boolean(trailing), title)
+  const pinned = usePinnedHeader()
   const beside = fit.under ? undefined : trailing
   return (
     // On a computer the same room under the header on every page, whatever
     // the page puts between its own sections, and the same height with or
     // without a line under the title: every page starts at the same place.
-    <header className="md:mb-6">
+    // It stays in sight while the page scrolls (the owner, 2026-12-27), as
+    // in the phone app: stuck to the top of the scrolling area, across the
+    // page's whole width, and the rows fade as they pass under it, no line.
+    <header
+      ref={pinned}
+      data-page-header
+      className={cn(
+        'bg-background sticky top-0 z-10 -mx-4 px-4 pt-2.5 pb-2.5 sm:-mx-6 sm:px-6 md:pt-5 md:pb-2',
+        // The page's own room above its title is the header's now, and
+        // the room it adds under itself is taken back.
+        '-mt-2.5 max-md:-mb-2.5 md:-mt-5 md:mb-4',
+        'after:from-background after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-linear-to-b after:to-transparent',
+      )}
+    >
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div
           className={cn(
