@@ -7,7 +7,7 @@ description: How to check a Capi change really works before calling it done, on 
 
 Tests passing is not enough for a screen: the owner checks on his phone, so check what he will see first.
 
-A change to the Expo app (`apps/mobile`): the `capi-appli` skill says how to look at it and test it; sections 2 to 4 below are the web app's.
+A change to the Expo app (`apps/mobile`): the `capi-appli` skill says how to look at it and test it; sections 2 to 4 below are the web app's. A change to a screen is checked in the three versions (the app, the web on a phone, the web on a computer) or says which issue carries the one left: [`three-versions.md`](../../../docs/domain/three-versions.md).
 
 ## 1. Tests of what changed
 

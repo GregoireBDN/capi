@@ -16,6 +16,7 @@ Rules: [`CLAUDE.md`](../../../CLAUDE.md) and [ADR 0015](../../../docs/adr/0015-e
 
 ## 2. Build
 
+- **Three versions** (the owner's rule, 2026-12-27): a change to an app screen is also looked at in the web on a phone and the web on a computer, kept aligned, no feature lost in one; what is not done in this PR gets its issue before the merge: [`three-versions.md`](../../../docs/domain/three-versions.md).
 - **One design choice for both** (the owner's rule, 2026-12-23): a screen copies the web phone page, and a web panel redone with its Expo screen gets one decision card for the two. New mockups only when the native version changes something visible.
 - **A rule the web already has moves to `@capi/shared`**, never copied (#1329): [how](../../../docs/architecture/codebase.md#shared-rules-1329).
 - **A panel** is its page in `src/app/`, starting with `Sheet`, and one line in `PANELS` at its alphabetical place; a page inside a panel is a `PanelPages` page: [Components](../../../docs/domain/mobile/conventions.md#components).

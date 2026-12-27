@@ -24,6 +24,7 @@ The rules are in [`CLAUDE.md`](../../../CLAUDE.md) › Workflow conventions, in 
 - Run what the change touches: `pnpm lint`, `pnpm check-types`, and the specs of the touched files (`pnpm vitest run <file>` in the app). Run the whole suite only when the change is wide.
 - `pnpm arch:check` green (in `pnpm lint`): no figure of the ratchet goes up; one that went down is lowered in `arch-baseline.json` by `pnpm arch:check --update` in this PR (the `capi-propre` skill).
 - API DTO or controller changed: `pnpm generate` and commit the regenerated client.
+- A screen changed: the three versions (Expo app, web on a phone, web on a computer) were looked at, and « How tested » says so or names the issue that carries the one left ([`three-versions.md`](../../../docs/domain/three-versions.md)).
 - A rule or a feature changed: update its `docs/domain/` file in the same PR (not `CLAUDE.md`, which keeps one line and a link). What is stored, kept or sent out changed: `docs/gdpr/` and the `/confidentialite` page too. A skill or a budget changed: `pnpm ai:inventory`.
 
 ## 4. The pull request
