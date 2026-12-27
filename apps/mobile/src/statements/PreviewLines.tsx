@@ -1,9 +1,5 @@
 import { formatCents } from '@capi/shared/money'
-import {
-  BANK_WAITING_NOTE,
-  bankWaitingTitle,
-  issueSentence,
-} from '@capi/shared/import-lines'
+import { BANK_WAITING_NOTE, bankWaitingTitle } from '@capi/shared/import-lines'
 import {
   conflictAction,
   effectiveCategoryId,
@@ -18,7 +14,6 @@ import type {
 import { formatShortDay } from '@capi/shared/statements'
 import {
   ChevronRight,
-  CircleAlert,
   CircleDashed,
   CircleHelp,
   CopyCheck,
@@ -39,7 +34,7 @@ import type {
   ParseIssueDto,
 } from '#/api/types.gen'
 import { categoryIcon } from '#/lib/icons'
-import { mix, useTheme } from '#/lib/theme'
+import { useTheme } from '#/lib/theme'
 import { Amount } from '#/ui/Amount'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
@@ -67,37 +62,6 @@ function Noted({ match }: { match: ManualExpenseMatchDto }) {
     <T weight={600} tabular numberOfLines={1}>
       {formatForeign(match.foreign)}
     </T>
-  )
-}
-
-/**
- * An unreadable line, said in one sentence. Typing it by hand stays on the
- * web: it is left out of the import until then.
- */
-export function IssueCard({ issue }: { issue: ParseIssueDto }) {
-  const theme = useTheme()
-  const sentence = issueSentence(issue)
-    .map((part) => (typeof part === 'string' ? part : part.value))
-    .join('')
-  return (
-    <View
-      accessible
-      style={{
-        borderRadius: 24,
-        padding: 15,
-        gap: 12,
-        flexDirection: 'row',
-        backgroundColor: mix(theme.destructive, theme.background, 0.1),
-      }}
-    >
-      <CircleAlert size={22} color={theme.destructive} />
-      <View style={{ flex: 1, gap: 3 }}>
-        <T weight={500}>{sentence}</T>
-        <T size={15.5} color={theme.muted} tabular>
-          Ligne {issue.lineNumber} · laissée de côté, à saisir sur le web
-        </T>
-      </View>
-    </View>
   )
 }
 

@@ -16,6 +16,7 @@ import { Screen } from '#/nav/Screen'
 import { AccountLines } from '#/statements/AccountLines'
 import { AddFiles } from '#/statements/AddFiles'
 import { importsQuery, takesImports } from '#/statements/queries'
+import { SavedFormatsRow } from '#/statements/SavedFormatsRow'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { EmptyState } from '#/ui/EmptyState'
@@ -100,6 +101,7 @@ export default function Statements() {
         />
       </View>
       <AskRow phrase="import-pdf" title="Lire un PDF avec l’IA" />
+      <SavedFormatsRow />
       <HowItWorks />
       <AnotherBank />
     </Screen>
@@ -116,6 +118,7 @@ function HowItWorks() {
   const [open, setOpen] = useState(false)
   const lines = [
     'L’export CSV de la banque, le format standard ou le relevé PDF du CIC, lus sur le serveur. Plusieurs à la fois, 5 Mo chacun.',
+    'Un autre CSV demande ses colonnes une fois : son format est retenu.',
     ...(assistant
       ? ['Un PDF que Capi ne sait pas lire passe par Claude.']
       : []),

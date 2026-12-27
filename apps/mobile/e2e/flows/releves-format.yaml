@@ -1,0 +1,122 @@
+# Relevés with a file no reader knows (#1504): its format given in a half
+# panel, its preview, then an unreadable line opened to be typed by hand. The
+# file is `fixtures/format-inconnu.csv` (made-up lines), put in the phone's
+# files by `screenshots.sh`. Nothing is imported: the preview is dropped.
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Menu.*'
+- runFlow: menu-pret.yaml
+- extendedWaitUntil:
+    visible: 'Relevés'
+    timeout: 30000
+- tapOn: 'Relevés'
+- extendedWaitUntil:
+    visible: 'Ajouter un relevé'
+    timeout: 30000
+- tapOn: 'Ajouter un relevé'
+# The iPhone's own file picker, in English on the simulator: the file is
+# under « Browse », « On My iPhone », or already among the recent ones.
+- extendedWaitUntil:
+    visible: 'format-inconnu.*'
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      notVisible: 'format-inconnu.*'
+    commands:
+      - tapOn:
+          text: 'Browse'
+          optional: true
+      - tapOn:
+          text: 'On My iPhone'
+          optional: true
+      - extendedWaitUntil:
+          visible: 'format-inconnu.*'
+          timeout: 30000
+- tapOn: 'format-inconnu.*'
+# Two bank accounts: the file's name says nothing of its own.
+- extendedWaitUntil:
+    visible: 'Quel compte \?'
+    timeout: 60000
+    optional: true
+- runFlow:
+    when:
+      visible: 'Quel compte \?'
+    commands:
+      - tapOn: 'Compte courant · CIC'
+# Played a second time, the format saved by the first pass reads the file.
+- extendedWaitUntil:
+    visible: 'Format inconnu'
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      visible: 'Format inconnu'
+    commands:
+      - waitForAnimationToEnd
+      - takeScreenshot: releves-format-1-inconnu
+      - tapOn: 'Donner son format'
+      - extendedWaitUntil:
+          visible: 'Nouveau format'
+          timeout: 30000
+      - waitForAnimationToEnd
+      - takeScreenshot: releves-format-2-panneau
+      - tapOn: 'Débit et crédit'
+      - tapOn: 'Débit, .*'
+      - extendedWaitUntil:
+          visible: 'Sortie.*'
+          timeout: 30000
+      - waitForAnimationToEnd
+      - takeScreenshot: releves-format-3-colonnes
+      - tapOn: 'Sortie.*'
+      - extendedWaitUntil:
+          visible: 'Crédit, .*'
+          timeout: 30000
+      - tapOn: 'Crédit, .*'
+      - extendedWaitUntil:
+          visible: 'Entrée.*'
+          timeout: 30000
+      - tapOn: 'Entrée.*'
+      - extendedWaitUntil:
+          visible: 'Enregistrer et lire'
+          timeout: 30000
+      - tapOn: 'Enregistrer et lire'
+- extendedWaitUntil:
+    visible: 'Aperçu'
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: releves-format-4-apercu
+- scrollUntilVisible:
+    element: 'Illisibles.*'
+    timeout: 60000
+    centerElement: true
+- tapOn: 'Illisibles.*'
+- scrollUntilVisible:
+    element: 'Ligne 5, .*'
+    timeout: 60000
+    centerElement: true
+- tapOn: 'Ligne 5, .*'
+- extendedWaitUntil:
+    visible: 'Vérifier'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: releves-format-5-ligne
+# Nothing was typed: the panel closes without a question.
+- repeat:
+    times: 5
+    while:
+      visible: 'Vérifier'
+    commands:
+      - swipe:
+          start: 50%, 22%
+          end: 50%, 95%
+      - waitForAnimationToEnd
+- scrollUntilVisible:
+    element: 'Abandonner ce relevé'
+    timeout: 60000
+    centerElement: true
+- tapOn: 'Abandonner ce relevé'
+- extendedWaitUntil:
+    visible: 'Ajouter un relevé'
+    timeout: 30000

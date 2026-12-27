@@ -27,45 +27,26 @@ import {
   importProfilesControllerUpdate,
   importsControllerPreview,
 } from '#/api'
+import type { CsvInspectionDto, ImportDetailDto, ImportProfileDto } from '#/api'
+import {
+  DATE_FORMAT_LABEL,
+  DECIMAL_LABEL,
+  ENCODING_LABEL,
+  formatBody,
+  formatInvalid,
+  startFormat,
+} from '@capi/shared/import-format'
 import type {
   CsvDateFormat,
   CsvEncoding,
-  CsvInspectionDto,
   DecimalSeparator,
-  ImportDetailDto,
-  ImportProfileDto,
-} from '#/api'
+  FormatField,
+} from '@capi/shared/import-format'
 import { importKeys, unwrap } from './api'
 import { profileErrorMessage, uploadErrorMessage } from './errors'
 
 /** First lines shown to help tell the columns apart. */
 const SAMPLE_SHOWN = 3
-
-const DATE_FORMAT_LABEL: Record<CsvDateFormat, string> = {
-  'dd/mm/yyyy': '31/12/2026',
-  'yyyy-mm-dd': '2026-12-31',
-  'dd-mm-yyyy': '31-12-2026',
-  'dd.mm.yyyy': '31.12.2026',
-  'dd/mm/yy': '31/12/26',
-  'mm/dd/yyyy': '12/31/2026',
-}
-
-const ENCODING_LABEL: Record<CsvEncoding, string> = {
-  'utf-8': 'UTF-8',
-  'windows-1252': 'Windows',
-}
-
-type AmountMode = 'amount' | 'debitCredit'
-
-interface Mapping {
-  date: string
-  label: string
-  amount: string
-  debit: string
-  credit: string
-  balance: string
-  valueDate: string
-}
 
 interface ProfileMappingFormProps {
   file: File
@@ -80,30 +61,6 @@ interface ProfileMappingFormProps {
   profile?: ImportProfileDto
   onPreview: (detail: ImportDetailDto) => void
   onCancel: () => void
-}
-
-/** Header name as the API keys it (lower case, no accents, `_` as space). */
-function headerKey(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .replace(/[_\s]+/g, ' ')
-    .trim()
-}
-
-/** The file's header names of a profile's stored columns. */
-function profileColumns(
-  profile: ImportProfileDto,
-  headers: string[],
-): Partial<Record<keyof Mapping, string>> {
-  const byKey = new Map(headers.map((header) => [headerKey(header), header]))
-  return Object.fromEntries(
-    Object.entries(profile.columns).map(([field, key]) => [
-      field,
-      byKey.get(key) ?? '',
-    ]),
-  )
 }
 
 /**
@@ -122,79 +79,19 @@ export function ProfileMappingForm({
 }: ProfileMappingFormProps) {
   const id = useId()
   const queryClient = useQueryClient()
-  const { suggestion, headers } = inspection
-  const guessed = profile
-    ? profileColumns(profile, headers)
-    : suggestion.columns
-  const [name, setName] = useState(profile?.name ?? defaultName)
-  const [mode, setMode] = useState<AmountMode>(
-    guessed.debit && guessed.credit && !guessed.amount
-      ? 'debitCredit'
-      : 'amount',
+  const { headers } = inspection
+  const [draft, setDraft] = useState(() =>
+    startFormat(inspection, { saved: profile, defaultName }),
   )
-  const [mapping, setMapping] = useState<Mapping>({
-    date: guessed.date ?? '',
-    label: guessed.label ?? '',
-    amount: guessed.amount ?? '',
-    debit: guessed.debit ?? '',
-    credit: guessed.credit ?? '',
-    balance: guessed.balance ?? '',
-    valueDate: guessed.valueDate ?? '',
-  })
-  const [dateFormat, setDateFormat] = useState<CsvDateFormat>(
-    profile?.dateFormat ?? suggestion.dateFormat ?? 'dd/mm/yyyy',
-  )
-  const [decimal, setDecimal] = useState<DecimalSeparator>(
-    profile?.decimalSeparator ?? suggestion.decimalSeparator,
-  )
-  const [encoding, setEncoding] = useState<CsvEncoding>(
-    profile?.encoding ?? inspection.encoding,
-  )
+  const { name, mode, mapping, dateFormat, decimal, encoding } = draft
   const [error, setError] = useState<string | null>(null)
   /** Saved but not previewed yet (a failed preview is retried with it). */
   const saved = useRef<string | null>(null)
-
-  const amountFields: (keyof Mapping)[] =
-    mode === 'amount' ? ['amount'] : ['debit', 'credit']
-  const chosen = (
-    ['date', 'label', ...amountFields, 'balance', 'valueDate'] as const
-  )
-    .map((field) => mapping[field])
-    .filter((column) => column !== '')
-  const missing =
-    mapping.date === '' ||
-    mapping.label === '' ||
-    amountFields.some((field) => mapping[field] === '')
-  const twice = new Set(chosen).size !== chosen.length
-  const invalid =
-    name.trim() === ''
-      ? 'Donnez un nom à ce format.'
-      : missing
-        ? 'Choisissez la date, le libellé et le montant.'
-        : twice
-          ? 'Une même colonne est choisie deux fois.'
-          : null
+  const invalid = formatInvalid(draft)
 
   const saveProfile = async (): Promise<string> => {
-    const optional = (value: string) => (value === '' ? undefined : value)
     try {
-      const body = {
-        name: name.trim(),
-        headers,
-        encoding,
-        delimiter: inspection.delimiter,
-        decimalSeparator: decimal,
-        dateFormat,
-        columns: {
-          date: mapping.date,
-          label: mapping.label,
-          ...(mode === 'amount'
-            ? { amount: mapping.amount }
-            : { debit: mapping.debit, credit: mapping.credit }),
-          balance: optional(mapping.balance),
-          valueDate: optional(mapping.valueDate),
-        },
-      }
+      const body = formatBody(draft, inspection)
       const stored = await unwrap(
         profile
           ? importProfilesControllerUpdate({
@@ -236,7 +133,7 @@ export function ProfileMappingForm({
   })
 
   const columnSelect = (
-    field: keyof Mapping,
+    field: FormatField,
     label: string,
     options: { optional?: boolean; help?: string } = {},
   ) => (
@@ -248,7 +145,10 @@ export function ProfileMappingForm({
         value={mapping[field]}
         disabled={save.isPending}
         onChange={(event) => {
-          setMapping((current) => ({ ...current, [field]: event.target.value }))
+          setDraft((current) => ({
+            ...current,
+            mapping: { ...current.mapping, [field]: event.target.value },
+          }))
           setError(null)
         }}
       >
@@ -323,7 +223,7 @@ export function ProfileMappingForm({
           placeholder="Ex. Banque en ligne"
           disabled={save.isPending}
           onChange={(event) => {
-            setName(event.target.value)
+            setDraft((current) => ({ ...current, name: event.target.value }))
             setError(null)
           }}
         />
@@ -339,7 +239,7 @@ export function ProfileMappingForm({
           aria-label="Montant"
           value={mode}
           onValueChange={(value) => {
-            setMode(value)
+            setDraft((current) => ({ ...current, mode: value }))
             setError(null)
           }}
           fullWidth
@@ -381,7 +281,10 @@ export function ProfileMappingForm({
             value={dateFormat}
             disabled={save.isPending}
             onChange={(event) =>
-              setDateFormat(event.target.value as CsvDateFormat)
+              setDraft((current) => ({
+                ...current,
+                dateFormat: event.target.value as CsvDateFormat,
+              }))
             }
           >
             {(Object.keys(DATE_FORMAT_LABEL) as CsvDateFormat[]).map(
@@ -401,11 +304,17 @@ export function ProfileMappingForm({
             value={decimal}
             disabled={save.isPending}
             onChange={(event) =>
-              setDecimal(event.target.value as DecimalSeparator)
+              setDraft((current) => ({
+                ...current,
+                decimal: event.target.value as DecimalSeparator,
+              }))
             }
           >
-            <NativeSelectOption value=",">1 234,56</NativeSelectOption>
-            <NativeSelectOption value=".">1,234.56</NativeSelectOption>
+            {(Object.keys(DECIMAL_LABEL) as DecimalSeparator[]).map((value) => (
+              <NativeSelectOption key={value} value={value}>
+                {DECIMAL_LABEL[value]}
+              </NativeSelectOption>
+            ))}
           </NativeSelect>
         </Field>
         <Field>
@@ -415,7 +324,12 @@ export function ProfileMappingForm({
             className="w-full"
             value={encoding}
             disabled={save.isPending}
-            onChange={(event) => setEncoding(event.target.value as CsvEncoding)}
+            onChange={(event) =>
+              setDraft((current) => ({
+                ...current,
+                encoding: event.target.value as CsvEncoding,
+              }))
+            }
           >
             {(Object.keys(ENCODING_LABEL) as CsvEncoding[]).map((value) => (
               <NativeSelectOption key={value} value={value}>

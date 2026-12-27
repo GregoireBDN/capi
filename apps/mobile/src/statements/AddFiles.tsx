@@ -1,10 +1,14 @@
-import { uploadErrorMessage } from '@capi/shared/import-errors'
+import {
+  isUnrecognisedFormat,
+  uploadErrorMessage,
+} from '@capi/shared/import-errors'
 import { pdfTitle } from '@capi/shared/import-preview'
 import { isPdfFile } from '@capi/shared/import-queue'
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import {
   Check,
+  Columns3,
   FileQuestion,
   FileSpreadsheet,
   FileUp,
@@ -16,7 +20,7 @@ import type { LucideIcon } from 'lucide-react-native'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ActivityIndicator, View } from 'react-native'
-import type { AccountDto } from '#/api/types.gen'
+import type { AccountDto, CsvInspectionDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { moduleOff } from '#/lib/pages'
 import { useModules } from '#/lib/queries'
@@ -28,9 +32,10 @@ import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { T } from '#/ui/T'
 import { AccountPills } from './AccountPills'
+import { askFormat } from './ask-format'
 import { KeepPdf } from './KeepPdf'
 import { pickFiles } from '#/lib/pick-files'
-import { importsQuery, previewFile, refusal } from './queries'
+import { importsQuery, inspectFile, previewFile, refusal } from './queries'
 import { queueNext, queuePreviewed, startQueue, useQueue } from './queue'
 import type { Queued } from './queue'
 
@@ -231,15 +236,22 @@ function Statement({
   const assistant = useModules()('assistant')
   const [accountId, setAccountId] = useState(item.accountId)
   const [failure, setFailure] = useState<string | null>(null)
+  /** A file no reader knows, as the API sees it (#431). */
+  const [unknown, setUnknown] = useState<CsvInspectionDto | null>(null)
   // The file is read once, even if the page is drawn again meanwhile.
   const sent = useRef(false)
   useEffect(() => {
     if (!accountId || importId || sent.current) return
     sent.current = true
-    previewFile(item.file, accountId, item.statement)
+    previewFile(item.file, accountId, { statement: item.statement })
       .then((detail) => {
         queuePreviewed(detail.id)
         openPreview(detail.id)
+      })
+      .catch(async (error: unknown) => {
+        // No reader knows it: its columns are asked, once for this bank.
+        if (!isUnrecognisedFormat(refusal(error))) throw error
+        setUnknown(await inspectFile(item.file))
       })
       .catch((error: unknown) => {
         haptic.refused()
@@ -250,6 +262,28 @@ function Statement({
     return (
       <StepCard item={item}>
         <Refusal>{failure}</Refusal>
+      </StepCard>
+    )
+  if (unknown && accountId && !importId)
+    return (
+      <StepCard item={item} title="Format inconnu" nextLabel="Passer">
+        <Button
+          icon={Columns3}
+          label="Donner son format"
+          onPress={() =>
+            askFormat({
+              file: item.file,
+              accountId,
+              inspection: unknown,
+              defaultName:
+                accounts.find(({ id }) => id === accountId)?.institution ?? '',
+              onPreview: (detail) => {
+                queuePreviewed(detail.id)
+                openPreview(detail.id)
+              },
+            })
+          }
+        />
       </StepCard>
     )
   if (importId)
