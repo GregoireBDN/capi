@@ -8,6 +8,7 @@ import {
   type ExistingTransaction,
 } from '#/imports/dedupe/dedupe'
 import { normalizeLabel } from '#/common/labels/label'
+import { seriesMerchantKey } from '#/common/labels/series-key'
 import type { ParsedRow } from '#/imports/parsers/parsed-row'
 import {
   type MatchReason,
@@ -48,6 +49,14 @@ export interface BuildPreviewInput extends ImportLines {
   dedupeKey?: Buffer | null
 }
 
+/** A row with the key of its recurring series (#773), as the commit reads it. */
+function matchable(row: ParsedRow) {
+  return {
+    ...row,
+    merchantKey: seriesMerchantKey(row.rawLabel, row.amountCents),
+  }
+}
+
 /**
  * Classifies and categorizes parsed rows. Pure: no I/O, no logging (the
  * result holds labels and amounts).
@@ -80,9 +89,7 @@ export function buildPreview(input: BuildPreviewInput): {
   const manualById = new Map(manual.map((m) => [m.id, m]))
   const matches = reconcileManualExpenses(
     rows.map((row, i) =>
-      statuses[i].status === 'new'
-        ? { ...row, merchantKey: normalized[i].merchantKey }
-        : null,
+      statuses[i].status === 'new' ? matchable(row) : null,
     ),
     manual,
   )

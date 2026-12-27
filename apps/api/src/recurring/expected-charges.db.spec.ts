@@ -403,6 +403,60 @@ describe.skipIf(!process.env.DATABASE_URL)(
       )
     })
 
+    it('is replaced by a row the bank words otherwise, which stays its charge (#1522)', async () => {
+      await withFixture(
+        async ({ tx, recurring, imports, expected, preview, itemId }) => {
+          await recurring.createExpectedCharges(DAY)
+          const [charge] = await expected()
+          // A bank read puts the mandate reference after the creditor.
+          const read =
+            'PRLV SEPA STREAMFAKE 100000000000000000000000000001 ABONNEMENT (FACTURE: 1234567890)'
+          const previewed = await preview([
+            { date: '2026-12-06', amountCents: -1_349, label: read },
+            { date: '2026-12-20', amountCents: -2_000, label: BAR },
+          ])
+          expect(previewed.preview!.rows[0].manualMatch).toMatchObject({
+            id: charge.id,
+            expected: { on: DAY },
+          })
+          expect(previewed.preview!.missingExpected).toEqual([])
+          await imports.commit(previewed.id, {})
+          expect(await expected()).toEqual([])
+          const [bank] = await tx
+            .select()
+            .from(transactionsTable)
+            .where(eq(transactionsTable.bookingDate, '2026-12-06'))
+          expect(bank).toMatchObject({ manual: false, seriesItemId: itemId })
+
+          // Its series counts it: next month expected, no second series.
+          await recurring.detect('2026-12-21')
+          const [item] = await recurring.list('confirmed', '2026-12-21')
+          expect(item).toMatchObject({
+            id: itemId,
+            lastSeenDate: '2026-12-06',
+            nextExpectedDate: '2027-01-05',
+          })
+          expect(await recurring.list('suggested', '2026-12-21')).toEqual([])
+
+          await imports.remove(previewed.id)
+          expect((await expected())[0]).toMatchObject({ expectedOn: DAY })
+        },
+      )
+    })
+
+    it('leaves a row of its very key out of the series by hand', async () => {
+      await withFixture(async ({ tx, recurring, imports, preview }) => {
+        await recurring.createExpectedCharges(DAY)
+        const previewed = await preview(december(-1_099))
+        await imports.commit(previewed.id, {})
+        const [bank] = await tx
+          .select()
+          .from(transactionsTable)
+          .where(eq(transactionsTable.bookingDate, '2026-12-06'))
+        expect(bank.seriesItemId).toBeNull()
+      })
+    })
+
     it('matches a new price and shows both amounts', async () => {
       await withFixture(async ({ recurring, imports, expected, preview }) => {
         await recurring.createExpectedCharges(DAY)
