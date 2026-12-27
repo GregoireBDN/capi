@@ -15,22 +15,27 @@ appId: ${APP_ID}
     visible: 'Ajouter un relevé'
     timeout: 30000
 - tapOn: 'Ajouter un relevé'
-# The iPhone's own file picker, in English on the simulator: the file is
-# under « Browse », « On My iPhone », or already among the recent ones.
+# The iPhone's own file picker, in the app's language (French; English kept
+# for a simulator left in English). « Récents » has nothing on a new
+# simulator: the file is under « Explorer », « Sur mon iPhone ».
 - extendedWaitUntil:
-    visible: 'format-inconnu.*'
+    visible: 'Récents|Recents'
     timeout: 30000
-    optional: true
 - runFlow:
     when:
       notVisible: 'format-inconnu.*'
     commands:
       - tapOn:
-          text: 'Browse'
+          text: 'Explorer|Browse'
           optional: true
-      - tapOn:
-          text: 'On My iPhone'
-          optional: true
+      - extendedWaitUntil:
+          visible: 'Sur mon iPhone|On My iPhone|format-inconnu.*'
+          timeout: 30000
+      - runFlow:
+          when:
+            notVisible: 'format-inconnu.*'
+          commands:
+            - tapOn: 'Sur mon iPhone|On My iPhone'
       - extendedWaitUntil:
           visible: 'format-inconnu.*'
           timeout: 30000
