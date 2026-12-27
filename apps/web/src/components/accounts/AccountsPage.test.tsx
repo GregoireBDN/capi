@@ -239,21 +239,24 @@ describe('AccountsPage', () => {
     }
   })
 
-  it('heads each section with its total alone, as a big figure', async () => {
+  it('heads each section with a gauge, its total under the arch', async () => {
     renderPage()
 
     await screen.findByRole('link', { name: /PEA test/ })
-    // On the page, out of any card (the owner, 2026-12-18); no rate ring
-    // and no latent gain beside it (the owner, 2026-12-26).
+    // On the page, out of any card (the owner, 2026-12-18); the owner's
+    // « A · Jauge » (2026-12-27): an arc per account, no rate ring.
     const figures = [
       ...document.querySelectorAll('[data-slot="answer-figure"]'),
     ] as HTMLElement[]
     expect(figures).toHaveLength(2)
-    await waitFor(() => expect(figures[1]).toHaveTextContent(text('3 100 €')))
-    for (const figure of figures) {
-      expect(figure).not.toHaveTextContent('%')
-      expect(figure).not.toHaveTextContent(/Résultat/)
-    }
+    const [cash, investments] = figures
+    expect(cash.querySelectorAll('circle')).toHaveLength(1)
+    expect(cash).not.toHaveTextContent(/Résultat/)
+    await waitFor(() => expect(investments).toHaveTextContent(text('3 100 €')))
+    expect(investments.querySelectorAll('circle')).toHaveLength(2)
+    // The latent gain in euros under the figure, never a rate.
+    expect(investments).toHaveTextContent(text('Résultat +270 €'))
+    for (const figure of figures) expect(figure).not.toHaveTextContent('%')
     expect(
       screen.queryByRole('button', { name: /Hors résultat/ }),
     ).not.toBeInTheDocument()

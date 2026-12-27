@@ -65,6 +65,7 @@ export function AccountsPage({
   const investmentList = investmentRows(
     investments.map((account) => listItem(account, byId.get(account.id))),
   )
+  const cashList = cash.map((account) => listItem(account))
   const archivedShown = shownAccounts(archived.data, shown)
   const typedBalances = balanceOnlyAccounts(list)
   const sum = (items: AccountDto[]) =>
@@ -154,13 +155,16 @@ export function AccountsPage({
           className="min-w-0 space-y-1.5"
         >
           <SectionTitle id="accounts-cash" title="Liquidités" />
-          <div className="px-1 pb-2">
-            <SectionFigure totalCents={sum(cash)} />
-          </div>
+          <SectionFigure
+            label="Liquidités"
+            totalCents={sum(cash)}
+            accounts={cashList}
+            color="var(--primary)"
+          />
           <AccountList
             from="accounts"
             cards
-            groups={[{ id: 'cash', accounts: cash.map((a) => listItem(a)) }]}
+            groups={[{ id: 'cash', accounts: cashList }]}
           />
         </section>
       )}
@@ -174,11 +178,13 @@ export function AccountsPage({
             title="Investissements"
             end={<InvestmentsTools />}
           />
-          <div className="px-1 pb-2">
-            <SectionFigure
-              totalCents={summary.data?.totals.valueCents ?? sum(investments)}
-            />
-          </div>
+          <SectionFigure
+            label="Investissements"
+            totalCents={summary.data?.totals.valueCents ?? sum(investments)}
+            accounts={investmentList}
+            color="var(--chart-7)"
+            gainCents={summary.data?.totals.gainCents}
+          />
           <AccountList
             from="accounts"
             cards
