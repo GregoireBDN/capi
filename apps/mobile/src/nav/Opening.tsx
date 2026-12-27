@@ -2,6 +2,8 @@ import launch from '../../assets/app/launch.png'
 import launchDark from '../../assets/app/launch-dark.png'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Image, View } from 'react-native'
+import { NO_ANSWER_NOTES } from '#/lib/no-answer'
+import { useNoAnswer } from '#/lib/use-no-answer'
 import { useTheme } from '#/lib/theme'
 import { T } from '#/ui/T'
 
@@ -12,12 +14,12 @@ const MARK = 120
 
 /**
  * Capi opening, until the server says who is there (#1350): the launch
- * screen's mark, never an empty page. A server slow to answer is, on this
- * phone, most often Tailscale switched off: said after a moment, while the
- * tries go on.
+ * screen's mark, never an empty page. After a moment it says why it waits
+ * (no network on the phone, or a silent server) while the try goes on.
  */
 export function Opening() {
   const theme = useTheme()
+  const why = useNoAnswer()
   const [slow, setSlow] = useState(false)
   useEffect(() => {
     const timer = setTimeout(() => setSlow(true), QUIET_MS)
@@ -51,7 +53,7 @@ export function Opening() {
           <>
             <ActivityIndicator color={theme.muted} />
             <T color={theme.muted} style={{ textAlign: 'center' }}>
-              Tailscale est allumé ?
+              {NO_ANSWER_NOTES[why]}
             </T>
           </>
         )}
