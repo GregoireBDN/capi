@@ -38,5 +38,5 @@ Rules: [`CLAUDE.md`](../../../CLAUDE.md) and [ADR 0015](../../../docs/adr/0015-e
 
 ## 5. The pull request
 
-- The `capi-pr` skill, with the French « Aperçu » and « À tester ». The PR gets `visuel` and its own Expo Go QR code, on its own preview: [mobile previews](../../../docs/runbooks/mobile-previews.md). Give the owner the QR code with the steps.
-- No PR waits for « iPhone screenshots »: they run on `main` after the merge, and a failure there opens an issue `captures`.
+- The `capi-pr` skill, with the French « Aperçu » and « À tester ». The PR gets `visuel` and its own Expo Go QR code, on its own preview: [mobile previews](../../../docs/runbooks/mobile-previews.md). Give the owner the QR code with the steps. **It waits for his OK like any `visuel` PR** (decision card « Fusionner · Corriger », the `capi-pr` skill § 5): merging app PRs once green was for the weeks the app was being built, and he ended it on 2026-12-27.
+- No PR waits for the « iPhone screenshots » check: they run on `main` after the merge, and a failure there opens an issue `captures`.
