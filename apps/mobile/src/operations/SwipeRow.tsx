@@ -42,10 +42,13 @@ export const swipeLabel = (swipe: Swipe) => LOOKS[swipe].label
 export function SwipeRow({
   swipe,
   onSwipe,
+  enabled = true,
   children,
 }: {
   swipe: Swipe
   onSwipe: () => void
+  /** Off while rows are ticked: a row only gets ticked then. */
+  enabled?: boolean
   children: ReactNode
 }) {
   const theme = useTheme()
@@ -54,6 +57,7 @@ export function SwipeRow({
   const color = tone(theme)
   return (
     <ReanimatedSwipeable
+      enabled={enabled}
       friction={1.6}
       rightThreshold={WIDTH * 0.6}
       overshootRight={false}

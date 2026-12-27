@@ -19,6 +19,14 @@ export interface RowActions {
   onReview: (item: TransactionDto) => void
 }
 
+/** The rows being ticked, in a list that can be (#1510). */
+export interface RowsSelection {
+  selecting: boolean
+  selected: ReadonlySet<string>
+  onSelectStart: (item: TransactionDto) => void
+  onTick: (item: TransactionDto, on: boolean) => void
+}
+
 export interface RowsLook {
   reviewing: boolean
   /** The list spans several months: a day names its month. */
@@ -78,10 +86,13 @@ export function DayCard({
   group,
   look,
   actions,
+  selection,
 }: {
   group: DayGroup<TransactionDto>
   look: RowsLook
   actions: RowActions
+  /** Without it, a long press does nothing: an account's latest rows. */
+  selection?: RowsSelection
 }) {
   return (
     <View style={{ marginBottom: 22 }}>
@@ -110,6 +121,10 @@ export function DayCard({
               }
               reviewing={look.reviewing}
               {...actions}
+              selecting={selection?.selecting}
+              selected={selection?.selected.has(item.id)}
+              onSelectStart={selection?.onSelectStart}
+              onTick={selection?.onTick}
             />
           ))}
         </View>
