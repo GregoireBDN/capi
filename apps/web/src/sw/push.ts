@@ -4,6 +4,7 @@
  * badge? }` (`apps/api/src/notifications/web-push.service.ts`); the text
  * never carries an amount, the detail opens in Capi.
  */
+import { appPath } from '@capi/shared/notification-tap'
 
 export interface ShownNotification {
   title: string
@@ -13,12 +14,6 @@ export interface ShownNotification {
 }
 
 const FALLBACK_TITLE = 'Capi'
-const HOME = '/dashboard'
-
-/** A path of this app, or the dashboard for anything else. */
-export function appPath(url: unknown): string {
-  return typeof url === 'string' && /^\/([^/\\]|$)/.test(url) ? url : HOME
-}
 
 /**
  * The notification a push shows. Always one, even for an empty or broken

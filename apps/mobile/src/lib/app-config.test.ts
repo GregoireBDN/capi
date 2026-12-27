@@ -49,7 +49,20 @@ describe('the app of each build (#1500)', () => {
     const { ios, plugins } = built('production')
     expect(ios.privacyManifests).toEqual(base.ios.privacyManifests)
     expect(ios.config).toEqual({ usesNonExemptEncryption: false })
-    expect(plugins).toEqual(base.plugins)
+    expect(plugins.slice(0, -1)).toEqual(base.plugins)
+  })
+
+  it('signs each build for the push service it receives through (#1352)', () => {
+    const push = (variant: Variant) => built(variant).plugins.at(-1)
+    expect(push('production')).toEqual([
+      'expo-notifications',
+      { mode: 'production' },
+    ])
+    expect(push('staging')).toEqual(push('production'))
+    expect(variantConfig(base, {}).plugins.at(-1)).toEqual([
+      'expo-notifications',
+      { mode: 'development' },
+    ])
   })
 
   it('is the development app when nothing is asked', () => {

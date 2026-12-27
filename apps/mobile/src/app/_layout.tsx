@@ -12,6 +12,7 @@ import { GALLERY } from '#/lib/gallery'
 import { setOffline } from '#/lib/offline/mode'
 import { opensOffline, queryClient, useMe } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
+import { NotificationTaps } from '#/nav/NotificationTaps'
 import { Outdated } from '#/nav/Outdated'
 import { PANELS } from '#/nav/panels'
 import { SERVER, ServerStrip } from '#/nav/ServerStrip'
@@ -180,6 +181,7 @@ function Screens() {
           />
         </Stack.Protected>
       </Stack>
+      {signedIn && me.data && <NotificationTaps userId={me.data.id} />}
     </>
   )
 }

@@ -15,6 +15,7 @@ const WORTH_YEARS = 'capi.worth-years'
 const FORECAST_THRESHOLD = 'capi.forecast-threshold'
 const OFFLINE_USER = 'capi.offline-user'
 const SYNCED_AT = 'capi.sync-all.at'
+const PUSH_PHONE = 'capi.push-phone'
 
 export type ThemeChoice = UserDto['theme']
 
@@ -90,6 +91,7 @@ export const keepSyncedAt = (at: number) => keep(SYNCED_AT, String(at))
 export function forgetDevice() {
   keepDraft(null)
   keepSyncedAt(0)
+  keepPushPhone(null)
   keepForecastThreshold(DEFAULT_THRESHOLD_CENTS)
   applyTheme('auto')
   applyDiscreet(false)
@@ -130,3 +132,11 @@ export function restoreDevice() {
   const theme = read(THEME)
   if (theme === 'light' || theme === 'dark') applyTheme(theme)
 }
+
+/**
+ * The phone as the API registered it for its notifications (#1352), as
+ * `push-state.ts` writes it. Null when it is not registered.
+ */
+export const keptPushPhone = () => read(PUSH_PHONE) || null
+export const keepPushPhone = (text: string | null) =>
+  keep(PUSH_PHONE, text ?? '')
