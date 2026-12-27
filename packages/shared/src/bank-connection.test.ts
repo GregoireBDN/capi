@@ -241,7 +241,7 @@ describe('readBank', () => {
 
   it('saves a new bank’s feeds first, and reads those', async () => {
     const calls = api({ '3': { state: 'up_to_date' } })
-    const read = await readBank(two, calls, { '1': null, '3': 'c' })
+    const read = await readBank(two, calls, { feeds: { '1': null, '3': 'c' } })
     expect(calls.fed).toEqual(['1=null', '3=c'])
     expect(read.upToDate).toEqual(['c'])
   })

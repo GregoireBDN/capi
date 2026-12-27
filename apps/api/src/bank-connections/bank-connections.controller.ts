@@ -139,7 +139,7 @@ export class BankConnectionsController {
     // The web app sends no body at all.
     @Body() dto?: RenewBankConsentDto,
   ): Promise<BankConsentStartedDto> {
-    return this.connections.renew(user.sub, id, undefined, dto?.returnTo)
+    return this.connections.renew(user.sub, id, { returnTo: dto?.returnTo })
   }
 
   @Put(':id/accounts/:connectedAccountId')

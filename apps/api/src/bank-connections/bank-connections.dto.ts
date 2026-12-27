@@ -104,7 +104,7 @@ export class BankConnectionsDto {
 }
 
 /** Where the bank's answer is read: the web page, or the phone app. */
-export const BANK_RETURNS = ['web', 'app'] as const
+const BANK_RETURNS = ['web', 'app'] as const
 export type BankReturn = (typeof BANK_RETURNS)[number]
 
 export class RenewBankConsentDto {

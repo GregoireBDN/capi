@@ -64,7 +64,7 @@ export function openReads(reads: ImportDetailDto[], after?: SyncAfter) {
 }
 
 /** Whether the summary's steps come after the statements. */
-export const hasSummary = ({ sync }: Run): boolean =>
+const hasSummary = ({ sync }: Run): boolean =>
   sync !== null && afterSteps(sync.after).length > 0
 
 /** Whether something comes after the statement `importId`. */

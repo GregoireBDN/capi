@@ -255,8 +255,7 @@ export interface BankApi<TRead> {
 export async function readBank<TRead>(
   connection: BankConnection,
   api: BankApi<TRead>,
-  feeds?: Feeds,
-  onRead?: () => void,
+  { feeds, onRead }: { feeds?: Feeds; onRead?: () => void } = {},
 ): Promise<BankReads<TRead>> {
   const { id } = connection
   for (const [connectedAccountId, accountId] of Object.entries(feeds ?? {})) {
@@ -310,12 +309,9 @@ export async function readBanks<TRead>(
 ): Promise<BankReads<TRead>> {
   const all: BankReads<TRead> = { reads: [], upToDate: [], problem: null }
   for (const connection of connections) {
-    const { reads, upToDate, problem } = await readBank(
-      connection,
-      api,
-      undefined,
+    const { reads, upToDate, problem } = await readBank(connection, api, {
       onRead,
-    )
+    })
     all.reads.push(...reads)
     all.upToDate.push(...upToDate)
     all.problem ??= problem

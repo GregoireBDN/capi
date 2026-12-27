@@ -17,7 +17,7 @@ export async function updateBank(
   feeds?: Feeds,
 ): Promise<void> {
   try {
-    const { reads, problem } = await readBank(connection, bankApi, feeds)
+    const { reads, problem } = await readBank(connection, bankApi, { feeds })
     if (feeds && router.canGoBack()) router.back()
     if (problem) {
       haptic.refused()

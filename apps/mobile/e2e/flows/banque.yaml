@@ -1,0 +1,47 @@
+# The bank (#1502): « Importer » on the home screen, the bank's card on top of
+# Relevés, its panel, then « Mettre à jour », which opens the statement the
+# demo bank gives. Nothing is confirmed: the other flows keep their data.
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- extendedWaitUntil:
+    visible: 'Importer.*'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: banque-1-importer
+- tapOn: 'Menu.*'
+- runFlow: menu-pret.yaml
+- extendedWaitUntil:
+    visible: 'Relevés'
+    timeout: 30000
+- tapOn: 'Relevés'
+- extendedWaitUntil:
+    visible: 'Réglages de CIC.*'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: banque-2-carte
+- tapOn: 'Réglages de CIC.*'
+- extendedWaitUntil:
+    visible: 'Renouveler'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: banque-3-panneau
+# A drag from the panel's top closes it: as many as it takes.
+- repeat:
+    times: 5
+    while:
+      visible: 'Renouveler'
+    commands:
+      - swipe:
+          start: 50%, 22%
+          end: 50%, 95%
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: 'Mettre à jour'
+    timeout: 30000
+- tapOn: 'Mettre à jour'
+- extendedWaitUntil:
+    visible: 'Valider le relevé'
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: banque-4-releve

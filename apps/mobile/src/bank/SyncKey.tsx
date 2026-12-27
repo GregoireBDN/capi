@@ -19,6 +19,8 @@ import { bankConnectionsQuery, bankError, banksRead } from './queries'
 import { readEverything } from './sync'
 
 const HEIGHT = 58
+/** What the key shows filled before the first account answers. */
+const START = 0.15
 
 /**
  * « Importer » on the home screen (#1478, #1502, the owner's « Grande
@@ -31,7 +33,6 @@ const HEIGHT = 58
  * and is never there with nothing connected.
  */
 export function SyncKey() {
-  const theme = useTheme()
   const banks = useQuery(bankConnectionsQuery)
   const accounts = useQuery(accountsQuery)
   const imports = useQuery(importsQuery)
@@ -86,6 +87,30 @@ export function SyncKey() {
     ? `${done} / ${total}`
     : last && formatShortDay(last, today.slice(0, 4))
   return (
+    <KeyFace
+      busy={busy}
+      filled={Math.max(done, START) / total}
+      end={end}
+      onPress={() => void read()}
+    />
+  )
+}
+
+/** The key itself: blue, filling from the left while the accounts come. */
+function KeyFace({
+  busy,
+  filled,
+  end,
+  onPress,
+}: {
+  busy: boolean
+  /** From 0 to 1, read while `busy`. */
+  filled: number
+  end: string | null | false
+  onPress: () => void
+}) {
+  const theme = useTheme()
+  return (
     <Press
       sink={0.98}
       disabled={busy}
@@ -93,7 +118,7 @@ export function SyncKey() {
         busy ? 'Import en cours' : `Importer${end ? `, ${end}` : ''}`
       }
       accessibilityState={{ busy }}
-      onPress={() => void read()}
+      onPress={onPress}
       style={{
         minHeight: HEIGHT,
         borderRadius: HEIGHT / 2,
@@ -114,7 +139,7 @@ export function SyncKey() {
             top: 0,
             bottom: 0,
             left: 0,
-            width: `${(Math.max(done, 0.15) / total) * 100}%`,
+            width: `${filled * 100}%`,
             backgroundColor: theme.onPrimary,
             opacity: 0.2,
           }}

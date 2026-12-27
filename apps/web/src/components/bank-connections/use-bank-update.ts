@@ -35,7 +35,7 @@ export function useBankUpdate(onReads: (reads: ImportDetailDto[]) => void) {
     }: {
       connection: BankConnectionDto
       feeds?: Feeds
-    }) => readBank(connection, api, feeds),
+    }) => readBank(connection, api, { feeds }),
     onSuccess: ({ reads, problem }) => {
       if (problem) toast.error(problem)
       else if (reads.length === 0) toast.success('Déjà à jour')

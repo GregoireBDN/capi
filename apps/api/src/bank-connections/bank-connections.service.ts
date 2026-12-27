@@ -33,10 +33,11 @@ export const BANK_RETURN_PATH = '/import/bank'
 const COUNTRY = 'FR'
 /**
  * In front of the `state` of a consent asked from the phone app: the web
- * page then hands the bank's answer over to the app (`@capi/shared`'s
- * `APP_STATE_MARK`). No random state holds a dot.
+ * page then hands the bank's answer over to the app (the same mark as
+ * `APP_STATE_MARK` of `@capi/shared/bank-connection`, which the API cannot
+ * load at run time). No random state holds a dot.
  */
-export const APP_STATE_MARK = 'app.'
+const APP_STATE_MARK = 'app.'
 /** Time to sign in at the bank and come back. */
 const REQUEST_TTL_MS = HOUR_MS
 /** Asked for when the bank does not say how long it allows. */
@@ -115,12 +116,10 @@ export class BankConnectionsService {
     { returnTo, ...bank }: StartBankConsentDto,
     now = new Date(),
   ): Promise<{ url: string }> {
-    const { url, request } = await this.askConsent(
-      userId,
-      bank,
+    const { url, request } = await this.askConsent(userId, bank, {
       now,
       returnTo,
-    )
+    })
     // Those never answered are of no use to anyone.
     await this.db
       .delete(connections)
@@ -138,16 +137,13 @@ export class BankConnectionsService {
   async renew(
     userId: string,
     id: string,
-    now = new Date(),
-    returnTo?: BankReturn,
+    { now = new Date(), returnTo }: { now?: Date; returnTo?: BankReturn } = {},
   ): Promise<{ url: string }> {
     const connection = await this.findOne(id)
-    const { url, request } = await this.askConsent(
-      userId,
-      connection,
+    const { url, request } = await this.askConsent(userId, connection, {
       now,
       returnTo,
-    )
+    })
     await this.db.update(connections).set(request).where(eq(connections.id, id))
     return { url }
   }
@@ -244,8 +240,7 @@ export class BankConnectionsService {
   private async askConsent(
     userId: string,
     wanted: Pick<Connection, 'provider' | 'bankName' | 'bankCountry'>,
-    now: Date,
-    returnTo: BankReturn = 'web',
+    { now, returnTo = 'web' }: { now: Date; returnTo?: BankReturn },
   ) {
     const connector = await this.providers.openFor(userId, wanted.provider)
     const banks = await this.consents.ask(connector, (c) =>
