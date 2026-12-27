@@ -17,6 +17,9 @@ import { OwedService } from '#/owed/owed.service'
 import { RecurringService } from '#/recurring/recurring.service'
 import { SpendingService } from '#/spending/spending.service'
 import { TransactionsService } from '#/transactions/transactions.service'
+import { InvestmentsService } from '#/investments/investments.service'
+import { SavingsService } from '#/savings/savings.service'
+import { WelcomeService } from '#/welcome/welcome.service'
 import { ModulesService } from './modules.service'
 
 /**
@@ -130,6 +133,16 @@ describe.skipIf(!process.env.DATABASE_URL)(
       )
       const spending = new SpendingService(database, recurring)
       const forecast = new ForecastService(database, accounts, recurring, owed)
+      const welcome = new WelcomeService(
+        database,
+        spending,
+        new SavingsService(
+          database,
+          accounts,
+          new InvestmentsService(database, accounts),
+        ),
+        recurring,
+      )
       const overview = await dashboard.overview(undefined, { now })
       const month = overview.period.month
       return {
@@ -140,6 +153,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
         forecast: await forecast.forecast(),
         owed: await owed.summary(now),
         recurring: await recurring.summary(),
+        welcome: await welcome.summary(now),
       }
     }
 
