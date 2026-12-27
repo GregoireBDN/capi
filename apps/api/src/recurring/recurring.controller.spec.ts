@@ -113,6 +113,7 @@ describe('RecurringController (HTTP)', () => {
     ['POST', '/recurring/detect'],
     ['GET', '/recurring'],
     ['GET', '/recurring/summary'],
+    ['GET', '/recurring/year-ahead'],
     ['POST', '/recurring/confirm'],
     ['PATCH', `/recurring/${ITEM_ID}`],
     ['POST', '/recurring/prepaid'],
@@ -151,6 +152,21 @@ describe('RecurringController (HTTP)', () => {
     const response = await request('GET', '/recurring/summary')
     expect(response.statusCode).toBe(200)
     expect(service.summary).toHaveBeenCalledOnce()
+  })
+
+  it('returns the year ahead, not an item named « year-ahead »', async () => {
+    service.list.mockResolvedValue([])
+    const response = await request('GET', '/recurring/year-ahead')
+    expect(response.statusCode).toBe(200)
+    expect(service.list).toHaveBeenCalledWith(
+      'confirmed',
+      expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+    )
+    expect(response.json()).toMatchObject({
+      totalCents: 0,
+      restOfMonthCents: 0,
+    })
+    expect(response.json().months).toHaveLength(12)
   })
 
   describe('POST /recurring/confirm', () => {

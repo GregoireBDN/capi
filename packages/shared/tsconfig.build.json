@@ -8,5 +8,5 @@
     "declaration": false,
     "noEmit": false
   },
-  "files": ["src/modules.ts"]
+  "files": ["src/modules.ts", "src/year-ahead.ts"]
 }
