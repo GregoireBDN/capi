@@ -118,21 +118,21 @@ beforeEach(() => {
 })
 
 describe('WelcomeFlow (#1536)', () => {
-  it('offers the bank only where one can be connected', async () => {
+  it('greys « Relier ma banque » with « Bientôt » where no bank can be connected', async () => {
     renderFlow()
     expect(await screen.findByText('Bienvenue, Léa')).toBeInTheDocument()
     await waitFor(() =>
       expect(api.bankConnectionsControllerList).toHaveBeenCalled(),
     )
-    expect(
-      screen.queryByRole('button', { name: 'Relier ma banque' }),
-    ).toBeNull()
+    const bank = screen.getByRole('button', { name: /Relier ma banque/ })
+    expect(bank).toBeDisabled()
+    expect(bank).toHaveTextContent('Bientôt')
     expect(
       screen.getByRole('button', { name: 'Déposer un relevé' }),
-    ).toBeInTheDocument()
+    ).toBeEnabled()
     expect(
       screen.getByRole('button', { name: 'Taper mon solde' }),
-    ).toBeInTheDocument()
+    ).toBeEnabled()
   })
 
   it('shows « Relier ma banque » once a bank can be connected', async () => {
@@ -140,9 +140,9 @@ describe('WelcomeFlow (#1536)', () => {
       ok({ available: true, connections: [] }),
     )
     renderFlow()
-    expect(
-      await screen.findByRole('button', { name: 'Relier ma banque' }),
-    ).toBeInTheDocument()
+    const bank = await screen.findByRole('button', { name: 'Relier ma banque' })
+    await waitFor(() => expect(bank).toBeEnabled())
+    expect(bank).not.toHaveTextContent('Bientôt')
   })
 
   it('writes nothing before « Continuer », then tells the month and the needs', async () => {
@@ -204,16 +204,19 @@ describe('WelcomeFlow (#1536)', () => {
   })
 
   it('makes a « Solde seul » account from a typed balance', async () => {
+    api.welcomeControllerSummary.mockResolvedValue(
+      ok({ month: null, recurring: null, savedCents: null, suggested: [] }),
+    )
     renderFlow()
     await userEvent.click(
       await screen.findByRole('button', { name: 'Taper mon solde' }),
     )
     await userEvent.type(
-      screen.getByLabelText('Solde du compte courant'),
+      screen.getByLabelText('Solde, Compte courant'),
       '1842,50',
     )
     await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
-    expect(await screen.findByText(/On garde quoi/)).toBeInTheDocument()
+    expect(await screen.findByText('C’est noté')).toBeInTheDocument()
     expect(api.accountsControllerCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         body: {
@@ -224,5 +227,61 @@ describe('WelcomeFlow (#1536)', () => {
         },
       }),
     )
+  })
+
+  it('adds the other accounts one at a time, each made and named for the user', async () => {
+    renderFlow()
+    await drop()
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Continuer' }),
+    )
+    await screen.findByText('Dépensé en novembre')
+    api.accountsControllerList.mockResolvedValue(
+      ok([{ id: 'account-1', name: 'Compte courant', type: 'checking' }]),
+    )
+
+    // A savings account by its balance.
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Ajouter un compte' }),
+    )
+    expect(screen.getByText('Un autre compte')).toBeInTheDocument()
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Taper son solde' }),
+    )
+    await userEvent.type(screen.getByLabelText('Solde, Livret'), '2500')
+    await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
+    await screen.findByText('Dépensé en novembre')
+    expect(api.accountsControllerCreate).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        body: {
+          name: 'Livret',
+          type: 'savings',
+          balanceOnly: true,
+          balanceCents: 250_000,
+        },
+      }),
+    )
+
+    // Another checking account by its statement: its own account.
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Ajouter un compte' }),
+    )
+    await userEvent.click(screen.getByRole('radio', { name: 'Compte courant' }))
+    api.accountsControllerCreate.mockResolvedValue(ok({ id: 'account-3' }))
+    await drop()
+    expect(await screen.findByText('Capi lit 3 mois')).toBeInTheDocument()
+    expect(api.accountsControllerCreate).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        body: { name: 'Compte courant 2', type: 'checking' },
+      }),
+    )
+    expect(api.importsControllerPreview).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        body: expect.objectContaining({ accountId: 'account-3' }),
+      }),
+    )
+    // Dropped: back to the month, not to the first step.
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+    await screen.findByText('Dépensé en novembre')
   })
 })

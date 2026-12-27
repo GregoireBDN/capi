@@ -1,8 +1,9 @@
 import { previewNeedsReview } from '@capi/shared/welcome'
+import type { WelcomeAccountKind } from '@capi/shared/welcome'
 import { cn } from '@capi/ui/lib/utils'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { ImportDetailDto } from '#/api'
 import {
@@ -16,20 +17,27 @@ import {
 } from '#/components/import'
 import { ROUTES } from '#/lib/routes'
 import { BalanceStep } from './BalanceStep'
-import { firstAccountId } from './first-account'
+import { anotherAccount, firstAccountId } from './first-account'
 import { ModulesChoice } from './ModulesChoice'
 import { MonthStep } from './MonthStep'
 import { StepTitle } from './parts'
 import { welcomeSummaryQuery } from './queries'
 import { ReadingStep } from './ReadingStep'
-import { WaysStep } from './WaysStep'
+import { AnotherStep, WaysStep } from './WaysStep'
 
-type Step = 'ways' | 'balance' | 'reading' | 'month' | 'needs'
+type Step = 'ways' | 'another' | 'balance' | 'reading' | 'month' | 'needs'
+
+/** A statement to read: for the first account, or another of a kind. */
+interface Dropped {
+  file: File
+  another?: WelcomeAccountKind
+}
 
 /**
  * The welcome in four steps (#1536, the owner's « Tes chiffres d'abord »):
  * where the operations come from, « Capi lit » (the import's preview),
- * « Ton mois », then « On garde quoi ? ». One column, the same on a phone
+ * « Ton mois » (where the other accounts are added, one at a time), then
+ * « On garde quoi ? ». One column, the same on a phone
  * and on a computer, where the ways sit side by side. Every step can be
  * left for the dashboard.
  */
@@ -38,15 +46,32 @@ export function WelcomeFlow({ name }: { name: string }) {
   const queryClient = useQueryClient()
   const [step, setStep] = useState<Step>('ways')
   const [detail, setDetail] = useState<ImportDetailDto>()
+  /** The kind of the account being added after the first. */
+  const [another, setAnother] = useState<WelcomeAccountKind>()
+  /** Accounts made for a statement then dropped: used by the next one. */
+  const spare = useRef<Partial<Record<WelcomeAccountKind, string>>>({})
+  const back: Step = another ? 'month' : 'ways'
+
+  /** The account a statement goes to, made now when it has to be. */
+  const accountOf = async (kind: WelcomeAccountKind | undefined) => {
+    if (!kind) return firstAccountId(queryClient)
+    spare.current[kind] ??= (await anotherAccount(queryClient, kind)).id
+    return spare.current[kind]
+  }
+  /** « Ton mois » is read afresh after anything was written. */
+  const toMonth = () => {
+    queryClient.removeQueries({ queryKey: welcomeSummaryQuery.queryKey })
+    setStep('month')
+  }
 
   const read = useMutation({
-    mutationFn: async (file: File) =>
-      readFirstStatement(file, await firstAccountId(queryClient)),
+    mutationFn: async (dropped: Dropped) =>
+      readFirstStatement(dropped.file, await accountOf(dropped.another)),
     onMutate: () => {
       setDetail(undefined)
       setStep('reading')
     },
-    onSuccess: (result, file) => {
+    onSuccess: (result, { file }) => {
       if ('unknown' in result) {
         // Its columns are named in Relevés, where the format is kept.
         toast.info('Format inconnu : dépose-le ici pour le décrire.')
@@ -64,7 +89,7 @@ export function WelcomeFlow({ name }: { name: string }) {
     },
     onError: (error) => {
       toast.error(uploadErrorMessage(error))
-      setStep('ways')
+      setStep(back)
     },
   })
 
@@ -72,9 +97,9 @@ export function WelcomeFlow({ name }: { name: string }) {
     mutationFn: (pending: ImportDetailDto) =>
       confirmFirstStatement(queryClient, pending),
     onSuccess: () => {
-      // « Ton mois » is read afresh, and again until it is all there.
-      queryClient.removeQueries({ queryKey: welcomeSummaryQuery.queryKey })
-      setStep('month')
+      // The account now holds its statement: the next one gets its own.
+      if (another) spare.current[another] = undefined
+      toMonth()
     },
     onError: (error) => toast.error(commitErrorMessage(error)),
   })
@@ -84,14 +109,15 @@ export function WelcomeFlow({ name }: { name: string }) {
       cancelFirstStatement(queryClient, pending),
     onSettled: () => {
       setDetail(undefined)
-      setStep('ways')
+      setStep(back)
     },
   })
 
-  const take = (file: File) => {
+  const take = (file: File, kind?: WelcomeAccountKind) => {
     const refusal = statementFileRefusal(file)
     if (refusal) return void toast.error(refusal)
-    read.mutate(file)
+    setAnother(kind)
+    read.mutate({ file, another: kind })
   }
 
   return (
@@ -104,11 +130,24 @@ export function WelcomeFlow({ name }: { name: string }) {
       {step === 'ways' && (
         <WaysStep
           name={name}
-          onFile={take}
-          onBalance={() => setStep('balance')}
+          onFile={(file) => take(file)}
+          onBalance={() => {
+            setAnother(undefined)
+            setStep('balance')
+          }}
         />
       )}
-      {step === 'balance' && <BalanceStep onDone={() => setStep('needs')} />}
+      {step === 'another' && (
+        <AnotherStep
+          onFile={(kind, file) => take(file, kind)}
+          onBalance={(kind) => {
+            setAnother(kind)
+            setStep('balance')
+          }}
+          onBack={() => setStep('month')}
+        />
+      )}
+      {step === 'balance' && <BalanceStep another={another} onDone={toMonth} />}
       {step === 'reading' && (
         <ReadingStep
           detail={detail}
@@ -118,7 +157,12 @@ export function WelcomeFlow({ name }: { name: string }) {
           onCancel={() => detail && cancel.mutate(detail)}
         />
       )}
-      {step === 'month' && <MonthStep onDone={() => setStep('needs')} />}
+      {step === 'month' && (
+        <MonthStep
+          onAdd={() => setStep('another')}
+          onDone={() => setStep('needs')}
+        />
+      )}
       {step === 'needs' && (
         <>
           <StepTitle

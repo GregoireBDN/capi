@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  anotherAccountName,
   foundLines,
   monthParts,
   needLabel,
@@ -165,5 +166,17 @@ describe('« On garde quoi ? »', () => {
       'Voir mes abonnements',
     )
     expect(needLabel('subscriptions', undefined)).toBe('Voir mes abonnements')
+  })
+})
+
+describe('« Ajouter un compte »', () => {
+  it('names another account by its kind, numbered when taken', () => {
+    expect(anotherAccountName('savings', ['Compte courant'])).toBe('Livret')
+    expect(anotherAccountName('checking', ['Compte courant'])).toBe(
+      'Compte courant 2',
+    )
+    expect(anotherAccountName('savings', ['Livret', 'Livret 2'])).toBe(
+      'Livret 3',
+    )
   })
 })

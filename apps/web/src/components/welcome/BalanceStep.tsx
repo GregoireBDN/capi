@@ -3,36 +3,44 @@ import { Button, FieldError } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import { BigAmountField } from '#/components/amount'
-import {
-  accountErrorMessage,
-  afterAccountsChanged,
-  createAccount,
-} from '#/components/account-core'
+import { FIRST_ACCOUNT_NAME } from '@capi/shared/welcome'
+import type { WelcomeAccountKind } from '@capi/shared/welcome'
+import { accountErrorMessage } from '#/components/account-core'
+import { anotherAccount, makeAccount } from './first-account'
 import { Later, StepTitle } from './parts'
-import { FIRST_ACCOUNT_NAME } from './first-account'
+
+const KIND_LABEL: Record<WelcomeAccountKind, string> = {
+  checking: FIRST_ACCOUNT_NAME,
+  savings: 'Livret',
+}
 
 /**
- * « Taper mon solde »: one figure, and the checking account is made for the
- * user, followed by its balance alone (« Solde seul », #775): no form, no
- * file.
+ * « Taper mon solde »: one figure, and the account is made for the user,
+ * followed by its balance alone (« Solde seul », #775): no form, no file.
+ * `another`: an account added after the first, of the kind chosen.
  */
-export function BalanceStep({ onDone }: { onDone: () => void }) {
+export function BalanceStep({
+  another,
+  onDone,
+}: {
+  another?: WelcomeAccountKind
+  onDone: () => void
+}) {
   const id = useId()
   const queryClient = useQueryClient()
   const [typed, setTyped] = useState('')
   const cents = parseAmountToCents(typed)
+  const kind = another ?? 'checking'
   const create = useMutation({
     mutationFn: (balanceCents: number) =>
-      createAccount({
-        name: FIRST_ACCOUNT_NAME,
-        type: 'checking',
-        balanceOnly: true,
-        balanceCents,
-      }),
-    onSuccess: async () => {
-      await afterAccountsChanged(queryClient)
-      onDone()
-    },
+      another
+        ? anotherAccount(queryClient, another, balanceCents)
+        : makeAccount(queryClient, {
+            name: FIRST_ACCOUNT_NAME,
+            type: 'checking',
+            balanceCents,
+          }),
+    onSuccess: onDone,
   })
   return (
     <form
@@ -42,11 +50,11 @@ export function BalanceStep({ onDone }: { onDone: () => void }) {
         if (cents !== null) create.mutate(cents)
       }}
     >
-      <StepTitle title="Ton solde aujourd’hui" note={FIRST_ACCOUNT_NAME} />
+      <StepTitle title="Ton solde aujourd’hui" note={KIND_LABEL[kind]} />
       <div className="card-surface rounded-card flex justify-center px-3 py-6">
         <BigAmountField
           id={id}
-          label="Solde du compte courant"
+          label={`Solde, ${KIND_LABEL[kind]}`}
           value={typed}
           onValueChange={setTyped}
           error={create.isError ? 'error' : null}

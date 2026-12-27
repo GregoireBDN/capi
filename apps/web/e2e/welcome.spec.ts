@@ -31,7 +31,7 @@ test('invitation, statement, month, needs, dashboard', async ({ page }) => {
     .fill('synthetic-e2e-password')
   await page.getByRole('button', { name: /Créer mon compte$/ }).click()
 
-  // 1. The ways in; nobody connected a bank here.
+  // 1. The ways in; no bank can be connected here: greyed, « Bientôt ».
   await expect(page.getByText('Regardons ton mois.')).toBeVisible()
   // The recovery key is offered over the page (#745): later.
   const key = page
@@ -40,8 +40,8 @@ test('invitation, statement, month, needs, dashboard', async ({ page }) => {
   await key.click()
   await expect(key).toHaveCount(0)
   await expect(
-    page.getByRole('button', { name: 'Relier ma banque' }),
-  ).toHaveCount(0)
+    page.getByRole('button', { name: /Relier ma banque/ }),
+  ).toBeDisabled()
 
   // 2. « Capi lit »: nothing is written before « Continuer ».
   await page.getByLabel('Relevé à déposer').setInputFiles(STATEMENT)
@@ -54,6 +54,13 @@ test('invitation, statement, month, needs, dashboard', async ({ page }) => {
   // 3. « Ton mois »: the figure, and what comes back each month.
   await expect(page.getByText(/^Dépensé (en|au) /)).toBeVisible()
   await expect(page.getByText(/^\d+ abonnements$/)).toBeVisible()
+
+  // The other accounts, one at a time: a savings account by its balance.
+  await page.getByRole('button', { name: 'Ajouter un compte' }).click()
+  await page.getByRole('button', { name: 'Taper son solde' }).click()
+  await page.getByLabel('Solde, Livret').fill('2500')
+  await page.getByRole('button', { name: 'Continuer' }).click()
+  await expect(page.getByText(/^Dépensé (en|au) /)).toBeVisible()
   await page.getByRole('button', { name: 'Continuer' }).click()
 
   // 4. « On garde quoi ? »: what was found is ticked and named.

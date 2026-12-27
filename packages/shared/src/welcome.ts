@@ -255,3 +255,29 @@ export function needLabel(
   }
   return MODULES[id].need
 }
+
+/** The kinds of account the welcome makes: the bank accounts. */
+export type WelcomeAccountKind = 'checking' | 'savings'
+
+/** The account the welcome makes first: no form before it. */
+export const FIRST_ACCOUNT_NAME = 'Compte courant'
+
+const KIND_NAMES: Record<WelcomeAccountKind, string> = {
+  checking: FIRST_ACCOUNT_NAME,
+  savings: 'Livret',
+}
+
+/**
+ * The name of another account added from the welcome: its kind, numbered
+ * from 2 when the user already has one of that name (« Livret 2 »).
+ */
+export function anotherAccountName(
+  kind: WelcomeAccountKind,
+  taken: readonly string[],
+): string {
+  const base = KIND_NAMES[kind]
+  if (!taken.includes(base)) return base
+  let number = 2
+  while (taken.includes(`${base} ${number}`)) number += 1
+  return `${base} ${number}`
+}
