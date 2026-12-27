@@ -3,6 +3,7 @@ import { router } from 'expo-router'
 import { openAuthSessionAsync } from 'expo-web-browser'
 import { Platform } from 'react-native'
 import { haptic } from '#/lib/haptics'
+import { welcomeBank } from '#/lib/welcome'
 import { toast } from '#/ui/Toast'
 import { bankAnswer } from './answer'
 import { bankChanged, bankError, finishConsent } from './queries'
@@ -69,5 +70,10 @@ export async function goToBank(
   const back = await openAuthSessionAsync(url, APP_RETURN)
   // Closed by hand: nothing was asked, nothing to say.
   if (back.type !== 'success') return
-  await saveAnswer(bankAnswer(back.url), (id) => openBank(id, fromPanel))
+  await saveAnswer(bankAnswer(back.url), (id) => {
+    // Asked from the welcome: its accounts are shown there.
+    if (!welcomeBank(id)) return openBank(id, fromPanel)
+    router.dismissTo('/')
+    router.push('/bienvenue')
+  })
 }

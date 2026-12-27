@@ -1,4 +1,5 @@
 import { welcomeStillWaits } from '@capi/shared/welcome'
+import { Platform } from 'react-native'
 
 /** A sign-up just ended: the first screen is « Bienvenue », once. */
 let next = false
@@ -13,22 +14,62 @@ export function takeWelcome(): boolean {
   return now
 }
 
-/** When the welcome was left for a statement confirmed elsewhere. */
-let left: number | null = null
+/**
+ * What the welcome keeps while it is left. In memory: the app stays open
+ * behind the bank's sheet. A browser build leaves for the bank's page and
+ * loads again, so it keeps it in the tab's store.
+ */
+const LEFT = 'capi.welcome.left'
+const BANK = 'capi.welcome.bank'
+const kept = new Map<string, string>()
+const store = () =>
+  Platform.OS === 'web' && typeof sessionStorage !== 'undefined'
+    ? sessionStorage
+    : null
+const keep = (key: string, value: string | null) => {
+  if (value === null) {
+    kept.delete(key)
+    store()?.removeItem(key)
+  } else {
+    kept.set(key, value)
+    store()?.setItem(key, value)
+  }
+}
+const read = (key: string) => kept.get(key) ?? store()?.getItem(key) ?? null
+const waits = () => {
+  const left = read(LEFT)
+  return welcomeStillWaits(left === null ? null : Number(left), Date.now())
+}
 let atMonth = false
 
 /**
  * The welcome is left for a statement confirmed elsewhere (the owner,
  * 2026-12-27: « j'ai importé via la banque et je suis sorti »): the bank's
- * panel, or a preview with something to decide. The statement's page then
- * comes back to it.
+ * page, or a preview with something to decide. What follows then comes
+ * back to it.
  */
 export function welcomeWaits() {
-  left = Date.now()
+  keep(LEFT, String(Date.now()))
 }
 
-/** Whether the welcome waits for a statement, without ending the wait. */
-export const welcomeIsLeft = (): boolean => welcomeStillWaits(left, Date.now())
+/**
+ * Asked once the bank has answered: true when the welcome waits, which then
+ * opens again on « Tes comptes », the accounts found at that bank (the
+ * owner, 2026-12-27: no « which account? » panel, no account made unseen).
+ */
+export function welcomeBank(connectionId: string): boolean {
+  const waited = waits()
+  keep(LEFT, null)
+  if (waited) keep(BANK, connectionId)
+  return waited
+}
+
+/** The bank whose accounts the welcome shows, asked once. */
+export function takeWelcomeBank(): string | null {
+  const id = read(BANK)
+  keep(BANK, null)
+  return id
+}
 
 /**
  * Asked by the statement's page once it is done: true when the welcome
@@ -36,10 +77,10 @@ export const welcomeIsLeft = (): boolean => welcomeStillWaits(left, Date.now())
  * `confirmed`, on its first screen when it was dropped.
  */
 export function welcomeBack(confirmed: boolean): boolean {
-  const waits = welcomeStillWaits(left, Date.now())
-  left = null
-  if (waits) atMonth = confirmed
-  return waits
+  const waited = waits()
+  keep(LEFT, null)
+  if (waited) atMonth = confirmed
+  return waited
 }
 
 /** Whether the welcome opens on « Ton mois », asked once. */

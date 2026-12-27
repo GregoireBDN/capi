@@ -12,7 +12,11 @@ import { queryClient, useMe } from '#/lib/queries'
 import { refusal } from '#/lib/refusal'
 import { importQuery } from '#/statements/queries'
 import { useTheme } from '#/lib/theme'
-import { takeWelcomeAtMonth, welcomeWaits } from '#/lib/welcome'
+import {
+  takeWelcomeAtMonth,
+  takeWelcomeBank,
+  welcomeWaits,
+} from '#/lib/welcome'
 import { toast } from '#/ui/Toast'
 import {
   anotherAccount,
@@ -22,6 +26,7 @@ import {
   readStatement,
   welcomeSummaryQuery,
 } from '#/welcome/flow'
+import { AccountsStep } from '#/welcome/AccountsStep'
 import { BlueContext } from '#/welcome/ink'
 import { Layer, OPENING, Screen } from '#/welcome/Stage'
 import type { Origin } from '#/welcome/Stage'
@@ -34,11 +39,19 @@ import {
   WaysStep,
 } from '#/welcome/Steps'
 
-type Step = 'ways' | 'another' | 'balance' | 'reading' | 'month' | 'needs'
+type Step =
+  | 'ways'
+  | 'accounts'
+  | 'another'
+  | 'balance'
+  | 'reading'
+  | 'month'
+  | 'needs'
 
 /** Where each screen is of the four steps (the dots). */
 const STEP_NUMBER: Record<Step, 1 | 2 | 3 | 4> = {
   ways: 1,
+  accounts: 1,
   balance: 1,
   reading: 2,
   month: 3,
@@ -63,10 +76,14 @@ export default function Welcome() {
   const theme = useTheme()
   const name = useMe().data?.name.trim().split(' ')[0]
   // Back from a statement confirmed elsewhere: « Ton mois » at once.
+  // Back from the bank: « Tes comptes », the accounts found there.
+  const [bankId] = useState(takeWelcomeBank)
   const [shown, setShown] = useState<{ turn: number; step: Step }>(() => ({
     turn: 0,
-    step: takeWelcomeAtMonth() ? 'month' : 'ways',
+    step: bankId ? 'accounts' : takeWelcomeAtMonth() ? 'month' : 'ways',
   }))
+  /** The bank's other statements, confirmed one after the other. */
+  const [queue, setQueue] = useState<ImportDetailDto[]>([])
   const [under, setUnder] = useState<Kept | null>(null)
   const [detail, setDetail] = useState<ImportDetailDto>()
   const [another, setAnother] = useState<WelcomeAccountKind>()
@@ -100,6 +117,23 @@ export default function Welcome() {
   const toMonth = () => {
     queryClient.removeQueries({ queryKey: welcomeSummaryQuery.queryKey })
     go('month')
+  }
+
+  /** The bank's statements, « Capi lit » for each; none left: `fallback`. */
+  const readNext = (reads: ImportDetailDto[], fallback: Step) => {
+    const next = reads.at(0)
+    const rest = reads.slice(1)
+    if (!next) return fallback === 'month' ? toMonth() : go(fallback)
+    if (previewNeedsReview(next)) {
+      // Something to decide: the statement's own page, which comes back.
+      queryClient.setQueryData(importQuery(next.id).queryKey, next)
+      welcomeWaits()
+      leave()
+      return router.push(`/import/${next.id}`)
+    }
+    setQueue(rest)
+    setDetail(next)
+    go('reading')
   }
 
   const take = async (kind?: WelcomeAccountKind) => {
@@ -153,7 +187,7 @@ export default function Welcome() {
       haptic.done()
       // The account now holds its statement: the next one gets its own.
       if (another) spare.current[another] = undefined
-      toMonth()
+      readNext(queue, 'month')
     } catch {
       haptic.refused()
       toast({ text: 'Pas enregistré, réessaie' })
@@ -171,8 +205,11 @@ export default function Welcome() {
       // Left pending: Relevés offers to take it up again or drop it.
     } finally {
       setBusy(null)
-      setDetail(undefined)
-      go(back)
+      if (queue.length > 0) readNext(queue, back)
+      else {
+        setDetail(undefined)
+        go(back)
+      }
     }
   }
 
@@ -198,6 +235,13 @@ export default function Welcome() {
               leave()
               router.push('/banque')
             }}
+          />
+        )}
+        {step === 'accounts' && bankId && (
+          <AccountsStep
+            bankId={bankId}
+            onReads={(reads) => readNext(reads, 'month')}
+            onBack={() => go('ways')}
           />
         )}
         {step === 'another' && (

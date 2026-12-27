@@ -16,7 +16,12 @@ import {
   uploadErrorMessage,
 } from '#/components/import'
 import { ROUTES } from '#/lib/routes'
-import { takeWelcomeAtMonth, welcomeWaits } from '#/lib/welcome-resume'
+import {
+  takeWelcomeAtMonth,
+  takeWelcomeBank,
+  welcomeWaits,
+} from '#/lib/welcome-resume'
+import { AccountsStep } from './AccountsStep'
 import { BalanceStep } from './BalanceStep'
 import { anotherAccount, firstAccountId } from './first-account'
 import { iris, irisFrom } from './iris'
@@ -27,11 +32,19 @@ import { welcomeSummaryQuery } from './queries'
 import { ReadingStep } from './ReadingStep'
 import { AnotherStep, WaysStep } from './WaysStep'
 
-type Step = 'ways' | 'another' | 'balance' | 'reading' | 'month' | 'needs'
+type Step =
+  | 'ways'
+  | 'accounts'
+  | 'another'
+  | 'balance'
+  | 'reading'
+  | 'month'
+  | 'needs'
 
 /** Where each screen is of the four steps (the bar's dots). */
 const STEP_NUMBER: Record<Step, 1 | 2 | 3 | 4> = {
   ways: 1,
+  accounts: 1,
   balance: 1,
   reading: 2,
   month: 3,
@@ -61,6 +74,10 @@ export function WelcomeFlow({ name }: { name: string }) {
   const queryClient = useQueryClient()
   const [step, setShown] = useState<Step>('ways')
   const [detail, setDetail] = useState<ImportDetailDto>()
+  /** Back from the bank: the one whose accounts are shown. */
+  const [bankId, setBankId] = useState<string>()
+  /** The bank's other statements, confirmed one after the other. */
+  const [queue, setQueue] = useState<ImportDetailDto[]>([])
   /** The kind of the account being added after the first. */
   const [another, setAnother] = useState<WelcomeAccountKind>()
   /** Accounts made for a statement then dropped: used by the next one. */
@@ -68,7 +85,11 @@ export function WelcomeFlow({ name }: { name: string }) {
   const back: Step = another ? 'month' : 'ways'
   // Back from a statement confirmed elsewhere (the bank, its own page).
   useEffect(() => {
-    if (takeWelcomeAtMonth()) setShown('month')
+    const bank = takeWelcomeBank()
+    if (bank) {
+      setBankId(bank)
+      setShown('accounts')
+    } else if (takeWelcomeAtMonth()) setShown('month')
   }, [])
   const setStep = (next: Step) => iris(() => setShown(next))
 
@@ -82,6 +103,25 @@ export function WelcomeFlow({ name }: { name: string }) {
   const toMonth = () => {
     queryClient.removeQueries({ queryKey: welcomeSummaryQuery.queryKey })
     setStep('month')
+  }
+  /** The bank's statements, « Capi lit » for each; none left: « Ton mois ». */
+  const readNext = (reads: ImportDetailDto[], fallback: Step) => {
+    const next = reads.at(0)
+    const rest = reads.slice(1)
+    if (!next) return fallback === 'month' ? toMonth() : setStep(fallback)
+    if (previewNeedsReview(next)) {
+      // Something to decide: the usual page, which comes back here.
+      welcomeWaits()
+      return void navigate({
+        to: ROUTES.importReview,
+        params: { importId: next.id },
+      })
+    }
+    iris(() => {
+      setQueue(rest)
+      setDetail(next)
+      setShown('reading')
+    })
   }
 
   const read = useMutation({
@@ -122,7 +162,7 @@ export function WelcomeFlow({ name }: { name: string }) {
     onSuccess: () => {
       // The account now holds its statement: the next one gets its own.
       if (another) spare.current[another] = undefined
-      toMonth()
+      readNext(queue, 'month')
     },
     onError: (error) => toast.error(commitErrorMessage(error)),
   })
@@ -130,11 +170,13 @@ export function WelcomeFlow({ name }: { name: string }) {
   const cancel = useMutation({
     mutationFn: (pending: ImportDetailDto) =>
       cancelFirstStatement(queryClient, pending),
-    onSettled: () =>
+    onSettled: () => {
+      if (queue.length > 0) return readNext(queue, back)
       iris(() => {
         setDetail(undefined)
         setShown(back)
-      }),
+      })
+    },
   })
 
   const take = (file: File, kind?: WelcomeAccountKind) => {
@@ -169,6 +211,13 @@ export function WelcomeFlow({ name }: { name: string }) {
                 setAnother(undefined)
                 setStep('balance')
               }}
+            />
+          )}
+          {step === 'accounts' && bankId && (
+            <AccountsStep
+              bankId={bankId}
+              onReads={(reads) => readNext(reads, 'month')}
+              onBack={() => setStep('ways')}
             />
           )}
           {step === 'another' && (

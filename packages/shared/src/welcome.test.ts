@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  foundAccountsNamed,
   welcomeBankFeeds,
+  welcomeFoundAccounts,
   WELCOME_WAIT_MS,
   welcomeStillWaits,
   anotherAccountName,
@@ -208,24 +210,39 @@ describe('welcomeBankFeeds', () => {
     { id: 'b5', kind: 'checking', currency: 'USD' },
   ]
 
-  it('feeds an account of the kind, never twice, and makes the missing ones', async () => {
+  const held = [
+    { id: 'a1', type: 'checking', name: 'Courant CIC', takesImports: true },
+    { id: 'a2', type: 'savings', name: 'Livret', takesImports: false },
+  ]
+
+  it('finds the euro checking and savings accounts, on a free account or one to make', () => {
+    expect(welcomeFoundAccounts(opened, held)).toEqual([
+      { id: 'b1', kind: 'checking', name: 'Courant CIC', accountId: 'a1' },
+      { id: 'b2', kind: 'savings', name: 'Livret 2', accountId: null },
+      { id: 'b3', kind: 'savings', name: 'Livret 3', accountId: null },
+    ])
+  })
+
+  it('shows the current account first', () => {
+    const found = welcomeFoundAccounts([...opened].reverse(), [])
+    expect(found.map(({ id }) => id)).toEqual(['b1', 'b3', 'b2'])
+  })
+
+  it('wants a name for every account', () => {
+    const found = welcomeFoundAccounts(opened, [])
+    expect(foundAccountsNamed(found)).toBe(true)
+    expect(foundAccountsNamed([{ ...found[0], name: '  ' }])).toBe(false)
+  })
+
+  it('makes the missing accounts under the names kept, and feeds nothing else', async () => {
     const made: string[] = []
-    const feeds = await welcomeBankFeeds(
-      opened,
-      [
-        {
-          id: 'a1',
-          type: 'checking',
-          name: 'Compte courant',
-          takesImports: true,
-        },
-        { id: 'a2', type: 'savings', name: 'Livret', takesImports: false },
-      ],
-      (kind, name) => {
-        made.push(`${kind}:${name}`)
-        return Promise.resolve({ id: `new-${made.length}` })
-      },
+    const found = welcomeFoundAccounts(opened, held).map((account) =>
+      account.id === 'b2' ? { ...account, name: ' Livret A ' } : account,
     )
+    const feeds = await welcomeBankFeeds(opened, found, (kind, name) => {
+      made.push(`${kind}:${name}`)
+      return Promise.resolve({ id: `new-${made.length}` })
+    })
     expect(feeds).toEqual({
       b1: 'a1',
       b2: 'new-1',
@@ -233,8 +250,6 @@ describe('welcomeBankFeeds', () => {
       b4: null,
       b5: null,
     })
-    expect(made).toHaveLength(2)
-    expect(new Set(made).size).toBe(2)
-    expect(made.every((line) => line.startsWith('savings:Livret'))).toBe(true)
+    expect(made).toEqual(['savings:Livret A', 'savings:Livret 3'])
   })
 })

@@ -331,44 +331,77 @@ export interface WelcomeHeldAccount {
   takesImports: boolean
 }
 
+/** An account found at the bank, as « Tes comptes » shows it. */
+export interface WelcomeFoundAccount {
+  /** The bank's account. */
+  id: string
+  kind: 'checking' | 'savings'
+  /** Its name in Capi: the user may change it before it is made. */
+  name: string
+  /** The account of Capi it feeds; null: one is made under `name`. */
+  accountId: string | null
+}
+
 /**
- * The account each account of a bank connected from the welcome feeds,
- * chosen for the user (the owner, 2026-12-27: no « which account? » panel
- * in a welcome): its checking and savings accounts in euros each feed an
- * account of that kind that takes statements, one not already taken, else
- * one made now by `create` and named by its kind. Anything else feeds none.
+ * The accounts found at a bank connected from the welcome, shown to the
+ * user before anything is read (the owner, 2026-12-27: no « which
+ * account? » panel in a welcome, and no account made unseen): its checking
+ * and savings accounts in euros, each on an account of that kind that
+ * takes statements and is not already taken, else on one to make, named
+ * by its kind. Anything else is left out and feeds nothing.
  */
-export async function welcomeBankFeeds(
+export function welcomeFoundAccounts(
   opened: readonly WelcomeBankAccount[],
   held: readonly WelcomeHeldAccount[],
-  create: (
-    kind: 'checking' | 'savings',
-    name: string,
-  ) => Promise<{ id: string }>,
-): Promise<Record<string, string | null>> {
+): WelcomeFoundAccount[] {
   const taken = new Set<string>()
   const names = held.map((account) => account.name)
-  const feeds: Record<string, string | null> = {}
-  for (const account of opened) {
-    const { kind } = account
-    if (
-      (kind !== 'checking' && kind !== 'savings') ||
-      account.currency !== 'EUR'
-    ) {
-      feeds[account.id] = null
+  const found: WelcomeFoundAccount[] = []
+  for (const { id, kind, currency } of opened) {
+    if ((kind !== 'checking' && kind !== 'savings') || currency !== 'EUR')
       continue
-    }
     const free = held.find(
       (own) => own.type === kind && own.takesImports && !taken.has(own.id),
     )
     if (free) {
       taken.add(free.id)
-      feeds[account.id] = free.id
+      found.push({ id, kind, name: free.name, accountId: free.id })
       continue
     }
     const name = anotherAccountName(kind, names)
     names.push(name)
-    feeds[account.id] = (await create(kind, name)).id
+    found.push({ id, kind, name, accountId: null })
+  }
+  // The current account first, whatever the bank's order.
+  return found.sort(
+    (a, b) => Number(a.kind !== 'checking') - Number(b.kind !== 'checking'),
+  )
+}
+
+/** Whether every account to make has a name. */
+export const foundAccountsNamed = (
+  found: readonly WelcomeFoundAccount[],
+): boolean => found.every(({ name }) => name.trim() !== '')
+
+/**
+ * What each account of the bank feeds once the user continues from « Tes
+ * comptes »: the accounts to make are made by `create` under their name.
+ */
+export async function welcomeBankFeeds(
+  opened: readonly WelcomeBankAccount[],
+  found: readonly WelcomeFoundAccount[],
+  create: (
+    kind: 'checking' | 'savings',
+    name: string,
+  ) => Promise<{ id: string }>,
+): Promise<Record<string, string | null>> {
+  const feeds: Record<string, string | null> = {}
+  for (const { id } of opened) {
+    const account = found.find((one) => one.id === id)
+    feeds[id] = !account
+      ? null
+      : (account.accountId ??
+        (await create(account.kind, account.name.trim())).id)
   }
   return feeds
 }

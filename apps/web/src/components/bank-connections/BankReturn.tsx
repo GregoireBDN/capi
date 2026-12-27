@@ -4,6 +4,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { UnlinkIcon } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { ROUTES } from '#/lib/routes'
+import { welcomeBank } from '#/lib/welcome-resume'
 import { bankErrorMessage, finishConsent } from './queries'
 
 /**
@@ -23,6 +24,9 @@ export function BankReturn() {
     },
     onSuccess: (connection) => {
       if (!connection) return
+      // Asked from the welcome: its accounts are shown there.
+      if (welcomeBank(connection.id))
+        return void navigate({ to: ROUTES.welcome, replace: true })
       void navigate({
         to: ROUTES.import,
         search: { bank: connection.id },
