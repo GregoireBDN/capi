@@ -1,6 +1,6 @@
 ---
 name: capi
-description: Methods for the MCP tools of Capi, the owner's personal finance app (accounts, transactions, budget, month-end review, bank statement import, payslips and PDFs, investments, crypto, shared expenses, a finance review and project budgets). Read it as soon as a request touches their money and the Capi tools (accounts_overview, search_transactions, month_close_status…) are available, whatever the language, e.g. « fais le bilan du mois », « importe ce relevé », « range cette fiche de paie », « combien j'ai dépensé en restaurants », « où en est mon budget », « mets à jour mon PEA », « fais un point sur mes finances », « budgétise mon voyage ».
+description: Methods for the MCP tools of Capi, the owner's personal finance app (accounts, transactions, budget, month-end review, bank statement import, payslips and PDFs, investments, crypto, shared expenses, a finance review and project budgets). Read it as soon as a request touches their money and the Capi tools (accounts_overview, search_transactions, month_close_status…) are available, whatever the language, e.g. « fais le bilan du mois », « importe ce relevé », « range cette fiche de paie », « combien j'ai dépensé en restaurants », « où en est mon budget », « mets à jour mon PEA », « fais un point sur mes finances », « budgétise mon voyage », « prépare mon année ».
 ---
 
 # Capi
@@ -13,7 +13,7 @@ The app is in French: its screens and labels are quoted here as they appear (« 
 
 If no Capi tool is available in this conversation, or a tool answers that the connection or the token was refused (expired, revoked, disconnected), say so and stop there: the owner reconnects the Capi connector (claude.ai) or updates the token (Claude Desktop, Claude Code) from « Menu › Assistants » in the app. Never answer a question about their money without the tools.
 
-This Skill's version is `2026-12-22.454d919`. On your first Capi call of a conversation, call `accounts_overview` with `skill` set to it (as is): the app then tells the owner when this copy is out of date. Pass it once; no other tool takes it.
+This Skill's version is `2026-12-27.df3e190`. On your first Capi call of a conversation, call `accounts_overview` with `skill` set to it (as is): the app then tells the owner when this copy is out of date. Pass it once; no other tool takes it.
 
 Other answers from a tool: too many requests (429), wait the time it gives, then go on, never a loop of retries; a conflict (409) or an expired import preview, nothing was changed, read the current state again and make a new preview; a write that timed out may or may not be applied, calling it again with the same arguments is safe.
 
@@ -54,9 +54,11 @@ For a plain question, call the read tool that fits, without loading a method fil
 | Balances, « libre », net worth                   | `accounts_overview`                  |
 | Net worth over time                              | `accounts_overview` (`months`)       |
 | Envelopes                                        | `savings_and_goals`                  |
+| The savings plan (« Réserves »), the cushion     | `savings_and_goals` (end of it)      |
 | How the month will end                           | `month_end_forecast`                 |
 | How the year went (« Bilan de l'année »)         | `year_review`                        |
 | Subscriptions, fixed costs, renewals             | `subscriptions`                      |
+| What renews in the next 12 months                | `subscriptions`                      |
 | Who owes what                                    | `owed_to_me`                         |
 | Investments, crypto per asset                    | `list_investment_accounts`           |
 | What was imported, up to when                    | `list_imports`                       |
@@ -68,6 +70,7 @@ Answer in a few lines: the figure, its period and how far the data goes, and the
 ## Good to know
 
 - **Envelopes** (« Enveloppes »): money set aside for a project, spread across accounts (they replaced the former savings goals). Never a transaction: they change no balance and no statistic; « libre » is the balance minus the envelopes. A balance below its envelopes is reported, never changed. What an envelope paid adds to that month's budget of its categories. Claude creates one (`create_envelope`, with its cost lines as `estimate` for a project of several costs, which also replaces an existing envelope's lines), adds to one from « libre » (`add_to_envelope`) or lets one pay an expense or a transfer out (`add_to_envelope` with `transaction`, the « À ranger » ids of `savings_and_goals`) only after the owner agreed, preview first; changing, deleting, detaching or taking money out of one is done in the app.
+- **Reserves** (« Réserves »): the plan over the envelopes, at the end of `savings_and_goals`: their order, each one's share of the month, the month it is full, the safety cushion (« matelas »). A plan only, no money moves; its order, shares and cushion are changed in the app.
 - **Subscriptions**: a confirmed quarterly or yearly debit shows as a prepaid item (term, monthly equivalent, renewal date). Detected items not yet confirmed are flagged: once the owner agrees, confirm or dismiss them with `review_subscriptions` (preview first), which also shares a confirmed one or changes its plan. Cancelling (« Résilier »): `cancel_subscription`, see [references/operations.md](references/operations.md).
 - **Two writes the owner must ask for**: `cancel_subscription` and `forgive_debt`. Only when the owner asked for it in this conversation, never on your own initiative or as a step of a review; besides the preview, the client asks the owner to approve each of these calls.
 - **Money owed**: the owner's spending already counts only their own part of a shared expense; what is owed is never part of net worth; everything entered counts in the refund, both ways, nothing is offset by hand.
@@ -85,7 +88,7 @@ Read the task's file before starting:
 | Updating investments (PEA, compte-titres, life insurance, employee savings, crypto)                                                                                          | [references/placements.md](references/placements.md)         |
 | Entering (also from a receipt photo), filing, splitting a transaction; rules; shared expenses, repayments, letting a debt go; sharing, changing or cancelling a subscription | [references/operations.md](references/operations.md)         |
 | A full review and plan (« point sur mes finances »), emergency fund, investor profile                                                                                        | [references/point-finances.md](references/point-finances.md) |
-| Budgeting a project (a trip, a purchase), then its envelope                                                                                                                  | [references/projet.md](references/projet.md)                 |
+| Budgeting a project (a trip, a purchase), then its envelope; preparing the year ahead (« préparer l'année »)                                                                 | [references/projet.md](references/projet.md)                 |
 | Guiding a bank export (« je suis chez … »), before an import                                                                                                                 | [references/export-banque.md](references/export-banque.md)   |
 | Bringing in all the crypto (exchanges, a Ledger) so quantities and gains match                                                                                               | [references/crypto.md](references/crypto.md)                 |
 | A PDF the owner gives you (statement, payslip, other paper): its values, then keeping it in the vault                                                                        | [references/document.md](references/document.md)             |

@@ -12,7 +12,7 @@ RUN pnpm --filter @capi/api build
 # `node dist/database/migrate.js` as /app/drizzle) plus production
 # dependencies. `--legacy`: pnpm 10 otherwise only deploys injected workspace
 # packages (ERR_PNPM_DEPLOY_NONINJECTED_WORKSPACE). The API requires
-# `@capi/shared/modules` at runtime: its compiled `dist/modules.js`, built by
+# `@capi/shared/modules` and `/year-ahead` at runtime: the compiled `dist/`, built by
 # the package's `prepare` during the install above and copied with it.
 RUN pnpm --filter @capi/api deploy --prod --legacy /prod/api
 

@@ -3919,6 +3919,37 @@
         ]
       }
     },
+    "/api/recurring/year-ahead": {
+      "get": {
+        "description": "« L’année qui vient » (#1250) for clients that cannot run the shared rule themselves (the MCP server, #1571): every renewal of the confirmed, active prepaid debits, per month, with the year’s total. Computed by `yearAhead` of `@capi/shared`, the rule the web and the phone app run on `GET /recurring`: never a second rule.",
+        "operationId": "RecurringController_yearAhead",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YearAheadDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "The prepaid renewals of the 12 months after the current one",
+        "tags": [
+          "Recurring"
+        ]
+      }
+    },
     "/api/recurring/unfollowed": {
       "get": {
         "description": "Expenses of the « Abonnements » category whose series has no recurring item and was charged in the last 45 days (#784): the latest charge of each, newest first, offered on the page with ✓ (`POST /recurring/follow`) and ✕ (`cadence: null`).",
@@ -21505,6 +21536,90 @@
           "suggestedCount",
           "inactiveCount",
           "endedCount"
+        ]
+      },
+      "YearAheadChargeDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "amountCents": {
+            "type": "integer",
+            "description": "The owner’s part of the renewal: its price less a contact’s share."
+          },
+          "termMonths": {
+            "type": "integer",
+            "description": "Months the renewal pays for."
+          },
+          "accountName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "itemId",
+          "name",
+          "date",
+          "amountCents",
+          "termMonths",
+          "accountName"
+        ]
+      },
+      "YearAheadMonthDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2027-03"
+          },
+          "totalCents": {
+            "type": "integer"
+          },
+          "charges": {
+            "description": "Oldest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/YearAheadChargeDto"
+            }
+          }
+        },
+        "required": [
+          "month",
+          "totalCents",
+          "charges"
+        ]
+      },
+      "YearAheadDto": {
+        "type": "object",
+        "properties": {
+          "months": {
+            "description": "The 12 months after the current one, oldest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/YearAheadMonthDto"
+            }
+          },
+          "totalCents": {
+            "type": "integer",
+            "description": "Sum of the 12 months."
+          },
+          "restOfMonthCents": {
+            "type": "integer",
+            "description": "Renewals still to come this month, before the window: never in the total."
+          }
+        },
+        "required": [
+          "months",
+          "totalCents",
+          "restOfMonthCents"
         ]
       },
       "UnfollowedLookAlikeDto": {

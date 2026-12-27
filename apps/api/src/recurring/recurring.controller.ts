@@ -31,6 +31,7 @@ import {
 } from '@nestjs/swagger'
 import type { FastifyRequest } from 'fastify'
 import { TokenAccess, JwtGuard } from '#/auth'
+import { parisToday } from '#/common/calendar'
 import {
   ChangePlanDto,
   ConfirmRecurringItemsDto,
@@ -52,7 +53,9 @@ import {
   DetachChargesDto,
   UnfollowedExpenseDto,
 } from './dto/series-charges.dto'
+import { YearAheadDto } from './dto/year-ahead.dto'
 import { RecurringService } from './recurring.service'
+import { yearAheadOf } from './year-ahead'
 
 @ApiTags('Recurring')
 @ApiCookieAuth('token')
@@ -100,6 +103,19 @@ export class RecurringController {
   @ApiOkResponse({ type: RecurringSummaryDto })
   summary(): Promise<RecurringSummaryDto> {
     return this.recurringService.summary()
+  }
+
+  @Get('year-ahead')
+  @ApiOperation({
+    summary: 'The prepaid renewals of the 12 months after the current one',
+    description:
+      '« L’année qui vient » (#1250) for clients that cannot run the shared rule themselves (the MCP server, #1571): every renewal of the confirmed, active prepaid debits, per month, with the year’s total. Computed by `yearAhead` of `@capi/shared`, the rule the web and the phone app run on `GET /recurring`: never a second rule.',
+  })
+  @ApiOkResponse({ type: YearAheadDto })
+  async yearAhead(): Promise<YearAheadDto> {
+    const today = parisToday()
+    const items = await this.recurringService.list('confirmed', today)
+    return yearAheadOf(items, today)
   }
 
   @Get('unfollowed')

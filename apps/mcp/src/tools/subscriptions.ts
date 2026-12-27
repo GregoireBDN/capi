@@ -3,6 +3,7 @@ import type {
   RecurringItemDto,
   RecurringSummaryDto,
   UnfollowedExpenseDto,
+  YearAheadDto,
 } from '../api/types.js'
 import {
   addDays,
@@ -15,6 +16,7 @@ import {
 } from '../format.js'
 import { CADENCE_LABELS } from './labels.js'
 import { defineTool } from './tool.js'
+import { yearAheadLines } from './year-ahead.js'
 
 function itemKind(item: RecurringItemDto): string {
   const cadence =
@@ -98,7 +100,7 @@ export const subscriptionsTool = defineTool({
   name: 'subscriptions',
   title: 'Abonnements et prélèvements à venir',
   description:
-    'Recurring debits (subscriptions, fixed costs) and income: monthly and yearly cost; debits due soon. Prepaid: term, renewal. Unconfirmed ones flagged. Cancelled apart (end date, late charges flagged). Unfollowed « Abonnements » charges, likely match.',
+    'Recurring debits (subscriptions, fixed costs) and income: monthly, yearly cost; debits due. Prepaid: term, renewals by month for 12 months. Unconfirmed flagged; cancelled apart, late charges flagged. Unfollowed « Abonnements » charges.',
   inputSchema: {
     upcoming_days: z
       .number()
@@ -106,13 +108,14 @@ export const subscriptionsTool = defineTool({
       .min(1)
       .max(92)
       .optional()
-      .describe('Days ahead for upcoming debits. Default 31.'),
+      .describe('Days ahead for debits due. Default 31.'),
   },
   async run({ api, now }, args) {
-    const [summary, items, unfollowed] = await Promise.all([
+    const [summary, items, unfollowed, year] = await Promise.all([
       api.get<RecurringSummaryDto>('/api/recurring/summary'),
       api.get<RecurringItemDto[]>('/api/recurring'),
       api.get<UnfollowedExpenseDto[]>('/api/recurring/unfollowed'),
+      api.get<YearAheadDto>('/api/recurring/year-ahead'),
     ])
     const live = items.filter(
       (i) => i.active && i.status !== 'dismissed' && !i.ended,
@@ -163,6 +166,7 @@ export const subscriptionsTool = defineTool({
           )
         : ['- aucun']),
     )
+    lines.push(...yearAheadLines(year))
     if (debits.length > 0)
       lines.push('', 'Dépenses récurrentes :', ...debits.map(itemLine))
     if (credits.length > 0)
