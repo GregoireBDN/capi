@@ -212,3 +212,40 @@ html[data-discreet]:not([data-discreet-ready]) [data-app-shell] {
     transform: scale(0.97);
   }
 }
+
+/* The folded page header on a phone (the owner's « Capsule flottante »,
+   2026-12-27, as the tab bar): « Capi » and the page's small line sit in one
+   capsule of glass the rows pass under. Its top half is `AppHeader`'s,
+   which nothing scrolls behind, its bottom half the page header's bar
+   (`usePinnedHeader` puts `data-page-folded` on the shell, `data-folded` on
+   the header); at the page's very top neither is drawn. */
+@media (width < 48rem) {
+  [data-app-shell][data-page-folded] [data-app-header] {
+    padding-inline: 1.1rem;
+  }
+  [data-app-shell][data-page-folded] [data-app-header]::before,
+  [data-page-header][data-folded] > [data-page-header-bar]::before {
+    content: '';
+    position: absolute;
+    inset: 0 0.5rem;
+    z-index: -1;
+    background-color: var(--glass-lens);
+    pointer-events: none;
+  }
+  [data-app-shell][data-page-folded] [data-app-header]::before {
+    top: 0.25rem;
+    border-radius: 1.3rem 1.3rem 0 0;
+  }
+  [data-page-header][data-folded] > [data-page-header-bar] {
+    background-color: transparent;
+    padding-inline: 1.25rem;
+  }
+  [data-page-header][data-folded] > [data-page-header-bar]::before {
+    border-radius: 0 0 1.3rem 1.3rem;
+    -webkit-backdrop-filter: blur(var(--glass-lens-blur)) saturate(180%);
+    backdrop-filter: blur(var(--glass-lens-blur)) saturate(180%);
+    box-shadow: var(--glass-shadow-lg);
+    /* The shadow falls under the capsule only, never over « Capi ». */
+    clip-path: inset(0 -2rem -2rem -2rem);
+  }
+}

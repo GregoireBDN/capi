@@ -26,6 +26,7 @@ export function usePinnedHeader() {
     const inner = bar.current
     const scroller = own?.closest<HTMLElement>(`#${APP_SCROLL_ID}`)
     if (!own || !inner || !scroller) return
+    const shell = own.closest<HTMLElement>('[data-app-shell]')
     const folded = () => own.hasAttribute('data-folded')
     const measure = () => {
       if (!folded()) own.style.minHeight = `${inner.offsetHeight}px`
@@ -33,7 +34,10 @@ export function usePinnedHeader() {
     }
     const onScroll = () => {
       const fold = scroller.scrollTop > (folded() ? OPEN_AT : FOLD_AT)
-      if (fold !== folded()) own.toggleAttribute('data-folded', fold)
+      if (fold === folded()) return
+      own.toggleAttribute('data-folded', fold)
+      // `AppHeader` draws the capsule's top half (`globals.css`).
+      shell?.toggleAttribute('data-page-folded', fold)
     }
     scroller.addEventListener('scroll', onScroll, { passive: true })
     const observer =
@@ -43,6 +47,7 @@ export function usePinnedHeader() {
       scroller.removeEventListener('scroll', onScroll)
       observer?.disconnect()
       scroller.style.removeProperty(PAGE_HEADER_HEIGHT)
+      shell?.removeAttribute('data-page-folded')
     }
   }, [])
   return { header, bar }

@@ -243,12 +243,14 @@ export function PageHeader({
     >
       <div
         ref={pinned.bar}
+        data-page-header-bar
         className={cn(
           // On a phone no room under it at rest: a page's first line sits
-          // right under the title (Budget's « Reste à dépenser »), and the
-          // fade comes with the fold, when rows do pass under it.
+          // right under the title (Budget's « Reste à dépenser »), and no
+          // fade: folded, it is the bottom of a capsule of glass
+          // (`globals.css`).
           'bg-background pointer-events-auto relative px-4 pt-2.5 sm:px-6 md:pt-5 md:pb-2',
-          'max-md:not-group-data-[folded]/head:after:hidden',
+          'max-md:after:hidden',
           'after:from-background after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-linear-to-b after:to-transparent',
           FOLDED.bar,
         )}
