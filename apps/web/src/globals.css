@@ -351,6 +351,8 @@ html[data-discreet]:not([data-discreet-ready]) [data-app-shell] {
   .welcome-rise > *,
   .welcome-grow [data-slot='split-bar'] {
     animation: none;
+  }
+}
 
 /* The folded page header on a phone (the owner's « Capsule flottante »,
    2026-12-27, as the tab bar): « Capi » and the page's small line float in
