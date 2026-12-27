@@ -13,7 +13,7 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { PiggyBankIcon, PlusIcon, RefreshCwIcon } from 'lucide-react'
 import { categoryIconComponent, NO_CATEGORY } from '#/components/categories'
-import { Later, StepTitle } from './parts'
+import { StepTitle } from './parts'
 import { welcomeSummaryQuery } from './queries'
 
 function CardIcon({ card }: { card: WelcomeCard }) {
@@ -120,7 +120,6 @@ export function MonthStep({
         >
           Ajouter un compte
         </Button>
-        <Later />
       </div>
     </>
   )

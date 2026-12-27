@@ -256,15 +256,37 @@ export function needLabel(
   return MODULES[id].need
 }
 
-/** The kinds of account the welcome makes: the bank accounts. */
-export type WelcomeAccountKind = 'checking' | 'savings'
+/**
+ * The kinds of account the welcome makes, in the order it offers them: the
+ * bank accounts, then the investments whose value is typed (never a crypto
+ * account: its value is computed).
+ */
+export const WELCOME_ACCOUNT_KINDS = [
+  'savings',
+  'checking',
+  'brokerage',
+  'life_insurance',
+  'employee_savings',
+  'securities',
+] as const
+export type WelcomeAccountKind = (typeof WELCOME_ACCOUNT_KINDS)[number]
+
+/** A bank account takes a statement; an investment only its value today. */
+export function kindTakesStatement(kind: WelcomeAccountKind): boolean {
+  return kind === 'checking' || kind === 'savings'
+}
 
 /** The account the welcome makes first: no form before it. */
 export const FIRST_ACCOUNT_NAME = 'Compte courant'
 
-const KIND_NAMES: Record<WelcomeAccountKind, string> = {
+/** The name each kind's account gets, and its tile's label. */
+export const WELCOME_KIND_NAMES: Record<WelcomeAccountKind, string> = {
   checking: FIRST_ACCOUNT_NAME,
   savings: 'Livret',
+  brokerage: 'PEA',
+  life_insurance: 'Assurance vie',
+  employee_savings: 'Épargne salariale',
+  securities: 'Compte-titres',
 }
 
 /**
@@ -275,7 +297,7 @@ export function anotherAccountName(
   kind: WelcomeAccountKind,
   taken: readonly string[],
 ): string {
-  const base = KIND_NAMES[kind]
+  const base = WELCOME_KIND_NAMES[kind]
   if (!taken.includes(base)) return base
   let number = 2
   while (taken.includes(`${base} ${number}`)) number += 1

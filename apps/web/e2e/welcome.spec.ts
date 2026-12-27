@@ -33,12 +33,10 @@ test('invitation, statement, month, needs, dashboard', async ({ page }) => {
 
   // 1. The ways in; no bank can be connected here: greyed, « Bientôt ».
   await expect(page.getByText('Regardons ton mois.')).toBeVisible()
-  // The recovery key is offered over the page (#745): later.
-  const key = page
-    .getByRole('dialog')
-    .getByRole('button', { name: 'Plus tard' })
-  await key.click()
-  await expect(key).toHaveCount(0)
+  // A screen of its own: no menu, nothing over it, and a way out.
+  await expect(page.getByRole('link', { name: 'Passer' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Budget' })).toHaveCount(0)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(
     page.getByRole('button', { name: /Relier ma banque/ }),
   ).toBeDisabled()
@@ -59,6 +57,14 @@ test('invitation, statement, month, needs, dashboard', async ({ page }) => {
   await page.getByRole('button', { name: 'Ajouter un compte' }).click()
   await page.getByRole('button', { name: 'Taper son solde' }).click()
   await page.getByLabel('Solde, Livret').fill('2500')
+  await page.getByRole('button', { name: 'Continuer' }).click()
+  await expect(page.getByText(/^Dépensé (en|au) /)).toBeVisible()
+
+  // An investment by its value today: its module is switched on for it.
+  await page.getByRole('button', { name: 'Ajouter un compte' }).click()
+  await page.getByRole('radio', { name: 'PEA' }).click()
+  await page.getByRole('button', { name: 'Taper sa valeur' }).click()
+  await page.getByLabel('Valeur, PEA').fill('8000')
   await page.getByRole('button', { name: 'Continuer' }).click()
   await expect(page.getByText(/^Dépensé (en|au) /)).toBeVisible()
   await page.getByRole('button', { name: 'Continuer' }).click()

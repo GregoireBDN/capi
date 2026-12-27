@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
+import {
+  Outlet,
+  createFileRoute,
+  redirect,
+  useLocation,
+} from '@tanstack/react-router'
 import { SidebarInset, SidebarProvider } from '@capi/ui'
 import { loadDiscreet, useDiscreet } from '@capi/ui/lib/discreet'
 import {
@@ -27,7 +32,10 @@ import {
 } from '#/lib/module-guard'
 import { ManualTransactionSheet } from '#/components/expenses'
 import { CorrectionRuleSheet } from '#/components/rules'
-import { CorrectionRuleProvider, TransactionEditorProvider } from '#/components/transactions'
+import {
+  CorrectionRuleProvider,
+  TransactionEditorProvider,
+} from '#/components/transactions'
 import { PaidForMeProvider } from '#/components/owed'
 import { ModulesProvider } from '#/lib/modules'
 import { ROUTES } from '#/lib/routes'
@@ -82,6 +90,16 @@ function AppLayout() {
   const currentUser = user ?? guardUser
   const discreet = useDiscreetShell()
   const environment = useAppEnvironment()
+  const closed = useLocation({
+    select: (location) => location.pathname === ROUTES.welcome,
+  })
+  if (closed) {
+    return (
+      <ModulesProvider value={modules}>
+        <ClosedLayout environment={environment} />
+      </ModulesProvider>
+    )
+  }
 
   return (
     // Narrower fixed sidebar on small landscape screens (≥ md, e.g. a phone
@@ -185,6 +203,37 @@ function AppLayout() {
         </PaidForMeProvider>
       </TransactionEditorProvider>
     </ModulesProvider>
+  )
+}
+
+/**
+ * A screen of its own, without the shell: the welcome (#1536, the owner's
+ * « plus fermé, sans le header »). No header, no menu, no tab bar, and none
+ * of the shell's prompts (install, recovery key): they wait for the app.
+ */
+function ClosedLayout({
+  environment,
+}: {
+  environment: ReturnType<typeof useAppEnvironment>
+}) {
+  return (
+    <div
+      className="flex flex-1 flex-col"
+      style={
+        {
+          '--env-strip': environment === 'production' ? '0px' : '1.5rem',
+        } as CSSProperties
+      }
+    >
+      <EnvironmentStrip environment={environment} />
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex flex-1 flex-col px-4 pb-4 outline-none sm:px-6"
+      >
+        <Outlet />
+      </main>
+    </div>
   )
 }
 

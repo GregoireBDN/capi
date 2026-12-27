@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   anotherAccountName,
+  kindTakesStatement,
   foundLines,
   monthParts,
   needLabel,
@@ -170,6 +171,12 @@ describe('« On garde quoi ? »', () => {
 })
 
 describe('« Ajouter un compte »', () => {
+  it('takes a statement for a bank account only', () => {
+    expect(kindTakesStatement('savings')).toBe(true)
+    expect(kindTakesStatement('brokerage')).toBe(false)
+    expect(anotherAccountName('brokerage', ['PEA'])).toBe('PEA 2')
+  })
+
   it('names another account by its kind, numbered when taken', () => {
     expect(anotherAccountName('savings', ['Compte courant'])).toBe('Livret')
     expect(anotherAccountName('checking', ['Compte courant'])).toBe(

@@ -1,7 +1,18 @@
-import { FIRST_ACCOUNT_NAME, anotherAccountName } from '@capi/shared/welcome'
+import {
+  FIRST_ACCOUNT_NAME,
+  anotherAccountName,
+  kindTakesStatement,
+} from '@capi/shared/welcome'
+import { moduleOfAccountType } from '@capi/shared/modules'
 import type { WelcomeAccountKind } from '@capi/shared/welcome'
 import type { QueryClient } from '@tanstack/react-query'
-import { afterAccountsChanged, createAccount } from '#/components/account-core'
+import { modulesControllerSwitch } from '#/api'
+import {
+  afterAccountsChanged,
+  createAccount,
+  saveSnapshot,
+} from '#/components/account-core'
+import { currentDay } from '@capi/shared/calendar'
 import { accountsQuery, isImportedAccount } from '#/lib/queries'
 
 /**
@@ -24,7 +35,10 @@ export async function firstAccountId(queryClient: QueryClient) {
 
 /**
  * Another account of the user (« Ajouter un compte »): always a new one,
- * named by its kind, numbered when one of that name exists.
+ * named by its kind, numbered when one of that name exists. An investment's
+ * figure is its value today, typed like any other, and its module is
+ * switched on first: its routes answer 404 without it, and « On garde
+ * quoi ? » then shows it ticked.
  */
 export async function anotherAccount(
   queryClient: QueryClient,
@@ -36,7 +50,20 @@ export async function anotherAccount(
     kind,
     accounts.map((account) => account.name),
   )
-  return makeAccount(queryClient, { name, type: kind, balanceCents })
+  if (kindTakesStatement(kind) || balanceCents === undefined) {
+    return makeAccount(queryClient, { name, type: kind, balanceCents })
+  }
+  const module = moduleOfAccountType(kind)
+  if (module) {
+    await modulesControllerSwitch({
+      body: { id: module, enabled: true },
+      throwOnError: true,
+    })
+  }
+  const created = await createAccount({ name, type: kind })
+  await saveSnapshot(created.id, currentDay(), { valueCents: balanceCents })
+  await afterAccountsChanged(queryClient)
+  return created
 }
 
 interface NewAccount {

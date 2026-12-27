@@ -1,23 +1,25 @@
 import { parseAmountToCents } from '@capi/shared/amounts'
 import { Button, FieldError } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useRouter } from '@tanstack/react-router'
 import { useId, useState } from 'react'
 import { BigAmountField } from '#/components/amount'
-import { FIRST_ACCOUNT_NAME } from '@capi/shared/welcome'
+import {
+  FIRST_ACCOUNT_NAME,
+  WELCOME_KIND_NAMES,
+  kindTakesStatement,
+} from '@capi/shared/welcome'
 import type { WelcomeAccountKind } from '@capi/shared/welcome'
 import { accountErrorMessage } from '#/components/account-core'
+import { forgetModules } from '#/lib/module-guard'
 import { anotherAccount, makeAccount } from './first-account'
-import { Later, StepTitle } from './parts'
-
-const KIND_LABEL: Record<WelcomeAccountKind, string> = {
-  checking: FIRST_ACCOUNT_NAME,
-  savings: 'Livret',
-}
+import { StepTitle } from './parts'
 
 /**
  * « Taper mon solde »: one figure, and the account is made for the user,
  * followed by its balance alone (« Solde seul », #775): no form, no file.
- * `another`: an account added after the first, of the kind chosen.
+ * `another`: an account added after the first, of the kind chosen; an
+ * investment's figure is its value today.
  */
 export function BalanceStep({
   another,
@@ -28,9 +30,12 @@ export function BalanceStep({
 }) {
   const id = useId()
   const queryClient = useQueryClient()
+  const router = useRouter()
   const [typed, setTyped] = useState('')
   const cents = parseAmountToCents(typed)
   const kind = another ?? 'checking'
+  const bank = kindTakesStatement(kind)
+  const kindName = WELCOME_KIND_NAMES[kind]
   const create = useMutation({
     mutationFn: (balanceCents: number) =>
       another
@@ -40,7 +45,14 @@ export function BalanceStep({
             type: 'checking',
             balanceCents,
           }),
-    onSuccess: onDone,
+    onSuccess: async () => {
+      if (!bank) {
+        // An investment switched its module on: the app reads it again.
+        forgetModules()
+        await router.invalidate()
+      }
+      onDone()
+    },
   })
   return (
     <form
@@ -50,11 +62,14 @@ export function BalanceStep({
         if (cents !== null) create.mutate(cents)
       }}
     >
-      <StepTitle title="Ton solde aujourd’hui" note={KIND_LABEL[kind]} />
+      <StepTitle
+        title={bank ? 'Ton solde aujourd’hui' : 'Sa valeur aujourd’hui'}
+        note={kindName}
+      />
       <div className="card-surface rounded-card flex justify-center px-3 py-6">
         <BigAmountField
           id={id}
-          label={`Solde, ${KIND_LABEL[kind]}`}
+          label={`${bank ? 'Solde' : 'Valeur'}, ${kindName}`}
           value={typed}
           onValueChange={setTyped}
           error={create.isError ? 'error' : null}
@@ -75,7 +90,6 @@ export function BalanceStep({
         >
           Continuer
         </Button>
-        <Later />
       </div>
     </form>
   )

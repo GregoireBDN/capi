@@ -9,11 +9,13 @@ import { WelcomeFlow } from './WelcomeFlow'
 const api = vi.hoisted(() => ({
   accountsControllerCreate: vi.fn(),
   accountsControllerList: vi.fn(),
+  accountSnapshotsControllerUpsert: vi.fn(),
   bankConnectionsControllerList: vi.fn(),
   importsControllerCommit: vi.fn(),
   importsControllerPreview: vi.fn(),
   importsControllerRemove: vi.fn(),
   modulesControllerChoose: vi.fn(),
+  modulesControllerSwitch: vi.fn(),
   welcomeControllerSummary: vi.fn(),
 }))
 vi.mock('#/api', () => api)
@@ -128,11 +130,21 @@ describe('WelcomeFlow (#1536)', () => {
     expect(bank).toBeDisabled()
     expect(bank).toHaveTextContent('Bientôt')
     expect(
-      screen.getByRole('button', { name: 'Déposer un relevé' }),
+      screen.getByRole('button', { name: /Déposer un relevé/ }),
     ).toBeEnabled()
     expect(
       screen.getByRole('button', { name: 'Taper mon solde' }),
     ).toBeEnabled()
+  })
+
+  it('has its own way out and says where one is of the four steps', async () => {
+    renderFlow()
+    await screen.findByText('Bienvenue, Léa')
+    expect(screen.getByRole('link', { name: 'Passer' })).toHaveAttribute(
+      'href',
+      '/dashboard',
+    )
+    expect(screen.getByRole('list', { name: 'Étape 1 sur 4' })).toBeVisible()
   })
 
   it('shows « Relier ma banque » once a bank can be connected', async () => {
@@ -283,5 +295,36 @@ describe('WelcomeFlow (#1536)', () => {
     // Dropped: back to the month, not to the first step.
     await userEvent.click(screen.getByRole('button', { name: 'Annuler' }))
     await screen.findByText('Dépensé en novembre')
+
+    // An investment: no statement, its value today.
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Ajouter un compte' }),
+    )
+    await userEvent.click(screen.getByRole('radio', { name: 'PEA' }))
+    expect(
+      screen.queryByRole('button', { name: 'Déposer un relevé' }),
+    ).not.toBeInTheDocument()
+    api.accountsControllerCreate.mockResolvedValue(ok({ id: 'account-4' }))
+    api.accountSnapshotsControllerUpsert.mockResolvedValue(ok({}))
+    api.modulesControllerSwitch.mockResolvedValue(ok({}))
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Taper sa valeur' }),
+    )
+    await userEvent.type(screen.getByLabelText('Valeur, PEA'), '8000')
+    await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
+    await screen.findByText('Dépensé en novembre')
+    expect(api.accountsControllerCreate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ body: { name: 'PEA', type: 'brokerage' } }),
+    )
+    // Its module on first: the account's routes answer 404 without it.
+    expect(api.modulesControllerSwitch).toHaveBeenCalledWith(
+      expect.objectContaining({ body: { id: 'pea', enabled: true } }),
+    )
+    expect(api.accountSnapshotsControllerUpsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: expect.objectContaining({ id: 'account-4' }),
+        body: { valueCents: 800_000 },
+      }),
+    )
   })
 })
