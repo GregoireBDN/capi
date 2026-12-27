@@ -12,13 +12,14 @@ import { T } from '#/ui/T'
 
 const WIDEST = 440
 
-export function Wordmark({ width = 150 }: { width?: number }) {
+export function Wordmark({ width = 124 }: { width?: number }) {
   const theme = useTheme()
   return (
     <Image
       source={theme.dark ? wordmarkDark : wordmark}
       accessibilityLabel="Capi"
-      style={{ width, height: width * (513 / 1090) }}
+      // The mark's own shape (`apps/web/public/brand/capi-nom.svg`).
+      style={{ width, height: width * (958 / 1558) }}
     />
   )
 }

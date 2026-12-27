@@ -12,6 +12,7 @@ import { GALLERY } from '#/lib/gallery'
 import { setOffline } from '#/lib/offline/mode'
 import { opensOffline, queryClient, useMe } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
+import { Opening } from '#/nav/Opening'
 import { Outdated } from '#/nav/Outdated'
 import { PANELS } from '#/nav/panels'
 import { SERVER, ServerStrip } from '#/nav/ServerStrip'
@@ -113,8 +114,7 @@ function Screens() {
   // The gallery is looked at without a server.
   const inGallery = usePathname().startsWith('/galerie') && GALLERY
   const shown = inGallery || offline
-  if (me.isPending && !shown)
-    return <View style={{ flex: 1, backgroundColor: theme.background }} />
+  if (me.isPending && !shown) return <Opening />
   if (me.data === undefined && !shown)
     return (
       <LoadError
