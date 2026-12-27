@@ -43,8 +43,8 @@ import type { ThemeChoice } from './device'
 import type { IsOn } from './pages'
 import { isOffline } from './offline/mode'
 import { forgetKept, wipeOffline } from './offline/phone'
+import { ApiError, isSignedOut, mayPassLater, sendAgain } from './session-fetch'
 import { leavePush } from './push'
-import { isSignedOut, mayPassLater, sendAgain } from './session-fetch'
 
 const ME = ['me'] as const
 const RETRIES = 2
@@ -96,9 +96,18 @@ export const useMe = () =>
     // Open without a network, Capi asks by itself (`use-server-back.ts`).
     refetchOnWindowFocus: () => !isOffline(),
     // With figures kept, no answer opens Capi without a network at once.
+    // And without them, no answer at all shows why at once, with « Réessayer »:
+    // only a server that answers it is restarting is asked again.
     retry: (count, error) =>
-      count < RETRIES && !isSignedOut(error) && !opensOffline(error),
+      count < RETRIES &&
+      !isSignedOut(error) &&
+      !isSilent(error) &&
+      !opensOffline(error),
   })
+
+/** No answer at all: the phone's network, or a server out of reach. */
+const isSilent = (error: unknown) =>
+  error instanceof ApiError && error.status === 0
 
 /** No answer, and this phone keeps what Capi shows without one (#1353). */
 export const opensOffline = (error: unknown): boolean =>

@@ -1,3 +1,4 @@
+import { NO_ANSWER_NOTES } from '#/lib/no-answer'
 import { ApiError } from '#/lib/session-fetch'
 
 const MINUTE_S = 60
@@ -34,7 +35,7 @@ export const mustRestart = (error: unknown) =>
 export function authFailure(error: unknown, wrong: string): string {
   if (!(error instanceof ApiError)) return 'Une erreur est survenue, réessaie'
   if (error.status === 0 || error.status >= 500)
-    return 'Capi ne répond pas. Tailscale est allumé ?'
+    return `Capi ne répond pas. ${NO_ANSWER_NOTES.server}`
   if (error.status === 429) return waitText(error.retryAfter)
   return REFUSALS.find(([said]) => says(error, said))?.[1] ?? wrong
 }
