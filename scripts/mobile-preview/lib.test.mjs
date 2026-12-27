@@ -7,12 +7,14 @@ import {
   STAGING_CHANNEL,
   apiOrigin,
   appAddress,
+  buildPlan,
   channelOf,
   checkedBundle,
   checkedServer,
   commentBody,
   productionSummary,
   publishChannel,
+  plannedEas,
   publishedConfig,
   pullOf,
   releaseOf,
@@ -263,4 +265,62 @@ test('a build only names a server of its own', () => {
     [undefined, pull],
   ])
     assert.throws(() => checkedServer(server, context), /not its own/)
+})
+
+const plan = {
+  profile: 'production',
+  release: 'v0.16.0',
+  build: 42,
+  projectId: '00000000-0000-4000-8000-000000000001',
+  ascAppId: '6400000001',
+}
+
+test('a signed build names its release, number, project and app', () => {
+  assert.deepEqual(buildPlan(plan), {
+    profile: 'production',
+    ascAppId: '6400000001',
+    env: {
+      APP_VERSION: 'v0.16.0',
+      APP_BUILD: '42',
+      EAS_PROJECT_ID: plan.projectId,
+    },
+  })
+  for (const wrong of [
+    { profile: 'development' },
+    { release: 'main' },
+    { release: undefined },
+    { build: 0 },
+    { build: '1.5' },
+    { projectId: 'capi' },
+    { projectId: undefined },
+    { ascAppId: '' },
+    { ascAppId: 'cloud.gbodin.capi' },
+  ])
+    assert.throws(() => buildPlan({ ...plan, ...wrong }))
+})
+
+test('the plan is written in the profile that is built, and only there', () => {
+  const eas = {
+    cli: { appVersionSource: 'local' },
+    build: {
+      production: { channel: 'production', env: { APP_VARIANT: 'production' } },
+      staging: { env: { APP_VARIANT: 'staging' } },
+    },
+  }
+  const planned = plannedEas(eas, buildPlan(plan))
+  assert.deepEqual(planned.build.production, {
+    channel: 'production',
+    env: {
+      APP_VARIANT: 'production',
+      APP_VERSION: 'v0.16.0',
+      APP_BUILD: '42',
+      EAS_PROJECT_ID: plan.projectId,
+    },
+  })
+  assert.deepEqual(planned.build.staging, eas.build.staging)
+  assert.deepEqual(planned.submit, {
+    production: { ios: { ascAppId: '6400000001' } },
+  })
+  assert.equal(planned.cli, eas.cli)
+  assert.throws(() => plannedEas({ build: {} }, buildPlan(plan)))
 })

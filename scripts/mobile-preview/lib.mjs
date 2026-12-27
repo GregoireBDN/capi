@@ -198,3 +198,50 @@ export function productionSummary({ published, release, server }) {
     `Version \`${release}\`, serveur ${server} (Tailscale, tes vraies données).`,
   ].join('\n')
 }
+
+/** The build profiles a run may send to TestFlight (#1350). */
+export const BUILD_PROFILES = ['production', 'staging']
+
+/**
+ * What a signed build is made of, or an error (#1350): the profile, the
+ * release it is the app of, a build number that only grows, Expo's project
+ * and the App Store Connect app the build is sent to. None of them is in the
+ * repository: the run names them.
+ */
+export function buildPlan({ profile, release, build, projectId, ascAppId }) {
+  if (!BUILD_PROFILES.includes(profile))
+    throw new Error(`'${profile}' is not production or staging`)
+  releaseOf(String(release))
+  if (!/^[1-9][0-9]{0,8}$/.test(String(build)))
+    throw new Error(`'${build}' is not a build number`)
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(String(projectId)))
+    throw new Error('EAS_PROJECT_ID is not the id of an Expo project')
+  if (!/^[0-9]{6,12}$/.test(String(ascAppId)))
+    throw new Error(`the App Store Connect app of ${profile} is not set`)
+  return {
+    profile,
+    ascAppId: String(ascAppId),
+    env: {
+      APP_VERSION: release,
+      APP_BUILD: String(build),
+      EAS_PROJECT_ID: projectId,
+    },
+  }
+}
+
+/**
+ * eas.json with what the plan names: Expo's Macs only know the variables
+ * written in the profile, never the ones of the machine that asked.
+ */
+export function plannedEas(eas, { profile, ascAppId, env }) {
+  const asked = eas.build?.[profile]
+  if (!asked) throw new Error(`eas.json has no '${profile}' profile`)
+  return {
+    ...eas,
+    build: {
+      ...eas.build,
+      [profile]: { ...asked, env: { ...asked.env, ...env } },
+    },
+    submit: { ...eas.submit, [profile]: { ios: { ascAppId } } },
+  }
+}
