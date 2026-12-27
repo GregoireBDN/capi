@@ -23,7 +23,7 @@ import {
   confirmRecoveryKey,
   createRecoveryKey,
 } from '#/settings/security-queries'
-import { shareText } from '#/settings/share-text'
+import { shareText } from '#/lib/share-text'
 import { Progress } from '#/settings/Steps'
 import type { StepMark } from '#/settings/Steps'
 import { Button } from '#/ui/Button'

@@ -191,6 +191,12 @@ services:
       ENABLE_BANKING_APPLICATION_ID: ${ENABLE_BANKING_APPLICATION_ID:-}
       ENABLE_BANKING_PRIVATE_KEY: ${ENABLE_BANKING_PRIVATE_KEY:-}
       ENABLE_BANKING_USER_EMAIL: ${ENABLE_BANKING_USER_EMAIL:-}
+      # The installed app's notifications (#1501): Apple's push key, all four
+      # or none. Empty = the native channel is off.
+      APNS_KEY_ID: ${APNS_KEY_ID:-}
+      APNS_TEAM_ID: ${APNS_TEAM_ID:-}
+      APNS_PRIVATE_KEY: ${APNS_PRIVATE_KEY:-}
+      APNS_TOPIC: ${APNS_TOPIC:-}
       PRICE_API_ENABLED: ${PRICE_API_ENABLED:-true}
       PRICE_API_URL: ${PRICE_API_URL:-https://api.coingecko.com/api/v3}
       PRICE_CACHE_TTL_SECONDS: ${PRICE_CACHE_TTL_SECONDS:-600}

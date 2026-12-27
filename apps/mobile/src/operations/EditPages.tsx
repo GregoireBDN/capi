@@ -22,12 +22,10 @@ import { WeekCard } from '#/add/WeekCard'
 import type { AccountDto, CategoryDto, TransactionDto } from '#/api/types.gen'
 import { ACCOUNT_ICONS, categoryIcon } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
-import { openWeb } from '#/nav/open-web'
 import { Card } from '#/ui/Card'
 import { ChoiceRows, ChoiceTiles } from '#/ui/Choices'
 import { SettingRow, SwitchRow, TextRow, ValueRow } from '#/ui/SettingRow'
 import { face, T, TIGHT_TEXT } from '#/ui/T'
-import { TextLink } from '#/ui/TextLink'
 import { DetailPage, ROOM } from './DetailPage'
 import type { More } from './MorePages'
 import type { Option } from './OptionPages'
@@ -173,10 +171,6 @@ export function MainPage({
           {error}
         </T>
       )}
-      <TextLink
-        label="Autres réglages sur le web"
-        onPress={() => openWeb('/transactions')}
-      />
     </ScrollView>
   )
 }

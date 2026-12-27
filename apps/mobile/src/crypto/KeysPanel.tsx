@@ -12,13 +12,14 @@ import {
   walletKeyBody,
 } from '@capi/shared/crypto-wallet-keys'
 import type { WalletKeyValues } from '@capi/shared/crypto-wallet-keys'
-import { KeyRound, MoonStar, Plus, Trash2 } from 'lucide-react-native'
+import { Copy, KeyRound, MoonStar, Plus, Trash2 } from 'lucide-react-native'
 import { useState } from 'react'
 import { Alert, Keyboard, Platform, View } from 'react-native'
 import type { WalletKeyDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { queryClient } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
+import { shareText } from '#/lib/share-text'
 import { useTheme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
@@ -138,6 +139,15 @@ function KeyPage({
         <T size={16} selectable accessibilityLabel="Clé publique, entière">
           {walletKey.publicKey}
         </T>
+        <Button
+          kind="quiet"
+          icon={Copy}
+          label="Copier la clé"
+          onPress={() => {
+            haptic.open()
+            void shareText(walletKey.publicKey)
+          }}
+        />
       </Card>
       <Card style={{ paddingVertical: 8, paddingHorizontal: 16 }}>
         {type && <Fact label="Type d’adresses" value={type} />}

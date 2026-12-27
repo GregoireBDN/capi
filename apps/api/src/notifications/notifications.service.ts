@@ -33,13 +33,19 @@ import {
   notificationSettingsTable,
   type NotificationQueueRow,
 } from './notifications.schema'
-import { type PushPayload, WebPushService } from './web-push.service'
+import { PushService } from './push.service'
+import type { PushOutcome, PushPayload } from './web-push.service'
 
 /**
  * What `notify` did; `late`: a reminder the quiet hours would have pushed
  * to another day, dropped.
  */
 export type NotifyResult = 'off' | 'queued' | 'sent' | 'late'
+
+/** What sends a notification to the owner's phones and browsers. */
+export interface PhonePush {
+  sendToAll(kind: string, payload: PushPayload): Promise<PushOutcome[]>
+}
 
 /** The digest's notification when it groups several. */
 export const DIGEST_TITLE = 'Résumé du jour'
@@ -49,7 +55,8 @@ const DIGEST_URL = '/dashboard'
  * The one way out for every notification (#721), as the current owner:
  * reads the user's choice for the kind (on or off, channel), their quiet
  * hours and daily digest, queues the notification until it may go, and
- * sends what is due by Web Push and / or email. The text is checked
+ * sends what is due on the phone (the installed app, Web Push) and / or
+ * by email. The text is checked
  * (`notification-text.ts`, and again by the database) so it never shows an
  * amount, a balance, a bank label or an account number.
  */
@@ -64,7 +71,7 @@ export class NotificationsService {
 
   constructor(
     @Inject(DatabaseService) private readonly database: DatabaseService,
-    @Inject(WebPushService) private readonly push: WebPushService,
+    @Inject(PushService) private readonly push: PhonePush,
     @Inject(EmailService) private readonly email: EmailService,
     @Optional()
     @Inject(NOTIFICATION_CATALOGUE)

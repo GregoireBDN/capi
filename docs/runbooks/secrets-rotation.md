@@ -19,6 +19,7 @@ Every secret of the production server, where it lives, and how to change it (#56
 | `SMTP_PASSWORD`                      | API (Resend, infra #31)             | emails fail until the new one is in                        |
 | `VAPID_*` or the `web_push_keys` row | API (Web Push, #721)                | every phone must allow notifications again: avoid          |
 | `ENABLE_BANKING_PRIVATE_KEY`         | API (bank connections, #1312)       | each bank consent must be given again                      |
+| `APNS_PRIVATE_KEY` (+ `APNS_KEY_ID`) | API (the installed app, #1501)      | none: revoke the old key at Apple once the new one is in   |
 | Tailscale keys, restic password      | server (infra repo)                 | see the infra repo's runbooks                              |
 
 ## `DATA_ENCRYPTION_KEYS`
