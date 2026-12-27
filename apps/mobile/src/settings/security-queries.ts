@@ -1,6 +1,8 @@
 import { queryOptions } from '@tanstack/react-query'
 import {
   authControllerChangePassword,
+  oidcControllerIdentities,
+  oidcControllerUnlink,
   secondFactorControllerConfirmTotp,
   secondFactorControllerRegenerateRecoveryCodes,
   secondFactorControllerRemoveTotp,
@@ -76,3 +78,18 @@ export const changePassword = (body: {
   newPassword: string
   revokeAccessTokens: boolean
 }) => authControllerChangePassword<true>({ body })
+
+/** The outside accounts linked to this account: Google, or nothing (#896). */
+export const identitiesQuery = queryOptions({
+  queryKey: ['oidc-identities'],
+  queryFn: () => dataOf(oidcControllerIdentities<true>()),
+  staleTime: 0,
+})
+export const identitiesChanged = () =>
+  queryClient.invalidateQueries({ queryKey: identitiesQuery.queryKey })
+
+/** The password and the second step stay: only Google stops signing in. */
+export async function unlinkGoogle() {
+  await oidcControllerUnlink<true>({ path: { provider: 'google' } })
+  await identitiesChanged()
+}

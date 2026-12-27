@@ -5,6 +5,8 @@ import type { OidcProvider } from './oidc.schema'
 export const OIDC_FLOW_TTL_SECONDS = 10 * 60
 /** How long the « Ouvrir mes données » step waits after the provider (#566's step). */
 export const OIDC_STEP_TTL_SECONDS = 5 * 60
+/** How long the phone app has to finish a link it came back with (#1520). */
+export const OIDC_LINK_TTL_SECONDS = 5 * 60
 
 /** What the browser keeps (signed, httpOnly) while it is at the provider. */
 export interface FlowClaims {
@@ -12,7 +14,8 @@ export interface FlowClaims {
   provider: OidcProvider
   /**
    * `sign_in` from /auth; `link` from Réglages › Sécurité (then `uid`);
-   * `drive` from an import screen (then `uid` and `back`, #898).
+   * `drive` from an import screen (then `uid` and `back`, #898); `app_link`
+   * from the phone app's Réglages (then `app` and no `uid`, #1520).
    */
   intent: OidcIntent
   uid?: string
@@ -35,11 +38,16 @@ export interface StepClaims {
   app?: string
 }
 
-export type OidcIntent = 'sign_in' | 'link' | 'drive'
+export type OidcIntent = 'sign_in' | 'link' | 'drive' | 'app_link'
 
 export type CallbackOutcome =
   | { kind: 'sign_in'; userId: string; stepToken: string; app: boolean }
   | { kind: 'linked' }
+  /**
+   * The phone app's link (#1520): Google said who is there, nothing is
+   * written yet. The app's own session finishes, with this step.
+   */
+  | { kind: 'link_step'; step: string }
   /** A Google account linked to no Capi account: nothing said about emails. */
   | { kind: 'unknown'; app: boolean }
   /** Linking a Google account another Capi account already has. */

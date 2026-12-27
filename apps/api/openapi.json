@@ -1940,6 +1940,64 @@
         ]
       }
     },
+    "/api/auth/oidc/{provider}/link/app": {
+      "post": {
+        "description": "The app opens `start?app=<challenge>&intent=link` in the phone’s sign-in window, which shares no cookie with it, and comes back with a step. This route, called with the app’s own session, takes that step and the secret behind the challenge, and links. Needs a fresh session. Never for the admin account.",
+        "operationId": "OidcController_linkFromApp",
+        "parameters": [
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "google"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "The step is unknown, expired, already used, or not this app’s."
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Recent authentication required, the admin account, or called with an access token."
+          },
+          "404": {
+            "description": "Provider not set up."
+          },
+          "409": {
+            "description": "That outside account is linked to another account."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Finish linking an outside account from the phone app (#1520)",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/auth/oidc/{provider}/drive": {
       "post": {
         "description": "Answers Google’s page to open (scope `drive.file`, asked apart from the sign-in); back from it, the API holds the access for about an hour, in memory only, and the browser lands on `back` with `drive=ouvert` (or `drive=erreur`). 404 when Drive is not set up.",
@@ -18513,6 +18571,23 @@
         },
         "required": [
           "url"
+        ]
+      },
+      "AppLinkDto": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "string",
+            "description": "The step the app came back from the provider with."
+          },
+          "verifier": {
+            "type": "string",
+            "description": "The secret whose SHA-256 the app started the trip with."
+          }
+        },
+        "required": [
+          "step",
+          "verifier"
         ]
       },
       "DriveStartDto": {

@@ -1,6 +1,7 @@
 import fastifyCookie from '@fastify/cookie'
 import { ValidationPipe } from '@nestjs/common'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
+import { JwtService } from '@nestjs/jwt'
 import { Test } from '@nestjs/testing'
 import * as bcrypt from 'bcryptjs'
 import { eq } from 'drizzle-orm'
@@ -590,6 +591,149 @@ describe.skipIf(!process.env.DATABASE_URL)('Sign in with Google (HTTP)', () => {
           }),
         ).rejects.toThrow()
       }, 'admin')
+    })
+
+    describe('from the phone app (#1520)', () => {
+      const verifier = 'v'.repeat(43)
+      const challenge = createHash('sha256')
+        .update(verifier)
+        .digest('base64url')
+      const START = `/api/auth/oidc/google/start?app=${challenge}&intent=link`
+
+      /** Google said yes in the phone's sign-in window: the address it ends on. */
+      async function comeBack(query = 'code=good-code') {
+        const start = await call('GET', START)
+        expect(start.statusCode).toBe(302)
+        const url = new URL(start.headers.location as string)
+        google.nonce = url.searchParams.get('nonce')!
+        const res = await back(
+          lastCookie(start, 'oidc_flow')!,
+          `${query}&state=${url.searchParams.get('state')}`,
+        )
+        expect(res.statusCode).toBe(302)
+        return new URL(res.headers.location as string)
+      }
+
+      const finish = (payload: object, cookie?: string) =>
+        call('POST', '/api/auth/oidc/google/link/app', { cookie, payload })
+
+      const identities = (tx: Db) => tx.select().from(userIdentitiesTable)
+
+      it('links with the step, the secret the app kept and its session', async () => {
+        await withUser(async ({ id, tx }) => {
+          const session = await signInWithPassword()
+          const landing = await comeBack()
+          expect(landing.href).toMatch(/^capi:\/\/google\?etape=[\w-]{43}$/)
+          // Google alone writes nothing: the app's session does.
+          expect(await identities(tx)).toEqual([])
+          const step = landing.searchParams.get('etape')!
+
+          const res = await finish({ step, verifier }, session)
+          expect(res.statusCode, res.body).toBe(204)
+          const rows = await identities(tx)
+          expect(rows).toEqual([
+            expect.objectContaining({ userId: id, provider: 'google' }),
+          ])
+          // Neither the address nor the row holds the sub.
+          expect(landing.href + JSON.stringify(rows)).not.toContain(SUB)
+          // A step links once.
+          expect((await finish({ step, verifier }, session)).statusCode).toBe(
+            400,
+          )
+        })
+      })
+
+      it('refuses without the session’s proof: no session, no secret, not its own', async () => {
+        await withUser(async ({ tx }) => {
+          const session = await signInWithPassword()
+          const step = (await comeBack()).searchParams.get('etape')!
+          // Whoever caught the address has no session of the account…
+          expect((await finish({ step, verifier })).statusCode).toBe(401)
+          // …and a session without the secret the app started with is refused.
+          for (const payload of [
+            { step },
+            { step, verifier: 'w'.repeat(43) },
+            { step: 's'.repeat(43), verifier },
+          ])
+            expect((await finish(payload, session)).statusCode).toBe(400)
+          expect(await identities(tx)).toEqual([])
+          // The right one still works after the refusals.
+          expect((await finish({ step, verifier }, session)).statusCode).toBe(
+            204,
+          )
+        })
+      })
+
+      it('refuses a session that is not fresh, and keeps the step for after', async () => {
+        await withUser(async ({ id, tx }) => {
+          const session = await signInWithPassword()
+          const step = (await comeBack()).searchParams.get('etape')!
+          // The same account, signed in six minutes ago.
+          const stale = `token=${app.get(JwtService).sign({
+            sub: id,
+            auth_time: Math.floor(Date.now() / 1000) - 6 * 60,
+          })}`
+          const refused = await finish({ step, verifier }, stale)
+          expect(refused.statusCode, refused.body).toBe(403)
+          expect(await identities(tx)).toEqual([])
+          expect((await finish({ step, verifier }, session)).statusCode).toBe(
+            204,
+          )
+        })
+      })
+
+      it('says a Google account already linked elsewhere is taken', async () => {
+        await withUser(async ({ tx }) => {
+          const [other] = await tx
+            .insert(usersTable)
+            .values({
+              email: 'other@example.test',
+              name: 'Other Test',
+              passwordHash,
+              emailVerifiedAt: new Date(),
+              ...acceptedTerms(),
+            })
+            .returning({ id: usersTable.id })
+          await linkDirectly(tx, other!.id)
+          const session = await signInWithPassword()
+          const step = (await comeBack()).searchParams.get('etape')!
+          const res = await finish({ step, verifier }, session)
+          // The database's unique key refuses it (and ends this test's
+          // transaction: nothing can be read after).
+          expect(res.statusCode, res.body).toBe(409)
+        })
+      })
+
+      it('comes back to the app with an error when Google has nothing', async () => {
+        await withUser(async () => {
+          expect((await comeBack('error=access_denied')).href).toBe(
+            'capi://google?google=erreur',
+          )
+          expect((await comeBack('code=bad-code')).href).toBe(
+            'capi://google?google=erreur',
+          )
+        })
+      })
+
+      it('starts only with the app’s SHA-256', async () => {
+        for (const url of [
+          '/api/auth/oidc/google/start?intent=link',
+          '/api/auth/oidc/google/start?app=short&intent=link',
+          `/api/auth/oidc/google/start?app=${challenge}&intent=other`,
+        ])
+          expect((await call('GET', url)).statusCode).toBe(400)
+      })
+
+      it('never links the admin account', async () => {
+        await withUser(async ({ tx }) => {
+          const session = await signInWithPassword()
+          const step = (await comeBack()).searchParams.get('etape')!
+          expect((await finish({ step, verifier }, session)).statusCode).toBe(
+            403,
+          )
+          expect(await identities(tx)).toEqual([])
+        }, 'admin')
+      })
     })
   })
 

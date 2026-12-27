@@ -22,15 +22,20 @@ import type { LucideIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
 import type { UserKeyStatusDto } from '#/api/types.gen'
+import { GoogleMark } from '#/auth/GoogleMark'
 import { jar } from '#/lib/api-client'
 import { locksWithFaceId, setLocksWithFaceId } from '#/lib/device'
 import { askOwner, canAskOwner } from '#/lib/face-id'
 import { haptic } from '#/lib/haptics'
-import { dataKeyQuery, useMe } from '#/lib/queries'
+import { dataKeyQuery, providersQuery, useMe } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
-import { secondFactorQuery, sessionsQuery } from '#/settings/security-queries'
+import {
+  identitiesQuery,
+  secondFactorQuery,
+  sessionsQuery,
+} from '#/settings/security-queries'
 import { SettingsLink, SettingsSection } from '#/settings/SettingsRows'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
@@ -133,13 +138,35 @@ function FaceIdLock() {
   )
 }
 
+/** Google's « G » where the other rows have their icon. */
+function GoogleDisc() {
+  const theme = useTheme()
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: theme.control,
+      }}
+    >
+      <GoogleMark size={18} />
+    </View>
+  )
+}
+
 /**
  * Réglages › Sécurité, « B · La réponse d'abord » (2026-12-06): the top says
  * whether anything needs doing, then one line per topic with its state; the
  * rest is in the half panel a tap opens. The recovery key opens its
  * creation at once and the script keys are listed with the assistants'
- * accesses (#1288, #1291). Passkeys come with #1351; Google is linked from
- * the web app.
+ * accesses (#1288, #1291). « Google » shows when the server signs in with
+ * it and the account is not the admin (ADR 0012), as on the web (#1520).
+ * Passkeys come with #1351.
  */
 export default function SecurityPage() {
   const theme = useTheme()
@@ -147,6 +174,9 @@ export default function SecurityPage() {
   const dataKey = useQuery(dataKeyQuery).data
   const second = useQuery(secondFactorQuery).data
   const sessions = useQuery(sessionsQuery).data
+  const providers = useQuery(providersQuery).data?.providers ?? []
+  const google = providers.includes('google') && !admin
+  const identities = useQuery({ ...identitiesQuery, enabled: google }).data
   const ways = second && secondStepWays(second.totp, second.passkeys)
   return (
     <Screen>
@@ -164,6 +194,14 @@ export default function SecurityPage() {
           title="Mot de passe"
           to="/mot-de-passe"
         />
+        {google && (
+          <SettingsLink
+            mark={<GoogleDisc />}
+            title="Google"
+            state={identities && (identities.length > 0 ? 'Lié' : 'Lier')}
+            to="/google"
+          />
+        )}
         <SettingsLink
           icon={RectangleEllipsis}
           color={theme.primary}
