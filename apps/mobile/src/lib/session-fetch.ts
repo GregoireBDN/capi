@@ -1,3 +1,9 @@
+import {
+  APP_CONTRACT,
+  CONTRACT_HEADER,
+  setOutdated,
+  UPDATE_REQUIRED,
+} from './contract'
 import type { CookieJar } from './cookie-jar'
 
 /** An answer that is not a success; `status` 0 means no answer at all. */
@@ -69,7 +75,8 @@ type Fetch = (input: Request, init?: RequestInit) => Promise<Response>
  * renews the session once (the phone keeps the web app's cookies) before
  * sending the request again. Only a 401 of the renewal means signed out;
  * anything else is thrown as « no answer », so a server restarting never
- * sends the user back to the sign-in screen (#292).
+ * sends the user back to the sign-in screen (#292). Every request names the
+ * app's contract with the API; a 426 means the app is too old for it (#1500).
  *
  * With a `jar` (the phone), the session's cookies are read from it and kept
  * in it, and the system stores none. The browser build keeps its own.
@@ -84,6 +91,7 @@ export function createSessionFetch(
     const timer = setTimeout(() => abort.abort(), TIMEOUT_MS)
     const init: RequestInit = { signal: abort.signal }
     const session = jar?.session() ?? 0
+    request.headers.set(CONTRACT_HEADER, String(APP_CONTRACT))
     if (jar) {
       init.credentials = 'omit'
       const cookies = jar.header()
@@ -93,6 +101,8 @@ export function createSessionFetch(
     try {
       const response = await fetch(request, init)
       jar?.keep(response.headers.get('set-cookie'), session)
+      // Too old for this API (#1500): the whole app says so, not one screen.
+      if (response.status === UPDATE_REQUIRED) setOutdated(true)
       return response
     } catch {
       throw new ApiError(0, 'Capi ne répond pas')

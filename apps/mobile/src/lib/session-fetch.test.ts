@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { APP_CONTRACT, isOutdated, setOutdated } from './contract'
 import { createCookieJar } from './cookie-jar'
 import {
   ApiError,
@@ -26,9 +27,25 @@ function server(answers: Record<string, (number | 'down')[]>) {
 const post = (path: string, body = '{"a":1}') =>
   new Request(`${ORIGIN}${path}`, { method: 'POST', body })
 
-afterEach(() => vi.useRealTimers())
+afterEach(() => {
+  vi.useRealTimers()
+  setOutdated(false)
+})
 
 describe('createSessionFetch', () => {
+  it("names the app's contract, and knows a 426 as an app too old", async () => {
+    const seen: (string | null)[] = []
+    const send = createSessionFetch(async (request) => {
+      seen.push(request.headers.get('x-capi-app-contract'))
+      return new Response(null, { status: seen.length === 1 ? 200 : 426 })
+    }, REFRESH)
+    expect((await send(post('/api/transactions/manual'))).status).toBe(200)
+    expect(isOutdated()).toBe(false)
+    expect((await send(post('/api/transactions/manual'))).status).toBe(426)
+    expect(seen).toEqual([String(APP_CONTRACT), String(APP_CONTRACT)])
+    expect(isOutdated()).toBe(true)
+  })
+
   it('renews an expired session and sends the same request again', async () => {
     const { calls, send } = server({
       '/api/transactions/manual': [401, 201],

@@ -7,6 +7,7 @@ import fastifyCookie from '@fastify/cookie'
 import fastifyHelmet from '@fastify/helmet'
 import { Logger } from 'nestjs-pino'
 import { AppModule } from './app.module'
+import { registerAppContractCheck } from './common/http/app-contract'
 import { registerJsonDepthLimit } from './common/http/json-depth'
 import { registerNulCharacterCheck } from './common/http/nul-characters'
 import { registerNoStoreHeaders } from './common/http/no-store'
@@ -57,13 +58,11 @@ async function bootstrap() {
   app.useLogger(app.get(Logger))
 
   // Echo the correlation id back so callers can quote it when reporting issues.
-  app
-    .getHttpAdapter()
-    .getInstance()
-    .addHook('onRequest', (request, reply, done) => {
-      reply.header(REQUEST_ID_HEADER, request.id)
-      done()
-    })
+  const fastify = app.getHttpAdapter().getInstance()
+  fastify.addHook('onRequest', (request, reply, done) => {
+    reply.header(REQUEST_ID_HEADER, request.id)
+    done()
+  })
 
   // Every 401, 403, 429 and 5xx counted for the security alerts (#570).
   registerSecuritySignals(app.getHttpAdapter().getInstance())
@@ -78,10 +77,11 @@ async function bootstrap() {
 
   // The admin API is not served on the public edge (ADR 0010, #568): 404
   // there, as if it did not exist (`common/http/edge.ts`).
-  registerPublicEdgeFilter(
-    app.getHttpAdapter().getInstance(),
-    env.EDGE_HEADER_REQUIRED,
-  )
+  registerPublicEdgeFilter(fastify, env.EDGE_HEADER_REQUIRED)
+
+  // A phone app too old for this API is told to update, on every route
+  // (`common/http/app-contract.ts`, #1500).
+  registerAppContractCheck(fastify)
 
   // Deeply nested JSON bodies get a 400 before validation (#182).
   registerJsonDepthLimit(app.getHttpAdapter().getInstance())

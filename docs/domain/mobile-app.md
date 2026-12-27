@@ -369,6 +369,8 @@ The same routes as the web app; passkeys come with #1351, Apple with #897. Scree
 
 ## Versions
 
+The installed app's identity (production, staging, development), its build profiles, and how an API change stays compatible with an app not updated yet (`X-Capi-App-Contract`, the 426 and « Mets à jour Capi »): [`mobile/builds.md`](mobile/builds.md) (#1500).
+
 Expo Go runs one SDK, so the SDK is moved for the whole app at once (#1348). The versions of `react`, `react-native` and the `expo-*` packages are exact and are those of the SDK; never bump one alone. React differs from the web app's: add no dependency on `@capi/ui`, which is made for the browser.
 
 ## Tests

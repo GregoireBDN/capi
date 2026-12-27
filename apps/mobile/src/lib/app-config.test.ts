@@ -1,0 +1,143 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import {
+  apiOf,
+  buildNumberOf,
+  variantConfig,
+  variantOf,
+  VARIANTS,
+  versionOf,
+} from '../../app.config'
+import type { Variant } from '../../app.config'
+
+const APP = join(import.meta.dirname, '../..')
+const readJson = (file: string) =>
+  JSON.parse(readFileSync(join(APP, file), 'utf8'))
+const base = readJson('app.json').expo
+
+const built = (variant: Variant) =>
+  variantConfig(base, {
+    APP_VARIANT: variant,
+    EXPO_PUBLIC_API_URL: VARIANTS[variant].api,
+    APP_VERSION: 'v0.15.0',
+    APP_BUILD: '42',
+  })
+
+describe('the app of each build (#1500)', () => {
+  it('gives production and staging their own name, identifier and server', () => {
+    const [production, staging] = [built('production'), built('staging')]
+    expect(production).toMatchObject({
+      name: 'Capi',
+      scheme: 'capi',
+      version: '0.15.0',
+      ios: { bundleIdentifier: 'cloud.gbodin.capi', buildNumber: '42' },
+      extra: { variant: 'production', api: 'https://capi.gbodin.cloud' },
+    })
+    expect(staging).toMatchObject({
+      name: 'Capi Staging',
+      ios: { bundleIdentifier: 'cloud.gbodin.capi.staging' },
+      extra: { api: 'https://capi-staging.gbodin.cloud' },
+    })
+    for (const key of ['name', 'bundleIdentifier', 'scheme', 'icon'] as const) {
+      const values = Object.values(VARIANTS).map((variant) => variant[key])
+      expect(new Set(values).size).toBe(values.length)
+    }
+  })
+
+  it('keeps what app.json says of every build', () => {
+    const { ios, plugins } = built('production')
+    expect(ios.privacyManifests).toEqual(base.ios.privacyManifests)
+    expect(ios.config).toEqual({ usesNonExemptEncryption: false })
+    expect(plugins).toEqual(base.plugins)
+  })
+
+  it('is the development app when nothing is asked', () => {
+    expect(variantOf({})).toBe('development')
+    expect(variantOf({ APP_VARIANT: '' })).toBe('development')
+    const config = variantConfig(base, {
+      EXPO_PUBLIC_API_URL: 'https://capi-pr-12.gbodin.cloud',
+    })
+    expect(config.name).toBe('Capi Dev')
+    expect(config.version).toBe(base.version)
+    expect(config.ios).not.toHaveProperty('buildNumber')
+    expect(config.extra.api).toBe('https://capi-pr-12.gbodin.cloud')
+    expect(config.extra).not.toHaveProperty('eas')
+  })
+
+  it('refuses a variant, a version or a build number it does not know', () => {
+    expect(() => variantOf({ APP_VARIANT: 'prod' })).toThrow()
+    expect(() => variantOf({ APP_VARIANT: 'constructor' })).toThrow()
+    expect(versionOf('1.2.3', '0.0.1')).toBe('1.2.3')
+    expect(versionOf(undefined, '0.0.1')).toBe('0.0.1')
+    for (const version of ['main', 'v1.2', '1.2.3-beta', 'v1.2.3.4'])
+      expect(() => versionOf(version, '0.0.1')).toThrow()
+    expect(buildNumberOf(undefined)).toBeUndefined()
+    for (const build of ['0', '1.2', 'abc', '-3'])
+      expect(() => buildNumberOf(build)).toThrow()
+  })
+
+  it('never builds production or staging for another server', () => {
+    const staging = VARIANTS.staging.api
+    expect(() => apiOf('production', {})).toThrow()
+    expect(() =>
+      apiOf('production', { EXPO_PUBLIC_API_URL: staging }),
+    ).toThrow()
+    expect(() =>
+      apiOf('staging', { EXPO_PUBLIC_API_URL: VARIANTS.production.api }),
+    ).toThrow()
+  })
+
+  it('names Expo’s project only when the build does', () => {
+    const config = variantConfig(base, { EAS_PROJECT_ID: 'abc' })
+    expect(config.extra.eas).toEqual({ projectId: 'abc' })
+  })
+})
+
+describe('eas.json', () => {
+  const { build } = readJson('eas.json')
+
+  it('has one profile per app, each built for its own server', () => {
+    expect(Object.keys(build).sort()).toEqual(Object.keys(VARIANTS).sort())
+    for (const [profile, { env }] of Object.entries<{
+      env: Record<string, string>
+    }>(build)) {
+      expect(env.APP_VARIANT).toBe(profile)
+      expect(() => variantConfig(base, env)).not.toThrow()
+    }
+    expect(build.production.env.EXPO_PUBLIC_API_URL).toBe(
+      VARIANTS.production.api,
+    )
+    expect(build.staging.env.EXPO_PUBLIC_API_URL).toBe(VARIANTS.staging.api)
+  })
+
+  it('uses the channels of the Expo Go links', () => {
+    expect(build.production.channel).toBe('production')
+    expect(build.staging.channel).toBe('staging')
+  })
+})
+
+describe('what the iPhone asks and is told', () => {
+  const texts = JSON.stringify(base.plugins)
+
+  it('explains each permission in French, and asks for no microphone', () => {
+    expect(texts).toContain('"cameraPermission":"Capi ')
+    expect(texts).toContain('"photosPermission":"Capi ')
+    expect(texts).toContain('"faceIDPermission":"Capi ')
+    expect(texts).toContain('"microphonePermission":false')
+  })
+
+  it('declares no tracking, and why each system API is read', () => {
+    const manifest = base.ios.privacyManifests
+    expect(manifest.NSPrivacyTracking).toBe(false)
+    expect(manifest.NSPrivacyTrackingDomains).toEqual([])
+    for (const type of manifest.NSPrivacyCollectedDataTypes) {
+      expect(type.NSPrivacyCollectedDataTypeTracking).toBe(false)
+      expect(type.NSPrivacyCollectedDataTypePurposes).toEqual([
+        'NSPrivacyCollectedDataTypePurposeAppFunctionality',
+      ])
+    }
+    for (const api of manifest.NSPrivacyAccessedAPITypes)
+      expect(api.NSPrivacyAccessedAPITypeReasons.length).toBeGreaterThan(0)
+  })
+})
