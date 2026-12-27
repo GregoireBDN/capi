@@ -12,4 +12,4 @@ Marks of the banks Capi can connect (#1314), 160 × 160 px, cropped to the mark 
 | `lcl.png`               | `File:LCL banque logo.svg`             |
 | `societe-generale.png`  | `File:Logo-SG-Société-Générale.svg`    |
 
-To add one, put its file here and its names in `components/bank-connections/bank-logos.ts`.
+To add one, put its file here and in the phone app's `apps/mobile/assets/banks/`, and its names in `packages/shared/src/bank-logos.ts`.

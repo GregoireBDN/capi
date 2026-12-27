@@ -11,6 +11,8 @@ import { Preview } from '#/statements/Preview'
 import type { Outcome } from '#/statements/Preview'
 import { importQuery } from '#/statements/queries'
 import { queueHasNext, queueNext, queuedFile } from '#/statements/queue'
+import { runHasNext, runNext, runStep, useRun } from '#/statements/run'
+import { RunSteps } from '#/statements/RunSteps'
 import { Success } from '#/statements/Success'
 import { LoadError } from '#/ui/LoadError'
 
@@ -23,7 +25,9 @@ function leave() {
 /**
  * A file's preview (`/import/<id>`), opened once the file is read or from
  * « Reprendre »: nothing is written before « Valider le relevé », then the
- * page says what was added.
+ * page says what was added. One of several read from the banks (#1314,
+ * #1478) leads to the next when it ends, then to the summary of a read of
+ * everything, whose steps it counts on a bar of segments.
  */
 export default function ImportPreviewPage() {
   const theme = useTheme()
@@ -31,6 +35,12 @@ export default function ImportPreviewPage() {
   const detail = useQuery({ ...importQuery(importId), staleTime: Infinity })
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const year = currentDay().slice(0, 4)
+  const run = useRun()
+  const step = runStep(run, importId)
+  /** Done with this statement: the run's next step, else back to Relevés. */
+  const onward = () => {
+    if (!runNext(importId)) leave()
+  }
   if (detail.isError && !detail.data)
     return (
       <LoadError
@@ -47,15 +57,16 @@ export default function ImportPreviewPage() {
         icon={FileSearch}
         back={{ label: 'Relevés', href: '/import' }}
       />
+      {step && <RunSteps {...step} />}
       {outcome ? (
         <Success
           outcome={outcome}
           year={year}
           file={queuedFile(importId)}
-          more={queueHasNext(importId)}
+          more={queueHasNext(importId) || runHasNext(run, importId)}
           onDone={() => {
             queueNext()
-            leave()
+            onward()
           }}
         />
       ) : pending && detail.data ? (
@@ -63,15 +74,15 @@ export default function ImportPreviewPage() {
           detail={detail.data}
           year={year}
           onCommitted={setOutcome}
-          onClosed={leave}
+          onClosed={onward}
         />
       ) : detail.data ? (
         // Already committed or gone: nothing to confirm any more.
         <Success
           outcome={{ detail: detail.data, forReview: 0 }}
           year={year}
-          more={false}
-          onDone={leave}
+          more={runHasNext(run, importId)}
+          onDone={onward}
         />
       ) : (
         <View

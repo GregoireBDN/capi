@@ -17,9 +17,14 @@ import {
   FormSheetFooter,
   HalfSheetContent,
 } from '#/components/sheets'
+import {
+  consentLeft,
+  feedsOf,
+  suggestFeeds,
+  withFeed,
+} from '@capi/shared/bank-connection'
+import type { ConsentLeft, Feeds } from '@capi/shared/bank-connection'
 import { formatShortDay } from '@capi/shared/period'
-import { consentLeft, feedsOf, suggestFeeds } from './connection'
-import type { ConsentLeft } from './connection'
 import { FeedRows } from './FeedRows'
 import { RenewSoon } from './parts'
 import {
@@ -30,7 +35,6 @@ import {
   setFeed,
 } from './queries'
 import { useBankPage, useBankUpdate } from './use-bank-update'
-import type { Feeds } from './use-bank-update'
 
 interface BankSheetProps {
   /** The bank shown; undefined: closed. */
@@ -92,10 +96,7 @@ function FirstFeeds({ connection, accounts, onClose, onReads }: BodyProps) {
           feeds={feeds}
           disabled={update.isPending}
           onChange={(id, accountId) =>
-            setFeeds((prev) => ({
-              ...withoutAccount(prev, accountId),
-              [id]: accountId,
-            }))
+            setFeeds((prev) => withFeed(prev, id, accountId))
           }
         />
       </FormSheetBody>
@@ -114,16 +115,6 @@ function FirstFeeds({ connection, accounts, onClose, onReads }: BodyProps) {
         <EndKey connection={connection} onEnded={onClose} />
       </FormSheetFooter>
     </>
-  )
-}
-
-/** An account has one feed: choosing it here takes it from the other. */
-function withoutAccount(feeds: Feeds, accountId: string | null): Feeds {
-  return Object.fromEntries(
-    Object.entries(feeds).map(([id, fed]) => [
-      id,
-      fed === accountId ? null : fed,
-    ]),
   )
 }
 

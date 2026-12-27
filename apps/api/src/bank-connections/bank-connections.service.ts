@@ -19,6 +19,7 @@ import {
 import type {
   BankConnectionDto,
   BankConnectionsDto,
+  BankReturn,
   ConnectableBankDto,
   StartBankConsentDto,
 } from './bank-connections.dto'
@@ -30,6 +31,13 @@ import { stateOf } from './consent-state'
 /** Where the bank's page sends the user back: the web page of #1314. */
 export const BANK_RETURN_PATH = '/import/bank'
 const COUNTRY = 'FR'
+/**
+ * In front of the `state` of a consent asked from the phone app: the web
+ * page then hands the bank's answer over to the app (the same mark as
+ * `APP_STATE_MARK` of `@capi/shared/bank-connection`, which the API cannot
+ * load at run time). No random state holds a dot.
+ */
+const APP_STATE_MARK = 'app.'
 /** Time to sign in at the bank and come back. */
 const REQUEST_TTL_MS = HOUR_MS
 /** Asked for when the bank does not say how long it allows. */
@@ -105,10 +113,13 @@ export class BankConnectionsService {
   /** A first consent: a pending connection, and the bank's page to open. */
   async start(
     userId: string,
-    bank: StartBankConsentDto,
+    { returnTo, ...bank }: StartBankConsentDto,
     now = new Date(),
   ): Promise<{ url: string }> {
-    const { url, request } = await this.askConsent(userId, bank, now)
+    const { url, request } = await this.askConsent(userId, bank, {
+      now,
+      returnTo,
+    })
     // Those never answered are of no use to anyone.
     await this.db
       .delete(connections)
@@ -126,10 +137,13 @@ export class BankConnectionsService {
   async renew(
     userId: string,
     id: string,
-    now = new Date(),
+    { now = new Date(), returnTo }: { now?: Date; returnTo?: BankReturn } = {},
   ): Promise<{ url: string }> {
     const connection = await this.findOne(id)
-    const { url, request } = await this.askConsent(userId, connection, now)
+    const { url, request } = await this.askConsent(userId, connection, {
+      now,
+      returnTo,
+    })
     await this.db.update(connections).set(request).where(eq(connections.id, id))
     return { url }
   }
@@ -226,7 +240,7 @@ export class BankConnectionsService {
   private async askConsent(
     userId: string,
     wanted: Pick<Connection, 'provider' | 'bankName' | 'bankCountry'>,
-    now: Date,
+    { now, returnTo = 'web' }: { now: Date; returnTo?: BankReturn },
   ) {
     const connector = await this.providers.openFor(userId, wanted.provider)
     const banks = await this.consents.ask(connector, (c) =>
@@ -234,7 +248,9 @@ export class BankConnectionsService {
     )
     const bank = banks.find((b) => b.name === wanted.bankName)
     if (!bank) throw new ConflictException('The provider has no such bank')
-    const state = randomBytes(32).toString('base64url')
+    const state =
+      (returnTo === 'app' ? APP_STATE_MARK : '') +
+      randomBytes(32).toString('base64url')
     const days = bank.maxConsentDays ?? DEFAULT_CONSENT_DAYS
     const { url } = await this.consents.ask(connector, (c) =>
       c.startConsent({

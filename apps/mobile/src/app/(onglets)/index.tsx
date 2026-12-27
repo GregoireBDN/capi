@@ -8,6 +8,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react-native'
 import { View } from 'react-native'
+import { SyncKey } from '#/bank/SyncKey'
 import { BalancesSection } from '#/home/Balances'
 import { BudgetsSection } from '#/home/Budgets'
 import { HomeHeader } from '#/home/HomeHeader'
@@ -34,7 +35,8 @@ function openAdd(categoryId: string) {
 
 /**
  * The dashboard, read in a few seconds each time the app opens: the
- * elements chosen in « Personnaliser », in their order. It follows today,
+ * elements chosen in « Personnaliser », in their order, under « Importer »
+ * while a bank or a wallet is connected (#1502). It follows today,
  * not a month, and stays calm: what waits is counted on Menu (« À faire »).
  */
 export default function Home() {
@@ -61,6 +63,7 @@ export default function Home() {
       {ready && overview.data.accounts.length === 0 && <NoAccount />}
       {ready && overview.data.accounts.length > 0 && (
         <>
+          <SyncKey />
           {shown.map((widget) => (
             <Section
               key={widget.type}

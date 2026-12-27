@@ -14,6 +14,7 @@ const DRAFT = 'capi.draft'
 const WORTH_YEARS = 'capi.worth-years'
 const FORECAST_THRESHOLD = 'capi.forecast-threshold'
 const OFFLINE_USER = 'capi.offline-user'
+const SYNCED_AT = 'capi.sync-all.at'
 
 export type ThemeChoice = UserDto['theme']
 
@@ -78,9 +79,17 @@ export const keptOfflineUser = () => read(OFFLINE_USER) || null
 export const keepOfflineUser = (userId: string | null) =>
   keep(OFFLINE_USER, userId ?? '')
 
+/**
+ * When « Importer » last read everything from this phone (#1478), in
+ * milliseconds; 0 when never. The key stays away for an hour after it.
+ */
+export const syncedAt = () => Number(read(SYNCED_AT)) || 0
+export const keepSyncedAt = (at: number) => keep(SYNCED_AT, String(at))
+
 /** Signed out: this phone keeps nothing of the account, choices included. */
 export function forgetDevice() {
   keepDraft(null)
+  keepSyncedAt(0)
   keepForecastThreshold(DEFAULT_THRESHOLD_CENTS)
   applyTheme('auto')
   applyDiscreet(false)
