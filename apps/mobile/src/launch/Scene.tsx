@@ -1,16 +1,17 @@
 import { useEffect, useRef } from 'react'
 import type { LayoutChangeEvent } from 'react-native'
 import { StyleSheet, View } from 'react-native'
+import type { SharedValue } from 'react-native-reanimated'
 import Animated, {
   cancelAnimation,
   Easing,
-  interpolate,
   ReduceMotion,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withRepeat,
   withSequence,
+  withSpring,
   withTiming,
 } from 'react-native-reanimated'
 import Svg, { Path } from 'react-native-svg'
@@ -18,14 +19,15 @@ import type { Place } from '#/lib/opening'
 import { COVERS_IN_MS, leavingBy, waitBeforeLeaving } from '#/lib/opening'
 import { useTheme } from '#/lib/theme'
 import {
-  DOT_AT_FOOT,
-  DOT_ON_I,
   DOT_RADIUS,
   MARK_BOX,
-  NAME_API,
+  NAME_A,
   NAME_BOX,
   NAME_C,
+  NAME_I,
+  NAME_P,
 } from '#/ui/brand'
+import { dotAt, letterAt } from './hops'
 
 /** The launch screen's mark, in points (`imageWidth` in `app.json`). */
 const MARK_WIDTH = 120
@@ -41,23 +43,22 @@ const CLOSED = {
   y: (NAME_BOX.y + NAME_BOX.height / 2 - MARK_BOX.y - MARK_BOX.height / 2) * U,
 }
 
-/** The dot's two places in the name's box, in points. */
-const inBox = (at: { x: number; y: number }) => ({
-  x: (at.x - NAME_BOX.x) * U,
-  y: (at.y - NAME_BOX.y) * U,
-})
-const FOOT = inBox(DOT_AT_FOOT)
-const ON_I = inBox(DOT_ON_I)
 const DOT = DOT_RADIUS * 2 * U
+/** The letters after the « C », in the order the dot meets them. */
+const LETTERS = [NAME_A, NAME_P, NAME_I]
 
-/** The dot waits by bouncing this high, and leaps to the « i » over an arc. */
-const BOUNCE = 170 * U
-const ARC = 120 * U
-/** « api » comes from behind the « C ». */
-const SLIDE = 90 * U
+/** The dot waits by bouncing this high over the foot of the « C », in units. */
+const BOUNCE = 170
+/** On the ground it flattens this much, as on a letter. */
+const GROUND = 0.18
+/** Caught over the « i », it sinks this far (units) and comes back. */
+const SINK = 26
 
 const HALF_BEAT = 380
-const OPEN_MS = 360
+/** The three bounces, from the foot of the « C » to the « i ». */
+const OPEN_MS = 780
+/** The dot settles over the « i » before the name leaves. */
+const SETTLE_MS = 140
 const CARRY_MS = 300
 const MELT_MS = 240
 const FADE_MS = 200
@@ -69,11 +70,35 @@ const EASE = Easing.bezier(0.3, 0, 0.2, 1)
 const ALWAYS = ReduceMotion.Never
 const IN = { duration: COVERS_IN_MS, reduceMotion: ALWAYS }
 
+/** One letter after the « C »: it comes up as the dot flies to it. */
+function Letter({
+  open,
+  letter,
+  fill,
+}: {
+  open: SharedValue<number>
+  letter: number
+  fill: string
+}) {
+  const style = useAnimatedStyle(() => {
+    const now = letterAt(open.value, letter)
+    return { opacity: now.seen, transform: [{ translateY: now.under * U }] }
+  })
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, style]}>
+      <Svg width={WIDTH} height={HEIGHT} viewBox={BOX}>
+        <Path d={LETTERS[letter]} fill={fill} />
+      </Svg>
+    </Animated.View>
+  )
+}
+
 /**
  * The opening as it is drawn (#1529): the launch screen's mark in the middle,
  * its dot bouncing while Capi waits; then the mark opens into the name, the
- * dot leaping onto the « i », and the name goes to the page's own or melts
- * into the page. A failure only fades the mark away.
+ * dot bouncing on the « a », on the « p », and stopping over the « i », each
+ * letter coming up as the dot flies to it (`hops.ts`); and the name goes to
+ * the page's own or melts into the page. A failure only fades the mark away.
  */
 export function Scene({
   arrived,
@@ -97,6 +122,9 @@ export function Scene({
   const size = useRef({ width: 0, height: 0 })
   const since = useRef(Date.now())
   const beat = useSharedValue(0)
+  // The first frame is the launch screen's: round, then it flattens.
+  const warm = useSharedValue(0)
+  const rest = useSharedValue(0)
   const open = useSharedValue(0)
   const carry = useSharedValue(0)
   const seen = useSharedValue(again ? 0 : 1)
@@ -108,7 +136,8 @@ export function Scene({
       seen.value = withTiming(1, IN)
       veil.value = withTiming(1, IN)
     }
-    if (!still)
+    if (!still) {
+      warm.value = withTiming(1, { duration: HALF_BEAT })
       beat.value = withRepeat(
         withSequence(
           withTiming(1, {
@@ -122,8 +151,9 @@ export function Scene({
         ),
         -1,
       )
+    }
     return () => cancelAnimation(beat)
-  }, [again, still, beat, seen, veil])
+  }, [again, still, beat, warm, seen, veil])
 
   useEffect(() => {
     if (!arrived) return
@@ -174,9 +204,16 @@ export function Scene({
       const named = (await ask()) !== null
       if (over) return
       if (leavingBy({ still, failed, named }) === 'fade') return fade()
-      beat.value = withTiming(0, { duration: 120 })
-      open.value = withTiming(1, { duration: OPEN_MS, easing: EASE })
-      after(OPEN_MS, () => void goOn())
+      // The dot leaves from where its bounce has it, under one gravity.
+      cancelAnimation(beat)
+      open.value = withTiming(1, { duration: OPEN_MS, easing: Easing.linear })
+      after(OPEN_MS, () => {
+        rest.value = withSequence(
+          withTiming(1, { duration: 70 }),
+          withSpring(0, { mass: 0.6, stiffness: 260, damping: 9 }),
+        )
+      })
+      after(OPEN_MS + SETTLE_MS, () => void goOn())
     }
 
     after(
@@ -191,30 +228,33 @@ export function Scene({
   }, [arrived])
 
   const veilStyle = useAnimatedStyle(() => ({ opacity: veil.value }))
-  const nameStyle = useAnimatedStyle(() => ({
-    opacity: seen.value,
-    transform: [
-      { translateX: CLOSED.x * (1 - open.value) + to.value.x * carry.value },
-      { translateY: CLOSED.y * (1 - open.value) + to.value.y * carry.value },
-      { scale: 1 + (to.value.scale - 1) * carry.value },
-    ],
-  }))
-  const lettersStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(open.value, [0.15, 0.75], [0, 1], 'clamp'),
-    transform: [{ translateX: -SLIDE * (1 - open.value) }],
-  }))
+  const nameStyle = useAnimatedStyle(() => {
+    // The « C » makes room for the letters, slow, fast, slow.
+    const closed = 1 - open.value * open.value * (3 - 2 * open.value)
+    return {
+      opacity: seen.value,
+      transform: [
+        { translateX: CLOSED.x * closed + to.value.x * carry.value },
+        { translateY: CLOSED.y * closed + to.value.y * carry.value },
+        { scale: 1 + (to.value.scale - 1) * carry.value },
+      ],
+    }
+  })
   const dotStyle = useAnimatedStyle(() => {
-    const along = open.value
+    const at = dotAt(open.value, BOUNCE * beat.value)
+    const onGround =
+      open.value === 0 ? Math.max(0, 1 - beat.value / 0.12) * warm.value : 0
+    const flat = at.flat + GROUND * onGround + 0.12 * rest.value
     return {
       transform: [
-        { translateX: FOOT.x + (ON_I.x - FOOT.x) * along },
+        { translateX: (at.x - NAME_BOX.x) * U },
+        // Flattened, it keeps its foot where it stands.
         {
           translateY:
-            FOOT.y +
-            (ON_I.y - FOOT.y) * along -
-            ARC * Math.sin(Math.PI * along) -
-            BOUNCE * beat.value * (1 - along),
+            (at.y - NAME_BOX.y + SINK * rest.value) * U + (DOT / 2) * flat,
         },
+        { scaleX: 1 + flat * 0.6 },
+        { scaleY: 1 - flat },
       ],
     }
   })
@@ -243,11 +283,14 @@ export function Scene({
         <Svg width={WIDTH} height={HEIGHT} viewBox={BOX}>
           <Path d={NAME_C} fill={theme.foreground} />
         </Svg>
-        <Animated.View style={[StyleSheet.absoluteFill, lettersStyle]}>
-          <Svg width={WIDTH} height={HEIGHT} viewBox={BOX}>
-            <Path d={NAME_API} fill={theme.foreground} />
-          </Svg>
-        </Animated.View>
+        {LETTERS.map((path, letter) => (
+          <Letter
+            key={path}
+            open={open}
+            letter={letter}
+            fill={theme.foreground}
+          />
+        ))}
         <Animated.View
           style={[styles.dot, { backgroundColor: theme.primary }, dotStyle]}
         />

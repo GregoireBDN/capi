@@ -5,7 +5,15 @@ import Svg, { Circle, Path } from 'react-native-svg'
 import { hidesName, setNamePlace, useOpening } from '#/lib/opening'
 import { useTheme } from '#/lib/theme'
 import { placeOf } from './place-of'
-import { DOT_ON_I, DOT_RADIUS, NAME_API, NAME_BOX, NAME_C } from './brand'
+import {
+  DOT_ON_I,
+  DOT_RADIUS,
+  NAME_A,
+  NAME_I,
+  NAME_P,
+  NAME_BOX,
+  NAME_C,
+} from './brand'
 
 const BOX = `${NAME_BOX.x} ${NAME_BOX.y} ${NAME_BOX.width} ${NAME_BOX.height}`
 
@@ -22,7 +30,7 @@ export function Name({ height }: { height: number }) {
       viewBox={BOX}
     >
       <Path d={NAME_C} fill={theme.foreground} />
-      <Path d={NAME_API} fill={theme.foreground} />
+      <Path d={NAME_A + NAME_P + NAME_I} fill={theme.foreground} />
       <Circle
         cx={DOT_ON_I.x}
         cy={DOT_ON_I.y}
