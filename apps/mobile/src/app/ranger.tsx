@@ -15,6 +15,7 @@ import {
   partsTotal,
   signedOffer,
   steppedPart,
+  typedPart,
 } from '@capi/shared/offers'
 import type { OfferItem } from '@capi/shared/offers'
 import type { EnvelopeOfferDto, EnvelopeSummaryDto } from '#/api/types.gen'
@@ -150,6 +151,15 @@ function Range({
                 onStep={(direction) =>
                   setParts(
                     steppedPart(item, parts, { id: envelope.id, direction }),
+                  )
+                }
+                onType={(cents) =>
+                  setParts(
+                    // Money out is paid by one envelope only.
+                    typedPart(item, incoming ? parts : new Map(), {
+                      id: envelope.id,
+                      cents,
+                    }),
                   )
                 }
               />

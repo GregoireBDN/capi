@@ -1,3 +1,4 @@
+import { initials } from '@capi/shared/initials'
 import { useQuery } from '@tanstack/react-query'
 import { router, useFocusEffect } from 'expo-router'
 import { LayoutGrid, ListChecks, Shapes } from 'lucide-react-native'
@@ -48,7 +49,12 @@ export default function Menu() {
         <Row
           card
           leading={
-            <Disc monogram={me?.name} color={theme.primary} solid size={40} />
+            <Disc
+              letters={initials(me?.name ?? '')}
+              color={theme.primary}
+              solid
+              size={40}
+            />
           }
           title={me?.name ?? 'Moi'}
           subtitle="Réglages · Apparence"
