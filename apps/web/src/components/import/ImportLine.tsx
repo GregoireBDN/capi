@@ -1,8 +1,7 @@
-import { formatShortDay, formatShortPeriod } from '@capi/shared/statements'
+import { formatShortPeriod, shortImportLine } from '@capi/shared/statements'
 import { Button } from '@capi/ui'
 import { FileCheckIcon } from 'lucide-react'
 import type { ImportSummaryDto } from '#/api'
-import { currentDay } from '@capi/shared/calendar'
 
 /** A committed import: its period, what it added and when, « Annuler ». */
 export function ImportLine({
@@ -33,12 +32,7 @@ export function ImportLine({
           {formatShortPeriod(item.periodStart, item.periodEnd, thisYear)}
         </span>
         <span className="text-muted-foreground block truncate text-xs tabular-nums">
-          +{item.counts.inserted}
-          {item.committedAt &&
-            ` · ${formatShortDay(
-              currentDay(new Date(item.committedAt)),
-              thisYear,
-            )}`}
+          {shortImportLine(item, thisYear)}
         </span>
       </span>
       <Button
