@@ -39,7 +39,7 @@ Session only, never an access token.
 
 **Limits.**
 
-- Days a CSV brought come back as probable duplicates, left out unless the user says otherwise. They show again at each read until the 7 days have passed them.
+- Days a file brought come back as probable duplicates, left out unless the user says otherwise, and so do a read's days in a file imported after it. The two are matched by account, day and amount first (#1521, [imports](imports.md#imports)): the provider's labels need have nothing in common with the export's, they only choose between several operations of the same amount on the day. So two different payments of the same amount on one day, one known to the file alone and one to the read alone, show as one probable duplicate: « Garder les deux » keeps both. They show again at each read until the 7 days have passed them.
 - No running balance comes with the operations, so the continuity check says nothing on them. The account's balance is the last known one plus what follows; importing a statement from time to time checks it. The provider's own balance is not read: which day and which operations it counts is not documented, and was not tried on CIC.
 - An operation whose date or label the bank changes between two reads comes back as new or as a probable duplicate. In the preview, never silently.
 
