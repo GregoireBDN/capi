@@ -12,6 +12,7 @@ import type {
 } from '@capi/shared/account-form'
 import { ACCOUNT_TYPE_LABELS } from '@capi/shared/accounts'
 import { LARGE_AMOUNT_CENTS } from '@capi/shared/amounts'
+import type { AmountSign } from '@capi/shared/amounts'
 import {
   Archive,
   ArchiveRestore,
@@ -22,6 +23,7 @@ import {
   PiggyBank,
   Trash2,
 } from 'lucide-react-native'
+import { useState } from 'react'
 import { ScrollView, TextInput, View } from 'react-native'
 import { AmountField } from '#/add/AmountField'
 import { typedText } from '#/add/draft'
@@ -34,12 +36,69 @@ import { Card } from '#/ui/Card'
 import { RoundKey } from '#/ui/RoundKey'
 import { SettingRow, SwitchRow } from '#/ui/SettingRow'
 import { face, LARGEST_TEXT, T } from '#/ui/T'
+import { SignKey } from '../ValueForm'
 import { DayRow } from './DayRow'
 
 /** White text keeps 4.5:1 on every type's colour, darkened this much. */
 const DEEP = 0.62
 const WHITE = '#ffffff'
 const FAINT = 'rgba(255,255,255,0.72)'
+
+/** The typed amount with its sign: « -120,50 » for an overdraft. */
+const signedText = (typed: string, sign: AmountSign) =>
+  sign === 'out' && typed !== '' ? `-${typed}` : typed
+
+/**
+ * What a new account starts from, typed big on its card. An overdraft: only
+ * a « Solde seul » balance goes below zero, as on the web, by its « − » key.
+ */
+function StartFigure({
+  label,
+  text,
+  overdraft,
+  onChange,
+}: {
+  label: string
+  /** The form's value: « 120,50 », or « -120,50 » below zero. */
+  text: string
+  overdraft: boolean
+  onChange: (text: string) => void
+}) {
+  // The sign chosen before anything is typed.
+  const [emptySign, setEmptySign] = useState<AmountSign>('in')
+  const typed = text.replace(/^-/, '')
+  const below = typed === '' ? emptySign === 'out' : typed !== text
+  const sign: AmountSign = overdraft && below ? 'out' : 'in'
+  return (
+    <View style={{ paddingTop: 10, gap: 2 }}>
+      <T size={15.5} color={FAINT}>
+        {label}
+      </T>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        {overdraft && (
+          <SignKey
+            sign={sign}
+            onTurn={(next) => {
+              setEmptySign(next)
+              onChange(signedText(typed, next))
+            }}
+          />
+        )}
+        <AmountField
+          label={label}
+          value={typed}
+          onChange={(value) => onChange(signedText(value, sign))}
+          size={40}
+          color={WHITE}
+          maxCents={LARGE_AMOUNT_CENTS}
+        />
+        <T size={40} weight={700} color={FAINT} maxFontSizeMultiplier={1}>
+          €
+        </T>
+      </View>
+    </View>
+  )
+}
 
 /**
  * The account as a card filled with its type's colour (#1276): its name,
@@ -112,24 +171,12 @@ function IdentityCard({
         />
       )}
       {start ? (
-        <View style={{ paddingTop: 10, gap: 2 }}>
-          <T size={15.5} color={FAINT}>
-            {start}
-          </T>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <AmountField
-              label={start}
-              value={values.value}
-              onChange={(value) => onChange({ value })}
-              size={40}
-              color={WHITE}
-              maxCents={LARGE_AMOUNT_CENTS}
-            />
-            <T size={40} weight={700} color={FAINT} maxFontSizeMultiplier={1}>
-              €
-            </T>
-          </View>
-        </View>
+        <StartFigure
+          label={start}
+          text={values.value}
+          overdraft={takesFollow(values.type)}
+          onChange={(value) => onChange({ value })}
+        />
       ) : (
         imported && (
           <T size={15.5} color={FAINT} style={{ paddingTop: 10 }}>

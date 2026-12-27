@@ -15,3 +15,15 @@ A flow is a file of `apps/mobile/e2e/flows/` ([Maestro](https://docs.maestro.dev
 A flow that needs a file (`releves-format.yaml`, #1504) picks it in the iPhone's own file picker: the file is in `apps/mobile/e2e/fixtures/` (made-up lines only) and `screenshots.sh` copies it to the simulator's « On My iPhone » before the flows.
 
 The scripts of `apps/mobile/e2e/` are what the workflow runs, and run on any Mac with Xcode, an iOS simulator, Homebrew's `postgresql@17` and Maestro. The app is a release build with its JavaScript inside, not Expo Go. Its native part is kept in a cache under Expo's fingerprint, so only a change of a native module or of `app.json` pays for a full Xcode build (15 minutes). A pull request reads only the cache that `main` left: a run on `main` is never cancelled by the next merge, and « Run workflow » on `main` builds it again when GitHub had no Mac for it. A cloud session, which cannot download an artifact, gets the pictures out of the run's log with `e2e/read-captures.mjs`.
+
+## The app's figures against the web's
+
+`apps/web/e2e/app-figures.spec.ts` (#1505, its own config `playwright.figures.config.ts`) signs in on the web app and on the app's browser build, opens the dashboard, Budget, Patrimoine and Dépenses partagées on both, and compares every amount in euros on the screen. It needs both running on the same demo database, so it is run by hand, after a change to a figure of one of these pages:
+
+```bash
+pnpm --filter @capi/mobile exec expo export -p web   # served on an origin that forwards /api
+cd apps/web && WEB_URL=http://localhost:3000 MOBILE_APP_URL=http://localhost:3100 \
+  pnpm exec playwright test -c playwright.figures.config.ts
+```
+
+Without `MOBILE_APP_URL` it is skipped. The other pages were compared by eye once: [the table](comparison.md).
