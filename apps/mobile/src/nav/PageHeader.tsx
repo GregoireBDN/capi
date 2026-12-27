@@ -18,6 +18,8 @@ import { HeadSlot, HeadUnder, usePinned } from './head-slot'
 
 const TILE = 54
 const SMALL_TILE = 28
+/** The home screen's leaf is 66 wide: 28 in the folded line. */
+const SMALL_PICTURE = 28 / 66
 
 /**
  * The top of every page: its picture, its name, at most a few words, and the
@@ -115,6 +117,8 @@ export function PageHeader({
         >
           <ChevronLeft size={18} color={theme.primary} strokeWidth={2.4} />
         </Press>
+      ) : picture ? (
+        <SmallPicture>{picture}</SmallPicture>
       ) : (
         icon && <PageTile icon={icon} color={color} small />
       )}
@@ -187,6 +191,28 @@ function PageTile({
         size={small ? 15 : 26}
         color={color ? '#ffffff' : theme.onPrimary}
       />
+    </View>
+  )
+}
+
+/**
+ * The page's own picture in the folded line (the home screen's calendar
+ * leaf, the owner, 2026-12-27: always there): the same, drawn small.
+ */
+function SmallPicture({ children }: { children: ReactNode }) {
+  return (
+    <View style={{ width: SMALL_TILE, height: SMALL_TILE + 4 }}>
+      <View
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          transformOrigin: 'top left',
+          transform: [{ scale: SMALL_PICTURE }],
+        }}
+      >
+        {children}
+      </View>
     </View>
   )
 }
