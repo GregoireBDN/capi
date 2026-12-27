@@ -1,5 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import {
+  nativeDevicesControllerDevices,
+  nativeDevicesControllerRemove,
   notificationsControllerDevices,
   notificationsControllerReadSettings,
   notificationsControllerRemoveDevice,
@@ -15,6 +17,7 @@ import { unwrap } from '#/lib/queries'
 export const notificationKeys = {
   settings: ['notifications', 'settings'] as const,
   devices: ['notifications', 'devices'] as const,
+  phones: ['notifications', 'native-devices'] as const,
 }
 
 /** Réglages › Notifications (#722): every notification, quiet hours, digest. */
@@ -44,3 +47,14 @@ export const removeDevice = (id: string) =>
   unwrap(
     notificationsControllerRemoveDevice({ path: { id }, throwOnError: false }),
   )
+
+/** The phones the installed app notifies (#1501). */
+export const nativeDevicesQuery = queryOptions({
+  queryKey: notificationKeys.phones,
+  queryFn: () =>
+    unwrap(nativeDevicesControllerDevices({ throwOnError: false })),
+  staleTime: 0,
+})
+
+export const removeNativeDevice = (id: string) =>
+  unwrap(nativeDevicesControllerRemove({ path: { id }, throwOnError: false }))

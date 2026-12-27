@@ -33,7 +33,8 @@ import type { InsertTransaction } from '#/transactions/transactions.schema'
 import { acceptedTerms } from '#/user/user.schema'
 import { isAppPath, isSafeNotificationText } from '../notification-text'
 import { NotificationsService } from '../notifications.service'
-import { type PushSender, WebPushService } from '../web-push.service'
+import type { PushSender } from '../web-push.service'
+import { webPushOnly } from '../testing/web-push-only'
 import { AlertsService, listNames, shownName } from './alerts.service'
 import {
   almostLines,
@@ -195,7 +196,7 @@ describe.skipIf(!process.env.DATABASE_URL)('AlertsService (#725)', () => {
         } as unknown as EmailService
         const notifications = new NotificationsService(
           database,
-          new WebPushService(database, sender),
+          webPushOnly(database, sender),
           mailer,
         )
         const alerts = new AlertsService(database, notifications)

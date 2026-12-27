@@ -1,7 +1,6 @@
 import { formatWholeEuros } from '@capi/shared/money'
 import { barOf } from '@capi/shared/payslip-cascade'
 import { payMonthName } from '@capi/shared/payslip-form'
-import { formatShortDay } from '@capi/shared/period'
 import { Check } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
@@ -115,7 +114,8 @@ function Waiting({ payslip }: { payslip: PayslipDto }) {
   const proposed = payslip.proposedTransaction
   if (!proposed) return null
   const name = payMonthName(payslip.payMonth)
-  const day = formatShortDay(proposed.bookingDate)
+  // The day alone, as on the web: its month is the name before it.
+  const day = Number(proposed.bookingDate.slice(8, 10))
   return (
     <View
       style={{

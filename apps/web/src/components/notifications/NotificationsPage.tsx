@@ -14,7 +14,6 @@ import type {
   NotificationKindSettingDto,
   NotificationPreferencesDto,
   NotificationSettingsDto,
-  PushDeviceDto,
   UpdateNotificationKindDto,
 } from '#/api/types.gen'
 import {
@@ -32,10 +31,12 @@ import { NotificationSheet } from './NotificationSheet'
 import { PreferenceSheet } from './PreferenceSheet'
 import type { PreferenceSheetKind } from './PreferenceSheet'
 import {
+  nativeDevicesQuery,
   notificationDevicesQuery,
   notificationKeys,
   notificationSettingsQuery,
   removeDevice,
+  removeNativeDevice,
   updateKind,
   updatePreferences,
 } from './queries'
@@ -226,46 +227,75 @@ function deviceIcon(name: string): LucideIcon {
   return LaptopIcon
 }
 
-/** The devices that receive the notifications, each with « Retirer ». */
+interface Device {
+  key: string
+  name: string
+  /** Under the name: this browser, or the installed app. */
+  line?: string
+  here: boolean
+  remove: () => Promise<unknown>
+}
+
+/**
+ * The devices that receive the notifications, each with « Retirer »: the
+ * browsers (Web Push) and the phones of the installed app (#1352).
+ */
 function Devices() {
   const queryClient = useQueryClient()
-  const devices = useQuery(notificationDevicesQuery)
+  const browsers = useQuery(notificationDevicesQuery)
+  const phones = useQuery(nativeDevicesQuery)
   const [here, setHere] = useState<string | null>(null)
   useEffect(() => {
     void readPushState().then(({ endpoint }) => setHere(endpoint))
-  }, [devices.data])
+  }, [browsers.data])
+
+  const devices: Device[] = [
+    ...(phones.data ?? []).map((phone) => ({
+      key: phone.id,
+      name: phone.deviceName,
+      line: 'App Capi',
+      here: false,
+      remove: () => removeNativeDevice(phone.id),
+    })),
+    ...(browsers.data ?? []).map((browser) => ({
+      key: browser.id,
+      name: browser.deviceName,
+      ...(browser.endpoint === here ? { line: 'Cet appareil' } : {}),
+      here: browser.endpoint === here,
+      remove: async () => {
+        if (browser.endpoint === here) await turnPushOff()
+        await removeDevice(browser.id)
+      },
+    })),
+  ]
 
   const remove = useMutation({
-    mutationFn: async (device: PushDeviceDto) => {
-      if (device.endpoint === here) await turnPushOff()
-      await removeDevice(device.id)
-    },
+    mutationFn: (device: Device) => device.remove(),
     onSuccess: async (_, device) => {
-      toast.success(`${device.deviceName} retiré`)
-      await queryClient.invalidateQueries({
-        queryKey: notificationKeys.devices,
-      })
-      if (device.endpoint === here) window.location.reload()
+      toast.success(`${device.name} retiré`)
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: notificationKeys.devices }),
+        queryClient.invalidateQueries({ queryKey: notificationKeys.phones }),
+      ])
+      if (device.here) window.location.reload()
     },
     onError: () => toast.error('Pas retiré. Réessayez.'),
   })
 
-  if (!devices.data?.length) return null
+  if (devices.length === 0) return null
   return (
     <SettingsGroup label="Appareils">
-      {devices.data.map((device) => (
+      {devices.map((device) => (
         <li
-          key={device.id}
+          key={device.key}
           className="flex min-h-14 items-center gap-3 px-3 py-2 text-sm"
         >
-          <SettingsIcon icon={deviceIcon(device.deviceName)} tone="primary" />
+          <SettingsIcon icon={deviceIcon(device.name)} tone="primary" />
           <span className="min-w-0 flex-1">
-            <span className="block truncate font-medium">
-              {device.deviceName}
-            </span>
-            {device.endpoint === here && (
+            <span className="block truncate font-medium">{device.name}</span>
+            {device.line && (
               <span className="text-muted-foreground block text-xs">
-                Cet appareil
+                {device.line}
               </span>
             )}
           </span>
@@ -273,7 +303,7 @@ function Devices() {
             type="button"
             disabled={remove.isPending}
             onClick={() => remove.mutate(device)}
-            aria-label={`Retirer ${device.deviceName}`}
+            aria-label={`Retirer ${device.name}`}
             className="text-destructive touch-hitbox focus-visible:ring-ring/50 rounded-md px-2 py-1 font-medium outline-none focus-visible:ring-[3px] disabled:opacity-60"
           >
             Retirer

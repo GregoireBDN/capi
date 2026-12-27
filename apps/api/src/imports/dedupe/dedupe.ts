@@ -1,5 +1,11 @@
 import { createHash, createHmac } from 'node:crypto'
 import { absoluteDaysBetween, toEpochDay } from '#/common/calendar'
+import type { ImportSource } from '#/database/schema/domain-enums'
+import {
+  foldAccents,
+  significantTokens,
+  tokenOverlap,
+} from './label-similarity'
 
 /**
  * Deduplication of imported rows against the transactions already stored for
@@ -61,14 +67,23 @@ import { absoluteDaysBetween, toEpochDay } from '#/common/calendar'
  * matched by hash: same amount, booking dates at most `dateToleranceDays`
  * apart (0 by default, i.e. the same day) and similar labels (same
  * `merchantKey`, or enough shared significant label tokens, see
- * `significantTokens`). A match is reported as a `conflict` with the existing
+ * `significantTokens` of `label-similarity.ts`). A match is reported as a `conflict` with the existing
  * transaction id, for the preview (#10) to let the user decide: conflicts are
  * never dropped automatically.
+ *
+ * ### A bank read against a file (#1521)
+ *
+ * A provider words its labels differently from the bank's export, while its
+ * operation date is the export's (ADR 0014). So between a bank read and a
+ * file, in either order, the same amount on the same day is a `conflict`
+ * whatever the labels (`isBankReadAgainstFile`); they only choose between
+ * candidates. Both sides must name their source: the history import does not.
  *
  * Matching is one-to-one: an existing transaction is the duplicate or the
  * conflict of at most one incoming row. Candidate pairs are assigned greedily,
  * best first (closest dates, then equal running balances, then label
- * similarity, then file order), so two identical incoming rows pair with two
+ * similarity, then file order; between a bank read and a file the labels come
+ * before the balances), so two identical incoming rows pair with two
  * distinct existing transactions, and an extra identical row stays `new`.
  */
 
@@ -226,6 +241,8 @@ export interface ExistingTransaction {
   merchantKey: string | null
   balanceAfterCents: number | null
   dedupeHash: string
+  /** The source of the import that brought it; absent when it is not known. */
+  source?: ImportSource | null
 }
 
 export type RowStatus =
@@ -236,6 +253,23 @@ export type RowStatus =
 export interface ClassifyOptions {
   /** Max booking-date distance of a probable duplicate. Defaults to 0. */
   dateToleranceDays?: number
+  /**
+   * Where the incoming rows come from. Given, a bank read and a file match
+   * by day and amount first (#1521).
+   */
+  source?: ImportSource
+}
+
+/**
+ * Whether the two sources are a bank read and a file, in either order: the
+ * pairs that the same day and amount are enough to match (#1521).
+ */
+export function isBankReadAgainstFile(
+  incoming: ImportSource | null | undefined,
+  stored: ImportSource | null | undefined,
+): boolean {
+  if (!incoming || !stored) return false
+  return (incoming === 'bank_connection') !== (stored === 'bank_connection')
 }
 
 export type ClassifyRow = DedupeInput & {
@@ -287,33 +321,18 @@ export function classifyRows(
   })
 
   // 2. Probable duplicates among the rest, best pairs first.
-  const existingTokens = existing.map((tx) => significantTokens(tx.rawLabel))
-  const candidates: Candidate[] = []
-  rows.forEach((row, i) => {
-    if (statuses[i]) return
-    const rowTokens = significantTokens(row.rawLabel)
-    existing.forEach((tx, j) => {
-      if (used.has(j) || tx.amountCents !== row.amountCents) return
-      const dayDiff = absoluteDaysBetween(row.bookingDate, tx.bookingDate)
-      if (dayDiff > tolerance) return
-      const sameMerchant =
-        row.merchantKey !== null && row.merchantKey === tx.merchantKey
-      const similarity = sameMerchant
-        ? 1
-        : tokenOverlap(rowTokens, existingTokens[j])
-      if (similarity < LABEL_SIMILARITY_THRESHOLD) return
-      const sameBalance =
-        row.balanceAfterCents != null &&
-        row.balanceAfterCents === tx.balanceAfterCents
-      candidates.push({ i, j, dayDiff, sameMerchant, similarity, sameBalance })
-    })
+  const candidates = probableCandidates(rows, existing, {
+    tolerance,
+    source: options.source,
+    taken: (i, j) => statuses[i] !== null || used.has(j),
   })
 
   candidates.sort(
     (a, b) =>
       a.dayDiff - b.dayDiff ||
-      Number(b.sameBalance) - Number(a.sameBalance) ||
+      balanceFirst(b) - balanceFirst(a) ||
       b.similarity - a.similarity ||
+      Number(b.sameBalance) - Number(a.sameBalance) ||
       a.i - b.i ||
       compareExisting(existing[a.j], existing[b.j]),
   )
@@ -330,13 +349,77 @@ export function classifyRows(
   return statuses.map((s) => s ?? { status: 'new' })
 }
 
+interface CandidateSearch {
+  tolerance: number
+  source: ImportSource | undefined
+  /** Whether row `i` or stored transaction `j` is an exact duplicate already. */
+  taken: (i: number, j: number) => boolean
+}
+
+/**
+ * Every pair of an incoming row and a stored transaction that may be the
+ * same operation: the same amount, close enough days, and similar labels or,
+ * between a bank read and a file, the same day alone (#1521).
+ */
+function probableCandidates(
+  rows: ClassifyRow[],
+  existing: ExistingTransaction[],
+  { tolerance, source, taken }: CandidateSearch,
+): Candidate[] {
+  const existingTokens = existing.map((tx) => significantTokens(tx.rawLabel))
+  const candidates: Candidate[] = []
+  rows.forEach((row, i) => {
+    const rowTokens = significantTokens(row.rawLabel)
+    existing.forEach((tx, j) => {
+      if (taken(i, j) || tx.amountCents !== row.amountCents) return
+      const dayDiff = absoluteDaysBetween(row.bookingDate, tx.bookingDate)
+      if (dayDiff > tolerance) return
+      const sameMerchant =
+        row.merchantKey !== null && row.merchantKey === tx.merchantKey
+      const similarity = sameMerchant
+        ? 1
+        : tokenOverlap(rowTokens, existingTokens[j])
+      const similarLabel = similarity >= LABEL_SIMILARITY_THRESHOLD
+      const acrossFeeds =
+        dayDiff === 0 && isBankReadAgainstFile(source, tx.source)
+      if (!similarLabel && !acrossFeeds) return
+      const sameBalance =
+        row.balanceAfterCents != null &&
+        row.balanceAfterCents === tx.balanceAfterCents
+      candidates.push({
+        i,
+        j,
+        dayDiff,
+        sameMerchant,
+        similarity,
+        similarLabel,
+        sameBalance,
+        acrossFeeds,
+      })
+    })
+  })
+  return candidates
+}
+
 interface Candidate {
   i: number
   j: number
   dayDiff: number
   sameMerchant: boolean
   similarity: number
+  /** Whether the labels alone would have made it a probable duplicate. */
+  similarLabel: boolean
   sameBalance: boolean
+  /** A bank read against a file on the same day (#1521). */
+  acrossFeeds: boolean
+}
+
+/**
+ * Equal balances rank before the labels, except between a bank read and a
+ * file, where the labels choose first (#1521).
+ */
+function balanceFirst(c: Candidate): number {
+  return c.sameBalance && !c.acrossFeeds ? 1 : 0
 }
 
 /** Deterministic tie-break, independent of the order `existing` came in. */
@@ -353,94 +436,11 @@ function conflictReason(c: Candidate): string {
     c.dayDiff === 0
       ? 'same day'
       : `${c.dayDiff} day${c.dayDiff > 1 ? 's' : ''} apart`
-  const label = c.sameMerchant ? 'same merchant' : 'similar label'
+  const label = c.sameMerchant
+    ? ', same merchant'
+    : c.similarLabel
+      ? ', similar label'
+      : ''
   const balance = c.sameBalance ? ', same balance' : ''
-  return `Same amount, ${when}, ${label}${balance}`
-}
-
-// --- Label similarity -------------------------------------------------------
-
-/**
- * Words that say how the money moved, not with whom; they appear in most
- * labels of a kind and would make every card payment look alike.
- */
-const LABEL_STOPWORDS = new Set([
-  'PAIEMENT',
-  'PSC',
-  'CARTE',
-  'ACHAT',
-  'PRLV',
-  'PRELEVEMENT',
-  'SEPA',
-  'VIR',
-  'VIREMENT',
-  'INST',
-  'INSTANTANE',
-  'PERMANENT',
-  'RETRAIT',
-  'DAB',
-  'CHQ',
-  'CHEQUE',
-  'REMISE',
-  'REF',
-  'REFERENCE',
-  'MOTIF',
-  'ECH',
-  'ECHEANCE',
-  'FACTURE',
-  'EUR',
-  'EUROS',
-  'DES',
-  'LES',
-  'AUX',
-  'POUR',
-  'SAS',
-  'SARL',
-  'EURL',
-  'WWW',
-  'COM',
-  'MME',
-  'MLLE',
-  'MONSIEUR',
-  'MADAME',
-])
-
-/**
- * Tokens of a label that identify a counterparty: words of 3+ letters that
- * are not stopwords, and long numbers (cheque numbers, mandate references).
- * Short numbers and mixed tokens (dates, card digits, formatting-specific
- * refs) differ between sources and are ignored.
- */
-export function significantTokens(rawLabel: string): Set<string> {
-  const tokens = foldAccents(rawLabel)
-    .toUpperCase()
-    .split(/[^A-Z0-9]+/)
-    .filter(
-      (t) =>
-        (/^[A-Z]{3,}$/.test(t) && !LABEL_STOPWORDS.has(t)) ||
-        /^\d{5,}$/.test(t),
-    )
-  return new Set(tokens)
-}
-
-/**
- * Overlap coefficient |A ∩ B| / min(|A|, |B|), in [0, 1]; 0 when either side
- * has no significant token. Using the smaller side lets a short history label
- * (`CAFE DE LA GARE`) match a longer CSV one that also names the city.
- */
-export function tokenOverlap(a: Set<string>, b: Set<string>): number {
-  if (a.size === 0 || b.size === 0) return 0
-  let shared = 0
-  for (const t of a) if (b.has(t)) shared++
-  return shared / Math.min(a.size, b.size)
-}
-
-function foldAccents(text: string): string {
-  return text
-    .replace(/Œ/g, 'OE')
-    .replace(/œ/g, 'oe')
-    .replace(/Æ/g, 'AE')
-    .replace(/æ/g, 'ae')
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
+  return `Same amount, ${when}${label}${balance}`
 }

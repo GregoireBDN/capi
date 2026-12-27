@@ -6,7 +6,7 @@ Part of the phone app's doc: [index](../mobile-app.md).
 
 - `pnpm --filter @capi/mobile test`: the plain logic, in Node (`src/**/*.test.ts`, no React Native).
 - **iPhone screenshots** (#1327, `mobile-ios.yml`): the app is built for iOS and played on a simulator, against its own API with demo data. An app that does not build, crashes at start or loses a screen fails the check. The run's summary links one page with every screenshot, light and dark. **No pull request waits for it** (#1398, it takes 30 minutes and more on a free Mac): it runs after the merge, on every push to `main` that changes `apps/mobile/`, and a failure there opens one issue (label `captures`, the same one while it stays open). A pull request gets it only when asked, by putting the label `captures` on it: do so when a screen must be seen before the merge. GitHub sometimes has no Mac free: the job is then cancelled after 15 minutes without a single step, and only needs to be run again.
-- A pull request that changes `apps/mobile/` gets the `visuel` label: the owner tries it on his iPhone before the merge, with his computer off. Its app is published for Expo Go with a QR code on the pull request, and talks to the pull request's own preview, with fresh demo data ([mobile previews](../../runbooks/mobile-previews.md), #1328). Once merged, main's app is published on the channel `staging`, which never goes away and talks to staging: one QR code that always opens the latest app ([staging's app](../../runbooks/mobile-previews.md#stagings-app-always-there)). Each release that deployed publishes its tag's app on the channel `production`, which talks to production: the owner's real data in Expo Go until the installed app exists ([production's app](../../runbooks/mobile-previews.md#productions-app-the-released-version), #1424).
+- A pull request that changes `apps/mobile/` gets the `visuel` label: the owner tries it on his iPhone before the merge, with his computer off, and it merges on his OK only (while the app was being built, from 2026-12-23, these pull requests merged once green without asking him; he ended that on 2026-12-27, the app being past its build phase). Its app is published for Expo Go with a QR code on the pull request, and talks to the pull request's own preview, with fresh demo data ([mobile previews](../../runbooks/mobile-previews.md), #1328). Once merged, main's app is published on the channel `staging`, which never goes away and talks to staging: one QR code that always opens the latest app ([staging's app](../../runbooks/mobile-previews.md#stagings-app-always-there)). Each release that deployed publishes its tag's app on the channel `production`, which talks to production: the owner's real data in Expo Go until the installed app exists ([production's app](../../runbooks/mobile-previews.md#productions-app-the-released-version), #1424).
 
 ### Adding a screen to the screenshots
 
@@ -15,3 +15,15 @@ A flow is a file of `apps/mobile/e2e/flows/` ([Maestro](https://docs.maestro.dev
 A flow that needs a file (`releves-format.yaml`, #1504) picks it in the iPhone's own file picker: the file is in `apps/mobile/e2e/fixtures/` (made-up lines only) and `screenshots.sh` copies it to the simulator's « On My iPhone » before the flows.
 
 The scripts of `apps/mobile/e2e/` are what the workflow runs, and run on any Mac with Xcode, an iOS simulator, Homebrew's `postgresql@17` and Maestro. The app is a release build with its JavaScript inside, not Expo Go. Its native part is kept in a cache under Expo's fingerprint, so only a change of a native module or of `app.json` pays for a full Xcode build (15 minutes). A pull request reads only the cache that `main` left: a run on `main` is never cancelled by the next merge, and « Run workflow » on `main` builds it again when GitHub had no Mac for it. A cloud session, which cannot download an artifact, gets the pictures out of the run's log with `e2e/read-captures.mjs`.
+
+## The app's figures against the web's
+
+`apps/web/e2e/app-figures.spec.ts` (#1505, its own config `playwright.figures.config.ts`) signs in on the web app and on the app's browser build, opens the dashboard, Budget, Patrimoine and Dépenses partagées on both, and compares every amount in euros on the screen. It needs both running on the same demo database, so it is run by hand, after a change to a figure of one of these pages:
+
+```bash
+pnpm --filter @capi/mobile exec expo export -p web   # served on an origin that forwards /api
+cd apps/web && WEB_URL=http://localhost:3000 MOBILE_APP_URL=http://localhost:3100 \
+  pnpm exec playwright test -c playwright.figures.config.ts
+```
+
+Without `MOBILE_APP_URL` it is skipped. The other pages were compared by eye once: [the table](comparison.md).

@@ -39,8 +39,9 @@ Session only, never an access token.
 
 **Limits.**
 
-- Days a CSV brought come back as probable duplicates, left out unless the user says otherwise. They show again at each read until the 7 days have passed them.
+- Days a file brought come back as probable duplicates, left out unless the user says otherwise, and so do a read's days in a file imported after it. The two are matched by account, day and amount first (#1521, [imports](imports.md#imports)): the provider's labels need have nothing in common with the export's, they only choose between several operations of the same amount on the day. So two different payments of the same amount on one day, one known to the file alone and one to the read alone, show as one probable duplicate: « Garder les deux » keeps both. They show again at each read until the 7 days have passed them.
 - No running balance comes with the operations, so the continuity check says nothing on them. The account's balance is the last known one plus what follows; importing a statement from time to time checks it. The provider's own balance is not read: which day and which operations it counts is not documented, and was not tried on CIC.
+- A read's label is the bank's own words (the remittance information joined), kept as given: it differs from the export's label (a mandate reference after a direct debit's creditor, a town where the export writes a foreign amount, sometimes no merchant at all), so a subscription's expected charge is matched more widely than by equal keys and its row joins the series at the commit (#1522, [imports](imports.md#reconciliation-with-manual-transactions)). Not covered: a card payment worded otherwise, or naming nobody, that comes at another price than expected is asked about (« résilié ? »).
 - An operation whose date or label the bank changes between two reads comes back as new or as a probable duplicate. In the preview, never silently.
 
 In code: `BankSyncService` reads and hands over to `ConnectionImports` (`imports/connections/`), which the imports module fills when it starts, so the connections never import the import service.

@@ -184,3 +184,16 @@ export function paidItems(
     })
     .sort((a, b) => b.paidCents - a.paidCents)
 }
+
+/**
+ * What an account's balance lacks to cover its envelopes, never reduced
+ * automatically. An overdraft with nothing set aside is no envelope's
+ * business (#1531): zero.
+ */
+export function shortfallCents(
+  allocatedCents: number,
+  balanceCents: number | null,
+): number {
+  if (allocatedCents <= 0) return 0
+  return Math.max(0, allocatedCents - (balanceCents ?? 0))
+}

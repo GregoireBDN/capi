@@ -31,7 +31,7 @@ import {
   type UpdateEnvelopeDto,
 } from './dto/envelope.dto'
 import { attachIn } from './attach'
-import { historyOf, paidItems, toDtos } from './envelope-dtos'
+import { historyOf, paidItems, shortfallCents, toDtos } from './envelope-dtos'
 import {
   allocatedOn,
   assertCategories,
@@ -182,7 +182,7 @@ export class EnvelopesService {
       envelopes,
       allocatedCents,
       freeCents,
-      shortfallCents: Math.max(0, allocatedCents - (balance ?? 0)),
+      shortfallCents: shortfallCents(allocatedCents, balance),
       splitKey,
       freeBasisPoints:
         BASIS_POINTS_FULL - splitKey.reduce((s, k) => s + k.basisPoints, 0),

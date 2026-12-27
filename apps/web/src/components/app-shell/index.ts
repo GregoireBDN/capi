@@ -9,7 +9,7 @@ export {
 } from './app-scroll'
 export { CHROME_DISC } from './chrome-disc'
 export { EnvironmentBadge, EnvironmentStrip } from './EnvironmentBadge'
-export { initials } from './initials'
+export { initials } from '@capi/shared/initials'
 export { NavigationProgress } from './NavigationProgress'
 export {
   type PageAction,

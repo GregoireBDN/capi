@@ -39,6 +39,7 @@ Each feature's details, moved out of [`CLAUDE.md`](../../CLAUDE.md) by #422 so t
 | [`web-mobile-layout.md`](web-mobile-layout.md)       | Month pages, amounts, dates, pickers, sheets, mobile layout, the mobile audit                                    |
 | [`web-surfaces.md`](web-surfaces.md)                 | The E look                                                                                                       |
 | [`pwa.md`](pwa.md)                                   | Manifest, icons, service worker, HTTP cache policy, security headers                                             |
+| [`three-versions.md`](three-versions.md)             | Every change looked at in the Expo app, the web on a phone and the web on a computer: the rule and its method    |
 | [`mobile-app.md`](mobile-app.md)                     | The Expo phone app: the index of `mobile/`, one file per screen, one for what they all follow                    |
 | [`mcp.md`](mcp.md)                                   | The MCP tools, prompts, output, remote transport, tests                                                          |
 | [`containerisation.md`](containerisation.md)         | Client IP and trusted proxies, the production stack, images                                                      |

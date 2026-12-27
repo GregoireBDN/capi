@@ -30,18 +30,19 @@ What the phone app is once it is installed for good, without Expo Go. Everything
 
 ## What the iPhone asks, and what Apple is told
 
-| What                                        | Text or value                                                                   | Asked when                                                                    |
-| ------------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Camera                                      | « Capi prend en photo le reçu d’une dépense ou la photo d’un contact. »         | The first photo of a receipt or of a contact                                  |
-| Photos                                      | « Capi range le reçu ou la photo d’un contact que tu choisis dans tes photos. » | Never in practice: the iPhone's own picker hands over only the chosen picture |
-| Face ID                                     | « Capi s’ouvre avec Face ID. »                                                  | The first time Capi opens with a session                                      |
-| Microphone                                  | none (`microphonePermission: false`)                                            | Never                                                                         |
-| Files (« Fichiers »)                        | no permission: the iPhone's picker hands over the chosen file                   | Never                                                                         |
-| Notifications, location, contacts, tracking | not asked; notifications come with #1352                                        | Never                                                                         |
+| What                         | Text or value                                                                   | Asked when                                                                       |
+| ---------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Camera                       | « Capi prend en photo le reçu d’une dépense ou la photo d’un contact. »         | The first photo of a receipt or of a contact                                     |
+| Photos                       | « Capi range le reçu ou la photo d’un contact que tu choisis dans tes photos. » | Never in practice: the iPhone's own picker hands over only the chosen picture    |
+| Face ID                      | « Capi s’ouvre avec Face ID. »                                                  | The first time Capi opens with a session                                         |
+| Microphone                   | none (`microphonePermission: false`)                                            | Never                                                                            |
+| Files (« Fichiers »)         | no permission: the iPhone's picker hands over the chosen file                   | Never                                                                            |
+| Notifications                | the iPhone's own question, no text of Capi's                                    | The first time « Cet iPhone » is switched on in Réglages › Notifications (#1352) |
+| Location, contacts, tracking | not asked                                                                       | Never                                                                            |
 
 - **Language**: the app is French only (`CFBundleDevelopmentRegion`, `CFBundleLocalizations`), so the iPhone's own buttons in these questions are in French.
 - **Encryption** (`ITSAppUsesNonExemptEncryption: false`): the app uses the iPhone's own encryption only (HTTPS, AES-GCM of the system for what waits offline), which Apple exempts from its export paperwork.
-- **Privacy manifest** (`ios.privacyManifests`, written to `PrivacyInfo.xcprivacy`): no tracking, no tracking domain; collected and linked to the account, for the app to work and nothing else: email, name, user id, financial information, photos (receipts, contacts), other content (notes, documents). The four system APIs React Native and Expo read (user defaults, file timestamps, boot time, disk space) are declared with their reasons. A new native module that reads another one adds its line here; a new kind of data sent to the server adds its line here, in `docs/gdpr/` and on `/confidentialite`.
+- **Privacy manifest** (`ios.privacyManifests`, written to `PrivacyInfo.xcprivacy`): no tracking, no tracking domain; collected and linked to the account, for the app to work and nothing else: email, name, user id, financial information, photos (receipts, contacts), other content (notes, documents), the device id (Apple's push token, #1352). The four system APIs React Native and Expo read (user defaults, file timestamps, boot time, disk space) are declared with their reasons. A new native module that reads another one adds its line here; a new kind of data sent to the server adds its line here, in `docs/gdpr/` and on `/confidentialite`.
 
 A spec (`src/lib/app-config.test.ts`) checks the variants, the profiles of `eas.json`, the permission texts and the manifest.
 

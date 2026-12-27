@@ -35,6 +35,7 @@ import {
 } from '#/imports/reconcile/manual-match.repository'
 import {
   adoptBankRowKey,
+  joinExpectedSeries,
   PREPAID_SUGGESTION_MIN_CENTS,
   prepaidSuggestions,
   seriesMerchantKey,
@@ -264,16 +265,20 @@ async function moveAbsorbed(
   }
   // What hangs on it follows (owed, envelopes, estimate lines).
   await reattach(tx, manualId, rowId)
+  const expected = absorbed.expected
+  if (!expected || !bank) return
+  const { rawLabel, amountCents } = bank
   // A subscription added by hand takes its first bank row's merchant
   // (#914), so its next rows are its charges.
-  if (absorbed.expected?.byAmount && bank) {
-    await adoptBankRowKey(
-      tx,
-      absorbed.expected.recurringItemId,
-      bank.rawLabel,
-      bank.amountCents,
-    )
+  if (expected.byAmount) {
+    await adoptBankRowKey(tx, expected.recurringItemId, rawLabel, amountCents)
   }
+  // A row worded otherwise than the subscription is still its charge (#1522).
+  await joinExpectedSeries(tx, expected.recurringItemId, {
+    id: rowId,
+    rawLabel,
+    amountCents,
+  })
 }
 
 /**

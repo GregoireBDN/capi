@@ -19,6 +19,24 @@ const PUSH_SERVICE_HOSTS: readonly string[] = [
   '.notify.windows.com',
 ]
 
+/**
+ * Apple's push service for the installed app (#1501), one host for the
+ * stores and TestFlight and one for a development build: the only two the
+ * native channel ever calls.
+ */
+export const APNS_HOSTS = {
+  production: 'api.push.apple.com',
+  sandbox: 'api.sandbox.push.apple.com',
+} as const
+
+/** Whether `endpoint` is a Web Push subscription of Safari (web.push.apple.com). */
+export function isAppleWebPushEndpoint(endpoint: string): boolean {
+  return (
+    isPushServiceEndpoint(endpoint) &&
+    new URL(endpoint).hostname.endsWith('.push.apple.com')
+  )
+}
+
 /** Whether `endpoint` is a device's URL at a known push service. */
 export function isPushServiceEndpoint(endpoint: unknown): boolean {
   if (typeof endpoint !== 'string' || endpoint.length > 2048) return false

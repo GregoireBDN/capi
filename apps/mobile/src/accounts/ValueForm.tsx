@@ -55,7 +55,7 @@ function deletionOf(
 }
 
 /** « + / − » beside a balance: an overdraft is below zero. */
-function SignKey({
+export function SignKey({
   sign,
   onTurn,
 }: {

@@ -44,6 +44,7 @@ import type { IsOn } from './pages'
 import { isOffline } from './offline/mode'
 import { forgetKept, wipeOffline } from './offline/phone'
 import { ApiError, isSignedOut, mayPassLater, sendAgain } from './session-fetch'
+import { leavePush } from './push'
 
 const ME = ['me'] as const
 const RETRIES = 2
@@ -133,6 +134,8 @@ export const providersQuery = queryOptions({
 })
 
 export async function signOut() {
+  // While the session still stands: this phone stops being notified.
+  await leavePush()
   await authControllerLogout<true>().catch(() => undefined)
   leave()
   await wipeOffline()

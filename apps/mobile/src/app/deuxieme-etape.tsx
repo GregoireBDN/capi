@@ -28,7 +28,7 @@ import {
   secondFactorQuery,
   setupTotp,
 } from '#/settings/security-queries'
-import { shareText } from '#/settings/share-text'
+import { shareText } from '#/lib/share-text'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { CodeBoxes } from '#/ui/CodeBoxes'

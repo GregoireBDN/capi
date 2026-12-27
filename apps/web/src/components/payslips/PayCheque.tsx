@@ -1,15 +1,11 @@
 import { cn, wholeEuros } from '@capi/ui'
 import { CheckIcon, ChevronRightIcon, ReceiptTextIcon } from 'lucide-react'
 import type { PayslipDto } from '#/api/types.gen'
+import { CHEQUE_WAVES } from '#/components/shared'
 import { formatWholeEuros } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
 import { eurosInWords } from '@capi/shared/amount-in-words'
 import { barOf } from '@capi/shared/payslip-cascade'
-
-/** Thin white waves behind the cheque, drawn once. */
-const WAVES = `url("data:image/svg+xml,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="16"><path d="M0 8 Q15 2 30 8 T60 8 T90 8 T120 8" fill="none" stroke="white" stroke-opacity=".09" stroke-width="1.2"/></svg>',
-)}")`
 
 /**
  * The month's pay as a blue cheque (« C · Bleu Capi », #1095, the owner,
@@ -42,7 +38,7 @@ export function PayCheque({
         'shadow-[0_18px_36px_-18px_color-mix(in_oklab,var(--primary)_80%,transparent)]',
       )}
       style={{
-        backgroundImage: `${WAVES}, linear-gradient(135deg, color-mix(in oklab, var(--primary) 80%, white), var(--primary) 55%, color-mix(in oklab, var(--primary) 70%, black))`,
+        backgroundImage: `${CHEQUE_WAVES}, linear-gradient(135deg, color-mix(in oklab, var(--primary) 80%, white), var(--primary) 55%, color-mix(in oklab, var(--primary) 70%, black))`,
       }}
     >
       <dl className="flex w-[27cqi] max-w-[8rem] min-w-[5.2rem] shrink-0 flex-col gap-2 bg-black/12 px-2.5 py-4 text-[0.7rem] leading-tight @min-[15rem]:px-3">

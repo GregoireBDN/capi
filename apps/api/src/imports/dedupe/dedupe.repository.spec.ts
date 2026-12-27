@@ -8,6 +8,7 @@ import {
   accountsTable,
   type InsertTransaction,
   transactionsTable,
+  importsTable,
 } from '#/database/schema'
 import { normalizeLabel } from '#/common/labels/label'
 import { checkContinuity } from './continuity'
@@ -154,6 +155,13 @@ describe.skipIf(!process.env.DATABASE_URL)(
             dedupeHash: expect.stringMatching(/^[0-9a-f]{64}$/) as string,
           })
           expect(existing[2].merchantKey).toBe('ACME ASSURANCE')
+          // The source of the import that brought each one (#1521).
+          const [{ source }] = await tx.select().from(importsTable)
+          expect(existing.map((e) => e.source)).toEqual([
+            source,
+            source,
+            source,
+          ])
         })
       })
 
