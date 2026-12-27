@@ -1,0 +1,46 @@
+# Réglages › Saisie automatique (#1503): the page, the Apple Pay steps,
+# then a card's panel and its accounts.
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Menu.*'
+- runFlow: menu-pret.yaml
+- tapOn: '.*Réglages · Apparence.*'
+- extendedWaitUntil:
+    visible: 'Sécurité'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Saisie automatique'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- tapOn: 'Saisie automatique'
+- extendedWaitUntil:
+    visible: 'Clé active|Pas encore de clé'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: saisie-automatique-1-page
+- tapOn: 'Apple Pay.*'
+- extendedWaitUntil:
+    visible: 'Étape 1 : Nouvelle automatisation.*'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: saisie-automatique-2-apple-pay
+- repeat:
+    while:
+      visible: 'Étape 1 : Nouvelle automatisation.*'
+    commands:
+      - swipe:
+          start: 50%, 12%
+          end: 50%, 98%
+- scrollUntilVisible:
+    element: 'Carte Démo.*'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- tapOn: 'Carte Démo.*'
+- extendedWaitUntil:
+    visible: 'Oublier la carte'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: saisie-automatique-3-carte

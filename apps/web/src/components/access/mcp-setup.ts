@@ -1,4 +1,5 @@
 import { captureUrl } from '@capi/shared/accesses'
+import { SHORTCUT_FILES } from '@capi/shared/capture-setup'
 import { getMovedItem } from '#/lib/legacy-storage'
 
 /**
@@ -91,13 +92,13 @@ export function scriptExample({
 }
 
 /** The « Capi » shortcut, signed for any iPhone (#1018, `apps/web/shortcuts/`). */
-export const SHORTCUT_URL = '/shortcuts/Capi.shortcut'
+export const SHORTCUT_URL = SHORTCUT_FILES.capi
 
 /**
  * « Capi · capture », in the share sheet: the text of a screenshot or a
  * receipt photo, read on the iPhone (#1020). Same key and address.
  */
-export const IMAGE_SHORTCUT_URL = '/shortcuts/Capi-capture.shortcut'
+export const IMAGE_SHORTCUT_URL = SHORTCUT_FILES.image
 
 /**
  * One payment sent with a capture key, as the shortcut does when Siri

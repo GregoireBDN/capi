@@ -19,7 +19,6 @@ import { signOut, useMe, useModules } from '#/lib/queries'
 import { usePending } from '#/offline/use-sender'
 import { leavingQuestion } from '@capi/shared/offline-queue'
 import { useTheme } from '#/lib/theme'
-import { openWeb } from '#/nav/open-web'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { SettingsLink, SettingsSection } from '#/settings/SettingsRows'
@@ -78,12 +77,11 @@ export default function SettingsPage() {
             title="Modules"
             to="/settings/modules"
           />
-          {/* The iPhone shortcut is set up from Safari (#1018). */}
           <SettingsLink
             icon={Zap}
             color={theme.chart1}
             title="Saisie automatique"
-            onPress={() => openWeb('/settings/capture')}
+            to="/settings/capture"
           />
         </SettingsSection>
       )}
