@@ -8,6 +8,13 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Relevés'
     timeout: 30000
+# Under the two lines of the page's top, this may sit behind the tab bar,
+# where a tap lands on the bar.
+- scrollUntilVisible:
+    element: 'Relevés'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
 - tapOn: 'Relevés'
 - extendedWaitUntil:
     visible: 'Ajouter un relevé'
@@ -25,9 +32,12 @@ appId: ${APP_ID}
     visible: 'Comptes'
     timeout: 30000
 - tapOn: 'Retour à Menu'
-- extendedWaitUntil:
-    visible: 'Documents'
-    timeout: 30000
+# Menu comes back scrolled as it was left: « Documents » can then sit under the
+# tab bar, where a tap opens Budget (#1558).
+- scrollUntilVisible:
+    element: 'Documents'
+    timeout: 60000
+    centerElement: true
 - tapOn: 'Documents'
 - extendedWaitUntil:
     visible: 'Coffre fermé'

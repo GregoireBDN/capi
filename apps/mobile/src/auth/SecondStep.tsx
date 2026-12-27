@@ -156,7 +156,10 @@ function Methods({
         accessibilityRole="header"
         style={{ textAlign: 'center' }}
       >
-        Deuxième étape
+        Double authentification
+      </T>
+      <T color={theme.muted} style={{ textAlign: 'center' }}>
+        Confirme que c’est bien toi.
       </T>
       <View
         pointerEvents={busy ? 'none' : 'auto'}

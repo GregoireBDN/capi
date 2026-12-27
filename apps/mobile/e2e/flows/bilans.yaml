@@ -28,6 +28,13 @@ appId: ${APP_ID}
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: bilans-3-repartition
+# Under the two lines of the page's top, this may sit behind the tab bar,
+# where a tap lands on the bar.
+- scrollUntilVisible:
+    element: 'Au quotidien.*'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
 - tapOn: 'Au quotidien.*'
 - extendedWaitUntil:
     visible: 'Retour à Répartition'
@@ -52,9 +59,11 @@ appId: ${APP_ID}
 - waitForAnimationToEnd
 - takeScreenshot: bilans-5-annee
 - tapOn: 'Retour à Menu'
-- extendedWaitUntil:
-    visible: 'Prévision'
-    timeout: 30000
+# Menu comes back scrolled as it was left: never under the tab bar (#1558).
+- scrollUntilVisible:
+    element: 'Prévision'
+    timeout: 60000
+    centerElement: true
 - tapOn: 'Prévision'
 - extendedWaitUntil:
     visible: 'Jour par jour'

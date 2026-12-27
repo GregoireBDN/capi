@@ -13,6 +13,7 @@ import { T } from '#/ui/T'
 import { TextLink } from '#/ui/TextLink'
 import { SearchBar } from './SearchBar'
 import type { Operations } from './use-operations'
+import { Pinned } from '#/nav/head-slot'
 
 type Change = (next: Partial<TransactionsSearch>) => void
 
@@ -27,22 +28,24 @@ export function OperationsMonth({
   onChange: Change
 }) {
   return (
-    <MonthBar
-      month={month}
-      max={today}
-      onChange={onMonth}
-      onOpen={() =>
-        askMonth({
-          month,
-          current: today,
-          max: today,
-          firstYear: yearOf(months.at(0) ?? today),
-          withData: new Set(months),
-          onPick: onMonth,
-          onAll: () => onChange({ month: ALL_MONTHS }),
-        })
-      }
-    />
+    <Pinned>
+      <MonthBar
+        month={month}
+        max={today}
+        onChange={onMonth}
+        onOpen={() =>
+          askMonth({
+            month,
+            current: today,
+            max: today,
+            firstYear: yearOf(months.at(0) ?? today),
+            withData: new Set(months),
+            onPick: onMonth,
+            onAll: () => onChange({ month: ALL_MONTHS }),
+          })
+        }
+      />
+    </Pinned>
   )
 }
 

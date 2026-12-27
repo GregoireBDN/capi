@@ -6,6 +6,7 @@ import type {
   MonthPeriodDto,
   RecurringItemDto,
   TransactionDto,
+  YearAheadDto,
 } from '../api/types.js'
 
 const stamp = '2026-01-01T00:00:00.000Z'
@@ -214,4 +215,15 @@ export const streamflix: RecurringItemDto = {
   share: null,
   ownMonthlyEquivalentCents: 1399,
   ownYearlyCostCents: 16788,
+}
+
+/** « L'année qui vient » with no prepaid debit followed (#1571). */
+export const NO_YEAR_AHEAD: YearAheadDto = {
+  months: Array.from({ length: 12 }, (_, i) => ({
+    month: `2027-${String(i + 1).padStart(2, '0')}`,
+    totalCents: 0,
+    charges: [],
+  })),
+  totalCents: 0,
+  restOfMonthCents: 0,
 }

@@ -1,3 +1,4 @@
+import { useContext } from 'react'
 import {
   ChevronLeft,
   ChevronRight,
@@ -33,6 +34,7 @@ import { RoundKey } from '#/ui/RoundKey'
 import { Row } from '#/ui/Row'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T, TIGHT_TEXT } from '#/ui/T'
+import { InHeader, TurnLine } from '#/ui/TurnLine'
 import { YearCalendar } from '#/ui/YearCalendar'
 import { GapBars } from './GapBars'
 import { openPage, switchReview } from './open'
@@ -55,6 +57,25 @@ export function YearBar({
     haptic.key()
     onChange(year + by)
   }
+  // In a page's header: one small line under its title.
+  if (useContext(InHeader))
+    return (
+      <TurnLine
+        name={`Année ${year}`}
+        label={`Année ${year}, choisir un mois`}
+        onOpen={onOpen}
+        before={{
+          label: 'Année précédente',
+          disabled: year <= min,
+          onPress: () => turn(-1),
+        }}
+        after={{
+          label: 'Année suivante',
+          disabled: year >= max,
+          onPress: () => turn(1),
+        }}
+      />
+    )
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       <RoundKey

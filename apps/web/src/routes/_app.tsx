@@ -156,7 +156,10 @@ function AppLayout() {
                   <div
                     id={APP_SCROLL_ID}
                     data-scroll-restoration-id={APP_SCROLL_ID}
-                    className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain"
+                    // On a phone it reaches up behind `AppHeader`, which stays
+                    // opaque until a page's header folds: then the rows pass
+                    // under the whole capsule (`globals.css`).
+                    className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain max-md:-mt-(--app-header) max-md:scroll-pt-(--app-header) max-md:pt-(--app-header)"
                   >
                     {/* A month page's toolbar, the first thing of the page, above
                   its title, scrolling with it (the owner, #505). */}

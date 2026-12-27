@@ -40,6 +40,8 @@
 }
 @media (width < 48rem) {
   [data-app-shell] {
+    /* 52px on phones (`AppHeader`'s « B · Compact »). */
+    --app-header: 52px;
     --page-safe-bottom: calc(
       52px + max(0.75rem, calc(env(safe-area-inset-bottom) - 12px))
     );
@@ -349,5 +351,44 @@ html[data-discreet]:not([data-discreet-ready]) [data-app-shell] {
   .welcome-rise > *,
   .welcome-grow [data-slot='split-bar'] {
     animation: none;
+
+/* The folded page header on a phone (the owner's « Capsule flottante »,
+   2026-12-27, as the tab bar): « Capi » and the page's small line float in
+   ONE capsule of glass, one surface with one fill, the rows passing under
+   all of it. The scrolling area reaches up behind `AppHeader`
+   (`routes/_app.tsx`), which turns clear once the page header has folded
+   (`usePinnedHeader`: `data-page-folded` on the shell, `data-folded` on the
+   header); the capsule itself is the page header's bar, drawn up to the
+   top. At the page's very top nothing is drawn.
+
+   Concentric corners: the header's 36px discs sit 6px from the capsule's
+   top and end, so its corner is 18 + 6 = 24px. */
+@media (width < 48rem) {
+  [data-app-shell] {
+    --capsule-gap: 0.5rem;
+    --capsule-top: 2px;
+    --capsule-radius: 24px;
+  }
+  [data-app-shell][data-page-folded] [data-app-header] {
+    background-color: transparent;
+    /* 6px from the capsule's end to the disc, 14px to the name. */
+    padding-inline: calc(var(--capsule-gap) + 14px)
+      calc(var(--capsule-gap) + 6px);
+  }
+  [data-page-header][data-folded] > [data-page-header-bar] {
+    background-color: transparent;
+    padding-inline: calc(var(--capsule-gap) + 14px);
+  }
+  [data-page-header][data-folded] > [data-page-header-bar]::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--capsule-top) - var(--app-header)) var(--capsule-gap) 0;
+    z-index: -1;
+    border-radius: var(--capsule-radius);
+    background-color: var(--glass-lens);
+    -webkit-backdrop-filter: blur(var(--glass-lens-blur)) saturate(180%);
+    backdrop-filter: blur(var(--glass-lens-blur)) saturate(180%);
+    box-shadow: var(--glass-lens-edge), var(--glass-shadow-lg);
+    pointer-events: none;
   }
 }

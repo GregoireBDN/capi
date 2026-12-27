@@ -248,7 +248,7 @@ describe('LoginForm', () => {
     await user.type(screen.getByLabelText('Mot de passe'), 'password123')
     await user.click(screen.getByRole('button', { name: 'Se connecter' }))
 
-    expect(await screen.findByText('Deuxième étape')).toBeInTheDocument()
+    expect(await screen.findByText('Double authentification')).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: /Code par email/ }),
     ).toBeInTheDocument()

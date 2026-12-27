@@ -75,7 +75,7 @@ export function RecapPicture({
         <Image
           source={wordmark}
           resizeMode="contain"
-          style={{ width: 64, height: 26 }}
+          style={{ width: 42, height: 26 }}
         />
         <P size={13} weight={500} color={MUTED}>
           {formatMonth(currentMonth())}

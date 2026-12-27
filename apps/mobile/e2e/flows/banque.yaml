@@ -14,6 +14,13 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Relevés'
     timeout: 30000
+# Under the two lines of the page's top, this may sit behind the tab bar,
+# where a tap lands on the bar.
+- scrollUntilVisible:
+    element: 'Relevés'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
 - tapOn: 'Relevés'
 - extendedWaitUntil:
     visible: 'Réglages de CIC.*'
@@ -40,8 +47,9 @@ appId: ${APP_ID}
     visible: 'Mettre à jour'
     timeout: 30000
 - tapOn: 'Mettre à jour'
+# « Valider le relevé » is at the page's end, under the fold: wait for its top.
 - extendedWaitUntil:
-    visible: 'Valider le relevé'
+    visible: 'Aperçu'
     timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: banque-4-releve

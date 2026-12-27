@@ -20,6 +20,7 @@ import {
   flow,
   groceries,
   livret,
+  NO_YEAR_AHEAD,
   pea,
   period,
   restaurants,
@@ -1143,6 +1144,7 @@ describe('subscriptions', () => {
   it('lists upcoming debits within the window from today in Paris', async () => {
     const { call } = await connect({
       '/api/recurring/unfollowed': [],
+      '/api/recurring/year-ahead': NO_YEAR_AHEAD,
       '/api/recurring/summary': summaryDto,
       '/api/recurring': [
         item,
@@ -1171,6 +1173,7 @@ describe('subscriptions', () => {
   it('lists cancelled subscriptions apart, with their end date', async () => {
     const { call } = await connect({
       '/api/recurring/unfollowed': [],
+      '/api/recurring/year-ahead': NO_YEAR_AHEAD,
       '/api/recurring/summary': summaryDto,
       '/api/recurring': [
         // Cancelled from after its next charge: still upcoming.
@@ -1202,6 +1205,7 @@ describe('subscriptions', () => {
   it('shows a prepaid plan’s term, monthly equivalent and renewal (#314)', async () => {
     const { call } = await connect({
       '/api/recurring/unfollowed': [],
+      '/api/recurring/year-ahead': NO_YEAR_AHEAD,
       '/api/recurring/summary': summaryDto,
       '/api/recurring': [
         {
@@ -1235,6 +1239,7 @@ describe('subscriptions', () => {
     const { call } = await connect({
       '/api/recurring/summary': summaryDto,
       '/api/recurring': [item],
+      '/api/recurring/year-ahead': NO_YEAR_AHEAD,
       '/api/recurring/unfollowed': [
         {
           transactionId: 't1',

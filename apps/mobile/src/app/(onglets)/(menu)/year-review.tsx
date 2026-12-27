@@ -23,6 +23,7 @@ import { askMonth } from '#/ui/ask-month'
 import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
+import { Pinned } from '#/nav/head-slot'
 
 /** `?year=YYYY`, the web's own; anything else is the year the API picks. */
 function yearAsked(value: string | undefined): number | undefined {
@@ -56,23 +57,25 @@ function YearReview() {
           icon={NotebookPen}
           back={{ label: 'Menu', href: '/menu' }}
         />
-        <YearBar
-          year={shown}
-          min={Math.min(data?.years[0] ?? shown, shown)}
-          max={Math.max(yearOf(today), shown)}
-          onChange={show}
-          onOpen={() =>
-            askMonth({
-              month: null,
-              current: today,
-              max: today,
-              firstYear: Math.min(data?.years[0] ?? shown, shown),
-              withData: new Set(months),
-              onPick: (month) => switchReview(`/month-review?month=${month}`),
-              onYear: show,
-            })
-          }
-        />
+        <Pinned>
+          <YearBar
+            year={shown}
+            min={Math.min(data?.years[0] ?? shown, shown)}
+            max={Math.max(yearOf(today), shown)}
+            onChange={show}
+            onOpen={() =>
+              askMonth({
+                month: null,
+                current: today,
+                max: today,
+                firstYear: Math.min(data?.years[0] ?? shown, shown),
+                withData: new Set(months),
+                onPick: (month) => switchReview(`/month-review?month=${month}`),
+                onYear: show,
+              })
+            }
+          />
+        </Pinned>
       </View>
       {!data &&
         (review.isError ? (

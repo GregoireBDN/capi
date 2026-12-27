@@ -1,27 +1,15 @@
-import wordmark from '../../assets/brand/wordmark.png'
-import wordmarkDark from '../../assets/brand/wordmark-dark.png'
 import { useId } from 'react'
 import type { ReactNode } from 'react'
-import { Image, KeyboardAvoidingView, ScrollView, View } from 'react-native'
+import { KeyboardAvoidingView, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg'
 import { useTheme } from '#/lib/theme'
 import { STRIP } from '#/nav/ServerStrip'
 import { Card } from '#/ui/Card'
 import { T } from '#/ui/T'
+import { Wordmark } from '#/ui/Wordmark'
 
 const WIDEST = 440
-
-export function Wordmark({ width = 150 }: { width?: number }) {
-  const theme = useTheme()
-  return (
-    <Image
-      source={theme.dark ? wordmarkDark : wordmark}
-      accessibilityLabel="Capi"
-      style={{ width, height: width * (513 / 1090) }}
-    />
-  )
-}
 
 /** The two soft lights behind the signed-out screens, as on the web (#543). */
 export function Lights() {
