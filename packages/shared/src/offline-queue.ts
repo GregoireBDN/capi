@@ -148,8 +148,11 @@ export interface SendReport {
 const NOT_FOUND = 404
 const SERVER_ERROR = 500
 const GATEWAY_ERRORS = [502, 503, 504]
-/** Answers that say nothing of the entry: signed out, locked, too many. */
-const NOT_NOW = new Set([401, 403, 408, 423, 429])
+/**
+ * Answers that say nothing of the entry: signed out, locked, too many, or an
+ * app the API no longer serves (426, #1500).
+ */
+const NOT_NOW = new Set([401, 403, 408, 423, 426, 429])
 
 /** What an answer means for the entry and the ones after it. */
 type Outcome = 'sent' | 'to-confirm' | 'refused' | 'removed' | 'later' | 'stop'

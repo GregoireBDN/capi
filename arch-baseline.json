@@ -469,7 +469,7 @@
         "apps/api/src/investments/movements.service.ts MovementsService.list": [
           117
         ],
-        "apps/api/src/main.ts bootstrap": [145],
+        "apps/api/src/main.ts bootstrap": [144],
         "apps/api/src/month-close/month-close.service.ts MonthCloseService.get": [
           192
         ],
