@@ -12,7 +12,7 @@ assignees: ''
 
 ## Scope
 
-<!-- What will be done. Be concrete: modules, endpoints, screens, tables. -->
+<!-- What will be done. Be concrete: modules, endpoints, screens, tables. A screen: say what changes in the Expo app, the web on a phone and the web on a computer (docs/domain/three-versions.md). -->
 
 -
 

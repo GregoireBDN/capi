@@ -30,4 +30,5 @@ A PR that touches `skills/capi/` (preview or not) keeps this section with the st
 - [ ] `pnpm check-types` passes
 - [ ] `pnpm test` passes
 - [ ] No real financial data (CSV rows, labels, amounts, balances, account numbers) in code, fixtures, logs or this description
+- [ ] A screen changed: looked at in the Expo app, the web on a phone and the web on a computer (aligned, no feature lost), or the issue for the one left is linked (`docs/domain/three-versions.md`)
 - [ ] Docs updated if behaviour or conventions changed (`CLAUDE.md`, `docs/domain/`, `README.md`)

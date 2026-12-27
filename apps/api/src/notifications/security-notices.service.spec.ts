@@ -35,7 +35,8 @@ import {
   SecurityNotices,
   securityMessage,
 } from './security-notices.service'
-import { type PushSender, WebPushService } from './web-push.service'
+import type { PushSender } from './web-push.service'
+import { webPushOnly } from './testing/web-push-only'
 import { acceptedTerms } from '#/user/user.schema'
 
 /**
@@ -165,7 +166,7 @@ describe.skipIf(!process.env.DATABASE_URL)('SecurityNotices', () => {
           database,
           new NotificationsService(
             database,
-            new WebPushService(database, sender),
+            webPushOnly(database, sender),
             email,
           ),
           events,

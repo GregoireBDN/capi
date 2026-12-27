@@ -20,7 +20,8 @@ import { asSpecOwner } from '#/database/testing/spec-owner'
 import type { EmailService } from '#/email/email.service'
 import { isAppPath, isSafeNotificationText } from '../notification-text'
 import { NotificationsService } from '../notifications.service'
-import { type PushSender, WebPushService } from '../web-push.service'
+import type { PushSender } from '../web-push.service'
+import { webPushOnly } from '../testing/web-push-only'
 import {
   NOTE_MY_DAY_MESSAGE,
   NOTE_MY_DAY_URL,
@@ -106,7 +107,7 @@ describe.skipIf(!process.env.DATABASE_URL)('NoteMyDayReminder', () => {
         } as unknown as EmailService
         const service = new NotificationsService(
           database,
-          new WebPushService(database, sender),
+          webPushOnly(database, sender),
           mailer,
         )
         const reminder = new NoteMyDayReminder(database, service)
