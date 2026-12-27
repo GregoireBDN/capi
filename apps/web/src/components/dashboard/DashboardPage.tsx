@@ -111,10 +111,12 @@ export function DashboardPage({ banner }: { banner?: ReactNode }) {
         title="Tableau de bord"
         leading={<DayCalendar day={today} />}
         description={
-          <>
+          // Gone from the folded line on a phone (the owner, 2026-12-27:
+          // « pas besoin du dimanche »): the calendar leaf says the day.
+          <span className="max-md:group-data-[folded]/head:hidden">
             {formatWeekday(today)}
             <span className="sr-only"> {formatToday(today)}</span>
-          </>
+          </span>
         }
       />
 

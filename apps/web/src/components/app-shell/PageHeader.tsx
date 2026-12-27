@@ -235,6 +235,9 @@ export function PageHeader({
       ref={pinned.header}
       data-page-header
       className={cn(
+        // On a phone that top is under `AppHeader`: the scrolling area
+        // reaches behind it with as much padding, which a sticky element
+        // stays out of.
         'group/head pointer-events-none sticky top-0 z-10 -mx-4 sm:-mx-6',
         // The page's own room above its title is the header's now, and
         // the room it adds under itself is taken back.

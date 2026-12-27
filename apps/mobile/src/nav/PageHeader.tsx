@@ -132,7 +132,9 @@ export function PageHeader({
         {title}
       </T>
       <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-end' }}>
-        <UnderTitle subtitle={subtitle} />
+        {/* A page with its own picture says it there (the home's calendar
+            leaf: the owner, 2026-12-27, « pas besoin du dimanche »). */}
+        <UnderTitle subtitle={picture ? undefined : subtitle} />
       </View>
     </View>
   )

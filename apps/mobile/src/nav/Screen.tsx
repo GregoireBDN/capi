@@ -70,6 +70,9 @@ type Scrolled = (event: NativeSyntheticEvent<NativeScrollEvent>) => void
 function Brand({ fold, keys }: { fold: SharedValue<number>; keys: ReactNode }) {
   const row = useAnimatedStyle(() => ({
     height: interpolate(fold.value, [0, 1], [BRAND, BRAND_SMALL]),
+    // The eye ends 7px from the capsule's top and end: concentric with its
+    // corner (18.5 + 7 ≈ `CAPSULE_ROUND`).
+    marginRight: interpolate(fold.value, [0, 1], [0, 7 - CAPSULE_END]),
   }))
   const mark = useAnimatedStyle(() => ({
     transform: [{ scale: interpolate(fold.value, [0, 1], [1, 0.86]) }],
@@ -166,6 +169,8 @@ function Fold({
 const CAPSULE_EDGE = 10
 const CAPSULE_ROUND = 26
 const CAPSULE_INSIDE = EDGE - CAPSULE_EDGE + 4
+/** From the capsule's end to the month's 26px key: 13 + 13 is its corner. */
+const CAPSULE_END = 13
 
 /**
  * The page's top as a capsule of glass (the owner's « Capsule flottante »,
@@ -186,9 +191,9 @@ function Capsule({
     marginLeft: interpolate(fold.value, [0, 1], [0, CAPSULE_EDGE]),
     marginRight: interpolate(fold.value, [0, 1], [0, CAPSULE_EDGE]),
     paddingLeft: interpolate(fold.value, [0, 1], [EDGE, CAPSULE_INSIDE]),
-    paddingRight: interpolate(fold.value, [0, 1], [EDGE, CAPSULE_INSIDE]),
-    paddingTop: interpolate(fold.value, [0, 1], [0, 4]),
-    paddingBottom: interpolate(fold.value, [0, 1], [10, 8]),
+    paddingRight: interpolate(fold.value, [0, 1], [EDGE, CAPSULE_END]),
+    paddingTop: interpolate(fold.value, [0, 1], [0, 7]),
+    paddingBottom: interpolate(fold.value, [0, 1], [10, 10]),
     gap: interpolate(fold.value, [0, 1], [8, 2]),
   }))
   // The iPhone's glass comes whole; the plain one fades in.
