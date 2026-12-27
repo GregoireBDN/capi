@@ -22,7 +22,8 @@ const RING_RADIUS = 15.915
 /** The gauge is the top half of the ring: 50 of its 100. */
 const SHAPE = { half: 50, gap: 1.2, min: 1.5 }
 const RING_WIDTH = 5.5
-const VIEW = { width: 40, height: 22, centre: 20 }
+/** The arch ends on the view's bottom edge: the figure stands on that line. */
+const VIEW = { width: 40, height: 20, centre: 20 }
 /** « 9 999 € »: a longer figure is written smaller. */
 const LONG_FIGURE = 7
 /** The shortest arc that carries its icon. */
@@ -106,8 +107,9 @@ function ArchGauge({
             key={part.key}
             aria-hidden="true"
             data-slot="arch-icon"
+            // Centred on the middle of its arc's stroke, whatever its size.
             className={cn(
-              'pointer-events-none absolute grid size-0 place-items-center text-white [&_svg]:size-[0.8rem] [&_svg]:shrink-0',
+              'pointer-events-none absolute block -translate-x-1/2 -translate-y-1/2 text-white [&_svg]:block [&_svg]:size-[0.8rem]',
               part.pale && 'text-foreground dark:text-white',
             )}
             style={{
@@ -151,19 +153,16 @@ export function ArchFigure({
   // The figure's face has the no-break space, not the narrow one.
   const figure = wholeEuros(value)
   return (
-    <div
-      role="group"
-      aria-label={label}
-      className={cn(
-        'relative mx-auto aspect-[40/22] w-full max-w-[16rem]',
-        className,
-      )}
-    >
-      <ArchGauge parts={parts} glow={lead?.color ?? 'transparent'} />
-      <div className="absolute inset-x-0 bottom-0 text-center">
+    <div role="group" aria-label={label} className={cn('mx-auto', className)}>
+      <div className="relative mx-auto aspect-[2/1] w-full max-w-[16rem]">
+        <ArchGauge parts={parts} glow={lead?.color ?? 'transparent'} />
+        {/* The figure stands on the line the arch ends on, at the same
+            place whatever follows (the owner, 2026-12-27): its line box
+            ends 0.14em under its digits, so it is moved down by as much. */}
         <span
+          data-slot="arch-figure-value"
           className={cn(
-            'font-figure block leading-none whitespace-nowrap',
+            'font-figure absolute inset-x-0 bottom-0 block translate-y-[0.14em] text-center leading-none whitespace-nowrap',
             // The arch's inside is two thirds of its width: a figure of
             // five digits or more is written smaller to stay under it.
             figure.length > LONG_FIGURE
@@ -173,8 +172,9 @@ export function ArchFigure({
         >
           {figure}
         </span>
-        {children}
       </div>
+      {/* Under the arch, never beside the figure. */}
+      {children && <div className="mt-2 text-center">{children}</div>}
     </div>
   )
 }

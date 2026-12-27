@@ -6,14 +6,19 @@ const shape = { half: 50, gap: 1, min: 1.5 }
 describe('archArcs', () => {
   it('gives each part an arc as long as its share, a gap between', () => {
     expect(archArcs([300, 100], shape)).toEqual([
-      { index: 0, start: 0, length: 36.5, middle: 18.25 },
-      { index: 1, start: 37.5, length: 12.5, middle: 43.75 },
+      { index: 0, start: 0, length: 36.75, middle: 18.375 },
+      { index: 1, start: 37.75, length: 12.25, middle: 43.875 },
     ])
   })
 
-  it('keeps a tiny part visible', () => {
-    const arcs = archArcs([10_000, 1], shape)
-    expect(arcs[1].length).toBe(1.5)
+  it('keeps a tiny part visible and still ends where the arch ends', () => {
+    const arcs = archArcs([10_000, 3_000, 1, 1], shape)
+    expect(arcs[2].length).toBe(1.5)
+    expect(arcs[3].length).toBe(1.5)
+    const last = arcs[3]
+    expect(last.start + last.length).toBeCloseTo(50)
+    // The longer arcs give the room, in proportion.
+    expect(arcs[0].length / arcs[1].length).toBeCloseTo(10 / 3)
   })
 
   it('draws nothing for a value at or under zero', () => {

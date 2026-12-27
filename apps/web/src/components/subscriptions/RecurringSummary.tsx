@@ -36,7 +36,7 @@ export function RecurringSummary({ groups }: { groups: RecurringGroups }) {
           color: PART_SECTIONS[part.key].color,
         }))}
       >
-        <span className="text-muted-foreground mt-1 block text-[0.625rem] whitespace-nowrap">
+        <span className="text-muted-foreground block text-[0.625rem] whitespace-nowrap">
           par mois ·{' '}
           <span className="text-foreground font-semibold tabular-nums">
             {formatWholeEuros(yearlyCents)}

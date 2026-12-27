@@ -19,7 +19,10 @@ export interface ArchPart {
 const WIDTH = 256
 const STROKE = 26
 const RADIUS = (WIDTH - STROKE) / 2
-const HEIGHT = WIDTH / 2 + 8
+/** The arch ends on the bottom edge: the figure stands on that line. */
+const HEIGHT = WIDTH / 2
+/** How far under its digits a line of the figure's face ends, per size. */
+const UNDER_DIGITS = 0.14
 /** The gauge is the top half of the ring. */
 const SHAPE = { half: Math.PI * RADIUS, gap: 7, min: 6 }
 /** The shortest arc that carries its icon. */
@@ -52,71 +55,73 @@ export function ArchFigure({
     SHAPE,
   ).map((arc) => ({ ...arc, part: parts[arc.index] }))
   const long = value.length > LONG_FIGURE
+  const size = long ? 38 : 46
   return (
-    <View
-      accessible
-      accessibilityLabel={label}
-      style={{ width: WIDTH, height: HEIGHT, alignSelf: 'center' }}
-    >
-      <Svg width={WIDTH} height={HEIGHT}>
-        {arcs.map(({ part, start, length }) => (
-          <Circle
-            key={part.key}
-            cx={WIDTH / 2}
-            cy={WIDTH / 2}
-            r={RADIUS}
-            fill="none"
-            strokeWidth={STROKE}
-            stroke={part.color}
-            strokeDasharray={`${length} ${2 * SHAPE.half - length}`}
-            // A circle starts at three o'clock: half a turn back, then on.
-            strokeDashoffset={-(SHAPE.half + start)}
-          />
-        ))}
-      </Svg>
-      {arcs.map(({ part, middle, length }) => {
-        if (!part.icon || length < ICON_ROOM) return null
-        const Icon = part.icon
-        const point = archPoint(middle, SHAPE.half)
-        return (
-          <View
-            key={part.key}
-            pointerEvents="none"
-            style={{
-              position: 'absolute',
-              left: WIDTH / 2 + RADIUS * point.x - ICON / 2,
-              top: WIDTH / 2 + RADIUS * point.y - ICON / 2,
-            }}
-          >
-            <Icon
-              size={ICON}
-              color={part.ink ?? '#ffffff'}
-              strokeWidth={2.25}
+    <View accessible accessibilityLabel={label} style={{ gap: 8 }}>
+      <View style={{ width: WIDTH, height: HEIGHT, alignSelf: 'center' }}>
+        <Svg width={WIDTH} height={HEIGHT}>
+          {arcs.map(({ part, start, length }) => (
+            <Circle
+              key={part.key}
+              cx={WIDTH / 2}
+              cy={WIDTH / 2}
+              r={RADIUS}
+              fill="none"
+              strokeWidth={STROKE}
+              stroke={part.color}
+              strokeDasharray={`${length} ${2 * SHAPE.half - length}`}
+              // A circle starts at three o'clock: half a turn back, then on.
+              strokeDashoffset={-(SHAPE.half + start)}
             />
-          </View>
-        )
-      })}
-      <View
-        style={{
-          position: 'absolute',
-          left: STROKE + 8,
-          right: STROKE + 8,
-          bottom: 0,
-          alignItems: 'center',
-        }}
-      >
-        <T
-          size={long ? 38 : 46}
-          maxFontSizeMultiplier={TIGHT_TEXT}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          weight="figure"
-          style={{ lineHeight: long ? 42 : 50 }}
+          ))}
+        </Svg>
+        {arcs.map(({ part, middle, length }) => {
+          if (!part.icon || length < ICON_ROOM) return null
+          const Icon = part.icon
+          const point = archPoint(middle, SHAPE.half)
+          return (
+            <View
+              key={part.key}
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                left: WIDTH / 2 + RADIUS * point.x - ICON / 2,
+                top: WIDTH / 2 + RADIUS * point.y - ICON / 2,
+              }}
+            >
+              <Icon
+                size={ICON}
+                color={part.ink ?? '#ffffff'}
+                strokeWidth={2.25}
+              />
+            </View>
+          )
+        })}
+        {/* The figure stands on the line the arch ends on, at the same
+            place whatever follows (the owner, 2026-12-27). */}
+        <View
+          style={{
+            position: 'absolute',
+            left: STROKE + 8,
+            right: STROKE + 8,
+            bottom: -size * UNDER_DIGITS,
+            alignItems: 'center',
+          }}
         >
-          {value}
-        </T>
-        {children}
+          <T
+            size={size}
+            maxFontSizeMultiplier={TIGHT_TEXT}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            weight="figure"
+            style={{ lineHeight: size }}
+          >
+            {value}
+          </T>
+        </View>
       </View>
+      {/* Under the arch, never beside the figure. */}
+      {children && <View style={{ alignItems: 'center' }}>{children}</View>}
     </View>
   )
 }

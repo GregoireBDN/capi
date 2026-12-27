@@ -67,7 +67,7 @@ export function SectionFigure({
           <span
             data-slot="section-gain"
             className={cn(
-              'mt-1 inline-flex items-center justify-center gap-1 text-xs font-semibold whitespace-nowrap tabular-nums',
+              'inline-flex items-center justify-center gap-1 text-xs font-semibold whitespace-nowrap tabular-nums',
               tone === 'good' && 'text-chart-delta-good',
               tone === 'bad' && 'text-chart-delta-bad',
               tone === 'neutral' && 'text-muted-foreground',

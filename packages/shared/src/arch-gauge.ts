@@ -27,28 +27,62 @@ export interface ArchShape {
 }
 
 /**
- * The arcs of the values, in their order. A value at or under zero has no
- * arc (an overdrawn account weighs nothing); the gap follows every arc but
- * the last, so both ends of the gauge stay square.
+ * The arcs of the values, in their order, filling the half ring from end
+ * to end. A value at or under zero has no arc (an overdrawn account weighs
+ * nothing). A tiny part keeps the shortest length, taken from the longer
+ * arcs, so the last arc always ends where the arch ends.
  */
 export function archArcs(
   values: readonly number[],
   shape: ArchShape,
 ): ArchArc[] {
-  const weights = values.map((value) => Math.max(0, value))
-  const total = weights.reduce((sum, weight) => sum + weight, 0)
-  if (total <= 0) return []
-  const drawn = weights.flatMap((weight, index) => (weight > 0 ? [index] : []))
-  const last = drawn[drawn.length - 1]
+  const drawn = values.flatMap((value, index) =>
+    value > 0 ? [{ index, weight: value }] : [],
+  )
+  if (drawn.length === 0) return []
+  const room = shape.half - shape.gap * (drawn.length - 1)
+  const lengths = fitLengths(
+    drawn.map(({ weight }) => weight),
+    room,
+    shape.min,
+  )
   let start = 0
-  return drawn.map((index) => {
-    const share = (weights[index] / total) * shape.half
-    const room = index === last ? 0 : shape.gap
-    const length = Math.max(shape.min, share - room)
+  return drawn.map(({ index }, position) => {
+    const length = lengths[position]
     const arc = { index, start, length, middle: start + length / 2 }
-    start += share
+    start += length + shape.gap
     return arc
   })
+}
+
+/**
+ * `room` shared out by weight, no share under `min`: the parts that would
+ * be shorter take `min`, the others share what is left, again and again
+ * until none is too short.
+ */
+function fitLengths(weights: number[], room: number, min: number): number[] {
+  const lengths = weights.map(() => 0)
+  let open = weights.map((_, position) => position)
+  let left = room
+  for (;;) {
+    const total = open.reduce((sum, position) => sum + weights[position], 0)
+    const short = open.filter(
+      (position) => (weights[position] / total) * left < min,
+    )
+    // Every part is too short: there is no room for `min`, share evenly.
+    if (short.length === open.length) {
+      for (const position of open) lengths[position] = left / open.length
+      return lengths
+    }
+    if (short.length === 0) {
+      for (const position of open)
+        lengths[position] = (weights[position] / total) * left
+      return lengths
+    }
+    for (const position of short) lengths[position] = min
+    left -= min * short.length
+    open = open.filter((position) => !short.includes(position))
+  }
 }
 
 /**
