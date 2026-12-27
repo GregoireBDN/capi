@@ -35,7 +35,7 @@ The home screen and adding an expense were rebuilt with Expo and run on his iPho
 ## Consequences
 
 - Two sets of screens to maintain. Rules must not be written twice: the web app's pure ones move to a shared package (#1329).
-- Until the app replaces the web one on the phone, a change to a phone page may have to be made in both.
+- Until the app replaces the web one on the phone, a change to a phone page may have to be made in both. **Made a rule on 2026-12-27** (the owner): every new feature and every changed element is looked at in the Expo app, the web on a phone and the web on a computer, kept aligned, with no feature lost in one of them ([`three-versions.md`](../domain/three-versions.md)).
 - Hundreds of new packages in the lockfile. They get the same supply-chain settings, audit and licence checks as the rest, although they ship in no image.
 - pnpm fills an undeclared peer dependency with any version found in the workspace. With a second React there, a package that needs `react` or `react-dom` declares it: `apps/api` now names `react-dom` for its emails, and the root `package.json` pins Storybook's.
 - What the phone keeps of a session is its cookies, in the Keychain since #1332 ([what a lost phone exposes](../domain/mobile/session.md#what-a-lost-phone-exposes)). Anything more stored on the phone (offline mode, #1353) updates the GDPR documents in its own pull request.

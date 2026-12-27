@@ -7,7 +7,7 @@ description: How to design and build a Capi screen or component the owner will l
 
 The owner judges every screen on his phone, at a glance. He chooses the direction; Claude proposes and builds. The look is fixed: don't invent a new one.
 
-A screen of the Expo app (`apps/mobile`): the `capi-appli` skill; what follows is the web app's.
+A screen of the Expo app (`apps/mobile`): the `capi-appli` skill; what follows is the web app's. **Three versions** (the owner's rule, 2026-12-27): a design or a change is thought out and shown for the Expo app, the web on a phone and the web on a computer, kept aligned, no feature lost in one: [`three-versions.md`](../../../docs/domain/three-versions.md).
 
 ## Read first
 
