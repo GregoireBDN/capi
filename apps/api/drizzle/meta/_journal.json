@@ -932,6 +932,13 @@
       "when": 1798048734313,
       "tag": "0132_series_rows",
       "breakpoints": true
+    },
+    {
+      "idx": 133,
+      "version": "7",
+      "when": 1798356479874,
+      "tag": "0133_native_devices",
+      "breakpoints": true
     }
   ]
 }

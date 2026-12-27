@@ -12,7 +12,7 @@ A free, invitation-only web app run by a private person. Users import their own 
 
 ## Principles
 
-- **Purpose and minimisation**: only what the features need; no IBAN, no bank credentials (a connection's user signs in on the bank's page), no identity document, no phone number. Import files are parsed, not stored. Notifications carry no amount or label (checked by the database, #721).
+- **Purpose and minimisation**: only what the features need; no IBAN, no bank credentials (a connection's user signs in on the bank's page), no identity document, no phone number. Import files are parsed, not stored. Notifications carry no amount or label (checked by the database, #721), which matters most for the installed app's, whose text Apple can read (#1501).
 - **Legal bases**: contract for the service, consent for push, legitimate interest for security and invitations ([`register.md`](register.md)).
 - **Retention**: per entry in the register; backups 12 months after deletion (#551 may shorten it).
 - **Information and rights**: `/confidentialite` before sign-up; access, portability, rectification and erasure are self-service ([`rights.md`](rights.md)).

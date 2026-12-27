@@ -445,6 +445,9 @@ describe.skipIf(!process.env.DATABASE_URL).each([
               return firstOf('webauthn_credentials')?.id as string
             return firstOf('refresh_tokens')?.family_id as string
           }
+          // The installed app's phones (#1501) share the prefix.
+          if (path.includes('/native-devices/'))
+            return firstOf('native_devices')?.id as string
           const table = byPrefix[prefix]
           return table ? (firstOf(table)?.id as string) : undefined
         }
@@ -865,6 +868,14 @@ async function seedMissingRows(tx: Tx, userId: string) {
     endpoint: `https://fcm.googleapis.com/fcm/send/${userId}`,
     p256dh: 'B'.repeat(87),
     auth: 'b'.repeat(22),
+    deviceName: 'iPhone',
+  })
+  // A phone the installed app notifies B on (#1501).
+  await tx.insert(schema.nativeDevicesTable).values({
+    userId,
+    token: 'b'.repeat(64),
+    model: 'iphone',
+    environment: 'production',
     deviceName: 'iPhone',
   })
   await tx.insert(schema.refreshTokensTable).values({
