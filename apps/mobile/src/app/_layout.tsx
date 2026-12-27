@@ -13,7 +13,6 @@ import { setOffline } from '#/lib/offline/mode'
 import { opensOffline, queryClient, useMe } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { Opening } from '#/nav/Opening'
-import type { Ending } from '#/nav/opening/scene'
 import { Outdated } from '#/nav/Outdated'
 import { PANELS } from '#/nav/panels'
 import { SERVER, ServerStrip } from '#/nav/ServerStrip'
@@ -99,10 +98,34 @@ function openPage(now: {
   return now.offline ? 'hors-ligne' : 'connexion'
 }
 
-/** The opening, lying over what it opens on until its last move (#1350). */
-function useOpening(skipped: boolean, end: Ending | null) {
+/**
+ * The opening, lying over what it opens on until its last move (#1350).
+ * « Réessayer » plays it again: the same wait, then the page or the error.
+ */
+function useOpening(me: ReturnType<typeof useMe>, skipped: boolean) {
   const [opened, setOpened] = useState(skipped)
-  return opened ? null : <Opening end={end} onDone={() => setOpened(true)} />
+  const [round, setRound] = useState(0)
+  // Asked again after a failure, the opening waits as at launch.
+  const [again, setAgain] = useState(false)
+  const failed = me.data === undefined && !skipped
+  const asking = !skipped && (me.isPending || again)
+  const end = failed ? 'error' : 'page'
+  return {
+    failed,
+    retry: () => {
+      setRound(round + 1)
+      setOpened(false)
+      setAgain(true)
+      void me.refetch().finally(() => setAgain(false))
+    },
+    opening: opened ? null : (
+      <Opening
+        key={round}
+        end={asking ? null : end}
+        onDone={() => setOpened(true)}
+      />
+    ),
+  }
 }
 
 function Screens() {
@@ -121,18 +144,12 @@ function Screens() {
   // The gallery is looked at without a server.
   const inGallery = usePathname().startsWith('/galerie') && GALLERY
   const shown = inGallery || offline
-  const asking = me.isPending && !shown
-  const failed = me.data === undefined && !shown
-  const opening = useOpening(shown, asking ? null : failed ? 'error' : 'page')
-  if (asking) return opening
+  const { opening, failed, retry } = useOpening(me, shown)
+  if (me.isPending && !shown) return opening
   if (failed)
     return (
       <>
-        <LoadError
-          error={me.error}
-          onRetry={() => void me.refetch()}
-          busy={me.isFetching}
-        />
+        <LoadError error={me.error} onRetry={retry} busy={me.isFetching} />
         {opening}
       </>
     )
