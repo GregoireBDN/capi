@@ -23,6 +23,7 @@ import { Card } from '#/ui/Card'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T } from '#/ui/T'
 import { toast } from '#/ui/Toast'
+import { ChangeFormat } from './ChangeFormat'
 import { MissingChargeRow } from './ExpectedCharges'
 import { ConflictRow } from './PreviewLines'
 import type { LineProps } from './PreviewLines'
@@ -202,6 +203,7 @@ export function Preview({
           disabled={busy !== null}
           onPress={() => void discard()}
         />
+        <ChangeFormat detail={detail} disabled={busy !== null} />
       </View>
     </>
   )
