@@ -12,12 +12,12 @@ work=${WORK_DIR:?the folder of the run}
 mkdir -p "$work" "$(dirname "$app")"
 
 if [ ! -d "$app" ]; then
-  git diff --quiet -- app.json || { echo "app.json has local changes"; exit 1; }
+  # The development app (`app.config.ts`): Xcode names its project after it.
   CI=1 npx expo prebuild --platform ios --no-install --clean
-  # Prebuild writes the default bundle identifier there; #1349 will choose one.
-  git checkout -- app.json
   (cd ios && pod install)
-  if ! SKIP_BUNDLING=1 xcodebuild -workspace ios/Capi.xcworkspace -scheme Capi \
+  workspace=$(ls -d ios/*.xcworkspace)
+  scheme=$(basename "$workspace" .xcworkspace)
+  if ! SKIP_BUNDLING=1 xcodebuild -workspace "$workspace" -scheme "$scheme" \
     -configuration Release -sdk iphonesimulator \
     -destination 'generic/platform=iOS Simulator' -derivedDataPath "$work/build" \
     ARCHS=arm64 ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO \
@@ -27,7 +27,7 @@ if [ ! -d "$app" ]; then
     echo "::error::The iPhone app did not build"
     exit 1
   fi
-  cp -R "$work/build/Build/Products/Release-iphonesimulator/Capi.app" "$app"
+  cp -R "$work/build/Build/Products/Release-iphonesimulator/$scheme.app" "$app"
 fi
 
 ./e2e/bundle-ios.sh

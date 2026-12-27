@@ -1,4 +1,5 @@
 import { captureUrl, KEY_DURATIONS, uniqueName } from '@capi/shared/accesses'
+import { SHORTCUT_FILES } from '@capi/shared/capture-setup'
 import type { AccessScope } from '@capi/shared/accesses'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -44,8 +45,6 @@ const TITLES: Record<Step, string> = {
   duration: 'Pour combien de temps ?',
   key: 'Ta clé',
 }
-/** The « Capi » shortcut, signed for any iPhone (#1018). */
-const SHORTCUT = '/shortcuts/Capi.shortcut'
 
 /** The key, shown once, and for the capture key where the shortcut sends. */
 function Made({
@@ -76,12 +75,22 @@ function Made({
         }}
       />
       {phone && (
-        <Button
-          kind="quiet"
-          icon={Download}
-          label="Installer le raccourci"
-          onPress={() => openWeb(SHORTCUT)}
-        />
+        <>
+          {/* Signed for any iPhone (#1018); both ask the key and the address. */}
+          <Button
+            kind="quiet"
+            icon={Download}
+            label={'Installer le raccourci «\u00a0Capi\u00a0»'}
+            onPress={() => openWeb(SHORTCUT_FILES.capi)}
+          />
+          {/* The share sheet's, for a screenshot or a receipt (#1020). */}
+          <Button
+            kind="quiet"
+            icon={Download}
+            label={'Installer «\u00a0Capi · capture\u00a0»'}
+            onPress={() => openWeb(SHORTCUT_FILES.image)}
+          />
+        </>
       )}
       <Button icon={Check} label="Terminé" onPress={onDone} />
     </>

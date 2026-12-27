@@ -5,17 +5,15 @@ import {
   listItem,
 } from '@capi/shared/accounts'
 import type { AccountListItem } from '@capi/shared/accounts'
-import { formatCents } from '@capi/shared/money'
 import { moduleOfAccountType } from '@capi/shared/modules'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { Landmark, LineChart, PencilLine, Plus } from 'lucide-react-native'
 import { useEffect } from 'react'
-import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { AskRow } from '#/assistants/AskRow'
 import { AccountLine } from '#/accounts/AccountLine'
-import { InvestmentsTop, LeftOut } from '#/accounts/InvestmentsTop'
+import { SectionTop } from '#/accounts/SectionTop'
 import { archivedAccountsQuery } from '#/accounts/queries'
 import type { AccountDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
@@ -27,7 +25,6 @@ import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
 import { SectionTitle } from '#/ui/SectionTitle'
-import { T, TIGHT_TEXT } from '#/ui/T'
 
 const sum = (accounts: AccountDto[]) =>
   accounts.reduce((total, account) => total + (account.balanceCents ?? 0), 0)
@@ -39,6 +36,7 @@ const sum = (accounts: AccountDto[]) =>
  */
 export default function Accounts() {
   const isOn = useModules()
+  const theme = useTheme()
   const accounts = useQuery(accountsQuery)
   const summary = useQuery({
     ...investmentsQuery,
@@ -110,20 +108,17 @@ export default function Accounts() {
       {cash.length > 0 && (
         <Section
           title="Liquidités"
-          end={<Total cents={sum(cash)} />}
+          color={theme.primary}
+          totalCents={sum(cash)}
           rows={cash.map((account) => listItem(account))}
         />
       )}
       {investments.length > 0 && (
         <Section
           title="Investissements"
-          end={totals && <LeftOut totals={totals} />}
-          top={
-            <InvestmentsTop
-              totalCents={totals?.valueCents ?? sum(investments)}
-              totals={totals}
-            />
-          }
+          color={theme.chart7}
+          totalCents={totals?.valueCents ?? sum(investments)}
+          gainCents={totals?.gainCents}
           rows={investmentRows(
             investments.map((account) =>
               listItem(account, byId.get(account.id)),
@@ -171,44 +166,43 @@ export default function Accounts() {
   )
 }
 
-/** A section of the page: its name, what heads it, a card per account. */
+/**
+ * A section of the page: its name, its gauge and total when it has one
+ * (the archived accounts have none), a card per account.
+ */
 function Section({
   title,
-  end,
-  top,
+  color,
+  totalCents,
+  gainCents,
   rows,
 }: {
   title: string
-  end?: ReactNode
-  top?: ReactNode
+  /** With it the section opens with its gauge. */
+  color?: string
+  totalCents?: number
+  gainCents?: number | null
   rows: AccountListItem[]
 }) {
   if (rows.length === 0) return null
   return (
     <View style={{ gap: 6 }}>
-      <SectionTitle end={end}>{title}</SectionTitle>
-      {top}
-      <View style={{ gap: 11, marginTop: top ? 6 : 0 }}>
+      <SectionTitle>{title}</SectionTitle>
+      {color !== undefined && totalCents !== undefined && (
+        <SectionTop
+          title={title}
+          color={color}
+          totalCents={totalCents}
+          accounts={rows}
+          gainCents={gainCents}
+        />
+      )}
+      <View style={{ gap: 11 }}>
         {rows.map((account) => (
           <AccountLine key={account.id} account={account} />
         ))}
       </View>
     </View>
-  )
-}
-
-/** A section's total, level with its title. */
-function Total({ cents }: { cents: number }) {
-  return (
-    <T
-      weight={600}
-      tabular
-      numberOfLines={1}
-      maxFontSizeMultiplier={TIGHT_TEXT}
-      accessibilityLabel={`Total ${formatCents(cents)}`}
-    >
-      {formatCents(cents)}
-    </T>
   )
 }
 

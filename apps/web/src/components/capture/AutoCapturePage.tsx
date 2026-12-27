@@ -1,14 +1,6 @@
 import { IconDisc, ItemRow } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
-import {
-  CreditCardIcon,
-  ImageIcon,
-  KeyRoundIcon,
-  MicIcon,
-  SmartphoneNfcIcon,
-  ZapIcon,
-  ZapOffIcon,
-} from 'lucide-react'
+import { CreditCardIcon, ZapIcon, ZapOffIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { CaptureCardDto } from '#/api/types.gen'
 import { ConnectSheet } from '#/components/access'
@@ -17,12 +9,20 @@ import { PageHeader } from '#/components/app-shell'
 import { SectionTitle } from '#/components/shared'
 import { useAuth } from '#/lib/auth-context'
 import { accountsQuery } from '#/lib/queries'
+import {
+  CAPTURE_GUIDES,
+  CAPTURE_WORDS,
+  hasCaptureKey,
+  shortcutSubtitle,
+} from '@capi/shared/capture-setup'
+import type { SetupGuideKey } from '@capi/shared/capture-setup'
 import { cardAccounts } from '@capi/shared/captures'
 import { CardSheet } from './CardSheet'
 import { captureCardsQuery } from './queries'
-import { ApplePaySheet, ImageSheet, SiriSheet } from './ShortcutSheets'
+import { SETUP_COLORS, SetupGlyph } from './setup-icons'
+import { GuideSheet } from './ShortcutSheets'
 
-type Opened = 'apple_pay' | 'siri' | 'image' | null
+type Opened = SetupGuideKey | null
 
 /**
  * Réglages › Saisie automatique (#1018, the owner's choice « B · Trois
@@ -40,51 +40,40 @@ export function AutoCapturePage() {
   const [keyOpen, setKeyOpen] = useState(false)
   const [opened, setOpened] = useState<Opened>(null)
   const [card, setCard] = useState<CaptureCardDto | null>(null)
-  const hasKey = (tokens.data ?? []).some((token) => token.scope === 'capture')
+  const hasKey = hasCaptureKey(tokens.data ?? [])
 
   return (
     <div className="@container space-y-6">
-      <PageHeader title="Saisie automatique" />
+      <PageHeader title={CAPTURE_WORDS.title} />
 
       <KeyState active={hasKey} loading={tokens.isPending} />
 
       <section aria-labelledby="capture-install">
-        <SectionTitle id="capture-install" title="Installer" />
+        <SectionTitle id="capture-install" title={CAPTURE_WORDS.install} />
         <ul className="space-y-2.5">
           <InstallRow
-            icon={<KeyRoundIcon />}
-            color="var(--primary)"
-            title={'Raccourci «\u00a0Capi\u00a0»'}
-            subtitle={hasKey ? 'Nouvelle clé et adresse' : 'Clé et adresse'}
+            icon={<SetupGlyph icon="key" />}
+            color={SETUP_COLORS.primary}
+            title={CAPTURE_WORDS.shortcut}
+            subtitle={shortcutSubtitle(hasKey)}
             onClick={() => setKeyOpen(true)}
           />
-          <InstallRow
-            icon={<SmartphoneNfcIcon />}
-            color="var(--chart-1)"
-            title="Apple Pay"
-            subtitle="4 étapes, une fois"
-            onClick={() => setOpened('apple_pay')}
-          />
-          <InstallRow
-            icon={<MicIcon />}
-            color="var(--chart-4)"
-            title="Siri et bouton Action"
-            subtitle={'«\u00a08 € café\u00a0»'}
-            onClick={() => setOpened('siri')}
-          />
-          <InstallRow
-            icon={<ImageIcon />}
-            color="var(--chart-2)"
-            title="Capture d’écran ou ticket"
-            subtitle="Partager l’image à Capi"
-            onClick={() => setOpened('image')}
-          />
+          {CAPTURE_GUIDES.map((guide) => (
+            <InstallRow
+              key={guide.key}
+              icon={<SetupGlyph icon={guide.icon} />}
+              color={SETUP_COLORS[guide.tone]}
+              title={guide.title}
+              subtitle={guide.subtitle}
+              onClick={() => setOpened(guide.key)}
+            />
+          ))}
         </ul>
       </section>
 
       {(cards.data ?? []).length > 0 && (
         <section aria-labelledby="capture-cards">
-          <SectionTitle id="capture-cards" title="Cartes" />
+          <SectionTitle id="capture-cards" title={CAPTURE_WORDS.cards} />
           <ul className="space-y-2.5">
             {(cards.data ?? []).map((row) => (
               <li key={row.id}>
@@ -109,7 +98,7 @@ export function AutoCapturePage() {
       )}
 
       <p className="text-muted-foreground px-1 text-sm">
-        Le téléphone doit joindre Capi (Tailscale).
+        {CAPTURE_WORDS.reach}
       </p>
 
       <ConnectSheet
@@ -118,12 +107,14 @@ export function AutoCapturePage() {
         email={user?.email ?? ''}
         takenNames={(tokens.data ?? []).map((token) => token.name)}
       />
-      <ApplePaySheet
-        open={opened === 'apple_pay'}
-        onClose={() => setOpened(null)}
-      />
-      <SiriSheet open={opened === 'siri'} onClose={() => setOpened(null)} />
-      <ImageSheet open={opened === 'image'} onClose={() => setOpened(null)} />
+      {CAPTURE_GUIDES.map((guide) => (
+        <GuideSheet
+          key={guide.key}
+          guide={guide}
+          open={opened === guide.key}
+          onClose={() => setOpened(null)}
+        />
+      ))}
       <CardSheet
         card={card}
         accounts={cardAccounts(accounts)}
@@ -146,7 +137,7 @@ function KeyState({ active, loading }: { active: boolean; loading: boolean }) {
         {active ? <ZapIcon /> : <ZapOffIcon />}
       </IconDisc>
       <p className="font-semibold">
-        {active ? 'Clé active' : 'Pas encore de clé'}
+        {active ? CAPTURE_WORDS.keyActive : CAPTURE_WORDS.noKey}
       </p>
     </div>
   )

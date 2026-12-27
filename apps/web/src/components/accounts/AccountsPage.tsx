@@ -20,8 +20,7 @@ import { useAccountTypeShown, useModuleOn, useModuleQuery } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
 import { AccountEditor } from './AccountEditor'
-import { InvestmentsHeader, InvestmentsTools } from './InvestmentsHeader'
-import { formatCents } from '@capi/shared/money'
+import { InvestmentsTools, SectionFigure } from './SectionFigure'
 import { balanceOnlyAccounts } from '@capi/shared/account-values'
 import { BalancesSheet } from './BalancesSheet'
 import { AccountList } from './AccountList'
@@ -66,6 +65,7 @@ export function AccountsPage({
   const investmentList = investmentRows(
     investments.map((account) => listItem(account, byId.get(account.id))),
   )
+  const cashList = cash.map((account) => listItem(account))
   const archivedShown = shownAccounts(archived.data, shown)
   const typedBalances = balanceOnlyAccounts(list)
   const sum = (items: AccountDto[]) =>
@@ -146,23 +146,25 @@ export function AccountsPage({
 
       {/* One column on every width (the owner, #540): accounts line by line;
           each section's title above its card (E, #1093). */}
-      {/* Each account a card of its own, the sections' titles and the
-          investments' figure and ring on the page (the owner,
-          2026-12-18); one column on every width (#540). */}
+      {/* Each account a card of its own, each section's title and big
+          figure on the page (the owner, 2026-12-18, 2026-12-26); one
+          column on every width (#540). */}
       {cash.length > 0 && (
         <section
           aria-labelledby="accounts-cash"
           className="min-w-0 space-y-1.5"
         >
-          <SectionTitle
-            id="accounts-cash"
-            title="Liquidités"
-            end={<SectionTotal cents={sum(cash)} />}
+          <SectionTitle id="accounts-cash" title="Liquidités" />
+          <SectionFigure
+            label="Liquidités"
+            totalCents={sum(cash)}
+            accounts={cashList}
+            color="var(--primary)"
           />
           <AccountList
             from="accounts"
             cards
-            groups={[{ id: 'cash', accounts: cash.map((a) => listItem(a)) }]}
+            groups={[{ id: 'cash', accounts: cashList }]}
           />
         </section>
       )}
@@ -174,14 +176,15 @@ export function AccountsPage({
           <SectionTitle
             id="accounts-investments"
             title="Investissements"
-            end={<InvestmentsTools totals={summary.data?.totals} />}
+            end={<InvestmentsTools />}
           />
-          <div className="space-y-3 px-1 pb-2">
-            <InvestmentsHeader
-              totalCents={summary.data?.totals.valueCents ?? sum(investments)}
-              totals={summary.data?.totals}
-            />
-          </div>
+          <SectionFigure
+            label="Investissements"
+            totalCents={summary.data?.totals.valueCents ?? sum(investments)}
+            accounts={investmentList}
+            color="var(--chart-7)"
+            gainCents={summary.data?.totals.gainCents}
+          />
           <AccountList
             from="accounts"
             cards
@@ -210,15 +213,5 @@ export function AccountsPage({
         </section>
       )}
     </div>
-  )
-}
-
-/** A section's total, level with its title. */
-function SectionTotal({ cents }: { cents: number }) {
-  return (
-    <span className="font-semibold whitespace-nowrap tabular-nums">
-      <span className="sr-only">Total </span>
-      {formatCents(cents)}
-    </span>
   )
 }

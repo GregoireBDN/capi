@@ -99,7 +99,7 @@ for mode in light dark; do
       done
     xcrun simctl io "$phone" screenshot "$shots/$mode/echec.png" || true
     xcrun simctl spawn "$phone" log show --last 5m --style compact \
-      --predicate 'process == "Capi" AND messageType >= error' \
+      --predicate 'process BEGINSWITH "Capi" AND messageType >= error' \
       >"$work/simulator-$mode.log" 2>&1 || true
     echo "::group::The simulator and the API, at the end"
     uptime
@@ -113,7 +113,7 @@ for mode in light dark; do
     grep -o '"method":"[A-Z]*","url":"[^"]*"\|"statusCode":[0-9]*\|"responseTime":[0-9.]*' \
       "$work/api.log" | tail -n 60 | paste -sd ' ' - || true
     echo "::endgroup::"
-    cp "$HOME"/Library/Logs/DiagnosticReports/Capi-*.ips "$work/" 2>/dev/null || true
+    cp "$HOME"/Library/Logs/DiagnosticReports/Capi*.ips "$work/" 2>/dev/null || true
     break
   fi
 done

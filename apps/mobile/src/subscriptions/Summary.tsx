@@ -1,8 +1,8 @@
 import { View } from 'react-native'
-import { Circle, Svg } from 'react-native-svg'
 import { formatWholeEuros } from '@capi/shared/money'
 import type { RecurringPart } from '@capi/shared/recurring-page'
 import { useTheme } from '#/lib/theme'
+import { ArchFigure } from '#/ui/ArchGauge'
 import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import { bandFill } from './BandCard'
@@ -22,14 +22,6 @@ const TILE_LABELS = {
   variable: 'Variables',
 } as const
 
-const WIDTH = 256
-const STROKE = 26
-const RADIUS = (WIDTH - STROKE) / 2
-const HEIGHT = WIDTH / 2 + 8
-/** The gauge is the top half of the ring. */
-const HALF = Math.PI * RADIUS
-const GAP = 7
-
 /**
  * The page's answer (#545): what the recurring debits cost each month, under
  * the arch of a half ring of their sections' colours, what that makes in a
@@ -47,67 +39,26 @@ export function Summary({
   const monthly = parts.reduce((sum, part) => sum + part.monthlyCents, 0)
   const yearly = parts.reduce((sum, part) => sum + part.yearlyCents, 0)
   const total = Math.max(1, monthly)
-  let start = 0
-  const arcs = parts.map((part, index) => {
-    const share = (part.monthlyCents / total) * HALF
-    // A gap after each arc but the last: both ends of the gauge stay square.
-    const room = index < parts.length - 1 ? GAP : 0
-    const arc = { key: part.key, start, length: Math.max(6, share - room) }
-    start += share
-    return arc
-  })
   return (
     <View style={{ gap: 18 }}>
-      <View
-        accessible
-        accessibilityLabel={`Chaque mois : ${formatWholeEuros(monthly)}, ${formatWholeEuros(yearly)} par an`}
-        style={{ width: WIDTH, height: HEIGHT, alignSelf: 'center' }}
+      <ArchFigure
+        label={`Chaque mois : ${formatWholeEuros(monthly)}, ${formatWholeEuros(yearly)} par an`}
+        value={formatWholeEuros(monthly)}
+        parts={parts.map((part) => ({
+          key: part.key,
+          value: part.monthlyCents,
+          color: theme[PART_SECTIONS[part.key].tone],
+        }))}
       >
-        <Svg width={WIDTH} height={HEIGHT}>
-          {arcs.map((arc) => (
-            <Circle
-              key={arc.key}
-              cx={WIDTH / 2}
-              cy={WIDTH / 2}
-              r={RADIUS}
-              fill="none"
-              strokeWidth={STROKE}
-              stroke={theme[PART_SECTIONS[arc.key].tone]}
-              strokeDasharray={`${arc.length} ${2 * HALF - arc.length}`}
-              // A circle starts at three o'clock: half a turn back, then on.
-              strokeDashoffset={-(HALF + arc.start)}
-            />
-          ))}
-        </Svg>
-        <View
-          style={{
-            position: 'absolute',
-            left: STROKE + 8,
-            right: STROKE + 8,
-            bottom: 0,
-            alignItems: 'center',
-          }}
+        <T
+          size={14.5}
+          color={theme.muted}
+          numberOfLines={1}
+          maxFontSizeMultiplier={TIGHT_TEXT}
         >
-          <T
-            size={46}
-            maxFontSizeMultiplier={TIGHT_TEXT}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            weight="figure"
-            style={{ lineHeight: 50 }}
-          >
-            {formatWholeEuros(monthly)}
-          </T>
-          <T
-            size={14.5}
-            color={theme.muted}
-            numberOfLines={1}
-            maxFontSizeMultiplier={TIGHT_TEXT}
-          >
-            {`par mois · ${formatWholeEuros(yearly)} par an`}
-          </T>
-        </View>
-      </View>
+          {`par mois · ${formatWholeEuros(yearly)} par an`}
+        </T>
+      </ArchFigure>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {parts.map((part) => {
           const section = PART_SECTIONS[part.key]

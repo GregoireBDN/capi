@@ -89,6 +89,7 @@ export function PortfolioSummary({
           points.length > 2 && (
             <TouchCurve
               testId="crypto"
+              scale={false}
               points={points}
               active={active}
               onActive={setActive}
@@ -106,7 +107,7 @@ export function PortfolioSummary({
             setPicked(next)
             setActive(null)
           }}
-          className="justify-center px-1 pt-1.5"
+          className="px-1 pt-1.5"
         />
       )}
     </section>

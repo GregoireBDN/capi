@@ -1263,15 +1263,11 @@ describe('TransactionsPage', () => {
       screen.getByRole('checkbox', { name: 'Sélectionner Fakemart' }),
     )
     const bar = screen.getByRole('region', { name: 'Actions groupées' })
-    expect(
-      within(bar).getByLabelText('Changer le type de la sélection'),
-    ).toBeEnabled()
+    expect(within(bar).getByRole('button', { name: 'Type' })).toBeEnabled()
     await user.click(
       screen.getByRole('checkbox', { name: 'Sélectionner VIR LIVRET TEST' }),
     )
-    expect(
-      within(bar).getByLabelText('Changer le type de la sélection'),
-    ).toBeDisabled()
+    expect(within(bar).getByRole('button', { name: 'Type' })).toBeDisabled()
   })
 
   it('saves nothing and keeps the editor open when the API refuses it', async () => {
@@ -1358,7 +1354,7 @@ describe('TransactionsPage', () => {
     const bar = screen.getByRole('region', { name: 'Actions groupées' })
     expect(bar).toHaveTextContent('2 opérations sélectionnées')
 
-    await user.click(within(bar).getByRole('button', { name: 'Classer dans…' }))
+    await user.click(within(bar).getByRole('button', { name: 'Catégorie' }))
     await pickCategory(user, groceries.name)
 
     expect(api.transactionsControllerBulkUpdate).toHaveBeenCalledWith({
@@ -1405,9 +1401,7 @@ describe('TransactionsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Sélectionner' }))
     await user.click(screen.getByLabelText('Tout sélectionner'))
     const bar = screen.getByRole('region', { name: 'Actions groupées' })
-    await user.click(
-      within(bar).getByRole('button', { name: 'Marquer revues' }),
-    )
+    await user.click(within(bar).getByRole('button', { name: 'Revue' }))
 
     expect(api.transactionsControllerBulkUpdate).toHaveBeenCalledWith({
       body: {

@@ -1,18 +1,9 @@
 import { Button, IconDisc } from '@capi/ui'
-import {
-  CreditCardIcon,
-  ImageIcon,
-  InboxIcon,
-  KeyRoundIcon,
-  MicIcon,
-  PlayIcon,
-  ShareIcon,
-  SmartphoneIcon,
-  TypeIcon,
-  ZapIcon,
-} from 'lucide-react'
+import { CAPTURE_WORDS, SHORTCUTS_APP } from '@capi/shared/capture-setup'
+import type { SetupGuide, SetupStep } from '@capi/shared/capture-setup'
 import type { ReactNode } from 'react'
 import { StepDialog } from '#/components/access'
+import { SETUP_COLORS, SetupGlyph } from './setup-icons'
 
 /*
  * The steps the owner follows on his iPhone (#1018). He refused iOS words
@@ -22,18 +13,6 @@ import { StepDialog } from '#/components/access'
  * Raccourcis as blue chips.
  */
 
-/** A gesture: a verb, then the word to tap in Raccourcis. */
-type Do = { verb: string; tap: string }
-
-type Step = {
-  icon: ReactNode
-  color: string
-  say: string
-  does: Do[]
-  /** The lines to type in a Texte action, each one a variable. */
-  lines?: string[]
-}
-
 /** A word to find and tap in Raccourcis. */
 const Chip = ({ children }: { children: ReactNode }) => (
   <span className="bg-primary/12 text-primary inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold">
@@ -42,7 +21,7 @@ const Chip = ({ children }: { children: ReactNode }) => (
 )
 
 /** The Texte action's box: one variable per line, numbered. */
-function TextLines({ lines }: { lines: string[] }) {
+function TextLines({ lines }: { lines: readonly string[] }) {
   return (
     <div className="bg-card space-y-1.5 rounded-2xl p-3 shadow-sm">
       {lines.map((line, i) => (
@@ -58,7 +37,7 @@ function TextLines({ lines }: { lines: string[] }) {
 }
 
 /** The steps as a line linking coloured discs, all on one screen. */
-function Frieze({ steps }: { steps: Step[] }) {
+function Frieze({ steps }: { steps: readonly SetupStep[] }) {
   return (
     <ol className="space-y-[22px]">
       {steps.map((step, i) => (
@@ -69,8 +48,12 @@ function Frieze({ steps }: { steps: Step[] }) {
               className="bg-border absolute top-[56px] -bottom-[22px] left-[27px] w-0.5"
             />
           )}
-          <IconDisc color={step.color} size="xl" className="shrink-0">
-            {step.icon}
+          <IconDisc
+            color={SETUP_COLORS[step.tone]}
+            size="xl"
+            className="shrink-0"
+          >
+            <SetupGlyph icon={step.icon} />
           </IconDisc>
           <div className="min-w-0 flex-1 space-y-2 pt-2">
             <p className="text-base font-semibold">{step.say}</p>
@@ -91,18 +74,21 @@ function Frieze({ steps }: { steps: Step[] }) {
   )
 }
 
-function StepsSheet({
+/**
+ * One thing to set up on the iPhone, its steps on one panel: the Apple Pay
+ * automation the owner makes once for his cards (iOS cannot install it for
+ * him), Siri and the Action button, or the share sheet's « Capi · capture »
+ * for a screenshot or a receipt (#1020). The words are `CAPTURE_GUIDES`,
+ * shared with the phone app (#1503).
+ */
+export function GuideSheet({
+  guide,
   open,
   onClose,
-  label,
-  description,
-  steps,
 }: {
+  guide: SetupGuide
   open: boolean
   onClose: () => void
-  label: string
-  description: string
-  steps: Step[]
 }) {
   return (
     <StepDialog
@@ -110,151 +96,18 @@ function StepsSheet({
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      label={label}
-      description={description}
-      title={label}
+      label={guide.title}
+      description={guide.description}
+      title={guide.title}
       action={
         <Button asChild size="lg" className="w-full">
-          <a href="shortcuts://">Ouvrir Raccourcis</a>
+          <a href={SHORTCUTS_APP}>{CAPTURE_WORDS.openShortcuts}</a>
         </Button>
       }
     >
       <div className="pt-2">
-        <Frieze steps={steps} />
+        <Frieze steps={guide.steps} />
       </div>
     </StepDialog>
-  )
-}
-
-const APPLE_PAY_STEPS: Step[] = [
-  {
-    icon: <ZapIcon />,
-    color: 'var(--chart-1)',
-    say: 'Nouvelle automatisation',
-    does: [{ verb: 'Touchez', tap: '+' }],
-  },
-  {
-    icon: <CreditCardIcon />,
-    color: 'var(--chart-2)',
-    say: 'Quand je paie',
-    does: [
-      { verb: 'Choisissez', tap: 'Transaction' },
-      { verb: 'Cochez', tap: 'Vos cartes' },
-      { verb: 'Sans rien demander :', tap: 'Exécuter immédiatement' },
-    ],
-  },
-  {
-    icon: <TypeIcon />,
-    color: 'var(--chart-3)',
-    say: 'Le paiement en texte',
-    does: [{ verb: 'Ajoutez l’action', tap: 'Texte' }],
-    lines: ['Montant', 'Marchand', 'Carte ou pass'],
-  },
-  {
-    icon: <PlayIcon />,
-    color: 'var(--chart-4)',
-    say: 'L’envoyer à Capi',
-    does: [
-      { verb: 'Ajoutez l’action', tap: 'Exécuter le raccourci' },
-      { verb: 'Choisissez', tap: 'Capi' },
-    ],
-  },
-]
-
-const SIRI_STEPS: Step[] = [
-  {
-    icon: <MicIcon />,
-    color: 'var(--chart-1)',
-    say: 'Siri',
-    does: [
-      { verb: 'Dites', tap: '«\u00a0Dis Siri, Capi\u00a0»' },
-      { verb: 'Puis', tap: '8 € café' },
-    ],
-  },
-  {
-    icon: <SmartphoneIcon />,
-    color: 'var(--chart-4)',
-    say: 'Bouton Action',
-    does: [
-      { verb: 'Dans Réglages :', tap: 'Raccourci' },
-      { verb: 'Choisissez', tap: 'Capi' },
-    ],
-  },
-]
-
-const IMAGE_STEPS: Step[] = [
-  {
-    icon: <KeyRoundIcon />,
-    color: 'var(--primary)',
-    say: 'Installer',
-    does: [{ verb: 'Avec la clé, installez', tap: 'Capi · capture' }],
-  },
-  {
-    icon: <ImageIcon />,
-    color: 'var(--chart-2)',
-    say: 'Une image',
-    does: [
-      { verb: 'L’app de la banque :', tap: 'Capture d’écran' },
-      { verb: 'Ou le ticket :', tap: 'Photo' },
-    ],
-  },
-  {
-    icon: <ShareIcon />,
-    color: 'var(--chart-3)',
-    say: 'La partager',
-    does: [
-      { verb: 'Touchez', tap: 'Partager' },
-      { verb: 'Choisissez', tap: 'Capi · capture' },
-    ],
-  },
-  {
-    icon: <InboxIcon />,
-    color: 'var(--chart-4)',
-    say: 'Vérifier',
-    does: [{ verb: 'Ils attendent dans', tap: 'À confirmer' }],
-  },
-]
-
-/**
- * « Capture d’écran ou ticket » (#1020): the share-sheet shortcut reads the
- * text of a screenshot of the bank app or of a receipt photo on the
- * iPhone, and sends only that text.
- */
-export function ImageSheet(props: { open: boolean; onClose: () => void }) {
-  return (
-    <StepsSheet
-      {...props}
-      label="Capture d’écran ou ticket"
-      description="L’image reste sur l’iPhone, seul son texte part."
-      steps={IMAGE_STEPS}
-    />
-  )
-}
-
-/**
- * « Apple Pay » (#1018): the Wallet automation the owner makes once for his
- * cards (iOS cannot install it for him). It hands the payment's text to
- * the « Capi » shortcut, which sends it to Capi.
- */
-export function ApplePaySheet(props: { open: boolean; onClose: () => void }) {
-  return (
-    <StepsSheet
-      {...props}
-      label="Apple Pay"
-      description="Dans l’app Raccourcis, une fois."
-      steps={APPLE_PAY_STEPS}
-    />
-  )
-}
-
-/** « Siri et bouton Action » (#1018): the shortcut with no automation. */
-export function SiriSheet(props: { open: boolean; onClose: () => void }) {
-  return (
-    <StepsSheet
-      {...props}
-      label="Siri et bouton Action"
-      description="Dire ou taper un paiement."
-      steps={SIRI_STEPS}
-    />
   )
 }

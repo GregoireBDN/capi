@@ -4,18 +4,18 @@ import {
   Area,
   CartesianGrid,
   Line,
-  AreaChart as RechartsAreaChart,
-  LineChart as RechartsLineChart,
+  ComposedChart as RechartsLineChart,
   ReferenceLine,
   XAxis,
   YAxis,
 } from 'recharts'
 
+import { useId } from 'react'
+
 import {
   CartesianFooter,
   useCartesianDefaults,
   useIndexAxis,
-  valueAxisProps,
   valueExtent,
   ZERO_LINE_PROPS,
   type CartesianChartProps,
@@ -24,7 +24,14 @@ import {
 import { useIsMobile } from '../../hooks/use-mobile'
 import {
   ACTIVE_DOT,
+  AreaGradient,
+  CURSOR,
+  GRID_PROPS,
+  LINE_WIDTH,
   chartMargin,
+  curveValueAxis,
+  latestValue,
+  latestValueElements,
   hasNegativeValue,
   indexReferenceLineElements,
   referenceLineElements,
@@ -64,32 +71,10 @@ type LineChartProps<TDatum extends ChartDatum> = CartesianChartProps<TDatum> &
     onSelectIndex?: (value: string) => void
   }
 
-type AreaChartProps<TDatum extends ChartDatum> = CartesianChartProps<TDatum> &
-  TimeSeriesChartProps & {
-    /** Stacks the areas (part-to-whole over time). Default: overlapping. */
-    stacked?: boolean
-    /**
-     * Series drawn as dots only, without line or fill: sparse values over a
-     * continuous series (e.g. statement balances on a daily balance). Their
-     * rows are null on the other days. Never stacked.
-     */
-    dotSeries?: ReadonlyArray<string>
-  }
-
 /* ============================================================================
  * CONSTANTS
  * ========================================================================= */
 
-const LINE_WIDTH = 2
-/** Points of a dots-only series: as large as the active marker. */
-const SERIES_DOT = {
-  r: 4,
-  strokeWidth: 2,
-  stroke: 'var(--chart-surface)',
-} as const
-/** Area fills are a wash, never a saturated block. */
-const AREA_FILL_OPACITY = 0.12
-const CURSOR = { stroke: 'var(--border)', strokeWidth: 1 } as const
 /* ============================================================================
  * LINE CHART
  * ========================================================================= */
@@ -124,10 +109,11 @@ function LineChart<TDatum extends ChartDatum>(props: LineChartProps<TDatum>) {
     className,
     selectedIndex,
     onSelectIndex,
-    legendFigures = true,
+    legendFigures = false,
     touchOnPhone = true,
   } = props
   const defaults = useCartesianDefaults(props, 'Courbe', legendFigures)
+  const gradientId = useId().replace(/:/g, '')
   const phone = useIsMobile() && touchOnPhone
   const { keys } = defaults
   const indexAxis = useIndexAxis({
@@ -167,6 +153,7 @@ function LineChart<TDatum extends ChartDatum>(props: LineChartProps<TDatum>) {
   }
 
   const showZero = zeroBaseline || hasNegativeValue(data, keys)
+  const latest = latestValue(indexAxis.rows, keys)
 
   return (
     <ChartContainer
@@ -176,7 +163,7 @@ function LineChart<TDatum extends ChartDatum>(props: LineChartProps<TDatum>) {
       className={className}
       footer={
         <CartesianFooter
-          showLegend={defaults.showLegend}
+          showLegend={props.showLegend ?? legendFigures}
           figures={defaults.figures}
           selected={selectedIndex}
           marker="line"
@@ -194,7 +181,7 @@ function LineChart<TDatum extends ChartDatum>(props: LineChartProps<TDatum>) {
     >
       <RechartsLineChart
         data={indexAxis.rows}
-        margin={chartMargin(indexReferenceLines)}
+        margin={chartMargin(indexReferenceLines, latest !== undefined)}
         style={onSelectIndex ? { cursor: 'pointer' } : undefined}
         onClick={
           onSelectIndex
@@ -208,15 +195,19 @@ function LineChart<TDatum extends ChartDatum>(props: LineChartProps<TDatum>) {
             : undefined
         }
       >
-        {defaults.showGrid ? <CartesianGrid vertical={false} /> : null}
+        {defaults.showGrid ? <CartesianGrid {...GRID_PROPS} /> : null}
+        <defs>
+          <AreaGradient id={gradientId} color={chartSeriesColor(keys[0])} />
+        </defs>
         <XAxis {...indexAxis.axisProps} />
         <YAxis
-          {...valueAxisProps(
+          {...curveValueAxis(
             defaults.axisFormatter,
             valueExtent(data, keys, {
               includeZero: showZero,
               referenceLines,
             }),
+            { tagValue: latest, height: defaults.height },
           )}
         />
         <ChartTooltip
@@ -230,8 +221,24 @@ function LineChart<TDatum extends ChartDatum>(props: LineChartProps<TDatum>) {
           }
         />
         {showZero ? <ReferenceLine {...ZERO_LINE_PROPS} /> : null}
+        {latestValueElements(latest, keys[0], defaults.axisFormatter)}
         {referenceLineElements(referenceLines)}
         {indexReferenceLineElements(indexReferenceLines, indexAxis.position)}
+        {keys.length === 1 ? (
+          // One curve gets its wash; several would hide each other.
+          <Area
+            type="monotone"
+            dataKey={keys[0]}
+            stroke="none"
+            fill={`url(#${gradientId})`}
+            fillOpacity={1}
+            activeDot={false}
+            tooltipType="none"
+            legendType="none"
+            connectNulls
+            isAnimationActive={false}
+          />
+        ) : null}
         {keys.map((key) => (
           <Line
             key={key}
@@ -260,165 +267,7 @@ function LineChart<TDatum extends ChartDatum>(props: LineChartProps<TDatum>) {
 }
 
 /* ============================================================================
- * AREA CHART
- * ========================================================================= */
-
-/**
- * AreaChart
- * Time series with a light wash under each line, overlapping or stacked.
- * The value axis always includes zero. Values are integer **cents**.
- */
-function AreaChart<TDatum extends ChartDatum>(props: AreaChartProps<TDatum>) {
-  const {
-    data,
-    index,
-    config,
-    stacked = false,
-    dotSeries = [],
-    referenceLines,
-    indexScale,
-    indexReferenceLines,
-    emptyMessage,
-    indexLabel,
-    className,
-    legendFigures = true,
-    touchOnPhone = true,
-  } = props
-  const phone = useIsMobile() && touchOnPhone
-  const defaults = useCartesianDefaults(
-    props,
-    stacked ? 'Graphique en aires empilées' : 'Graphique en aires',
-    legendFigures,
-  )
-  const { keys } = defaults
-  const indexAxis = useIndexAxis({
-    data,
-    index,
-    indexScale,
-    indexFormatter: defaults.indexFormatter,
-    tooltipIndexFormatter: defaults.tooltipIndexFormatter,
-  })
-
-  if (!data.length) {
-    return (
-      <ChartEmpty height={defaults.height} className={className}>
-        {emptyMessage}
-      </ChartEmpty>
-    )
-  }
-
-  if (phone) {
-    return (
-      <TouchCurve
-        data={data}
-        index={index}
-        config={config}
-        indexScale={indexScale}
-        dotSeries={dotSeries}
-        valueFormatter={defaults.valueFormatter}
-        indexFormatter={
-          props.touchIndexFormatter ?? defaults.tooltipIndexFormatter
-        }
-        indexLabel={indexLabel}
-        label={defaults.label}
-        className={className}
-      />
-    )
-  }
-
-  return (
-    <ChartContainer
-      config={config}
-      label={defaults.label}
-      height={defaults.height}
-      className={className}
-      footer={
-        <CartesianFooter
-          showLegend={defaults.showLegend}
-          figures={defaults.figures}
-          marker="square"
-          dataTable={defaults.dataTable}
-          data={data}
-          index={index}
-          indexLabel={indexLabel}
-          label={defaults.label}
-          valueFormatter={defaults.valueFormatter}
-          tooltipIndexFormatter={defaults.tooltipIndexFormatter}
-          keys={keys}
-          details={defaults.details}
-        />
-      }
-    >
-      <RechartsAreaChart
-        data={indexAxis.rows}
-        margin={chartMargin(indexReferenceLines)}
-        stackOffset={stacked ? 'sign' : undefined}
-      >
-        {defaults.showGrid ? <CartesianGrid vertical={false} /> : null}
-        <XAxis {...indexAxis.axisProps} />
-        <YAxis
-          {...valueAxisProps(
-            defaults.axisFormatter,
-            valueExtent(data, keys, {
-              stacked,
-              includeZero: true,
-              referenceLines,
-            }),
-          )}
-        />
-        <ChartTooltip
-          cursor={CURSOR}
-          content={
-            <ChartTooltipContent
-              details={defaults.details}
-              valueFormatter={defaults.valueFormatter}
-              labelFormatter={indexAxis.tooltipLabelFormatter}
-            />
-          }
-        />
-        {hasNegativeValue(data, keys) ? (
-          <ReferenceLine {...ZERO_LINE_PROPS} />
-        ) : null}
-        {referenceLineElements(referenceLines)}
-        {indexReferenceLineElements(indexReferenceLines, indexAxis.position)}
-        {keys.map((key) =>
-          dotSeries.includes(key) ? (
-            <Area
-              key={key}
-              type="linear"
-              dataKey={key}
-              name={config[key]?.label}
-              stroke="none"
-              fill="none"
-              dot={{ ...SERIES_DOT, fill: chartSeriesColor(key) }}
-              activeDot={{ ...ACTIVE_DOT, fill: chartSeriesColor(key) }}
-              connectNulls={false}
-              isAnimationActive={false}
-            />
-          ) : (
-            <Area
-              key={key}
-              type="monotone"
-              dataKey={key}
-              name={config[key]?.label}
-              stroke={chartSeriesColor(key)}
-              strokeWidth={LINE_WIDTH}
-              fill={chartSeriesColor(key)}
-              fillOpacity={AREA_FILL_OPACITY}
-              stackId={stacked ? 'stack' : undefined}
-              dot={false}
-              activeDot={{ ...ACTIVE_DOT, fill: chartSeriesColor(key) }}
-              connectNulls
-            />
-          ),
-        )}
-      </RechartsAreaChart>
-    </ChartContainer>
-  )
-}
-
-/* ============================================================================
  * EXPORTS
  * ========================================================================= */
 
-export { AreaChart, LineChart, type AreaChartProps, type LineChartProps }
+export { LineChart, type LineChartProps }

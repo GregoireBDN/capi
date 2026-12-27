@@ -24,6 +24,8 @@ export interface CurvePoint {
   cents: number
   /** « Fin oct. 2026 », « Au 8 déc. ». */
   label: string
+  /** Its month (`2026-10`), for the scale of a chart. */
+  month: string
 }
 
 /**
@@ -45,6 +47,7 @@ export function monthEndPoints(
   const all = [...ends.entries()]
   const points = all.map(([month, end], i) => ({
     cents: end.cents,
+    month,
     label:
       i === all.length - 1
         ? `Au ${formatShortDay(end.date, year)}`

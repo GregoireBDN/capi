@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Trash2Icon } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { CAPTURE_WORDS } from '@capi/shared/capture-setup'
 import { toast } from 'sonner'
 import type { AccountDto, CaptureCardDto } from '#/api/types.gen'
 import { ChoiceList } from '#/components/envelopes'
@@ -40,12 +41,12 @@ export function CardSheet({
   }
   const move = useMutation({
     mutationFn: ({ id, to }: { id: string; to: string }) => moveCard(id, to),
-    onSuccess: () => done('Carte déplacée'),
+    onSuccess: () => done(CAPTURE_WORDS.moved),
     onError: () => toast.error('Impossible de déplacer cette carte.'),
   })
   const forget = useMutation({
     mutationFn: (id: string) => forgetCard(id),
-    onSuccess: () => done('Carte oubliée'),
+    onSuccess: () => done(CAPTURE_WORDS.forgotten),
     onError: () => toast.error('Impossible d’oublier cette carte.'),
   })
 
@@ -61,13 +62,13 @@ export function CardSheet({
       open={card !== null}
       onClose={onClose}
       title={name}
-      description="Le compte de cette carte"
+      description={CAPTURE_WORDS.cardAccount}
       disabled={forget.isPending}
       loading={move.isPending}
       onSubmit={save}
       second={{
         icon: Trash2Icon,
-        label: 'Oublier la carte',
+        label: CAPTURE_WORDS.forget,
         variant: 'danger',
         disabled: forget.isPending,
         onClick: () => card && forget.mutate(card.id),
