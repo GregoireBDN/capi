@@ -37,6 +37,7 @@ appId: ${APP_ID}
     direction: DOWN
     centerElement: true
     timeout: 60000
+- runFlow: hors-en-tete.yaml
 - tapOn: 'Supérette Démo.*'
 - extendedWaitUntil:
     visible: 'Modifier la dépense'

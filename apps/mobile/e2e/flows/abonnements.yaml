@@ -24,6 +24,7 @@ appId: ${APP_ID}
     direction: DOWN
     centerElement: true
     timeout: 60000
+- runFlow: hors-en-tete.yaml
 - tapOn: 'Netflix.*'
 - extendedWaitUntil:
     visible: 'Enregistrer'

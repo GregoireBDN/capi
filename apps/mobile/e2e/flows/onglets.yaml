@@ -58,8 +58,9 @@ appId: ${APP_ID}
     timeout: 30000
 - tapOn: 'Retour à Menu'
 - runFlow: menu-pret.yaml
+# A tile of Menu's first rows: lower ones are behind the tab bar.
 - extendedWaitUntil:
-    visible: 'Dépenses partagées'
+    visible: 'Abonnements'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: onglets-6-menu-dessous
