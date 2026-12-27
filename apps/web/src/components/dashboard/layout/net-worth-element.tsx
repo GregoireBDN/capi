@@ -179,7 +179,7 @@ export function NetWorthElement({
       {/* Only the curve in a card (owner, 2026-12-14), its periods under it
           on the page (owner, 2026-12-17, #1177 « A · Sous la carte »). */}
       {history.isPending ? (
-        <Skeleton className="h-20 w-full rounded-2xl" />
+        <Skeleton className="h-20 w-full rounded-2xl md:h-[268px]" />
       ) : (
         points.length > 2 && (
           <>
@@ -190,6 +190,7 @@ export function NetWorthElement({
                 points={points.map((point) => ({
                   cents: point.cents,
                   label: worthPointLabel(point),
+                  month: point.month,
                 }))}
                 active={active}
                 onActive={setActive}

@@ -1926,10 +1926,8 @@ describe('AccountDetailPage', () => {
     expect(
       within(evolution).queryAllByRole('button', { name: /Valeurs|Modifier/ }),
     ).toEqual([])
-    // Its only list is the legend, with the latest value (#1091).
-    expect(within(evolution).getByRole('list').getAttribute('aria-label')).toBe(
-      'Légende',
-    )
+    // No list at all: a curve has no legend (#1507).
+    expect(within(evolution).queryByRole('list')).toBeNull()
 
     // Then the keys and tokens, one tap away (#447), last.
     const regions = screen
