@@ -41,7 +41,7 @@ export function ThisPhoneCard({
       <Card style={{ paddingVertical: 4 }}>
         <Row
           leading={<Disc icon={Smartphone} color={theme.primary} />}
-          title="Cet iPhone"
+          title="Notifications"
           amount={
             <T size={16.5} color={theme.muted} numberOfLines={1}>
               Avec l’app installée
@@ -69,7 +69,7 @@ export function ThisPhoneCard({
       <SwitchRow
         icon={Bell}
         color={theme.primary}
-        label="Sur cet iPhone"
+        label="Notifications"
         value={push.state === 'on'}
         disabled={busy}
         onChange={onSwitch}
@@ -108,7 +108,7 @@ export function ThisPhone() {
   }
 
   return (
-    <SettingsSection title="Notifications">
+    <SettingsSection title="Cet iPhone">
       <ThisPhoneCard
         push={push}
         busy={busy}

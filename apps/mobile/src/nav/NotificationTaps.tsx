@@ -29,8 +29,7 @@ function Taps({ userId }: { userId: string }) {
     const id = tap.notification.request.identifier
     if (opened.current === id) return
     opened.current = id
-    for (const page of tapPages(urlOf(tap.notification)))
-      router.push(page)
+    for (const page of tapPages(urlOf(tap.notification))) router.push(page)
     // Opened once: coming back to Capi later does not open it again.
     void Notifications.clearLastNotificationResponseAsync()
   }, [ready, tap])

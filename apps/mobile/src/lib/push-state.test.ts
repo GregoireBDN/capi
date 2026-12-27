@@ -22,9 +22,7 @@ describe('this phone’s notifications (#1352)', () => {
     )
     expect(pushState({ ...now, permission: 'denied' } as never)).toBe('denied')
     // Expo Go and a browser never receive Capi's notifications.
-    expect(pushState({ ...now, installed: false } as never)).toBe(
-      'unsupported',
-    )
+    expect(pushState({ ...now, installed: false } as never)).toBe('unsupported')
   })
 
   it('keeps the registered phone for one user only', () => {
