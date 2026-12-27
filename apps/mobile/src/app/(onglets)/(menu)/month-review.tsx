@@ -31,6 +31,7 @@ import { LoadError } from '#/ui/LoadError'
 import { MonthBar } from '#/ui/Months'
 import { Row } from '#/ui/Row'
 import { SectionTitle } from '#/ui/SectionTitle'
+import { Pinned } from '#/nav/head-slot'
 
 /** ‹ the month ›; « Toute l’année » in its picker while the year's page is on. */
 function ReviewMonth({ month, previous }: { month: string; previous: string }) {
@@ -39,24 +40,26 @@ function ReviewMonth({ month, previous }: { month: string; previous: string }) {
   const months = useQuery(coverageQuery).data?.months ?? []
   const pick = (next: string) => showMonth(next, previous)
   return (
-    <MonthBar
-      month={month}
-      max={today}
-      onChange={pick}
-      onOpen={() =>
-        askMonth({
-          month,
-          current: today,
-          max: today,
-          firstYear: yearOf(months.at(0) ?? today),
-          withData: new Set(months),
-          onPick: pick,
-          onYear: isOn('year-review')
-            ? (year) => switchReview(`/year-review?year=${year}`)
-            : undefined,
-        })
-      }
-    />
+    <Pinned>
+      <MonthBar
+        month={month}
+        max={today}
+        onChange={pick}
+        onOpen={() =>
+          askMonth({
+            month,
+            current: today,
+            max: today,
+            firstYear: yearOf(months.at(0) ?? today),
+            withData: new Set(months),
+            onPick: pick,
+            onYear: isOn('year-review')
+              ? (year) => switchReview(`/year-review?year=${year}`)
+              : undefined,
+          })
+        }
+      />
+    </Pinned>
   )
 }
 

@@ -45,3 +45,21 @@ appId: ${APP_ID}
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: onglets-5-discret
+# A page opened from the home screen has the Menu under it: its « ‹ » leads
+# there, not back to the home screen.
+- scrollUntilVisible:
+    element: 'Patrimoine, voir'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- tapOn: 'Patrimoine, voir'
+- extendedWaitUntil:
+    visible: 'Retour à Menu'
+    timeout: 30000
+- tapOn: 'Retour à Menu'
+- runFlow: menu-pret.yaml
+- extendedWaitUntil:
+    visible: 'Dépenses partagées'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: onglets-6-menu-dessous

@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react-native'
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { View } from 'react-native'
 import { haptic } from '#/lib/haptics'
 import { formatMonth, shiftMonth } from '@capi/shared/calendar'
@@ -8,9 +8,10 @@ import { Button } from './Button'
 import { Press } from './Press'
 import { RoundKey } from './RoundKey'
 import { T, TIGHT_TEXT } from './T'
+import { InHeader, TurnLine } from './TurnLine'
 import { YearCalendar } from './YearCalendar'
 
-/** ‹ the month ›: its name opens the picker. */
+/** ‹ the month ›: its name opens the picker. Small in a page's header. */
 export function MonthBar({
   month,
   max,
@@ -30,6 +31,25 @@ export function MonthBar({
     haptic.key()
     onChange(shiftMonth(month, by))
   }
+  // In a page's header: one small line under its title.
+  if (useContext(InHeader))
+    return (
+      <TurnLine
+        name={name}
+        label={`${name}, choisir un mois`}
+        onOpen={onOpen}
+        before={{
+          label: 'Mois précédent',
+          disabled: !month,
+          onPress: () => turn(-1),
+        }}
+        after={{
+          label: 'Mois suivant',
+          disabled: !month || month >= max,
+          onPress: () => turn(1),
+        }}
+      />
+    )
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       <RoundKey

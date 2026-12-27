@@ -15,6 +15,7 @@ import {
 import { EllipsisVerticalIcon } from 'lucide-react'
 import { CHROME_DISC } from './chrome-disc'
 import { PageBack, usePageLead } from './PageBack'
+import { usePinnedHeader } from './pinned-header'
 import type { PageBackLink } from './PageBack'
 import {
   useInShell,
@@ -60,6 +61,27 @@ interface PageHeaderProps {
    * the title, after the description, drawn small (#1206).
    */
   trailing?: ReactNode
+}
+
+/**
+ * On a phone, once the page has moved: one small line under « Capi » (the
+ * owner, 2026-12-27: « le titre de la page en plus petit, en dessous »).
+ * `data-folded` is put on the header by `usePinnedHeader`.
+ */
+// Each class whole: Tailwind reads them from this file's text.
+const FOLDED = {
+  bar: 'max-md:group-data-[folded]/head:pb-1.5',
+  // The tile and « ‹ » shrink whole, and keep a finger's room: 44px,
+  // over the title beside them and within the folded bar's height. A
+  // round « ‹ » alone is small already: it shrinks less.
+  lead: 'max-md:group-data-[folded]/head:relative max-md:group-data-[folded]/head:z-10 max-md:group-data-[folded]/head:[zoom:0.45] max-md:group-data-[folded]/head:[&>a]:relative max-md:group-data-[folded]/head:[&>a]:before:absolute max-md:group-data-[folded]/head:[&>a]:before:-inset-[24px] max-md:group-data-[folded]/head:[&>a.rounded-full]:[zoom:1.7] max-md:group-data-[folded]/head:[&>a.rounded-full]:before:-inset-[11px]',
+  // The title, then what was under it at the end of the same line.
+  column:
+    'max-md:group-data-[folded]/head:flex max-md:group-data-[folded]/head:items-center max-md:group-data-[folded]/head:justify-between max-md:group-data-[folded]/head:gap-3 max-md:group-data-[folded]/head:[zoom:0.72]',
+  row: 'max-md:group-data-[folded]/head:min-h-0 max-md:group-data-[folded]/head:min-w-0 max-md:group-data-[folded]/head:flex-nowrap',
+  title:
+    'max-md:group-data-[folded]/head:truncate max-md:group-data-[folded]/head:leading-snug',
+  keys: 'max-md:group-data-[folded]/head:[zoom:0.55]',
 }
 
 /**
@@ -200,111 +222,150 @@ export function PageHeader({
 
   const lead = pageLead(back, leading)
   const fit = useTrailingFit(Boolean(trailing), title)
+  const pinned = usePinnedHeader()
   const beside = fit.under ? undefined : trailing
   return (
     // On a computer the same room under the header on every page, whatever
     // the page puts between its own sections, and the same height with or
     // without a line under the title: every page starts at the same place.
-    <header className="md:mb-6">
-      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-        <div
-          className={cn(
-            'min-w-[min(100%,14rem)] flex-1',
-            'md:min-h-14',
-            lead ? 'flex items-center gap-2' : 'space-y-1',
-          )}
-        >
-          {/* « ‹ » before the title, centred on the title and its subtitle
-              together (#957, the owner's « D · Pastille »). */}
-          {lead}
+    // It stays in sight while the page scrolls (the owner, 2026-12-27), as
+    // in the phone app: stuck to the top of the scrolling area, across the
+    // page's whole width, and the rows fade as they pass under it, no line.
+    <header
+      ref={pinned.header}
+      data-page-header
+      className={cn(
+        // On a phone that top is under `AppHeader`: the scrolling area
+        // reaches behind it with as much padding, which a sticky element
+        // stays out of.
+        'group/head pointer-events-none sticky top-0 z-10 -mx-4 sm:-mx-6',
+        // The page's own room above its title is the header's now, and
+        // the room it adds under itself is taken back.
+        '-mt-2.5 md:-mt-5 md:mb-4',
+      )}
+    >
+      <div
+        ref={pinned.bar}
+        data-page-header-bar
+        className={cn(
+          // On a phone no room under it at rest: a page's first line sits
+          // right under the title (Budget's « Reste à dépenser »), and no
+          // fade: folded, it is the bottom of a capsule of glass
+          // (`globals.css`).
+          'bg-background pointer-events-auto relative px-4 pt-2.5 sm:px-6 md:pt-5 md:pb-2',
+          'max-md:after:hidden',
+          'after:from-background after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-linear-to-b after:to-transparent',
+          FOLDED.bar,
+        )}
+      >
+        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
           <div
-            ref={fit.column}
-            className={cn('relative', lead && 'min-w-0 flex-1')}
-          >
-            {trailing && (
-              <TitleMeasure ref={fit.measure}>
-                <span
-                  className={titleClass({
-                    back,
-                    leading,
-                    trailing,
-                    compactTitle,
-                  })}
-                >
-                  {title}
-                </span>
-              </TitleMeasure>
+            className={cn(
+              'min-w-[min(100%,14rem)] flex-1',
+              'md:min-h-14',
+              lead ? 'flex items-center gap-2' : 'space-y-1',
             )}
-            {/* 44px high, so what a section puts at its end (#401) moves
-                nothing when it arrives. */}
+          >
+            {/* « ‹ » before the title, centred on the title and its subtitle
+              together (#957, the owner's « D · Pastille »). */}
+            {lead && (
+              <div className={cn('flex shrink-0', FOLDED.lead)}>{lead}</div>
+            )}
             <div
-              ref={fit.row}
+              ref={fit.column}
               className={cn(
-                'flex items-center gap-x-2 gap-y-1',
-                back ? 'flex-nowrap' : 'min-h-8 flex-wrap',
+                'relative',
+                lead && 'min-w-0 flex-1',
+                FOLDED.column,
               )}
             >
-              <h1
-                title={compactTitle || back ? title : undefined}
+              {trailing && (
+                <TitleMeasure ref={fit.measure}>
+                  <span
+                    className={titleClass({
+                      back,
+                      leading,
+                      trailing,
+                      compactTitle,
+                    })}
+                  >
+                    {title}
+                  </span>
+                </TitleMeasure>
+              )}
+              {/* 44px high, so what a section puts at its end (#401) moves
+                nothing when it arrives. */}
+              <div
+                ref={fit.row}
                 className={cn(
-                  'min-w-0 text-xl font-semibold tracking-tight',
-                  // Beside the « ‹ »: one line, cut with … (the full name
-                  // is in the page's settings), the subtitle right under.
-                  titleClass({
-                    back,
-                    leading,
-                    trailing: beside,
-                    compactTitle,
-                  }),
+                  'flex items-center gap-x-2 gap-y-1',
+                  back ? 'flex-nowrap' : 'min-h-8 flex-wrap',
+                  FOLDED.row,
                 )}
               >
-                {title}
-              </h1>
-              {titleAddon}
-              {/* The month's status, « Filtres » on phones (`MonthToolbar`,
+                <h1
+                  title={compactTitle || back ? title : undefined}
+                  className={cn(
+                    'min-w-0 text-xl font-semibold tracking-tight',
+                    FOLDED.title,
+                    // Beside the « ‹ »: one line, cut with … (the full name
+                    // is in the page's settings), the subtitle right under.
+                    titleClass({
+                      back,
+                      leading,
+                      trailing: beside,
+                      compactTitle,
+                    }),
+                  )}
+                >
+                  {title}
+                </h1>
+                {titleAddon}
+                {/* The month's status, « Filtres » on phones (`MonthToolbar`,
                   `MonthReview`): at the end of the row, below the title
                   when both don't fit. */}
-              <div
-                ref={setTitleEndSlot}
-                data-page-title-end
-                className="ml-auto flex shrink-0 items-center gap-2 empty:hidden"
+                <div
+                  ref={setTitleEndSlot}
+                  data-page-title-end
+                  className="ml-auto flex shrink-0 items-center gap-2 empty:hidden"
+                />
+              </div>
+              <HeaderDescription
+                description={description}
+                under={fit.under ? trailing : undefined}
+                truncate={Boolean(back)}
               />
             </div>
-            <HeaderDescription
-              description={description}
-              under={fit.under ? trailing : undefined}
-              truncate={Boolean(back)}
-            />
-          </div>
-          {beside && (
-            <div ref={fit.keys} className="flex shrink-0">
-              {beside}
-            </div>
-          )}
-        </div>
-        {inShell
-          ? // They need JavaScript anyway: the menu appears once the header
-            // has mounted.
-            slot !== null &&
-            menu.length > 0 &&
-            createPortal(<PageActionsMenu actions={menu} />, slot)
-          : actions.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {actions.map((action) => (
-                  <Button
-                    key={action.label}
-                    variant={action.primary ? 'primary' : 'secondary'}
-                    outline={!action.primary}
-                    iconStart={action.icon}
-                    loading={action.loading}
-                    disabled={action.disabled}
-                    onClick={action.onSelect}
-                  >
-                    {action.label}
-                  </Button>
-                ))}
+            {beside && (
+              <div ref={fit.keys} className={cn('flex shrink-0', FOLDED.keys)}>
+                {beside}
               </div>
             )}
+          </div>
+          {inShell
+            ? // They need JavaScript anyway: the menu appears once the header
+              // has mounted.
+              slot !== null &&
+              menu.length > 0 &&
+              createPortal(<PageActionsMenu actions={menu} />, slot)
+            : actions.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {actions.map((action) => (
+                    <Button
+                      key={action.label}
+                      variant={action.primary ? 'primary' : 'secondary'}
+                      outline={!action.primary}
+                      iconStart={action.icon}
+                      loading={action.loading}
+                      disabled={action.disabled}
+                      onClick={action.onSelect}
+                    >
+                      {action.label}
+                    </Button>
+                  ))}
+                </div>
+              )}
+        </div>
       </div>
     </header>
   )

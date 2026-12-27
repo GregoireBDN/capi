@@ -54,8 +54,7 @@ function SharedBudgetPage({ id }: { id: string }) {
     leaveSharedBudget(id)
       .then(() => {
         haptic.done()
-        if (router.canGoBack()) router.back()
-        else router.replace('/budget')
+        router.dismissTo(BACK.href)
         toast({ text: 'Budget commun quitté' })
       })
       .catch((why: unknown) => {

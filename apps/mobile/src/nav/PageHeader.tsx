@@ -2,6 +2,7 @@ import { router } from 'expo-router'
 import type { Href } from 'expo-router'
 import { ChevronLeft, Eye, EyeOff } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
+import { useContext } from 'react'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { toggleDiscreet } from '#/lib/device'
@@ -12,13 +13,20 @@ import { Press } from '#/ui/Press'
 import { RoundKey } from '#/ui/RoundKey'
 import { T } from '#/ui/T'
 import { toast } from '#/ui/Toast'
+import { InHeader } from '#/ui/TurnLine'
+import { HeadSlot, HeadUnder, usePinned } from './head-slot'
 
 const TILE = 54
+const SMALL_TILE = 28
+/** The home screen's leaf is 66 wide: 28 in the folded line. */
+const SMALL_PICTURE = 28 / 66
 
 /**
  * The top of every page: its picture, its name, at most a few words, and the
- * eye of « Mode discret ». A page opened from another goes back by its
- * picture, which then wears a « ‹ », as well as by the iPhone's own swipe.
+ * eye of « Mode discret ». In a `Screen` it stays in sight while the page
+ * scrolls. A page opened from another goes back by its picture, which then
+ * wears a « ‹ » and leads where it says, whatever was open before: to the
+ * page under it when it is that one, in its place otherwise.
  */
 export function PageHeader({
   title,
@@ -36,7 +44,7 @@ export function PageHeader({
   color?: string
   /** Instead of the icon's tile: the home screen's calendar. */
   picture?: ReactNode
-  /** The page before this one: its name, and its address if none was open. */
+  /** The page above this one, where the « ‹ » leads: its name, its address. */
   back?: {
     label: string
     href: Href
@@ -44,19 +52,25 @@ export function PageHeader({
   /** Beside the eye: a round key, the crossed-out cloud without a network. */
   beside?: ReactNode
 }) {
-  const theme = useTheme()
+  const held = useContext(HeadSlot) !== null
   const tile = picture ?? (icon && <PageTile icon={icon} color={color} />)
-  return (
+  const goBack = () => {
+    haptic.key()
+    if (back) router.dismissTo(back.href)
+  }
+  const keys = (
+    <>
+      {beside}
+      <DiscreetKey />
+    </>
+  )
+  const bar = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
       {back ? (
         <Press
           sink={0.94}
           accessibilityLabel={`Retour à ${back.label}`}
-          onPress={() => {
-            haptic.key()
-            if (router.canGoBack()) router.back()
-            else router.replace(back.href)
-          }}
+          onPress={goBack}
         >
           {tile}
           <BackBadge />
@@ -75,56 +89,156 @@ export function PageHeader({
         >
           {title}
         </T>
-        {subtitle && (
-          <T weight={600} color={theme.primary} numberOfLines={1}>
-            {subtitle}
-          </T>
-        )}
+        <UnderTitle subtitle={subtitle} />
       </View>
-      {beside}
-      <DiscreetKey />
+      {/* In a page the keys go beside « Capi », on the line above. */}
+      {!held && keys}
     </View>
+  )
+  // Once the page has moved: one small line, the way back first.
+  const smallTile = picture ? (
+    <SmallPicture>{picture}</SmallPicture>
+  ) : (
+    icon && <PageTile icon={icon} color={color} small />
+  )
+  const small = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      {back && smallTile ? (
+        // The page's icon stays (the owner, 2026-12-27), « ‹ » a mark on
+        // its corner, as on the whole header and on the website.
+        <Press
+          sink={0.9}
+          hitSlop={9}
+          accessibilityLabel={`Retour à ${back.label}`}
+          onPress={goBack}
+        >
+          {smallTile}
+          <BackBadge small />
+        </Press>
+      ) : (
+        smallTile
+      )}
+      <T
+        size={17}
+        weight={600}
+        accessibilityRole="header"
+        numberOfLines={1}
+        style={{ flexShrink: 1 }}
+      >
+        {title}
+      </T>
+      <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-end' }}>
+        {/* A page with its own picture says it there (the home's calendar
+            leaf: the owner, 2026-12-27, « pas besoin du dimanche »). */}
+        <UnderTitle subtitle={picture ? undefined : subtitle} />
+      </View>
+    </View>
+  )
+  usePinned('small', small)
+  usePinned('keys', keys)
+  return usePinned('head', bar) ? null : bar
+}
+
+/**
+ * Under the title: the month's or the year's ‹ › when the page pinned
+ * some, else its few words.
+ */
+function UnderTitle({ subtitle }: { subtitle?: string }) {
+  const theme = useTheme()
+  const pinned = useContext(HeadUnder)
+  if (pinned)
+    return (
+      <View style={{ marginTop: 3, maxWidth: '100%' }}>
+        <InHeader.Provider value>{pinned}</InHeader.Provider>
+      </View>
+    )
+  if (!subtitle) return null
+  return (
+    <T weight={600} color={theme.primary} numberOfLines={1}>
+      {subtitle}
+    </T>
   )
 }
 
-function PageTile({ icon: Icon, color }: { icon: LucideIcon; color?: string }) {
+function PageTile({
+  icon: Icon,
+  color,
+  small = false,
+}: {
+  icon: LucideIcon
+  color?: string
+  /** In the folded header's line. */
+  small?: boolean
+}) {
   const theme = useTheme()
   const tone = color ?? theme.primary
+  const side = small ? SMALL_TILE : TILE
   return (
     <View
       style={{
-        width: TILE,
-        height: TILE,
-        borderRadius: 17,
+        width: side,
+        height: side,
+        borderRadius: small ? 9 : 17,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: tone,
-        boxShadow: `0 8px 18px -10px ${tone}`,
+        boxShadow: small ? undefined : `0 8px 18px -10px ${tone}`,
       }}
     >
-      <Icon size={26} color={color ? '#ffffff' : theme.onPrimary} />
+      <Icon
+        size={small ? 15 : 26}
+        color={color ? '#ffffff' : theme.onPrimary}
+      />
     </View>
   )
 }
 
-function BackBadge() {
+/**
+ * The page's own picture in the folded line (the home screen's calendar
+ * leaf, the owner, 2026-12-27: always there): the same, drawn small.
+ */
+function SmallPicture({ children }: { children: ReactNode }) {
+  return (
+    <View style={{ width: SMALL_TILE, height: SMALL_TILE + 4 }}>
+      <View
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          transformOrigin: 'top left',
+          transform: [{ scale: SMALL_PICTURE }],
+        }}
+      >
+        {children}
+      </View>
+    </View>
+  )
+}
+
+function BackBadge({ small = false }: { small?: boolean }) {
   const theme = useTheme()
+  const size = small ? 16 : 26
+  const out = small ? -5 : -7
   return (
     <View
       style={{
         position: 'absolute',
-        left: -7,
-        bottom: -7,
-        width: 26,
-        height: 26,
-        borderRadius: 13,
+        left: out,
+        bottom: out,
+        width: size,
+        height: size,
+        borderRadius: size / 2,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: theme.card,
         boxShadow: theme.shadow,
       }}
     >
-      <ChevronLeft size={18} color={theme.primary} strokeWidth={2.4} />
+      <ChevronLeft
+        size={small ? 12 : 18}
+        color={theme.primary}
+        strokeWidth={small ? 2.8 : 2.4}
+      />
     </View>
   )
 }

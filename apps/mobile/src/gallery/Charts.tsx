@@ -13,6 +13,7 @@ import { TouchCurve } from '#/ui/TouchCurve'
 import { YearCalendar } from '#/ui/YearCalendar'
 import { askMonth } from '#/ui/ask-month'
 import { MonthBar } from '#/ui/Months'
+import { InHeader } from '#/ui/TurnLine'
 import { Shown } from './Frame'
 
 /** Made-up figures, in euros. */
@@ -142,6 +143,29 @@ export function Calendars() {
             })
           }
         />
+      </Shown>
+      <Shown title="Mois, dans l’en-tête">
+        <InHeader.Provider value>
+          <MonthBar
+            month={month}
+            max={NOW}
+            onChange={setMonth}
+            onOpen={() =>
+              askMonth({
+                month,
+                current: NOW,
+                max: NOW,
+                firstYear: 2024,
+                withData: new Set([
+                  ...monthsOf(2025).slice(3),
+                  ...monthsOf(2026),
+                ]),
+                onPick: setMonth,
+                onYear: () => haptic.done(),
+              })
+            }
+          />
+        </InHeader.Provider>
       </Shown>
       <Shown title="Année en anneaux">
         <YearCalendar
