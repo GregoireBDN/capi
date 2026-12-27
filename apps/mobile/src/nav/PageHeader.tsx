@@ -52,7 +52,6 @@ export function PageHeader({
   /** Beside the eye: a round key, the crossed-out cloud without a network. */
   beside?: ReactNode
 }) {
-  const theme = useTheme()
   const held = useContext(HeadSlot) !== null
   const tile = picture ?? (icon && <PageTile icon={icon} color={color} />)
   const goBack = () => {
@@ -97,30 +96,27 @@ export function PageHeader({
     </View>
   )
   // Once the page has moved: one small line, the way back first.
+  const smallTile = picture ? (
+    <SmallPicture>{picture}</SmallPicture>
+  ) : (
+    icon && <PageTile icon={icon} color={color} small />
+  )
   const small = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      {back ? (
+      {back && smallTile ? (
+        // The page's icon stays (the owner, 2026-12-27), « ‹ » a mark on
+        // its corner, as on the whole header and on the website.
         <Press
           sink={0.9}
           hitSlop={9}
           accessibilityLabel={`Retour à ${back.label}`}
           onPress={goBack}
-          style={{
-            width: SMALL_TILE,
-            height: SMALL_TILE,
-            borderRadius: SMALL_TILE / 2,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: theme.card,
-            boxShadow: theme.shadow,
-          }}
         >
-          <ChevronLeft size={18} color={theme.primary} strokeWidth={2.4} />
+          {smallTile}
+          <BackBadge small />
         </Press>
-      ) : picture ? (
-        <SmallPicture>{picture}</SmallPicture>
       ) : (
-        icon && <PageTile icon={icon} color={color} small />
+        smallTile
       )}
       <T
         size={17}
@@ -219,24 +215,30 @@ function SmallPicture({ children }: { children: ReactNode }) {
   )
 }
 
-function BackBadge() {
+function BackBadge({ small = false }: { small?: boolean }) {
   const theme = useTheme()
+  const size = small ? 16 : 26
+  const out = small ? -5 : -7
   return (
     <View
       style={{
         position: 'absolute',
-        left: -7,
-        bottom: -7,
-        width: 26,
-        height: 26,
-        borderRadius: 13,
+        left: out,
+        bottom: out,
+        width: size,
+        height: size,
+        borderRadius: size / 2,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: theme.card,
         boxShadow: theme.shadow,
       }}
     >
-      <ChevronLeft size={18} color={theme.primary} strokeWidth={2.4} />
+      <ChevronLeft
+        size={small ? 12 : 18}
+        color={theme.primary}
+        strokeWidth={small ? 2.8 : 2.4}
+      />
     </View>
   )
 }
