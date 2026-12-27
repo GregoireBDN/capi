@@ -89,6 +89,7 @@ export function PortfolioSummary({
           points.length > 2 && (
             <TouchCurve
               testId="crypto"
+              scale={false}
               points={points}
               active={active}
               onActive={setActive}

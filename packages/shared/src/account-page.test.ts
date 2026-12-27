@@ -32,10 +32,10 @@ const history = (over: Partial<BalanceHistory> = {}): BalanceHistory => ({
 describe('the balance curve', () => {
   it('keeps each month end, then the last known day', () => {
     expect(monthEndPoints(history(), '2026')).toEqual([
-      { cents: 100_000, label: 'Fin sept. 2026' },
-      { cents: 120_000, label: 'Fin oct. 2026' },
-      { cents: 110_000, label: 'Fin nov. 2026' },
-      { cents: 130_000, label: 'Au 8 déc.' },
+      { cents: 100_000, label: 'Fin sept. 2026', month: '2026-09' },
+      { cents: 120_000, label: 'Fin oct. 2026', month: '2026-10' },
+      { cents: 110_000, label: 'Fin nov. 2026', month: '2026-11' },
+      { cents: 130_000, label: 'Au 8 déc.', month: '2026-12' },
     ])
   })
 
@@ -52,6 +52,7 @@ describe('the balance curve', () => {
     expect(balancePoints(account, history(), '2026').at(-1)).toEqual({
       cents: 130_000,
       label: 'Au 10 déc.',
+      month: '2026-12',
     })
   })
 })

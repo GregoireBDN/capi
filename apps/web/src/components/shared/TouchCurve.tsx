@@ -1,3 +1,5 @@
+import { AreaChart, cn, formatMonthShort } from '@capi/ui'
+import { useEffect, useState } from 'react'
 import type { PointerEvent } from 'react'
 import { formatWholeEuros } from '@capi/shared/money'
 
@@ -6,6 +8,70 @@ export interface CurvePoint {
   cents: number
   /** « Fin oct. 2026 », « Aujourd’hui ». */
   label: string
+  /** Its month (`2026-10`), written under the scale on a computer. */
+  month?: string | null
+}
+
+/** From here up the curve is a chart with its scale (`md`). */
+const DESK_QUERY = '(min-width: 768px)'
+const DESK_HEIGHT = 240
+/** More points than this and the months carry their year. */
+const YEAR_OF_POINTS = 13
+
+/** Whether the window is a computer's; unknown until mounted. */
+function useDesk(): boolean | undefined {
+  const [desk, setDesk] = useState<boolean>()
+  useEffect(() => {
+    const query = window.matchMedia(DESK_QUERY)
+    const update = () => setDesk(query.matches)
+    update()
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
+  return desk
+}
+
+/** `2026-10` → « oct. », « oct. 26 » on a curve longer than a year. */
+function monthTick(month: string, long: boolean): string {
+  const short = formatMonthShort(month)
+  return long ? `${short} ${month.slice(2, 4)}` : short
+}
+
+/**
+ * The curve on a computer (the owner's « B · Axe à droite », 2026-12-27, #1507):
+ * a tall chart with its scale on the right, today's value on it, the months
+ * under it and a bubble where the pointer is.
+ */
+function DeskCurve({
+  label,
+  points,
+  onActive,
+}: {
+  label: string
+  points: CurvePoint[]
+  onActive: (index: number | null) => void
+}) {
+  const long = points.length > YEAR_OF_POINTS
+  return (
+    <AreaChart
+      data={points.map((point, i) => ({ i: String(i), value: point.cents }))}
+      index="i"
+      config={{ value: { label, color: 'var(--primary)' } }}
+      height={DESK_HEIGHT}
+      label={label}
+      zeroBaseline={false}
+      touchOnPhone={false}
+      legendFigures={false}
+      showLegend={false}
+      valueFormatter={formatWholeEuros}
+      indexFormatter={(i) => {
+        const month = points[Number(i)]?.month
+        return month ? monthTick(month, long) : ''
+      }}
+      tooltipIndexFormatter={(i) => points[Number(i)]?.label ?? ''}
+      onActiveIndex={(i) => onActive(i === null ? null : Number(i))}
+    />
+  )
 }
 
 const CURVE_W = 300
@@ -24,7 +90,13 @@ export function TouchCurve({
   points,
   active,
   onActive,
+  scale = true,
 }: {
+  /**
+   * On a computer, a tall chart with its scale (default); `false` keeps
+   * the bare curve on every width (across the foot of a coloured card).
+   */
+  scale?: boolean
   /** What the curve is, for screen readers. */
   label: string
   /** `<testId>-curve` and `<testId>-marker`. */
@@ -48,6 +120,10 @@ export function TouchCurve({
     return Math.min(last, Math.max(0, Math.round(share * last)))
   }
   const shown = active ?? last
+  const desk = useDesk()
+  if (scale && desk) {
+    return <DeskCurve label={label} points={points} onActive={onActive} />
+  }
   return (
     <div
       role="slider"
@@ -58,7 +134,11 @@ export function TouchCurve({
       aria-valuenow={shown}
       aria-valuetext={`${points[shown].label}, ${formatWholeEuros(points[shown].cents)}`}
       data-testid={`${testId}-curve`}
-      className="focus-visible:ring-ring relative h-20 cursor-crosshair touch-pan-y rounded-md outline-none select-none focus-visible:ring-2 focus-visible:ring-offset-4"
+      className={cn(
+        'focus-visible:ring-ring relative h-20 cursor-crosshair touch-pan-y rounded-md outline-none select-none focus-visible:ring-2 focus-visible:ring-offset-4',
+        // Until the window is known, a computer keeps the chart's room.
+        scale && desk === undefined && 'md:invisible md:h-[240px]',
+      )}
       onPointerDown={(event) => onActive(at(event))}
       onPointerMove={(event) => {
         if (event.pointerType === 'mouse' || event.buttons) onActive(at(event))

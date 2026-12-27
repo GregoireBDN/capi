@@ -24,7 +24,7 @@ import {
   formatMonthLong,
   formatMonthShort,
 } from './format'
-import { AreaChart } from './line-chart'
+import { AreaChart } from './area-chart'
 
 const meta = {
   title: 'Charts/AreaChart',
