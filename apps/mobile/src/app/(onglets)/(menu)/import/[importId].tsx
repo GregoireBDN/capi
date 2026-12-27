@@ -16,10 +16,13 @@ import { RunSteps } from '#/statements/RunSteps'
 import { Success } from '#/statements/Success'
 import { LoadError } from '#/ui/LoadError'
 
-/** Back to Relevés: the page under this one, or its address without one. */
-function leave() {
-  if (router.canGoBack()) router.back()
-  else router.replace('/import')
+/**
+ * Done with the statements: the home screen after its « Importer », which
+ * read everything from there; Relevés otherwise, wherever the page was
+ * opened from.
+ */
+function leave(fromHome: boolean) {
+  router.dismissTo(fromHome ? '/' : '/import')
 }
 
 /**
@@ -37,9 +40,10 @@ export default function ImportPreviewPage() {
   const year = currentDay().slice(0, 4)
   const run = useRun()
   const step = runStep(run, importId)
-  /** Done with this statement: the run's next step, else back to Relevés. */
+  /** Done with this statement: the run's next step, else out of the run. */
   const onward = () => {
-    if (!runNext(importId)) leave()
+    const fromHome = run.shown === importId && run.sync !== null
+    if (!runNext(importId)) leave(fromHome)
   }
   if (detail.isError && !detail.data)
     return (

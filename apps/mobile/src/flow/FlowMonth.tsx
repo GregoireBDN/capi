@@ -6,6 +6,7 @@ import { coverageQuery } from '#/operations/queries'
 import { showMonth } from '#/review/open'
 import { askMonth } from '#/ui/ask-month'
 import { MonthBar } from '#/ui/Months'
+import { Pinned } from '#/nav/head-slot'
 
 /** `?month=`, the web's own; without it the month before this one, as Bilans. */
 export function useFlowMonth() {
@@ -29,20 +30,22 @@ export function FlowMonth({
   const months = useQuery(coverageQuery).data?.months ?? []
   const pick = (next: string) => showMonth(next, previous)
   return (
-    <MonthBar
-      month={month}
-      max={today}
-      onChange={pick}
-      onOpen={() =>
-        askMonth({
-          month,
-          current: today,
-          max: today,
-          firstYear: yearOf(months.at(0) ?? today),
-          withData: new Set(months),
-          onPick: pick,
-        })
-      }
-    />
+    <Pinned>
+      <MonthBar
+        month={month}
+        max={today}
+        onChange={pick}
+        onOpen={() =>
+          askMonth({
+            month,
+            current: today,
+            max: today,
+            firstYear: yearOf(months.at(0) ?? today),
+            withData: new Set(months),
+            onPick: pick,
+          })
+        }
+      />
+    </Pinned>
   )
 }

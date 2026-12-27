@@ -12,13 +12,16 @@ import { Press } from '#/ui/Press'
 import { RoundKey } from '#/ui/RoundKey'
 import { T } from '#/ui/T'
 import { toast } from '#/ui/Toast'
+import { usePinned } from './head-slot'
 
 const TILE = 54
 
 /**
  * The top of every page: its picture, its name, at most a few words, and the
- * eye of « Mode discret ». A page opened from another goes back by its
- * picture, which then wears a « ‹ », as well as by the iPhone's own swipe.
+ * eye of « Mode discret ». In a `Screen` it stays in sight while the page
+ * scrolls. A page opened from another goes back by its picture, which then
+ * wears a « ‹ » and leads where it says, whatever was open before: to the
+ * page under it when it is that one, in its place otherwise.
  */
 export function PageHeader({
   title,
@@ -36,7 +39,7 @@ export function PageHeader({
   color?: string
   /** Instead of the icon's tile: the home screen's calendar. */
   picture?: ReactNode
-  /** The page before this one: its name, and its address if none was open. */
+  /** The page above this one, where the « ‹ » leads: its name, its address. */
   back?: {
     label: string
     href: Href
@@ -46,7 +49,7 @@ export function PageHeader({
 }) {
   const theme = useTheme()
   const tile = picture ?? (icon && <PageTile icon={icon} color={color} />)
-  return (
+  const bar = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
       {back ? (
         <Press
@@ -54,8 +57,7 @@ export function PageHeader({
           accessibilityLabel={`Retour à ${back.label}`}
           onPress={() => {
             haptic.key()
-            if (router.canGoBack()) router.back()
-            else router.replace(back.href)
+            router.dismissTo(back.href)
           }}
         >
           {tile}
@@ -85,6 +87,7 @@ export function PageHeader({
       <DiscreetKey />
     </View>
   )
+  return usePinned('head', bar) ? null : bar
 }
 
 function PageTile({ icon: Icon, color }: { icon: LucideIcon; color?: string }) {

@@ -21,6 +21,7 @@ import { Button } from '#/ui/Button'
 import { LoadError } from '#/ui/LoadError'
 import { MonthBar } from '#/ui/Months'
 import { PillChoice } from '#/ui/PillChoice'
+import { Pinned } from '#/nav/head-slot'
 
 /** The years offered as pills; the others are a month away, by ‹ ›. */
 const YEARS_SHOWN = 4
@@ -86,21 +87,23 @@ function Found({ data }: { data: PayslipYearDto }) {
   return (
     <>
       {month && (
-        <MonthBar
-          month={month}
-          max={today}
-          onChange={pick}
-          onOpen={() =>
-            askMonth({
-              month,
-              current: today,
-              max: today,
-              firstYear: Math.min(yearOf(today), ...data.years),
-              withData: new Set(data.payslips.map((one) => one.payMonth)),
-              onPick: pick,
-            })
-          }
-        />
+        <Pinned>
+          <MonthBar
+            month={month}
+            max={today}
+            onChange={pick}
+            onOpen={() =>
+              askMonth({
+                month,
+                current: today,
+                max: today,
+                firstYear: Math.min(yearOf(today), ...data.years),
+                withData: new Set(data.payslips.map((one) => one.payMonth)),
+                onPick: pick,
+              })
+            }
+          />
+        </Pinned>
       )}
       <Hero data={data} month={month} />
       {data.years.length > 1 && (

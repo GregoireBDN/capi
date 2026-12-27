@@ -12,6 +12,7 @@ import { haptic } from '#/lib/haptics'
 import { reviewCountQuery, todosQuery } from '#/lib/queries'
 import { TabBar } from '#/ui/TabBar'
 import { useTabBarSwapped } from './bar-swap'
+import { pagesOverMenu } from './menu-under'
 import type { Place } from '#/ui/TabBar'
 
 /** The four places by the name of their route, and what waits in them. */
@@ -38,8 +39,12 @@ function usePlaces(): Place[] {
   ]
 }
 
+/** The tab that holds the Menu and every page opened from it. */
+const MENU_TAB = '(menu)'
+
 export function AppTabBar({
   state,
+  descriptors,
   emitter,
   navigateToTab,
 }: BottomTabBarProps) {
@@ -59,6 +64,15 @@ export function AppTabBar({
     })
     if (route.key === current.key || event.defaultPrevented) return
     haptic.choice()
+    // « Menu » always opens the Menu, never the page left open over it.
+    if (name === MENU_TAB) {
+      const { navigation } = descriptors[route.key]
+      const stack = navigation
+        .getState()
+        .routes.find((own) => own.key === route.key)?.state
+      if (stack?.key && pagesOverMenu(stack))
+        navigation.dispatch({ type: 'POP_TO_TOP', target: stack.key })
+    }
     navigateToTab(route.key)
   }
   // A page drew its own bar there: a selection's.

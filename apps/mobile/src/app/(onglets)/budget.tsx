@@ -41,6 +41,7 @@ import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
 import { MonthBar } from '#/ui/Months'
 import { SectionTitle } from '#/ui/SectionTitle'
+import { Pinned } from '#/nav/head-slot'
 
 /** An address with the web app's month (a notification, a link). */
 function useAskedMonth() {
@@ -55,21 +56,23 @@ function BudgetMonth({ month }: { month: string }) {
   const today = currentMonth()
   const months = useQuery(coverageQuery).data?.months ?? []
   return (
-    <MonthBar
-      month={month}
-      max={today}
-      onChange={setBudgetMonth}
-      onOpen={() =>
-        askMonth({
-          month,
-          current: today,
-          max: today,
-          firstYear: yearOf(months.at(0) ?? today),
-          withData: new Set(months),
-          onPick: setBudgetMonth,
-        })
-      }
-    />
+    <Pinned>
+      <MonthBar
+        month={month}
+        max={today}
+        onChange={setBudgetMonth}
+        onOpen={() =>
+          askMonth({
+            month,
+            current: today,
+            max: today,
+            firstYear: yearOf(months.at(0) ?? today),
+            withData: new Set(months),
+            onPick: setBudgetMonth,
+          })
+        }
+      />
+    </Pinned>
   )
 }
 

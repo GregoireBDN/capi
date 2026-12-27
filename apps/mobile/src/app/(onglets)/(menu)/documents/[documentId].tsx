@@ -20,9 +20,9 @@ import { RoundKey } from '#/ui/RoundKey'
 import { T } from '#/ui/T'
 import { barRoom } from '#/ui/TabBar'
 
+/** Back to Documents, wherever the document was opened from. */
 function leave() {
-  if (router.canGoBack()) router.back()
-  else router.replace('/documents')
+  router.dismissTo('/documents')
 }
 
 /**

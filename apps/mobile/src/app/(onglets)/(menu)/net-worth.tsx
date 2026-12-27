@@ -24,6 +24,7 @@ import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
 import { MonthBar } from '#/ui/Months'
+import { Pinned } from '#/nav/head-slot'
 
 const isPeriod = (value: unknown): value is NetWorthPeriod =>
   NET_WORTH_PERIODS.some((period) => period === value)
@@ -103,21 +104,23 @@ export default function NetWorth() {
   return (
     <Screen>
       {header}
-      <MonthBar
-        month={selected.month}
-        max={last}
-        onChange={select}
-        onOpen={() =>
-          askMonth({
-            month: selected.month,
-            current: currentMonth(),
-            max: last,
-            firstYear: yearOf(first),
-            withData: new Set(series.map((point) => point.month)),
-            onPick: select,
-          })
-        }
-      />
+      <Pinned>
+        <MonthBar
+          month={selected.month}
+          max={last}
+          onChange={select}
+          onOpen={() =>
+            askMonth({
+              month: selected.month,
+              current: currentMonth(),
+              max: last,
+              firstYear: yearOf(first),
+              withData: new Set(series.map((point) => point.month)),
+              onPick: select,
+            })
+          }
+        />
+      </Pinned>
       <WorthTop
         series={series}
         months={months}
