@@ -13,6 +13,7 @@ import { setOffline } from '#/lib/offline/mode'
 import { opensOffline, queryClient, useMe } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { Opening } from '#/nav/Opening'
+import type { Ending } from '#/nav/opening/scene'
 import { Outdated } from '#/nav/Outdated'
 import { PANELS } from '#/nav/panels'
 import { SERVER, ServerStrip } from '#/nav/ServerStrip'
@@ -98,6 +99,12 @@ function openPage(now: {
   return now.offline ? 'hors-ligne' : 'connexion'
 }
 
+/** The opening, lying over what it opens on until its last move (#1350). */
+function useOpening(skipped: boolean, end: Ending | null) {
+  const [opened, setOpened] = useState(skipped)
+  return opened ? null : <Opening end={end} onDone={() => setOpened(true)} />
+}
+
 function Screens() {
   const theme = useTheme()
   const me = useMe()
@@ -114,14 +121,20 @@ function Screens() {
   // The gallery is looked at without a server.
   const inGallery = usePathname().startsWith('/galerie') && GALLERY
   const shown = inGallery || offline
-  if (me.isPending && !shown) return <Opening />
-  if (me.data === undefined && !shown)
+  const asking = me.isPending && !shown
+  const failed = me.data === undefined && !shown
+  const opening = useOpening(shown, asking ? null : failed ? 'error' : 'page')
+  if (asking) return opening
+  if (failed)
     return (
-      <LoadError
-        error={me.error}
-        onRetry={() => void me.refetch()}
-        busy={me.isFetching}
-      />
+      <>
+        <LoadError
+          error={me.error}
+          onRetry={() => void me.refetch()}
+          busy={me.isFetching}
+        />
+        {opening}
+      </>
     )
   const signedIn = Boolean(me.data) && !waiting
   const open = openPage({ waiting, signedIn, offline })
@@ -180,6 +193,7 @@ function Screens() {
           />
         </Stack.Protected>
       </Stack>
+      {opening}
     </>
   )
 }

@@ -1,11 +1,13 @@
 import wordmark from '../../assets/brand/wordmark.png'
 import wordmarkDark from '../../assets/brand/wordmark-dark.png'
-import { useId } from 'react'
+import { useEffect, useId, useRef, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 import { Image, KeyboardAvoidingView, ScrollView, View } from 'react-native'
+import type { ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg'
 import { useTheme } from '#/lib/theme'
+import { openingWord, placeOf, wordPlace } from '#/nav/opening/place'
 import { STRIP } from '#/nav/ServerStrip'
 import { Card } from '#/ui/Card'
 import { T } from '#/ui/T'
@@ -69,6 +71,11 @@ export function AuthFrame({
 }) {
   const theme = useTheme()
   const insets = useSafeAreaInsets()
+  // The opening's word comes to rest on this one.
+  const name = useRef<ViewInstance>(null)
+  const tellPlace = () => placeOf(name.current, wordPlace.set)
+  useEffect(() => () => wordPlace.set(null), [])
+  const arriving = useSyncExternalStore(openingWord.subscribe, openingWord.get)
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
       <Lights />
@@ -92,7 +99,13 @@ export function AuthFrame({
           }}
         >
           <View style={{ alignItems: 'center' }}>
-            <Wordmark />
+            <View
+              ref={name}
+              onLayout={tellPlace}
+              style={{ opacity: arriving ? 0 : 1 }}
+            >
+              <Wordmark />
+            </View>
           </View>
           <Card style={{ padding: 18, gap: 14 }}>
             {title && (
