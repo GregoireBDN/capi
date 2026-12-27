@@ -6,6 +6,7 @@ import {
   Plus,
   TriangleAlert,
 } from 'lucide-react-native'
+import { useState } from 'react'
 import { View } from 'react-native'
 import { freeShare, FULL_BP } from '@capi/shared/account-envelopes'
 import { formatBasisPoints } from '@capi/shared/envelopes'
@@ -139,6 +140,8 @@ function Shortfall({
   onReduce?: () => void
 }) {
   const theme = useTheme()
+  // « Plus tard » only quiets the card until the page is opened again.
+  const [later, setLater] = useState(false)
   return (
     <Card style={{ padding: 16, gap: 10 }}>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
@@ -148,12 +151,22 @@ function Shortfall({
             Solde sous vos enveloppes
           </T>
           <T size={15.5} color={theme.muted}>
-            Il manque {formatCents(cents)} pour les couvrir. Rien n’est réduit
-            sans vous.
+            Il manque {formatCents(cents)} pour les couvrir.
+            {!later && ' Rien n’est réduit sans vous.'}
           </T>
         </View>
       </View>
       {onReduce && <Button label="Choisir quoi réduire" onPress={onReduce} />}
+      {onReduce && !later && (
+        <Button
+          kind="quiet"
+          label="Plus tard"
+          onPress={() => {
+            haptic.key()
+            setLater(true)
+          }}
+        />
+      )}
     </Card>
   )
 }

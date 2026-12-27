@@ -8,6 +8,7 @@ import { T } from './T'
 export function Disc({
   icon: Icon,
   monogram,
+  letters,
   color,
   solid = false,
   size = 36,
@@ -17,6 +18,8 @@ export function Disc({
   icon?: LucideIcon
   /** A name whose first letter is drawn when there is no icon. */
   monogram?: string
+  /** Letters drawn as they are (an account's two initials), over `monogram`. */
+  letters?: string
   color: string | null
   /** The colour itself under a white glyph. */
   solid?: boolean
@@ -48,12 +51,12 @@ export function Disc({
         <Icon size={size * 0.46} color={glyph} strokeWidth={2} />
       ) : (
         <T
-          size={size * 0.44}
+          size={size * (letters && letters.length > 1 ? 0.38 : 0.44)}
           weight={600}
           color={glyph}
           allowFontScaling={false}
         >
-          {monogram?.trim().charAt(0).toUpperCase() || '?'}
+          {letters ?? (monogram?.trim().charAt(0).toUpperCase() || '?')}
         </T>
       )}
     </View>
