@@ -31,6 +31,9 @@ interface Group {
 
 const FIELD = 52
 const ROW = 56
+/** The field's own strip at the top of the panel, under the grabber. */
+const HEAD_TOP = 22
+const HEAD = HEAD_TOP + FIELD + 4
 
 /** `value` once it has stopped changing for the pause. */
 function useSettled(value: string): string {
@@ -112,21 +115,62 @@ export function SearchPanel() {
   }, [entries, operations, typed])
   const first = groups.flatMap((group) => group.rows).at(0)
 
-  // The field is the list's own pinned header, not a view above it: on an
-  // iPhone a half panel gives its scroll view the panel's whole frame, so
-  // rows would be drawn over anything laid out before it.
+  // The field is laid over the list, never before it: on an iPhone a half
+  // panel gives its scroll view the panel's whole frame, so rows would be
+  // drawn over anything laid out above. The list starts under the field.
   return (
-    <ScrollView
-      stickyHeaderIndices={[0]}
-      automaticallyAdjustKeyboardInsets
-      keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="on-drag"
-      contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
-    >
+    <>
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        scrollIndicatorInsets={{ top: HEAD }}
+        contentContainerStyle={{
+          paddingTop: HEAD,
+          paddingHorizontal: 12,
+          paddingBottom: insets.bottom + 16,
+        }}
+      >
+        {!first && (
+          <T
+            size={16.5}
+            color={theme.muted}
+            style={{ textAlign: 'center', paddingVertical: 40 }}
+          >
+            Rien trouvé
+          </T>
+        )}
+        {groups.map((group) =>
+          group.rows.length === 0 ? null : (
+            <View key={group.key}>
+              <T
+                size={14.5}
+                weight={600}
+                color={theme.muted}
+                accessibilityRole="header"
+                style={{
+                  paddingHorizontal: 12,
+                  paddingTop: 14,
+                  paddingBottom: 4,
+                }}
+              >
+                {group.label}
+              </T>
+              {group.rows.map((row) => (
+                <ResultRow key={row.id} row={row} />
+              ))}
+            </View>
+          ),
+        )}
+      </ScrollView>
       <View
         style={{
-          paddingTop: 22,
-          paddingBottom: 4,
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          height: HEAD,
+          paddingTop: HEAD_TOP,
           paddingHorizontal: 12,
           backgroundColor: theme.panel,
         }}
@@ -168,40 +212,7 @@ export function SearchPanel() {
           />
         </View>
       </View>
-      <View style={{ paddingHorizontal: 12 }}>
-        {!first && (
-          <T
-            size={16.5}
-            color={theme.muted}
-            style={{ textAlign: 'center', paddingVertical: 40 }}
-          >
-            Rien trouvé
-          </T>
-        )}
-        {groups.map((group) =>
-          group.rows.length === 0 ? null : (
-            <View key={group.key}>
-              <T
-                size={14.5}
-                weight={600}
-                color={theme.muted}
-                accessibilityRole="header"
-                style={{
-                  paddingHorizontal: 12,
-                  paddingTop: 14,
-                  paddingBottom: 4,
-                }}
-              >
-                {group.label}
-              </T>
-              {group.rows.map((row) => (
-                <ResultRow key={row.id} row={row} />
-              ))}
-            </View>
-          ),
-        )}
-      </View>
-    </ScrollView>
+    </>
   )
 }
 
