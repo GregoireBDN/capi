@@ -4,6 +4,7 @@ import { Buttons, Choosing, Fields, Lock } from './Controls'
 import { Amounts, Colours } from './Figures'
 import { Bars, Rows, Sorting } from './Lists'
 import { Navigation } from './Navigation'
+import { OpeningExample } from './Opening'
 import { Panels } from './Panels'
 import { Empties, Errors } from './States'
 
@@ -20,6 +21,7 @@ export const PARTS: Record<string, { title: string; Part: ComponentType }> = {
   verrou: { title: 'Verrou', Part: Lock },
   vides: { title: 'Vides', Part: Empties },
   erreurs: { title: 'Erreurs', Part: Errors },
+  ouverture: { title: 'Ouverture', Part: OpeningExample },
   courbes: { title: 'Courbes', Part: Curves },
   calendrier: { title: 'Calendrier', Part: Calendars },
   navigation: { title: 'Navigation', Part: Navigation },

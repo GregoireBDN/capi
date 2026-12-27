@@ -32,7 +32,7 @@ The same routes as the web app; passkeys come with #1351, Apple with #897. Scree
 - **`/ouvrir`** opens by itself once after the app starts locked; closed, it waits in Menu › Réglages › Sécurité.
 - The recovery key is made and checked in Réglages › Sécurité (#1347). New terms to accept are still shown by the web app only.
 
-**Face ID** (`auth/LockGate.tsx`): asked when Capi opens with a session and after a minute away (`lib/lock.ts`), over whatever was open, panels and drafts included. The phone's code stands in for Face ID; a phone without a code is not locked. On by default, off in Réglages › Sécurité after Face ID passes. In the app switcher iOS shows Capi blurred. In Expo Go the phone may ask for its code instead of Face ID: only the installed app (#1349) carries Capi's own permission text.
+**Face ID** (`auth/LockGate.tsx`): asked when Capi opens with a session and after a minute away (`lib/lock.ts`), over whatever was open, panels and drafts included. When Capi opens it is asked under the [opening](opening.md)'s cover, and « Mets à jour Capi » is under the lock like every other screen. The phone's code stands in for Face ID; a phone without a code is not locked. On by default, off in Réglages › Sécurité after Face ID passes. In the app switcher iOS shows Capi blurred. In Expo Go the phone may ask for its code instead of Face ID: only the installed app (#1349) carries Capi's own permission text.
 
 **Signing out** ends the session on the server, empties the Keychain entry and everything read, and puts the theme, the discreet mode and the lock back to their first state. Without network the phone forgets the session all the same; the server's ends after 30 days unused, or from Réglages › Sécurité › Appareils, in the app or on the web.
 

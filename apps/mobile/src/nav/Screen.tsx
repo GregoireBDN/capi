@@ -27,7 +27,7 @@ import { refreshAll } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { Glass, liquidGlass } from '#/ui/Glass'
 import { barRoom } from '#/ui/TabBar'
-import { Wordmark } from '#/ui/Wordmark'
+import { Name } from '#/ui/Wordmark'
 import { HeadSlot, HeadUnder } from './head-slot'
 import type { HeadPart } from './head-slot'
 
@@ -89,7 +89,7 @@ function Brand({ fold, keys }: { fold: SharedValue<number>; keys: ReactNode }) {
       ]}
     >
       <Animated.View style={[{ transformOrigin: 'left center' }, mark]}>
-        <Wordmark width={52} />
+        <Name height={32} />
       </Animated.View>
       <Animated.View
         style={[

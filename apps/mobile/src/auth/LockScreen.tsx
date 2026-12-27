@@ -28,7 +28,7 @@ export function LockScreen({
     >
       <Lights />
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <Wordmark width={145} />
+        <Wordmark width={190} front />
       </View>
       <View
         style={{ gap: 6, paddingHorizontal: 24, paddingBottom: bottom + 24 }}

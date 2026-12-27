@@ -21,7 +21,7 @@ export const ERROR_TITLES: Record<ErrorKind, string> = {
 }
 
 const KIND_BY_STATUS: Partial<Record<number, ErrorKind>> = {
-  // 0: no answer at all, on this phone often Tailscale switched off.
+  // 0: no answer at all; `LoadError` asks the phone whether it has a network.
   0: 'server',
   400: 'gone',
   403: 'forbidden',

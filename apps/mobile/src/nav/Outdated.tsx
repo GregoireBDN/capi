@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { Linking } from 'react-native'
 import { setOutdated, useOutdated } from '#/lib/contract'
+import { coverAgain, COVERS_IN_MS } from '#/lib/opening'
 import { queryClient } from '#/lib/queries'
 import { Button } from '#/ui/Button'
 import { ErrorScreen } from '#/ui/ErrorScreen'
@@ -27,6 +28,9 @@ export function Outdated({ children }: { children: ReactNode }) {
 
   async function again() {
     setBusy(true)
+    // The opening's loader comes back over this screen first (#1529).
+    coverAgain()
+    await new Promise((covered) => setTimeout(covered, COVERS_IN_MS))
     setOutdated(false)
     // Another 426 brings this screen back by itself.
     await queryClient.invalidateQueries().catch(() => undefined)

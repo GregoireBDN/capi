@@ -149,7 +149,10 @@ export function SecondFactorStep({
     return (
       <div className="space-y-3">
         <p className="font-heading text-center text-lg font-semibold">
-          Deuxième étape
+          Double authentification
+        </p>
+        <p className="text-muted-foreground text-center text-sm">
+          Confirme que c’est bien toi.
         </p>
         <ul className="space-y-2" aria-label="Méthodes">
           {offered.map((each) => (
