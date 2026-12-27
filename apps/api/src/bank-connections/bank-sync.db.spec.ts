@@ -22,6 +22,7 @@ import {
 } from '#/database/schema'
 import { asSpecOwner } from '#/database/testing/spec-owner'
 import { ConnectionImports } from '#/imports'
+import type { ImportDetailDto } from '#/imports/dto/import.dto'
 import { ImportsService } from '#/imports/imports.service'
 import { ImportProfilesService } from '#/imports/profiles/import-profiles.service'
 import { cicCsv, withBalances } from '#/imports/testing/cic-csv-fixture'
@@ -255,6 +256,76 @@ describe.skipIf(!process.env.DATABASE_URL)('Bank sync (#1313)', () => {
       expect(committed.counts).toMatchObject({ inserted: 1, skipped: 3 })
       expect(await f.stored()).toHaveLength(5)
     }))
+
+  describe('a bank read and a file of the same days (#1521)', () => {
+    /** The bank's own export: none of its labels has a word of the read's. */
+    const exportOf = (...payments: number[]) =>
+      cicCsv(
+        withBalances(
+          100_000,
+          payments.map((amountCents) => ({
+            date: '2026-12-18',
+            amountCents,
+            label:
+              'PAIEMENT CB 1812 VILLE-EXEMPLE LIBRAIRIE INVENTEE CARTE 1234',
+          })),
+        ),
+      )
+    const upload = (f: Fixture, buffer: Buffer) =>
+      f.imports.preview({
+        accountId: f.accountId,
+        fileName: 'export.csv',
+        buffer,
+      })
+    const statusesOn = (pending: ImportDetailDto, day: string) =>
+      pending
+        .preview!.rows.filter((row) => row.bookingDate === day)
+        .map((row) => [row.status, row.conflictReason])
+
+    it('matches the read after the file by day and amount, whatever the labels', () =>
+      run(async (f) => {
+        const file = await upload(f, exportOf(-2_000))
+        await f.imports.commit(file.id, {})
+        await f.tx.update(importsTable).set({ committedAt: NOW })
+
+        const { import: pending } = await f.sync()
+        expect(statusesOn(pending!, '2026-12-18')).toEqual([
+          ['conflict', 'Same amount, same day'],
+        ])
+        // Left out by default: the payment is stored once.
+        await f.imports.commit(pending!.id, {})
+        const stored = await f.stored()
+        expect(
+          stored.filter((row) => row.bookingDate === '2026-12-18'),
+        ).toHaveLength(1)
+      }))
+
+    it('matches the file after the read, one to one', () =>
+      run(async (f) => {
+        await f.syncAndCommit()
+        // Two payments of the amount in the file, one in the read.
+        const file = await upload(f, exportOf(-2_000, -2_000))
+        expect(statusesOn(file, '2026-12-18')).toEqual([
+          ['conflict', 'Same amount, same day'],
+          ['new', null],
+        ])
+      }))
+
+    it('leaves a second file to the labels', () =>
+      run(async (f) => {
+        const file = await upload(f, exportOf(-2_000))
+        await f.imports.commit(file.id, {})
+        const other = await f.imports.preview({
+          accountId: f.accountId,
+          fileName: 'autre.csv',
+          source: 'standard_csv',
+          buffer: Buffer.from(
+            'date;amount;label\n2026-12-18;-20,00;FAUXMARCHE LYON\n',
+          ),
+        })
+        expect(statusesOn(other, '2026-12-18')).toEqual([['new', null]])
+      }))
+  })
 
   it('does not skip the days after a file that holds one booked ahead', () =>
     run(async (f) => {

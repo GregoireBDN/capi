@@ -34,7 +34,7 @@ import { SharedBudgetsService } from '#/shared-budgets'
 import { linkMatchingTransfers } from '#/transactions'
 import {
   buildPreview,
-  type ImportPeriod,
+  type ImportLines,
   periodOf,
   toParsedRow,
 } from '#/imports/preview/build-preview'
@@ -92,13 +92,6 @@ export interface PreviewImportInput {
   statement?: number
 }
 
-/** The lines of an import and the days they cover. */
-interface ImportLines {
-  rows: ParsedRow[]
-  issues: ParseIssue[]
-  period: ImportPeriod
-}
-
 const { preview: _preview, ...importColumns } = getTableColumns(importsTable)
 
 /**
@@ -146,6 +139,7 @@ export class ImportsService {
       rows: parsed.rows,
       issues: parsed.issues,
       period,
+      source,
     })
     preview.ignoredColumns = parsed.ignoredColumns ?? []
     if (parsed.number) {
@@ -193,6 +187,7 @@ export class ImportsService {
         rows,
         issues,
         period,
+        source: 'bank_connection',
       })
       await discardConnectionPreviews(tx, account.id)
       if (
@@ -398,6 +393,7 @@ export class ImportsService {
         rows,
         issues,
         period: { periodStart, periodEnd },
+        source: record.source,
       })
       preview.ignoredColumns = current.ignoredColumns ?? []
       for (const row of preview.rows) {
@@ -429,9 +425,9 @@ export class ImportsService {
   private async classify(
     executor: Executor,
     accountId: string,
-    { rows, issues, period }: ImportLines,
+    lines: Required<ImportLines>,
   ) {
-    const { periodStart, periodEnd } = period
+    const { periodStart, periodEnd } = lines.period
     const [existing, manual, previousBalanceCents, ruleSet] = await Promise.all(
       [
         periodStart && periodEnd
@@ -448,9 +444,7 @@ export class ImportsService {
     )
     return buildPreview({
       accountId,
-      rows,
-      issues,
-      period,
+      ...lines,
       existing,
       previousBalanceCents,
       ruleSet,

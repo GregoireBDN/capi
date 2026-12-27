@@ -304,7 +304,7 @@
       "apps/api/src/recurring/recurring.service.ts": 429,
       "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 553,
       "packages/ui/src/components/sidebar.tsx": 590,
-      "apps/api/src/imports/imports.service.ts": 565,
+      "apps/api/src/imports/imports.service.ts": 559,
       "apps/api/src/owed/linked/linked.service.ts": 600,
       "apps/api/src/envelopes/envelopes.service.ts": 538,
       "apps/web/src/components/crypto/AddCryptoSheet.tsx": 587,
@@ -451,7 +451,7 @@
         "apps/api/src/imports/parsers/cic-pdf.parser.ts parseCicPdfStatements": [
           139
         ],
-        "apps/api/src/imports/preview/build-preview.ts buildPreview": [91],
+        "apps/api/src/imports/preview/build-preview.ts buildPreview": [86],
         "apps/api/src/imports/profiles/parse-with-profile.ts movement": [90],
         "apps/api/src/integrity/integrity.service.ts IntegrityService.balances": [
           110

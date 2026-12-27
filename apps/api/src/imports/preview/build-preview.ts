@@ -1,4 +1,5 @@
 import type { RuleSet } from '#/categories'
+import type { ImportSource } from '#/database/schema/domain-enums'
 import { categorize, defaultKind } from '#/categories'
 import { checkContinuity } from '#/imports/dedupe/continuity'
 import {
@@ -24,10 +25,18 @@ import type {
 } from './preview.types'
 import { PREVIEW_VERSION } from './preview.types'
 
-export interface BuildPreviewInput {
-  accountId: string
+/** The lines of an import, the days they cover and where they come from. */
+export interface ImportLines {
   rows: ParsedRow[]
   issues: ImportPreviewData['issues']
+  /** The days the rows cover, when known; by default from first to last. */
+  period?: ImportPeriod
+  /** A bank read and a file match by day and amount first (#1521). */
+  source?: ImportSource
+}
+
+export interface BuildPreviewInput extends ImportLines {
+  accountId: string
   /** Transactions of the account around the file's dates (`loadExistingForRange`). */
   existing: ExistingTransaction[]
   /** Balance the file continues from (`loadPreviousBalance`). */
@@ -35,8 +44,6 @@ export interface BuildPreviewInput {
   ruleSet: RuleSet
   /** Expenses noted by hand around the file's dates (`loadManualExpenses`). */
   manual?: StoredManualExpense[]
-  /** The days the rows cover, when known; by default from first to last. */
-  period?: ImportPeriod
   /** The user's dedupe key once their labels are under it (#747, `currentDedupeKey`). */
   dedupeKey?: Buffer | null
 }
@@ -63,15 +70,10 @@ export function buildPreview(input: BuildPreviewInput): {
   )
   const hashes = computeDedupeHashes(rows, input.dedupeKey ?? null)
   const statuses = classifyRows(
-    rows.map((row, i) => ({
-      bookingDate: row.bookingDate,
-      amountCents: row.amountCents,
-      rawLabel: row.rawLabel,
-      merchantKey: normalized[i].merchantKey,
-      balanceAfterCents: row.balanceAfterCents,
-    })),
+    rows.map((row, i) => ({ ...row, merchantKey: normalized[i].merchantKey })),
     hashes,
     existing,
+    { source: input.source },
   )
   const existingById = new Map(existing.map((tx) => [tx.id, tx]))
   const manual = input.manual ?? []

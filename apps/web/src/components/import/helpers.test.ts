@@ -35,6 +35,10 @@ describe('format', () => {
         'Same amount, 2 days apart, same merchant, same balance',
       ),
     ).toBe('Même montant, 2 jours d’écart, même marchand, même solde')
+    // A bank read against a file (#1521): no word on the labels.
+    expect(conflictReasonFr('Same amount, same day')).toBe(
+      'Même montant, même jour',
+    )
     expect(conflictReasonFr('Something new')).toBeNull()
     expect(parseIssueFr('Invalid balance; Missing label')).toBe(
       'Solde invalide, libellé manquant',

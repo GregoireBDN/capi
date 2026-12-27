@@ -1,4 +1,7 @@
-import { significantTokens, tokenOverlap } from '#/imports/dedupe/dedupe'
+import {
+  significantTokens,
+  tokenOverlap,
+} from '#/imports/dedupe/label-similarity'
 import { addDays, toEpochDay } from '#/common/calendar'
 import { MANUAL_MATCH_TOLERANCE_DAYS } from '#/common/match-tolerance'
 
