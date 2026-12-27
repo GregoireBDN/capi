@@ -1,23 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import {
-  ActivityIcon,
-  ArrowDownIcon,
-  CalendarCheckIcon,
-  CalendarDaysIcon,
-  ChevronLeftIcon,
-  FileUpIcon,
-  HouseIcon,
-  UserPlusIcon,
-} from 'lucide-react'
-import {
-  AnswerFigure,
-  IconDisc,
-  ItemRow,
-  Meter,
-  RingFigure,
-  SegmentedControl,
-  SegmentedControlItem,
-} from '@capi/ui'
+import { ActivityIcon, ChevronLeftIcon } from 'lucide-react'
+import { AnswerFigure, Meter } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import type { ReactNode } from 'react'
 
@@ -36,44 +19,40 @@ type Story = StoryObj<typeof meta>
 
 const TOTAL = 8
 
+/** Each line reads as a sentence: the count, then what those people did. */
 const FIRST_STEPS = [
-  { icon: <UserPlusIcon />, label: 'Compte créé', count: 8 },
-  { icon: <FileUpIcon />, label: 'Premières données', count: 6 },
-  { icon: <HouseIcon />, label: 'Tableau de bord', count: 5 },
+  { count: 8, did: 'ont créé leur compte' },
+  { count: 6, did: 'ont ajouté leurs chiffres' },
+  { count: 5, did: 'ont vu leur tableau de bord' },
 ]
 
 const RETURNS = [
-  { icon: <CalendarCheckIcon />, label: 'Revenu à 7 jours', count: 4 },
-  { icon: <CalendarDaysIcon />, label: 'Revenu à 30 jours', count: 3 },
+  { count: 4, did: 'sont revenus la semaine suivante' },
+  { count: 3, did: 'sont encore là un mois après' },
 ]
 
 /** Openings per day over two weeks, for the counters-only version. */
 const OPENINGS = [2, 3, 1, 0, 4, 3, 2, 2, 5, 3, 1, 2, 4, 3]
 
+/**
+ * The page's frame: its tile is the way back, a small « ‹ » on its corner
+ * (`PageTile` with `back` in the web app).
+ */
 function Page({ children }: { children: ReactNode }) {
   return (
     <div className="bg-background min-h-dvh px-4 py-5 md:px-8 md:py-7">
       <div className="space-y-5">
         <header className="flex items-center gap-3">
-          <span className="card-surface grid size-11 shrink-0 place-items-center rounded-full">
-            <ChevronLeftIcon className="size-5" />
-          </span>
-          <IconDisc color="var(--chart-5)" tone="tint" size="lg" shape="tile">
+          <span className="bg-primary text-primary-foreground relative mr-1 grid size-12 shrink-0 place-items-center rounded-xl shadow-[0_8px_18px_-10px_var(--primary)] [&>svg]:size-6">
             <ActivityIcon />
-          </IconDisc>
+            <span className="bg-card text-primary shadow-glass-sm absolute -bottom-1.5 -left-1.5 grid size-6 place-items-center rounded-full">
+              <ChevronLeftIcon className="size-4" />
+            </span>
+          </span>
           <h1 className="text-xl font-semibold tracking-tight md:text-2xl">
             Usage
           </h1>
         </header>
-        <SegmentedControl
-          aria-label="Période"
-          value="3m"
-          onValueChange={() => {}}
-        >
-          <SegmentedControlItem value="30d">30 jours</SegmentedControlItem>
-          <SegmentedControlItem value="3m">3 mois</SegmentedControlItem>
-          <SegmentedControlItem value="13m">13 mois</SegmentedControlItem>
-        </SegmentedControl>
         {children}
       </div>
     </div>
@@ -81,188 +60,110 @@ function Page({ children }: { children: ReactNode }) {
 }
 
 function SectionTitle({ children }: { children: ReactNode }) {
-  return (
-    <h2 className="text-muted-foreground px-1 text-sm font-semibold">
-      {children}
-    </h2>
-  )
+  return <h2 className="px-1 pt-2 font-semibold">{children}</h2>
 }
 
-function Reached() {
-  return (
-    <AnswerFigure
-      label="Arrivés au tableau de bord"
-      value={<>5 sur {TOTAL}</>}
-      size="page"
-    />
-  )
+function Invited() {
+  return <AnswerFigure label="Invités" value={<>{TOTAL}</>} size="page" />
 }
 
-function BarRow({
-  icon,
-  label,
-  count,
-}: {
-  icon: ReactNode
-  label: string
-  count: number
-}) {
+function BarRow({ count, did }: { count: number; did: string }) {
   return (
-    <li className="card-surface relative isolate flex min-h-14 items-center gap-3 rounded-2xl px-3 py-2">
+    <li className="card-surface relative isolate flex min-h-14 items-center gap-3 rounded-2xl px-4 py-2">
       <Meter
         variant="backdrop"
         value={count}
         max={TOTAL}
         color="var(--primary)"
-        label={`${label}, ${count} sur ${TOTAL}`}
+        label={`${count} sur ${TOTAL} ${did}`}
       />
-      <span className="relative grid size-8 place-items-center [&_svg]:size-5">
-        {icon}
+      <span className="relative w-6 text-xl font-bold tabular-nums">
+        {count}
       </span>
-      <span className="relative flex-1 font-semibold">{label}</span>
-      <span className="relative text-lg font-bold tabular-nums">{count}</span>
+      <span className="relative flex-1 font-medium">{did}</span>
     </li>
   )
 }
 
-/** A · bars: each step a row filled as far as people got, returns as rings. */
+/** A · sentences on bars: each line fills as far as people got. */
 export const Barres: Story = {
   render: () => (
     <Page>
-      <Reached />
+      <Invited />
+      <SectionTitle>Leurs premiers pas</SectionTitle>
       <ul className="space-y-2">
         {FIRST_STEPS.map((step) => (
-          <BarRow key={step.label} {...step} />
+          <BarRow key={step.did} {...step} />
         ))}
       </ul>
-      <SectionTitle>Reviennent</SectionTitle>
-      <div className="card-surface rounded-card flex justify-around p-4">
-        {[
-          { after: '7 jours', count: 4 },
-          { after: '30 jours', count: 3 },
-        ].map((back) => (
-          <div key={back.after} className="flex flex-col items-center gap-2">
-            <RingFigure
-              value={back.count / 5}
-              label={`${back.count} sur 5`}
-              name={`Revenus après ${back.after}`}
-            />
-            <span className="text-sm font-medium">{back.after}</span>
-          </div>
+      <SectionTitle>Et ensuite</SectionTitle>
+      <ul className="space-y-2">
+        {RETURNS.map((step) => (
+          <BarRow key={step.did} {...step} />
         ))}
-      </div>
+      </ul>
     </Page>
   ),
 }
 
-function Dots({ count }: { count: number }) {
+function DotRow({ count, did }: { count: number; did: string }) {
   return (
-    <span className="flex flex-wrap gap-1.5" aria-hidden>
-      {Array.from({ length: TOTAL }, (_, index) => (
-        <span
-          key={index}
-          className={cn(
-            'size-3.5 rounded-full',
-            index < count ? 'bg-primary' : 'bg-muted',
-          )}
-        />
-      ))}
-    </span>
-  )
-}
-
-function DotRows({ steps }: { steps: typeof FIRST_STEPS }) {
-  return (
-    <ul className="card-surface rounded-card space-y-1 p-1">
-      {steps.map((step) => (
-        <li key={step.label}>
-          <ItemRow
-            className="rounded-control px-2.5"
-            leading={
-              <IconDisc color="var(--primary)" tone="tint" size="lg">
-                {step.icon}
-              </IconDisc>
-            }
-            title={step.label}
-            amount={<span className="text-lg font-bold">{step.count}</span>}
-            meter={<Dots count={step.count} />}
+    <li className="space-y-2 px-3 py-2.5">
+      <p className="font-medium">
+        <span className="mr-2 text-xl font-bold tabular-nums">{count}</span>
+        {did}
+      </p>
+      <span className="flex flex-wrap gap-1.5" aria-hidden>
+        {Array.from({ length: TOTAL }, (_, index) => (
+          <span
+            key={index}
+            className={cn(
+              'size-4 rounded-full',
+              index < count ? 'bg-primary' : 'bg-muted',
+            )}
           />
-        </li>
-      ))}
-    </ul>
+        ))}
+      </span>
+    </li>
   )
 }
 
-/** B · dots: one dot per person, filled when the step was reached. */
+/** B · sentences on dots: one dot per invited person, filled when done. */
 export const Points: Story = {
   render: () => (
     <Page>
-      <Reached />
-      <DotRows steps={FIRST_STEPS} />
-      <SectionTitle>Reviennent</SectionTitle>
-      <DotRows steps={RETURNS} />
-    </Page>
-  ),
-}
-
-const FUNNEL = [...FIRST_STEPS, ...RETURNS]
-
-/** C · funnel: one narrowing shape, the people lost written between steps. */
-export const Entonnoir: Story = {
-  render: () => (
-    <Page>
-      <AnswerFigure
-        label="Ça décroche à « Premières données »"
-        value={<>−2</>}
-        size="page"
-      />
-      <ol className="card-surface rounded-card flex flex-col items-center gap-1 p-4">
-        {FUNNEL.map((step, index) => {
-          const lost = index > 0 ? FUNNEL[index - 1].count - step.count : 0
-          return (
-            <li key={step.label} className="flex w-full flex-col items-center">
-              {index > 0 && (
-                <span className="text-muted-foreground flex items-center gap-1 py-1 text-xs font-semibold tabular-nums">
-                  <ArrowDownIcon className="size-3.5" />
-                  {lost > 0 ? `−${lost}` : '0'}
-                </span>
-              )}
-              <span className="mb-1 text-sm font-medium">{step.label}</span>
-              <span
-                className="bg-primary text-primary-foreground grid h-10 min-w-12 place-items-center rounded-full text-lg font-bold tabular-nums"
-                style={{
-                  width: `${(step.count / TOTAL) * 100}%`,
-                  opacity: 1 - index * 0.13,
-                }}
-              >
-                {step.count}
-              </span>
-            </li>
-          )
-        })}
-      </ol>
+      <Invited />
+      <SectionTitle>Leurs premiers pas</SectionTitle>
+      <ul className="card-surface rounded-card p-1">
+        {FIRST_STEPS.map((step) => (
+          <DotRow key={step.did} {...step} />
+        ))}
+      </ul>
+      <SectionTitle>Et ensuite</SectionTitle>
+      <ul className="card-surface rounded-card p-1">
+        {RETURNS.map((step) => (
+          <DotRow key={step.did} {...step} />
+        ))}
+      </ul>
     </Page>
   ),
 }
 
 /**
- * The same page with anonymous counters only: each step is a count of
- * events, nothing links two days, so no « reviennent ».
+ * The same page with anonymous counters only: each line counts events,
+ * nothing links two days, so nobody can be said to come back.
  */
 export const CompteursSeuls: Story = {
   render: () => (
     <Page>
-      <AnswerFigure
-        label="Ouvertures cette semaine"
-        value={<>19</>}
-        size="page"
-      />
+      <Invited />
+      <SectionTitle>Leurs premiers pas</SectionTitle>
       <ul className="space-y-2">
         {FIRST_STEPS.map((step) => (
-          <BarRow key={step.label} {...step} />
+          <BarRow key={step.did} {...step} />
         ))}
       </ul>
-      <SectionTitle>Ouvertures par jour</SectionTitle>
+      <SectionTitle>Ouvertures de Capi, par jour</SectionTitle>
       <div className="card-surface rounded-card flex h-32 items-end justify-between gap-1.5 p-4">
         {OPENINGS.map((count, index) => (
           <span
