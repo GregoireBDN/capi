@@ -9,9 +9,14 @@ import {
 import { useEffect, useState } from 'react'
 import { PageHeader } from '#/components/app-shell'
 import { formatCents, formatSignedWholeEuros } from '@capi/shared/money'
+import {
+  AFTER_TITLES,
+  afterSteps,
+  placementsDelta,
+} from '@capi/shared/sync-all'
+import type { PlacementChange } from '@capi/shared/sync-all'
 import { ROUTES } from '#/lib/routes'
-import { afterSteps, endSync, useImportRun } from './import-run'
-import type { PlacementChange } from './import-run'
+import { endSync, useImportRun } from './import-run'
 import { RunSteps } from './RunSteps'
 
 const deltaTone = (cents: number) =>
@@ -36,9 +41,7 @@ function Unchanged({ names }: { names: string[] }) {
 
 /** What the placements read are worth, and how far they moved. */
 function Placements({ placements }: { placements: PlacementChange[] }) {
-  const sum = (key: 'valueCents' | 'deltaCents') =>
-    placements.reduce((total, placement) => total + placement[key], 0)
-  const delta = sum('deltaCents')
+  const delta = placementsDelta(placements)
   return (
     <>
       <AnswerFigure
@@ -74,9 +77,9 @@ function Placements({ placements }: { placements: PlacementChange[] }) {
   )
 }
 
-const TITLES = {
-  unchanged: { title: 'Rien de nouveau', icon: <CircleCheckIcon /> },
-  placements: { title: 'Placements', icon: <TrendingUpIcon /> },
+const ICONS = {
+  unchanged: <CircleCheckIcon />,
+  placements: <TrendingUpIcon />,
 }
 
 /**
@@ -105,14 +108,13 @@ export function SyncSummaryPage() {
     endSync()
     void navigate({ to: ROUTES.dashboard, replace: true })
   }
-  const { title, icon } = TITLES[kind]
   return (
     <div className="space-y-6">
       <PageHeader
-        title={title}
+        title={AFTER_TITLES[kind]}
         leading={
           <IconDisc color="var(--primary)" tone="tint" size="xl">
-            {icon}
+            {ICONS[kind]}
           </IconDisc>
         }
       />

@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AccountDto, BankConnectionDto, ImportDetailDto } from '#/api'
-import { BankReturn } from './BankReturn'
+import { AppReturn, BankReturn } from './BankReturn'
 import { BankSection } from './BankSection'
 
 const api = vi.hoisted(() => ({
@@ -220,5 +220,17 @@ describe('BankReturn', () => {
     api.bankConnectionsControllerFinish.mockResolvedValue(fail(404))
     back('?state=abc&code=c')
     expect(await screen.findByRole('alert')).toHaveTextContent('Recommencez')
+  })
+})
+
+describe('AppReturn', () => {
+  it('offers the way back to the phone app, and asks Capi nothing', () => {
+    const url = 'capi://import/bank?state=app.abc&code=c'
+    wrap(<AppReturn url={url} />)
+    expect(screen.getByRole('link', { name: 'Ouvrir Capi' })).toHaveAttribute(
+      'href',
+      url,
+    )
+    expect(api.bankConnectionsControllerFinish).not.toHaveBeenCalled()
   })
 })

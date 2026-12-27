@@ -66,3 +66,25 @@ export function BankReturn() {
     </Card>
   )
 }
+
+/**
+ * A consent asked from the phone app (#1502): the bank's answer goes back to
+ * the app, which closes this browser sheet and saves it. The key is for a
+ * browser that does not leave by itself.
+ */
+export function AppReturn({ url }: { url: string }) {
+  useEffect(() => {
+    window.location.replace(url)
+  }, [url])
+  return (
+    <Card className="w-full max-w-sm items-center gap-4 px-4 py-6 text-center">
+      <p role="status" className="flex items-center gap-3 font-semibold">
+        <Spinner className="size-6" />
+        Retour à Capi…
+      </p>
+      <Button asChild size="lg" fullWidth>
+        <a href={url}>Ouvrir Capi</a>
+      </Button>
+    </Card>
+  )
+}

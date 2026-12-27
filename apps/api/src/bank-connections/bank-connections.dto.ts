@@ -1,6 +1,8 @@
-import { ApiProperty } from '@nestjs/swagger'
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import {
+  IsIn,
   IsNotEmpty,
+  IsOptional,
   IsString,
   IsUUID,
   Matches,
@@ -101,7 +103,22 @@ export class BankConnectionsDto {
   connections!: BankConnectionDto[]
 }
 
-export class StartBankConsentDto {
+/** Where the bank's answer is read: the web page, or the phone app. */
+export const BANK_RETURNS = ['web', 'app'] as const
+export type BankReturn = (typeof BANK_RETURNS)[number]
+
+export class RenewBankConsentDto {
+  @ApiPropertyOptional({
+    enum: BANK_RETURNS,
+    description:
+      '`app`: asked from the phone app. The `state` then starts with `app.`, and the web page the bank comes back to hands it over to the app. `web` when left out.',
+  })
+  @IsOptional()
+  @IsIn(BANK_RETURNS)
+  returnTo?: BankReturn
+}
+
+export class StartBankConsentDto extends RenewBankConsentDto {
   @ApiProperty({ type: String, maxLength: 32 })
   @IsString()
   @MaxLength(32)

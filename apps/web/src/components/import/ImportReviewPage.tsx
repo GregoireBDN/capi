@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
+import { afterSteps } from '@capi/shared/sync-all'
 import { Skeleton } from '@capi/ui'
 import { useState } from 'react'
 import type { ImportDetailDto } from '#/api'
@@ -9,7 +10,6 @@ import { AccountLogo } from '#/components/shared'
 import { ROUTES } from '#/lib/routes'
 import { accountsQuery, importQuery } from './api'
 import {
-  afterSteps,
   nextOfRun,
   runHasNext,
   statementStep,

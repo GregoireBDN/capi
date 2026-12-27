@@ -169,6 +169,27 @@ describe.skipIf(!process.env.DATABASE_URL)('Bank connections (#1312)', () => {
         expect(await f.tx.select().from(bankConnectionsTable)).toHaveLength(1)
       }))
 
+    it('asked from the phone app, are marked in their state and kept the same way', () =>
+      run(async (f) => {
+        const bank = {
+          provider: f.free.provider,
+          bankName: 'Banque fictive',
+          bankCountry: 'FR',
+        }
+        await f.service.start(f.userId, { ...bank, returnTo: 'app' }, NOW)
+        expect(f.free.asked!.state).toMatch(/^app\.[\w-]{43}$/)
+        // The mark is no column: nothing but the bank is stored.
+        const connection = await f.answer(f.free)
+        expect(connection).toMatchObject({ state: 'active', bankName: bank.bankName })
+
+        await f.service.renew(f.userId, connection.id, NOW, 'app')
+        expect(f.free.asked!.state).toMatch(/^app\./)
+        expect((await f.answer(f.free)).id).toBe(connection.id)
+
+        await f.service.start(f.userId, { ...bank, returnTo: 'web' }, NOW)
+        expect(f.free.asked!.state).toMatch(/^[\w-]{43}$/)
+      }))
+
     it('keep the feed when renewed, and end the one replaced', () =>
       run(async (f) => {
         const { id, accounts } = await f.connect(f.free)
