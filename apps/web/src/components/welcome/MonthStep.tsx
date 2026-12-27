@@ -65,6 +65,7 @@ export function MonthStep({
     main = (
       <>
         <AnswerFigure
+          className="welcome-grow"
           label={spentLabel(month)}
           value={formatWholeEuros(month.expenseCents)}
         >

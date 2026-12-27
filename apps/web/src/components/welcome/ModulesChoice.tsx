@@ -48,7 +48,7 @@ function ModulePill({
           : undefined
       }
       className={cn(
-        'flex min-h-14 w-full items-center gap-3 rounded-full py-2 pr-4 pl-2.5 text-left max-[359px]:pr-2 max-[359px]:pl-1.5 text-sm font-medium transition max-[359px]:gap-1.5 max-[359px]:text-[0.8rem]',
+        'welcome-card flex min-h-14 w-full items-center gap-3 rounded-full py-2 pr-4 pl-2.5 text-left max-[359px]:pr-2 max-[359px]:pl-1.5 text-sm font-medium transition max-[359px]:gap-1.5 max-[359px]:text-[0.8rem]',
         !on && 'card-surface text-muted-foreground',
       )}
     >

@@ -6,27 +6,32 @@ import type { ReactNode } from 'react'
 import { CapiWordmark } from '#/components/brand'
 import { ROUTES } from '#/lib/routes'
 
-/** A step's title, and a few words under it; `big` on the first screen. */
+/**
+ * A step's title, large and on the left like a poster's, and a few words
+ * under it; `centre` under a figure (the reading's ring).
+ */
 export function StepTitle({
   title,
   note,
-  big = false,
+  centre = false,
 }: {
-  title: string
+  title: ReactNode
   note?: string
-  big?: boolean
+  centre?: boolean
 }) {
   return (
-    <div className="space-y-1 text-center">
+    <div className={cn('space-y-2', centre && 'text-center')}>
       <h1
         className={cn(
-          'font-heading text-2xl font-semibold tracking-tight text-balance',
-          big && 'min-[360px]:text-[1.7rem] sm:text-3xl',
+          'font-heading font-semibold tracking-tight text-balance',
+          centre
+            ? 'text-2xl'
+            : 'text-[1.6rem] leading-[1.05] min-[360px]:text-[2rem] sm:text-[2.5rem]',
         )}
       >
         {title}
       </h1>
-      {note && <p className="text-muted-foreground text-sm">{note}</p>}
+      {note && <p className="text-muted-foreground">{note}</p>}
     </div>
   )
 }

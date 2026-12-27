@@ -18,6 +18,7 @@ import {
 import { ROUTES } from '#/lib/routes'
 import { BalanceStep } from './BalanceStep'
 import { anotherAccount, firstAccountId } from './first-account'
+import { iris, irisFrom } from './iris'
 import { ModulesChoice } from './ModulesChoice'
 import { MonthStep } from './MonthStep'
 import { StepTitle, WelcomeBar, WelcomeSteps } from './parts'
@@ -50,17 +51,21 @@ interface Dropped {
  * « On garde quoi ? ». One column, the same on a phone
  * and on a computer, the same column centred, on a screen of its own:
  * no app header, no menu, only its bar with « Passer » (`WelcomeBar`).
+ * « Plein bleu » (his choice among three demos, 2026-12-27): every screen
+ * in the action colour but « Ton mois », which arrives on the pale page,
+ * and each opens as a circle from the key just touched (`iris`).
  */
 export function WelcomeFlow({ name }: { name: string }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [step, setStep] = useState<Step>('ways')
+  const [step, setShown] = useState<Step>('ways')
   const [detail, setDetail] = useState<ImportDetailDto>()
   /** The kind of the account being added after the first. */
   const [another, setAnother] = useState<WelcomeAccountKind>()
   /** Accounts made for a statement then dropped: used by the next one. */
   const spare = useRef<Partial<Record<WelcomeAccountKind, string>>>({})
   const back: Step = another ? 'month' : 'ways'
+  const setStep = (next: Step) => iris(() => setShown(next))
 
   /** The account a statement goes to, made now when it has to be. */
   const accountOf = async (kind: WelcomeAccountKind | undefined) => {
@@ -77,10 +82,11 @@ export function WelcomeFlow({ name }: { name: string }) {
   const read = useMutation({
     mutationFn: async (dropped: Dropped) =>
       readFirstStatement(dropped.file, await accountOf(dropped.another)),
-    onMutate: () => {
-      setDetail(undefined)
-      setStep('reading')
-    },
+    onMutate: () =>
+      iris(() => {
+        setDetail(undefined)
+        setShown('reading')
+      }),
     onSuccess: (result, { file }) => {
       if ('unknown' in result) {
         // Its columns are named in Relevés, where the format is kept.
@@ -117,10 +123,11 @@ export function WelcomeFlow({ name }: { name: string }) {
   const cancel = useMutation({
     mutationFn: (pending: ImportDetailDto) =>
       cancelFirstStatement(queryClient, pending),
-    onSettled: () => {
-      setDetail(undefined)
-      setStep(back)
-    },
+    onSettled: () =>
+      iris(() => {
+        setDetail(undefined)
+        setShown(back)
+      }),
   })
 
   const take = (file: File, kind?: WelcomeAccountKind) => {
@@ -130,78 +137,84 @@ export function WelcomeFlow({ name }: { name: string }) {
     read.mutate({ file, another: kind })
   }
 
+  const blue = step !== 'month'
   return (
-    <div className="flex flex-1 flex-col">
-      <WelcomeBar />
+    <div
+      className="welcome relative isolate flex flex-1 flex-col"
+      onPointerDownCapture={irisFrom}
+    >
       <div
-        className={cn(
-          'mx-auto flex w-full max-w-md flex-1 flex-col sm:justify-center',
-          // The first screen fits a phone without scrolling.
-          step === 'ways'
-            ? 'gap-2 pt-2 min-[360px]:gap-3 min-[360px]:pt-3 sm:gap-4'
-            : 'gap-5 pt-6',
-        )}
-      >
-        {step === 'ways' && (
-          <WaysStep
-            name={name}
-            onFile={(file) => take(file)}
-            onBalance={() => {
-              setAnother(undefined)
-              setStep('balance')
-            }}
-          />
-        )}
-        {step === 'another' && (
-          <AnotherStep
-            onFile={(kind, file) => take(file, kind)}
-            onBalance={(kind) => {
-              setAnother(kind)
-              setStep('balance')
-            }}
-            onBack={() => setStep('month')}
-          />
-        )}
-        {step === 'balance' && (
-          <BalanceStep another={another} onDone={toMonth} />
-        )}
-        {step === 'reading' && (
-          <ReadingStep
-            detail={detail}
-            confirming={confirm.isPending}
-            cancelling={cancel.isPending}
-            onConfirm={() => detail && confirm.mutate(detail)}
-            onCancel={() => detail && cancel.mutate(detail)}
-          />
-        )}
-        {step === 'month' && (
-          <MonthStep
-            onAdd={() => setStep('another')}
-            onDone={() => setStep('needs')}
-          />
-        )}
-        {step === 'needs' && (
-          <>
-            <StepTitle
-              title="On garde quoi&nbsp;?"
-              note={
-                queryClient.getQueryData(welcomeSummaryQuery.queryKey)
-                  ?.suggested.length
-                  ? 'Capi a coché ce qu’il a trouvé.'
-                  : 'Tout se change dans Réglages.'
-              }
-            />
-            <ModulesChoice
-              summary={queryClient.getQueryData(welcomeSummaryQuery.queryKey)}
-              onDone={() => void navigate({ to: ROUTES.dashboard })}
-            />
-          </>
-        )}
-      </div>
-      {/* Another account is part of « Ton mois », whatever its screen. */}
-      <WelcomeSteps
-        step={another && step !== 'needs' ? 3 : STEP_NUMBER[step]}
+        aria-hidden
+        className="welcome-backdrop"
+        data-blue={blue ? '' : undefined}
       />
+      <div className={cn('flex flex-1 flex-col', blue && 'welcome-blue')}>
+        <WelcomeBar />
+        <div
+          key={step}
+          className="welcome-rise mx-auto flex w-full max-w-md flex-1 flex-col gap-4 pt-[6vh] max-[359px]:gap-2.5 max-[359px]:pt-2 sm:justify-center sm:gap-5 sm:pt-0"
+        >
+          {step === 'ways' && (
+            <WaysStep
+              name={name}
+              onFile={(file) => take(file)}
+              onBalance={() => {
+                setAnother(undefined)
+                setStep('balance')
+              }}
+            />
+          )}
+          {step === 'another' && (
+            <AnotherStep
+              onFile={(kind, file) => take(file, kind)}
+              onBalance={(kind) => {
+                setAnother(kind)
+                setStep('balance')
+              }}
+              onBack={() => setStep('month')}
+            />
+          )}
+          {step === 'balance' && (
+            <BalanceStep another={another} onDone={toMonth} />
+          )}
+          {step === 'reading' && (
+            <ReadingStep
+              detail={detail}
+              confirming={confirm.isPending}
+              cancelling={cancel.isPending}
+              onConfirm={() => detail && confirm.mutate(detail)}
+              onCancel={() => detail && cancel.mutate(detail)}
+            />
+          )}
+          {step === 'month' && (
+            <MonthStep
+              onAdd={() => setStep('another')}
+              onDone={() => setStep('needs')}
+            />
+          )}
+          {step === 'needs' && (
+            <>
+              <StepTitle
+                title="On garde quoi&nbsp;?"
+                note={
+                  queryClient.getQueryData(welcomeSummaryQuery.queryKey)
+                    ?.suggested.length
+                    ? 'Capi a coché ce qu’il a trouvé.'
+                    : 'Tout se change dans Réglages.'
+                }
+              />
+              <ModulesChoice
+                summary={queryClient.getQueryData(welcomeSummaryQuery.queryKey)}
+                onDone={() => iris(() => navigate({ to: ROUTES.dashboard }))}
+              />
+            </>
+          )}
+        </div>
+        {/* Another account is part of « Ton mois », whatever its screen. */}
+        <WelcomeSteps
+          step={another && step !== 'needs' ? 3 : STEP_NUMBER[step]}
+        />
+      </div>
     </div>
   )
 }

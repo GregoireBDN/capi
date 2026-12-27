@@ -24,21 +24,27 @@ const STATEMENT_TYPES =
   '.csv,text/csv,text/comma-separated-values,application/vnd.ms-excel,.pdf,application/pdf'
 
 /**
- * A way as a row: a white card, its icon, its name on one line, an arrow.
- * Not there yet (`soon`): on the page, greyed, « Bientôt » in the arrow's
- * place.
+ * A way as a row: a white card on the blue, its icon, its name on one
+ * line, an arrow. The `first` one is larger, its disc filled, with a few
+ * words under its name. Not there yet (`soon`): on the page, a pale
+ * outline of itself, « Bientôt » in the arrow's place.
  */
 function Way({
   icon,
   label,
+  hint,
   color,
+  first = false,
   soon = false,
   onSelect,
 }: {
   icon: ReactNode
   label: string
+  /** A few words under the name of the first way. */
+  hint?: string
   /** Its icon's colour (any CSS colour). */
   color: string
+  first?: boolean
   soon?: boolean
   onSelect?: () => void
 }) {
@@ -49,58 +55,38 @@ function Way({
       onClick={onSelect}
       className={cn(
         // Smaller under 360px, so the name and « Bientôt » stay on one line.
-        'flex min-h-10 w-full min-w-0 items-center gap-2 px-1.5 text-left text-[0.75rem] font-semibold whitespace-nowrap min-[360px]:min-h-12 min-[360px]:gap-3 min-[360px]:px-3 min-[360px]:text-base',
+        'flex w-full min-w-0 items-center gap-2 px-2 text-left text-[0.75rem] font-semibold whitespace-nowrap min-[360px]:gap-3 min-[360px]:px-3 min-[360px]:text-base',
         'focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
-        soon
-          ? 'text-muted-foreground rounded-card'
-          : 'card-surface rounded-card active:translate-y-px',
+        'transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none',
+        first
+          ? 'min-h-14 rounded-[1.2rem] min-[360px]:min-h-[3.8rem] min-[360px]:text-lg'
+          : 'rounded-card min-h-11 min-[360px]:min-h-[2.75rem]',
+        soon ? 'track-surface text-foreground/85' : 'card-surface',
       )}
     >
-      <IconDisc color={soon ? null : color} tone={soon ? 'muted' : 'tint'}>
+      <IconDisc
+        color={soon ? null : color}
+        tone={soon ? 'muted' : first ? 'solid' : 'tint'}
+        size={first ? 'lg' : 'md'}
+        className={cn(soon && 'bg-foreground/15 text-foreground')}
+      >
         {icon}
       </IconDisc>
-      <span className="cap-trim min-w-0 flex-1">{label}</span>
+      <span className="min-w-0 flex-1">
+        <span className={cn('block', !hint && 'cap-trim')}>{label}</span>
+        {hint && (
+          <span className="text-muted-foreground block text-sm font-normal">
+            {hint}
+          </span>
+        )}
+      </span>
       {soon ? (
-        <Badge variant="secondary">Bientôt</Badge>
+        <Badge variant="secondary" className="bg-foreground/15 text-foreground">
+          Bientôt
+        </Badge>
       ) : (
         <ArrowRightIcon aria-hidden className="text-muted-foreground size-4" />
       )}
-    </button>
-  )
-}
-
-/**
- * The first way, the one Capi is made for: a large card in the action
- * colour (the owner's « Grande carte bleue », 2026-12-27).
- */
-function StatementCard({ onSelect }: { onSelect: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onSelect}
-      className={cn(
-        // A row under 360px, so the three ways fit 320 × 568.
-        'key-primary rounded-card relative flex w-full items-center gap-3 overflow-hidden p-3 text-left min-[360px]:min-h-[7.5rem] min-[360px]:flex-col min-[360px]:items-start min-[360px]:justify-between min-[360px]:p-3.5',
-        'focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px] active:translate-y-px',
-      )}
-    >
-      <span
-        aria-hidden
-        className="bg-primary-foreground/10 absolute -top-10 -right-8 size-40 rounded-full"
-      />
-      <span
-        aria-hidden
-        className="bg-primary-foreground/10 absolute -right-2 -bottom-14 size-32 rounded-full"
-      />
-      <span className="bg-primary-foreground/20 relative flex size-11 shrink-0 items-center justify-center rounded-full [&_svg]:size-6">
-        <FileUpIcon aria-hidden />
-      </span>
-      <span className="relative min-w-0">
-        <span className="font-heading block text-[0.85rem] font-semibold whitespace-nowrap min-[360px]:text-xl">
-          Déposer un relevé
-        </span>
-        <span className="block text-sm opacity-80">CSV ou PDF</span>
-      </span>
     </button>
   )
 }
@@ -131,9 +117,10 @@ function useStatementPicker(onFile: (file: File) => void) {
 
 /**
  * 1. The only choice: where the operations come from, all of it on one
- * screen without scrolling. The statement is the large card and opens the
- * file picker at once; a balance is typed on the next screen; « Relier ma
- * banque » is always shown, on one line, greyed with « Bientôt » until a
+ * screen without scrolling: the hello as a poster, the three ways at the
+ * foot of a phone. The statement is the large row and opens the file
+ * picker at once; a balance is typed on the next screen; « Relier ma
+ * banque » is always shown, on one line, paled with « Bientôt » until a
  * bank can be connected (the owner, 2026-12-27).
  */
 export function WaysStep({
@@ -152,9 +139,25 @@ export function WaysStep({
   const withBank = banks.data?.available === true
   return (
     <>
-      <StepTitle big title={`Bienvenue, ${name}`} note="Regardons ton mois." />
-      <StatementCard onSelect={picker.open} />
-      <div className="grid gap-2">
+      <StepTitle
+        title={
+          <>
+            Bienvenue,
+            <br />
+            {name}.
+          </>
+        }
+        note="Regardons ton mois."
+      />
+      <div className="mt-auto grid gap-2 sm:mt-0">
+        <Way
+          first
+          icon={<FileUpIcon />}
+          label="Déposer un relevé"
+          hint="CSV ou PDF"
+          color="var(--primary)"
+          onSelect={picker.open}
+        />
         <Way
           icon={<WalletIcon />}
           label="Taper mon solde"
@@ -207,13 +210,15 @@ export function AnotherStep({
   return (
     <>
       <StepTitle title="Un autre compte" />
-      <ChoiceTiles
-        aria-label="Type de compte"
-        options={KIND_OPTIONS}
-        columns={2}
-        value={kind}
-        onValueChange={setKind}
-      />
+      <div className="card-surface rounded-card p-2">
+        <ChoiceTiles
+          aria-label="Type de compte"
+          options={KIND_OPTIONS}
+          columns={2}
+          value={kind}
+          onValueChange={setKind}
+        />
+      </div>
       <div className="grid gap-2">
         {bank && (
           <Way

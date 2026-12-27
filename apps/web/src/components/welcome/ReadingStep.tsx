@@ -30,14 +30,16 @@ export function ReadingStep({
   const share = RING[phase]
   return (
     <>
-      <StepTitle title={found ? readingTitle(found) : 'Capi lit ton relevé'} />
-      <div className="mx-auto w-[4.4rem]">
-        <RingFigure
-          value={share}
-          label={`${Math.round(share * 100)}\u00a0%`}
-          name="Lecture du relevé"
-        />
-      </div>
+      <RingFigure
+        className="mx-auto size-[6.5rem] max-[359px]:size-[5rem] [&_circle]:duration-700"
+        value={share}
+        label={`${Math.round(share * 100)}\u00a0%`}
+        name="Lecture du relevé"
+      />
+      <StepTitle
+        centre
+        title={found ? readingTitle(found) : 'Capi lit ton relevé'}
+      />
       <ul className="space-y-2" aria-live="polite">
         {found ? (
           foundLines(found).map((line) => (
