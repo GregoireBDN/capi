@@ -47,6 +47,11 @@ appId: ${APP_ID}
           visible: 'format-inconnu.*'
           timeout: 30000
 - tapOn: 'format-inconnu.*'
+# Relevés takes several files at once: a tap ticks the file, « Ouvrir » sends it.
+- extendedWaitUntil:
+    visible: 'Ouvrir|Open'
+    timeout: 30000
+- tapOn: 'Ouvrir|Open'
 # Two bank accounts: the file's name says nothing of its own.
 - extendedWaitUntil:
     visible: 'Quel compte \?'
