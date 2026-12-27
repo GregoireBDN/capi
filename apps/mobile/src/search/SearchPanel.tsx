@@ -112,53 +112,63 @@ export function SearchPanel() {
   }, [entries, operations, typed])
   const first = groups.flatMap((group) => group.rows).at(0)
 
+  // The field is the list's own pinned header, not a view above it: on an
+  // iPhone a half panel gives its scroll view the panel's whole frame, so
+  // rows would be drawn over anything laid out before it.
   return (
-    <View style={{ flex: 1, paddingTop: 22 }}>
+    <ScrollView
+      stickyHeaderIndices={[0]}
+      automaticallyAdjustKeyboardInsets
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
+    >
       <View
         style={{
-          marginHorizontal: 12,
-          height: FIELD,
-          borderRadius: 18,
-          paddingHorizontal: 16,
-          gap: 12,
-          flexDirection: 'row',
-          alignItems: 'center',
-          backgroundColor: theme.card,
-        }}
-      >
-        <Search size={20} color={theme.muted} />
-        <TextInput
-          autoFocus
-          accessibilityLabel="Rechercher dans Capi"
-          placeholder="Rechercher"
-          placeholderTextColor={theme.muted}
-          value={typed}
-          onChangeText={setTyped}
-          onSubmitEditing={() => first && open(first)}
-          maxLength={200}
-          maxFontSizeMultiplier={LARGEST_TEXT}
-          autoCorrect={false}
-          autoCapitalize="none"
-          returnKeyType="go"
-          clearButtonMode="while-editing"
-          style={{
-            flex: 1,
-            minWidth: 0,
-            height: FIELD,
-            fontSize: 18,
-            fontFamily: face(400),
-            color: theme.foreground,
-          }}
-        />
-      </View>
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        contentContainerStyle={{
+          paddingTop: 22,
+          paddingBottom: 4,
           paddingHorizontal: 12,
-          paddingBottom: insets.bottom + 16,
+          backgroundColor: theme.panel,
         }}
       >
+        <View
+          style={{
+            height: FIELD,
+            borderRadius: 18,
+            paddingHorizontal: 16,
+            gap: 12,
+            flexDirection: 'row',
+            alignItems: 'center',
+            backgroundColor: theme.card,
+          }}
+        >
+          <Search size={20} color={theme.muted} />
+          <TextInput
+            autoFocus
+            accessibilityLabel="Rechercher dans Capi"
+            placeholder="Rechercher"
+            placeholderTextColor={theme.muted}
+            value={typed}
+            onChangeText={setTyped}
+            onSubmitEditing={() => first && open(first)}
+            maxLength={200}
+            maxFontSizeMultiplier={LARGEST_TEXT}
+            autoCorrect={false}
+            autoCapitalize="none"
+            returnKeyType="go"
+            clearButtonMode="while-editing"
+            style={{
+              flex: 1,
+              minWidth: 0,
+              height: FIELD,
+              fontSize: 18,
+              fontFamily: face(400),
+              color: theme.foreground,
+            }}
+          />
+        </View>
+      </View>
+      <View style={{ paddingHorizontal: 12 }}>
         {!first && (
           <T
             size={16.5}
@@ -190,8 +200,8 @@ export function SearchPanel() {
             </View>
           ),
         )}
-      </ScrollView>
-    </View>
+      </View>
+    </ScrollView>
   )
 }
 
