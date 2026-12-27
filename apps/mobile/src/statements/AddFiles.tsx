@@ -1,7 +1,6 @@
 import { uploadErrorMessage } from '@capi/shared/import-errors'
 import { pdfTitle } from '@capi/shared/import-preview'
 import { isPdfFile } from '@capi/shared/import-queue'
-import { firstAccountId } from '@capi/shared/statements'
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import {
@@ -41,54 +40,48 @@ const openPreview = (importId: string) => {
 }
 
 /**
- * The top of Relevés: « Ajouter un relevé » and the account a bank export
- * goes to; once files are chosen, each in turn (#793): its preview, or
- * « Quel compte ? », or why Capi cannot read it.
+ * « Ajouter un relevé », alone (the owner's « Une ligne par compte »,
+ * 2026-12-26: no account to pick first); once files are chosen, each in
+ * turn (#793): its preview, or « Quel compte ? » when the file does not say
+ * it, or why Capi cannot read it. On an account's page a bank export goes
+ * to that account.
  */
 export function AddFiles({
   accounts,
-  defaultAccountId,
+  accountId,
 }: {
   /** The accounts that take an import. */
   accounts: AccountDto[]
-  /** The account the page was opened from. */
-  defaultAccountId?: string
+  /** The account of the page the files are added from. */
+  accountId?: string
 }) {
   const queue = useQueue()
   const current = queue?.items[queue.at]
+  if (!queue || !current)
+    return <Start accounts={accounts} accountId={accountId} />
   return (
     <View style={{ gap: 12 }}>
-      {queue && queue.items.length > 1 && (
-        <Strip items={queue.items} at={queue.at} />
-      )}
-      {queue && current ? (
-        <Step
-          key={queue.at}
-          item={current}
-          importId={queue.importId}
-          accounts={accounts}
-        />
-      ) : (
-        <Start accounts={accounts} defaultAccountId={defaultAccountId} />
-      )}
+      {queue.items.length > 1 && <Strip items={queue.items} at={queue.at} />}
+      <Step
+        key={queue.at}
+        item={current}
+        importId={queue.importId}
+        accounts={accounts}
+      />
     </View>
   )
 }
 
 function Start({
   accounts,
-  defaultAccountId,
+  accountId,
 }: {
   accounts: AccountDto[]
-  defaultAccountId?: string
+  accountId?: string
 }) {
   const history = useQuery(importsQuery)
   const assistant = useModules()('assistant')
-  /** Picked by hand: wins over any guess from a file's name. */
-  const [picked, setPicked] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const accountId =
-    picked ?? firstAccountId(accounts, history.data, defaultAccountId)
   const add = async () => {
     haptic.key()
     setBusy(true)
@@ -98,8 +91,10 @@ function Start({
         await startQueue(files, {
           accounts,
           imports: history.data ?? [],
-          picked,
-          fallback: accountId,
+          picked: accountId ?? null,
+          // A bank export whose name says nothing: the only account, else
+          // « Quel compte ? ».
+          fallback: accounts.length === 1 ? (accounts[0]?.id ?? '') : '',
           assistant,
         })
     } finally {
@@ -107,21 +102,12 @@ function Start({
     }
   }
   return (
-    <Card style={{ padding: 14, gap: 14 }}>
-      <Button
-        icon={FileUp}
-        label="Ajouter un relevé"
-        busy={busy}
-        onPress={() => void add()}
-      />
-      {accounts.length > 1 && (
-        <AccountPills
-          accounts={accounts}
-          value={accountId}
-          onChange={setPicked}
-        />
-      )}
-    </Card>
+    <Button
+      icon={FileUp}
+      label="Ajouter un relevé"
+      busy={busy}
+      onPress={() => void add()}
+    />
   )
 }
 

@@ -30,10 +30,13 @@ export function openOperations(accountId: string, everyDate = false) {
   })
 }
 
-/** Relevés on the account: its imports, a statement to add. */
+/** The account's page of Relevés: its months, its imports, a statement to add. */
 export function openImports(accountId: string) {
   haptic.open()
-  router.push({ pathname: '/import', params: { account: accountId } })
+  router.push({
+    pathname: '/import/account/[accountId]',
+    params: { accountId },
+  })
 }
 
 /**
