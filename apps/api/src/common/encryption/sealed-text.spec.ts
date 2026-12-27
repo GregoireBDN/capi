@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { newKeyPair } from './user-keys'
-import { isSealedText, openSealedUserText, sealUserText } from './sealed-text'
+import {
+  isSealedText,
+  openSealedUserText,
+  SEALED_TEXT_PREFIX,
+  sealUserText,
+} from './sealed-text'
 
 /** Text sealed by a job to a user's public key (#749). */
 describe('sealed user text', () => {
@@ -23,16 +28,32 @@ describe('sealed user text', () => {
     const a = sealUserText(user.publicKey, user.id, COLUMN, 'x')
     const b = sealUserText(user.publicKey, user.id, COLUMN, 'x')
     expect(a).not.toBe(b)
-    const damaged = `${a.slice(0, -2)}AA`
-    expect(
-      openSealedUserText(
-        user.privateKey,
-        user.publicKey,
-        user.id,
-        COLUMN,
-        damaged,
-      ),
-    ).toBeNull()
+    // One bit flipped in the decoded bytes of each part, then encoded again:
+    // changing the last characters of base64 can leave the bytes as they
+    // were (unused bits, or the same characters by chance, #1559).
+    const parts = a.slice(SEALED_TEXT_PREFIX.length).split(':')
+    expect(parts).toHaveLength(3)
+    for (const at of parts.keys()) {
+      for (const last of [false, true]) {
+        const bytes = Buffer.from(parts[at]!, 'base64url')
+        const index = last ? bytes.length - 1 : 0
+        bytes[index] = bytes[index]! ^ 1
+        const changed = parts.map((part, i) =>
+          i === at ? bytes.toString('base64url') : part,
+        )
+        const damaged = `${SEALED_TEXT_PREFIX}${changed.join(':')}`
+        expect(damaged).not.toBe(a)
+        expect(
+          openSealedUserText(
+            user.privateKey,
+            user.publicKey,
+            user.id,
+            COLUMN,
+            damaged,
+          ),
+        ).toBeNull()
+      }
+    }
     expect(() => sealUserText('short', user.id, COLUMN, 'x')).toThrow()
   })
 })
