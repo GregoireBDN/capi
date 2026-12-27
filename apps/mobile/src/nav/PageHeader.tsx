@@ -14,9 +14,10 @@ import { RoundKey } from '#/ui/RoundKey'
 import { T } from '#/ui/T'
 import { toast } from '#/ui/Toast'
 import { InHeader } from '#/ui/TurnLine'
-import { HeadUnder, usePinned } from './head-slot'
+import { HeadSlot, HeadUnder, usePinned } from './head-slot'
 
 const TILE = 54
+const SMALL_TILE = 28
 
 /**
  * The top of every page: its picture, its name, at most a few words, and the
@@ -49,17 +50,26 @@ export function PageHeader({
   /** Beside the eye: a round key, the crossed-out cloud without a network. */
   beside?: ReactNode
 }) {
+  const theme = useTheme()
+  const held = useContext(HeadSlot) !== null
   const tile = picture ?? (icon && <PageTile icon={icon} color={color} />)
+  const goBack = () => {
+    haptic.key()
+    if (back) router.dismissTo(back.href)
+  }
+  const keys = (
+    <>
+      {beside}
+      <DiscreetKey />
+    </>
+  )
   const bar = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
       {back ? (
         <Press
           sink={0.94}
           accessibilityLabel={`Retour à ${back.label}`}
-          onPress={() => {
-            haptic.key()
-            router.dismissTo(back.href)
-          }}
+          onPress={goBack}
         >
           {tile}
           <BackBadge />
@@ -80,10 +90,50 @@ export function PageHeader({
         </T>
         <UnderTitle subtitle={subtitle} />
       </View>
-      {beside}
-      <DiscreetKey />
+      {/* In a page the keys go beside « Capi », on the line above. */}
+      {!held && keys}
     </View>
   )
+  // Once the page has moved: one small line, the way back first.
+  const small = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      {back ? (
+        <Press
+          sink={0.9}
+          hitSlop={9}
+          accessibilityLabel={`Retour à ${back.label}`}
+          onPress={goBack}
+          style={{
+            width: SMALL_TILE,
+            height: SMALL_TILE,
+            borderRadius: SMALL_TILE / 2,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: theme.card,
+            boxShadow: theme.shadow,
+          }}
+        >
+          <ChevronLeft size={18} color={theme.primary} strokeWidth={2.4} />
+        </Press>
+      ) : (
+        icon && <PageTile icon={icon} color={color} small />
+      )}
+      <T
+        size={17}
+        weight={600}
+        accessibilityRole="header"
+        numberOfLines={1}
+        style={{ flexShrink: 1 }}
+      >
+        {title}
+      </T>
+      <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-end' }}>
+        <UnderTitle subtitle={subtitle} />
+      </View>
+    </View>
+  )
+  usePinned('small', small)
+  usePinned('keys', keys)
   return usePinned('head', bar) ? null : bar
 }
 
@@ -96,7 +146,7 @@ function UnderTitle({ subtitle }: { subtitle?: string }) {
   const pinned = useContext(HeadUnder)
   if (pinned)
     return (
-      <View style={{ marginTop: 3 }}>
+      <View style={{ marginTop: 3, maxWidth: '100%' }}>
         <InHeader.Provider value>{pinned}</InHeader.Provider>
       </View>
     )
@@ -108,22 +158,35 @@ function UnderTitle({ subtitle }: { subtitle?: string }) {
   )
 }
 
-function PageTile({ icon: Icon, color }: { icon: LucideIcon; color?: string }) {
+function PageTile({
+  icon: Icon,
+  color,
+  small = false,
+}: {
+  icon: LucideIcon
+  color?: string
+  /** In the folded header's line. */
+  small?: boolean
+}) {
   const theme = useTheme()
   const tone = color ?? theme.primary
+  const side = small ? SMALL_TILE : TILE
   return (
     <View
       style={{
-        width: TILE,
-        height: TILE,
-        borderRadius: 17,
+        width: side,
+        height: side,
+        borderRadius: small ? 9 : 17,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: tone,
-        boxShadow: `0 8px 18px -10px ${tone}`,
+        boxShadow: small ? undefined : `0 8px 18px -10px ${tone}`,
       }}
     >
-      <Icon size={26} color={color ? '#ffffff' : theme.onPrimary} />
+      <Icon
+        size={small ? 15 : 26}
+        color={color ? '#ffffff' : theme.onPrimary}
+      />
     </View>
   )
 }

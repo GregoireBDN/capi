@@ -1,8 +1,13 @@
 import { createContext, useContext, useLayoutEffect } from 'react'
 import type { ReactNode } from 'react'
 
-/** What stays at the top of a page while it scrolls. */
-export type HeadPart = 'head' | 'under'
+/**
+ * What stays at the top of a page while it scrolls: its header as drawn at
+ * the page's top (`head`), the small line it folds into once the page has
+ * moved (`small`), the round keys that go beside « Capi » (`keys`) and the
+ * month's ‹ › (`under`).
+ */
+export type HeadPart = 'head' | 'small' | 'keys' | 'under'
 
 /**
  * What a page pinned with `Pinned`, for its header to draw under its title:

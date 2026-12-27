@@ -4,7 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTheme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
 import { TextLink } from '#/ui/TextLink'
-import { Lights, Wordmark } from './AuthFrame'
+import { Wordmark } from '#/ui/Wordmark'
+import { Lights } from './AuthFrame'
 
 /** Over everything while Capi waits for Face ID. */
 export function LockScreen({

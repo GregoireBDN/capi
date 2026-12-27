@@ -1,14 +1,26 @@
 import { useScrollToTop } from 'expo-router'
-import { useCallback, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { ComponentRef, ReactNode, RefObject } from 'react'
 import { FlatList, RefreshControl, ScrollView, View } from 'react-native'
-import type { FlatListProps } from 'react-native'
+import type {
+  FlatListProps,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+} from 'react-native'
+import Animated, {
+  interpolate,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated'
+import type { SharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Defs, LinearGradient, Rect, Stop, Svg } from 'react-native-svg'
 import { haptic } from '#/lib/haptics'
 import { refreshAll } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { barRoom } from '#/ui/TabBar'
+import { Wordmark } from '#/ui/Wordmark'
 import { HeadSlot, HeadUnder } from './head-slot'
 import type { HeadPart } from './head-slot'
 
@@ -37,12 +49,120 @@ function Fade({ color }: { color: string }) {
   )
 }
 
+/** Past this the header folds; it opens again only at the page's very top. */
+const FOLD_AT = 14
+const OPEN_AT = 2
+/** The folded header's one line. */
+const SMALL = 32
+const BRAND = 44
+const BRAND_SMALL = 36
+
+type Scrolled = (event: NativeSyntheticEvent<NativeScrollEvent>) => void
+
+/** « Capi » and the round keys: the first of the top's two lines, always. */
+function Brand({ fold, keys }: { fold: SharedValue<number>; keys: ReactNode }) {
+  const row = useAnimatedStyle(() => ({
+    height: interpolate(fold.value, [0, 1], [BRAND, BRAND_SMALL]),
+  }))
+  const mark = useAnimatedStyle(() => ({
+    transform: [{ scale: interpolate(fold.value, [0, 1], [1, 0.86]) }],
+  }))
+  const side = useAnimatedStyle(() => ({
+    transform: [{ scale: interpolate(fold.value, [0, 1], [1, 0.84]) }],
+  }))
+  return (
+    <Animated.View
+      style={[
+        {
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        },
+        row,
+      ]}
+    >
+      <Animated.View style={[{ transformOrigin: 'left center' }, mark]}>
+        <Wordmark width={78} />
+      </Animated.View>
+      <Animated.View
+        style={[
+          {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
+            transformOrigin: 'right center',
+          },
+          side,
+        ]}
+      >
+        {keys}
+      </Animated.View>
+    </Animated.View>
+  )
+}
+
 /**
- * A page with its top held still: the header (`PageHeader`) and what goes
- * with it (`Pinned`) hand themselves over from wherever the page draws them,
- * and stay in sight while the rest scrolls under them.
+ * The page's header under « Capi »: whole at the page's top, one small
+ * line once the page has moved.
  */
-function Held({ children }: { children: ReactNode }) {
+function Fold({
+  fold,
+  folded,
+  head,
+  small,
+}: {
+  fold: SharedValue<number>
+  folded: boolean
+  head: ReactNode
+  small: ReactNode
+}) {
+  const [tall, setTall] = useState(0)
+  const box = useAnimatedStyle(() =>
+    tall ? { height: interpolate(fold.value, [0, 1], [tall, SMALL]) } : {},
+  )
+  const whole = useAnimatedStyle(() => ({ opacity: 1 - fold.value }))
+  const line = useAnimatedStyle(() => ({ opacity: fold.value }))
+  return (
+    <Animated.View style={box}>
+      <Animated.View
+        pointerEvents={folded ? 'none' : 'auto'}
+        accessibilityElementsHidden={folded}
+        importantForAccessibility={folded ? 'no-hide-descendants' : 'auto'}
+        onLayout={(event) => setTall(event.nativeEvent.layout.height)}
+        style={whole}
+      >
+        {head}
+      </Animated.View>
+      <Animated.View
+        pointerEvents={folded ? 'auto' : 'none'}
+        accessibilityElementsHidden={!folded}
+        importantForAccessibility={folded ? 'auto' : 'no-hide-descendants'}
+        style={[
+          {
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: SMALL,
+            justifyContent: 'center',
+          },
+          line,
+        ]}
+      >
+        {small}
+      </Animated.View>
+    </Animated.View>
+  )
+}
+
+/**
+ * A page with its top held still, on two lines (the owner, 2026-12-27):
+ * « Capi » with the round keys, then the page's header (`PageHeader`),
+ * whole at the page's top and folded into one small line once it has
+ * moved. The header and what goes with it (`Pinned`) hand themselves over
+ * from wherever the page draws them.
+ */
+function Held({ children }: { children: (scrolled: Scrolled) => ReactNode }) {
   const theme = useTheme()
   const insets = useSafeAreaInsets()
   const [parts, setParts] = useState<Partial<Record<HeadPart, ReactNode>>>({})
@@ -51,30 +171,47 @@ function Held({ children }: { children: ReactNode }) {
       setParts((now) => (now[part] === node ? now : { ...now, [part]: node })),
     [],
   )
+  const [moved, setMoved] = useState(false)
+  const scrolled = useCallback<Scrolled>((event) => {
+    const y = event.nativeEvent.contentOffset.y
+    setMoved((now) => (now ? y > OPEN_AT : y > FOLD_AT))
+  }, [])
+  const folded = moved && Boolean(parts.small)
+  const fold = useSharedValue(0)
+  useEffect(() => {
+    fold.value = withTiming(folded ? 1 : 0, { duration: 200 })
+  }, [fold, folded])
   const held = Boolean(parts.head ?? parts.under)
-  // The header draws the month's keys under its title; a page without a
-  // header keeps them on a row of their own.
-  const under = parts.head ? null : parts.under
   return (
     <HeadSlot.Provider value={put}>
       <View style={{ flex: 1, backgroundColor: theme.background }}>
         <View
           style={{
             zIndex: 1,
-            gap: 14,
-            paddingTop: insets.top + 12,
+            gap: 8,
+            paddingTop: insets.top + (parts.head ? 4 : 12),
             paddingHorizontal: EDGE,
             paddingBottom: held ? 10 : 0,
             backgroundColor: theme.background,
           }}
         >
-          <HeadUnder.Provider value={parts.under ?? null}>
-            {parts.head}
-          </HeadUnder.Provider>
-          {under}
+          {parts.head ? (
+            <HeadUnder.Provider value={parts.under ?? null}>
+              <Brand fold={fold} keys={parts.keys} />
+              <Fold
+                fold={fold}
+                folded={folded}
+                head={parts.head}
+                small={parts.small}
+              />
+            </HeadUnder.Provider>
+          ) : (
+            // A page without a header keeps the month's keys on a row.
+            parts.under
+          )}
           {held && <Fade color={theme.background} />}
         </View>
-        {children}
+        {children(scrolled)}
       </View>
     </HeadSlot.Provider>
   )
@@ -133,15 +270,19 @@ export function Screen({
   useScrollToTop(scroll)
   return (
     <Held>
-      <ScrollView
-        ref={scroll}
-        style={style}
-        contentContainerStyle={{ ...room, gap: 28 }}
-        scrollEnabled={!still}
-        refreshControl={pull}
-      >
-        {children}
-      </ScrollView>
+      {(scrolled) => (
+        <ScrollView
+          ref={scroll}
+          onScroll={scrolled}
+          scrollEventThrottle={16}
+          style={style}
+          contentContainerStyle={{ ...room, gap: 28 }}
+          scrollEnabled={!still}
+          refreshControl={pull}
+        >
+          {children}
+        </ScrollView>
+      )}
     </Held>
   )
 }
@@ -161,15 +302,22 @@ export function ScreenList<T>(
   useScrollToTop(list)
   return (
     <Held>
-      <FlatList
-        ref={list}
-        style={style}
-        contentContainerStyle={room}
-        refreshControl={pull}
-        keyboardDismissMode="on-drag"
-        keyboardShouldPersistTaps="handled"
-        {...props}
-      />
+      {(scrolled) => (
+        <FlatList
+          ref={list}
+          style={style}
+          contentContainerStyle={room}
+          refreshControl={pull}
+          keyboardDismissMode="on-drag"
+          keyboardShouldPersistTaps="handled"
+          {...props}
+          scrollEventThrottle={16}
+          onScroll={(event) => {
+            scrolled(event)
+            props.onScroll?.(event)
+          }}
+        />
+      )}
     </Held>
   )
 }
