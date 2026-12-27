@@ -81,6 +81,18 @@ export function apiOf(variant: Variant, env: Env): string {
   return own
 }
 
+/**
+ * Apple's push service the build is signed for (#1352): the stores and
+ * TestFlight receive through `production`, a development build through
+ * the sandbox. `src/lib/push.ts` tells the API which, from the variant.
+ */
+export function pushPlugin(variant: Variant): [string, { mode: string }] {
+  return [
+    'expo-notifications',
+    { mode: variant === 'development' ? 'development' : 'production' },
+  ]
+}
+
 /** app.json dressed as the variant `env` asks for. */
 export function variantConfig(base: Partial<ExpoConfig>, env: Env) {
   const variant = variantOf(env)
@@ -93,6 +105,7 @@ export function variantConfig(base: Partial<ExpoConfig>, env: Env) {
     scheme,
     icon,
     version: versionOf(env.APP_VERSION, base.version ?? '0.0.1'),
+    plugins: [...(base.plugins ?? []), pushPlugin(variant)],
     ios: {
       ...base.ios,
       bundleIdentifier,

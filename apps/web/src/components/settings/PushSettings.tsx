@@ -1,4 +1,5 @@
 import { BellIcon, BellOffIcon, SendIcon } from 'lucide-react'
+import { TEST_PUSH_WORDS } from '@capi/shared/notifications'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -15,12 +16,7 @@ import {
   SettingsSwitchRow,
 } from './SettingsList'
 
-const TEST_RESULT = {
-  sent: 'Essai envoyé',
-  gone: 'Cet appareil ne reçoit plus rien : réactivez les notifications',
-  failed: 'L’essai n’est pas parti, réessayez',
-  unknown_device: 'Réactivez les notifications sur cet appareil',
-} as const
+const TEST_RESULT = TEST_PUSH_WORDS
 
 /**
  * This device's notifications (#721): on or off, and « Envoyer un essai »,

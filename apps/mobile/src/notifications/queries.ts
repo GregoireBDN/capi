@@ -1,5 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import {
+  nativeDevicesControllerDevices,
+  nativeDevicesControllerRemove,
   notificationsControllerDevices,
   notificationsControllerReadSettings,
   notificationsControllerRemoveDevice,
@@ -13,6 +15,8 @@ import type {
   UpdateNotificationKindDto,
 } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
+import { readPush, sendTestPush, turnPushOff, turnPushOn } from '#/lib/push'
+import type { PushHere } from '#/lib/push'
 import { dataOf, queryClient } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
 import { toast } from '#/ui/Toast'
@@ -91,10 +95,64 @@ export const changePreferences = (
   )
 }
 
+/** The phones the installed app notifies (#1501). */
+export const nativeDevicesQuery = queryOptions({
+  queryKey: ['notifications', 'native-devices'],
+  queryFn: () => dataOf(nativeDevicesControllerDevices<true>()),
+  staleTime: 0,
+})
+
+/** Where this phone stands (#1352); read again when the page comes back. */
+export const pushHereQuery = (userId: string | undefined) =>
+  queryOptions({
+    queryKey: ['notifications', 'here', userId],
+    queryFn: (): Promise<PushHere> =>
+      userId ? readPush(userId) : Promise.resolve(NOT_HERE),
+    staleTime: 0,
+    gcTime: 0,
+  })
+
+const NOT_HERE: PushHere = { state: 'unsupported', id: null }
+
+const readDevicesAgain = () =>
+  Promise.all([
+    queryClient.invalidateQueries({ queryKey: ['notifications', 'here'] }),
+    queryClient.invalidateQueries({ queryKey: nativeDevicesQuery.queryKey }),
+    queryClient.invalidateQueries({
+      queryKey: notificationDevicesQuery.queryKey,
+    }),
+  ])
+
+/** This phone's switch: the iPhone asks its question the first time. */
+export async function switchPushHere(
+  userId: string,
+  on: boolean,
+): Promise<PushHere> {
+  try {
+    if (on) return await turnPushOn(userId)
+    await turnPushOff()
+    return { state: 'off', id: null }
+  } finally {
+    await readDevicesAgain()
+  }
+}
+
+/** « Envoyer un essai »; a phone Apple no longer knows is switched off. */
+export async function testPushHere(userId: string, id: string) {
+  const status = await sendTestPush(id)
+  if (status === 'gone') await switchPushHere(userId, false)
+  return status
+}
+
 /** A device stops receiving the notifications. */
 export async function removeDevice(id: string) {
   await notificationsControllerRemoveDevice<true>({ path: { id } })
-  await queryClient.invalidateQueries({
-    queryKey: notificationDevicesQuery.queryKey,
-  })
+  await readDevicesAgain()
+}
+
+/** A phone the installed app notifies stops; this one switches off. */
+export async function removeNativeDevice(id: string, here: boolean) {
+  if (here) await turnPushOff()
+  else await nativeDevicesControllerRemove<true>({ path: { id } })
+  await readDevicesAgain()
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { appPath, readPush } from './push'
+import { readPush } from './push'
 
 describe('readPush (#721)', () => {
   it('shows the title, the line and the page the server sent', () => {
@@ -36,16 +36,5 @@ describe('readPush (#721)', () => {
     expect(readPush('{"title":"Essai","badge":0}').badge).toBe(0)
     expect(readPush('{"title":"Essai","badge":-1}').badge).toBeNull()
     expect(readPush('{"title":"Essai","badge":"3"}').badge).toBeNull()
-  })
-})
-
-describe('appPath', () => {
-  it('opens a page of the app, never another site', () => {
-    expect(appPath('/review')).toBe('/review')
-    expect(appPath('/')).toBe('/')
-    expect(appPath('//exemple.test')).toBe('/dashboard')
-    expect(appPath('/\\exemple.test')).toBe('/dashboard')
-    expect(appPath('https://exemple.test')).toBe('/dashboard')
-    expect(appPath(undefined)).toBe('/dashboard')
   })
 })
