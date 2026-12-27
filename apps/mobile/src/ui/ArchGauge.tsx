@@ -40,6 +40,7 @@ export function ArchFigure({
   parts,
   label,
   value,
+  above,
   children,
 }: {
   parts: readonly ArchPart[]
@@ -47,7 +48,9 @@ export function ArchFigure({
   label: string
   /** The figure, already written in whole euros. */
   value: string
-  /** One short line under the figure. */
+  /** One short line just over the figure, inside the arch. */
+  above?: ReactNode
+  /** One short line under the arch. */
   children?: ReactNode
 }) {
   const arcs = archArcs(
@@ -108,6 +111,7 @@ export function ArchFigure({
             alignItems: 'center',
           }}
         >
+          {above}
           <T
             size={size}
             maxFontSizeMultiplier={TIGHT_TEXT}

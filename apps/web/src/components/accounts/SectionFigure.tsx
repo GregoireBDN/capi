@@ -62,23 +62,24 @@ export function SectionFigure({
         label={`${label} : ${formatWholeEuros(totalCents)}`}
         value={formatWholeEuros(totalCents)}
         parts={accountParts(accounts, color)}
-      >
-        {gainCents !== null && (
-          <span
-            data-slot="section-gain"
-            className={cn(
-              'inline-flex items-center justify-center gap-1 text-xs font-semibold whitespace-nowrap tabular-nums',
-              tone === 'good' && 'text-chart-delta-good',
-              tone === 'bad' && 'text-chart-delta-bad',
-              tone === 'neutral' && 'text-muted-foreground',
-            )}
-          >
-            <Trend aria-hidden className="size-[1.1em]" />
-            <span className="sr-only">Résultat </span>
-            {formatSignedWholeEuros(gainCents)}
-          </span>
-        )}
-      </ArchFigure>
+        above={
+          gainCents !== null && (
+            <span
+              data-slot="section-gain"
+              className={cn(
+                'inline-flex items-center justify-center gap-1 text-xs font-semibold whitespace-nowrap tabular-nums',
+                tone === 'good' && 'text-chart-delta-good',
+                tone === 'bad' && 'text-chart-delta-bad',
+                tone === 'neutral' && 'text-muted-foreground',
+              )}
+            >
+              <Trend aria-hidden className="size-[1.1em]" />
+              <span className="sr-only">Résultat </span>
+              {formatSignedWholeEuros(gainCents)}
+            </span>
+          )
+        }
+      />
     </div>
   )
 }

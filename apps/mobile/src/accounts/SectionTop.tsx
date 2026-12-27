@@ -15,7 +15,7 @@ import { gainColor } from './tones'
  * The top of a section of Patrimoine (« Liquidités », « Investissements »;
  * the owner's « A · Jauge », 2026-12-27): its total in big under the arch
  * of a gauge, an arc per account, the heaviest first, in shades of the
- * section's colour. The investments' latent gain is the one line under the
+ * section's colour. The investments' latent gain is the one line just over the
  * figure, in euros; no rate, no ring (undoing #944 here).
  */
 export function SectionTop({
@@ -59,23 +59,26 @@ export function SectionTop({
         label={`${title} : ${formatWholeEuros(totalCents)}${gainText ? `, résultat ${gainText}` : ''}`}
         value={formatWholeEuros(totalCents)}
         parts={parts}
-      >
-        {gainText && (
-          <View style={{ gap: 5, flexDirection: 'row', alignItems: 'center' }}>
-            <Trend size={16} color={tint} />
-            <T
-              size={15}
-              weight={600}
-              tabular
-              color={tint}
-              numberOfLines={1}
-              maxFontSizeMultiplier={TIGHT_TEXT}
+        above={
+          gainText && (
+            <View
+              style={{ gap: 5, flexDirection: 'row', alignItems: 'center' }}
             >
-              {gainText}
-            </T>
-          </View>
-        )}
-      </ArchFigure>
+              <Trend size={16} color={tint} />
+              <T
+                size={15}
+                weight={600}
+                tabular
+                color={tint}
+                numberOfLines={1}
+                maxFontSizeMultiplier={TIGHT_TEXT}
+              >
+                {gainText}
+              </T>
+            </View>
+          )
+        }
+      />
     </View>
   )
 }

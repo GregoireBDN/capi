@@ -24,8 +24,24 @@ const SHAPE = { half: 50, gap: 1.2, min: 1.5 }
 const RING_WIDTH = 5.5
 /** The arch ends on the view's bottom edge: the figure stands on that line. */
 const VIEW = { width: 40, height: 20, centre: 20 }
-/** « 9 999 € »: a longer figure is written smaller. */
-const LONG_FIGURE = 7
+/** The figure's size when it has the room. */
+const FIGURE_REM = 2.625
+/** The width left to the figure between the arch's feet, out of 100. */
+const INSIDE_CQI = 54
+/** Widths in the figure's narrow face, in em. */
+const GLYPH_EM = { digit: 0.58, gap: 0.18, other: 0.7 }
+
+/** How wide a figure is written, in em of its own size. */
+function figureWidth(text: string): number {
+  let width = 0
+  for (const glyph of text) {
+    if (/\d/.test(glyph)) width += GLYPH_EM.digit
+    else if (/\s/u.test(glyph)) width += GLYPH_EM.gap
+    else width += GLYPH_EM.other
+  }
+  return Math.max(width, 1)
+}
+
 /** The shortest arc that carries its icon. */
 const ICON_ROOM = 5.5
 
@@ -133,6 +149,7 @@ export function ArchFigure({
   parts,
   label,
   value,
+  above,
   children,
   className,
 }: {
@@ -141,7 +158,9 @@ export function ArchFigure({
   label: string
   /** The figure, already written in whole euros. */
   value: string
-  /** One short line under the figure. */
+  /** One short line just over the figure, inside the arch. */
+  above?: ReactNode
+  /** One short line under the arch. */
   children?: ReactNode
   className?: string
 }) {
@@ -154,24 +173,29 @@ export function ArchFigure({
   const figure = wholeEuros(value)
   return (
     <div role="group" aria-label={label} className={cn('mx-auto', className)}>
-      <div className="relative mx-auto aspect-[2/1] w-full max-w-[16rem]">
+      <div className="@container relative mx-auto aspect-[2/1] w-full max-w-[16rem]">
         <ArchGauge parts={parts} glow={lead?.color ?? 'transparent'} />
         {/* The figure stands on the line the arch ends on, at the same
             place whatever follows (the owner, 2026-12-27): its line box
             ends 0.14em under its digits, so it is moved down by as much. */}
-        <span
-          data-slot="arch-figure-value"
-          className={cn(
-            'font-figure absolute inset-x-0 bottom-0 block translate-y-[0.14em] text-center leading-none whitespace-nowrap',
-            // The arch's inside is two thirds of its width: a figure of
-            // five digits or more is written smaller to stay under it.
-            figure.length > LONG_FIGURE
-              ? 'text-[2.125rem] max-[359px]:text-[1.75rem]'
-              : 'text-[2.625rem] max-[359px]:text-[2.25rem]',
-          )}
+        <div
+          className="absolute inset-x-0 bottom-0 flex translate-y-[0.14em] flex-col items-center leading-none"
+          // As big as the arch's inside lets it be: « 725 € » at its full
+          // size, « 1 000 000 € » smaller, never over the arcs.
+          style={{
+            fontSize: `min(${FIGURE_REM}rem, ${(INSIDE_CQI / figureWidth(figure)).toFixed(2)}cqi)`,
+          }}
         >
-          {figure}
-        </span>
+          {/* Just over the figure, inside the arch: the figure itself
+              never moves. */}
+          {above && <div className="mb-0.5 text-xs">{above}</div>}
+          <span
+            data-slot="arch-figure-value"
+            className="font-figure block whitespace-nowrap"
+          >
+            {figure}
+          </span>
+        </div>
       </div>
       {/* Under the arch, never beside the figure. */}
       {children && <div className="mt-2 text-center">{children}</div>}
