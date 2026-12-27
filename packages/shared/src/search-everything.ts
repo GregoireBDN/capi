@@ -102,7 +102,7 @@ export function searchRank(item: SearchItem, typed: string): number | null {
 
 /**
  * The items that match, grouped by kind in the order of `SEARCH_KINDS`; in a
- * group the best match first, then by name. A kind without a match has no
+ * group the best match first, then by name (pages: in their list's order). A kind without a match has no
  * group, and nothing typed gives nothing.
  */
 export function searchEverything<T extends SearchItem>(
@@ -122,8 +122,12 @@ export function searchEverything<T extends SearchItem>(
   for (const kind of SEARCH_KINDS) {
     const list = found.get(kind)
     if (!list) continue
+    // Pages keep the order of their list on a tie (the main ones first);
+    // names the user gave are in alphabetical order.
     list.sort(
-      (a, b) => a.rank - b.rank || a.item.name.localeCompare(b.item.name, 'fr'),
+      (a, b) =>
+        a.rank - b.rank ||
+        (kind === 'page' ? 0 : a.item.name.localeCompare(b.item.name, 'fr')),
     )
     groups.push({
       kind,

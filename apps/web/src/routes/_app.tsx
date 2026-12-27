@@ -32,6 +32,7 @@ import {
   TransactionEditorProvider,
 } from '#/components/transactions'
 import { PaidForMeProvider } from '#/components/owed'
+import { SearchPanel } from '#/components/search'
 import { ModulesProvider } from '#/lib/modules'
 import { ROUTES } from '#/lib/routes'
 import { readSidebarOpen } from '#/lib/sidebar-state'
@@ -174,6 +175,9 @@ function AppLayout() {
             {/* « Ajouter une dépense » from a link, e.g. the evening reminder
           (#723); the admin account holds no money (#704). */}
             {!isAdminAccount(currentUser) && <AddFromLink />}
+            {/* The search that finds anything (#1570), from the header's
+          magnifier, the sidebar's row or ⌘K. */}
+            {!isAdminAccount(currentUser) && <SearchPanel />}
             {/* What was noted without a connection (#1294). */}
             {!isAdminAccount(currentUser) && (
               <OfflineSender userId={currentUser.id} />

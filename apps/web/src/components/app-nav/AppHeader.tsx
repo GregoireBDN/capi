@@ -7,6 +7,7 @@ import { useReviewCount } from '#/lib/review-count'
 import { AccountMenu } from './AccountMenu'
 import { DiscreetToggle } from './DiscreetToggle'
 import { OfflineMark } from './OfflineMark'
+import { SearchKey } from './SearchKey'
 import { useSetPageActionsSlot, EnvironmentBadge } from '#/components/app-shell'
 import { CapiWordmark } from '#/components/brand'
 
@@ -27,6 +28,8 @@ import { CapiWordmark } from '#/components/brand'
  *   choice on #386, after trying them as icons, beside the title, and a
  *   permanent « + Ajouter une dépense »).
  * - The eye of « Mode discret » (#888), on every width: hides every amount.
+ * - On a phone, before the eye, the magnifier of the search that finds
+ *   anything (#1570, `SearchKey`); a computer has it in the sidebar.
  * - The avatar, from `md` up: the account menu (`AccountMenu`). A phone
  *   has none (#714): theme and sign-out are in Réglages, « Moi » on top of
  *   the Menu tab.
@@ -92,6 +95,8 @@ export function AppHeader({ user }: { user: UserDto }) {
       <div className="ml-auto flex shrink-0 items-center gap-2">
         {/* « Mode discret » (#888); the admin account holds no money. */}
         <OfflineMark />
+        {/* The search that finds anything (#1570), a phone's way to it. */}
+        {!isAdminAccount(user) && <SearchKey />}
         {!isAdminAccount(user) && <DiscreetToggle />}
         <div
           ref={setActionsSlot}

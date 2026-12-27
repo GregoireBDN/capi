@@ -90,6 +90,16 @@ describe('searchEverything', () => {
     ).toEqual(['Marc', 'Marie', 'Rosa Marin', 'Omar'])
   })
 
+  it('keeps the pages in the order of their list on a tie', () => {
+    const pages: SearchItem[] = [
+      { kind: 'page', id: 'salary', name: 'Salaire' },
+      { kind: 'page', id: 'capture', name: 'Saisie automatique' },
+    ]
+    expect(
+      searchEverything(pages, 'sa')[0]?.items.map((item) => item.id),
+    ).toEqual(['salary', 'capture'])
+  })
+
   it('keeps a group short', () => {
     const many: SearchItem[] = Array.from({ length: 9 }, (_, index) => ({
       kind: 'account',
