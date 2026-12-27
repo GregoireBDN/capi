@@ -8,7 +8,7 @@ import type { ReactNode } from 'react'
 import { ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { modulesControllerChoose } from '#/api'
-import { Failure, Lights, Wordmark } from '#/auth/AuthFrame'
+import { Failure, Lights } from '#/auth/AuthFrame'
 import { NeedPills } from '#/auth/NeedPills'
 import { useAttempt } from '#/auth/use-attempt'
 import { haptic } from '#/lib/haptics'
@@ -18,6 +18,7 @@ import { useTheme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
 import { T } from '#/ui/T'
 import { TextLink } from '#/ui/TextLink'
+import { Wordmark } from '#/ui/Wordmark'
 
 /** A new account's first screen (#985): what it needs, then its first data. */
 export default function Welcome() {
@@ -130,7 +131,7 @@ function Page({
         }}
       >
         <View style={{ alignItems: 'center', gap: 8 }}>
-          <Wordmark width={92} />
+          <Wordmark width={110} />
           <T
             size={27}
             weight={600}

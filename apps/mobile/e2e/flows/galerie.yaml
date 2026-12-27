@@ -74,6 +74,11 @@ appId: ${APP_ID}
 - runFlow:
     file: galerie-partie.yaml
     env:
+      PAGE: Ouverture
+      NAME: ouverture
+- runFlow:
+    file: galerie-partie.yaml
+    env:
       PAGE: Courbes
       NAME: courbes
 - runFlow:

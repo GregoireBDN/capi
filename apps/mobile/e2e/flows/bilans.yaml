@@ -52,9 +52,11 @@ appId: ${APP_ID}
 - waitForAnimationToEnd
 - takeScreenshot: bilans-5-annee
 - tapOn: 'Retour à Menu'
-- extendedWaitUntil:
-    visible: 'Prévision'
-    timeout: 30000
+# Menu comes back scrolled as it was left: never under the tab bar (#1558).
+- scrollUntilVisible:
+    element: 'Prévision'
+    timeout: 60000
+    centerElement: true
 - tapOn: 'Prévision'
 - extendedWaitUntil:
     visible: 'Jour par jour'

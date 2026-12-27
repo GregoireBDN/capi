@@ -3,16 +3,17 @@ import { useFonts } from 'expo-font'
 import { Stack, usePathname } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect, useState } from 'react'
-import type { ReactNode } from 'react'
 import { AppState, Platform, useWindowDimensions, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { LockGate } from '#/auth/LockGate'
+import { Opening } from '#/launch/Opening'
+import { useOutdated } from '#/lib/contract'
 import { applyTheme, restoreDevice } from '#/lib/device'
 import { GALLERY } from '#/lib/gallery'
 import { setOffline } from '#/lib/offline/mode'
+import { coverAgain, COVERS_IN_MS, useOpening } from '#/lib/opening'
 import { opensOffline, queryClient, useMe } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
-import { Opening } from '#/nav/Opening'
 import { NotificationTaps } from '#/nav/NotificationTaps'
 import { Outdated } from '#/nav/Outdated'
 import { PANELS } from '#/nav/panels'
@@ -41,34 +42,71 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <QueryClientProvider client={queryClient}>
-        <ServerStrip>
-          <Dressed>
-            <Outdated>
-              <LockGate>
-                <Screens />
-              </LockGate>
-            </Outdated>
-          </Dressed>
-        </ServerStrip>
+        <Opened />
       </QueryClientProvider>
     </GestureHandlerRootView>
   )
 }
 
-/** Capi's own letters, loaded before the first word is drawn. */
-function Dressed({ children }: { children: ReactNode }) {
-  const theme = useTheme()
-  const [fonts] = useFonts({
+/**
+ * Capi's own letters, loaded before the first word is drawn. Letters that
+ * cannot be loaded do not keep Capi closed: the phone's own are used.
+ */
+function useLetters(): boolean {
+  const [loaded, failed] = useFonts({
     'InstrumentSans-Regular': require('../../assets/fonts/InstrumentSans-Regular.ttf'),
     'InstrumentSans-Medium': require('../../assets/fonts/InstrumentSans-Medium.ttf'),
     'InstrumentSans-SemiBold': require('../../assets/fonts/InstrumentSans-SemiBold.ttf'),
     'InstrumentSans-Bold': require('../../assets/fonts/InstrumentSans-Bold.ttf'),
     'InstrumentSans-Figure': require('../../assets/fonts/InstrumentSans-Figure.ttf'),
   })
-  return fonts ? (
-    children
-  ) : (
-    <View style={{ flex: 1, backgroundColor: theme.background }} />
+  return loaded || failed !== null
+}
+
+/** Who uses Capi, and whether it shows something without the server. */
+interface Session {
+  me: ReturnType<typeof useMe>
+  offline: boolean
+  /** Shown without the server's answer: the gallery, or no network. */
+  shown: boolean
+}
+
+/**
+ * The app under its opening (#1529): the cover stays, the launch screen's
+ * mark at its place, until the letters are loaded and the server has named
+ * the user or failed to; nothing empty is ever seen. The lock is under it.
+ */
+function Opened() {
+  const dressed = useLetters()
+  const me = useMe()
+  const offline = useOpenedOffline(me)
+  const outdated = useOutdated()
+  const { covered } = useOpening()
+  // The gallery is looked at without a server.
+  const inGallery = usePathname().startsWith('/galerie') && GALLERY
+  const shown = inGallery || offline
+  // « Réessayer » asks again without forgetting the failure.
+  const reading = me.isPending || (me.data === undefined && me.isFetching)
+  return (
+    <LockGate
+      dressed={dressed}
+      above={
+        covered && (
+          <Opening
+            arrived={dressed && (shown || outdated || !reading)}
+            failed={outdated || (me.data === undefined && !shown)}
+          />
+        )
+      }
+    >
+      {dressed && (
+        <ServerStrip>
+          <Outdated>
+            <Screens me={me} offline={offline} shown={shown} />
+          </Outdated>
+        </ServerStrip>
+      )}
+    </LockGate>
   )
 }
 
@@ -99,40 +137,8 @@ function openPage(now: {
   return now.offline ? 'hors-ligne' : 'connexion'
 }
 
-/**
- * The opening, lying over what it opens on until its last move (#1350).
- * « Réessayer » plays it again: the same wait, then the page or the error.
- */
-function useOpening(me: ReturnType<typeof useMe>, skipped: boolean) {
-  const [opened, setOpened] = useState(skipped)
-  const [round, setRound] = useState(0)
-  // Asked again after a failure, the opening waits as at launch.
-  const [again, setAgain] = useState(false)
-  const failed = me.data === undefined && !skipped
-  const asking = !skipped && (me.isPending || again)
-  const end = failed ? 'error' : 'page'
-  return {
-    failed,
-    retry: () => {
-      setRound(round + 1)
-      setOpened(false)
-      setAgain(true)
-      void me.refetch().finally(() => setAgain(false))
-    },
-    opening: opened ? null : (
-      <Opening
-        key={round}
-        end={asking ? null : end}
-        onDone={() => setOpened(true)}
-      />
-    ),
-  }
-}
-
-function Screens() {
+function Screens({ me, offline, shown }: Session) {
   const theme = useTheme()
-  const me = useMe()
-  const offline = useOpenedOffline(me)
   useReadAgainOnReturn()
   // The account's choice, made here or on another device.
   const chosen = me.data?.theme
@@ -142,17 +148,21 @@ function Screens() {
   // Until its email is verified, an account reads nothing (#567).
   const waiting = Boolean(me.data && !me.data.emailVerifiedAt)
   const { height } = useWindowDimensions()
-  // The gallery is looked at without a server.
-  const inGallery = usePathname().startsWith('/galerie') && GALLERY
-  const shown = inGallery || offline
-  const { opening, failed, retry } = useOpening(me, shown)
-  if (me.isPending && !shown) return opening
-  if (failed)
+  // Under the opening's cover: nothing to draw yet.
+  if (me.isPending && !shown)
+    return <View style={{ flex: 1, backgroundColor: theme.background }} />
+  if (me.data === undefined && !shown)
     return (
-      <>
-        <LoadError error={me.error} onRetry={retry} busy={me.isFetching} />
-        {opening}
-      </>
+      <LoadError
+        error={me.error}
+        // The loader comes back over this screen, then the server is asked:
+        // asking forgets the failure, and this screen with it.
+        onRetry={() => {
+          coverAgain()
+          setTimeout(() => void me.refetch(), COVERS_IN_MS)
+        }}
+        busy={me.isFetching}
+      />
     )
   const signedIn = Boolean(me.data) && !waiting
   const open = openPage({ waiting, signedIn, offline })
@@ -211,7 +221,6 @@ function Screens() {
           />
         </Stack.Protected>
       </Stack>
-      {opening}
       {signedIn && me.data && <NotificationTaps userId={me.data.id} />}
     </>
   )

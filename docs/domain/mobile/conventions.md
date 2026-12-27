@@ -69,6 +69,7 @@ Look for one here (or in the gallery) before writing one; a new one gets its exa
 | A chart under a finger | `TouchCurve`, `TouchBars`                                                                                                                                  |
 | Months                 | `MonthBar`, `MonthPicker`, `YearCalendar`                                                                                                                  |
 | Nothing or a failure   | `EmptyState`, `LoadError` (a failed query), `ErrorScreen`                                                                                                  |
+| Capi's name            | `Wordmark` (a page's own, where the [opening](opening.md) brings its name), `Name` (the drawing alone)                                                     |
 | Navigation             | `TabBar`, `NavTile`, `CountBadge`                                                                                                                          |
 | A panel                | `Sheet`, `PanelPages`, `KeyboardDock`, `SaveDock` (« Enregistrer », « Supprimer » below), `StepDock`                                                       |
 
@@ -79,7 +80,7 @@ Look for one here (or in the gallery) before writing one; a new one gets its exa
 
 ## Gallery
 
-`/galerie` shows every component, in light or dark as the phone is, with a key for the largest text. It exists in development and in a build made with `EXPO_PUBLIC_GALLERY=1`; elsewhere its address leads to the sign-in or the home screen. It needs no server and no sign-in. One part has its own address, for screenshots: `/galerie/<couleurs|montants|lignes|barres|ordre|boutons|choix|champs|verrou|vides|erreurs|courbes|calendrier|navigation|panneaux>`, and its two panels `/galerie/fiche` and `/galerie/etapes`. On the phone: `exp://<host>:<port>/--/galerie`.
+`/galerie` shows every component, in light or dark as the phone is, with a key for the largest text. It exists in development and in a build made with `EXPO_PUBLIC_GALLERY=1`; elsewhere its address leads to the sign-in or the home screen. It needs no server and no sign-in. One part has its own address, for screenshots: `/galerie/<couleurs|montants|lignes|barres|ordre|boutons|choix|champs|verrou|vides|erreurs|ouverture|courbes|calendrier|navigation|panneaux>`, and its two panels `/galerie/fiche` and `/galerie/etapes`. On the phone: `exp://<host>:<port>/--/galerie`.
 
 ## Versions
 
@@ -89,7 +90,6 @@ Expo Go runs one SDK, so the SDK is moved for the whole app at once (#1348). The
 
 ## When Capi gets no answer (#1350)
 
-- **Never an empty page.** While Capi asks who is signed in it plays the opening (`nav/Opening.tsx`), and after 3 seconds says why it waits. No answer at all ends on the error screen at once, with « Réessayer », which plays the opening again (the first question is not asked again by itself; a server that answers 502 to 504 is).
-- **The opening is the owner's « Le C devient Capi »** (2026-12-27): the launch screen's « C. » at its size, its dot bouncing beside the C. Once the server answered, the dot finishes its bounce, hops on the a, on the p, settles on the i, and the word goes to the sign-in screen's own name (`opening/place.ts`) or fades over the page; with no answer the bounces die out, the dot greys and the error screen comes. The whole motion is one tested function of time, `opening/scene.ts`; `Opening` only draws it, over the page it opens on. With « Réduire les animations » the dot stays still and the page fades in.
+- **Never an empty page.** While Capi asks who is signed in the opening covers it ([`opening.md`](opening.md)), and after 3 seconds says why it waits. No answer at all ends on the error screen at once, with « Réessayer », which brings the cover back (the first question is not asked again by itself; a server that answers 502 to 504 is).
 - **The phone says which it is** (`lib/no-answer.ts`, `lib/use-no-answer.ts`, `expo-network`): no network on the phone is « Hors ligne » and « Vérifie ton Wi-Fi ou ton réseau mobile. »; a network and a silent server is « Capi ne répond pas ». `LoadError` does it for every screen.
 - **Tailscale is named only while it is needed**: `BEHIND_TAILSCALE` in `lib/no-answer.ts`, one switch for every message, set to false with the public address (ADR 0010). Never on a phone without a network.

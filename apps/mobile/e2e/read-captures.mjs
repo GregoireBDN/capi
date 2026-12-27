@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path'
 const [log, folder] = process.argv.slice(2)
 const shots = new Map()
 const lines = readFileSync(log, 'utf8').matchAll(
-  /CAPTURE ((?:light|dark)\/[\w-]+) ([\w+/=]+)/g,
+  /CAPTURE ((?:light|dark)\/\S+) ([\w+/=]+)/g,
 )
 for (const [, name, part] of lines)
   shots.set(name, (shots.get(name) ?? '') + part)

@@ -26,7 +26,7 @@ What the phone app is once it is installed for good, without Expo Go. Everything
 
 ## Icon and launch screen
 
-`apps/mobile/assets/app/`, drawn from the 2026-12-23 logo (`apps/web/public/brand/capi-icone.svg`): `icon*.png` are 1024 px squares without transparency nor rounded corners (the iPhone rounds them), one colour per variant as on the web (white, staging's yellow). The launch screen (`expo-splash-screen`) is the mark alone, 120 points wide, on the page's background, light (`#eef1f6`) and dark (`#0b0d14`): the first screen then appears without a flash. Expo Go shows its own launch screen, never this one.
+`apps/mobile/assets/app/`, drawn from the 2026-12-23 logo (`apps/web/public/brand/capi-icone.svg`): `icon*.png` are 1024 px squares without transparency nor rounded corners (the iPhone rounds them), one colour per variant as on the web (white, staging's yellow). The launch screen (`expo-splash-screen`) is the mark alone, 120 points wide, on the page's background, light (`#eef1f6`) and dark (`#0b0d14`): the [opening](opening.md)'s cover then takes over with the same mark at the same place, without a flash. Expo Go shows its own launch screen, never this one.
 
 ## What the iPhone asks, and what Apple is told
 

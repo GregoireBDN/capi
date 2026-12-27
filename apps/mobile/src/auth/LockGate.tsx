@@ -20,10 +20,20 @@ const locks = () => holdsSession() && locksWithFaceId()
 /**
  * Asks for Face ID when Capi opens and after a minute away, over whatever
  * was open, which stays as it was. iOS blurs the app by itself in the app
- * switcher. It keeps a person who holds the open phone out; the session
+ * switcher. While Capi opens, Face ID is asked under the opening's cover. It keeps a person who holds the open phone out; the session
  * itself is the Keychain's and the API's to protect.
  */
-export function LockGate({ children }: { children: ReactNode }) {
+export function LockGate({
+  children,
+  dressed,
+  above,
+}: {
+  children: ReactNode
+  /** Capi's letters are loaded: the lock's words can be drawn. */
+  dressed: boolean
+  /** Over the lock too: the opening's cover (#1529), `null` once gone. */
+  above: ReactNode
+}) {
   const [locked, setLocked] = useState(locks)
   const leftAt = useRef<number | null>(null)
   const asking = useRef(false)
@@ -67,7 +77,7 @@ export function LockGate({ children }: { children: ReactNode }) {
     if (AppState.currentState === 'active') void unlock()
   }, [locked, unlock])
 
-  const cover = locked && (
+  const cover = locked && dressed && (
     <LockScreen
       onUnlock={() => {
         haptic.key()
@@ -82,11 +92,17 @@ export function LockGate({ children }: { children: ReactNode }) {
     <>
       {children}
       {/* On an iPhone a half panel lies over the app's own views. */}
-      {cover &&
+      {(cover || above) &&
         (Platform.OS === 'ios' ? (
-          <FullWindowOverlay>{cover}</FullWindowOverlay>
+          <FullWindowOverlay>
+            {cover}
+            {above}
+          </FullWindowOverlay>
         ) : (
-          cover
+          <>
+            {cover}
+            {above}
+          </>
         ))}
     </>
   )
