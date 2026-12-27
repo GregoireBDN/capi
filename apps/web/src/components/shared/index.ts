@@ -1,6 +1,7 @@
 // Public surface of components/shared: what the rest of the app uses.
 // Import it through this file only; its other files are internal (#971).
 export { ACCOUNT_TYPE_ICONS } from './account-types'
+export { CHEQUE_WAVES } from './cheque-paper'
 export { dashboardKeys } from './dashboard-keys'
 export { DatedAmountList } from './DatedAmountList'
 export { EstimatedCents } from './EstimatedCents'

@@ -16,6 +16,7 @@ export function AmountField({
   onChange,
   size,
   color,
+  weight = 700,
   autoFocus = false,
   onFocus,
   maxCents,
@@ -27,6 +28,8 @@ export function AmountField({
   onChange: (value: string) => void
   size: number
   color: string
+  /** `figure`: the narrow face of a big figure. */
+  weight?: 700 | 'figure'
   autoFocus?: boolean
   onFocus?: () => void
   /** The highest amount typed: the API's own for a payment without it. */
@@ -37,7 +40,7 @@ export function AmountField({
     <View>
       <T
         size={size}
-        weight={700}
+        weight={weight}
         maxFontSizeMultiplier={1}
         style={{ opacity: 0, paddingHorizontal: 3 }}
       >
@@ -60,7 +63,7 @@ export function AmountField({
           if (next !== null) onChange(next)
         }}
         style={{
-          fontFamily: face(700),
+          fontFamily: face(weight),
           fontSize: size,
           color,
           position: 'absolute',
