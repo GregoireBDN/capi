@@ -60,13 +60,29 @@ echo "What still runs"
 ps -Ao pcpu,time,comm -r | head -n 15 | cut -c 1-160 || true
 
 # The file of `releves-format.yaml`, where the iPhone's file picker finds it
-# (« On My iPhone »). Without it that flow fails alone.
+# (« Sur mon iPhone »). Without it that flow fails alone. A new simulator has
+# that folder only once Files was opened.
 echo "Putting the statement of an unknown format in the phone's files"
-files=$(xcrun simctl get_app_container "$phone" com.apple.DocumentsApp groups 2>/dev/null |
-  awk '/FileProvider.LocalStorage/ { print $2 }') || true
-if [ -n "${files:-}" ]; then
+files_folder() {
+  xcrun simctl get_app_container "$phone" com.apple.DocumentsApp groups 2>/dev/null |
+    awk '/FileProvider.LocalStorage/ { print $2 }' || true
+}
+files=$(files_folder)
+if [ -z "$files" ]; then
+  xcrun simctl launch "$phone" com.apple.DocumentsApp >/dev/null 2>&1 || true
+  for _ in $(seq 30); do
+    files=$(files_folder)
+    [ -n "$files" ] && break
+    sleep 1
+  done
+  xcrun simctl terminate "$phone" com.apple.DocumentsApp >/dev/null 2>&1 || true
+fi
+if [ -n "$files" ]; then
   mkdir -p "$files/File Provider Storage"
   cp fixtures/format-inconnu.csv "$files/File Provider Storage/"
+  echo "It is in the phone's files"
+else
+  echo "::warning::The phone's files were not found: releves-format will fail"
 fi
 
 echo "Installing Capi"
