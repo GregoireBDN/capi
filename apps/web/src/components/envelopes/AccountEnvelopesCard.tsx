@@ -1,12 +1,4 @@
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-  Button,
-  cn,
-  Meter,
-  Skeleton,
-} from '@capi/ui'
+import { Button, cn, Meter, Skeleton } from '@capi/ui'
 import type { ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -27,6 +19,47 @@ import { ReduceSheet } from './ReduceSheet'
 import { SplitKeySheet } from './SplitKeySheet'
 
 /**
+ * The balance is under its envelopes (#1531, the owner's « A · Une ligne »,
+ * 2026-12-27: the sentences went): a triangle, what is missing as the
+ * figure, « Réduire ». Said, never fixed by itself. As wide as the page on
+ * a computer too (his word the same day).
+ */
+function ShortfallLine({
+  cents,
+  onReduce,
+}: {
+  cents: number
+  onReduce?: () => void
+}) {
+  return (
+    <div
+      role="status"
+      className="card-surface flex items-center gap-3 rounded-2xl p-3 pl-3.5"
+    >
+      <span
+        aria-hidden
+        className="bg-warning/25 text-warning-foreground dark:text-warning grid size-[42px] shrink-0 place-items-center rounded-full"
+      >
+        <TriangleAlertIcon className="size-[21px]" />
+      </span>
+      <p className="min-w-0 flex-1">
+        <span className="text-muted-foreground block text-[14.5px] leading-[1.15]">
+          Il manque
+        </span>
+        <span className="text-warning-foreground dark:text-warning block text-[21px] leading-[1.2] font-bold whitespace-nowrap tabular-nums">
+          {formatCents(cents)}
+        </span>
+      </p>
+      {onReduce && (
+        <Button size="sm" onClick={onReduce}>
+          Réduire
+        </Button>
+      )}
+    </div>
+  )
+}
+
+/**
  * An account's envelopes (#428; E, the owner 2026-12-18): a card per
  * envelope with
  * its share of the balance, « Libre » last, « Déplacer »; the warning when
@@ -45,7 +78,6 @@ function AccountEnvelopesCard({
   const [creating, setCreating] = useState(false)
   const [editingKey, setEditingKey] = useState(false)
   const [reducing, setReducing] = useState(false)
-  const [later, setLater] = useState(false)
 
   if (split.isPending) return <Skeleton className="h-48 rounded-xl" />
   if (split.isError) return null
@@ -56,33 +88,10 @@ function AccountEnvelopesCard({
   return (
     <>
       {data.shortfallCents > 0 && (
-        <Alert variant="warning">
-          <TriangleAlertIcon aria-hidden />
-          <AlertTitle>Solde sous vos enveloppes</AlertTitle>
-          <AlertDescription>
-            <p>
-              Il manque {formatCents(data.shortfallCents)} pour les couvrir.
-              {!later && ' Rien n’est réduit sans vous.'}
-            </p>
-            {writable && (
-              <div className="mt-2 flex flex-wrap gap-2">
-                <Button size="sm" onClick={() => setReducing(true)}>
-                  Choisir quoi réduire
-                </Button>
-                {!later && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    outline
-                    onClick={() => setLater(true)}
-                  >
-                    Plus tard
-                  </Button>
-                )}
-              </div>
-            )}
-          </AlertDescription>
-        </Alert>
+        <ShortfallLine
+          cents={data.shortfallCents}
+          onReduce={writable ? () => setReducing(true) : undefined}
+        />
       )}
 
       {/* One card per envelope, « Libre » the last, each with its share
