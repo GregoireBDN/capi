@@ -7,6 +7,8 @@ description: How to design and build a Capi screen or component the owner will l
 
 The owner judges every screen on his phone, at a glance. He chooses the direction; Claude proposes and builds. The look is fixed: don't invent a new one.
 
+A screen of the Expo app (`apps/mobile`): the `capi-appli` skill; what follows is the web app's.
+
 ## Read first
 
 1. [`DESIGN.md`](../../../DESIGN.md) at the repository root (tokens and do's and don'ts, #693).

@@ -16,7 +16,7 @@ The admin invites; the invited user finishes their account on `/inscription` wit
 
 ## Demo sign-in on previews
 
-**Demo sign-in** (#608, `auth/demo-sign-in.ts`): on a pull request preview the sign-in page signs in the demo account `usertest@finances.test` by itself (`POST /api/auth/demo-sign-in`, session method `demo`), except right after « Se déconnecter » in the same tab, where a « Compte démo » button waits for a tap. The route exists only when `DEMO_AUTO_SIGN_IN=true` **and** the database is the `_staging` one named by `DEMO_STAGING_DATABASE` (the demo seed's rule, never `finances`); anywhere else, production first, both `GET` (status) and `POST` answer as if absent (`available: false`, 404). Only `docker-compose.preview.yml` sets the variable, switched from the previews' settings panel ([`runbooks/previews.md`](../runbooks/previews.md#the-list-the-settings-and-the-demo-sign-in-608)).
+**Demo sign-in** (#608, `auth/demo-sign-in.ts`): on a pull request preview the sign-in page signs in the demo account `usertest@finances.test` by itself (`POST /api/auth/demo-sign-in`, session method `demo`), except right after « Se déconnecter » in the same tab, where a « Compte démo » button waits for a tap. The route exists only when `DEMO_AUTO_SIGN_IN=true` **and** the database is the `_staging` one named by `DEMO_STAGING_DATABASE` (the demo seed's rule, never `finances`); anywhere else, production first, both `GET` (status) and `POST` answer as if absent (`available: false`, 404). Only `docker-compose.preview.yml` sets the variable, switched from the previews' settings panel ([`runbooks/previews.md`](../runbooks/previews.md#what-is-capis)).
 
 ## Passkeys (WebAuthn)
 

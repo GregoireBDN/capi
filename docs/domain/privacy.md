@@ -24,7 +24,7 @@ So that adding works without a connection on any page, the names of the categori
 
 The second (#1295, the owner's choice of 2026-12-23) is what Capi shows when it opens without a connection: the checking accounts' balances, the tracked budgets, and the date, label, amount and category of the current month's operations (`@capi/shared/offline-figures`, copied field by field, so nothing new is kept unseen). Never savings, investments, notes, shares or contacts. The same key, the same row and the same end as the names: only the last user's, replaced by newer figures, gone on signing out.
 
-The phone app keeps the same things and nothing more (#1353), in files sealed under a key held by the iPhone's Keychain alone: readable only while the phone is unlocked, never in a backup nor on another phone ([phone app](mobile-app.md#without-a-network-1353)).
+The phone app keeps the same things and nothing more (#1353), in files sealed under a key held by the iPhone's Keychain alone: readable only while the phone is unlocked, never in a backup nor on another phone ([phone app](mobile/offline.md#without-a-network-1353)).
 
 ## Per-user data key (#745)
 
