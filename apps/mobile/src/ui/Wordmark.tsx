@@ -4,6 +4,7 @@ import { View } from 'react-native'
 import Svg, { Circle, Path } from 'react-native-svg'
 import { hidesName, setNamePlace, useOpening } from '#/lib/opening'
 import { useTheme } from '#/lib/theme'
+import { placeOf } from './place-of'
 import { DOT_ON_I, DOT_RADIUS, NAME_API, NAME_BOX, NAME_C } from './brand'
 
 const BOX = `${NAME_BOX.x} ${NAME_BOX.y} ${NAME_BOX.width} ${NAME_BOX.height}`
@@ -49,16 +50,7 @@ export function Wordmark({
   const [owner] = useState(() => Symbol('name'))
   const box = useRef<ComponentRef<typeof View>>(null)
   useEffect(() => {
-    setNamePlace(
-      owner,
-      (found) =>
-        box.current
-          ? box.current.measureInWindow((x, y, w, h) =>
-              found({ x, y, width: w, height: h }),
-            )
-          : found(null),
-      front,
-    )
+    setNamePlace(owner, () => placeOf(box.current), front)
     return () => setNamePlace(owner, null)
   }, [owner, front])
   return (

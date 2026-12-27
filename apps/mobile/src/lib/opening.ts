@@ -95,7 +95,7 @@ export function setCarries(carries: boolean) {
 export const hidesName = (now: Opening) => now.covered && now.carries
 
 /** Asks a page where its name is now; `null` when it is no longer drawn. */
-type Asking = (found: (place: Place | null) => void) => void
+type Asking = () => Promise<Place | null>
 
 const names = new Map<symbol, { ask: Asking; front: boolean }>()
 
@@ -112,7 +112,5 @@ export function namePlace(): Promise<Place | null> {
     asked = ask
     if (front) break
   }
-  if (!asked) return Promise.resolve(null)
-  const ask = asked
-  return new Promise((found) => ask(found))
+  return asked ? asked() : Promise.resolve(null)
 }

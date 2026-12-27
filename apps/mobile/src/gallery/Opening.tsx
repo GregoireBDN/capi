@@ -3,12 +3,12 @@ import { useRef, useState } from 'react'
 import type { ComponentRef } from 'react'
 import { View } from 'react-native'
 import { Scene } from '#/launch/Scene'
-import type { Place } from '#/lib/opening'
 import { useTheme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { ErrorScreen } from '#/ui/ErrorScreen'
 import { PillChoice } from '#/ui/PillChoice'
+import { placeOf } from '#/ui/place-of'
 import { Name } from '#/ui/Wordmark'
 import { Shown } from './Frame'
 
@@ -25,15 +25,6 @@ const ENDS: readonly { value: End; label: string }[] = [
 const WAIT_MS = 1600
 
 type Box = ComponentRef<typeof View>
-
-const placeOf = (view: Box | null): Promise<Place | null> =>
-  new Promise((found) =>
-    view
-      ? view.measureInWindow((x, y, width, height) =>
-          found({ x, y, width, height }),
-        )
-      : found(null),
-  )
 
 /** The page's name, where the frame would be the window. */
 async function nameIn(frame: Box | null, name: Box | null) {
