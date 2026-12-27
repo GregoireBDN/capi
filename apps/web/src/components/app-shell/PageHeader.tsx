@@ -74,7 +74,7 @@ const FOLDED = {
   // The tile and « ‹ » shrink whole, and keep a finger's room: 44px,
   // over the title beside them and within the folded bar's height. A
   // round « ‹ » alone is small already: it shrinks less.
-  lead: 'max-md:group-data-[folded]/head:relative max-md:group-data-[folded]/head:z-10 max-md:group-data-[folded]/head:[zoom:0.45] max-md:group-data-[folded]/head:[&>a]:relative max-md:group-data-[folded]/head:[&>a]:before:absolute max-md:group-data-[folded]/head:[&>a]:before:-inset-[18px] max-md:group-data-[folded]/head:[&>a.rounded-full]:[zoom:1.7] max-md:group-data-[folded]/head:[&>a.rounded-full]:before:-inset-[11px]',
+  lead: 'max-md:group-data-[folded]/head:relative max-md:group-data-[folded]/head:z-10 max-md:group-data-[folded]/head:[zoom:0.45] max-md:group-data-[folded]/head:[&>a]:relative max-md:group-data-[folded]/head:[&>a]:before:absolute max-md:group-data-[folded]/head:[&>a]:before:-inset-[24px] max-md:group-data-[folded]/head:[&>a.rounded-full]:[zoom:1.7] max-md:group-data-[folded]/head:[&>a.rounded-full]:before:-inset-[11px]',
   // The title, then what was under it at the end of the same line.
   column:
     'max-md:group-data-[folded]/head:flex max-md:group-data-[folded]/head:items-center max-md:group-data-[folded]/head:justify-between max-md:group-data-[folded]/head:gap-3 max-md:group-data-[folded]/head:[zoom:0.72]',
