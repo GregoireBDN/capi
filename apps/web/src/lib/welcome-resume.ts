@@ -16,6 +16,12 @@ export function welcomeWaits() {
   store()?.setItem(LEFT, String(Date.now()))
 }
 
+/** Whether the welcome waits for a statement, without ending the wait. */
+export function welcomeIsLeft(): boolean {
+  const left = store()?.getItem(LEFT) ?? null
+  return welcomeStillWaits(left === null ? null : Number(left), Date.now())
+}
+
 /**
  * Asked by the statement's page once it is done: true when the welcome
  * waits, which then opens again, on « Ton mois » when the statement was

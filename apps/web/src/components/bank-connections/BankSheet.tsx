@@ -8,8 +8,11 @@ import {
 } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { RefreshCwIcon, UnlinkIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { welcomeBankFeeds } from '@capi/shared/welcome'
+import { afterAccountsChanged, createAccount } from '#/components/account-core'
+import { welcomeIsLeft } from '#/lib/welcome-resume'
 import type { AccountDto, BankConnectionDto, ImportDetailDto } from '#/api'
 import {
   FORM_SHEET_KEY,
@@ -87,6 +90,28 @@ function FirstFeeds({ connection, accounts, onClose, onReads }: BodyProps) {
     suggestFeeds(connection, accounts),
   )
   const update = useBankUpdate(onReads)
+  const queryClient = useQueryClient()
+  // From the welcome: the accounts fed are chosen for the user, made when
+  // they lack, and the bank is read at once (the owner, 2026-12-27).
+  const chosenForWelcome = useRef(false)
+  const [choosing, setChoosing] = useState(false)
+  const { mutate } = update
+  useEffect(() => {
+    if (chosenForWelcome.current || !welcomeIsLeft()) return
+    chosenForWelcome.current = true
+    setChoosing(true)
+    void welcomeBankFeeds(
+      connection.accounts,
+      accounts.map((account) => ({ ...account, takesImports: true })),
+      (kind, name) => createAccount({ name, type: kind }),
+    )
+      .then(async (chosen) => {
+        await afterAccountsChanged(queryClient)
+        mutate({ connection, feeds: chosen }, { onSettled: onClose })
+      })
+      .catch((error: unknown) => toast.error(bankErrorMessage(error)))
+      .finally(() => setChoosing(false))
+  }, [connection, accounts, mutate, onClose, queryClient])
   return (
     <>
       <FormSheetBody className="pt-1 pb-2">
@@ -94,7 +119,7 @@ function FirstFeeds({ connection, accounts, onClose, onReads }: BodyProps) {
           connection={connection}
           accounts={accounts}
           feeds={feeds}
-          disabled={update.isPending}
+          disabled={update.isPending || choosing}
           onChange={(id, accountId) =>
             setFeeds((prev) => withFeed(prev, id, accountId))
           }
@@ -104,7 +129,7 @@ function FirstFeeds({ connection, accounts, onClose, onReads }: BodyProps) {
         <Button
           className={FORM_SHEET_KEY}
           disabled={!Object.values(feeds).some(Boolean)}
-          loading={update.isPending}
+          loading={update.isPending || choosing}
           onClick={() =>
             update.mutate({ connection, feeds }, { onSettled: onClose })
           }

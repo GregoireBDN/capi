@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  welcomeBankFeeds,
   WELCOME_WAIT_MS,
   welcomeStillWaits,
   anotherAccountName,
@@ -195,5 +196,45 @@ describe('welcomeStillWaits', () => {
     expect(welcomeStillWaits(null, 1_000)).toBe(false)
     expect(welcomeStillWaits(1_000, 1_000 + WELCOME_WAIT_MS - 1)).toBe(true)
     expect(welcomeStillWaits(1_000, 1_000 + WELCOME_WAIT_MS)).toBe(false)
+  })
+})
+
+describe('welcomeBankFeeds', () => {
+  const opened = [
+    { id: 'b1', kind: 'checking', currency: 'EUR' },
+    { id: 'b2', kind: 'savings', currency: 'EUR' },
+    { id: 'b3', kind: 'savings', currency: 'EUR' },
+    { id: 'b4', kind: 'card', currency: 'EUR' },
+    { id: 'b5', kind: 'checking', currency: 'USD' },
+  ]
+
+  it('feeds an account of the kind, never twice, and makes the missing ones', async () => {
+    const made: string[] = []
+    const feeds = await welcomeBankFeeds(
+      opened,
+      [
+        {
+          id: 'a1',
+          type: 'checking',
+          name: 'Compte courant',
+          takesImports: true,
+        },
+        { id: 'a2', type: 'savings', name: 'Livret', takesImports: false },
+      ],
+      (kind, name) => {
+        made.push(`${kind}:${name}`)
+        return Promise.resolve({ id: `new-${made.length}` })
+      },
+    )
+    expect(feeds).toEqual({
+      b1: 'a1',
+      b2: 'new-1',
+      b3: 'new-2',
+      b4: null,
+      b5: null,
+    })
+    expect(made).toHaveLength(2)
+    expect(new Set(made).size).toBe(2)
+    expect(made.every((line) => line.startsWith('savings:Livret'))).toBe(true)
   })
 })

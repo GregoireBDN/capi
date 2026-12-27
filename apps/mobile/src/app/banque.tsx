@@ -9,11 +9,12 @@ import {
 } from '@capi/shared/bank-connection'
 import type { Feeds } from '@capi/shared/bank-connection'
 import { currentDay } from '@capi/shared/calendar'
+import { welcomeBankFeeds } from '@capi/shared/welcome'
 import { formatShortDay } from '@capi/shared/period'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { ChevronLeft, RefreshCw, Search, Unlink } from 'lucide-react-native'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   ActivityIndicator,
@@ -27,6 +28,7 @@ import type {
   BankConnectionDto,
   ConnectedBankAccountDto,
 } from '#/api/types.gen'
+import { createAccount } from '#/accounts/queries'
 import { RenewSoon } from '#/bank/BankCard'
 import { BankTile } from '#/bank/BankTile'
 import { goToBank } from '#/bank/consent'
@@ -43,7 +45,8 @@ import {
 import { updateBank } from '#/bank/update'
 import { haptic } from '#/lib/haptics'
 import { ACCOUNT_ICONS } from '#/lib/icons'
-import { accountsQuery } from '#/lib/queries'
+import { accountsQuery, refreshAll } from '#/lib/queries'
+import { welcomeIsLeft } from '#/lib/welcome'
 import { useTheme } from '#/lib/theme'
 import { takesImports } from '#/statements/queries'
 import { Button } from '#/ui/Button'
@@ -212,6 +215,33 @@ function Connected({
   const [chosenId, setChosenId] = useState<string | null>(null)
   const [step, setStep] = useState(0)
   const [busy, setBusy] = useState(false)
+  // From the welcome: the accounts fed are chosen for the user, made when
+  // they lack, and the bank is read at once (the owner, 2026-12-27).
+  const chosenForWelcome = useRef(false)
+  useEffect(() => {
+    const fresh =
+      connection?.state === 'active' && feedsOf(connection).length === 0
+    if (!connection || !fresh || chosenForWelcome.current) return
+    if (!welcomeIsLeft()) return
+    chosenForWelcome.current = true
+    setBusy(true)
+    void (async () => {
+      try {
+        const feeds = await welcomeBankFeeds(
+          connection.accounts,
+          accounts.map((account) => ({ ...account, takesImports: true })),
+          (kind, name) => createAccount({ name, type: kind }),
+        )
+        await refreshAll()
+        await updateBank(connection, feeds)
+      } catch (error) {
+        haptic.refused()
+        toast({ text: bankError(error) })
+      } finally {
+        setBusy(false)
+      }
+    })()
+  }, [connection, accounts])
   if (!connection)
     return banks.isError ? (
       <LoadError

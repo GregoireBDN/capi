@@ -27,6 +27,9 @@ export function welcomeWaits() {
   left = Date.now()
 }
 
+/** Whether the welcome waits for a statement, without ending the wait. */
+export const welcomeIsLeft = (): boolean => welcomeStillWaits(left, Date.now())
+
 /**
  * Asked by the statement's page once it is done: true when the welcome
  * waits, which then opens again, on « Ton mois » when the statement was

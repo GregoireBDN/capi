@@ -314,3 +314,61 @@ export const WELCOME_WAIT_MS = 30 * 60_000
 /** Whether the welcome, left at `since` (ms), still waits at `now`. */
 export const welcomeStillWaits = (since: number | null, now: number): boolean =>
   since !== null && now >= since && now - since < WELCOME_WAIT_MS
+
+/** An account of the bank just connected, as the welcome reads it. */
+export interface WelcomeBankAccount {
+  id: string
+  kind: string
+  currency: string
+}
+
+/** An account of Capi, as the welcome reads it. */
+export interface WelcomeHeldAccount {
+  id: string
+  type: string
+  name: string
+  /** Fed by statements: not one followed by its balance alone, nor archived. */
+  takesImports: boolean
+}
+
+/**
+ * The account each account of a bank connected from the welcome feeds,
+ * chosen for the user (the owner, 2026-12-27: no « which account? » panel
+ * in a welcome): its checking and savings accounts in euros each feed an
+ * account of that kind that takes statements, one not already taken, else
+ * one made now by `create` and named by its kind. Anything else feeds none.
+ */
+export async function welcomeBankFeeds(
+  opened: readonly WelcomeBankAccount[],
+  held: readonly WelcomeHeldAccount[],
+  create: (
+    kind: 'checking' | 'savings',
+    name: string,
+  ) => Promise<{ id: string }>,
+): Promise<Record<string, string | null>> {
+  const taken = new Set<string>()
+  const names = held.map((account) => account.name)
+  const feeds: Record<string, string | null> = {}
+  for (const account of opened) {
+    const { kind } = account
+    if (
+      (kind !== 'checking' && kind !== 'savings') ||
+      account.currency !== 'EUR'
+    ) {
+      feeds[account.id] = null
+      continue
+    }
+    const free = held.find(
+      (own) => own.type === kind && own.takesImports && !taken.has(own.id),
+    )
+    if (free) {
+      taken.add(free.id)
+      feeds[account.id] = free.id
+      continue
+    }
+    const name = anotherAccountName(kind, names)
+    names.push(name)
+    feeds[account.id] = (await create(kind, name)).id
+  }
+  return feeds
+}
