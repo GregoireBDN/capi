@@ -17,7 +17,8 @@ import { NotificationsJob } from '../notifications.job'
 import { NotificationsService } from '../notifications.service'
 import { pushSubscriptionsTable } from '../notifications.schema'
 import { assertSafeMessage } from '../notification-text'
-import { type PushSender, WebPushService } from '../web-push.service'
+import type { PushSender } from '../web-push.service'
+import { webPushOnly } from '../testing/web-push-only'
 import { AlertsService } from './alerts.service'
 import { BankConsentAlerts, consentMessage } from './bank-consent-alerts'
 
@@ -86,7 +87,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Bank consent alerts', () => {
     }
     const notifications = new NotificationsService(
       database,
-      new WebPushService(database, sender),
+      webPushOnly(database, sender),
       { sendMail: async () => undefined } as unknown as EmailService,
     )
     const alerts = new AlertsService(database, notifications)

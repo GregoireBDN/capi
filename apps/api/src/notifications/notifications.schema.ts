@@ -64,6 +64,48 @@ export const pushSubscriptionsTable = pgTable(
   ],
 )
 
+/** The Apple devices the installed app runs on (#1501). */
+export const NATIVE_DEVICE_MODELS = ['iphone', 'ipad'] as const
+export type NativeDeviceModel = (typeof NATIVE_DEVICE_MODELS)[number]
+
+/** Apple's two push services: the stores and TestFlight, or a development build. */
+export const NATIVE_PUSH_ENVIRONMENTS = ['production', 'sandbox'] as const
+export type NativePushEnvironment = (typeof NATIVE_PUSH_ENVIRONMENTS)[number]
+
+/**
+ * One phone the installed app runs on (#1501): the token Apple's push
+ * service gave the app, and which of Apple's two services it belongs to.
+ * Only a 410 from Apple deletes it (the app was removed or the token
+ * replaced); signing out never does.
+ */
+export const nativeDevicesTable = pgTable(
+  'native_devices',
+  {
+    ...coreColumns,
+    userId: ownerColumn(),
+    /** The device token, hexadecimal, as Apple gave it to the app. */
+    token: text('token').notNull(),
+    model: text('model').$type<NativeDeviceModel>().notNull(),
+    environment: text('environment').$type<NativePushEnvironment>().notNull(),
+    deviceName: text('device_name').notNull(),
+    /** The last push Apple accepted. */
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+  },
+  (t) => [
+    unique('native_devices_token_unique').on(t.userId, t.token),
+    check('native_devices_token_hex', sql`${t.token} ~ '^[0-9a-f]{64,200}$'`),
+    check('native_devices_model', sql`${t.model} in ('iphone', 'ipad')`),
+    check(
+      'native_devices_environment',
+      sql`${t.environment} in ('production', 'sandbox')`,
+    ),
+    check(
+      'native_devices_device_name_length',
+      sql`char_length(${t.deviceName}) between 1 and 60`,
+    ),
+  ],
+)
+
 /**
  * The user's quiet hours and daily digest (#721); no row = the defaults.
  * Times are minutes after midnight, Europe/Paris.
@@ -349,4 +391,5 @@ export const webPushKeysTable = pgTable(
 )
 
 export type PushSubscriptionRow = typeof pushSubscriptionsTable.$inferSelect
+export type NativeDeviceRow = typeof nativeDevicesTable.$inferSelect
 export type NotificationQueueRow = typeof notificationQueueTable.$inferSelect

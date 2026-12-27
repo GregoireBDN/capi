@@ -24,6 +24,7 @@ import {
 } from './notification-kinds'
 import { DIGEST_TITLE, NotificationsService } from './notifications.service'
 import { type PushSender, WebPushService } from './web-push.service'
+import { webPushOnly } from './testing/web-push-only'
 import { acceptedTerms } from '#/user/user.schema'
 
 /**
@@ -165,7 +166,7 @@ describe.skipIf(!process.env.DATABASE_URL)('NotificationsService', () => {
         } as unknown as EmailService
         context.service = new NotificationsService(
           database,
-          new WebPushService(database, sender),
+          webPushOnly(database, sender),
           email,
           KINDS,
         )

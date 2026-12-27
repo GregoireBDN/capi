@@ -22,10 +22,8 @@ import type {
   ReminderOutcome,
 } from '#/notifications/notification-hooks'
 import { NotificationsService } from '#/notifications/notifications.service'
-import {
-  type PushSender,
-  WebPushService,
-} from '#/notifications/web-push.service'
+import type { PushSender } from '#/notifications/web-push.service'
+import { webPushOnly } from '#/notifications/testing/web-push-only'
 import {
   closeMonthReminder,
   frenchMonth,
@@ -254,7 +252,7 @@ describe.skipIf(!process.env.DATABASE_URL)('TodoReminders', () => {
         } as unknown as EmailService
         const service = new NotificationsService(
           database,
-          new WebPushService(database, sender),
+          webPushOnly(database, sender),
           mailer,
         )
         const state: Context = {
