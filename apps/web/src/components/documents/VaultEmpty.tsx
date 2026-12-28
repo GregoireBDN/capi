@@ -65,6 +65,8 @@ export function rise(index: number) {
     className:
       'animate-in fade-in zoom-in-90 slide-in-from-bottom-2 duration-500 ease-out [animation-fill-mode:both] motion-reduce:animate-none',
     style: { animationDelay: `${index * 70}ms` },
+    // Right after the vault opens, it flies out of the folder instead.
+    'data-fly': true,
   }
 }
 

@@ -11,7 +11,7 @@ import { LoadError } from '#/ui/LoadError'
 
 /**
  * « Documents » (#789): the vault of PDFs kept, encrypted with the user's
- * own key. Closed, the face scan to touch (a fresh sign-in, then 5 minutes
+ * own key. Closed, a folder to touch (a fresh sign-in, then 5 minutes
  * for this session); open, the year and its documents by kind.
  */
 function Documents() {
