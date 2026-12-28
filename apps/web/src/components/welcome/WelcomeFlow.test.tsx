@@ -470,9 +470,7 @@ describe('the browser’s back in the welcome (#1589)', () => {
         }),
       ).toBeInTheDocument()
       expect(screen.getAllByRole('listitem')).toHaveLength(3)
-      expect(
-        screen.getByText('Sauf avec ce code'),
-      ).toBeInTheDocument()
+      expect(screen.getByText('Sauf avec ce code')).toBeInTheDocument()
       await userEvent.click(screen.getByRole('button', { name: 'Plus tard' }))
       await waitFor(() =>
         expect(navigate).toHaveBeenCalledWith({ to: '/dashboard' }),
