@@ -4,11 +4,12 @@ import {
   kindTakesStatement,
 } from '@capi/shared/welcome'
 import type { WelcomeAccountKind } from '@capi/shared/welcome'
-import { Badge, Button, ChoiceTiles, IconDisc } from '@capi/ui'
+import { Badge, Button, IconDisc } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { useQuery } from '@tanstack/react-query'
 import {
   ArrowRightIcon,
+  ChevronRightIcon,
   FileUpIcon,
   LandmarkIcon,
   WalletIcon,
@@ -17,7 +18,8 @@ import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { bankConnectionsQuery } from '#/components/bank-connections'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
-import { StepTitle } from './parts'
+import { iris } from './iris'
+import { PickRow, PickRows, StepTitle } from './parts'
 
 const STATEMENT_TYPES =
   '.csv,text/csv,text/comma-separated-values,application/vnd.ms-excel,.pdf,application/pdf'
@@ -176,16 +178,24 @@ export function WaysStep({
   )
 }
 
-const KIND_OPTIONS = WELCOME_ACCOUNT_KINDS.map((kind) => {
-  const { icon: Icon, color } = ACCOUNT_TYPE_ICONS[kind]
-  return { value: kind, label: WELCOME_KIND_NAMES[kind], icon: <Icon />, color }
-})
+/** The kinds one a line, in two cards: bank accounts, then investments. */
+const KIND_GROUPS = [
+  {
+    label: 'Au quotidien',
+    kinds: WELCOME_ACCOUNT_KINDS.filter(kindTakesStatement),
+  },
+  {
+    label: 'Placements',
+    kinds: WELCOME_ACCOUNT_KINDS.filter((kind) => !kindTakesStatement(kind)),
+  },
+]
 
 /**
- * « Ajouter un compte », after the first: its kind (a savings account,
- * another checking account, an investment), then its ways: a statement or
- * a balance for a bank account, its value today for an investment. The
- * account is made and named for the user.
+ * « Ajouter un compte », after the first (the owner's « Lignes blanches »,
+ * 2026-12-28): its kind, one a line in one blue, and touching it goes on
+ * at once: a bank account to its two ways (a statement, a balance), an
+ * investment straight to its value today. The account is made and named
+ * for the user.
  */
 export function AnotherStep({
   onFile,
@@ -196,48 +206,81 @@ export function AnotherStep({
   onBalance: (kind: WelcomeAccountKind) => void
   onBack: () => void
 }) {
-  const [kind, setKind] = useState<WelcomeAccountKind>('savings')
-  const picker = useStatementPicker((file) => onFile(kind, file))
-  const bank = kindTakesStatement(kind)
-  return (
-    <>
-      <StepTitle title="Un autre compte" />
-      <div className="card-surface rounded-card p-2">
-        <ChoiceTiles
-          aria-label="Type de compte"
-          options={KIND_OPTIONS}
-          columns={2}
-          value={kind}
-          onValueChange={setKind}
-        />
-      </div>
-      <div className="grid gap-2">
-        {bank && (
+  const [kind, setKind] = useState<WelcomeAccountKind | null>(null)
+  const picker = useStatementPicker((file) => kind && onFile(kind, file))
+  const back = (
+    <Button
+      variant="secondary"
+      ghost
+      size="lg"
+      fullWidth
+      className="mt-auto sm:mt-0"
+      onClick={kind ? () => iris(() => setKind(null)) : onBack}
+    >
+      Retour
+    </Button>
+  )
+  if (kind) {
+    return (
+      <>
+        <StepTitle title={WELCOME_KIND_NAMES[kind]} />
+        <div className="grid gap-2">
           <Way
             icon={<FileUpIcon />}
             label="Déposer un relevé"
             color="var(--primary)"
             onSelect={picker.open}
           />
-        )}
-        <Way
-          icon={<WalletIcon />}
-          label={bank ? 'Taper son solde' : 'Taper sa valeur'}
-          color="var(--chart-3)"
-          onSelect={() => onBalance(kind)}
-        />
-      </div>
-      {picker.field}
-      <Button
-        variant="secondary"
-        ghost
-        size="lg"
-        fullWidth
-        className="mt-auto sm:mt-0"
-        onClick={onBack}
-      >
-        Retour
-      </Button>
+          <Way
+            icon={<WalletIcon />}
+            label="Taper son solde"
+            color="var(--primary)"
+            onSelect={() => onBalance(kind)}
+          />
+        </div>
+        {picker.field}
+        {back}
+      </>
+    )
+  }
+  return (
+    <>
+      <StepTitle title="Un autre compte" />
+      {KIND_GROUPS.map(({ label, kinds }) => (
+        <div key={label} className="space-y-1.5">
+          <p className="text-muted-foreground px-1 text-sm font-semibold">
+            {label}
+          </p>
+          <PickRows>
+            {kinds.map((one) => {
+              const { icon: Icon } = ACCOUNT_TYPE_ICONS[one]
+              return (
+                <PickRow
+                  key={one}
+                  label={WELCOME_KIND_NAMES[one]}
+                  leading={
+                    <IconDisc color="var(--primary)" tone="tint" size="md">
+                      <Icon />
+                    </IconDisc>
+                  }
+                  trailing={
+                    <ChevronRightIcon
+                      aria-hidden
+                      className="text-muted-foreground size-4"
+                    />
+                  }
+                  onSelect={() =>
+                    kindTakesStatement(one)
+                      ? iris(() => setKind(one))
+                      : onBalance(one)
+                  }
+                />
+              )
+            })}
+          </PickRows>
+        </div>
+      ))}
+      {back}
     </>
   )
 }

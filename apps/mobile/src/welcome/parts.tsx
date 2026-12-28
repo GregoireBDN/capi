@@ -1,4 +1,4 @@
-import { ArrowRight, Check, RefreshCw } from 'lucide-react-native'
+import { ArrowRight, Check, ChevronRight, RefreshCw } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { useEffect } from 'react'
 import { ActivityIndicator, View } from 'react-native'
@@ -311,5 +311,74 @@ export function Ring({ share }: { share: number }) {
         {percent}
       </T>
     </View>
+  )
+}
+
+/**
+ * A choice on one line of a white card (the owner's « Lignes blanches »,
+ * 2026-12-28: one blue only): what it is in a disc, its name, then an
+ * arrow when touching it goes on, or a tick when it is kept or not (`on`).
+ */
+export function PickRow({
+  icon,
+  label,
+  on,
+  onPress,
+}: {
+  icon: LucideIcon
+  label: string
+  /** Kept or not; left out for a row that goes on. */
+  on?: boolean
+  onPress: () => void
+}) {
+  const theme = useTheme()
+  const off = on === false
+  return (
+    <Press
+      sink={0.98}
+      accessibilityRole={on === undefined ? 'button' : 'checkbox'}
+      accessibilityLabel={label}
+      accessibilityState={on === undefined ? undefined : { checked: on }}
+      onPress={() => {
+        haptic.choice()
+        onPress()
+      }}
+      style={{
+        minHeight: 52,
+        borderRadius: 18,
+        paddingHorizontal: 10,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+      }}
+    >
+      <Disc icon={icon} color={off ? null : theme.primary} size={34} />
+      <T
+        weight={600}
+        color={off ? theme.muted : theme.foreground}
+        numberOfLines={1}
+        style={{ flex: 1 }}
+      >
+        {label}
+      </T>
+      {on === undefined ? (
+        <ChevronRight size={18} color={theme.muted} />
+      ) : (
+        <View
+          style={{
+            width: 26,
+            height: 26,
+            borderRadius: 13,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: on ? theme.primary : 'transparent',
+            borderWidth: on ? 0 : 2,
+            borderColor: theme.track,
+          }}
+        >
+          {on && <Check size={15} strokeWidth={3.5} color={theme.onPrimary} />}
+        </View>
+      )}
+    </Press>
   )
 }

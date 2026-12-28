@@ -36,23 +36,24 @@ import { AmountField } from '#/add/AmountField'
 import { modulesControllerChoose } from '#/api'
 import type { ImportDetailDto } from '#/api/types.gen'
 import { Failure } from '#/auth/AuthFrame'
-import { NeedPill, needTone } from '#/auth/NeedPills'
+import { needPage } from '#/auth/NeedPills'
 import { useAttempt } from '#/auth/use-attempt'
 import { bankConnectionsQuery } from '#/bank/queries'
 import { haptic } from '#/lib/haptics'
 import { ACCOUNT_ICONS, categoryIcon } from '#/lib/icons'
 import { modulesQuery, refreshAll } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
+import { PAGE_ICONS } from '#/nav/page-icons'
 import { BigFigure } from '#/ui/BigFigure'
 import { Card } from '#/ui/Card'
-import { ChoiceTiles } from '#/ui/Choices'
 import { Disc } from '#/ui/Disc'
 import { Legend } from '#/ui/Legend'
 import { Row } from '#/ui/Row'
 import { SplitBar } from '#/ui/SplitBar'
 import { T } from '#/ui/T'
 import { anotherAccount, firstBalance, welcomeSummaryQuery } from './flow'
-import { FoundLine, Key, Ring, Title, Way } from './parts'
+import { useInk } from './ink'
+import { FoundLine, Key, PickRow, Ring, Title, Way } from './parts'
 import { Rise } from './Stage'
 
 /** The keys at the foot of a screen. */
@@ -123,9 +124,23 @@ export function WaysStep({
   )
 }
 
+/** The kinds one a line, in two cards: bank accounts, then investments. */
+const KIND_GROUPS = [
+  {
+    label: 'Au quotidien',
+    kinds: WELCOME_ACCOUNT_KINDS.filter(kindTakesStatement),
+  },
+  {
+    label: 'Placements',
+    kinds: WELCOME_ACCOUNT_KINDS.filter((kind) => !kindTakesStatement(kind)),
+  },
+]
+
 /**
- * « Ajouter un compte », after the first: its kind, then its ways: a
- * statement or a balance for a bank account, its value for an investment.
+ * « Ajouter un compte », after the first (the owner's « Lignes blanches »,
+ * 2026-12-28): its kind, one a line in one blue, and touching it goes on
+ * at once: a bank account to its two ways (a statement, a balance), an
+ * investment straight to its value today.
  */
 export function AnotherStep({
   reading,
@@ -139,31 +154,16 @@ export function AnotherStep({
   onBack: () => void
 }) {
   const theme = useTheme()
-  const [kind, setKind] = useState<WelcomeAccountKind>('savings')
-  const bank = kindTakesStatement(kind)
-  return (
-    <>
-      <Rise at={0}>
-        <Title title="Un autre compte" />
-      </Rise>
-      <Rise at={1}>
-        <Card style={{ padding: 10 }}>
-          <ChoiceTiles
-            columns={2}
-            value={kind}
-            onChange={setKind}
-            options={WELCOME_ACCOUNT_KINDS.map((value) => ({
-              value,
-              label: WELCOME_KIND_NAMES[value],
-              icon: ACCOUNT_ICONS[value].icon,
-              color: theme[ACCOUNT_ICONS[value].tone],
-            }))}
-          />
-        </Card>
-      </Rise>
-      <Rise at={2}>
-        <View style={{ gap: 8 }}>
-          {bank && (
+  const ink = useInk()
+  const [kind, setKind] = useState<WelcomeAccountKind | null>(null)
+  if (kind)
+    return (
+      <>
+        <Rise at={0}>
+          <Title title={WELCOME_KIND_NAMES[kind]} />
+        </Rise>
+        <Rise at={1}>
+          <View style={{ gap: 8 }}>
             <Way
               icon={FileUp}
               label="Déposer un relevé"
@@ -171,15 +171,50 @@ export function AnotherStep({
               busy={reading}
               onPress={() => onFile(kind)}
             />
-          )}
-          <Way
-            icon={Wallet}
-            label={bank ? 'Taper son solde' : 'Taper sa valeur'}
-            color={theme.chart3}
-            onPress={() => onBalance(kind)}
-          />
-        </View>
+            <Way
+              icon={Wallet}
+              label="Taper son solde"
+              color={theme.primary}
+              onPress={() => onBalance(kind)}
+            />
+          </View>
+        </Rise>
+        <Foot>
+          <Key quiet label="Retour" onPress={() => setKind(null)} />
+        </Foot>
+      </>
+    )
+  return (
+    <>
+      <Rise at={0}>
+        <Title title="Un autre compte" />
       </Rise>
+      {KIND_GROUPS.map(({ label, kinds }, group) => (
+        <Rise key={label} at={group + 1}>
+          <View style={{ gap: 8 }}>
+            <T
+              size={15}
+              weight={600}
+              color={ink.soft}
+              style={{ marginLeft: 6 }}
+            >
+              {label}
+            </T>
+            <Card style={{ padding: 6 }}>
+              {kinds.map((one) => (
+                <PickRow
+                  key={one}
+                  icon={ACCOUNT_ICONS[one].icon}
+                  label={WELCOME_KIND_NAMES[one]}
+                  onPress={() =>
+                    kindTakesStatement(one) ? setKind(one) : onBalance(one)
+                  }
+                />
+              ))}
+            </Card>
+          </View>
+        </Rise>
+      ))}
       <Foot>
         <Key quiet label="Retour" onPress={onBack} />
       </Foot>
@@ -418,7 +453,8 @@ export function MonthStep({
 }
 
 /**
- * 4. « On garde quoi ? »: one pill per module, what Capi found first and
+ * 4. « On garde quoi ? »: one white card, a module a line in the one blue once kept (the owner's
+ * « Lignes blanches », 2026-12-28), what Capi found first and
  * named by it, ticked when it is on or was found, saved by « C’est parti ».
  */
 export function NeedsStep({
@@ -467,18 +503,17 @@ export function NeedsStep({
         />
       </Rise>
       <Rise at={1}>
-        <View style={{ gap: 8 }}>
+        <Card style={{ padding: 6 }}>
           {offeredNeeds(suggested).map((id) => (
-            <NeedPill
+            <PickRow
               key={id}
-              id={id}
-              tone={needTone(id)}
+              icon={PAGE_ICONS[needPage(id)]}
               label={needLabel(id, summary)}
               on={chosen.has(id)}
-              onFlip={() => flip(id)}
+              onPress={() => flip(id)}
             />
           ))}
-        </View>
+        </Card>
       </Rise>
       <Failure>{failure}</Failure>
       <Foot>

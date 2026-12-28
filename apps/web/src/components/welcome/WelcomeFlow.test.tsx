@@ -261,6 +261,7 @@ describe('WelcomeFlow (#1536)', () => {
       screen.getByRole('button', { name: 'Ajouter un compte' }),
     )
     expect(screen.getByText('Un autre compte')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Livret' }))
     await userEvent.click(
       screen.getByRole('button', { name: 'Taper son solde' }),
     )
@@ -282,7 +283,9 @@ describe('WelcomeFlow (#1536)', () => {
     await userEvent.click(
       screen.getByRole('button', { name: 'Ajouter un compte' }),
     )
-    await userEvent.click(screen.getByRole('radio', { name: 'Compte courant' }))
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Compte courant' }),
+    )
     api.accountsControllerCreate.mockResolvedValue(ok({ id: 'account-3' }))
     await drop()
     expect(await screen.findByText('Capi lit 3 mois')).toBeInTheDocument()
@@ -304,16 +307,13 @@ describe('WelcomeFlow (#1536)', () => {
     await userEvent.click(
       screen.getByRole('button', { name: 'Ajouter un compte' }),
     )
-    await userEvent.click(screen.getByRole('radio', { name: 'PEA' }))
+    await userEvent.click(screen.getByRole('button', { name: 'PEA' }))
     expect(
       screen.queryByRole('button', { name: 'Déposer un relevé' }),
     ).not.toBeInTheDocument()
     api.accountsControllerCreate.mockResolvedValue(ok({ id: 'account-4' }))
     api.accountSnapshotsControllerUpsert.mockResolvedValue(ok({}))
     api.modulesControllerSwitch.mockResolvedValue(ok({}))
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Taper sa valeur' }),
-    )
     await userEvent.type(screen.getByLabelText('Valeur, PEA'), '8000')
     await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
     await screen.findByText('Dépensé en novembre')

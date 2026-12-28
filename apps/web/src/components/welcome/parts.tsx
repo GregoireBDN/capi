@@ -107,3 +107,63 @@ export function FoundLine({
     </li>
   )
 }
+
+/**
+ * A white card of choices, one a line (the owner, 2026-12-28: « Lignes
+ * blanches », one blue only): what it is in a disc, its name, then what
+ * touching it does, an arrow or a tick.
+ */
+export function PickRows({ children }: { children: ReactNode }) {
+  return <div className="card-surface rounded-card p-1.5">{children}</div>
+}
+
+export function PickRow({
+  leading,
+  label,
+  trailing,
+  pressed,
+  onSelect,
+}: {
+  leading: ReactNode
+  label: string
+  trailing: ReactNode
+  /** A choice ticked or not; left out for a row that goes on. */
+  pressed?: boolean
+  onSelect: () => void
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={onSelect}
+      className={cn(
+        'flex min-h-[2.1rem] w-full min-w-0 items-center gap-2.5 rounded-[0.9rem] px-2 text-left text-[0.8rem] font-semibold',
+        'focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
+        'transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none',
+        'max-[359px]:gap-2 max-[359px]:px-1 max-[359px]:text-[0.7rem]',
+        pressed === false && 'text-muted-foreground',
+      )}
+    >
+      {leading}
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {trailing}
+    </button>
+  )
+}
+
+/** The tick at the end of a row to keep or not. */
+export function PickTick({ on }: { on: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'grid size-5 shrink-0 place-items-center rounded-full transition [&_svg]:size-3',
+        on
+          ? 'bg-primary text-primary-foreground'
+          : 'ring-muted-foreground/40 text-transparent ring-2 ring-inset',
+      )}
+    >
+      <CheckIcon strokeWidth={3.5} />
+    </span>
+  )
+}

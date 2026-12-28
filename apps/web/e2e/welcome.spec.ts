@@ -62,8 +62,7 @@ test('invitation, statement, month, needs, dashboard', async ({ page }) => {
 
   // An investment by its value today: its module is switched on for it.
   await page.getByRole('button', { name: 'Ajouter un compte' }).click()
-  await page.getByRole('radio', { name: 'PEA' }).click()
-  await page.getByRole('button', { name: 'Taper sa valeur' }).click()
+  await page.getByRole('button', { name: 'PEA' }).click()
   await page.getByLabel('Valeur, PEA').fill('8000')
   await page.getByRole('button', { name: 'Continuer' }).click()
   await expect(page.getByText(/^Dépensé (en|au) /)).toBeVisible()

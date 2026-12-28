@@ -43,11 +43,12 @@ export function NeedPills({
   )
 }
 
-/** The tone of a module's section, as in Réglages › Modules. */
-export const needTone = (id: ModuleId): Tone => {
-  const group = MODULE_GROUPS.findIndex(({ modules }) => modules.includes(id))
-  return SECTION_TONES[Math.max(group, 0) % SECTION_TONES.length] ?? 'chart1'
-}
+/**
+ * The page whose icon stands for a module. « Placements » has no page of
+ * its own: its accounts are in Patrimoine.
+ */
+export const needPage = (id: ModuleId) =>
+  pageOf(MODULES[id].pages[0] ?? '') ?? '/net-worth'
 
 export function NeedPill({
   id,
@@ -65,8 +66,7 @@ export function NeedPill({
 }) {
   const theme = useTheme()
   const color = theme[tone]
-  // « Placements » has no page of its own: its accounts are in Patrimoine.
-  const page = pageOf(MODULES[id].pages[0] ?? '') ?? '/net-worth'
+  const page = needPage(id)
   return (
     <Press
       accessibilityRole="checkbox"
