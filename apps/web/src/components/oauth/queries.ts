@@ -132,7 +132,7 @@ export function authorizationErrorMessage(error: unknown): string {
   }
   // #748: the session cannot open the data key, so the token would be blind.
   if (error.status === 423)
-    return 'Vos données sont verrouillées sur cet appareil. Déverrouillez-les dans Réglages › Sécurité › Clé de secours, puis réessayez.'
+    return 'Vos données sont verrouillées sur cet appareil. Déverrouillez-les dans Réglages › Sécurité › Code de secours, puis réessayez.'
   if (error.status === 401) return 'Votre session a expiré. Reconnectez-vous.'
   if (isAssistantOff(error))
     return 'L’assistant IA est éteint dans Capi : allumez-le, puis relancez la connexion.'

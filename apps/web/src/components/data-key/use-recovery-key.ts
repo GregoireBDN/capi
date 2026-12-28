@@ -8,7 +8,7 @@ import { confirmRecoveryKey, createRecoveryKey, dataKeyKeys } from './queries'
 
 export type RecoveryKeyStep = 'create' | 'keep' | 'check'
 
-const WRONG_KEY = 'Ce n’est pas la bonne clé.'
+const WRONG_KEY = 'Ce n’est pas le bon code.'
 const wrongKey = (failure: unknown) =>
   failure instanceof ApiRequestError && failure.status === 400
 
@@ -23,7 +23,7 @@ async function copyKey(recoveryKey: string) {
 
 /** The key as a small text file, kept by the browser's download. */
 function saveKey(recoveryKey: string) {
-  const text = `Capi · clé de secours\n\n${recoveryKey}\n`
+  const text = `Capi · code de secours\n\n${recoveryKey}\n`
   const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }))
   const link = document.createElement('a')
   link.href = url

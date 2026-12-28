@@ -41,7 +41,7 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Déposer un relevé'
     timeout: 60000
-- assertNotVisible: 'Créer ma clé'
+- assertNotVisible: 'Créer mon code'
 - extendedWaitUntil:
     visible: 'Relier ma banque.*'
     timeout: 30000
@@ -109,5 +109,5 @@ appId: ${APP_ID}
     visible: 'Tableau de bord'
     timeout: 60000
 - waitForAnimationToEnd
-- assertNotVisible: 'Créer ma clé'
+- assertNotVisible: 'Créer mon code'
 - takeScreenshot: bienvenue-8-tableau

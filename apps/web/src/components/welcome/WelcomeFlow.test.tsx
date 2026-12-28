@@ -495,7 +495,7 @@ describe('the browser’s back in the welcome (#1589)', () => {
       )
       await userEvent.type(screen.getByLabelText('Code de secours'), 'nope')
       await userEvent.click(screen.getByRole('button', { name: 'Vérifier' }))
-      expect(screen.getByText('Ce n’est pas la bonne clé.')).toBeInTheDocument()
+      expect(screen.getByText('Ce n’est pas le bon code.')).toBeInTheDocument()
       expect(navigate).not.toHaveBeenCalled()
       await userEvent.clear(screen.getByLabelText('Code de secours'))
       await userEvent.type(

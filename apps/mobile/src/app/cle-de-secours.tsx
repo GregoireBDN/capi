@@ -29,17 +29,18 @@ import { useQuery } from '@tanstack/react-query'
 
 const STEPS: readonly StepMark<Step>[] = [
   { key: 'create', label: 'Créer', icon: KeyRound },
-  { key: 'keep', label: 'Ranger', icon: Download },
+  { key: 'keep', label: 'Garder', icon: Download },
   { key: 'check', label: 'Vérifier', icon: Check },
 ]
 const WORDS: Record<Step, string> = {
-  create: 'Mot de passe oublié ? Elle seule rouvre tes libellés et tes notes.',
-  keep: 'Garde-la hors de Capi : gestionnaire de mots de passe ou papier.',
-  check: 'Retape-la ou colle-la.',
+  create:
+    'Mot de passe oublié ? Sans lui, tes libellés et tes notes sont perdus.',
+  keep: 'Garde-le hors de Capi : gestionnaire de mots de passe ou papier.',
+  check: 'Retape-le ou colle-le.',
 }
 
 /**
- * « Clé de secours » (ADR 0011 B1, #745), a half panel opened straight on
+ * « Code de secours » (ADR 0011 B1, #745), a half panel opened straight on
  * its creation (#1288): the one key that opens the encrypted data when the
  * password is forgotten. Three steps: make it (a sign-in of the last five
  * minutes, asked when older), keep it, type it back. The key is held only
@@ -62,19 +63,19 @@ export default function RecoveryKeyPanel() {
   const create = () =>
     kept
       ? ask({
-          title: 'Créer une nouvelle clé ?',
-          about: 'Elle remplace l’ancienne, qui ne marchera plus.',
-          action: 'Nouvelle clé',
+          title: 'Créer un nouveau code ?',
+          about: 'Il remplace l’ancien, qui ne marchera plus.',
+          action: 'Nouveau code',
           cancel: 'Annuler',
           run: make,
         })
       : make()
   return (
     <Sheet>
-      <PanelPage title="Clé de secours" foot={40}>
+      <PanelPage title="Code de secours" foot={40}>
         <Progress steps={STEPS} step={step} />
         {fresh.stale ? (
-          <Identity label="Créer ma clé" onDone={fresh.again} />
+          <Identity label="Créer mon code" onDone={fresh.again} />
         ) : (
           <>
             <T color={theme.muted} style={{ textAlign: 'center' }}>
@@ -83,7 +84,7 @@ export default function RecoveryKeyPanel() {
             {step === 'create' && (
               <Button
                 icon={kept ? KeyRound : ShieldCheck}
-                label={kept ? 'Nouvelle clé' : 'Créer ma clé'}
+                label={kept ? 'Nouveau code' : 'Créer mon code'}
                 busy={fresh.busy}
                 onPress={create}
               />
@@ -92,7 +93,7 @@ export default function RecoveryKeyPanel() {
               <>
                 <Card
                   accessible
-                  accessibilityLabel="Clé de secours"
+                  accessibilityLabel="Code de secours"
                   style={{
                     padding: 16,
                     flexDirection: 'row',
@@ -119,12 +120,12 @@ export default function RecoveryKeyPanel() {
                   label="Garder ailleurs"
                   onPress={() => {
                     haptic.open()
-                    void shareText(`Capi · clé de secours\n\n${key}\n`)
+                    void shareText(`Capi · code de secours\n\n${key}\n`)
                   }}
                 />
                 <Button
                   icon={Check}
-                  label="Je l’ai rangée"
+                  label="Je l’ai noté"
                   onPress={() => {
                     haptic.open()
                     show('check')
@@ -137,7 +138,7 @@ export default function RecoveryKeyPanel() {
                 <TextField
                   icon={KeyRound}
                   label="XXXX-XXXX-…"
-                  accessibilityLabel="Clé de secours"
+                  accessibilityLabel="Code de secours"
                   value={typed}
                   onChange={setTyped}
                   autoCapitalize="characters"
@@ -157,7 +158,7 @@ export default function RecoveryKeyPanel() {
                   <Button
                     kind="quiet"
                     icon={Eye}
-                    label="La revoir"
+                    label="Le revoir"
                     onPress={() => show('keep')}
                   />
                 </View>

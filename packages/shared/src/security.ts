@@ -35,7 +35,7 @@ export function securityState(dataKey: {
 export const SECURITY_WORDS = {
   ok: 'Tout est en ordre',
   locked: 'Données fermées ici',
-  key: 'Clé de secours à ranger',
+  key: 'Code de secours à garder',
 } as const
 
 /**

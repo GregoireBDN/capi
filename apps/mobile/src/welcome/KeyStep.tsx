@@ -156,7 +156,7 @@ export function KeyStep({ onDone }: { onDone: () => void }) {
                 label={words.other}
                 onPress={() => {
                   haptic.open()
-                  void shareText(`Capi · clé de secours\n\n${key}\n`)
+                  void shareText(`Capi · code de secours\n\n${key}\n`)
                 }}
               />
             </>

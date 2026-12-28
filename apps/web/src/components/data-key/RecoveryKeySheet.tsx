@@ -24,12 +24,12 @@ import { useRecoveryKey } from './use-recovery-key'
 
 const STEPS = [
   { key: 'create', label: 'Créer', icon: <KeyRoundIcon /> },
-  { key: 'keep', label: 'Ranger', icon: <DownloadIcon /> },
+  { key: 'keep', label: 'Garder', icon: <DownloadIcon /> },
   { key: 'check', label: 'Vérifier', icon: <CheckIcon /> },
 ] as const
 
 /**
- * « Clé de secours » (ADR 0011 B1, #745): the one key that opens the user's
+ * « Code de secours » (ADR 0011 B1, #745): the one key that opens the user's
  * encrypted data if they forget their password. Three steps: make it (a
  * fresh sign-in, asked again if too old), keep it (copy or save as a file),
  * type it back. Until it is typed back the app asks again at each visit.
@@ -69,9 +69,9 @@ export function RecoveryKeySheet({
     setReauth,
   } = useRecoveryKey({
     words: {
-      notMade: 'La clé n’a pas pu être créée. Réessayez.',
-      notChecked: 'Non vérifiée. Réessayez.',
-      kept: 'Clé de secours rangée',
+      notMade: 'Le code n’a pas pu être créé. Réessayez.',
+      notChecked: 'Non vérifié. Réessayez.',
+      kept: 'Code de secours gardé',
     },
     onKept: () => close(false),
   })
@@ -98,14 +98,14 @@ export function RecoveryKeySheet({
                 <ShieldCheckIcon />
               </span>
               <SheetTitle className="font-heading text-xl font-semibold tracking-tight">
-                Clé de secours
+                Code de secours
               </SheetTitle>
               <SheetDescription className="text-muted-foreground text-sm text-balance">
                 {step === 'create'
-                  ? 'Mot de passe oublié ? Elle seule rouvre vos libellés et vos notes.'
+                  ? 'Mot de passe oublié ? Sans lui, vos libellés et vos notes sont perdus.'
                   : step === 'keep'
-                    ? 'Gardez-la hors de Capi : gestionnaire de mots de passe ou papier.'
-                    : 'Retapez-la ou collez-la.'}
+                    ? 'Gardez-le hors de Capi : gestionnaire de mots de passe ou papier.'
+                    : 'Retapez-le ou collez-le.'}
               </SheetDescription>
             </div>
 
@@ -115,7 +115,7 @@ export function RecoveryKeySheet({
               <div className="flex flex-col gap-2">
                 {replaces && (
                   <p className="text-warning-foreground dark:text-warning text-center text-sm font-medium">
-                    Elle remplace l’ancienne, qui ne marchera plus.
+                    Il remplace l’ancien, qui ne marchera plus.
                   </p>
                 )}
                 <Button
@@ -124,7 +124,7 @@ export function RecoveryKeySheet({
                   loading={pending}
                   onClick={() => void create()}
                 >
-                  {replaces ? 'Nouvelle clé' : 'Créer ma clé'}
+                  {replaces ? 'Nouveau code' : 'Créer mon code'}
                 </Button>
                 {onLater && (
                   <Button
@@ -168,7 +168,7 @@ export function RecoveryKeySheet({
                   className="w-full"
                   onClick={() => show('check')}
                 >
-                  Je l’ai rangée
+                  Je l’ai noté
                 </Button>
               </div>
             )}
@@ -184,7 +184,7 @@ export function RecoveryKeySheet({
               >
                 <Field data-invalid={!!error}>
                   <FieldLabel htmlFor={`${id}-typed`} className="sr-only">
-                    Clé de secours
+                    Code de secours
                   </FieldLabel>
                   <Input
                     id={`${id}-typed`}
@@ -216,7 +216,7 @@ export function RecoveryKeySheet({
                   className="touch-hitbox self-center"
                   onClick={() => show('keep')}
                 >
-                  La revoir
+                  Le revoir
                 </Button>
               </form>
             )}
@@ -233,8 +233,8 @@ export function RecoveryKeySheet({
         open={reauth}
         onOpenChange={setReauth}
         email={email}
-        purpose="créer votre clé de secours"
-        continueLabel="Créer ma clé"
+        purpose="créer votre code de secours"
+        continueLabel="Créer mon code"
         continueDescription="Identité confirmée."
         onContinue={() => {
           setReauth(false)

@@ -6,12 +6,12 @@ tags:
   - part
 ---
 - extendedWaitUntil:
-    visible: 'Créer ma clé'
+    visible: 'Créer mon code'
     timeout: 60000
 - waitForAnimationToEnd
 - repeat:
     while:
-      visible: 'Créer ma clé'
+      visible: 'Créer mon code'
     commands:
       - swipe:
           start: 50%, 22%

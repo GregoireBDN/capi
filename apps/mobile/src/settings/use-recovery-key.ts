@@ -16,13 +16,13 @@ const WRONG_KEY = 400
  * minutes, asked when older: `fresh.stale`), keep it, type it back. The key
  * is held only in this state, never stored.
  */
-export function useRecoveryKey(kept = 'Clé de secours rangée') {
+export function useRecoveryKey(kept = 'Code de secours gardé') {
   const [step, setStep] = useState<RecoveryKeyStep>('create')
   const [key, setKey] = useState<string | null>(null)
   const [typed, setTyped] = useState('')
   const [failure, setFailure] = useState<string | null>(null)
   const [checking, setChecking] = useState(false)
-  const fresh = useFresh(() => setFailure('Clé pas créée, réessaie'))
+  const fresh = useFresh(() => setFailure('Code pas créé, réessaie'))
   const make = () => {
     setFailure(null)
     void fresh.run(async () => {
@@ -36,7 +36,7 @@ export function useRecoveryKey(kept = 'Clé de secours rangée') {
     if (!key) return false
     if (!sameRecoveryKey(typed, key)) {
       haptic.refused()
-      setFailure('Ce n’est pas la bonne clé')
+      setFailure('Ce n’est pas le bon code')
       return false
     }
     setFailure(null)
@@ -50,7 +50,7 @@ export function useRecoveryKey(kept = 'Clé de secours rangée') {
       haptic.refused()
       setFailure(
         error instanceof ApiError && error.status === WRONG_KEY
-          ? 'Ce n’est pas la bonne clé'
+          ? 'Ce n’est pas le bon code'
           : 'Pas vérifiée, réessaie',
       )
       setChecking(false)
