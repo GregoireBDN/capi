@@ -17,12 +17,45 @@ export function releaseOf(version) {
 }
 
 /**
+ * What the Aperçus panel asked of a pull request's app: its number, and
+ * `publish` or `cut`. Its payload comes from a `repository_dispatch` event,
+ * which only a token that can write to the repository sends.
+ */
+export function askedOf(payload) {
+  const { number, do: action } = payload ?? {}
+  if (!Number.isInteger(number) || pullOf(channelOf(number)) !== number)
+    throw new Error('the request names no pull request')
+  if (action !== 'publish' && action !== 'cut')
+    throw new Error('the request asks neither to publish nor to cut')
+  return { number, action }
+}
+
+/**
+ * Whether a run builds the app of a pull request, and of which commit: one
+ * asked from the panel takes its latest commit, one started by a push nothing
+ * when the owner cut the app (`said`, its comment), until he asks again.
+ */
+export function targetOf({ asked, pull, said, repository }) {
+  if (pull.state !== 'open')
+    throw new Error(`pull request ${pull.number} is not open`)
+  if (pull.head.repo?.full_name !== repository)
+    throw new Error(`pull request ${pull.number} comes from a fork`)
+  return {
+    go: asked ? asked.action === 'publish' : !said?.includes(CUT_MARKER),
+    sha: pull.head.sha,
+  }
+}
+
+/**
  * The channel a run may publish on, or an error (#1466). A pull request's
  * event only ever reaches its own `pr-<n>` channel, whatever else the run was
  * told; staging's and production's are published from main alone.
  */
 export function publishChannel({ event, pull, release, ref }) {
-  if (String(event).startsWith('pull_request')) {
+  if (
+    String(event).startsWith('pull_request') ||
+    event === 'repository_dispatch'
+  ) {
     if (release) throw new Error('a pull request cannot publish a release')
     if (!Number.isInteger(pull) || pullOf(channelOf(pull)) !== pull)
       throw new Error('the event names no pull request')
@@ -150,6 +183,19 @@ export function testSteps(body) {
 }
 
 export const MARKER = '<!-- capi-mobile-preview -->'
+
+/** In the comment of an app the owner cut: no push publishes it again. */
+export const CUT_MARKER = '<!-- expo:cut -->'
+
+/** The comment once the app was cut from the Aperçus panel. */
+export const cutBody = () =>
+  [
+    MARKER,
+    CUT_MARKER,
+    "**L'app sur l'iPhone** : coupée depuis Aperçus.",
+    '',
+    '« Générer », sur la carte de cette pull request dans Aperçus, la publie de nouveau.',
+  ].join('\n')
 
 /** The comment kept up to date on the pull request, in the owner's language. */
 export function commentBody({ published, commit, server, steps }) {

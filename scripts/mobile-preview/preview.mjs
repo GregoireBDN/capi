@@ -8,11 +8,13 @@
 //   preview.mjs publish <dir>   publish it on Expo and write <dir>/published.json
 //   preview.mjs comment <dir>   post the QR code on the pull request
 //   preview.mjs summary <dir>   write main's or the release's QR code in the run's summary
+//   preview.mjs target          whether to build, and which commit (GITHUB_OUTPUT)
+//   preview.mjs cut             remove the app the Aperçus panel asked to cut
 //   preview.mjs sweep           remove what closed pull requests published
 // Run by .github/workflows/mobile-preview.yml, one command per job so that the
-// Expo token never meets the pull request's code: only `publish` and `sweep`
-// read EXPO_TOKEN, they are main's copy of these scripts, and they run nothing
-// of the app. What `pack` built reaches them as data (#1466): `publish` copies
+// Expo token never meets the pull request's code: only `publish`, `cut` and
+// `sweep` read EXPO_TOKEN, they are main's copy of these scripts, and they run
+// nothing of the app. What `pack` built reaches them as data (#1466): `publish` copies
 // the bundle's plain files, writes the config itself and chooses the channel
 // from the event, never from the build.
 // Runbook: docs/runbooks/mobile-previews.md.
@@ -32,15 +34,18 @@ import { fileURLToPath } from 'node:url'
 import {
   MARKER,
   apiOrigin,
+  askedOf,
   checkedBundle,
   checkedServer,
   commentBody,
+  cutBody,
   productionSummary,
   publishChannel,
   publishedConfig,
   pullOf,
   releaseOf,
   stagingSummary,
+  targetOf,
   testSteps,
   trustedConfig,
 } from './lib.mjs'
@@ -147,8 +152,16 @@ async function pack(dir) {
   writeJson({ server }, dir, 'pack.json')
 }
 
+/** What the panel asked, when it started this run; else null. */
+const askedOfEvent = () =>
+  env('GITHUB_EVENT_NAME') === 'repository_dispatch'
+    ? askedOf(readJson(env('GITHUB_EVENT_PATH')).client_payload)
+    : null
+
 /** The pull request of the event that started this run, or null. */
 function pullOfEvent() {
+  const asked = askedOfEvent()
+  if (asked) return asked.number
   if (!env('GITHUB_EVENT_NAME').startsWith('pull_request')) return null
   return readJson(env('GITHUB_EVENT_PATH')).pull_request?.number ?? null
 }
@@ -210,6 +223,27 @@ function publish(dir) {
   writeJson({ name, projectId, runtimeVersion, channel }, dir, 'published.json')
 }
 
+/** The comment this workflow keeps on a pull request, if it wrote one. */
+const commentOn = async (number) =>
+  (await allPages(`issues/${number}/comments`)).find(
+    (row) =>
+      row.user.login === 'github-actions[bot]' && row.body.startsWith(MARKER),
+  )
+
+async function target() {
+  const number = pullOfEvent()
+  let built = { go: true, sha: env('GITHUB_SHA') }
+  if (number)
+    built = targetOf({
+      asked: askedOfEvent(),
+      pull: await github(`pulls/${number}`),
+      said: (await commentOn(number))?.body,
+      repository: env('GITHUB_REPOSITORY'),
+    })
+  console.log(built)
+  appendFileSync(env('GITHUB_OUTPUT'), `go=${built.go}\nsha=${built.sha}\n`)
+}
+
 async function comment(dir) {
   const number = env('PR_NUMBER')
   const pull = await github(`pulls/${number}`)
@@ -219,10 +253,7 @@ async function comment(dir) {
     commit: env('HEAD_SHA'),
     steps: testSteps(pull.body),
   })
-  const mine = (await allPages(`issues/${number}/comments`)).find(
-    (row) =>
-      row.user.login === 'github-actions[bot]' && row.body.startsWith(MARKER),
-  )
+  const mine = await commentOn(number)
   await github(
     mine ? `issues/comments/${mine.id}` : `issues/${number}/comments`,
     { method: mine ? 'PATCH' : 'POST', body: JSON.stringify({ body }) },
@@ -238,8 +269,12 @@ function summary(dir) {
   appendFileSync(env('GITHUB_STEP_SUMMARY'), `${text}\n`)
 }
 
-/** Every closed pull request, not only this one: a missed run catches up. */
-async function sweep() {
+/**
+ * Removes the channels and branches of the pull requests `gone` says yes to.
+ * Both are looked at apart, so that a removal cut halfway is finished by the
+ * next run.
+ */
+async function removeApps(gone) {
   const dir = mkdtempSync(join(tmpdir(), 'mobile-preview-'))
   const { name, slug } = readJson(APP, 'app.json').expo
   writeJson({ name: slug }, dir, 'package.json')
@@ -250,24 +285,42 @@ async function sweep() {
     channel: eas(dir, 'channel:list', '--limit', '25').currentPage,
     branch: eas(dir, 'branch:list', '--limit', '100'),
   }
-  // A pull request's channel and branch are looked at apart, so that a
-  // removal cut halfway is finished by the next run.
   for (const [kind, rows] of Object.entries(lists)) {
     for (const { name } of rows) {
       const number = pullOf(name)
-      if (!number) continue
-      const { state } = await github(`pulls/${number}`)
-      if (state !== 'closed') continue
+      if (!number || !(await gone(number))) continue
       eas(dir, `${kind}:delete`, name)
       console.log(`${kind} ${name}: removed`)
     }
   }
 }
 
-const commands = { pack, publish, comment, summary, sweep }
+/** Every closed pull request, not only this one: a missed run catches up. */
+const sweep = () =>
+  removeApps(
+    async (number) => (await github(`pulls/${number}`)).state === 'closed',
+  )
+
+/** The app the panel asked to cut; its comment says so, and stops the pushes. */
+async function cut() {
+  const { number, action } = askedOfEvent() ?? {}
+  if (action !== 'cut') throw new Error('nobody asked to cut an app')
+  await removeApps((other) => other === number)
+  const mine = await commentOn(number)
+  if (!mine) return
+  await github(`issues/comments/${mine.id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ body: cutBody() }),
+  })
+}
+
+const commands = { target, pack, publish, comment, summary, cut, sweep }
+const ALONE = ['target', 'cut', 'sweep']
 const [command, dir] = process.argv.slice(2)
-if (!commands[command] || (command !== 'sweep' && !dir)) {
-  console.error('usage: preview.mjs pack|publish|comment|summary <dir> | sweep')
+if (!commands[command] || (!ALONE.includes(command) && !dir)) {
+  console.error(
+    'usage: preview.mjs pack|publish|comment|summary <dir> | target | cut | sweep',
+  )
   process.exit(2)
 }
 await commands[command](dir && resolve(dir))

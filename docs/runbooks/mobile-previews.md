@@ -7,9 +7,13 @@ Every pull request that changes the Expo app can be opened on the owner's iPhone
 ```text
 push to a pull request that changes apps/mobile (a branch of this repository, never a fork)
   └─ .github/workflows/mobile-preview.yml
+       ├─ target    the commit to build, or nothing when the app was cut from Aperçus
        ├─ build     exports the app's JavaScript for the server it will talk to (no secret)
        ├─ publish   main's scripts: EAS Update, channel pr-<n>, with EXPO_TOKEN; then the comment with the QR code
        └─ remove    on closing: deletes the channel and branch of every closed pull request
+
+« Générer », « Régénérer » or « Couper » on the pull request's card of the Aperçus panel
+  └─ repository_dispatch mobile-preview { number, do: publish | cut, id }: the same publish, or the channel deleted
 
 push to main that changes apps/mobile or packages
   └─ the same build and publish, channel staging, QR code in the run's summary
@@ -26,6 +30,7 @@ The logic is in `scripts/mobile-preview/` (`lib.mjs` holds the rules, tested by 
 - **Why EAS Update**: Expo Go opens an update only for an account that owns the project, and only one made for its own SDK (runtime version `exposdk:<sdk>`). A copy served from our own server would have to pass Expo Go's sign-in check, made for a development computer. The bundle is plain JavaScript (`--no-bytecode`), the form every version of Expo Go reads.
 - **Which server**: the pull request's own preview, `capi-pr-<n>.gbodin.cloud`, when it changes `apps/` or `packages/`, which are what gives it one; otherwise staging. Tailscale on, demo data only.
 - **A new commit** publishes on the same channel: the QR code does not change, close the app and open it again.
+- **From the Aperçus panel** ([apercus](https://github.com/GregoireBDN/apercus)): « Ouvrir dans Expo » is the address of the comment. « Générer » publishes any open pull request, one that does not change `apps/mobile` too. « Couper » deletes the channel and marks the comment (`<!-- expo:cut -->`): a push does not publish it again, « Générer » does. The panel follows the run by its name, `Expo pr-<n> <do> <id>`: keep the comment's format and that name in step with `lib/expo.py` there.
 - **The project** on Expo is named after `slug` in `apps/mobile/app.json` and created by the first run: no id in the repository.
 - **What Expo receives**: the app's bundle, which is public code, and the phone's requests for it. Never an account, an amount or a password: those go from the phone to Capi.
 - **eas-cli** has its own lockfile in `scripts/mobile-preview/`, outside the workspace, with the same supply-chain settings: its 400 packages would otherwise move the app's own dependencies. `overrides` there replaces the ones with a high advisory.
@@ -53,6 +58,7 @@ The owner's real data, in Expo Go, until the installed app exists (#1349–#1355
 
 - **Main's scripts only**: `publish` and `remove` check out `main`. The scripts, eas-cli and its lockfile beside the token are the merged ones; a pull request that changes `scripts/mobile-preview/` has its copy tested in `build` (no secret) and run with the token only once merged.
 - **The build is data**: what `build` made from the pull request reaches `publish` as an artifact. `publish` copies the bundle's plain files into a folder of its own (a link is refused, and so is a list of files that leaves the folder), and writes the config itself: the project's name and slug are main's, and plugins, hooks, owner, project id and update server are dropped, so nothing in the build is loaded as code or chooses where it goes. The server shown in the comment or the summary must be one of the build's own.
+- **Asked from the panel**: the `repository_dispatch` event needs a token that can write to the repository (the owner's merge token, on the server). It carries a number, `publish` or `cut`, and an id, checked by `askedOf`; the app only ever goes to that open pull request's `pr-<n>`, never a fork's, and is built from its latest commit in `build`, without the secret or main's cache.
 - **The channel comes from the event**: on a pull request's event `publish` takes the number from GitHub's event file and publishes on `pr-<n>`, whatever else the run was told; a release beside it is refused. `staging` and `production` are published from `main` alone (`publishChannel`, tested in `lib.test.mjs`).
 
 Who can still publish on `production`:

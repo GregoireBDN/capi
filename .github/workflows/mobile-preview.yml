@@ -23,8 +23,15 @@
 # and what a pull request built reaches them as data. Never to a fork. Without
 # it the app is built and nothing is published.
 name: Mobile preview
-
+# The Aperçus panel follows the run it asked for by this name; the others keep
+# GitHub's.
+run-name: ${{ github.event_name == 'repository_dispatch' && format('Expo pr-{0} {1} {2}', github.event.client_payload.number, github.event.client_payload.do, github.event.client_payload.id) || '' }}
+ 
 on:
+  # « Générer », « Régénérer » and « Couper » of the Aperçus panel:
+  # client_payload { number, do: publish | cut, id }.
+  repository_dispatch:
+    types: [mobile-preview]
   pull_request:
     types: [opened, synchronize, reopened, closed]
     paths:
@@ -47,38 +54,65 @@ on:
         description: Release tag whose app goes to production's channel (vX.Y.Z); empty publishes main's on staging
         required: false
         type: string
-
+ 
 permissions:
   contents: read
-
+ 
 # A newer push, or the closing, replaces the version being published.
 concurrency:
-  group: mobile-preview-${{ github.event.pull_request.number || ((github.event_name == 'workflow_run' || inputs.version) && 'production') || 'staging' }}
+  group: mobile-preview-${{ github.event.pull_request.number || github.event.client_payload.number || ((github.event_name == 'workflow_run' || inputs.version) && 'production') || 'staging' }}
   cancel-in-progress: true
-
+ 
 env:
   TURBO_TELEMETRY_DISABLED: 1
   EXPO_NO_TELEMETRY: 1
-  PR_NUMBER: ${{ github.event.pull_request.number }}
-  HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+  PR_NUMBER: ${{ github.event.pull_request.number || github.event.client_payload.number }}
   PREVIEW_DOMAIN: ${{ vars.PREVIEW_DOMAIN || 'gbodin.cloud' }}
   # The release whose app goes to production's channel; empty otherwise.
   RELEASE: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || inputs.version }}
-
+ 
 jobs:
-  build:
-    name: Build the app
+  # Whether there is something to build, and from which commit: an app cut
+  # from the panel stays cut until it is asked again there.
+  target:
+    name: Choose the commit
     if: >-
       (github.event_name == 'workflow_run'
       && github.event.workflow_run.conclusion == 'success'
       && github.event.workflow_run.event == 'push')
       || (github.event_name != 'pull_request'
       && github.event_name != 'workflow_run'
+      && (github.event_name != 'repository_dispatch' || github.event.client_payload.do == 'publish')
       && github.ref == 'refs/heads/main')
       || (github.event_name == 'pull_request'
       && github.event.action != 'closed'
       && github.event.pull_request.head.repo.full_name == github.repository
       && github.actor != 'dependabot[bot]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      go: ${{ steps.target.outputs.go }}
+      sha: ${{ steps.target.outputs.sha }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/mobile-preview
+ 
+      - name: Choose
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/mobile-preview/preview.mjs target
+ 
+  build:
+    name: Build the app
+    needs: target
+    if: needs.target.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -89,7 +123,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
+          # Asked from the panel, the event is main's: the pull request's commit.
+          ref: ${{ github.event_name == 'repository_dispatch' && needs.target.outputs.sha || '' }}
+ 
       # A release's app is built from its tag, beside this checkout, whose
       # scripts are main's: an older tag need not know this channel.
       - name: Fetch the release's app
@@ -113,45 +149,46 @@ jobs:
           git clone --depth 1 --branch "$RELEASE" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$RUNNER_TEMP/release"
           echo "APP_ROOT=$RUNNER_TEMP/release" >>"$GITHUB_ENV"
           echo "APP_DIR=$RUNNER_TEMP/release/apps/mobile" >>"$GITHUB_ENV"
-
+ 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
+ 
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-          cache: pnpm
-
+          # Never a pull request's files in main's cache.
+          cache: ${{ github.event_name != 'repository_dispatch' && 'pnpm' || '' }}
+ 
       - name: Test the preview's rules
         run: node --test scripts/mobile-preview/lib.test.mjs
-
+ 
       - name: Install dependencies
         working-directory: ${{ env.APP_ROOT }}
         run: pnpm install --frozen-lockfile
-
+ 
       # The generated API client (git-ignored) and what the app depends on.
       - name: Generate the API client
         working-directory: ${{ env.APP_ROOT }}
         run: |
           pnpm turbo run generate --filter=@capi/mobile
           pnpm turbo run build --filter=@capi/mobile^...
-
+ 
       - name: Build
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/mobile-preview/preview.mjs pack "$RUNNER_TEMP/app"
-
+ 
       - name: Keep the build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mobile-preview
           path: ${{ runner.temp }}/app
           retention-days: 3
-
+ 
   publish:
     name: Publish it for Expo Go
-    needs: build
+    needs: [target, build]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -159,11 +196,12 @@ jobs:
       pull-requests: write # the comment
     env:
       HAS_TOKEN: ${{ secrets.EXPO_TOKEN != '' }}
+      HEAD_SHA: ${{ needs.target.outputs.sha }}
     steps:
       - name: No Expo token yet
         if: env.HAS_TOKEN != 'true'
         run: echo "::notice::EXPO_TOKEN is not set, nothing published (docs/runbooks/mobile-previews.md)."
-
+ 
       # main's copy, never the pull request's (#1466): the scripts, eas-cli
       # and its lockfile that run beside the token are the reviewed ones. The
       # script publishes a pull request's event on its own pr-<n> channel only.
@@ -173,15 +211,15 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
-
+ 
       - name: Setup pnpm
         if: env.HAS_TOKEN == 'true'
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
+ 
       - name: Install eas-cli
         if: env.HAS_TOKEN == 'true'
         run: pnpm --dir scripts/mobile-preview install --frozen-lockfile
-
+ 
       # The build is the pull request's work: data, read by main's script.
       - name: Fetch the build
         if: env.HAS_TOKEN == 'true'
@@ -189,35 +227,36 @@ jobs:
         with:
           name: mobile-preview
           path: ${{ runner.temp }}/app
-
+ 
       - name: Publish
         if: env.HAS_TOKEN == 'true'
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: node scripts/mobile-preview/preview.mjs publish "$RUNNER_TEMP/app"
-
+ 
       - name: Post or update the QR code
-        if: env.HAS_TOKEN == 'true' && github.event_name == 'pull_request'
+        if: env.HAS_TOKEN == 'true' && env.PR_NUMBER != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/mobile-preview/preview.mjs comment "$RUNNER_TEMP/app"
-
+ 
       - name: Write staging's or production's QR code in the summary
-        if: env.HAS_TOKEN == 'true' && github.event_name != 'pull_request'
+        if: env.HAS_TOKEN == 'true' && env.PR_NUMBER == ''
         run: node scripts/mobile-preview/preview.mjs summary "$RUNNER_TEMP/app"
-
+ 
   remove:
-    name: Remove closed pull requests
+    name: Remove closed or cut pull requests
     if: >-
-      github.event_name == 'pull_request'
+      (github.event_name == 'pull_request'
       && github.event.action == 'closed'
       && github.event.pull_request.head.repo.full_name == github.repository
-      && github.actor != 'dependabot[bot]'
+      && github.actor != 'dependabot[bot]')
+      || (github.event_name == 'repository_dispatch' && github.event.client_payload.do == 'cut')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
-      pull-requests: read
+      pull-requests: write # the comment of a cut app
     env:
       HAS_TOKEN: ${{ secrets.EXPO_TOKEN != '' }}
     steps:
@@ -228,18 +267,19 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
-
+ 
       - name: Setup pnpm
         if: env.HAS_TOKEN == 'true'
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
+ 
       - name: Install eas-cli
         if: env.HAS_TOKEN == 'true'
         run: pnpm --dir scripts/mobile-preview install --frozen-lockfile
-
+ 
       - name: Remove
         if: env.HAS_TOKEN == 'true'
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/mobile-preview/preview.mjs sweep
+        run: node scripts/mobile-preview/preview.mjs ${{ github.event_name == 'repository_dispatch' && 'cut' || 'sweep' }}
+ 
