@@ -9,6 +9,7 @@ import {
 } from '@capi/shared/account-page'
 import { importsQuery } from '#/components/import'
 import { useRecurringList } from '#/components/subscriptions'
+import { useSourceDetail } from '#/components/account-source'
 import { isBankAccount } from '#/lib/queries'
 import { AccountEnvelopesCardIfOn } from '#/components/envelopes'
 import { ROUTES } from '#/lib/routes'
@@ -57,6 +58,7 @@ export function CashAccount({
     today,
   })
   const recurringDetail = useRecurringDebitsDetail(account.id)
+  const source = useSourceDetail(account, writable)
 
   return (
     <>
@@ -80,8 +82,14 @@ export function CashAccount({
         onImport={onImport}
       />
       <AccountDetails
-        items={[importsDetail, recurringDetail, ...(details ?? [])]}
+        items={[
+          source.detail,
+          importsDetail,
+          recurringDetail,
+          ...(details ?? []),
+        ]}
       />
+      {source.panel}
     </>
   )
 }

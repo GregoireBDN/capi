@@ -3,5 +3,12 @@
 export { AppReturn, BankReturn } from './BankReturn'
 export { BankChoices, BankPicker } from './BankPicker'
 export { BankSection } from './BankSection'
-export { bankConnectionsQuery, bankErrorMessage, bankKeys } from './queries'
-export { readBanks, useBankUpdate } from './use-bank-update'
+export { BankTile } from './parts'
+export {
+  bankConnectionsQuery,
+  bankErrorMessage,
+  bankKeys,
+  renewConsent,
+  setFeed,
+} from './queries'
+export { readBanks, useBankPage, useBankUpdate } from './use-bank-update'
