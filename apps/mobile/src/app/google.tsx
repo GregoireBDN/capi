@@ -1,17 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
-import { Platform, View } from 'react-native'
+import { Platform } from 'react-native'
 import { Failure } from '#/auth/AuthFrame'
 import { askGoogleLink, linkGoogle } from '#/auth/google'
 import { googleLinkFailure } from '#/auth/google-answer'
 import type { GoogleStep } from '#/auth/google-answer'
-import { GoogleMark } from '#/auth/GoogleMark'
 import { Identity } from '#/auth/Identity'
 import { useFresh } from '#/auth/use-fresh'
 import { PanelPage } from '#/budget/PanelPage'
 import { haptic } from '#/lib/haptics'
 import { refusal } from '#/lib/refusal'
-import { useTheme } from '#/lib/theme'
+import { GoogleLink } from '#/settings/GoogleLink'
 import {
   identitiesChanged,
   identitiesQuery,
@@ -20,22 +19,20 @@ import {
 import { Button } from '#/ui/Button'
 import { LoadError } from '#/ui/LoadError'
 import { Sheet } from '#/ui/Sheet'
-import { T } from '#/ui/T'
 import { toast } from '#/ui/Toast'
 
-const MARK = 88
 const NOT_FOUND = 404
 
 /**
- * Sécurité › « Google », a half panel (#1520), the web's own: Google's mark,
- * then « Lier mon compte Google » or « Délier ». Linking opens Google in the
+ * Sécurité › « Google », a half panel (#1520), the web's own: Capi and
+ * Google joined or not (`GoogleLink`), then « Lier mon compte Google » or
+ * « Délier ». Linking opens Google in the
  * iPhone's sign-in window, which shares no cookie with the app: Google says
  * who is there, then this app's session links, with the secret it kept. The
  * API wants a sign-in of the last five minutes for both; when it is older
  * the panel asks who is there, then goes on without a second trip to Google.
  */
 export default function GooglePanel() {
-  const theme = useTheme()
   const identities = useQuery(identitiesQuery)
   // Google is the only provider so far (#897 adds Apple).
   const linked = (identities.data?.length ?? 0) > 0
@@ -92,23 +89,9 @@ export default function GooglePanel() {
           />
         ) : (
           <>
-            <T color={theme.muted}>Google, puis Face ID ou le mot de passe.</T>
-            <View style={{ alignItems: 'center', paddingVertical: 8 }}>
-              <View
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-                style={{
-                  width: MARK,
-                  height: MARK,
-                  borderRadius: MARK / 2,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: theme.control,
-                }}
-              >
-                <GoogleMark size={MARK / 2} />
-              </View>
-            </View>
+            {identities.data && (
+              <GoogleLink linkedAt={identities.data[0]?.linkedAt ?? null} />
+            )}
             {identities.data ? (
               linked ? (
                 <Button
