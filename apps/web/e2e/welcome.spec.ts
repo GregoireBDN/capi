@@ -79,7 +79,7 @@ test('invitation, statement, month, needs, dashboard', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'Et si tu oublies ton mot de passe ?' }),
   ).toBeVisible()
-  await expect(page.getByText('Sauf avec ce code')).toBeVisible()
+  await expect(page.getByText('Avec ce code, tu retrouves tout.')).toBeVisible()
   await page.getByRole('button', { name: 'Créer mon code' }).click()
   const key = await page.getByTestId('recovery-key').innerText()
   await page.getByRole('button', { name: 'Je l’ai noté' }).click()

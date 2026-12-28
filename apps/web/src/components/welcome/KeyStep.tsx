@@ -1,34 +1,18 @@
-import { RECOVERY_KEY_REASONS, RECOVERY_KEY_WORDS } from '@capi/shared/security'
-import { Button, FieldError, IconDisc, Input } from '@capi/ui'
-import {
-  CopyIcon,
-  DownloadIcon,
-  CircleHelpIcon,
-  LifeBuoyIcon,
-  LockIcon,
-} from 'lucide-react'
-import type { ReactNode } from 'react'
+import { RECOVERY_KEY_PREVIEW, RECOVERY_KEY_WORDS } from '@capi/shared/security'
+import { Button, FieldError, Input } from '@capi/ui'
+import { CopyIcon, DownloadIcon } from 'lucide-react'
 import { useId } from 'react'
 import { ReauthSheet } from '#/components/auth'
 import { putOffRecoveryKey, useRecoveryKey } from '#/components/data-key'
 import { StepTitle } from './parts'
 
-const REASON_ICONS: Record<
-  (typeof RECOVERY_KEY_REASONS)[number]['key'],
-  ReactNode
-> = {
-  protected: <LockIcon />,
-  lost: <CircleHelpIcon />,
-  rescue: <LifeBuoyIcon />,
-}
-
 /**
  * The welcome's last screen, the recovery key (#1568, the owner,
  * 2026-12-28: part of the welcome and in its design, never a panel over
- * the app; a new user must see why; never in the way). Why in three lines
- * with a picture each, in everyday words (« code », never « chiffré »),
- * then the key's usual steps on the blue: make it,
- * keep it, type it back. « Plus tard » leaves at once and it is not asked
+ * the app; a new user must see why; never in the way). Why in everyday
+ * words (« code », never « chiffré ») over the code itself, blurred while
+ * it is not made (his choice, « Le code flouté »), then the key's usual
+ * steps on the blue: make it, keep it, type it back. « Plus tard » leaves at once and it is not asked
  * again in this visit; the key then waits in Réglages › Sécurité.
  */
 export function KeyStep({
@@ -54,19 +38,24 @@ export function KeyStep({
       <StepTitle title={words.title} note={words.note} />
       {step === 'create' && (
         <>
-          <ul className="card-surface rounded-card space-y-1 p-2">
-            {RECOVERY_KEY_REASONS.map((reason) => (
-              <li
-                key={reason.key}
-                className="flex min-h-11 items-center gap-3 px-1.5 text-[0.8rem] font-semibold max-[359px]:min-h-9 max-[359px]:gap-2 max-[359px]:text-[0.7rem]"
-              >
-                <IconDisc color="var(--primary)" tone="tint" size="md">
-                  {REASON_ICONS[reason.key]}
-                </IconDisc>
-                <span className="min-w-0 flex-1">{reason.label}</span>
-              </li>
-            ))}
-          </ul>
+          <div className="card-surface rounded-card space-y-2 p-3 text-center max-[359px]:space-y-1 max-[359px]:p-2">
+            <p className="text-muted-foreground text-xs font-semibold">
+              {RECOVERY_KEY_PREVIEW.label}
+            </p>
+            <p
+              aria-hidden
+              className="grid grid-cols-4 gap-x-3 gap-y-2 py-1 font-mono text-base font-semibold tracking-wider blur-[5px] select-none max-[359px]:gap-x-1 max-[359px]:text-[0.65rem] max-[359px]:tracking-normal"
+            >
+              {RECOVERY_KEY_PREVIEW.groups.map((group) => (
+                <span key={group} className="max-[359px]:nth-[n+5]:hidden">
+                  {group}
+                </span>
+              ))}
+            </p>
+            <p className="text-sm font-medium text-balance max-[359px]:text-[0.65rem]">
+              {RECOVERY_KEY_PREVIEW.about}
+            </p>
+          </div>
           {key.error && (
             <FieldError className="text-center">{key.error}</FieldError>
           )}

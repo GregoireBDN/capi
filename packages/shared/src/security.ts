@@ -70,20 +70,26 @@ export const welcomeOffersRecoveryKey = (
 /**
  * Why a recovery key, for someone who never heard of one (the owner,
  * 2026-12-28: « chiffrés », « la clé les rouvre » are not clear to people
- * who are not into cryptography): a story in three lines of everyday
- * words, each with its picture (`key`), and it is called a code.
+ * who are not into cryptography, and a list of lines with icons « trop
+ * bizarrement expliqué »; his choice of three mockups, « Le code
+ * flouté »): the thing itself, a code not made yet so drawn blurred
+ * (`groups` are a drawing, never a key), and one sentence of everyday
+ * words. It is called a code. The words say what is true (his question:
+ * « ça a un sens, sachant que tu peux faire mot de passe oublié ? »): the
+ * email link gives the account and the amounts back, never the texts the
+ * password protects; the code does.
  */
-export const RECOVERY_KEY_REASONS = [
-  { key: 'protected', label: 'Tout est protégé' },
-  { key: 'lost', label: 'Oublié, tout est perdu' },
-  { key: 'rescue', label: 'Sauf avec ce code' },
-] as const
+export const RECOVERY_KEY_PREVIEW = {
+  label: 'Ton code de secours',
+  groups: ['7KQ2', 'M9XD', 'WAZE', 'P4LT', 'VEGA', 'H3NM', '1K9X', 'TXT3'],
+  about: 'Avec ce code, tu retrouves tout.',
+} as const
 
 /** The words of each screen of the welcome's key: title, note, its keys. */
 export const RECOVERY_KEY_WORDS = {
   create: {
     title: 'Et si tu oublies ton mot de passe ?',
-    note: 'Garde un code de secours.',
+    note: 'Par e-mail, tu retrouves ton compte, mais pas tes libellés ni tes notes.',
     action: 'Créer mon code',
     other: 'Plus tard',
   },

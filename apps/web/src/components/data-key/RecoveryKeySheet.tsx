@@ -7,26 +7,13 @@ import {
   Sheet,
   SheetContent,
   SheetDescription,
-  SheetSteps,
   SheetTitle,
   useIsMobile,
 } from '@capi/ui'
-import {
-  CheckIcon,
-  CopyIcon,
-  DownloadIcon,
-  KeyRoundIcon,
-  ShieldCheckIcon,
-} from 'lucide-react'
+import { CopyIcon, DownloadIcon, ShieldCheckIcon } from 'lucide-react'
 import { useId } from 'react'
 import { ReauthSheet } from '#/components/auth'
 import { useRecoveryKey } from './use-recovery-key'
-
-const STEPS = [
-  { key: 'create', label: 'Créer', icon: <KeyRoundIcon /> },
-  { key: 'keep', label: 'Garder', icon: <DownloadIcon /> },
-  { key: 'check', label: 'Vérifier', icon: <CheckIcon /> },
-] as const
 
 /**
  * « Code de secours » (ADR 0011 B1, #745): the one key that opens the user's
@@ -102,14 +89,12 @@ export function RecoveryKeySheet({
               </SheetTitle>
               <SheetDescription className="text-muted-foreground text-sm text-balance">
                 {step === 'create'
-                  ? 'Mot de passe oublié ? Sans lui, vos libellés et vos notes sont perdus.'
+                  ? 'Mot de passe oublié ? Ce code vous rend vos libellés et vos notes.'
                   : step === 'keep'
                     ? 'Gardez-le hors de Capi : gestionnaire de mots de passe ou papier.'
                     : 'Retapez-le ou collez-le.'}
               </SheetDescription>
             </div>
-
-            <SheetSteps steps={STEPS} current={step} />
 
             {step === 'create' && (
               <div className="flex flex-col gap-2">

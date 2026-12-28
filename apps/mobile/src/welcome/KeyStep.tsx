@@ -1,13 +1,6 @@
-import { RECOVERY_KEY_REASONS, RECOVERY_KEY_WORDS } from '@capi/shared/security'
-import type { LucideIcon } from 'lucide-react-native'
-import {
-  CircleHelp,
-  KeyRound,
-  LifeBuoy,
-  Lock,
-  Share2,
-} from 'lucide-react-native'
-import { View } from 'react-native'
+import { RECOVERY_KEY_PREVIEW, RECOVERY_KEY_WORDS } from '@capi/shared/security'
+import { KeyRound, Share2 } from 'lucide-react-native'
+import { Platform, View } from 'react-native'
 import { Failure } from '#/auth/AuthFrame'
 import { Identity } from '#/auth/Identity'
 import { haptic } from '#/lib/haptics'
@@ -15,28 +8,24 @@ import { shareText } from '#/lib/share-text'
 import { useTheme } from '#/lib/theme'
 import { useRecoveryKey } from '#/settings/use-recovery-key'
 import { Card } from '#/ui/Card'
-import { Disc } from '#/ui/Disc'
 import { T } from '#/ui/T'
 import { TextField } from '#/ui/TextField'
 import { Key, Title } from './parts'
 import { Rise } from './Stage'
 
-const REASON_ICONS: Record<
-  (typeof RECOVERY_KEY_REASONS)[number]['key'],
-  LucideIcon
-> = {
-  protected: Lock,
-  lost: CircleHelp,
-  rescue: LifeBuoy,
-}
+/** The code not made yet: its drawing, out of focus. */
+const BLURRED = Platform.select({
+  web: { filter: 'blur(5px)' },
+  default: { filter: [{ blur: 5 }] },
+})
 
 /**
  * The welcome's last screen, the recovery key (#1568, the owner,
  * 2026-12-28: part of the welcome and in its design, never a panel over
- * the app; a new user must see why; never in the way). Why in three lines
- * with a picture each, in everyday words (« code », never « chiffré »),
- * then the key's usual steps on the blue: make it,
- * keep it, type it back. « Plus tard » leaves at once; the key then waits
+ * the app; a new user must see why; never in the way). Why in everyday
+ * words (« code », never « chiffré ») over the code itself, blurred while
+ * it is not made (his choice, « Le code flouté »), then the key's usual
+ * steps on the blue: make it, keep it, type it back. « Plus tard » leaves at once; the key then waits
  * in Réglages › Sécurité.
  */
 export function KeyStep({ onDone }: { onDone: () => void }) {
@@ -60,28 +49,38 @@ export function KeyStep({ onDone }: { onDone: () => void }) {
         <>
           {step === 'create' && (
             <Rise at={1}>
-              <Card style={{ padding: 8 }}>
-                {RECOVERY_KEY_REASONS.map((reason) => (
-                  <View
-                    key={reason.key}
-                    style={{
-                      minHeight: 52,
-                      paddingHorizontal: 8,
+              <Card style={{ padding: 16, gap: 10, alignItems: 'center' }}>
+                <T size={13} weight={600} color={theme.muted}>
+                  {RECOVERY_KEY_PREVIEW.label}
+                </T>
+                <View
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  style={[
+                    {
+                      alignSelf: 'stretch',
                       flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 12,
-                    }}
-                  >
-                    <Disc
-                      icon={REASON_ICONS[reason.key]}
-                      color={theme.primary}
-                      size={34}
-                    />
-                    <T weight={600} style={{ flex: 1 }}>
-                      {reason.label}
+                      flexWrap: 'wrap',
+                      rowGap: 10,
+                    },
+                    BLURRED,
+                  ]}
+                >
+                  {RECOVERY_KEY_PREVIEW.groups.map((group) => (
+                    <T
+                      key={group}
+                      size={17}
+                      weight={600}
+                      tabular
+                      style={{ width: '25%', textAlign: 'center' }}
+                    >
+                      {group}
                     </T>
-                  </View>
-                ))}
+                  ))}
+                </View>
+                <T weight={500} style={{ textAlign: 'center' }}>
+                  {RECOVERY_KEY_PREVIEW.about}
+                </T>
               </Card>
             </Rise>
           )}

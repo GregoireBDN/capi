@@ -1,12 +1,5 @@
 import { router } from 'expo-router'
-import {
-  Check,
-  Download,
-  Eye,
-  KeyRound,
-  Share2,
-  ShieldCheck,
-} from 'lucide-react-native'
+import { Check, Eye, KeyRound, Share2, ShieldCheck } from 'lucide-react-native'
 import { View } from 'react-native'
 import { Failure } from '#/auth/AuthFrame'
 import { Identity } from '#/auth/Identity'
@@ -16,8 +9,6 @@ import { haptic } from '#/lib/haptics'
 import { dataKeyQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { shareText } from '#/lib/share-text'
-import { Progress } from '#/settings/Steps'
-import type { StepMark } from '#/settings/Steps'
 import { useRecoveryKey } from '#/settings/use-recovery-key'
 import type { RecoveryKeyStep as Step } from '#/settings/use-recovery-key'
 import { Button } from '#/ui/Button'
@@ -27,14 +18,8 @@ import { T } from '#/ui/T'
 import { TextField } from '#/ui/TextField'
 import { useQuery } from '@tanstack/react-query'
 
-const STEPS: readonly StepMark<Step>[] = [
-  { key: 'create', label: 'Créer', icon: KeyRound },
-  { key: 'keep', label: 'Garder', icon: Download },
-  { key: 'check', label: 'Vérifier', icon: Check },
-]
 const WORDS: Record<Step, string> = {
-  create:
-    'Mot de passe oublié ? Sans lui, tes libellés et tes notes sont perdus.',
+  create: 'Mot de passe oublié ? Ce code te rend tes libellés et tes notes.',
   keep: 'Garde-le hors de Capi : gestionnaire de mots de passe ou papier.',
   check: 'Retape-le ou colle-le.',
 }
@@ -73,7 +58,6 @@ export default function RecoveryKeyPanel() {
   return (
     <Sheet>
       <PanelPage title="Code de secours" foot={40}>
-        <Progress steps={STEPS} step={step} />
         {fresh.stale ? (
           <Identity label="Créer mon code" onDone={fresh.again} />
         ) : (

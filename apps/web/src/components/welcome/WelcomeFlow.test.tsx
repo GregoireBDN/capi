@@ -460,7 +460,7 @@ describe('the browser’s back in the welcome (#1589)', () => {
       sessionStorage.clear()
     })
 
-    it('says why in three lines, and « Plus tard » leaves at once', async () => {
+    it('says why over the blurred code, and « Plus tard » leaves at once', async () => {
       renderFlow()
       await toNeeds()
       await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
@@ -469,8 +469,9 @@ describe('the browser’s back in the welcome (#1589)', () => {
           name: 'Et si tu oublies ton mot de passe ?',
         }),
       ).toBeInTheDocument()
-      expect(screen.getAllByRole('listitem')).toHaveLength(3)
-      expect(screen.getByText('Sauf avec ce code')).toBeInTheDocument()
+      expect(
+        screen.getByText('Avec ce code, tu retrouves tout.'),
+      ).toBeInTheDocument()
       await userEvent.click(screen.getByRole('button', { name: 'Plus tard' }))
       await waitFor(() =>
         expect(navigate).toHaveBeenCalledWith({ to: '/dashboard' }),
