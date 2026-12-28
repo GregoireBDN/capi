@@ -32,15 +32,18 @@ appId: ${APP_ID}
 - takeScreenshot: operations-4-filtree
 # Dark mode plays on what light mode left: the expenses it added push this row
 # under the tab bar, where a tap does nothing.
+# « Marché du dimanche » is there once. « Supérette Démo » comes back every
+# week: one of them left behind the pinned header took the tap, and nothing
+# opened (PR 1588's run).
 - scrollUntilVisible:
-    element: 'Supérette Démo.*'
+    element: 'Marché du dimanche.*'
     direction: DOWN
     centerElement: true
     timeout: 60000
 - runFlow:
     file: toucher.yaml
     env:
-      CIBLE: 'Supérette Démo.*'
+      CIBLE: 'Marché du dimanche.*'
       TITRE: 'Opérations'
 - extendedWaitUntil:
     visible: 'Modifier la dépense'

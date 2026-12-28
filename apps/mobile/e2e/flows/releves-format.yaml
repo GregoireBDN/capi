@@ -131,6 +131,7 @@ appId: ${APP_ID}
     timeout: 60000
     centerElement: true
 - tapOn: 'Abandonner ce relevé'
+# On a slow Mac the page came back just after 30 seconds (main, f3372cf).
 - extendedWaitUntil:
     visible: 'Ajouter un relevé'
-    timeout: 30000
+    timeout: 90000
