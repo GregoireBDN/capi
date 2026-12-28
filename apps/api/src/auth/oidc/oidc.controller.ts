@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -16,7 +17,9 @@ import {
   UseGuards,
 } from '@nestjs/common'
 import {
+  ApiBadRequestResponse,
   ApiBody,
+  ApiConflictResponse,
   ApiCookieAuth,
   ApiExcludeEndpoint,
   ApiForbiddenResponse,
@@ -46,6 +49,7 @@ import { RequestEdge } from '#/auth/request-edge.decorator'
 import { WithoutOwnerScope } from '#/database/request-scope/owner-scope.interceptor'
 import { THROTTLE_LIMITS, THROTTLE_TTL } from '#/throttle.config'
 import {
+  AppLinkDto,
   DriveStartDto,
   LinkedIdentityDto,
   OidcPasswordDto,
@@ -58,6 +62,7 @@ import {
   OIDC_STEP_TTL_SECONDS,
   type CallbackOutcome,
 } from './flow'
+import { IdentityLinks } from './identity-links'
 import { OidcService } from './oidc.service'
 import { DRIVE_PICKER_CONFIG, type DrivePickerConfig } from './providers'
 
@@ -97,6 +102,8 @@ function driveLanding(back: string, state: 'ouvert' | 'erreur'): string {
 
 /** The phone app's sign-in screen (#1332), by its own scheme. */
 const APP_SIGN_IN = 'capi://connexion'
+/** The phone app's « Google » panel of Réglages › Sécurité (#1520). */
+const APP_LINK = 'capi://google'
 
 /**
  * The phone app has its own cookies, not the browser's: the step goes back
@@ -104,6 +111,9 @@ const APP_SIGN_IN = 'capi://connexion'
  * kept, and the password.
  */
 function appLandingOf(outcome: CallbackOutcome): string {
+  if (outcome.kind === 'link_step') return `${APP_LINK}?etape=${outcome.step}`
+  if (outcome.kind === 'failed' && outcome.intent === 'app_link')
+    return `${APP_LINK}?google=erreur`
   if (outcome.kind === 'sign_in')
     return `${APP_SIGN_IN}?etape=${outcome.stepToken}`
   return `${APP_SIGN_IN}?google=${outcome.kind === 'unknown' ? 'inconnu' : 'erreur'}`
@@ -111,7 +121,8 @@ function appLandingOf(outcome: CallbackOutcome): string {
 
 /** The web page each outcome lands on (relative: the web origin). */
 function landingOf(outcome: CallbackOutcome): string {
-  if ('app' in outcome && outcome.app) return appLandingOf(outcome)
+  if (outcome.kind === 'link_step' || ('app' in outcome && outcome.app))
+    return appLandingOf(outcome)
   switch (outcome.kind) {
     case 'drive':
       return driveLanding(outcome.back, 'ouvert')
@@ -145,6 +156,7 @@ function landingOf(outcome: CallbackOutcome): string {
 export class OidcController {
   constructor(
     @Inject(OidcService) private readonly oidc: OidcService,
+    @Inject(IdentityLinks) private readonly links: IdentityLinks,
     @Inject(AuthService) private readonly auth: AuthService,
     @Inject(ProofOfWorkService)
     private readonly proofOfWork: ProofOfWorkService,
@@ -168,10 +180,16 @@ export class OidcController {
   @ApiExcludeEndpoint()
   start(
     @Param('provider') provider: string,
-    @Query() { app }: OidcStartQueryDto,
+    @Query() { app, intent }: OidcStartQueryDto,
     @Res() reply: FastifyReply,
   ): void {
-    const { url, flow } = this.oidc.start(provider, 'sign_in', { app })
+    // A link from the phone app is bound to the secret the app keeps.
+    if (intent === 'link' && !app) throw new BadRequestException()
+    const { url, flow } = this.oidc.start(
+      provider,
+      intent === 'link' ? 'app_link' : 'sign_in',
+      { app },
+    )
     void reply
       .header('Cache-Control', 'no-store')
       .cookie(OIDC_COOKIES.flow, flow, cookieOptions(OIDC_FLOW_TTL_SECONDS))
@@ -207,6 +225,42 @@ export class OidcController {
     await reply
       .cookie(OIDC_COOKIES.flow, flow, cookieOptions(OIDC_FLOW_TTL_SECONDS))
       .send({ url } satisfies OidcStartDto)
+  }
+
+  @Post(':provider/link/app')
+  @HttpCode(204)
+  @UseGuards(JwtGuard, FreshAuthGuard)
+  @Throttle({ default: { ttl: THROTTLE_TTL, limit: THROTTLE_LIMITS.login } })
+  @ApiCookieAuth('token')
+  @ApiParam({ name: 'provider', enum: ['google'] })
+  @ApiOperation({
+    summary: 'Finish linking an outside account from the phone app (#1520)',
+    description:
+      'The app opens `start?app=<challenge>&intent=link` in the phone’s sign-in window, which shares no cookie with it, and comes back with a step. This route, called with the app’s own session, takes that step and the secret behind the challenge, and links. Needs a fresh session. Never for the admin account.',
+  })
+  @ApiBody({ type: AppLinkDto })
+  @ApiNoContentResponse()
+  @ApiBadRequestResponse({
+    description:
+      'The step is unknown, expired, already used, or not this app’s.',
+  })
+  @ApiUnauthorizedResponse()
+  @ApiForbiddenResponse({
+    description:
+      'Recent authentication required, the admin account, or called with an access token.',
+  })
+  @ApiNotFoundResponse({ description: 'Provider not set up.' })
+  @ApiConflictResponse({
+    description: 'That outside account is linked to another account.',
+  })
+  async linkFromApp(
+    @Param('provider') provider: string,
+    @Body() body: AppLinkDto,
+    @CurrentUser() user: RequestUser,
+  ): Promise<void> {
+    const { id } = this.oidc.provider(provider)
+    await this.oidc.refuseAdmin(user.sub)
+    await this.links.finishFromApp(user.sub, id, body)
   }
 
   @Post(':provider/drive')
@@ -338,7 +392,7 @@ export class OidcController {
   @ApiUnauthorizedResponse()
   @ApiForbiddenResponse({ description: 'Called with an access token.' })
   identities(@CurrentUser() user: RequestUser): Promise<LinkedIdentityDto[]> {
-    return this.oidc.list(user.sub)
+    return this.links.list(user.sub)
   }
 
   @Delete(':provider')
@@ -361,6 +415,6 @@ export class OidcController {
     @Param('provider') provider: string,
     @CurrentUser() user: RequestUser,
   ): Promise<void> {
-    await this.oidc.unlink(user.sub, provider)
+    await this.links.unlink(user.sub, this.oidc.provider(provider).id)
   }
 }

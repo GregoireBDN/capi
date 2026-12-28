@@ -34,14 +34,17 @@ export function SettingsSection({
 export function SettingsLink({
   icon,
   color,
+  mark,
   title,
   state,
   warn = false,
   to,
   onPress,
 }: {
-  icon: LucideIcon
-  color: string
+  icon?: LucideIcon
+  color?: string
+  /** A mark that is not ours to redraw (Google's « G »), in place of the icon. */
+  mark?: ReactNode
   title: string
   state?: string
   /** The state asks for something: « À ranger ». */
@@ -54,7 +57,7 @@ export function SettingsLink({
   return (
     <Row
       card
-      leading={<Disc icon={icon} color={color} />}
+      leading={mark ?? <Disc icon={icon} color={color ?? null} />}
       title={title}
       amount={
         state && (

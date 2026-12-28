@@ -974,6 +974,8 @@ async function seedMissingRows(tx: Tx, userId: string) {
   await tx
     .insert(schema.contactPhotosTable)
     .values(contacts.map((c) => ({ contactId: c.id, image: '/9j/AAAA' })))
+  // The account's own photo (#1580).
+  await tx.insert(schema.userPhotosTable).values({ image: '/9j/AAAA' })
   // A charge the contact pays every month (#1027).
   await tx.insert(schema.contactChargesTable).values({
     contactId: contact.id,

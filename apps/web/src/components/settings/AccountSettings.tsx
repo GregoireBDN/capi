@@ -5,21 +5,13 @@ import { toast } from 'sonner'
 import { profileControllerUpdate } from '#/api'
 import type { UserDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
+import { AccountPhoto } from '#/components/profile'
 import { AtSignIcon, Trash2Icon, UserIcon } from 'lucide-react'
 import { isAdminAccount } from '#/lib/admin-account'
 import { useAuth } from '#/lib/auth-context'
 import { ROUTES } from '#/lib/routes'
 import { SettingsGroup, SettingsLinkRow } from './SettingsList'
 
-/**
- * Compte (#300): the name edited in place and saved when the field is left
- * (or on Enter), with a toast offering « Annuler »; the email, locked (it
- * cannot be changed); the sign-up date as one line; then « Supprimer le
- * compte », last and alone, where the owner looks for it (#786). The admin
- * account has none: it goes only once nobody else is left (#547). The two
- * lines are fields of their own on the page, icon first, like the app's
- * (#1583): never a field inside a card.
- */
 /**
  * One line of the account: 44px at least, its icon 20px, and the flat fill
  * of the app's fields even once filled (#1583), lit only while typed in.
@@ -30,6 +22,16 @@ const LINE = [
   'not-has-[input:focus-visible]:not-has-[[aria-invalid=true]]:shadow-none!',
 ].join(' ')
 
+/**
+ * Compte (#300): the account's photo on top, a big disc that takes a
+ * picture (#1580, `AccountPhoto`); the name edited in place and saved when
+ * the field is left (or on Enter), with a toast offering « Annuler »; the
+ * email, locked (it cannot be changed); the sign-up date as one line; then
+ * « Supprimer le compte », last and alone, where the owner looks for it
+ * (#786). The admin account has none: it goes only once nobody else is left
+ * (#547). The two lines are fields of their own on the page, icon first,
+ * like the app's (#1583): never a field inside a card.
+ */
 export function AccountSettings({ user }: { user: UserDto }) {
   const { refresh } = useAuth()
   const nameId = useId()
@@ -78,6 +80,13 @@ export function AccountSettings({ user }: { user: UserDto }) {
   return (
     <div className="@container space-y-6">
       <PageHeader title="Compte" />
+
+      {/* An admin account holds no data of its own (#704), so no photo. */}
+      {!isAdminAccount(user) && (
+        <div className="flex justify-center">
+          <AccountPhoto user={user} />
+        </div>
+      )}
 
       <div className="space-y-2">
         <InputGroup className={LINE}>

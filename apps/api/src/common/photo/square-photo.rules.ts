@@ -1,25 +1,31 @@
 /**
- * A contact's photo (#1227), checked before it is kept. Pure, no I/O.
+ * A small photo (a contact's, #1227; the account's own, #1580), checked
+ * before it is kept. Pure, no I/O.
  *
  * The phone crops and shrinks the picture to a small square JPEG; the API
  * trusts none of it: the bytes must be one baseline or progressive JPEG,
- * square, between {@link CONTACT_PHOTO_MIN_SIDE} and
- * {@link CONTACT_PHOTO_MAX_SIDE} pixels a side, at most
- * {@link CONTACT_PHOTO_MAX_BYTES}. Every metadata segment (EXIF, XMP, ICC,
+ * square, between {@link PHOTO_MIN_SIDE} and
+ * {@link PHOTO_MAX_SIDE} pixels a side, at most
+ * {@link PHOTO_MAX_BYTES}. Every metadata segment (EXIF, XMP, ICC,
  * comments: APP1 to APP15, COM) is dropped, so no place or device survives.
  */
 
-/** Largest photo kept, in bytes (its base64 fits `contact_photos_image_jpeg`). */
-export const CONTACT_PHOTO_MAX_BYTES = 48 * 1024
-export const CONTACT_PHOTO_MIN_SIDE = 32
-export const CONTACT_PHOTO_MAX_SIDE = 1024
+/**
+ * Largest photo kept, in bytes (its base64 fits `contact_photos_image_jpeg`
+ * and `user_photos_image_jpeg`: {@link PHOTO_MAX_LENGTH}).
+ */
+export const PHOTO_MAX_BYTES = 48 * 1024
+/** The same limit in base64 characters, as the tables check it. */
+export const PHOTO_MAX_LENGTH = 65_536
+export const PHOTO_MIN_SIDE = 32
+export const PHOTO_MAX_SIDE = 1024
 
 /** Why a photo is refused; never carries the picture. */
-export type ContactPhotoProblem = 'not-jpeg' | 'too-large' | 'not-square'
+export type PhotoProblem = 'not-jpeg' | 'too-large' | 'not-square'
 
-export type ContactPhotoCheck =
+export type PhotoCheck =
   | { ok: true; base64: string }
-  | { ok: false; problem: ContactPhotoProblem }
+  | { ok: false; problem: PhotoProblem }
 
 const DATA_URL_PREFIX = 'data:image/jpeg;base64,'
 const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/
@@ -88,16 +94,16 @@ function decode(input: string): Buffer | null {
 }
 
 /** Checks a photo sent as base64 (or a JPEG data URL), metadata stripped. */
-export function checkContactPhoto(input: string): ContactPhotoCheck {
+export function checkSquarePhoto(input: string): PhotoCheck {
   if (
     input.length >
-    (CONTACT_PHOTO_MAX_BYTES * 4) / 3 + DATA_URL_PREFIX.length + 4
+    (PHOTO_MAX_BYTES * 4) / 3 + DATA_URL_PREFIX.length + 4
   ) {
     return { ok: false, problem: 'too-large' }
   }
   const bytes = decode(input)
   if (!bytes || bytes.length < 4) return { ok: false, problem: 'not-jpeg' }
-  if (bytes.length > CONTACT_PHOTO_MAX_BYTES) {
+  if (bytes.length > PHOTO_MAX_BYTES) {
     return { ok: false, problem: 'too-large' }
   }
   const isJpeg =
@@ -110,8 +116,8 @@ export function checkContactPhoto(input: string): ContactPhotoCheck {
   const { width, height } = parsed
   if (
     width !== height ||
-    width < CONTACT_PHOTO_MIN_SIDE ||
-    width > CONTACT_PHOTO_MAX_SIDE
+    width < PHOTO_MIN_SIDE ||
+    width > PHOTO_MAX_SIDE
   ) {
     return { ok: false, problem: 'not-square' }
   }
@@ -119,6 +125,6 @@ export function checkContactPhoto(input: string): ContactPhotoCheck {
 }
 
 /** The photo as the web shows it. */
-export function contactPhotoDataUrl(base64: string): string {
+export function photoDataUrl(base64: string): string {
   return `${DATA_URL_PREFIX}${base64}`
 }

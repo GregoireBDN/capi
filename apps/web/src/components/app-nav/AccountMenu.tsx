@@ -4,7 +4,7 @@ import { useId, useState } from 'react'
 import type { UserDto } from '#/api/types.gen'
 import { ThemeChoice } from '#/components/settings'
 import { useSignOut } from '#/lib/use-sign-out'
-import { initials } from '#/components/app-shell'
+import { AccountAvatar } from '#/components/profile'
 
 /** A row of the menu: 44px, its icon in a 20px column. */
 const ROW = cn(
@@ -53,7 +53,7 @@ export function AccountMenu({ user }: { user: UserDto }) {
             'aria-expanded:ring-ring/50 aria-expanded:ring-[3px]',
           )}
         >
-          <Avatar name={user.name} size="sm" />
+          <AccountAvatar name={user.name} size="sm" />
         </button>
       </PopoverTrigger>
       <PopoverContent
@@ -64,7 +64,7 @@ export function AccountMenu({ user }: { user: UserDto }) {
         className="w-[min(20rem,calc(100vw-1rem))] gap-0 p-0"
       >
         <div className="flex items-center gap-3 p-4">
-          <Avatar name={user.name} size="lg" />
+          <AccountAvatar name={user.name} size="lg" />
           <div className="min-w-0 leading-tight">
             <p className="font-semibold wrap-break-word">{user.name}</p>
             {/* An email breaks after its « @ » only. */}
@@ -97,23 +97,6 @@ export function AccountMenu({ user }: { user: UserDto }) {
         </div>
       </PopoverContent>
     </Popover>
-  )
-}
-
-/** The owner's initials on the primary colour, 44px (the header's button) or 56px. */
-export function Avatar({ name, size }: { name: string; size: 'sm' | 'lg' }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        // The capitals trimmed to their own height, so they sit on the
-        // disc's centre, not the font's line box (#434).
-        'bg-primary text-primary-foreground flex shrink-0 items-center justify-center rounded-full font-semibold select-none',
-        size === 'sm' ? 'size-[44px] text-[15px]' : 'size-[56px] text-[20px]',
-      )}
-    >
-      <span className="cap-trim block">{initials(name)}</span>
-    </span>
   )
 }
 

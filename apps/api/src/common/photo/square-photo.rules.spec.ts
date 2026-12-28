@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
-  checkContactPhoto,
-  CONTACT_PHOTO_MAX_BYTES,
-  contactPhotoDataUrl,
-} from './contact-photo.rules'
+  checkSquarePhoto,
+  PHOTO_MAX_BYTES,
+  photoDataUrl,
+} from './square-photo.rules'
 
 /** A marker segment: FF, marker, 2-byte length, payload. */
 function segment(marker: number, payload: Buffer): Buffer {
@@ -40,9 +40,9 @@ function jpeg(parts: Buffer[]): string {
   return Buffer.concat([SOI, ...parts, SCAN, EOI]).toString('base64')
 }
 
-describe('checkContactPhoto', () => {
+describe('checkSquarePhoto', () => {
   it('keeps a square JPEG and drops its metadata', () => {
-    const result = checkContactPhoto(
+    const result = checkSquarePhoto(
       jpeg([JFIF, EXIF, COMMENT, startOfFrame(256, 256)]),
     )
     expect(result.ok).toBe(true)
@@ -59,7 +59,7 @@ describe('checkContactPhoto', () => {
 
   it('takes a JPEG data URL', () => {
     const base64 = jpeg([startOfFrame(128, 128)])
-    expect(checkContactPhoto(contactPhotoDataUrl(base64))).toEqual({
+    expect(checkSquarePhoto(photoDataUrl(base64))).toEqual({
       ok: true,
       base64,
     })
@@ -67,20 +67,20 @@ describe('checkContactPhoto', () => {
 
   it('refuses what is not a JPEG', () => {
     const png = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex')
-    expect(checkContactPhoto(png.toString('base64'))).toEqual({
+    expect(checkSquarePhoto(png.toString('base64'))).toEqual({
       ok: false,
       problem: 'not-jpeg',
     })
-    expect(checkContactPhoto('not base64 at all!')).toMatchObject({
+    expect(checkSquarePhoto('not base64 at all!')).toMatchObject({
       problem: 'not-jpeg',
     })
-    expect(checkContactPhoto('')).toMatchObject({ problem: 'not-jpeg' })
+    expect(checkSquarePhoto('')).toMatchObject({ problem: 'not-jpeg' })
     // No size before the scan, or cut short.
-    expect(checkContactPhoto(jpeg([JFIF]))).toMatchObject({
+    expect(checkSquarePhoto(jpeg([JFIF]))).toMatchObject({
       problem: 'not-jpeg',
     })
     const cut = Buffer.concat([SOI, startOfFrame(64, 64).subarray(0, 6), EOI])
-    expect(checkContactPhoto(cut.toString('base64'))).toMatchObject({
+    expect(checkSquarePhoto(cut.toString('base64'))).toMatchObject({
       problem: 'not-jpeg',
     })
   })
@@ -92,7 +92,7 @@ describe('checkContactPhoto', () => {
       [2048, 2048],
     ]) {
       expect(
-        checkContactPhoto(jpeg([startOfFrame(width, height)])),
+        checkSquarePhoto(jpeg([startOfFrame(width, height)])),
       ).toMatchObject({ problem: 'not-square' })
     }
   })
@@ -100,11 +100,11 @@ describe('checkContactPhoto', () => {
   it('refuses a photo over the limit', () => {
     const big = segment(0xe0, Buffer.alloc(60_000))
     const tooBig = Buffer.concat([SOI, big, startOfFrame(256, 256), SCAN, EOI])
-    expect(tooBig.length).toBeGreaterThan(CONTACT_PHOTO_MAX_BYTES)
-    expect(checkContactPhoto(tooBig.toString('base64'))).toMatchObject({
+    expect(tooBig.length).toBeGreaterThan(PHOTO_MAX_BYTES)
+    expect(checkSquarePhoto(tooBig.toString('base64'))).toMatchObject({
       problem: 'too-large',
     })
-    expect(checkContactPhoto('A'.repeat(2_000_000))).toMatchObject({
+    expect(checkSquarePhoto('A'.repeat(2_000_000))).toMatchObject({
       problem: 'too-large',
     })
   })

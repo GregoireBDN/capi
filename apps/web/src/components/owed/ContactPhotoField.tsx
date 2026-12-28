@@ -75,7 +75,10 @@ export function PhotoDisc({
   onChange,
   className,
   discClassName,
+  disc,
 }: {
+  /** Another disc than the contact's own (the account's, #1580). */
+  disc?: ReactNode
   name: string
   photo: string | null
   onChange: (photo: string | null) => void
@@ -89,11 +92,13 @@ export function PhotoDisc({
   return (
     <span className={cn('relative inline-flex', className)}>
       <label className="focus-within:ring-ring/50 cursor-pointer rounded-full focus-within:ring-[3px]">
-        <ContactAvatar
-          name={name || '?'}
-          photo={photo}
-          className={cn('size-20 text-2xl', discClassName)}
-        />
+        {disc ?? (
+          <ContactAvatar
+            name={name || '?'}
+            photo={photo}
+            className={cn('size-20 text-2xl', discClassName)}
+          />
+        )}
         {!photo && (
           <Badge className="-right-0.5 -bottom-0.5">
             <CameraIcon className="size-3" />

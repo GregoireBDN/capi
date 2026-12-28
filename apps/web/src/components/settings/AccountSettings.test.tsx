@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -5,8 +6,16 @@ import type { ReactNode } from 'react'
 import type { UserDto } from '#/api/types.gen'
 import { AccountSettings } from './AccountSettings'
 
-const api = vi.hoisted(() => ({ profileControllerUpdate: vi.fn() }))
-const auth = vi.hoisted(() => ({ refresh: vi.fn() }))
+const api = vi.hoisted(() => ({
+  profileControllerUpdate: vi.fn(),
+  userPhotoControllerGet: vi.fn(),
+  userPhotoControllerSet: vi.fn(),
+  userPhotoControllerRemove: vi.fn(),
+}))
+const auth = vi.hoisted(() => ({
+  refresh: vi.fn(),
+  user: { id: '00000000-0000-4000-8000-000000000001' },
+}))
 const toast = vi.hoisted(() =>
   Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
 )
@@ -36,17 +45,65 @@ const USER = {
 const ok = () =>
   Promise.resolve({ data: USER, response: new Response(null, { status: 200 }) })
 
+/** A synthetic picture: the bytes are never decoded here. */
+const PHOTO = 'data:image/jpeg;base64,/9j/AAAA'
+
+const photo = (image: string | null) =>
+  Promise.resolve({
+    data: { image },
+    response: new Response(null, { status: 200 }),
+  })
+
 beforeEach(() => {
   vi.clearAllMocks()
   api.profileControllerUpdate.mockImplementation(ok)
+  api.userPhotoControllerGet.mockImplementation(() => photo(null))
+  api.userPhotoControllerRemove.mockImplementation(() => photo(null))
 })
 
 function renderAccount(user: UserDto = USER) {
-  render(<AccountSettings user={user} />)
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <AccountSettings user={user} />
+    </QueryClientProvider>,
+  )
   return screen.getByRole('textbox', { name: 'Nom' })
 }
 
 describe('AccountSettings', () => {
+  it('offers to add a photo while the account has none (#1580)', async () => {
+    renderAccount()
+
+    expect(await screen.findByLabelText('Ajouter une photo')).toHaveAttribute(
+      'type',
+      'file',
+    )
+    expect(
+      screen.queryByRole('button', { name: 'Retirer la photo' }),
+    ).toBeNull()
+  })
+
+  it('shows the photo and removes it at once (#1580)', async () => {
+    api.userPhotoControllerGet.mockImplementation(() => photo(PHOTO))
+    renderAccount()
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Retirer la photo' }),
+    )
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith('Photo retirée'),
+    )
+    expect(api.userPhotoControllerRemove).toHaveBeenCalledTimes(1)
+    expect(screen.getByLabelText('Ajouter une photo')).toBeInTheDocument()
+  })
+
+  it('gives the admin account no photo (#704)', () => {
+    renderAccount({ ...USER, role: 'admin' })
+
+    expect(screen.queryByLabelText('Ajouter une photo')).toBeNull()
+  })
+
   it('shows the email as a locked line of its own, cut with …', () => {
     renderAccount()
 
