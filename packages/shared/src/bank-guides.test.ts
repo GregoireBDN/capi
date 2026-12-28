@@ -5,9 +5,9 @@ import {
   guideInk,
   guideLength,
   guidePath,
+  guidePlaceWord,
   guidePlaceWords,
   guidePlaces,
-  guideStartPlace,
   guideToConfirm,
   isRinged,
   searchBankGuides,
@@ -155,9 +155,9 @@ describe('the words and the ring', () => {
     expect(guidePlaceWords(bank([site, app]))).toBe('Site ou appli')
   })
 
-  it('opens on the app on a phone, and falls back on the path it has', () => {
-    expect(guideStartPlace(true)).toBe('app')
-    expect(guideStartPlace(false)).toBe('site')
+  it('names a place, and falls back on the path a bank has', () => {
+    expect(guidePlaceWord('site')).toBe('Sur le site')
+    expect(guidePlaceWord('app')).toBe('Dans l’appli')
     const [site, app] = [path('site'), path('app')]
     expect(guidePath(bank([site, app]), 'app')).toBe(app)
     expect(guidePath(bank([site]), 'app')).toBe(site)

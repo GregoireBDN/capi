@@ -1,8 +1,8 @@
 import {
   BANK_GUIDES,
-  GUIDE_PLACE_NAMES,
   GUIDE_SEARCH_FROM,
   guidePath,
+  guidePlaceWord,
   guidePlaceWords,
   guidePlaces,
   guideToConfirm,
@@ -14,14 +14,9 @@ import type {
   GuidePlace,
   GuideStep,
 } from '@capi/shared/bank-guides'
-import {
-  IconDisc,
-  ItemRow,
-  SearchField,
-  SegmentedControl,
-  SegmentedControlItem,
-} from '@capi/ui'
+import { IconDisc, ItemRow, SearchField } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
+import { MonitorIcon, SmartphoneIcon } from 'lucide-react'
 import { useState } from 'react'
 import { BankScreen, CapiScreen } from './GuideDrawing'
 import { choiceLength } from './useBankGuide'
@@ -78,43 +73,57 @@ export function BankGuideList({
   )
 }
 
+const PLACE_ICON: Record<GuidePlace, typeof MonitorIcon> = {
+  site: MonitorIcon,
+  app: SmartphoneIcon,
+}
+
+/**
+ * « Où ? »: a bank that exports from its site and from its app asks which
+ * one first; the steps that follow are that place's alone.
+ */
+export function BankGuidePlaces({
+  guide,
+  onPick,
+}: {
+  guide: BankGuide
+  onPick: (place: GuidePlace) => void
+}) {
+  return (
+    <ul className="card-surface rounded-card p-2">
+      {guidePlaces(guide).map((place) => {
+        const Icon = PLACE_ICON[place]
+        return (
+          <li key={place}>
+            <ItemRow
+              leading={
+                <IconDisc color={guide.color} tone="tint" size="lg">
+                  <Icon aria-hidden />
+                </IconDisc>
+              }
+              title={guidePlaceWord(place)}
+              onClick={() => onPick(place)}
+            />
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 const PILL =
   'flex h-[26px] items-center rounded-full px-[10px] text-[13px] font-semibold'
 
 /**
- * Above the drawing: where the path is followed (a switch when the bank
- * exports from its site and from its app), whether someone tried it, and
- * the page it was read on.
+ * Above the drawing: where the path is followed, whether someone tried it,
+ * and the page it was read on.
  */
-function PathLine({
-  guide,
-  path,
-  onPlace,
-}: {
-  guide: BankGuide
-  path: GuidePath
-  onPlace: (place: GuidePlace) => void
-}) {
-  const places = guidePlaces(guide)
+function PathLine({ path }: { path: GuidePath }) {
   return (
-    <p className="flex min-h-[36px] flex-wrap items-center gap-2">
-      {places.length > 1 ? (
-        <SegmentedControl
-          aria-label="Où faire l’export"
-          value={path.place}
-          onValueChange={onPlace}
-        >
-          {places.map((place) => (
-            <SegmentedControlItem key={place} value={place}>
-              {GUIDE_PLACE_NAMES[place]}
-            </SegmentedControlItem>
-          ))}
-        </SegmentedControl>
-      ) : (
-        <span className={cn(PILL, 'bg-muted text-muted-foreground')}>
-          {guidePlaceWords(guide)}
-        </span>
-      )}
+    <p className="flex flex-wrap items-center gap-2">
+      <span className={cn(PILL, 'bg-muted text-muted-foreground')}>
+        {guidePlaceWord(path.place)}
+      </span>
       {guideToConfirm(path) && (
         <span
           className={cn(
@@ -143,13 +152,7 @@ function PathLine({
  * One screen of the guide: where the export is, the drawing, the few words
  * and the dots. Every screen is as tall as the others.
  */
-export function BankGuideStep({
-  at,
-  onPlace,
-}: {
-  at: GuideAt
-  onPlace: (place: GuidePlace) => void
-}) {
+export function BankGuideStep({ at }: { at: GuideAt }) {
   const { choice, step } = at
   const guide = choice === 'other' ? null : choice
   const path = guide && guidePath(guide, at.place)
@@ -157,9 +160,7 @@ export function BankGuideStep({
   const length = choiceLength(choice, at.place)
   return (
     <div className="space-y-3">
-      {guide && path && (
-        <PathLine guide={guide} path={path} onPlace={onPlace} />
-      )}
+      {path && <PathLine path={path} />}
       {guide && bank ? (
         <BankScreen guide={guide} step={bank} app={path?.place === 'app'} />
       ) : (

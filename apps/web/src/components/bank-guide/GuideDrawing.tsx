@@ -57,7 +57,7 @@ function Piece({
             </span>
           )}
           <span className={cn(GREY, 'min-w-0 flex-1')} />
-          <span className={cn(GREY, 'w-[34px] shrink-0')} />
+          <span className={cn(GREY, 'guide-tail w-[34px] shrink-0')} />
         </span>
       )
     case 'button':
@@ -209,17 +209,24 @@ export function BankScreen({
     '--guide-accent': guide.accent,
     '--guide-accent-ink': guideInk(guide.accent),
   } as CSSProperties
+  const label = `Dessin d’un écran ${app ? 'de l’appli' : 'du site'} ${guide.name} : ${step.say} ${step.quote ?? ''}`
+  const body = step.body.map((piece, at) => (
+    <Piece key={at} piece={piece} at={at} ring={step.ring} />
+  ))
+  if (app)
+    return (
+      <Screen style={style} label={label}>
+        <PhoneFrame name={guide.name}>{body}</PhoneFrame>
+      </Screen>
+    )
   return (
-    <Screen
-      style={style}
-      label={`Dessin d’un écran ${app ? 'de l’appli' : 'du site'} ${guide.name} : ${step.say} ${step.quote ?? ''}`}
-    >
+    <Screen style={style} label={label}>
       <span className="flex h-[38px] shrink-0 items-center gap-[10px] overflow-hidden bg-(--guide-color) px-[12px] text-(--guide-ink)">
         <span className="shrink-0 text-[13px] font-bold tracking-tight">
           {guide.name}
         </span>
         {/* On a narrow screen the words give way, never the mark. */}
-        <span className="-my-[6px] flex min-w-0 flex-1 items-center gap-[10px] overflow-hidden py-[6px] pl-[6px] -ml-[6px]">
+        <span className="-my-[6px] -ml-[6px] flex min-w-0 flex-1 items-center gap-[10px] overflow-hidden py-[6px] pl-[6px]">
           {!tabs && <MenuWords step={step} tabs={false} />}
         </span>
         <DrawingMark />
@@ -230,11 +237,35 @@ export function BankScreen({
         </span>
       )}
       <span className="flex min-h-0 flex-1 flex-col justify-center gap-[10px] px-[14px] py-[12px]">
-        {step.body.map((piece, at) => (
-          <Piece key={at} piece={piece} at={at} ring={step.ring} />
-        ))}
+        {body}
       </span>
     </Screen>
+  )
+}
+
+/**
+ * A screen of the bank's app: the top of a phone, cut by the drawing's
+ * edge, so one sees at once it is not the website (the owner, 2026-12-28).
+ * A narrow screen: a row keeps its name and drops its last grey line.
+ */
+function PhoneFrame({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <span className="bg-foreground/5 flex flex-1 justify-center">
+      <span className="border-foreground/80 mt-[14px] flex w-[216px] flex-col overflow-hidden rounded-t-[30px] border-[5px] border-b-0 bg-(--guide-paper) [&_.guide-tail]:hidden">
+        <span className="flex shrink-0 flex-col bg-(--guide-color) text-(--guide-ink)">
+          <span className="mx-auto mt-[6px] h-[6px] w-[52px] rounded-full bg-(--guide-ink) opacity-35" />
+          <span className="flex h-[36px] items-center justify-between gap-[8px] px-[12px]">
+            <span className="truncate text-[13px] font-bold tracking-tight">
+              {name}
+            </span>
+            <DrawingMark />
+          </span>
+        </span>
+        <span className="flex min-h-0 flex-1 flex-col justify-center gap-[10px] px-[12px] py-[10px]">
+          {children}
+        </span>
+      </span>
+    </span>
   )
 }
 

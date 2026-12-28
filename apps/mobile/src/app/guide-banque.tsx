@@ -2,7 +2,7 @@ import { router } from 'expo-router'
 import { ArrowRight, ChevronLeft, FileUp } from 'lucide-react-native'
 import { ScrollView, View } from 'react-native'
 import { guideAsked } from '#/bank-guide/ask-guide'
-import { GuideList, GuideStepView } from '#/bank-guide/Guide'
+import { GuideList, GuidePlaces, GuideStepView } from '#/bank-guide/Guide'
 import { choiceName, useGuide } from '#/bank-guide/use-guide'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
@@ -24,8 +24,7 @@ export default function BankGuidePanel() {
   const theme = useTheme()
   const asked = guideAsked()
   const guide = useGuide(asked?.bankName)
-  const { at, last } = guide
-  const choice = at?.choice ?? null
+  const { at, last, choice, asks } = guide
   const next = () => {
     if (!last) {
       haptic.open()
@@ -83,13 +82,11 @@ export default function BankGuidePanel() {
             {choice === null ? 'Ta banque ?' : choiceName(choice)}
           </T>
         </View>
-        {at === null ? (
-          <GuideList onPick={guide.pick} />
-        ) : (
-          <GuideStepView at={at} onPlace={guide.setPlace} />
-        )}
+        {at && <GuideStepView at={at} />}
+        {asks && <GuidePlaces guide={asks} onPick={guide.setPlace} />}
+        {choice === null && <GuideList onPick={guide.pick} />}
       </ScrollView>
-      {choice !== null && (
+      {at !== null && (
         <View style={{ paddingHorizontal: 18, paddingBottom: 34 }}>
           <Button
             icon={last ? FileUp : ArrowRight}

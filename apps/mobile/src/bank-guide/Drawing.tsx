@@ -5,13 +5,13 @@ import type {
   GuideRing,
   GuideStep,
 } from '@capi/shared/bank-guides'
-import { FileUp, PencilLine, Search } from 'lucide-react-native'
+import { FileUp, Search } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import type { DimensionValue, ViewStyle } from 'react-native'
 import { mix, pale, useTheme } from '#/lib/theme'
-import type { Theme } from '#/lib/theme'
-import { T } from '#/ui/T'
+import { Mark, PhoneFrame, Word } from './drawing-parts'
+import type { Inks } from './drawing-parts'
 
 /*
  * A bank's screen, drawn (#1594), as on the web: its colour and its menu
@@ -30,40 +30,6 @@ const WIDTH: Record<'short' | 'medium' | 'long', DimensionValue> = {
   short: '33%',
   medium: '60%',
   long: '92%',
-}
-
-/** The colours of a drawing: the phone's theme, then the bank's two. */
-interface Inks {
-  theme: Theme
-  paper: string
-  grey: string
-  soft: string
-  accent: string
-  onAccent: string
-}
-
-function Word({
-  children,
-  color,
-  size = 12,
-  weight = 500,
-}: {
-  children: string
-  color: string
-  size?: number
-  weight?: 400 | 500 | 600 | 700
-}) {
-  return (
-    <T
-      size={size}
-      weight={weight}
-      color={color}
-      numberOfLines={1}
-      allowFontScaling={false}
-    >
-      {children}
-    </T>
-  )
 }
 
 /**
@@ -154,7 +120,7 @@ function Piece({
             </Word>
           )}
           <Grey inks={inks} style={{ flex: 1 }} />
-          <Grey inks={inks} style={{ width: 34 }} />
+          {!inks.narrow && <Grey inks={inks} style={{ width: 34 }} />}
         </View>
       </Ringed>
     )
@@ -372,14 +338,29 @@ export function BankScreen({
     soft: mix(theme.foreground, paper, 0.05),
     accent: guide.accent,
     onAccent: guideInk(guide.accent),
+    narrow: app,
   }
   const onBar = guideInk(guide.color)
   const tabs = guide.menu === 'tabs' && !app
+  const label = `Dessin d’un écran ${app ? 'de l’appli' : 'du site'} ${guide.name} : ${step.say} ${step.quote ?? ''}`
+  if (app)
+    return (
+      <Screen paper={paper} label={label}>
+        <PhoneFrame guide={guide} inks={inks}>
+          {step.body.map((piece, at) => (
+            <Piece
+              key={at}
+              piece={piece}
+              at={at}
+              ring={step.ring}
+              inks={inks}
+            />
+          ))}
+        </PhoneFrame>
+      </Screen>
+    )
   return (
-    <Screen
-      paper={paper}
-      label={`Dessin d’un écran ${app ? 'de l’appli' : 'du site'} ${guide.name} : ${step.say} ${step.quote ?? ''}`}
-    >
+    <Screen paper={paper} label={label}>
       <View
         style={{
           height: BAR,
@@ -408,23 +389,7 @@ export function BankScreen({
         >
           {!tabs && <MenuWords step={step} color={onBar} paper={guide.color} />}
         </View>
-        {/* The mark, in the bar's two inks swapped: it reads on any colour. */}
-        <View
-          style={{
-            height: 22,
-            borderRadius: 11,
-            paddingHorizontal: 9,
-            gap: 5,
-            flexDirection: 'row',
-            alignItems: 'center',
-            backgroundColor: onBar,
-          }}
-        >
-          <PencilLine size={11} color={guide.color} />
-          <Word color={guide.color} size={11} weight={600}>
-            Dessin
-          </Word>
-        </View>
+        <Mark guide={guide} />
       </View>
       {tabs && (
         <View

@@ -3,6 +3,7 @@ import { cn } from '@capi/ui/lib/utils'
 import type { WelcomeStep } from '@capi/shared/welcome'
 import {
   BankGuideList,
+  BankGuidePlaces,
   BankGuideStep,
   useBankGuide,
 } from '#/components/bank-guide'
@@ -24,26 +25,29 @@ export function GuideStep({
 }) {
   const picker = useStatementPicker(onFile)
   const guide = useBankGuide()
-  const { at, last } = guide
-  const choice = at?.choice ?? null
+  const { at, last, choice, asks } = guide
   const name = choice === 'other' ? 'Autre banque' : choice?.name
   return (
     <>
       <StepTitle title={name ?? 'Ta banque ?'} />
-      {at === null ? (
-        <div className="welcome-card space-y-3">
-          <BankGuideList onPick={guide.pick} />
-        </div>
-      ) : (
+      {at ? (
         // A white card: the drawing and its words never sit on the blue.
         <div className="card-surface rounded-card p-3">
-          <BankGuideStep at={at} onPlace={guide.setPlace} />
+          <BankGuideStep at={at} />
+        </div>
+      ) : (
+        <div className="welcome-card space-y-3">
+          {asks ? (
+            <BankGuidePlaces guide={asks} onPick={guide.setPlace} />
+          ) : (
+            <BankGuideList onPick={guide.pick} />
+          )}
         </div>
       )}
       <div
         className={cn(
           'mt-auto grid gap-2 sm:mt-0',
-          choice !== null && 'grid-cols-2',
+          at !== null && 'grid-cols-2',
         )}
       >
         <Button
@@ -56,7 +60,7 @@ export function GuideStep({
         >
           Retour
         </Button>
-        {choice !== null && (
+        {at !== null && (
           <Button
             size="lg"
             fullWidth

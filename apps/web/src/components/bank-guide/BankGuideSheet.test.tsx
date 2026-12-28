@@ -23,7 +23,9 @@ describe('BankGuideSheet', () => {
     const { panel, onDrop, onClose } = open()
     expect(panel.getByText('Ta banque ?')).toBeInTheDocument()
     await user.click(panel.getByRole('button', { name: /BoursoBank/ }))
-    expect(panel.getByRole('radio', { name: 'Site' })).toBeChecked()
+    // Two paths: the place is asked first, then its steps alone.
+    await user.click(panel.getByRole('button', { name: 'Sur le site' }))
+    expect(panel.getByText('Sur le site')).toBeInTheDocument()
     expect(
       panel.getByRole('img', { name: /Dessin.*site BoursoBank/ }),
     ).toBeVisible()
@@ -46,11 +48,11 @@ describe('BankGuideSheet', () => {
     expect(onDrop).toHaveBeenCalledOnce()
   })
 
-  it('switches to the path in the bank’s app, from its first screen', async () => {
+  it('asks site or app first for a bank with both, and ‹ comes back to it', async () => {
     const user = userEvent.setup()
     const { panel } = open('BoursoBank')
-    await user.click(panel.getByRole('button', { name: 'Suivant' }))
-    await user.click(panel.getByRole('radio', { name: 'Appli' }))
+    expect(panel.queryByRole('img')).toBeNull()
+    await user.click(panel.getByRole('button', { name: 'Dans l’appli' }))
     expect(
       panel.getByRole('img', { name: /Dessin.*appli BoursoBank.*loupe/ }),
     ).toBeVisible()
@@ -61,6 +63,11 @@ describe('BankGuideSheet', () => {
     expect(
       panel.getByText(/Exporter les opérations/, { selector: 'strong' }),
     ).toBeVisible()
+    await user.click(panel.getByRole('button', { name: 'Retour' }))
+    await user.click(panel.getByRole('button', { name: 'Retour' }))
+    expect(panel.getByRole('button', { name: 'Sur le site' })).toBeVisible()
+    await user.click(panel.getByRole('button', { name: 'Retour' }))
+    expect(panel.getByText('Ta banque ?')).toBeInTheDocument()
   })
 
   it('opens on the guide of the account’s bank, to confirm until tried', async () => {

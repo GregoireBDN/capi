@@ -88,7 +88,8 @@ export interface BankGuide {
   aliases: readonly string[]
   /**
    * One path per place the bank exports from, the site's first: the steps
-   * differ between a bank's site and its app (the owner, 2026-12-28).
+   * differ between a bank's site and its app, so with two the place is
+   * chosen first, before any step (the owner, 2026-12-28).
    */
   paths: readonly GuidePath[]
 }
@@ -258,12 +259,6 @@ export const BANK_GUIDES: readonly BankGuide[] = [
 /** The list « Ta banque ? » gets a search from this many banks. */
 export const GUIDE_SEARCH_FROM = 8
 
-/** A place's short name, on the switch between a bank's two paths. */
-export const GUIDE_PLACE_NAMES: Record<GuidePlace, string> = {
-  site: 'Site',
-  app: 'Appli',
-}
-
 const PLACE_WORDS: Record<GuidePlace, string> = {
   site: 'Sur le site',
   app: 'Dans l’appli',
@@ -289,9 +284,9 @@ export function guidePath(guide: BankGuide, place: GuidePlace): GuidePath {
   return guide.paths.find((one) => one.place === place) ?? guide.paths[0]
 }
 
-/** The place a guide opens on: the app's path on a phone, else the site's. */
-export function guideStartPlace(onPhone: boolean): GuidePlace {
-  return onPhone ? 'app' : 'site'
+/** A place in words: the row to choose it, and the pill over its steps. */
+export function guidePlaceWord(place: GuidePlace): string {
+  return PLACE_WORDS[place]
 }
 
 const plain = (text: string) =>

@@ -2,7 +2,7 @@ import {
   bankGuideFor,
   guideLength,
   guidePath,
-  guideStartPlace,
+  guidePlaces,
 } from '@capi/shared/bank-guides'
 import type { BankGuide, GuidePlace } from '@capi/shared/bank-guides'
 import { useState } from 'react'
@@ -29,35 +29,43 @@ export const choiceName = (choice: GuideChoice) =>
 
 /**
  * The guide's state, for the panel and for the welcome's screen: the bank
- * (the account's own at first), the place (on a phone, the path in the
- * bank's app when it has one) and the screen.
+ * (the account's own at first), then the place when the bank exports from
+ * its site and from its app, then the screen.
  */
 export function useGuide(bankName?: string | null) {
   const [choice, setChoice] = useState<GuideChoice | null>(() =>
     bankGuideFor(bankName),
   )
-  const [place, setChosenPlace] = useState<GuidePlace>(() =>
-    guideStartPlace(true),
-  )
+  const [chosen, setChosen] = useState<GuidePlace | null>(null)
   const [step, setStep] = useState(0)
-  const at: GuideAt | null = choice === null ? null : { choice, place, step }
+  const places =
+    choice === null || choice === 'other' ? [] : guidePlaces(choice)
+  // A bank with two paths: the place is chosen first, before any step.
+  const asksPlace = places.length > 1 && chosen === null
+  const place = chosen ?? places.at(0) ?? 'site'
+  const at: GuideAt | null =
+    choice === null || asksPlace ? null : { choice, place, step }
   function pick(next: GuideChoice | null) {
     setChoice(next)
+    setChosen(null)
     setStep(0)
   }
   return {
+    choice,
+    /** The bank whose place is still to choose, null otherwise. */
+    asks: asksPlace && choice !== 'other' ? choice : null,
     at,
     last: at !== null && step === choiceLength(at.choice, place) - 1,
     pick,
-    /** The other path starts at its first screen. */
     setPlace(next: GuidePlace) {
-      setChosenPlace(next)
+      setChosen(next)
       setStep(0)
     },
     next: () => setStep(step + 1),
     /** One screen back; false when there is none before. */
     back() {
       if (step > 0) setStep(step - 1)
+      else if (chosen !== null && places.length > 1) setChosen(null)
       else if (choice !== null) pick(null)
       else return false
       return true

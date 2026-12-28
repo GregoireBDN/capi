@@ -2,10 +2,9 @@ import {
   bankGuideFor,
   guideLength,
   guidePath,
-  guideStartPlace,
+  guidePlaces,
 } from '@capi/shared/bank-guides'
 import type { BankGuide, GuidePlace } from '@capi/shared/bank-guides'
-import { useIsMobile } from '@capi/ui'
 import { useState } from 'react'
 
 /** A bank chosen in « Ta banque ? », or one Capi has no guide for yet. */
@@ -26,43 +25,51 @@ export function choiceLength(choice: GuideChoice, place: GuidePlace): number {
 
 /**
  * The guide's state, for the panel and for the welcome's screen: the bank
- * (the account's own at first), the place (the app's path on a phone until
- * one is chosen) and the screen.
+ * (the account's own at first), then the place when the bank exports from
+ * its site and from its app, then the screen.
  */
 export function useBankGuide(bankName?: string | null) {
   const [picked, setPicked] = useState<{ choice: GuideChoice | null } | null>(
     null,
   )
-  const [chosenPlace, setChosenPlace] = useState<GuidePlace | null>(null)
+  const [chosen, setChosen] = useState<GuidePlace | null>(null)
   const [step, setStep] = useState(0)
-  const start = guideStartPlace(useIsMobile())
   const choice = picked ? picked.choice : bankGuideFor(bankName)
-  const place = chosenPlace ?? start
-  const at: GuideAt | null = choice === null ? null : { choice, place, step }
+  const places =
+    choice === null || choice === 'other' ? [] : guidePlaces(choice)
+  // A bank with two paths: the place is chosen first, before any step.
+  const asksPlace = places.length > 1 && chosen === null
+  const place = chosen ?? places.at(0) ?? 'site'
+  const at: GuideAt | null =
+    choice === null || asksPlace ? null : { choice, place, step }
   function pick(next: GuideChoice | null) {
     setPicked({ choice: next })
+    setChosen(null)
     setStep(0)
   }
   return {
+    choice,
+    /** The bank whose place is still to choose, null otherwise. */
+    asks: asksPlace && choice !== 'other' ? choice : null,
     at,
     last: at !== null && step === choiceLength(at.choice, place) - 1,
     pick,
-    /** The other path starts at its first screen. */
     setPlace(next: GuidePlace) {
-      setChosenPlace(next)
+      setChosen(next)
       setStep(0)
     },
     next: () => setStep(step + 1),
     /** One screen back; false when there is none before. */
     back() {
       if (step > 0) setStep(step - 1)
+      else if (chosen !== null && places.length > 1) setChosen(null)
       else if (choice !== null) pick(null)
       else return false
       return true
     },
     reset() {
       setPicked(null)
-      setChosenPlace(null)
+      setChosen(null)
       setStep(0)
     },
   }

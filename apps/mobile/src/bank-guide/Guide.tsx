@@ -1,8 +1,8 @@
 import {
   BANK_GUIDES,
-  GUIDE_PLACE_NAMES,
   GUIDE_SEARCH_FROM,
   guidePath,
+  guidePlaceWord,
   guidePlaceWords,
   guidePlaces,
   guideToConfirm,
@@ -14,14 +14,13 @@ import type {
   GuidePlace,
   GuideStep,
 } from '@capi/shared/bank-guides'
-import { Search } from 'lucide-react-native'
+import { Monitor, Search, Smartphone } from 'lucide-react-native'
 import { useState } from 'react'
 import { Linking, View } from 'react-native'
 import { haptic } from '#/lib/haptics'
 import { mix, useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
-import { PillChoice } from '#/ui/PillChoice'
 import { Press } from '#/ui/Press'
 import { Row } from '#/ui/Row'
 import { T } from '#/ui/T'
@@ -111,22 +110,42 @@ function stepWords(other: boolean, words?: GuideStep): [string, string?] {
   return [words.say, words.quote]
 }
 
+const PLACE_ICON = { site: Monitor, app: Smartphone } as const
+
 /**
- * Above the drawing: where the path is followed (a switch when the bank
- * exports from its site and from its app), whether someone tried it, and
- * the page it was read on.
+ * « Où ? »: a bank that exports from its site and from its app asks which
+ * one first; the steps that follow are that place's alone.
  */
-function PathLine({
+export function GuidePlaces({
   guide,
-  path,
-  onPlace,
+  onPick,
 }: {
   guide: BankGuide
-  path: GuidePath
-  onPlace: (place: GuidePlace) => void
+  onPick: (place: GuidePlace) => void
 }) {
+  return (
+    <Card>
+      {guidePlaces(guide).map((place) => (
+        <Row
+          key={place}
+          leading={<Disc color={guide.color} icon={PLACE_ICON[place]} />}
+          title={guidePlaceWord(place)}
+          onPress={() => {
+            haptic.choice()
+            onPick(place)
+          }}
+        />
+      ))}
+    </Card>
+  )
+}
+
+/**
+ * Above the drawing: where the path is followed, whether someone tried it,
+ * and the page it was read on.
+ */
+function PathLine({ path }: { path: GuidePath }) {
   const theme = useTheme()
-  const places = guidePlaces(guide)
   const { source } = path
   return (
     <View
@@ -138,23 +157,11 @@ function PathLine({
         alignItems: 'center',
       }}
     >
-      {places.length > 1 ? (
-        <PillChoice
-          label="Où faire l’export"
-          options={places.map((place) => ({
-            value: place,
-            label: GUIDE_PLACE_NAMES[place],
-          }))}
-          value={path.place}
-          onChange={onPlace}
-        />
-      ) : (
-        <Pill
-          label={guidePlaceWords(guide)}
-          ink={theme.muted}
-          fill={theme.control}
-        />
-      )}
+      <Pill
+        label={guidePlaceWord(path.place)}
+        ink={theme.muted}
+        fill={theme.control}
+      />
       {guideToConfirm(path) && (
         <Pill
           label="À confirmer"
@@ -190,13 +197,7 @@ function PathLine({
  * One screen of the guide: where the export is, the drawing, the few words
  * and the dots. Every screen is as tall as the others.
  */
-export function GuideStepView({
-  at,
-  onPlace,
-}: {
-  at: GuideAt
-  onPlace: (place: GuidePlace) => void
-}) {
+export function GuideStepView({ at }: { at: GuideAt }) {
   const theme = useTheme()
   const { choice, step } = at
   const guide = choice === 'other' ? null : choice
@@ -206,9 +207,7 @@ export function GuideStepView({
   const [say, quote] = stepWords(choice === 'other', bank)
   return (
     <View style={{ gap: 12 }}>
-      {guide && path && (
-        <PathLine guide={guide} path={path} onPlace={onPlace} />
-      )}
+      {path && <PathLine path={path} />}
       {guide && bank ? (
         <BankScreen guide={guide} step={bank} app={path?.place === 'app'} />
       ) : (

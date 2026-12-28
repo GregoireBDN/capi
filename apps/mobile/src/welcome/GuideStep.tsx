@@ -1,6 +1,6 @@
 import type { WelcomeStep } from '@capi/shared/welcome'
 import { View } from 'react-native'
-import { GuideList, GuideStepView } from '#/bank-guide/Guide'
+import { GuideList, GuidePlaces, GuideStepView } from '#/bank-guide/Guide'
 import { choiceName, useGuide } from '#/bank-guide/use-guide'
 import { haptic } from '#/lib/haptics'
 import { Card } from '#/ui/Card'
@@ -25,8 +25,7 @@ export function GuideStep({
   onBack: () => void
 }) {
   const guide = useGuide()
-  const { at, last } = guide
-  const choice = at?.choice ?? null
+  const { at, last, choice, asks } = guide
   const back = () => {
     if (choice === null) return onBack()
     haptic.key()
@@ -38,19 +37,19 @@ export function GuideStep({
         <Title title={choice === null ? 'Ta banque ?' : choiceName(choice)} />
       </Rise>
       <Rise at={1}>
-        {at === null ? (
-          <GuideList onPick={guide.pick} />
-        ) : (
+        {at && (
           <Card style={{ padding: 12 }}>
-            <GuideStepView at={at} onPlace={guide.setPlace} />
+            <GuideStepView at={at} />
           </Card>
         )}
+        {asks && <GuidePlaces guide={asks} onPick={guide.setPlace} />}
+        {choice === null && <GuideList onPick={guide.pick} />}
       </Rise>
       <View style={{ marginTop: 'auto', flexDirection: 'row', gap: 8 }}>
         <View style={{ flex: 1 }}>
           <Key quiet label="Retour" onPress={back} />
         </View>
-        {choice !== null && (
+        {at !== null && (
           <View style={{ flex: 1 }}>
             <Key
               label={last ? 'Déposer' : 'Suivant'}

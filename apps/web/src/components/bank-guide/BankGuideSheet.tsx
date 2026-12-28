@@ -1,6 +1,6 @@
 import { ArrowRightIcon, FileUpIcon } from 'lucide-react'
 import { FormSheetBody, HalfFormSheet } from '#/components/sheets'
-import { BankGuideList, BankGuideStep } from './BankGuide'
+import { BankGuideList, BankGuidePlaces, BankGuideStep } from './BankGuide'
 import { useBankGuide } from './useBankGuide'
 
 /**
@@ -23,11 +23,33 @@ export function BankGuideSheet({
   onDrop: () => void
 }) {
   const guide = useBankGuide(bankName)
-  const { at, last } = guide
-  const choice = at?.choice ?? null
+  const { at, last, choice, asks } = guide
   function leave() {
     onClose()
     guide.reset()
+  }
+  /** Before the steps: the bank, then the place when it has two. */
+  function page() {
+    if (choice === null)
+      return {
+        title: 'Ta banque ?',
+        content: (
+          <FormSheetBody className="pt-1 pb-6">
+            <BankGuideList onPick={guide.pick} />
+          </FormSheetBody>
+        ),
+      }
+    if (asks)
+      return {
+        title: asks.name,
+        onBack: () => void guide.back(),
+        content: (
+          <FormSheetBody className="pt-1 pb-6">
+            <BankGuidePlaces guide={asks} onPick={guide.setPlace} />
+          </FormSheetBody>
+        ),
+      }
+    return undefined
   }
   return (
     <HalfFormSheet
@@ -47,20 +69,9 @@ export function BankGuideSheet({
         leave()
         onDrop()
       }}
-      page={
-        choice === null
-          ? {
-              title: 'Ta banque ?',
-              content: (
-                <FormSheetBody className="pt-1 pb-6">
-                  <BankGuideList onPick={guide.pick} />
-                </FormSheetBody>
-              ),
-            }
-          : undefined
-      }
+      page={page()}
     >
-      {at && <BankGuideStep at={at} onPlace={guide.setPlace} />}
+      {at && <BankGuideStep at={at} />}
     </HalfFormSheet>
   )
 }
