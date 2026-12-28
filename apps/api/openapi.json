@@ -8580,6 +8580,93 @@
         ]
       }
     },
+    "/api/profile/photo": {
+      "get": {
+        "description": "Its JPEG as a data URL, null when the account has none.",
+        "operationId": "UserPhotoController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserPhotoDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "The photo of the signed-in user",
+        "tags": [
+          "Profile"
+        ]
+      },
+      "put": {
+        "description": "A square JPEG, cropped and shrunk on the device; its metadata is dropped. Replaces the one before.",
+        "operationId": "UserPhotoController_set",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetUserPhotoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Not a JPEG, not square, or over 48 KiB."
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Set the photo of the signed-in user",
+        "tags": [
+          "Profile"
+        ]
+      },
+      "delete": {
+        "operationId": "UserPhotoController_remove",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Remove the photo of the signed-in user",
+        "tags": [
+          "Profile"
+        ]
+      }
+    },
     "/api/bank-connections": {
       "get": {
         "operationId": "BankConnectionsController_list",
@@ -27060,6 +27147,32 @@
             ]
           }
         }
+      },
+      "UserPhotoDto": {
+        "type": "object",
+        "properties": {
+          "image": {
+            "type": "string",
+            "nullable": true,
+            "description": "The photo as a JPEG data URL (`data:image/jpeg;base64,…`), null when the account has none."
+          }
+        },
+        "required": [
+          "image"
+        ]
+      },
+      "SetUserPhotoDto": {
+        "type": "object",
+        "properties": {
+          "image": {
+            "type": "string",
+            "maxLength": 70000,
+            "description": "A square JPEG (32 to 1024 px a side, at most 48 KiB) in base64 or as a data URL. Its metadata (EXIF, XMP, comments) is dropped."
+          }
+        },
+        "required": [
+          "image"
+        ]
       },
       "BankConnectionState": {
         "type": "string",

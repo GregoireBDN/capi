@@ -1,4 +1,3 @@
-import { initials } from '@capi/shared/initials'
 import { useQuery } from '@tanstack/react-query'
 import { router, useFocusEffect } from 'expo-router'
 import { LayoutGrid, ListChecks, Shapes } from 'lucide-react-native'
@@ -21,6 +20,7 @@ import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { Button } from '#/ui/Button'
 import { CountBadge } from '#/ui/CountBadge'
+import { AccountDisc } from '#/settings/AccountDisc'
 import { Disc } from '#/ui/Disc'
 import { NavTile } from '#/ui/NavTile'
 import { Row } from '#/ui/Row'
@@ -48,14 +48,7 @@ export default function Menu() {
       <View style={{ gap: 11 }}>
         <Row
           card
-          leading={
-            <Disc
-              letters={initials(me?.name ?? '')}
-              color={theme.primary}
-              solid
-              size={40}
-            />
-          }
+          leading={<AccountDisc name={me?.name ?? ''} size={40} />}
           title={me?.name ?? 'Moi'}
           subtitle="Réglages · Apparence"
           onPress={() => open('/settings')}

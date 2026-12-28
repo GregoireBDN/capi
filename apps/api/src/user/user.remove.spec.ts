@@ -50,6 +50,8 @@ const STILL_EMPTY: string[] = [
   // A saved format's mapping is checked by the database against its headers;
   // its only link to the user is the cascading `user_id` that owner.spec checks.
   'import_profiles',
+  // Nor the account its own (#1580): it goes with its owner (owner.spec).
+  'user_photos',
 ]
 
 describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
