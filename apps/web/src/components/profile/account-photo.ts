@@ -5,6 +5,8 @@ import {
 } from '@tanstack/react-query'
 import { useContext } from 'react'
 import {
+  oidcControllerPhoto,
+  oidcControllerTakePhoto,
   userPhotoControllerGet,
   userPhotoControllerRemove,
   userPhotoControllerSet,
@@ -57,4 +59,37 @@ export function useAccountPhoto(): string | null {
   // never changes under a mounted tree.
   const read = useContext(QueryClientContext) ? useSavedPhoto : noPhoto
   return read()
+}
+
+/** Where Google's picture comes back to. */
+const ACCOUNT_PAGE = '/settings/account'
+
+/**
+ * Google's page to open for « Photo Google » (#1580): the one trip that
+ * asks Google for the profile, only when the user asks for their picture.
+ */
+export async function askGooglePhoto(): Promise<string> {
+  const { url } = await unwrap(
+    oidcControllerPhoto({
+      path: { provider: 'google' },
+      body: { back: ACCOUNT_PAGE },
+      throwOnError: false,
+    }),
+  )
+  return url
+}
+
+/** Google's picture that waits at the API, handed out once, decoded. */
+export async function takeGooglePhoto(): Promise<HTMLImageElement> {
+  const { image } = await unwrap(
+    oidcControllerTakePhoto({
+      path: { provider: 'google' },
+      body: {},
+      throwOnError: false,
+    }),
+  )
+  const picture = new Image()
+  picture.src = image
+  await picture.decode()
+  return picture
 }

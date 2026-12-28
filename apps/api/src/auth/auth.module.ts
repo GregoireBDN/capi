@@ -26,6 +26,7 @@ import { SecondFactorService } from '#/auth/second-factor/second-factor.service'
 import { OidcController } from '#/auth/oidc/oidc.controller'
 import { DriveGrants } from '#/auth/oidc/drive-grants'
 import { IdentityLinks } from '#/auth/oidc/identity-links'
+import { PhotoOffers } from '#/auth/oidc/photo-offers'
 import { OidcService } from '#/auth/oidc/oidc.service'
 import {
   DRIVE_PICKER_CONFIG,
@@ -86,6 +87,7 @@ import { env } from '#/config/env'
       useValue: (...args: Parameters<typeof fetch>) => fetch(...args),
     },
     IdentityLinks,
+    PhotoOffers,
     OidcService,
     // A file from Google Drive (#898): its access lives in memory only.
     DriveGrants,

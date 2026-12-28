@@ -2,7 +2,12 @@ import { sha256 } from '@noble/hashes/sha2'
 import { utf8ToBytes } from '@noble/hashes/utils'
 import { getRandomBytes } from 'expo-crypto'
 import { openAuthSessionAsync } from 'expo-web-browser'
-import { oidcControllerLinkFromApp, oidcControllerPassword } from '#/api'
+import {
+  oidcControllerLinkFromApp,
+  oidcControllerPassword,
+  oidcControllerTakePhoto,
+} from '#/api'
+import { dataOf } from '#/lib/queries'
 import { ORIGIN } from '#/lib/api-client'
 import { base64Url, googleAnswer } from './google-answer'
 import type { GoogleStep } from './google-answer'
@@ -56,3 +61,29 @@ export const openWithPassword = (step: GoogleStep, password: string) =>
   withProof((proof) =>
     oidcControllerPassword<true>({ body: { ...step, password, proof } }),
   )
+
+/** Réglages › Compte, back with Google's picture (#1580). */
+const PHOTO_RETURN = 'capi://settings/account'
+
+/**
+ * « Photo Google » (#1580): the one trip that asks Google for the profile,
+ * only when the user asks for their picture. Google's picture waits at the
+ * API under the step; nothing is linked or saved.
+ */
+export async function askGooglePhoto(): Promise<
+  GoogleStep | 'cancelled' | 'failed'
+> {
+  const answer = await trip('&intent=photo', PHOTO_RETURN)
+  return answer === 'unknown' ? 'failed' : answer
+}
+
+/** The picture for the step and the secret, a `data:` address, handed out once. */
+export const takeGooglePhoto = async (step: GoogleStep) =>
+  (
+    await dataOf(
+      oidcControllerTakePhoto<true>({
+        path: { provider: 'google' },
+        body: step,
+      }),
+    )
+  ).image
