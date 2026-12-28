@@ -7,6 +7,8 @@ import { SECOND_MS } from '#/common/durations'
 /** What Capi keeps of a checked ID token: the provider's id of the person. */
 export interface IdTokenClaims {
   sub: string
+  /** The address of the person's picture, when the scope asked for it. */
+  picture?: string
 }
 
 /** Any reason an ID token is refused; the message is fixed, never the token. */
@@ -120,7 +122,7 @@ export class IdTokenVerifier {
       throw new IdTokenError('email not verified')
     if (typeof payload['sub'] !== 'string' || payload['sub'].length === 0)
       throw new IdTokenError('subject')
-    return { sub: payload['sub'] }
+    return { sub: payload['sub'], ...pictureOf(payload) }
   }
 
   private async keyFor(
@@ -169,4 +171,10 @@ export class IdTokenVerifier {
 function pick(keys: Jwk[], kid: string | undefined): Jwk | undefined {
   if (kid) return keys.find((key) => key.kid === kid)
   return keys.length === 1 ? keys[0] : undefined
+}
+
+/** Only there when the trip asked for the profile (#1580). */
+function pictureOf(payload: Record<string, unknown>): { picture?: string } {
+  const picture = payload['picture']
+  return typeof picture === 'string' ? { picture } : {}
 }

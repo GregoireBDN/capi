@@ -1,0 +1,384 @@
+import { ArrowRight, Check, ChevronRight, RefreshCw } from 'lucide-react-native'
+import type { LucideIcon } from 'lucide-react-native'
+import { useEffect } from 'react'
+import { ActivityIndicator, View } from 'react-native'
+import Animated, {
+  Easing,
+  useAnimatedProps,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated'
+import Svg, { Circle } from 'react-native-svg'
+import { haptic } from '#/lib/haptics'
+import { useTheme } from '#/lib/theme'
+import { Card } from '#/ui/Card'
+import { Disc } from '#/ui/Disc'
+import { Press } from '#/ui/Press'
+import { T } from '#/ui/T'
+import { useInk } from './ink'
+
+/** A step's title, large and on the left like a poster's. */
+export function Title({
+  title,
+  note,
+  centre = false,
+}: {
+  title: string
+  note?: string
+  centre?: boolean
+}) {
+  const ink = useInk()
+  const align = centre ? 'center' : 'left'
+  return (
+    <View style={{ gap: 8 }}>
+      <T
+        size={centre ? 30 : 40}
+        weight={600}
+        color={ink.text}
+        accessibilityRole="header"
+        maxFontSizeMultiplier={1.1}
+        style={{
+          textAlign: align,
+          lineHeight: centre ? 34 : 43,
+          letterSpacing: -1,
+        }}
+      >
+        {title}
+      </T>
+      {note && (
+        <T size={19} color={ink.soft} style={{ textAlign: align }}>
+          {note}
+        </T>
+      )}
+    </View>
+  )
+}
+
+/**
+ * A way as a row: a white card on the blue, its icon, its name on one
+ * line, an arrow. The `first` one is larger, its disc filled. Not there
+ * yet (`soon`): a pale outline of itself, « Bientôt » in the arrow's place.
+ */
+export function Way({
+  icon,
+  label,
+  hint,
+  color,
+  first = false,
+  soon = false,
+  busy = false,
+  onPress,
+}: {
+  icon: LucideIcon
+  label: string
+  /** A few words under the name of the first way. */
+  hint?: string
+  color: string
+  first?: boolean
+  soon?: boolean
+  busy?: boolean
+  onPress?: () => void
+}) {
+  const theme = useTheme()
+  const ink = useInk()
+  const height = first ? 84 : 60
+  return (
+    <Press
+      sink={0.98}
+      disabled={soon || busy}
+      accessibilityLabel={soon ? `${label}, bientôt` : label}
+      accessibilityState={{ disabled: soon, busy }}
+      onPress={() => {
+        haptic.open()
+        onPress?.()
+      }}
+      style={{
+        minHeight: height,
+        borderRadius: first ? 26 : 22,
+        paddingHorizontal: 14,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 13,
+        backgroundColor: soon ? ink.veil : theme.card,
+        boxShadow: soon ? undefined : theme.shadow,
+      }}
+    >
+      <Disc
+        icon={icon}
+        color={soon ? ink.text : color}
+        solid={first}
+        size={first ? 50 : 36}
+        base={soon ? ink.veil : undefined}
+      />
+      <View style={{ flex: 1 }}>
+        <T
+          size={first ? 21 : 19}
+          weight={600}
+          numberOfLines={1}
+          color={soon ? ink.text : undefined}
+        >
+          {label}
+        </T>
+        {hint && (
+          <T size={15} color={theme.muted}>
+            {hint}
+          </T>
+        )}
+      </View>
+      {busy ? (
+        <ActivityIndicator color={theme.muted} />
+      ) : soon ? (
+        <View
+          style={{
+            borderRadius: 12,
+            paddingHorizontal: 10,
+            paddingVertical: 3,
+            backgroundColor: ink.veil,
+          }}
+        >
+          <T size={14} weight={600} color={ink.text}>
+            Bientôt
+          </T>
+        </View>
+      ) : (
+        <ArrowRight size={20} color={theme.muted} />
+      )}
+    </Press>
+  )
+}
+
+/**
+ * The welcome's key: on the blue it is white with blue text, on the pale
+ * page the usual one; `quiet`, words alone.
+ */
+export function Key({
+  label,
+  icon: Icon,
+  quiet = false,
+  busy = false,
+  disabled = false,
+  onPress,
+}: {
+  label: string
+  icon?: LucideIcon
+  quiet?: boolean
+  busy?: boolean
+  disabled?: boolean
+  onPress: () => void
+}) {
+  const theme = useTheme()
+  const ink = useInk()
+  const fill = quiet
+    ? ink.blue
+      ? 'transparent'
+      : theme.control
+    : ink.blue
+      ? theme.onPrimary
+      : theme.primary
+  const text = quiet
+    ? ink.blue
+      ? ink.soft
+      : theme.foreground
+    : ink.blue
+      ? theme.primary
+      : theme.onPrimary
+  return (
+    <Press
+      disabled={busy || disabled}
+      accessibilityLabel={label}
+      accessibilityState={{ busy, disabled }}
+      onPress={onPress}
+      style={{
+        minHeight: 54,
+        borderRadius: 27,
+        paddingHorizontal: 14,
+        flexDirection: 'row',
+        gap: 10,
+        alignItems: 'center',
+        justifyContent: 'center',
+        opacity: disabled ? 0.45 : 1,
+        backgroundColor: fill,
+      }}
+    >
+      {busy ? (
+        <ActivityIndicator color={text} />
+      ) : (
+        <>
+          {Icon && <Icon size={20} color={text} />}
+          <T weight={600} color={text}>
+            {label}
+          </T>
+        </>
+      )}
+    </Press>
+  )
+}
+
+/** One thing Capi found, or is still looking for: a white card of a line. */
+export function FoundLine({
+  done = true,
+  children,
+}: {
+  done?: boolean
+  children: string
+}) {
+  const theme = useTheme()
+  return (
+    <Card
+      style={{
+        minHeight: 60,
+        borderRadius: 22,
+        paddingHorizontal: 14,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 13,
+      }}
+    >
+      <Disc
+        icon={done ? Check : RefreshCw}
+        color={done ? theme.good : theme.primary}
+      />
+      <T size={19} weight={500} color={done ? undefined : theme.muted}>
+        {children}
+      </T>
+    </Card>
+  )
+}
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle)
+const SIZE = 150
+const STROKE = 15
+const RADIUS = (SIZE - STROKE) / 2
+const LENGTH = 2 * Math.PI * RADIUS
+
+/** How far the reading is, as a ring around its figure. */
+export function Ring({ share }: { share: number }) {
+  const ink = useInk()
+  const still = useReducedMotion()
+  const drawn = useSharedValue(still ? share : 0)
+  useEffect(() => {
+    drawn.value = still
+      ? share
+      : withTiming(share, {
+          duration: 700,
+          easing: Easing.bezier(0.2, 0.8, 0.2, 1),
+        })
+  }, [share, still, drawn])
+  const arc = useAnimatedProps(() => ({
+    strokeDashoffset: LENGTH * (1 - drawn.value),
+  }))
+  const percent = `${Math.round(share * 100)}\u00a0%`
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={`Lecture du relevé, ${percent}`}
+      style={{
+        width: SIZE,
+        height: SIZE,
+        alignSelf: 'center',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Svg
+        width={SIZE}
+        height={SIZE}
+        style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}
+      >
+        <Circle
+          cx={SIZE / 2}
+          cy={SIZE / 2}
+          r={RADIUS}
+          stroke={ink.track}
+          strokeWidth={STROKE}
+          fill="none"
+        />
+        <AnimatedCircle
+          cx={SIZE / 2}
+          cy={SIZE / 2}
+          r={RADIUS}
+          stroke={ink.text}
+          strokeWidth={STROKE}
+          strokeLinecap="round"
+          strokeDasharray={LENGTH}
+          animatedProps={arc}
+          fill="none"
+        />
+      </Svg>
+      <T size={30} weight="figure" color={ink.text} maxFontSizeMultiplier={1}>
+        {percent}
+      </T>
+    </View>
+  )
+}
+
+/**
+ * A choice on one line of a white card (the owner's « Lignes blanches »,
+ * 2026-12-28: one blue only): what it is in a disc, its name, then an
+ * arrow when touching it goes on, or a tick when it is kept or not (`on`).
+ */
+export function PickRow({
+  icon,
+  label,
+  on,
+  onPress,
+}: {
+  icon: LucideIcon
+  label: string
+  /** Kept or not; left out for a row that goes on. */
+  on?: boolean
+  onPress: () => void
+}) {
+  const theme = useTheme()
+  const off = on === false
+  return (
+    <Press
+      sink={0.98}
+      accessibilityRole={on === undefined ? 'button' : 'checkbox'}
+      accessibilityLabel={label}
+      accessibilityState={on === undefined ? undefined : { checked: on }}
+      onPress={() => {
+        haptic.choice()
+        onPress()
+      }}
+      style={{
+        minHeight: 52,
+        borderRadius: 18,
+        paddingHorizontal: 10,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+      }}
+    >
+      <Disc icon={icon} color={off ? null : theme.primary} size={34} />
+      <T
+        weight={600}
+        color={off ? theme.muted : theme.foreground}
+        numberOfLines={1}
+        style={{ flex: 1 }}
+      >
+        {label}
+      </T>
+      {on === undefined ? (
+        <ChevronRight size={18} color={theme.muted} />
+      ) : (
+        <View
+          style={{
+            width: 26,
+            height: 26,
+            borderRadius: 13,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: on ? theme.primary : 'transparent',
+            borderWidth: on ? 0 : 2,
+            borderColor: theme.track,
+          }}
+        >
+          {on && <Check size={15} strokeWidth={3.5} color={theme.onPrimary} />}
+        </View>
+      )}
+    </Press>
+  )
+}

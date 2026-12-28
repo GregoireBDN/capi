@@ -79,6 +79,7 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
           'Si vous calculez les km d’un trajet depuis deux adresses (Essence, Au km), le serveur envoie les adresses tapées à l’IGN (Géoplateforme, service public français) pour trouver l’itinéraire. Rien d’autre ne part avec elles, et Capi ne les garde pas : seuls les km sont enregistrés.',
           'Les cours des cryptos sont demandés à CoinGecko sans rien qui vous concerne : ni quantité, ni montant.',
           'Si vous liez votre compte Google (Réglages › Sécurité), Google sait que vous vous connectez à Capi. Capi ne reçoit de Google qu’un identifiant, gardé sous forme d’empreinte : ni votre nom, ni vos e-mails, ni vos fichiers.',
+          'Si vous touchez « Photo Google » (Réglages › Compte), Capi demande à Google votre photo de profil, cette fois-là seulement, et n’en garde que l’image que vous enregistrez.',
           'Si vous choisissez un fichier dans Google Drive, Capi ne peut lire que les fichiers que vous choisissez, le temps de les importer ; l’accès est oublié au bout d’une heure au plus et n’est jamais enregistré.',
         ],
       },

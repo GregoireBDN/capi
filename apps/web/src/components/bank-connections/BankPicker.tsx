@@ -35,20 +35,33 @@ export function BankPicker({
         <SheetDescription className="sr-only">
           Choisir la banque à relier
         </SheetDescription>
-        <Banks accounts={accounts} />
+        <FormSheetBody className="pt-1 pb-6">
+          <BankChoices accounts={accounts} />
+        </FormSheetBody>
       </HalfSheetContent>
     </Sheet>
   )
 }
 
-function Banks({ accounts }: { accounts: readonly AccountDto[] }) {
+/**
+ * The banks to connect, searched: one tap goes to the bank's page. In the
+ * panel above, and on the welcome's own screen.
+ */
+export function BankChoices({
+  accounts,
+  onLeave,
+}: {
+  accounts: readonly AccountDto[]
+  /** Just before leaving for the bank's page. */
+  onLeave?: () => void
+}) {
   const [query, setQuery] = useState('')
   const banks = useQuery(banksQuery)
   const leave = useBankPage(startConsent)
   const going = leave.isPending || leave.isSuccess
   const found = findBanks(banks.data ?? [], accounts, query)
   return (
-    <FormSheetBody className="pt-1 pb-6">
+    <>
       <SearchField
         aria-label="Rechercher une banque"
         placeholder="Rechercher"
@@ -80,12 +93,15 @@ function Banks({ accounts }: { accounts: readonly AccountDto[] }) {
                     <Spinner className="size-4" />
                   ) : undefined
                 }
-                onClick={() => leave.mutate(bank)}
+                onClick={() => {
+                  onLeave?.()
+                  leave.mutate(bank)
+                }}
               />
             </li>
           ))}
         </ul>
       )}
-    </FormSheetBody>
+    </>
   )
 }

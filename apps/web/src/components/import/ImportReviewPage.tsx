@@ -7,6 +7,7 @@ import type { ImportDetailDto } from '#/api'
 import { PageHeader } from '#/components/app-shell'
 import { LoadError } from '#/components/errors'
 import { AccountLogo } from '#/components/shared'
+import { welcomeBack } from '#/lib/welcome-resume'
 import { ROUTES } from '#/lib/routes'
 import { accountsQuery, importQuery } from './api'
 import {
@@ -59,6 +60,13 @@ export function ImportReviewPage({ importId }: { importId: string }) {
     }
     if (summary) {
       return void navigate({ to: ROUTES.importSummary, replace: true })
+    }
+    // The welcome was left for this statement: back to it, on « Ton mois ».
+    const confirmed =
+      outcome !== null ||
+      (detail.data !== undefined && detail.data.status !== 'pending')
+    if (welcomeBack(confirmed)) {
+      return void navigate({ to: ROUTES.welcome, replace: true })
     }
     void navigate({ to: ROUTES.import, replace: true })
   }

@@ -1,3 +1,4 @@
+import { ChevronRightIcon } from 'lucide-react'
 import { Slot } from 'radix-ui'
 import * as React from 'react'
 
@@ -8,11 +9,11 @@ import { cn } from '../lib/utils'
  * ========================================================================= */
 
 /**
- * The hue of a tile's icon square, from the chart tokens (one hue per
+ * The hue of a row's icon square, from the chart tokens (one hue per
  * page). Tinted like `CategoryIcon`: the square at 14 % of it, the glyph
  * nudged towards the text colour so it reads in light and dark.
  */
-const NAV_TILE_TONES = {
+const NAV_ROW_TONES = {
   blue: 'var(--chart-1)',
   orange: 'var(--chart-2)',
   green: 'var(--chart-3)',
@@ -22,21 +23,21 @@ const NAV_TILE_TONES = {
   muted: 'var(--chart-other)',
 } as const
 
-type NavTileTone = keyof typeof NAV_TILE_TONES
+type NavRowTone = keyof typeof NAV_ROW_TONES
 
-type NavTilesProps = React.ComponentProps<'ul'>
+type NavRowsProps = React.ComponentProps<'ul'>
 
-type NavTileProps = Omit<React.ComponentProps<'a'>, 'children'> & {
+type NavRowProps = Omit<React.ComponentProps<'a'>, 'children'> & {
   /** The page's icon (a lucide icon element). */
   icon: React.ReactNode
   /** The page's name. */
   label: string
   /** The hue of the icon's square. */
-  tone?: NavTileTone
+  tone?: NavRowTone
   /**
    * A small green dot on the icon's corner (green: owed to the owner) when the page has
    * something waiting (people owe the owner money). Never a figure: every
-   * tile keeps the same height (the owner, 2026-12-11, #888 follow-up).
+   * row stays the same (the owner, 2026-12-11, #888 follow-up).
    */
   dot?: boolean
   /** What the dot means, read by a screen reader. */
@@ -51,19 +52,16 @@ type NavTileProps = Omit<React.ComponentProps<'a'>, 'children'> & {
  * ========================================================================= */
 
 /**
- * Nav Tiles
- * The grid of the phone's Menu screen (#709): large tiles, two a row on a
- * phone, three from `sm` up (KPI-like tiles are the one thing that shares a
- * row, DESIGN.md).
+ * Nav Rows
+ * The list of the Menu screen's pages (#1584): one row under the other, on a
+ * phone and on a computer, each in its own card (the owner, 2026-12-28:
+ * rows, an icon then the name, never two columns of tiles nor one block).
  */
-function NavTiles({ className, children, ...props }: NavTilesProps) {
+function NavRows({ className, children, ...props }: NavRowsProps) {
   return (
     <ul
-      data-slot="nav-tiles"
-      className={cn(
-        'grid grid-cols-2 items-start gap-3 sm:grid-cols-3',
-        className,
-      )}
+      data-slot="nav-rows"
+      className={cn('flex flex-col gap-[10px]', className)}
       {...props}
     >
       {React.Children.map(children, (child) =>
@@ -74,11 +72,11 @@ function NavTiles({ className, children, ...props }: NavTilesProps) {
 }
 
 /**
- * Nav Tile
- * One page: an opaque glass card, its icon in a tinted square, its name, and
- * at most a dot on the icon. The whole card is the link.
+ * Nav Row
+ * One page: an opaque card, its icon in a tinted square, its name, a chevron,
+ * and at most a dot on the icon. The whole card is the link.
  */
-function NavTile({
+function NavRow({
   icon,
   label,
   tone = 'muted',
@@ -88,37 +86,41 @@ function NavTile({
   className,
   children,
   ...props
-}: NavTileProps) {
+}: NavRowProps) {
   const Comp = asChild ? Slot.Root : 'a'
   const content = (
     <>
       <span
         aria-hidden
-        className="relative flex size-[44px] shrink-0 items-center justify-center rounded-[12px] bg-[color-mix(in_srgb,var(--tile)_14%,transparent)] text-[color-mix(in_oklab,var(--tile)_78%,var(--foreground))] [&_svg]:size-[22px]"
-        style={{ '--tile': NAV_TILE_TONES[tone] } as React.CSSProperties}
+        className="relative flex size-[40px] shrink-0 items-center justify-center rounded-[11px] bg-[color-mix(in_srgb,var(--tile)_14%,transparent)] text-[color-mix(in_oklab,var(--tile)_78%,var(--foreground))] [&_svg]:size-[20px]"
+        style={{ '--tile': NAV_ROW_TONES[tone] } as React.CSSProperties}
       >
         {icon}
         {dot && (
           <span
-            data-slot="nav-tile-dot"
+            data-slot="nav-row-dot"
             className="ring-card absolute -top-1 -right-1 size-3 rounded-full bg-[var(--chart-3)] ring-2"
           />
         )}
       </span>
       <span
-        data-slot="nav-tile-label"
-        className="text-foreground text-[15px] leading-tight font-medium text-balance [overflow-wrap:normal]"
+        data-slot="nav-row-label"
+        className="text-foreground min-w-0 flex-1 leading-tight font-medium [overflow-wrap:normal]"
       >
         {label}
         {dot && dotLabel && <span className="sr-only"> · {dotLabel}</span>}
       </span>
+      <ChevronRightIcon
+        aria-hidden
+        className="text-muted-foreground size-[20px] shrink-0"
+      />
     </>
   )
   return (
     <Comp
-      data-slot="nav-tile"
+      data-slot="nav-row"
       className={cn(
-        'card-surface rounded-card flex min-h-[104px] w-full flex-col items-center justify-center gap-2 px-2 py-3 text-center no-underline select-none',
+        'card-surface rounded-card flex min-h-[60px] w-full items-center gap-[12px] px-[12px] py-[8px] no-underline select-none',
         'hover:bg-accent/40 active:translate-y-px',
         'focus-visible:ring-ring/50 outline-none focus-visible:ring-3',
         className,
@@ -136,5 +138,5 @@ function NavTile({
  * EXPORTS
  * ========================================================================= */
 
-export { NAV_TILE_TONES, NavTile, NavTiles }
-export type { NavTileProps, NavTilesProps, NavTileTone }
+export { NAV_ROW_TONES, NavRow, NavRows }
+export type { NavRowProps, NavRowsProps, NavRowTone }

@@ -5,7 +5,7 @@ import {
   PinIcon,
 } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
-import { NAV_TILE_TONES, cn } from '@capi/ui'
+import { NAV_ROW_TONES, cn } from '@capi/ui'
 import { saveSidebarPages } from '#/lib/sidebar-pages'
 import type { SidebarPages } from '#/lib/sidebar-pages'
 import { isSidebarFixed, navKey } from './nav-items'
@@ -182,7 +182,7 @@ function PageRow({
         aria-hidden
         className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-[color-mix(in_srgb,var(--tile)_14%,transparent)] text-[color-mix(in_oklab,var(--tile)_78%,var(--foreground))] [&_svg]:size-5"
         style={
-          { '--tile': NAV_TILE_TONES[item.tone ?? 'muted'] } as CSSProperties
+          { '--tile': NAV_ROW_TONES[item.tone ?? 'muted'] } as CSSProperties
         }
       >
         <Icon />

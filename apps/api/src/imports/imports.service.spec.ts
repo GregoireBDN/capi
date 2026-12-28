@@ -93,7 +93,7 @@ interface Fixture {
   salary: string
   groceriesRule: string
   /** Stand-in for the recurring detection run after a commit or an undo. */
-  detectInBackground: ReturnType<typeof vi.fn>
+  detectNow: ReturnType<typeof vi.fn>
   preview: (
     file: Buffer,
     accountId?: string,
@@ -153,12 +153,12 @@ describe.skipIf(!process.env.DATABASE_URL)('ImportsService (database)', () => {
 
         // The services only read `db`; their transactions become savepoints.
         const database = { db: tx } as never
-        const detectInBackground = vi.fn()
+        const detectNow = vi.fn()
         const service = new ImportsService(
           database,
           new CategorizationRulesService(database),
           new ImportProfilesService(database),
-          { detectInBackground } as never,
+          { detectNow } as never,
           undefined,
           documents,
         )
@@ -169,7 +169,7 @@ describe.skipIf(!process.env.DATABASE_URL)('ImportsService (database)', () => {
           groceries: groceries.id,
           salary: salary.id,
           groceriesRule: groceriesRule.id,
-          detectInBackground,
+          detectNow,
           preview: (file, accountId = account.id, options = {}) =>
             service.preview({
               accountId,
@@ -372,15 +372,15 @@ describe.skipIf(!process.env.DATABASE_URL)('ImportsService (database)', () => {
     })
 
     it('runs the recurring detection after a commit and an undo', async () => {
-      await withFixture(async ({ service, preview, detectInBackground }) => {
+      await withFixture(async ({ service, preview, detectNow }) => {
         const discarded = await preview(FILE_A)
         await service.remove(discarded.id)
-        expect(detectInBackground).not.toHaveBeenCalled()
+        expect(detectNow).not.toHaveBeenCalled()
 
         const committed = await service.commit((await preview(FILE_A)).id, {})
-        expect(detectInBackground).toHaveBeenCalledTimes(1)
+        expect(detectNow).toHaveBeenCalledTimes(1)
         await service.remove(committed.id)
-        expect(detectInBackground).toHaveBeenCalledTimes(2)
+        expect(detectNow).toHaveBeenCalledTimes(2)
       })
     })
 

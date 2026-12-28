@@ -102,7 +102,7 @@ export class WelcomeSummaryDto {
     type: WelcomeRecurringDto,
     nullable: true,
     description:
-      'Null while no recurring debit is found. The detection runs just after an import is confirmed: read again when it is null right after one.',
+      'Null while no recurring debit is found. The detection runs with the import’s confirmation: the answer read after it already has them.',
   })
   recurring!: WelcomeRecurringDto | null
 

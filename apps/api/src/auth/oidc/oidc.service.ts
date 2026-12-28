@@ -25,8 +25,10 @@ import {
   type StepClaims,
 } from './flow'
 import { IdTokenError, IdTokenVerifier } from './id-token'
+import type { IdTokenClaims } from './id-token'
 import { IdentityLinks } from './identity-links'
 import { type OidcProvider, userIdentitiesTable } from './oidc.schema'
+import { PhotoOffers } from './photo-offers'
 import {
   OIDC_FETCH,
   OIDC_PROVIDERS_CONFIG,
@@ -35,10 +37,14 @@ import {
   type OidcProvidersConfig,
 } from './providers'
 
+const isPhoto = (intent: OidcIntent) =>
+  intent === 'photo' || intent === 'app_photo'
+
 /**
  * Sign in with an outside account, OpenID Connect (#896, ADR 0012):
  * authorization code + PKCE (S256) + `state` + `nonce`, server-side, scope
- * `openid` only. The provider proves who is there, never more: it signs in
+ * `openid` only (`openid profile` for the one trip that offers the
+ * provider's picture as the account's photo, #1580). The provider proves who is there, never more: it signs in
  * to an account linked beforehand (by the provider's `sub`, kept as a keyed
  * hash), and the data key still opens by Face ID or the password. Nothing
  * of the provider is logged but a fixed reason.
@@ -58,6 +64,7 @@ export class OidcService {
     @Inject(OIDC_FETCH) private readonly fetchFn: OidcFetch,
     @Inject(DriveGrants) private readonly driveGrants: DriveGrants,
     @Inject(IdentityLinks) private readonly links: IdentityLinks,
+    @Inject(PhotoOffers) private readonly photos: PhotoOffers,
   ) {
     this.verifier = new IdTokenVerifier(fetchFn)
   }
@@ -121,7 +128,8 @@ export class OidcService {
             access_type: 'online',
           }
         : {
-            scope: 'openid',
+            // The picture is asked only by its own trip (#1580).
+            scope: isPhoto(intent) ? 'openid profile' : 'openid',
             nonce: claims.nonce,
             // Always the account chooser: a shared computer never signs in silently.
             prompt: 'select_account',
@@ -161,7 +169,7 @@ export class OidcService {
 
     if (intent === 'drive') return this.openDrive(provider, flow, query.code)
 
-    let sub: string
+    let claims: IdTokenClaims
     try {
       const { id_token: idToken } = await this.exchange(
         provider,
@@ -169,9 +177,9 @@ export class OidcService {
         flow.verifier,
       )
       if (typeof idToken !== 'string') throw new Error('no id token')
-      ;({ sub } = await this.verifier.verify(idToken, provider, {
+      claims = await this.verifier.verify(idToken, provider, {
         nonce: flow.nonce,
-      }))
+      })
     } catch (error) {
       return this.failed(
         error instanceof IdTokenError ? error.reason : 'exchange',
@@ -179,11 +187,11 @@ export class OidcService {
         landing,
       )
     }
-    const subjectKey = this.subjectKey(provider.id, sub)
+    const subjectKey = this.subjectKey(provider.id, claims.sub)
 
     if (intent !== 'sign_in')
       return (
-        (await this.links.afterProvider(flow, subjectKey)) ??
+        (await this.asked(flow, subjectKey, claims.picture)) ??
         this.failed('flow', intent, landing)
       )
 
@@ -204,6 +212,16 @@ export class OidcService {
       userId: identity.userId,
       stepToken: this.stepToken(identity.userId, flow),
     }
+  }
+
+  /**
+   * Back from a trip that does not sign in: the picture is offered to
+   * whoever asked, linked to Google or not (#1580); the rest links (#1520).
+   */
+  private asked(flow: FlowClaims, subjectKey: string, picture?: string) {
+    return isPhoto(flow.intent)
+      ? this.photos.afterProvider(flow, picture)
+      : this.links.afterProvider(flow, subjectKey)
   }
 
   /** What the « Ouvrir mes données » step sends back. */

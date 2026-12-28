@@ -7,9 +7,12 @@ appId: ${APP_ID}
 # « Open in "Capi"? » and that question stays over every flow played after.
 - tapOn: 'Menu.*'
 - runFlow: menu-pret.yaml
-- extendedWaitUntil:
-    visible: 'Patrimoine'
-    timeout: 30000
+# A row low in Menu may sit under the fold or behind the tab bar.
+- scrollUntilVisible:
+    element: 'Patrimoine'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
 - tapOn: 'Patrimoine'
 - extendedWaitUntil:
     visible: 'Liquidités'

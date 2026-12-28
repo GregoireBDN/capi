@@ -178,7 +178,12 @@ function Screens({ me, offline, shown }: Session) {
         <Stack.Protected guard={signedIn} redirectTo={open}>
           <Stack.Screen name="(onglets)" />
           <Stack.Screen name="dashboard" />
-          <Stack.Screen name="bienvenue" options={{ animation: 'fade' }} />
+          {/* Its own edge swipe goes back a step (`bienvenue.tsx`): the
+              system's would close the whole welcome. */}
+          <Stack.Screen
+            name="bienvenue"
+            options={{ animation: 'fade', gestureEnabled: false }}
+          />
           {PANELS.filter(({ name }) => name !== ADD).map((panel) => (
             <Stack.Screen
               key={panel.name}

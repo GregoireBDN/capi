@@ -10,6 +10,9 @@ it.each([
   // Back from a link (#1520): the same step, on the « Google » panel.
   ['capi://google?etape=abc', { step: 'abc', verifier: 'v' }],
   ['capi://google?google=erreur', 'failed'],
+  // Back with Google's picture (#1580), on Réglages › Compte.
+  ['capi://settings/account?etape=abc', { step: 'abc', verifier: 'v' }],
+  ['capi://settings/account?google=erreur', 'failed'],
 ])('%s', (address, answer) =>
   expect(googleAnswer(address, 'v')).toEqual(answer),
 )

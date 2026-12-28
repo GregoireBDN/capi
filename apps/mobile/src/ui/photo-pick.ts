@@ -1,4 +1,5 @@
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator'
+import { File, Paths } from 'expo-file-system'
 import * as ImagePicker from 'expo-image-picker'
 
 /**
@@ -52,4 +53,30 @@ export async function pickPhoto(
     : ImagePicker.launchImageLibraryAsync(SQUARE))
   const asset = assets?.at(0)
   return asset ? smallJpeg(asset.uri) : null
+}
+
+const EXTENSIONS: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+}
+
+/**
+ * A picture handed over as a `data:` address (Google's, #1580), as the
+ * small JPEG the API keeps. It passes through a file of the app's cache,
+ * deleted at once: the phone's image tools read files.
+ */
+export async function smallJpegOf(dataUrl: string): Promise<string> {
+  const match = /^data:(image\/[a-z]+);base64,(.+)$/.exec(dataUrl)
+  const extension = match && EXTENSIONS[match[1]]
+  if (!match || !extension) throw new Error('no picture')
+  const file = new File(Paths.cache, `photo-offerte.${extension}`)
+  try {
+    if (file.exists) file.delete()
+    file.create()
+    file.write(Uint8Array.from(atob(match[2]), (c) => c.charCodeAt(0)))
+    return await smallJpeg(file.uri)
+  } finally {
+    if (file.exists) file.delete()
+  }
 }

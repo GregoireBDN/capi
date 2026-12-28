@@ -2057,6 +2057,124 @@
         ]
       }
     },
+    "/api/auth/oidc/{provider}/photo": {
+      "post": {
+        "description": "Answers the provider’s page to open (scope `openid profile`, asked apart from the sign-in, only when the person asks for their picture); back from it, the API holds the picture for five minutes, in memory only, and the browser lands on `back` with `photo=google` (or `photo=erreur`). Nothing is linked or stored.",
+        "operationId": "OidcController_photo",
+        "parameters": [
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "google"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriveStartDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OidcStartDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "The admin account, or called with an access token."
+          },
+          "404": {
+            "description": "Provider not set up."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Ask the provider for the person’s picture (#1580)",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/oidc/{provider}/photo/take": {
+      "post": {
+        "description": "Handed out once, as a `data:` address, to be cut and saved like any other photo (`PUT /api/profile/photo`). The web sends no body; the phone app sends the step it came back with and the secret it started with.",
+        "operationId": "OidcController_takePhoto",
+        "parameters": [
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "google"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppPhotoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutsidePhotoDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": "Nothing waits: expired, already taken, or not this app’s."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "The provider’s picture that waits for this account (#1580)",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/auth/oidc/password": {
       "post": {
         "description": "The password opens the data key (ADR 0012) and stands for the second step: no code is asked. Counted by the account’s lockout (#565). A passkey sign-in works instead.",
@@ -18688,6 +18806,31 @@
         },
         "required": [
           "back"
+        ]
+      },
+      "AppPhotoDto": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "string",
+            "description": "The phone app: the step it came back from the provider with. The web sends none."
+          },
+          "verifier": {
+            "type": "string",
+            "description": "With `step`: the secret whose SHA-256 the app started the trip with."
+          }
+        }
+      },
+      "OutsidePhotoDto": {
+        "type": "object",
+        "properties": {
+          "image": {
+            "type": "string",
+            "description": "The picture as a `data:` address (JPEG, PNG or WebP)."
+          }
+        },
+        "required": [
+          "image"
         ]
       },
       "OidcPasswordDto": {
@@ -36806,7 +36949,7 @@
           },
           "recurring": {
             "nullable": true,
-            "description": "Null while no recurring debit is found. The detection runs just after an import is confirmed: read again when it is null right after one.",
+            "description": "Null while no recurring debit is found. The detection runs with the import’s confirmation: the answer read after it already has them.",
             "type": "object",
             "allOf": [
               {

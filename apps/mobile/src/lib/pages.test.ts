@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { menuTiles, moduleOff, pageOf } from './pages'
+import { menuRows, moduleOff, pageOf } from './pages'
 import type { IsOn } from './pages'
 
 const all: IsOn = () => true
@@ -7,7 +7,7 @@ const without =
   (...off: string[]): IsOn =>
   (id) =>
     !off.includes(id)
-const paths = (isOn: IsOn) => menuTiles(isOn).map(({ path }) => path)
+const paths = (isOn: IsOn) => menuRows(isOn).map(({ path }) => path)
 
 describe('pageOf', () => {
   it('finds the page of a sub-page', () => {
@@ -28,11 +28,11 @@ describe('the menu', () => {
     )
   })
   it('opens the year when the month close is off', () => {
-    const tiles = menuTiles(without('month-close'))
-    expect(tiles.find(({ label }) => label === 'Bilans')?.path).toBe(
+    const rows = menuRows(without('month-close'))
+    expect(rows.find(({ label }) => label === 'Bilans')?.path).toBe(
       '/year-review',
     )
-    const neither = menuTiles(without('month-close', 'year-review'))
+    const neither = menuRows(without('month-close', 'year-review'))
     expect(neither.some(({ label }) => label === 'Bilans')).toBe(false)
   })
 })

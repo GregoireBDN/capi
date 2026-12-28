@@ -15,11 +15,13 @@ export interface FlowClaims {
   /**
    * `sign_in` from /auth; `link` from Réglages › Sécurité (then `uid`);
    * `drive` from an import screen (then `uid` and `back`, #898); `app_link`
-   * from the phone app's Réglages (then `app` and no `uid`, #1520).
+   * from the phone app's Réglages (then `app` and no `uid`, #1520);
+   * `photo` from Réglages › Compte (then `uid` and `back`, #1580) and
+   * `app_photo` from the phone app's (then `app` and no `uid`).
    */
   intent: OidcIntent
   uid?: string
-  /** `drive`: the app page to come back to. */
+  /** `drive`, `photo`: the app page to come back to. */
   back?: string
   /** From the phone app (#1332): the SHA-256 of the secret it keeps. */
   app?: string
@@ -38,7 +40,13 @@ export interface StepClaims {
   app?: string
 }
 
-export type OidcIntent = 'sign_in' | 'link' | 'drive' | 'app_link'
+export type OidcIntent =
+  | 'sign_in'
+  | 'link'
+  | 'drive'
+  | 'app_link'
+  | 'photo'
+  | 'app_photo'
 
 export type CallbackOutcome =
   | { kind: 'sign_in'; userId: string; stepToken: string; app: boolean }
@@ -54,6 +62,10 @@ export type CallbackOutcome =
   | { kind: 'taken' }
   /** Drive opened to the files the person picks, for about an hour (#898). */
   | { kind: 'drive'; back: string }
+  /** The provider's picture waits for the account that asked (#1580). */
+  | { kind: 'photo'; back: string }
+  /** The same for the phone app, which comes for it with this step. */
+  | { kind: 'photo_step'; step: string }
   /** Cancelled at the provider, expired, replayed or refused. */
   | { kind: 'failed'; intent: OidcIntent; back?: string; app?: boolean }
 

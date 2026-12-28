@@ -23,10 +23,43 @@ export class OidcStartQueryDto {
   @Matches(THIRTY_TWO_BYTES)
   app?: string
 
-  /** The phone app links an account (#1520) instead of signing in; with `app`. */
+  /**
+   * The phone app links an account (#1520) or asks for the picture (#1580)
+   * instead of signing in; with `app`.
+   */
   @IsOptional()
-  @IsIn(['link'])
-  intent?: 'link'
+  @IsIn(['link', 'photo'])
+  intent?: 'link' | 'photo'
+}
+
+/** The phone app comes for the picture it asked the provider for (#1580). */
+export class AppPhotoDto {
+  @ApiPropertyOptional({
+    type: String,
+    description:
+      'The phone app: the step it came back from the provider with. The web sends none.',
+  })
+  @IsOptional()
+  @Matches(THIRTY_TWO_BYTES)
+  step?: string
+
+  @ApiPropertyOptional({
+    type: String,
+    description:
+      'With `step`: the secret whose SHA-256 the app started the trip with.',
+  })
+  @IsOptional()
+  @Matches(THIRTY_TWO_BYTES)
+  verifier?: string
+}
+
+/** The provider's picture, to be cut and saved as the account's photo. */
+export class OutsidePhotoDto {
+  @ApiProperty({
+    type: String,
+    description: 'The picture as a `data:` address (JPEG, PNG or WebP).',
+  })
+  image!: string
 }
 
 /** The phone app finishes a link it started (#1520). */

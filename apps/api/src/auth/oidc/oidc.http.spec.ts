@@ -89,7 +89,16 @@ const google = {
   override: {} as Record<string, unknown>,
   lastVerifier: undefined as string | undefined,
   nonce: undefined as string | undefined,
+  /** The picture host: the addresses asked, and what it answers. */
+  pictureAsked: [] as string[],
+  pictureAnswer: (): Response => PICTURE(),
 }
+
+/** A drawn picture's bytes, synthetic. */
+const PICTURE_BYTES = Buffer.from([0xff, 0xd8, 0xff, 0xd9])
+const PICTURE = () =>
+  new Response(PICTURE_BYTES, { headers: { 'content-type': 'image/jpeg' } })
+const PICTURE_URL = 'https://lh3.googleusercontent.com/a/synthetic=s96-c'
 
 const fakeFetch = (async (
   input: string | URL | Request,
@@ -113,6 +122,10 @@ const fakeFetch = (async (
         ...google.override,
       }),
     })
+  }
+  if (url.startsWith('https://lh3.googleusercontent.com/')) {
+    google.pictureAsked.push(url)
+    return google.pictureAnswer()
   }
   throw new Error(`unexpected fetch ${url}`)
 }) as typeof fetch
@@ -204,6 +217,8 @@ describe.skipIf(!process.env.DATABASE_URL)('Sign in with Google (HTTP)', () => {
     role: 'user' | 'admin' = 'user',
   ) {
     google.override = {}
+    google.pictureAsked = []
+    google.pictureAnswer = PICTURE
     await db
       .transaction(async (tx) => {
         currentTx = tx
@@ -733,6 +748,224 @@ describe.skipIf(!process.env.DATABASE_URL)('Sign in with Google (HTTP)', () => {
           )
           expect(await identities(tx)).toEqual([])
         }, 'admin')
+      })
+    })
+  })
+
+  describe('the Google picture, only when asked (#1580)', () => {
+    async function signInWithPassword(): Promise<string> {
+      const res = await call('POST', '/api/auth/login', {
+        payload: { email: EMAIL, password: PASSWORD },
+      })
+      expect(res.statusCode, res.body).toBe(200)
+      return `token=${lastCookie(res, 'token')}; refresh_token=${lastCookie(res, 'refresh_token')}`
+    }
+
+    const BACK = '/settings/account'
+    const take = (cookie?: string, payload: object = {}) =>
+      call('POST', '/api/auth/oidc/google/photo/take', { cookie, payload })
+
+    /** The web's trip: asks, goes to Google, comes back. */
+    async function webTrip(session: string, query = 'code=good-code') {
+      const start = await call('POST', '/api/auth/oidc/google/photo', {
+        cookie: session,
+        payload: { back: BACK },
+      })
+      expect(start.statusCode, start.body).toBe(200)
+      const url = new URL((start.json() as { url: string }).url)
+      google.nonce = url.searchParams.get('nonce')!
+      const res = await back(
+        lastCookie(start, 'oidc_flow')!,
+        `${query}&state=${url.searchParams.get('state')}`,
+      )
+      return { url, landing: res.headers.location as string }
+    }
+
+    it('asks for the profile on this trip only, and hands the picture once', async () => {
+      await withUser(async ({ tx }) => {
+        const session = await signInWithPassword()
+        google.override = { picture: PICTURE_URL, name: 'Owner Test' }
+        const { url, landing } = await webTrip(session)
+        expect(url.searchParams.get('scope')).toBe('openid profile')
+        expect(landing).toBe('/settings/account?photo=google')
+        // Asked of Google's picture host, at the size Capi cuts from.
+        expect(google.pictureAsked).toEqual([
+          'https://lh3.googleusercontent.com/a/synthetic=s512-c',
+        ])
+
+        const res = await take(session)
+        expect(res.statusCode, res.body).toBe(200)
+        expect(res.json()).toEqual({
+          image: `data:image/jpeg;base64,${PICTURE_BYTES.toString('base64')}`,
+        })
+        expect((await take(session)).statusCode).toBe(404)
+        // Nothing is linked or stored: the user saves the cut themselves.
+        expect(await tx.select().from(userIdentitiesTable)).toEqual([])
+        expect(await tx.select().from(schema.userPhotosTable)).toEqual([])
+      })
+    })
+
+    it('keeps the sign-in at openid alone', async () => {
+      const { url } = await startSignIn()
+      expect(url.searchParams.get('scope')).toBe('openid')
+    })
+
+    it.each([
+      ['no picture in the token', {}, PICTURE],
+      [
+        'a picture somewhere else than Google’s picture hosts',
+        { picture: 'https://example.test/a.jpg' },
+        PICTURE,
+      ],
+      [
+        'a host that only looks like Google’s',
+        { picture: 'https://googleusercontent.com.example.test/a' },
+        PICTURE,
+      ],
+      [
+        'an address without https',
+        { picture: 'http://lh3.googleusercontent.com/a/synthetic' },
+        PICTURE,
+      ],
+      [
+        'something that is not a picture',
+        { picture: PICTURE_URL },
+        () =>
+          new Response('<html>', { headers: { 'content-type': 'text/html' } }),
+      ],
+      [
+        'a picture over the size limit',
+        { picture: PICTURE_URL },
+        () =>
+          new Response(Buffer.alloc(1024 * 1024 + 1), {
+            headers: { 'content-type': 'image/png' },
+          }),
+      ],
+      [
+        'a picture host that fails',
+        { picture: PICTURE_URL },
+        () => new Response(null, { status: 500 }),
+      ],
+    ])('offers nothing with %s', async (_name, claims, answer) => {
+      await withUser(async () => {
+        const session = await signInWithPassword()
+        google.override = claims
+        google.pictureAnswer = answer
+        const { landing } = await webTrip(session)
+        expect(landing).toBe('/settings/account?photo=erreur')
+        expect((await take(session)).statusCode).toBe(404)
+      })
+    })
+
+    it('comes back with an error on a cancel, and needs a session', async () => {
+      await withUser(async () => {
+        const session = await signInWithPassword()
+        const { landing } = await webTrip(session, 'error=access_denied')
+        expect(landing).toBe('/settings/account?photo=erreur')
+        expect(
+          (
+            await call('POST', '/api/auth/oidc/google/photo', {
+              payload: { back: BACK },
+            })
+          ).statusCode,
+        ).toBe(401)
+        expect((await take()).statusCode).toBe(401)
+        // Only a page of the app to come back to.
+        expect(
+          (
+            await call('POST', '/api/auth/oidc/google/photo', {
+              cookie: session,
+              payload: { back: '//example.test' },
+            })
+          ).statusCode,
+        ).toBe(400)
+      })
+    })
+
+    it('hands a picture to the account that asked, never to another', async () => {
+      await withUser(async ({ tx }) => {
+        const session = await signInWithPassword()
+        google.override = { picture: PICTURE_URL }
+        await webTrip(session)
+        await tx.insert(usersTable).values({
+          email: 'friend@example.test',
+          name: 'Friend Test',
+          passwordHash,
+          emailVerifiedAt: new Date(),
+          ...acceptedTerms(),
+        })
+        const friend = await call('POST', '/api/auth/login', {
+          payload: { email: 'friend@example.test', password: PASSWORD },
+        })
+        const other = `token=${lastCookie(friend, 'token')}; refresh_token=${lastCookie(friend, 'refresh_token')}`
+        expect((await take(other)).statusCode).toBe(404)
+        expect((await take(session)).statusCode).toBe(200)
+      })
+    })
+
+    describe('from the phone app', () => {
+      const verifier = 'p'.repeat(43)
+      const challenge = createHash('sha256')
+        .update(verifier)
+        .digest('base64url')
+      const START = `/api/auth/oidc/google/start?app=${challenge}&intent=photo`
+
+      async function comeBack(query = 'code=good-code') {
+        const start = await call('GET', START)
+        expect(start.statusCode).toBe(302)
+        const url = new URL(start.headers.location as string)
+        expect(url.searchParams.get('scope')).toBe('openid profile')
+        google.nonce = url.searchParams.get('nonce')!
+        const res = await back(
+          lastCookie(start, 'oidc_flow')!,
+          `${query}&state=${url.searchParams.get('state')}`,
+        )
+        return new URL(res.headers.location as string)
+      }
+
+      it('hands the picture for the step, the secret the app kept and its session', async () => {
+        await withUser(async () => {
+          const session = await signInWithPassword()
+          google.override = { picture: PICTURE_URL }
+          const landing = await comeBack()
+          expect(landing.href).toMatch(/^capi:\/\/settings\/account\?etape=[\w-]{43}$/)
+          const step = landing.searchParams.get('etape')!
+
+          // No session, no secret, another app's secret: nothing.
+          expect((await take(undefined, { step, verifier })).statusCode).toBe(
+            401,
+          )
+          expect((await take(session, { step })).statusCode).toBe(400)
+          expect(
+            (await take(session, { step, verifier: 'x'.repeat(43) }))
+              .statusCode,
+          ).toBe(404)
+          // The web's way finds nothing either: it waits under the step.
+          expect((await take(session)).statusCode).toBe(404)
+
+          const res = await take(session, { step, verifier })
+          expect(res.statusCode, res.body).toBe(200)
+          expect((res.json() as { image: string }).image).toMatch(
+            /^data:image\/jpeg;base64,/,
+          )
+          expect((await take(session, { step, verifier })).statusCode).toBe(404)
+        })
+      })
+
+      it('comes back to the app with an error when Google has no picture', async () => {
+        await withUser(async () => {
+          expect((await comeBack()).href).toBe(
+            'capi://settings/account?google=erreur',
+          )
+          expect((await comeBack('error=access_denied')).href).toBe(
+            'capi://settings/account?google=erreur',
+          )
+          // A photo from the app starts only with the app's SHA-256.
+          expect(
+            (await call('GET', '/api/auth/oidc/google/start?intent=photo'))
+              .statusCode,
+          ).toBe(400)
+        })
       })
     })
   })

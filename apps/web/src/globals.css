@@ -215,6 +215,149 @@ html[data-discreet]:not([data-discreet-ready]) [data-app-shell] {
   }
 }
 
+/* The welcome « Plein bleu » (the owner's choice among three demos,
+   2026-12-27, #1536): the whole screen in the action colour, white type,
+   white cards; « Ton mois » alone is on the pale page. `.welcome` keeps
+   the page's colours under other names, `.welcome-blue` inside it swaps
+   them, so every component reads as usual: a key turns white with blue
+   text, a ring white, a muted text a paler white. A card takes the page's
+   colours back. */
+.welcome {
+  --w-blue: var(--primary);
+  --w-on: var(--primary-foreground);
+  --w-ink: var(--foreground);
+  --w-mut: var(--muted-foreground);
+  --w-fill: var(--glass-fill);
+  --w-muted: var(--muted);
+  --w-ring: var(--ring);
+}
+.welcome-blue {
+  color: var(--w-on);
+  --primary: var(--w-on);
+  --primary-foreground: var(--w-blue);
+  --foreground: var(--w-on);
+  --muted-foreground: color-mix(in oklab, var(--w-on) 82%, transparent);
+  --glass-fill: color-mix(in oklab, var(--w-on) 16%, transparent);
+  --muted: color-mix(in oklab, var(--w-on) 24%, transparent);
+  --ring: var(--w-on);
+}
+.welcome-blue :where(.card-surface, .welcome-card) {
+  color: var(--w-ink);
+  --primary: var(--w-blue);
+  --primary-foreground: var(--w-on);
+  --foreground: var(--w-ink);
+  --muted-foreground: var(--w-mut);
+  --glass-fill: var(--w-fill);
+  --muted: var(--w-muted);
+  --ring: var(--w-ring);
+}
+/* A search field straight on the blue is a white one. */
+.welcome-blue .welcome-card [data-slot='search-field'] > input {
+  background: var(--card);
+}
+/* Its background, behind the whole window: two large pale circles that
+   drift slowly. */
+.welcome-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  --circle: color-mix(in oklab, var(--w-blue) 7%, transparent);
+  &[data-blue] {
+    background-color: var(--w-blue);
+    --circle: color-mix(in oklab, var(--w-on) 8%, transparent);
+  }
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    background-color: var(--circle);
+    animation: welcome-drift 11s ease-in-out infinite alternate;
+  }
+  &::before {
+    width: 70vmin;
+    height: 70vmin;
+    top: 6vmin;
+    right: -22vmin;
+  }
+  &::after {
+    width: 54vmin;
+    height: 54vmin;
+    bottom: 8vmin;
+    left: -20vmin;
+    animation-delay: -5s;
+  }
+}
+@keyframes welcome-drift {
+  to {
+    transform: translate(-14px, 10px) scale(1.08);
+  }
+}
+/* A step's parts come up one after the other. */
+.welcome-rise > * {
+  animation: welcome-up 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(120ms + var(--i, 0) * 70ms);
+  &:nth-child(2) {
+    --i: 1;
+  }
+  &:nth-child(3) {
+    --i: 2;
+  }
+  &:nth-child(4) {
+    --i: 3;
+  }
+  &:nth-child(n + 5) {
+    --i: 4;
+  }
+}
+@keyframes welcome-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+/* « Ton mois »: the bar of the month grows from its start. */
+.welcome-grow [data-slot='split-bar'] {
+  transform-origin: left;
+  animation: welcome-grow 900ms 350ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes welcome-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+/* From a step to the next (welcome/iris.ts): the next screen opens as a
+   circle from where the finger was, over the frozen one, which dims. */
+:root[data-welcome-iris]::view-transition-old(root) {
+  animation: welcome-dim 700ms both;
+}
+:root[data-welcome-iris]::view-transition-new(root) {
+  animation: welcome-iris 700ms cubic-bezier(0.6, 0, 0.2, 1) both;
+}
+@keyframes welcome-iris {
+  from {
+    clip-path: circle(0 at var(--iris-x, 50%) var(--iris-y, 60%));
+  }
+  to {
+    clip-path: circle(150vmax at var(--iris-x, 50%) var(--iris-y, 60%));
+  }
+}
+@keyframes welcome-dim {
+  to {
+    filter: brightness(0.8);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-backdrop::before,
+  .welcome-backdrop::after,
+  .welcome-rise > *,
+  .welcome-grow [data-slot='split-bar'] {
+    animation: none;
+  }
+}
+
 /* The folded page header on a phone (the owner's « Capsule flottante »,
    2026-12-27, as the tab bar): « Capi » and the page's small line float in
    ONE capsule of glass, one surface with one fill, the rows passing under
