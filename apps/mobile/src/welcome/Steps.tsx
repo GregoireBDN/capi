@@ -54,12 +54,7 @@ import { T } from '#/ui/T'
 import { anotherAccount, firstBalance, welcomeSummaryQuery } from './flow'
 import { useInk } from './ink'
 import { FoundLine, Key, PickRow, Ring, Title, Way } from './parts'
-import { Rise } from './Stage'
-
-/** The keys at the foot of a screen. */
-function Foot({ children }: { children: React.ReactNode }) {
-  return <View style={{ gap: 8, marginTop: 'auto' }}>{children}</View>
-}
+import { Foot, Rise } from './Stage'
 
 /**
  * 1. Where the operations come from, all of it on one screen: the hello as
@@ -359,6 +354,7 @@ export function ReadingStep({
           />
         </Foot>
       )}
+      {!found && <Foot>{null}</Foot>}
     </>
   )
 }
@@ -459,9 +455,12 @@ export function MonthStep({
  */
 export function NeedsStep({
   summary,
+  last,
   onDone,
 }: {
   summary: WelcomeSummary | undefined
+  /** No screen after it: its key reads « C’est parti ». */
+  last: boolean
   onDone: () => void
 }) {
   const modules = useQuery(modulesQuery).data?.modules
@@ -517,7 +516,11 @@ export function NeedsStep({
       </Rise>
       <Failure>{failure}</Failure>
       <Foot>
-        <Key label="C’est parti" busy={busy} onPress={save} />
+        <Key
+          label={last ? 'C’est parti' : 'Continuer'}
+          busy={busy}
+          onPress={save}
+        />
       </Foot>
     </>
   )

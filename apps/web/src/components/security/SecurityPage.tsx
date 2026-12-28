@@ -146,11 +146,11 @@ export function SecurityPage({
         {dataKey?.hasKey && (
           <SecurityRow
             icon={KeyRoundIcon}
-            title="Clé de secours"
+            title="Code de secours"
             state={
               dataKey.recoveryKey === 'confirmed'
-                ? { kind: 'on', label: 'Rangée' }
-                : { kind: 'warn', label: 'À ranger' }
+                ? { kind: 'on', label: 'Gardé' }
+                : { kind: 'warn', label: 'À garder' }
             }
             onClick={() => (locked ? show('unlock') : setKeySheet(true))}
           />
@@ -228,7 +228,7 @@ const HERO = {
   key: {
     icon: <KeyRoundIcon />,
     title: SECURITY_WORDS.key,
-    action: { icon: <KeyRoundIcon />, label: 'Ranger ma clé' },
+    action: { icon: <KeyRoundIcon />, label: 'Garder mon code' },
   },
 } as const
 

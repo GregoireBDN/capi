@@ -1,29 +1,49 @@
-import { router } from 'expo-router'
+import { offersRecoveryKey } from '@capi/shared/security'
+import { useQuery } from '@tanstack/react-query'
+import { router, usePathname } from 'expo-router'
 import { Tabs } from 'expo-router/js-tabs'
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AppTabBar } from '#/nav/AppTabBar'
-import { useDataLocked, useMe } from '#/lib/queries'
+import { dataKeyQuery, useDataLocked, useMe } from '#/lib/queries'
+import { recoveryKeyOffered, recoveryKeyWasOffered } from '#/lib/recovery-key'
 import { useTheme } from '#/lib/theme'
-import { takeWelcome } from '#/lib/welcome'
+import { takeWelcome, useWelcomeInTheWay, welcomeOpens } from '#/lib/welcome'
 import { useKeptLists } from '#/offline/kept-lists'
 import { useSender } from '#/offline/use-sender'
 import { Redraw } from '#/ui/Redraw'
 import { barRoom } from '#/ui/TabBar'
 import { Toaster } from '#/ui/Toast'
 
+/** The home screen, where the recovery key is offered. */
+const HOME = '/'
+
 /**
  * What comes before the tabs: « Bienvenue » after a sign-up, or the password
  * when the session came back without its data key. Each is shown once: closed,
- * the key waits in Réglages.
+ * the key waits in Réglages. Then the recovery key (#745), until it is typed
+ * back: offered once each time the app is opened, on the home screen, and
+ * never over the welcome, whose last screen offers it itself (#1568).
  */
-function useFirstStep() {
+function useFirstStep(userId: string) {
   const locked = useDataLocked()
   const [asked, setAsked] = useState(false)
+  const dataKey = useQuery(dataKeyQuery).data
+  const welcome = useWelcomeInTheWay()
+  const home = usePathname() === HOME
   useEffect(() => {
-    if (takeWelcome()) router.push('/bienvenue')
+    if (!takeWelcome()) return
+    welcomeOpens()
+    router.push('/bienvenue')
   }, [])
+  useEffect(() => {
+    if (!home || userId === '') return
+    const offered = recoveryKeyOffered(userId)
+    if (!offersRecoveryKey({ dataKey, offered, welcome })) return
+    recoveryKeyWasOffered(userId)
+    router.push('/cle-de-secours')
+  }, [home, userId, dataKey, welcome])
   useEffect(() => {
     if (!locked || asked) return
     setAsked(true)
@@ -35,10 +55,10 @@ function useFirstStep() {
 export default function TabsLayout() {
   const theme = useTheme()
   const { bottom } = useSafeAreaInsets()
-  useFirstStep()
   // What waits on the phone is sent, and what Capi shows without a network
   // is kept, while a user is signed in (#1353).
   const userId = useMe().data?.id ?? ''
+  useFirstStep(userId)
   useSender(userId)
   useKeptLists(userId)
   return (

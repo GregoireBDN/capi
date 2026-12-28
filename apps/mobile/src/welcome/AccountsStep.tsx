@@ -8,7 +8,7 @@ import {
 import type { WelcomeFoundAccount } from '@capi/shared/welcome'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { ActivityIndicator, View } from 'react-native'
+import { ActivityIndicator } from 'react-native'
 import { createAccount } from '#/accounts/queries'
 import type { BankConnectionDto, ImportDetailDto } from '#/api/types.gen'
 import { Failure } from '#/auth/AuthFrame'
@@ -21,7 +21,7 @@ import { Card } from '#/ui/Card'
 import { TextField } from '#/ui/TextField'
 import { useInk } from './ink'
 import { Key, Title } from './parts'
-import { Rise } from './Stage'
+import { Foot, Rise } from './Stage'
 
 /**
  * « Tes comptes », back from the bank (the owner, 2026-12-27: no « which
@@ -61,9 +61,9 @@ export function AccountsStep({
         <Rise at={0}>
           <Title title="Aucun compte trouvé" note="Essaie avec un relevé." />
         </Rise>
-        <View style={{ marginTop: 'auto' }}>
+        <Foot>
           <Key label="Retour" onPress={onBack} />
-        </View>
+        </Foot>
       </>
     )
   return <Found connection={connection} first={found} onReads={onReads} />
@@ -129,14 +129,14 @@ function Found({
         </Card>
       </Rise>
       <Failure>{failure}</Failure>
-      <View style={{ marginTop: 'auto' }}>
+      <Foot>
         <Key
           label="Continuer"
           busy={busy}
           disabled={!foundAccountsNamed(found)}
           onPress={go}
         />
-      </View>
+      </Foot>
     </>
   )
 }

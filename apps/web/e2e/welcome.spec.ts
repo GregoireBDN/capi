@@ -55,6 +55,7 @@ test('invitation, statement, month, needs, dashboard', async ({ page }) => {
 
   // The other accounts, one at a time: a savings account by its balance.
   await page.getByRole('button', { name: 'Ajouter un compte' }).click()
+  await page.getByRole('button', { name: 'Livret' }).click()
   await page.getByRole('button', { name: 'Taper son solde' }).click()
   await page.getByLabel('Solde, Livret').fill('2500')
   await page.getByRole('button', { name: 'Continuer' }).click()
@@ -71,6 +72,21 @@ test('invitation, statement, month, needs, dashboard', async ({ page }) => {
   // 4. « On garde quoi ? »: what was found is ticked and named.
   const found = page.getByRole('button', { name: /abonnements trouvés$/ })
   await expect(found).toHaveAttribute('aria-pressed', 'true')
-  await page.getByRole('button', { name: 'C’est parti' }).click()
+  await page.getByRole('button', { name: 'Continuer' }).click()
+
+  // The recovery key, the welcome's last screen (#1568): why in three
+  // lines, made, shown, typed back.
+  await expect(
+    page.getByRole('heading', { name: 'Et si tu oublies ton mot de passe ?' }),
+  ).toBeVisible()
+  await expect(page.getByText('Avec ce code, tu retrouves tout.')).toBeVisible()
+  await page.getByRole('button', { name: 'Créer mon code' }).click()
+  const key = await page.getByTestId('recovery-key').innerText()
+  await page.getByRole('button', { name: 'Je l’ai noté' }).click()
+  await page.getByLabel('Code de secours').fill(key.replace(/\s+/g, '-'))
+  await page.getByRole('button', { name: 'Vérifier' }).click()
   await expect(page).toHaveURL(/\/dashboard/)
+  // Kept: nothing is asked over the dashboard.
+  await expect(page.getByText('Code de secours gardé')).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 })

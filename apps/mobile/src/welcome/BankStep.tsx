@@ -4,7 +4,7 @@ import { BankChoices } from '#/bank/BankChoices'
 import { accountsQuery } from '#/lib/queries'
 import { welcomeWaits } from '#/lib/welcome'
 import { Key, Title } from './parts'
-import { Rise } from './Stage'
+import { Foot, Rise } from './Stage'
 
 /**
  * « Ta banque », on the welcome's own blue screen (the owner, 2026-12-28:
@@ -34,9 +34,9 @@ export function BankStep({
           />
         </View>
       </Rise>
-      <View style={{ marginTop: 'auto' }}>
+      <Foot>
         <Key quiet label="Retour" onPress={onBack} />
-      </View>
+      </Foot>
     </>
   )
 }

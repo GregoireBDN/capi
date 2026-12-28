@@ -42,12 +42,14 @@ export function StepTitle({
  * possibilité de skip »): the name and « Passer », which leaves for the
  * dashboard, as it is.
  */
-export function WelcomeBar() {
+export function WelcomeBar({ onSkip }: { onSkip?: () => void }) {
   return (
     <header className="flex min-h-12 items-center justify-between gap-3">
       <CapiWordmark className="h-6" />
       <Button asChild variant="secondary" ghost className="-mr-2.5">
-        <Link to={ROUTES.dashboard}>Passer</Link>
+        <Link to={ROUTES.dashboard} onClick={onSkip}>
+          Passer
+        </Link>
       </Button>
     </header>
   )
