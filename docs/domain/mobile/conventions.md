@@ -56,7 +56,7 @@ pnpm --filter @capi/mobile start   # then scan the QR code with the iPhone
 - **Colours and radii**: `useTheme()`, light and dark; no colour written in a screen. The values are `src/lib/tokens.ts`, generated from [`DESIGN.md`](../../../DESIGN.md) by `node scripts/mobile-tokens.mjs --write` and checked by `pnpm lint`. Inside a `Sheet`, `useTheme()` gives the panel's own colours by itself.
 - **Text**: `T`. It follows the phone's text size up to 1.25 (`LARGEST_TEXT`), 1.1 where the room is counted (`TIGHT_TEXT`: tiles, months); a big figure keeps its size and shrinks to fit.
 - **Rules come from `@capi/shared`** (#1329): amounts (integer cents until `@capi/shared/money` shows them), days and months (`YYYY-MM-DD` strings, today in Europe/Paris), a transaction row's label and day total. A screen that needs a rule of the web app moves it there, never copies it: [how](../../architecture/codebase.md#shared-rules-1329).
-- **Data**: the generated functions, through the queries of `lib/queries.ts` (TanStack Query). No `fetch` in a screen, no figure computed on the phone that the API can give.
+- **Data**: the generated functions, through the queries of `lib/queries.ts` (TanStack Query). No `fetch` in a screen, no figure computed on the phone that the API can give. A file of the phone (a statement, a payslip, a receipt) goes in a form as `filePart(file)` (`lib/pick-files.ts`), never as React Native's `{ uri, name, type }`: the app's `fetch` is Expo's, which refuses that part before anything is sent, and the screen then says the server cannot be reached (#1577; `pick-files.test.ts` holds it against Expo's own code).
 - **Privacy**: nothing is logged; no analytics or crash service.
 
 ## Components

@@ -1,4 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
+import { filePart } from '#/lib/pick-files'
 import {
   contactChargesControllerCreate,
   contactsControllerList,
@@ -94,8 +95,8 @@ export const removeReceivable = (id: string) =>
   receivablesControllerRemove<true>({ path: { id } })
 
 /**
- * Files a document in the vault (#789). React Native sends a file by its
- * address on the phone, which the generated serializer would write as text:
+ * Files a document in the vault (#789). A file of the phone is a part
+ * of its own (`filePart`), which the generated serializer would write as text:
  * the form is built here.
  */
 export const fileInVault = (
@@ -106,11 +107,7 @@ export const fileInVault = (
     documentsControllerFile<true>({
       body: {
         ...fields,
-        file: (receipt.file ?? {
-          uri: receipt.uri,
-          name: receipt.name,
-          type: receipt.type,
-        }) as Blob,
+        file: filePart(receipt),
       },
       bodySerializer: (body: unknown) => {
         const form = new FormData()
