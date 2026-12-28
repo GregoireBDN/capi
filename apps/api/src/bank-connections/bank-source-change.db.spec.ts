@@ -2,7 +2,7 @@ import '#/load-env'
 import { eq } from 'drizzle-orm'
 import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import * as schema from '#/database/schema'
 import { importsTable, transactionsTable } from '#/database/schema'
 import { cicCsv, withBalances } from '#/imports/testing/cic-csv-fixture'
@@ -138,6 +138,24 @@ describe.skipIf(!process.env.DATABASE_URL)('A change of source (#1526)', () => {
       expect(await f.lastReadOn()).toBeNull()
       const { import: again } = await f.sync()
       expect(again!.preview!.comparison).toEqual(pending!.preview!.comparison)
+    }))
+
+  it('logs no label, amount or balance', () =>
+    run(async (f) => {
+      await heldAccount(f)
+      // Nest's logger and the console both end on the process's streams.
+      const streams = [process.stdout, process.stderr].map((stream) =>
+        vi.spyOn(stream, 'write').mockReturnValue(true),
+      )
+      const consoles = (['log', 'warn', 'error'] as const).map((level) =>
+        vi.spyOn(console, level).mockReturnValue(undefined),
+      )
+      await f.sync()
+      const written = JSON.stringify(
+        [...streams, ...consoles].flatMap((spy) => spy.mock.calls),
+      )
+      vi.restoreAllMocks()
+      expect(written).not.toMatch(/ACHAT|INVENTE|Pizza|Marché|700|4.?000/)
     }))
 
   it('keeps what only Capi has, once confirmed', () =>
