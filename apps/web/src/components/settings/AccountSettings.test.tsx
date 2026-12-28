@@ -11,6 +11,8 @@ const api = vi.hoisted(() => ({
   userPhotoControllerGet: vi.fn(),
   userPhotoControllerSet: vi.fn(),
   userPhotoControllerRemove: vi.fn(),
+  oidcControllerPhoto: vi.fn(),
+  oidcControllerTakePhoto: vi.fn(),
 }))
 const auth = vi.hoisted(() => ({
   refresh: vi.fn(),
@@ -106,6 +108,34 @@ describe('AccountSettings', () => {
     )
     expect(api.userPhotoControllerRemove).toHaveBeenCalledTimes(1)
     expect(screen.getByLabelText('Ajouter une photo')).toBeInTheDocument()
+  })
+
+  it('offers Google’s photo only where the server knows Google (#1580)', () => {
+    renderAccount()
+    expect(screen.queryByRole('button', { name: 'Photo Google' })).toBeNull()
+  })
+
+  it('says so when Google gave no photo, and reads the mark once', async () => {
+    const onRead = vi.fn()
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AccountSettings
+          user={USER}
+          google
+          photoOutcome="erreur"
+          onPhotoOutcomeRead={onRead}
+        />
+      </QueryClientProvider>,
+    )
+
+    expect(
+      screen.getByRole('button', { name: 'Photo Google' }),
+    ).toBeInTheDocument()
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('Google n’a pas donné de photo'),
+    )
+    expect(onRead).toHaveBeenCalledTimes(1)
+    expect(api.oidcControllerTakePhoto).not.toHaveBeenCalled()
   })
 
   it('gives the admin account no photo (#704)', () => {

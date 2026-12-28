@@ -1,8 +1,10 @@
 import { MAX_NAME_LENGTH, memberSince } from '@capi/shared/profile'
 import { AtSign, Trash2, User } from 'lucide-react-native'
+import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
+import { Platform } from 'react-native'
 import { haptic } from '#/lib/haptics'
-import { useMe } from '#/lib/queries'
+import { providersQuery, useMe } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
@@ -11,6 +13,7 @@ import {
   saveAccountPhoto,
   useAccountPhoto,
 } from '#/settings/AccountDisc'
+import { GooglePhotoKey } from '#/settings/GooglePhotoKey'
 import { saveName } from '#/settings/queries'
 import { SettingsLink, SettingsSection } from '#/settings/SettingsRows'
 import { PHOTO_DISC, PhotoKey } from '#/ui/PhotoKey'
@@ -20,7 +23,8 @@ import { toast } from '#/ui/Toast'
 
 /**
  * Réglages › Compte: the account's photo on top, a big disc that takes a
- * picture and saves it at once (#1580); the name, saved when its field is left, with a toast
+ * picture and saves it at once (#1580), « Photo Google » under it where the
+ * server knows Google; the name, saved when its field is left, with a toast
  * offering « Annuler »; the email, which cannot be changed; the sign-up
  * date; then « Supprimer le compte », last and alone (#786). The admin
  * account has none: it goes only once nobody else is left (#547).
@@ -58,6 +62,7 @@ export default function AccountPage() {
   // The picture just picked, shown while it is sent; undefined: the saved one.
   const [sending, setSending] = useState<string | null | undefined>(undefined)
   const photo = useAccountPhoto()
+  const google = useQuery(providersQuery).data?.providers.includes('google')
   const shown = sending === undefined ? photo : sending
   async function savePhoto(next: string | null) {
     setSending(next)
@@ -89,6 +94,10 @@ export default function AccountPage() {
         >
           <AccountDisc name={me.name} size={PHOTO_DISC} photo={shown} />
         </PhotoKey>
+      )}
+      {/* The browser build has no way back from Google's page. */}
+      {me.role !== 'admin' && google && Platform.OS !== 'web' && (
+        <GooglePhotoKey onPicked={(picked) => void savePhoto(picked)} />
       )}
       <SettingsSection>
         <TextField

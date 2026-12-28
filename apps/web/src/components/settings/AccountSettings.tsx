@@ -6,6 +6,7 @@ import { profileControllerUpdate } from '#/api'
 import type { UserDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
 import { AccountPhoto } from '#/components/profile'
+import type { GooglePhotoOutcome } from '#/components/profile'
 import { Trash2Icon } from 'lucide-react'
 import { isAdminAccount } from '#/lib/admin-account'
 import { useAuth } from '#/lib/auth-context'
@@ -25,7 +26,19 @@ import {
  * account has none: it goes only once nobody else is left (#547). On the
  * phone each label sits above its value, so the email keeps one line.
  */
-export function AccountSettings({ user }: { user: UserDto }) {
+export function AccountSettings({
+  user,
+  google = false,
+  photoOutcome,
+  onPhotoOutcomeRead,
+}: {
+  user: UserDto
+  /** This server knows Google: « Photo Google » shows under the disc. */
+  google?: boolean
+  /** Back from Google with its picture, or without (#1580). */
+  photoOutcome?: GooglePhotoOutcome
+  onPhotoOutcomeRead?: () => void
+}) {
   const { refresh } = useAuth()
   const nameId = useId()
   const errorId = useId()
@@ -77,7 +90,12 @@ export function AccountSettings({ user }: { user: UserDto }) {
       {/* An admin account holds no data of its own (#704), so no photo. */}
       {!isAdminAccount(user) && (
         <div className="flex justify-center">
-          <AccountPhoto user={user} />
+          <AccountPhoto
+            user={user}
+            google={google}
+            outcome={photoOutcome}
+            onOutcomeRead={onPhotoOutcomeRead}
+          />
         </div>
       )}
 
