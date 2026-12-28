@@ -6,8 +6,13 @@ import { ReauthSheet } from '#/components/auth'
 import { dataKeyKeys } from '#/components/data-key'
 import { needsReauth } from '#/lib/reauth'
 import { STILL_LOCKED, vaultContents } from '@capi/shared/documents'
-import { VAULT_OK_MS, VAULT_SCAN_MIN_MS, VaultScan } from './VaultScan'
-import type { VaultPhase } from './VaultScan'
+import {
+  VAULT_OK_MS,
+  VAULT_SCAN_MAX_WIDTH,
+  VAULT_SCAN_MIN_MS,
+} from '@capi/shared/vault-scan'
+import type { VaultPhase } from '@capi/shared/vault-scan'
+import { VaultScan } from './VaultScan'
 import { diveIn } from './vault-dive'
 import { accountsQuery } from '#/lib/queries'
 import {
@@ -97,7 +102,8 @@ export function VaultClosed({
               : 'Ouvrir le coffre'
           }
           aria-busy={phase === 'checking'}
-          className="focus-visible:ring-ring/85 w-full max-w-[300px] cursor-pointer rounded-[20%] outline-none transition-[scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:ring-3 active:scale-[0.97]"
+          style={{ maxWidth: VAULT_SCAN_MAX_WIDTH }}
+          className="focus-visible:ring-ring/85 w-full cursor-pointer rounded-[20%] outline-none transition-[scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:ring-3 active:scale-[0.97]"
           onClick={() => {
             if (phase !== 'closed') return
             if (!status.keyUnlocked) return setAsk('password')

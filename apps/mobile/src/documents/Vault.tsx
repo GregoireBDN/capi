@@ -10,27 +10,31 @@ import {
   yearSections,
 } from '@capi/shared/documents'
 import type { DocumentKind } from '@capi/shared/documents'
+import {
+  VAULT_OK_MS,
+  VAULT_SCAN_MAX_WIDTH,
+  VAULT_SCAN_MIN_MS,
+} from '@capi/shared/vault-scan'
+import type { VaultPhase } from '@capi/shared/vault-scan'
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import {
   ChevronLeft,
   ChevronRight,
   FolderOpen,
-  LockKeyhole,
   LockKeyholeOpen,
   Plus,
-  ScanFace,
 } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
+import { useReducedMotion } from 'react-native-reanimated'
 import type { VaultStatusDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { pickFiles } from '#/lib/pick-files'
-import { accountsQuery } from '#/lib/queries'
+import { accountsQuery, queryClient } from '#/lib/queries'
 import { needsFreshSignIn, refusal } from '#/lib/refusal'
 import { useTheme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
-import { Disc } from '#/ui/Disc'
 import { EmptyState } from '#/ui/EmptyState'
 import { Press } from '#/ui/Press'
 import { RoundKey } from '#/ui/RoundKey'
@@ -38,24 +42,50 @@ import { T, TIGHT_TEXT } from '#/ui/T'
 import { toast } from '#/ui/Toast'
 import { askFiling } from './ask'
 import { EmptyFolders, Folders } from './Folders'
-import { afterVault, documentsQuery, lockVault, unlockVault } from './queries'
+import {
+  afterVault,
+  askVaultOpen,
+  documentsQuery,
+  lockVault,
+  showVault,
+} from './queries'
+import { VaultScan } from './VaultScan'
+
+const wait = (ms: number) =>
+  new Promise<void>((done) => setTimeout(done, Math.max(0, ms)))
 
 /**
- * The vault closed: a lock and « Ouvrir », nothing else to understand. A
- * sign-in too old, or a session without the data key (#789), asks the
- * password in a half panel (`/coffre`).
+ * The vault closed: the face scan alone, as wide as the page allows, is what
+ * opens it, no key and no words, as on the web (the owner, 2026-12-26;
+ * #1544). The frame closes on the face while the vault checks and turns to
+ * the green yes once it said so, never before. A sign-in too old, or a
+ * session without the data key (#789), asks the password in a half panel
+ * (`/coffre`).
  */
 export function VaultClosed({ status }: { status: VaultStatusDto }) {
-  const theme = useTheme()
-  const [busy, setBusy] = useState(false)
+  const still = useReducedMotion()
+  const [phase, setPhase] = useState<VaultPhase>('closed')
   const open = async () => {
+    if (phase !== 'closed') return
     haptic.key()
     if (!status.keyUnlocked) return router.push('/coffre')
-    setBusy(true)
+    const start = Date.now()
+    setPhase('checking')
     try {
-      await unlockVault()
+      const opened = await askVaultOpen()
       haptic.done()
+      if (!still) {
+        await wait(VAULT_SCAN_MIN_MS - (Date.now() - start))
+        setPhase('ok')
+        // The list loads while the ring draws: no skeleton after it.
+        await Promise.all([
+          wait(VAULT_OK_MS),
+          queryClient.prefetchQuery(documentsQuery).catch(() => undefined),
+        ])
+      }
+      await showVault(opened)
     } catch (error) {
+      setPhase('closed')
       const refused = refusal(error)
       const reason = vaultLockedReason(refused)
       if (needsFreshSignIn(error) || reason === 'key' || reason === 'no-key')
@@ -64,31 +94,23 @@ export function VaultClosed({ status }: { status: VaultStatusDto }) {
         haptic.refused()
         toast({ text: documentErrorMessage(refused) })
       }
-    } finally {
-      setBusy(false)
     }
   }
   return (
-    <View style={{ alignItems: 'center', gap: 18, paddingTop: 26 }}>
-      <Disc icon={LockKeyhole} color={theme.primary} size={132} />
-      <View style={{ alignItems: 'center', gap: 4 }}>
-        <T size={22} weight={600} accessibilityRole="header">
-          Coffre fermé
-        </T>
-        {status.count > 0 && (
-          <T size={16.5} color={theme.muted} tabular>
-            {vaultContents(status.count, status.usedBytes)}
-          </T>
-        )}
-      </View>
-      <View style={{ alignSelf: 'stretch' }}>
-        <Button
-          icon={ScanFace}
-          label="Ouvrir"
-          busy={busy}
-          onPress={() => void open()}
-        />
-      </View>
+    <View style={{ alignItems: 'center', paddingTop: 26 }}>
+      <Press
+        sink={0.97}
+        accessibilityLabel={
+          status.count > 0
+            ? `Ouvrir le coffre, ${vaultContents(status.count, status.usedBytes)}`
+            : 'Ouvrir le coffre'
+        }
+        accessibilityState={{ busy: phase === 'checking' }}
+        onPress={() => void open()}
+        style={{ width: '100%', maxWidth: VAULT_SCAN_MAX_WIDTH }}
+      >
+        <VaultScan phase={phase} />
+      </Press>
     </View>
   )
 }

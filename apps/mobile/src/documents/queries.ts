@@ -7,7 +7,7 @@ import {
   documentsControllerUnlock,
   documentsControllerUpdate,
 } from '#/api'
-import type { UpdateDocumentDto } from '#/api/types.gen'
+import type { UpdateDocumentDto, VaultStatusDto } from '#/api/types.gen'
 import { ORIGIN, jar } from '#/lib/api-client'
 import { dataOf, queryClient } from '#/lib/queries'
 
@@ -30,12 +30,17 @@ export const documentsQuery = queryOptions({
 export const afterVault = () =>
   queryClient.invalidateQueries({ queryKey: VAULT })
 
-/** Opens the vault for five minutes: a sign-in of the last five is asked. */
-export async function unlockVault() {
-  const status = await dataOf(documentsControllerUnlock<true>())
+/** Asks the vault to open for five minutes: a sign-in of the last five is needed. */
+export const askVaultOpen = () => dataOf(documentsControllerUnlock<true>())
+
+/** The page swaps the scan for what the open vault holds. */
+export async function showVault(status: VaultStatusDto) {
   queryClient.setQueryData(vaultQuery.queryKey, status)
   await queryClient.invalidateQueries({ queryKey: LIST })
 }
+
+/** Opens the vault and shows it at once. */
+export const unlockVault = async () => showVault(await askVaultOpen())
 
 /** Closes the vault; the list read while it was open is forgotten. */
 export async function lockVault() {

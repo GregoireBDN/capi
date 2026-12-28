@@ -174,7 +174,8 @@ html[data-discreet]:not([data-discreet-ready]) [data-app-shell] {
 
 /* The documents' vault (the owner's « Cadre », 2026-12-26): the face
    scan's frame breathes at rest, which says it can be touched, and closes
-   on the face while the vault checks. */
+   on the face while the vault checks. The two scales are the
+   VAULT_SCAN_BREATH and VAULT_SCAN_GRIP of @capi/shared/vault-scan. */
 @keyframes vault-breathe {
   to {
     transform: scale(0.955);
