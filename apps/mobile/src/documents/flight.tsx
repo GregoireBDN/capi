@@ -95,16 +95,16 @@ export function FlyIn({
 
   if (!flight) return <View>{children}</View>
   return (
-    <Animated.View
+    // The plain block is what is measured: where it sits, not where it flies.
+    <View
       ref={block}
       onLayout={() =>
         void placeOf(block.current).then(
           (place) => place && setCentre(place.y + place.height / 2),
         )
       }
-      style={flying}
     >
-      {children}
-    </Animated.View>
+      <Animated.View style={flying}>{children}</Animated.View>
+    </View>
   )
 }
