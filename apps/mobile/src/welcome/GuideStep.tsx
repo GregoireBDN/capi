@@ -34,12 +34,15 @@ export function GuideStep({
   return (
     <>
       <Rise at={0}>
-        <Title title={choice === null ? 'Ta banque ?' : choiceName(choice)} />
+        <Title
+          title={choice === null ? 'Ta banque ?' : choiceName(choice)}
+          note={guide.placeWords ?? undefined}
+        />
       </Rise>
       <Rise at={1}>
         {at && (
           <Card style={{ padding: 12 }}>
-            <GuideStepView at={at} onChangePlace={guide.changePlace} />
+            <GuideStepView at={at} />
           </Card>
         )}
         {asks && <GuidePlaces guide={asks} onPick={guide.setPlace} />}

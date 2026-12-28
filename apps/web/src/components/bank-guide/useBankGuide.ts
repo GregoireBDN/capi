@@ -2,6 +2,7 @@ import {
   bankGuideFor,
   guideLength,
   guidePath,
+  guidePlaceWord,
   guidePlaces,
 } from '@capi/shared/bank-guides'
 import type { BankGuide, GuidePlace } from '@capi/shared/bank-guides'
@@ -52,15 +53,12 @@ export function useBankGuide(bankName?: string | null) {
     /** The bank whose place is still to choose, null otherwise. */
     asks: asksPlace && choice !== 'other' ? choice : null,
     at,
+    /** Under the bank's name, once on its steps: the place chosen. */
+    placeWords: at && at.choice !== 'other' ? guidePlaceWord(place) : null,
     last: at !== null && step === choiceLength(at.choice, place) - 1,
     pick,
     setPlace(next: GuidePlace) {
       setChosen(next)
-      setStep(0)
-    },
-    /** Back to the choice of the place, from any of its steps. */
-    changePlace() {
-      setChosen(null)
       setStep(0)
     },
     next: () => setStep(step + 1),

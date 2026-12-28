@@ -92,6 +92,14 @@ describe('the registry of export guides', () => {
       expect(host).toContain(guide.site.name)
     })
 
+    it('names its app by its App Store page, when it has one', () => {
+      if (guide.appStore === undefined) return
+      expect(guide.appStore).toMatch(
+        /^https:\/\/apps\.apple\.com\/fr\/app\/id\d+$/,
+      )
+      expect(guidePlaces(guide)).toContain('app')
+    })
+
     it('is drawn in two colours, with initials and no logo', () => {
       expect(guide.color).toMatch(/^#[0-9a-f]{6}$/)
       expect(guide.accent).toMatch(/^#[0-9a-f]{6}$/)

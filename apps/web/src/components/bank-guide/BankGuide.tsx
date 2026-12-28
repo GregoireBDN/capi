@@ -16,7 +16,7 @@ import type {
 import { IconDisc, ItemRow, SearchField } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { ExternalLinkIcon, MonitorIcon, SmartphoneIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { BankScreen, CapiScreen } from './GuideDrawing'
 import { choiceLength } from './useBankGuide'
 import type { GuideAt, GuideChoice } from './useBankGuide'
@@ -110,78 +110,69 @@ export function BankGuidePlaces({
   )
 }
 
-const PILL =
-  'flex h-[30px] items-center gap-[6px] rounded-full px-[11px] text-[13px] font-semibold [&_svg]:size-[14px]'
+/** A plain link opened apart: the bank's site, or its app's store page. */
+function OpenLink({
+  href,
+  name,
+  children,
+}: {
+  href: string
+  name: string
+  children: string
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer noopener"
+      aria-label={name}
+      className="card-surface text-primary touch-hitbox flex h-[34px] w-fit items-center gap-[6px] rounded-full px-[14px] text-[14px] font-semibold [&_svg]:size-[15px]"
+    >
+      {children}
+      <ExternalLinkIcon aria-hidden />
+    </a>
+  )
+}
+
+const noChange = () => () => {}
+
+/** Whether the page is read on an iPhone or an iPad (never on the server). */
+function useOnIphone(): boolean {
+  return useSyncExternalStore(
+    noChange,
+    () => /iPhone|iPad|iPod/.test(navigator.userAgent),
+    () => false,
+  )
+}
 
 /**
- * Above the drawing: the place chosen, as a choice made (its icon, Capi's
- * blue; pressing it goes back to the choice when the bank has two), and on
- * the site's path a link that opens the bank's site. Whether someone tried
- * the path stays in the registry: it told the owner nothing on the screen.
+ * Above the drawing: a key that opens the bank's site on the site's path,
+ * or, on an iPhone, the app's page on the App Store (its own button opens
+ * the app). Nothing where there is nothing to open. The place chosen is
+ * said under the bank's name, by the panel (the owner, 2026-12-28).
  */
-function PathLine({
-  guide,
-  path,
-  onChange,
-}: {
-  guide: BankGuide
-  path: GuidePath
-  /** Back to « Sur le site » or « Dans l'appli », when the bank has both. */
-  onChange?: () => void
-}) {
-  const Icon = PLACE_ICON[path.place]
-  const chosen = (
-    <>
-      <Icon aria-hidden />
-      {guidePlaceWord(path.place)}
-    </>
-  )
-  return (
-    <p className="flex flex-wrap items-center gap-2">
-      {onChange ? (
-        <button
-          type="button"
-          onClick={onChange}
-          aria-label={`${guidePlaceWord(path.place)}, changer`}
-          className={cn(
-            PILL,
-            'bg-primary text-primary-foreground touch-hitbox',
-          )}
-        >
-          {chosen}
-        </button>
-      ) : (
-        <span className={cn(PILL, 'bg-primary text-primary-foreground')}>
-          {chosen}
-        </span>
-      )}
-      {path.place === 'site' && (
-        <a
-          href={guide.site.url}
-          target="_blank"
-          rel="noreferrer noopener"
-          aria-label={`Ouvrir ${guide.site.name}`}
-          className="text-primary touch-hitbox ml-auto flex items-center gap-[5px] text-[13px] font-semibold [&_svg]:size-[14px]"
-        >
-          Ouvrir
-          <ExternalLinkIcon aria-hidden />
-        </a>
-      )}
-    </p>
-  )
+function OpenKey({ guide, path }: { guide: BankGuide; path: GuidePath }) {
+  const onIphone = useOnIphone()
+  if (path.place === 'site')
+    return (
+      <OpenLink href={guide.site.url} name={`Ouvrir ${guide.site.name}`}>
+        Ouvrir le site
+      </OpenLink>
+    )
+  if (onIphone && guide.appStore)
+    return (
+      <OpenLink href={guide.appStore} name={`Ouvrir l’appli ${guide.name}`}>
+        Ouvrir l’appli
+      </OpenLink>
+    )
+  return null
 }
 
 /**
  * One screen of the guide: where the export is, the drawing, the few words
  * and the dots. Every screen is as tall as the others.
  */
-export function BankGuideStep({
-  at,
-  onChangePlace,
-}: {
-  at: GuideAt
-  onChangePlace: () => void
-}) {
+export function BankGuideStep({ at }: { at: GuideAt }) {
   const { choice, step } = at
   const guide = choice === 'other' ? null : choice
   const path = guide && guidePath(guide, at.place)
@@ -189,13 +180,7 @@ export function BankGuideStep({
   const length = choiceLength(choice, at.place)
   return (
     <div className="space-y-3">
-      {guide && path && (
-        <PathLine
-          guide={guide}
-          path={path}
-          onChange={guidePlaces(guide).length > 1 ? onChangePlace : undefined}
-        />
-      )}
+      {guide && path && <OpenKey guide={guide} path={path} />}
       {guide && bank ? (
         <BankScreen guide={guide} step={bank} app={path?.place === 'app'} />
       ) : (

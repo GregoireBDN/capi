@@ -55,7 +55,18 @@ export function BankGuideSheet({
     <HalfFormSheet
       open={open}
       onClose={leave}
-      title={choice === 'other' ? 'Autre banque' : (choice?.name ?? '')}
+      title={
+        <span className="flex flex-col gap-[3px]">
+          <span>
+            {choice === 'other' ? 'Autre banque' : (choice?.name ?? '')}
+          </span>
+          {guide.placeWords && (
+            <span className="text-muted-foreground text-[13px] leading-none font-medium">
+              {guide.placeWords}
+            </span>
+          )}
+        </span>
+      }
       description="Les étapes pour télécharger un relevé depuis ta banque"
       onBack={() => void guide.back()}
       loading={false}
@@ -78,7 +89,7 @@ export function BankGuideSheet({
       }}
       page={page()}
     >
-      {at && <BankGuideStep at={at} onChangePlace={guide.changePlace} />}
+      {at && <BankGuideStep at={at} />}
     </HalfFormSheet>
   )
 }

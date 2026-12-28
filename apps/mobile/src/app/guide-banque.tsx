@@ -72,17 +72,23 @@ export default function BankGuidePanel() {
               <ChevronLeft size={22} color={theme.foreground} />
             </Press>
           )}
-          <T
-            size={22}
-            weight={600}
-            accessibilityRole="header"
-            numberOfLines={1}
-            style={{ flex: 1 }}
-          >
-            {choice === null ? 'Ta banque ?' : choiceName(choice)}
-          </T>
+          <View style={{ flex: 1, gap: 1 }}>
+            <T
+              size={22}
+              weight={600}
+              accessibilityRole="header"
+              numberOfLines={1}
+            >
+              {choice === null ? 'Ta banque ?' : choiceName(choice)}
+            </T>
+            {guide.placeWords && (
+              <T size={14} weight={500} color={theme.muted}>
+                {guide.placeWords}
+              </T>
+            )}
+          </View>
         </View>
-        {at && <GuideStepView at={at} onChangePlace={guide.changePlace} />}
+        {at && <GuideStepView at={at} />}
         {asks && <GuidePlaces guide={asks} onPick={guide.setPlace} />}
         {choice === null && <GuideList onPick={guide.pick} />}
       </ScrollView>

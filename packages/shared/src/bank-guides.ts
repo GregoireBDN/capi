@@ -94,6 +94,13 @@ export interface BankGuide {
    */
   site: { url: string; name: string }
   /**
+   * The bank's app on the App Store, when it has one: on an iPhone,
+   * « Ouvrir l'appli » beside the steps of the app's path opens that page,
+   * whose own button opens the app. No bank publishes a link that opens its
+   * app directly, and a guessed one would do nothing on a tap.
+   */
+  appStore?: string
+  /**
    * One path per place the bank exports from, the site's first: the steps
    * differ between a bank's site and its app, so with two the place is
    * chosen first, before any step (the owner, 2026-12-28).
@@ -111,6 +118,7 @@ export const BANK_GUIDES: readonly BankGuide[] = [
     menu: 'bar',
     aliases: ['boursobank', 'boursorama', 'bourso'],
     site: { url: 'https://clients.boursobank.com/', name: 'boursobank.com' },
+    appStore: 'https://apps.apple.com/fr/app/id425368900',
     paths: [
       {
         place: 'site',

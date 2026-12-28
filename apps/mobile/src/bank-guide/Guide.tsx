@@ -14,9 +14,8 @@ import type {
   GuideStep,
 } from '@capi/shared/bank-guides'
 import { ExternalLink, Monitor, Search, Smartphone } from 'lucide-react-native'
-import type { LucideIcon } from 'lucide-react-native'
 import { useState } from 'react'
-import { Linking, View } from 'react-native'
+import { Linking, Platform, View } from 'react-native'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
@@ -74,44 +73,6 @@ export function GuideList({
   )
 }
 
-function Pill({
-  label,
-  ink,
-  fill,
-  icon: Icon,
-  bold = true,
-}: {
-  label: string
-  ink: string
-  fill: string
-  icon?: LucideIcon
-  bold?: boolean
-}) {
-  return (
-    <View
-      style={{
-        height: 30,
-        gap: 6,
-        borderRadius: 15,
-        paddingHorizontal: 11,
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: fill,
-      }}
-    >
-      {Icon && <Icon size={14} color={ink} />}
-      <T
-        size={13}
-        weight={bold ? 600 : 500}
-        color={ink}
-        allowFontScaling={false}
-      >
-        {label}
-      </T>
-    </View>
-  )
-}
-
 /** The few words of a screen, the bank's own name for the button quoted. */
 function stepWords(other: boolean, words?: GuideStep): [string, string?] {
   if (other)
@@ -120,6 +81,41 @@ function stepWords(other: boolean, words?: GuideStep): [string, string?] {
     ]
   if (!words) return ['Reviens dans Capi et dépose le fichier.']
   return [words.say, words.quote]
+}
+
+/** A plain link opened apart: the bank's site, or its app's store page. */
+function OpenLink({
+  label,
+  name,
+  url,
+}: {
+  label: string
+  name: string
+  url: string
+}) {
+  const theme = useTheme()
+  return (
+    <Press
+      accessibilityRole="link"
+      accessibilityLabel={name}
+      onPress={() => void Linking.openURL(url)}
+      style={{
+        gap: 6,
+        height: 44,
+        borderRadius: 22,
+        paddingHorizontal: 16,
+        alignSelf: 'flex-start',
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: theme.card,
+      }}
+    >
+      <T size={13} weight={600} color={theme.primary}>
+        {label}
+      </T>
+      <ExternalLink size={14} color={theme.primary} />
+    </Press>
+  )
 }
 
 const PLACE_ICON = { site: Monitor, app: Smartphone } as const
@@ -153,88 +149,36 @@ export function GuidePlaces({
 }
 
 /**
- * Above the drawing: the place chosen, as a choice made (its icon, Capi's
- * blue; pressing it goes back to the choice when the bank has two), and on
- * the site's path a link that opens the bank's site.
+ * Above the drawing: a key that opens the bank's site on the site's path,
+ * or, on an iPhone, the app's page on the App Store (its own button opens
+ * the app). Nothing where there is nothing to open. The place chosen is
+ * said under the bank's name, by the panel (the owner, 2026-12-28).
  */
-function PathLine({
-  guide,
-  path,
-  onChange,
-}: {
-  guide: BankGuide
-  path: GuidePath
-  /** Back to « Sur le site » or « Dans l'appli », when the bank has both. */
-  onChange?: () => void
-}) {
-  const theme = useTheme()
-  const words = guidePlaceWord(path.place)
-  const chosen = (
-    <Pill
-      icon={PLACE_ICON[path.place]}
-      label={words}
-      ink={theme.onPrimary}
-      fill={theme.primary}
-    />
-  )
-  return (
-    <View
-      style={{
-        gap: 8,
-        minHeight: 44,
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-      }}
-    >
-      {onChange ? (
-        <Press
-          accessibilityLabel={`${words}, changer`}
-          onPress={() => {
-            haptic.key()
-            onChange()
-          }}
-          style={{ minHeight: 44, justifyContent: 'center' }}
-        >
-          {chosen}
-        </Press>
-      ) : (
-        chosen
-      )}
-      {path.place === 'site' && (
-        <Press
-          accessibilityRole="link"
-          accessibilityLabel={`Ouvrir ${guide.site.name}`}
-          onPress={() => void Linking.openURL(guide.site.url)}
-          style={{
-            gap: 5,
-            marginLeft: 'auto',
-            minHeight: 44,
-            flexDirection: 'row',
-            alignItems: 'center',
-          }}
-        >
-          <T size={13} weight={600} color={theme.primary}>
-            Ouvrir
-          </T>
-          <ExternalLink size={14} color={theme.primary} />
-        </Press>
-      )}
-    </View>
-  )
+function OpenKey({ guide, path }: { guide: BankGuide; path: GuidePath }) {
+  if (path.place === 'site')
+    return (
+      <OpenLink
+        label="Ouvrir le site"
+        name={`Ouvrir ${guide.site.name}`}
+        url={guide.site.url}
+      />
+    )
+  if (Platform.OS === 'ios' && guide.appStore)
+    return (
+      <OpenLink
+        label="Ouvrir l’appli"
+        name={`Ouvrir l’appli ${guide.name}`}
+        url={guide.appStore}
+      />
+    )
+  return null
 }
 
 /**
  * One screen of the guide: where the export is, the drawing, the few words
  * and the dots. Every screen is as tall as the others.
  */
-export function GuideStepView({
-  at,
-  onChangePlace,
-}: {
-  at: GuideAt
-  onChangePlace: () => void
-}) {
+export function GuideStepView({ at }: { at: GuideAt }) {
   const theme = useTheme()
   const { choice, step } = at
   const guide = choice === 'other' ? null : choice
@@ -244,13 +188,7 @@ export function GuideStepView({
   const [say, quote] = stepWords(choice === 'other', bank)
   return (
     <View style={{ gap: 12 }}>
-      {guide && path && (
-        <PathLine
-          guide={guide}
-          path={path}
-          onChange={guidePlaces(guide).length > 1 ? onChangePlace : undefined}
-        />
-      )}
+      {guide && path && <OpenKey guide={guide} path={path} />}
       {guide && bank ? (
         <BankScreen guide={guide} step={bank} app={path?.place === 'app'} />
       ) : (

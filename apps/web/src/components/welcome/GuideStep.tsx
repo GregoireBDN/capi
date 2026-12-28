@@ -29,11 +29,14 @@ export function GuideStep({
   const name = choice === 'other' ? 'Autre banque' : choice?.name
   return (
     <>
-      <StepTitle title={name ?? 'Ta banque ?'} />
+      <StepTitle
+        title={name ?? 'Ta banque ?'}
+        note={guide.placeWords ?? undefined}
+      />
       {at ? (
         // A white card: the drawing and its words never sit on the blue.
         <div className="card-surface rounded-card p-3">
-          <BankGuideStep at={at} onChangePlace={guide.changePlace} />
+          <BankGuideStep at={at} />
         </div>
       ) : (
         <div className="welcome-card space-y-3">

@@ -65,14 +65,6 @@ describe('BankGuideSheet', () => {
     expect(panel.getByRole('img', { name: /compte/ })).toBeVisible()
     await user.click(panel.getByRole('button', { name: 'Précédent' }))
     expect(panel.getByRole('button', { name: 'Sur le site' })).toBeVisible()
-    // The chosen place reads as a choice made, and pressing it changes it.
-    await user.click(panel.getByRole('button', { name: 'Sur le site' }))
-    await user.click(
-      panel.getByRole('button', { name: 'Sur le site, changer' }),
-    )
-    expect(panel.getByRole('button', { name: 'Dans l’appli' })).toBeVisible()
-    await user.click(panel.getByRole('button', { name: 'Retour' }))
-    expect(panel.getByText('Ta banque ?')).toBeInTheDocument()
   })
 
   it('opens on the guide of the account’s bank, with a link to the bank’s site', async () => {
