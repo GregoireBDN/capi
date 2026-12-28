@@ -8,7 +8,7 @@ import {
   PencilIcon,
 } from 'lucide-react'
 import { useState } from 'react'
-import { Button, CountPill, NavTile, NavTiles, cn } from '@capi/ui'
+import { Button, CountPill, NavRow, NavRows, cn } from '@capi/ui'
 import type { UserDto } from '#/api/types.gen'
 import { owedSummaryQuery } from '#/components/owed'
 import { AccountAvatar } from '#/components/profile'
@@ -31,8 +31,8 @@ import type { NavItem } from './nav-items'
  * The phone's Menu screen (#709, the owner's « B · Le + au centre »): what
  * has no place in the tab bar, two taps from any page. « Moi » on top (the
  * owner's name, to Réglages, where a phone finds the theme and the
- * sign-out since #714), then one large tile per page, in the sidebar's order
- * (`MENU_ITEMS`). On a computer it is the sidebar's « Menu » entry (#1475): the
+ * sign-out since #714), then one row per page, each in its own card, in the
+ * sidebar's order (`MENU_ITEMS`; rows since #1584, tiles before). On a computer it is the sidebar's « Menu » entry (#1475): the
  * pages the sidebar does not hold, and « Modifier » to drag every page to
  * its place (`ComputerPages`).
  */
@@ -43,9 +43,9 @@ export function MenuPage({ user }: { user: UserDto }) {
       ...owedSummaryQuery,
       enabled: useModuleOn('shared-expenses'),
     }).data?.owedToMe.totalCents ?? 0
-  // The tiles of the modules that are on (#982).
+  // The pages of the modules that are on (#982).
   const isOn = useModules()
-  const tiles = shownNavGroups(
+  const pages = shownNavGroups(
     [{ label: '', items: MENU_ITEMS }],
     isOn,
   ).flatMap((group) => group.items)
@@ -107,11 +107,11 @@ export function MenuPage({ user }: { user: UserDto }) {
       />
 
       <nav aria-label="Toutes les pages" className="md:hidden">
-        <NavTiles>
-          {tiles.map((item) => (
-            <MenuTile key={item.to} item={item} owedCents={owed} />
+        <NavRows>
+          {pages.map((item) => (
+            <MenuRow key={item.to} item={item} owedCents={owed} />
           ))}
-        </NavTiles>
+        </NavRows>
       </nav>
     </div>
   )
@@ -119,7 +119,7 @@ export function MenuPage({ user }: { user: UserDto }) {
 
 /**
  * The Menu on a computer (#1475, the owner's ask): the pages out of the
- * sidebar as tiles, like the phone's Menu, in his order. « Modifier » opens
+ * sidebar as rows, like the phone's Menu, in his order. « Modifier » opens
  * the two columns where he drags every page to its place (`PagesEditor`),
  * alone on the page with « Terminé » under them;
  * the choice is kept in this browser (`useSidebarPages`).
@@ -165,21 +165,21 @@ function ComputerPages({
           />
         }
       />
-      <NavTiles>
+      <NavRows>
         {more.map((item) => (
-          <MenuTile key={item.to} item={item} owedCents={owedCents} />
+          <MenuRow key={item.to} item={item} owedCents={owedCents} />
         ))}
-      </NavTiles>
+      </NavRows>
     </nav>
   )
 }
 
-function MenuTile({ item, owedCents }: { item: NavItem; owedCents: number }) {
+function MenuRow({ item, owedCents }: { item: NavItem; owedCents: number }) {
   const Icon = item.icon
-  // A dot, never the figure: every tile keeps the same height.
+  // A dot, never the figure: every row stays the same.
   const owed = item.badge === 'owedTotal' && owedCents > 0
   return (
-    <NavTile
+    <NavRow
       asChild
       icon={<Icon aria-hidden />}
       label={item.label}
@@ -188,6 +188,6 @@ function MenuTile({ item, owedCents }: { item: NavItem; owedCents: number }) {
       dotLabel={owed ? 'On me doit de l’argent' : undefined}
     >
       <Link to={item.to} />
-    </NavTile>
+    </NavRow>
   )
 }

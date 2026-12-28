@@ -45,7 +45,7 @@ const rows = (name: string) =>
 describe('MenuPage on a computer (#1475)', () => {
   beforeEach(() => localStorage.clear())
 
-  it('lists the pages out of the sidebar as tiles', () => {
+  it('lists the pages out of the sidebar as rows', () => {
     renderMenu()
     const nav = within(screen.getByRole('navigation', { name: 'Autres pages' }))
     expect(nav.getAllByRole('link').map((link) => link.textContent)).toEqual([

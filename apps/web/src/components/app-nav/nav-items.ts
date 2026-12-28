@@ -13,7 +13,7 @@ import {
   UsersRoundIcon,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import type { NavTileTone } from '@capi/ui'
+import type { NavRowTone } from '@capi/ui'
 import { moduleOfPath } from '@capi/shared/modules'
 import type { ModuleId } from '@capi/shared/modules'
 import { isMonth } from '@capi/shared/calendar'
@@ -61,7 +61,7 @@ export interface NavItem {
     alsoActiveOn?: readonly string[]
   }
   /** The hue of its tile on the phone's Menu screen (#709). */
-  tone?: NavTileTone
+  tone?: NavRowTone
   /**
    * Where the entry leads while the module of its own page is off (#982):
    * « Bilans » opens the year when the month close is off.

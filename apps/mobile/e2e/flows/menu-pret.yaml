@@ -1,6 +1,6 @@
-# Menu once it has settled. Part of every flow that taps a tile: « À faire »
-# comes after the tiles and pushes them down, so a tap made before it lands on
-# the tile above. Optional: the row is absent when nothing waits.
+# Menu once it has settled. Part of every flow that taps a page's row: « À
+# faire » comes after the rows and pushes them down, so a tap made before it
+# lands on the row above. Optional: the row is absent when nothing waits.
 appId: ${APP_ID}
 tags:
   - part
