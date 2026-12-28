@@ -41,6 +41,7 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element: 'Nouvelle clé'
     direction: DOWN
+    centerElement: true
     timeout: 60000
 - takeScreenshot: assistants-4-acces
 - tapOn: 'Nouvelle clé'

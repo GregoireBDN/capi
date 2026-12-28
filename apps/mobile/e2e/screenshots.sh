@@ -125,7 +125,7 @@ for mode in light dark; do
       done
     xcrun simctl io "$phone" screenshot "$shots/$mode/echec.png" || true
     xcrun simctl spawn "$phone" log show --last 5m --style compact \
-      --predicate 'process BEGINSWITH "Capi" AND messageType >= error' \
+      --predicate 'process BEGINSWITH "Capi" AND messageType >= error AND subsystem != "com.apple.coregraphics"' \
       >"$work/simulator-$mode.log" 2>&1 || true
     echo "::group::The simulator and the API, at the end"
     uptime
@@ -138,6 +138,16 @@ for mode in light dark; do
     # The API's log holds paths and statuses, never a figure (demo data here).
     grep -o '"method":"[A-Z]*","url":"[^"]*"\|"statusCode":[0-9]*\|"responseTime":[0-9.]*' \
       "$work/api.log" | tail -n 60 | paste -sd ' ' - || true
+    # A file the app sent (a statement, a format), and every refusal: a file
+    # that never reached the API is the app's fault, not the flow's (#1577).
+    echo "The files sent and what the API refused"
+    grep -E '"url":"/api/(imports|import-profiles)|"statusCode":[45][0-9][0-9]' "$work/api.log" |
+      grep -o '"method":"[A-Z]*","url":"[^"]*"\|"statusCode":[0-9]*\|"responseTime":[0-9.]*' |
+      tail -n 90 | paste -sd ' ' - || true
+    echo "The requests the iPhone could not make"
+    limit 300 xcrun simctl spawn "$phone" log show --last 80m --style compact \
+      --predicate 'process BEGINSWITH "Capi" AND subsystem == "com.apple.CFNetwork" AND messageType >= error' \
+      2>&1 | tail -n 30 | cut -c 1-400 || true
     echo "::endgroup::"
     cp "$HOME"/Library/Logs/DiagnosticReports/Capi*.ips "$work/" 2>/dev/null || true
     break
