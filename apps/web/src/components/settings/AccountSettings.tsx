@@ -122,18 +122,14 @@ export function AccountSettings({ user }: { user: UserDto }) {
             className="text-[16px] font-medium"
           />
         </InputGroup>
-        <InputGroup className={LINE}>
+        {/* Locked: text in the same box, not a field (nothing to touch). */}
+        <InputGroup className={LINE} aria-label="Email">
           <InputGroupAddon className="pl-0">
             <AtSignIcon />
           </InputGroupAddon>
-          <InputGroupInput
-            type="email"
-            aria-label="Email"
-            value={user.email}
-            readOnly
-            tabIndex={-1}
-            className="text-muted-foreground pointer-events-none truncate text-[16px]"
-          />
+          <span className="text-muted-foreground min-w-0 flex-1 truncate pr-3 pl-1.5 text-[16px]">
+            {user.email}
+          </span>
         </InputGroup>
         {error && (
           <p

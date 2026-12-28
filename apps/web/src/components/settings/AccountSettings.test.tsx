@@ -107,11 +107,11 @@ describe('AccountSettings', () => {
   it('shows the email as a locked line of its own, cut with …', () => {
     renderAccount()
 
-    // #1583: a field of its own like the name's, never typed in.
-    const email = screen.getByRole('textbox', { name: 'Email' })
-    expect(email).toHaveValue('owner@example.test')
-    expect(email).toHaveAttribute('readonly')
+    // #1583: a line of its own like the name's, text and not a field.
+    const email = screen.getByText('owner@example.test')
     expect(email).toHaveClass('truncate')
+    expect(screen.getByRole('group', { name: 'Email' })).toContainElement(email)
+    expect(screen.getAllByRole('textbox')).toHaveLength(1)
     expect(screen.queryByText(/Email vérifié/)).not.toBeInTheDocument()
     expect(
       screen.getByText('Membre depuis le 15 mars 2026.'),
