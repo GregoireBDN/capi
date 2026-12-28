@@ -19,6 +19,8 @@ import {
   takeWelcomeAtMonth,
   takeWelcomeBank,
   welcomeBack,
+  welcomeCloses,
+  welcomeOpens,
   welcomeWaits,
 } from '#/lib/welcome'
 import { toast } from '#/ui/Toast'
@@ -98,6 +100,13 @@ export default function Welcome() {
   const drawn = useRef<ReactNode>(null)
   const { step, turn } = shown
   const back: Step = another ? 'month' : 'ways'
+
+  // While it is on screen nothing is offered over it (the recovery key
+  // waits for the home screen, #1568).
+  useEffect(() => {
+    welcomeOpens()
+    return welcomeCloses
+  }, [])
 
   // The screen under the one that opens goes once the circle has grown.
   useEffect(() => {

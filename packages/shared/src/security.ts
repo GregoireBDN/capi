@@ -38,6 +38,26 @@ export const SECURITY_WORDS = {
   key: 'Clé de secours à ranger',
 } as const
 
+/**
+ * Whether the recovery key is offered by itself now (#745, #1568): the data
+ * is open here, the key was never typed back, it was not offered or put off
+ * in this visit already, and the welcome is neither on screen nor waiting
+ * to come back. So a new account sees it on the first screen after the
+ * welcome, never over it.
+ */
+export function offersRecoveryKey(now: {
+  dataKey: { unlocked: boolean; recoveryKey: string } | undefined
+  /** Offered or put off since the app or the tab was opened. */
+  offered: boolean
+  /** The welcome is shown, or was left for a statement and comes back. */
+  welcome: boolean
+}): boolean {
+  if (!now.dataKey?.unlocked || now.dataKey.recoveryKey === 'confirmed') {
+    return false
+  }
+  return !now.offered && !now.welcome
+}
+
 /** Same reading as the API: case, spaces and dashes ignored, O as 0, I/L as 1. */
 export function sameRecoveryKey(a: string, b: string): boolean {
   const clean = (value: string) =>

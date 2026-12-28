@@ -1,4 +1,4 @@
-import { welcomeBack } from '#/lib/welcome'
+import { welcomeBack, welcomeOpens } from '#/lib/welcome'
 import { currentDay } from '@capi/shared/calendar'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -30,6 +30,7 @@ import { LoadError } from '#/ui/LoadError'
 function leave(fromHome: boolean, confirmed: boolean) {
   // The welcome was left for this statement: back to it, on « Ton mois ».
   if (welcomeBack(confirmed)) {
+    welcomeOpens()
     router.dismissTo('/')
     return router.push('/bienvenue')
   }

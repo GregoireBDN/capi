@@ -3,7 +3,7 @@
 # (`premier-releve.csv`, the web's made-up one, put in the phone's files by
 # `screenshots.sh`), « Capi lit » shows what it read and « Continuer »
 # confirms it, « Ton mois », an investment added by its value, « On garde
-# quoi ? », and the dashboard. The invitation is spent by it: a second pass
+# quoi ? », then the recovery key offered over the dashboard (#1568). The invitation is spent by it: a second pass
 # needs the demo data made again (`screenshots.sh` does it before dark mode).
 appId: ${APP_ID}
 ---
@@ -36,10 +36,12 @@ appId: ${APP_ID}
     text: 'Plus tard|Not Now'
     optional: true
 
-# 1. Where the operations come from: the three ways on one screen.
+# 1. Where the operations come from: the three ways on one screen, and
+# nothing over it.
 - extendedWaitUntil:
     visible: 'Déposer un relevé'
     timeout: 60000
+- assertNotVisible: 'Créer ma clé'
 - extendedWaitUntil:
     visible: 'Relier ma banque.*'
     timeout: 30000
@@ -94,8 +96,16 @@ appId: ${APP_ID}
 - waitForAnimationToEnd
 - takeScreenshot: bienvenue-6-besoins
 - tapOn: 'C.est parti'
+
+# The recovery key is offered now, on the home screen, never before (#1568).
+- extendedWaitUntil:
+    visible: 'Créer ma clé'
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: bienvenue-7-cle-de-secours
+- runFlow: fermer-cle-de-secours.yaml
 - extendedWaitUntil:
     visible: 'Tableau de bord'
     timeout: 60000
 - waitForAnimationToEnd
-- takeScreenshot: bienvenue-7-tableau
+- takeScreenshot: bienvenue-8-tableau

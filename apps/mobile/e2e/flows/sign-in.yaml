@@ -21,6 +21,9 @@ tags:
           notVisible: 'Compte démo'
           timeout: 30000
           optional: true
+# The demo account never kept its recovery key: its panel is offered over
+# the home screen at each opening (#1568). Closed, as a user puts it off.
+- runFlow: fermer-cle-de-secours.yaml
 - extendedWaitUntil:
     visible: 'Tableau de bord'
     timeout: 60000
