@@ -3,16 +3,18 @@ import {
   VAULT_FOLDER_HEIGHT,
   VAULT_FOLDER_WIDTH,
   VAULT_IDLE_MS,
+  VAULT_LEAVE_DELAY_MS,
   VAULT_LEAVE_MS,
   VAULT_OK_MS,
   VAULT_SHEETS,
+  VAULT_SHEETS_FADE_MS,
+  VAULT_SHEET_LAG,
 } from '@capi/shared/vault-folder'
 import type { VaultPhase } from '@capi/shared/vault-folder'
-import { LockKeyholeIcon } from 'lucide-react'
+import { LockKeyholeIcon, LockKeyholeOpenIcon } from 'lucide-react'
 import type { CSSProperties } from 'react'
 
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'
-const POP = 'cubic-bezier(0.34, 1.56, 0.64, 1)'
 /** The idle rocking, to the transform in `--vault-peek` (globals.css). */
 const ROCK = `vault-rock ${VAULT_IDLE_MS}ms ease-in-out infinite alternate`
 const LINES = [18, 36, 54]
@@ -24,7 +26,7 @@ const flapAt = (angle: number) => `rotateX(${angle}deg)`
 /** A part's place for the phase, rocking towards `peek` at rest. */
 function pose(
   phase: VaultPhase,
-  at: { rest: string; peek: string; open: string },
+  at: { rest: string; peek: string; open: string; lag?: number },
 ): CSSProperties {
   if (phase === 'closed')
     return {
@@ -36,9 +38,10 @@ function pose(
   if (phase === 'leaving') return { transform: at.open }
   // A keyframe, not a transition: leaving the rocking for a transition
   // jumped straight to the end in the browser.
+  const lag = Math.round((at.lag ?? 0) * VAULT_OK_MS)
   return {
     transform: at.rest,
-    animation: `vault-open ${VAULT_OK_MS}ms ${POP} forwards`,
+    animation: `vault-open ${VAULT_OK_MS - lag}ms ${EASE} ${lag}ms forwards`,
     ['--vault-open' as string]: at.open,
   }
 }
@@ -63,7 +66,7 @@ export function VaultFolder({ phase }: { phase: VaultPhase }) {
         perspective: 700,
         animation:
           phase === 'leaving'
-            ? `vault-leave ${VAULT_LEAVE_MS}ms ${EASE} 120ms both`
+            ? `vault-leave ${VAULT_LEAVE_MS}ms ${EASE} ${VAULT_LEAVE_DELAY_MS}ms both`
             : undefined,
       }}
     >
@@ -74,11 +77,18 @@ export function VaultFolder({ phase }: { phase: VaultPhase }) {
         <div
           key={index}
           className="absolute inset-x-[24px] top-[36px] h-[130px] origin-bottom rounded-[12px] bg-white shadow-sm"
-          style={pose(phase, {
-            rest: sheetAt(sheet.rest),
-            peek: sheetAt(sheet.peek),
-            open: sheetAt(sheet.out),
-          })}
+          style={{
+            ...pose(phase, {
+              rest: sheetAt(sheet.rest),
+              peek: sheetAt(sheet.peek),
+              open: sheetAt(sheet.out),
+              lag: VAULT_SHEET_LAG[index],
+            }),
+            // The blocks take the sheets' place: the paper fades under them.
+            ...(phase === 'leaving' && {
+              animation: `vault-fade ${VAULT_SHEETS_FADE_MS}ms ease-out both`,
+            }),
+          }}
         >
           {LINES.map((line) => (
             <span
@@ -97,7 +107,20 @@ export function VaultFolder({ phase }: { phase: VaultPhase }) {
           open: flapAt(VAULT_FLAP.open),
         })}
       >
-        <LockKeyholeIcon className="size-[44px]" strokeWidth={2} />
+        {/* The padlock opens first: it is why the flap falls. */}
+        {phase === 'closed' ? (
+          <LockKeyholeIcon className="size-[44px]" strokeWidth={2} />
+        ) : (
+          <LockKeyholeOpenIcon
+            className="size-[44px]"
+            strokeWidth={2}
+            style={
+              phase === 'ok'
+                ? { animation: `vault-unlock 220ms ${EASE} both` }
+                : undefined
+            }
+          />
+        )}
       </div>
     </div>
   )

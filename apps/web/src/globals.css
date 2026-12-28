@@ -175,7 +175,9 @@ html[data-discreet]:not([data-discreet-ready]) [data-app-shell] {
 /* The documents' vault (the owner's « Dossier », 2026-12-28): the closed
    folder's sheets and flap rock at rest, each towards the transform its
    `--vault-peek` holds (VaultFolder.tsx), which says it can be touched; once
-   open, the folder sinks away under the folders flying out of it. */
+   it said yes the padlock opens, the flap falls and the sheets rise; over
+   the open vault the sheets fade under the blocks that take their place
+   and the empty folder shrinks back and fades where it stands. */
 @keyframes vault-rock {
   to {
     transform: var(--vault-peek);
@@ -191,9 +193,22 @@ html[data-discreet]:not([data-discreet-ready]) [data-app-shell] {
     transform: var(--vault-open);
   }
 }
+@keyframes vault-unlock {
+  from {
+    transform: scale(0.8);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+}
+@keyframes vault-fade {
+  to {
+    opacity: 0;
+  }
+}
 @keyframes vault-leave {
   to {
-    transform: translateY(60px) scale(0.7);
+    transform: scale(0.9);
     opacity: 0;
   }
 }

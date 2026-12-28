@@ -13,6 +13,7 @@ import {
   VAULT_FLY_MS,
   VAULT_FOLDER_MOUTH,
   VAULT_LEAVE_MS,
+  VAULT_HANDOFF_MS,
   VAULT_OK_MS,
 } from '@capi/shared/vault-folder'
 import type { VaultPhase } from '@capi/shared/vault-folder'
@@ -29,7 +30,7 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import type { ComponentRef } from 'react'
 import { View } from 'react-native'
-import { useReducedMotion } from 'react-native-reanimated'
+import Animated, { useReducedMotion } from 'react-native-reanimated'
 import type { VaultStatusDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { pickFiles } from '#/lib/pick-files'
@@ -93,7 +94,8 @@ export function VaultClosed({ status }: { status: VaultStatusDto }) {
         setPhase('ok')
         // The list loads while the folder opens: no skeleton after it.
         await Promise.all([
-          wait(VAULT_OK_MS),
+          // The blocks leave just before the sheets settle: one gesture.
+          wait(VAULT_OK_MS - VAULT_HANDOFF_MS),
           queryClient.prefetchQuery(documentsQuery).catch(() => undefined),
         ])
         markVaultYes()
@@ -135,12 +137,22 @@ export function VaultClosed({ status }: { status: VaultStatusDto }) {
           </View>
         </Press>
       </View>
-      <Button
-        icon={ScanFace}
-        label="Ouvrir"
-        busy={busy}
-        onPress={() => void open()}
-      />
+      {/* Its work done, the key leaves the folder the floor. */}
+      <Animated.View
+        pointerEvents={phase === 'ok' ? 'none' : 'auto'}
+        style={{
+          opacity: phase === 'ok' ? 0 : 1,
+          transitionProperty: 'opacity',
+          transitionDuration: 150,
+        }}
+      >
+        <Button
+          icon={ScanFace}
+          label="Ouvrir"
+          busy={busy && phase !== 'ok'}
+          onPress={() => void open()}
+        />
+      </Animated.View>
     </View>
   )
 }

@@ -1,4 +1,8 @@
-import { VAULT_FLY_MS, VAULT_LEAVE_MS } from '@capi/shared/vault-folder'
+import {
+  VAULT_FLY_MS,
+  VAULT_LEAVE_DELAY_MS,
+  VAULT_LEAVE_MS,
+} from '@capi/shared/vault-folder'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { VaultFolder } from './VaultFolder'
 import { flyOut, folderTopIn, vaultJustOpened } from './vault-flight'
@@ -16,12 +20,15 @@ export function useVaultArrival() {
   useLayoutEffect(() => {
     if (!leaving || !root.current) return
     setTop(folderTopIn(root.current))
-    flyOut(root.current)
+    const stop = flyOut(root.current)
     const done = setTimeout(
       () => setLeaving(false),
-      VAULT_LEAVE_MS + VAULT_FLY_MS,
+      VAULT_LEAVE_DELAY_MS + VAULT_LEAVE_MS + VAULT_FLY_MS,
     )
-    return () => clearTimeout(done)
+    return () => {
+      clearTimeout(done)
+      stop()
+    }
   }, [leaving])
   const ghost = leaving && top !== null && (
     <div

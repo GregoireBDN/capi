@@ -1,8 +1,9 @@
 import {
   VAULT_FLY_CURVE,
-  VAULT_FLY_GAP_MS,
   VAULT_FLY_MS,
-  VAULT_FLY_SCALE,
+  VAULT_FLY_SQUASH,
+  flyDelay,
+  flyNarrow,
   flyTilt,
   justArrived,
 } from '@capi/shared/vault-folder'
@@ -47,7 +48,7 @@ export const FlightContext = createContext<{ mouthY: number | null } | null>(
 )
 
 const CURVE = Easing.bezier(...VAULT_FLY_CURVE)
-const SHOWN_BY = 0.35
+const SHOWN_BY = 0.25
 
 /**
  * A block of the open vault that flies out of the folder's mouth to its
@@ -64,6 +65,7 @@ export function FlyIn({
   const flight = useContext(FlightContext)
   const block = useRef<ComponentRef<typeof View>>(null)
   const [centre, setCentre] = useState<number | null>(null)
+  const narrow = useSharedValue(1)
   const started = useRef(false)
   const from = useSharedValue(0)
   const flown = useSharedValue(0)
@@ -74,7 +76,7 @@ export function FlyIn({
     started.current = true
     from.value = mouthY - centre
     flown.value = withDelay(
-      index * VAULT_FLY_GAP_MS,
+      flyDelay(index),
       withTiming(1, { duration: VAULT_FLY_MS, easing: CURVE }),
     )
   }, [mouthY, centre, index, from, flown])
@@ -88,8 +90,9 @@ export function FlyIn({
     ),
     transform: [
       { translateY: from.value * (1 - flown.value) },
-      { scale: VAULT_FLY_SCALE + (1 - VAULT_FLY_SCALE) * flown.value },
-      { rotate: `${flyTilt(index) * (1 - flown.value)}deg` },
+      { scaleX: narrow.value + (1 - narrow.value) * flown.value },
+      { scaleY: VAULT_FLY_SQUASH + (1 - VAULT_FLY_SQUASH) * flown.value },
+      { rotate: `${flyTilt(index) * narrow.value * (1 - flown.value)}deg` },
     ],
   }))
 
@@ -99,9 +102,11 @@ export function FlyIn({
     <View
       ref={block}
       onLayout={() =>
-        void placeOf(block.current).then(
-          (place) => place && setCentre(place.y + place.height / 2),
-        )
+        void placeOf(block.current).then((place) => {
+          if (!place) return
+          narrow.value = flyNarrow(place.width)
+          setCentre(place.y + place.height / 2)
+        })
       }
     >
       <Animated.View style={flying}>{children}</Animated.View>

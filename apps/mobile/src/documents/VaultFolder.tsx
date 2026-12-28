@@ -3,12 +3,16 @@ import {
   VAULT_FOLDER_HEIGHT,
   VAULT_FOLDER_WIDTH,
   VAULT_IDLE_MS,
+  VAULT_LEAVE_DELAY_MS,
   VAULT_LEAVE_MS,
+  VAULT_LEAVE_SCALE,
   VAULT_OK_MS,
   VAULT_SHEETS,
+  VAULT_SHEETS_FADE_MS,
+  VAULT_SHEET_LAG,
 } from '@capi/shared/vault-folder'
 import type { VaultPhase } from '@capi/shared/vault-folder'
-import { LockKeyhole } from 'lucide-react-native'
+import { LockKeyhole, LockKeyholeOpen } from 'lucide-react-native'
 import { useEffect } from 'react'
 import { View } from 'react-native'
 import Animated, {
@@ -31,26 +35,43 @@ const PEEK = 1
 const OPEN = 2
 const STOPS = [REST, PEEK, OPEN]
 const OUT = Easing.bezier(0.22, 1, 0.36, 1)
-const POP = Easing.bezier(0.34, 1.56, 0.64, 1)
 const IN_OUT = Easing.inOut(Easing.ease)
 const LINES = [18, 36, 54]
-const LEAVE_DELAY_MS = 120
+const UNLOCK_MS = 220
 
 type SheetPlaces = (typeof VAULT_SHEETS)[number]
 
-function Sheet({ at, sheet }: { at: SharedValue<number>; sheet: SheetPlaces }) {
+/**
+ * One sheet. `lag` is how late it starts rising, as a share of the
+ * opening; `faded` takes it away under the blocks that replace it.
+ */
+function Sheet({
+  at,
+  sheet,
+  lag,
+  faded,
+}: {
+  at: SharedValue<number>
+  sheet: SheetPlaces
+  lag: number
+  faded: SharedValue<number>
+}) {
   const theme = useTheme()
   const { rest, peek, out } = sheet
-  const moved = useAnimatedStyle(() => ({
-    transform: [
-      {
-        translateY: interpolate(at.value, STOPS, [rest[1], peek[1], out[1]]),
-      },
-      {
-        rotate: `${interpolate(at.value, STOPS, [rest[0], peek[0], out[0]])}deg`,
-      },
-    ],
-  }))
+  const moved = useAnimatedStyle(() => {
+    // Past the rocking, this sheet's own share of the opening.
+    const risen = Math.min(1, Math.max(0, (at.value - PEEK - lag) / (1 - lag)))
+    const here = at.value <= PEEK ? at.value : PEEK + risen
+    return {
+      opacity: 1 - faded.value,
+      transform: [
+        { translateY: interpolate(here, STOPS, [rest[1], peek[1], out[1]]) },
+        {
+          rotate: `${interpolate(here, STOPS, [rest[0], peek[0], out[0]])}deg`,
+        },
+      ],
+    }
+  })
   return (
     <Animated.View
       style={[
@@ -100,12 +121,14 @@ export function VaultFolder({ phase }: { phase: VaultPhase }) {
   const opened = phase === 'ok' || phase === 'leaving'
   const at = useSharedValue(phase === 'leaving' ? OPEN : REST)
   const gone = useSharedValue(0)
+  const faded = useSharedValue(0)
+  const unlocked = useSharedValue(1)
   const back = mix(theme.primary, '#000000', 0.8)
 
   useEffect(() => {
     cancelAnimation(at)
     if (opened)
-      at.value = withTiming(OPEN, { duration: VAULT_OK_MS, easing: POP })
+      at.value = withTiming(OPEN, { duration: VAULT_OK_MS, easing: OUT })
     else if (still) at.value = REST
     else {
       at.value = REST
@@ -115,19 +138,28 @@ export function VaultFolder({ phase }: { phase: VaultPhase }) {
         true,
       )
     }
-    if (phase === 'leaving')
+    if (phase === 'ok') {
+      unlocked.value = 0
+      unlocked.value = withTiming(1, { duration: UNLOCK_MS, easing: OUT })
+    }
+    if (phase === 'leaving') {
+      faded.value = withTiming(1, { duration: VAULT_SHEETS_FADE_MS })
       gone.value = withDelay(
-        LEAVE_DELAY_MS,
+        VAULT_LEAVE_DELAY_MS,
         withTiming(1, { duration: VAULT_LEAVE_MS, easing: OUT }),
       )
+    }
     return () => cancelAnimation(at)
-  }, [phase, opened, still, at, gone])
+  }, [phase, opened, still, at, gone, faded, unlocked])
 
   const whole = useAnimatedStyle(() => ({
     opacity: 1 - gone.value,
+    transform: [{ scale: 1 - (1 - VAULT_LEAVE_SCALE) * gone.value }],
+  }))
+  // The padlock opens first, with a small pop: it is why the flap falls.
+  const lock = useAnimatedStyle(() => ({
     transform: [
-      { translateY: 60 * gone.value },
-      { scale: 1 - 0.3 * gone.value },
+      { scale: interpolate(unlocked.value, [0, 0.6, 1], [0.8, 1.12, 1]) },
     ],
   }))
   const flap = useAnimatedStyle(() => ({
@@ -173,7 +205,13 @@ export function VaultFolder({ phase }: { phase: VaultPhase }) {
         }}
       />
       {VAULT_SHEETS.map((sheet, index) => (
-        <Sheet key={index} at={at} sheet={sheet} />
+        <Sheet
+          key={index}
+          at={at}
+          sheet={sheet}
+          lag={VAULT_SHEET_LAG[index] ?? 0}
+          faded={faded}
+        />
       ))}
       <Animated.View
         style={[
@@ -192,7 +230,13 @@ export function VaultFolder({ phase }: { phase: VaultPhase }) {
           flap,
         ]}
       >
-        <LockKeyhole size={44} color="#ffffff" />
+        {opened ? (
+          <Animated.View style={lock}>
+            <LockKeyholeOpen size={44} color="#ffffff" />
+          </Animated.View>
+        ) : (
+          <LockKeyhole size={44} color="#ffffff" />
+        )}
       </Animated.View>
     </Animated.View>
   )

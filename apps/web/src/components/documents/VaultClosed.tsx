@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@capi/ui'
+import { cn } from '@capi/ui/lib/utils'
 import { ScanFaceIcon } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -8,7 +9,7 @@ import { ReauthSheet } from '#/components/auth'
 import { dataKeyKeys } from '#/components/data-key'
 import { needsReauth } from '#/lib/reauth'
 import { STILL_LOCKED, vaultContents } from '@capi/shared/documents'
-import { VAULT_OK_MS } from '@capi/shared/vault-folder'
+import { VAULT_HANDOFF_MS, VAULT_OK_MS } from '@capi/shared/vault-folder'
 import type { VaultPhase } from '@capi/shared/vault-folder'
 import { VaultFolder } from './VaultFolder'
 import { markVaultYes, reducedMotion } from './vault-flight'
@@ -51,7 +52,8 @@ export function VaultClosed({
         // Everything the open vault needs loads while the folder opens: no
         // wait on the open folder, no spinner after it.
         await Promise.all([
-          wait(VAULT_OK_MS),
+          // The blocks leave just before the sheets settle: one gesture.
+          wait(VAULT_OK_MS - VAULT_HANDOFF_MS),
           queryClient.prefetchQuery(documentsQuery),
           queryClient.prefetchQuery(accountsQuery),
         ])
@@ -112,9 +114,13 @@ export function VaultClosed({
         </div>
         <Button
           size="lg"
-          className="w-full md:max-w-[230px]"
+          // Its work done, the key leaves the folder the floor.
+          className={cn(
+            'w-full transition-opacity duration-150 md:max-w-[230px]',
+            phase === 'ok' && 'pointer-events-none opacity-0!',
+          )}
           iconStart={<ScanFaceIcon />}
-          loading={unlock.isPending || phase === 'ok'}
+          loading={unlock.isPending && phase === 'closed'}
           aria-label={
             status.count > 0
               ? `Ouvrir le coffre, ${vaultContents(status.count, status.usedBytes)}`
