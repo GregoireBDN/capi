@@ -18,6 +18,7 @@ import {
 } from '#/api'
 import type { AccountDto, ImportDetailDto } from '#/api/types.gen'
 import { dataOf, queryClient } from '#/lib/queries'
+import { filePart } from '#/lib/pick-files'
 import type { PickedFile } from '#/lib/pick-files'
 
 export { importsQuery } from '#/accounts/queries'
@@ -40,10 +41,6 @@ export const takesImports = (account: AccountDto): boolean =>
   !account.balanceOnly &&
   account.archivedAt === null
 
-/** The phone hands a file over by its address; the browser by itself. */
-const part = (file: PickedFile) =>
-  (file.file ?? { uri: file.uri, name: file.name, type: file.type }) as Blob
-
 const asForm = (body: unknown) => {
   const form = new FormData()
   const parts = Object.entries(body as Record<string, string | Blob>)
@@ -55,7 +52,7 @@ const asForm = (body: unknown) => {
 export const identifyFile = (file: PickedFile) =>
   dataOf(
     importsControllerIdentify<true>({
-      body: { file: part(file) },
+      body: { file: filePart(file) },
       bodySerializer: asForm,
     }),
   )
@@ -73,7 +70,7 @@ export const previewFile = (
   dataOf(
     importsControllerPreview<true>({
       body: {
-        file: part(file),
+        file: filePart(file),
         accountId,
         ...(how.statement !== undefined && { statement: how.statement }),
         ...(how.profileId !== undefined && { profileId: how.profileId }),
@@ -92,7 +89,7 @@ export const formatsQuery = queryOptions({
 export const inspectFile = (file: PickedFile) =>
   dataOf(
     importProfilesControllerInspect<true>({
-      body: { file: part(file) },
+      body: { file: filePart(file) },
       bodySerializer: asForm,
     }),
   )

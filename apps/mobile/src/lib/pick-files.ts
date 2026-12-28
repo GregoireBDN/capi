@@ -1,4 +1,5 @@
 import * as DocumentPicker from 'expo-document-picker'
+import { File as PhoneFile } from 'expo-file-system'
 
 /** A file chosen on the phone; nothing is sent yet. */
 export interface PickedFile {
@@ -31,3 +32,21 @@ export async function pickFiles(
     file: asset.file,
   }))
 }
+
+/**
+ * A file of the phone as a form's part. Expo's `fetch`, which the app uses,
+ * refuses React Native's `{ uri }` part before anything is sent (#1577): it
+ * wants the file's bytes, read here when the form is written. The browser
+ * build hands over its own file.
+ */
+export const filePart = (file: {
+  uri: string
+  name: string
+  type: string
+  file?: File
+}): Blob =>
+  (file.file ?? {
+    name: file.name,
+    type: file.type,
+    bytes: () => new PhoneFile(file.uri).bytes(),
+  }) as Blob

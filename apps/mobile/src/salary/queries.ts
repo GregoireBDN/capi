@@ -13,6 +13,7 @@ import type {
   PayslipInputDto,
   UpdatePayslipDto,
 } from '#/api/types.gen'
+import { filePart } from '#/lib/pick-files'
 import type { PickedFile } from '#/lib/pick-files'
 import { dataOf } from '#/lib/queries'
 
@@ -53,18 +54,14 @@ export const removePayslip = (id: string) =>
 
 /**
  * Reads a payslip PDF on the server (#792): its fields and their preview,
- * nothing written. A file is an address on the phone, which the generated
+ * nothing written. A file of the phone is a part of its own (`filePart`), which the generated
  * serializer would write as text: the form is built here.
  */
 export const readPayslipPdf = (file: PickedFile) =>
   dataOf(
     payslipsControllerRead<true>({
       body: {
-        file: (file.file ?? {
-          uri: file.uri,
-          name: file.name,
-          type: file.type,
-        }) as Blob,
+        file: filePart(file),
       },
       bodySerializer: (body: unknown) => {
         const form = new FormData()
