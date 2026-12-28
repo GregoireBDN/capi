@@ -100,7 +100,7 @@ appId: ${APP_ID}
 # The recovery key, the welcome's last screen (#1568): why, then « Plus
 # tard » leaves at once and nothing rises over the dashboard.
 - extendedWaitUntil:
-    visible: 'Garde une clé de secours'
+    visible: 'Et si tu oublies ton mot de passe.*'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: bienvenue-7-cle-de-secours

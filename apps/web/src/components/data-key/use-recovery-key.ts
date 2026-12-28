@@ -43,7 +43,7 @@ export function useRecoveryKey({
   onKept,
 }: {
   /** What a failure reads: « vous » in the sheet, « tu » on the welcome. */
-  words: { notMade: string; notChecked: string }
+  words: { notMade: string; notChecked: string; kept: string }
   onKept: () => void
 }) {
   const queryClient = useQueryClient()
@@ -78,7 +78,7 @@ export function useRecoveryKey({
     try {
       await confirmRecoveryKey(typed)
       await queryClient.invalidateQueries({ queryKey: dataKeyKeys.all })
-      toast.success('Clé de secours rangée')
+      toast.success(words.kept)
       onKept()
     } catch (failure) {
       setError(wrongKey(failure) ? WRONG_KEY : words.notChecked)

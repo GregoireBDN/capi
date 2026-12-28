@@ -1,6 +1,12 @@
 import { RECOVERY_KEY_REASONS, RECOVERY_KEY_WORDS } from '@capi/shared/security'
 import type { LucideIcon } from 'lucide-react-native'
-import { KeyRound, LifeBuoy, Lock, Share2 } from 'lucide-react-native'
+import {
+  CircleHelp,
+  KeyRound,
+  LifeBuoy,
+  Lock,
+  Share2,
+} from 'lucide-react-native'
 import { View } from 'react-native'
 import { Failure } from '#/auth/AuthFrame'
 import { Identity } from '#/auth/Identity'
@@ -19,8 +25,8 @@ const REASON_ICONS: Record<
   (typeof RECOVERY_KEY_REASONS)[number]['key'],
   LucideIcon
 > = {
-  sealed: Lock,
-  password: KeyRound,
+  protected: Lock,
+  lost: CircleHelp,
   rescue: LifeBuoy,
 }
 
@@ -28,13 +34,14 @@ const REASON_ICONS: Record<
  * The welcome's last screen, the recovery key (#1568, the owner,
  * 2026-12-28: part of the welcome and in its design, never a panel over
  * the app; a new user must see why; never in the way). Why in three lines
- * with a picture each, then the key's usual steps on the blue: make it,
+ * with a picture each, in everyday words (« code », never « chiffré »),
+ * then the key's usual steps on the blue: make it,
  * keep it, type it back. « Plus tard » leaves at once; the key then waits
  * in Réglages › Sécurité.
  */
 export function KeyStep({ onDone }: { onDone: () => void }) {
   const theme = useTheme()
-  const recovery = useRecoveryKey()
+  const recovery = useRecoveryKey('Code de secours gardé')
   const { step, key, fresh } = recovery
   const words = RECOVERY_KEY_WORDS[step]
   const check = async () => {
@@ -47,7 +54,7 @@ export function KeyStep({ onDone }: { onDone: () => void }) {
       </Rise>
       {fresh.stale ? (
         <Card style={{ padding: 12, gap: 12 }}>
-          <Identity label="Créer ma clé" onDone={fresh.again} />
+          <Identity label="Créer mon code" onDone={fresh.again} />
         </Card>
       ) : (
         <>
@@ -81,7 +88,7 @@ export function KeyStep({ onDone }: { onDone: () => void }) {
           {step === 'keep' && key && (
             <Card
               accessible
-              accessibilityLabel="Clé de secours"
+              accessibilityLabel="Code de secours"
               style={{
                 padding: 16,
                 flexDirection: 'row',
@@ -108,7 +115,7 @@ export function KeyStep({ onDone }: { onDone: () => void }) {
               <TextField
                 icon={KeyRound}
                 label="XXXX-XXXX-…"
-                accessibilityLabel="Clé de secours"
+                accessibilityLabel="Code de secours"
                 value={recovery.typed}
                 onChange={recovery.setTyped}
                 autoCapitalize="characters"
@@ -127,17 +134,17 @@ export function KeyStep({ onDone }: { onDone: () => void }) {
           {step === 'create' && (
             <>
               <Key
-                label="Créer ma clé"
+                label={words.action}
                 busy={fresh.busy}
                 onPress={recovery.make}
               />
-              <Key quiet label="Plus tard" onPress={onDone} />
+              <Key quiet label={words.other} onPress={onDone} />
             </>
           )}
           {step === 'keep' && key && (
             <>
               <Key
-                label="Je l’ai rangée"
+                label={words.action}
                 onPress={() => {
                   haptic.open()
                   recovery.show('check')
@@ -146,7 +153,7 @@ export function KeyStep({ onDone }: { onDone: () => void }) {
               <Key
                 quiet
                 icon={Share2}
-                label="Garder ailleurs"
+                label={words.other}
                 onPress={() => {
                   haptic.open()
                   void shareText(`Capi · clé de secours\n\n${key}\n`)
@@ -157,14 +164,14 @@ export function KeyStep({ onDone }: { onDone: () => void }) {
           {step === 'check' && (
             <>
               <Key
-                label="Vérifier"
+                label={words.action}
                 busy={recovery.checking}
                 disabled={recovery.typed.trim() === ''}
                 onPress={() => void check()}
               />
               <Key
                 quiet
-                label="La revoir"
+                label={words.other}
                 onPress={() => recovery.show('keep')}
               />
             </>

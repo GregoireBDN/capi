@@ -71,6 +71,7 @@ export function RecoveryKeySheet({
     words: {
       notMade: 'La clé n’a pas pu être créée. Réessayez.',
       notChecked: 'Non vérifiée. Réessayez.',
+      kept: 'Clé de secours rangée',
     },
     onKept: () => close(false),
   })

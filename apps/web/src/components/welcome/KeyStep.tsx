@@ -3,7 +3,7 @@ import { Button, FieldError, IconDisc, Input } from '@capi/ui'
 import {
   CopyIcon,
   DownloadIcon,
-  KeyRoundIcon,
+  CircleHelpIcon,
   LifeBuoyIcon,
   LockIcon,
 } from 'lucide-react'
@@ -17,8 +17,8 @@ const REASON_ICONS: Record<
   (typeof RECOVERY_KEY_REASONS)[number]['key'],
   ReactNode
 > = {
-  sealed: <LockIcon />,
-  password: <KeyRoundIcon />,
+  protected: <LockIcon />,
+  lost: <CircleHelpIcon />,
   rescue: <LifeBuoyIcon />,
 }
 
@@ -26,7 +26,8 @@ const REASON_ICONS: Record<
  * The welcome's last screen, the recovery key (#1568, the owner,
  * 2026-12-28: part of the welcome and in its design, never a panel over
  * the app; a new user must see why; never in the way). Why in three lines
- * with a picture each, then the key's usual steps on the blue: make it,
+ * with a picture each, in everyday words (« code », never « chiffré »),
+ * then the key's usual steps on the blue: make it,
  * keep it, type it back. « Plus tard » leaves at once and it is not asked
  * again in this visit; the key then waits in Réglages › Sécurité.
  */
@@ -40,8 +41,9 @@ export function KeyStep({
   const id = useId()
   const key = useRecoveryKey({
     words: {
-      notMade: 'Clé pas créée, réessaie.',
-      notChecked: 'Pas vérifiée, réessaie.',
+      notMade: 'Code pas créé, réessaie.',
+      kept: 'Code de secours gardé',
+      notChecked: 'Pas vérifié, réessaie.',
     },
     onKept: onDone,
   })
@@ -75,7 +77,7 @@ export function KeyStep({
               loading={key.pending}
               onClick={() => void key.create()}
             >
-              Créer ma clé
+              {words.action}
             </Button>
             <Button
               variant="secondary"
@@ -86,7 +88,7 @@ export function KeyStep({
                 onDone()
               }}
             >
-              Plus tard
+              {words.other}
             </Button>
           </div>
         </>
@@ -115,7 +117,7 @@ export function KeyStep({
           </div>
           <div className="mt-auto sm:mt-0">
             <Button size="lg" fullWidth onClick={() => key.show('check')}>
-              Je l’ai rangée
+              {words.action}
             </Button>
           </div>
         </>
@@ -131,7 +133,7 @@ export function KeyStep({
         >
           <div className="card-surface rounded-card space-y-2 p-3">
             <label htmlFor={`${id}-typed`} className="sr-only">
-              Clé de secours
+              Code de secours
             </label>
             <Input
               id={`${id}-typed`}
@@ -154,7 +156,7 @@ export function KeyStep({
               loading={key.pending}
               disabled={key.typed.trim().length === 0}
             >
-              Vérifier
+              {words.action}
             </Button>
             <Button
               type="button"
@@ -163,7 +165,7 @@ export function KeyStep({
               fullWidth
               onClick={() => key.show('keep')}
             >
-              La revoir
+              {words.other}
             </Button>
           </div>
         </form>
@@ -172,8 +174,8 @@ export function KeyStep({
         open={key.reauth}
         onOpenChange={key.setReauth}
         email={email}
-        purpose="créer votre clé de secours"
-        continueLabel="Créer ma clé"
+        purpose="créer ton code de secours"
+        continueLabel="Créer mon code"
         continueDescription="Identité confirmée."
         onContinue={() => {
           key.setReauth(false)

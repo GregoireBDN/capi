@@ -16,7 +16,7 @@ const WRONG_KEY = 400
  * minutes, asked when older: `fresh.stale`), keep it, type it back. The key
  * is held only in this state, never stored.
  */
-export function useRecoveryKey() {
+export function useRecoveryKey(kept = 'Clé de secours rangée') {
   const [step, setStep] = useState<RecoveryKeyStep>('create')
   const [key, setKey] = useState<string | null>(null)
   const [typed, setTyped] = useState('')
@@ -44,7 +44,7 @@ export function useRecoveryKey() {
     try {
       await confirmRecoveryKey(typed)
       haptic.done()
-      toast({ text: 'Clé de secours rangée' })
+      toast({ text: kept })
       return true
     } catch (error) {
       haptic.refused()

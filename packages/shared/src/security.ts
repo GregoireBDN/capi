@@ -68,26 +68,37 @@ export const welcomeOffersRecoveryKey = (
 ): boolean => offersRecoveryKey({ dataKey, offered: false, welcome: false })
 
 /**
- * Why a recovery key, for someone who never heard of one: three lines read
- * at a glance on the welcome, each with its picture (`key`).
+ * Why a recovery key, for someone who never heard of one (the owner,
+ * 2026-12-28: « chiffrés », « la clé les rouvre » are not clear to people
+ * who are not into cryptography): a story in three lines of everyday
+ * words, each with its picture (`key`), and it is called a code.
  */
 export const RECOVERY_KEY_REASONS = [
-  { key: 'sealed', label: 'Tes libellés sont chiffrés' },
-  { key: 'password', label: 'Ton mot de passe les ouvre' },
-  { key: 'rescue', label: 'Oublié ? La clé les rouvre' },
+  { key: 'protected', label: 'Tout est protégé' },
+  { key: 'lost', label: 'Oublié, tout est perdu' },
+  { key: 'rescue', label: 'Sauf avec ce code' },
 ] as const
 
-/** The title and the few words of each screen of the welcome's key. */
+/** The words of each screen of the welcome's key: title, note, its keys. */
 export const RECOVERY_KEY_WORDS = {
   create: {
-    title: 'Garde une clé de secours',
-    note: 'Une minute, pour ne jamais perdre tes données.',
+    title: 'Et si tu oublies ton mot de passe ?',
+    note: 'Garde un code de secours.',
+    action: 'Créer mon code',
+    other: 'Plus tard',
   },
   keep: {
-    title: 'Range-la hors de Capi',
-    note: 'Gestionnaire de mots de passe, ou papier.',
+    title: 'Voici ton code de secours',
+    note: 'Garde-le hors de Capi : sur papier, par exemple.',
+    action: 'Je l’ai noté',
+    other: 'Garder ailleurs',
   },
-  check: { title: 'Retape-la', note: 'Ou colle-la.' },
+  check: {
+    title: 'Retape-le pour vérifier',
+    note: 'Tu peux aussi le coller.',
+    action: 'Vérifier',
+    other: 'Le revoir',
+  },
 } as const
 
 /** Same reading as the API: case, spaces and dashes ignored, O as 0, I/L as 1. */

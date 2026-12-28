@@ -77,16 +77,16 @@ test('invitation, statement, month, needs, dashboard', async ({ page }) => {
   // The recovery key, the welcome's last screen (#1568): why in three
   // lines, made, shown, typed back.
   await expect(
-    page.getByRole('heading', { name: 'Garde une clé de secours' }),
+    page.getByRole('heading', { name: 'Et si tu oublies ton mot de passe ?' }),
   ).toBeVisible()
-  await expect(page.getByText('Oublié ? La clé les rouvre')).toBeVisible()
-  await page.getByRole('button', { name: 'Créer ma clé' }).click()
+  await expect(page.getByText('Sauf avec ce code')).toBeVisible()
+  await page.getByRole('button', { name: 'Créer mon code' }).click()
   const key = await page.getByTestId('recovery-key').innerText()
-  await page.getByRole('button', { name: 'Je l’ai rangée' }).click()
-  await page.getByLabel('Clé de secours').fill(key.replace(/\s+/g, '-'))
+  await page.getByRole('button', { name: 'Je l’ai noté' }).click()
+  await page.getByLabel('Code de secours').fill(key.replace(/\s+/g, '-'))
   await page.getByRole('button', { name: 'Vérifier' }).click()
   await expect(page).toHaveURL(/\/dashboard/)
   // Kept: nothing is asked over the dashboard.
-  await expect(page.getByText('Clé de secours rangée')).toBeVisible()
+  await expect(page.getByText('Code de secours gardé')).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })

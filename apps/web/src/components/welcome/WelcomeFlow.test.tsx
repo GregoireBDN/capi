@@ -466,11 +466,13 @@ describe('the browser’s back in the welcome (#1589)', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
       expect(
         await screen.findByRole('heading', {
-          name: 'Garde une clé de secours',
+          name: 'Et si tu oublies ton mot de passe ?',
         }),
       ).toBeInTheDocument()
       expect(screen.getAllByRole('listitem')).toHaveLength(3)
-      expect(screen.getByText('Oublié ? La clé les rouvre')).toBeInTheDocument()
+      expect(
+        screen.getByText('Sauf avec ce code'),
+      ).toBeInTheDocument()
       await userEvent.click(screen.getByRole('button', { name: 'Plus tard' }))
       await waitFor(() =>
         expect(navigate).toHaveBeenCalledWith({ to: '/dashboard' }),
@@ -485,21 +487,21 @@ describe('the browser’s back in the welcome (#1589)', () => {
       await toNeeds()
       await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
       await userEvent.click(
-        await screen.findByRole('button', { name: 'Créer ma clé' }),
+        await screen.findByRole('button', { name: 'Créer mon code' }),
       )
       expect(await screen.findByTestId('recovery-key')).toHaveTextContent(
         'AAAABBBB',
       )
       await userEvent.click(
-        screen.getByRole('button', { name: 'Je l’ai rangée' }),
+        screen.getByRole('button', { name: 'Je l’ai noté' }),
       )
-      await userEvent.type(screen.getByLabelText('Clé de secours'), 'nope')
+      await userEvent.type(screen.getByLabelText('Code de secours'), 'nope')
       await userEvent.click(screen.getByRole('button', { name: 'Vérifier' }))
       expect(screen.getByText('Ce n’est pas la bonne clé.')).toBeInTheDocument()
       expect(navigate).not.toHaveBeenCalled()
-      await userEvent.clear(screen.getByLabelText('Clé de secours'))
+      await userEvent.clear(screen.getByLabelText('Code de secours'))
       await userEvent.type(
-        screen.getByLabelText('Clé de secours'),
+        screen.getByLabelText('Code de secours'),
         KEY.toLowerCase(),
       )
       await userEvent.click(screen.getByRole('button', { name: 'Vérifier' }))
