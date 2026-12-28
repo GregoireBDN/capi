@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react-native'
+import { Check, ChevronLeft, ChevronRight } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { ScrollView, View } from 'react-native'
@@ -78,7 +78,7 @@ export function PanelPage({
 /**
  * One answer among a few, on its own white card (the owner's « B · Cartes »,
  * #1282): with an icon, a large disc in its colour, the name, a few words,
- * and a ring of that colour once chosen.
+ * and once chosen a ring of that colour and a round check at its end.
  */
 export function AnswerKey({
   label,
@@ -129,7 +129,7 @@ export function AnswerKey({
             : theme.shadow,
         }}
       >
-        {icon && <Disc icon={icon} color={tone} solid={chosen} size={48} />}
+        {icon && <Disc icon={icon} color={tone} size={48} />}
         <View style={{ flex: 1, gap: 2 }}>
           <T size={icon ? 18 : undefined} weight={600} numberOfLines={2}>
             {label}
@@ -140,7 +140,28 @@ export function AnswerKey({
             </T>
           )}
         </View>
-        {chevron && <ChevronRight size={20} color={theme.muted} />}
+        {chevron ? (
+          <ChevronRight size={20} color={theme.muted} />
+        ) : (
+          chosen !== undefined && (
+            // A round mark at the end (#1524): empty, or filled with a
+            // check once chosen. The disc stays the same either way.
+            <View
+              style={{
+                width: 26,
+                height: 26,
+                borderRadius: 13,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: chosen ? tone : 'transparent',
+                borderWidth: chosen ? 0 : 2,
+                borderColor: theme.track,
+              }}
+            >
+              {chosen && <Check size={16} strokeWidth={3} color="#fff" />}
+            </View>
+          )
+        )}
       </Card>
     </Press>
   )
