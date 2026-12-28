@@ -99,7 +99,10 @@ export function RecoveryKeySheet({
 
             {step === 'create' && (
               <div className="flex flex-col gap-2">
-                <CodePreview about="Avec ce code, vous retrouvez tout." />
+                <CodePreview
+                  label="Votre code de secours"
+                  about="Avec ce code, vous retrouvez tout."
+                />
                 {replaces && (
                   <p className="text-warning-foreground dark:text-warning text-center text-sm font-medium">
                     Il remplace l’ancien, qui ne marchera plus.
