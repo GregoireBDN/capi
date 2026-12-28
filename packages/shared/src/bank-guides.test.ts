@@ -3,6 +3,7 @@ import {
   BANK_GUIDES,
   bankGuideFor,
   guideInk,
+  guideToConfirm,
   guideLength,
   guidePlaceWords,
   isRinged,
@@ -33,6 +34,15 @@ describe('the registry of export guides', () => {
       expect(host).toContain(guide.source.site)
       expect(guide.source.readOn).toMatch(/^\d{4}-\d{2}-\d{2}$/)
       expect(Number.isNaN(Date.parse(guide.source.readOn))).toBe(false)
+    })
+
+    it('is to confirm until someone with an account followed it', () => {
+      expect(guideToConfirm(guide)).toBe(guide.checkedOn === null)
+      if (guide.checkedOn !== null) {
+        expect(guide.checkedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+        // Followed after it was read, never before.
+        expect(guide.checkedOn >= guide.source.readOn).toBe(true)
+      }
     })
 
     it('has 2 to 5 steps', () => {

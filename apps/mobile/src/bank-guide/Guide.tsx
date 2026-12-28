@@ -3,6 +3,7 @@ import {
   GUIDE_SEARCH_FROM,
   guideLength,
   guidePlaceWords,
+  guideToConfirm,
   searchBankGuides,
 } from '@capi/shared/bank-guides'
 import type { BankGuide } from '@capi/shared/bank-guides'
@@ -147,7 +148,7 @@ export function GuideStepView({
             ink={theme.muted}
             fill={theme.control}
           />
-          {!guide.confirmed && (
+          {guideToConfirm(guide) && (
             <Pill
               label="À confirmer"
               ink={theme.amber}

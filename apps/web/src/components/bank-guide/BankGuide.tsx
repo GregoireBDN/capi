@@ -3,6 +3,7 @@ import {
   GUIDE_SEARCH_FROM,
   guideLength,
   guidePlaceWords,
+  guideToConfirm,
   searchBankGuides,
 } from '@capi/shared/bank-guides'
 import type { BankGuide } from '@capi/shared/bank-guides'
@@ -95,7 +96,7 @@ export function BankGuideStep({
           <span className={cn(PILL, 'bg-muted text-muted-foreground')}>
             {guidePlaceWords(guide.place)}
           </span>
-          {!guide.confirmed && (
+          {guideToConfirm(guide) && (
             <span
               className={cn(
                 PILL,

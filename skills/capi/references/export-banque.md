@@ -16,8 +16,10 @@ Period: from the day after the last import (`list_imports` gives it per account)
 
 Capi itself shows these paths, drawn step by step: « Relevés » › « Où trouver mon fichier ? ». Say so, and give the same steps. Menu names change: if they differ, follow « Other banks ».
 
-- **BoursoBank** (website; from the bank's own help page, read 2026-12-28): open the account › choose the dates › « Rechercher » › under the list, « Exporter en Format CSV ».
-- **CIC** (website only; from a third-party page, read 2026-12-28, not confirmed by the bank): menu « Situation » › « Téléchargement » › format CSV and the dates › « Télécharger ». Capi reads this file as is.
+- **BoursoBank** (website; from the bank's own help page, read 2026-12-28, one step added by the owner the same day): open the account › « Exporter des opérations » › choose the dates › « Rechercher » › under the list, « Exporter en Format CSV ».
+- **CIC** (website only; from a third-party page, read 2026-12-28): menu « Situation » › « Téléchargement » › format CSV and the dates › « Télécharger ». Capi reads this file as is.
+
+Both are still « à confirmer »: say the path may differ and ask what they see when it does.
 
 ## Other banks
 

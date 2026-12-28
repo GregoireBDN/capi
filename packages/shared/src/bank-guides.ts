@@ -66,8 +66,13 @@ export interface BankGuide {
   steps: readonly GuideStep[]
   /** Where the path was read, and the day (`YYYY-MM-DD`). */
   source: { url: string; site: string; readOn: string }
-  /** Whether the bank's own help page says it; else « à confirmer ». */
-  confirmed: boolean
+  /**
+   * The day someone holding an account there followed the path to the file
+   * (`YYYY-MM-DD`); null until then, and the guide says « À confirmer ». A
+   * help page is not enough: the bank's own left a step out (the owner on
+   * BoursoBank, 2026-12-28).
+   */
+  checkedOn: string | null
 }
 
 export const BANK_GUIDES: readonly BankGuide[] = [
@@ -89,6 +94,18 @@ export const BANK_GUIDES: readonly BankGuide[] = [
           { kind: 'row' },
           { kind: 'row', label: 'Compte bancaire' },
           { kind: 'row' },
+        ],
+        ring: { at: 'body', index: 1 },
+      },
+      {
+        say: 'Sur la page du compte,',
+        quote: 'Exporter des opérations',
+        nav: ['Comptes', 'Bourse'],
+        body: [
+          { kind: 'row', label: 'Compte bancaire' },
+          { kind: 'button', label: 'Exporter des opérations' },
+          { kind: 'line', width: 'long' },
+          { kind: 'line', width: 'medium' },
         ],
         ring: { at: 'body', index: 1 },
       },
@@ -122,7 +139,7 @@ export const BANK_GUIDES: readonly BankGuide[] = [
       site: 'boursobank.com',
       readOn: '2026-12-28',
     },
-    confirmed: true,
+    checkedOn: null,
   },
   {
     id: 'cic',
@@ -172,7 +189,7 @@ export const BANK_GUIDES: readonly BankGuide[] = [
       site: 'pilotkine.fr',
       readOn: '2026-12-28',
     },
-    confirmed: false,
+    checkedOn: null,
   },
 ]
 
@@ -251,4 +268,9 @@ export function guideInk(color: string): '#ffffff' | '#1d1d1b' {
   const light = luminance(color)
   // Contrast with white against contrast with the dark ink.
   return 1.05 / (light + 0.05) >= (light + 0.05) / 0.062 ? '#ffffff' : '#1d1d1b'
+}
+
+/** Whether nobody holding an account there has followed the path yet. */
+export function guideToConfirm(guide: BankGuide): boolean {
+  return guide.checkedOn === null
 }

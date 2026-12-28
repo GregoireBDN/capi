@@ -28,6 +28,10 @@ describe('BankGuideSheet', () => {
     expect(panel.getByText('Dessin')).toBeInTheDocument()
 
     await user.click(panel.getByRole('button', { name: 'Suivant' }))
+    expect(
+      panel.getByText(/Exporter des opérations/, { selector: 'strong' }),
+    ).toBeVisible()
+    await user.click(panel.getByRole('button', { name: 'Suivant' }))
     expect(panel.getByText(/Rechercher/, { selector: 'strong' })).toBeVisible()
     await user.click(panel.getByRole('button', { name: 'Suivant' }))
     await user.click(panel.getByRole('button', { name: 'Suivant' }))
@@ -40,7 +44,7 @@ describe('BankGuideSheet', () => {
     expect(onDrop).toHaveBeenCalledOnce()
   })
 
-  it('opens on the guide of the account’s bank, marked when unconfirmed', async () => {
+  it('opens on the guide of the account’s bank, to confirm until tried', async () => {
     const user = userEvent.setup()
     const { panel } = open('CIC Est')
     expect(panel.getByText('À confirmer')).toBeInTheDocument()
