@@ -1,0 +1,49 @@
+# Taps a row wherever a scroll left it: `CIBLE`, on the page named `TITRE`.
+# « Capi » and the page's header stay at the top (#1525) and the tab bar at
+# the bottom: a row behind either is « visible » to Maestro, and a tap there
+# does nothing or opens a tab. Slow drags, which move the page by their own
+# length, bring the row between the two: under the page's name, a fifth of the
+# screen up so that it is clear of the tab bar, under the name again, then a
+# little lower, clear of the header's edge. The tap takes the row under the
+# name, not one of the same words left behind the header.
+appId: ${APP_ID}
+tags:
+  - part
+---
+- repeat:
+    times: 6
+    while:
+      notVisible:
+        text: ${CIBLE}
+        below: ${TITRE}
+    commands:
+      - swipe:
+          start: 50%, 45%
+          end: 50%, 60%
+          duration: 1500
+      - waitForAnimationToEnd
+- swipe:
+    start: 50%, 60%
+    end: 50%, 40%
+    duration: 2000
+- waitForAnimationToEnd
+- repeat:
+    times: 6
+    while:
+      notVisible:
+        text: ${CIBLE}
+        below: ${TITRE}
+    commands:
+      - swipe:
+          start: 50%, 45%
+          end: 50%, 60%
+          duration: 1500
+      - waitForAnimationToEnd
+- swipe:
+    start: 50%, 50%
+    end: 50%, 55%
+    duration: 1000
+- waitForAnimationToEnd
+- tapOn:
+    text: ${CIBLE}
+    below: ${TITRE}
