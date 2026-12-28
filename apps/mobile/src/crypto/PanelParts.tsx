@@ -76,6 +76,30 @@ export function PanelPage({
 }
 
 /**
+ * The round mark at the end of an answer (#1524): empty, or filled with a
+ * check once chosen. The answer's disc stays the same either way.
+ */
+function ChosenMark({ chosen, color }: { chosen: boolean; color: string }) {
+  const theme = useTheme()
+  return (
+    <View
+      style={{
+        width: 26,
+        height: 26,
+        borderRadius: 13,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: chosen ? color : 'transparent',
+        borderWidth: chosen ? 0 : 2,
+        borderColor: theme.track,
+      }}
+    >
+      {chosen && <Check size={16} strokeWidth={3} color="#fff" />}
+    </View>
+  )
+}
+
+/**
  * One answer among a few, on its own white card (the owner's « B · Cartes »,
  * #1282): with an icon, a large disc in its colour, the name, a few words,
  * and once chosen a ring of that colour and a round check at its end.
@@ -143,24 +167,7 @@ export function AnswerKey({
         {chevron ? (
           <ChevronRight size={20} color={theme.muted} />
         ) : (
-          chosen !== undefined && (
-            // A round mark at the end (#1524): empty, or filled with a
-            // check once chosen. The disc stays the same either way.
-            <View
-              style={{
-                width: 26,
-                height: 26,
-                borderRadius: 13,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: chosen ? tone : 'transparent',
-                borderWidth: chosen ? 0 : 2,
-                borderColor: theme.track,
-              }}
-            >
-              {chosen && <Check size={16} strokeWidth={3} color="#fff" />}
-            </View>
-          )
+          chosen !== undefined && <ChosenMark chosen={chosen} color={tone} />
         )}
       </Card>
     </Press>
