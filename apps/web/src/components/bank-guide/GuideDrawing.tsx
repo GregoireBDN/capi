@@ -132,18 +132,11 @@ function Piece({
  */
 function DrawingMark() {
   return (
-    <span className="ml-auto flex h-[22px] shrink-0 items-center gap-[5px] rounded-full bg-(--guide-ink) px-[9px] text-[11px] font-semibold text-(--guide-color) [&_svg]:size-[11px]">
+    <span className="flex h-[22px] shrink-0 items-center gap-[5px] rounded-full bg-(--guide-ink) px-[9px] text-[11px] font-semibold text-(--guide-color) [&_svg]:size-[11px]">
       <PencilLineIcon aria-hidden />
       Dessin
     </span>
   )
-}
-
-/** PROTOTYPE (#1594, until the owner chooses): `?dessin=b|c`. */
-function look(): 'a' | 'b' | 'c' {
-  if (typeof window === 'undefined') return 'a'
-  const asked = new URLSearchParams(window.location.search).get('dessin')
-  return asked === 'b' || asked === 'c' ? asked : 'a'
 }
 
 function Screen({
@@ -160,25 +153,8 @@ function Screen({
       role="img"
       aria-label={label}
       style={style}
-      data-look={look()}
-      className={cn(
-        'card-surface text-foreground relative flex h-[228px] flex-col overflow-hidden rounded-[16px] bg-(--guide-paper) [--guide-paper:var(--card)] select-none',
-        'data-[look=b]:[--guide-paper:color-mix(in_srgb,var(--guide-accent,var(--primary))_13%,var(--card))]',
-      )}
+      className="card-surface text-foreground relative flex h-[228px] flex-col overflow-hidden rounded-[16px] bg-(--guide-paper) [--guide-paper:var(--card)] select-none"
     >
-      {look() === 'c' && (
-        <span className="bg-foreground/8 flex h-[26px] shrink-0 items-center gap-[5px] px-[10px]">
-          {[0, 1, 2].map((dot) => (
-            <span
-              key={dot}
-              className="bg-foreground/20 size-[8px] rounded-full"
-            />
-          ))}
-          <span className="bg-foreground/8 text-muted-foreground ml-[8px] flex h-[16px] flex-1 items-center rounded-full px-[8px] text-[10px]">
-            site de ta banque
-          </span>
-        </span>
-      )}
       {children}
     </div>
   )
@@ -228,7 +204,10 @@ export function BankScreen({
         <span className="shrink-0 text-[13px] font-bold tracking-tight">
           {guide.name}
         </span>
-        {!tabs && <MenuWords step={step} tabs={false} />}
+        {/* On a narrow screen the words give way, never the mark. */}
+        <span className="-my-[6px] flex min-w-0 flex-1 items-center gap-[10px] overflow-hidden py-[6px] pl-[6px] -ml-[6px]">
+          {!tabs && <MenuWords step={step} tabs={false} />}
+        </span>
         <DrawingMark />
       </span>
       {tabs && (

@@ -2,11 +2,7 @@ import { bankGuideFor } from '@capi/shared/bank-guides'
 import { ArrowRightIcon, FileUpIcon } from 'lucide-react'
 import { useState } from 'react'
 import { FormSheetBody, HalfFormSheet } from '#/components/sheets'
-import {
-  BankGuideList,
-  BankGuideStep,
-  choiceLength,
-} from './BankGuide'
+import { BankGuideList, BankGuideStep, choiceLength } from './BankGuide'
 import type { GuideChoice } from './BankGuide'
 
 /**
@@ -47,7 +43,7 @@ export function BankGuideSheet({
     <HalfFormSheet
       open={open}
       onClose={leave}
-      title={choice === 'other' ? 'Une autre banque' : (choice?.name ?? '')}
+      title={choice === 'other' ? 'Autre banque' : (choice?.name ?? '')}
       description="Les étapes pour télécharger un relevé depuis ta banque"
       onBack={() => (step > 0 ? setStep(step - 1) : pick(null))}
       loading={false}

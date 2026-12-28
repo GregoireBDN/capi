@@ -31,7 +31,6 @@ import {
   welcomeSummaryQuery,
 } from '#/welcome/flow'
 import { AccountsStep } from '#/welcome/AccountsStep'
-import { BankStep } from '#/welcome/BankStep'
 import { EdgeSwipe } from '#/welcome/EdgeSwipe'
 import { BlueContext } from '#/welcome/ink'
 import { Layer, OPENING, Screen } from '#/welcome/Stage'
@@ -44,10 +43,12 @@ import {
   ReadingStep,
   WaysStep,
 } from '#/welcome/Steps'
+import { AsideStep } from '#/welcome/GuideStep'
 
 /** Where each screen is of the four steps (the dots). */
 const STEP_NUMBER: Record<Step, 1 | 2 | 3 | 4> = {
   ways: 1,
+  guide: 1,
   bank: 1,
   accounts: 1,
   balance: 1,
@@ -235,19 +236,21 @@ export default function Welcome() {
               go('balance')
             }}
             onBank={() => go('bank')}
+            onGuide={() => go('guide')}
           />
         )}
-        {step === 'bank' && (
-          <BankStep
-            onLinked={(id) => {
-              // The app stayed open behind the bank's sheet: no wait left.
-              welcomeBack(false)
-              setBankId(id)
-              go('accounts')
-            }}
-            onBack={() => go('ways')}
-          />
-        )}
+        <AsideStep
+          step={step}
+          reading={busy === 'read'}
+          onFile={() => void take()}
+          onLinked={(id) => {
+            // The app stayed open behind the bank's sheet: no wait left.
+            welcomeBack(false)
+            setBankId(id)
+            go('accounts')
+          }}
+          onBack={() => go('ways')}
+        />
         {step === 'accounts' && bankId && (
           <AccountsStep
             bankId={bankId}

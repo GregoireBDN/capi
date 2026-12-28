@@ -72,6 +72,7 @@ export function WaysStep({
   onFile,
   onBalance,
   onBank,
+  onGuide,
 }: {
   name: string | undefined
   /** The file is being picked or sent. */
@@ -79,6 +80,8 @@ export function WaysStep({
   onFile: () => void
   onBalance: () => void
   onBank: () => void
+  /** « Où trouver mon fichier ? »: the bank's export, step by step. */
+  onGuide: () => void
 }) {
   const theme = useTheme()
   const withBank = useQuery(bankConnectionsQuery).data?.available === true
@@ -118,6 +121,9 @@ export function WaysStep({
             soon={!withBank}
             onPress={onBank}
           />
+        </Rise>
+        <Rise at={4}>
+          <Key quiet label="Où trouver mon fichier ?" onPress={onGuide} />
         </Rise>
       </Foot>
     </>

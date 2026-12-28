@@ -1,12 +1,14 @@
 import { Button } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { useState } from 'react'
+import type { WelcomeStep } from '@capi/shared/welcome'
 import {
   BankGuideList,
   BankGuideStep,
   choiceLength,
 } from '#/components/bank-guide'
 import type { GuideChoice } from '#/components/bank-guide'
+import { BankStep } from './BankStep'
 import { StepTitle } from './parts'
 import { useStatementPicker } from './WaysStep'
 
@@ -30,7 +32,7 @@ export function GuideStep({
     setStep(0)
   }
   const last = choice !== null && step === choiceLength(choice) - 1
-  const name = choice === 'other' ? 'Une autre banque' : choice?.name
+  const name = choice === 'other' ? 'Autre banque' : choice?.name
   return (
     <>
       <StepTitle title={name ?? 'Ta banque ?'} />
@@ -75,4 +77,22 @@ export function GuideStep({
       {picker.field}
     </>
   )
+}
+
+/**
+ * The two screens beside the first one's ways: « Ta banque » to connect,
+ * and the export guide. Nothing on any other step.
+ */
+export function AsideStep({
+  step,
+  onFile,
+  onBack,
+}: {
+  step: WelcomeStep
+  onFile: (file: File) => void
+  onBack: () => void
+}) {
+  if (step === 'bank') return <BankStep onBack={onBack} />
+  if (step === 'guide') return <GuideStep onFile={onFile} onBack={onBack} />
+  return null
 }

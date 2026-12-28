@@ -86,7 +86,9 @@ export function UploadCard({
     setMapping(null)
     // Once the dropzone is back, when the guide was opened over a mapping.
     requestAnimationFrame(() =>
-      card.current?.querySelector<HTMLInputElement>('input[type=file]')?.click(),
+      card.current
+        ?.querySelector<HTMLInputElement>('input[type=file]')
+        ?.click(),
     )
   }
 

@@ -115,6 +115,18 @@ The choices made (conflict decisions, categories) are kept by line number, so th
 
 A connection reads a bank account through a provider instead of a file. Its operations become a file's rows (`toParsedRows`) and the pipeline above runs unchanged, source `bank_connection`: [bringing an account up to date](bank-connections.md#bringing-an-account-up-to-date-1313).
 
+## Export guides (#1593, #1594)
+
+« Où trouver mon fichier ? »: for a bank, the few screens that lead to the file Capi reads, drawn, one gesture each.
+
+- **The registry** is `@capi/shared/bank-guides` (`BANK_GUIDES`), read by the web and the Expo app. A guide = the bank's name and initials, its colour and accent, where its menu words sit (`bar`, `tabs`), where the export is (`site`, `app`, `both`), 2 to 5 steps (the few words, the bank's own button name quoted, the menu words, the pieces of the drawing, the one ringed place), the source and the day it was read, and `confirmed`: whether the bank's own help page says it. A path read on a third-party page only shows « À confirmer » until someone holding an account confirms it. `bank-guides.test.ts` holds every entry to it. **A new bank is one entry** (its ticket under #1593), nothing to build.
+- **A drawing, never a copy** (the owner, 2026-12-28: each bank its own, in its colours, « mais on voit que ce n'est pas le vrai »; he chose « Barre colorée, fond blanc » over a tinted screen and a browser frame): a bar in the bank's colour with its name in text and its menu words, a white screen of grey lines, rows, buttons, a menu, format chips and date fields (`GuidePiece`), one of them ringed in Capi's blue with a rim of paper, and a « Dessin » mark in the bar, in the bar's two inks swapped (`guideInk`), so both read on any colour, light and dark. No logo, no image, no screenshot. Every screen has the same height.
+- **Static**: nothing is fetched, no bank site is called or framed; the source is a plain link. Never sign in to a bank to look at its screens.
+- **The panel** (`components/bank-guide/`, `BankGuideSheet`): a half panel (a centred one on a computer). « Ta banque ? » lists the banks (a search from `GUIDE_SEARCH_FROM` banks) and « Autre banque », one screen that says what to look for. Then the bank's screens: where the export is, the drawing, the words, the dots, « Suivant », ‹ back. The last screen is Capi's own and its key, « Déposer un relevé », opens the file picker. An account whose bank has a guide (`bankGuideFor(institution)`) opens it at once.
+- **Where it opens**: the quiet « Où trouver mon fichier ? » under the file area of Relevés (`UploadCard`), also under the card of a file in no known format, and under the three ways of the welcome, where it is a blue screen of its own (`welcome/GuideStep.tsx`, step `guide`), never a panel.
+- **The app**: the same guide, `src/bank-guide/` and the `/guide-banque` half panel ([Relevés](mobile/statements.md#relevés-1343)).
+- The Capi skill guides an export by text with the same paths: `skills/capi/references/export-banque.md`.
+
 ## Spreadsheet history import (one-shot)
 
 The owner's pre-app history (a Google Sheet, ~3,250 categorized rows since 07/2023) is imported once from its CSV exports with `pnpm --filter @capi/api import:history` (code in `apps/api/src/imports/history/`, entry `apps/api/src/database/import-history.ts`; `node dist/database/import-history.js` where `tsx` is missing). Its rows belong to the only user, or to `--user <email>` once the instance has several (#559): the command sets `app.user_id` for its session.

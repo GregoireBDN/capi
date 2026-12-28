@@ -12,9 +12,12 @@ In order of preference:
 
 Period: from the day after the last import (`list_imports` gives it per account) to the latest booked day; one file per account.
 
-## CIC
+## Banks with a guide in the app
 
-On the website, the account's transactions page has a download (« Télécharger ») action: choose the account, the period and the **CSV** format, then download. The phone app may not offer it: say so. Menu names change: if they differ, follow « Other banks ».
+Capi itself shows these paths, drawn step by step: « Relevés » › « Où trouver mon fichier ? ». Say so, and give the same steps. Menu names change: if they differ, follow « Other banks ».
+
+- **BoursoBank** (website; from the bank's own help page, read 2026-12-28): open the account › choose the dates › « Rechercher » › under the list, « Exporter en Format CSV ».
+- **CIC** (website only; from a third-party page, read 2026-12-28, not confirmed by the bank): menu « Situation » › « Téléchargement » › format CSV and the dates › « Télécharger ». Capi reads this file as is.
 
 ## Other banks
 

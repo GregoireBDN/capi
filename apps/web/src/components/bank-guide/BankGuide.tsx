@@ -56,7 +56,7 @@ export function BankGuideList({
         <li>
           <ItemRow
             leading={<IconDisc size="lg">?</IconDisc>}
-            title="Une autre banque"
+            title="Autre banque"
             onClick={() => onPick('other')}
           />
         </li>
@@ -115,7 +115,11 @@ export function BankGuideStep({
           </a>
         </p>
       )}
-      {guide && bank ? <BankScreen guide={guide} step={bank} /> : <CapiScreen />}
+      {guide && bank ? (
+        <BankScreen guide={guide} step={bank} />
+      ) : (
+        <CapiScreen />
+      )}
       <p
         aria-live="polite"
         className="flex min-h-[3.2em] items-center justify-center text-center leading-snug text-balance"
@@ -165,5 +169,12 @@ function StepWords({ choice, step }: { choice: GuideChoice; step: number }) {
 
 /** The bank's own name for a button, as written on its screen. */
 function Quoted({ children }: { children: string }) {
-  return <strong className="font-semibold">« {children} »</strong>
+  // Unbreakable spaces: a « » never ends up alone on a line.
+  return (
+    <strong className="font-semibold">
+      «{'\u00a0'}
+      {children}
+      {'\u00a0'}»
+    </strong>
+  )
 }

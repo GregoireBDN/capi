@@ -28,8 +28,9 @@ describe('the registry of export guides', () => {
 
   describe.each(BANK_GUIDES)('$name', (guide) => {
     it('says where its path was read, and the day', () => {
-      expect(guide.source.url).toMatch(/^https:\/\/[^/]+\/.+/)
-      expect(new URL(guide.source.url).hostname).toContain(guide.source.site)
+      // An https page of the site it names.
+      const [, host] = /^https:\/\/([^/]+)\/.+/.exec(guide.source.url) ?? []
+      expect(host).toContain(guide.source.site)
       expect(guide.source.readOn).toMatch(/^\d{4}-\d{2}-\d{2}$/)
       expect(Number.isNaN(Date.parse(guide.source.readOn))).toBe(false)
     })
