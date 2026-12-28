@@ -17,6 +17,7 @@ import {
   spentLabel,
   tickedNeeds,
   welcomeCards,
+  welcomeStepBefore,
 } from './welcome'
 import type { WelcomePreview, WelcomeSummary } from './welcome'
 
@@ -251,5 +252,25 @@ describe('welcomeBankFeeds', () => {
       b5: null,
     })
     expect(made).toEqual(['savings:Livret A', 'savings:Livret 3'])
+  })
+})
+
+describe('welcomeStepBefore', () => {
+  it('goes back to the first screen from its ways', () => {
+    expect(welcomeStepBefore('bank', false)).toBe('ways')
+    expect(welcomeStepBefore('accounts', false)).toBe('ways')
+    expect(welcomeStepBefore('balance', false)).toBe('ways')
+  })
+
+  it('goes back to « Ton mois » from another account and the needs', () => {
+    expect(welcomeStepBefore('another', true)).toBe('month')
+    expect(welcomeStepBefore('balance', true)).toBe('another')
+    expect(welcomeStepBefore('needs', true)).toBe('month')
+  })
+
+  it('leaves the first screen, the reading and the month to their keys', () => {
+    expect(welcomeStepBefore('ways', false)).toBeNull()
+    expect(welcomeStepBefore('reading', false)).toBeNull()
+    expect(welcomeStepBefore('month', true)).toBeNull()
   })
 })

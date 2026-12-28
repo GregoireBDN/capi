@@ -1,5 +1,8 @@
 import { previewNeedsReview } from '@capi/shared/welcome'
-import type { WelcomeAccountKind } from '@capi/shared/welcome'
+import type {
+  WelcomeAccountKind,
+  WelcomeStep as Step,
+} from '@capi/shared/welcome'
 import { cn } from '@capi/ui/lib/utils'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
@@ -22,6 +25,7 @@ import {
   welcomeWaits,
 } from '#/lib/welcome-resume'
 import { AccountsStep } from './AccountsStep'
+import { useWelcomeBack } from './back-key'
 import { BalanceStep } from './BalanceStep'
 import { BankStep } from './BankStep'
 import { anotherAccount, firstAccountId } from './first-account'
@@ -32,16 +36,6 @@ import { StepTitle, WelcomeBar, WelcomeSteps } from './parts'
 import { welcomeSummaryQuery } from './queries'
 import { ReadingStep } from './ReadingStep'
 import { AnotherStep, WaysStep } from './WaysStep'
-
-type Step =
-  | 'ways'
-  | 'bank'
-  | 'accounts'
-  | 'another'
-  | 'balance'
-  | 'reading'
-  | 'month'
-  | 'needs'
 
 /** Where each screen is of the four steps (the bar's dots). */
 const STEP_NUMBER: Record<Step, 1 | 2 | 3 | 4> = {
@@ -70,7 +64,8 @@ interface Dropped {
  * no app header, no menu, only its bar with « Passer » (`WelcomeBar`).
  * « Plein bleu » (his choice among three demos, 2026-12-27): every screen
  * in the action colour but « Ton mois », which arrives on the pale page,
- * and each opens as a circle from the key just touched (`iris`).
+ * and each opens as a circle from the key just touched (`iris`). The
+ * browser's back shows the screen before (#1589, `useBackKey`).
  */
 export function WelcomeFlow({ name }: { name: string }) {
   const navigate = useNavigate()
@@ -83,6 +78,8 @@ export function WelcomeFlow({ name }: { name: string }) {
   const [queue, setQueue] = useState<ImportDetailDto[]>([])
   /** The kind of the account being added after the first. */
   const [another, setAnother] = useState<WelcomeAccountKind>()
+  /** In « Un autre compte », the bank account's kind whose ways show. */
+  const [picked, setPicked] = useState<WelcomeAccountKind | null>(null)
   /** Accounts made for a statement then dropped: used by the next one. */
   const spare = useRef<Partial<Record<WelcomeAccountKind, string>>>({})
   const back: Step = another ? 'month' : 'ways'
@@ -189,6 +186,18 @@ export function WelcomeFlow({ name }: { name: string }) {
     read.mutate({ file, another: kind })
   }
 
+  // The browser's back: the screen before, never out but from the first.
+  useWelcomeBack({
+    screen: { step, picked: picked !== null },
+    another: another !== undefined,
+    busy: [read, confirm, cancel].some((request) => request.isPending),
+    show: (before) =>
+      iris(() => {
+        if (!before.picked) setPicked(null)
+        setShown(before.step)
+      }),
+  })
+
   const blue = step !== 'month'
   return (
     <div
@@ -227,6 +236,8 @@ export function WelcomeFlow({ name }: { name: string }) {
           )}
           {step === 'another' && (
             <AnotherStep
+              kind={picked}
+              onKind={(kind) => iris(() => setPicked(kind))}
               onFile={(kind, file) => take(file, kind)}
               onBalance={(kind) => {
                 setAnother(kind)
@@ -249,7 +260,12 @@ export function WelcomeFlow({ name }: { name: string }) {
           )}
           {step === 'month' && (
             <MonthStep
-              onAdd={() => setStep('another')}
+              onAdd={() =>
+                iris(() => {
+                  setPicked(null)
+                  setShown('another')
+                })
+              }
               onDone={() => setStep('needs')}
             />
           )}

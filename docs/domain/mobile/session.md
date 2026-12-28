@@ -48,7 +48,7 @@ The same routes as the web app; passkeys come with #1351, Apple with #897. Scree
 
 The web's four steps ([invitations › The welcome](../invitations.md)), in the owner's « Plein bleu » (2026-12-27), built in `src/welcome/` and `src/app/bienvenue.tsx`; the rules come from `@capi/shared/welcome`.
 
-A swipe from the left edge goes back one screen of the welcome (`stepBefore` in `bienvenue.tsx`), never out of it: the route's own back gesture is off (`gestureEnabled: false`), and only « Passer » leaves (the owner, 2026-12-28).
+A swipe from the left edge goes back one screen of the welcome (`welcomeStepBefore` in `@capi/shared/welcome`, which the web's back key follows too, #1589), never out of it: the route's own back gesture is off (`gestureEnabled: false`), and only « Passer » leaves (the owner, 2026-12-28).
 
 « Relier ma banque » leaves for the bank's page; its answer opens the welcome again on « Tes comptes » ([the rule](../invitations.md)), `welcome/AccountsStep.tsx`. A browser build loads again on the way back, so `lib/welcome.ts` keeps what it waits for in the tab's store there, in memory on a phone.
 

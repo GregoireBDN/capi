@@ -1,6 +1,9 @@
 import { uploadErrorMessage } from '@capi/shared/import-errors'
-import { previewNeedsReview } from '@capi/shared/welcome'
-import type { WelcomeAccountKind } from '@capi/shared/welcome'
+import { previewNeedsReview, welcomeStepBefore } from '@capi/shared/welcome'
+import type {
+  WelcomeAccountKind,
+  WelcomeStep as Step,
+} from '@capi/shared/welcome'
 import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -42,16 +45,6 @@ import {
   WaysStep,
 } from '#/welcome/Steps'
 
-type Step =
-  | 'ways'
-  | 'bank'
-  | 'accounts'
-  | 'another'
-  | 'balance'
-  | 'reading'
-  | 'month'
-  | 'needs'
-
 /** Where each screen is of the four steps (the dots). */
 const STEP_NUMBER: Record<Step, 1 | 2 | 3 | 4> = {
   ways: 1,
@@ -62,18 +55,6 @@ const STEP_NUMBER: Record<Step, 1 | 2 | 3 | 4> = {
   month: 3,
   another: 3,
   needs: 4,
-}
-
-/**
- * The screen a swipe from the left edge goes back to (the owner,
- * 2026-12-28: it closed the whole welcome); null where there is none, or
- * where a key decides (« Capi lit », « Ton mois »).
- */
-function stepBefore(step: Step, another: boolean): Step | null {
-  if (step === 'bank' || step === 'accounts') return 'ways'
-  if (step === 'balance') return another ? 'another' : 'ways'
-  if (step === 'another' || step === 'needs') return 'month'
-  return null
 }
 
 /** A screen kept as it was drawn, while the next one opens over it. */
@@ -231,7 +212,7 @@ export default function Welcome() {
   }
 
   const swipeBack = () => {
-    const before = busy ? null : stepBefore(step, another !== undefined)
+    const before = busy ? null : welcomeStepBefore(step, another !== undefined)
     if (!before) return
     haptic.key()
     go(before)

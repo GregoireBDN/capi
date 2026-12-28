@@ -405,3 +405,31 @@ export async function welcomeBankFeeds(
   }
   return feeds
 }
+
+/** The welcome's screens, the same on the web and in the phone app. */
+export type WelcomeStep =
+  | 'ways'
+  | 'bank'
+  | 'accounts'
+  | 'another'
+  | 'balance'
+  | 'reading'
+  | 'month'
+  | 'needs'
+
+/**
+ * The screen a way back goes to, the app's swipe from the left edge (the
+ * owner, 2026-12-28: it closed the whole welcome) and the browser's back
+ * on the web (#1589); null where there is none, or where a key decides
+ * (« Capi lit », « Ton mois »). `another`: an account is being added after
+ * the first.
+ */
+export function welcomeStepBefore(
+  step: WelcomeStep,
+  another: boolean,
+): WelcomeStep | null {
+  if (step === 'bank' || step === 'accounts') return 'ways'
+  if (step === 'balance') return another ? 'another' : 'ways'
+  if (step === 'another' || step === 'needs') return 'month'
+  return null
+}
