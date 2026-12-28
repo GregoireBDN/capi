@@ -10,6 +10,7 @@ import { GiftCardPage } from '#/accounts/GiftCardPage'
 import { accountQuery } from '#/accounts/queries'
 import { VoucherPage } from '#/accounts/VoucherPage'
 import type { AccountDto } from '#/api/types.gen'
+import { SourceRow } from '#/bank/SourceRow'
 import { CryptoAccountPage } from '#/crypto/AccountPage'
 import { InvestmentPage } from '#/investments/Page'
 import { haptic } from '#/lib/haptics'
@@ -30,8 +31,20 @@ function Body({ account, today }: { account: AccountDto; today: string }) {
     return <GiftCardPage account={account} today={today} />
   if (account.type === 'meal_voucher') return <VoucherPage account={account} />
   if (account.balanceOnly)
-    return <BalanceOnlyPage account={account} today={today} />
-  return <CashPage account={account} today={today} />
+    return (
+      <BalanceOnlyPage
+        account={account}
+        today={today}
+        source={<SourceRow account={account} today={today} />}
+      />
+    )
+  return (
+    <CashPage
+      account={account}
+      today={today}
+      source={<SourceRow bare account={account} today={today} />}
+    />
+  )
 }
 
 /**

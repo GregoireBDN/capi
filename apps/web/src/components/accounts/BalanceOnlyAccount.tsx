@@ -10,6 +10,7 @@ import { AccountDetails } from '#/components/account-core'
 import type { AccountDetail } from '#/components/account-core'
 import { changeSincePrevious } from '@capi/shared/account-page'
 import { balanceDue } from '@capi/shared/accounts'
+import { useSourceDetail } from '#/components/account-source'
 
 const config = {
   value: { label: 'Solde', color: 'var(--chart-1)' },
@@ -41,6 +42,7 @@ export function BalanceOnlyAccount({
   const year = today.slice(0, 4)
   const stale = balanceDue(account, today)
   const change = changeSincePrevious(snapshots)
+  const source = useSourceDetail(account, writable)
 
   return (
     <>
@@ -115,7 +117,8 @@ export function BalanceOnlyAccount({
         )}
       </section>
       <AccountEnvelopesCardIfOn accountId={account.id} writable={writable} />
-      <AccountDetails items={details ?? []} />
+      <AccountDetails items={[source.detail, ...(details ?? [])]} />
+      {source.panel}
     </>
   )
 }
