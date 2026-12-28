@@ -31,6 +31,12 @@ appId: ${APP_ID}
     timeout: 30000
 - tapOn: 'Menu.*'
 - runFlow: menu-pret.yaml
+# Menu comes back scrolled down to Réserves: its first row is above.
+- scrollUntilVisible:
+    element: 'Abonnements'
+    direction: UP
+    centerElement: true
+    timeout: 60000
 - tapOn: 'Abonnements'
 - extendedWaitUntil:
     visible: 'L’année qui vient.*'

@@ -14,14 +14,17 @@ appId: ${APP_ID}
     timeout: 30000
 - tapOn: 'Menu.*'
 - runFlow: menu-pret.yaml
+- extendedWaitUntil:
+    visible: 'Abonnements'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: onglets-2-menu
 # A row low in Menu may sit under the fold or behind the tab bar.
 - scrollUntilVisible:
     element: 'Patrimoine'
     direction: DOWN
     centerElement: true
     timeout: 60000
-- waitForAnimationToEnd
-- takeScreenshot: onglets-2-menu
 - tapOn: 'Patrimoine'
 - extendedWaitUntil:
     visible: 'Liquidités'
@@ -35,6 +38,12 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Patrimoine'
     timeout: 30000
+# Menu comes back scrolled down to Patrimoine: the account's row is above.
+- scrollUntilVisible:
+    element: '.*Réglages · Apparence.*'
+    direction: UP
+    centerElement: true
+    timeout: 60000
 - tapOn: '.*Réglages · Apparence.*'
 - extendedWaitUntil:
     visible: 'Sécurité'
