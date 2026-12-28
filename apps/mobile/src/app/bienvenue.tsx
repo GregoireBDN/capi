@@ -5,7 +5,6 @@ import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { View, useWindowDimensions } from 'react-native'
-import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import type { ImportDetailDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { pickFiles } from '#/lib/pick-files'
@@ -30,6 +29,7 @@ import {
 } from '#/welcome/flow'
 import { AccountsStep } from '#/welcome/AccountsStep'
 import { BankStep } from '#/welcome/BankStep'
+import { EdgeSwipe } from '#/welcome/EdgeSwipe'
 import { BlueContext } from '#/welcome/ink'
 import { Layer, OPENING, Screen } from '#/welcome/Stage'
 import type { Origin } from '#/welcome/Stage'
@@ -75,9 +75,6 @@ function stepBefore(step: Step, another: boolean): Step | null {
   if (step === 'another' || step === 'needs') return 'month'
   return null
 }
-
-/** How far the finger goes for it to count. */
-const SWIPE = 50
 
 /** A screen kept as it was drawn, while the next one opens over it. */
 interface Kept {
@@ -233,16 +230,12 @@ export default function Welcome() {
     }
   }
 
-  const before = busy ? null : stepBefore(step, another !== undefined)
-  const swipe = Gesture.Pan()
-    .runOnJS(true)
-    .activeOffsetX(12)
-    .failOffsetY([-20, 20])
-    .onEnd((event) => {
-      if (event.translationX < SWIPE || !before) return
-      haptic.key()
-      go(before)
-    })
+  const swipeBack = () => {
+    const before = busy ? null : stepBefore(step, another !== undefined)
+    if (!before) return
+    haptic.key()
+    go(before)
+  }
 
   const blue = step !== 'month'
   const node = (
@@ -345,18 +338,7 @@ export default function Welcome() {
       <Layer key={turn} origin={turn === 0 ? null : origin.current} {...room}>
         {node}
       </Layer>
-      <GestureDetector gesture={swipe}>
-        <View
-          collapsable={false}
-          style={{
-            position: 'absolute',
-            left: 0,
-            top: 0,
-            bottom: 0,
-            width: 22,
-          }}
-        />
-      </GestureDetector>
+      <EdgeSwipe onBack={swipeBack} />
     </View>
   )
 }
