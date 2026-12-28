@@ -35,7 +35,7 @@ Session only, never an access token.
 - `consent_ended`: nothing was read, the consent must be renewed. The connection is kept as `ended`.
 - A provider that refuses or does not answer: 502 or 503, nothing changed.
 
-**Which days.** Whole days up to yesterday (Europe/Paris), from 7 days before `last_read_on`: an operation can be booked days after it was made. A feed that never read starts 7 days before the last day the account's imports cover, never later than the day they were imported (a file may hold a debit booked ahead); an account without imports gets 90 days.
+**Which days.** Whole days up to yesterday (Europe/Paris), from 7 days before `last_read_on`: an operation can be booked days after it was made. A feed that never read starts 7 days before the last day the account's imports cover, never later than the day they were imported (a file may hold a debit booked ahead); an account without imports gets 90 days. When the account already holds operations, the first read goes back as far as the bank gives (90 days), never before the first operation held: those days are compared ([below](#an-account-that-changes-its-source-1526)).
 
 **`last_read_on`** moves when the import is confirmed, or at once when there is nothing to confirm, so an abandoned preview loses nothing. Undoing a read moves it back before the first day of that read: those days are read again. An import's period is the days read, not its rows' (`imports_connection_days`). The pages that compare months count `last_read_on` as known days (`coverage/`), quiet ones included.
 
@@ -48,6 +48,17 @@ Session only, never an access token.
 
 In code: `BankSyncService` reads and hands over to `ConnectionImports` (`imports/connections/`), which the imports module fills when it starts, so the connections never import the import service.
 
+## An account that changes its source (#1526)
+
+When a bank starts feeding an account that already holds operations, or the first file comes after a bank, the statement to confirm opens on a comparison (`imports/comparison/`, the owner's « Deux ronds »). It is stored with the preview as `preview.comparison`, null on every other import, and **it writes nothing**: « Continuer » leads to the usual preview, the one place that confirms. An abandoned one loses nothing (`last_read_on` does not move).
+
+- **Months**: those both sides cover and where Capi holds something, newest first. For each: on both sides, only at the new source (what the preview will add), only in Capi.
+- **Pairs** are the preview's own decisions (duplicate, probable duplicate, reconciliation), never a rule of their own: what the comparison says is on both sides is what the preview leaves out or merges.
+- **Only in Capi**: typed by hand, captured on the phone, or brought by the other source. Listed to be checked, never changed nor deleted. Left out: expected charges (the preview asks about them) and the entries of the last 5 days, which the bank may still book.
+- **The balance** agrees when what the known balance moved by equals what the account's operations add up to once the statement is confirmed; the difference otherwise, nothing when no balance is known around the month. The known balances are the file's, or those the account's files left: a bank read gives none.
+- **A first read with nothing new** still shows when the two sides differ; when they agree the account is `up_to_date` as usual.
+- **Not compared**: two accounts, two banks, and a file after a file. No difference is corrected automatically.
+
 ## The screens (#1314)
 
 On Relevés (`components/bank-connections/`), the owner's « Carte banque en haut » of 2026-12-23. Shown only when `available`, or while a connection is left; otherwise the page is the file import alone.
@@ -59,7 +70,7 @@ On Relevés (`components/bank-connections/`), the owner's « Carte banque en hau
 - **Logos**: a well-known bank shows its logo, served by Capi (`public/banks/`, `bank-logos.ts`), never fetched from a third party; the others keep their initial.
 - **The way back** (`/import/bank`, outside the signed-in layout) sends `state` and `code` once, then opens the bank's panel. A phone may come back in its browser rather than in the installed app: signed out there, the user signs in and comes back to the same address (`safeReturnPath`), and the installed app shows the bank when it is looked at again.
 - **Asked from the phone app** (#1502): `POST /api/bank-connections` and `…/renew` take `returnTo` (`web` by default, `app`). For `app` the random `state` starts with `app.` (`APP_STATE_MARK` of `@capi/shared/bank-connection`; the whole of it is hashed, no column says where a consent was asked). The bank still sends the user to `<APP_URL>/import/bank`: that page sees the mark before it asks for a sign-in and hands `state` (and `code`, absent when the bank refused) over to `capi://import/bank` (`appReturnUrl`, `AppReturn`: « Retour à Capi… » and the link « Ouvrir Capi »). The app, which opened the bank in its sign-in sheet, calls `finish` with its own session. So one redirect URL at the provider serves both, and the browser never needs a session for a consent the app asked. The app's screens: [Relevés in the app](mobile/statements.md#relevés-1343).
-- **Demo bank** (`demo/demo-bank.connector.ts`): staging and previews (the `_staging` database named by `DEMO_STAGING_DATABASE`, `isDemoDatabase`) get a made-up provider that asks nothing and sends straight back, and a demo connection that ends 5 days after the seed. One operation of the current account is left unconfirmed when a read reaches today, so the statement's page shows its « en attente » row. Never on `finances`.
+- **Demo bank** (`demo/demo-bank.connector.ts`): staging and previews (the `_staging` database named by `DEMO_STAGING_DATABASE`, `isDemoDatabase`) get a made-up provider that asks nothing and sends straight back, and a demo connection that ends 5 days after the seed. One operation of the current account is left unconfirmed when a read reaches today, so the statement's page shows its « en attente » row. A feed's first read also replays the operations the account's files brought (`demo/demo-history.ts`), a few left out and a few added, so a change of source has something to compare. Never on `finances`.
 
 ## A consent about to end (#1315)
 

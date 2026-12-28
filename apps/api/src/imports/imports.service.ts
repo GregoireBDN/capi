@@ -7,7 +7,6 @@ import {
 } from '@nestjs/common'
 import { desc, eq, getTableColumns } from 'drizzle-orm'
 import { createHash, randomUUID } from 'node:crypto'
-import { currentDedupeKey } from '#/common/encryption/user-text'
 import { AfterImportHooks } from '#/common/hooks/after-import'
 import { CategorizationRulesService } from '#/categories'
 import { DatabaseService } from '#/database/database.service'
@@ -17,27 +16,20 @@ import {
   importsTable,
   transactionsTable,
 } from '#/database/schema'
-import {
-  loadExistingForRange,
-  loadPreviousBalance,
-} from '#/imports/dedupe/dedupe.repository'
+import { hasDifferences } from '#/imports/comparison/compare-sources'
+import { hasLeftBank } from '#/imports/comparison/left-bank'
 import type { ParsedRow } from '#/imports/parsers/parsed-row'
 import type { ParseIssue } from '#/common/files/parse-issue'
 import { statementNumberHash } from '#/imports/identify/statement-number'
 import { isPdf } from '#/imports/pdf/pdf-text'
 import { ImportProfilesService } from '#/imports/profiles/import-profiles.service'
 import { DocumentReaders } from '#/imports/readers/document-readers'
-import { loadManualExpenses } from '#/imports/reconcile/manual-match.repository'
 import { restoreAbsorbedManual } from '#/imports/undo/import-undo'
 import { deletePaymentsOfShares } from '#/owed'
 import { SharedBudgetsService } from '#/shared-budgets'
 import { linkMatchingTransfers } from '#/transactions'
-import {
-  buildPreview,
-  type ImportLines,
-  periodOf,
-  toParsedRow,
-} from '#/imports/preview/build-preview'
+import { periodOf, toParsedRow } from '#/imports/preview/build-preview'
+import { classifyLines } from '#/imports/preview/classify-lines'
 import type {
   ImportPreviewData,
   PreviewRow,
@@ -66,7 +58,6 @@ import { identifyStatements } from './identify-statements'
 import {
   accountName,
   type Db,
-  type Executor,
   toDetail,
   toSummary,
   type Tx,
@@ -135,11 +126,13 @@ export class ImportsService {
     const fileHash = createHash('sha256').update(input.buffer).digest('hex')
     const period = periodOf(parsed.rows)
 
-    const { preview, counts } = await this.classify(this.db, account.id, {
+    const { preview, counts } = await classifyLines(this.db, account.id, {
       rows: parsed.rows,
       issues: parsed.issues,
       period,
       source,
+      compare: await hasLeftBank(this.db, account.id),
+      ruleSet: await this.rulesService.loadRuleSet(),
     })
     preview.ignoredColumns = parsed.ignoredColumns ?? []
     if (parsed.number) {
@@ -172,8 +165,8 @@ export class ImportsService {
 
   /**
    * The preview of what a bank connection read (#1313), like a file's; null
-   * when there is nothing to confirm: every row is stored already, and no
-   * expected charge is missing. The days then count as read at once. It
+   * when there is nothing to confirm: every row is stored already, no
+   * expected charge is missing and a first read differs in nothing. The days then count as read at once. It
    * takes the place of the account's last such preview, never confirmed.
    */
   async previewConnection(
@@ -183,17 +176,20 @@ export class ImportsService {
     const { rows, issues, days } = input
     const period = { periodStart: days.from, periodEnd: days.to }
     return this.db.transaction(async (tx) => {
-      const { preview, counts } = await this.classify(tx, account.id, {
+      const { preview, counts } = await classifyLines(tx, account.id, {
         rows,
         issues,
         period,
         source: 'bank_connection',
+        compare: input.first,
+        ruleSet: await this.rulesService.loadRuleSet(),
       })
       await discardConnectionPreviews(tx, account.id)
       if (
         counts.duplicates === counts.rows &&
         counts.issues === 0 &&
-        !preview.missingExpected?.length
+        !preview.missingExpected?.length &&
+        !(preview.comparison && hasDifferences(preview.comparison))
       ) {
         await advanceFeed(tx, account.id, days.to)
         return null
@@ -389,11 +385,13 @@ export class ImportsService {
       // A connection's days are the ones read, whatever is typed (#1313).
       const { periodStart, periodEnd } =
         record.source === 'bank_connection' ? record : periodOf(rows)
-      const { preview, counts } = await this.classify(tx, record.accountId, {
+      const { preview, counts } = await classifyLines(tx, record.accountId, {
         rows,
         issues,
         period: { periodStart, periodEnd },
         source: record.source,
+        compare: current.comparison !== undefined,
+        ruleSet: await this.rulesService.loadRuleSet(),
       })
       preview.ignoredColumns = current.ignoredColumns ?? []
       for (const row of preview.rows) {
@@ -414,42 +412,6 @@ export class ImportsService {
         .where(eq(importsTable.id, id))
         .returning()
       return toDetail(tx, updated, await accountName(tx, record.accountId))
-    })
-  }
-
-  /**
-   * Classifies parsed rows against the account as it is now: the stored
-   * transactions around their dates, the balance they continue from, the
-   * manual expenses to reconcile and the rules.
-   */
-  private async classify(
-    executor: Executor,
-    accountId: string,
-    lines: Required<ImportLines>,
-  ) {
-    const { periodStart, periodEnd } = lines.period
-    const [existing, manual, previousBalanceCents, ruleSet] = await Promise.all(
-      [
-        periodStart && periodEnd
-          ? loadExistingForRange(executor, accountId, periodStart, periodEnd)
-          : [],
-        periodStart && periodEnd
-          ? loadManualExpenses(executor, accountId, periodStart, periodEnd)
-          : [],
-        periodStart
-          ? loadPreviousBalance(executor, accountId, periodStart)
-          : null,
-        this.rulesService.loadRuleSet(),
-      ],
-    )
-    return buildPreview({
-      accountId,
-      ...lines,
-      existing,
-      previousBalanceCents,
-      ruleSet,
-      manual,
-      dedupeKey: currentDedupeKey(),
     })
   }
 

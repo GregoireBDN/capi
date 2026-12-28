@@ -115,6 +115,7 @@ function previewDto(preview: ImportPreviewData): ImportDetailDto['preview'] {
     })),
     unmatchedManual: (preview.unmatchedManual ?? []).map(manualDto),
     missingExpected: (preview.missingExpected ?? []).map(manualDto),
+    comparison: preview.comparison ?? null,
   }
 }
 

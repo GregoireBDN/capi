@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { FileSearch } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
+import type { ImportDetailDto } from '#/api/types.gen'
 import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
@@ -19,6 +20,7 @@ import {
 } from '#/statements/queue'
 import { runHasNext, runNext, runStep, useRun } from '#/statements/run'
 import { RunSteps } from '#/statements/RunSteps'
+import { SourceComparison } from '#/statements/SourceComparison'
 import { Success } from '#/statements/Success'
 import { LoadError } from '#/ui/LoadError'
 
@@ -37,18 +39,26 @@ function leave(fromHome: boolean, confirmed: boolean) {
   router.dismissTo(fromHome ? '/' : '/import')
 }
 
+/** A statement to confirm that compares first; null for most of them. */
+function toCompare(detail: ImportDetailDto | undefined) {
+  const comparison = detail?.status === 'pending' && detail.preview?.comparison
+  return comparison ? { detail, comparison } : null
+}
+
 /**
  * A file's preview (`/import/<id>`), opened once the file is read or from
  * « Reprendre »: nothing is written before « Valider le relevé », then the
  * page says what was added. One of several read from the banks (#1314,
  * #1478) leads to the next when it ends, then to the summary of a read of
- * everything, whose steps it counts on a bar of segments.
+ * everything, whose steps it counts on a bar of segments. When the account
+ * changes its source, what it holds is compared first (#1526).
  */
 export default function ImportPreviewPage() {
   const theme = useTheme()
   const { importId } = useLocalSearchParams<{ importId: string }>()
   const detail = useQuery({ ...importQuery(importId), staleTime: Infinity })
   const [outcome, setOutcome] = useState<Outcome | null>(null)
+  const [compared, setCompared] = useState(false)
   const year = currentDay().slice(0, 4)
   const run = useRun()
   const step = runStep(run, importId)
@@ -67,10 +77,13 @@ export default function ImportPreviewPage() {
       />
     )
   const pending = detail.data?.status === 'pending' && detail.data.preview
+  const first = compared ? null : toCompare(detail.data)
   return (
-    <Screen>
+    // The comparison and the statement are two steps: each starts at its top.
+    <Screen key={first ? 'comparison' : 'statement'}>
       <PageHeader
         title={outcome ? 'Relevés' : 'Aperçu'}
+        subtitle={first?.detail.accountName}
         icon={FileSearch}
         back={{ label: 'Relevés', href: '/import' }}
       />
@@ -85,6 +98,12 @@ export default function ImportPreviewPage() {
             queueNext()
             onward()
           }}
+        />
+      ) : first ? (
+        <SourceComparison
+          {...first}
+          year={year}
+          onContinue={() => setCompared(true)}
         />
       ) : pending && detail.data ? (
         <Preview

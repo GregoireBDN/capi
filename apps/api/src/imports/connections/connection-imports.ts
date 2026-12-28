@@ -12,6 +12,8 @@ export interface ConnectionRead {
   issues: ParseIssue[]
   /** The whole days read, both included. */
   days: { from: string; to: string }
+  /** The bank's first read of the account: compared with it (#1526). */
+  first: boolean
 }
 
 interface ConnectionImporter {

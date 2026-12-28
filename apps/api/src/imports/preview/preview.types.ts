@@ -1,6 +1,7 @@
 import type { TransactionKind } from '#/database/schema/domain-enums'
 import type { ContinuityReport } from '#/imports/dedupe/continuity'
 import type { ParseIssue } from '#/common/files/parse-issue'
+import type { SourceComparison } from '#/imports/comparison/comparison.types'
 import type { MatchReason } from '#/imports/reconcile/manual-match'
 
 /**
@@ -108,6 +109,11 @@ export interface ImportPreviewData {
    * whether the subscription was cancelled (`expectedDecisions` on commit).
    */
   missingExpected?: ManualExpenseSummary[]
+  /**
+   * The account beside its new source (#1526); absent when the source did
+   * not change, or has no month in common with it.
+   */
+  comparison?: SourceComparison
   /**
    * A statement PDF: the keyed hash of its account number (#793), learnt by
    * the account on commit. Never the number itself.

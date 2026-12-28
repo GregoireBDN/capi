@@ -15,6 +15,7 @@ import {
   type DayRange,
   type OperationsRead,
 } from '../bank-connector'
+import type { DemoHistory } from './demo-history'
 
 const CONSENT_DAYS = 180
 const BANKS = [
@@ -39,6 +40,10 @@ const DAILY: ReadonlyArray<[cents: number, merchant: string] | null> = [
   [-3_150, 'PIZZERIA NAPOLI'],
 ]
 
+/** Among the days the files hold: one operation the bank lacks, one it adds. */
+const MISSING_EVERY_DAYS = 23
+const EXTRA_EVERY_DAYS = 47
+
 /**
  * A bank that does not exist, to try the screens on staging and previews
  * (#1314). It asks nothing and keeps nothing: its page sends the user
@@ -46,6 +51,10 @@ const DAILY: ReadonlyArray<[cents: number, merchant: string] | null> = [
  */
 export class DemoBankConnector implements BankConnector {
   readonly provider = DEMO_BANK_PROVIDER
+
+  constructor(
+    private readonly history: DemoHistory = () => Promise.resolve([]),
+  ) {}
 
   listBanks(country: string): Promise<ConnectableBank[]> {
     return Promise.resolve(
@@ -73,15 +82,24 @@ export class DemoBankConnector implements BankConnector {
     })
   }
 
-  readOperations(account: string, days: DayRange): Promise<OperationsRead> {
+  async readOperations(
+    account: string,
+    days: DayRange,
+  ): Promise<OperationsRead> {
     if (!/^(checking|savings):/.test(account)) {
-      return Promise.reject(new BankConnectorError('consent_ended'))
+      throw new BankConnectorError('consent_ended')
     }
-    const operations: BankOperation[] = []
+    const held = await this.history(account, days)
+    const operations = held.filter(({ bookingDate }, at) => {
+      const firstOfDay = held[at - 1]?.bookingDate !== bookingDate
+      return !(firstOfDay && dayNumber(bookingDate) % MISSING_EVERY_DAYS === 0)
+    })
+    const lastHeld = held.at(-1)?.bookingDate ?? ''
     if (account.startsWith('checking:')) {
       for (let day = days.from; day <= days.to; day = addDays(day, 1)) {
         const made = DAILY[dayNumber(day) % DAILY.length]
-        if (made) operations.push(operation(day, made))
+        const known = day <= lastHeld && dayNumber(day) % EXTRA_EVERY_DAYS !== 0
+        if (made && !known) operations.push(operation(day, made))
       }
     }
     // Today's payment is not confirmed yet: the screens show it waiting.
@@ -89,7 +107,7 @@ export class DemoBankConnector implements BankConnector {
       account.startsWith('checking:') && days.to >= parisToday()
         ? { status: 1 }
         : {}
-    return Promise.resolve({ operations, pending: 0, unreadable: waiting })
+    return { operations, pending: 0, unreadable: waiting }
   }
 
   endConsent(): Promise<void> {
