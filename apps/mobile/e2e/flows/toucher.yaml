@@ -5,7 +5,8 @@
 # length, bring the row between the two: under the page's name, a fifth of the
 # screen up so that it is clear of the tab bar, under the name again, then a
 # little lower, clear of the header's edge. The tap takes the row under the
-# name, not one of the same words left behind the header.
+# name. `CIBLE` must be a row the page has once: of two with the same words,
+# the tap takes the one nearest the name, which can sit behind the header.
 appId: ${APP_ID}
 tags:
   - part
