@@ -14,7 +14,7 @@ import { VaultFolder } from './VaultFolder'
 import { markVaultYes, reducedMotion } from './vault-flight'
 import { accountsQuery } from '#/lib/queries'
 import {
-  afterVaultChanged,
+  vaultQuery,
   documentErrorMessage,
   documentsQuery,
   unlockVault,
@@ -43,11 +43,13 @@ export function VaultClosed({
   const folder = useRef<HTMLButtonElement>(null)
   const unlock = useMutation({
     mutationFn: unlockVault,
-    onSuccess: async () => {
+    onSuccess: async (opened) => {
       setAsk(null)
+      const key = queryClient.invalidateQueries({ queryKey: dataKeyKeys.all })
       if (!reducedMotion()) {
         setPhase('ok')
-        // The list loads while the folder opens: no spinner after it.
+        // Everything the open vault needs loads while the folder opens: no
+        // wait on the open folder, no spinner after it.
         await Promise.all([
           wait(VAULT_OK_MS),
           queryClient.prefetchQuery(documentsQuery),
@@ -55,8 +57,9 @@ export function VaultClosed({
         ])
         markVaultYes(folder.current?.getBoundingClientRect().top ?? null)
       }
-      await queryClient.invalidateQueries({ queryKey: dataKeyKeys.all })
-      await afterVaultChanged(queryClient)
+      // The answer is the vault's new state: shown at once, no second read.
+      queryClient.setQueryData(vaultQuery.queryKey, opened)
+      await key
     },
     onError: (error) => {
       const reason = vaultLockedReason(error)

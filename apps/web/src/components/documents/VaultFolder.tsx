@@ -32,9 +32,14 @@ function pose(
       animation: ROCK,
       ['--vault-peek' as string]: at.peek,
     }
+  // Over the open vault the folder arrives already open.
+  if (phase === 'leaving') return { transform: at.open }
+  // A keyframe, not a transition: leaving the rocking for a transition
+  // jumped straight to the end in the browser.
   return {
-    transform: at.open,
-    transition: `transform ${VAULT_OK_MS}ms ${POP}`,
+    transform: at.rest,
+    animation: `vault-open ${VAULT_OK_MS}ms ${POP} forwards`,
+    ['--vault-open' as string]: at.open,
   }
 }
 

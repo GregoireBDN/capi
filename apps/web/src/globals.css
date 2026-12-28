@@ -186,6 +186,11 @@ html[data-discreet]:not([data-discreet-ready]) [data-app-shell] {
     animation: none !important;
   }
 }
+@keyframes vault-open {
+  to {
+    transform: var(--vault-open);
+  }
+}
 @keyframes vault-leave {
   to {
     transform: translateY(60px) scale(0.7);
