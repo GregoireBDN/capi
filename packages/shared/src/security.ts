@@ -77,7 +77,9 @@ export const welcomeOffersRecoveryKey = (
  * words. It is called a code. The words say what is true (his question:
  * « ça a un sens, sachant que tu peux faire mot de passe oublié ? »): the
  * email link gives the account and the amounts back, never the texts the
- * password protects; the code does.
+ * password protects; the code does. No « libellé » either (his word:
+ * « un utilisateur lambda » does not know what one is): « le nom de tes
+ * dépenses ».
  */
 export const RECOVERY_KEY_PREVIEW = {
   label: 'Ton code de secours',
@@ -89,7 +91,7 @@ export const RECOVERY_KEY_PREVIEW = {
 export const RECOVERY_KEY_WORDS = {
   create: {
     title: 'Et si tu oublies ton mot de passe ?',
-    note: 'Par e-mail, tu retrouves ton compte, mais pas tes libellés ni tes notes.',
+    note: 'Par e-mail, tu retrouves tes montants, pas le nom de tes dépenses.',
     action: 'Créer mon code',
     other: 'Plus tard',
   },

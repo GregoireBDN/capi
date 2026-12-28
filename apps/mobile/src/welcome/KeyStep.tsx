@@ -1,23 +1,16 @@
-import { RECOVERY_KEY_PREVIEW, RECOVERY_KEY_WORDS } from '@capi/shared/security'
+import { RECOVERY_KEY_WORDS } from '@capi/shared/security'
 import { KeyRound, Share2 } from 'lucide-react-native'
-import { Platform, View } from 'react-native'
 import { Failure } from '#/auth/AuthFrame'
 import { Identity } from '#/auth/Identity'
 import { haptic } from '#/lib/haptics'
 import { shareText } from '#/lib/share-text'
-import { useTheme } from '#/lib/theme'
+import { CodePreview } from '#/settings/CodePreview'
 import { useRecoveryKey } from '#/settings/use-recovery-key'
 import { Card } from '#/ui/Card'
 import { T } from '#/ui/T'
 import { TextField } from '#/ui/TextField'
 import { Key, Title } from './parts'
-import { Rise } from './Stage'
-
-/** The code not made yet: its drawing, out of focus. */
-const BLURRED = Platform.select({
-  web: { filter: 'blur(5px)' },
-  default: { filter: [{ blur: 5 }] },
-})
+import { Foot, Rise } from './Stage'
 
 /**
  * The welcome's last screen, the recovery key (#1568, the owner,
@@ -29,7 +22,6 @@ const BLURRED = Platform.select({
  * in Réglages › Sécurité.
  */
 export function KeyStep({ onDone }: { onDone: () => void }) {
-  const theme = useTheme()
   const recovery = useRecoveryKey('Code de secours gardé')
   const { step, key, fresh } = recovery
   const words = RECOVERY_KEY_WORDS[step]
@@ -49,39 +41,7 @@ export function KeyStep({ onDone }: { onDone: () => void }) {
         <>
           {step === 'create' && (
             <Rise at={1}>
-              <Card style={{ padding: 16, gap: 10, alignItems: 'center' }}>
-                <T size={13} weight={600} color={theme.muted}>
-                  {RECOVERY_KEY_PREVIEW.label}
-                </T>
-                <View
-                  accessibilityElementsHidden
-                  importantForAccessibility="no-hide-descendants"
-                  style={[
-                    {
-                      alignSelf: 'stretch',
-                      flexDirection: 'row',
-                      flexWrap: 'wrap',
-                      rowGap: 10,
-                    },
-                    BLURRED,
-                  ]}
-                >
-                  {RECOVERY_KEY_PREVIEW.groups.map((group) => (
-                    <T
-                      key={group}
-                      size={17}
-                      weight={600}
-                      tabular
-                      style={{ width: '25%', textAlign: 'center' }}
-                    >
-                      {group}
-                    </T>
-                  ))}
-                </View>
-                <T weight={500} style={{ textAlign: 'center' }}>
-                  {RECOVERY_KEY_PREVIEW.about}
-                </T>
-              </Card>
+              <CodePreview />
             </Rise>
           )}
           {step === 'keep' && key && (
@@ -128,8 +88,9 @@ export function KeyStep({ onDone }: { onDone: () => void }) {
         </>
       )}
       <Failure>{recovery.failure}</Failure>
+      {fresh.stale && <Foot>{null}</Foot>}
       {!fresh.stale && (
-        <View style={{ gap: 8, marginTop: 'auto' }}>
+        <Foot>
           {step === 'create' && (
             <>
               <Key
@@ -175,7 +136,7 @@ export function KeyStep({ onDone }: { onDone: () => void }) {
               />
             </>
           )}
-        </View>
+        </Foot>
       )}
     </>
   )

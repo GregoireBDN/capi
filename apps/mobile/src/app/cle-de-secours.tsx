@@ -9,6 +9,7 @@ import { haptic } from '#/lib/haptics'
 import { dataKeyQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { shareText } from '#/lib/share-text'
+import { CodePreview } from '#/settings/CodePreview'
 import { useRecoveryKey } from '#/settings/use-recovery-key'
 import type { RecoveryKeyStep as Step } from '#/settings/use-recovery-key'
 import { Button } from '#/ui/Button'
@@ -19,7 +20,8 @@ import { TextField } from '#/ui/TextField'
 import { useQuery } from '@tanstack/react-query'
 
 const WORDS: Record<Step, string> = {
-  create: 'Mot de passe oublié ? Ce code te rend tes libellés et tes notes.',
+  create:
+    'Mot de passe oublié ? Par e-mail, tu retrouves tes montants, pas le nom de tes dépenses.',
   keep: 'Garde-le hors de Capi : gestionnaire de mots de passe ou papier.',
   check: 'Retape-le ou colle-le.',
 }
@@ -65,6 +67,7 @@ export default function RecoveryKeyPanel() {
             <T color={theme.muted} style={{ textAlign: 'center' }}>
               {WORDS[step]}
             </T>
+            {step === 'create' && <CodePreview />}
             {step === 'create' && (
               <Button
                 icon={kept ? KeyRound : ShieldCheck}

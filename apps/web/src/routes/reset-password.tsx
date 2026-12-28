@@ -212,7 +212,7 @@ function ResetPasswordPage() {
                   <FieldError>{recoveryError}</FieldError>
                 ) : (
                   <FieldDescription>
-                    Il garde vos libellés et vos notes lisibles.
+                    Il garde le nom de vos dépenses et vos notes.
                   </FieldDescription>
                 )}
               </Field>
@@ -224,7 +224,7 @@ function ResetPasswordPage() {
                 className="text-destructive flex items-start gap-2 text-sm"
               >
                 <TriangleAlertIcon className="mt-0.5 size-4 shrink-0" />
-                Sans lui, vos libellés et vos notes deviennent illisibles. Vos
+                Sans lui, le nom de vos dépenses et vos notes sont perdus. Vos
                 montants restent.
               </p>
             )}

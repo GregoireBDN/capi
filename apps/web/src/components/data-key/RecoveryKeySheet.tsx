@@ -13,6 +13,7 @@ import {
 import { CopyIcon, DownloadIcon, ShieldCheckIcon } from 'lucide-react'
 import { useId } from 'react'
 import { ReauthSheet } from '#/components/auth'
+import { CodePreview } from './CodePreview'
 import { useRecoveryKey } from './use-recovery-key'
 
 /**
@@ -89,7 +90,7 @@ export function RecoveryKeySheet({
               </SheetTitle>
               <SheetDescription className="text-muted-foreground text-sm text-balance">
                 {step === 'create'
-                  ? 'Mot de passe oublié ? Ce code vous rend vos libellés et vos notes.'
+                  ? 'Mot de passe oublié ? Par e-mail, vous retrouvez vos montants, pas le nom de vos dépenses.'
                   : step === 'keep'
                     ? 'Gardez-le hors de Capi : gestionnaire de mots de passe ou papier.'
                     : 'Retapez-le ou collez-le.'}
@@ -98,6 +99,7 @@ export function RecoveryKeySheet({
 
             {step === 'create' && (
               <div className="flex flex-col gap-2">
+                <CodePreview about="Avec ce code, vous retrouvez tout." />
                 {replaces && (
                   <p className="text-warning-foreground dark:text-warning text-center text-sm font-medium">
                     Il remplace l’ancien, qui ne marchera plus.

@@ -1,9 +1,13 @@
-import { RECOVERY_KEY_PREVIEW, RECOVERY_KEY_WORDS } from '@capi/shared/security'
+import { RECOVERY_KEY_WORDS } from '@capi/shared/security'
 import { Button, FieldError, Input } from '@capi/ui'
 import { CopyIcon, DownloadIcon } from 'lucide-react'
 import { useId } from 'react'
 import { ReauthSheet } from '#/components/auth'
-import { putOffRecoveryKey, useRecoveryKey } from '#/components/data-key'
+import {
+  CodePreview,
+  putOffRecoveryKey,
+  useRecoveryKey,
+} from '#/components/data-key'
 import { StepTitle } from './parts'
 
 /**
@@ -38,24 +42,7 @@ export function KeyStep({
       <StepTitle title={words.title} note={words.note} />
       {step === 'create' && (
         <>
-          <div className="card-surface rounded-card space-y-2 p-3 text-center max-[359px]:space-y-1 max-[359px]:p-2">
-            <p className="text-muted-foreground text-xs font-semibold">
-              {RECOVERY_KEY_PREVIEW.label}
-            </p>
-            <p
-              aria-hidden
-              className="grid grid-cols-4 gap-x-3 gap-y-2 py-1 font-mono text-base font-semibold tracking-wider blur-[5px] select-none max-[359px]:gap-x-1 max-[359px]:text-[0.65rem] max-[359px]:tracking-normal"
-            >
-              {RECOVERY_KEY_PREVIEW.groups.map((group) => (
-                <span key={group} className="max-[359px]:nth-[n+5]:hidden">
-                  {group}
-                </span>
-              ))}
-            </p>
-            <p className="text-sm font-medium text-balance max-[359px]:text-[0.65rem]">
-              {RECOVERY_KEY_PREVIEW.about}
-            </p>
-          </div>
+          <CodePreview />
           {key.error && (
             <FieldError className="text-center">{key.error}</FieldError>
           )}
