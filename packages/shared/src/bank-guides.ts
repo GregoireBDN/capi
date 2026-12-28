@@ -110,7 +110,7 @@ export const BANK_GUIDES: readonly BankGuide[] = [
           {
             say: 'Ouvre ton',
             quote: 'compte',
-            nav: ['Comptes', 'Bourse'],
+            nav: ['Mes comptes', 'Services', 'Produits'],
             body: [
               { kind: 'row' },
               { kind: 'row', label: 'Compte bancaire' },
@@ -119,42 +119,32 @@ export const BANK_GUIDES: readonly BankGuide[] = [
             ring: { at: 'body', index: 1 },
           },
           {
-            say: 'Sur la page du compte,',
-            quote: 'Exporter des opérations',
-            nav: ['Comptes', 'Bourse'],
-            body: [
-              { kind: 'row', label: 'Compte bancaire' },
-              { kind: 'button', label: 'Exporter des opérations' },
-              { kind: 'line', width: 'long' },
-              { kind: 'line', width: 'medium' },
-            ],
-            ring: { at: 'body', index: 1 },
-          },
-          {
-            say: 'Choisis les dates, puis',
-            quote: 'Rechercher',
-            nav: ['Comptes', 'Bourse'],
+            say: 'Sur la page du compte, sous les dates,',
+            quote: 'Exporter les opérations',
+            nav: ['Mes comptes', 'Services', 'Produits'],
             body: [
               { kind: 'dates' },
-              { kind: 'button', label: 'Rechercher', filled: true },
+              { kind: 'button', label: 'Exporter les opérations' },
               { kind: 'line', width: 'long' },
               { kind: 'line', width: 'medium' },
             ],
             ring: { at: 'body', index: 1 },
           },
           {
-            say: 'Sous la liste,',
-            quote: 'Exporter en Format CSV',
-            nav: ['Comptes', 'Bourse'],
+            say: 'Tes dates, le format CSV, puis',
+            quote: 'Exporter',
+            nav: ['Mes comptes', 'Services', 'Produits'],
             body: [
-              { kind: 'line', width: 'long' },
-              { kind: 'line', width: 'medium' },
-              { kind: 'line', width: 'long' },
-              { kind: 'button', label: 'Exporter en Format CSV' },
+              { kind: 'dates' },
+              { kind: 'chips', items: ['CSV', 'Excel', 'QIF', 'OFX'] },
+              { kind: 'button', label: 'Exporter', filled: true },
             ],
-            ring: { at: 'body', index: 3 },
+            ring: { at: 'body', index: 2 },
           },
         ],
+        // The bank's help page (« Rechercher », then « Exporter en Format
+        // CSV ») no longer matches the site: the steps follow the owner's
+        // own captures of it, 2026-12-28 (never kept in the repository).
         source: {
           url: 'https://www.boursobank.com/aide-en-ligne/banque/releves-et-documents-bancaires/question/comment-et-sous-quels-formats-puis-je-exporter-mes-mouvements-de-compte-et-de-carte-bancaire-26780',
           site: 'boursobank.com',

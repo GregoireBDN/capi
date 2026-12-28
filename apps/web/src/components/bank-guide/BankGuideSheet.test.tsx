@@ -33,11 +33,10 @@ describe('BankGuideSheet', () => {
 
     await user.click(panel.getByRole('button', { name: 'Suivant' }))
     expect(
-      panel.getByText(/Exporter des opérations/, { selector: 'strong' }),
+      panel.getByText(/Exporter les opérations/, { selector: 'strong' }),
     ).toBeVisible()
     await user.click(panel.getByRole('button', { name: 'Suivant' }))
-    expect(panel.getByText(/Rechercher/, { selector: 'strong' })).toBeVisible()
-    await user.click(panel.getByRole('button', { name: 'Suivant' }))
+    expect(panel.getByText(/Exporter/, { selector: 'strong' })).toBeVisible()
     await user.click(panel.getByRole('button', { name: 'Suivant' }))
 
     // The last screen is Capi's own: its key hands over to the file picker.
