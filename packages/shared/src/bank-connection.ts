@@ -121,7 +121,10 @@ const plain = (text: string) =>
     .toLowerCase()
 
 /** « CIC » and « CIC Est »: the account is held at that bank. */
-function atBank(account: HeldAccount, bankName: string): boolean {
+export function atBank(
+  account: Pick<HeldAccount, 'institution'>,
+  bankName: string,
+): boolean {
   const held = plain(account.institution ?? '')
   const bank = plain(bankName)
   return held !== '' && (bank.startsWith(held) || held.startsWith(bank))

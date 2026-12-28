@@ -24,6 +24,8 @@ Session only, never an access token.
 
 `PUT /api/bank-connections/:id/accounts/:connectedAccountId` with an `accountId`, or null for none. The account must take imports (checking or savings, not « Solde seul », not archived) and be in euros. It is taken from the connection that fed it, with `last_read_on`, in one transaction. No transaction names its connection, so moving or ending one leaves them as they are. An account deleted or turned « Solde seul » is fed no more (triggers).
 
+**From the account's page** (#1524): the row « Source » names the bank that feeds a checking or savings account, and its panel feeds it from a free account of a running consent, or ends the feed to go back to files (everything read stays). A consent that is over leaves the source as it is: the row says « à renouveler », the panel's key renews it, and a file is still accepted meanwhile. Details: [accounts](accounts.md#balance-only-accounts).
+
 ## Bringing an account up to date (#1313)
 
 `POST /api/bank-connections/:id/accounts/:connectedAccountId/sync`, session only. A read is an import (`source = 'bank_connection'`) whose rows come from the connector: same dedupe, reconciliation, rules, preview, commit and undo ([imports](imports.md)). It answers with a `state`:
