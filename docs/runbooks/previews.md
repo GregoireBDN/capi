@@ -5,7 +5,7 @@ Every open pull request that changes the app gets its own copy of Capi on the se
 ## In short
 
 - The engine, its panel and the server's setup are in [GregoireBDN/apercus](https://github.com/GregoireBDN/apercus), shared with the other projects since 2026-12-23. How it works, how to operate it and how to go back are in its README.
-- Every push builds the images (`preview.yml`, never for a fork) and comments the address; the server pulls them by itself within a minute or two. At most 3 previews run for all projects: one per project first, then the `visuel` ones, then the most recent.
+- Every push builds the images (`preview.yml`, never for a fork) and comments the address; the server pulls them when the owner opens the preview. A preview runs only while he uses it: « Ouvrir » on the panel wakes it, and it sleeps again two hours after the last opening, its data kept until the pull request closes. At most 6 run at once for all projects.
 - [`apercus.gbodin.cloud`](https://apercus.gbodin.cloud) › Capi lists them: open, « 🧪 Tester », « ✓ Fusionner », « ✎ Corriger », and the settings. `gbodin.cloud` lists the running `visuel` ones.
 
 ## What is Capi's
