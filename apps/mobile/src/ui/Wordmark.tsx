@@ -21,7 +21,14 @@ const BOX = `${NAME_BOX.x} ${NAME_BOX.y} ${NAME_BOX.width} ${NAME_BOX.height}`
 const HEIGHT = 513 / 1090
 
 /** Capi's name, drawn: the letters in the text's colour, the dot in blue. */
-export function Name({ height }: { height: number }) {
+export function Name({
+  height,
+  color,
+}: {
+  height: number
+  /** One colour for all of it: the name on the welcome's blue. */
+  color?: string
+}) {
   const theme = useTheme()
   return (
     <Svg
@@ -29,13 +36,13 @@ export function Name({ height }: { height: number }) {
       height={height}
       viewBox={BOX}
     >
-      <Path d={NAME_C} fill={theme.foreground} />
-      <Path d={NAME_A + NAME_P + NAME_I} fill={theme.foreground} />
+      <Path d={NAME_C} fill={color ?? theme.foreground} />
+      <Path d={NAME_A + NAME_P + NAME_I} fill={color ?? theme.foreground} />
       <Circle
         cx={DOT_ON_I.x}
         cy={DOT_ON_I.y}
         r={DOT_RADIUS}
-        fill={theme.primary}
+        fill={color ?? theme.primary}
       />
     </Svg>
   )

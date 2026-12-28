@@ -2,7 +2,6 @@ import {
   connectedLabel,
   consentLeft,
   feedsOf,
-  findBanks,
   inOrder,
   suggestFeeds,
   withFeed,
@@ -12,33 +11,26 @@ import { currentDay } from '@capi/shared/calendar'
 import { formatShortDay } from '@capi/shared/period'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
-import { ChevronLeft, RefreshCw, Search, Unlink } from 'lucide-react-native'
+import { ChevronLeft, RefreshCw, Unlink } from 'lucide-react-native'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import {
-  ActivityIndicator,
-  Alert,
-  Platform,
-  ScrollView,
-  View,
-} from 'react-native'
+import { Alert, Platform, ScrollView, View } from 'react-native'
 import type {
   AccountDto,
   BankConnectionDto,
   ConnectedBankAccountDto,
 } from '#/api/types.gen'
 import { RenewSoon } from '#/bank/BankCard'
+import { BankChoices } from '#/bank/BankChoices'
 import { BankTile } from '#/bank/BankTile'
 import { goToBank } from '#/bank/consent'
 import {
   bankChanged,
   bankConnectionsQuery,
   bankError,
-  banksQuery,
   endConnection,
   renewConsent,
   saveFeed,
-  startConsent,
 } from '#/bank/queries'
 import { updateBank } from '#/bank/update'
 import { haptic } from '#/lib/haptics'
@@ -56,7 +48,6 @@ import { Press } from '#/ui/Press'
 import { Row } from '#/ui/Row'
 import { Sheet } from '#/ui/Sheet'
 import { T } from '#/ui/T'
-import { TextField } from '#/ui/TextField'
 import { toast } from '#/ui/Toast'
 
 /** A page of the panel: its title, then what it holds, scrolled. */
@@ -129,65 +120,9 @@ export default function Bank() {
 
 /** « Ma banque »: one tap goes to the bank's page. */
 function Banks({ accounts }: { accounts: readonly AccountDto[] }) {
-  const theme = useTheme()
-  const banks = useQuery(banksQuery)
-  const [query, setQuery] = useState('')
-  const [going, setGoing] = useState<string | null>(null)
-  const found = findBanks(banks.data ?? [], accounts, query)
   return (
     <Page title="Ma banque">
-      <TextField
-        icon={Search}
-        label="Rechercher"
-        accessibilityLabel="Rechercher une banque"
-        autoCorrect={false}
-        value={query}
-        onChange={setQuery}
-      />
-      {banks.isPending && (
-        <View
-          accessibilityLabel="Chargement des banques"
-          style={{
-            height: 260,
-            borderRadius: 30,
-            backgroundColor: theme.skeleton,
-          }}
-        />
-      )}
-      {banks.isError && (
-        <T color={theme.destructive} accessibilityRole="alert">
-          {bankError(banks.error)}
-        </T>
-      )}
-      {banks.isSuccess && found.length === 0 && (
-        <T color={theme.muted}>Aucune banque.</T>
-      )}
-      {found.length > 0 && (
-        <Card
-          style={{ paddingVertical: 4, opacity: going === null ? 1 : 0.6 }}
-          pointerEvents={going === null ? 'auto' : 'none'}
-        >
-          {found.map((bank) => (
-            <Row
-              key={`${bank.provider}:${bank.name}`}
-              leading={<BankTile name={bank.name} />}
-              title={bank.name}
-              trailing={
-                going === bank.name ? (
-                  <ActivityIndicator color={theme.muted} />
-                ) : undefined
-              }
-              onPress={() => {
-                haptic.choice()
-                setGoing(bank.name)
-                void goToBank(() => startConsent(bank), true).finally(() =>
-                  setGoing(null),
-                )
-              }}
-            />
-          ))}
-        </Card>
-      )}
+      <BankChoices accounts={accounts} />
     </Page>
   )
 }

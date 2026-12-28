@@ -7,11 +7,7 @@ import {
   TriangleAlertIcon,
 } from 'lucide-react'
 import type { BankConnectionDto, ImportDetailDto } from '#/api'
-import {
-  consentLeft,
-  feedsOf,
-  readUntil,
-} from '@capi/shared/bank-connection'
+import { consentLeft, feedsOf, readUntil } from '@capi/shared/bank-connection'
 import { formatShortDay } from '@capi/shared/period'
 import { BankTile, RenewSoon } from './parts'
 import { renewConsent } from './queries'

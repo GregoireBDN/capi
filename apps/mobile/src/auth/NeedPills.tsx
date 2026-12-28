@@ -43,25 +43,34 @@ export function NeedPills({
   )
 }
 
-function NeedPill({
+/**
+ * The page whose icon stands for a module. « Placements » has no page of
+ * its own: its accounts are in Patrimoine.
+ */
+export const needPage = (id: ModuleId) =>
+  pageOf(MODULES[id].pages[0] ?? '') ?? '/net-worth'
+
+export function NeedPill({
   id,
   tone,
+  label = MODULES[id].need,
   on,
   onFlip,
 }: {
   id: ModuleId
   tone: Tone
+  /** What Capi found for it, in place of the need: « 6 abonnements trouvés ». */
+  label?: string
   on: boolean
   onFlip: () => void
 }) {
   const theme = useTheme()
   const color = theme[tone]
-  // « Placements » has no page of its own: its accounts are in Patrimoine.
-  const page = pageOf(MODULES[id].pages[0] ?? '') ?? '/net-worth'
+  const page = needPage(id)
   return (
     <Press
       accessibilityRole="checkbox"
-      accessibilityLabel={MODULES[id].need}
+      accessibilityLabel={label}
       accessibilityState={{ checked: on }}
       onPress={() => {
         haptic.choice()
@@ -85,9 +94,10 @@ function NeedPill({
       <T
         weight={500}
         color={on ? theme.foreground : theme.muted}
+        numberOfLines={1}
         style={{ flex: 1 }}
       >
-        {MODULES[id].need}
+        {label}
       </T>
       {on && <Check size={20} strokeWidth={3} color={color} />}
     </Press>

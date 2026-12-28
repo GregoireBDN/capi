@@ -5,6 +5,7 @@ import { ActivityIndicator, Platform, View } from 'react-native'
 import { bankAnswer } from '#/bank/answer'
 import { openBank, saveAnswer } from '#/bank/consent'
 import { useTheme } from '#/lib/theme'
+import { welcomeBank } from '#/lib/welcome'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { Button } from '#/ui/Button'
@@ -39,6 +40,8 @@ export default function BankReturn() {
           ? { state, code: code ?? null }
           : null
     void saveAnswer(answer, (id) => {
+      // Asked from the welcome (a browser build): its accounts are shown there.
+      if (welcomeBank(id)) return router.replace('/bienvenue')
       // Relevés instead of this page, under the bank's panel.
       router.replace('/import')
       openBank(id)

@@ -1,0 +1,120 @@
+import { currentDay } from '@capi/shared/calendar'
+import { EMPTY_CHOICES, buildCommitPayload } from '@capi/shared/import-preview'
+import { isUnrecognisedFormat } from '@capi/shared/import-errors'
+import { moduleOfAccountType } from '@capi/shared/modules'
+import {
+  FIRST_ACCOUNT_NAME,
+  anotherAccountName,
+  kindTakesStatement,
+} from '@capi/shared/welcome'
+import type { WelcomeAccountKind } from '@capi/shared/welcome'
+import { queryOptions } from '@tanstack/react-query'
+import { welcomeControllerSummary } from '#/api'
+import type { ImportDetailDto } from '#/api/types.gen'
+import { createAccount, saveSnapshot } from '#/accounts/queries'
+import type { PickedFile } from '#/lib/pick-files'
+import { accountsQuery, dataOf, queryClient, refreshAll } from '#/lib/queries'
+import { refusal } from '#/lib/refusal'
+import { switchModuleTo } from '#/settings/queries'
+import {
+  commitImport,
+  previewFile,
+  removeImport,
+  takesImports,
+} from '#/statements/queries'
+
+/**
+ * `GET /api/welcome/summary` (#1535): « Ton mois » and what Capi found, read
+ * once the import is confirmed.
+ */
+export const welcomeSummaryQuery = queryOptions({
+  queryKey: ['welcome', 'summary'] as const,
+  queryFn: () => dataOf(welcomeControllerSummary<true>()),
+  staleTime: 0,
+})
+
+interface NewAccount {
+  name: string
+  type: WelcomeAccountKind
+  /** Followed by its balance alone (« Solde seul », #775). */
+  balanceCents?: number
+}
+
+async function makeAccount({ name, type, balanceCents }: NewAccount) {
+  const created = await createAccount({
+    name,
+    type,
+    ...(balanceCents === undefined ? {} : { balanceOnly: true, balanceCents }),
+  })
+  await refreshAll()
+  return created
+}
+
+/** « Taper mon solde »: the checking account, followed by its balance. */
+export const firstBalance = (balanceCents: number) =>
+  makeAccount({ name: FIRST_ACCOUNT_NAME, type: 'checking', balanceCents })
+
+/**
+ * The account a first statement goes to: the user's checking account, made
+ * now when there is none yet. A savings account is never guessed.
+ */
+export async function firstAccountId(): Promise<string> {
+  const accounts = await queryClient.fetchQuery(accountsQuery)
+  const checking = accounts.find(
+    (account) => takesImports(account) && account.type === 'checking',
+  )
+  if (checking) return checking.id
+  return (await makeAccount({ name: FIRST_ACCOUNT_NAME, type: 'checking' })).id
+}
+
+/**
+ * Another account of the user (« Ajouter un compte »): always a new one,
+ * named by its kind. An investment's figure is its value today, and its
+ * module is switched on first: its routes answer 404 without it.
+ */
+export async function anotherAccount(
+  kind: WelcomeAccountKind,
+  balanceCents?: number,
+) {
+  const accounts = await queryClient.fetchQuery(accountsQuery)
+  const name = anotherAccountName(
+    kind,
+    accounts.map((account) => account.name),
+  )
+  if (kindTakesStatement(kind) || balanceCents === undefined) {
+    return makeAccount({ name, type: kind, balanceCents })
+  }
+  const module = moduleOfAccountType(kind)
+  if (module) await switchModuleTo(module, true)
+  const created = await createAccount({ name, type: kind })
+  await saveSnapshot(created.id, currentDay(), { valueCents: balanceCents })
+  await refreshAll()
+  return created
+}
+
+/** What reading a statement gave; `unknown`: no format Capi knows. */
+export type FirstStatement = { read: ImportDetailDto } | { unknown: true }
+
+/** The file read into a preview: nothing written but the pending import. */
+export async function readStatement(
+  file: PickedFile,
+  accountId: string,
+): Promise<FirstStatement> {
+  try {
+    return { read: await previewFile(file, accountId) }
+  } catch (error) {
+    if (isUnrecognisedFormat(refusal(error))) return { unknown: true }
+    throw error
+  }
+}
+
+/** « Continuer »: every new row, each with the category Capi gave it. */
+export const confirmStatement = (detail: ImportDetailDto) =>
+  commitImport(
+    detail.id,
+    buildCommitPayload(detail.preview?.rows ?? [], EMPTY_CHOICES),
+  )
+
+/** « Annuler »: the pending import is dropped, nothing was written. */
+export const cancelStatement = (detail: ImportDetailDto) =>
+  removeImport(detail.id)

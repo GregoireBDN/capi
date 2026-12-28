@@ -50,13 +50,15 @@ export function ModulePicture({
   id,
   className,
   plate,
+  colour = colourOf(id),
 }: {
   id: ModuleId
   className?: string
   /** Its background instead of the pale tint (a tile already tinted). */
   plate?: string
+  /** Drawn in this colour instead of its section's (the welcome's one blue). */
+  colour?: string
 }) {
-  const colour = colourOf(id)
   const pale = `color-mix(in oklab, ${colour} 30%, var(--card))`
   return (
     <svg

@@ -54,6 +54,8 @@ export async function saveAnswer(
 export async function goToBank(
   ask: () => Promise<{ url: string }>,
   fromPanel: boolean,
+  /** Takes the bank connected, in place of its panel (the welcome). */
+  linked?: (connectionId: string) => void,
 ): Promise<void> {
   let url: string
   try {
@@ -69,5 +71,8 @@ export async function goToBank(
   const back = await openAuthSessionAsync(url, APP_RETURN)
   // Closed by hand: nothing was asked, nothing to say.
   if (back.type !== 'success') return
-  await saveAnswer(bankAnswer(back.url), (id) => openBank(id, fromPanel))
+  await saveAnswer(
+    bankAnswer(back.url),
+    linked ?? ((id) => openBank(id, fromPanel)),
+  )
 }

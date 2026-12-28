@@ -272,7 +272,7 @@ export class ImportsService {
     })
     await this.afterImport?.run()
     // New transactions may start, continue or end recurring series.
-    this.recurringService?.detectInBackground()
+    await this.recurringService?.detectNow()
     return detail
   }
 
@@ -533,7 +533,7 @@ export class ImportsService {
       }
     })
     // Removed transactions may end or shorten recurring series.
-    if (result.result === 'undone') this.recurringService?.detectInBackground()
+    if (result.result === 'undone') await this.recurringService?.detectNow()
     return result
   }
 
