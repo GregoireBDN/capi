@@ -75,11 +75,12 @@ export function pullOf(channel) {
 }
 
 /**
- * The server the app talks to: the pull request's own preview when it has one
- * (preview.yml builds it when the apps or the packages change), else staging.
+ * The server the app talks to. Staging is always up, a preview sleeps until
+ * the owner opens it: only a pull request that changes the API, or the rules
+ * it shares with the apps, needs its own.
  */
 export function apiOrigin(files, { preview, staging }) {
-  return files.some((file) => /^(apps|packages)\//.test(file))
+  return files.some((file) => /^(apps\/api|packages\/shared)\//.test(file))
     ? preview
     : staging
 }
