@@ -10,7 +10,12 @@ import { Screen } from '#/nav/Screen'
 import { Preview } from '#/statements/Preview'
 import type { Outcome } from '#/statements/Preview'
 import { importQuery } from '#/statements/queries'
-import { queueHasNext, queueNext, queuedFile } from '#/statements/queue'
+import {
+  queueDropped,
+  queueHasNext,
+  queueNext,
+  queuedFile,
+} from '#/statements/queue'
 import { runHasNext, runNext, runStep, useRun } from '#/statements/run'
 import { RunSteps } from '#/statements/RunSteps'
 import { Success } from '#/statements/Success'
@@ -78,7 +83,10 @@ export default function ImportPreviewPage() {
           detail={detail.data}
           year={year}
           onCommitted={setOutcome}
-          onClosed={onward}
+          onClosed={() => {
+            queueDropped(importId)
+            onward()
+          }}
         />
       ) : detail.data ? (
         // Already committed or gone: nothing to confirm any more.

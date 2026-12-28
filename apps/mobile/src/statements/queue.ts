@@ -54,6 +54,14 @@ export function queueNext() {
   set(at < queue.items.length ? { ...queue, at, importId: null } : null)
 }
 
+/**
+ * The preview `importId` was dropped: when it is the entry shown, the queue
+ * moves on, so that Relevés does not offer « Reprendre » on it (#1577).
+ */
+export function queueDropped(importId: string) {
+  if (queue?.importId === importId) queueNext()
+}
+
 /** Whether files wait after the one whose preview is `importId`. */
 export const queueHasNext = (importId: string): boolean =>
   queue !== null &&
