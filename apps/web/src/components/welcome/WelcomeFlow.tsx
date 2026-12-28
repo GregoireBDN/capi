@@ -23,6 +23,7 @@ import {
 } from '#/lib/welcome-resume'
 import { AccountsStep } from './AccountsStep'
 import { BalanceStep } from './BalanceStep'
+import { BankStep } from './BankStep'
 import { anotherAccount, firstAccountId } from './first-account'
 import { iris, irisFrom } from './iris'
 import { ModulesChoice } from './ModulesChoice'
@@ -34,6 +35,7 @@ import { AnotherStep, WaysStep } from './WaysStep'
 
 type Step =
   | 'ways'
+  | 'bank'
   | 'accounts'
   | 'another'
   | 'balance'
@@ -44,6 +46,7 @@ type Step =
 /** Where each screen is of the four steps (the bar's dots). */
 const STEP_NUMBER: Record<Step, 1 | 2 | 3 | 4> = {
   ways: 1,
+  bank: 1,
   accounts: 1,
   balance: 1,
   reading: 2,
@@ -207,12 +210,14 @@ export function WelcomeFlow({ name }: { name: string }) {
             <WaysStep
               name={name}
               onFile={(file) => take(file)}
+              onBank={() => setStep('bank')}
               onBalance={() => {
                 setAnother(undefined)
                 setStep('balance')
               }}
             />
           )}
+          {step === 'bank' && <BankStep onBack={() => setStep('ways')} />}
           {step === 'accounts' && bankId && (
             <AccountsStep
               bankId={bankId}
@@ -249,21 +254,9 @@ export function WelcomeFlow({ name }: { name: string }) {
             />
           )}
           {step === 'needs' && (
-            <>
-              <StepTitle
-                title="On garde quoi&nbsp;?"
-                note={
-                  queryClient.getQueryData(welcomeSummaryQuery.queryKey)
-                    ?.suggested.length
-                    ? 'Capi a coché ce qu’il a trouvé.'
-                    : 'Tout se change dans Réglages.'
-                }
-              />
-              <ModulesChoice
-                summary={queryClient.getQueryData(welcomeSummaryQuery.queryKey)}
-                onDone={() => iris(() => navigate({ to: ROUTES.dashboard }))}
-              />
-            </>
+            <NeedsStep
+              onDone={() => iris(() => navigate({ to: ROUTES.dashboard }))}
+            />
           )}
         </div>
         {/* Another account is part of « Ton mois », whatever its screen. */}
@@ -272,5 +265,23 @@ export function WelcomeFlow({ name }: { name: string }) {
         />
       </div>
     </div>
+  )
+}
+
+/** 4. « On garde quoi ? »: what Capi found is ticked. */
+function NeedsStep({ onDone }: { onDone: () => void }) {
+  const summary = useQueryClient().getQueryData(welcomeSummaryQuery.queryKey)
+  return (
+    <>
+      <StepTitle
+        title="On garde quoi&nbsp;?"
+        note={
+          summary?.suggested.length
+            ? 'Capi a coché ce qu’il a trouvé.'
+            : 'Tout se change dans Réglages.'
+        }
+      />
+      <ModulesChoice summary={summary} onDone={onDone} />
+    </>
   )
 }

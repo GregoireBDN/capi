@@ -251,6 +251,10 @@ html[data-discreet]:not([data-discreet-ready]) [data-app-shell] {
   --muted: var(--w-muted);
   --ring: var(--w-ring);
 }
+/* A search field straight on the blue is a white one. */
+.welcome-blue .welcome-card [data-slot='search-field'] > input {
+  background: var(--card);
+}
 /* Its background, behind the whole window: two large pale circles that
    drift slowly. */
 .welcome-backdrop {

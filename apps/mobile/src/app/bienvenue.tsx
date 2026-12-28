@@ -15,6 +15,7 @@ import { useTheme } from '#/lib/theme'
 import {
   takeWelcomeAtMonth,
   takeWelcomeBank,
+  welcomeBack,
   welcomeWaits,
 } from '#/lib/welcome'
 import { toast } from '#/ui/Toast'
@@ -27,6 +28,7 @@ import {
   welcomeSummaryQuery,
 } from '#/welcome/flow'
 import { AccountsStep } from '#/welcome/AccountsStep'
+import { BankStep } from '#/welcome/BankStep'
 import { BlueContext } from '#/welcome/ink'
 import { Layer, OPENING, Screen } from '#/welcome/Stage'
 import type { Origin } from '#/welcome/Stage'
@@ -41,6 +43,7 @@ import {
 
 type Step =
   | 'ways'
+  | 'bank'
   | 'accounts'
   | 'another'
   | 'balance'
@@ -51,6 +54,7 @@ type Step =
 /** Where each screen is of the four steps (the dots). */
 const STEP_NUMBER: Record<Step, 1 | 2 | 3 | 4> = {
   ways: 1,
+  bank: 1,
   accounts: 1,
   balance: 1,
   reading: 2,
@@ -77,7 +81,7 @@ export default function Welcome() {
   const name = useMe().data?.name.trim().split(' ')[0]
   // Back from a statement confirmed elsewhere: « Ton mois » at once.
   // Back from the bank: « Tes comptes », the accounts found there.
-  const [bankId] = useState(takeWelcomeBank)
+  const [bankId, setBankId] = useState(takeWelcomeBank)
   const [shown, setShown] = useState<{ turn: number; step: Step }>(() => ({
     turn: 0,
     step: bankId ? 'accounts' : takeWelcomeAtMonth() ? 'month' : 'ways',
@@ -229,12 +233,18 @@ export default function Welcome() {
               setAnother(undefined)
               go('balance')
             }}
-            onBank={() => {
-              // The bank's statement is confirmed on its page, then back.
-              welcomeWaits()
-              leave()
-              router.push('/banque')
+            onBank={() => go('bank')}
+          />
+        )}
+        {step === 'bank' && (
+          <BankStep
+            onLinked={(id) => {
+              // The app stayed open behind the bank's sheet: no wait left.
+              welcomeBack(false)
+              setBankId(id)
+              go('accounts')
             }}
+            onBack={() => go('ways')}
           />
         )}
         {step === 'accounts' && bankId && (

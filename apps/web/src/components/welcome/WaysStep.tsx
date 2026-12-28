@@ -15,10 +15,8 @@ import {
 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { BankPicker, bankConnectionsQuery } from '#/components/bank-connections'
+import { bankConnectionsQuery } from '#/components/bank-connections'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
-import { accountsQuery, isImportedAccount } from '#/lib/queries'
-import { welcomeWaits } from '#/lib/welcome-resume'
 import { StepTitle } from './parts'
 
 const STATEMENT_TYPES =
@@ -128,15 +126,15 @@ export function WaysStep({
   name,
   onFile,
   onBalance,
+  onBank,
 }: {
   name: string
   onFile: (file: File) => void
   onBalance: () => void
+  onBank: () => void
 }) {
   const banks = useQuery(bankConnectionsQuery)
-  const accounts = useQuery(accountsQuery)
   const picker = useStatementPicker(onFile)
-  const [picking, setPicking] = useState(false)
   const withBank = banks.data?.available === true
   return (
     <>
@@ -170,21 +168,10 @@ export function WaysStep({
           label="Relier ma banque"
           color="var(--chart-7)"
           soon={!withBank}
-          onSelect={() => {
-            // The bank's statement is confirmed on its own page, then back.
-            welcomeWaits()
-            setPicking(true)
-          }}
+          onSelect={onBank}
         />
       </div>
       {picker.field}
-      {withBank && (
-        <BankPicker
-          open={picking}
-          accounts={(accounts.data ?? []).filter(isImportedAccount)}
-          onClose={() => setPicking(false)}
-        />
-      )}
     </>
   )
 }
