@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MODULES, MODULE_IDS } from '@capi/shared/modules'
+import type * as Router from '@tanstack/react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ModulesProvider } from '#/lib/modules'
 import { WelcomeFlow } from './WelcomeFlow'
@@ -21,12 +22,16 @@ const api = vi.hoisted(() => ({
 vi.mock('#/api', () => api)
 
 const navigate = vi.fn()
+/** The page's history, as the browser keeps it; new for each test. */
+const browser = vi.hoisted(() => ({
+  history: undefined as unknown as Router.RouterHistory,
+}))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children }: { to: string; children: React.ReactNode }) => (
     <a href={to}>{children}</a>
   ),
   useNavigate: () => navigate,
-  useRouter: () => ({ invalidate: vi.fn() }),
+  useRouter: () => ({ invalidate: vi.fn(), history: browser.history }),
 }))
 
 const ok = <T,>(data: T) => ({ data, response: { ok: true, status: 200 } })
@@ -104,7 +109,18 @@ const drop = () =>
     new File(['Date;Libellé'], 'releve.csv', { type: 'text/csv' }),
   )
 
-beforeEach(() => {
+/** The browser's back key. */
+const goBack = () => act(() => browser.history.back())
+/** How many entries the welcome put over the page it was opened on. */
+const entries = () => browser.history.length - 2
+
+beforeEach(async () => {
+  const { createMemoryHistory } = await vi.importActual<typeof Router>(
+    '@tanstack/react-router',
+  )
+  browser.history = createMemoryHistory({
+    initialEntries: ['/inscription', '/bienvenue'],
+  })
   Object.values(api).forEach((mock) => mock.mockReset())
   navigate.mockReset()
   api.bankConnectionsControllerList.mockResolvedValue(
@@ -330,5 +346,85 @@ describe('WelcomeFlow (#1536)', () => {
         body: { valueCents: 800_000 },
       }),
     )
+  })
+})
+
+describe('the browser’s back in the welcome (#1589)', () => {
+  const user = userEvent.setup()
+  const title = (name: string | RegExp) =>
+    screen.findByRole('heading', { name })
+
+  it('comes back to the first screen from « Taper mon solde »', async () => {
+    renderFlow()
+    await user.click(
+      await screen.findByRole('button', { name: 'Taper mon solde' }),
+    )
+    await title('Ton solde aujourd’hui')
+    await goBack()
+    await title(/Bienvenue,\s*Léa\./)
+    expect(browser.history.location.pathname).toBe('/bienvenue')
+    // From the first screen, the next back leaves the welcome.
+    await goBack()
+    expect(browser.history.location.pathname).toBe('/inscription')
+  })
+
+  it('comes back from « Ta banque », and « Retour » leaves no entry behind', async () => {
+    api.bankConnectionsControllerList.mockResolvedValue(
+      ok({ available: true, connections: [] }),
+    )
+    renderFlow()
+    const bank = await screen.findByRole('button', {
+      name: 'Relier ma banque',
+    })
+    await waitFor(() => expect(bank).toBeEnabled())
+    await user.click(bank)
+    await title('Ta banque')
+    await goBack()
+    await title(/Bienvenue,\s*Léa\./)
+
+    await user.click(screen.getByRole('button', { name: 'Relier ma banque' }))
+    await title('Ta banque')
+    await user.click(screen.getByRole('button', { name: 'Retour' }))
+    await title(/Bienvenue,\s*Léa\./)
+    await waitFor(() =>
+      expect(browser.history.location.state).not.toHaveProperty('welcomeDepth'),
+    )
+    await goBack()
+    expect(browser.history.location.pathname).toBe('/inscription')
+  })
+
+  it('goes one screen back at a time from another account’s balance', async () => {
+    renderFlow()
+    await drop()
+    await user.click(await screen.findByRole('button', { name: 'Continuer' }))
+    await screen.findByText(/^Dépensé (en|au) /)
+    await user.click(screen.getByRole('button', { name: 'Ajouter un compte' }))
+    await title('Un autre compte')
+    await user.click(screen.getByRole('button', { name: 'Livret' }))
+    await title('Livret')
+    await user.click(screen.getByRole('button', { name: 'Taper son solde' }))
+    await title('Ton solde aujourd’hui')
+
+    await goBack()
+    await title('Livret')
+    await goBack()
+    await title('Un autre compte')
+    await goBack()
+    await screen.findByText(/^Dépensé (en|au) /)
+    // « Ton mois » holds: its keys decide, the back key does not leave.
+    await goBack()
+    await screen.findByText(/^Dépensé (en|au) /)
+    expect(browser.history.location.pathname).toBe('/bienvenue')
+  })
+
+  it('holds on « Capi lit », where « Continuer » or « Annuler » decides', async () => {
+    renderFlow()
+    await drop()
+    await screen.findByText('Capi lit 3 mois')
+    await goBack()
+    expect(screen.getByText('Capi lit 3 mois')).toBeInTheDocument()
+    expect(browser.history.location.pathname).toBe('/bienvenue')
+    expect(api.importsControllerRemove).not.toHaveBeenCalled()
+    expect(entries()).toBe(1)
   })
 })

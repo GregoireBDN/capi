@@ -14,11 +14,10 @@ import {
   LandmarkIcon,
   WalletIcon,
 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import { bankConnectionsQuery } from '#/components/bank-connections'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
-import { iris } from './iris'
 import { PickRow, PickRows, StepTitle } from './parts'
 
 const STATEMENT_TYPES =
@@ -198,15 +197,19 @@ const KIND_GROUPS = [
  * for the user.
  */
 export function AnotherStep({
+  kind,
+  onKind,
   onFile,
   onBalance,
   onBack,
 }: {
+  /** The bank account's kind whose ways show; null: the kinds. */
+  kind: WelcomeAccountKind | null
+  onKind: (kind: WelcomeAccountKind | null) => void
   onFile: (kind: WelcomeAccountKind, file: File) => void
   onBalance: (kind: WelcomeAccountKind) => void
   onBack: () => void
 }) {
-  const [kind, setKind] = useState<WelcomeAccountKind | null>(null)
   const picker = useStatementPicker((file) => kind && onFile(kind, file))
   const back = (
     <Button
@@ -215,7 +218,7 @@ export function AnotherStep({
       size="lg"
       fullWidth
       className="mt-auto sm:mt-0"
-      onClick={kind ? () => iris(() => setKind(null)) : onBack}
+      onClick={kind ? () => onKind(null) : onBack}
     >
       Retour
     </Button>
@@ -270,9 +273,7 @@ export function AnotherStep({
                     />
                   }
                   onSelect={() =>
-                    kindTakesStatement(one)
-                      ? iris(() => setKind(one))
-                      : onBalance(one)
+                    kindTakesStatement(one) ? onKind(one) : onBalance(one)
                   }
                 />
               )
