@@ -1,29 +1,36 @@
 import { MAX_NAME_LENGTH, memberSince } from '@capi/shared/profile'
-import { Input } from '@capi/ui'
-import { Fragment, useEffect, useId, useRef, useState } from 'react'
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@capi/ui'
+import { useEffect, useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { profileControllerUpdate } from '#/api'
 import type { UserDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
 import { AccountPhoto } from '#/components/profile'
-import { Trash2Icon } from 'lucide-react'
+import { AtSignIcon, Trash2Icon, UserIcon } from 'lucide-react'
 import { isAdminAccount } from '#/lib/admin-account'
 import { useAuth } from '#/lib/auth-context'
 import { ROUTES } from '#/lib/routes'
-import {
-  SettingsFieldRow,
-  SettingsGroup,
-  SettingsLinkRow,
-} from './SettingsList'
+import { SettingsGroup, SettingsLinkRow } from './SettingsList'
+
+/**
+ * One line of the account: 44px at least, its icon 20px, and the flat fill
+ * of the app's fields even once filled (#1583), lit only while typed in.
+ */
+const LINE = [
+  'h-auto min-h-[52px] gap-1 px-4 [&_svg]:size-5',
+  'not-has-[input:focus-visible]:not-has-[[aria-invalid=true]]:bg-glass-fill!',
+  'not-has-[input:focus-visible]:not-has-[[aria-invalid=true]]:shadow-none!',
+].join(' ')
 
 /**
  * Compte (#300): the account's photo on top, a big disc that takes a
- * picture (#1580, `AccountPhoto`); the name edited in place and saved when the field is left
- * (or on Enter), with a toast offering « Annuler »; the email as text (it
- * cannot be changed); the sign-up date as one line; then « Supprimer le
- * compte », last and alone, where the owner looks for it (#786). The admin
- * account has none: it goes only once nobody else is left (#547). On the
- * phone each label sits above its value, so the email keeps one line.
+ * picture (#1580, `AccountPhoto`); the name edited in place and saved when
+ * the field is left (or on Enter), with a toast offering « Annuler »; the
+ * email, locked (it cannot be changed); the sign-up date as one line; then
+ * « Supprimer le compte », last and alone, where the owner looks for it
+ * (#786). The admin account has none: it goes only once nobody else is left
+ * (#547). The two lines are fields of their own on the page, icon first,
+ * like the app's (#1583): never a field inside a card.
  */
 export function AccountSettings({ user }: { user: UserDto }) {
   const { refresh } = useAuth()
@@ -82,39 +89,48 @@ export function AccountSettings({ user }: { user: UserDto }) {
       )}
 
       <div className="space-y-2">
-        <SettingsGroup>
-          <SettingsFieldRow label="Nom" htmlFor={nameId}>
-            <Input
-              id={nameId}
-              type="text"
-              autoComplete="name"
-              enterKeyHint="done"
-              maxLength={MAX_NAME_LENGTH}
-              value={name}
-              aria-invalid={error !== null}
-              aria-describedby={error ? errorId : undefined}
-              onChange={(event) => {
-                setName(event.target.value)
-                if (error) setError(null)
-              }}
-              onBlur={commit}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  event.preventDefault()
-                  event.currentTarget.blur()
-                }
-                if (event.key === 'Escape') {
-                  setName(user.name)
-                  setError(null)
-                }
-              }}
-              className="min-h-[44px] min-w-0 @md:flex-1"
-            />
-          </SettingsFieldRow>
-          <SettingsFieldRow label="Email">
-            <EmailText email={user.email} />
-          </SettingsFieldRow>
-        </SettingsGroup>
+        <InputGroup className={LINE}>
+          <InputGroupAddon className="pl-0">
+            <UserIcon />
+          </InputGroupAddon>
+          <InputGroupInput
+            id={nameId}
+            type="text"
+            aria-label="Nom"
+            placeholder="Nom"
+            autoComplete="name"
+            enterKeyHint="done"
+            maxLength={MAX_NAME_LENGTH}
+            value={name}
+            aria-invalid={error !== null}
+            aria-describedby={error ? errorId : undefined}
+            onChange={(event) => {
+              setName(event.target.value)
+              if (error) setError(null)
+            }}
+            onBlur={commit}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                event.currentTarget.blur()
+              }
+              if (event.key === 'Escape') {
+                setName(user.name)
+                setError(null)
+              }
+            }}
+            className="text-[16px] font-medium"
+          />
+        </InputGroup>
+        {/* Locked: text in the same box, not a field (nothing to touch). */}
+        <InputGroup className={LINE} aria-label="Email">
+          <InputGroupAddon className="pl-0">
+            <AtSignIcon />
+          </InputGroupAddon>
+          <span className="text-muted-foreground min-w-0 flex-1 truncate pr-3 pl-1.5 text-[16px]">
+            {user.email}
+          </span>
+        </InputGroup>
         {error && (
           <p
             id={errorId}
@@ -140,26 +156,5 @@ export function AccountSettings({ user }: { user: UserDto }) {
         </SettingsGroup>
       )}
     </div>
-  )
-}
-
-/**
- * The email, which may wrap after its `@` and nowhere else (#325): each part
- * stays on one line, cut with « … » if it alone is wider than the row.
- */
-function EmailText({ email }: { email: string }) {
-  const at = email.lastIndexOf('@')
-  const parts = at > 0 ? [email.slice(0, at + 1), email.slice(at + 1)] : [email]
-  return (
-    <span className="text-muted-foreground min-w-0 @md:flex-1">
-      {parts.map((part, index) => (
-        <Fragment key={index}>
-          {index > 0 && <wbr />}
-          <span className="inline-block max-w-full truncate align-bottom">
-            {part}
-          </span>
-        </Fragment>
-      ))}
-    </span>
   )
 }
