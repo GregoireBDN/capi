@@ -1,0 +1,36 @@
+# Picks `FICHIER` (the start of its name) in the iPhone's own file picker,
+# once the app has opened it. The picker speaks the app's language (French;
+# English kept for a simulator left in English). « Récents » has nothing on a
+# new simulator: the file is under « Explorer », « Sur mon iPhone », where
+# `screenshots.sh` put it. The app takes several files at once: a tap ticks
+# the file, « Ouvrir » sends it (#1558).
+appId: ${APP_ID}
+tags:
+  - part
+---
+- extendedWaitUntil:
+    visible: 'Récents|Recents'
+    timeout: 30000
+- runFlow:
+    when:
+      notVisible: '${FICHIER}.*'
+    commands:
+      - tapOn:
+          text: 'Explorer|Browse'
+          optional: true
+      - extendedWaitUntil:
+          visible: 'Sur mon iPhone|On My iPhone|${FICHIER}.*'
+          timeout: 30000
+      - runFlow:
+          when:
+            notVisible: '${FICHIER}.*'
+          commands:
+            - tapOn: 'Sur mon iPhone|On My iPhone'
+      - extendedWaitUntil:
+          visible: '${FICHIER}.*'
+          timeout: 30000
+- tapOn: '${FICHIER}.*'
+- extendedWaitUntil:
+    visible: 'Ouvrir|Open'
+    timeout: 30000
+- tapOn: 'Ouvrir|Open'
