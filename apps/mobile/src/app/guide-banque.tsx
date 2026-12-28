@@ -1,16 +1,9 @@
-import { bankGuideFor } from '@capi/shared/bank-guides'
 import { router } from 'expo-router'
 import { ArrowRight, ChevronLeft, FileUp } from 'lucide-react-native'
-import { useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { guideAsked } from '#/bank-guide/ask-guide'
-import {
-  choiceLength,
-  choiceName,
-  GuideList,
-  GuideStepView,
-} from '#/bank-guide/Guide'
-import type { GuideChoice } from '#/bank-guide/Guide'
+import { GuideList, GuideStepView } from '#/bank-guide/Guide'
+import { choiceName, useGuide } from '#/bank-guide/use-guide'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
@@ -30,19 +23,13 @@ const PANEL_GONE_MS = 450
 export default function BankGuidePanel() {
   const theme = useTheme()
   const asked = guideAsked()
-  const [choice, setChoice] = useState<GuideChoice | null>(() =>
-    bankGuideFor(asked?.bankName),
-  )
-  const [step, setStep] = useState(0)
-  const pick = (next: GuideChoice | null) => {
-    setChoice(next)
-    setStep(0)
-  }
-  const last = choice !== null && step === choiceLength(choice) - 1
+  const guide = useGuide(asked?.bankName)
+  const { at, last } = guide
+  const choice = at?.choice ?? null
   const next = () => {
     if (!last) {
       haptic.open()
-      return setStep(step + 1)
+      return guide.next()
     }
     haptic.key()
     router.back()
@@ -71,8 +58,7 @@ export default function BankGuidePanel() {
               accessibilityLabel="Retour"
               onPress={() => {
                 haptic.key()
-                if (step > 0) setStep(step - 1)
-                else pick(null)
+                guide.back()
               }}
               style={{
                 width: 44,
@@ -97,10 +83,10 @@ export default function BankGuidePanel() {
             {choice === null ? 'Ta banque ?' : choiceName(choice)}
           </T>
         </View>
-        {choice === null ? (
-          <GuideList onPick={pick} />
+        {at === null ? (
+          <GuideList onPick={guide.pick} />
         ) : (
-          <GuideStepView choice={choice} step={step} />
+          <GuideStepView at={at} onPlace={guide.setPlace} />
         )}
       </ScrollView>
       {choice !== null && (

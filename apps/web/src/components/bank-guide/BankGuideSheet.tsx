@@ -1,9 +1,7 @@
-import { bankGuideFor } from '@capi/shared/bank-guides'
 import { ArrowRightIcon, FileUpIcon } from 'lucide-react'
-import { useState } from 'react'
 import { FormSheetBody, HalfFormSheet } from '#/components/sheets'
-import { BankGuideList, BankGuideStep, choiceLength } from './BankGuide'
-import type { GuideChoice } from './BankGuide'
+import { BankGuideList, BankGuideStep } from './BankGuide'
+import { useBankGuide } from './useBankGuide'
 
 /**
  * « Où trouver mon fichier ? » (#1594): a half panel, the banks first, then
@@ -24,20 +22,12 @@ export function BankGuideSheet({
   /** The guide is over: the file picker opens. */
   onDrop: () => void
 }) {
-  const [picked, setPicked] = useState<{ choice: GuideChoice | null } | null>(
-    null,
-  )
-  const [step, setStep] = useState(0)
-  const choice = picked ? picked.choice : bankGuideFor(bankName)
-  const pick = (next: GuideChoice | null) => {
-    setPicked({ choice: next })
-    setStep(0)
-  }
-  const last = choice !== null && step === choiceLength(choice) - 1
+  const guide = useBankGuide(bankName)
+  const { at, last } = guide
+  const choice = at?.choice ?? null
   function leave() {
     onClose()
-    setPicked(null)
-    setStep(0)
+    guide.reset()
   }
   return (
     <HalfFormSheet
@@ -45,7 +35,7 @@ export function BankGuideSheet({
       onClose={leave}
       title={choice === 'other' ? 'Autre banque' : (choice?.name ?? '')}
       description="Les étapes pour télécharger un relevé depuis ta banque"
-      onBack={() => (step > 0 ? setStep(step - 1) : pick(null))}
+      onBack={() => void guide.back()}
       loading={false}
       main={
         last
@@ -53,7 +43,7 @@ export function BankGuideSheet({
           : { icon: ArrowRightIcon, label: 'Suivant' }
       }
       onSubmit={() => {
-        if (!last) return setStep(step + 1)
+        if (!last) return guide.next()
         leave()
         onDrop()
       }}
@@ -63,14 +53,14 @@ export function BankGuideSheet({
               title: 'Ta banque ?',
               content: (
                 <FormSheetBody className="pt-1 pb-6">
-                  <BankGuideList onPick={pick} />
+                  <BankGuideList onPick={guide.pick} />
                 </FormSheetBody>
               ),
             }
           : undefined
       }
     >
-      {choice !== null && <BankGuideStep choice={choice} step={step} />}
+      {at && <BankGuideStep at={at} onPlace={guide.setPlace} />}
     </HalfFormSheet>
   )
 }

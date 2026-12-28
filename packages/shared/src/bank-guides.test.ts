@@ -3,13 +3,22 @@ import {
   BANK_GUIDES,
   bankGuideFor,
   guideInk,
-  guideToConfirm,
   guideLength,
+  guidePath,
   guidePlaceWords,
+  guidePlaces,
+  guideStartPlace,
+  guideToConfirm,
   isRinged,
   searchBankGuides,
 } from './bank-guides'
-import type { GuidePiece, GuideStep } from './bank-guides'
+import type {
+  BankGuide,
+  GuidePath,
+  GuidePiece,
+  GuidePlace,
+  GuideStep,
+} from './bank-guides'
 
 /** What the ring points at, or undefined when it points at nothing. */
 function ringed(step: GuideStep): string | GuidePiece | undefined {
@@ -28,38 +37,54 @@ describe('the registry of export guides', () => {
   })
 
   describe.each(BANK_GUIDES)('$name', (guide) => {
-    it('says where its path was read, and the day', () => {
-      // An https page of the site it names.
-      const [, host] = /^https:\/\/([^/]+)\/.+/.exec(guide.source.url) ?? []
-      expect(host).toContain(guide.source.site)
-      expect(guide.source.readOn).toMatch(/^\d{4}-\d{2}-\d{2}$/)
-      expect(Number.isNaN(Date.parse(guide.source.readOn))).toBe(false)
-    })
-
-    it('is to confirm until someone with an account followed it', () => {
-      expect(guideToConfirm(guide)).toBe(guide.checkedOn === null)
-      if (guide.checkedOn !== null) {
-        expect(guide.checkedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/)
-        // Followed after it was read, never before.
-        expect(guide.checkedOn >= guide.source.readOn).toBe(true)
+    it('has one path per place, the site first', () => {
+      const places = guidePlaces(guide)
+      expect(places.length).toBeGreaterThan(0)
+      expect(new Set(places).size).toBe(places.length)
+      expect([...places].sort().reverse()).toEqual(places)
+      for (const place of places) {
+        expect(guidePath(guide, place).place).toBe(place)
       }
     })
 
-    it('has 2 to 5 steps', () => {
-      expect(guide.steps.length).toBeGreaterThanOrEqual(2)
-      expect(guide.steps.length).toBeLessThanOrEqual(5)
-      expect(guideLength(guide)).toBe(guide.steps.length + 1)
-    })
+    describe.each(guide.paths)('$place', (path) => {
+      const day = 'url' in path.source ? path.source.readOn : path.source.toldOn
 
-    it('rings exactly one piece on each step, one that is drawn', () => {
-      for (const step of guide.steps) {
-        expect(ringed(step)).toBeDefined()
-        // A grey line stands for what the guide leaves out: never pressed.
-        expect(ringed(step)).not.toMatchObject({ kind: 'line' })
-        expect(step.say.trim()).not.toBe('')
-        expect(step.nav.length).toBeGreaterThan(0)
-        expect(step.body.length).toBeGreaterThan(0)
-      }
+      it('says where it was read or when it was told', () => {
+        expect(day).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+        expect(Number.isNaN(Date.parse(day))).toBe(false)
+        if (!('url' in path.source)) return
+        // An https page of the site it names.
+        const [, host] = /^https:\/\/([^/]+)\/.+/.exec(path.source.url) ?? []
+        expect(host).toContain(path.source.site)
+      })
+
+      it('is to confirm until someone with an account followed it', () => {
+        expect(guideToConfirm(path)).toBe(path.checkedOn === null)
+        if (path.checkedOn !== null) {
+          expect(path.checkedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+          // Followed after it was read, never before.
+          expect(path.checkedOn >= day).toBe(true)
+        }
+      })
+
+      it('has 2 to 5 steps', () => {
+        expect(path.steps.length).toBeGreaterThanOrEqual(2)
+        expect(path.steps.length).toBeLessThanOrEqual(5)
+        expect(guideLength(path)).toBe(path.steps.length + 1)
+      })
+
+      it('rings exactly one piece on each step, one that is drawn', () => {
+        for (const step of path.steps) {
+          expect(ringed(step)).toBeDefined()
+          // A grey line stands for what the guide leaves out: never pressed.
+          expect(ringed(step)).not.toMatchObject({ kind: 'line' })
+          expect(step.say.trim()).not.toBe('')
+          expect(step.body.length).toBeGreaterThan(0)
+          // A site has a menu; an app's screen is drawn without one.
+          if (path.place === 'site') expect(step.nav.length).toBeGreaterThan(0)
+        }
+      })
     })
 
     it('is drawn in two colours, with initials and no logo', () => {
@@ -104,11 +129,38 @@ describe('searchBankGuides', () => {
   })
 })
 
+const path = (place: GuidePlace): GuidePath => ({
+  place,
+  steps: [],
+  source: { toldOn: '2026-12-28' },
+  checkedOn: null,
+})
+
+const bank = (paths: GuidePath[]): BankGuide => ({
+  id: 'bank',
+  name: 'Banque',
+  initials: 'B',
+  color: '#000000',
+  accent: '#ffffff',
+  menu: 'bar',
+  aliases: [],
+  paths,
+})
+
 describe('the words and the ring', () => {
   it('says where the export is', () => {
-    expect(guidePlaceWords('site')).toBe('Sur le site')
-    expect(guidePlaceWords('app')).toBe('Dans l’appli')
-    expect(guidePlaceWords('both')).toBe('Site ou appli')
+    const [site, app] = [path('site'), path('app')]
+    expect(guidePlaceWords(bank([site]))).toBe('Sur le site')
+    expect(guidePlaceWords(bank([app]))).toBe('Dans l’appli')
+    expect(guidePlaceWords(bank([site, app]))).toBe('Site ou appli')
+  })
+
+  it('opens on the app on a phone, and falls back on the path it has', () => {
+    expect(guideStartPlace(true)).toBe('app')
+    expect(guideStartPlace(false)).toBe('site')
+    const [site, app] = [path('site'), path('app')]
+    expect(guidePath(bank([site, app]), 'app')).toBe(app)
+    expect(guidePath(bank([site]), 'app')).toBe(site)
   })
 
   it('rings a piece, or one entry of it', () => {

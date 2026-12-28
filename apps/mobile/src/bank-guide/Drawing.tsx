@@ -5,7 +5,7 @@ import type {
   GuideRing,
   GuideStep,
 } from '@capi/shared/bank-guides'
-import { FileUp, PencilLine } from 'lucide-react-native'
+import { FileUp, PencilLine, Search } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import type { DimensionValue, ViewStyle } from 'react-native'
@@ -181,6 +181,25 @@ function Piece({
         </View>
       </Ringed>
     )
+  if (piece.kind === 'search')
+    return (
+      <View style={{ alignSelf: 'flex-end' }}>
+        <Ringed on={whole} radius={17} paper={paper} self>
+          <View
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: 17,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: mix(theme.foreground, paper, 0.08),
+            }}
+          >
+            <Search size={16} color={theme.foreground} />
+          </View>
+        </Ringed>
+      </View>
+    )
   if (piece.kind === 'dates')
     return (
       <Ringed on={whole} radius={9} paper={paper} self>
@@ -337,9 +356,12 @@ function MenuWords({
 export function BankScreen({
   guide,
   step,
+  app = false,
 }: {
   guide: BankGuide
   step: GuideStep
+  /** The bank's app: its bar carries no menu words. */
+  app?: boolean
 }) {
   const theme = useTheme()
   const paper = theme.card
@@ -352,11 +374,11 @@ export function BankScreen({
     onAccent: guideInk(guide.accent),
   }
   const onBar = guideInk(guide.color)
-  const tabs = guide.menu === 'tabs'
+  const tabs = guide.menu === 'tabs' && !app
   return (
     <Screen
       paper={paper}
-      label={`Dessin d’un écran de ${guide.name} : ${step.say} ${step.quote ?? ''}`}
+      label={`Dessin d’un écran ${app ? 'de l’appli' : 'du site'} ${guide.name} : ${step.say} ${step.quote ?? ''}`}
     >
       <View
         style={{

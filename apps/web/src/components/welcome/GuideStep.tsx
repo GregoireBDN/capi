@@ -1,13 +1,11 @@
 import { Button } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
-import { useState } from 'react'
 import type { WelcomeStep } from '@capi/shared/welcome'
 import {
   BankGuideList,
   BankGuideStep,
-  choiceLength,
+  useBankGuide,
 } from '#/components/bank-guide'
-import type { GuideChoice } from '#/components/bank-guide'
 import { BankStep } from './BankStep'
 import { StepTitle } from './parts'
 import { useStatementPicker } from './WaysStep'
@@ -25,25 +23,21 @@ export function GuideStep({
   onBack: () => void
 }) {
   const picker = useStatementPicker(onFile)
-  const [choice, setChoice] = useState<GuideChoice | null>(null)
-  const [step, setStep] = useState(0)
-  const pick = (next: GuideChoice | null) => {
-    setChoice(next)
-    setStep(0)
-  }
-  const last = choice !== null && step === choiceLength(choice) - 1
+  const guide = useBankGuide()
+  const { at, last } = guide
+  const choice = at?.choice ?? null
   const name = choice === 'other' ? 'Autre banque' : choice?.name
   return (
     <>
       <StepTitle title={name ?? 'Ta banque ?'} />
-      {choice === null ? (
+      {at === null ? (
         <div className="welcome-card space-y-3">
-          <BankGuideList onPick={pick} />
+          <BankGuideList onPick={guide.pick} />
         </div>
       ) : (
         // A white card: the drawing and its words never sit on the blue.
         <div className="card-surface rounded-card p-3">
-          <BankGuideStep choice={choice} step={step} />
+          <BankGuideStep at={at} onPlace={guide.setPlace} />
         </div>
       )}
       <div
@@ -57,9 +51,7 @@ export function GuideStep({
           size="lg"
           fullWidth
           onClick={() => {
-            if (choice === null) onBack()
-            else if (step > 0) setStep(step - 1)
-            else pick(null)
+            if (!guide.back()) onBack()
           }}
         >
           Retour
@@ -68,7 +60,7 @@ export function GuideStep({
           <Button
             size="lg"
             fullWidth
-            onClick={() => (last ? picker.open() : setStep(step + 1))}
+            onClick={() => (last ? picker.open() : guide.next())}
           >
             {last ? 'Déposer' : 'Suivant'}
           </Button>

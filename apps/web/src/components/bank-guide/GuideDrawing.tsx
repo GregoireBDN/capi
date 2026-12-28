@@ -6,7 +6,7 @@ import type {
   GuideStep,
 } from '@capi/shared/bank-guides'
 import { cn } from '@capi/ui/lib/utils'
-import { FileUpIcon, PencilLineIcon } from 'lucide-react'
+import { FileUpIcon, PencilLineIcon, SearchIcon } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 
 /*
@@ -85,6 +85,17 @@ function Piece({
               {day}
             </span>
           ))}
+        </span>
+      )
+    case 'search':
+      return (
+        <span
+          className={cn(
+            'bg-foreground/8 ml-auto grid size-[34px] place-items-center rounded-full',
+            whole && RING,
+          )}
+        >
+          <SearchIcon aria-hidden className="size-[16px]" />
         </span>
       )
     case 'menu':
@@ -184,11 +195,14 @@ function MenuWords({ step, tabs }: { step: GuideStep; tabs: boolean }) {
 export function BankScreen({
   guide,
   step,
+  app = false,
 }: {
   guide: BankGuide
   step: GuideStep
+  /** The bank's app: its bar carries no menu words. */
+  app?: boolean
 }) {
-  const tabs = guide.menu === 'tabs'
+  const tabs = guide.menu === 'tabs' && !app
   const style = {
     '--guide-color': guide.color,
     '--guide-ink': guideInk(guide.color),
@@ -198,7 +212,7 @@ export function BankScreen({
   return (
     <Screen
       style={style}
-      label={`Dessin d’un écran de ${guide.name} : ${step.say} ${step.quote ?? ''}`}
+      label={`Dessin d’un écran ${app ? 'de l’appli' : 'du site'} ${guide.name} : ${step.say} ${step.quote ?? ''}`}
     >
       <span className="flex h-[38px] shrink-0 items-center gap-[10px] overflow-hidden bg-(--guide-color) px-[12px] text-(--guide-ink)">
         <span className="shrink-0 text-[13px] font-bold tracking-tight">

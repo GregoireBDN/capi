@@ -1,12 +1,19 @@
 import {
   BANK_GUIDES,
+  GUIDE_PLACE_NAMES,
   GUIDE_SEARCH_FROM,
-  guideLength,
+  guidePath,
   guidePlaceWords,
+  guidePlaces,
   guideToConfirm,
   searchBankGuides,
 } from '@capi/shared/bank-guides'
-import type { BankGuide } from '@capi/shared/bank-guides'
+import type {
+  BankGuide,
+  GuidePath,
+  GuidePlace,
+  GuideStep,
+} from '@capi/shared/bank-guides'
 import { Search } from 'lucide-react-native'
 import { useState } from 'react'
 import { Linking, View } from 'react-native'
@@ -14,23 +21,14 @@ import { haptic } from '#/lib/haptics'
 import { mix, useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
+import { PillChoice } from '#/ui/PillChoice'
 import { Press } from '#/ui/Press'
 import { Row } from '#/ui/Row'
 import { T } from '#/ui/T'
 import { TextField } from '#/ui/TextField'
 import { BankScreen, CapiScreen } from './Drawing'
-
-/** A bank chosen in « Ta banque ? », or one Capi has no guide for yet. */
-export type GuideChoice = BankGuide | 'other'
-
-/** How many screens a choice has, Capi's own included. */
-export function choiceLength(choice: GuideChoice): number {
-  return choice === 'other' ? 1 : guideLength(choice)
-}
-
-/** What a choice is called, at the top of its screens. */
-export const choiceName = (choice: GuideChoice) =>
-  choice === 'other' ? 'Autre banque' : choice.name
+import { choiceLength } from './use-guide'
+import type { GuideAt, GuideChoice } from './use-guide'
 
 /** « Ta banque ? »: the banks that have a guide, then any other. */
 export function GuideList({
@@ -63,7 +61,7 @@ export function GuideList({
               <Disc color={guide.color} letters={guide.initials} solid />
             }
             title={guide.name}
-            subtitle={guidePlaceWords(guide.place)}
+            subtitle={guidePlaceWords(guide)}
             onPress={() => pick(guide)}
           />
         ))}
@@ -104,14 +102,88 @@ function Pill({
 }
 
 /** The few words of a screen, the bank's own name for the button quoted. */
-function stepWords(choice: GuideChoice, step: number): [string, string?] {
-  if (choice === 'other')
+function stepWords(other: boolean, words?: GuideStep): [string, string?] {
+  if (other)
     return [
       'Sur le site de ta banque, cherche « Télécharger » ou « Exporter », en CSV.',
     ]
-  const bank = choice.steps.at(step)
-  if (!bank) return ['Reviens dans Capi et dépose le fichier.']
-  return [bank.say, bank.quote]
+  if (!words) return ['Reviens dans Capi et dépose le fichier.']
+  return [words.say, words.quote]
+}
+
+/**
+ * Above the drawing: where the path is followed (a switch when the bank
+ * exports from its site and from its app), whether someone tried it, and
+ * the page it was read on.
+ */
+function PathLine({
+  guide,
+  path,
+  onPlace,
+}: {
+  guide: BankGuide
+  path: GuidePath
+  onPlace: (place: GuidePlace) => void
+}) {
+  const theme = useTheme()
+  const places = guidePlaces(guide)
+  const { source } = path
+  return (
+    <View
+      style={{
+        gap: 8,
+        minHeight: 44,
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+      }}
+    >
+      {places.length > 1 ? (
+        <PillChoice
+          label="Où faire l’export"
+          options={places.map((place) => ({
+            value: place,
+            label: GUIDE_PLACE_NAMES[place],
+          }))}
+          value={path.place}
+          onChange={onPlace}
+        />
+      ) : (
+        <Pill
+          label={guidePlaceWords(guide)}
+          ink={theme.muted}
+          fill={theme.control}
+        />
+      )}
+      {guideToConfirm(path) && (
+        <Pill
+          label="À confirmer"
+          ink={theme.amber}
+          fill={mix(theme.amber, theme.card, 0.16)}
+        />
+      )}
+      {'url' in source && (
+        <Press
+          accessibilityRole="link"
+          accessibilityLabel={`Source : ${source.site}`}
+          onPress={() => void Linking.openURL(source.url)}
+          style={{
+            marginLeft: 'auto',
+            minHeight: 44,
+            justifyContent: 'center',
+          }}
+        >
+          <T
+            size={13}
+            color={theme.muted}
+            style={{ textDecorationLine: 'underline' }}
+          >
+            {source.site}
+          </T>
+        </Press>
+      )}
+    </View>
+  )
 }
 
 /**
@@ -119,64 +191,26 @@ function stepWords(choice: GuideChoice, step: number): [string, string?] {
  * and the dots. Every screen is as tall as the others.
  */
 export function GuideStepView({
-  choice,
-  step,
+  at,
+  onPlace,
 }: {
-  choice: GuideChoice
-  /** From 0; the last one is Capi's own. */
-  step: number
+  at: GuideAt
+  onPlace: (place: GuidePlace) => void
 }) {
   const theme = useTheme()
+  const { choice, step } = at
   const guide = choice === 'other' ? null : choice
-  const bank = guide?.steps.at(step)
-  const length = choiceLength(choice)
-  const [say, quote] = stepWords(choice, step)
+  const path = guide && guidePath(guide, at.place)
+  const bank = path?.steps.at(step)
+  const length = choiceLength(choice, at.place)
+  const [say, quote] = stepWords(choice === 'other', bank)
   return (
     <View style={{ gap: 12 }}>
-      {guide && (
-        <View
-          style={{
-            gap: 8,
-            minHeight: 44,
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-          }}
-        >
-          <Pill
-            label={guidePlaceWords(guide.place)}
-            ink={theme.muted}
-            fill={theme.control}
-          />
-          {guideToConfirm(guide) && (
-            <Pill
-              label="À confirmer"
-              ink={theme.amber}
-              fill={mix(theme.amber, theme.card, 0.16)}
-            />
-          )}
-          <Press
-            accessibilityRole="link"
-            accessibilityLabel={`Source : ${guide.source.site}`}
-            onPress={() => void Linking.openURL(guide.source.url)}
-            style={{
-              marginLeft: 'auto',
-              minHeight: 44,
-              justifyContent: 'center',
-            }}
-          >
-            <T
-              size={13}
-              color={theme.muted}
-              style={{ textDecorationLine: 'underline' }}
-            >
-              {guide.source.site}
-            </T>
-          </Press>
-        </View>
+      {guide && path && (
+        <PathLine guide={guide} path={path} onPlace={onPlace} />
       )}
       {guide && bank ? (
-        <BankScreen guide={guide} step={bank} />
+        <BankScreen guide={guide} step={bank} app={path?.place === 'app'} />
       ) : (
         <CapiScreen />
       )}

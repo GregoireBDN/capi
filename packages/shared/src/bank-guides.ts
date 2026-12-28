@@ -9,8 +9,8 @@
  * spec beside this file says what every entry must hold.
  */
 
-/** Where the bank lets one export: its website, its app, or both. */
-export type GuidePlace = 'site' | 'app' | 'both'
+/** Where a path is followed: on the bank's website, or in its app. */
+export type GuidePlace = 'site' | 'app'
 
 /** How wide a grey line is, for what the drawing leaves out. */
 export type GuideLineWidth = 'short' | 'medium' | 'long'
@@ -29,6 +29,8 @@ export type GuidePiece =
   | { kind: 'menu'; items: readonly string[] }
   /** A choice of formats, side by side. */
   | { kind: 'chips'; items: readonly string[] }
+  /** A round search button (a magnifier), at the end of its line. */
+  | { kind: 'search' }
 
 /**
  * The one place to press: a word of the bank's menu bar, or a piece of the
@@ -43,10 +45,32 @@ export interface GuideStep {
   say: string
   /** The bank's own name for what is pressed, shown quoted. */
   quote?: string
-  /** The words of the bank's menu bar on this screen. */
+  /** The words of the bank's menu bar on this screen; none in an app. */
   nav: readonly string[]
   body: readonly GuidePiece[]
   ring: GuideRing
+}
+
+/**
+ * Where a path comes from: a public page and the day it was read, or the
+ * day someone holding an account there told it (no page to link then).
+ */
+export type GuideSource =
+  | { url: string; site: string; readOn: string }
+  | { toldOn: string }
+
+/** One way to the file: the steps on the site, or the steps in the app. */
+export interface GuidePath {
+  place: GuidePlace
+  steps: readonly GuideStep[]
+  source: GuideSource
+  /**
+   * The day someone holding an account there followed the path to the file
+   * (`YYYY-MM-DD`); null until then, and the path says « À confirmer ». A
+   * help page is not enough: the bank's own left a step out (the owner on
+   * BoursoBank, 2026-12-28).
+   */
+  checkedOn: string | null
 }
 
 export interface BankGuide {
@@ -58,21 +82,15 @@ export interface BankGuide {
   color: string
   /** Its second colour, for the main button and the chosen format. */
   accent: string
-  /** Where its menu words sit: in the coloured bar, or as tabs under it. */
+  /** Where its site's menu words sit: in the coloured bar, or as tabs. */
   menu: 'bar' | 'tabs'
-  place: GuidePlace
   /** Other names an account's bank may carry, in plain lower case. */
   aliases: readonly string[]
-  steps: readonly GuideStep[]
-  /** Where the path was read, and the day (`YYYY-MM-DD`). */
-  source: { url: string; site: string; readOn: string }
   /**
-   * The day someone holding an account there followed the path to the file
-   * (`YYYY-MM-DD`); null until then, and the guide says « À confirmer ». A
-   * help page is not enough: the bank's own left a step out (the owner on
-   * BoursoBank, 2026-12-28).
+   * One path per place the bank exports from, the site's first: the steps
+   * differ between a bank's site and its app (the owner, 2026-12-28).
    */
-  checkedOn: string | null
+  paths: readonly GuidePath[]
 }
 
 export const BANK_GUIDES: readonly BankGuide[] = [
@@ -83,63 +101,103 @@ export const BANK_GUIDES: readonly BankGuide[] = [
     color: '#0d1b3e',
     accent: '#e6007e',
     menu: 'bar',
-    place: 'site',
     aliases: ['boursobank', 'boursorama', 'bourso'],
-    steps: [
+    paths: [
       {
-        say: 'Ouvre ton',
-        quote: 'compte',
-        nav: ['Comptes', 'Bourse'],
-        body: [
-          { kind: 'row' },
-          { kind: 'row', label: 'Compte bancaire' },
-          { kind: 'row' },
+        place: 'site',
+        steps: [
+          {
+            say: 'Ouvre ton',
+            quote: 'compte',
+            nav: ['Comptes', 'Bourse'],
+            body: [
+              { kind: 'row' },
+              { kind: 'row', label: 'Compte bancaire' },
+              { kind: 'row' },
+            ],
+            ring: { at: 'body', index: 1 },
+          },
+          {
+            say: 'Sur la page du compte,',
+            quote: 'Exporter des opérations',
+            nav: ['Comptes', 'Bourse'],
+            body: [
+              { kind: 'row', label: 'Compte bancaire' },
+              { kind: 'button', label: 'Exporter des opérations' },
+              { kind: 'line', width: 'long' },
+              { kind: 'line', width: 'medium' },
+            ],
+            ring: { at: 'body', index: 1 },
+          },
+          {
+            say: 'Choisis les dates, puis',
+            quote: 'Rechercher',
+            nav: ['Comptes', 'Bourse'],
+            body: [
+              { kind: 'dates' },
+              { kind: 'button', label: 'Rechercher', filled: true },
+              { kind: 'line', width: 'long' },
+              { kind: 'line', width: 'medium' },
+            ],
+            ring: { at: 'body', index: 1 },
+          },
+          {
+            say: 'Sous la liste,',
+            quote: 'Exporter en Format CSV',
+            nav: ['Comptes', 'Bourse'],
+            body: [
+              { kind: 'line', width: 'long' },
+              { kind: 'line', width: 'medium' },
+              { kind: 'line', width: 'long' },
+              { kind: 'button', label: 'Exporter en Format CSV' },
+            ],
+            ring: { at: 'body', index: 3 },
+          },
         ],
-        ring: { at: 'body', index: 1 },
+        source: {
+          url: 'https://www.boursobank.com/aide-en-ligne/banque/releves-et-documents-bancaires/question/comment-et-sous-quels-formats-puis-je-exporter-mes-mouvements-de-compte-et-de-carte-bancaire-26780',
+          site: 'boursobank.com',
+          readOn: '2026-12-28',
+        },
+        checkedOn: null,
       },
       {
-        say: 'Sur la page du compte,',
-        quote: 'Exporter des opérations',
-        nav: ['Comptes', 'Bourse'],
-        body: [
-          { kind: 'row', label: 'Compte bancaire' },
-          { kind: 'button', label: 'Exporter des opérations' },
-          { kind: 'line', width: 'long' },
-          { kind: 'line', width: 'medium' },
+        place: 'app',
+        steps: [
+          {
+            say: 'Dans l’appli, touche la loupe',
+            nav: [],
+            body: [{ kind: 'search' }, { kind: 'row' }, { kind: 'row' }],
+            ring: { at: 'body', index: 0 },
+          },
+          {
+            say: 'Puis',
+            quote: 'Exporter les opérations',
+            nav: [],
+            body: [
+              { kind: 'line', width: 'medium' },
+              { kind: 'row', label: 'Exporter les opérations' },
+              { kind: 'line', width: 'long' },
+            ],
+            ring: { at: 'body', index: 1 },
+          },
+          {
+            say: 'Choisis le compte et la période, puis exporte',
+            nav: [],
+            body: [
+              { kind: 'row', label: 'Compte bancaire' },
+              { kind: 'dates' },
+              { kind: 'line', width: 'medium' },
+            ],
+            ring: { at: 'body', index: 1 },
+          },
         ],
-        ring: { at: 'body', index: 1 },
-      },
-      {
-        say: 'Choisis les dates, puis',
-        quote: 'Rechercher',
-        nav: ['Comptes', 'Bourse'],
-        body: [
-          { kind: 'dates' },
-          { kind: 'button', label: 'Rechercher', filled: true },
-          { kind: 'line', width: 'long' },
-          { kind: 'line', width: 'medium' },
-        ],
-        ring: { at: 'body', index: 1 },
-      },
-      {
-        say: 'Sous la liste,',
-        quote: 'Exporter en Format CSV',
-        nav: ['Comptes', 'Bourse'],
-        body: [
-          { kind: 'line', width: 'long' },
-          { kind: 'line', width: 'medium' },
-          { kind: 'line', width: 'long' },
-          { kind: 'button', label: 'Exporter en Format CSV' },
-        ],
-        ring: { at: 'body', index: 3 },
+        // Told by the owner from his own account; the last screen's button is
+        // not named yet, so the path still waits for a full try.
+        source: { toldOn: '2026-12-28' },
+        checkedOn: null,
       },
     ],
-    source: {
-      url: 'https://www.boursobank.com/aide-en-ligne/banque/releves-et-documents-bancaires/question/comment-et-sous-quels-formats-puis-je-exporter-mes-mouvements-de-compte-et-de-carte-bancaire-26780',
-      site: 'boursobank.com',
-      readOn: '2026-12-28',
-    },
-    checkedOn: null,
   },
   {
     id: 'cic',
@@ -148,63 +206,92 @@ export const BANK_GUIDES: readonly BankGuide[] = [
     color: '#0a3b8f',
     accent: '#00a886',
     menu: 'tabs',
-    place: 'site',
     aliases: ['cic'],
-    steps: [
+    paths: [
       {
-        say: 'Dans le menu,',
-        quote: 'Situation',
-        nav: ['Situation', 'Opérations', 'Services'],
-        body: [
-          { kind: 'row' },
-          { kind: 'row' },
-          { kind: 'line', width: 'medium' },
+        place: 'site',
+        steps: [
+          {
+            say: 'Dans le menu,',
+            quote: 'Situation',
+            nav: ['Situation', 'Opérations', 'Services'],
+            body: [
+              { kind: 'row' },
+              { kind: 'row' },
+              { kind: 'line', width: 'medium' },
+            ],
+            ring: { at: 'nav', index: 0 },
+          },
+          {
+            say: 'Puis',
+            quote: 'Téléchargement',
+            nav: ['Situation', 'Opérations', 'Services'],
+            body: [
+              { kind: 'menu', items: ['Comptes', 'Téléchargement', 'Cartes'] },
+              { kind: 'line', width: 'long' },
+            ],
+            ring: { at: 'body', index: 0, item: 1 },
+          },
+          {
+            say: 'Format CSV, tes dates, puis',
+            quote: 'Télécharger',
+            nav: ['Situation', 'Opérations', 'Services'],
+            body: [
+              { kind: 'chips', items: ['CSV', 'OFX'] },
+              { kind: 'dates' },
+              { kind: 'button', label: 'Télécharger', filled: true },
+            ],
+            ring: { at: 'body', index: 2 },
+          },
         ],
-        ring: { at: 'nav', index: 0 },
-      },
-      {
-        say: 'Puis',
-        quote: 'Téléchargement',
-        nav: ['Situation', 'Opérations', 'Services'],
-        body: [
-          { kind: 'menu', items: ['Comptes', 'Téléchargement', 'Cartes'] },
-          { kind: 'line', width: 'long' },
-        ],
-        ring: { at: 'body', index: 0, item: 1 },
-      },
-      {
-        say: 'Format CSV, tes dates, puis',
-        quote: 'Télécharger',
-        nav: ['Situation', 'Opérations', 'Services'],
-        body: [
-          { kind: 'chips', items: ['CSV', 'OFX'] },
-          { kind: 'dates' },
-          { kind: 'button', label: 'Télécharger', filled: true },
-        ],
-        ring: { at: 'body', index: 2 },
+        source: {
+          url: 'https://pilotkine.fr/aide/exporter-son-releve-csv-par-banque',
+          site: 'pilotkine.fr',
+          readOn: '2026-12-28',
+        },
+        checkedOn: null,
       },
     ],
-    source: {
-      url: 'https://pilotkine.fr/aide/exporter-son-releve-csv-par-banque',
-      site: 'pilotkine.fr',
-      readOn: '2026-12-28',
-    },
-    checkedOn: null,
   },
 ]
 
 /** The list « Ta banque ? » gets a search from this many banks. */
 export const GUIDE_SEARCH_FROM = 8
 
+/** A place's short name, on the switch between a bank's two paths. */
+export const GUIDE_PLACE_NAMES: Record<GuidePlace, string> = {
+  site: 'Site',
+  app: 'Appli',
+}
+
 const PLACE_WORDS: Record<GuidePlace, string> = {
   site: 'Sur le site',
   app: 'Dans l’appli',
-  both: 'Site ou appli',
+}
+
+/** The places a bank exports from, in the order of its paths. */
+export function guidePlaces(guide: BankGuide): readonly GuidePlace[] {
+  return guide.paths.map((path) => path.place)
 }
 
 /** Said at once, under the bank's name: where its export is. */
-export function guidePlaceWords(place: GuidePlace): string {
-  return PLACE_WORDS[place]
+export function guidePlaceWords(guide: BankGuide): string {
+  const places = guidePlaces(guide)
+  return places.length > 1 ? 'Site ou appli' : PLACE_WORDS[places[0] ?? 'site']
+}
+
+/**
+ * The bank's path for a place; its first one when it has none there (a
+ * bank that exports from its site alone, asked from a phone).
+ */
+export function guidePath(guide: BankGuide, place: GuidePlace): GuidePath {
+  // The spec holds every bank to one path at least.
+  return guide.paths.find((one) => one.place === place) ?? guide.paths[0]
+}
+
+/** The place a guide opens on: the app's path on a phone, else the site's. */
+export function guideStartPlace(onPhone: boolean): GuidePlace {
+  return onPhone ? 'app' : 'site'
 }
 
 const plain = (text: string) =>
@@ -241,9 +328,9 @@ export function searchBankGuides(typed: string): readonly BankGuide[] {
   )
 }
 
-/** How many screens a guide has: the bank's, then Capi's own. */
-export function guideLength(guide: BankGuide): number {
-  return guide.steps.length + 1
+/** How many screens a path has: the bank's, then Capi's own. */
+export function guideLength(path: GuidePath): number {
+  return path.steps.length + 1
 }
 
 /** Whether a piece, or one of its entries, is the screen's ringed place. */
@@ -271,6 +358,6 @@ export function guideInk(color: string): '#ffffff' | '#1d1d1b' {
 }
 
 /** Whether nobody holding an account there has followed the path yet. */
-export function guideToConfirm(guide: BankGuide): boolean {
-  return guide.checkedOn === null
+export function guideToConfirm(path: GuidePath): boolean {
+  return path.checkedOn === null
 }

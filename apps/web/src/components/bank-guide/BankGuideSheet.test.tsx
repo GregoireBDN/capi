@@ -23,8 +23,10 @@ describe('BankGuideSheet', () => {
     const { panel, onDrop, onClose } = open()
     expect(panel.getByText('Ta banque ?')).toBeInTheDocument()
     await user.click(panel.getByRole('button', { name: /BoursoBank/ }))
-    expect(panel.getByText('Sur le site')).toBeInTheDocument()
-    expect(panel.getByRole('img', { name: /Dessin.*BoursoBank/ })).toBeVisible()
+    expect(panel.getByRole('radio', { name: 'Site' })).toBeChecked()
+    expect(
+      panel.getByRole('img', { name: /Dessin.*site BoursoBank/ }),
+    ).toBeVisible()
     expect(panel.getByText('Dessin')).toBeInTheDocument()
 
     await user.click(panel.getByRole('button', { name: 'Suivant' }))
@@ -44,9 +46,27 @@ describe('BankGuideSheet', () => {
     expect(onDrop).toHaveBeenCalledOnce()
   })
 
+  it('switches to the path in the bank’s app, from its first screen', async () => {
+    const user = userEvent.setup()
+    const { panel } = open('BoursoBank')
+    await user.click(panel.getByRole('button', { name: 'Suivant' }))
+    await user.click(panel.getByRole('radio', { name: 'Appli' }))
+    expect(
+      panel.getByRole('img', { name: /Dessin.*appli BoursoBank.*loupe/ }),
+    ).toBeVisible()
+    // Told by an account holder: no page to link, and still to confirm.
+    expect(panel.queryByRole('link')).toBeNull()
+    expect(panel.getByText('À confirmer')).toBeInTheDocument()
+    await user.click(panel.getByRole('button', { name: 'Suivant' }))
+    expect(
+      panel.getByText(/Exporter les opérations/, { selector: 'strong' }),
+    ).toBeVisible()
+  })
+
   it('opens on the guide of the account’s bank, to confirm until tried', async () => {
     const user = userEvent.setup()
     const { panel } = open('CIC Est')
+    expect(panel.getByText('Sur le site')).toBeInTheDocument()
     expect(panel.getByText('À confirmer')).toBeInTheDocument()
     expect(panel.getByRole('link', { name: 'pilotkine.fr' })).toHaveAttribute(
       'rel',

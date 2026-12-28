@@ -1,19 +1,31 @@
 import {
   BANK_GUIDES,
+  GUIDE_PLACE_NAMES,
   GUIDE_SEARCH_FROM,
-  guideLength,
+  guidePath,
   guidePlaceWords,
+  guidePlaces,
   guideToConfirm,
   searchBankGuides,
 } from '@capi/shared/bank-guides'
-import type { BankGuide } from '@capi/shared/bank-guides'
-import { IconDisc, ItemRow, SearchField } from '@capi/ui'
+import type {
+  BankGuide,
+  GuidePath,
+  GuidePlace,
+  GuideStep,
+} from '@capi/shared/bank-guides'
+import {
+  IconDisc,
+  ItemRow,
+  SearchField,
+  SegmentedControl,
+  SegmentedControlItem,
+} from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { useState } from 'react'
 import { BankScreen, CapiScreen } from './GuideDrawing'
-
-/** A bank chosen in « Ta banque ? », or one Capi has no guide for yet. */
-export type GuideChoice = BankGuide | 'other'
+import { choiceLength } from './useBankGuide'
+import type { GuideAt, GuideChoice } from './useBankGuide'
 
 /** The bank's disc: its colour and initials, never its logo. */
 function BankDisc({ guide }: { guide: BankGuide }) {
@@ -49,7 +61,7 @@ export function BankGuideList({
             <ItemRow
               leading={<BankDisc guide={guide} />}
               title={guide.name}
-              subtitle={guidePlaceWords(guide.place)}
+              subtitle={guidePlaceWords(guide)}
               onClick={() => onPick(guide)}
             />
           </li>
@@ -66,58 +78,90 @@ export function BankGuideList({
   )
 }
 
-/** How many screens a choice has, Capi's own included. */
-export function choiceLength(choice: GuideChoice): number {
-  return choice === 'other' ? 1 : guideLength(choice)
-}
-
 const PILL =
   'flex h-[26px] items-center rounded-full px-[10px] text-[13px] font-semibold'
+
+/**
+ * Above the drawing: where the path is followed (a switch when the bank
+ * exports from its site and from its app), whether someone tried it, and
+ * the page it was read on.
+ */
+function PathLine({
+  guide,
+  path,
+  onPlace,
+}: {
+  guide: BankGuide
+  path: GuidePath
+  onPlace: (place: GuidePlace) => void
+}) {
+  const places = guidePlaces(guide)
+  return (
+    <p className="flex min-h-[36px] flex-wrap items-center gap-2">
+      {places.length > 1 ? (
+        <SegmentedControl
+          aria-label="Où faire l’export"
+          value={path.place}
+          onValueChange={onPlace}
+        >
+          {places.map((place) => (
+            <SegmentedControlItem key={place} value={place}>
+              {GUIDE_PLACE_NAMES[place]}
+            </SegmentedControlItem>
+          ))}
+        </SegmentedControl>
+      ) : (
+        <span className={cn(PILL, 'bg-muted text-muted-foreground')}>
+          {guidePlaceWords(guide)}
+        </span>
+      )}
+      {guideToConfirm(path) && (
+        <span
+          className={cn(
+            PILL,
+            'bg-warning/20 text-warning-foreground dark:text-warning',
+          )}
+        >
+          À confirmer
+        </span>
+      )}
+      {'url' in path.source && (
+        <a
+          href={path.source.url}
+          target="_blank"
+          rel="noreferrer noopener"
+          className="text-muted-foreground touch-hitbox ml-auto text-[13px] underline underline-offset-2"
+        >
+          {path.source.site}
+        </a>
+      )}
+    </p>
+  )
+}
 
 /**
  * One screen of the guide: where the export is, the drawing, the few words
  * and the dots. Every screen is as tall as the others.
  */
 export function BankGuideStep({
-  choice,
-  step,
+  at,
+  onPlace,
 }: {
-  choice: GuideChoice
-  /** From 0; the last one is Capi's own. */
-  step: number
+  at: GuideAt
+  onPlace: (place: GuidePlace) => void
 }) {
+  const { choice, step } = at
   const guide = choice === 'other' ? null : choice
-  const bank = guide?.steps.at(step)
-  const length = choiceLength(choice)
+  const path = guide && guidePath(guide, at.place)
+  const bank = path?.steps.at(step)
+  const length = choiceLength(choice, at.place)
   return (
     <div className="space-y-3">
-      {guide && (
-        <p className="flex flex-wrap items-center gap-2">
-          <span className={cn(PILL, 'bg-muted text-muted-foreground')}>
-            {guidePlaceWords(guide.place)}
-          </span>
-          {guideToConfirm(guide) && (
-            <span
-              className={cn(
-                PILL,
-                'bg-warning/20 text-warning-foreground dark:text-warning',
-              )}
-            >
-              À confirmer
-            </span>
-          )}
-          <a
-            href={guide.source.url}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="text-muted-foreground touch-hitbox ml-auto text-[13px] underline underline-offset-2"
-          >
-            {guide.source.site}
-          </a>
-        </p>
+      {guide && path && (
+        <PathLine guide={guide} path={path} onPlace={onPlace} />
       )}
       {guide && bank ? (
-        <BankScreen guide={guide} step={bank} />
+        <BankScreen guide={guide} step={bank} app={path?.place === 'app'} />
       ) : (
         <CapiScreen />
       )}
@@ -126,7 +170,7 @@ export function BankGuideStep({
         className="flex min-h-[3.2em] items-center justify-center text-center leading-snug text-balance"
       >
         <span>
-          <StepWords choice={choice} step={step} />
+          <StepWords words={bank} other={choice === 'other'} />
         </span>
       </p>
       {length > 1 && (
@@ -150,8 +194,8 @@ export function BankGuideStep({
   )
 }
 
-function StepWords({ choice, step }: { choice: GuideChoice; step: number }) {
-  if (choice === 'other') {
+function StepWords({ words, other }: { words?: GuideStep; other: boolean }) {
+  if (other) {
     return (
       <>
         Sur le site de ta banque, cherche <Quoted>Télécharger</Quoted> ou{' '}
@@ -159,11 +203,10 @@ function StepWords({ choice, step }: { choice: GuideChoice; step: number }) {
       </>
     )
   }
-  const bank = choice.steps.at(step)
-  if (!bank) return <>Reviens dans Capi et dépose le fichier.</>
+  if (!words) return <>Reviens dans Capi et dépose le fichier.</>
   return (
     <>
-      {bank.say} {bank.quote && <Quoted>{bank.quote}</Quoted>}
+      {words.say} {words.quote && <Quoted>{words.quote}</Quoted>}
     </>
   )
 }

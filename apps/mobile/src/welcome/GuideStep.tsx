@@ -1,13 +1,7 @@
 import type { WelcomeStep } from '@capi/shared/welcome'
-import { useState } from 'react'
 import { View } from 'react-native'
-import {
-  choiceLength,
-  choiceName,
-  GuideList,
-  GuideStepView,
-} from '#/bank-guide/Guide'
-import type { GuideChoice } from '#/bank-guide/Guide'
+import { GuideList, GuideStepView } from '#/bank-guide/Guide'
+import { choiceName, useGuide } from '#/bank-guide/use-guide'
 import { haptic } from '#/lib/haptics'
 import { Card } from '#/ui/Card'
 import { BankStep } from './BankStep'
@@ -30,18 +24,13 @@ export function GuideStep({
   onFile: () => void
   onBack: () => void
 }) {
-  const [choice, setChoice] = useState<GuideChoice | null>(null)
-  const [step, setStep] = useState(0)
-  const pick = (next: GuideChoice | null) => {
-    setChoice(next)
-    setStep(0)
-  }
-  const last = choice !== null && step === choiceLength(choice) - 1
+  const guide = useGuide()
+  const { at, last } = guide
+  const choice = at?.choice ?? null
   const back = () => {
     if (choice === null) return onBack()
     haptic.key()
-    if (step > 0) setStep(step - 1)
-    else pick(null)
+    guide.back()
   }
   return (
     <>
@@ -49,11 +38,11 @@ export function GuideStep({
         <Title title={choice === null ? 'Ta banque ?' : choiceName(choice)} />
       </Rise>
       <Rise at={1}>
-        {choice === null ? (
-          <GuideList onPick={pick} />
+        {at === null ? (
+          <GuideList onPick={guide.pick} />
         ) : (
           <Card style={{ padding: 12 }}>
-            <GuideStepView choice={choice} step={step} />
+            <GuideStepView at={at} onPlace={guide.setPlace} />
           </Card>
         )}
       </Rise>
@@ -69,7 +58,7 @@ export function GuideStep({
               onPress={() => {
                 if (last) return onFile()
                 haptic.open()
-                setStep(step + 1)
+                guide.next()
               }}
             />
           </View>
