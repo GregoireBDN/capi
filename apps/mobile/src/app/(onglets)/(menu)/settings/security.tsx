@@ -52,7 +52,7 @@ const HERO = {
   },
   key: {
     icon: KeyRound,
-    action: { icon: KeyRound, label: 'Ranger ma clé', to: '/cle-de-secours' },
+    action: { icon: KeyRound, label: 'Garder mon code', to: '/cle-de-secours' },
   },
 } as const satisfies Record<
   string,
@@ -213,8 +213,8 @@ export default function SecurityPage() {
           <SettingsLink
             icon={KeyRound}
             color={theme.primary}
-            title="Clé de secours"
-            state={dataKey.recoveryKey === 'confirmed' ? 'Rangée' : 'À ranger'}
+            title="Code de secours"
+            state={dataKey.recoveryKey === 'confirmed' ? 'Gardé' : 'À garder'}
             warn={dataKey.recoveryKey !== 'confirmed'}
             to={dataKey.unlocked ? '/cle-de-secours' : '/ouvrir'}
           />

@@ -97,7 +97,7 @@ function ResetPasswordPage() {
         return
       }
       if (messages.includes(WRONG_RECOVERY_KEY)) {
-        setRecoveryError('Ce n’est pas la bonne clé.')
+        setRecoveryError('Ce n’est pas le bon code.')
         return
       }
       if (messages.includes(INVALID_LINK)) {
@@ -192,7 +192,7 @@ function ResetPasswordPage() {
                   className="flex items-center gap-2"
                 >
                   <KeyRoundIcon className="text-muted-foreground size-4" />
-                  Clé de secours
+                  Code de secours
                 </FieldLabel>
                 <Input
                   id="recovery-key"
@@ -212,7 +212,7 @@ function ResetPasswordPage() {
                   <FieldError>{recoveryError}</FieldError>
                 ) : (
                   <FieldDescription>
-                    Elle garde vos libellés et vos notes lisibles.
+                    Il garde le nom de vos dépenses et vos notes.
                   </FieldDescription>
                 )}
               </Field>
@@ -224,7 +224,7 @@ function ResetPasswordPage() {
                 className="text-destructive flex items-start gap-2 text-sm"
               >
                 <TriangleAlertIcon className="mt-0.5 size-4 shrink-0" />
-                Sans elle, vos libellés et vos notes deviennent illisibles. Vos
+                Sans lui, le nom de vos dépenses et vos notes sont perdus. Vos
                 montants restent.
               </p>
             )}
@@ -239,7 +239,9 @@ function ResetPasswordPage() {
                 !hydrated || (recovery === 'ask' && !recoveryKey.trim())
               }
             >
-              {recovery === 'without' ? 'Continuer sans la clé' : 'Enregistrer'}
+              {recovery === 'without'
+                ? 'Continuer sans le code'
+                : 'Enregistrer'}
             </Button>
 
             {recovery !== null && (
@@ -253,7 +255,7 @@ function ResetPasswordPage() {
                   setRecovery(recovery === 'ask' ? 'without' : 'ask')
                 }
               >
-                {recovery === 'ask' ? 'Je ne l’ai pas' : 'J’ai ma clé'}
+                {recovery === 'ask' ? 'Je ne l’ai pas' : 'J’ai mon code'}
               </Button>
             )}
           </form>

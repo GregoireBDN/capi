@@ -104,7 +104,7 @@ describe('SecurityPage', () => {
     // Face ID is managed from « Double authentification » only (#1288).
     expect(screen.queryByRole('button', { name: /^Face ID/ })).toBeNull()
     await disc('Double authentification', '3 moyens')
-    await disc('Clé de secours', 'Rangée')
+    await disc('Code de secours', 'Gardé')
     await disc('Appareils', '3 appareils')
     // A script's keys live here, whatever « Assistant IA » says (#1053).
     await disc('Scripts', 'Ajouter')
@@ -117,10 +117,10 @@ describe('SecurityPage', () => {
     await renderPage()
     const hero = await screen.findByRole('region', { name: 'État' })
     await waitFor(() =>
-      expect(hero).toHaveTextContent('Clé de secours à ranger'),
+      expect(hero).toHaveTextContent('Code de secours à garder'),
     )
     expect(
-      within(hero).getByRole('button', { name: 'Ranger ma clé' }),
+      within(hero).getByRole('button', { name: 'Garder mon code' }),
     ).toBeInTheDocument()
   })
 

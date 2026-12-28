@@ -1,4 +1,5 @@
 import { welcomeStillWaits } from '@capi/shared/welcome'
+import { useSyncExternalStore } from 'react'
 import { Platform } from 'react-native'
 
 /** A sign-up just ended: the first screen is « Bienvenue », once. */
@@ -14,6 +15,25 @@ export function takeWelcome(): boolean {
   return now
 }
 
+/** Those told when the welcome opens, closes or is left for a while. */
+const listeners = new Set<() => void>()
+const told = () => queueMicrotask(() => listeners.forEach((tell) => tell()))
+
+/** The welcome is on screen, or about to be. */
+let open = false
+
+/** Called before the welcome's page is opened, and by the page itself. */
+export function welcomeOpens() {
+  open = true
+  told()
+}
+
+/** The welcome's page is gone from the screen. */
+export function welcomeCloses() {
+  open = false
+  told()
+}
+
 /**
  * What the welcome keeps while it is left. In memory: the app stays open
  * behind the bank's sheet. A browser build leaves for the bank's page and
@@ -27,6 +47,7 @@ const store = () =>
     ? sessionStorage
     : null
 const keep = (key: string, value: string | null) => {
+  told()
   if (value === null) {
     kept.delete(key)
     store()?.removeItem(key)
@@ -88,4 +109,18 @@ export function takeWelcomeAtMonth(): boolean {
   const now = atMonth
   atMonth = false
   return now
+}
+
+/**
+ * Whether the welcome is on screen or waits to come back: nothing else is
+ * offered over it or on the way to it (the recovery key, #1568).
+ */
+export function useWelcomeInTheWay(): boolean {
+  return useSyncExternalStore(
+    (tell) => {
+      listeners.add(tell)
+      return () => listeners.delete(tell)
+    },
+    () => open || waits(),
+  )
 }

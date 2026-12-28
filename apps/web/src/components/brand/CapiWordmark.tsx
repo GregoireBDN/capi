@@ -41,6 +41,7 @@ export function CapiWordmark({
     <span
       role="img"
       aria-label="Capi"
+      data-slot="wordmark"
       className={cn('inline-flex shrink-0', className)}
     >
       <Themed image={WORDMARK} onBanner={onBanner} />

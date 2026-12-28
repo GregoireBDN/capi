@@ -1,4 +1,3 @@
-import { sameRecoveryKey } from '@capi/shared/security'
 import {
   Button,
   Field,
@@ -8,35 +7,17 @@ import {
   Sheet,
   SheetContent,
   SheetDescription,
-  SheetSteps,
   SheetTitle,
   useIsMobile,
 } from '@capi/ui'
-import { useQueryClient } from '@tanstack/react-query'
-import {
-  CheckIcon,
-  CopyIcon,
-  DownloadIcon,
-  KeyRoundIcon,
-  ShieldCheckIcon,
-} from 'lucide-react'
-import { useId, useState } from 'react'
-import { toast } from 'sonner'
+import { CopyIcon, DownloadIcon, ShieldCheckIcon } from 'lucide-react'
+import { useId } from 'react'
 import { ReauthSheet } from '#/components/auth'
-import { ApiRequestError } from '#/lib/queries'
-import { needsReauth } from '#/lib/reauth'
-import { confirmRecoveryKey, createRecoveryKey, dataKeyKeys } from './queries'
-
-type Step = 'create' | 'keep' | 'check'
-
-const STEPS = [
-  { key: 'create', label: 'Créer', icon: <KeyRoundIcon /> },
-  { key: 'keep', label: 'Ranger', icon: <DownloadIcon /> },
-  { key: 'check', label: 'Vérifier', icon: <CheckIcon /> },
-] as const
+import { CodePreview } from './CodePreview'
+import { useRecoveryKey } from './use-recovery-key'
 
 /**
- * « Clé de secours » (ADR 0011 B1, #745): the one key that opens the user's
+ * « Code de secours » (ADR 0011 B1, #745): the one key that opens the user's
  * encrypted data if they forget their password. Three steps: make it (a
  * fresh sign-in, asked again if too old), keep it (copy or save as a file),
  * type it back. Until it is typed back the app asks again at each visit.
@@ -59,82 +40,34 @@ export function RecoveryKeySheet({
 }) {
   const isMobile = useIsMobile()
   const id = useId()
-  const queryClient = useQueryClient()
-  const [step, setStep] = useState<Step>('create')
-  const [recoveryKey, setRecoveryKey] = useState<string | null>(null)
-  const [typed, setTyped] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [pending, setPending] = useState(false)
-  const [reauthOpen, setReauthOpen] = useState(false)
+  const {
+    step,
+    recoveryKey,
+    typed,
+    setTyped,
+    error,
+    pending,
+    create,
+    copy,
+    save,
+    check,
+    show,
+    forget,
+    reauth,
+    setReauth,
+  } = useRecoveryKey({
+    words: {
+      notMade: 'Le code n’a pas pu être créé. Réessayez.',
+      notChecked: 'Non vérifié. Réessayez.',
+      kept: 'Code de secours gardé',
+    },
+    onKept: () => close(false),
+  })
 
-  const close = (next: boolean) => {
-    if (!next) {
-      // Forgotten with the sheet: a new one is made next time.
-      setStep('create')
-      setRecoveryKey(null)
-      setTyped('')
-      setError(null)
-    }
+  function close(next: boolean) {
+    // Forgotten with the sheet: a new one is made next time.
+    if (!next) forget()
     onOpenChange(next)
-  }
-
-  async function create() {
-    setError(null)
-    setPending(true)
-    try {
-      setRecoveryKey(await createRecoveryKey())
-      setStep('keep')
-    } catch (failure) {
-      if (needsReauth(failure)) setReauthOpen(true)
-      else setError('La clé n’a pas pu être créée. Réessayez.')
-    } finally {
-      setPending(false)
-    }
-  }
-
-  async function copy() {
-    if (!recoveryKey) return
-    try {
-      await navigator.clipboard.writeText(recoveryKey)
-      toast.success('Copiée')
-    } catch {
-      toast.error('Copie impossible : notez-la.')
-    }
-  }
-
-  function save() {
-    if (!recoveryKey) return
-    const text = `Capi · clé de secours\n\n${recoveryKey}\n`
-    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'capi-cle-de-secours.txt'
-    link.click()
-    URL.revokeObjectURL(url)
-  }
-
-  async function check() {
-    if (!recoveryKey) return
-    if (!sameRecoveryKey(typed, recoveryKey)) {
-      setError('Ce n’est pas la bonne clé.')
-      return
-    }
-    setError(null)
-    setPending(true)
-    try {
-      await confirmRecoveryKey(typed)
-      await queryClient.invalidateQueries({ queryKey: dataKeyKeys.all })
-      toast.success('Clé de secours rangée')
-      close(false)
-    } catch (failure) {
-      setError(
-        failure instanceof ApiRequestError && failure.status === 400
-          ? 'Ce n’est pas la bonne clé.'
-          : 'Non vérifiée. Réessayez.',
-      )
-    } finally {
-      setPending(false)
-    }
   }
 
   return (
@@ -153,24 +86,26 @@ export function RecoveryKeySheet({
                 <ShieldCheckIcon />
               </span>
               <SheetTitle className="font-heading text-xl font-semibold tracking-tight">
-                Clé de secours
+                Code de secours
               </SheetTitle>
               <SheetDescription className="text-muted-foreground text-sm text-balance">
                 {step === 'create'
-                  ? 'Mot de passe oublié ? Elle seule rouvre vos libellés et vos notes.'
+                  ? 'Mot de passe oublié ? Par e-mail, vous retrouvez vos montants, pas le nom de vos dépenses.'
                   : step === 'keep'
-                    ? 'Gardez-la hors de Capi : gestionnaire de mots de passe ou papier.'
-                    : 'Retapez-la ou collez-la.'}
+                    ? 'Gardez-le hors de Capi : gestionnaire de mots de passe ou papier.'
+                    : 'Retapez-le ou collez-le.'}
               </SheetDescription>
             </div>
 
-            <SheetSteps steps={STEPS} current={step} />
-
             {step === 'create' && (
               <div className="flex flex-col gap-2">
+                <CodePreview
+                  label="Votre code de secours"
+                  about="Avec ce code, vous retrouvez tout."
+                />
                 {replaces && (
                   <p className="text-warning-foreground dark:text-warning text-center text-sm font-medium">
-                    Elle remplace l’ancienne, qui ne marchera plus.
+                    Il remplace l’ancien, qui ne marchera plus.
                   </p>
                 )}
                 <Button
@@ -179,7 +114,7 @@ export function RecoveryKeySheet({
                   loading={pending}
                   onClick={() => void create()}
                 >
-                  {replaces ? 'Nouvelle clé' : 'Créer ma clé'}
+                  {replaces ? 'Nouveau code' : 'Créer mon code'}
                 </Button>
                 {onLater && (
                   <Button
@@ -221,9 +156,9 @@ export function RecoveryKeySheet({
                 <Button
                   size="lg"
                   className="w-full"
-                  onClick={() => setStep('check')}
+                  onClick={() => show('check')}
                 >
-                  Je l’ai rangée
+                  Je l’ai noté
                 </Button>
               </div>
             )}
@@ -239,7 +174,7 @@ export function RecoveryKeySheet({
               >
                 <Field data-invalid={!!error}>
                   <FieldLabel htmlFor={`${id}-typed`} className="sr-only">
-                    Clé de secours
+                    Code de secours
                   </FieldLabel>
                   <Input
                     id={`${id}-typed`}
@@ -269,12 +204,9 @@ export function RecoveryKeySheet({
                   link
                   size="sm"
                   className="touch-hitbox self-center"
-                  onClick={() => {
-                    setError(null)
-                    setStep('keep')
-                  }}
+                  onClick={() => show('keep')}
                 >
-                  La revoir
+                  Le revoir
                 </Button>
               </form>
             )}
@@ -288,14 +220,14 @@ export function RecoveryKeySheet({
         </SheetContent>
       </Sheet>
       <ReauthSheet
-        open={reauthOpen}
-        onOpenChange={setReauthOpen}
+        open={reauth}
+        onOpenChange={setReauth}
         email={email}
-        purpose="créer votre clé de secours"
-        continueLabel="Créer ma clé"
+        purpose="créer votre code de secours"
+        continueLabel="Créer mon code"
         continueDescription="Identité confirmée."
         onContinue={() => {
-          setReauthOpen(false)
+          setReauth(false)
           void create()
         }}
       />

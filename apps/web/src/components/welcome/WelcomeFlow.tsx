@@ -1,14 +1,16 @@
-import { previewNeedsReview } from '@capi/shared/welcome'
+import { welcomeOffersRecoveryKey } from '@capi/shared/security'
+import { previewNeedsReview, welcomeDot } from '@capi/shared/welcome'
 import type {
   WelcomeAccountKind,
   WelcomeStep as Step,
 } from '@capi/shared/welcome'
 import { cn } from '@capi/ui/lib/utils'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { ImportDetailDto } from '#/api'
+import { dataKeyQuery, putOffRecoveryKey } from '#/components/data-key'
 import {
   cancelFirstStatement,
   commitErrorMessage,
@@ -30,25 +32,13 @@ import { BalanceStep } from './BalanceStep'
 import { AsideStep } from './GuideStep'
 import { anotherAccount, firstAccountId } from './first-account'
 import { iris, irisFrom } from './iris'
+import { KeyStep } from './KeyStep'
 import { ModulesChoice } from './ModulesChoice'
 import { MonthStep } from './MonthStep'
 import { StepTitle, WelcomeBar, WelcomeSteps } from './parts'
 import { welcomeSummaryQuery } from './queries'
 import { ReadingStep } from './ReadingStep'
 import { AnotherStep, WaysStep } from './WaysStep'
-
-/** Where each screen is of the four steps (the bar's dots). */
-const STEP_NUMBER: Record<Step, 1 | 2 | 3 | 4> = {
-  ways: 1,
-  guide: 1,
-  bank: 1,
-  accounts: 1,
-  balance: 1,
-  reading: 2,
-  month: 3,
-  another: 3,
-  needs: 4,
-}
 
 /** A statement to read: for the first account, or another of a kind. */
 interface Dropped {
@@ -60,7 +50,8 @@ interface Dropped {
  * The welcome in four steps (#1536, the owner's « Tes chiffres d'abord »):
  * where the operations come from, « Capi lit » (the import's preview),
  * « Ton mois » (where the other accounts are added, one at a time), then
- * « On garde quoi ? ». One column, the same on a phone
+ * « On garde quoi ? », and to end, while none is kept, the recovery key
+ * (#1568, `KeyStep`). One column, the same on a phone
  * and on a computer, the same column centred, on a screen of its own:
  * no app header, no menu, only its bar with « Passer » (`WelcomeBar`).
  * « Plein bleu » (his choice among three demos, 2026-12-27): every screen
@@ -68,9 +59,12 @@ interface Dropped {
  * and each opens as a circle from the key just touched (`iris`). The
  * browser's back shows the screen before (#1589, `useBackKey`).
  */
-export function WelcomeFlow({ name }: { name: string }) {
+export function WelcomeFlow({ name, email }: { name: string; email: string }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  // The welcome ends on the recovery key while none was typed back (#1568).
+  const withKey = welcomeOffersRecoveryKey(useQuery(dataKeyQuery).data)
+  const leave = () => iris(() => navigate({ to: ROUTES.dashboard }))
   const [step, setShown] = useState<Step>('ways')
   const [detail, setDetail] = useState<ImportDetailDto>()
   /** Back from the bank: the one whose accounts are shown. */
@@ -211,7 +205,9 @@ export function WelcomeFlow({ name }: { name: string }) {
         data-blue={blue ? '' : undefined}
       />
       <div className={cn('flex flex-1 flex-col', blue && 'welcome-blue')}>
-        <WelcomeBar />
+        {/* Left before its last screen: the key is not asked on the page
+            after, it waits for the next visit (#1568). */}
+        <WelcomeBar onSkip={putOffRecoveryKey} />
         <div
           key={step}
           className="welcome-rise mx-auto flex w-full max-w-md flex-1 flex-col gap-4 pt-[6vh] max-[359px]:gap-2.5 max-[359px]:pt-2 sm:justify-center sm:gap-5 sm:pt-0"
@@ -277,21 +273,28 @@ export function WelcomeFlow({ name }: { name: string }) {
           )}
           {step === 'needs' && (
             <NeedsStep
-              onDone={() => iris(() => navigate({ to: ROUTES.dashboard }))}
+              last={!withKey}
+              onDone={withKey ? () => setStep('key') : leave}
             />
           )}
+          {step === 'key' && <KeyStep email={email} onDone={leave} />}
         </div>
         {/* Another account is part of « Ton mois », whatever its screen. */}
-        <WelcomeSteps
-          step={another && step !== 'needs' ? 3 : STEP_NUMBER[step]}
-        />
+        <WelcomeSteps step={welcomeDot(step, another !== undefined)} />
       </div>
     </div>
   )
 }
 
 /** 4. « On garde quoi ? »: what Capi found is ticked. */
-function NeedsStep({ onDone }: { onDone: () => void }) {
+function NeedsStep({
+  last,
+  onDone,
+}: {
+  /** No screen after it: its key reads « C’est parti ». */
+  last: boolean
+  onDone: () => void
+}) {
   const summary = useQueryClient().getQueryData(welcomeSummaryQuery.queryKey)
   return (
     <>
@@ -303,7 +306,7 @@ function NeedsStep({ onDone }: { onDone: () => void }) {
             : 'Tout se change dans Réglages.'
         }
       />
-      <ModulesChoice summary={summary} onDone={onDone} />
+      <ModulesChoice summary={summary} last={last} onDone={onDone} />
     </>
   )
 }

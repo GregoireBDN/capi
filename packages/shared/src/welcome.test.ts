@@ -17,6 +17,7 @@ import {
   spentLabel,
   tickedNeeds,
   welcomeCards,
+  welcomeDot,
   welcomeStepBefore,
 } from './welcome'
 import type { WelcomePreview, WelcomeSummary } from './welcome'
@@ -269,9 +270,30 @@ describe('welcomeStepBefore', () => {
     expect(welcomeStepBefore('needs', true)).toBe('month')
   })
 
+  it('goes back to the needs from the recovery key (#1568)', () => {
+    expect(welcomeStepBefore('key', false)).toBe('needs')
+  })
+
   it('leaves the first screen, the reading and the month to their keys', () => {
     expect(welcomeStepBefore('ways', false)).toBeNull()
     expect(welcomeStepBefore('reading', false)).toBeNull()
     expect(welcomeStepBefore('month', true)).toBeNull()
+  })
+})
+
+describe('welcomeDot', () => {
+  it('lights the dot of each screen', () => {
+    expect(welcomeDot('ways', false)).toBe(1)
+    expect(welcomeDot('reading', false)).toBe(2)
+    expect(welcomeDot('month', false)).toBe(3)
+    expect(welcomeDot('needs', false)).toBe(4)
+    expect(welcomeDot('key', false)).toBe(4)
+  })
+
+  it('keeps another account on « Ton mois », whatever its screen', () => {
+    expect(welcomeDot('balance', true)).toBe(3)
+    expect(welcomeDot('reading', true)).toBe(3)
+    expect(welcomeDot('needs', true)).toBe(4)
+    expect(welcomeDot('key', true)).toBe(4)
   })
 })

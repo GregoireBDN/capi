@@ -1,9 +1,15 @@
 import { uploadErrorMessage } from '@capi/shared/import-errors'
-import { previewNeedsReview, welcomeStepBefore } from '@capi/shared/welcome'
+import { welcomeOffersRecoveryKey } from '@capi/shared/security'
+import {
+  previewNeedsReview,
+  welcomeDot,
+  welcomeStepBefore,
+} from '@capi/shared/welcome'
 import type {
   WelcomeAccountKind,
   WelcomeStep as Step,
 } from '@capi/shared/welcome'
+import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -11,7 +17,8 @@ import { View, useWindowDimensions } from 'react-native'
 import type { ImportDetailDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { pickFiles } from '#/lib/pick-files'
-import { queryClient, useMe } from '#/lib/queries'
+import { dataKeyQuery, queryClient, useMe } from '#/lib/queries'
+import { recoveryKeyWasOffered } from '#/lib/recovery-key'
 import { refusal } from '#/lib/refusal'
 import { importQuery } from '#/statements/queries'
 import { useTheme } from '#/lib/theme'
@@ -19,6 +26,8 @@ import {
   takeWelcomeAtMonth,
   takeWelcomeBank,
   welcomeBack,
+  welcomeCloses,
+  welcomeOpens,
   welcomeWaits,
 } from '#/lib/welcome'
 import { toast } from '#/ui/Toast'
@@ -32,6 +41,7 @@ import {
 } from '#/welcome/flow'
 import { AccountsStep } from '#/welcome/AccountsStep'
 import { EdgeSwipe } from '#/welcome/EdgeSwipe'
+import { KeyStep } from '#/welcome/KeyStep'
 import { BlueContext } from '#/welcome/ink'
 import { Layer, OPENING, Screen } from '#/welcome/Stage'
 import type { Origin } from '#/welcome/Stage'
@@ -45,19 +55,6 @@ import {
 } from '#/welcome/Steps'
 import { AsideStep } from '#/welcome/GuideStep'
 
-/** Where each screen is of the four steps (the dots). */
-const STEP_NUMBER: Record<Step, 1 | 2 | 3 | 4> = {
-  ways: 1,
-  guide: 1,
-  bank: 1,
-  accounts: 1,
-  balance: 1,
-  reading: 2,
-  month: 3,
-  another: 3,
-  needs: 4,
-}
-
 /** A screen kept as it was drawn, while the next one opens over it. */
 interface Kept {
   turn: number
@@ -68,12 +65,16 @@ interface Kept {
  * A new account's first screen (#1537), the web's four steps in the
  * owner's « Plein bleu » (2026-12-27): where the operations come from,
  * « Capi lit » (the import's preview), « Ton mois » on the pale page (where
- * the other accounts are added), then « On garde quoi ? ». Every screen
+ * the other accounts are added), then « On garde quoi ? », and to end,
+ * while none is kept, the recovery key (#1568, `KeyStep`). Every screen
  * opens as a circle from the key just touched; « Passer » leaves at once.
  */
 export default function Welcome() {
   const theme = useTheme()
-  const name = useMe().data?.name.trim().split(' ')[0]
+  const me = useMe().data
+  const name = me?.name.trim().split(' ')[0]
+  // The welcome ends on the recovery key while none was typed back (#1568).
+  const withKey = welcomeOffersRecoveryKey(useQuery(dataKeyQuery).data)
   // Back from a statement confirmed elsewhere: « Ton mois » at once.
   // Back from the bank: « Tes comptes », the accounts found there.
   const [bankId, setBankId] = useState(takeWelcomeBank)
@@ -99,6 +100,13 @@ export default function Welcome() {
   const drawn = useRef<ReactNode>(null)
   const { step, turn } = shown
   const back: Step = another ? 'month' : 'ways'
+
+  // While it is on screen nothing is offered over it (the recovery key
+  // waits for the home screen, #1568).
+  useEffect(() => {
+    welcomeOpens()
+    return welcomeCloses
+  }, [])
 
   // The screen under the one that opens goes once the circle has grown.
   useEffect(() => {
@@ -223,8 +231,13 @@ export default function Welcome() {
   const node = (
     <BlueContext value={blue}>
       <Screen
-        step={another && step !== 'needs' ? 3 : STEP_NUMBER[step]}
-        onSkip={leave}
+        step={welcomeDot(step, another !== undefined)}
+        // Left before its last screen: the key's panel does not rise on
+        // the home screen, it waits for the next opening (#1568).
+        onSkip={() => {
+          if (me) recoveryKeyWasOffered(me.id)
+          leave()
+        }}
       >
         {step === 'ways' && (
           <WaysStep
@@ -291,7 +304,17 @@ export default function Welcome() {
         {step === 'needs' && (
           <NeedsStep
             summary={queryClient.getQueryData(welcomeSummaryQuery.queryKey)}
-            onDone={leave}
+            last={!withKey}
+            onDone={withKey ? () => go('key') : leave}
+          />
+        )}
+        {step === 'key' && (
+          <KeyStep
+            onDone={() => {
+              // Kept or put off here: its panel does not rise on the home.
+              if (me) recoveryKeyWasOffered(me.id)
+              leave()
+            }}
           />
         )}
       </Screen>

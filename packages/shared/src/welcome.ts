@@ -417,6 +417,7 @@ export type WelcomeStep =
   | 'reading'
   | 'month'
   | 'needs'
+  | 'key'
 
 /**
  * The screen a way back goes to, the app's swipe from the left edge (the
@@ -432,5 +433,29 @@ export function welcomeStepBefore(
   if (step === 'guide' || step === 'bank' || step === 'accounts') return 'ways'
   if (step === 'balance') return another ? 'another' : 'ways'
   if (step === 'another' || step === 'needs') return 'month'
+  if (step === 'key') return 'needs'
   return null
+}
+
+/** Where each screen is of the four steps (the dots under the screen). */
+const WELCOME_DOTS: Record<WelcomeStep, 1 | 2 | 3 | 4> = {
+  ways: 1,
+  guide: 1,
+  bank: 1,
+  accounts: 1,
+  balance: 1,
+  reading: 2,
+  month: 3,
+  another: 3,
+  needs: 4,
+  key: 4,
+}
+
+/**
+ * The dot lit under a screen. Another account (`another`) is part of « Ton
+ * mois », whatever its screen.
+ */
+export function welcomeDot(step: WelcomeStep, another: boolean): 1 | 2 | 3 | 4 {
+  const ends = step === 'needs' || step === 'key'
+  return another && !ends ? 3 : WELCOME_DOTS[step]
 }
