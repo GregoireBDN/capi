@@ -11,57 +11,57 @@ import {
 } from 'lucide-react'
 import { expect, within } from 'storybook/test'
 
-import { NavTile, NavTiles } from './nav-tile'
+import { NavRow, NavRows } from './nav-row'
 
 const meta = {
-  title: 'Navigation/NavTile',
-  component: NavTiles,
+  title: 'Navigation/NavRow',
+  component: NavRows,
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
     docs: {
       description: {
         component:
-          'The tiles of the phone’s Menu screen (#709): an opaque card per page (`card-surface`), its icon in a square tinted with one chart hue (like `CategoryIcon`), its name, at most one short fact under it. Two a row on a phone, three from `sm` up. Pass a router `Link` with `asChild`.',
+          'The rows of the Menu screen (#1584): one opaque card per page (`card-surface`), its icon in a square tinted with one chart hue (like `CategoryIcon`), its name, a chevron. One under the other on every screen. Pass a router `Link` with `asChild`.',
       },
     },
   },
-} satisfies Meta<typeof NavTiles>
+} satisfies Meta<typeof NavRows>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-function Tiles() {
+function Rows() {
   return (
     <nav aria-label="Toutes les pages" className="bg-background max-w-md">
-      <NavTiles>
-        <NavTile
+      <NavRows>
+        <NavRow
           href="#"
           icon={<NotebookPenIcon />}
           label="Bilan du mois"
           tone="violet"
         />
-        <NavTile
+        <NavRow
           href="#"
           icon={<CalendarRangeIcon />}
           label="Bilan de l’année"
           tone="violet"
         />
-        <NavTile
+        <NavRow
           href="#"
           icon={<RepeatIcon />}
           label="Abonnements"
           tone="orange"
         />
-        <NavTile href="#" icon={<LandmarkIcon />} label="Comptes" tone="blue" />
-        <NavTile
+        <NavRow href="#" icon={<LandmarkIcon />} label="Comptes" tone="blue" />
+        <NavRow
           href="#"
           icon={<PiggyBankIcon />}
           label="Épargne"
           tone="green"
         />
-        <NavTile href="#" icon={<BitcoinIcon />} label="Crypto" tone="amber" />
-        <NavTile
+        <NavRow href="#" icon={<BitcoinIcon />} label="Crypto" tone="amber" />
+        <NavRow
           href="#"
           icon={<UsersRoundIcon />}
           label="Dépenses partagées"
@@ -69,14 +69,14 @@ function Tiles() {
           dot
           dotLabel="On me doit de l’argent"
         />
-        <NavTile href="#" icon={<FileUpIcon />} label="Relevés" tone="muted" />
-      </NavTiles>
+        <NavRow href="#" icon={<FileUpIcon />} label="Relevés" tone="muted" />
+      </NavRows>
     </nav>
   )
 }
 
 export const Default: Story = {
-  render: () => <Tiles />,
+  render: () => <Rows />,
   play: async ({ canvasElement }) => {
     const links = within(canvasElement).getAllByRole('link')
     await expect(links).toHaveLength(8)
@@ -85,6 +85,6 @@ export const Default: Story = {
 }
 
 export const Phone: Story = {
-  render: () => <Tiles />,
+  render: () => <Rows />,
   globals: { viewport: { value: 'mobile', isRotated: false } },
 }

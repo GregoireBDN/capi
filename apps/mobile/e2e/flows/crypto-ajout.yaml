@@ -6,9 +6,12 @@ appId: ${APP_ID}
 # Through Patrimoine and Crypto, as in crypto.yaml.
 - tapOn: 'Menu.*'
 - runFlow: menu-pret.yaml
-- extendedWaitUntil:
-    visible: 'Patrimoine'
-    timeout: 30000
+# A row low in Menu may sit under the fold or behind the tab bar.
+- scrollUntilVisible:
+    element: 'Patrimoine'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
 - tapOn: 'Patrimoine'
 - extendedWaitUntil:
     visible: 'Liquidités'

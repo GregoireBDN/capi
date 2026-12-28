@@ -6,7 +6,7 @@ import { useCallback } from 'react'
 import { View } from 'react-native'
 import { GALLERY } from '#/lib/gallery'
 import { haptic } from '#/lib/haptics'
-import { menuTiles } from '#/lib/pages'
+import { menuRows } from '#/lib/pages'
 import {
   modulesQuery,
   owedQuery,
@@ -22,7 +22,7 @@ import { Screen } from '#/nav/Screen'
 import { Button } from '#/ui/Button'
 import { CountBadge } from '#/ui/CountBadge'
 import { Disc } from '#/ui/Disc'
-import { NavTile } from '#/ui/NavTile'
+import { NavRow } from '#/ui/NavRow'
 import { Row } from '#/ui/Row'
 
 function open(path: string) {
@@ -30,7 +30,7 @@ function open(path: string) {
   router.push(path)
 }
 
-/** What has no place in the tab bar, one tile a page. */
+/** What has no place in the tab bar, one row a page. */
 export default function Menu() {
   const theme = useTheme()
   const me = useMe().data
@@ -70,21 +70,20 @@ export default function Menu() {
           />
         )}
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', margin: -6 }}>
-        {menuTiles(isOn).map(({ path, label, tone }) => (
-          <View key={path} style={{ width: '50%', padding: 6 }}>
-            <NavTile
-              icon={PAGE_ICONS[path]}
-              label={label}
-              tone={tone}
-              dot={
-                path === '/owed' && (owed?.owedToMe.totalCents ?? 0) > 0
-                  ? 'on me doit de l’argent'
-                  : undefined
-              }
-              onPress={() => open(path)}
-            />
-          </View>
+      <View style={{ gap: 10 }}>
+        {menuRows(isOn).map(({ path, label, tone }) => (
+          <NavRow
+            key={path}
+            icon={PAGE_ICONS[path]}
+            label={label}
+            tone={tone}
+            dot={
+              path === '/owed' && (owed?.owedToMe.totalCents ?? 0) > 0
+                ? 'on me doit de l’argent'
+                : undefined
+            }
+            onPress={() => open(path)}
+          />
         ))}
       </View>
       {GALLERY && (

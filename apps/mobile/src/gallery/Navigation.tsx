@@ -9,7 +9,7 @@ import {
 import { useState } from 'react'
 import { View } from 'react-native'
 import { CountBadge } from '#/ui/CountBadge'
-import { NavTile } from '#/ui/NavTile'
+import { NavRow } from '#/ui/NavRow'
 import { TabBar } from '#/ui/TabBar'
 import { Shown } from './Frame'
 
@@ -49,25 +49,21 @@ export function Navigation() {
           />
         </View>
       </Shown>
-      <Shown title="Tuiles du menu">
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <View style={{ flex: 1 }}>
-            <NavTile
-              icon={CalendarSync}
-              label="Abonnements"
-              tone="chart2"
-              onPress={nothing}
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <NavTile
-              icon={UsersRound}
-              label="Dépenses partagées"
-              tone="chart5"
-              dot="on me doit de l’argent"
-              onPress={nothing}
-            />
-          </View>
+      <Shown title="Lignes du menu">
+        <View style={{ gap: 10 }}>
+          <NavRow
+            icon={CalendarSync}
+            label="Abonnements"
+            tone="chart2"
+            onPress={nothing}
+          />
+          <NavRow
+            icon={UsersRound}
+            label="Dépenses partagées"
+            tone="chart5"
+            dot="on me doit de l’argent"
+            onPress={nothing}
+          />
         </View>
       </Shown>
       <Shown title="Compteurs">

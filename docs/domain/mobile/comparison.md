@@ -20,7 +20,7 @@ The epic's acceptance (#1325) says « same figures as the web app everywhere ».
 | L'année qui vient                 | Same    | Same                                                                                                                                                |                     | #1553               |
 | Bilan du mois `/month-review`     | Same    | No CSV file of the report                                                                                                                           | Kept (#1344)        | #1550, #1542        |
 | Bilan de l'année `/year-review`   | Same    | Same                                                                                                                                                |                     | #1550               |
-| Prévision `/forecast`             | Same    | A Menu tile leads to it (the web's dashboard card is gone); the dates are not under the title                                                       | Kept                | #1551               |
+| Prévision `/forecast`             | Same    | A Menu row leads to it (the web's dashboard card is gone); the dates are not under the title                                                       | Kept                | #1551               |
 | Répartition `/money-flow`         | Same    | The flow is drawn by the app, no PNG to share                                                                                                       | Kept (#1344)        | #1552               |
 | Patrimoine `/accounts`            | Same    | A new « Solde seul » account could not start below zero: fixed (« + / − » key)                                                                      | Fixed               | #1546, #1541        |
 | An account's page                 | Same    | The envelopes' warning is one line on both (#1531, « Plus tard » gone). No history of values pasted (dropped on the web too, #1278)                 | Fixed               | #1547, #1548        |
@@ -48,7 +48,7 @@ Four differences come back on most pages and have their own issue: where a page'
 
 ## What the app does that the web's phone pages do not
 
-For the owner to decide, since the three (app, web on a phone, web on a computer) move together: where a payment noted on the phone comes from, on « À confirmer »; « À ranger » at the top of Réserves; a Menu tile for Prévision. Nothing was changed on the web here.
+For the owner to decide, since the three (app, web on a phone, web on a computer) move together: where a payment noted on the phone comes from, on « À confirmer »; « À ranger » at the top of Réserves; a Menu row for Prévision. Nothing was changed on the web here.
 
 ## Small screens
 
