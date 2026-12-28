@@ -7,7 +7,7 @@ import { eq } from 'drizzle-orm'
 import { LOCKED_TEXT, UNREADABLE_TEXT } from '#/common/encryption/user-text'
 import { DatabaseService } from '#/database/database.service'
 import { contactPhotosTable } from '#/database/schema'
-import { checkContactPhoto, contactPhotoDataUrl } from './contact-photo.rules'
+import { checkSquarePhoto, photoDataUrl } from '#/common/photo/square-photo.rules'
 import { type Executor, requireContact } from './owed-store'
 
 /** When each contact's photo last changed, by contact id. */
@@ -25,7 +25,7 @@ export async function photoDates(
 
 /**
  * A contact's photo (#1227): set, read and removed by the owner, checked by
- * `contact-photo.rules.ts`. The contact lists carry only the day it last
+ * `common/photo/square-photo.rules.ts`. The contact lists carry only the day it last
  * changed (`photoAt`), the picture comes from its own route.
  */
 @Injectable()
@@ -41,12 +41,12 @@ export class ContactPhotosService {
     if (!row || row.image === LOCKED_TEXT || row.image === UNREADABLE_TEXT) {
       throw new NotFoundException('No photo')
     }
-    return contactPhotoDataUrl(row.image)
+    return photoDataUrl(row.image)
   }
 
   /** Sets or replaces the photo. */
   async set(contactId: string, image: string): Promise<void> {
-    const checked = checkContactPhoto(image)
+    const checked = checkSquarePhoto(image)
     if (!checked.ok) {
       throw new BadRequestException(`Photo refused: ${checked.problem}`)
     }

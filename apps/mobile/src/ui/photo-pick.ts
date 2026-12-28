@@ -2,14 +2,14 @@ import { manipulateAsync, SaveFormat } from 'expo-image-manipulator'
 import * as ImagePicker from 'expo-image-picker'
 
 /**
- * A contact's photo (#1227): a square cut on the phone's own screen, then
+ * A small photo (a contact's, #1227; the account's own, #1580): a square cut on the phone's own screen, then
  * shrunk to a small JPEG under the API's limit, sent as a `data:` address.
  * Redrawn, it keeps nothing of where or when the picture was taken.
  */
 
 /** Side of the stored photo, in pixels: sharp on a 3× phone at 80 pt. */
 const PHOTO_SIDE = 256
-/** The API's limit (`contact-photo.rules.ts`). */
+/** The API's limit (`common/photo/square-photo.rules.ts`). */
 const PHOTO_MAX_BYTES = 48 * 1024
 const QUALITIES = [0.86, 0.76, 0.66, 0.56, 0.46, 0.36]
 /** Four characters of base64 carry three bytes. */
@@ -39,7 +39,7 @@ async function smallJpeg(uri: string): Promise<string> {
 }
 
 /** A photo taken or chosen, cut square: its `data:` address, or why not. */
-export async function pickContactPhoto(
+export async function pickPhoto(
   source: 'camera' | 'photos',
 ): Promise<string | 'denied' | null> {
   if (source === 'camera') {

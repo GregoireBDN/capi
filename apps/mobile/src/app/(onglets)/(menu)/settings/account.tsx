@@ -6,14 +6,21 @@ import { useMe } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
+import {
+  AccountDisc,
+  saveAccountPhoto,
+  useAccountPhoto,
+} from '#/settings/AccountDisc'
 import { saveName } from '#/settings/queries'
 import { SettingsLink, SettingsSection } from '#/settings/SettingsRows'
+import { PHOTO_DISC, PhotoKey } from '#/ui/PhotoKey'
 import { T } from '#/ui/T'
 import { TextField } from '#/ui/TextField'
 import { toast } from '#/ui/Toast'
 
 /**
- * Réglages › Compte: the name, saved when its field is left, with a toast
+ * Réglages › Compte: the account's photo on top, a big disc that takes a
+ * picture and saves it at once (#1580); the name, saved when its field is left, with a toast
  * offering « Annuler »; the email, which cannot be changed; the sign-up
  * date; then « Supprimer le compte », last and alone (#786). The admin
  * account has none: it goes only once nobody else is left (#547).
@@ -48,6 +55,23 @@ export default function AccountPage() {
     setName(next)
     if (next !== saved) void save(next, saved)
   }
+  // The picture just picked, shown while it is sent; undefined: the saved one.
+  const [sending, setSending] = useState<string | null | undefined>(undefined)
+  const photo = useAccountPhoto()
+  const shown = sending === undefined ? photo : sending
+  async function savePhoto(next: string | null) {
+    setSending(next)
+    try {
+      await saveAccountPhoto(next)
+      haptic.done()
+      toast({ text: next ? 'Photo enregistrée' : 'Photo retirée' })
+    } catch {
+      haptic.refused()
+      toast({ text: 'Photo pas enregistrée, réessaie' })
+    } finally {
+      setSending(undefined)
+    }
+  }
   if (!me) return null
   return (
     <Screen>
@@ -56,6 +80,16 @@ export default function AccountPage() {
         icon={User}
         back={{ label: 'Réglages', href: '/settings' }}
       />
+      {/* An admin account holds no data of its own (#704), so no photo. */}
+      {me.role !== 'admin' && (
+        <PhotoKey
+          shown={shown !== null}
+          base={theme.background}
+          onChange={(next) => void savePhoto(next)}
+        >
+          <AccountDisc name={me.name} size={PHOTO_DISC} photo={shown} />
+        </PhotoKey>
+      )}
       <SettingsSection>
         <TextField
           icon={User}

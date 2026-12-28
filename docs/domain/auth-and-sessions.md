@@ -35,6 +35,12 @@ The admin invites; the invited user finishes their account on `/inscription` wit
 - Never logged or stored: the code, a token, the `sub`, the email.
 - Specs: `auth/oidc/oidc.http.spec.ts` (Google played by a fake token endpoint and key set).
 
+## The account's photo (#1580)
+
+One photo per account, the user's own choice, never asked for. Réglages › Compte opens with the big disc of a contact's editor (#1227, the owner's « Grand disque »): a tap picks a picture, the square is cut on the device (the web's `PhotoCropSheet`, the iPhone's own cut in the app), the ✕ badge removes it; saved at once, like the name under it. The disc shows it wherever the account is drawn: the computer's header disc and its card, the phone Menu's « Moi », the app's Menu; the initials on the primary colour while there is none. The admin account has none (#704).
+
+`PUT | GET | DELETE /api/profile/photo` (session only, `@TokenAccess('none')`; no route takes a user id) keep it in `user_photos`, under the user's key; `GET` answers `{ image: null }` when there is none or the key is closed. The checks are a contact photo's (`common/photo/square-photo.rules.ts`): a square JPEG of 32 to 1024 px and 48 KiB, its metadata segments dropped. Never read by another user: a linked friend still sees the disc they chose for their contact. Web: `components/profile/` (`AccountAvatar`, `AccountPhoto`, the query kept per user id); app: `settings/AccountDisc.tsx`, `ui/PhotoKey.tsx`. Google's photo is not asked: sign-in asks `openid` alone (ADR 0012).
+
 ## Per-user data key (#745)
 
 Each sign-in also opens the user's data key (ADR 0011 B1) and hands it to the session wrapped by a secret of the `data_key` cookie; passkeys give it through their PRF output. Details: [`data-key.md`](data-key.md).
