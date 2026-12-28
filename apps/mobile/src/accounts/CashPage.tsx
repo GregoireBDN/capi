@@ -19,6 +19,7 @@ import {
   TriangleAlert,
 } from 'lucide-react-native'
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import type { AccountDto, AccountMonthFlowsDto } from '#/api/types.gen'
 import { AccountEnvelopes } from '#/envelopes/AccountEnvelopes'
@@ -192,10 +193,12 @@ function MoreInformation({
   account,
   history,
   today,
+  source,
 }: {
   account: AccountDto
   history: BalanceHistory | undefined
   today: string
+  source?: ReactNode
 }) {
   const theme = useTheme()
   const imports = useQuery(importsQuery)
@@ -213,6 +216,7 @@ function MoreInformation({
     <View style={{ gap: 10 }}>
       <SectionTitle>Plus d’informations</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
+        {source}
         {statements && (
           <Row
             leading={
@@ -261,9 +265,12 @@ function MoreInformation({
 export function CashPage({
   account,
   today,
+  source,
 }: {
   account: AccountDto
   today: string
+  /** Its row « Source » (#1524), the first of « Plus d’informations ». */
+  source?: ReactNode
 }) {
   const history = useQuery(balanceHistoryQuery(account.id))
   const flows = useQuery(monthFlowsQuery(account.id))
@@ -328,7 +335,12 @@ export function CashPage({
         )}
       </Latest>
       <AccountEnvelopes accountId={account.id} writable={writable} />
-      <MoreInformation account={account} history={history.data} today={today} />
+      <MoreInformation
+        account={account}
+        history={history.data}
+        today={today}
+        source={source}
+      />
       {onImport && (
         <View style={{ gap: 10 }}>
           <Button

@@ -6,6 +6,7 @@ import { formatShortDay } from '@capi/shared/period'
 import { useQuery } from '@tanstack/react-query'
 import { ClockAlert, PencilLine } from 'lucide-react-native'
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import type { AccountDto } from '#/api/types.gen'
 import { useTheme } from '#/lib/theme'
@@ -85,9 +86,12 @@ function BalanceDay({
 export function BalanceOnlyPage({
   account,
   today,
+  source,
 }: {
   account: AccountDto
   today: string
+  /** Its row « Source » (#1524), in a card of its own. */
+  source?: ReactNode
 }) {
   const performance = useQuery(performanceQuery(account.id))
   const [active, setActive] = useState<number | null>(null)
@@ -145,6 +149,7 @@ export function BalanceOnlyPage({
         />
       )}
       <AccountEnvelopes accountId={account.id} writable={writable} />
+      {source}
       <ValuesRow account={account} count={performance.data?.snapshots.length} />
     </>
   )
