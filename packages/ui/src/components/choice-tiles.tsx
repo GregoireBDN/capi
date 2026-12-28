@@ -1,7 +1,7 @@
 'use client'
 
 import { ToggleGroup as ToggleGroupPrimitive } from 'radix-ui'
-import { ChevronRightIcon } from 'lucide-react'
+import { CheckIcon, ChevronRightIcon } from 'lucide-react'
 import * as React from 'react'
 
 import { cn } from '../lib/utils'
@@ -171,7 +171,9 @@ function ChoiceCard<T extends string>({
       {...item}
     >
       {option.icon && (
-        <IconDisc size="xl" color={color} tone={chosen ? 'solid' : 'tint'}>
+        // The same disc chosen or not (the owner, #1524): the ring and the
+        // check say which one is chosen, never a disc turned inside out.
+        <IconDisc size="xl" color={color} tone="tint">
           {option.icon}
         </IconDisc>
       )}
@@ -186,11 +188,25 @@ function ChoiceCard<T extends string>({
         )}
       </span>
       {option.trailing}
-      {chevron && (
+      {chevron ? (
         <ChevronRightIcon
           aria-hidden
           className="text-muted-foreground size-5 shrink-0"
         />
+      ) : (
+        // A round mark at the end: empty, or filled with a check once chosen.
+        <span
+          aria-hidden
+          data-slot="choice-mark"
+          className={cn(
+            'grid size-[26px] shrink-0 place-items-center rounded-full',
+            chosen
+              ? 'bg-(--tile) text-white'
+              : 'ring-foreground/20 ring-2 ring-inset',
+          )}
+        >
+          {chosen && <CheckIcon className="size-4" strokeWidth={3} />}
+        </span>
       )}
     </ToggleGroupPrimitive.Item>
   )
@@ -203,7 +219,7 @@ function ChoiceCard<T extends string>({
  * icon over a short name, the chosen one tinted with its colour. Rows: the
  * list look of `OptionRow` (#544), the chosen row a solid primary tile with
  * a check. Cards (#1282): one white card per option, a large disc in its
- * colour, ringed in it once chosen. Radio semantics like `SegmentedControl`: an arrow key moves to
+ * colour, ringed in it once chosen, with a round check at its end (#1524). Radio semantics like `SegmentedControl`: an arrow key moves to
  * the next option and chooses it, choosing the chosen option again keeps
  * it (unless `advance`).
  */

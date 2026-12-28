@@ -47,14 +47,15 @@ test('only a channel named by this tool belongs to a pull request', () => {
     assert.equal(pullOf(name), null)
 })
 
-test('the app talks to its preview when the pull request has one', () => {
+test('the app talks to its preview only when the API changes', () => {
   const servers = { preview: 'https://preview', staging: 'https://staging' }
-  assert.equal(apiOrigin(['apps/mobile/a.tsx'], servers), 'https://preview')
-  assert.equal(apiOrigin(['packages/ui/a.tsx'], servers), 'https://preview')
-  assert.equal(
-    apiOrigin(['scripts/mobile-preview/lib.mjs', 'docs/a.md'], servers),
-    'https://staging',
-  )
+  for (const file of ['apps/api/src/a.ts', 'packages/shared/src/a.ts'])
+    assert.equal(
+      apiOrigin(['apps/mobile/a.tsx', file], servers),
+      'https://preview',
+    )
+  for (const file of ['apps/mobile/a.tsx', 'apps/web/a.tsx', 'docs/a.md'])
+    assert.equal(apiOrigin([file], servers), 'https://staging')
 })
 
 test('the published config is made for Expo Go and holds no local path', () => {
