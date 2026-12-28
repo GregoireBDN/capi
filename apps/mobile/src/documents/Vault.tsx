@@ -4,31 +4,31 @@ import {
   documentYears,
   formatSize,
   shownYear,
-  vaultContents,
   vaultLockedReason,
   vaultTimeLeft,
   yearSections,
 } from '@capi/shared/documents'
 import type { DocumentKind } from '@capi/shared/documents'
 import {
-  VAULT_CHECK_MIN_MS,
   VAULT_FLY_MS,
   VAULT_FOLDER_MOUTH,
   VAULT_FOLDER_TOP,
+  VAULT_FOLDER_WIDTH,
   VAULT_LEAVE_MS,
   VAULT_OK_MS,
 } from '@capi/shared/vault-folder'
 import type { VaultPhase } from '@capi/shared/vault-folder'
 import { useQuery } from '@tanstack/react-query'
-import { router, useFocusEffect } from 'expo-router'
+import { router } from 'expo-router'
 import {
   ChevronLeft,
   ChevronRight,
   FolderOpen,
   LockKeyholeOpen,
   Plus,
+  ScanFace,
 } from 'lucide-react-native'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ComponentRef } from 'react'
 import { View } from 'react-native'
 import { useReducedMotion } from 'react-native-reanimated'
@@ -64,36 +64,26 @@ const wait = (ms: number) =>
   new Promise<void>((done) => setTimeout(done, Math.max(0, ms)))
 
 /**
- * The vault closed: a folder to touch, alone on the page, no key and no
- * words, as on the web (the owner's « Dossier », 2026-12-28; #1544). It
- * stays ajar while the vault checks or the password is asked, and opens
- * once the vault said yes, never before. A sign-in too old, or a session
- * without the data key (#789), asks the password in a half panel
- * (`/coffre`).
+ * The vault closed: a folder alone on the page and its « Ouvrir » key, as
+ * on the web (the owner's « Dossier », 2026-12-28; #1544). The folder opens
+ * once the vault said yes, never before: until then only the key waits. A
+ * sign-in too old, or a session without the data key (#789), asks the
+ * password in a half panel (`/coffre`).
  */
 export function VaultClosed({ status }: { status: VaultStatusDto }) {
   const still = useReducedMotion()
   const [phase, setPhase] = useState<VaultPhase>('closed')
-  const asking = useRef(false)
-  // Back from the password's panel without a yes: the folder shuts.
-  useFocusEffect(
-    useCallback(() => {
-      if (!asking.current) setPhase('closed')
-    }, []),
-  )
+  const [busy, setBusy] = useState(false)
   const askPassword = () => router.push('/coffre')
   const open = async () => {
-    if (phase !== 'closed') return
+    if (phase !== 'closed' || busy) return
     haptic.key()
-    setPhase('checking')
     if (!status.keyUnlocked) return askPassword()
-    const start = Date.now()
-    asking.current = true
+    setBusy(true)
     try {
       const opened = await askVaultOpen()
       haptic.done()
       if (!still) {
-        await wait(VAULT_CHECK_MIN_MS - (Date.now() - start))
         setPhase('ok')
         // The list loads while the folder opens: no skeleton after it.
         await Promise.all([
@@ -104,39 +94,43 @@ export function VaultClosed({ status }: { status: VaultStatusDto }) {
       }
       await showVault(opened)
     } catch (error) {
+      setBusy(false)
       const refused = refusal(error)
       const reason = vaultLockedReason(refused)
       if (needsFreshSignIn(error) || reason === 'key' || reason === 'no-key')
         askPassword()
       else {
-        setPhase('closed')
         haptic.refused()
         toast({ text: documentErrorMessage(refused) })
       }
-    } finally {
-      asking.current = false
     }
   }
   return (
     <View
       style={{
         alignItems: 'center',
+        gap: 32,
         paddingTop: VAULT_FOLDER_TOP,
         paddingBottom: 40,
       }}
     >
+      {/* The folder opens the vault too; its key says so. */}
       <Press
         sink={0.97}
-        accessibilityLabel={
-          status.count > 0
-            ? `Ouvrir le coffre, ${vaultContents(status.count, status.usedBytes)}`
-            : 'Ouvrir le coffre'
-        }
-        accessibilityState={{ busy: phase === 'checking' }}
+        accessible={false}
+        importantForAccessibility="no-hide-descendants"
         onPress={() => void open()}
       >
         <VaultFolder phase={phase} />
       </Press>
+      <View style={{ width: VAULT_FOLDER_WIDTH }}>
+        <Button
+          icon={ScanFace}
+          label="Ouvrir"
+          busy={busy}
+          onPress={() => void open()}
+        />
+      </View>
     </View>
   )
 }

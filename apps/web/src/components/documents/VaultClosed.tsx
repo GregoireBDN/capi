@@ -1,16 +1,14 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
+import { Button } from '@capi/ui'
+import { ScanFaceIcon } from 'lucide-react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import type { VaultStatusDto } from '#/api/types.gen'
 import { ReauthSheet } from '#/components/auth'
 import { dataKeyKeys } from '#/components/data-key'
 import { needsReauth } from '#/lib/reauth'
 import { STILL_LOCKED, vaultContents } from '@capi/shared/documents'
-import {
-  VAULT_CHECK_MIN_MS,
-  VAULT_FOLDER_TOP,
-  VAULT_OK_MS,
-} from '@capi/shared/vault-folder'
+import { VAULT_FOLDER_TOP, VAULT_OK_MS } from '@capi/shared/vault-folder'
 import type { VaultPhase } from '@capi/shared/vault-folder'
 import { VaultFolder } from './VaultFolder'
 import { markVaultYes, reducedMotion } from './vault-flight'
@@ -24,11 +22,11 @@ import {
 } from './queries'
 
 /**
- * The vault closed: a folder to touch, nothing else to understand (the
- * owner's « Dossier », 2026-12-28). A sign-in too old asks Face ID or the
+ * The vault closed: a folder and its « Ouvrir » key (the owner's
+ * « Dossier », 2026-12-28). A sign-in too old asks Face ID or the
  * password; a session that does not hold the data key (#789: signed in with
  * a passkey that cannot open it) asks the password here, never a detour
- * through Réglages › Sécurité. The folder stays ajar while it asks.
+ * through Réglages › Sécurité. The folder opens only once that passed.
  */
 export function VaultClosed({
   status,
@@ -39,20 +37,14 @@ export function VaultClosed({
 }) {
   const queryClient = useQueryClient()
   const [ask, setAsk] = useState<'reauth' | 'password' | null>(null)
-  // Ajar while the vault checks or asks who is there, open once it said
-  // yes, never before (the owner, 2026-12-18).
+  // The folder opens once the vault said yes, never before (the owner,
+  // 2026-12-18): until then only the key waits.
   const [phase, setPhase] = useState<VaultPhase>('closed')
-  const askedAt = useRef(0)
-  const check = () => {
-    askedAt.current = Date.now()
-    setPhase('checking')
-  }
   const unlock = useMutation({
     mutationFn: unlockVault,
     onSuccess: async () => {
       setAsk(null)
       if (!reducedMotion()) {
-        await wait(VAULT_CHECK_MIN_MS - (Date.now() - askedAt.current))
         setPhase('ok')
         // The list loads while the folder opens: no spinner after it.
         await Promise.all([
@@ -67,11 +59,6 @@ export function VaultClosed({
     },
     onError: (error) => {
       const reason = vaultLockedReason(error)
-      const asks =
-        ((reason === 'key' || reason === 'no-key') && ask !== 'password') ||
-        (reason === null && needsReauth(error))
-      // Still ajar under the question; shut on a plain refusal.
-      setPhase(asks ? 'checking' : 'closed')
       if (reason === 'key' || reason === 'no-key') {
         // Still locked right after the password: say so, never loop.
         if (ask === 'password') {
@@ -85,6 +72,12 @@ export function VaultClosed({
     },
   })
 
+  const open = () => {
+    if (phase !== 'closed' || unlock.isPending) return
+    if (!status.keyUnlocked) return setAsk('password')
+    unlock.mutate()
+  }
+
   return (
     <>
       {/* On the page, no card (the owner, 2026-12-18). */}
@@ -92,35 +85,40 @@ export function VaultClosed({
         aria-label="Coffre"
         data-phase={phase}
         style={{ paddingTop: VAULT_FOLDER_TOP }}
-        className="flex flex-col items-center overflow-x-clip pb-10"
+        className="flex flex-col items-center gap-8 overflow-x-clip pb-10"
       >
-        {/* The folder alone is what opens the vault: no button, no words
-            (the owner, 2026-12-26). */}
         <h2 className="sr-only">Coffre fermé</h2>
+        {/* The folder opens the vault too; its key says so (the owner,
+            2026-12-28: « un bouton… où tu appuies et ensuite ça lance
+            l'animation »). */}
         <button
           type="button"
+          tabIndex={-1}
+          aria-hidden
+          className="cursor-pointer rounded-[22px] outline-none transition-[scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]"
+          onClick={open}
+        >
+          <VaultFolder phase={phase} />
+        </button>
+        <Button
+          size="lg"
+          className="w-full max-w-[230px]"
+          iconStart={<ScanFaceIcon />}
+          loading={unlock.isPending || phase === 'ok'}
           aria-label={
             status.count > 0
               ? `Ouvrir le coffre, ${vaultContents(status.count, status.usedBytes)}`
               : 'Ouvrir le coffre'
           }
-          aria-busy={phase === 'checking'}
-          className="focus-visible:ring-ring/85 cursor-pointer rounded-[22px] outline-none transition-[scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:ring-3 active:scale-[0.97]"
-          onClick={() => {
-            if (phase !== 'closed') return
-            check()
-            if (!status.keyUnlocked) return setAsk('password')
-            unlock.mutate()
-          }}
+          onClick={open}
         >
-          <VaultFolder phase={phase} />
-        </button>
+          Ouvrir
+        </Button>
       </section>
       <ReauthSheet
         open={ask !== null}
         onOpenChange={(next) => {
           if (!next) setAsk(null)
-          if (!next && !unlock.isPending) setPhase('closed')
         }}
         email={email}
         purpose="ouvrir le coffre"
@@ -131,10 +129,7 @@ export function VaultClosed({
             : 'Face ID ou mot de passe.'
         }
         passwordOnly={ask === 'password'}
-        onContinue={() => {
-          check()
-          unlock.mutate()
-        }}
+        onContinue={() => unlock.mutate()}
       />
     </>
   )

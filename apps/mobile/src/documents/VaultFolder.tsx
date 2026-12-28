@@ -25,12 +25,11 @@ import Animated, {
 import type { SharedValue } from 'react-native-reanimated'
 import { mix, useTheme } from '#/lib/theme'
 
-/** Where the drawing is: at rest, at the top of its rocking, ajar, open. */
+/** Where the drawing is: at rest, at the top of its rocking, open. */
 const REST = 0
 const PEEK = 1
-const AJAR = 2
-const OPEN = 3
-const STOPS = [REST, PEEK, AJAR, OPEN]
+const OPEN = 2
+const STOPS = [REST, PEEK, OPEN]
 const OUT = Easing.bezier(0.22, 1, 0.36, 1)
 const POP = Easing.bezier(0.34, 1.56, 0.64, 1)
 const IN_OUT = Easing.inOut(Easing.ease)
@@ -45,15 +44,10 @@ function Sheet({ at, sheet }: { at: SharedValue<number>; sheet: SheetPlaces }) {
   const moved = useAnimatedStyle(() => ({
     transform: [
       {
-        translateY: interpolate(at.value, STOPS, [
-          rest[1],
-          peek[1],
-          peek[1],
-          out[1],
-        ]),
+        translateY: interpolate(at.value, STOPS, [rest[1], peek[1], out[1]]),
       },
       {
-        rotate: `${interpolate(at.value, STOPS, [rest[0], peek[0], peek[0], out[0]])}deg`,
+        rotate: `${interpolate(at.value, STOPS, [rest[0], peek[0], out[0]])}deg`,
       },
     ],
   }))
@@ -95,8 +89,7 @@ function Sheet({ at, sheet }: { at: SharedValue<number>; sheet: SheetPlaces }) {
 /**
  * The closed vault: a blue folder whose sheets stick out, alone on the page,
  * the web's drawing (`@capi/shared/vault-folder`; the owner's « Dossier »,
- * 2026-12-28). At rest the sheets and the flap rock, which says it can be
- * touched; while the vault asks who is there the folder stays ajar; once it
+ * 2026-12-28). At rest the sheets and the flap rock; it stays so while the vault asks who is there; once it
  * said yes the flap falls open and the sheets rise; `leaving`, drawn over
  * the open vault, sinks and fades while the folders fly out of it. With
  * « Réduire les animations » nothing rocks.
@@ -113,8 +106,6 @@ export function VaultFolder({ phase }: { phase: VaultPhase }) {
     cancelAnimation(at)
     if (opened)
       at.value = withTiming(OPEN, { duration: VAULT_OK_MS, easing: POP })
-    else if (phase === 'checking')
-      at.value = withTiming(AJAR, { duration: VAULT_OK_MS, easing: OUT })
     else if (still) at.value = REST
     else {
       at.value = REST
@@ -143,7 +134,7 @@ export function VaultFolder({ phase }: { phase: VaultPhase }) {
     transform: [
       { perspective: 700 },
       {
-        rotateX: `${interpolate(at.value, STOPS, [0, VAULT_FLAP.rest, VAULT_FLAP.checking, VAULT_FLAP.open])}deg`,
+        rotateX: `${interpolate(at.value, STOPS, [0, VAULT_FLAP.rest, VAULT_FLAP.open])}deg`,
       },
     ],
   }))

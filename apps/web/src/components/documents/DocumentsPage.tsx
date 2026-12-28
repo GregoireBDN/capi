@@ -378,7 +378,7 @@ function VaultOpen({
 
 /**
  * « Documents » (#789): the vault of PDFs kept, encrypted with the user's
- * own key. Closed, a folder to touch (a fresh sign-in, then 5 minutes
+ * own key. Closed, a folder and its key (a fresh sign-in, then 5 minutes
  * for this session); open, the year in the month bar and its documents
  * by kind.
  */

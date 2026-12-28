@@ -24,7 +24,7 @@ const flapAt = (angle: number) => `rotateX(${angle}deg)`
 /** A part's place for the phase, rocking towards `peek` at rest. */
 function pose(
   phase: VaultPhase,
-  at: { rest: string; peek: string; checking: string; open: string },
+  at: { rest: string; peek: string; open: string },
 ): CSSProperties {
   if (phase === 'closed')
     return {
@@ -33,17 +33,16 @@ function pose(
       ['--vault-peek' as string]: at.peek,
     }
   return {
-    transform: phase === 'checking' ? at.checking : at.open,
-    transition: `transform ${VAULT_OK_MS}ms ${phase === 'checking' ? EASE : POP}`,
+    transform: at.open,
+    transition: `transform ${VAULT_OK_MS}ms ${POP}`,
   }
 }
 
 /**
  * The closed vault: a blue folder whose sheets stick out, alone on the page
  * (the owner's « Dossier », 2026-12-28). At rest the sheets and the flap
- * rock, which says it can be touched; while the vault asks who is there the
- * folder stays ajar; once it said yes the flap falls open and the sheets
- * rise; `leaving`, drawn over the open vault, sinks and fades while the
+ * rock; it stays so while the vault asks who is there; once it said yes the
+ * flap falls open and the sheets rise; `leaving`, drawn over the open vault, sinks and fades while the
  * folders fly out of it. With « Réduire les animations » nothing rocks.
  */
 export function VaultFolder({ phase }: { phase: VaultPhase }) {
@@ -73,7 +72,6 @@ export function VaultFolder({ phase }: { phase: VaultPhase }) {
           style={pose(phase, {
             rest: sheetAt(sheet.rest),
             peek: sheetAt(sheet.peek),
-            checking: sheetAt(sheet.peek),
             open: sheetAt(sheet.out),
           })}
         >
@@ -91,7 +89,6 @@ export function VaultFolder({ phase }: { phase: VaultPhase }) {
         style={pose(phase, {
           rest: flapAt(0),
           peek: flapAt(VAULT_FLAP.rest),
-          checking: flapAt(VAULT_FLAP.checking),
           open: flapAt(VAULT_FLAP.open),
         })}
       >

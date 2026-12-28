@@ -2,19 +2,19 @@
  * The closed vault's folder (the owner's « Dossier », 2026-12-28, chosen
  * over a frosted pane, a padlock and a slider, after the face scan of
  * 2026-12-26): a blue folder whose sheets stick out, the one thing on the
- * page and the key to touch. What the web and the phone app both draw and
+ * page, with an « Ouvrir » key under it. What the web and the phone app both draw and
  * how long each step lasts, so the two stay one drawing (#1544).
  */
 
 /**
- * What the vault is doing: shut; asking who is there (the folder ajar);
- * said yes (the flap down, the sheets rising); and, over the open vault,
- * the folder sinking away while the folders fly out of it.
+ * What the vault is doing: shut, also while it asks who is there (only the
+ * « Ouvrir » key waits; the owner, 2026-12-28: the animation starts once
+ * Face ID, the code or the password has passed); said yes (the flap down,
+ * the sheets rising); and, over the open vault, the folder sinking away
+ * while the folders fly out of it.
  */
-export type VaultPhase = 'closed' | 'checking' | 'ok' | 'leaving'
+export type VaultPhase = 'closed' | 'ok' | 'leaving'
 
-/** The folder stays ajar at least this long, so the wait reads. */
-export const VAULT_CHECK_MIN_MS = 350
 /** The flap falls open and the sheets rise, before the folders take over. */
 export const VAULT_OK_MS = 380
 /** The folder sinks and fades under the folders flying out. */
@@ -39,7 +39,7 @@ export const VAULT_FLY_SCALE = 0.3
 export const flyTilt = (index: number) => (index % 2 ? 9 : -9)
 
 /** The flap's angle, in degrees: at rest it rocks up to the first. */
-export const VAULT_FLAP = { rest: -14, checking: -30, open: -58 } as const
+export const VAULT_FLAP = { rest: -14, open: -58 } as const
 /**
  * The three sheets, back to front: tilt in degrees and lift in pixels at
  * rest, peeking (the top of the idle rocking), and flown once it said yes.

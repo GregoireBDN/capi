@@ -37,7 +37,7 @@ appId: ${APP_ID}
     centerElement: true
 - tapOn: 'Documents'
 - extendedWaitUntil:
-    visible: 'Ouvrir le coffre.*'
+    visible: 'Ouvrir'
     timeout: 30000
-# The scan breathes for ever: nothing to wait for.
+# The folder rocks for ever: nothing to wait for.
 - takeScreenshot: releves-3-coffre
