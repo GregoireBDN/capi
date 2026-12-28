@@ -54,15 +54,13 @@ describe('BankGuideSheet', () => {
     expect(panel.queryByRole('img')).toBeNull()
     await user.click(panel.getByRole('button', { name: 'Dans l’appli' }))
     expect(
-      panel.getByRole('img', { name: /Dessin.*appli BoursoBank.*loupe/ }),
+      panel.getByRole('img', { name: /Dessin.*appli BoursoBank.*compte/ }),
     ).toBeVisible()
     // Told by an account holder: no page to link, and still to confirm.
     expect(panel.queryByRole('link')).toBeNull()
     expect(panel.getByText('À confirmer')).toBeInTheDocument()
     await user.click(panel.getByRole('button', { name: 'Suivant' }))
-    expect(
-      panel.getByText(/Exporter les opérations/, { selector: 'strong' }),
-    ).toBeVisible()
+    expect(panel.getByRole('img', { name: /loupe/ })).toBeVisible()
     await user.click(panel.getByRole('button', { name: 'Retour' }))
     await user.click(panel.getByRole('button', { name: 'Retour' }))
     expect(panel.getByRole('button', { name: 'Sur le site' })).toBeVisible()

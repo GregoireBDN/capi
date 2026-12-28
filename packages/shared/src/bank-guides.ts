@@ -100,7 +100,7 @@ export const BANK_GUIDES: readonly BankGuide[] = [
     name: 'BoursoBank',
     initials: 'B',
     color: '#0d1b3e',
-    accent: '#e6007e',
+    accent: '#c2266e',
     menu: 'bar',
     aliases: ['boursobank', 'boursorama', 'bourso'],
     paths: [
@@ -166,35 +166,52 @@ export const BANK_GUIDES: readonly BankGuide[] = [
         place: 'app',
         steps: [
           {
-            say: 'Dans l’appli, touche la loupe',
+            say: 'Ouvre ton',
+            quote: 'compte',
+            nav: [],
+            body: [
+              { kind: 'line', width: 'medium' },
+              { kind: 'row', label: 'Compte bancaire' },
+              { kind: 'row' },
+            ],
+            ring: { at: 'body', index: 1 },
+          },
+          {
+            say: 'Touche la loupe',
             nav: [],
             body: [{ kind: 'search' }, { kind: 'row' }, { kind: 'row' }],
             ring: { at: 'body', index: 0 },
           },
           {
-            say: 'Puis',
+            say: 'Sous la recherche,',
             quote: 'Exporter les opérations',
             nav: [],
             body: [
-              { kind: 'line', width: 'medium' },
-              { kind: 'row', label: 'Exporter les opérations' },
               { kind: 'line', width: 'long' },
+              {
+                kind: 'button',
+                label: 'Exporter les opérations',
+                filled: true,
+              },
+              { kind: 'row' },
             ],
             ring: { at: 'body', index: 1 },
           },
           {
-            say: 'Choisis le compte et la période, puis exporte',
+            say: 'Ta période, le format CSV, puis',
+            quote: 'Exporter',
             nav: [],
             body: [
-              { kind: 'row', label: 'Compte bancaire' },
-              { kind: 'dates' },
-              { kind: 'line', width: 'medium' },
+              { kind: 'row', label: 'Période' },
+              { kind: 'chips', items: ['CSV', 'Excel', 'OFX'] },
+              { kind: 'button', label: 'Exporter', filled: true },
             ],
-            ring: { at: 'body', index: 1 },
+            ring: { at: 'body', index: 2 },
           },
         ],
-        // Told by the owner from his own account; the last screen's button is
-        // not named yet, so the path still waits for a full try.
+        // Told by the owner, then redrawn from his own captures of the
+        // search and export screens (never kept in the repository). Where
+        // the magnifier sits is not on them: the path waits for his check.
         source: { toldOn: '2026-12-28' },
         checkedOn: null,
       },
