@@ -5,6 +5,7 @@ import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { View, useWindowDimensions } from 'react-native'
+import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import type { ImportDetailDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { pickFiles } from '#/lib/pick-files'
@@ -62,6 +63,21 @@ const STEP_NUMBER: Record<Step, 1 | 2 | 3 | 4> = {
   another: 3,
   needs: 4,
 }
+
+/**
+ * The screen a swipe from the left edge goes back to (the owner,
+ * 2026-12-28: it closed the whole welcome); null where there is none, or
+ * where a key decides (« Capi lit », « Ton mois »).
+ */
+function stepBefore(step: Step, another: boolean): Step | null {
+  if (step === 'bank' || step === 'accounts') return 'ways'
+  if (step === 'balance') return another ? 'another' : 'ways'
+  if (step === 'another' || step === 'needs') return 'month'
+  return null
+}
+
+/** How far the finger goes for it to count. */
+const SWIPE = 50
 
 /** A screen kept as it was drawn, while the next one opens over it. */
 interface Kept {
@@ -217,6 +233,17 @@ export default function Welcome() {
     }
   }
 
+  const before = busy ? null : stepBefore(step, another !== undefined)
+  const swipe = Gesture.Pan()
+    .runOnJS(true)
+    .activeOffsetX(12)
+    .failOffsetY([-20, 20])
+    .onEnd((event) => {
+      if (event.translationX < SWIPE || !before) return
+      haptic.key()
+      go(before)
+    })
+
   const blue = step !== 'month'
   const node = (
     <BlueContext value={blue}>
@@ -318,6 +345,18 @@ export default function Welcome() {
       <Layer key={turn} origin={turn === 0 ? null : origin.current} {...room}>
         {node}
       </Layer>
+      <GestureDetector gesture={swipe}>
+        <View
+          collapsable={false}
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: 22,
+          }}
+        />
+      </GestureDetector>
     </View>
   )
 }

@@ -48,6 +48,8 @@ The same routes as the web app; passkeys come with #1351, Apple with #897. Scree
 
 The web's four steps ([invitations › The welcome](../invitations.md)), in the owner's « Plein bleu » (2026-12-27), built in `src/welcome/` and `src/app/bienvenue.tsx`; the rules come from `@capi/shared/welcome`.
 
+A swipe from the left edge goes back one screen of the welcome (`stepBefore` in `bienvenue.tsx`), never out of it: the route's own back gesture is off (`gestureEnabled: false`), and only « Passer » leaves (the owner, 2026-12-28).
+
 « Relier ma banque » leaves for the bank's page; its answer opens the welcome again on « Tes comptes » ([the rule](../invitations.md)), `welcome/AccountsStep.tsx`. A browser build loads again on the way back, so `lib/welcome.ts` keeps what it waits for in the tab's store there, in memory on a phone.
 
 - **Screens**: where the operations come from (« Déposer un relevé » opens the phone's file picker, « Taper mon solde », « Relier ma banque » paled with « Bientôt » until a bank can be connected, then the bank's panel), « Capi lit » (the import's preview: « Continuer » confirms, « Annuler » drops it; a preview with something to decide, or an unknown format, leaves for the statement's own page or Relevés), « Ton mois » on the pale page (`GET /api/welcome/summary`, « Ajouter un compte »: its kind as tiles, a statement or a balance, an investment by its value, its module switched on first), « On garde quoi ? » (`NeedPill`, what Capi found first and named by it).
