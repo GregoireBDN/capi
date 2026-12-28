@@ -1,4 +1,4 @@
-import { ArrowRightIcon, FileUpIcon } from 'lucide-react'
+import { ArrowLeftIcon, ArrowRightIcon, FileUpIcon } from 'lucide-react'
 import { FormSheetBody, HalfFormSheet } from '#/components/sheets'
 import { BankGuideList, BankGuidePlaces, BankGuideStep } from './BankGuide'
 import { useBankGuide } from './useBankGuide'
@@ -64,6 +64,13 @@ export function BankGuideSheet({
           ? { icon: FileUpIcon, label: 'Déposer un relevé' }
           : { icon: ArrowRightIcon, label: 'Suivant' }
       }
+      second={{
+        icon: ArrowLeftIcon,
+        label: 'Précédent',
+        variant: 'secondary',
+        solid: true,
+        onClick: () => void guide.back(),
+      }}
       onSubmit={() => {
         if (!last) return guide.next()
         leave()
@@ -71,7 +78,7 @@ export function BankGuideSheet({
       }}
       page={page()}
     >
-      {at && <BankGuideStep at={at} />}
+      {at && <BankGuideStep at={at} onChangePlace={guide.changePlace} />}
     </HalfFormSheet>
   )
 }

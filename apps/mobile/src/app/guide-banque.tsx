@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { ArrowRight, ChevronLeft, FileUp } from 'lucide-react-native'
+import { ArrowLeft, ArrowRight, ChevronLeft, FileUp } from 'lucide-react-native'
 import { ScrollView, View } from 'react-native'
 import { guideAsked } from '#/bank-guide/ask-guide'
 import { GuideList, GuidePlaces, GuideStepView } from '#/bank-guide/Guide'
@@ -82,17 +82,37 @@ export default function BankGuidePanel() {
             {choice === null ? 'Ta banque ?' : choiceName(choice)}
           </T>
         </View>
-        {at && <GuideStepView at={at} />}
+        {at && <GuideStepView at={at} onChangePlace={guide.changePlace} />}
         {asks && <GuidePlaces guide={asks} onPick={guide.setPlace} />}
         {choice === null && <GuideList onPick={guide.pick} />}
       </ScrollView>
       {at !== null && (
-        <View style={{ paddingHorizontal: 18, paddingBottom: 34 }}>
-          <Button
-            icon={last ? FileUp : ArrowRight}
-            label={last ? 'Déposer un relevé' : 'Suivant'}
-            onPress={next}
-          />
+        <View
+          style={{
+            gap: 8,
+            flexDirection: 'row',
+            paddingHorizontal: 18,
+            paddingBottom: 34,
+          }}
+        >
+          <View style={{ flex: 1 }}>
+            <Button
+              kind="quiet"
+              icon={ArrowLeft}
+              label="Précédent"
+              onPress={() => {
+                haptic.key()
+                guide.back()
+              }}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button
+              icon={last ? FileUp : ArrowRight}
+              label={last ? 'Déposer' : 'Suivant'}
+              onPress={next}
+            />
+          </View>
         </View>
       )}
     </Sheet>

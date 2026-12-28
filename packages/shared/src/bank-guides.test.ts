@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   BANK_GUIDES,
   bankGuideFor,
+  guideCheckWords,
   guideInk,
   guideLength,
   guidePath,
@@ -87,6 +88,11 @@ describe('the registry of export guides', () => {
       })
     })
 
+    it('links its own site, by https, named by its host', () => {
+      const [, host] = /^https:\/\/([^/]+)\/$/.exec(guide.site.url) ?? []
+      expect(host).toContain(guide.site.name)
+    })
+
     it('is drawn in two colours, with initials and no logo', () => {
       expect(guide.color).toMatch(/^#[0-9a-f]{6}$/)
       expect(guide.accent).toMatch(/^#[0-9a-f]{6}$/)
@@ -144,6 +150,7 @@ const bank = (paths: GuidePath[]): BankGuide => ({
   accent: '#ffffff',
   menu: 'bar',
   aliases: [],
+  site: { url: 'https://banque.example/', name: 'banque.example' },
   paths,
 })
 
@@ -153,6 +160,13 @@ describe('the words and the ring', () => {
     expect(guidePlaceWords(bank([site]))).toBe('Sur le site')
     expect(guidePlaceWords(bank([app]))).toBe('Dans l’appli')
     expect(guidePlaceWords(bank([site, app]))).toBe('Site ou appli')
+  })
+
+  it('says in plain words whether a path was tried', () => {
+    expect(guideCheckWords(path('site'))).toBe('Pas encore testé')
+    expect(guideCheckWords({ ...path('site'), checkedOn: '2026-12-29' })).toBe(
+      'Testé',
+    )
   })
 
   it('names a place, and falls back on the path a bank has', () => {

@@ -58,6 +58,11 @@ export function useBankGuide(bankName?: string | null) {
       setChosen(next)
       setStep(0)
     },
+    /** Back to the choice of the place, from any of its steps. */
+    changePlace() {
+      setChosen(null)
+      setStep(0)
+    },
     next: () => setStep(step + 1),
     /** One screen back; false when there is none before. */
     back() {

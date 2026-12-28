@@ -55,24 +55,33 @@ describe('BankGuideSheet', () => {
     expect(
       panel.getByRole('img', { name: /Dessin.*appli BoursoBank.*compte/ }),
     ).toBeVisible()
-    // Told by an account holder: no page to link, and still to confirm.
+    // An app has no link to open, and nobody tried the path yet.
     expect(panel.queryByRole('link')).toBeNull()
-    expect(panel.getByText('À confirmer')).toBeInTheDocument()
+    expect(panel.getByText('Pas encore testé')).toBeInTheDocument()
     await user.click(panel.getByRole('button', { name: 'Suivant' }))
     expect(panel.getByRole('img', { name: /loupe/ })).toBeVisible()
-    await user.click(panel.getByRole('button', { name: 'Retour' }))
-    await user.click(panel.getByRole('button', { name: 'Retour' }))
+    // « Précédent » goes one screen back, down to the choice of the place.
+    await user.click(panel.getByRole('button', { name: 'Précédent' }))
+    expect(panel.getByRole('img', { name: /compte/ })).toBeVisible()
+    await user.click(panel.getByRole('button', { name: 'Précédent' }))
     expect(panel.getByRole('button', { name: 'Sur le site' })).toBeVisible()
+    // The chosen place reads as a choice made, and pressing it changes it.
+    await user.click(panel.getByRole('button', { name: 'Sur le site' }))
+    await user.click(
+      panel.getByRole('button', { name: 'Sur le site, changer' }),
+    )
+    expect(panel.getByRole('button', { name: 'Dans l’appli' })).toBeVisible()
     await user.click(panel.getByRole('button', { name: 'Retour' }))
     expect(panel.getByText('Ta banque ?')).toBeInTheDocument()
   })
 
-  it('opens on the guide of the account’s bank, to confirm until tried', async () => {
+  it('opens on the guide of the account’s bank, not tested until tried', async () => {
     const user = userEvent.setup()
     const { panel } = open('CIC Est')
     expect(panel.getByText('Sur le site')).toBeInTheDocument()
-    expect(panel.getByText('À confirmer')).toBeInTheDocument()
-    expect(panel.getByRole('link', { name: 'pilotkine.fr' })).toHaveAttribute(
+    expect(panel.getByText('Pas encore testé')).toBeInTheDocument()
+    // A plain link to the bank's own site, opened apart.
+    expect(panel.getByRole('link', { name: 'Ouvrir cic.fr' })).toHaveAttribute(
       'rel',
       expect.stringContaining('noopener'),
     )

@@ -39,7 +39,7 @@ export function GuideStep({
       <Rise at={1}>
         {at && (
           <Card style={{ padding: 12 }}>
-            <GuideStepView at={at} />
+            <GuideStepView at={at} onChangePlace={guide.changePlace} />
           </Card>
         )}
         {asks && <GuidePlaces guide={asks} onPick={guide.setPlace} />}
@@ -47,7 +47,7 @@ export function GuideStep({
       </Rise>
       <View style={{ marginTop: 'auto', flexDirection: 'row', gap: 8 }}>
         <View style={{ flex: 1 }}>
-          <Key quiet label="Retour" onPress={back} />
+          <Key quiet label={at ? 'Précédent' : 'Retour'} onPress={back} />
         </View>
         {at !== null && (
           <View style={{ flex: 1 }}>

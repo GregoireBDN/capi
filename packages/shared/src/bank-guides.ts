@@ -66,7 +66,8 @@ export interface GuidePath {
   source: GuideSource
   /**
    * The day someone holding an account there followed the path to the file
-   * (`YYYY-MM-DD`); null until then, and the path says « À confirmer ». A
+   * (`YYYY-MM-DD`); null until then, and the path says « Pas encore testé »
+   * (« À confirmer » told the owner nothing). A
    * help page is not enough: the bank's own left a step out (the owner on
    * BoursoBank, 2026-12-28).
    */
@@ -87,6 +88,11 @@ export interface BankGuide {
   /** Other names an account's bank may carry, in plain lower case. */
   aliases: readonly string[]
   /**
+   * The bank's own site, where one signs in: a plain link beside the steps
+   * of the site's path (the owner, 2026-12-28), never fetched or framed.
+   */
+  site: { url: string; name: string }
+  /**
    * One path per place the bank exports from, the site's first: the steps
    * differ between a bank's site and its app, so with two the place is
    * chosen first, before any step (the owner, 2026-12-28).
@@ -103,6 +109,7 @@ export const BANK_GUIDES: readonly BankGuide[] = [
     accent: '#c2266e',
     menu: 'bar',
     aliases: ['boursobank', 'boursorama', 'bourso'],
+    site: { url: 'https://clients.boursobank.com/', name: 'boursobank.com' },
     paths: [
       {
         place: 'site',
@@ -215,6 +222,7 @@ export const BANK_GUIDES: readonly BankGuide[] = [
     accent: '#00a886',
     menu: 'tabs',
     aliases: ['cic'],
+    site: { url: 'https://www.cic.fr/', name: 'cic.fr' },
     paths: [
       {
         place: 'site',
@@ -362,4 +370,9 @@ export function guideInk(color: string): '#ffffff' | '#1d1d1b' {
 /** Whether nobody holding an account there has followed the path yet. */
 export function guideToConfirm(path: GuidePath): boolean {
   return path.checkedOn === null
+}
+
+/** Said over a path's steps: whether an account holder followed it. */
+export function guideCheckWords(path: GuidePath): string {
+  return guideToConfirm(path) ? 'Pas encore testé' : 'Testé'
 }

@@ -19,7 +19,7 @@ Capi itself shows these paths, drawn step by step: « Relevés » › « Où tro
 - **BoursoBank**, two paths. On the website (the owner's own screens, 2026-12-28; the bank's help page is out of date): open the account › on « Mouvements », under « Rechercher » on the right, « Exporter les opérations » › the dates, format CSV › « Exporter ». In the app (the owner's own screens, 2026-12-28): open the account › the magnifier › under the search field, « Exporter les opérations » › choose the accounts and the period, format CSV › « Exporter ».
 - **CIC** (website only; from a third-party page, read 2026-12-28): menu « Situation » › « Téléchargement » › format CSV and the dates › « Télécharger ». Capi reads this file as is.
 
-All are still « à confirmer »: say the path may differ and ask what they see when it does.
+None was tested end to end yet (Capi says « Pas encore testé »): say the path may differ and ask what they see when it does.
 
 ## Other banks
 

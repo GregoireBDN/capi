@@ -1,6 +1,7 @@
 import {
   BANK_GUIDES,
   GUIDE_SEARCH_FROM,
+  guideCheckWords,
   guidePath,
   guidePlaceWord,
   guidePlaceWords,
@@ -16,7 +17,12 @@ import type {
 } from '@capi/shared/bank-guides'
 import { IconDisc, ItemRow, SearchField } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
-import { MonitorIcon, SmartphoneIcon } from 'lucide-react'
+import {
+  CheckIcon,
+  ExternalLinkIcon,
+  MonitorIcon,
+  SmartphoneIcon,
+} from 'lucide-react'
 import { useState } from 'react'
 import { BankScreen, CapiScreen } from './GuideDrawing'
 import { choiceLength } from './useBankGuide'
@@ -112,36 +118,67 @@ export function BankGuidePlaces({
 }
 
 const PILL =
-  'flex h-[26px] items-center rounded-full px-[10px] text-[13px] font-semibold'
+  'flex h-[30px] items-center gap-[6px] rounded-full px-[11px] text-[13px] font-semibold [&_svg]:size-[14px]'
 
 /**
- * Above the drawing: where the path is followed, whether someone tried it,
- * and the page it was read on.
+ * Above the drawing: the place chosen, as a choice made (its icon, Capi's
+ * blue; pressing it goes back to the choice when the bank has two), then
+ * whether someone tried the path, and on the site's path a link that opens
+ * the bank's site.
  */
-function PathLine({ path }: { path: GuidePath }) {
+function PathLine({
+  guide,
+  path,
+  onChange,
+}: {
+  guide: BankGuide
+  path: GuidePath
+  /** Back to « Sur le site » or « Dans l'appli », when the bank has both. */
+  onChange?: () => void
+}) {
+  const Icon = PLACE_ICON[path.place]
+  const tested = !guideToConfirm(path)
+  const chosen = (
+    <>
+      <Icon aria-hidden />
+      {guidePlaceWord(path.place)}
+    </>
+  )
   return (
     <p className="flex flex-wrap items-center gap-2">
-      <span className={cn(PILL, 'bg-muted text-muted-foreground')}>
-        {guidePlaceWord(path.place)}
-      </span>
-      {guideToConfirm(path) && (
-        <span
-          className={cn(
-            PILL,
-            'bg-warning/20 text-warning-foreground dark:text-warning',
-          )}
+      {onChange ? (
+        <button
+          type="button"
+          onClick={onChange}
+          aria-label={`${guidePlaceWord(path.place)}, changer`}
+          className={cn(PILL, 'bg-primary/12 text-primary touch-hitbox')}
         >
-          À confirmer
-        </span>
+          {chosen}
+        </button>
+      ) : (
+        <span className={cn(PILL, 'bg-primary/12 text-primary')}>{chosen}</span>
       )}
-      {'url' in path.source && (
+      <span
+        className={cn(
+          PILL,
+          tested
+            ? 'bg-success/15 text-success-foreground dark:text-success'
+            : 'bg-muted text-muted-foreground font-medium',
+        )}
+      >
+        {tested && <CheckIcon aria-hidden />}
+        {guideCheckWords(path)}
+      </span>
+      {path.place === 'site' && (
         <a
-          href={path.source.url}
+          href={guide.site.url}
           target="_blank"
           rel="noreferrer noopener"
-          className="text-muted-foreground touch-hitbox ml-auto text-[13px] underline underline-offset-2"
+          aria-label={`Ouvrir ${guide.site.name}`}
+          className="text-primary touch-hitbox ml-auto flex items-center gap-[5px] text-[13px] font-semibold [&_svg]:size-[14px]"
         >
-          {path.source.site}
+          Ouvrir
+          <ExternalLinkIcon aria-hidden />
         </a>
       )}
     </p>
@@ -152,7 +189,13 @@ function PathLine({ path }: { path: GuidePath }) {
  * One screen of the guide: where the export is, the drawing, the few words
  * and the dots. Every screen is as tall as the others.
  */
-export function BankGuideStep({ at }: { at: GuideAt }) {
+export function BankGuideStep({
+  at,
+  onChangePlace,
+}: {
+  at: GuideAt
+  onChangePlace: () => void
+}) {
   const { choice, step } = at
   const guide = choice === 'other' ? null : choice
   const path = guide && guidePath(guide, at.place)
@@ -160,7 +203,13 @@ export function BankGuideStep({ at }: { at: GuideAt }) {
   const length = choiceLength(choice, at.place)
   return (
     <div className="space-y-3">
-      {path && <PathLine path={path} />}
+      {guide && path && (
+        <PathLine
+          guide={guide}
+          path={path}
+          onChange={guidePlaces(guide).length > 1 ? onChangePlace : undefined}
+        />
+      )}
       {guide && bank ? (
         <BankScreen guide={guide} step={bank} app={path?.place === 'app'} />
       ) : (

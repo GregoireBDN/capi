@@ -33,7 +33,7 @@ export function GuideStep({
       {at ? (
         // A white card: the drawing and its words never sit on the blue.
         <div className="card-surface rounded-card p-3">
-          <BankGuideStep at={at} />
+          <BankGuideStep at={at} onChangePlace={guide.changePlace} />
         </div>
       ) : (
         <div className="welcome-card space-y-3">
@@ -58,7 +58,7 @@ export function GuideStep({
             if (!guide.back()) onBack()
           }}
         >
-          Retour
+          {at ? 'Précédent' : 'Retour'}
         </Button>
         {at !== null && (
           <Button
