@@ -19,36 +19,10 @@ appId: ${APP_ID}
     visible: 'Ajouter un relevé'
     timeout: 30000
 - tapOn: 'Ajouter un relevé'
-# The iPhone's own file picker, in the app's language (French; English kept
-# for a simulator left in English). « Récents » has nothing on a new
-# simulator: the file is under « Explorer », « Sur mon iPhone ».
-- extendedWaitUntil:
-    visible: 'Récents|Recents'
-    timeout: 30000
 - runFlow:
-    when:
-      notVisible: 'format-inconnu.*'
-    commands:
-      - tapOn:
-          text: 'Explorer|Browse'
-          optional: true
-      - extendedWaitUntil:
-          visible: 'Sur mon iPhone|On My iPhone|format-inconnu.*'
-          timeout: 30000
-      - runFlow:
-          when:
-            notVisible: 'format-inconnu.*'
-          commands:
-            - tapOn: 'Sur mon iPhone|On My iPhone'
-      - extendedWaitUntil:
-          visible: 'format-inconnu.*'
-          timeout: 30000
-- tapOn: 'format-inconnu.*'
-# Relevés takes several files at once: a tap ticks the file, « Ouvrir » sends it.
-- extendedWaitUntil:
-    visible: 'Ouvrir|Open'
-    timeout: 30000
-- tapOn: 'Ouvrir|Open'
+    file: choisir-fichier.yaml
+    env:
+      FICHIER: format-inconnu
 # Two bank accounts: the file's name says nothing of its own.
 - extendedWaitUntil:
     visible: 'Quel compte \?'

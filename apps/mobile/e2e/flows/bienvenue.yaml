@@ -1,0 +1,101 @@
+# The welcome (#1537), as an invited friend lives it: the account made with
+# the demo data's invitation, then the four steps. A statement is dropped
+# (`premier-releve.csv`, the web's made-up one, put in the phone's files by
+# `screenshots.sh`), « Capi lit » shows what it read and « Continuer »
+# confirms it, « Ton mois », an investment added by its value, « On garde
+# quoi ? », and the dashboard. The invitation is spent by it: a second pass
+# needs the demo data made again (`screenshots.sh` does it before dark mode).
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: 'J.ai une invitation'
+    timeout: 120000
+- tapOn: 'J.ai une invitation'
+- extendedWaitUntil:
+    visible: 'Sur invitation'
+    timeout: 30000
+- tapOn: 'Lien de l.invitation'
+- inputText: 'demo-invitation'
+- tapOn: 'Continuer'
+- extendedWaitUntil:
+    visible: 'Créer mon compte'
+    timeout: 30000
+- tapOn: 'Mot de passe'
+- inputText: 'synthetic-e2e-password'
+# The keyboard goes, so that nothing is over the button.
+- tapOn:
+    text: '.*invite sur Capi'
+    optional: true
+- waitForAnimationToEnd
+- tapOn: 'Créer mon compte'
+# The iPhone may offer to keep the password.
+- tapOn:
+    text: 'Plus tard|Not Now'
+    optional: true
+
+# 1. Where the operations come from: the three ways on one screen.
+- extendedWaitUntil:
+    visible: 'Déposer un relevé'
+    timeout: 60000
+- extendedWaitUntil:
+    visible: 'Relier ma banque.*'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: bienvenue-1-chemins
+
+# 2. « Capi lit »: the preview, nothing written yet.
+- tapOn: 'Déposer un relevé'
+- runFlow:
+    file: choisir-fichier.yaml
+    env:
+      FICHIER: premier-releve
+- extendedWaitUntil:
+    visible: 'Annuler'
+    timeout: 90000
+- waitForAnimationToEnd
+- takeScreenshot: bienvenue-2-capi-lit
+- tapOn: 'Continuer'
+
+# 3. « Ton mois », on the pale page.
+- extendedWaitUntil:
+    visible: 'Dépensé.*'
+    timeout: 90000
+- waitForAnimationToEnd
+- takeScreenshot: bienvenue-3-ton-mois
+
+# Another account, one at a time: an investment by its value today.
+- tapOn: 'Ajouter un compte'
+- extendedWaitUntil:
+    visible: 'Au quotidien'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: bienvenue-4-autre-compte
+- tapOn: 'PEA'
+- extendedWaitUntil:
+    visible: 'Valeur, PEA'
+    timeout: 30000
+- inputText: '8000'
+- waitForAnimationToEnd
+- takeScreenshot: bienvenue-5-valeur
+- tapOn: 'Continuer'
+- extendedWaitUntil:
+    visible: 'Dépensé.*'
+    timeout: 90000
+- waitForAnimationToEnd
+- tapOn: 'Continuer'
+
+# 4. « On garde quoi ? »: what Capi found is ticked and named.
+- extendedWaitUntil:
+    visible: 'C.est parti'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: bienvenue-6-besoins
+- tapOn: 'C.est parti'
+- extendedWaitUntil:
+    visible: 'Tableau de bord'
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: bienvenue-7-tableau

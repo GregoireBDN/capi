@@ -29,6 +29,9 @@ owner="postgres://capi@localhost:$port/$database"
 [ -f apps/api/.env ] || echo "DATABASE_URL=$owner" >apps/api/.env
 DATABASE_URL=$owner pnpm --filter @capi/api exec tsx src/database/migrate.ts
 DATABASE_URL=$owner pnpm --filter @capi/api db:demo --reset
+# `screenshots.sh` makes the demo data again before dark mode (the welcome's
+# invitation is spent by light mode). No secret in it: the owner role is trusted here.
+printf 'export DEMO_STAGING_DATABASE=%s DATABASE_URL=%s\n' "$database" "$owner" >"$work/demo.env"
 
 DATABASE_URL="postgres://capi_app:$password@localhost:$port/$database" \
   JWT_SECRET=$(openssl rand -hex 32) APP_URL=http://localhost:4000 \
