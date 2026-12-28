@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { IsOptional, IsString, Matches, MaxLength } from 'class-validator'
+import { IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator'
 import { PasswordField, ProofField } from '#/auth/dto/fields'
 import { OIDC_PROVIDERS, type OidcProvider } from './oidc.schema'
 
@@ -22,6 +22,28 @@ export class OidcStartQueryDto {
   @IsOptional()
   @Matches(THIRTY_TWO_BYTES)
   app?: string
+
+  /** The phone app links an account (#1520) instead of signing in; with `app`. */
+  @IsOptional()
+  @IsIn(['link'])
+  intent?: 'link'
+}
+
+/** The phone app finishes a link it started (#1520). */
+export class AppLinkDto {
+  @ApiProperty({
+    type: String,
+    description: 'The step the app came back from the provider with.',
+  })
+  @Matches(THIRTY_TWO_BYTES)
+  step!: string
+
+  @ApiProperty({
+    type: String,
+    description: 'The secret whose SHA-256 the app started the trip with.',
+  })
+  @Matches(THIRTY_TWO_BYTES)
+  verifier!: string
 }
 
 /** Where to send the browser to link an outside account. */

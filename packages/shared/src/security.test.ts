@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   deviceKind,
+  googleLinkWords,
   groupSecret,
   sameRecoveryKey,
   secondStepWays,
@@ -57,4 +58,23 @@ it('tells a phone from a tablet and a computer', () => {
   expect(deviceKind('Safari · iPad')).toBe('tablet')
   expect(deviceKind('Chrome · macOS')).toBe('computer')
   expect(deviceKind(null)).toBe('computer')
+})
+
+describe('googleLinkWords', () => {
+  it('says the day Google was linked, in Paris', () => {
+    // 23:30 UTC is already the next day in Paris.
+    expect(googleLinkWords('2026-12-26T23:30:00Z')).toEqual({
+      linked: true,
+      state: 'Lié',
+      about: 'depuis le 27 déc. 2026',
+    })
+  })
+
+  it('says nothing is linked yet', () => {
+    for (const none of [null, undefined])
+      expect(googleLinkWords(none)).toMatchObject({
+        linked: false,
+        state: 'Pas encore lié',
+      })
+  })
 })

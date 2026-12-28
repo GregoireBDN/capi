@@ -2,7 +2,7 @@ import { sha256 } from '@noble/hashes/sha2'
 import { utf8ToBytes } from '@noble/hashes/utils'
 import { getRandomBytes } from 'expo-crypto'
 import { openAuthSessionAsync } from 'expo-web-browser'
-import { oidcControllerPassword } from '#/api'
+import { oidcControllerLinkFromApp, oidcControllerPassword } from '#/api'
 import { ORIGIN } from '#/lib/api-client'
 import { base64Url, googleAnswer } from './google-answer'
 import type { GoogleStep } from './google-answer'
@@ -11,24 +11,45 @@ import { withProof } from './proof'
 /** Where the API sends the browser back (`oidc.controller.ts`). */
 const RETURN = 'capi://connexion'
 
+/** The « Google » panel of Réglages › Sécurité (#1520). */
+const LINK_RETURN = 'capi://google'
+
 /**
  * Google's page in the iPhone's own browser sheet (#896), which shares no
- * cookie with the app: the step comes back in the address. It is worth
- * nothing without the secret kept here, then the password.
+ * cookie with the app: the step comes back in the address, bound to a
+ * secret kept here.
  */
-export async function askGoogle(): Promise<
-  GoogleStep | 'cancelled' | 'unknown' | 'failed'
-> {
+async function trip(query: string, back: string) {
   const verifier = base64Url(getRandomBytes(32))
   const app = base64Url(sha256(utf8ToBytes(verifier)))
-  const back = await openAuthSessionAsync(
-    `${ORIGIN}/api/auth/oidc/google/start?app=${app}`,
-    RETURN,
+  const answer = await openAuthSessionAsync(
+    `${ORIGIN}/api/auth/oidc/google/start?app=${app}${query}`,
+    back,
   )
-  return back.type === 'success'
-    ? googleAnswer(back.url, verifier)
+  return answer.type === 'success'
+    ? googleAnswer(answer.url, verifier)
     : 'cancelled'
 }
+
+/** To sign in: the step is worth nothing without the secret, then the password. */
+export const askGoogle = (): Promise<
+  GoogleStep | 'cancelled' | 'unknown' | 'failed'
+> => trip('', RETURN)
+
+/**
+ * To link (#1520): Google says who is there and writes nothing. The step
+ * links only once this app's session sends it with the secret.
+ */
+export async function askGoogleLink(): Promise<
+  GoogleStep | 'cancelled' | 'failed'
+> {
+  const answer = await trip('&intent=link', LINK_RETURN)
+  return answer === 'unknown' ? 'failed' : answer
+}
+
+/** The API wants a sign-in of the last five minutes for it. */
+export const linkGoogle = (step: GoogleStep) =>
+  oidcControllerLinkFromApp<true>({ path: { provider: 'google' }, body: step })
 
 /** ADR 0012: the password opens the data, and stands for the second step. */
 export const openWithPassword = (step: GoogleStep, password: string) =>

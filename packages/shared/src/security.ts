@@ -135,3 +135,32 @@ export function secondStepLines(status?: {
     },
   }
 }
+
+const LINKED_DAY = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'Europe/Paris',
+})
+
+/**
+ * Sécurité › « Google » (#896, #1520), the same in the app and on the web:
+ * the state in a word under the two joined discs, and a few words under it.
+ */
+export function googleLinkWords(linkedAt: string | Date | null | undefined): {
+  linked: boolean
+  state: string
+  about: string
+} {
+  if (!linkedAt)
+    return {
+      linked: false,
+      state: 'Pas encore lié',
+      about: 'Entrer dans Capi avec Google',
+    }
+  return {
+    linked: true,
+    state: 'Lié',
+    about: `depuis le ${LINKED_DAY.format(new Date(linkedAt))}`,
+  }
+}

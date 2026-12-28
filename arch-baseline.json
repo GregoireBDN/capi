@@ -362,7 +362,6 @@
       "apps/web/src/components/documents/DocumentsPage.tsx": 418,
       "apps/api/src/payslips/pdf/payslip-pdf.parser.ts": 505,
       "apps/web/src/components/crypto/ExchangeImportSheet.tsx": 465,
-      "apps/api/src/auth/oidc/oidc.service.ts": 449,
       "apps/api/src/spending/dto/spending.dto.ts": 493,
       "apps/api/src/data-export/data-export.service.ts": 462,
       "apps/web/src/components/pwa/InstallPrompt.tsx": 477,

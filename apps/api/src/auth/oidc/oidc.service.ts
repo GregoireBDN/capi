@@ -4,13 +4,11 @@ import {
   Injectable,
   Logger,
   NotFoundException,
-  Optional,
   UnauthorizedException,
 } from '@nestjs/common'
 import { JwtService } from '@nestjs/jwt'
 import { and, eq } from 'drizzle-orm'
 import { createHmac, randomUUID } from 'node:crypto'
-import { SecurityEvents } from '#/auth/security-events'
 import { env } from '#/config/env'
 import { DatabaseService } from '#/database/database.service'
 import { usersTable } from '#/database/schema'
@@ -25,9 +23,9 @@ import {
   randomToken,
   sameText,
   type StepClaims,
-  uniqueViolation,
 } from './flow'
 import { IdTokenError, IdTokenVerifier } from './id-token'
+import { IdentityLinks } from './identity-links'
 import { type OidcProvider, userIdentitiesTable } from './oidc.schema'
 import {
   OIDC_FETCH,
@@ -36,12 +34,6 @@ import {
   type OidcProviderConfig,
   type OidcProvidersConfig,
 } from './providers'
-
-export interface LinkedIdentity {
-  provider: OidcProvider
-  linkedAt: Date
-  lastUsedAt: Date | null
-}
 
 /**
  * Sign in with an outside account, OpenID Connect (#896, ADR 0012):
@@ -65,9 +57,7 @@ export class OidcService {
     private readonly providers: OidcProvidersConfig,
     @Inject(OIDC_FETCH) private readonly fetchFn: OidcFetch,
     @Inject(DriveGrants) private readonly driveGrants: DriveGrants,
-    @Optional()
-    @Inject(SecurityEvents)
-    private readonly security?: SecurityEvents,
+    @Inject(IdentityLinks) private readonly links: IdentityLinks,
   ) {
     this.verifier = new IdTokenVerifier(fetchFn)
   }
@@ -191,10 +181,11 @@ export class OidcService {
     }
     const subjectKey = this.subjectKey(provider.id, sub)
 
-    if (intent === 'link') {
-      if (!flow.uid) return this.failed('flow', intent)
-      return this.link(flow.uid, provider.id, subjectKey)
-    }
+    if (intent !== 'sign_in')
+      return (
+        (await this.links.afterProvider(flow, subjectKey)) ??
+        this.failed('flow', intent, landing)
+      )
 
     const [identity] = await this.db.db
       .update(userIdentitiesTable)
@@ -290,56 +281,6 @@ export class OidcService {
       .where(eq(usersTable.id, userId))
     if (!user) throw new UnauthorizedException('Sign in again')
     return user.email
-  }
-
-  async list(userId: string): Promise<LinkedIdentity[]> {
-    const rows = await this.db.db
-      .select({
-        provider: userIdentitiesTable.provider,
-        linkedAt: userIdentitiesTable.createdAt,
-        lastUsedAt: userIdentitiesTable.lastUsedAt,
-      })
-      .from(userIdentitiesTable)
-      .where(eq(userIdentitiesTable.userId, userId))
-    return rows
-  }
-
-  async unlink(userId: string, id: string): Promise<void> {
-    const provider = this.provider(id)
-    const removed = await this.db.db
-      .delete(userIdentitiesTable)
-      .where(
-        and(
-          eq(userIdentitiesTable.userId, userId),
-          eq(userIdentitiesTable.provider, provider.id),
-        ),
-      )
-      .returning({ id: userIdentitiesTable.id })
-    if (removed.length === 0) throw new NotFoundException()
-    this.security?.emit(userId, { kind: 'google_unlinked' })
-  }
-
-  private async link(
-    userId: string,
-    provider: OidcProvider,
-    subjectKey: string,
-  ): Promise<CallbackOutcome> {
-    try {
-      await this.db.db
-        .insert(userIdentitiesTable)
-        .values({ userId, provider, subjectKey })
-        // Linked again (another Google account, or the same): the new one wins.
-        .onConflictDoUpdate({
-          target: [userIdentitiesTable.userId, userIdentitiesTable.provider],
-          set: { subjectKey, lastUsedAt: null, createdAt: new Date() },
-        })
-    } catch (error) {
-      if (uniqueViolation(error) !== null) return { kind: 'taken' }
-      // The database refuses an admin (ADR 0012) or an unfinished invitation.
-      return this.failed('link refused', 'link')
-    }
-    this.security?.emit(userId, { kind: 'google_linked' })
-    return { kind: 'linked' }
   }
 
   /**
