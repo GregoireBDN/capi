@@ -1,6 +1,7 @@
 // Public surface of components/owed: what the rest of the app uses.
 // Import it through this file only; its other files are internal (#971).
 export { ContactAvatar, useContactPhoto } from './ContactAvatar'
+export { PhotoDisc } from './ContactPhotoField'
 export { ContactsSettings } from './ContactsSettings'
 export { OWE_TONE, OWED_TONE } from './DebtArrows'
 export { announceDebt } from './announce-debt'

@@ -1,6 +1,7 @@
 export * from './core.schema'
 export * from './domain-enums'
 export * from '#/user/user.schema'
+export * from '#/user/user-photos.schema'
 export * from '#/auth/auth.schema'
 export * from '#/auth/access-tokens/access-tokens.schema'
 export * from '#/auth/passkeys/passkeys.schema'

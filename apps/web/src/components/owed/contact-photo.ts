@@ -15,7 +15,7 @@ import { unwrap } from '#/lib/queries'
 
 /** Side of the stored photo, in pixels: sharp on a 3× phone at 80 px. */
 export const PHOTO_SIDE = 256
-/** The API's limit (`contact-photo.rules.ts`). */
+/** The API's limit (`common/photo/square-photo.rules.ts`). */
 const PHOTO_MAX_BYTES = 48 * 1024
 
 export const contactPhotoKeys = {

@@ -11,10 +11,10 @@ import { useState } from 'react'
 import { Button, CountPill, NavRow, NavRows, cn } from '@capi/ui'
 import type { UserDto } from '#/api/types.gen'
 import { owedSummaryQuery } from '#/components/owed'
+import { AccountAvatar } from '#/components/profile'
 import { useTodos } from '#/components/todos'
 import { useModuleOn, useModules } from '#/lib/modules'
 import { ROUTES } from '#/lib/routes'
-import { Avatar } from './AccountMenu'
 import { PageHeader, PageTile } from '#/components/app-shell'
 import { ActionPill, SectionTitle } from '#/components/shared'
 import { useSidebarPages } from '#/lib/sidebar-pages'
@@ -64,7 +64,7 @@ export function MenuPage({ user }: { user: UserDto }) {
       />
 
       <Link to={ROUTES.settings} className={card}>
-        <Avatar name={user.name} size="sm" />
+        <AccountAvatar name={user.name} size="sm" />
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="text-foreground truncate font-semibold">
             {user.name}

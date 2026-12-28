@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { profileControllerUpdate } from '#/api'
 import type { UserDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
+import { AccountPhoto } from '#/components/profile'
 import { Trash2Icon } from 'lucide-react'
 import { isAdminAccount } from '#/lib/admin-account'
 import { useAuth } from '#/lib/auth-context'
@@ -16,7 +17,8 @@ import {
 } from './SettingsList'
 
 /**
- * Compte (#300): the name edited in place and saved when the field is left
+ * Compte (#300): the account's photo on top, a big disc that takes a
+ * picture (#1580, `AccountPhoto`); the name edited in place and saved when the field is left
  * (or on Enter), with a toast offering « Annuler »; the email as text (it
  * cannot be changed); the sign-up date as one line; then « Supprimer le
  * compte », last and alone, where the owner looks for it (#786). The admin
@@ -71,6 +73,13 @@ export function AccountSettings({ user }: { user: UserDto }) {
   return (
     <div className="@container space-y-6">
       <PageHeader title="Compte" />
+
+      {/* An admin account holds no data of its own (#704), so no photo. */}
+      {!isAdminAccount(user) && (
+        <div className="flex justify-center">
+          <AccountPhoto user={user} />
+        </div>
+      )}
 
       <div className="space-y-2">
         <SettingsGroup>

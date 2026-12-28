@@ -42,6 +42,7 @@ export const PANELS: readonly { name: string; height?: number }[] = [
   { name: 'filtres', height: 0.7 },
   { name: 'format' },
   { name: 'formats', height: 0.6 },
+  { name: 'google', height: 0.6 },
   { name: 'horaires', height: 0.5 },
   { name: 'hors-budget', height: 0.7 },
   { name: 'investi' },

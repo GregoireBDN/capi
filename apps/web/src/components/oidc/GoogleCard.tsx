@@ -2,9 +2,10 @@ import { Button } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { ReauthSheet, GoogleIcon } from '#/components/auth'
+import { ReauthSheet } from '#/components/auth'
 import { ApiRequestError } from '#/lib/queries'
 import { needsReauth } from '#/lib/reauth'
+import { GoogleLink } from './GoogleLink'
 import {
   identitiesQuery,
   identityKeys,
@@ -15,8 +16,9 @@ import {
 const ERROR = 'Une erreur est survenue. Réessayez.'
 
 /**
- * Réglages › Sécurité › Google (#896): link a Google account (off to Google
- * and back here) or unlink it. Both need a recent sign-in. The password and
+ * Réglages › Sécurité › Google (#896): Capi and Google joined or not
+ * (`GoogleLink`, #1520), then link a Google account (off to Google and back
+ * here) or unlink it. Both need a recent sign-in. The password and
  * Face ID stay: Google never opens the data alone (ADR 0012).
  */
 export function GoogleCard({ email }: { email: string }) {
@@ -54,9 +56,9 @@ export function GoogleCard({ email }: { email: string }) {
   return (
     <>
       <div className="flex flex-col items-center gap-4 py-2">
-        <span className="track-surface grid size-16 place-items-center rounded-full [&_svg]:size-8">
-          <GoogleIcon />
-        </span>
+        {identities.data && (
+          <GoogleLink linkedAt={identities.data[0]?.linkedAt ?? null} />
+        )}
         {identities.isPending ? null : linked ? (
           <Button
             variant="danger"

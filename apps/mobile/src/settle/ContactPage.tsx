@@ -3,7 +3,6 @@ import {
   Archive,
   ArchiveRestore,
   ArrowDownLeft,
-  Camera,
   Plus,
   Trash2,
   User,
@@ -31,14 +30,12 @@ import {
 } from '#/owed/queries'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
-import { Press } from '#/ui/Press'
+import { PHOTO_DISC, PhotoKey } from '#/ui/PhotoKey'
 import { RoundKey } from '#/ui/RoundKey'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { TextRow } from '#/ui/SettingRow'
 import { face, LARGEST_TEXT, T } from '#/ui/T'
-import { toast } from '#/ui/Toast'
 import type { Act } from './act'
-import { pickContactPhoto } from './contact-photo'
 import { FirstPage, Refusal } from './Parts'
 
 /**
@@ -49,7 +46,6 @@ type PhotoDraft = string | null | undefined
 
 const NAME_MAX = 60
 const WORD_MAX = 40
-const DISC = 112
 
 /**
  * A contact's editor (#1245, the owner's « 1 · Liste »): the photo over the
@@ -89,11 +85,20 @@ export function ContactPage({
   return (
     <FirstPage title={name.trim() || 'Nouveau contact'}>
       <PhotoKey
-        name={name}
-        photo={photo}
-        has={Boolean(contact?.photoAt)}
+        shown={photo === undefined ? Boolean(contact?.photoAt) : photo !== null}
         onChange={setPhoto}
-      />
+      >
+        <PersonDisc
+          name={name || '?'}
+          size={PHOTO_DISC}
+          // The draft once touched, else the contact's own, found by name.
+          photo={
+            photo === undefined && contact?.photoAt
+              ? undefined
+              : (photo ?? null)
+          }
+        />
+      </PhotoKey>
       <Card style={{ paddingVertical: 4, paddingHorizontal: 14 }}>
         <TextRow
           icon={User}
@@ -126,96 +131,6 @@ export function ContactPage({
       />
       {contact && <Keys contact={contact} act={act} />}
     </FirstPage>
-  )
-}
-
-/**
- * The big disc that takes a photo: a tap offers the camera or the library
- * (the camera badge while there is none), the ✕ badge takes it off.
- */
-function PhotoKey({
-  name,
-  photo,
-  has,
-  onChange,
-}: {
-  name: string
-  photo: PhotoDraft
-  /** The contact has a photo saved. */
-  has: boolean
-  onChange: (photo: PhotoDraft) => void
-}) {
-  const theme = useTheme()
-  const shown = photo === undefined ? has : photo !== null
-  async function pick(source: 'camera' | 'photos') {
-    try {
-      const picked = await pickContactPhoto(source)
-      if (picked === 'denied')
-        return toast({ text: 'Autorise l’appareil photo dans Réglages › Capi' })
-      if (picked) onChange(picked)
-    } catch {
-      haptic.refused()
-      toast({ text: 'Cette image ne s’ouvre pas' })
-    }
-  }
-  function ask() {
-    haptic.key()
-    // A browser only has its file picker: that build is for screenshots.
-    if (Platform.OS === 'web') return void pick('photos')
-    Alert.alert('Photo', undefined, [
-      { text: 'Prendre une photo', onPress: () => void pick('camera') },
-      { text: 'Choisir une photo', onPress: () => void pick('photos') },
-      { text: 'Annuler', style: 'cancel' },
-    ])
-  }
-  return (
-    <View style={{ alignItems: 'center' }}>
-      <View style={{ width: DISC, height: DISC }}>
-        <Press
-          accessibilityLabel={shown ? 'Changer la photo' : 'Ajouter une photo'}
-          onPress={ask}
-        >
-          <PersonDisc
-            name={name || '?'}
-            size={DISC}
-            // The draft once touched, else the contact's own, found by name.
-            photo={photo === undefined && has ? undefined : (photo ?? null)}
-          />
-          {!shown && (
-            <View
-              style={{
-                position: 'absolute',
-                right: 0,
-                bottom: 0,
-                width: 34,
-                height: 34,
-                borderRadius: 17,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: theme.primary,
-                borderWidth: 2,
-                borderColor: theme.panel,
-              }}
-            >
-              <Camera size={17} color={theme.onPrimary} />
-            </View>
-          )}
-        </Press>
-        {shown && (
-          <View style={{ position: 'absolute', top: -8, right: -8 }}>
-            <RoundKey
-              kind="card"
-              label="Retirer la photo"
-              icon={X}
-              onPress={() => {
-                haptic.key()
-                onChange(null)
-              }}
-            />
-          </View>
-        )}
-      </View>
-    </View>
   )
 }
 

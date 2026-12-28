@@ -1940,6 +1940,64 @@
         ]
       }
     },
+    "/api/auth/oidc/{provider}/link/app": {
+      "post": {
+        "description": "The app opens `start?app=<challenge>&intent=link` in the phone’s sign-in window, which shares no cookie with it, and comes back with a step. This route, called with the app’s own session, takes that step and the secret behind the challenge, and links. Needs a fresh session. Never for the admin account.",
+        "operationId": "OidcController_linkFromApp",
+        "parameters": [
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "google"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "The step is unknown, expired, already used, or not this app’s."
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Recent authentication required, the admin account, or called with an access token."
+          },
+          "404": {
+            "description": "Provider not set up."
+          },
+          "409": {
+            "description": "That outside account is linked to another account."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Finish linking an outside account from the phone app (#1520)",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/auth/oidc/{provider}/drive": {
       "post": {
         "description": "Answers Google’s page to open (scope `drive.file`, asked apart from the sign-in); back from it, the API holds the access for about an hour, in memory only, and the browser lands on `back` with `drive=ouvert` (or `drive=erreur`). 404 when Drive is not set up.",
@@ -8575,6 +8633,93 @@
           }
         ],
         "summary": "Accept the current terms of use (#761)",
+        "tags": [
+          "Profile"
+        ]
+      }
+    },
+    "/api/profile/photo": {
+      "get": {
+        "description": "Its JPEG as a data URL, null when the account has none.",
+        "operationId": "UserPhotoController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserPhotoDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "The photo of the signed-in user",
+        "tags": [
+          "Profile"
+        ]
+      },
+      "put": {
+        "description": "A square JPEG, cropped and shrunk on the device; its metadata is dropped. Replaces the one before.",
+        "operationId": "UserPhotoController_set",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetUserPhotoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Not a JPEG, not square, or over 48 KiB."
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Set the photo of the signed-in user",
+        "tags": [
+          "Profile"
+        ]
+      },
+      "delete": {
+        "operationId": "UserPhotoController_remove",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Remove the photo of the signed-in user",
         "tags": [
           "Profile"
         ]
@@ -18515,6 +18660,23 @@
           "url"
         ]
       },
+      "AppLinkDto": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "string",
+            "description": "The step the app came back from the provider with."
+          },
+          "verifier": {
+            "type": "string",
+            "description": "The secret whose SHA-256 the app started the trip with."
+          }
+        },
+        "required": [
+          "step",
+          "verifier"
+        ]
+      },
       "DriveStartDto": {
         "type": "object",
         "properties": {
@@ -27060,6 +27222,32 @@
             ]
           }
         }
+      },
+      "UserPhotoDto": {
+        "type": "object",
+        "properties": {
+          "image": {
+            "type": "string",
+            "nullable": true,
+            "description": "The photo as a JPEG data URL (`data:image/jpeg;base64,…`), null when the account has none."
+          }
+        },
+        "required": [
+          "image"
+        ]
+      },
+      "SetUserPhotoDto": {
+        "type": "object",
+        "properties": {
+          "image": {
+            "type": "string",
+            "maxLength": 70000,
+            "description": "A square JPEG (32 to 1024 px a side, at most 48 KiB) in base64 or as a data URL. Its metadata (EXIF, XMP, comments) is dropped."
+          }
+        },
+        "required": [
+          "image"
+        ]
       },
       "BankConnectionState": {
         "type": "string",
