@@ -26,7 +26,7 @@ function Documents() {
       />
     )
   return (
-    <Screen>
+    <Screen fill={vault.data?.open === false}>
       <PageHeader
         title="Documents"
         icon={FolderLock}

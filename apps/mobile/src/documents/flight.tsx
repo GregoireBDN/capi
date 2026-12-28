@@ -21,11 +21,19 @@ import Animated, {
 import { placeOf } from '#/ui/place-of'
 
 let saidYesAt: number | null = null
+let folderTop: number | null = null
 
 /** The vault just said yes: the open vault that follows plays the flight. */
 export function markVaultYes() {
   saidYesAt = Date.now()
 }
+
+/** Where the closed folder's top is on the screen: the flight leaves it. */
+export function noteFolderTop(top: number) {
+  folderTop = top
+}
+
+export const lastFolderTop = () => folderTop
 
 /** Whether the open vault shown now follows a yes. */
 export const vaultJustOpened = () => justArrived(saidYesAt, Date.now())

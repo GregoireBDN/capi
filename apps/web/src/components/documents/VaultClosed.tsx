@@ -1,14 +1,14 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@capi/ui'
 import { ScanFaceIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { VaultStatusDto } from '#/api/types.gen'
 import { ReauthSheet } from '#/components/auth'
 import { dataKeyKeys } from '#/components/data-key'
 import { needsReauth } from '#/lib/reauth'
 import { STILL_LOCKED, vaultContents } from '@capi/shared/documents'
-import { VAULT_FOLDER_TOP, VAULT_OK_MS } from '@capi/shared/vault-folder'
+import { VAULT_OK_MS } from '@capi/shared/vault-folder'
 import type { VaultPhase } from '@capi/shared/vault-folder'
 import { VaultFolder } from './VaultFolder'
 import { markVaultYes, reducedMotion } from './vault-flight'
@@ -40,6 +40,7 @@ export function VaultClosed({
   // The folder opens once the vault said yes, never before (the owner,
   // 2026-12-18): until then only the key waits.
   const [phase, setPhase] = useState<VaultPhase>('closed')
+  const folder = useRef<HTMLButtonElement>(null)
   const unlock = useMutation({
     mutationFn: unlockVault,
     onSuccess: async () => {
@@ -52,7 +53,7 @@ export function VaultClosed({
           queryClient.prefetchQuery(documentsQuery),
           queryClient.prefetchQuery(accountsQuery),
         ])
-        markVaultYes()
+        markVaultYes(folder.current?.getBoundingClientRect().top ?? null)
       }
       await queryClient.invalidateQueries({ queryKey: dataKeyKeys.all })
       await afterVaultChanged(queryClient)
@@ -77,32 +78,38 @@ export function VaultClosed({
     if (!status.keyUnlocked) return setAsk('password')
     unlock.mutate()
   }
+  const section = useFillToPageEnd()
 
   return (
     <>
-      {/* On the page, no card (the owner, 2026-12-18). */}
+      {/* On the page, no card (the owner, 2026-12-18). The folder sits in
+          the middle of the room left and, on a phone, its key just above
+          the tab bar, under the thumb (the owner, 2026-12-28). */}
       <section
+        ref={section}
         aria-label="Coffre"
         data-phase={phase}
-        style={{ paddingTop: VAULT_FOLDER_TOP }}
-        className="flex flex-col items-center gap-8 overflow-x-clip pb-10"
+        className="flex min-h-[55dvh] flex-col items-center gap-8 overflow-x-clip md:justify-center"
       >
         <h2 className="sr-only">Coffre fermé</h2>
         {/* The folder opens the vault too; its key says so (the owner,
             2026-12-28: « un bouton… où tu appuies et ensuite ça lance
             l'animation »). */}
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-hidden
-          className="cursor-pointer rounded-[22px] outline-none transition-[scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]"
-          onClick={open}
-        >
-          <VaultFolder phase={phase} />
-        </button>
+        <div className="flex flex-1 items-center md:flex-none">
+          <button
+            ref={folder}
+            type="button"
+            tabIndex={-1}
+            aria-hidden
+            className="cursor-pointer rounded-[22px] outline-none transition-[scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]"
+            onClick={open}
+          >
+            <VaultFolder phase={phase} />
+          </button>
+        </div>
         <Button
           size="lg"
-          className="w-full max-w-[230px]"
+          className="w-full md:max-w-[230px]"
           iconStart={<ScanFaceIcon />}
           loading={unlock.isPending || phase === 'ok'}
           aria-label={
@@ -133,6 +140,33 @@ export function VaultClosed({
       />
     </>
   )
+}
+
+/**
+ * A section that reaches the end of the page's room: its height is what
+ * is left of the app's scroller under it, less the page's own end.
+ */
+function useFillToPageEnd() {
+  const section = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const el = section.current
+    const page = el?.closest<HTMLElement>('#main-content')
+    const scroller = page?.parentElement
+    if (!el || !page || !scroller) return
+    const fit = () => {
+      const end = parseFloat(getComputedStyle(page).paddingBottom)
+      const above =
+        el.getBoundingClientRect().top -
+        scroller.getBoundingClientRect().top +
+        scroller.scrollTop
+      el.style.minHeight = `${scroller.clientHeight - above - end}px`
+    }
+    fit()
+    const watch = new ResizeObserver(fit)
+    watch.observe(scroller)
+    return () => watch.disconnect()
+  }, [])
+  return section
 }
 
 function wait(ms: number): Promise<void> {

@@ -12,8 +12,6 @@ import type { DocumentKind } from '@capi/shared/documents'
 import {
   VAULT_FLY_MS,
   VAULT_FOLDER_MOUTH,
-  VAULT_FOLDER_TOP,
-  VAULT_FOLDER_WIDTH,
   VAULT_LEAVE_MS,
   VAULT_OK_MS,
 } from '@capi/shared/vault-folder'
@@ -54,7 +52,14 @@ import {
   lockVault,
   showVault,
 } from './queries'
-import { FlightContext, FlyIn, markVaultYes, vaultJustOpened } from './flight'
+import {
+  FlightContext,
+  FlyIn,
+  lastFolderTop,
+  markVaultYes,
+  noteFolderTop,
+  vaultJustOpened,
+} from './flight'
 import { VaultFolder } from './VaultFolder'
 
 /** The page's own gap between blocks (`Screen`). */
@@ -74,6 +79,7 @@ export function VaultClosed({ status }: { status: VaultStatusDto }) {
   const still = useReducedMotion()
   const [phase, setPhase] = useState<VaultPhase>('closed')
   const [busy, setBusy] = useState(false)
+  const folder = useRef<ComponentRef<typeof View>>(null)
   const askPassword = () => router.push('/coffre')
   const open = async () => {
     if (phase !== 'closed' || busy) return
@@ -106,31 +112,35 @@ export function VaultClosed({ status }: { status: VaultStatusDto }) {
     }
   }
   return (
-    <View
-      style={{
-        alignItems: 'center',
-        gap: 32,
-        paddingTop: VAULT_FOLDER_TOP,
-        paddingBottom: 40,
-      }}
-    >
-      {/* The folder opens the vault too; its key says so. */}
-      <Press
-        sink={0.97}
-        accessible={false}
-        importantForAccessibility="no-hide-descendants"
-        onPress={() => void open()}
-      >
-        <VaultFolder phase={phase} />
-      </Press>
-      <View style={{ width: VAULT_FOLDER_WIDTH }}>
-        <Button
-          icon={ScanFace}
-          label="Ouvrir"
-          busy={busy}
+    // The folder in the middle of the room left, its key at the bottom,
+    // just above the tab bar, under the thumb (the owner, 2026-12-28).
+    <View style={{ flex: 1, gap: 32 }}>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        {/* The folder opens the vault too; its key says so. */}
+        <Press
+          sink={0.97}
+          accessible={false}
+          importantForAccessibility="no-hide-descendants"
           onPress={() => void open()}
-        />
+        >
+          <View
+            ref={folder}
+            onLayout={() =>
+              void placeOf(folder.current).then(
+                (place) => place && noteFolderTop(place.y),
+              )
+            }
+          >
+            <VaultFolder phase={phase} />
+          </View>
+        </Press>
       </View>
+      <Button
+        icon={ScanFace}
+        label="Ouvrir"
+        busy={busy}
+        onPress={() => void open()}
+      />
     </View>
   )
 }
@@ -250,8 +260,11 @@ export function VaultOpen({ status }: { status: VaultStatusDto }) {
   // it to their places (the owner's « Dossier », 2026-12-28).
   const still = useReducedMotion()
   const [leaving, setLeaving] = useState(() => vaultJustOpened() && !still)
-  const [mouthY, setMouthY] = useState<number | null>(null)
-  const ghost = useRef<ComponentRef<typeof View>>(null)
+  // Where the folder was, under this block's top.
+  const [ghostTop, setGhostTop] = useState<number | null>(null)
+  const block = useRef<ComponentRef<typeof View>>(null)
+  const folderTop = lastFolderTop()
+  const mouthY = folderTop === null ? null : folderTop + VAULT_FOLDER_MOUTH
   useEffect(() => {
     if (!leaving) return
     const done = setTimeout(
@@ -267,19 +280,22 @@ export function VaultOpen({ status }: { status: VaultStatusDto }) {
   const sections = yearSections(docs, year, accounts)
   return (
     <FlightContext.Provider value={leaving ? { mouthY } : null}>
-      <View style={{ gap: OPEN_GAP }}>
-        {leaving && (
+      <View
+        ref={block}
+        onLayout={() =>
+          void placeOf(block.current).then(
+            (place) =>
+              place && folderTop !== null && setGhostTop(folderTop - place.y),
+          )
+        }
+        style={{ gap: OPEN_GAP }}
+      >
+        {leaving && ghostTop !== null && (
           <View
-            ref={ghost}
             pointerEvents="none"
-            onLayout={() =>
-              void placeOf(ghost.current).then(
-                (place) => place && setMouthY(place.y + VAULT_FOLDER_MOUTH),
-              )
-            }
             style={{
               position: 'absolute',
-              top: VAULT_FOLDER_TOP,
+              top: ghostTop,
               left: 0,
               right: 0,
               alignItems: 'center',

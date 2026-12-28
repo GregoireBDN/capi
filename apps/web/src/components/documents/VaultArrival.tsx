@@ -1,11 +1,7 @@
-import {
-  VAULT_FLY_MS,
-  VAULT_FOLDER_TOP,
-  VAULT_LEAVE_MS,
-} from '@capi/shared/vault-folder'
+import { VAULT_FLY_MS, VAULT_LEAVE_MS } from '@capi/shared/vault-folder'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { VaultFolder } from './VaultFolder'
-import { flyOut, vaultJustOpened } from './vault-flight'
+import { flyOut, folderTopIn, vaultJustOpened } from './vault-flight'
 
 /**
  * The open vault right after the yes (the owner's « Dossier », 2026-12-28):
@@ -16,8 +12,10 @@ import { flyOut, vaultJustOpened } from './vault-flight'
 export function useVaultArrival() {
   const root = useRef<HTMLDivElement>(null)
   const [leaving, setLeaving] = useState(vaultJustOpened)
+  const [top, setTop] = useState<number | null>(null)
   useLayoutEffect(() => {
     if (!leaving || !root.current) return
+    setTop(folderTopIn(root.current))
     flyOut(root.current)
     const done = setTimeout(
       () => setLeaving(false),
@@ -25,10 +23,10 @@ export function useVaultArrival() {
     )
     return () => clearTimeout(done)
   }, [leaving])
-  const ghost = leaving && (
+  const ghost = leaving && top !== null && (
     <div
       className="pointer-events-none absolute inset-x-0 top-0 flex justify-center"
-      style={{ paddingTop: VAULT_FOLDER_TOP }}
+      style={{ paddingTop: top }}
     >
       <VaultFolder phase="leaving" />
     </div>
