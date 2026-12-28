@@ -1,12 +1,10 @@
 import {
   BANK_GUIDES,
   GUIDE_SEARCH_FROM,
-  guideCheckWords,
   guidePath,
   guidePlaceWord,
   guidePlaceWords,
   guidePlaces,
-  guideToConfirm,
   searchBankGuides,
 } from '@capi/shared/bank-guides'
 import type {
@@ -15,18 +13,12 @@ import type {
   GuidePlace,
   GuideStep,
 } from '@capi/shared/bank-guides'
-import {
-  Check,
-  ExternalLink,
-  Monitor,
-  Search,
-  Smartphone,
-} from 'lucide-react-native'
+import { ExternalLink, Monitor, Search, Smartphone } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { Linking, View } from 'react-native'
 import { haptic } from '#/lib/haptics'
-import { mix, useTheme } from '#/lib/theme'
+import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
@@ -148,7 +140,7 @@ export function GuidePlaces({
       {guidePlaces(guide).map((place) => (
         <Row
           key={place}
-          leading={<Disc color={guide.color} icon={PLACE_ICON[place]} />}
+          leading={<Disc color={guide.color} icon={PLACE_ICON[place]} solid />}
           title={guidePlaceWord(place)}
           onPress={() => {
             haptic.choice()
@@ -162,9 +154,8 @@ export function GuidePlaces({
 
 /**
  * Above the drawing: the place chosen, as a choice made (its icon, Capi's
- * blue; pressing it goes back to the choice when the bank has two), then
- * whether someone tried the path, and on the site's path a link that opens
- * the bank's site.
+ * blue; pressing it goes back to the choice when the bank has two), and on
+ * the site's path a link that opens the bank's site.
  */
 function PathLine({
   guide,
@@ -177,14 +168,13 @@ function PathLine({
   onChange?: () => void
 }) {
   const theme = useTheme()
-  const tested = !guideToConfirm(path)
   const words = guidePlaceWord(path.place)
   const chosen = (
     <Pill
       icon={PLACE_ICON[path.place]}
       label={words}
-      ink={theme.primary}
-      fill={mix(theme.primary, theme.card, 0.12)}
+      ink={theme.onPrimary}
+      fill={theme.primary}
     />
   )
   return (
@@ -211,13 +201,6 @@ function PathLine({
       ) : (
         chosen
       )}
-      <Pill
-        icon={tested ? Check : undefined}
-        label={guideCheckWords(path)}
-        ink={tested ? theme.income : theme.muted}
-        fill={tested ? mix(theme.income, theme.card, 0.15) : theme.control}
-        bold={tested}
-      />
       {path.place === 'site' && (
         <Press
           accessibilityRole="link"

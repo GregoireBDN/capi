@@ -1,12 +1,10 @@
 import {
   BANK_GUIDES,
   GUIDE_SEARCH_FROM,
-  guideCheckWords,
   guidePath,
   guidePlaceWord,
   guidePlaceWords,
   guidePlaces,
-  guideToConfirm,
   searchBankGuides,
 } from '@capi/shared/bank-guides'
 import type {
@@ -17,12 +15,7 @@ import type {
 } from '@capi/shared/bank-guides'
 import { IconDisc, ItemRow, SearchField } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
-import {
-  CheckIcon,
-  ExternalLinkIcon,
-  MonitorIcon,
-  SmartphoneIcon,
-} from 'lucide-react'
+import { ExternalLinkIcon, MonitorIcon, SmartphoneIcon } from 'lucide-react'
 import { useState } from 'react'
 import { BankScreen, CapiScreen } from './GuideDrawing'
 import { choiceLength } from './useBankGuide'
@@ -103,7 +96,7 @@ export function BankGuidePlaces({
           <li key={place}>
             <ItemRow
               leading={
-                <IconDisc color={guide.color} tone="tint" size="lg">
+                <IconDisc color={guide.color} tone="solid" size="lg">
                   <Icon aria-hidden />
                 </IconDisc>
               }
@@ -122,9 +115,9 @@ const PILL =
 
 /**
  * Above the drawing: the place chosen, as a choice made (its icon, Capi's
- * blue; pressing it goes back to the choice when the bank has two), then
- * whether someone tried the path, and on the site's path a link that opens
- * the bank's site.
+ * blue; pressing it goes back to the choice when the bank has two), and on
+ * the site's path a link that opens the bank's site. Whether someone tried
+ * the path stays in the registry: it told the owner nothing on the screen.
  */
 function PathLine({
   guide,
@@ -137,7 +130,6 @@ function PathLine({
   onChange?: () => void
 }) {
   const Icon = PLACE_ICON[path.place]
-  const tested = !guideToConfirm(path)
   const chosen = (
     <>
       <Icon aria-hidden />
@@ -151,24 +143,18 @@ function PathLine({
           type="button"
           onClick={onChange}
           aria-label={`${guidePlaceWord(path.place)}, changer`}
-          className={cn(PILL, 'bg-primary/12 text-primary touch-hitbox')}
+          className={cn(
+            PILL,
+            'bg-primary text-primary-foreground touch-hitbox',
+          )}
         >
           {chosen}
         </button>
       ) : (
-        <span className={cn(PILL, 'bg-primary/12 text-primary')}>{chosen}</span>
+        <span className={cn(PILL, 'bg-primary text-primary-foreground')}>
+          {chosen}
+        </span>
       )}
-      <span
-        className={cn(
-          PILL,
-          tested
-            ? 'bg-success/15 text-success-foreground dark:text-success'
-            : 'bg-muted text-muted-foreground font-medium',
-        )}
-      >
-        {tested && <CheckIcon aria-hidden />}
-        {guideCheckWords(path)}
-      </span>
       {path.place === 'site' && (
         <a
           href={guide.site.url}

@@ -55,9 +55,9 @@ describe('BankGuideSheet', () => {
     expect(
       panel.getByRole('img', { name: /Dessin.*appli BoursoBank.*compte/ }),
     ).toBeVisible()
-    // An app has no link to open, and nobody tried the path yet.
+    // An app has no link to open; whether the path was tried is not said.
     expect(panel.queryByRole('link')).toBeNull()
-    expect(panel.getByText('Pas encore testé')).toBeInTheDocument()
+    expect(panel.queryByText(/testé|confirmer/i)).toBeNull()
     await user.click(panel.getByRole('button', { name: 'Suivant' }))
     expect(panel.getByRole('img', { name: /loupe/ })).toBeVisible()
     // « Précédent » goes one screen back, down to the choice of the place.
@@ -75,11 +75,10 @@ describe('BankGuideSheet', () => {
     expect(panel.getByText('Ta banque ?')).toBeInTheDocument()
   })
 
-  it('opens on the guide of the account’s bank, not tested until tried', async () => {
+  it('opens on the guide of the account’s bank, with a link to the bank’s site', async () => {
     const user = userEvent.setup()
     const { panel } = open('CIC Est')
     expect(panel.getByText('Sur le site')).toBeInTheDocument()
-    expect(panel.getByText('Pas encore testé')).toBeInTheDocument()
     // A plain link to the bank's own site, opened apart.
     expect(panel.getByRole('link', { name: 'Ouvrir cic.fr' })).toHaveAttribute(
       'rel',

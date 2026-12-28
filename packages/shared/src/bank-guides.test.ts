@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   BANK_GUIDES,
   bankGuideFor,
-  guideCheckWords,
   guideInk,
   guideLength,
   guidePath,
@@ -160,13 +159,6 @@ describe('the words and the ring', () => {
     expect(guidePlaceWords(bank([site]))).toBe('Sur le site')
     expect(guidePlaceWords(bank([app]))).toBe('Dans l’appli')
     expect(guidePlaceWords(bank([site, app]))).toBe('Site ou appli')
-  })
-
-  it('says in plain words whether a path was tried', () => {
-    expect(guideCheckWords(path('site'))).toBe('Pas encore testé')
-    expect(guideCheckWords({ ...path('site'), checkedOn: '2026-12-29' })).toBe(
-      'Testé',
-    )
   })
 
   it('names a place, and falls back on the path a bank has', () => {

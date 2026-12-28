@@ -12,7 +12,7 @@ What a session working on the repository loads (CLAUDE.md) or reads when the tas
 | ------------------------------------- | -------- | --------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | [`CLAUDE.md`](../../CLAUDE.md)        | 24.5 KB  | 25.0 KB (98 %, `scripts/check-claude-md.mjs`) | Product, domain rules, workflow, commands, architecture in short; loaded by every session |
 | [`DESIGN.md`](../../DESIGN.md)        | 35.5 KB  | none                                          | Design tokens and do's and don'ts (#693), read before any screen                          |
-| [`docs/domain/`](../domain/README.md) | 842.0 KB | none                                          | 62 files, one per domain, read only for the feature being changed                         |
+| [`docs/domain/`](../domain/README.md) | 842.1 KB | none                                          | 62 files, one per domain, read only for the feature being changed                         |
 
 ## Claude Code skills (repository)
 
@@ -62,7 +62,7 @@ In `.claude/skills/`, loaded by Claude Code sessions on this repository when the
 | [`references/bilan-du-mois.md`](../../skills/capi/references/bilan-du-mois.md)   | 4.8 KB  | Month-end review (« Bilan du mois »)                |
 | [`references/crypto.md`](../../skills/capi/references/crypto.md)                 | 3.1 KB  | Bringing in all the crypto (exchanges and a Ledger) |
 | [`references/document.md`](../../skills/capi/references/document.md)             | 3.6 KB  | A PDF the owner gives you                           |
-| [`references/export-banque.md`](../../skills/capi/references/export-banque.md)   | 2.8 KB  | Getting a statement out of a bank                   |
+| [`references/export-banque.md`](../../skills/capi/references/export-banque.md)   | 2.7 KB  | Getting a statement out of a bank                   |
 | [`references/import-releve.md`](../../skills/capi/references/import-releve.md)   | 4.1 KB  | Importing a bank statement                          |
 | [`references/operations.md`](../../skills/capi/references/operations.md)         | 10.4 KB | Transactions, rules and shared expenses             |
 | [`references/placements.md`](../../skills/capi/references/placements.md)         | 5.2 KB  | Updating investments                                |

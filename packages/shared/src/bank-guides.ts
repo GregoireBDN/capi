@@ -66,8 +66,9 @@ export interface GuidePath {
   source: GuideSource
   /**
    * The day someone holding an account there followed the path to the file
-   * (`YYYY-MM-DD`); null until then, and the path says « Pas encore testé »
-   * (« À confirmer » told the owner nothing). A
+   * (`YYYY-MM-DD`); null until then. Kept here for whoever maintains the
+   * guides, never shown: « À confirmer », then « Pas encore testé », told
+   * the owner nothing on the screen (2026-12-28). A
    * help page is not enough: the bank's own left a step out (the owner on
    * BoursoBank, 2026-12-28).
    */
@@ -131,7 +132,11 @@ export const BANK_GUIDES: readonly BankGuide[] = [
             nav: ['Mes comptes', 'Services', 'Produits'],
             body: [
               { kind: 'dates' },
-              { kind: 'button', label: 'Exporter les opérations' },
+              {
+                kind: 'button',
+                label: 'Exporter les opérations',
+                filled: true,
+              },
               { kind: 'line', width: 'long' },
               { kind: 'line', width: 'medium' },
             ],
@@ -370,9 +375,4 @@ export function guideInk(color: string): '#ffffff' | '#1d1d1b' {
 /** Whether nobody holding an account there has followed the path yet. */
 export function guideToConfirm(path: GuidePath): boolean {
   return path.checkedOn === null
-}
-
-/** Said over a path's steps: whether an account holder followed it. */
-export function guideCheckWords(path: GuidePath): string {
-  return guideToConfirm(path) ? 'Pas encore testé' : 'Testé'
 }
