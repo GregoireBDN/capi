@@ -3,7 +3,7 @@
 # (`premier-releve.csv`, the web's made-up one, put in the phone's files by
 # `screenshots.sh`), « Capi lit » shows what it read and « Continuer »
 # confirms it, « Ton mois », an investment added by its value, « On garde
-# quoi ? », then the recovery key offered over the dashboard (#1568). The invitation is spent by it: a second pass
+# quoi ? », the recovery key's screen put off (#1568), and the dashboard. The invitation is spent by it: a second pass
 # needs the demo data made again (`screenshots.sh` does it before dark mode).
 appId: ${APP_ID}
 ---
@@ -91,21 +91,23 @@ appId: ${APP_ID}
 
 # 4. « On garde quoi ? »: what Capi found is ticked and named.
 - extendedWaitUntil:
-    visible: 'C.est parti'
+    visible: 'On garde quoi.*'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: bienvenue-6-besoins
-- tapOn: 'C.est parti'
+- tapOn: 'Continuer'
 
-# The recovery key is offered now, on the home screen, never before (#1568).
+# The recovery key, the welcome's last screen (#1568): why, then « Plus
+# tard » leaves at once and nothing rises over the dashboard.
 - extendedWaitUntil:
-    visible: 'Créer ma clé'
-    timeout: 60000
+    visible: 'Garde une clé de secours'
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: bienvenue-7-cle-de-secours
-- runFlow: fermer-cle-de-secours.yaml
+- tapOn: 'Plus tard'
 - extendedWaitUntil:
     visible: 'Tableau de bord'
     timeout: 60000
 - waitForAnimationToEnd
+- assertNotVisible: 'Créer ma clé'
 - takeScreenshot: bienvenue-8-tableau

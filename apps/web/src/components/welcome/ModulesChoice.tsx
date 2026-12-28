@@ -26,8 +26,11 @@ const SAVE_ERROR = 'Les modules n’ont pas pu être enregistrés. Réessayez.'
  */
 export function ModulesChoice({
   summary,
+  last = true,
   onDone,
 }: {
+  /** The welcome's last screen; else its key reads « Continuer ». */
+  last?: boolean
   /** « Ton mois », when a statement was read: what it found is ticked. */
   summary?: WelcomeSummary
   onDone: () => void
@@ -100,7 +103,7 @@ export function ModulesChoice({
         loading={save.isPending}
         onClick={() => save.mutate()}
       >
-        C’est parti
+        {last ? 'C’est parti' : 'Continuer'}
       </Button>
     </>
   )

@@ -459,9 +459,12 @@ export function MonthStep({
  */
 export function NeedsStep({
   summary,
+  last,
   onDone,
 }: {
   summary: WelcomeSummary | undefined
+  /** No screen after it: its key reads « C’est parti ». */
+  last: boolean
   onDone: () => void
 }) {
   const modules = useQuery(modulesQuery).data?.modules
@@ -517,7 +520,11 @@ export function NeedsStep({
       </Rise>
       <Failure>{failure}</Failure>
       <Foot>
-        <Key label="C’est parti" busy={busy} onPress={save} />
+        <Key
+          label={last ? 'C’est parti' : 'Continuer'}
+          busy={busy}
+          onPress={save}
+        />
       </Foot>
     </>
   )

@@ -17,6 +17,9 @@ const api = vi.hoisted(() => ({
   importsControllerRemove: vi.fn(),
   modulesControllerChoose: vi.fn(),
   modulesControllerSwitch: vi.fn(),
+  userKeysControllerConfirmRecoveryKey: vi.fn(),
+  userKeysControllerCreateRecoveryKey: vi.fn(),
+  userKeysControllerStatus: vi.fn(),
   welcomeControllerSummary: vi.fn(),
 }))
 vi.mock('#/api', () => api)
@@ -97,7 +100,7 @@ function renderFlow() {
           enabled: MODULES[id].defaultOn,
         }))}
       >
-        <WelcomeFlow name="Léa" />
+        <WelcomeFlow name="Léa" email="lea@example.test" />
       </ModulesProvider>
     </QueryClientProvider>,
   )
@@ -133,7 +136,23 @@ beforeEach(async () => {
   api.importsControllerRemove.mockResolvedValue(ok({}))
   api.welcomeControllerSummary.mockResolvedValue(ok(summary))
   api.modulesControllerChoose.mockResolvedValue({ data: {} })
+  // A recovery key already kept: the welcome ends on « On garde quoi ? ».
+  api.userKeysControllerStatus.mockResolvedValue(
+    ok({ hasKey: true, unlocked: true, recoveryKey: 'confirmed' }),
+  )
 })
+
+/** From the first screen to « On garde quoi ? », by a typed balance. */
+async function toNeeds() {
+  await userEvent.click(
+    await screen.findByRole('button', { name: /Taper mon solde/ }),
+  )
+  await userEvent.type(screen.getByLabelText('Solde, Compte courant'), '1200')
+  await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Continuer' }),
+  )
+}
 
 describe('WelcomeFlow (#1536)', () => {
   it('greys « Relier ma banque » with « Bientôt » where no bank can be connected', async () => {
@@ -426,5 +445,80 @@ describe('the browser’s back in the welcome (#1589)', () => {
     expect(browser.history.location.pathname).toBe('/bienvenue')
     expect(api.importsControllerRemove).not.toHaveBeenCalled()
     expect(entries()).toBe(1)
+  })
+
+  describe('the recovery key, its last screen (#1568)', () => {
+    const KEY = 'AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGGG-HHHH'
+    beforeEach(() => {
+      api.userKeysControllerStatus.mockResolvedValue(
+        ok({ hasKey: true, unlocked: true, recoveryKey: 'none' }),
+      )
+      api.userKeysControllerCreateRecoveryKey.mockResolvedValue(
+        ok({ recoveryKey: KEY }),
+      )
+      api.userKeysControllerConfirmRecoveryKey.mockResolvedValue(ok({}))
+      sessionStorage.clear()
+    })
+
+    it('says why in three lines, and « Plus tard » leaves at once', async () => {
+      renderFlow()
+      await toNeeds()
+      await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
+      expect(
+        await screen.findByRole('heading', {
+          name: 'Garde une clé de secours',
+        }),
+      ).toBeInTheDocument()
+      expect(screen.getAllByRole('listitem')).toHaveLength(3)
+      expect(screen.getByText('Oublié ? La clé les rouvre')).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Plus tard' }))
+      await waitFor(() =>
+        expect(navigate).toHaveBeenCalledWith({ to: '/dashboard' }),
+      )
+      expect(api.userKeysControllerCreateRecoveryKey).not.toHaveBeenCalled()
+      // Not asked again in this visit.
+      expect(sessionStorage.getItem('capi.recovery-key-later')).toBe('1')
+    })
+
+    it('makes the key, shows it, and leaves once it is typed back', async () => {
+      renderFlow()
+      await toNeeds()
+      await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Créer ma clé' }),
+      )
+      expect(await screen.findByTestId('recovery-key')).toHaveTextContent(
+        'AAAABBBB',
+      )
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Je l’ai rangée' }),
+      )
+      await userEvent.type(screen.getByLabelText('Clé de secours'), 'nope')
+      await userEvent.click(screen.getByRole('button', { name: 'Vérifier' }))
+      expect(screen.getByText('Ce n’est pas la bonne clé.')).toBeInTheDocument()
+      expect(navigate).not.toHaveBeenCalled()
+      await userEvent.clear(screen.getByLabelText('Clé de secours'))
+      await userEvent.type(
+        screen.getByLabelText('Clé de secours'),
+        KEY.toLowerCase(),
+      )
+      await userEvent.click(screen.getByRole('button', { name: 'Vérifier' }))
+      await waitFor(() =>
+        expect(navigate).toHaveBeenCalledWith({ to: '/dashboard' }),
+      )
+      expect(api.userKeysControllerConfirmRecoveryKey).toHaveBeenCalledTimes(1)
+    })
+
+    it('ends on « C’est parti » when the data is closed here', async () => {
+      api.userKeysControllerStatus.mockResolvedValue(
+        ok({ hasKey: true, unlocked: false, recoveryKey: 'none' }),
+      )
+      renderFlow()
+      await toNeeds()
+      await userEvent.click(screen.getByRole('button', { name: 'C’est parti' }))
+      await waitFor(() =>
+        expect(navigate).toHaveBeenCalledWith({ to: '/dashboard' }),
+      )
+    })
   })
 })

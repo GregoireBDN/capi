@@ -58,6 +58,38 @@ export function offersRecoveryKey(now: {
   return !now.offered && !now.welcome
 }
 
+/**
+ * Whether the welcome ends on its recovery key screen (#1568, the owner,
+ * 2026-12-28: the key is part of the welcome, in its design, explained,
+ * never in the way): the data is open here and no key was typed back.
+ */
+export const welcomeOffersRecoveryKey = (
+  dataKey: { unlocked: boolean; recoveryKey: string } | undefined,
+): boolean => offersRecoveryKey({ dataKey, offered: false, welcome: false })
+
+/**
+ * Why a recovery key, for someone who never heard of one: three lines read
+ * at a glance on the welcome, each with its picture (`key`).
+ */
+export const RECOVERY_KEY_REASONS = [
+  { key: 'sealed', label: 'Tes libellés sont chiffrés' },
+  { key: 'password', label: 'Ton mot de passe les ouvre' },
+  { key: 'rescue', label: 'Oublié ? La clé les rouvre' },
+] as const
+
+/** The title and the few words of each screen of the welcome's key. */
+export const RECOVERY_KEY_WORDS = {
+  create: {
+    title: 'Garde une clé de secours',
+    note: 'Une minute, pour ne jamais perdre tes données.',
+  },
+  keep: {
+    title: 'Range-la hors de Capi',
+    note: 'Gestionnaire de mots de passe, ou papier.',
+  },
+  check: { title: 'Retape-la', note: 'Ou colle-la.' },
+} as const
+
 /** Same reading as the API: case, spaces and dashes ignored, O as 0, I/L as 1. */
 export function sameRecoveryKey(a: string, b: string): boolean {
   const clean = (value: string) =>

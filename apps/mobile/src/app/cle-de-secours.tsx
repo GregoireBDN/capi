@@ -1,4 +1,3 @@
-import { sameRecoveryKey } from '@capi/shared/security'
 import { router } from 'expo-router'
 import {
   Check,
@@ -8,33 +7,25 @@ import {
   Share2,
   ShieldCheck,
 } from 'lucide-react-native'
-import { useState } from 'react'
 import { View } from 'react-native'
 import { Failure } from '#/auth/AuthFrame'
 import { Identity } from '#/auth/Identity'
-import { useFresh } from '#/auth/use-fresh'
 import { PanelPage } from '#/budget/PanelPage'
 import { ask } from '#/lib/ask'
 import { haptic } from '#/lib/haptics'
 import { dataKeyQuery } from '#/lib/queries'
-import { ApiError } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
-import {
-  confirmRecoveryKey,
-  createRecoveryKey,
-} from '#/settings/security-queries'
 import { shareText } from '#/lib/share-text'
 import { Progress } from '#/settings/Steps'
 import type { StepMark } from '#/settings/Steps'
+import { useRecoveryKey } from '#/settings/use-recovery-key'
+import type { RecoveryKeyStep as Step } from '#/settings/use-recovery-key'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
 import { T } from '#/ui/T'
 import { TextField } from '#/ui/TextField'
-import { toast } from '#/ui/Toast'
 import { useQuery } from '@tanstack/react-query'
-
-type Step = 'create' | 'keep' | 'check'
 
 const STEPS: readonly StepMark<Step>[] = [
   { key: 'create', label: 'Créer', icon: KeyRound },
@@ -46,7 +37,6 @@ const WORDS: Record<Step, string> = {
   keep: 'Garde-la hors de Capi : gestionnaire de mots de passe ou papier.',
   check: 'Retape-la ou colle-la.',
 }
-const WRONG_KEY = 400
 
 /**
  * « Clé de secours » (ADR 0011 B1, #745), a half panel opened straight on
@@ -59,21 +49,15 @@ const WRONG_KEY = 400
 export default function RecoveryKeyPanel() {
   const theme = useTheme()
   const kept = useQuery(dataKeyQuery).data?.recoveryKey === 'confirmed'
-  const [step, setStep] = useState<Step>('create')
-  const [key, setKey] = useState<string | null>(null)
-  const [typed, setTyped] = useState('')
-  const [failure, setFailure] = useState<string | null>(null)
-  const [checking, setChecking] = useState(false)
+  const recovery = useRecoveryKey()
+  const { step, key, typed, setTyped, failure, checking, fresh, make, show } =
+    recovery
   // Shown once: leaving before it is typed back loses it.
   const letGo = useUnsaved(key !== null)
-  const fresh = useFresh(() => setFailure('Clé pas créée, réessaie'))
-  const make = () => {
-    setFailure(null)
-    void fresh.run(async () => {
-      setKey(await createRecoveryKey())
-      haptic.done()
-      setStep('keep')
-    })
+  const check = async () => {
+    if (!(await recovery.check())) return
+    letGo()
+    router.back()
   }
   const create = () =>
     kept
@@ -85,30 +69,6 @@ export default function RecoveryKeyPanel() {
           run: make,
         })
       : make()
-  async function check() {
-    if (!key) return
-    if (!sameRecoveryKey(typed, key)) {
-      haptic.refused()
-      return setFailure('Ce n’est pas la bonne clé')
-    }
-    setFailure(null)
-    setChecking(true)
-    try {
-      await confirmRecoveryKey(typed)
-      haptic.done()
-      toast({ text: 'Clé de secours rangée' })
-      letGo()
-      router.back()
-    } catch (error) {
-      haptic.refused()
-      setFailure(
-        error instanceof ApiError && error.status === WRONG_KEY
-          ? 'Ce n’est pas la bonne clé'
-          : 'Pas vérifiée, réessaie',
-      )
-      setChecking(false)
-    }
-  }
   return (
     <Sheet>
       <PanelPage title="Clé de secours" foot={40}>
@@ -167,7 +127,7 @@ export default function RecoveryKeyPanel() {
                   label="Je l’ai rangée"
                   onPress={() => {
                     haptic.open()
-                    setStep('check')
+                    show('check')
                   }}
                 />
               </>
@@ -198,10 +158,7 @@ export default function RecoveryKeyPanel() {
                     kind="quiet"
                     icon={Eye}
                     label="La revoir"
-                    onPress={() => {
-                      setFailure(null)
-                      setStep('keep')
-                    }}
+                    onPress={() => show('keep')}
                   />
                 </View>
               </>

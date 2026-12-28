@@ -72,12 +72,21 @@ test('invitation, statement, month, needs, dashboard', async ({ page }) => {
   // 4. « On garde quoi ? »: what was found is ticked and named.
   const found = page.getByRole('button', { name: /abonnements trouvés$/ })
   await expect(found).toHaveAttribute('aria-pressed', 'true')
-  await page.getByRole('button', { name: 'C’est parti' }).click()
-  await expect(page).toHaveURL(/\/dashboard/)
+  await page.getByRole('button', { name: 'Continuer' }).click()
 
-  // The recovery key is offered now, on the first page after the welcome,
-  // never over it (#1568).
+  // The recovery key, the welcome's last screen (#1568): why in three
+  // lines, made, shown, typed back.
   await expect(
-    page.getByRole('dialog', { name: 'Clé de secours' }),
+    page.getByRole('heading', { name: 'Garde une clé de secours' }),
   ).toBeVisible()
+  await expect(page.getByText('Oublié ? La clé les rouvre')).toBeVisible()
+  await page.getByRole('button', { name: 'Créer ma clé' }).click()
+  const key = await page.getByTestId('recovery-key').innerText()
+  await page.getByRole('button', { name: 'Je l’ai rangée' }).click()
+  await page.getByLabel('Clé de secours').fill(key.replace(/\s+/g, '-'))
+  await page.getByRole('button', { name: 'Vérifier' }).click()
+  await expect(page).toHaveURL(/\/dashboard/)
+  // Kept: nothing is asked over the dashboard.
+  await expect(page.getByText('Clé de secours rangée')).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 })

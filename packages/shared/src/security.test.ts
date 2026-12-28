@@ -8,6 +8,7 @@ import {
   secondStepWays,
   securityScore,
   securityState,
+  welcomeOffersRecoveryKey,
 } from './security'
 
 describe('securityScore', () => {
@@ -80,6 +81,19 @@ describe('offersRecoveryKey', () => {
       ).toBe(false)
     }
   })
+})
+
+it('ends the welcome on the recovery key while none is kept (#1568)', () => {
+  expect(
+    welcomeOffersRecoveryKey({ unlocked: true, recoveryKey: 'none' }),
+  ).toBe(true)
+  expect(
+    welcomeOffersRecoveryKey({ unlocked: true, recoveryKey: 'confirmed' }),
+  ).toBe(false)
+  expect(
+    welcomeOffersRecoveryKey({ unlocked: false, recoveryKey: 'none' }),
+  ).toBe(false)
+  expect(welcomeOffersRecoveryKey(undefined)).toBe(false)
 })
 
 it('groups a secret by four', () => {

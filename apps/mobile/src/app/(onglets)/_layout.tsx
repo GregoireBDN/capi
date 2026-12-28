@@ -7,6 +7,7 @@ import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AppTabBar } from '#/nav/AppTabBar'
 import { dataKeyQuery, useDataLocked, useMe } from '#/lib/queries'
+import { recoveryKeyOffered, recoveryKeyWasOffered } from '#/lib/recovery-key'
 import { useTheme } from '#/lib/theme'
 import { takeWelcome, useWelcomeInTheWay, welcomeOpens } from '#/lib/welcome'
 import { useKeptLists } from '#/offline/kept-lists'
@@ -18,15 +19,12 @@ import { Toaster } from '#/ui/Toast'
 /** The home screen, where the recovery key is offered. */
 const HOME = '/'
 
-/** Who was offered the recovery key since the app was opened. */
-let offeredTo: string | null = null
-
 /**
  * What comes before the tabs: « Bienvenue » after a sign-up, or the password
  * when the session came back without its data key. Each is shown once: closed,
  * the key waits in Réglages. Then the recovery key (#745), until it is typed
  * back: offered once each time the app is opened, on the home screen, and
- * for a new account only once the welcome is left (#1568), never over it.
+ * never over the welcome, whose last screen offers it itself (#1568).
  */
 function useFirstStep(userId: string) {
   const locked = useDataLocked()
@@ -41,9 +39,9 @@ function useFirstStep(userId: string) {
   }, [])
   useEffect(() => {
     if (!home || userId === '') return
-    const offered = offeredTo === userId
+    const offered = recoveryKeyOffered(userId)
     if (!offersRecoveryKey({ dataKey, offered, welcome })) return
-    offeredTo = userId
+    recoveryKeyWasOffered(userId)
     router.push('/cle-de-secours')
   }, [home, userId, dataKey, welcome])
   useEffect(() => {

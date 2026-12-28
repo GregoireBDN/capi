@@ -17,6 +17,18 @@ function putOffThisVisit(): boolean {
 }
 
 /**
+ * « Plus tard », on the sheet or on the welcome's own screen (#1568): not
+ * asked again until the browser tab is closed.
+ */
+export function putOffRecoveryKey() {
+  try {
+    sessionStorage.setItem(LATER_KEY, '1')
+  } catch {
+    // Blocked storage: it simply comes back on the next page load.
+  }
+}
+
+/**
  * Asks for the recovery key (#745) until it is typed back: once per visit
  * (« Plus tard » lasts until the browser tab is closed), as soon as the
  * session holds the data key. Hard to skip on purpose (ADR 0011): a lost
@@ -49,13 +61,7 @@ export function RecoveryKeyPrompt({ email }: { email: string }) {
       open={open}
       onOpenChange={setOpen}
       email={email}
-      onLater={() => {
-        try {
-          sessionStorage.setItem(LATER_KEY, '1')
-        } catch {
-          // Blocked storage: it simply comes back on the next page load.
-        }
-      }}
+      onLater={putOffRecoveryKey}
     />
   )
 }
