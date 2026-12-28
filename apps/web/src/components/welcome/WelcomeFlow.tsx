@@ -28,6 +28,7 @@ import { AccountsStep } from './AccountsStep'
 import { useWelcomeBack } from './back-key'
 import { BalanceStep } from './BalanceStep'
 import { BankStep } from './BankStep'
+import { GuideStep } from './GuideStep'
 import { anotherAccount, firstAccountId } from './first-account'
 import { iris, irisFrom } from './iris'
 import { ModulesChoice } from './ModulesChoice'
@@ -40,6 +41,7 @@ import { AnotherStep, WaysStep } from './WaysStep'
 /** Where each screen is of the four steps (the bar's dots). */
 const STEP_NUMBER: Record<Step, 1 | 2 | 3 | 4> = {
   ways: 1,
+  guide: 1,
   bank: 1,
   accounts: 1,
   balance: 1,
@@ -220,6 +222,7 @@ export function WelcomeFlow({ name }: { name: string }) {
               name={name}
               onFile={(file) => take(file)}
               onBank={() => setStep('bank')}
+              onGuide={() => setStep('guide')}
               onBalance={() => {
                 setAnother(undefined)
                 setStep('balance')
@@ -227,6 +230,12 @@ export function WelcomeFlow({ name }: { name: string }) {
             />
           )}
           {step === 'bank' && <BankStep onBack={() => setStep('ways')} />}
+          {step === 'guide' && (
+            <GuideStep
+              onFile={(file) => take(file)}
+              onBack={() => setStep('ways')}
+            />
+          )}
           {step === 'accounts' && bankId && (
             <AccountsStep
               bankId={bankId}

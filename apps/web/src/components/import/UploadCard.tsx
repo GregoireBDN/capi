@@ -9,13 +9,14 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
+  Button,
   Card,
   CardContent,
   NativeSelect,
   NativeSelectOption,
 } from '@capi/ui'
-import { CircleAlertIcon } from 'lucide-react'
-import { useState } from 'react'
+import { CircleAlertIcon, CircleHelpIcon } from 'lucide-react'
+import { useRef, useState } from 'react'
 import {
   importProfilesControllerInspect,
   importsControllerIdentify,
@@ -33,6 +34,7 @@ import type {
   QueueItem as Queued,
 } from '@capi/shared/import-queue'
 import { isUnrecognisedFormat, uploadErrorMessage } from './errors'
+import { BankGuideSheet } from '#/components/bank-guide'
 import { FileDropzone } from './FileDropzone'
 import { useModuleOn } from '#/lib/modules'
 import { ProfileMappingForm } from './ProfileMappingForm'
@@ -76,6 +78,17 @@ export function UploadCard({
   } | null>(null)
   const account = accounts.find((a) => a.id === accountId)
   const queryClient = useQueryClient()
+  /** « Où trouver mon fichier ? » (#1594): the bank's export, step by step. */
+  const [guided, setGuided] = useState(false)
+  const card = useRef<HTMLDivElement>(null)
+  /** The guide's last key: back to the file, whose picker opens. */
+  function pickFile() {
+    setMapping(null)
+    // Once the dropzone is back, when the guide was opened over a mapping.
+    requestAnimationFrame(() =>
+      card.current?.querySelector<HTMLInputElement>('input[type=file]')?.click(),
+    )
+  }
 
   const upload = useMutation({
     mutationFn: async ({ file, to }: { file: File; to: string }) => {
@@ -179,7 +192,10 @@ export function UploadCard({
     <Card>
       {/* No dashed well inside the card (E, #1093): its edge shows only
           while a file is dragged over it. */}
-      <CardContent className="space-y-4 [&_.border-dashed:not([data-dragging])]:border-transparent">
+      <CardContent
+        ref={card}
+        className="space-y-4 [&_.border-dashed:not([data-dragging])]:border-transparent"
+      >
         {mapping ? (
           <ProfileMappingForm
             file={mapping.file}
@@ -218,6 +234,22 @@ export function UploadCard({
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
+
+        <Button
+          variant="secondary"
+          ghost
+          className="mx-auto flex"
+          onClick={() => setGuided(true)}
+        >
+          <CircleHelpIcon aria-hidden />
+          Où trouver mon fichier ?
+        </Button>
+        <BankGuideSheet
+          open={guided}
+          bankName={account?.institution}
+          onClose={() => setGuided(false)}
+          onDrop={pickFile}
+        />
 
         {!mapping && <SavedFormats />}
       </CardContent>

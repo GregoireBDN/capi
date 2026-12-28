@@ -409,6 +409,7 @@ export async function welcomeBankFeeds(
 /** The welcome's screens, the same on the web and in the phone app. */
 export type WelcomeStep =
   | 'ways'
+  | 'guide'
   | 'bank'
   | 'accounts'
   | 'another'
@@ -428,7 +429,7 @@ export function welcomeStepBefore(
   step: WelcomeStep,
   another: boolean,
 ): WelcomeStep | null {
-  if (step === 'bank' || step === 'accounts') return 'ways'
+  if (step === 'guide' || step === 'bank' || step === 'accounts') return 'ways'
   if (step === 'balance') return another ? 'another' : 'ways'
   if (step === 'another' || step === 'needs') return 'month'
   return null
