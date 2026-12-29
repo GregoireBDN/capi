@@ -1,18 +1,13 @@
 import { router } from 'expo-router'
-import { ArrowDown, ArrowUp } from 'lucide-react-native'
-import type { LucideIcon } from 'lucide-react-native'
 import { View } from 'react-native'
-import { formatSignedWholeEuros, formatWholeEuros } from '@capi/shared/money'
-import { plural } from '@capi/shared/plural'
 import { ALL_MONTHS, chipFilterCount } from '@capi/shared/transaction-search'
 import type { TransactionsSearch } from '@capi/shared/transaction-search'
-import type { TransactionDto, TransactionSummaryDto } from '#/api/types.gen'
+import type { TransactionDto } from '#/api/types.gen'
 import { yearOf } from '#/lib/months'
-import { useTheme } from '#/lib/theme'
-import { Card } from '#/ui/Card'
+import { mix, useTheme } from '#/lib/theme'
+import { Amount } from '#/ui/Amount'
 import { askMonth } from '#/ui/ask-month'
 import { MonthBar } from '#/ui/Months'
-import { SplitBar } from '#/ui/SplitBar'
 import { T } from '#/ui/T'
 import { TextLink } from '#/ui/TextLink'
 import { SearchBar } from './SearchBar'
@@ -82,17 +77,38 @@ export function OperationsSearch({
   )
 }
 
+/** The sum of what a search or a filter lists (#434). */
+export function FilterSum({ cents }: { cents: number }) {
+  const theme = useTheme()
+  return (
+    <View
+      accessible
+      style={{
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        paddingHorizontal: 10,
+      }}
+    >
+      <T size={17} color={theme.muted}>
+        Somme
+      </T>
+      <Amount
+        cents={cents}
+        size={17}
+        sign={cents > 0 ? 'always' : 'negative'}
+      />
+    </View>
+  )
+}
+
 /**
- * Over the list, as on the web: what came in and went out of what it lists
- * (transfers left out), one bar, then the count; and « Tout valider » in
- * « À revoir » once every row is read and has a category.
+ * How many rows the list holds, and « Tout valider » in « À revoir » once
+ * every row is read and has a category.
  */
-export function ListSummary({
-  search,
-  page: { total, reviewing, items, list, sum },
+export function ListCount({
+  page: { total, reviewing, items, list },
   onValidateAll,
 }: {
-  search: TransactionsSearch
   page: Operations
   onValidateAll: (items: TransactionDto[]) => void
 }) {
@@ -104,104 +120,63 @@ export function ListSummary({
     toValidate.length > 0 &&
     toValidate.every((item) => item.categoryId !== null)
   return (
-    <View style={{ gap: 10 }}>
-      <Card style={{ paddingHorizontal: 18, paddingVertical: 14, gap: 10 }}>
-        {!reviewing && search.kind !== 'transfer' && <InOut sum={sum} />}
-        <T
-          size={16}
-          color={theme.muted}
-          accessibilityLiveRegion="polite"
-          style={{ textAlign: 'center' }}
-        >
-          {plural(total, 'opération')}
-          {reviewing ? ' à revoir' : ''}
-        </T>
-      </Card>
+    <View
+      style={{
+        minHeight: 24,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        paddingHorizontal: 10,
+        marginBottom: -8,
+      }}
+    >
+      <OperationCount total={total} reviewing={reviewing} />
       {all && (
-        <View style={{ alignItems: 'flex-end', paddingHorizontal: 10 }}>
-          <TextLink
-            label="Tout valider"
-            onPress={() => onValidateAll(toValidate)}
-          />
-        </View>
+        <TextLink
+          label="Tout valider"
+          onPress={() => onValidateAll(toValidate)}
+        />
       )}
     </View>
   )
 }
 
-/** Money in and out, each with its figure, and the bar that compares them. */
-function InOut({ sum }: { sum: TransactionSummaryDto | undefined }) {
-  const theme = useTheme()
-  const incoming = sum?.incomeCents ?? 0
-  const outgoing = sum ? Math.abs(sum.expenseCents) : 0
-  return (
-    <>
-      <View
-        style={{
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          gap: 12,
-        }}
-      >
-        <Figure
-          icon={ArrowDown}
-          label="Entrées"
-          value={sum && formatSignedWholeEuros(incoming)}
-          color={theme.primary}
-        />
-        <Figure
-          icon={ArrowUp}
-          label="Sorties"
-          value={sum && formatWholeEuros(outgoing)}
-          end
-        />
-      </View>
-      <SplitBar
-        parts={[
-          { key: 'in', value: incoming, color: theme.primary },
-          { key: 'out', value: outgoing, color: theme.primary, fill: 'pale' },
-        ]}
-      />
-    </>
-  )
-}
-
-function Figure({
-  icon: Icon,
-  label,
-  value,
-  color,
-  end = false,
+/** The number on its own pale blue disc, as on the web. */
+function OperationCount({
+  total,
+  reviewing,
 }: {
-  icon: LucideIcon
-  label: string
-  /** Undefined while it is read: the card keeps its height. */
-  value: string | undefined
-  color?: string
-  end?: boolean
+  total: number
+  reviewing: boolean
 }) {
   const theme = useTheme()
+  const word = total > 1 ? 'opérations' : 'opération'
+  const after = reviewing ? ' à revoir' : ''
   return (
     <View
       accessible
-      style={{ flexShrink: 1, alignItems: end ? 'flex-end' : 'flex-start' }}
+      accessibilityLabel={`${total} ${word}${after}`}
+      accessibilityLiveRegion="polite"
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-        <Icon size={15} color={theme.muted} />
-        <T size={15} weight={500} color={theme.muted}>
-          {label}
+      <View
+        style={{
+          height: 34,
+          minWidth: 34,
+          borderRadius: 17,
+          paddingHorizontal: 8,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: mix(theme.primary, theme.card, 0.14),
+        }}
+      >
+        <T size={16} weight={700} tabular color={theme.primary}>
+          {total}
         </T>
       </View>
-      <T
-        size={36}
-        weight="figure"
-        tabular
-        color={color}
-        maxFontSizeMultiplier={1}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-      >
-        {value ?? ' '}
+      <T size={17} weight={600}>
+        {word}
+        {after}
       </T>
     </View>
   )

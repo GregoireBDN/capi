@@ -22,8 +22,8 @@ const oneCard = (items: TransactionDto[]): DayGroup<TransactionDto>[] =>
 /**
  * What Opérations reads for a search: the month it shows (without one
  * chosen, the month the data stops in, the coverage rule), its rows by day,
- * and what came in and went out of them (transfers count in neither, so a
- * list of them has no figures).
+ * and the sum of a search or a filter (#434; transfers count in neither, so
+ * a list of them has none).
  */
 export function useOperations(search: TransactionsSearch) {
   const isOn = useModules()
@@ -52,7 +52,7 @@ export function useOperations(search: TransactionsSearch) {
   })
   const sum = useQuery({
     ...operationsSumQuery(filters),
-    enabled: monthKnown && !reviewing && search.kind !== 'transfer',
+    enabled: monthKnown && filtered && !reviewing && search.kind !== 'transfer',
   })
 
   const items = useMemo(

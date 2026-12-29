@@ -17,11 +17,7 @@ import type {
   TransactionDto,
   TransactionSummaryDto,
 } from '#/api/types.gen'
-import {
-  formatCents,
-  formatSignedWholeEuros,
-  formatWholeEuros,
-} from '@capi/shared/money'
+import { formatCents } from '@capi/shared/money'
 import { resetReviewCount, setReviewCount } from '#/lib/review-count'
 import {
   categoryField,
@@ -427,6 +423,9 @@ describe('TransactionsPage', () => {
 
     // The month's totals are Mouvements' (#434): no strip of them here.
     expect(screen.queryByText('Revenus')).not.toBeInTheDocument()
+    expect(
+      document.querySelector('[data-slot="filter-sum"]'),
+    ).not.toBeInTheDocument()
     // The count heads the list.
     expect(screen.getByText('3 opérations')).toBeInTheDocument()
   })
@@ -707,26 +706,19 @@ describe('TransactionsPage', () => {
     )
   })
 
-  it('shows what came in and went out of what is listed', async () => {
+  it('shows the sum of a search, never of a list of transfers (#434)', async () => {
     setup({ month: '2026-10', q: 'fake' })
     await waitForRows()
-    const card = () =>
-      document.querySelector('[data-slot="transaction-summary"]')
-    await waitFor(() => expect(card()).toHaveTextContent('Entrées'))
-    expect(card()).toHaveTextContent(
-      formatSignedWholeEuros(250_000).replace(/\s/g, ' '),
-    )
-    expect(card()).toHaveTextContent(
-      formatWholeEuros(4_550).replace(/\s/g, ' '),
-    )
-    expect(card()).toHaveTextContent('3 opérations')
+    expect(await screen.findByText('Somme')).toBeInTheDocument()
+    expect(
+      document.querySelector('[data-slot="filter-sum"]'),
+    ).toHaveTextContent(`+${euros(245_450)}`)
   })
 
-  it('shows only the count over a list of transfers', async () => {
+  it('shows no sum for a list of transfers', async () => {
     setup({ month: '2026-10', kind: 'transfer' })
     await waitForRows()
-    expect(screen.queryByText('Entrées')).not.toBeInTheDocument()
-    expect(screen.getByText('3 opérations')).toBeInTheDocument()
+    expect(screen.queryByText('Somme')).not.toBeInTheDocument()
   })
 
   it('offers no « À revoir » when nothing waits for review (#393)', async () => {
@@ -1458,7 +1450,7 @@ describe('TransactionsPage', () => {
 
     expect(await screen.findByText('Rien en novembre 2026')).toBeInTheDocument()
     expect(
-      document.querySelector('[data-slot="transaction-summary"]'),
+      document.querySelector('[data-slot="filter-sum"]'),
     ).not.toBeInTheDocument()
     expect(
       screen.getByRole('link', { name: 'Importer un relevé' }),

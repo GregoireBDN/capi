@@ -6,7 +6,6 @@ Part of the phone app's doc: [index](../mobile-app.md).
 
 `(onglets)/transactions.tsx`, parts in `src/operations/`. It reads what the web page reads (`/api/transactions`, its sum, the coverage) and computes nothing itself.
 
-- **Over the list**, the web's card (`ListSummary` in `ListHead.tsx`): what came in and went out of what is listed (whole euros, transfers left out), one bar, then the count; « À revoir » and a list of transfers keep the count alone.
 - **The search** (month, text, filters, sort, « À revoir ») is `TransactionsSearch` of `@capi/shared/transaction-search`, kept in `operations/search.ts` for the session, so the filters panel and the list share it. The web's own addresses open it filtered (`/transactions?review=true`).
 - **Filters** are the `/filtres` half panel; a list to choose from is a second page of the same panel.
 - **An operation** is the `/operation?id=…` panel. It keeps one draft and saves it at once with `POST /api/transactions/:id/edit`, built by `fieldChanges` of `@capi/shared/transaction-edit` like the web editor. « Classer » opens it on its categories (`on=category`) and saves on the tap.
