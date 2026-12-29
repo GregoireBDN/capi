@@ -42,5 +42,13 @@ export async function seedDemoFeedback(
       createdAt: at(8),
       settledAt: at(2),
     },
+    {
+      kind: 'answer',
+      text: 'mes dépenses en ligne\n\nAttendu : ce que j’achète sur internet',
+      platform: 'app',
+      appVersion: '0.16.0 (42)',
+      device: 'iPhone 15',
+      createdAt: at(3),
+    },
   ])
 }

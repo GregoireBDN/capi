@@ -1,7 +1,7 @@
 import { EyeOffIcon, ImageOffIcon, SendIcon } from 'lucide-react'
 import { useState } from 'react'
 import { FEEDBACK_TEXT_MAX } from '@capi/shared/feedback'
-import type { FeedbackKind } from '@capi/shared/feedback'
+import type { PageFeedbackKind } from '@capi/shared/feedback'
 import { cn, Skeleton, Textarea } from '@capi/ui'
 import { HalfFormSheet } from '#/components/sheets'
 import { CoverPage } from './CoverPage'
@@ -24,7 +24,7 @@ export function FeedbackSheet({
   onClose: () => void
   picture: PagePicture
 }) {
-  const [kind, setKind] = useState<FeedbackKind>('bug')
+  const [kind, setKind] = useState<PageFeedbackKind>('bug')
   const [text, setText] = useState('')
   const [strokes, setStrokes] = useState<readonly Stroke[]>([])
   const [covering, setCovering] = useState(false)

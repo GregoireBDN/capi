@@ -106,6 +106,14 @@ describe.skipIf(!process.env.DATABASE_URL)('Feedback (database)', () => {
     ['an unknown platform', { platform: 'montre' as never }],
     ['an unknown state', { state: 'perdu' as never }],
     ['nothing said', { text: null }],
+    [
+      'a missed question with a picture',
+      { kind: 'answer' as const, picture: 'AAAA' },
+    ],
+    [
+      'a missed question without its words',
+      { kind: 'answer' as const, text: null, picture: 'AAAA' },
+    ],
     ['a picture too large', { picture: 'A'.repeat(600_000) }],
     ['a version too long', { appVersion: '1'.repeat(41) }],
     ['an empty device', { device: '' }],

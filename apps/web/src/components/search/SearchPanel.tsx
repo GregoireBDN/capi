@@ -26,6 +26,8 @@ import {
 } from '@capi/shared/conversation'
 import type { Changeable } from '@capi/shared/conversation'
 import { changesOf } from '@capi/shared/conversation-words'
+import { missedQuestion } from '@capi/shared/wrong-answer'
+import { WrongAnswerPage } from '#/components/feedback'
 import { SheetScroll } from '#/components/sheets'
 import {
   setSearchOpen,
@@ -142,6 +144,8 @@ function SearchBody({
 
   /** The word being changed: its other values are over the field. */
   const [picked, setPicked] = useState<Changeable | null>(null)
+  /** A question Capi missed, on its page in the conversation's place. */
+  const [missed, setMissed] = useState<string | null>(null)
 
   const talking = turns.length > 0
   const finding = !talking && !spoken && typed.trim() !== ''
@@ -173,12 +177,19 @@ function SearchBody({
   function startOver() {
     if (!talking) return false
     change('')
+    setMissed(null)
     restart()
     if (list.current) list.current.scrollTop = 0
     if (!onPhone) field.current?.focus()
     return true
   }
   useImperativeHandle(restartRef, () => startOver)
+
+  function comeBack() {
+    setMissed(null)
+    // The field is there again in the next frame.
+    if (!onPhone) requestAnimationFrame(() => field.current?.focus())
+  }
 
   function askTyped() {
     const question = typed.trim()
@@ -212,6 +223,8 @@ function SearchBody({
     event.preventDefault()
   }
 
+  if (missed !== null)
+    return <WrongAnswerPage missed={missed} onBack={comeBack} />
   return (
     <>
       <SheetScroll
@@ -233,7 +246,7 @@ function SearchBody({
             turns={turns}
             keys={keys}
             word={{ picked, onPick: pick }}
-            scroller={list}
+            onMissed={(turn) => setMissed(missedQuestion(turns, turn))}
           />
         )}
         {finding && (

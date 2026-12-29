@@ -33,6 +33,9 @@ export class FeedbackService {
     if (!picture && !text) {
       throw new BadRequestException('A text or a picture is needed')
     }
+    if (dto.kind === 'answer' && (!text || picture)) {
+      throw new BadRequestException('A missed question goes in words alone')
+    }
     await this.database.db.insert(testerFeedbackTable).values({
       ...about,
       text,

@@ -19,6 +19,7 @@ import { AnswerBubble, Said } from './AnswerBubble'
 import type { BubbleKeys } from './AnswerBubble'
 import { AskedBubble } from './AskedBubble'
 import type { PickedWord } from './AskedBubble'
+import { MissedKey } from './MissedKey'
 import type { CapiTurn } from './use-conversation'
 
 const GAP = 12
@@ -45,11 +46,14 @@ export function Conversation({
   turns,
   keys,
   word,
+  onMissed,
   onNewest,
 }: {
   turns: readonly CapiTurn[]
   keys: BubbleKeys
   word: PickedWord
+  /** A tester's « Ça répond à côté » on the answer of this question. */
+  onMissed: (turn: CapiTurn) => void
   /** Where the newest question and its answer are, to bring them in sight. */
   onNewest: (place: LayoutRectangle) => void
 }) {
@@ -76,19 +80,35 @@ export function Conversation({
             turn={turn}
             word={at === turns.length - 1 ? word : null}
           />
-          <Answer turn={turn} keys={keys} />
+          <Answer turn={turn} keys={keys} onMissed={onMissed} />
         </View>
       ))}
     </View>
   )
 }
 
-function Answer({ turn, keys }: { turn: CapiTurn; keys: BubbleKeys }) {
+function Answer({
+  turn,
+  keys,
+  onMissed,
+}: {
+  turn: CapiTurn
+  keys: BubbleKeys
+  onMissed: (turn: CapiTurn) => void
+}) {
   if (turn.reply)
     return (
       // The same question with another word: its old answer fades meanwhile.
-      <View style={{ opacity: turn.state === 'asking' ? 0.5 : 1 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'flex-end',
+          gap: 8,
+          opacity: turn.state === 'asking' ? 0.5 : 1,
+        }}
+      >
         <AnswerBubble turn={turn} reply={turn.reply} keys={keys} />
+        <MissedKey onPress={() => onMissed(turn)} />
       </View>
     )
   if (turn.state === 'asking')

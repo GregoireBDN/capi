@@ -242,8 +242,29 @@ describe.skipIf(!process.env.DATABASE_URL)('Feedback (HTTP)', () => {
     })
   })
 
+  it('takes a question the assistant missed, in words alone (#1715)', async () => {
+    await inWorld(TESTER, async (_tx, { tester, admin }) => {
+      const res = await send(tester, {
+        kind: 'answer',
+        text: 'mes courses en ligne',
+        picture: undefined,
+        screen: undefined,
+      })
+      expect(res.statusCode, res.body).toBe(204)
+      expect(await list(admin)).toMatchObject([
+        {
+          kind: 'answer',
+          text: 'mes courses en ligne',
+          hasPicture: false,
+          screen: null,
+        },
+      ])
+    })
+  })
+
   it.each([
     ['nothing said', { text: '', picture: undefined }],
+    ['a missed question with a picture', { kind: 'answer' }],
     ['a file that is no picture', { picture: 'JVBERi0xLjQK' }],
     ['a picture too large', { picture: 'A'.repeat(546_200) }],
     ['an unknown page', { screen: '/transactions/42' }],

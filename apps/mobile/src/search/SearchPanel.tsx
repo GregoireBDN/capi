@@ -12,7 +12,9 @@ import {
 import type { Changeable } from '@capi/shared/conversation'
 import { changesOf } from '@capi/shared/conversation-words'
 import { ANSWER_TONE } from '@capi/shared/tones'
+import { missedQuestion } from '@capi/shared/wrong-answer'
 import type { TransactionsSearch } from '@capi/shared/transaction-search'
+import { WrongAnswerPage } from '#/feedback/WrongAnswerPage'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { setSearch } from '#/operations/search'
@@ -57,6 +59,8 @@ export function SearchPanel() {
   const { list, onFrame, onContent, onNewest, forget } = useNewestInSight()
   /** The word being changed: its other values are over the field. */
   const [picked, setPicked] = useState<Changeable | null>(null)
+  /** A question Capi missed, on its page in the conversation's place. */
+  const [missed, setMissed] = useState<string | null>(null)
   const talking = turns.length > 0
   const finding = !talking && typed.trim() !== ''
 
@@ -95,6 +99,8 @@ export function SearchPanel() {
     send({ question })
   }
 
+  if (missed !== null)
+    return <WrongAnswerPage missed={missed} onBack={() => setMissed(null)} />
   return (
     <>
       <ScrollView
@@ -115,6 +121,7 @@ export function SearchPanel() {
             turns={turns}
             keys={keys}
             word={{ picked, onPick: pick }}
+            onMissed={(turn) => setMissed(missedQuestion(turns, turn))}
             onNewest={onNewest}
           />
         )}

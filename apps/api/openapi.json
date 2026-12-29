@@ -20466,7 +20466,8 @@
             "enum": [
               "bug",
               "lost",
-              "idea"
+              "idea",
+              "answer"
             ]
           },
           "text": {
@@ -20541,7 +20542,8 @@
             "enum": [
               "bug",
               "lost",
-              "idea"
+              "idea",
+              "answer"
             ]
           },
           "text": {
@@ -20785,7 +20787,8 @@
             "enum": [
               "Ça bugue",
               "Pas clair",
-              "Une idée"
+              "Une idée",
+              "Ça répond à côté"
             ]
           },
           "text": {

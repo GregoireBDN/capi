@@ -1,20 +1,19 @@
 import { FEEDBACK_TEXT_MAX } from '@capi/shared/feedback'
-import type { FeedbackKind } from '@capi/shared/feedback'
+import type { PageFeedbackKind } from '@capi/shared/feedback'
 import { EyeOff, ImageOff } from 'lucide-react-native'
 import { Image, StyleSheet, View } from 'react-native'
 import { PanelPage } from '#/ui/PanelPage'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
-import { radii } from '#/lib/tokens'
-import { TextInput } from '#/ui/covered'
 import { Press } from '#/ui/Press'
-import { face, LARGEST_TEXT, T, TIGHT_TEXT } from '#/ui/T'
+import { T, TIGHT_TEXT } from '#/ui/T'
 import { KindKeys } from './KindKeys'
+import { WordsField } from './WordsField'
 
 const PICTURE_WIDTH = 112
 
 export interface Words {
-  kind: FeedbackKind
+  kind: PageFeedbackKind
   text: string
 }
 
@@ -42,26 +41,12 @@ export function TellPage({
           onChange={(kind) => onWords({ ...words, kind })}
         />
       </View>
-      <TextInput
-        accessibilityLabel="Raconte-moi"
+      <WordsField
+        label="Raconte-moi"
         placeholder="Raconte-moi…"
-        placeholderTextColor={theme.muted}
-        multiline
         value={words.text}
         maxLength={FEEDBACK_TEXT_MAX}
-        maxFontSizeMultiplier={LARGEST_TEXT}
-        onChangeText={(text) => onWords({ ...words, text })}
-        style={{
-          minHeight: 112,
-          padding: 18,
-          borderRadius: radii.card,
-          fontSize: 19,
-          fontFamily: face(400),
-          textAlignVertical: 'top',
-          color: theme.foreground,
-          backgroundColor: theme.card,
-          boxShadow: theme.shadow,
-        }}
+        onChange={(text) => onWords({ ...words, text })}
       />
       <T size={15} color={theme.muted} style={{ textAlign: 'center' }}>
         Montants et noms cachés

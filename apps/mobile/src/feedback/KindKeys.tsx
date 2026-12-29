@@ -1,5 +1,5 @@
-import { FEEDBACK_KINDS } from '@capi/shared/feedback'
-import type { FeedbackKind } from '@capi/shared/feedback'
+import { FEEDBACK_KINDS, PAGE_FEEDBACK_KINDS } from '@capi/shared/feedback'
+import type { PageFeedbackKind } from '@capi/shared/feedback'
 import { Bug, CircleHelp, Lightbulb } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { View } from 'react-native'
@@ -11,27 +11,26 @@ import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
 
 const LOOK: Record<
-  FeedbackKind,
+  PageFeedbackKind,
   { icon: LucideIcon; tone: (theme: Theme) => string }
 > = {
   bug: { icon: Bug, tone: (theme) => theme.chart2 },
   lost: { icon: CircleHelp, tone: (theme) => theme.chart4 },
   idea: { icon: Lightbulb, tone: (theme) => theme.chart3 },
 }
-const KINDS = Object.keys(FEEDBACK_KINDS) as FeedbackKind[]
 
 /** What it is about: three keys, the chosen one blue. */
 export function KindKeys({
   value,
   onChange,
 }: {
-  value: FeedbackKind
-  onChange: (kind: FeedbackKind) => void
+  value: PageFeedbackKind
+  onChange: (kind: PageFeedbackKind) => void
 }) {
   const theme = useTheme()
   return (
     <View accessibilityRole="radiogroup" style={{ flex: 1, gap: 10 }}>
-      {KINDS.map((kind) => {
+      {PAGE_FEEDBACK_KINDS.map((kind) => {
         const { icon: Icon, tone } = LOOK[kind]
         const picked = kind === value
         return (

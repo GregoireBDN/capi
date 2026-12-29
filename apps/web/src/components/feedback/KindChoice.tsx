@@ -1,15 +1,14 @@
 import { BugIcon, CircleHelpIcon, LightbulbIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { FEEDBACK_KINDS } from '@capi/shared/feedback'
-import type { FeedbackKind } from '@capi/shared/feedback'
+import { FEEDBACK_KINDS, PAGE_FEEDBACK_KINDS } from '@capi/shared/feedback'
+import type { PageFeedbackKind } from '@capi/shared/feedback'
 import { cn } from '@capi/ui'
 
-const LOOK: Record<FeedbackKind, { icon: LucideIcon; tone: string }> = {
+const LOOK: Record<PageFeedbackKind, { icon: LucideIcon; tone: string }> = {
   bug: { icon: BugIcon, tone: 'text-chart-2' },
   lost: { icon: CircleHelpIcon, tone: 'text-chart-4' },
   idea: { icon: LightbulbIcon, tone: 'text-chart-3' },
 }
-const KINDS = Object.keys(FEEDBACK_KINDS) as FeedbackKind[]
 
 /** What it is about: three keys, the chosen one blue. */
 export function KindChoice({
@@ -17,8 +16,8 @@ export function KindChoice({
   onChange,
   inRow,
 }: {
-  value: FeedbackKind
-  onChange: (kind: FeedbackKind) => void
+  value: PageFeedbackKind
+  onChange: (kind: PageFeedbackKind) => void
   /** Side by side, under a wide picture. */
   inRow: boolean
 }) {
@@ -28,7 +27,7 @@ export function KindChoice({
       aria-label="Quel genre de retour"
       className={cn('flex min-w-0 flex-1 gap-2', !inRow && 'flex-col')}
     >
-      {KINDS.map((kind) => {
+      {PAGE_FEEDBACK_KINDS.map((kind) => {
         const { icon: Icon, tone } = LOOK[kind]
         const picked = value === kind
         return (

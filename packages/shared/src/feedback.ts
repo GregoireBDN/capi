@@ -12,8 +12,13 @@ export const FEEDBACK_KINDS = {
   bug: 'Ça bugue',
   lost: 'Pas clair',
   idea: 'Une idée',
+  /** Sent from an answer of the assistant (#1715), its question with it. */
+  answer: 'Ça répond à côté',
 } as const
 export type FeedbackKind = keyof typeof FEEDBACK_KINDS
+/** What can be said of a page. */
+export const PAGE_FEEDBACK_KINDS = ['bug', 'lost', 'idea'] as const
+export type PageFeedbackKind = (typeof PAGE_FEEDBACK_KINDS)[number]
 
 /** Where the admin stands with it. */
 export const FEEDBACK_STATES = {
