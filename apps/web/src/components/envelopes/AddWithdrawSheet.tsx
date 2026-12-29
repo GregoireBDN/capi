@@ -1,14 +1,15 @@
-import { Button, Field, FieldError, FieldLabel } from '@capi/ui'
+import { Button } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { MinusIcon, PlusIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { EnvelopeDetailDto } from '#/api/types.gen'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
-import { AmountField } from '#/components/amount'
+import { AmountCard, BigAmountField } from '#/components/amount'
+import { FORM_SHEET_WHITE_KEY, HalfFormSheet } from '#/components/sheets'
 import { likelySource, moveError } from '@capi/shared/envelopes'
 import { accountsQuery } from '#/lib/queries'
 import { AccountChoice } from './AccountChoice'
-import { EnvelopeSheet } from './EnvelopeSheet'
 import {
   afterEnvelopesChanged,
   envelopeErrorMessage,
@@ -20,10 +21,10 @@ export type AddOrWithdraw = 'add' | 'withdraw'
 
 /**
  * « Ajouter » / « Retirer » on an envelope's page (#430, the owner: « the
- * account is asked at every gesture »): an amount, on the account chosen by
- * itself (the most « libre » to add, the most held to withdraw), one chip
- * per account to change it. A move between two envelopes stays on the account's
- * page (`MoveSheet`).
+ * account is asked at every gesture »): the amount as the big figure (#1556),
+ * « Tout », on the account chosen by itself (the most « libre » to add, the
+ * most held to withdraw), a row per account to change it. A move between two
+ * envelopes stays on the account's page (`MoveSheet`).
  */
 export function AddWithdrawSheet({
   mode,
@@ -92,52 +93,54 @@ export function AddWithdrawSheet({
   })
 
   return (
-    <EnvelopeSheet
+    <HalfFormSheet
       open={open}
-      onOpenChange={(next) => !next && onClose()}
+      onClose={onClose}
       title={adding ? 'Ajouter' : 'Retirer'}
       description={
         adding
           ? `Pris sur le « libre ». Le solde ne change pas.`
           : `Rendu au « libre ». Le solde ne change pas.`
       }
-      actionLabel={adding ? 'Ajouter' : 'Retirer'}
+      about
+      main={
+        adding
+          ? { icon: PlusIcon, label: 'Ajouter' }
+          : { icon: MinusIcon, label: 'Retirer' }
+      }
       loading={move.isPending}
       onSubmit={() => {
         setTried(true)
         if (!error) move.mutate()
       }}
     >
+      <AmountCard id={`${id}-amount`} error={tried ? error : null}>
+        <BigAmountField
+          id={`${id}-amount`}
+          label="Montant"
+          value={amount}
+          onValueChange={(typed) => setAmount(typed)}
+          error={tried ? error : null}
+        />
+      </AmountCard>
+      <Button
+        type="button"
+        variant="secondary"
+        disabled={available <= 0}
+        onClick={() => setAmount(centsToInput(available))}
+        className={FORM_SHEET_WHITE_KEY}
+      >
+        Tout
+      </Button>
       <AccountChoice
         accounts={options}
+        word={adding ? 'libres' : 'de côté'}
         value={accountId}
         onChange={(next) => {
           setAccountId(next)
           setAmount('')
         }}
       />
-      <Field data-invalid={tried && error !== null}>
-        <FieldLabel htmlFor={`${id}-amount`}>Montant</FieldLabel>
-        <div className="flex items-center gap-2">
-          <AmountField
-            id={`${id}-amount`}
-            groupClassName="flex-1"
-            value={amount}
-            placeholder="0"
-            onValueChange={(typed) => setAmount(typed)}
-          />
-          <Button
-            type="button"
-            variant="secondary"
-            outline
-            disabled={available <= 0}
-            onClick={() => setAmount(centsToInput(available))}
-          >
-            Tout
-          </Button>
-        </div>
-        {tried && error && <FieldError>{error}</FieldError>}
-      </Field>
-    </EnvelopeSheet>
+    </HalfFormSheet>
   )
 }

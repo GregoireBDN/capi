@@ -46,6 +46,26 @@ export function investedBaseOf(account: {
     : { amountCents: account.investedBaseCents, on: account.investedBaseOn }
 }
 
+/**
+ * What « Montant investi » opens on (#360): the amount typed and its day; else
+ * the amount known, on the latest value's day (a statement gives both), or
+ * today. Never the amount of today on the typed one's day: the transfers
+ * linked since would count twice.
+ */
+export function investedStart(
+  account: Parameters<typeof investedBaseOf>[0],
+  performance: { contributionsCents: number | null; valueDate: string | null },
+  today: string,
+): { amountCents: number | null; on: string } {
+  const base = investedBaseOf(account)
+  if (base) return base
+  const { contributionsCents, valueDate } = performance
+  return {
+    amountCents: contributionsCents,
+    on: valueDate && valueDate < today ? valueDate : today,
+  }
+}
+
 const BASE_TYPES: readonly AccountKind[] = [
   'brokerage',
   'securities',

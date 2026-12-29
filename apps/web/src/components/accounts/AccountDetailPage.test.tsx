@@ -21,7 +21,7 @@ import type {
 } from '#/api/types.gen'
 import type { AccountSearch } from '#/components/account-core/account-origin'
 import { AccountDetailPage } from './AccountDetailPage'
-import { pickDay } from '#/test/date-field'
+import { pickStripDay } from '#/test/date-field'
 
 const api = vi.hoisted(() => ({
   accountsControllerFindOne: vi.fn(),
@@ -715,8 +715,8 @@ describe('AccountDetailPage', () => {
       await screen.findByRole('button', { name: 'Mettre à jour la valeur' }),
     )
     const dialog = await screen.findByRole('dialog')
-    const date = within(dialog).getByLabelText('Date')
-    expect(date).toHaveTextContent('06/11/2026')
+    const date = within(dialog).getByRole('group', { name: 'Date' })
+    expect(date).toHaveTextContent('Vendredi 6 nov.')
     // The invested amount is folded under « Plus d’options » (#360),
     // prefilled with the latest one typed on the values.
     expect(within(dialog).queryByLabelText('Investi à cette date')).toBeNull()
@@ -728,13 +728,17 @@ describe('AccountDetailPage', () => {
     )
 
     // The days after today are not offered (#488).
-    await user.click(date)
+    await user.click(
+      within(date).getByRole('button', { name: 'Choisir dans le calendrier' }),
+    )
     const calendar = await screen.findByRole('grid')
     expect(
       calendar.querySelector('[data-day="2026-11-07"] button'),
     ).toBeDisabled()
-    await user.keyboard('{Escape}')
-    expect(date).toHaveTextContent('06/11/2026')
+    await user.click(
+      within(date).getByRole('button', { name: 'Fermer le calendrier' }),
+    )
+    expect(date).toHaveTextContent('Vendredi 6 nov.')
     // Letters never reach the field (#326): the value stays to fill, and
     // « Enregistrer » stays greyed out until it is.
     await user.type(within(dialog).getByLabelText('Valeur'), 'beaucoup')
@@ -744,7 +748,7 @@ describe('AccountDetailPage', () => {
     ).toBeDisabled()
     expect(api.accountSnapshotsControllerUpsert).not.toHaveBeenCalled()
 
-    await pickDay(user, date, '2026-10-31')
+    await pickStripDay(user, date, '2026-10-31')
     const value = within(dialog).getByLabelText('Valeur')
     await user.clear(value)
     await user.type(value, '12 750,50')

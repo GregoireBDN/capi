@@ -232,7 +232,7 @@ export function DividendSheet({
           // An empty new form isn't wrong.
           error: amount.trim() === '' ? undefined : errors.amount,
         }}
-        day={{ value: paidOn, onChange: setPaidOn }}
+        day={{ label: 'Reçu le', value: paidOn, onChange: setPaidOn }}
         today={today}
         disabled={Object.keys(errors).length > 0}
         loading={save.isPending}

@@ -1,10 +1,3 @@
-import {
-  Sheet,
-  SheetBar,
-  SheetBarAction,
-  SheetContent,
-  useIsMobile,
-} from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
@@ -12,13 +5,7 @@ import type { AccountDto } from '#/api/types.gen'
 import { typedBalances } from '@capi/shared/account-values'
 import { LARGE_AMOUNT_CENTS } from '@capi/shared/amounts'
 import { AmountField, useSignedText } from '#/components/amount'
-import {
-  editorSide,
-  FORM_SHEET_FORM,
-  FORM_SHEET_SCREEN,
-  FORM_SHEET_SIDE,
-  FormSheetBody,
-} from '#/components/sheets'
+import { HalfFormSheet } from '#/components/sheets'
 import { formatCents } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
 import { plural } from '@capi/shared/plural'
@@ -33,9 +20,9 @@ import {
 /**
  * « Mes soldes » (#775, the owner's « B · Par compte + Mes soldes »): every
  * « Solde seul » account on one screen, its last balance under its name and
- * a field for today's. Only the fields typed are saved, each as the
- * account's balance at the end of today. Opened from « À faire » once a
- * month, or from Patrimoine.
+ * a field for today's, « Enregistrer » across the bottom (#1556). Only the
+ * fields typed are saved, each as the account's balance at the end of today.
+ * Opened from « À faire » once a month, or from Patrimoine.
  */
 export function BalancesSheet({
   open,
@@ -47,7 +34,6 @@ export function BalancesSheet({
   /** The « Solde seul » accounts (`balanceOnlyAccounts`). */
   accounts: readonly AccountDto[]
 }) {
-  const isMobile = useIsMobile()
   const queryClient = useQueryClient()
   const id = useId()
   const today = currentDay()
@@ -97,56 +83,40 @@ export function BalancesSheet({
     },
   })
 
-  function submit(event: React.FormEvent) {
-    event.preventDefault()
+  function submit() {
     setSubmitted(true)
     if (entries.length > 0 && invalid.size === 0) save.mutate()
   }
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side={editorSide(isMobile)}
-        className={isMobile ? FORM_SHEET_SCREEN : FORM_SHEET_SIDE}
+    <HalfFormSheet
+      open={open}
+      onClose={() => onOpenChange(false)}
+      title="Mes soldes"
+      description={`Au ${formatShortDay(today, today.slice(0, 4))}`}
+      about
+      disabled={entries.length === 0}
+      loading={save.isPending}
+      onSubmit={submit}
+    >
+      <ul
+        className="card-surface rounded-card px-3 py-1.5"
+        aria-label="Soldes à mettre à jour"
       >
-        <SheetBar
-          title="Mes soldes"
-          description={`Au ${formatShortDay(today, today.slice(0, 4))}`}
-          action={
-            <SheetBarAction
-              type="submit"
-              form={`${id}-form`}
-              label="Enregistrer"
-              loading={save.isPending}
-              disabled={entries.length === 0}
-            />
-          }
-        />
-        <form
-          id={`${id}-form`}
-          noValidate
-          onSubmit={submit}
-          className={FORM_SHEET_FORM}
-        >
-          <FormSheetBody>
-            <ul className="space-y-3" aria-label="Soldes à mettre à jour">
-              {accounts.map((account) => (
-                <BalanceRow
-                  key={account.id}
-                  id={`${id}-${account.id}`}
-                  account={account}
-                  value={typed[account.id] ?? ''}
-                  invalid={submitted && invalid.has(account.id)}
-                  onChange={(text) =>
-                    setTyped((current) => ({ ...current, [account.id]: text }))
-                  }
-                />
-              ))}
-            </ul>
-          </FormSheetBody>
-        </form>
-      </SheetContent>
-    </Sheet>
+        {accounts.map((account) => (
+          <BalanceRow
+            key={account.id}
+            id={`${id}-${account.id}`}
+            account={account}
+            value={typed[account.id] ?? ''}
+            invalid={submitted && invalid.has(account.id)}
+            onChange={(text) =>
+              setTyped((current) => ({ ...current, [account.id]: text }))
+            }
+          />
+        ))}
+      </ul>
+    </HalfFormSheet>
   )
 }
 
@@ -166,7 +136,7 @@ function BalanceRow({
 }) {
   const field = useSignedText(value, onChange)
   return (
-    <li className="flex items-center gap-3">
+    <li className="flex min-h-[64px] items-center gap-3 py-1.5 max-[359px]:gap-1.5">
       <label htmlFor={id} className="min-w-0 flex-1">
         <span className="block truncate font-medium">{account.name}</span>
         <span className="text-muted-foreground block truncate text-xs tabular-nums">
@@ -178,7 +148,8 @@ function BalanceRow({
       <AmountField
         maxCents={LARGE_AMOUNT_CENTS}
         id={id}
-        groupClassName="w-[7.5rem] shrink-0"
+        groupClassName="w-[7.5rem] shrink-0 max-[359px]:w-[6.9rem]"
+        className="max-[359px]:text-[17px]"
         placeholder={
           account.balanceCents === null
             ? '0,00'

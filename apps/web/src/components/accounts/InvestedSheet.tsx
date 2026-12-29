@@ -10,6 +10,8 @@ import type {
 import { centsToInput, parseAmountToCents } from '@capi/shared/amounts'
 import { afterHoldingsChanged } from '#/components/crypto'
 import { currentDay } from '@capi/shared/calendar'
+import { investedSourceText, investedStart } from '@capi/shared/invested'
+import type { InvestedFigures } from '@capi/shared/invested'
 import { AmountDateSheet } from '#/components/sheets'
 import {
   accountErrorMessage,
@@ -17,11 +19,6 @@ import {
   clearInvestedBase,
   setInvestedBase,
 } from '#/components/account-core'
-
-/** The latest value's day, when it is not today: the day a statement gives. */
-function latestValueDay(valueDate: string | null, today: string) {
-  return valueDate && valueDate < today ? valueDate : null
-}
 
 /** Saves or removes (null) the invested base, « Annuler » putting it back. */
 function useSaveInvested(account: AccountDto, onSaved: () => void) {
@@ -48,9 +45,9 @@ function useSaveInvested(account: AccountDto, onSaved: () => void) {
 }
 
 /**
- * « Renseigner / Modifier le montant investi » (#360), from the account's
- * summary: the amount and the day it was right, the latest value's by
- * default. Saved as the account's invested base: what is linked to the
+ * « Montant investi » (#360), from the account's summary: the amount and the
+ * day it was right, the latest value's by default, and where the amount known
+ * comes from. Saved as the account's invested base: what is linked to the
  * account after that day adds on top. A PEA, a compte-titres, a life
  * insurance or employee savings only: a crypto account's cost follows its
  * coins (#373).
@@ -64,19 +61,20 @@ export function InvestedSheet({
   open: boolean
   onOpenChange: (open: boolean) => void
   account: AccountDto
-  performance: Pick<AccountPerformanceDto, 'contributionsCents' | 'valueDate'>
+  performance: InvestedFigures & Pick<AccountPerformanceDto, 'valueDate'>
 }) {
   const today = currentDay()
   const current = investedBaseOf(account)
+  const source = investedSourceText(account, performance)
   const [amount, setAmount] = useState('')
   const [on, setOn] = useState(today)
 
   // Each opening starts over from what is known.
   useEffect(() => {
     if (!open) return
-    const known = current?.amountCents ?? performance.contributionsCents
-    setAmount(known === null ? '' : centsToInput(known))
-    setOn(current?.on ?? latestValueDay(performance.valueDate, today) ?? today)
+    const start = investedStart(account, performance, today)
+    setAmount(start.amountCents === null ? '' : centsToInput(start.amountCents))
+    setOn(start.on)
     // Only when it opens.
   }, [open])
 
@@ -87,12 +85,12 @@ export function InvestedSheet({
     <AmountDateSheet
       open={open}
       onClose={() => onOpenChange(false)}
-      title={
-        current
-          ? 'Modifier le montant investi'
-          : 'Renseigner le montant investi'
+      title="Montant investi"
+      description={
+        source ??
+        'Le total versé moins les retraits, au jour choisi. Les virements liés ensuite s’y ajoutent.'
       }
-      description="Le total versé moins les retraits, au jour choisi. Les virements liés ensuite s’y ajoutent."
+      about={source !== null}
       amount={{
         label: 'Versements moins retraits',
         value: amount,

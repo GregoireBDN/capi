@@ -123,6 +123,10 @@ export function SheetScroll({ className, ...props }: ComponentProps<'div'>) {
 export const FORM_SHEET_KEY =
   'h-[52px] w-full rounded-full text-[17px] font-semibold [&_svg]:size-[20px]'
 
+/** A `secondary` key inside a panel's body (« Tout »): white there, in blue. */
+export const FORM_SHEET_WHITE_KEY =
+  'text-primary h-[52px] w-full rounded-full text-[17px] font-semibold [&_svg]:size-[20px]'
+
 /** A panel's bottom, under what scrolls, above the keyboard while typing. */
 export function FormSheetFooter({ children }: { children: ReactNode }) {
   return (
