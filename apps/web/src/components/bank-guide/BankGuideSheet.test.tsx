@@ -29,7 +29,8 @@ describe('BankGuideSheet', () => {
     expect(
       panel.getByRole('img', { name: /Dessin.*site BoursoBank/ }),
     ).toBeVisible()
-    expect(panel.getByText('Dessin')).toBeInTheDocument()
+    // No badge on the drawing (the owner, 2026-12-29).
+    expect(panel.queryByText('Dessin')).toBeNull()
 
     await user.click(panel.getByRole('button', { name: 'Suivant' }))
     expect(
@@ -72,10 +73,9 @@ describe('BankGuideSheet', () => {
     const { panel } = open('CIC Est')
     expect(panel.getByText('Sur le site')).toBeInTheDocument()
     // A plain link to the bank's own site, opened apart.
-    expect(panel.getByRole('link', { name: 'Ouvrir cic.fr' })).toHaveAttribute(
-      'rel',
-      expect.stringContaining('noopener'),
-    )
+    const link = panel.getByRole('link', { name: 'Ouvrir cic.fr' })
+    expect(link).toHaveTextContent(/^Ouvrir$/)
+    expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'))
     // ‹ from the first screen goes to the banks.
     await user.click(panel.getByRole('button', { name: 'Retour' }))
     expect(panel.getByText('Ta banque ?')).toBeInTheDocument()

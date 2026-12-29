@@ -10,14 +10,14 @@ import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import type { DimensionValue, ViewStyle } from 'react-native'
 import { mix, pale, useTheme } from '#/lib/theme'
-import { Mark, PhoneFrame, Word } from './drawing-parts'
+import { PhoneFrame, Word } from './drawing-parts'
 import type { Inks } from './drawing-parts'
 
 /*
  * A bank's screen, drawn (#1594), as on the web: its colour and its menu
  * words, grey lines for what the guide leaves out, one place ringed. Never
- * a copy: no logo, no image, « Dessin » on each one. Every screen is as
- * tall as the others, whatever the phone's text size.
+ * a copy: no logo, no image. Every screen is as tall
+ * as the others, whatever the phone's text size.
  */
 
 const HEIGHT = 228
@@ -374,22 +374,25 @@ export function BankScreen({
         <Word color={onBar} size={13} weight={700}>
           {guide.name}
         </Word>
-        {/* On a narrow phone the words give way, never the mark. */}
+        {/* A word that does not fit goes whole (the next line is hidden). */}
         <View
           style={{
             flex: 1,
-            gap: 10,
+            columnGap: 10,
+            rowGap: 20,
             height: BAR,
             paddingLeft: 6,
+            paddingVertical: 8,
             marginLeft: -6,
             overflow: 'hidden',
             flexDirection: 'row',
+            flexWrap: 'wrap',
+            alignContent: 'flex-start',
             alignItems: 'center',
           }}
         >
           {!tabs && <MenuWords step={step} color={onBar} paper={guide.color} />}
         </View>
-        <Mark guide={guide} />
       </View>
       {tabs && (
         <View

@@ -2,7 +2,12 @@ import { router } from 'expo-router'
 import { ArrowLeft, ArrowRight, ChevronLeft, FileUp } from 'lucide-react-native'
 import { ScrollView, View } from 'react-native'
 import { guideAsked } from '#/bank-guide/ask-guide'
-import { GuideList, GuidePlaces, GuideStepView } from '#/bank-guide/Guide'
+import {
+  GuideList,
+  GuideOpen,
+  GuidePlaces,
+  GuideStepView,
+} from '#/bank-guide/Guide'
 import { choiceName, useGuide } from '#/bank-guide/use-guide'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
@@ -87,6 +92,7 @@ export default function BankGuidePanel() {
               </T>
             )}
           </View>
+          <GuideOpen at={at} />
         </View>
         {at && <GuideStepView at={at} />}
         {asks && <GuidePlaces guide={asks} onPick={guide.setPlace} />}

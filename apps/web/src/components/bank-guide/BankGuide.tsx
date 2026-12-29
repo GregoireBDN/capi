@@ -7,12 +7,7 @@ import {
   guidePlaces,
   searchBankGuides,
 } from '@capi/shared/bank-guides'
-import type {
-  BankGuide,
-  GuidePath,
-  GuidePlace,
-  GuideStep,
-} from '@capi/shared/bank-guides'
+import type { BankGuide, GuidePlace, GuideStep } from '@capi/shared/bank-guides'
 import { IconDisc, ItemRow, SearchField } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { ExternalLinkIcon, MonitorIcon, SmartphoneIcon } from 'lucide-react'
@@ -110,30 +105,6 @@ export function BankGuidePlaces({
   )
 }
 
-/** A plain link opened apart: the bank's site, or its app's store page. */
-function OpenLink({
-  href,
-  name,
-  children,
-}: {
-  href: string
-  name: string
-  children: string
-}) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer noopener"
-      aria-label={name}
-      className="card-surface text-primary touch-hitbox flex h-[34px] w-fit items-center gap-[6px] rounded-full px-[14px] text-[14px] font-semibold [&_svg]:size-[15px]"
-    >
-      {children}
-      <ExternalLinkIcon aria-hidden />
-    </a>
-  )
-}
-
 const noChange = () => () => {}
 
 /** Whether the page is read on an iPhone or an iPad (never on the server). */
@@ -146,26 +117,32 @@ function useOnIphone(): boolean {
 }
 
 /**
- * Above the drawing: a key that opens the bank's site on the site's path,
- * or, on an iPhone, the app's page on the App Store (its own button opens
- * the app). Nothing where there is nothing to open. The place chosen is
- * said under the bank's name, by the panel (the owner, 2026-12-28).
+ * « Ouvrir », at the right of the bank's name (the owner, 2026-12-29): the
+ * bank's site on the site's path, or, on an iPhone, the app's page on the
+ * App Store (its own button opens the app). A plain link opened apart;
+ * nothing where there is nothing to open.
  */
-function OpenKey({ guide, path }: { guide: BankGuide; path: GuidePath }) {
+export function BankGuideOpen({ at }: { at: GuideAt | null }) {
   const onIphone = useOnIphone()
-  if (path.place === 'site')
-    return (
-      <OpenLink href={guide.site.url} name={`Ouvrir ${guide.site.name}`}>
-        Ouvrir le site
-      </OpenLink>
-    )
-  if (onIphone && guide.appStore)
-    return (
-      <OpenLink href={guide.appStore} name={`Ouvrir l’appli ${guide.name}`}>
-        Ouvrir l’appli
-      </OpenLink>
-    )
-  return null
+  if (!at || at.choice === 'other') return null
+  const guide = at.choice
+  const site = guidePath(guide, at.place).place === 'site'
+  const href = site ? guide.site.url : onIphone ? guide.appStore : undefined
+  if (!href) return null
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer noopener"
+      aria-label={
+        site ? `Ouvrir ${guide.site.name}` : `Ouvrir l’appli ${guide.name}`
+      }
+      className="card-surface text-primary touch-hitbox flex h-[36px] w-fit shrink-0 items-center gap-[6px] rounded-full px-[14px] text-[14px] font-semibold [&_svg]:size-[15px]"
+    >
+      Ouvrir
+      <ExternalLinkIcon aria-hidden />
+    </a>
+  )
 }
 
 /**
@@ -180,7 +157,6 @@ export function BankGuideStep({ at }: { at: GuideAt }) {
   const length = choiceLength(choice, at.place)
   return (
     <div className="space-y-3">
-      {guide && path && <OpenKey guide={guide} path={path} />}
       {guide && bank ? (
         <BankScreen guide={guide} step={bank} app={path?.place === 'app'} />
       ) : (

@@ -6,13 +6,13 @@ import type {
   GuideStep,
 } from '@capi/shared/bank-guides'
 import { cn } from '@capi/ui/lib/utils'
-import { FileUpIcon, PencilLineIcon, SearchIcon } from 'lucide-react'
+import { FileUpIcon, SearchIcon } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 
 /*
  * A bank's screen, drawn (#1594): its colour and its menu words, grey lines
  * for what the guide leaves out, and one place ringed. Never a copy: no
- * logo, no image, and « Dessin » on each one. Sizes are fixed pixels, so
+ * logo, no image. Sizes are fixed pixels, so
  * every step is as tall as the others and the panel never moves.
  */
 
@@ -137,19 +137,6 @@ function Piece({
   }
 }
 
-/**
- * The mark of every bank screen: this is a drawing, not the bank's site.
- * In the bank's bar, in its two inks swapped, so it reads on any colour.
- */
-function DrawingMark() {
-  return (
-    <span className="flex h-[22px] shrink-0 items-center gap-[5px] rounded-full bg-(--guide-ink) px-[9px] text-[11px] font-semibold text-(--guide-color) [&_svg]:size-[11px]">
-      <PencilLineIcon aria-hidden />
-      Dessin
-    </span>
-  )
-}
-
 function Screen({
   style,
   label,
@@ -225,11 +212,10 @@ export function BankScreen({
         <span className="shrink-0 text-[13px] font-bold tracking-tight">
           {guide.name}
         </span>
-        {/* On a narrow screen the words give way, never the mark. */}
-        <span className="-my-[6px] -ml-[6px] flex min-w-0 flex-1 items-center gap-[10px] overflow-hidden py-[6px] pl-[6px]">
+        {/* A word that does not fit goes whole (the next line is hidden). */}
+        <span className="-ml-[6px] flex h-[38px] min-w-0 flex-1 flex-wrap content-start items-center gap-x-[10px] gap-y-[20px] overflow-hidden py-[7px] pl-[6px]">
           {!tabs && <MenuWords step={step} tabs={false} />}
         </span>
-        <DrawingMark />
       </span>
       {tabs && (
         <span className="bg-foreground/5 flex h-[32px] shrink-0 items-center gap-[8px] overflow-hidden px-[10px]">
@@ -254,11 +240,10 @@ function PhoneFrame({ name, children }: { name: string; children: ReactNode }) {
       <span className="border-foreground/80 mt-[14px] flex w-[216px] flex-col overflow-hidden rounded-t-[30px] border-[5px] border-b-0 bg-(--guide-paper) [&_.guide-tail]:hidden">
         <span className="flex shrink-0 flex-col bg-(--guide-color) text-(--guide-ink)">
           <span className="mx-auto mt-[6px] h-[6px] w-[52px] rounded-full bg-(--guide-ink) opacity-35" />
-          <span className="flex h-[36px] items-center justify-between gap-[8px] px-[12px]">
+          <span className="flex h-[36px] items-center px-[12px]">
             <span className="truncate text-[13px] font-bold tracking-tight">
               {name}
             </span>
-            <DrawingMark />
           </span>
         </span>
         <span className="flex min-h-0 flex-1 flex-col justify-center gap-[10px] px-[12px] py-[10px]">

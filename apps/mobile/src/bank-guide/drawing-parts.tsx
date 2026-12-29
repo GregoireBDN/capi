@@ -1,6 +1,5 @@
 import { guideInk } from '@capi/shared/bank-guides'
 import type { BankGuide } from '@capi/shared/bank-guides'
-import { PencilLine } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { mix } from '#/lib/theme'
@@ -9,8 +8,7 @@ import { T } from '#/ui/T'
 
 /*
  * What the drawings of a bank's site and of its app share: the inks, the
- * words at a fixed size, the « Dessin » mark, and the phone around an
- * app's screen.
+ * words at a fixed size, and the phone around an app's screen.
  */
 
 /** The colours of a drawing: the phone's theme, then the bank's two. */
@@ -46,29 +44,6 @@ export function Word({
     >
       {children}
     </T>
-  )
-}
-
-/** « Dessin », in the bar's two inks swapped: it reads on any colour. */
-export function Mark({ guide }: { guide: BankGuide }) {
-  const onBar = guideInk(guide.color)
-  return (
-    <View
-      style={{
-        height: 22,
-        borderRadius: 11,
-        paddingHorizontal: 9,
-        gap: 5,
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: onBar,
-      }}
-    >
-      <PencilLine size={11} color={guide.color} />
-      <Word color={guide.color} size={11} weight={600}>
-        Dessin
-      </Word>
-    </View>
   )
 }
 
@@ -117,17 +92,14 @@ export function PhoneFrame({
           <View
             style={{
               height: 36,
-              gap: 8,
               paddingHorizontal: 12,
               flexDirection: 'row',
               alignItems: 'center',
-              justifyContent: 'space-between',
             }}
           >
             <Word color={onBar} size={13} weight={700}>
               {guide.name}
             </Word>
-            <Mark guide={guide} />
           </View>
         </View>
         <View

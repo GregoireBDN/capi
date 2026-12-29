@@ -1,6 +1,11 @@
 import { ArrowLeftIcon, ArrowRightIcon, FileUpIcon } from 'lucide-react'
 import { FormSheetBody, HalfFormSheet } from '#/components/sheets'
-import { BankGuideList, BankGuidePlaces, BankGuideStep } from './BankGuide'
+import {
+  BankGuideList,
+  BankGuideOpen,
+  BankGuidePlaces,
+  BankGuideStep,
+} from './BankGuide'
 import { useBankGuide } from './useBankGuide'
 
 /**
@@ -69,6 +74,7 @@ export function BankGuideSheet({
       }
       description="Les étapes pour télécharger un relevé depuis ta banque"
       onBack={() => void guide.back()}
+      action={<BankGuideOpen at={at} />}
       loading={false}
       main={
         last

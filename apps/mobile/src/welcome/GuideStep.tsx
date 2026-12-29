@@ -1,6 +1,11 @@
 import type { WelcomeStep } from '@capi/shared/welcome'
 import { View } from 'react-native'
-import { GuideList, GuidePlaces, GuideStepView } from '#/bank-guide/Guide'
+import {
+  GuideList,
+  GuideOpen,
+  GuidePlaces,
+  GuideStepView,
+} from '#/bank-guide/Guide'
 import { choiceName, useGuide } from '#/bank-guide/use-guide'
 import { haptic } from '#/lib/haptics'
 import { Card } from '#/ui/Card'
@@ -34,10 +39,16 @@ export function GuideStep({
   return (
     <>
       <Rise at={0}>
-        <Title
-          title={choice === null ? 'Ta banque ?' : choiceName(choice)}
-          note={guide.placeWords ?? undefined}
-        />
+        {/* « Ouvrir » on the line of the place: the name keeps the width. */}
+        <View>
+          <Title
+            title={choice === null ? 'Ta banque ?' : choiceName(choice)}
+            note={guide.placeWords ?? undefined}
+          />
+          <View style={{ position: 'absolute', right: 0, bottom: -8 }}>
+            <GuideOpen at={at} />
+          </View>
+        </View>
       </Rise>
       <Rise at={1}>
         {at && (

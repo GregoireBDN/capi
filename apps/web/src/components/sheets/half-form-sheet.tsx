@@ -97,6 +97,7 @@ export function HalfFormSheet({
   title,
   description,
   onBack,
+  action,
   disabled = false,
   loading,
   main,
@@ -113,6 +114,8 @@ export function HalfFormSheet({
   /** For screen readers: what the panel changes. */
   description: string
   onBack?: () => void
+  /** At the right of the title; not on a `page`. */
+  action?: ReactNode
   disabled?: boolean
   loading: boolean
   /** The main key, when it is not « Enregistrer ». */
@@ -139,6 +142,7 @@ export function HalfFormSheet({
         onBack={
           page ? page.onBack : (onBack ?? (inPanel ? onClose : undefined))
         }
+        action={page ? undefined : action}
       />
       <SheetDescription className="sr-only">{description}</SheetDescription>
       {page ? (

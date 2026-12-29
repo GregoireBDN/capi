@@ -7,12 +7,7 @@ import {
   guidePlaces,
   searchBankGuides,
 } from '@capi/shared/bank-guides'
-import type {
-  BankGuide,
-  GuidePath,
-  GuidePlace,
-  GuideStep,
-} from '@capi/shared/bank-guides'
+import type { BankGuide, GuidePlace, GuideStep } from '@capi/shared/bank-guides'
 import { ExternalLink, Monitor, Search, Smartphone } from 'lucide-react-native'
 import { useState } from 'react'
 import { Linking, Platform, View } from 'react-native'
@@ -83,41 +78,6 @@ function stepWords(other: boolean, words?: GuideStep): [string, string?] {
   return [words.say, words.quote]
 }
 
-/** A plain link opened apart: the bank's site, or its app's store page. */
-function OpenLink({
-  label,
-  name,
-  url,
-}: {
-  label: string
-  name: string
-  url: string
-}) {
-  const theme = useTheme()
-  return (
-    <Press
-      accessibilityRole="link"
-      accessibilityLabel={name}
-      onPress={() => void Linking.openURL(url)}
-      style={{
-        gap: 6,
-        height: 44,
-        borderRadius: 22,
-        paddingHorizontal: 16,
-        alignSelf: 'flex-start',
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: theme.card,
-      }}
-    >
-      <T size={13} weight={600} color={theme.primary}>
-        {label}
-      </T>
-      <ExternalLink size={14} color={theme.primary} />
-    </Press>
-  )
-}
-
 const PLACE_ICON = { site: Monitor, app: Smartphone } as const
 
 /**
@@ -149,29 +109,42 @@ export function GuidePlaces({
 }
 
 /**
- * Above the drawing: a key that opens the bank's site on the site's path,
- * or, on an iPhone, the app's page on the App Store (its own button opens
- * the app). Nothing where there is nothing to open. The place chosen is
- * said under the bank's name, by the panel (the owner, 2026-12-28).
+ * « Ouvrir », at the right of the bank's name (the owner, 2026-12-29): the
+ * bank's site on the site's path, or, on an iPhone, the app's page on the
+ * App Store (its own button opens the app). Nothing where there is nothing
+ * to open.
  */
-function OpenKey({ guide, path }: { guide: BankGuide; path: GuidePath }) {
-  if (path.place === 'site')
-    return (
-      <OpenLink
-        label="Ouvrir le site"
-        name={`Ouvrir ${guide.site.name}`}
-        url={guide.site.url}
-      />
-    )
-  if (Platform.OS === 'ios' && guide.appStore)
-    return (
-      <OpenLink
-        label="Ouvrir l’appli"
-        name={`Ouvrir l’appli ${guide.name}`}
-        url={guide.appStore}
-      />
-    )
-  return null
+export function GuideOpen({ at }: { at: GuideAt | null }) {
+  const theme = useTheme()
+  if (!at || at.choice === 'other') return null
+  const guide = at.choice
+  const site = guidePath(guide, at.place).place === 'site'
+  const store = Platform.OS === 'ios' ? guide.appStore : undefined
+  const url = site ? guide.site.url : store
+  if (!url) return null
+  return (
+    <Press
+      accessibilityRole="link"
+      accessibilityLabel={
+        site ? `Ouvrir ${guide.site.name}` : `Ouvrir l’appli ${guide.name}`
+      }
+      onPress={() => void Linking.openURL(url)}
+      style={{
+        gap: 6,
+        height: 44,
+        borderRadius: 22,
+        paddingHorizontal: 16,
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: theme.card,
+      }}
+    >
+      <T size={15} weight={600} color={theme.primary}>
+        Ouvrir
+      </T>
+      <ExternalLink size={15} color={theme.primary} />
+    </Press>
+  )
 }
 
 /**
@@ -188,7 +161,6 @@ export function GuideStepView({ at }: { at: GuideAt }) {
   const [say, quote] = stepWords(choice === 'other', bank)
   return (
     <View style={{ gap: 12 }}>
-      {guide && path && <OpenKey guide={guide} path={path} />}
       {guide && bank ? (
         <BankScreen guide={guide} step={bank} app={path?.place === 'app'} />
       ) : (

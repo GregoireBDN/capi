@@ -3,7 +3,7 @@
  * the file Capi reads, each one drawn from a handful of pieces with one of
  * them ringed. Static: nothing here is fetched, no bank site is called or
  * framed. A drawing is never a copy: the bank's colour and its menu words,
- * no logo, and the screens say « Dessin ».
+ * no logo.
  *
  * A new bank is one entry of `BANK_GUIDES` (its ticket under #1593); the
  * spec beside this file says what every entry must hold.
