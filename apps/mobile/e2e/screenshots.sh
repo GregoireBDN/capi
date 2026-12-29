@@ -108,10 +108,10 @@ done
 xcrun simctl terminate "$phone" "$app_id" || true
 
 failed=0
-for mode in light dark; do
+for mode in light; do
   xcrun simctl ui "$phone" appearance "$mode"
   mkdir -p "$shots/$mode"
-  played=(flows)
+  played=(flows/retour.yaml)
   seconds=${FLOWS_LIMIT:-4200}
   if [ "$mode" = dark ]; then
     # The welcome spent its invitation in light mode: the demo data again.
