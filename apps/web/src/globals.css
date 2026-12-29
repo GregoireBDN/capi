@@ -407,3 +407,24 @@ html[data-discreet]:not([data-discreet-ready]) [data-app-shell] {
     pointer-events: none;
   }
 }
+
+/* The folded page header on a computer (the owner, 2026-12-29: « il faudrait
+   une espèce d'ombre pour qu'on comprenne » that it is a header): a white
+   band across the whole page, raised over the rows by a shadow. The page's
+   area clips what goes past its edges. Beside the settings' list it starts
+   at its own column (`--page-band-start`, `_settings.tsx`), its free corner
+   rounded, so it never covers the list. */
+@media (width >= 48rem) {
+  [data-page-header][data-folded] > [data-page-header-bar] {
+    background-color: transparent;
+  }
+  [data-page-header][data-folded] > [data-page-header-bar]::before {
+    content: '';
+    position: absolute;
+    inset: 0 -100vw 0 var(--page-band-start, -100vw);
+    z-index: -1;
+    border-end-start-radius: var(--radius-card);
+    background-color: var(--card);
+    box-shadow: var(--glass-shadow-sm), var(--glass-shadow-lg);
+  }
+}

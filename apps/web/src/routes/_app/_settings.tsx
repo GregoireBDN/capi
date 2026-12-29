@@ -40,7 +40,7 @@ function SettingsLayout() {
           pathname={pathname}
           className="max-lg:hidden"
         />
-        <div className="min-w-0 lg:flex-1">
+        <div className="min-w-0 lg:flex-1 lg:[--page-band-start:0px]">
           <Outlet />
         </div>
       </div>

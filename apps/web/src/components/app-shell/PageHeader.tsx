@@ -72,7 +72,8 @@ interface PageHeaderProps {
  */
 // Each class whole: Tailwind reads them from this file's text.
 const FOLDED = {
-  bar: 'group-data-[folded]/head:pb-1.5 md:group-data-[folded]/head:pt-2',
+  // From md up a raised white band (`globals.css`), so no fade under it.
+  bar: 'group-data-[folded]/head:pb-1.5 md:group-data-[folded]/head:pt-1.5 md:group-data-[folded]/head:after:hidden',
   // From md up the line is as tall as its tile, no more.
   line: 'md:group-data-[folded]/head:min-h-0',
   // The tile and « ‹ » shrink whole, and keep a finger's room: 44px,
