@@ -219,6 +219,11 @@ const TOO_LARGE = 413
 /** Not a blockage: signed out, a password asked again, data still locked. */
 const EXPECTED_REFUSALS = [401, 403, 404, 409, 423, 426]
 
+/** The API answers a list of messages (`AllExceptionsFilter`), or one. */
+function textOf(message: unknown): string {
+  return [message].flat().join('; ')
+}
+
 /** Why a file was refused, from the API's own English message. */
 function causeOfRefusedFile(status: number, message: string): UsageCause {
   if (status === TOO_LARGE || /^The (file|PDF) has more than/.test(message))
@@ -242,8 +247,8 @@ export interface UsageAnswer {
   /** The address's path, its ids included: only matched, never kept. */
   path: string
   status: number
-  /** The API's own message, for a refused file only: never kept. */
-  message?: string
+  /** The API's own message or messages, for a refused file: never kept. */
+  message?: unknown
   /** The page it was asked from. */
   screen: UsageScreen
 }
@@ -271,7 +276,7 @@ export function usageOf(
       blockage: {
         block: 'statement_refused',
         screen,
-        cause: causeOfRefusedFile(status, answer.message ?? ''),
+        cause: causeOfRefusedFile(status, textOf(answer.message)),
       },
     }
   }

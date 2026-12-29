@@ -137,9 +137,9 @@ describe('usageOf', () => {
     [400, 'The PDF has more than 60 pages', 'file_too_big'],
     [400, 'Something else', 'file_unreadable'],
     [400, undefined, 'file_unreadable'],
-  ] as const)(
-    'a statement answered %i « %s » is %s',
-    (status, message, cause) => {
+  ] as const)('a statement answered %i « %s » is %s', (status, text, cause) => {
+    // The API's error filter answers a list of messages.
+    for (const message of [text, [text]])
       expect(
         answer('POST', '/api/imports/preview', status, {
           message,
@@ -148,8 +148,7 @@ describe('usageOf', () => {
       ).toEqual({
         blockage: { block: 'statement_refused', screen: 'statements', cause },
       })
-    },
-  )
+  })
 
   it('a statement is not refused when Capi fails or asks to wait', () => {
     expect(answer('POST', '/api/imports/preview', 500)).toMatchObject({

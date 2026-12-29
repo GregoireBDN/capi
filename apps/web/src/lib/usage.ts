@@ -15,6 +15,9 @@ import { isTransientStatus } from '#/lib/session-errors'
  */
 
 let recorder: UsageRecorder | null = null
+/** The last one, taken again when the same tester's shell comes back. */
+let last: { userId: string; counting: UsageRecorder } | null = null
+let device: UsagePlatform = 'web_computer'
 /** The page is closing: the calls it cuts short are not Capi's failures. */
 let leaving = false
 const beforeHiding = new Set<() => void>()
@@ -64,7 +67,7 @@ async function post(counting: UsageRecorder, batch: UsageBatch) {
 }
 
 function send(): void {
-  const batch = recorder?.take(platform())
+  const batch = recorder?.take(device)
   if (recorder && batch) void post(recorder, batch)
 }
 
@@ -72,8 +75,11 @@ const TOUCHES = ['pointerdown', 'keydown', 'scroll'] as const
 
 /** Counts from now on; the returned function stops, after a last send. */
 function startUsage(userId: string): () => void {
-  const counting = new UsageRecorder(storeOf(userId))
+  if (last?.userId !== userId)
+    last = { userId, counting: new UsageRecorder(storeOf(userId)) }
+  const { counting } = last
   recorder = counting
+  device = platform()
   leaving = false
   if (document.visibilityState === 'visible') counting.resume()
 
@@ -118,6 +124,7 @@ export function useUsage(
   const path = useLocation({ select: (location) => location.pathname })
   useEffect(() => {
     if (counted) return startUsage(id)
+    last = null
     try {
       localStorage.removeItem(STORE_PREFIX + id)
     } catch {
@@ -145,11 +152,9 @@ export function usageAnswered(request: Request, response: Response): void {
     .clone()
     .json()
     .catch(() => null)
-    .then((body: { message?: unknown } | null) => {
-      const message =
-        typeof body?.message === 'string' ? body.message : undefined
-      counting.answered({ method, path, status, message })
-    })
+    .then((body: { message?: unknown } | null) =>
+      counting.answered({ method, path, status, message: body?.message }),
+    )
 }
 
 /** A call got no answer; one the page cut short says nothing. */
@@ -166,6 +171,11 @@ export function usageUnanswered(request: Request, error: unknown): void {
 /** A page shows its error screen (`ErrorScreen`). */
 export function usageFailed(kind: string): void {
   if (!leaving) recorder?.failed(kind)
+}
+
+/** The tester said no: what was waiting to be sent is let go. */
+export function forgetUsage(): void {
+  recorder = null
 }
 
 export function usageBlocked(blockage: UsageBlockage): void {

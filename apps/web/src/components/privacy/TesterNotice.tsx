@@ -5,6 +5,7 @@ import { usageControllerRefuse } from '#/api'
 import { SettingsGroup, SettingsSwitchRow } from '#/components/settings'
 import { useAuth } from '#/lib/auth-context'
 import { toast } from '#/lib/toast'
+import { forgetUsage } from '#/lib/usage'
 
 /**
  * What the counters say of a tester, and saying no (#1523): in Réglages ›
@@ -21,8 +22,12 @@ export function TesterNotice() {
       body: { refused: !counted },
       throwOnError: false,
     })
-    if (error) toast.error('Pas enregistré')
-    else await refresh()
+    if (error) {
+      toast.error('Pas enregistré')
+    } else {
+      if (!counted) forgetUsage()
+      await refresh()
+    }
     setAsked(undefined)
   }
 
