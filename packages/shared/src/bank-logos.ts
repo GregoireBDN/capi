@@ -14,6 +14,11 @@ const LOGOS: Record<BankLogo, readonly string[]> = {
   'societe-generale': ['societe generale', 'sg'],
 }
 
+/** Logos drawn on their own full background: they fill a round disc. */
+const FILLING: readonly BankLogo[] = ['bnp', 'lcl']
+
+export const logoFillsDisc = (logo: BankLogo) => FILLING.includes(logo)
+
 const words = (name: string) =>
   name
     .normalize('NFD')

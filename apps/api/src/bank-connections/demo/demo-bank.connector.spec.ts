@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parisToday } from '#/common/calendar'
+import { addDays, parisToday } from '#/common/calendar'
 import { describeBankConnector } from '../testing/bank-connector-contract'
 import { DemoBankConnector } from './demo-bank.connector'
 
@@ -34,5 +34,29 @@ describe('DemoBankConnector', () => {
       connector().readOperations('checking:CIC', { from: '2026-01-01', to })
     expect((await read(today)).unreadable).toEqual({ status: 1 })
     expect((await read('2026-01-07')).unreadable).toEqual({})
+  })
+
+  it('gives back the days the files hold, a few of them otherwise', async () => {
+    const days = { from: '2026-10-01', to: '2026-12-20' }
+    const held = Array.from({ length: 61 }, (_, i) => {
+      const bookingDate = addDays(days.from, i)
+      return {
+        bookingDate,
+        valueDate: bookingDate,
+        amountCents: -(i + 1),
+        balanceAfterCents: null,
+        label: 'ACHAT FICTIF',
+      }
+    })
+    const bank = new DemoBankConnector(() => Promise.resolve(held))
+    const { operations } = await bank.readOperations('checking:CIC', days)
+    const kept = operations.filter(({ label }) => label === 'ACHAT FICTIF')
+    expect(kept.length).toBeLessThan(held.length)
+    expect(kept.length).toBeGreaterThan(held.length - 4)
+    // Past the files' last day: the made-up operations, as before.
+    const after = operations.filter(
+      ({ bookingDate }) => bookingDate > '2026-11-30',
+    )
+    expect(after.length).toBeGreaterThan(10)
   })
 })

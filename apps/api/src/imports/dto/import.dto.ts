@@ -1,4 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger'
+import { SourceComparisonDto } from '#/imports/comparison/comparison.dto'
+import { ImportUndoImpactDto } from '#/imports/undo/undo-impact.dto'
 import { ManualExpenseMatchDto } from './manual-match.dto'
 import {
   IMPORT_SOURCES,
@@ -361,6 +363,14 @@ export class ImportPreviewDto {
       'Expected charges (#661) whose day and window the file covers without their bank row: « résilié ? » (`expectedDecisions` on commit; kept and flagged for review by default).',
   })
   missingExpected!: ManualExpenseMatchDto[]
+
+  @ApiProperty({
+    type: SourceComparisonDto,
+    nullable: true,
+    description:
+      'The account beside its new source (#1526): only on the first bank read of an account that holds operations, or its first file after a bank. Shown before the rows; nothing is written from it.',
+  })
+  comparison!: SourceComparisonDto | null
 }
 
 export class AlreadyImportedDto {
@@ -369,22 +379,6 @@ export class AlreadyImportedDto {
 
   @ApiProperty({ type: String, format: 'date-time' })
   committedAt!: Date
-}
-
-export class ImportUndoImpactDto {
-  @ApiProperty({
-    type: 'integer',
-    description:
-      'Rows edited by hand that undoing deletes with their edits: filed by hand (not by a rule), kind changed, note, split, corrected amount or date, transfer link set by hand, one-off flag, prepaid subscription link. Absorbed rows are left out.',
-  })
-  editedCount!: number
-
-  @ApiProperty({
-    type: 'integer',
-    description:
-      'Manual transactions absorbed by reconciliation: undoing puts them back as manual transactions.',
-  })
-  absorbedManualCount!: number
 }
 
 export class ImportDetailDto extends ImportSummaryDto {

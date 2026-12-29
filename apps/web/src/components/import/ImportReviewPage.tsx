@@ -20,6 +20,7 @@ import { RunSteps } from './RunSteps'
 import { ImportPreview } from './ImportPreview'
 import type { CommitOutcome } from './ImportPreview'
 import { ImportSuccess } from './ImportSuccess'
+import { SourceComparison } from './SourceComparison'
 
 /** « Suivant » while others wait; after a bank's, no other file to import. */
 function anotherLabel({ source }: ImportDetailDto, hasNext: boolean) {
@@ -31,9 +32,17 @@ function anotherLabel({ source }: ImportDetailDto, hasNext: boolean) {
  * `/import/<id>`: one account's statement to confirm, on a page of its own
  * (the owner, 2026-12-25: not among the other accounts of Relevés). Opened
  * once a file or a bank is read, or from « Reprendre »; nothing is written
- * before « Valider le relevé », then the page says what was added.
+ * before « Valider le relevé », then the page says what was added. When the
+ * account changes its source, what it holds is compared first (#1526).
  */
-export function ImportReviewPage({ importId }: { importId: string }) {
+export function ImportReviewPage({
+  importId,
+  compared = false,
+}: {
+  importId: string
+  /** The comparison was read: on to the statement. */
+  compared?: boolean
+}) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const query = importQuery(importId)
@@ -85,6 +94,21 @@ export function ImportReviewPage({ importId }: { importId: string }) {
         file={file}
         anotherLabel={anotherLabel(done.detail, runHasNext(run) || summary)}
         onAnother={leave}
+      />
+    )
+  } else if (detail.data.preview?.comparison && !compared) {
+    main = (
+      <SourceComparison
+        detail={detail.data}
+        comparison={detail.data.preview.comparison}
+        // A step of its own in the history: « back » shows it again.
+        onContinue={() =>
+          void navigate({
+            to: ROUTES.importReview,
+            params: { importId },
+            search: { compared: true },
+          })
+        }
       />
     )
   } else {

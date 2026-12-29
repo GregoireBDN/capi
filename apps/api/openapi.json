@@ -28185,6 +28185,117 @@
           "fixedFrom"
         ]
       },
+      "ComparedMonthDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-12"
+          },
+          "both": {
+            "type": "integer",
+            "description": "Operations on both sides."
+          },
+          "onlyInSource": {
+            "type": "integer",
+            "description": "Operations only the new source has: the import adds them."
+          },
+          "onlyInCapi": {
+            "type": "integer",
+            "description": "Operations only Capi has: kept as they are."
+          },
+          "balanceGapCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Signed cents: the balance known at the end of the month less what the account will add up to once confirmed. 0 when they agree, null when no balance is known."
+          }
+        },
+        "required": [
+          "month",
+          "both",
+          "onlyInSource",
+          "onlyInCapi",
+          "balanceGapCents"
+        ]
+      },
+      "CapiOnlyOrigin": {
+        "type": "string",
+        "enum": [
+          "imported",
+          "typed",
+          "captured"
+        ],
+        "description": "`imported`: another import brought it. `typed`: noted by hand. `captured`: caught on the phone."
+      },
+      "OnlyInCapiDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bookingDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "amountCents": {
+            "type": "integer",
+            "description": "Signed cents."
+          },
+          "label": {
+            "type": "string"
+          },
+          "origin": {
+            "description": "`imported`: another import brought it. `typed`: noted by hand. `captured`: caught on the phone.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CapiOnlyOrigin"
+              }
+            ]
+          },
+          "foreign": {
+            "nullable": true,
+            "description": "Captured in another currency: the amount as typed (`amountCents` is then 0).",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ForeignAmountDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "bookingDate",
+          "amountCents",
+          "label",
+          "origin",
+          "foreign"
+        ]
+      },
+      "SourceComparisonDto": {
+        "type": "object",
+        "properties": {
+          "months": {
+            "description": "The months both sides cover, newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComparedMonthDto"
+            }
+          },
+          "onlyInCapi": {
+            "description": "Listed to check, newest first; never changed by the import.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OnlyInCapiDto"
+            }
+          }
+        },
+        "required": [
+          "months",
+          "onlyInCapi"
+        ]
+      },
       "ImportPreviewDto": {
         "type": "object",
         "properties": {
@@ -28228,6 +28339,16 @@
             "items": {
               "$ref": "#/components/schemas/ManualExpenseMatchDto"
             }
+          },
+          "comparison": {
+            "nullable": true,
+            "description": "The account beside its new source (#1526): only on the first bank read of an account that holds operations, or its first file after a bank. Shown before the rows; nothing is written from it.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SourceComparisonDto"
+              }
+            ]
           }
         },
         "required": [
@@ -28237,7 +28358,8 @@
           "ignoredColumns",
           "rows",
           "unmatchedManual",
-          "missingExpected"
+          "missingExpected",
+          "comparison"
         ]
       },
       "ImportUndoImpactDto": {
