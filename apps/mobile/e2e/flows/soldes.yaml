@@ -36,3 +36,7 @@ appId: ${APP_ID}
 - inputText: '1580'
 - waitForAnimationToEnd
 - takeScreenshot: soldes-2-suivant
+# The switch beside the figure: below zero, the card says so.
+- tapOn: 'À découvert'
+- waitForAnimationToEnd
+- takeScreenshot: soldes-3-a-decouvert
