@@ -1,6 +1,7 @@
 import { ArrowRight, Check, ChevronRight, RefreshCw } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { useEffect } from 'react'
+import type { ReactNode } from 'react'
 import { ActivityIndicator, View, useWindowDimensions } from 'react-native'
 import Animated, {
   Easing,
@@ -20,10 +21,13 @@ import { useInk } from './ink'
 
 /** A step's title, large and on the left like a poster's. */
 export function Title({
+  mark,
   title,
   note,
   centre = false,
 }: {
+  /** Before the title: a bank's logo. */
+  mark?: ReactNode
   title: string
   note?: string
   centre?: boolean
@@ -34,20 +38,25 @@ export function Title({
   const large = useWindowDimensions().width < 360 ? 35 : 44
   return (
     <View style={{ gap: 8 }}>
-      <T
-        size={centre ? 30 : large}
-        weight={600}
-        color={ink.text}
-        accessibilityRole="header"
-        maxFontSizeMultiplier={1.1}
-        style={{
-          textAlign: align,
-          lineHeight: centre ? 34 : Math.round(large * 1.05),
-          letterSpacing: -1,
-        }}
-      >
-        {title}
-      </T>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        {mark}
+        <T
+          size={centre ? 30 : large}
+          weight={600}
+          color={ink.text}
+          accessibilityRole="header"
+          maxFontSizeMultiplier={1.1}
+          style={{
+            flex: mark ? undefined : 1,
+            flexShrink: 1,
+            textAlign: align,
+            lineHeight: centre ? 34 : Math.round(large * 1.05),
+            letterSpacing: -1,
+          }}
+        >
+          {title}
+        </T>
+      </View>
       {note && (
         <T
           size={centre ? 19 : 22}

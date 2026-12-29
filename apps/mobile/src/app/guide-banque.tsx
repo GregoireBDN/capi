@@ -1,9 +1,10 @@
 import { router } from 'expo-router'
 import { ArrowLeft, ArrowRight, ChevronLeft, FileUp } from 'lucide-react-native'
-import { ScrollView, View } from 'react-native'
+import { ScrollView, View, useWindowDimensions } from 'react-native'
 import { guideAsked } from '#/bank-guide/ask-guide'
 import {
   GuideList,
+  GuideMark,
   GuideOpen,
   GuidePlaces,
   GuideStepView,
@@ -30,6 +31,8 @@ export default function BankGuidePanel() {
   const asked = guideAsked()
   const guide = useGuide(asked?.bankName)
   const { at, last, choice, asks } = guide
+  // On a very narrow phone the name needs the room beside « Ouvrir ».
+  const roomy = useWindowDimensions().width > 350
   const next = () => {
     if (!last) {
       haptic.open()
@@ -76,6 +79,9 @@ export default function BankGuidePanel() {
             >
               <ChevronLeft size={22} color={theme.foreground} />
             </Press>
+          )}
+          {choice !== null && choice !== 'other' && roomy && (
+            <GuideMark guide={choice} />
           )}
           <View style={{ flex: 1, gap: 1 }}>
             <T

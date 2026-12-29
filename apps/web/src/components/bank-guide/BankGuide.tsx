@@ -10,16 +10,22 @@ import {
   searchBankGuides,
 } from '@capi/shared/bank-guides'
 import type { BankGuide, GuidePlace, GuideStep } from '@capi/shared/bank-guides'
+import { bankLogo } from '@capi/shared/bank-logos'
 import { IconDisc, ItemRow, SearchField } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { ExternalLinkIcon, MonitorIcon, SmartphoneIcon } from 'lucide-react'
 import { useState, useSyncExternalStore } from 'react'
+import { BankTile } from '#/components/bank-connections'
 import { BankScreen, CapiScreen } from './GuideDrawing'
 import { choiceLength } from './useBankGuide'
 import type { GuideAt, GuideChoice } from './useBankGuide'
 
-/** The bank's disc: its colour and initials, never its logo. */
-function BankDisc({ guide }: { guide: BankGuide }) {
+/**
+ * The bank's logo, one of those Capi carries itself (the owner, 2026-12-29),
+ * else its colour and initials. Never inside a drawing.
+ */
+export function BankGuideMark({ guide }: { guide: BankGuide }) {
+  if (bankLogo(guide.name)) return <BankTile name={guide.name} />
   return (
     <IconDisc color={guide.color} size="lg">
       <span className="cap-trim">{guide.initials}</span>
@@ -50,7 +56,7 @@ export function BankGuideList({
         {found.map((guide) => (
           <li key={guide.id}>
             <ItemRow
-              leading={<BankDisc guide={guide} />}
+              leading={<BankGuideMark guide={guide} />}
               title={guide.name}
               subtitle={guidePlaceWords(guide)}
               onClick={() => onPick(guide)}

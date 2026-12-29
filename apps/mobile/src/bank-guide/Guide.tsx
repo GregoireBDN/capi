@@ -10,9 +10,11 @@ import {
   searchBankGuides,
 } from '@capi/shared/bank-guides'
 import type { BankGuide, GuidePlace, GuideStep } from '@capi/shared/bank-guides'
+import { bankLogo } from '@capi/shared/bank-logos'
 import { ExternalLink, Monitor, Search, Smartphone } from 'lucide-react-native'
 import { useState } from 'react'
 import { Linking, Platform, View } from 'react-native'
+import { BankTile } from '#/bank/BankTile'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
@@ -24,6 +26,15 @@ import { TextField } from '#/ui/TextField'
 import { BankScreen, CapiScreen } from './Drawing'
 import { choiceLength } from './use-guide'
 import type { GuideAt, GuideChoice } from './use-guide'
+
+/**
+ * The bank's logo, one of those Capi carries itself (the owner, 2026-12-29),
+ * else its colour and initials. Never inside a drawing.
+ */
+export function GuideMark({ guide }: { guide: BankGuide }) {
+  if (bankLogo(guide.name)) return <BankTile name={guide.name} />
+  return <Disc color={guide.color} letters={guide.initials} solid />
+}
 
 /** « Ta banque ? »: the banks that have a guide, then any other. */
 export function GuideList({
@@ -51,10 +62,7 @@ export function GuideList({
         {searchBankGuides(query).map((guide) => (
           <Row
             key={guide.id}
-            // Its colour and initials: a guide carries no logo.
-            leading={
-              <Disc color={guide.color} letters={guide.initials} solid />
-            }
+            leading={<GuideMark guide={guide} />}
             title={guide.name}
             subtitle={guidePlaceWords(guide)}
             onPress={() => pick(guide)}

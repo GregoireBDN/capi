@@ -2,6 +2,7 @@ import type { WelcomeStep } from '@capi/shared/welcome'
 import { View } from 'react-native'
 import {
   GuideList,
+  GuideMark,
   GuideOpen,
   GuidePlaces,
   GuideStepView,
@@ -40,6 +41,11 @@ export function GuideStep({
     <>
       <Rise at={0}>
         <Title
+          mark={
+            choice !== null && choice !== 'other' ? (
+              <GuideMark guide={choice} />
+            ) : undefined
+          }
           title={choice === null ? 'Ta banque ?' : choiceName(choice)}
           note={guide.placeWords ?? undefined}
         />

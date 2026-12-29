@@ -3,7 +3,7 @@
  * the file Capi reads, each one drawn from a handful of pieces with one of
  * them ringed. Static: nothing here is fetched, no bank site is called or
  * framed. A drawing is never a copy: the bank's colour and its menu words,
- * no logo.
+ * no logo (the bank's sits beside its name, from `bank-logos.ts`).
  *
  * A new bank is one entry of `BANK_GUIDES` (its ticket under #1593); the
  * spec beside this file says what every entry must hold.
@@ -90,7 +90,7 @@ export interface GuidePath {
 export interface BankGuide {
   id: string
   name: string
-  /** Shown on the bank's disc: there is no logo in a guide. */
+  /** Shown on the bank's disc while Capi carries no logo of it. */
   initials: string
   /** The bank's colour (`#rrggbb`), for the bar of its drawings. */
   color: string

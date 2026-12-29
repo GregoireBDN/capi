@@ -2,6 +2,7 @@ import { ArrowLeftIcon, ArrowRightIcon, FileUpIcon } from 'lucide-react'
 import { FormSheetBody, HalfFormSheet } from '#/components/sheets'
 import {
   BankGuideList,
+  BankGuideMark,
   BankGuideOpen,
   BankGuidePlaces,
   BankGuideStep,
@@ -46,7 +47,12 @@ export function BankGuideSheet({
       }
     if (asks)
       return {
-        title: asks.name,
+        title: (
+          <span className="flex items-center gap-2">
+            <BankGuideMark guide={asks} />
+            {asks.name}
+          </span>
+        ),
         onBack: () => void guide.back(),
         content: (
           <FormSheetBody className="pt-1 pb-6">
@@ -61,15 +67,23 @@ export function BankGuideSheet({
       open={open}
       onClose={leave}
       title={
-        <span className="flex flex-col gap-[3px]">
-          <span>
-            {choice === 'other' ? 'Autre banque' : (choice?.name ?? '')}
-          </span>
-          {guide.placeWords && (
-            <span className="text-muted-foreground text-[13px] leading-none font-medium">
-              {guide.placeWords}
+        <span className="flex items-center gap-2">
+          {choice && choice !== 'other' && (
+            // At 320 px the name needs the room beside « Ouvrir ».
+            <span className="max-[350px]:hidden">
+              <BankGuideMark guide={choice} />
             </span>
           )}
+          <span className="flex flex-col gap-[3px]">
+            <span>
+              {choice === 'other' ? 'Autre banque' : (choice?.name ?? '')}
+            </span>
+            {guide.placeWords && (
+              <span className="text-muted-foreground text-[13px] leading-none font-medium">
+                {guide.placeWords}
+              </span>
+            )}
+          </span>
         </span>
       }
       description="Les étapes pour télécharger un relevé depuis ta banque"

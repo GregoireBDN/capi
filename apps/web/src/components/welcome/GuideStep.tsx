@@ -3,6 +3,7 @@ import { cn } from '@capi/ui/lib/utils'
 import type { WelcomeStep } from '@capi/shared/welcome'
 import {
   BankGuideList,
+  BankGuideMark,
   BankGuideOpen,
   BankGuidePlaces,
   BankGuideStep,
@@ -31,7 +32,16 @@ export function GuideStep({
   return (
     <>
       <StepTitle
-        title={name ?? 'Ta banque ?'}
+        title={
+          choice && choice !== 'other' ? (
+            <span className="flex items-center gap-3">
+              <BankGuideMark guide={choice} />
+              {name}
+            </span>
+          ) : (
+            (name ?? 'Ta banque ?')
+          )
+        }
         note={guide.placeWords ?? undefined}
       />
       {at ? (

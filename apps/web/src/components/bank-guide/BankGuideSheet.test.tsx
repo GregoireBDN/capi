@@ -96,13 +96,16 @@ describe('BankGuideSheet', () => {
     ).toBeVisible()
   })
 
-  it('draws no image and calls no bank', async () => {
+  it('shows the bank’s logo from Capi’s own files, and calls no bank', async () => {
     const user = userEvent.setup()
     const { panel } = open('CIC')
     await user.click(panel.getByRole('button', { name: 'Sur le site' }))
-    expect(
-      document.querySelector('dialog img, [role=dialog] img[src]'),
-    ).toBeNull()
+    const images = [...document.querySelectorAll('[role=dialog] img')]
+    expect(images.map((image) => image.getAttribute('src'))).toEqual([
+      '/banks/cic.png',
+    ])
+    // Beside the name, never in the drawing.
+    expect(document.querySelector('[role=img] img')).toBeNull()
     expect(document.querySelector('iframe')).toBeNull()
     expect(panel.getByRole('img', { name: /Dessin/ })).toBeVisible()
   })
