@@ -8,8 +8,9 @@ import {
 } from '@nestjs/swagger'
 import { JwtGuard } from '#/auth'
 import { DatabaseService } from '#/database/database.service'
-import { coverageSummary } from './coverage'
+import { coverageSummary, statementYear } from './coverage'
 import { CoverageDto } from './dto/coverage.dto'
+import { StatementYearDto } from './dto/statement-year.dto'
 
 @ApiTags('Coverage')
 @ApiCookieAuth('token')
@@ -28,5 +29,17 @@ export class CoverageController {
   @ApiOkResponse({ type: CoverageDto })
   coverage(): Promise<CoverageDto> {
     return coverageSummary(this.database.db)
+  }
+
+  @Get('statements')
+  @ApiOperation({
+    summary:
+      'The last twelve months of bank operations, for the top of Relevés',
+    description:
+      'Every account together: how many operations the bank booked each month (none entered by hand) and the day of the latest one.',
+  })
+  @ApiOkResponse({ type: StatementYearDto })
+  statements(): Promise<StatementYearDto> {
+    return statementYear(this.database.db)
   }
 }

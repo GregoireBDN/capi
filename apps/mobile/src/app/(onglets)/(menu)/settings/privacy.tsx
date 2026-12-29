@@ -30,6 +30,7 @@ import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { databaseAccessesQuery } from '#/settings/queries'
 import { SettingsSection } from '#/settings/SettingsRows'
+import { TesterNotice } from '#/settings/TesterNotice'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
@@ -147,6 +148,7 @@ export default function PrivacyPage() {
           ),
         )}
       </Card>
+      <TesterNotice />
       <Transparency />
       <View style={{ gap: 8 }}>
         <Button

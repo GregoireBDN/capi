@@ -3,6 +3,7 @@ import { Circle, Path, Svg } from 'react-native-svg'
 import { prepaidProgress } from '@capi/shared/recurring-page'
 import { markOf } from '@capi/shared/subscription-mark'
 import type { MarkChoice } from '@capi/shared/subscription-mark'
+import { useCovering } from '#/lib/covering'
 import { categoryIcon, isCategoryIcon } from '#/lib/icons'
 import { ink, mix, pale, useTheme } from '#/lib/theme'
 import { Disc } from '#/ui/Disc'
@@ -41,6 +42,7 @@ export function Mark({
   onFill?: boolean
 }) {
   const theme = useTheme()
+  const covering = useCovering() !== null
   const mark = choice ?? markOf(item.name, item.icon, isCategoryIcon)
   const tone = faded ? theme.muted : color
   const white = onFill && !faded
@@ -79,7 +81,11 @@ export function Mark({
       }}
     >
       <Svg width={size * 0.52} height={size * 0.52} viewBox="0 0 24 24">
-        <Path d={BRAND_PATHS[mark.brand.slug]} fill={glyph} />
+        <Path
+          d={BRAND_PATHS[mark.brand.slug]}
+          fill={glyph}
+          opacity={covering ? 0 : 1}
+        />
       </Svg>
     </View>
   )

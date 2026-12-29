@@ -1,6 +1,6 @@
 import { initials } from '@capi/shared/initials'
 import { queryOptions, useQuery } from '@tanstack/react-query'
-import { Image, View } from 'react-native'
+import { View } from 'react-native'
 import {
   userPhotoControllerGet,
   userPhotoControllerRemove,
@@ -9,6 +9,7 @@ import {
 import { dataOf, queryClient, useMe } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { Disc } from '#/ui/Disc'
+import { Image } from '#/ui/covered'
 
 /**
  * The account's own photo (#1580): a small square JPEG cut on the phone,

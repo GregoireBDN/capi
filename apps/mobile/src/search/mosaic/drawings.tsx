@@ -27,6 +27,7 @@ import {
   MOSAIC_RING,
   mosaicMarks,
 } from '@capi/shared/ask-mosaic'
+import { useCovering } from '#/lib/covering'
 import { recurringQuery } from '#/lib/queries'
 import { BRAND_PATHS } from '#/subscriptions/brand-paths.gen'
 import { Hatch } from '#/ui/Hatch'
@@ -196,6 +197,7 @@ function OneMark({
 
 function Marks({ wide, width, room, wait }: DrawingProps) {
   const { data } = useQuery(recurringQuery)
+  const covering = useCovering() !== null
   // Read already by the search: nothing flashes before the user's own.
   if (!data) return null
   const own = mosaicMarks(data)
@@ -217,7 +219,11 @@ function Marks({ wide, width, room, wait }: DrawingProps) {
         <OneMark key={name + at} at={at} size={size} fill={fill} wait={wait}>
           {brand ? (
             <Svg width={glyph} height={glyph} viewBox="0 0 24 24">
-              <Path d={BRAND_PATHS[brand.slug]} fill={ink} />
+              <Path
+                d={BRAND_PATHS[brand.slug]}
+                fill={ink}
+                opacity={covering ? 0 : 1}
+              />
             </Svg>
           ) : (
             <T

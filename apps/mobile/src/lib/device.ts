@@ -2,6 +2,7 @@ import { applyDiscreet, isDiscreet } from '@capi/shared/discreet'
 import { DEFAULT_THRESHOLD_CENTS, storedThreshold } from '@capi/shared/forecast'
 import * as SecureStore from 'expo-secure-store'
 import { Appearance, Platform } from 'react-native'
+import type { UsageStore } from '@capi/shared/usage-recorder'
 import type { UserDto } from '#/api/types.gen'
 import type { JarStore } from './cookie-jar'
 
@@ -15,6 +16,7 @@ const WORTH_YEARS = 'capi.worth-years'
 const FORECAST_THRESHOLD = 'capi.forecast-threshold'
 const SYNCED_AT = 'capi.sync-all.at'
 const PUSH_PHONE = 'capi.push-phone'
+const USAGE = 'capi.usage'
 
 export type ThemeChoice = UserDto['theme']
 
@@ -83,6 +85,7 @@ export function forgetDevice() {
   keepDraft(null)
   keepSyncedAt(0)
   keepPushPhone(null)
+  forgetUsageNames()
   keepForecastThreshold(DEFAULT_THRESHOLD_CENTS)
   applyTheme('auto')
   applyDiscreet(false)
@@ -131,3 +134,18 @@ export function restoreDevice() {
 export const keptPushPhone = () => read(PUSH_PHONE) || null
 export const keepPushPhone = (text: string | null) =>
   keep(PUSH_PHONE, text ?? '')
+
+/**
+ * The names a tester's counters already sent this week (#1681), for one user
+ * only: after « capi.usage » nothing but names from closed lists.
+ */
+export const usageNames = (userId: string): UsageStore => ({
+  read: () => {
+    const kept = read(USAGE)
+    return kept?.startsWith(userId) ? kept.slice(userId.length) : null
+  },
+  write: (value) => keep(USAGE, userId + value),
+})
+export const forgetUsageNames = () => {
+  if (read(USAGE)) keep(USAGE, '')
+}

@@ -7,12 +7,19 @@ import { currentDay } from '@capi/shared/calendar'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { Skeleton } from '@capi/ui'
-import type { ImportDetailDto } from '#/api'
+import type { AccountDto, ImportDetailDto } from '#/api'
 import { PageHeader } from '#/components/app-shell'
 import { LoadError } from '#/components/errors'
 import { AccountLogo, SectionTitle } from '#/components/shared'
 import { ROUTES } from '#/lib/routes'
-import { accountsQuery, importQuery, importsQuery } from './api'
+import { useAddFiles } from './add-files'
+import type { OnDocuments } from './add-files'
+import {
+  accountsQuery,
+  importQuery,
+  importsQuery,
+  isImportedAccount,
+} from './api'
 import { AccountImportsList } from './AccountImportsList'
 import { BalanceGaps, BalanceStatus } from './BalanceGaps'
 import { useImportActions } from './import-actions'
@@ -23,7 +30,14 @@ import { AccountMonths } from './ImportedMonths'
  * Relevés: its twelve months, the days where its balances do not follow on,
  * then each import with « Annuler ».
  */
-export function ImportAccountPage({ accountId }: { accountId: string }) {
+export function ImportAccountPage({
+  accountId,
+  onDocuments,
+}: {
+  accountId: string
+  /** Files to file first (#1647), added to this account. */
+  onDocuments: OnDocuments
+}) {
   const accounts = useQuery(accountsQuery)
   const history = useQuery(importsQuery)
   const navigate = useNavigate()
@@ -101,6 +115,33 @@ export function ImportAccountPage({ accountId }: { accountId: string }) {
         />
       </section>
       {actions.dialog}
+      <AddHere
+        accounts={accounts.data ?? []}
+        accountId={accountId}
+        onDocuments={onDocuments}
+      />
     </div>
+  )
+}
+
+/** « Ajouter un relevé » to this account, as in the app (#1650). */
+function AddHere({
+  accounts,
+  accountId,
+  onDocuments,
+}: {
+  accounts: readonly AccountDto[]
+  accountId: string
+  onDocuments: OnDocuments
+}) {
+  const takers = accounts.filter((a) => isImportedAccount(a) && !a.archivedAt)
+  const files = useAddFiles({ accounts: takers, accountId, onDocuments })
+  if (!takers.some(({ id }) => id === accountId)) return null
+  return (
+    <>
+      {files.link}
+      {files.place}
+      {files.foot}
+    </>
   )
 }

@@ -27,7 +27,7 @@ Who tests Capi, for how long and what stops them, counted by Capi itself for the
 The web and the phone app tell one `UsageRecorder` (`@capi/shared/usage-recorder`) what happens; it holds what to send, once a minute and when Capi goes behind.
 
 - **Time**: Capi in front, up to two minutes after the last touch, key or scroll: a tab left open counts nothing.
-- **A page or a gesture** counts once a week: the device keeps the week's names (`capi:usage:<user id>` in the browser) and the API adds one. Someone on two devices counts on each platform: a reader takes the highest platform, never the sum.
+- **A page or a gesture** counts once a week: the device keeps the week's names (`capi:usage:<user id>` in the browser, `capi.usage` in the phone's Keychain, emptied at sign-out) and the API adds one. Someone on two devices counts on each platform: a reader takes the highest platform, never the sum.
 - **A gesture** is a write that worked, a blockage « Pas enregistré » one that failed, both read from the API's answer in the generated client's interceptor (`usageOf`): no component has to know. Expected refusals (401, 403, 404, 409, 423, 426) are not blockages.
 - **« Page en erreur »** is the error screen being shown (`ErrorScreen`), not each try behind it.
 - **« Relevé refusé »**: the cause is read from the API's own message on the device; the message is never sent.
@@ -38,4 +38,13 @@ A send that gets no answer goes with the next one; a refused one is let go.
 
 ## Three versions
 
-Web on a phone and on a computer: this file. Expo app: #1681. The admin reads the figures on their own site (#1682, #1683), never in the app.
+The same `UsageRecorder`, words and switch in the three; only what tells it differs:
+
+| What happens    | Web, phone and computer (`apps/web/src/lib/usage.ts`) | Expo app (`apps/mobile/src/lib/usage.ts`, #1681)                      |
+| --------------- | ----------------------------------------------------- | --------------------------------------------------------------------- |
+| In front        | `visibilitychange`                                    | `AppState`; `inactive` pauses, `background` sends                     |
+| Someone's there | a touch, a key, a scroll                              | a touch anywhere (`GestureHandlerRootView`), a page or a panel opened |
+| A page          | the address                                           | the address, the web's own; a panel keeps the page under it           |
+| An answer       | the client's interceptors                             | the same; a call iOS cut while Capi was behind is not a failure       |
+
+The privacy manifest of the app declares it ([builds](mobile/builds.md)). The admin reads the figures on their own site (#1682, #1683), never in the app.

@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { useFileDocuments } from '#/components/filing'
 import { ImportAccountPage } from '#/components/import'
 
 export const Route = createFileRoute('/_app/import/account/$accountId')({
@@ -8,5 +9,12 @@ export const Route = createFileRoute('/_app/import/account/$accountId')({
 
 function ImportAccountRoute() {
   const { accountId } = Route.useParams()
-  return <ImportAccountPage key={accountId} accountId={accountId} />
+  const onDocuments = useFileDocuments()
+  return (
+    <ImportAccountPage
+      key={accountId}
+      accountId={accountId}
+      onDocuments={onDocuments}
+    />
+  )
 }
