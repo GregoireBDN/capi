@@ -31,7 +31,7 @@ export function ReservesEmpty({
             color="var(--chart-1)"
             name="Un projet"
             hint="vacances, voiture…"
-            fill={0.4}
+            fill={0.5}
           />
         </div>
         <div className="space-y-1">
