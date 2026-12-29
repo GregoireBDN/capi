@@ -1,12 +1,22 @@
-import { Car, House, ShoppingCart, Wallet, Zap } from 'lucide-react-native'
+import {
+  Car,
+  House,
+  Landmark,
+  ShoppingCart,
+  Wallet,
+  Zap,
+} from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { useTheme } from '#/lib/theme'
+import { AddPill } from '#/ui/AddPill'
 import { Amount } from '#/ui/Amount'
+import { BankDisc } from '#/ui/BankDisc'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Legend } from '#/ui/Legend'
 import { Meter, MeterBackdrop } from '#/ui/Meter'
+import { PalePill } from '#/ui/PalePill'
 import { Row } from '#/ui/Row'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { moved, SortList } from '#/ui/SortList'
@@ -44,6 +54,24 @@ export function Rows() {
             subtitle="tous les 3 mois, jusqu’en décembre 2027"
             amount={<Amount cents={-1_284_000} />}
           />
+        </Card>
+      </Shown>
+      <Shown title="Une banque, et « Ajouter »">
+        <Card
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 11,
+            padding: 14,
+          }}
+        >
+          <BankDisc name="CIC" icon={Landmark} />
+          <BankDisc name="" icon={Landmark} />
+          <T weight={600} style={{ flex: 1 }}>
+            Banque
+          </T>
+          <PalePill word="Renouveler" label="Renouveler" onPress={nothing} />
+          <AddPill label="Ajouter" onPress={nothing} />
         </Card>
       </Shown>
       <Shown title="Avec sa barre">

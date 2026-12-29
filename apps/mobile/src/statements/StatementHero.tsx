@@ -1,4 +1,3 @@
-import { bankLogo, logoFillsDisc } from '@capi/shared/bank-logos'
 import { formatSignedWholeEuros } from '@capi/shared/money'
 import { COMPARISON_TINTS } from '@capi/shared/source-comparison'
 import {
@@ -11,56 +10,31 @@ import { formatShortPeriod } from '@capi/shared/statements'
 import { useQuery } from '@tanstack/react-query'
 import { useWindowDimensions, View } from 'react-native'
 import type { ImportDetailDto } from '#/api/types.gen'
-import { BANK_LOGOS } from '#/lib/bank-logos'
 import { ACCOUNT_ICONS } from '#/lib/icons'
 import { accountsQuery } from '#/lib/queries'
 import { mix, useTheme } from '#/lib/theme'
-import { colors } from '#/lib/tokens'
-import { Image } from '#/ui/covered'
+import { BankDisc } from '#/ui/BankDisc'
 import { T, TIGHT_TEXT } from '#/ui/T'
 
 /** A column's height: a foot always seen, then its share. */
 const COLUMN = { foot: 14, grows: 76 }
-const DISC = 40
 /** A phone this narrow gets a smaller figure and thinner columns. */
 const NARROW = 360
 
-/** The account's bank on a white disc, its type's icon without a logo. */
+/** The account's bank, its type's icon without a logo. */
 function AccountDisc({ detail }: { detail: ImportDetailDto }) {
-  const theme = useTheme()
   const account = useQuery(accountsQuery).data?.find(
     ({ id }) => id === detail.accountId,
   )
-  const logo = bankLogo(
-    detail.source === 'bank_connection'
-      ? detail.fileName
-      : (account?.institution ?? ''),
-  )
-  const { icon: Icon } = ACCOUNT_ICONS[account?.type ?? 'checking']
-  const size = logo && logoFillsDisc(logo) ? DISC : 28
   return (
-    <View
-      style={{
-        width: DISC,
-        height: DISC,
-        borderRadius: DISC / 2,
-        overflow: 'hidden',
-        alignItems: 'center',
-        justifyContent: 'center',
-        // White in both themes: the banks' logos are made for it.
-        backgroundColor: '#ffffff',
-        boxShadow: theme.shadow,
-      }}
-    >
-      {logo ? (
-        <Image
-          source={BANK_LOGOS[logo]}
-          style={{ width: size, height: size }}
-        />
-      ) : (
-        <Icon size={20} color={colors.light.primary} />
-      )}
-    </View>
+    <BankDisc
+      name={
+        detail.source === 'bank_connection'
+          ? detail.fileName
+          : (account?.institution ?? '')
+      }
+      icon={ACCOUNT_ICONS[account?.type ?? 'checking'].icon}
+    />
   )
 }
 

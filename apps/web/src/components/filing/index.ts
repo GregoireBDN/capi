@@ -3,4 +3,5 @@
 export { DocumentsPage } from './DocumentsPage'
 export { FilingPage } from './FilingPage'
 export { addDocuments } from './filing-run'
+export { useFileDocuments } from './use-file-documents'
 export { useWaitingDocuments, WaitingDocuments } from './waiting'

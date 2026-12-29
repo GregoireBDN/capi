@@ -1,21 +1,66 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, ConfirmDialog } from '@capi/ui'
-import { Trash2Icon } from 'lucide-react'
+import {
+  Button,
+  ConfirmDialog,
+  IconDisc,
+  ItemRow,
+  Sheet,
+  SheetBar,
+  SheetDescription,
+  useIsMobile,
+} from '@capi/ui'
+import { Columns3Icon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from '#/lib/toast'
 import { importProfilesControllerRemove } from '#/api'
 import type { ImportProfileDto } from '#/api'
+import { FormSheetBody, HalfSheetContent } from '#/components/sheets'
 import { importKeys, importProfilesQuery, unwrap } from './api'
 import { genericErrorMessage } from './errors'
 import { formatDateTime } from './format'
 
 /**
- * The formats saved from unknown files (#431), each deletable: a file of
- * that source is then asked to be mapped again. Nothing when there is none.
+ * « Formats enregistrés » and their count (#431), once a file no reader knew
+ * was given its columns: opens their half panel. Nothing without one.
  */
 export function SavedFormats() {
-  const queryClient = useQueryClient()
   const profiles = useQuery(importProfilesQuery)
+  const isMobile = useIsMobile()
+  const [open, setOpen] = useState(false)
+  const list = profiles.data ?? []
+  // The last one deleted closes the panel with its row.
+  if (list.length === 0) return null
+  return (
+    <>
+      <ItemRow
+        variant="card"
+        leading={
+          <IconDisc color="var(--primary)" tone="tint" size="lg">
+            <Columns3Icon />
+          </IconDisc>
+        }
+        title="Formats enregistrés"
+        amount={String(list.length)}
+        onClick={() => setOpen(true)}
+      />
+      <Sheet open={open} onOpenChange={setOpen}>
+        <HalfSheetContent isMobile={isMobile}>
+          <SheetBar title="Formats enregistrés" />
+          <SheetDescription className="sr-only">
+            Les fichiers dont vous avez indiqué les colonnes.
+          </SheetDescription>
+          <FormSheetBody className="pt-1 pb-6">
+            <FormatList list={list} />
+          </FormSheetBody>
+        </HalfSheetContent>
+      </Sheet>
+    </>
+  )
+}
+
+/** Each is deletable: a file of that source is then asked its columns again. */
+function FormatList({ list }: { list: readonly ImportProfileDto[] }) {
+  const queryClient = useQueryClient()
   const [toDelete, setToDelete] = useState<ImportProfileDto | null>(null)
 
   const remove = useMutation({
@@ -35,15 +80,9 @@ export function SavedFormats() {
     onError: (err) => toast.error(genericErrorMessage(err)),
   })
 
-  const list = profiles.data ?? []
-  if (list.length === 0) return null
-
   return (
-    <section aria-labelledby="saved-formats" className="space-y-2">
-      <h3 id="saved-formats" className="text-sm font-medium">
-        Formats enregistrés
-      </h3>
-      <ul className="bg-muted/40 rounded-control space-y-1 py-1">
+    <>
+      <ul className="card-surface rounded-card space-y-1 py-1.5">
         {list.map((profile) => (
           <li
             key={profile.id}
@@ -89,6 +128,6 @@ export function SavedFormats() {
         variant="danger"
         loading={remove.isPending}
       />
-    </section>
+    </>
   )
 }

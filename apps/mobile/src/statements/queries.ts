@@ -3,6 +3,7 @@ import type { LineFixBody } from '@capi/shared/import-lines'
 import type { CommitImportDto } from '@capi/shared/import-preview'
 import { queryOptions } from '@tanstack/react-query'
 import {
+  coverageControllerStatements,
   importProfilesControllerCreate,
   importProfilesControllerInspect,
   importProfilesControllerList,
@@ -23,6 +24,16 @@ import type { PickedFile } from '#/lib/pick-files'
 
 export { importsQuery } from '#/accounts/queries'
 export { refusal } from '#/lib/refusal'
+
+/**
+ * The last twelve months and the day of the last operation (#1650). Under
+ * `coverage`: whatever moves the operations reads it again.
+ */
+export const statementYearQuery = queryOptions({
+  queryKey: ['coverage', 'statements'],
+  queryFn: () => dataOf(coverageControllerStatements<true>()),
+  staleTime: 0,
+})
 
 /** One import: its preview while it waits, what undoing it would lose after. */
 export const importQuery = (id: string) =>
