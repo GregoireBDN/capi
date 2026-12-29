@@ -2,18 +2,11 @@ import type { IntentId } from '../intents'
 
 /**
  * Where a request the assistant does not answer itself is done, and the few
- * words that say so. The entries of #1675 and the answers left of #1671
- * replace these one by one.
+ * words that say so. The entries of #1675 replace these one by one.
  */
 export const PAGE_ANSWERS: Partial<
   Record<IntentId, { readonly says: string; readonly page?: string }>
 > = {
-  savings: { says: 'Votre épargne est ici.', page: '/reserves' },
-  investments: { says: 'Vos placements sont ici.', page: '/accounts' },
-  crypto: { says: 'Vos cryptos sont ici.', page: '/crypto' },
-  year: { says: 'Votre année est ici.', page: '/year-review' },
-  month: { says: 'Le bilan du mois est ici.', page: '/month-review' },
-  imports: { says: 'Vos relevés sont ici.', page: '/import' },
   add_transaction: { says: 'Touchez + en bas de l’écran pour l’ajouter.' },
   add_to_envelope: { says: 'Ça se fait dans Réserves.', page: '/reserves' },
   create_envelope: { says: 'Ça se fait dans Réserves.', page: '/reserves' },

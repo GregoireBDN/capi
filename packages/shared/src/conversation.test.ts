@@ -1,0 +1,210 @@
+import { describe, expect, it } from 'vitest'
+import {
+  barTone,
+  chartMonths,
+  choicesOf,
+  converse,
+  isAsking,
+  lastSubject,
+  nextTurn,
+  operationsOf,
+  periodSearch,
+  pillsAfter,
+  saidBy,
+  saidFigure,
+  talk,
+} from './conversation'
+import type { Asking, Turn } from './conversation'
+
+interface Reply {
+  shape: string
+  about: { intent: string } | null
+  choices: { intent: string; label: string }[]
+  followUps: string[]
+}
+
+const reply = (rest: Partial<Reply> = {}): Reply => ({
+  shape: 'figure',
+  about: { intent: 'spending' },
+  choices: [],
+  followUps: [],
+  ...rest,
+})
+
+const NONE: readonly Turn<Reply>[] = []
+
+function ask(turns: readonly Turn<Reply>[], asking: Asking<Reply>) {
+  return talk(turns, { type: 'ask', turn: nextTurn(turns, asking) })
+}
+function answered(
+  turns: readonly Turn<Reply>[],
+  question: string,
+  rest?: Partial<Reply>,
+) {
+  const asked = ask(turns, { question })
+  return talk(asked, {
+    type: 'answer',
+    turn: asked[asked.length - 1],
+    reply: reply(rest),
+  })
+}
+
+describe('the conversation (#1670)', () => {
+  it('waits for one answer at a time, then keeps both', () => {
+    const asked = ask(NONE, { question: 'Mes courses ?' })
+    expect(isAsking(asked)).toBe(true)
+    const [turn] = answered(NONE, 'Mes courses ?')
+    expect(isAsking([turn])).toBe(false)
+    expect(turn).toMatchObject({ question: 'Mes courses ?', state: 'answered' })
+  })
+
+  it('asks a failed question again in place', () => {
+    const asked = ask(NONE, { question: 'Mes courses ?' })
+    const failed = talk(asked, { type: 'fail', turn: asked[0] })
+    expect(failed[0].state).toBe('failed')
+    const again = ask(failed, failed[0])
+    expect(again).toHaveLength(1)
+    expect(again[0]).toMatchObject({ id: 0, state: 'asking' })
+  })
+
+  it('starts over, and a late answer never lands in the new conversation', () => {
+    const [late] = ask(NONE, { question: 'Mes courses ?' })
+    expect(talk([late], { type: 'restart' })).toEqual([])
+    const fresh = ask(NONE, { question: 'Mon budget ?' })
+    const told = { type: 'answer', turn: late, reply: reply() } as const
+    expect(talk(fresh, told)).toEqual(fresh)
+  })
+
+  it('sends the words with what came before, and says when none came', async () => {
+    const first = answered(NONE, 'Mes courses ?')
+    const events: string[] = []
+    const sent: object[] = []
+    const send = (body: object) => {
+      sent.push(body)
+      return sent.length > 1
+        ? Promise.reject(new Error('offline'))
+        : Promise.resolve(reply())
+    }
+    const tell = ({ type }: { type: string }) => void events.push(type)
+    await converse({
+      turns: first,
+      asking: { question: 'Et en novembre ?' },
+      tell,
+      send,
+    })
+    await converse({
+      turns: first,
+      asking: { question: 'Et en octobre ?' },
+      tell,
+      send,
+    })
+    expect(events).toEqual(['ask', 'answer', 'ask', 'fail'])
+    expect(sent[0]).toEqual({
+      question: 'Et en novembre ?',
+      previous: { intent: 'spending' },
+    })
+  })
+
+  it('carries what the last understood answer was about', () => {
+    expect(lastSubject(NONE)).toBeUndefined()
+    const first = answered(NONE, 'Mes courses ?')
+    const lost = answered(first, 'Bleu ?', { about: null })
+    expect(lastSubject(lost)).toEqual({ intent: 'spending' })
+  })
+
+  it('sends a choice with the words already typed, and says the choice', () => {
+    const choices = [{ intent: 'budget', label: 'Mon budget' }]
+    const turns = answered(NONE, 'courses', { choices })
+    const { instead, next } = pillsAfter(turns)
+    expect(instead).toEqual([{ question: 'courses', choice: choices[0] }])
+    expect(next).toEqual([])
+    expect(saidBy(instead[0])).toBe('Mon budget')
+    expect(saidBy({ question: 'Et hier ?' })).toBe('Et hier\u00a0?')
+  })
+
+  it('leaves the choices to the bubble when they are the answer', () => {
+    const choices = [{ intent: 'budget', label: 'Mon budget' }]
+    const turns = answered(NONE, 'courses', { shape: 'choices', choices })
+    expect(pillsAfter(turns).instead).toEqual([])
+    expect(choicesOf(turns[0], choices)).toHaveLength(1)
+  })
+
+  it('offers what to ask next only once answered', () => {
+    const followUps = ['Et en novembre ?']
+    const turns = answered(NONE, 'courses', { followUps })
+    expect(pillsAfter(turns).next).toEqual([{ question: 'Et en novembre ?' }])
+    expect(pillsAfter(ask(turns, { question: 'et octobre' })).next).toEqual([])
+  })
+
+  it('opens the operations the figure counts', () => {
+    const none = { month: null, categoryId: null, accountId: null, q: null }
+    expect(operationsOf(none)).toEqual({ month: 'all' })
+    expect(
+      operationsOf({ ...none, month: '2026-11', categoryId: 'c1' }),
+    ).toEqual({ month: '2026-11', category: 'c1' })
+  })
+
+  it('opens a review on its month or its year', () => {
+    expect(periodSearch('2026-11')).toEqual({ month: '2026-11' })
+    expect(periodSearch('2026')).toEqual({ year: '2026' })
+    expect(periodSearch(null)).toBeUndefined()
+  })
+
+  it('names the months of a chart as each kind of chart means them', () => {
+    const months = [
+      { month: '2026-10', amountCents: null, partial: false },
+      { month: '2026-11', amountCents: 5_750, partial: true },
+    ]
+    const labels = (shape: 'bars' | 'curve') =>
+      chartMonths({ shape, months }, '2026-11').map(({ label }) => label)
+    expect(labels('bars')).toEqual(['Octobre 2026', 'Novembre 2026'])
+    expect(labels('curve')).toEqual(['Fin octobre 2026', 'Aujourd’hui'])
+    expect(chartMonths({ shape: 'bars', months })[0].cents).toBeNull()
+  })
+
+  it('colours the bars by what they count', () => {
+    expect(barTone('income')).toBe('income')
+    expect(barTone('spending')).toBe('expense')
+  })
+})
+
+describe('saidFigure', () => {
+  const flat = (text: string | null) => text?.replace(/\s/g, ' ')
+
+  it('draws the amount big, what it is under it', () => {
+    const { big, inWords, under } = saidFigure({
+      words: null,
+      amountCents: 18_472,
+      caption: 'dépensés en décembre',
+    })
+    expect([flat(big), inWords, under]).toEqual([
+      '184,72 €',
+      false,
+      'dépensés en décembre',
+    ])
+  })
+
+  it('draws the words big, their amount before what it is', () => {
+    const figure = {
+      words: '12 fois',
+      amountCents: 18_472,
+      caption: 'en décembre',
+    }
+    expect(saidFigure(figure)).toMatchObject({ big: '12 fois', inWords: true })
+    expect(flat(saidFigure(figure).under)).toBe('184,72 € en décembre')
+    expect(
+      saidFigure({ words: 'Le 7 janvier', amountCents: null, caption: null })
+        .under,
+    ).toBeNull()
+  })
+
+  it('gives its place to the month touched', () => {
+    const month = { month: '2026-10', cents: null, label: 'Octobre 2026' }
+    expect(
+      saidFigure(
+        { words: '12 fois', amountCents: 1, caption: 'par mois' },
+        month as Parameters<typeof saidFigure>[1],
+      ),
+    ).toEqual({ big: '–', inWords: false, under: 'Octobre 2026' })
+  })
+})

@@ -1,0 +1,72 @@
+import type { AccountType } from '#/database/schema'
+import type { IntentId } from '../../intents'
+import type { QuestionWords } from '../details'
+
+/** What a rule looks at: the question's words, and the names it says. */
+export interface RuleWords extends QuestionWords {
+  /** The type of the account said, whether one or all of them. */
+  readonly typeSaid: AccountType | null
+  /** What is said is something they subscribe to. */
+  readonly isSubscription: boolean
+}
+
+export type When = (said: RuleWords) => boolean
+
+export interface Rule {
+  readonly intent: IntentId
+  readonly when: When
+  /**
+   * It only names a thing (« et les restos ? »): after another question, the
+   * request stays the one before.
+   */
+  readonly bare?: boolean
+}
+
+export const says =
+  (pattern: RegExp): When =>
+  ({ text }) =>
+    pattern.test(text)
+
+/** The same without the days, the account and the shop, already read. */
+export const leaves =
+  (pattern: RegExp): When =>
+  ({ left }) =>
+    pattern.test(left)
+
+/** Asked, not told: « combien », « quand », « est-ce que ». */
+const ASKS =
+  /\b(?:combien|quels?|quelles?|quand|est ce|qu est ce|pourquoi|qui|quoi|ou est|depuis quand)\b/
+
+/** « Tu peux ajouter un café ? » is an order all the same. */
+const POLITE = /\b(?:peux tu|tu peux|pou(?:vez|rriez|rrais)|possible de)\b/
+
+/** « Ajoute », « Léa m’a rendu 20 € »: told, never asked. */
+export const told =
+  (pattern: RegExp): When =>
+  ({ text, asked }) =>
+    !ASKS.test(text) && (!asked || POLITE.test(text)) && pattern.test(text)
+
+export const both =
+  (...rules: readonly When[]): When =>
+  (said) =>
+    rules.every((rule) => rule(said))
+
+export const either =
+  (...rules: readonly When[]): When =>
+  (said) =>
+    rules.some((rule) => rule(said))
+
+export const never =
+  (rule: When): When =>
+  (said) =>
+    !rule(said)
+
+export const hasAmount: When = ({ amount }) => amount !== null
+export const hasRange: When = ({ minCents, maxCents }) =>
+  minCents !== null || maxCents !== null
+export const hasPerson: When = ({ personId }) => personId !== null
+export const hasEnvelope: When = ({ envelopeId }) => envelopeId !== null
+export const hasCategory: When = ({ categoryId }) => categoryId !== null
+export const hasShop: When = ({ sought }) => sought !== null
+export const hasAccount: When = ({ typeSaid }) => typeSaid !== null
+export const hasPeriod: When = ({ periods }) => periods.length > 0

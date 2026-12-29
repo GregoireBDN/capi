@@ -132,7 +132,9 @@ export function pageInlineScriptHashes(): Promise<string[]> {
 /**
  * Powerful browser features the app never uses are denied to every frame,
  * its own pages included, so an injected script or a future embed can't ask
- * for them (#204). Passkeys (WebAuthn) stay allowed on the app's own origin;
+ * for them (#204). Passkeys (WebAuthn) stay allowed on the app's own origin,
+ * and the microphone, for a question said aloud (#1670), after the browser's
+ * own prompt and heard on the computer only;
  * the clipboard (copying a new access token) and fullscreen keep their
  * default (`self`). Only features Chrome recognizes, so it logs no warning.
  */
@@ -147,7 +149,7 @@ export const PERMISSIONS_POLICY: Readonly<Record<string, string>> = {
   hid: '()',
   'idle-detection': '()',
   magnetometer: '()',
-  microphone: '()',
+  microphone: '(self)',
   midi: '()',
   payment: '()',
   'publickey-credentials-create': '(self)',

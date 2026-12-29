@@ -11,8 +11,10 @@ import {
   reply,
   type Reply,
 } from './answer'
+import { HoldingsAnswers } from './holdings.answers'
 import { PAGE_ANSWERS } from './page.answers'
 import { PlanAnswers } from './plan.answers'
+import { ReviewAnswers } from './review.answers'
 import { SpendingAnswers } from './spending.answers'
 import { WorthAnswers } from './worth.answers'
 
@@ -23,6 +25,8 @@ export class AnswerBook {
     private readonly spending: SpendingAnswers,
     private readonly plan: PlanAnswers,
     private readonly worth: WorthAnswers,
+    private readonly review: ReviewAnswers,
+    private readonly holdings: HoldingsAnswers,
   ) {}
 
   answer(intent: IntentId, asked: Asked): Promise<Reply> {
@@ -30,6 +34,8 @@ export class AnswerBook {
       ...this.spending.answers,
       ...this.plan.answers,
       ...this.worth.answers,
+      ...this.review.answers,
+      ...this.holdings.answers,
       ...TALK,
     }
     return (answers[intent] ?? pageAnswer(intent))(asked)
@@ -40,7 +46,7 @@ const TALK: Answers = {
   open_page: ({ question }) => Promise.resolve(openPage(question)),
   ask_claude: () =>
     Promise.resolve(
-      reply('claude', 'Ça, c’est pour Claude.', {
+      reply('claude', 'Ça, c’est pour une IA comme Claude.', {
         link: linkTo('/assistants'),
       }),
     ),

@@ -1,5 +1,7 @@
 import { foldForMatch } from '#/common/fold-for-match'
 import { isAside } from './sought'
+import { isKnownWord } from './spelling'
+import { meantFor } from './typos'
 
 /** Something the user named: a category, an account, a person… */
 export interface Named {
@@ -15,44 +17,23 @@ const EMPTY = new Set(
     ' ',
   ),
 )
-/** From how many letters one typo, then two, are forgiven. */
-const ONE_TYPO = 5
-const TWO_TYPOS = 9
-
 /** « courses » and « course » are the same word. */
 const singular = (word: string) =>
   word.length > 3 ? word.replace(/[sx]$/, '') : word
 
-const wordsOf = (text: string) => foldForMatch(text).split(' ').map(singular)
+/** The words of a text, in the singular. */
+export const wordsOf = (text: string) =>
+  foldForMatch(text).split(' ').map(singular)
 
-/** Letters to add, drop or change to go from one word to the other. */
-function typos(a: string, b: string): number {
-  let row = Array.from({ length: b.length + 1 }, (_, at) => at)
-  for (let i = 1; i <= a.length; i += 1) {
-    const next = [i]
-    for (let j = 1; j <= b.length; j += 1)
-      next[j] = Math.min(
-        row[j] + 1,
-        next[j - 1] + 1,
-        row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
-      )
-    row = next
-  }
-  return row[b.length]
-}
-
-function sameWord(said: string, known: string): boolean {
-  if (said === known) return true
-  if (isAside(said)) return false
-  const shortest = Math.min(said.length, known.length)
-  if (shortest < ONE_TYPO || said[0] !== known[0]) return false
-  if (Math.abs(said.length - known.length) > 2) return false
-  return typos(said, known) <= (shortest >= TWO_TYPOS ? 2 : 1)
-}
+/** A word Capi knows is no typo: « virement » is not « vêtement ». */
+const sameWord = (said: string, known: string): boolean =>
+  said === known || (!isKnownWord(said) && meantFor(said, known))
 
 /** How much of a name the sentence says, in letters; 0 when not enough. */
-function lettersSaid(said: readonly string[], name: string): number {
+export function lettersSaid(said: readonly string[], name: string): number {
   const words = wordsOf(name).filter((word) => word && !EMPTY.has(word))
+  // « Compte » alone names nothing: every question may say it.
+  if (words.length === 0) return 0
   const found = words.filter((word) =>
     said.some((other) => sameWord(other, word)),
   )
@@ -60,7 +41,9 @@ function lettersSaid(said: readonly string[], name: string): number {
   if (found.length * 2 < words.length) return 0
   // « mes revenus » does not say « Autres revenus ».
   if (found.length < words.length && found.every(isAside)) return 0
-  return found.reduce((letters, word) => letters + word.length, 0)
+  const letters = found.reduce((sum, word) => sum + word.length, 0)
+  // As many letters: « aides » says « Aides » before « Aide familiale ».
+  return letters + (0.5 * found.length) / words.length
 }
 
 /**

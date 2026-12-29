@@ -15,6 +15,8 @@ const NATIVE = /import \{([^}]*)\} from 'react-native(?:-svg|-webview)?'/g
 const SHOWS = /\b(Text|TextInput|Image|SvgXml|WebView)\b/
 /** Cover themselves (`useCovering`). */
 const COVERED = ['crypto/CoinLogo.tsx', 'documents/PdfView.tsx']
+/** Draw a brand's logo, which names a subscription. */
+const BRANDS = ['subscriptions/Mark.tsx', 'search/mosaic/drawings.tsx']
 
 describe('what a tester’s picture covers (#1687)', () => {
   it('texts, fields and images go through T and ui/covered', () => {
@@ -28,7 +30,7 @@ describe('what a tester’s picture covers (#1687)', () => {
     expect(direct).toEqual([])
   })
 
-  it.each(COVERED)('%s covers itself', (file) => {
+  it.each([...COVERED, ...BRANDS])('%s covers itself', (file) => {
     expect(readFileSync(path.join(SRC, file), 'utf8')).toContain('useCovering')
   })
 })

@@ -4,9 +4,6 @@ export {
   InvestmentAccountSummaryDto,
   InvestmentsTotalsDto,
 } from './dto/snapshot.dto'
-export {
-  BALANCE_ONLY_STALE_AFTER_DAYS,
-  STALE_AFTER_DAYS,
-  
-} from './performance'
+export { BALANCE_ONLY_STALE_AFTER_DAYS, STALE_AFTER_DAYS } from './performance'
 export { InvestmentEstimatesJob } from './estimates.job'
+export { InvestmentsService } from './investments.service'

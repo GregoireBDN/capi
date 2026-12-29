@@ -1,7 +1,7 @@
 import { AreaChart, cn, formatMonthShort } from '@capi/ui'
 import { useEffect, useState } from 'react'
-import type { PointerEvent } from 'react'
 import { formatWholeEuros } from '@capi/shared/money'
+import { touchIndex } from './touch-index'
 
 /** One point of the curve: its value and the words for its day. */
 export interface CurvePoint {
@@ -112,11 +112,6 @@ export function TouchCurve({
   const line = values
     .map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`)
     .join(' ')
-  const at = (event: PointerEvent<HTMLElement>) => {
-    const box = event.currentTarget.getBoundingClientRect()
-    const share = (event.clientX - box.left) / (box.width || 1)
-    return Math.min(last, Math.max(0, Math.round(share * last)))
-  }
   const shown = active ?? last
   const desk = useDesk()
   if (scale && desk) {
@@ -137,23 +132,12 @@ export function TouchCurve({
         // Until the window is known, a computer keeps the chart's room.
         scale && desk === undefined && 'md:invisible md:h-[240px]',
       )}
-      onPointerDown={(event) => onActive(at(event))}
-      onPointerMove={(event) => {
-        if (event.pointerType === 'mouse' || event.buttons) onActive(at(event))
-      }}
-      onPointerUp={(event) => {
-        if (event.pointerType !== 'mouse') onActive(null)
-      }}
-      onPointerCancel={() => onActive(null)}
-      onPointerLeave={() => onActive(null)}
-      onBlur={() => onActive(null)}
-      onKeyDown={(event) => {
-        const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
-        if (event.key === 'Escape') onActive(null)
-        if (!step) return
-        event.preventDefault()
-        onActive(Math.min(last, Math.max(0, shown + step)))
-      }}
+      {...touchIndex({
+        last,
+        shown,
+        at: (share) => Math.round(share * last),
+        onActive,
+      })}
     >
       <svg
         aria-hidden

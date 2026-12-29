@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   SEARCH_OPERATIONS_FROM,
   SEARCH_OPERATIONS_SHOWN,
@@ -9,6 +9,8 @@ import { transactionsControllerList } from '#/api/sdk.gen'
 import { unwrap } from '#/lib/queries'
 import { operationEntry } from './entries'
 import type { OperationEntry } from './entries'
+
+const NONE: OperationEntry[] = []
 
 /** `value` once it has stopped changing for the pause. */
 function useSettled(value: string): string {
@@ -26,7 +28,11 @@ function useSettled(value: string): string {
  * stay under the user's key (#747) and the words never reach a log (the
  * request log keeps the path only, #181).
  */
-export function useOperations(typed: string): OperationEntry[] {
+export function useOperations(typed: string): {
+  rows: OperationEntry[]
+  /** Still those of the words before: shown, never opened by Entrée. */
+  old: boolean
+} {
   const q = useSettled(typed.trim())
   const found = useQuery({
     queryKey: ['search', 'operations', q] as const,
@@ -46,6 +52,11 @@ export function useOperations(typed: string): OperationEntry[] {
     placeholderData: keepPreviousData,
     staleTime: 0,
   })
-  if (typed.trim().length < SEARCH_OPERATIONS_FROM) return []
-  return (found.data?.items ?? []).map(operationEntry)
+  const rows = useMemo(
+    () => (found.data?.items ?? []).map(operationEntry),
+    [found.data],
+  )
+  if (typed.trim().length < SEARCH_OPERATIONS_FROM)
+    return { rows: NONE, old: false }
+  return { rows, old: found.isPlaceholderData || q !== typed.trim() }
 }

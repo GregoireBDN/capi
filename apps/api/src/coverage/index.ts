@@ -5,6 +5,7 @@ export {
   coverageSummary,
   dataUntil,
   dataUntilByAccount,
+  type Executor,
   resolvePeriod,
 } from './coverage'
 export { MonthPeriodDto } from './dto/period.dto'

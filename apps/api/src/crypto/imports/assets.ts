@@ -70,6 +70,11 @@ export const FIAT_TICKERS: ReadonlySet<string> = new Set([
 ])
 
 /** Price id of a ticker from the built-in table, renames followed. */
+/** Every coin known by its name, held or not. */
+export const KNOWN_COINS: readonly AssetMapping[] = Object.entries(KNOWN).map(
+  ([ticker, asset]) => ({ ticker, ...asset }),
+)
+
 export function knownAsset(ticker: string): AssetMapping | null {
   const known = KNOWN[RENAMED_TICKERS[ticker] ?? ticker]
   return known ? { ticker, ...known } : null
