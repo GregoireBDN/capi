@@ -2,23 +2,26 @@ import { ChevronRight } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { useTheme } from '#/lib/theme'
+import { CountBadge } from './CountBadge'
 import { Press } from './Press'
 import { T } from './T'
 
 /**
  * A section's name on the page. With `onOpen` the whole line leads to the
  * section's page and ends with « Voir › »; `note` is a few muted words
- * under the name (« 3 comptes »); `end` is the section's sum or a small
- * key, at its end.
+ * under the name (« 3 comptes »); `count` is how many wait, right after
+ * the name; `end` is the section's sum or a small key, at its end.
  */
 export function SectionTitle({
   children,
   note,
+  count,
   end,
   onOpen,
 }: {
   children: string
   note?: string
+  count?: number
   /** An `Amount`, a figure already written, or a small key. */
   end?: ReactNode
   onOpen?: () => void
@@ -26,9 +29,18 @@ export function SectionTitle({
   const theme = useTheme()
   const name = (
     <View style={{ flex: 1 }}>
-      <T size={22} weight={700} accessibilityRole="header" numberOfLines={1}>
-        {children}
-      </T>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <T
+          size={22}
+          weight={700}
+          accessibilityRole="header"
+          numberOfLines={1}
+          style={{ flexShrink: 1 }}
+        >
+          {children}
+        </T>
+        {count !== undefined && <CountBadge value={count} />}
+      </View>
       {note && (
         <T size={15.5} color={theme.muted} numberOfLines={1}>
           {note}
