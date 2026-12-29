@@ -5,7 +5,11 @@
  * server, so each question carries what the previous answer was about.
  */
 
+import { ASSISTANT_EXAMPLES } from './ask-capi'
+import type { AssistantExample } from './ask-capi'
 import { currentMonth, formatMonth } from './calendar'
+import { moduleOfPath } from './modules'
+import type { ModuleId } from './modules'
 import { ALL_MONTHS } from './transaction-search'
 import type { TransactionsSearch } from './transaction-search'
 
@@ -78,6 +82,18 @@ export const saidBy = <TReply extends ConversationReply>({
   choice,
 }: Asking<TReply>): string =>
   (choice?.label ?? question).replace(/ (?=[?!:;])/g, '\u00a0')
+
+/** Over the examples of an empty conversation. */
+export const EXAMPLES_TITLE = 'Vous pouvez demander'
+
+/** The examples shown before the first question, a switched-off page's out. */
+export const examplesFor = (
+  isOn: (id: ModuleId) => boolean,
+): AssistantExample[] =>
+  ASSISTANT_EXAMPLES.filter(({ page }) => {
+    const module = moduleOfPath(page)
+    return !module || isOn(module)
+  })
 
 /** What the last answer was about, for « Et en novembre ? ». */
 export function lastSubject<TReply extends ConversationReply>(

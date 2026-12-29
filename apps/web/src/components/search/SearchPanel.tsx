@@ -11,7 +11,6 @@ import {
   cn,
   useIsMobile,
 } from '@capi/ui'
-import { ASSISTANT_STARTERS } from '@capi/shared/ask-capi'
 import {
   operationsOf,
   periodSearch,
@@ -30,10 +29,6 @@ import type { Row } from './SearchResults'
 import { useConversation } from './use-conversation'
 import type { CapiAsking } from './use-conversation'
 import { useOperations } from './use-operations'
-
-const STARTERS: readonly CapiAsking[] = ASSISTANT_STARTERS.map((question) => ({
-  question,
-}))
 
 /** One height whatever is found: only the list moves (the owner, #1279). */
 const STEADY = cn(
@@ -192,10 +187,10 @@ function SearchBody({ onPhone }: { onPhone: boolean }) {
         )}
       </SheetScroll>
       <div className="shrink-0 space-y-[12px] px-[16px] pt-[4px] pb-[max(16px,env(safe-area-inset-bottom))]">
-        {typed === '' && (
+        {talking && typed === '' && (
           <div className="-mx-[16px] flex gap-[12px] overflow-x-auto px-[16px] [scrollbar-width:none] empty:hidden [&::-webkit-scrollbar]:hidden">
             <AskPills
-              askings={talking ? pills.next : STARTERS}
+              askings={pills.next}
               onAsk={send}
               // All in sight on a computer, where nothing says it slides.
               className="md:flex-wrap"
@@ -219,7 +214,12 @@ function SearchBody({ onPhone }: { onPhone: boolean }) {
               rows.length > 0 ? `${listId}-${current}` : undefined,
           })}
         />
-        {!onPhone && <KeyHints rows={rows.length > 0} />}
+        {!onPhone && (
+          <KeyHints
+            rows={rows.length > 0}
+            opens={rows.length > 0 && typed.trim() !== ''}
+          />
+        )}
       </div>
     </>
   )
@@ -240,7 +240,8 @@ function usePanelKeys(
     void navigate(target)
   }
   return {
-    openRow: (row) => go(row.target),
+    openRow: (row) =>
+      'question' in row ? onAsk({ question: row.question }) : go(row.target),
     keys: {
       onAsk,
       entryOf: ({ kind, id }) => things.get(`${kind}:${id}`),
@@ -261,14 +262,14 @@ function usePanelKeys(
   }
 }
 
-function KeyHints({ rows }: { rows: boolean }) {
+function KeyHints({ rows, opens }: { rows: boolean; opens: boolean }) {
   return (
     <div
       aria-hidden
       className="text-muted-foreground flex items-center gap-4 px-3 text-xs"
     >
       {rows && <KeyHint keys="↑↓" does="choisir" />}
-      <KeyHint keys="↵" does={rows ? 'ouvrir' : 'demander'} />
+      <KeyHint keys="↵" does={opens ? 'ouvrir' : 'demander'} />
       <KeyHint keys="esc" does="fermer" />
     </div>
   )

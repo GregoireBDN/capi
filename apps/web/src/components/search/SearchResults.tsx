@@ -1,13 +1,13 @@
 import { useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { cn } from '@capi/ui'
-import {
-  SEARCH_GROUP_LIMIT,
-  searchEverything,
-} from '@capi/shared/search-everything'
+import { EXAMPLES_TITLE } from '@capi/shared/conversation'
+import { searchEverything } from '@capi/shared/search-everything'
 import type { OperationEntry, SearchEntry } from './entries'
+import { useExamples } from './examples'
+import type { ExampleEntry } from './examples'
 
-export type Row = SearchEntry | OperationEntry
+export type Row = SearchEntry | OperationEntry | ExampleEntry
 
 interface Group {
   key: string
@@ -15,30 +15,30 @@ interface Group {
   rows: Row[]
 }
 
-/** What is typed finds, by kind: pages first, operations last. */
+/**
+ * What is typed finds, by kind: pages first, operations last. Nothing typed:
+ * what can be asked.
+ */
 export function useGroups(
   typed: string,
   entries: readonly SearchEntry[],
   operations: OperationEntry[],
 ): Group[] {
-  return useMemo<Group[]>(() => {
-    // Nothing typed: the first pages, a way to any of them in one tap.
-    if (typed.trim() === '') {
-      const pages = entries
-        .filter((entry) => entry.kind === 'page')
-        .slice(0, SEARCH_GROUP_LIMIT + 1)
-      return [{ key: 'page', label: 'Pages', rows: pages }]
-    }
-    const found: Group[] = searchEverything(entries, typed).map((group) => ({
+  const examples = useExamples()
+  const found = useMemo<Group[]>(() => {
+    const kinds: Group[] = searchEverything(entries, typed).map((group) => ({
       key: group.kind,
       label: group.label,
       rows: group.items,
     }))
     if (operations.length > 0) {
-      found.push({ key: 'operation', label: 'Opérations', rows: operations })
+      kinds.push({ key: 'operation', label: 'Opérations', rows: operations })
     }
-    return found
+    return kinds
   }, [entries, operations, typed])
+  return typed.trim() === ''
+    ? [{ key: 'example', label: EXAMPLES_TITLE, rows: examples }]
+    : found
 }
 
 /** The results under a small title per kind (#1570, « Liste par groupes »). */
@@ -60,7 +60,7 @@ export function SearchResults({
   return groups.map((group) =>
     group.rows.length === 0 ? null : (
       <div key={group.key} role="group" aria-label={group.label}>
-        <h3 className="text-muted-foreground px-3 pt-3 pb-1 text-xs font-semibold">
+        <h3 className="text-muted-foreground px-[8px] pt-3 pb-1 text-xs font-semibold md:px-3">
           {group.label}
         </h3>
         {group.rows.map((row) => {
@@ -121,14 +121,22 @@ function ResultRow({
       onPointerMove={onPoint}
       onClick={onOpen}
       className={cn(
-        'flex min-h-[52px] w-full items-center gap-3 rounded-2xl px-3 text-left outline-none',
+        'flex min-h-[52px] w-full items-center gap-[12px] rounded-2xl px-[8px] py-[4px] text-left outline-none md:px-3',
         'active:bg-accent md:aria-selected:bg-month-band',
       )}
     >
-      <span aria-hidden className="grid size-10 shrink-0 place-items-center">
+      <span
+        aria-hidden
+        className="grid size-[40px] shrink-0 place-items-center"
+      >
         {mark}
       </span>
-      <span className="max-w-[62%] shrink-0 truncate font-semibold">
+      <span
+        className={cn(
+          'text-[18px] leading-snug font-semibold',
+          detail ? 'max-w-[62%] shrink-0 truncate' : 'min-w-0 text-balance',
+        )}
+      >
         {name}
       </span>
       {detail && (

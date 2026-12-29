@@ -2,7 +2,6 @@ import { router } from 'expo-router'
 import { useMemo, useRef, useState } from 'react'
 import { Keyboard, ScrollView, View } from 'react-native'
 import type { LayoutRectangle, ScrollViewInstance } from 'react-native'
-import { ASSISTANT_STARTERS } from '@capi/shared/ask-capi'
 import { monthOf } from '@capi/shared/calendar'
 import {
   operationsOf,
@@ -28,9 +27,6 @@ import type { CapiAsking } from './use-conversation'
 import { useOperations } from './use-operations'
 
 const TOP = 28
-const STARTERS: readonly CapiAsking[] = ASSISTANT_STARTERS.map((question) => ({
-  question,
-}))
 
 /** Leaves the panel for a page, and what Opérations lists there. */
 function leaveFor(href: SearchEntry['href'], operations?: TransactionsSearch) {
@@ -91,7 +87,13 @@ export function SearchPanel() {
         ) : (
           <Results
             groups={groups}
-            onOpen={(row) => leaveFor(row.href, row.operations)}
+            onOpen={(row) => {
+              if (!('question' in row)) leaveFor(row.href, row.operations)
+              else {
+                haptic.choice()
+                send({ question: row.question })
+              }
+            }}
           />
         )}
         {/* The room of the field and the pills, over the list's end. */}
@@ -105,7 +107,7 @@ export function SearchPanel() {
   )
 }
 
-/** What to ask in one tap: at first, then after each answer. */
+/** What to ask in one tap after each answer. */
 function Pills({
   turns,
   onAsk,
@@ -115,11 +117,10 @@ function Pills({
 }) {
   const theme = useTheme()
   const { instead, next } = pillsAfter(turns)
-  const askings = turns.length > 0 ? next : STARTERS
-  if (askings.length + instead.length === 0) return null
+  if (next.length + instead.length === 0) return null
   return (
     <PillLine>
-      {askings.map((asking) => (
+      {next.map((asking) => (
         <AskPill key={saidBy(asking)} asking={asking} onAsk={onAsk} />
       ))}
       {instead.length > 0 && (

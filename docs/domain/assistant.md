@@ -54,7 +54,8 @@ Code: `apps/api/src/assistant/`.
 In the search's panel, opened by the dashboard's field « Demander à Capi » ([`search.md`](search.md)), the same in the three versions. The owner's « En bulles, comme des messages » (2026-12-29), chosen over one big answer and over an answer on the dashboard itself.
 
 - **Two bubbles a question**: the user's on the right, blue; Capi's on the left, white: the mark and the name, one figure, its bar, at most five rows, a few words. The name of a figure opens its page (›), a row opens what it names, an answer without a figure has one key for its page.
-- **Over the field**, on one line that slides: what to ask next, then « Plutôt : » what else it may have been. When Capi only offers choices they are in its bubble.
+- **Before the first question, six examples** under « Vous pouvez demander » (the owner, 2026-12-29), rows with the icon of the page they are about: one of each kind of answer (a graph, what is left, a price, a curve, a person, the one for Claude). `ASSISTANT_EXAMPLES` of `@capi/shared/ask-capi`, each understood by the spec; the one of a switched-off module is not shown. They hold above an iPhone's keyboard; on a computer ↑ ↓ and Entrée ask them.
+- **Over the field**, on one line that slides, once an answer came: what to ask next, then « Plutôt : » what else it may have been. When Capi only offers choices they are in its bubble.
 - **It lasts as long as the panel is open**: nothing is kept, on the phone nor on the server. `@capi/shared/conversation` holds its rules for the two apps: one question at a time, what goes with the next one, a question that got no answer asked again in place.
 - **On a phone the keyboard goes away once asked**, so the answer is read whole; the newest question comes to the top when its answer is long. On a computer the field keeps the focus.
 - Three dots only after 300 ms; « Pas de réponse. », « Réessayer » when none came. A screen reader hears each answer.

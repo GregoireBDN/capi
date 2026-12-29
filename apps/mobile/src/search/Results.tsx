@@ -1,15 +1,17 @@
 import { useMemo } from 'react'
 import { View } from 'react-native'
-import {
-  SEARCH_GROUP_LIMIT,
-  searchEverything,
-} from '@capi/shared/search-everything'
+import { EXAMPLES_TITLE } from '@capi/shared/conversation'
+import { searchEverything } from '@capi/shared/search-everything'
 import { useTheme } from '#/lib/theme'
 import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import type { SearchEntry } from './entries'
+import { useExamples } from './examples'
+import type { ExampleRow } from './examples'
 
-export type Row = Omit<SearchEntry, 'kind'>
+/** A result: it leads somewhere. */
+export type FoundRow = Omit<SearchEntry, 'kind'>
+export type Row = FoundRow | ExampleRow
 
 interface Group {
   key: string
@@ -19,30 +21,30 @@ interface Group {
 
 const ROW = 56
 
-/** What is typed finds, by kind: pages first, operations last. */
+/**
+ * What is typed finds, by kind: pages first, operations last. Nothing typed:
+ * what can be asked.
+ */
 export function useGroups(
   typed: string,
   entries: readonly SearchEntry[],
-  operations: Row[],
+  operations: FoundRow[],
 ): Group[] {
-  return useMemo<Group[]>(() => {
-    // Nothing typed: the first pages, a way to any of them in one tap.
-    if (typed.trim() === '') {
-      const pages = entries
-        .filter((entry) => entry.kind === 'page')
-        .slice(0, SEARCH_GROUP_LIMIT + 1)
-      return [{ key: 'page', label: 'Pages', rows: pages }]
-    }
-    const found: Group[] = searchEverything(entries, typed).map((group) => ({
+  const examples = useExamples()
+  const found = useMemo<Group[]>(() => {
+    const kinds: Group[] = searchEverything(entries, typed).map((group) => ({
       key: group.kind,
       label: group.label,
       rows: group.items,
     }))
     if (operations.length > 0) {
-      found.push({ key: 'operation', label: 'Opérations', rows: operations })
+      kinds.push({ key: 'operation', label: 'Opérations', rows: operations })
     }
-    return found.filter((group) => group.rows.length > 0)
+    return kinds.filter((group) => group.rows.length > 0)
   }, [entries, operations, typed])
+  return typed.trim() === ''
+    ? [{ key: 'example', label: EXAMPLES_TITLE, rows: examples }]
+    : found
 }
 
 /** The results under a small title per kind (#1570, « Liste par groupes »). */
@@ -102,7 +104,8 @@ function ResultRow({ row, onOpen }: { row: Row; onOpen: (row: Row) => void }) {
       <T
         size={18}
         weight={600}
-        numberOfLines={1}
+        // An example is read whole, at any text size.
+        numberOfLines={'question' in row ? undefined : 1}
         style={{ flexShrink: 1, flexGrow: 1 }}
       >
         {row.name}

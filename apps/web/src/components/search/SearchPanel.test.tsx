@@ -10,6 +10,7 @@ import {
 import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ASSISTANT_EXAMPLES } from '@capi/shared/ask-capi'
 import type { AssistantReplyDto, AssistantSubjectDto } from '#/api/types.gen'
 import { setSearchOpen } from '#/lib/search-open'
 import { SearchPanel } from './SearchPanel'
@@ -132,6 +133,21 @@ describe('the assistant in the search panel (#1670)', () => {
     expect(await talk.findByText(/415,66/)).toBeTruthy()
     expect(talk.getByTestId('courses-mark')).toBeTruthy()
     expect(sent()).toEqual([{ question: 'combien en courses' }])
+  })
+
+  it('shows what can be asked before the first question, one tap away', async () => {
+    says(answer())
+    const { panel } = await openPanel()
+    const examples = within(
+      panel.getByRole('group', { name: 'Vous pouvez demander' }),
+    ).getAllByRole('option')
+    expect(examples.map((one) => one.textContent)).toEqual(
+      ASSISTANT_EXAMPLES.map(({ question }) => question),
+    )
+    await userEvent.click(examples[0])
+    expect(await panel.findByText(/415,66/)).toBeTruthy()
+    expect(sent()).toEqual([{ question: ASSISTANT_EXAMPLES[0].question }])
+    expect(panel.queryByText('Vous pouvez demander')).toBeNull()
   })
 
   it('opens what is found by Entrée, and asks with the arrow', async () => {
