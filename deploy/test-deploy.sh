@@ -17,7 +17,8 @@ mkdir -p "$work/bin"
 # fails the steps listed (per version) in FAKE_*. The MCP adapter (#328) is in
 # the stack when the installed compose file mentions `capi-mcp` (or
 # `finances-mcp`) and .env sets COMPOSE_PROFILES=remote-mcp, like the real
-# profile; `config --services` and `config` are not recorded (`config`
+# profile; the admin site (#1682) when it mentions `admin-site` and
+# COMPOSE_PROFILES has `admin`. `config --services` and `config` are not recorded (`config`
 # prints `name:` then the installed compose files). The project is the last
 # `name:` line of the installed files (default `finances`, or
 # `finances-staging` next to the staging override), or the one given with
@@ -87,7 +88,10 @@ rc=0
 listed() { [[ " ${!1:-} " == *" $v "* ]] && rc=1; return 0; }
 services() {
   echo db api web
-  if grep -qx 'COMPOSE_PROFILES=remote-mcp' .env; then
+  if grep -qE '^COMPOSE_PROFILES=(.*,)?admin(,.*)?$' .env && files | grep -q admin-site; then
+    echo admin
+  fi
+  if grep -qE '^COMPOSE_PROFILES=(.*,)?remote-mcp(,.*)?$' .env; then
     grep -o -m 1 -E '(capi|finances)-mcp' docker-compose.prod.yml || true
   fi
 }
@@ -134,6 +138,13 @@ case "${args[*]}" in
     echo "health @$running" >>"$FAKE_STATE/calls"
     [[ " ${FAKE_UNHEALTHY:-} " == *" $running "* ]] && exit 1
     exit 0 ;;
+  "exec -T admin node -e "*)
+    # Fails unless the installed compose file and .env run the admin site.
+    running=$(cat "$FAKE_STATE/running" 2>/dev/null || echo none)
+    echo "health-admin @$running" >>"$FAKE_STATE/calls"
+    services | grep -qx admin || exit 1
+    [[ " ${FAKE_ADMIN_UNHEALTHY:-} " == *" $running "* ]] && exit 1
+    exit 0 ;;
   "exec -T capi-mcp node -e "* | "exec -T finances-mcp node -e "*)
     # Fails unless the adapter runs, under the service name asked for.
     read -r mcp service < <(cat "$FAKE_STATE/mcp" 2>/dev/null || echo none)
@@ -159,6 +170,7 @@ current=
 # adapter (and the old one runs it when its profile is on). OLD_LEGACY=1: the
 # running compose file is from before #464 (FINANCES_VERSION, finances-mcp),
 # and so is .env. ENV_VERSION_LINES: replaces the version lines of .env.
+# OLD_ADMIN / NEW_ADMIN=1: that compose file has the admin site (#1682).
 # OLD_NAME / NEW_NAME: a `name:` line in that compose file (#464's step B);
 # VOLUMES: the volumes that exist.
 setup() {
@@ -184,8 +196,10 @@ setup() {
   local old_mcp=capi-mcp
   [[ -z ${OLD_LEGACY:-} ]] || old_mcp="finances-mcp"
   echo "# compose old${OLD_LEGACY:+ legacy}${OLD_MCP:+ $old_mcp}" >"$srv/docker-compose.prod.yml"
+  [[ -z ${OLD_ADMIN:-} ]] || echo "# admin-site" >>"$srv/docker-compose.prod.yml"
   [[ -z ${OLD_NAME:-} ]] || echo "name: $OLD_NAME" >>"$srv/docker-compose.prod.yml"
   echo "# compose new${NEW_MCP:+ capi-mcp}" >"$work/new-compose.yml"
+  [[ -z ${NEW_ADMIN:-} ]] || echo "# admin-site" >>"$work/new-compose.yml"
   if [[ -n ${NEW_MIGRATE:-} ]]; then
     printf '  migrate:\n    # APP_DB_PASSWORD\n' >>"$work/new-compose.yml"
   fi
@@ -462,6 +476,33 @@ check ".env version restored" eq "$(env_version)" v1.0.0
 check "compose restored" eq "$(cat "$srv/docker-compose.prod.yml")" "# compose old"
 check "switch line kept" has "$srv/.env" "REMOTE_MCP_ENABLED=false"
 
+test_case "leaves the admin site out when its profile is off"
+NEW_ADMIN=1 setup v1.0.0
+deploy v1.1.0 "$work/new-compose.yml"
+check "exit 0" eq "$rc" 0
+check "steps" eq "$(calls)" "config @v1.1.0 pull @v1.1.0 migrate @v1.1.0 seed @v1.1.0 up @v1.1.0 health @v1.1.0"
+
+test_case "starts and checks the admin site when its profile is on"
+NEW_ADMIN=1 setup v1.0.0 COMPOSE_PROFILES=admin
+deploy v1.1.0 "$work/new-compose.yml"
+check "exit 0" eq "$rc" 0
+check "steps" eq "$(calls)" "config @v1.1.0 pull @v1.1.0 migrate @v1.1.0 seed @v1.1.0 up @v1.1.0 health @v1.1.0 health-admin @v1.1.0"
+check "says so" has "$work/out" "admin site on"
+
+test_case "runs the admin site and the MCP adapter together"
+NEW_ADMIN=1 NEW_MCP=1 setup v1.0.0 COMPOSE_PROFILES=remote-mcp,admin REMOTE_MCP_ENABLED=true
+deploy v1.1.0 "$work/new-compose.yml"
+check "exit 0" eq "$rc" 0
+check "steps" eq "$(calls)" "config @v1.1.0 pull+mcp @v1.1.0 migrate @v1.1.0 seed @v1.1.0 up @v1.1.0 health @v1.1.0 health-admin @v1.1.0 health-mcp @v1.1.0"
+
+test_case "rolls back when only the admin site is unhealthy, to a version without it"
+NEW_ADMIN=1 setup v1.0.0 COMPOSE_PROFILES=admin
+FAKE_ADMIN_UNHEALTHY=v1.1.0 deploy v1.1.0 "$work/new-compose.yml"
+check "exit 1" eq "$rc" 1
+check "steps" eq "$(calls)" "config @v1.1.0 pull @v1.1.0 migrate @v1.1.0 seed @v1.1.0 up @v1.1.0 health @v1.1.0 health-admin @v1.1.0 health @v1.1.0 health-admin @v1.1.0 health @v1.1.0 health-admin @v1.1.0 up @v1.0.0 health @v1.0.0"
+check "previous version running" eq "$(running)" v1.0.0
+check "reports rollback" has "$work/out" "rolled back to v1.0.0"
+
 test_case "rejects an invalid version"
 for bad in "" "1.2.3" "v1.2" "v1.2.3-rc.1" 'v1.2.3;id'; do
   setup v1.0.0
@@ -587,8 +628,8 @@ check "previous version running" eq "$(running)" $S1
 check "both compose files restored" eq "$(staging_files)" "# compose old|# staging old|"
 check "reports rollback" has "$work/out" "rolled back to $S1"
 
-for alias in capi-web finances-web; do
-  test_case "staging: refuses a configuration with web's production alias $alias"
+for alias in capi-web finances-web capi-admin; do
+  test_case "staging: refuses a configuration with the production alias $alias"
   NEW_OVERRIDE="# staging new
         aliases:
           - $alias
@@ -596,7 +637,7 @@ for alias in capi-web finances-web; do
   deploy --staging $S2 "$release/docker-compose.prod.yml"
   check "exit 1" eq "$rc" 1
   check "steps" eq "$(calls)" "config @$S2"
-  check "explains why" has "$work/out" "keeps web's production alias ($alias)"
+  check "explains why" has "$work/out" "keeps a production alias ($alias)"
   check ".env version restored" eq "$(env_version)" $S1
   check "both compose files restored" eq "$(staging_files)" "# compose old|# staging old|"
 done

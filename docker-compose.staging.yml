@@ -60,3 +60,14 @@ services:
         aliases: !override
           - capi-staging-web
           - finances-staging-web
+
+  # The admin site (#1682), with the `admin` profile as in production; Caddy
+  # targets capi-staging-admin:3000.
+  admin:
+    environment:
+      APP_ENVIRONMENT: staging
+    networks:
+      default: {}
+      proxy:
+        aliases: !override
+          - capi-staging-admin

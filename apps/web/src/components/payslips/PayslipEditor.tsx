@@ -21,7 +21,7 @@ import {
 } from '@capi/shared/payslip-form'
 import type { PayslipDraft } from '@capi/shared/payslip-form'
 import { EnvelopeSheet } from '#/components/envelopes'
-import { FormSheetMoreActions } from '#/components/sheets'
+import { DeleteKey, FormSheetMoreActions } from '#/components/sheets'
 import { formatCents } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
 import { filePayslipPdf } from './payslip-vault'
@@ -386,15 +386,7 @@ export function PayslipEditor({
                 Délier le virement
               </Button>
             )}
-            <Button
-              type="button"
-              variant="danger"
-              outline
-              disabled={busy}
-              onClick={() => setConfirmOpen(true)}
-            >
-              Supprimer
-            </Button>
+            <DeleteKey disabled={busy} onClick={() => setConfirmOpen(true)} />
           </FormSheetMoreActions>
         )}
       </EnvelopeSheet>

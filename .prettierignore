@@ -4,6 +4,7 @@ package-lock.json
 yarn.lock
 dist
 .output
+.output-admin
 .turbo
 __snapshots__
 

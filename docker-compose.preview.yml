@@ -66,6 +66,12 @@ services:
         aliases:
           - capi-pr-${PREVIEW_NUMBER}-web
 
+  # Never started on a preview (its profile stays off); off `proxy` all the
+  # same, for the reason above.
+  admin:
+    networks: !override
+      default: {}
+
 networks:
   # Shared by the previews and Caddy only, created on the server (Serveur
   # project); its name comes from apercus (PREVIEW_NETWORK in `.env`).

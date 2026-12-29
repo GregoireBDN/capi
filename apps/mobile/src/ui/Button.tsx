@@ -7,21 +7,20 @@ import { T } from './T'
 
 const HEIGHT = 54
 
-/** `solid` for the one action, `quiet` beside it, `danger` to delete. */
+/**
+ * `solid` for the one action, `quiet` beside it, `danger` to delete: a full
+ * red key, never a red word on pale red (#1705: it could not be read).
+ */
 export type ButtonKind = 'solid' | 'quiet' | 'danger'
 
 function looks(kind: ButtonKind, disabled: boolean, theme: Theme) {
-  if (kind === 'solid')
-    return {
-      ink: theme.onPrimary,
-      // Pale but opaque: a dock's key lies over the page that scrolls.
-      fill: disabled ? mix(theme.primary, theme.panel, 0.45) : theme.primary,
-    }
   if (kind === 'quiet') return { ink: theme.primary, fill: theme.control }
-  return {
-    ink: theme.destructive,
-    fill: mix(theme.destructive, theme.background, 0.1),
-  }
+  const [ink, fill] =
+    kind === 'danger'
+      ? [theme.onDestructive, theme.destructive]
+      : [theme.onPrimary, theme.primary]
+  // Pale but opaque: a dock's key lies over the page that scrolls.
+  return { ink, fill: disabled ? mix(fill, theme.panel, 0.45) : fill }
 }
 
 export function Button({
@@ -60,7 +59,7 @@ export function Button({
         gap: 10,
         alignItems: 'center',
         justifyContent: 'center',
-        opacity: disabled && kind !== 'solid' ? 0.4 : 1,
+        opacity: disabled && kind === 'quiet' ? 0.4 : 1,
         backgroundColor: fill,
       }}
     >

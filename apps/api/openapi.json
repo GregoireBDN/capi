@@ -2583,6 +2583,43 @@
         ]
       }
     },
+    "/api/admin/usage": {
+      "get": {
+        "description": "Per tester: first name, step, days, time and blockages; pages and gestures as counts. Never an amount, a label, an account or a file name.",
+        "operationId": "AdminUsageController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUsageDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": "Not an admin."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "How the testers get on (admin)",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
     "/api/vault": {
       "get": {
         "operationId": "DocumentsController_getVault",
@@ -19648,6 +19685,268 @@
           "invitationShared",
           "invitationExpiresAt",
           "invitationRemovedAt"
+        ]
+      },
+      "TesterDayDto": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-29"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "app",
+              "web_phone",
+              "web_computer"
+            ]
+          },
+          "seconds": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "platform",
+          "seconds"
+        ]
+      },
+      "TesterBlockDto": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-29"
+          },
+          "block": {
+            "type": "string",
+            "enum": [
+              "statement_refused",
+              "welcome_left",
+              "sign_in_failed",
+              "page_failed",
+              "action_failed"
+            ]
+          },
+          "screen": {
+            "type": "string",
+            "enum": [
+              "home",
+              "operations",
+              "statements",
+              "budget",
+              "subscriptions",
+              "wealth",
+              "envelopes",
+              "owed",
+              "reviews",
+              "forecast",
+              "flow",
+              "salary",
+              "documents",
+              "todo",
+              "assistants",
+              "settings",
+              "welcome",
+              "sign_in"
+            ]
+          },
+          "cause": {
+            "type": "string",
+            "enum": [
+              "format_unknown",
+              "pdf_unknown",
+              "pdf_scanned",
+              "file_locked",
+              "file_too_big",
+              "file_unreadable",
+              "at_ways",
+              "at_guide",
+              "at_bank",
+              "at_reading",
+              "at_accounts",
+              "at_balance",
+              "at_month",
+              "at_needs",
+              "at_code",
+              "password_wrong",
+              "second_step_wrong",
+              "server_error",
+              "too_many_tries",
+              "no_answer",
+              "refused"
+            ]
+          },
+          "times": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "block",
+          "screen",
+          "cause",
+          "times"
+        ]
+      },
+      "TesterUsageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The first name, with an initial when two share it."
+          },
+          "invitedOn": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-29"
+          },
+          "joinedOn": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-29",
+            "nullable": true,
+            "description": "The day they made their account; null while invited."
+          },
+          "figuresOn": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-29",
+            "nullable": true,
+            "description": "The day their first account was added."
+          },
+          "refused": {
+            "type": "boolean",
+            "description": "They refused the counters: no day, no blockage."
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TesterDayDto"
+            }
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TesterBlockDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "invitedOn",
+          "joinedOn",
+          "figuresOn",
+          "refused",
+          "days",
+          "blocks"
+        ]
+      },
+      "UsageCountDto": {
+        "type": "object",
+        "properties": {
+          "week": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-29",
+            "description": "The Monday of the week."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "screen",
+              "gesture"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "enum": [
+              "home",
+              "operations",
+              "statements",
+              "budget",
+              "subscriptions",
+              "wealth",
+              "envelopes",
+              "owed",
+              "reviews",
+              "forecast",
+              "flow",
+              "salary",
+              "documents",
+              "todo",
+              "assistants",
+              "settings",
+              "welcome",
+              "sign_in",
+              "statement_added",
+              "bank_linked",
+              "account_added",
+              "operation_changed",
+              "expense_noted",
+              "budget_set",
+              "subscription_followed",
+              "expense_shared",
+              "envelope_made",
+              "document_filed",
+              "month_closed"
+            ]
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "app",
+              "web_phone",
+              "web_computer"
+            ]
+          },
+          "people": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "week",
+          "kind",
+          "name",
+          "platform",
+          "people"
+        ]
+      },
+      "AdminUsageDto": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-29",
+            "description": "Today in Europe/Paris."
+          },
+          "testers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TesterUsageDto"
+            }
+          },
+          "counts": {
+            "description": "This week and the one before.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsageCountDto"
+            }
+          }
+        },
+        "required": [
+          "today",
+          "testers",
+          "counts"
         ]
       },
       "VaultStatusDto": {

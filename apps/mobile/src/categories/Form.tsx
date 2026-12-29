@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { Archive, ArchiveRestore } from 'lucide-react-native'
 import { ScrollView, View } from 'react-native'
 import { kindLocked } from '@capi/shared/categories'
 import type { CategoryDraft } from '@capi/shared/categories'
@@ -7,10 +6,8 @@ import { TRANSACTION_KINDS } from '@capi/shared/transaction-labels'
 import type { CategoryDto, CategoryIcon } from '#/api/types.gen'
 import { Swatches } from '#/envelopes/EditorPages'
 import { Identity } from '#/envelopes/Identity'
-import { haptic } from '#/lib/haptics'
 import { pale, useTheme } from '#/lib/theme'
 import { ROOM } from '#/operations/DetailPage'
-import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { ChoiceTiles } from '#/ui/Choices'
 import { KIND_ICONS, KIND_WORDS } from './kinds'
@@ -22,26 +19,19 @@ export type Draft = CategoryDraft<CategoryIcon>
 
 /**
  * A category as it will look (#1286, « Carte teintée »): its badge and its
- * name on its colour, the colours under them, then its type, and for a
- * saved one « Archiver ».
+ * name on its colour, the colours under them, then its type.
  */
 export function Form({
   category,
   draft,
-  archiving,
-  busy,
   onChange,
   onIcon,
-  onArchive,
 }: {
   /** The saved category, null for a new one. */
   category: CategoryDto | null
   draft: Draft
-  archiving: boolean
-  busy: boolean
   onChange: (part: Partial<Draft>) => void
   onIcon: () => void
-  onArchive: () => void
 }) {
   const theme = useTheme()
   return (
@@ -79,19 +69,6 @@ export function Form({
         value={draft.kind}
         onChange={(kind) => onChange({ kind })}
       />
-      {category && (
-        <Button
-          kind="quiet"
-          icon={category.archivedAt ? ArchiveRestore : Archive}
-          label={category.archivedAt ? 'Restaurer' : 'Archiver'}
-          busy={archiving}
-          disabled={busy}
-          onPress={() => {
-            haptic.key()
-            onArchive()
-          }}
-        />
-      )}
     </ScrollView>
   )
 }

@@ -26,6 +26,13 @@ services:
       dockerfile: apps/web/Dockerfile
     pull_policy: build
 
+  # The same image as `web` (#1682), with the `admin` profile.
+  admin:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    pull_policy: build
+
   # Built only when the `remote-mcp` profile is on (COMPOSE_PROFILES or
   # --profile remote-mcp).
   capi-mcp:

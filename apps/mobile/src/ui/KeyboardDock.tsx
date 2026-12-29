@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button } from './Button'
+import { KeyPair, usePairFits } from './KeyPair'
 import { useKeyboardLift } from './use-keyboard-lift'
 
 const GAP = 8
@@ -40,13 +41,22 @@ export function KeyboardDock({
 /** The height of « Supprimer » and its gap, left under the keyboard. */
 const DELETE = 62
 
-/** « Enregistrer », and « Supprimer » under it. */
+/** The white key beside « Supprimer »: « Archiver », « Réactiver ». */
+export interface DockSecondKey {
+  icon: LucideIcon
+  label: string
+  busy?: boolean
+  onPress: () => void
+}
+
+/** « Enregistrer », and « Supprimer » under it, `beside` it « Archiver ». */
 export function SaveDock({
   icon = Check,
   label = 'Enregistrer',
   onSave,
   onDelete,
   deleteLabel = 'Supprimer',
+  beside,
   busy = false,
   disabled = false,
   above,
@@ -57,13 +67,25 @@ export function SaveDock({
   onDelete?: () => void
   /** « Retirer » for what is taken off, not destroyed. */
   deleteLabel?: string
+  beside?: DockSecondKey
   busy?: boolean
   disabled?: boolean
   /** Over the keys: why a save failed. */
   above?: ReactNode
 }) {
+  const fits = usePairFits()
+  const lines = beside && !fits ? 2 : 1
+  const deleteKey = onDelete && (
+    <Button
+      kind="danger"
+      icon={Trash2}
+      label={deleteLabel}
+      onPress={onDelete}
+      disabled={busy || beside?.busy}
+    />
+  )
   return (
-    <KeyboardDock sunk={onDelete ? DELETE : 0}>
+    <KeyboardDock sunk={onDelete ? DELETE * lines : 0}>
       {above}
       <Button
         icon={icon}
@@ -72,14 +94,13 @@ export function SaveDock({
         busy={busy}
         disabled={disabled}
       />
-      {onDelete && (
-        <Button
-          kind="danger"
-          icon={Trash2}
-          label={deleteLabel}
-          onPress={onDelete}
-          disabled={busy}
-        />
+      {beside ? (
+        <KeyPair>
+          <Button kind="quiet" disabled={busy} {...beside} />
+          {deleteKey}
+        </KeyPair>
+      ) : (
+        deleteKey
       )}
     </KeyboardDock>
   )

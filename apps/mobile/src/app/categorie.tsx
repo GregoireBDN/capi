@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
+import { Archive, ArchiveRestore } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { categoryChanges } from '@capi/shared/categories'
@@ -124,7 +125,8 @@ function Editor({
       return { text: `Catégorie modifiée · ${name}` }
     })
 
-  const archive = (existing: CategoryDto) =>
+  const archive = (existing: CategoryDto) => {
+    haptic.key()
     void send('archive', async () => {
       const archived = !existing.archivedAt
       const saved = await updateCategory(existing.id, { archived })
@@ -142,6 +144,7 @@ function Editor({
         },
       }
     })
+  }
 
   const remove = (existing: CategoryDto, target: CategoryDto | undefined) =>
     void send('remove', async () => {
@@ -182,11 +185,8 @@ function Editor({
             key="form"
             category={category}
             draft={draft}
-            archiving={sending === 'archive'}
-            busy={sending !== null}
             onChange={change}
             onIcon={() => open('icon')}
-            onArchive={() => category && archive(category)}
           />,
           // Only while it shows: a field in a page out of sight pulls the pager.
           step === 1 ? pages[detail] : <View key="none" />,
@@ -197,6 +197,16 @@ function Editor({
           label={category ? 'Enregistrer' : 'Ajouter'}
           onSave={save}
           onDelete={category ? () => open('remove') : undefined}
+          beside={
+            category
+              ? {
+                  icon: category.archivedAt ? ArchiveRestore : Archive,
+                  label: category.archivedAt ? 'Restaurer' : 'Archiver',
+                  busy: sending === 'archive',
+                  onPress: () => archive(category),
+                }
+              : undefined
+          }
           busy={sending === 'save'}
           disabled={sending !== null || name === '' || !changed}
           above={

@@ -5,6 +5,7 @@ export { coverageQuery } from './coverage'
 
 export { MonthPickerPanel } from './MonthPicker'
 export { MonthTitleKeys, MonthTitleLabel } from './MonthTitle'
+export { useMonthKeys } from './MonthNavigator'
 export { FiltersSheet } from './MonthToolbar'
 
 export { PeriodLabelNote, PeriodPill } from './PeriodPill'

@@ -589,7 +589,7 @@ describe('SubscriptionsPage', () => {
       '12 avr.12,99 €',
       '12 mars+2,00 €12,99 €',
     ])
-    await user.type(within(dialog).getByLabelText('Notes'), 'Partagé')
+    await user.type(within(dialog).getByLabelText('Note'), 'Partagé')
     expect(button(/^Catégorie/)).toHaveTextContent('Abonnements')
     // Its rhythm, its section and its amount have a screen each (#1253).
     await user.click(button(/^Rythme/))
