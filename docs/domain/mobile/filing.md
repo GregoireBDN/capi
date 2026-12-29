@@ -10,6 +10,7 @@ What another app shares with Capi (#1640), from the iPhone's share sheet to its 
 - **No way back, no tab bar** (« j'ai juste annulé l'import ou ajouter un autre truc et continuer »): « Ajouter » (the phone's file picker), « Continuer », « Annuler l'import », which asks first. Left by closing Capi, it is there again at the next opening.
 - **When it opens** (`nav/way-to-arrival.ts`): Capi open, closed or locked. A half panel open is closed first, which asks when something was typed in it. Signed out, during the welcome or with the data locked, the files wait.
 - **How**: `CFBundleDocumentTypes` of `app.json`, nothing else to sign. The iPhone copies the file to `Documents/Inbox`, which iCloud backs up: `shared-files.ts` moves it at once to the cache, in the user's own folder: it is still there if the iPhone closes Capi between two shares, and nobody else who signs in on the phone sees it. Those filed are erased at the next opening. The address the iPhone opens Capi with is no page (`app/+native-intent.ts`); `nav/SharedFiles.tsx` looks in the folder instead, so no file of several is missed.
+- **In Expo Go**, which the share sheet never offers, Relevés has « Essayer le partage » (`TryShare`): the files picked arrive as if they had been shared, to try a pull request. The installed app does not show it.
 
 ## Ranger
 

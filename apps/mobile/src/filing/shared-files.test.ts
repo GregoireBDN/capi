@@ -147,9 +147,10 @@ it('a file that cannot be moved waits, the others are gathered', async () => {
 
 it('those chosen in the phone’s files join them', async () => {
   await share(['a.pdf', 1])
-  phone.files.set('cache/choix/b.csv', 2)
+  phone.files.set('cache/choix/4F2A.csv', 2)
   await addGathered('moi', [
-    { uri: 'cache/choix/b.csv', name: 'b.csv', type: 'text/csv', size: 2 },
+    // The iPhone's picker hands over a copy named by a number.
+    { uri: 'cache/choix/4F2A.csv', name: 'b.csv', type: 'text/csv', size: 2 },
   ])
   expect(names()).toEqual(['a.pdf', 'b.csv'])
   findGathered('moi')

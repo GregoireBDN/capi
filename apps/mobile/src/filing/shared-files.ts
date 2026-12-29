@@ -61,11 +61,14 @@ const picked = (file: File): PickedFile => ({
 let moves = 0
 
 /** Moves a file to a folder of its own, where two of the same name fit. */
-async function moveInto(folder: Directory, uri: string): Promise<PickedFile> {
+async function moveInto(
+  folder: Directory,
+  { uri, name }: { uri: string; name: string },
+): Promise<PickedFile> {
   const file = new File(uri)
   const own = new Directory(folder, `${Date.now()}-${(moves += 1)}`)
   own.create({ intermediates: true })
-  await file.move(new File(own, file.name))
+  await file.move(new File(own, name))
   return picked(file)
 }
 
@@ -106,9 +109,9 @@ function join(file: PickedFile) {
 export async function gatherFiles(userId: string): Promise<number> {
   let count = 0
   const came = filesOf(inbox()).sort((a, b) => a.name.localeCompare(b.name))
-  for (const { uri } of came) {
+  for (const file of came) {
     try {
-      join(await moveInto(gatheredOf(userId), uri))
+      join(await moveInto(gatheredOf(userId), file))
       count += 1
     } catch {
       continue
@@ -126,12 +129,15 @@ export function dropGathered(file: PickedFile) {
 /** « Annuler l’import »: none is kept. */
 export const dropAllGathered = () => gathered.forEach(dropGathered)
 
-/** Those chosen from the phone's files join the ones gathered. */
+/**
+ * Those chosen from the phone's files join the ones gathered, under their own
+ * name: the iPhone's picker hands over a copy named by a number.
+ */
 export async function addGathered(
   userId: string,
   files: readonly PickedFile[],
 ) {
-  for (const { uri } of files) join(await moveInto(gatheredOf(userId), uri))
+  for (const file of files) join(await moveInto(gatheredOf(userId), file))
 }
 
 /**
@@ -139,7 +145,7 @@ export async function addGathered(
  * on the phone until the next opening.
  */
 export async function takeGathered(file: PickedFile): Promise<PickedFile> {
-  const taken = await moveInto(read(), file.uri)
+  const taken = await moveInto(read(), file)
   set(gathered.filter(({ uri }) => uri !== file.uri))
   return taken
 }
