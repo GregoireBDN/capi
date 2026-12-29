@@ -37,6 +37,7 @@ export function PageHeader({
   picture,
   back,
   bare = false,
+  search = true,
 }: {
   title: string
   subtitle?: string
@@ -52,6 +53,8 @@ export function PageHeader({
   }
   /** Its picture and its name alone: a page over the whole app. */
   bare?: boolean
+  /** The magnifier: not on the home screen, which has the field itself. */
+  search?: boolean
 }) {
   const held = useContext(HeadSlot) !== null
   const tile = picture ?? (icon && <PageTile icon={icon} color={color} />)
@@ -62,7 +65,7 @@ export function PageHeader({
   const keys = (
     <>
       <FeedbackKey />
-      <SearchKey />
+      {search && <SearchKey />}
       <DiscreetKey />
     </>
   )
@@ -245,7 +248,6 @@ function BackBadge({ small = false }: { small?: boolean }) {
   )
 }
 
-/** The eye: open while the amounts show, crossed while they are hidden. */
 /** The search that finds anything (#1570), from every page, before the eye. */
 function SearchKey() {
   return (
@@ -261,6 +263,7 @@ function SearchKey() {
   )
 }
 
+/** The eye: open while the amounts show, crossed while they are hidden. */
 function DiscreetKey() {
   const discreet = useDiscreet()
   return (

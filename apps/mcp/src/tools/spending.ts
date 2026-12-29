@@ -73,7 +73,7 @@ const accountInput = z
   .string()
   .max(100)
   .optional()
-  .describe('Only this account (name). Default: all.')
+  .describe('Its name. Default: all.')
 
 function categoryLine(
   kind: Kind,

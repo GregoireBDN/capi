@@ -113,9 +113,7 @@ export const syncSecurityPositionsTool = defineTool({
     account: z
       .string()
       .max(100)
-      .describe(
-        'PEA or compte-titres account name (list_investment_accounts).',
-      ),
+      .describe('Its name (list_investment_accounts).'),
     asOf: z
       .string()
       .regex(DATE_PATTERN)
@@ -123,19 +121,13 @@ export const syncSecurityPositionsTool = defineTool({
     lines: z
       .array(
         z.object({
-          isin: z
-            .string()
-            .max(20)
-            .describe('ISIN as printed, e.g. "FR0000000000".'),
+          isin: z.string().max(20).describe('As printed, e.g. "FR0000000000".'),
           name: z
             .string()
             .max(200)
             .optional()
-            .describe('Name as printed; needed the first time for an ISIN.'),
-          quantity: z
-            .string()
-            .max(40)
-            .describe('Number of units as text, e.g. "48" or "3,5".'),
+            .describe('Needed the first time for an ISIN.'),
+          quantity: z.string().max(40).describe('As text, e.g. "48" or "3,5".'),
           unitCost: z
             .string()
             .max(40)
@@ -145,7 +137,7 @@ export const syncSecurityPositionsTool = defineTool({
             .string()
             .max(40)
             .optional()
-            .describe('Price per unit in euros, e.g. "498,32".'),
+            .describe('Per unit, euros, e.g. "498,32".'),
         }),
       )
       .max(MAX_LINES)

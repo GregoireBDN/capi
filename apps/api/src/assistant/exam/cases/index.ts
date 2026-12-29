@@ -1,0 +1,21 @@
+import { doingCases } from './doing'
+import { operationCases } from './operations'
+import { planCases } from './plan'
+import { spendingCases } from './spending'
+import { severalCases } from './several'
+import type { UseCase } from './types'
+import { wealthCases } from './wealth'
+
+export { severalAfterCases } from './several'
+export { afterCases } from './after'
+export type { Said, UseCase, UseCaseAfter } from './types'
+
+/** What people ask Capi, on everything it does. */
+export const USE_CASES: readonly UseCase[] = [
+  ...spendingCases,
+  ...operationCases,
+  ...wealthCases,
+  ...planCases,
+  ...doingCases,
+  ...severalCases,
+]

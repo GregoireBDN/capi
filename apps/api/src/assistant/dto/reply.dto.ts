@@ -11,7 +11,7 @@ import { AssistantSubjectDto } from './subject.dto'
 export const REPLY_SHAPES = ['figure', 'text', 'choices', 'claude'] as const
 export type ReplyShape = (typeof REPLY_SHAPES)[number]
 
-/** What a mark stands for: the kinds of the search, and an operation. */
+/** What a mark stands for: the kinds of the search, an operation, a shop. */
 export const REPLY_KINDS = [
   'page',
   'account',
@@ -20,6 +20,7 @@ export const REPLY_KINDS = [
   'envelope',
   'category',
   'operation',
+  'shop',
 ] as const
 export type ReplyKind = (typeof REPLY_KINDS)[number]
 
@@ -37,7 +38,7 @@ export class AssistantThingDto {
 
   @ApiProperty({
     type: String,
-    description: 'Its id; the address for a `page`.',
+    description: 'Its id; the address for a `page`, the name for a `shop`.',
   })
   id!: string
 }
@@ -64,6 +65,35 @@ export class AssistantGaugeDto {
 
   @ApiProperty({ type: 'integer' })
   totalCents!: number
+}
+
+export const CHART_SHAPES = ['bars', 'curve'] as const
+
+export class AssistantMonthDto {
+  @ApiProperty({ type: String, example: '2026-11' })
+  month!: string
+
+  @ApiProperty(CENTS('Signed cents; null when no statement covers it.'))
+  amountCents!: number | null
+
+  @ApiProperty({
+    type: Boolean,
+    description: 'Its statements are not all there yet.',
+  })
+  partial!: boolean
+}
+
+export class AssistantChartDto {
+  @ApiProperty({
+    enum: CHART_SHAPES,
+    enumName: 'AssistantChartShape',
+    description:
+      '`bars`: what each month adds; `curve`: what it was worth at its end.',
+  })
+  shape!: (typeof CHART_SHAPES)[number]
+
+  @ApiProperty({ type: [AssistantMonthDto], description: 'Oldest first.' })
+  months!: AssistantMonthDto[]
 }
 
 /** The operations a link lists. */
@@ -99,6 +129,15 @@ export class AssistantLinkDto {
     description: 'What `/transactions` lists once there.',
   })
   operations!: AssistantOperationsDto | null
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: '2026-11',
+    description:
+      'The month (`YYYY-MM`) or the year (`YYYY`) another page opens on; null: the one it picks.',
+  })
+  period!: string | null
 }
 
 export class AssistantChoiceDto {
@@ -139,6 +178,15 @@ export class AssistantReplyDto {
   @ApiProperty({
     type: String,
     nullable: true,
+    example: '12 fois',
+    description:
+      'What answers, in the figure’s place, when it is no amount: how many times, a day, a share. The amount, if any, is then said before the caption.',
+  })
+  words!: string | null
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
     example: 'dépensés en décembre',
     description: 'What the figure is.',
   })
@@ -146,6 +194,13 @@ export class AssistantReplyDto {
 
   @ApiProperty({ type: AssistantGaugeDto, nullable: true })
   gauge!: AssistantGaugeDto | null
+
+  @ApiProperty({
+    type: AssistantChartDto,
+    nullable: true,
+    description: 'The figure month by month (« sur 6 mois »).',
+  })
+  chart!: AssistantChartDto | null
 
   @ApiProperty({ type: [AssistantRowDto] })
   rows!: AssistantRowDto[]

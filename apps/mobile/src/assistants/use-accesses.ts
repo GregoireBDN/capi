@@ -17,6 +17,7 @@ export function useAccesses() {
     const tokens = keys.data ?? []
     return {
       keys,
+      reading: keys.isPending || apps.isPending,
       now,
       /** Off on this server: no connector to offer. */
       remoteOn: apps.data != null,
@@ -24,5 +25,5 @@ export function useAccesses() {
       states: assistantStates(tokens, apps.data, now),
       skill: skillStateOf({ tokens, grants: apps.data }, SKILL_VERSION, now),
     }
-  }, [keys, apps.data])
+  }, [keys, apps.data, apps.isPending])
 }

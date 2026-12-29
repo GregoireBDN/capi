@@ -1,11 +1,10 @@
 import { Injectable } from '@nestjs/common'
-import { monthOf } from '#/common/calendar'
+import { monthEnd, monthOf, shiftMonth, toEpochDay } from '#/common/calendar'
 import { type BudgetMonthDto, BudgetsService } from '#/budgets'
 import { TodosService } from '#/dashboard'
-import { ForecastService } from '#/forecast'
-import { RecurringService } from '#/recurring'
-import { foldForMatch } from '#/common/fold-for-match'
-import { readName } from '../reading/names'
+import { type ForecastDto, ForecastService } from '#/forecast'
+import type { AssistantRowDto } from '../dto/reply.dto'
+import type { OneThing } from '../reading/several'
 import {
   type Answers,
   type Asked,
@@ -14,7 +13,9 @@ import {
   type Reply,
   ROWS_SHOWN,
 } from './answer'
+import { countWords } from './number-words'
 import { dayWords, monthWords } from './period-words'
+import { SubscriptionsAnswers } from './subscriptions.answers'
 
 /** What is left, what comes: budget, end of the month, subscriptions. */
 @Injectable()
@@ -22,14 +23,14 @@ export class PlanAnswers {
   constructor(
     private readonly budgets: BudgetsService,
     private readonly forecasts: ForecastService,
-    private readonly recurring: RecurringService,
+    private readonly subscriptions: SubscriptionsAnswers,
     private readonly todos: TodosService,
   ) {}
 
   readonly answers: Answers = {
     budget: (asked) => this.budget(asked),
     forecast: (asked) => this.forecast(asked),
-    subscriptions: (asked) => this.subscriptions(asked),
+    subscriptions: (asked) => this.subscriptions.answer(asked),
     todo: (asked) => this.toDo(asked),
   }
 
@@ -42,27 +43,23 @@ export class PlanAnswers {
       return reply('text', `Pas de budget en ${monthWords(month, today)}.`, {
         link,
       })
+    const several = [details, ...details.others.filter(({ out }) => !out)]
+    if (several.length > 1) return ofSeveral(asked, budget, several)
     if (details.categoryId) return this.ofCategory(asked, budget)
+    if (details.measure === 'over') return exceeded(budget, today)
     const { targetCents, spentCents } = budget.totals
     return reply('figure', 'Budget', {
       thing: { kind: 'page', id: '/budget' },
-      ...left(budget.totals.remainingCents, monthWords(month, today)),
+      ...leftOf(asked, budget.month, budget.totals.remainingCents),
       gauge: { usedCents: spentCents, totalCents: targetCents },
-      rows: budget.items.slice(0, ROWS_SHOWN).map((line) => ({
-        kind: 'category',
-        id: line.categoryId,
-        name: line.name,
-        amountCents: line.remainingCents,
-        date: null,
-      })),
+      rows: budget.items.slice(0, ROWS_SHOWN).map(budgetRow),
       link,
+      followUps: monthBefore(month, today),
     })
   }
 
-  private ofCategory(
-    { today, details, known }: Asked,
-    { items, month }: BudgetMonthDto,
-  ): Reply {
+  private ofCategory(asked: Asked, { items, month }: BudgetMonthDto): Reply {
+    const { today, details, known } = asked
     const link = linkTo('/budget')
     const line = items.find(
       ({ categoryId }) => categoryId === details.categoryId,
@@ -76,29 +73,66 @@ export class PlanAnswers {
     }
     return reply('figure', line.name, {
       thing: { kind: 'category', id: line.categoryId },
-      ...left(line.remainingCents, monthWords(month, today)),
+      ...leftOf(asked, month, line.remainingCents),
       gauge: {
         usedCents: line.spentCents,
-        totalCents: line.targetCents + line.envelopePaidCents,
+        totalCents: targetOf(line),
       },
       link,
+      followUps: monthBefore(month, today),
     })
   }
 
-  private async forecast({ today, now }: Asked): Promise<Reply> {
+  private async forecast(asked: Asked): Promise<Reply> {
+    const { today, now, details } = asked
     const forecast = await this.forecasts.forecast({}, now)
     if (forecast.accounts.length === 0)
       return reply('text', 'Il me faut d’abord un relevé.', {
         link: linkTo('/import'),
       })
-    return reply('figure', 'Fin du mois', {
+    if (details.measure === 'coming') return this.coming(asked, forecast)
+    const end = dayWords(forecast.monthEnd, today)
+    const rest: Partial<Reply> = {
       thing: { kind: 'page', id: '/forecast' },
-      amountCents: forecast.endBalanceCents,
-      caption: `prévus le ${dayWords(forecast.monthEnd, today)}`,
       note:
         forecast.stale && forecast.knownUntil
           ? `Relevés jusqu’au ${dayWords(forecast.knownUntil, today)}`
           : null,
+      link: linkTo('/forecast'),
+      followUps: ['Qu’est-ce qui va encore tomber ?'],
+    }
+    if (details.measure === 'afford' && details.amount !== null)
+      return reply('figure', fits(forecast, details.amount), {
+        ...rest,
+        amountCents: forecast.endBalanceCents - details.amount,
+        caption: `prévus le ${end}, une fois payé`,
+      })
+    return reply('figure', 'Fin du mois', {
+      ...rest,
+      amountCents: forecast.endBalanceCents,
+      caption: `prévus le ${end}`,
+    })
+  }
+
+  /** What is still to be paid; nothing left this month, what comes next. */
+  private coming(asked: Asked, forecast: ForecastDto): Promise<Reply> | Reply {
+    const debits = forecast.items.filter(
+      ({ direction }) => direction === 'debit',
+    )
+    if (debits.length === 0) return this.subscriptions.coming(asked)
+    return reply('figure', 'À venir', {
+      thing: { kind: 'page', id: '/forecast' },
+      amountCents: Math.abs(forecast.expectedDebitsCents),
+      caption: `d’ici le ${dayWords(forecast.monthEnd, asked.today)}`,
+      rows: debits
+        .slice(0, ROWS_SHOWN)
+        .map(({ recurringItemId, name, amountCents, date }) => ({
+          kind: 'subscription',
+          id: recurringItemId,
+          name,
+          amountCents: Math.abs(amountCents),
+          date,
+        })),
       link: linkTo('/forecast'),
     })
   }
@@ -117,52 +151,104 @@ export class PlanAnswers {
       },
     )
   }
+}
 
-  private async subscriptions({ question, today }: Asked): Promise<Reply> {
-    const items = (await this.recurring.list('confirmed', today)).filter(
-      (item) => item.direction === 'debit' && item.active && !item.ended,
-    )
-    const link = linkTo('/subscriptions')
-    const one = readName(question, items)
-    if (one)
-      return reply('figure', one.name, {
-        thing: { kind: 'subscription', id: one.id },
-        amountCents: one.ownMonthlyEquivalentCents,
-        caption: 'par mois',
-        note: one.nextExpectedDate
-          ? `Prochain le ${dayWords(one.nextExpectedDate, today)}`
-          : null,
-        link,
-      })
-    const { debits } = await this.recurring.summary(today)
-    // « mes charges fixes », « mes factures »: all that comes back.
-    const all = /\b(?:charges?|fixes?|factures?)\b/.test(foldForMatch(question))
-    const shown = items
-      .filter((item) => all || item.isSubscription)
-      .sort((a, b) => b.ownMonthlyEquivalentCents - a.ownMonthlyEquivalentCents)
-    return reply('figure', all ? 'Ce qui revient' : 'Abonnements', {
-      thing: { kind: 'page', id: '/subscriptions' },
-      amountCents: (all ? debits : debits.subscriptions).monthlyCents,
-      caption: 'par mois',
-      rows: shown.slice(0, ROWS_SHOWN).map((item) => ({
-        kind: 'subscription',
-        id: item.id,
-        name: item.name,
-        amountCents: item.ownMonthlyEquivalentCents,
-        date: null,
-      })),
-      link,
-    })
+const monthBefore = (month: string, today: string): string[] => [
+  `Et en ${monthWords(shiftMonth(month, -1), today)} ?`,
+]
+
+type Line = BudgetMonthDto['items'][number]
+
+/** What an envelope paid is no overspending. */
+const targetOf = ({ targetCents, envelopePaidCents }: Line) =>
+  targetCents + envelopePaidCents
+
+const budgetRow = (line: Line): AssistantRowDto => ({
+  kind: 'category',
+  id: line.categoryId,
+  name: line.name,
+  amountCents: line.remainingCents,
+  date: null,
+})
+
+/** « Pour les courses et les restos »: their budgets added up. */
+function ofSeveral(
+  asked: Asked,
+  { items, month }: BudgetMonthDto,
+  named: readonly OneThing[],
+): Reply {
+  const lines = named.flatMap(
+    (one) =>
+      items.find(({ categoryId }) => categoryId === one.categoryId) ?? [],
+  )
+  const sum = (of: (line: Line) => number) =>
+    lines.reduce((total, line) => total + of(line), 0)
+  if (lines.length === 0)
+    return reply('text', 'Pas de budget pour ça.', { link: linkTo('/budget') })
+  return reply('figure', lines.map(({ name }) => name).join(' et '), {
+    thing: { kind: 'page', id: '/budget' },
+    ...leftOf(
+      asked,
+      month,
+      sum(({ remainingCents }) => remainingCents),
+    ),
+    gauge: {
+      usedCents: sum(({ spentCents }) => spentCents),
+      totalCents: sum(targetOf),
+    },
+    rows: lines.map(budgetRow),
+    link: linkTo('/budget'),
+    followUps: monthBefore(month, asked.today),
+  })
+}
+
+/** « Quels budgets j’ai dépassés ». */
+function exceeded({ items, month }: BudgetMonthDto, today: string): Reply {
+  const over = items
+    .filter(({ remainingCents }) => remainingCents < 0)
+    .sort((a, b) => a.remainingCents - b.remainingCents)
+  const when = `en ${monthWords(month, today)}`
+  const rest = {
+    thing: { kind: 'page', id: '/budget' },
+    link: linkTo('/budget'),
+  } as const
+  if (over.length === 0)
+    return reply('text', `Aucun budget dépassé ${when}.`, rest)
+  return reply('figure', 'Budget', {
+    ...rest,
+    words: countWords(over.length, 'dépassé'),
+    caption: when,
+    rows: over.slice(0, ROWS_SHOWN).map(budgetRow),
+  })
+}
+
+/** What is left, or for each day still to come: « par jour ». */
+function leftOf(
+  { today, details }: Asked,
+  month: string,
+  remainingCents: number,
+): Pick<Reply, 'amountCents' | 'caption'> {
+  const end = monthEnd(month)
+  const daily = details.per === 'day' || details.period?.from === today
+  if (daily && monthOf(today) === month && remainingCents > 0) {
+    const days = toEpochDay(end) - toEpochDay(today) + 1
+    return {
+      amountCents: Math.floor(remainingCents / days),
+      caption: `par jour jusqu’au ${dayWords(end, today)}`,
+    }
+  }
+  const when = monthWords(month, today)
+  return {
+    amountCents: Math.abs(remainingCents),
+    caption: remainingCents < 0 ? `de trop en ${when}` : `restants en ${when}`,
   }
 }
 
-function left(
-  remainingCents: number,
-  month: string,
-): Pick<Reply, 'amountCents' | 'caption'> {
-  return {
-    amountCents: Math.abs(remainingCents),
-    caption:
-      remainingCents < 0 ? `de trop en ${month}` : `restants en ${month}`,
-  }
+/** Whether a sum fits before the end of the month, by the forecast. */
+function fits(
+  { endBalanceCents, lowest }: ForecastDto,
+  amountCents: number,
+): string {
+  const least = Math.min(endBalanceCents, lowest.balanceCents)
+  return least - amountCents >= 0 ? 'Ça passe' : 'Ça ne passe pas'
 }

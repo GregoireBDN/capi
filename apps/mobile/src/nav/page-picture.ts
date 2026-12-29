@@ -1,7 +1,7 @@
 import { namesIn } from '@capi/shared/covered-text'
 import { router } from 'expo-router'
 import { captureScreen, releaseCapture } from 'react-native-view-shot'
-import { cover } from '#/lib/covering'
+import { cover, heldNames } from '#/lib/covering'
 import { haptic } from '#/lib/haptics'
 import { queryClient } from '#/lib/queries'
 import { toast } from '#/ui/Toast'
@@ -33,7 +33,7 @@ async function coveredScreen(): Promise<string | null> {
     .getQueryCache()
     .getAll()
     .map((query): unknown => query.state.data)
-  cover(namesIn(answers))
+  cover(namesIn([...answers, ...heldNames()]))
   try {
     await pause(COVERED_MS)
     return await captureScreen({ format: 'png', result: 'tmpfile' })

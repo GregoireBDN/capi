@@ -1,15 +1,22 @@
+import { useRouterState } from '@tanstack/react-router'
 import { SearchIcon } from 'lucide-react'
 import { Button, cn } from '@capi/ui'
 import { CHROME_DISC } from '#/components/app-shell'
+import { ROUTES } from '#/lib/routes'
 import { setSearchOpen } from '#/lib/search-open'
 
 /**
  * The header's magnifier on a phone (#1570, the owner's choice,
  * 2026-12-27: « dans le nouveau header »): the search that finds anything,
  * from every page, before the eye and with its disc. A computer opens the
- * same search from the sidebar's row and by ⌘K.
+ * same search from the sidebar's row and by ⌘K. Not on the dashboard, whose
+ * own field opens it (#1670).
  */
 export function SearchKey({ className }: { className?: string }) {
+  const onDashboard = useRouterState({
+    select: (state) => state.location.pathname === ROUTES.dashboard,
+  })
+  if (onDashboard) return null
   return (
     <Button
       type="button"

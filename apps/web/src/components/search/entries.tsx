@@ -2,11 +2,12 @@ import { useQuery } from '@tanstack/react-query'
 import { linkOptions } from '@tanstack/react-router'
 import type { NavigateOptions } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { ArrowRightLeftIcon } from 'lucide-react'
+import { ArrowRightLeftIcon, StoreIcon } from 'lucide-react'
 import { CategoryIcon, IconDisc } from '@capi/ui'
 import { monthOf } from '@capi/shared/calendar'
 import { formatCents } from '@capi/shared/money'
 import type { ModuleId } from '@capi/shared/modules'
+import { formatShortDay } from '@capi/shared/period'
 import { searchPages } from '@capi/shared/search-pages'
 import { ALL_MONTHS } from '@capi/shared/transaction-search'
 import { monthlyWords, owedWords } from '@capi/shared/search-everything'
@@ -39,21 +40,11 @@ type Target = NavigateOptions
 /** One row of the search: what is matched, what is drawn, where it leads. */
 export interface SearchEntry extends SearchItem {
   mark: ReactNode
+  /** Its own colour, a category's: an answer's bar takes it. */
+  color?: string
   /** A few words or a figure at the row's end. */
   detail?: string
   target: Target
-}
-
-const shortDay = new Intl.DateTimeFormat('fr-FR', {
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'UTC',
-})
-
-/** `2026-12-05` → « 5 déc. », a calendar date never moved by a time zone. */
-function formatShortDay(date: string): string {
-  const [year, month, day] = date.split('-').map(Number)
-  return shortDay.format(new Date(Date.UTC(year, month - 1, day)))
 }
 
 function pageEntries(isOn: (id: ModuleId) => boolean): SearchEntry[] {
@@ -163,6 +154,7 @@ function categoryEntries(categories: readonly CategoryDto[]): SearchEntry[] {
       id: category.id,
       name: category.name,
       mark: <CategoryIcon icon={category.icon} color={category.color} />,
+      color: category.color ?? undefined,
       // Its operations, every month.
       target: linkOptions({
         to: ROUTES.transactions,
@@ -206,21 +198,42 @@ export interface OperationEntry {
   target: Target
 }
 
+export const operationMark = (): ReactNode => (
+  <IconDisc size="lg">
+    <ArrowRightLeftIcon />
+  </IconDisc>
+)
+
+/** Opérations on its month, with the words that find it. */
+export const operationTarget = (date: string, name: string): Target =>
+  linkOptions({
+    to: ROUTES.transactions,
+    search: { month: monthOf(date), q: name },
+  })
+
+/** What an answer names: its mark, its colour, where it leads. */
+export type NamedThing = Pick<SearchEntry, 'mark' | 'color' | 'target'>
+
+/** A shop has no page: the operations that say its name. */
+export const shopThing = (name: string): NamedThing => ({
+  mark: (
+    <IconDisc size="lg">
+      <StoreIcon />
+    </IconDisc>
+  ),
+  target: linkOptions({
+    to: ROUTES.transactions,
+    search: { month: ALL_MONTHS, q: name },
+  }),
+})
+
 export function operationEntry(transaction: TransactionDto): OperationEntry {
   const name = displayLabel(transaction)
   return {
     id: transaction.id,
     name,
-    mark: (
-      <IconDisc size="lg">
-        <ArrowRightLeftIcon />
-      </IconDisc>
-    ),
+    mark: operationMark(),
     detail: `${formatShortDay(transaction.bookingDate)} · ${formatCents(transaction.amountCents)}`,
-    // Opérations on its month, with the words that find it.
-    target: linkOptions({
-      to: ROUTES.transactions,
-      search: { month: monthOf(transaction.bookingDate), q: name },
-    }),
+    target: operationTarget(transaction.bookingDate, name),
   }
 }

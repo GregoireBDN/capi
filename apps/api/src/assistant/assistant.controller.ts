@@ -1,6 +1,7 @@
 import { Body, Controller, HttpCode, Post, UseGuards } from '@nestjs/common'
 import {
   ApiBadRequestResponse,
+  ApiBody,
   ApiCookieAuth,
   ApiOkResponse,
   ApiOperation,
@@ -28,6 +29,7 @@ export class AssistantController {
     description:
       'Recognises the request by comparing the question with example phrases (no paid AI), reads its amount, days and names, and answers with the figures of the pages. Writes nothing; the question is neither stored nor logged. Not sure: up to three `choices`, sent back as `intent` with the same question.',
   })
+  @ApiBody({ type: AskAssistantDto })
   @ApiOkResponse({ type: AssistantReplyDto })
   @ApiBadRequestResponse({ description: 'Empty or too long a question.' })
   ask(@Body() dto: AskAssistantDto): Promise<AssistantReplyDto> {

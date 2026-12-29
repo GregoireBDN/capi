@@ -1,9 +1,16 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import type { KeyboardEvent, ReactNode } from 'react'
+import type { NavigateOptions } from '@tanstack/react-router'
+import {
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+import type { KeyboardEvent, RefObject } from 'react'
 import {
   Kbd,
-  SearchField,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -12,47 +19,60 @@ import {
   useIsMobile,
 } from '@capi/ui'
 import {
-  SEARCH_GROUP_LIMIT,
-  searchEverything,
-} from '@capi/shared/search-everything'
+  NEW_CONVERSATION,
+  operationsOf,
+  periodSearch,
+  pillsAfter,
+} from '@capi/shared/conversation'
 import { SheetScroll } from '#/components/sheets'
-import { setSearchOpen, toggleSearch, useSearchOpen } from '#/lib/search-open'
-import { useSearchEntries } from './entries'
-import type { OperationEntry, SearchEntry } from './entries'
+import {
+  setSearchOpen,
+  toggleSearch,
+  useSearchOpen,
+  useSearchShortcut,
+} from '#/lib/search-open'
+import type { BubbleKeys } from './AnswerBubble'
+import { AskField } from './AskField'
+import { AskPills } from './AskPills'
+import { Conversation } from './Conversation'
+import { operationTarget, shopThing, useSearchEntries } from './entries'
+import type { SearchEntry } from './entries'
+import { Mosaic } from './mosaic'
+import { SearchResults, useGroups } from './SearchResults'
+import type { Row } from './SearchResults'
+import { useConversation } from './use-conversation'
+import type { CapiAsking, CapiTurn } from './use-conversation'
+import { useDictation } from './use-dictation'
 import { useOperations } from './use-operations'
-
-type Row = SearchEntry | OperationEntry
-
-interface Group {
-  key: string
-  label: string
-  rows: Row[]
-}
 
 /** One height whatever is found: only the list moves (the owner, #1279). */
 const STEADY = cn(
   'data-[side=bottom]:h-[min(88dvh,calc(100dvh-var(--keyboard-inset,0px)-2rem))]',
-  'data-[side=center]:h-[min(32rem,calc(100svh-2rem))] data-[side=center]:sm:max-w-xl',
+  'data-[side=center]:h-[min(40rem,calc(100svh-2rem))] data-[side=center]:sm:max-w-xl',
 )
 
 /**
- * The search that finds anything (#1570, the owner's « Liste par groupes »,
- * 2026-12-27): one field, the results under a small title per kind, pages
- * first, operations last. A half panel on a phone, opened by the header's
- * magnifier; a centred window on a computer, opened by the sidebar's row or
- * ⌘K / Ctrl K, driven by the keyboard alone (↑ ↓, Entrée, Échap). Mounted
- * once by the authenticated layout.
+ * The one field of Capi (#1570, #1670): what is typed finds a page, an
+ * account, an operation as it goes (« Liste par groupes », 2026-12-27);
+ * sent, it is a question, answered in bubbles (« En bulles », 2026-12-29).
+ * A half panel on a phone, opened by the dashboard's field or the header's
+ * magnifier; a centred window on a computer, also opened by the sidebar's
+ * row or ⌘K / Ctrl K, driven by the keyboard alone (↑ ↓, Entrée, Échap;
+ * ⌘K again starts a new conversation).
+ * Mounted once by the authenticated layout.
  */
 export function SearchPanel() {
   const open = useSearchOpen()
   const isMobile = useIsMobile()
+  /** Starts over; false when there is no conversation to leave. */
+  const restart = useRef<() => boolean>(null)
 
   useEffect(() => {
     function onKey(event: globalThis.KeyboardEvent) {
       if (event.key.toLowerCase() !== 'k') return
       if (!(event.metaKey || event.ctrlKey) || event.altKey) return
       event.preventDefault()
-      toggleSearch()
+      if (!restart.current?.()) toggleSearch()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -65,63 +85,93 @@ export function SearchPanel() {
       <SheetContent
         side={isMobile ? 'bottom' : 'center'}
         showCloseButton={isMobile}
-        // The field is what the panel is for: it takes the focus at once,
-        // on a phone too (its keyboard opens with the panel).
+        // On a computer the field takes the focus at once. On a phone its
+        // keyboard waits for a tap: the mosaic is seen whole.
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           const panel = event.currentTarget as HTMLElement | null
-          panel?.querySelector('input')?.focus()
+          const field = panel?.querySelector('input')
+          ;(isMobile ? panel : field)?.focus()
         }}
         className={cn(
           'flex flex-col gap-0 overflow-hidden outline-none data-[side=bottom]:pb-0 data-[side=center]:overflow-hidden data-[side=center]:p-0',
           STEADY,
         )}
       >
-        <SheetTitle className="sr-only">Rechercher dans Capi</SheetTitle>
+        <SheetTitle className="sr-only">Demander à Capi</SheetTitle>
         <SheetDescription className="sr-only">
-          Pages, comptes, abonnements, personnes, enveloppes, catégories et
-          opérations
+          Une question sur votre argent, ou un mot pour trouver une page, un
+          compte, une opération
         </SheetDescription>
-        <SearchBody showKeys={!isMobile} />
+        <SearchBody onPhone={isMobile} restartRef={restart} />
       </SheetContent>
     </Sheet>
   )
 }
 
-function SearchBody({ showKeys }: { showKeys: boolean }) {
+function SearchBody({
+  onPhone,
+  restartRef,
+}: {
+  onPhone: boolean
+  restartRef: RefObject<(() => boolean) | null>
+}) {
   const [typed, setTyped] = useState('')
+  /** Said aloud: a question, never the name of a page to find. */
+  const [spoken, setSpoken] = useState(false)
   const [active, setActive] = useState(0)
-  const navigate = useNavigate()
   const listId = useId()
   const list = useRef<HTMLDivElement>(null)
+  const field = useRef<HTMLInputElement>(null)
   const entries = useSearchEntries()
   const operations = useOperations(typed)
+  const groups = useGroups(typed, entries, operations.rows)
+  const { turns, ask, restart, asking } = useConversation()
+  const { openRow, keys } = usePanelKeys(entries, send)
+  const { dictation, leave } = useDictation({
+    typed: () => field.current?.value ?? '',
+    onWords: (words) => {
+      setTyped(words)
+      setSpoken(true)
+    },
+    onEnd: () => field.current?.focus(),
+  })
 
-  const groups = useMemo<Group[]>(() => {
-    // Nothing typed: the first pages, a way to any of them in one tap.
-    if (typed.trim() === '') {
-      const pages = entries
-        .filter((entry) => entry.kind === 'page')
-        .slice(0, SEARCH_GROUP_LIMIT + 1)
-      return [{ key: 'page', label: 'Pages', rows: pages }]
-    }
-    const found: Group[] = searchEverything(entries, typed).map((group) => ({
-      key: group.kind,
-      label: group.label,
-      rows: group.items,
-    }))
-    if (operations.length > 0) {
-      found.push({ key: 'operation', label: 'Opérations', rows: operations })
-    }
-    return found
-  }, [entries, operations, typed])
-  const rows = groups.flatMap((group) => group.rows)
+  const talking = turns.length > 0
+  const finding = !talking && !spoken && typed.trim() !== ''
+  const rows = finding ? groups.flatMap((group) => group.rows) : []
   const current = Math.min(active, rows.length - 1)
 
-  function openRow(row: Row | undefined) {
-    if (!row) return
-    setSearchOpen(false)
-    void navigate(row.target)
+  function change(value: string) {
+    leave()
+    setTyped(value)
+    setSpoken(false)
+    setActive(0)
+  }
+
+  function send(next: CapiAsking) {
+    if (asking) return
+    change('')
+    // The answer is read whole, not above the keyboard.
+    if (onPhone) (document.activeElement as HTMLElement | null)?.blur()
+    else field.current?.focus()
+    void ask(next)
+  }
+
+  function startOver() {
+    if (!talking) return false
+    change('')
+    restart()
+    if (list.current) list.current.scrollTop = 0
+    if (!onPhone) field.current?.focus()
+    return true
+  }
+  useImperativeHandle(restartRef, () => startOver)
+
+  function askTyped() {
+    const question = typed.trim()
+    if (question) send({ question })
+    else field.current?.focus()
   }
 
   function move(by: number) {
@@ -133,91 +183,156 @@ function SearchBody({ showKeys }: { showKeys: boolean }) {
       ?.scrollIntoView({ block: 'nearest' })
   }
 
+  /** On a computer the tinted row opens; a phone has none, its key asks. */
+  function enter() {
+    const row = rows.at(current)
+    const old = operations.old && operations.rows.some((one) => one === row)
+    if (row && !onPhone && !old) openRow(row)
+    else askTyped()
+  }
+
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.nativeEvent.isComposing) return
     if (event.key === 'ArrowDown') move(1)
     else if (event.key === 'ArrowUp') move(-1)
-    else if (event.key === 'Enter') openRow(rows[current])
+    else if (event.key === 'Enter') enter()
     else return
     event.preventDefault()
   }
 
-  let index = -1
   return (
     <>
-      <div className="px-3 pt-5 pb-2 md:p-3">
-        <SearchField
-          value={typed}
-          onValueChange={(value) => {
-            setTyped(value)
-            setActive(0)
-          }}
-          onKeyDown={onKeyDown}
-          placeholder="Rechercher"
-          aria-label="Rechercher dans Capi"
-          role="combobox"
-          aria-expanded
-          aria-controls={listId}
-          aria-autocomplete="list"
-          aria-activedescendant={
-            rows.length > 0 ? `${listId}-${current}` : undefined
-          }
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
-          enterKeyHint="go"
-          className="h-[52px] rounded-2xl"
-        />
-      </div>
       <SheetScroll
         ref={list}
-        id={listId}
-        role="listbox"
-        aria-label="Résultats"
-        className="px-3 pt-0 pb-[max(1rem,env(safe-area-inset-bottom))]"
-      >
-        {rows.length === 0 && (
-          <p className="text-muted-foreground py-10 text-center text-sm">
-            Rien trouvé
-          </p>
+        className={cn(
+          'relative px-[16px] pt-[24px] pb-[12px]',
+          // The bubbles fade under the grabber.
+          talking &&
+            '[mask-image:linear-gradient(to_bottom,transparent_4px,black_28px)]',
         )}
-        {groups.map((group) =>
-          group.rows.length === 0 ? null : (
-            <div key={group.key} role="group" aria-label={group.label}>
-              <h3 className="text-muted-foreground px-3 pt-3 pb-1 text-xs font-semibold">
-                {group.label}
-              </h3>
-              {group.rows.map((row) => {
-                index += 1
-                const at = index
-                return (
-                  <ResultRow
-                    key={`${group.key}-${row.id}`}
-                    id={`${listId}-${at}`}
-                    at={at}
-                    current={at === current}
-                    mark={row.mark}
-                    name={row.name}
-                    detail={row.detail}
-                    onPoint={() => setActive(at)}
-                    onOpen={() => openRow(row)}
-                  />
-                )
-              })}
-            </div>
-          ),
+        {...(finding && {
+          id: listId,
+          role: 'listbox',
+          'aria-label': 'Résultats',
+        })}
+      >
+        {talking && <Conversation turns={turns} keys={keys} scroller={list} />}
+        {finding && (
+          <SearchResults
+            listId={listId}
+            groups={groups}
+            current={current}
+            onPoint={setActive}
+            onOpen={openRow}
+          />
+        )}
+        {!talking && !finding && (
+          <Mosaic onAsk={(question) => send({ question })} />
         )}
       </SheetScroll>
-      {showKeys && (
-        <div
-          aria-hidden
-          className="text-muted-foreground flex items-center gap-4 px-6 py-3 text-xs"
-        >
-          <KeyHint keys="↑↓" does="choisir" />
-          <KeyHint keys="↵" does="ouvrir" />
-          <KeyHint keys="esc" does="fermer" />
-        </div>
-      )}
+      <div className="shrink-0 space-y-[12px] px-[16px] pt-[4px] pb-[max(16px,env(safe-area-inset-bottom))]">
+        {typed === '' && <Pills turns={turns} onAsk={send} />}
+        <AskField
+          ref={field}
+          onAsk={askTyped}
+          onRestart={talking ? startOver : undefined}
+          dictation={dictation}
+          value={typed}
+          onChange={(event) => change(event.target.value)}
+          onKeyDown={onKeyDown}
+          aria-label="Demander à Capi ou rechercher"
+          {...(!talking && listProps(listId, finding, current))}
+        />
+        {!onPhone && <KeyHints rows={rows.length > 0} talking={talking} />}
+      </div>
     </>
+  )
+}
+
+/** The field over its list; `current` is -1 when nothing is found. */
+const listProps = (listId: string, finding: boolean, current: number) =>
+  ({
+    role: 'combobox',
+    'aria-expanded': finding,
+    'aria-controls': finding ? listId : undefined,
+    'aria-autocomplete': 'list',
+    'aria-activedescendant': current < 0 ? undefined : `${listId}-${current}`,
+  }) as const
+
+/** What to ask in one tap after an answer, else nothing. */
+function Pills({
+  turns,
+  onAsk,
+}: {
+  turns: readonly CapiTurn[]
+  onAsk: (asking: CapiAsking) => void
+}) {
+  const { next, instead } = pillsAfter(turns)
+  return (
+    <div className="-mx-[16px] flex gap-[12px] overflow-x-auto px-[16px] [scrollbar-width:none] empty:hidden [&::-webkit-scrollbar]:hidden">
+      <AskPills
+        askings={next}
+        onAsk={onAsk}
+        // All in sight on a computer, where nothing says it slides.
+        className="md:flex-wrap"
+      />
+      <AskPills title="Plutôt :" askings={instead} onAsk={onAsk} />
+    </div>
+  )
+}
+
+/** What a tap opens, the panel closed first. */
+function usePanelKeys(
+  entries: readonly SearchEntry[],
+  onAsk: (asking: CapiAsking) => void,
+): { openRow: (row: Row) => void; keys: BubbleKeys } {
+  const navigate = useNavigate()
+  const things = useMemo(
+    () => new Map(entries.map((one) => [`${one.kind}:${one.id}`, one])),
+    [entries],
+  )
+  function go(target: NavigateOptions) {
+    setSearchOpen(false)
+    void navigate(target)
+  }
+  const entryOf: BubbleKeys['entryOf'] = ({ kind, id }) =>
+    kind === 'shop' ? shopThing(id) : things.get(`${kind}:${id}`)
+  return {
+    openRow: (row) => go(row.target),
+    keys: {
+      onAsk,
+      entryOf,
+      onOpenLink: ({ page, operations, period }) =>
+        go({
+          // An address of the web, from `SEARCH_PAGES` or a thing's own.
+          to: page,
+          search: operations ? operationsOf(operations) : periodSearch(period),
+        } as NavigateOptions),
+      onOpenRow: (row) => {
+        const target =
+          row.kind === 'operation' && row.date
+            ? operationTarget(row.date, row.name)
+            : entryOf(row)?.target
+        if (target) go(target)
+      },
+    },
+  }
+}
+
+function KeyHints({ rows, talking }: { rows: boolean; talking: boolean }) {
+  const shortcut = useSearchShortcut()
+  return (
+    <div
+      aria-hidden
+      className="text-muted-foreground flex items-center gap-4 px-3 text-xs"
+    >
+      {rows && <KeyHint keys="↑↓" does="choisir" />}
+      <KeyHint keys="↵" does={rows ? 'ouvrir' : 'demander'} />
+      {talking && (
+        <KeyHint keys={shortcut} does={NEW_CONVERSATION.toLowerCase()} />
+      )}
+      <KeyHint keys="esc" does="fermer" />
+    </div>
   )
 }
 
@@ -227,60 +342,5 @@ function KeyHint({ keys, does }: { keys: string; does: string }) {
       <Kbd>{keys}</Kbd>
       {does}
     </span>
-  )
-}
-
-/**
- * A result: its mark, its name, a few words or a figure at the end. The
- * current one (the keyboard's, or under the pointer) is tinted on a
- * computer only: a phone has no current row.
- */
-function ResultRow({
-  id,
-  at,
-  current,
-  mark,
-  name,
-  detail,
-  onPoint,
-  onOpen,
-}: {
-  id: string
-  at: number
-  current: boolean
-  mark: ReactNode
-  name: string
-  detail?: string
-  onPoint: () => void
-  onOpen: () => void
-}) {
-  return (
-    <button
-      type="button"
-      id={id}
-      role="option"
-      aria-selected={current}
-      data-row={at}
-      // The field keeps the focus: the arrows go on working after a hover.
-      tabIndex={-1}
-      onPointerMove={onPoint}
-      onClick={onOpen}
-      className={cn(
-        'flex min-h-[52px] w-full items-center gap-3 rounded-2xl px-3 text-left outline-none',
-        'active:bg-accent md:aria-selected:bg-month-band',
-      )}
-    >
-      <span aria-hidden className="grid size-10 shrink-0 place-items-center">
-        {mark}
-      </span>
-      <span className="max-w-[62%] shrink-0 truncate font-semibold">
-        {name}
-      </span>
-      {detail && (
-        <span className="text-muted-foreground ml-auto min-w-0 truncate text-xs tabular-nums">
-          {detail}
-        </span>
-      )}
-    </button>
   )
 }

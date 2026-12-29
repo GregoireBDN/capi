@@ -3328,6 +3328,116 @@
         ]
       }
     },
+    "/api/admin/testers-report": {
+      "get": {
+        "operationId": "ReportAccessController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportAccessDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": "Not an admin, or an admin without an account of their own."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Whether the owner's Claude reads the testers' report (admin)",
+        "tags": [
+          "Admin"
+        ]
+      },
+      "put": {
+        "operationId": "ReportAccessController_set",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportAccessDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": "Not an admin, or an admin without an account of their own."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Open or close the testers' report to the owner's account (admin)",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/testers-report": {
+      "get": {
+        "description": "Without a first name, an id or a picture; counts only for the figures. 404 unless the admin opened it to this account.",
+        "operationId": "TestersReportController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestersReportDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Not open to this account."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "What the testers sent and how they get on",
+        "tags": [
+          "Testers report"
+        ]
+      }
+    },
     "/api/transparency/database-accesses": {
       "get": {
         "description": "Every sign-in to the database that is not the app's, the deploys' or the nightly backup's, over the last 12 months: when and what kind, nothing else. The same for every user.",
@@ -16469,6 +16579,16 @@
         "description": "Recognises the request by comparing the question with example phrases (no paid AI), reads its amount, days and names, and answers with the figures of the pages. Writes nothing; the question is neither stored nor logged. Not sure: up to three `choices`, sent back as `intent` with the same question.",
         "operationId": "AssistantController_ask",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskAssistantDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -20451,7 +20571,8 @@
               "assistants",
               "settings",
               "welcome",
-              "sign_in"
+              "sign_in",
+              null
             ],
             "nullable": true
           },
@@ -20530,6 +20651,262 @@
         },
         "required": [
           "state"
+        ]
+      },
+      "ReportAccessDto": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "boolean",
+            "description": "The owner's own account may read the testers' report."
+          }
+        },
+        "required": [
+          "open"
+        ]
+      },
+      "ReportReadingDto": {
+        "type": "object",
+        "properties": {
+          "did": {
+            "type": "string",
+            "example": "ont ouvert Capi cette semaine"
+          },
+          "people": {
+            "type": "integer"
+          },
+          "base": {
+            "type": "integer",
+            "description": "The people it can be said of."
+          },
+          "goal": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "did",
+          "people",
+          "base",
+          "goal"
+        ]
+      },
+      "ReportMinutesDto": {
+        "type": "object",
+        "properties": {
+          "people": {
+            "type": "integer"
+          },
+          "mean": {
+            "type": "integer"
+          },
+          "least": {
+            "type": "integer"
+          },
+          "most": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "people",
+          "mean",
+          "least",
+          "most"
+        ]
+      },
+      "ReportCauseDto": {
+        "type": "object",
+        "properties": {
+          "cause": {
+            "type": "string",
+            "example": "Format inconnu"
+          },
+          "page": {
+            "type": "string",
+            "example": "Relevés"
+          },
+          "times": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cause",
+          "page",
+          "times"
+        ]
+      },
+      "ReportBlockDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Relevé refusé"
+          },
+          "people": {
+            "type": "integer"
+          },
+          "times": {
+            "type": "integer"
+          },
+          "causes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportCauseDto"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "people",
+          "times",
+          "causes"
+        ]
+      },
+      "ReportPeopleDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Budget"
+          },
+          "people": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "people"
+        ]
+      },
+      "ReportFeedbackDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "Ça bugue",
+              "Pas clair",
+              "Une idée"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "nullable": true
+          },
+          "hasPicture": {
+            "type": "boolean",
+            "description": "A picture came with it, seen on the admin site only."
+          },
+          "page": {
+            "type": "string",
+            "nullable": true,
+            "example": "Budget"
+          },
+          "place": {
+            "type": "string",
+            "example": "App"
+          },
+          "device": {
+            "type": "string",
+            "nullable": true
+          },
+          "appVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "new",
+              "todo",
+              "done"
+            ]
+          },
+          "sentOn": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-29"
+          }
+        },
+        "required": [
+          "kind",
+          "text",
+          "hasPicture",
+          "page",
+          "place",
+          "device",
+          "appVersion",
+          "state",
+          "sentOn"
+        ]
+      },
+      "TestersReportDto": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-29",
+            "description": "Today in Europe/Paris."
+          },
+          "testers": {
+            "type": "integer",
+            "description": "The testers, invited ones too."
+          },
+          "counted": {
+            "type": "integer",
+            "description": "With an account and counted: the « sur » of what follows."
+          },
+          "readings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportReadingDto"
+            }
+          },
+          "minutes": {
+            "description": "The minutes a person this week, of those who came.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportMinutesDto"
+              }
+            ]
+          },
+          "blocks": {
+            "description": "What stopped them in two weeks, the most people first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportBlockDto"
+            }
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportPeopleDto"
+            }
+          },
+          "gestures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportPeopleDto"
+            }
+          },
+          "feedback": {
+            "description": "What they sent, the newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportFeedbackDto"
+            }
+          }
+        },
+        "required": [
+          "today",
+          "testers",
+          "counted",
+          "readings",
+          "minutes",
+          "blocks",
+          "pages",
+          "gestures",
+          "feedback"
         ]
       },
       "DatabaseAccessKind": {
@@ -38952,15 +39329,6 @@
           "enabled"
         ]
       },
-      "AssistantReplyShape": {
-        "type": "string",
-        "enum": [
-          "figure",
-          "text",
-          "choices",
-          "claude"
-        ]
-      },
       "AssistantIntent": {
         "type": "string",
         "enum": [
@@ -39000,7 +39368,71 @@
           "help",
           "follow_up",
           "out_of_scope"
+        ],
+        "description": "The choice the user made when the assistant was not sure: the same question, taken as this request."
+      },
+      "AssistantOtherThingDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "sought": {
+            "type": "string",
+            "nullable": true
+          },
+          "out": {
+            "type": "boolean",
+            "description": "Left out of the figure, not added to it."
+          }
+        },
+        "required": [
+          "categoryId",
+          "sought",
+          "out"
         ]
+      },
+      "AssistantMeasure": {
+        "type": "string",
+        "enum": [
+          "count",
+          "largest",
+          "smallest",
+          "last",
+          "first",
+          "when",
+          "compare",
+          "share",
+          "over",
+          "coming",
+          "afford",
+          "gain",
+          "invested",
+          "dividends"
+        ],
+        "description": "What was asked of the figure: « combien de fois »."
+      },
+      "AssistantRhythm": {
+        "type": "string",
+        "enum": [
+          "day",
+          "week",
+          "month",
+          "year",
+          "operation"
+        ],
+        "description": "« Par mois », « par an »."
+      },
+      "AssistantSorting": {
+        "type": "string",
+        "enum": [
+          "category",
+          "shop",
+          "month"
+        ],
+        "description": "« Dans quel magasin », « quel mois »."
       },
       "AssistantPeriodUnit": {
         "type": "string",
@@ -39009,7 +39441,8 @@
           "week",
           "month",
           "year",
-          "span"
+          "span",
+          "all"
         ]
       },
       "AssistantPeriodDto": {
@@ -39058,6 +39491,15 @@
             "format": "uuid",
             "nullable": true
           },
+          "accountType": {
+            "nullable": true,
+            "description": "« Mes livrets »: every account of the type.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountType"
+              }
+            ]
+          },
           "personId": {
             "type": "string",
             "format": "uuid",
@@ -39073,6 +39515,50 @@
             "nullable": true,
             "description": "The shop or the words looked for."
           },
+          "others": {
+            "description": "Named beside the category or the shop.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantOtherThingDto"
+            }
+          },
+          "measure": {
+            "nullable": true,
+            "description": "What was asked of the figure: « combien de fois ».",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantMeasure"
+              }
+            ]
+          },
+          "per": {
+            "nullable": true,
+            "description": "« Par mois », « par an ».",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantRhythm"
+              }
+            ]
+          },
+          "by": {
+            "nullable": true,
+            "description": "« Dans quel magasin », « quel mois ».",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantSorting"
+              }
+            ]
+          },
+          "minCents": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "maxCents": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
           "period": {
             "nullable": true,
             "type": "object",
@@ -39087,10 +39573,56 @@
           "intent",
           "categoryId",
           "accountId",
+          "accountType",
           "personId",
           "envelopeId",
           "sought",
+          "others",
+          "measure",
+          "per",
+          "by",
+          "minCents",
+          "maxCents",
           "period"
+        ]
+      },
+      "AskAssistantDto": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "Combien j’ai dépensé en courses ce mois-ci ?",
+            "description": "In the user’s words. Never stored, never logged."
+          },
+          "intent": {
+            "description": "The choice the user made when the assistant was not sure: the same question, taken as this request.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantIntent"
+              }
+            ]
+          },
+          "previous": {
+            "description": "`about` of the previous answer, for « Et en novembre ? ».",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantSubjectDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "question"
+        ]
+      },
+      "AssistantReplyShape": {
+        "type": "string",
+        "enum": [
+          "figure",
+          "text",
+          "choices",
+          "claude"
         ]
       },
       "AssistantThingKind": {
@@ -39102,7 +39634,8 @@
           "person",
           "envelope",
           "category",
-          "operation"
+          "operation",
+          "shop"
         ],
         "description": "With `id`, the mark and the page the search gives the same thing."
       },
@@ -39119,7 +39652,7 @@
           },
           "id": {
             "type": "string",
-            "description": "Its id; the address for a `page`."
+            "description": "Its id; the address for a `page`, the name for a `shop`."
           }
         },
         "required": [
@@ -39142,6 +39675,61 @@
           "totalCents"
         ]
       },
+      "AssistantChartShape": {
+        "type": "string",
+        "enum": [
+          "bars",
+          "curve"
+        ],
+        "description": "`bars`: what each month adds; `curve`: what it was worth at its end."
+      },
+      "AssistantMonthDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-11"
+          },
+          "amountCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Signed cents; null when no statement covers it."
+          },
+          "partial": {
+            "type": "boolean",
+            "description": "Its statements are not all there yet."
+          }
+        },
+        "required": [
+          "month",
+          "amountCents",
+          "partial"
+        ]
+      },
+      "AssistantChartDto": {
+        "type": "object",
+        "properties": {
+          "shape": {
+            "description": "`bars`: what each month adds; `curve`: what it was worth at its end.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantChartShape"
+              }
+            ]
+          },
+          "months": {
+            "description": "Oldest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantMonthDto"
+            }
+          }
+        },
+        "required": [
+          "shape",
+          "months"
+        ]
+      },
       "AssistantRowDto": {
         "type": "object",
         "properties": {
@@ -39155,7 +39743,7 @@
           },
           "id": {
             "type": "string",
-            "description": "Its id; the address for a `page`."
+            "description": "Its id; the address for a `page`, the name for a `shop`."
           },
           "name": {
             "type": "string"
@@ -39231,12 +39819,19 @@
                 "$ref": "#/components/schemas/AssistantOperationsDto"
               }
             ]
+          },
+          "period": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-11",
+            "description": "The month (`YYYY-MM`) or the year (`YYYY`) another page opens on; null: the one it picks."
           }
         },
         "required": [
           "label",
           "page",
-          "operations"
+          "operations",
+          "period"
         ]
       },
       "AssistantChoiceDto": {
@@ -39298,6 +39893,12 @@
             "nullable": true,
             "description": "The figure of the answer."
           },
+          "words": {
+            "type": "string",
+            "nullable": true,
+            "example": "12 fois",
+            "description": "What answers, in the figure’s place, when it is no amount: how many times, a day, a share. The amount, if any, is then said before the caption."
+          },
           "caption": {
             "type": "string",
             "nullable": true,
@@ -39310,6 +39911,16 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/AssistantGaugeDto"
+              }
+            ]
+          },
+          "chart": {
+            "nullable": true,
+            "description": "The figure month by month (« sur 6 mois »).",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantChartDto"
               }
             ]
           },
@@ -39355,8 +39966,10 @@
           "thing",
           "title",
           "amountCents",
+          "words",
           "caption",
           "gauge",
+          "chart",
           "rows",
           "note",
           "link",

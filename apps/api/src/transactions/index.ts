@@ -15,6 +15,11 @@ export {
   manualDedupeHash,
 } from './manual-transactions.service'
 export { categoryTotals } from './category-totals'
+export {
+  type MerchantTotal,
+  merchantTotals,
+  recentMerchants,
+} from './merchant-totals'
 export { checkDate, defaultAccount } from './manual-checks'
 export { sentEntry, type SentLater } from './sent-later'
 export { labelColumns, withShownLabel } from './shown-label'

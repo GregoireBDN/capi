@@ -14,7 +14,8 @@ import { MovementsService } from './movements.service'
 @Module({
   // AuthModule provides JwtGuard and the JwtService it depends on.
   imports: [AuthModule, AccountsModule, CryptoModule],
-  exports: [InvestmentsService, InvestmentEstimatesJob],
+  // `CryptoModule` too: who reads the investments reads the coins in them.
+  exports: [InvestmentsService, InvestmentEstimatesJob, CryptoModule],
   controllers: [
     AccountSnapshotsController,
     InvestmentsController,

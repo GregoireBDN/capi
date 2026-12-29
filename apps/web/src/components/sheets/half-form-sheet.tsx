@@ -57,11 +57,14 @@ export function PanelPage({ children }: { children: ReactNode }) {
 export function HalfSheetContent({
   isMobile,
   tall = false,
+  className,
   children,
 }: {
   isMobile: boolean
   /** One steady height, for a list with a search. */
   tall?: boolean
+  /** A computer's width, for a panel that shows a picture. */
+  className?: string
   children: ReactNode
 }) {
   return (
@@ -81,6 +84,7 @@ export function HalfSheetContent({
         tall
           ? TALL
           : 'data-[side=bottom]:max-h-[calc(90svh-var(--keyboard-inset,0px))]',
+        className,
       )}
     >
       {children}

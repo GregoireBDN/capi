@@ -54,6 +54,14 @@ colors:
     done: '#14936a'
     done-foreground: '#ffffff'
     chart-delta-bad: '#5d6373'
+    poster-orange: '#ea5d23'
+    poster-yellow: '#fbbb21'
+    poster-violet: '#6a53e8'
+    poster-blue: '#1f7ae8'
+    poster-green: '#0c9f6c'
+    poster-pink: '#e2508c'
+    poster-foreground: '#ffffff'
+    poster-ink: '#2a1c00'
     chart-surface: '#ffffff'
     sidebar: '#eceff4'
     sidebar-foreground: '#14161c'
@@ -127,6 +135,14 @@ colors:
     done: '#2bbd88'
     done-foreground: '#0b0d14'
     chart-delta-bad: '#b9bfcc'
+    poster-orange: '#ea5d23'
+    poster-yellow: '#fbbb21'
+    poster-violet: '#6a53e8'
+    poster-blue: '#1f7ae8'
+    poster-green: '#0c9f6c'
+    poster-pink: '#e2508c'
+    poster-foreground: '#ffffff'
+    poster-ink: '#2a1c00'
     chart-surface: '#171a26'
     sidebar: '#161820'
     sidebar-foreground: '#eef0f5'
@@ -251,6 +267,7 @@ The palette is small: neutrals that carry the brand's warmth, one blue for actio
 - **Glass:** `glass-chrome` (the background at 90 %), `glass-panel` (the card at 94 %), `glass-lens` (the card at 60 %, the phone's tab bar), `glass-fill` (ink at 5 %: tracks, empty fields, secondary and icon buttons), `glass-overlay` (the veil behind a sheet), `month-band` (primary at 9 %: the month's ‹ › discs, the tab bar's current place, the sidebar's current page).
 - **Status:** `success`, `warning`, `destructive`, `info`, each with a dark `-foreground` for text on it. Money owed to the owner is green, money the owner owes is orange.
 - **Charts:** eight categorical colours assigned in a fixed order (a 9th series folds into « Autres », `chart-other`), and finance meanings that never change: `chart-income` (aqua), `chart-expense` (orange), `chart-savings` (blue), `chart-target` (grey). The tug bar of « Le mois », « Argent dû » and an account's month is not a chart: `primary` for money in, `primary` at 25 % for money out, the arrows saying the direction (the owner's « A · Bleu et bleu pâle », 2026-12-26: green against orange there was too aggressive). Budget meters use `chart-warning` and `chart-over` (a deeper amber) with an icon and a label; KPI deltas `chart-delta-good` / `chart-delta-bad`. `chart-delta-bad` is **ink**, not red (#959, the owner's « A · Encre »): a loss is told by its « − » and an arrow, a tracking app never alarms.
+- **Posters:** `poster-orange`, `-yellow`, `-violet`, `-blue`, `-green`, `-pink`, the same in both themes, white words on them (`poster-ink` on the yellow): the only full-colour surfaces, for the tiles of « La mosaïque » before the first question to Capi (#1670). Never for a card, a chart or a status.
 - **Environment:** a thin ribbon above the header naming it in the colours of the mark beside the name (emerald staging, violet local, #932), never the header or the column; `env-banner` / `env-banner-local` give the browser's `theme-color`.
 
 Every text token is at least 4.5:1 on the page, cards and panels in both themes; a focus edge or a field's edge at least 3:1.
@@ -297,7 +314,7 @@ Depth replaces every divider. There are four levels, from the page up:
 3. **Chrome:** the computer's header, column and frame: `bg-glass-chrome`, 16px blur, one shadow below that ends the block (`shadow-glass-chrome`). No sheen, so two chrome blocks meet without a line; on a computer header, column and frame are one flat layer in front (`chrome-surface`, a shade apart from the page), the page's panel below it with a soft shadow falling in from their edge (#932).
 4. **Floating:** the phone's tab bar (`glass-lens`, frosted), popovers, menus, floating action bars: `glass-panel`; sheets and dialogs: `panel-surface`, pale blue with white cards on it (#1251); blur, the only sheen left (`--glass-panel-edge`) and the large shadow, over `glass-overlay` (a light veil, 2px blur).
 
-Only one layer blurs at a time: nothing inside a panel blurs again, and cards, fields and buttons never blur. The one exception is drawn, not computed: a hidden amount in mode discret is a picture of a blurred pill, a glyph of the font, never a `backdrop-filter`. Keys are flat (`key-primary`); solid buttons keep a soft shadow of their own colour, without sheen (`key-shadow`). Without `backdrop-filter`, or with `prefers-reduced-transparency`, chrome and panels turn opaque in the same colours.
+Only one layer blurs at a time: nothing inside a panel blurs again, and cards, fields, buttons and hidden amounts never blur. Keys are flat (`key-primary`); solid buttons keep a soft shadow of their own colour, without sheen (`key-shadow`). Without `backdrop-filter`, or with `prefers-reduced-transparency`, chrome and panels turn opaque in the same colours.
 
 ## Shapes
 
@@ -389,7 +406,7 @@ components:
 - **Month toolbar** (#505, flat in E #1088): `PeriodBar` ‹ month › on the page, light blue disc arrows (`month-band`) and the month as plain bold text; no page tabs. The month under a title (`MonthTitleLabel`) always carries a ⌄ and opens the month picker: a bottom sheet on a phone (« A · Cartes », 2026-12-18: the year big in `font-figure` between round `month-band` ‹ ›, the months in the common `YearCalendar`, the shortcuts side by side under the thumb), a popover on a computer; « Toute l’année » in it is Bilan's one way to its year (#1214).
 - **A year of months** (#1272, « A · Anneaux »): always `YearCalendar`, never a grid drawn by a screen: twelve round months, four a row everywhere, « Janv » to « Déc ». The screen gives a month its ring (how much, or its parts), a figure under it, a sign (✓, « ! », a clock, +) and its tap; the chosen month is solid primary, the month under way has a dot, an empty one keeps its name alone. On a page the calendar sits on the page itself, never in a card (#1488): a month is a white disc with its own light shadow, and what the calendar says is a section title with a pill at its end, never a line under it.
 - **Figures:** a screen's one answer is its `AnswerFigure` (#434, « A. Le chiffre réponse »; E #1089): a few muted words, the figure in `font-figure` (narrow Instrument Sans, 56px on a page, 50px in a card, whole euros, ink or green, a calm red when negative, never amber), the month's `FigurePill` (« au 13 déc. · mois en cours », a dot filling with the days known; partial or empty months only, phone only on month pages since the month bar says it on a computer), then what explains it. It sits on the page, never in a card of its own; one per screen, every other figure stays in the sans. Under it, one bar and one short line at most. A card's title sits on the page above the card, never inside it (owner, 2026-12-13): `SectionTitle` (`components/shared`), bold, its total or « + Ajouter » at its end. A page reached from the tab bar or Menu opens with its icon on a primary tile before its title (`PageTile`: Budget, Opérations, Abonnements, Dépenses partagées, À faire, Réserves, Salaire, #1096, #1095). A summary card leads with `RingFigure` (#944). A total made of a few parts is written under the arch of a gauge (`ArchFigure`, « Jauge »: Abonnements' sections, Patrimoine's accounts): one arc per part, a section's parts in shades of one colour, one short line under the figure at most. Counts are `CountPill` / `NotificationCount`, something waiting on an icon button a `NotificationDot`.
-- **Mode discret** (#888, #946): the header's eye, on every page, hides **every amount** (open eye while they show, crossed while hidden), remembered on this device only. A hidden amount is « Brume douce »: a round translucent grey pill that looks blurred, always the same length, without « € », drawn by a glyph of the font (`HIDDEN_AMOUNT`, `@capi/ui/lib/discreet`), so it sits anywhere an amount is written, panels included. Every money formatter goes through it; the shell stays invisible until it is redrawn hidden, so an amount never flashes in clear.
+- **Mode discret** (#888, #946): the header's eye, on every page, hides **every amount** (open eye while they show, crossed while hidden), remembered on this device only. A hidden amount is « Étoiles » (the owner, 2026-12-29: no more blur, and wider than dots): five round-ended stars, always the same length, without « € », drawn by a glyph of the font (`HIDDEN_AMOUNT`, `@capi/ui/lib/discreet`) in the colour of the text around it (white on a blue bar) but never green nor red, so it sits anywhere an amount is written, panels included, the same on the web and in the phone app. Every money formatter goes through it; the shell stays invisible until it is redrawn hidden, so an amount never flashes in clear.
 - **Charts:** no chart that needs reading to be understood. A bar or a donut has its legend and the numbers beside it; a curve has none (#1507): its big figure above, its scale, a bubble at the pointer, its title above the card and its periods under it on the left. On a phone a curve has no scale and no legend: the finger shows its figures (`TouchCurve`, #1091). On a computer a curve is tall, its scale on the right with the latest value tagged on it, dotted gridlines and a fading wash (#1507). `StatCard` (a KPI tile, its delta and sparkline), `Meter` (a value against its max, `mark` for a landmark), `SplitBar` and its `Legend` (#1102), `AreaChart`, `LineChart`; list filters are `FilterControl`s, raised like a filled field once set (#544).
 - **Standard primitives**, used as they come and styled by the rules above: `Input`, `Textarea`, `PasswordInput`, `InputGroup`, `InputOTP`, `NativeSelect`, `Checkbox`, `Switch`, `RadioGroup`, `ToggleGroup`, `Badge`, `Alert`, `Skeleton`, `Spinner`, `Table`, `Tooltip`, `Toaster`.
 
@@ -402,7 +419,7 @@ components:
 - Do lay the **top of a screen on the page** (the big figure, its bar, its legend) and keep cards for **what is tapped** (#1086). Don't wrap a summary in a card, nor add a sheen, a gradient or a hollow to a surface on the page: glass is for what floats.
 - Do write **one big figure** per screen in `font-figure` (56px page, 50px card, whole euros). Don't set a list, a row's amount or a title in it, and don't bring back a serif or the cents on the figure.
 - Do keep **one action colour**: every key, the + and the chosen option in `primary`. Don't make a black or grey solid key.
-- Do blur **one layer** at a time (chrome or panel). Don't put a `backdrop-filter` on a card, a field, a button, or anything inside a panel. Mode discret's hidden amount is not one: it is a picture of a blurred pill in the font, and may sit anywhere.
+- Do blur **one layer** at a time (chrome or panel). Don't put a `backdrop-filter` on a card, a field, a button, or anything inside a panel.
 - Do hide amounts in mode discret **through the money formatters** (`HIDDEN_AMOUNT`). Don't blur, mask or shorten an amount by hand, or print one outside them.
 - Do close every phone panel with its **grabber** (#1165, #1308), and every modal on a computer with **the one 40px disc** (`PANEL_CLOSE`, top right). Don't build a full-screen panel, add a second ✕ in a corner, a ✕ on a phone panel, or a bare icon without its disc.
 - Do make every target **44×44px** and fit **320px** without sideways scroll. Don't let an amount break across lines.

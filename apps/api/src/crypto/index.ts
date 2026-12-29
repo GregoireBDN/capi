@@ -12,8 +12,9 @@ export {
   RealisedGainsDto,
   UnknownCostDto,
 } from './dto/crypto.dto'
-export { FIAT_TICKERS, knownAsset } from './imports/assets'
+export { FIAT_TICKERS, KNOWN_COINS, knownAsset } from './imports/assets'
 export { computeHoldings } from './imports/holdings'
 export { CRYPTO_TRANSFER_KINDS } from './imports/movement-links'
 export { parseCryptoExport } from './imports/parsers/detect'
 export { formatQuantity, parseQuantity } from './imports/quantity'
+export { CryptoService } from './crypto.service'

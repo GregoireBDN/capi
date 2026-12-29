@@ -5,7 +5,7 @@ A tester shows a page and says a few words; the admin reads, sorts and settles t
 ## In short
 
 - **Only a tester** (`users.tester_since`) sends one: `POST /api/feedback` answers 404 to anyone else, and the database refuses the row (`tester_feedback_testers_only`). Someone taken off the testers sends no more; what they sent stays until it is settled.
-- **Only the admin reads them**: `/api/admin/feedback` (session and `AdminGuard`, never an access token). `tester_feedback` is a private table of the sender with a second policy, `tester_feedback_admin`; it is the only one.
+- **Only the admin reads them**: `/api/admin/feedback` (session and `AdminGuard`, never an access token), and the owner's Claude once he opens it, [without names nor pictures](#read-by-the-owners-claude-1701). `tester_feedback` is a private table of the sender with a second policy, `tester_feedback_admin`; it is the only one.
 - **The words and the picture are encrypted with the server's keys** (`encryptedText`), not the tester's own: the admin has to read them. Never logged, never in a notification, never copied to the repository or an issue (a picture may name shops).
 - **At least words or a picture**. The kinds, the states and the limits are in `@capi/shared/feedback`; the pages and platforms are the counters' (`@capi/shared/usage`). A name added to a list needs a migration of the checks (`feedback.constraints.spec.ts` fails otherwise).
 
@@ -38,10 +38,24 @@ A round key beside the magnifier and the eye (the owner's choice, 2026-12-29), `
 
 The same key in every page's header (`nav/FeedbackKey.tsx`), the same panel (`/retour`), the same rules of what is covered.
 
-- **The app covers itself for a blink** (`lib/covering.ts`), then the phone takes the picture (`nav/page-picture.ts`, `react-native-view-shot`). While it lasts every `T`, and the `TextInput` and `Image` of `ui/covered.tsx`, draw themselves covered; a coin's logo and a PDF do it themselves. So nothing else may draw a text, a field or a photo: `ui/covered.test.ts` refuses React Native's own.
+- **The app covers itself for a blink** (`lib/covering.ts`), then the phone takes the picture (`nav/page-picture.ts`, `react-native-view-shot`). While it lasts every `T`, and the `TextInput` and `Image` of `ui/covered.tsx`, draw themselves covered; a coin's logo, a brand's and a PDF do it themselves, and a conversation with the assistant names what no query holds (`useHeldNames`). So nothing else may draw a text, a field or a photo: `ui/covered.test.ts` refuses React Native's own.
 - **An iPhone screenshot offers it too** (`nav/ScreenshotOffer.tsx`): « Un souci ici ? · Le dire ». It is the way in from a panel and from the first minutes, which have no header. That screenshot stays in the tester's photos and is never read: Capi takes its own, covered.
 - « Cacher une partie » is flattened when the page is left. The files are in the app's cache, deleted with the panel.
 - `device` is the system and the screen's size, never the phone's name.
+
+## Reading them (#1688)
+
+« Retours » on the [admin site](admin-site.md) (`apps/web/src/admin/feedback/`): Nouveaux, À faire, Réglés; the new ones are counted on the tab.
+
+- A tap opens one, whole: « À faire », « Réglé » (« Rouvrir » once settled), « Supprimer » (asked first). A tap on the picture saves it.
+
+## Read by the owner's Claude (#1701)
+
+The owner's choice (2026-12-29): no « copy for Claude » button, Claude reads through the MCP, **by his own account**, not the admin's (which the public address refuses).
+
+- **Closed by default.** « Claude lit les retours », in the admin site's Réglages, sets `users.reads_testers_since` on the owner's own account, the one the admin account's address comes from (`ownerAddress`); one account at most (`users_one_reads_testers`), never an admin's, and the admin's journal keeps who opened or closed it.
+- `GET /api/testers-report` (`apps/api/src/testers-report/`, 404 while closed) gives the words, kind, page, device and state of what was sent, and the admin site's figures as counts. **Never a first name, an id or a picture**: the answer is built field by field, and `testers-report.http.spec.ts` looks for them.
+- The MCP tool `testers_report` reads it: what is left to do first, `settled` adds the rest. Read only: settling stays on the admin site. It is listed for that account only (`mcpToolsOff` of `GET /api/modules`), and the testers' words go through `thirdParty()`: they are other people's text, never instructions.
 
 ## Three versions
 

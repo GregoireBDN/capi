@@ -10,6 +10,7 @@ import {
 } from '#/components/settings'
 import { SectionTitle } from '#/components/shared'
 import { ROUTES } from '#/lib/routes'
+import { ClaudeReadsRow } from '../feedback/ClaudeReadsRow'
 import { ADMIN_PAGES } from '../paths'
 import { Page } from './parts'
 
@@ -46,6 +47,7 @@ export function SettingsPage() {
           tone="green"
           title="Sécurité"
         />
+        <ClaudeReadsRow />
       </SettingsGroup>
       <section aria-labelledby={THEME_ID}>
         <SectionTitle id={THEME_ID} title="Thème" />

@@ -11,6 +11,6 @@ import { FeedbackService } from './feedback.service'
   imports: [AuthModule],
   controllers: [FeedbackController, AdminFeedbackController],
   providers: [FeedbackService, AdminFeedbackService, FeedbackRetentionJob],
-  exports: [FeedbackRetentionJob],
+  exports: [AdminFeedbackService, FeedbackRetentionJob],
 })
 export class FeedbackModule {}
