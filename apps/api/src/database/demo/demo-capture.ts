@@ -85,7 +85,11 @@ export async function seedDemoCaptures(
     .select({ id: accountsTable.id })
     .from(accountsTable)
     .where(
-      and(eq(accountsTable.userId, userId), eq(accountsTable.type, 'checking')),
+      and(
+        eq(accountsTable.userId, userId),
+        eq(accountsTable.type, 'checking'),
+        eq(accountsTable.balanceOnly, false),
+      ),
     )
     .orderBy(asc(accountsTable.createdAt))
     .limit(1)

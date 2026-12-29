@@ -56,7 +56,7 @@ export async function seedInvestments(
     .filter((day) => day <= ctx.dataUntil)
     .slice(-PEA_STATEMENT_MONTHS)
   const monthly = await seedMonthlyValues(ctx, accounts, statementDays)
-  let snapshots = monthly.count + (await seedTypedSavings(ctx))
+  let snapshots = monthly.count + (await seedTypedAccounts(ctx))
   const peaLines = await seedPositions(
     db,
     {
@@ -198,29 +198,55 @@ function investmentSnapshots(
 }
 
 /**
- * A « Solde seul » savings account (#775): no import, a balance typed at
- * each month end but the last, so « À faire » asks for « Mes soldes ».
- * Returns how many balances.
+ * The « Solde seul » accounts (#775): no import, a balance typed at each month
+ * end but the last, so « À faire » asks for « Mes soldes », one account after
+ * the other (#1635). Returns how many balances.
  */
-async function seedTypedSavings(ctx: DemoContext): Promise<number> {
-  const [typedSavings] = await ctx.db
-    .insert(accountsTable)
-    .values({
-      name: 'LDDS',
-      type: 'savings',
-      institution: 'Banque Démo',
-      position: 9,
-      balanceOnly: true,
-    })
-    .returning()
+async function seedTypedAccounts(ctx: DemoContext): Promise<number> {
   const typedDays = ctx.monthList
     .map(lastDayOf)
     .filter((day) => day <= ctx.dataUntil)
     .slice(-7, -1)
   let typedBalance = 2_400_00
-  const typedSnapshots = typedDays.map((date) => {
-    typedBalance += 30_00 + Math.round(ctx.random.next() * 40_00)
-    return { accountId: typedSavings.id, date, valueCents: typedBalance }
+  const accounts = [
+    {
+      name: 'LDDS',
+      type: 'savings' as const,
+      balances: typedDays.map(() => {
+        typedBalance += 30_00 + Math.round(ctx.random.next() * 40_00)
+        return typedBalance
+      }),
+    },
+    {
+      name: 'Livret jeune',
+      type: 'savings' as const,
+      balances: typedDays.map((_day, month) => 1_390_00 + month * 30_00),
+    },
+    {
+      name: 'Compte joint',
+      type: 'checking' as const,
+      balances: typedDays.map((_day, month) => 612_40 - (month % 3) * 85_15),
+    },
+  ]
+  const added = await ctx.db
+    .insert(accountsTable)
+    .values(
+      accounts.map(({ name, type }, index) => ({
+        name,
+        type,
+        institution: 'Banque Démo',
+        position: 9 + index,
+        balanceOnly: true,
+      })),
+    )
+    .returning()
+  const typedSnapshots = accounts.flatMap(({ name, balances }) => {
+    const accountId = added.find((account) => account.name === name)!.id
+    return typedDays.map((date, month) => ({
+      accountId,
+      date,
+      valueCents: balances[month],
+    }))
   })
   if (typedSnapshots.length > 0) {
     await ctx.db.insert(balanceSnapshotsTable).values(typedSnapshots)
