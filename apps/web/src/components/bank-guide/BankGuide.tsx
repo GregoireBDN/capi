@@ -117,19 +117,19 @@ function useOnIphone(): boolean {
 }
 
 /**
- * « Ouvrir », at the right of the panel's title, or under the drawing on
- * the welcome's blue screen (`inCard`; the owner, 2026-12-29): the
+ * « Ouvrir », at the right of the panel's title, or under the card on
+ * the welcome's blue screen (`onBlue`; the owner, 2026-12-29): the
  * bank's site on the site's path, or, on an iPhone, the app's page on the
  * App Store (its own button opens the app). A plain link opened apart;
  * nothing where there is nothing to open.
  */
 export function BankGuideOpen({
   at,
-  inCard = false,
+  onBlue = false,
 }: {
   at: GuideAt | null
-  /** On a white card: a pale fill, a white key would not show. */
-  inCard?: boolean
+  /** Straight on the blue: a veil of white, beside the white main key. */
+  onBlue?: boolean
 }) {
   const onIphone = useOnIphone()
   if (!at || at.choice === 'other') return null
@@ -147,7 +147,7 @@ export function BankGuideOpen({
       }
       className={cn(
         'text-primary touch-hitbox flex h-[36px] w-fit shrink-0 items-center gap-[6px] rounded-full px-[14px] text-[14px] font-semibold [&_svg]:size-[15px]',
-        inCard ? 'bg-primary/10 mx-auto' : 'card-surface',
+        onBlue ? 'bg-primary/16 mx-auto' : 'card-surface',
       )}
     >
       Ouvrir
@@ -160,14 +160,7 @@ export function BankGuideOpen({
  * One screen of the guide: where the export is, the drawing, the few words
  * and the dots. Every screen is as tall as the others.
  */
-export function BankGuideStep({
-  at,
-  withOpen = false,
-}: {
-  at: GuideAt
-  /** « Ouvrir » under the drawing, where no header holds it. */
-  withOpen?: boolean
-}) {
+export function BankGuideStep({ at }: { at: GuideAt }) {
   const { choice, step } = at
   const guide = choice === 'other' ? null : choice
   const path = guide && guidePath(guide, at.place)
@@ -180,7 +173,6 @@ export function BankGuideStep({
       ) : (
         <CapiScreen />
       )}
-      {withOpen && bank && <BankGuideOpen at={at} inCard />}
       <p
         aria-live="polite"
         className="flex min-h-[3.2em] items-center justify-center text-center leading-snug text-balance"

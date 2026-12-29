@@ -1,10 +1,16 @@
 import type { WelcomeStep } from '@capi/shared/welcome'
 import { View } from 'react-native'
-import { GuideList, GuidePlaces, GuideStepView } from '#/bank-guide/Guide'
+import {
+  GuideList,
+  GuideOpen,
+  GuidePlaces,
+  GuideStepView,
+} from '#/bank-guide/Guide'
 import { choiceName, useGuide } from '#/bank-guide/use-guide'
 import { haptic } from '#/lib/haptics'
 import { Card } from '#/ui/Card'
 import { BankStep } from './BankStep'
+import { useInk } from './ink'
 import { Key, Title } from './parts'
 import { Rise } from './Stage'
 
@@ -24,6 +30,7 @@ export function GuideStep({
   onFile: () => void
   onBack: () => void
 }) {
+  const ink = useInk()
   const guide = useGuide()
   const { at, last, choice, asks } = guide
   const back = () => {
@@ -42,8 +49,13 @@ export function GuideStep({
       <Rise at={1}>
         {at && (
           <Card style={{ padding: 12 }}>
-            <GuideStepView at={at} withOpen />
+            <GuideStepView at={at} />
           </Card>
+        )}
+        {at && !last && (
+          <View style={{ marginTop: 16 }}>
+            <GuideOpen at={at} onBlue={ink} />
+          </View>
         )}
         {asks && <GuidePlaces guide={asks} onPick={guide.setPlace} />}
         {choice === null && <GuideList onPick={guide.pick} />}

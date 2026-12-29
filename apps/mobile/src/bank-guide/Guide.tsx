@@ -12,7 +12,7 @@ import { ExternalLink, Monitor, Search, Smartphone } from 'lucide-react-native'
 import { useState } from 'react'
 import { Linking, Platform, View } from 'react-native'
 import { haptic } from '#/lib/haptics'
-import { pale, useTheme } from '#/lib/theme'
+import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
@@ -109,19 +109,19 @@ export function GuidePlaces({
 }
 
 /**
- * « Ouvrir », at the right of the panel's title, or under the drawing on
- * the welcome's blue screen (`inCard`; the owner, 2026-12-29): the
+ * « Ouvrir », at the right of the panel's title, or under the card on
+ * the welcome's blue screen (`onBlue`; the owner, 2026-12-29): the
  * bank's site on the site's path, or, on an iPhone, the app's page on the
  * App Store (its own button opens the app). Nothing where there is nothing
  * to open.
  */
 export function GuideOpen({
   at,
-  inCard = false,
+  onBlue,
 }: {
   at: GuideAt | null
-  /** On a white card: a pale fill, a white key would not show. */
-  inCard?: boolean
+  /** Straight on the blue: its text, and a veil of white. */
+  onBlue?: { text: string; veil: string }
 }) {
   const theme = useTheme()
   if (!at || at.choice === 'other') return null
@@ -130,6 +130,7 @@ export function GuideOpen({
   const store = Platform.OS === 'ios' ? guide.appStore : undefined
   const url = site ? guide.site.url : store
   if (!url) return null
+  const color = onBlue ? onBlue.text : theme.primary
   return (
     <Press
       accessibilityRole="link"
@@ -144,16 +145,14 @@ export function GuideOpen({
         paddingHorizontal: 16,
         flexDirection: 'row',
         alignItems: 'center',
-        alignSelf: inCard ? 'center' : 'auto',
-        backgroundColor: inCard
-          ? pale(theme.primary, theme.card, theme)
-          : theme.card,
+        alignSelf: onBlue ? 'center' : 'auto',
+        backgroundColor: onBlue ? onBlue.veil : theme.card,
       }}
     >
-      <T size={15} weight={600} color={theme.primary}>
+      <T size={15} weight={600} color={color}>
         Ouvrir
       </T>
-      <ExternalLink size={15} color={theme.primary} />
+      <ExternalLink size={15} color={color} />
     </Press>
   )
 }
@@ -162,14 +161,7 @@ export function GuideOpen({
  * One screen of the guide: where the export is, the drawing, the few words
  * and the dots. Every screen is as tall as the others.
  */
-export function GuideStepView({
-  at,
-  withOpen = false,
-}: {
-  at: GuideAt
-  /** « Ouvrir » under the drawing, where no header holds it. */
-  withOpen?: boolean
-}) {
+export function GuideStepView({ at }: { at: GuideAt }) {
   const theme = useTheme()
   const { choice, step } = at
   const guide = choice === 'other' ? null : choice
@@ -184,7 +176,6 @@ export function GuideStepView({
       ) : (
         <CapiScreen />
       )}
-      {withOpen && bank && <GuideOpen at={at} inCard />}
       <View style={{ minHeight: 52, justifyContent: 'center' }}>
         <T
           size={18}

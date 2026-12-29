@@ -3,6 +3,7 @@ import { cn } from '@capi/ui/lib/utils'
 import type { WelcomeStep } from '@capi/shared/welcome'
 import {
   BankGuideList,
+  BankGuideOpen,
   BankGuidePlaces,
   BankGuideStep,
   useBankGuide,
@@ -36,7 +37,7 @@ export function GuideStep({
       {at ? (
         // A white card: the drawing and its words never sit on the blue.
         <div className="card-surface rounded-card p-3">
-          <BankGuideStep at={at} withOpen />
+          <BankGuideStep at={at} />
         </div>
       ) : (
         <div className="welcome-card space-y-3">
@@ -47,6 +48,7 @@ export function GuideStep({
           )}
         </div>
       )}
+      {!last && <BankGuideOpen at={at} onBlue />}
       <div
         className={cn(
           'mt-auto grid gap-2 sm:mt-0',
