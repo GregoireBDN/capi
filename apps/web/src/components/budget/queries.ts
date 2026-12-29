@@ -1,4 +1,4 @@
-import { queryOptions } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import {
   budgetsControllerFixedCharges,
@@ -7,10 +7,12 @@ import {
   budgetsControllerMonth,
   budgetsControllerPrepare,
   budgetsControllerRemove,
+  budgetsControllerSuggest,
   budgetsControllerUpsert,
 } from '#/api'
 import { envelopeKeys } from './budget-lines'
-import { SUGGEST_MONTHS } from '@capi/shared/budget-plan'
+import { heldByPlan, SUGGEST_MONTHS, usualOf } from '@capi/shared/budget-plan'
+import type { PlanKind } from '@capi/shared/budget-plan'
 import { unwrap } from '#/lib/queries'
 
 /** Months of each budget's history, shown in its sheet. */
@@ -96,6 +98,43 @@ export function fetchIncomeSuggestions(month: string) {
       throwOnError: false,
     }),
   )
+}
+
+/**
+ * What the form of a plan says under its amount (#1691): spent or received in
+ * `month`, and what the category usually is (undefined until it is read, null
+ * without one).
+ */
+export function usePlanFacts(
+  month: string | undefined,
+  plan: { kind: PlanKind; categoryId: string | undefined; from: string },
+) {
+  const income = plan.kind === 'income'
+  const at = month ?? ''
+  const held = useQuery({ ...budgetMonthQuery(at), enabled: at !== '' })
+  const spent = useQuery({
+    queryKey: [...budgetKeys.all, 'usual', at],
+    queryFn: () =>
+      unwrap(
+        budgetsControllerSuggest({
+          query: { month: at, months: SUGGEST_MONTHS },
+          throwOnError: false,
+        }),
+      ),
+    enabled: at !== '' && !income,
+  })
+  const received = useQuery({
+    queryKey: [...budgetKeys.all, 'usual-income', at],
+    queryFn: () => fetchIncomeSuggestions(at),
+    enabled: at !== '' && income,
+  })
+  const usual = income ? received : spent
+  return {
+    doneCents: held.data ? heldByPlan(held.data, plan) : null,
+    usualCents: usual.isPending
+      ? undefined
+      : usualOf(usual.data?.items, plan.categoryId),
+  }
 }
 
 /** Sets the target (or the planned income) of a category from `month` on. */

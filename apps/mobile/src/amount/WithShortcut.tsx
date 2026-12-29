@@ -29,11 +29,14 @@ const SETTLE = { mass: 0.4, stiffness: 420, damping: 14 }
 export function WithShortcut({
   shortcut,
   onPress,
+  bar,
   children,
 }: {
   /** null, the figure alone. */
   shortcut: AmountShortcut | null
   onPress: (cents: number) => void
+  /** Under the two: what the figure means (`FigureBar`). */
+  bar?: ReactNode
   children: ReactNode
 }) {
   const scale = useSharedValue(1)
@@ -53,6 +56,7 @@ export function WithShortcut({
     <>
       <Animated.View style={popped}>{children}</Animated.View>
       {shortcut && <Key {...shortcut} onPress={press} />}
+      {bar && <View style={{ marginVertical: 6 }}>{bar}</View>}
     </>
   )
 }

@@ -9,9 +9,11 @@ import {
   keyShares,
 } from '@capi/shared/account-envelopes'
 import { formatBasisPoints } from '@capi/shared/envelopes'
-import { HalfFormSheet } from '#/components/sheets'
-import { envelopeColor } from './colors'
-import { EnvelopeAvatar, FreeAvatar } from './EnvelopeAvatar'
+import { keyBar } from '@capi/shared/figure-bar'
+import { stepWords } from '@capi/shared/step-keys'
+import { FigureBar } from '#/components/amount'
+import { CardPage, HalfFormSheet, MoneyCard } from '#/components/sheets'
+import { EnvelopeAvatar, envelopeBadge, FreeAvatar } from './EnvelopeAvatar'
 import {
   afterEnvelopesChanged,
   envelopeErrorMessage,
@@ -21,6 +23,8 @@ import {
 import { StepFigure } from './StepFigure'
 import { NARROW_HIDDEN, ValueRows } from './ValueRows'
 
+const STEP = stepWords(formatBasisPoints(KEY_STEP_BP))
+
 const stored = (split: AccountEnvelopesDto) =>
   new Map(split.splitKey.map((share) => [share.envelopeId, share.basisPoints]))
 
@@ -28,8 +32,8 @@ const stored = (split: AccountEnvelopesDto) =>
  * « Clé de répartition » (#428; a half panel of plain rows since #1275):
  * each envelope's share of every saving on this account, a row each with
  * its whole name, « Libre » what is left. A row opens its share as a page of
- * the panel (− / + by 5 %), ‹ goes back to the rows, « Enregistrer » keeps
- * the key. Applied as an offer on each saving, never by itself.
+ * the panel (− / + by 5 %, over a bar of all that is shared out, #1691);
+ * « Valider » or ‹ goes back to the rows, « Enregistrer » keeps the key. Applied as an offer on each saving, never by itself.
  */
 export function SplitKeySheet({
   open,
@@ -86,17 +90,30 @@ export function SplitKeySheet({
         shown && {
           title: shown.name,
           onBack: () => setOpenId(null),
+          card: true,
           content: (
-            <StepFigure
-              value={formatBasisPoints(share)}
-              note={`Libre ${formatBasisPoints(free)}`}
-              color={envelopeColor(shown)}
-              less={{ label: `Moins pour ${shown.name}`, off: share === 0 }}
-              more={{ label: `Plus pour ${shown.name}`, off: free === 0 }}
-              onStep={(direction) =>
-                setKey(changeKey(key, shown.id, direction * KEY_STEP_BP))
-              }
-            />
+            <CardPage onDone={() => setOpenId(null)}>
+              <MoneyCard
+                id={shown.id}
+                badge={envelopeBadge(shown)}
+                name={shown.name}
+              >
+                <StepFigure
+                  label={shown.name}
+                  value={formatBasisPoints(share)}
+                  less={{ label: STEP.less, off: share === 0 }}
+                  more={{ label: STEP.more, off: free === 0 }}
+                  onStep={(direction) =>
+                    setKey(changeKey(key, shown.id, direction * KEY_STEP_BP))
+                  }
+                />
+                <FigureBar
+                  bar={keyBar(free)}
+                  color="var(--primary)"
+                  label="Clé de répartition"
+                />
+              </MoneyCard>
+            </CardPage>
           ),
         }
       }

@@ -1,6 +1,7 @@
 import { cn } from '@capi/ui'
 import { readAmountInput } from '@capi/shared/amounts'
 import type { AmountSign } from '@capi/shared/amounts'
+import { SignSwitch } from './SignSwitch'
 
 /** A field on a coloured card: a paler patch of its colour. */
 export const ON_CARD_FIELD =
@@ -8,8 +9,8 @@ export const ON_CARD_FIELD =
 
 /**
  * An amount typed big on a coloured card, as wide as its digits. With
- * `onSignChange`, a « − » / « + » key before it, as on `AmountField`: a
- * phone's decimal pad has no minus.
+ * `onSignChange`, the switch that is its sign before it (#1691): a phone's
+ * decimal pad has no minus.
  */
 export function CardAmountField({
   label,
@@ -17,6 +18,7 @@ export function CardAmountField({
   onValueChange,
   sign,
   onSignChange,
+  ink = 'black',
   maxCents,
   invalid,
   className,
@@ -26,6 +28,8 @@ export function CardAmountField({
   onValueChange: (amount: string, typedSign: AmountSign | null) => void
   sign?: AmountSign
   onSignChange?: (sign: AmountSign) => void
+  /** The card's colour, dark enough on white: the sign in effect. */
+  ink?: string
   maxCents?: number
   invalid?: boolean
   /** Of the field's patch. */
@@ -37,19 +41,9 @@ export function CardAmountField({
   return (
     <>
       {onSignChange && (
-        <button
-          type="button"
-          aria-label="Montant négatif"
-          aria-pressed={sign === 'out'}
-          onClick={() => onSignChange(sign === 'out' ? 'in' : 'out')}
-          className={cn(
-            ON_CARD_FIELD,
-            'mr-2 grid size-[44px] shrink-0 place-items-center rounded-full text-[22px] leading-none font-semibold',
-            className,
-          )}
-        >
-          {sign === 'out' ? '−' : '+'}
-        </button>
+        <span className="mr-[6px] flex">
+          <SignSwitch sign={sign ?? 'in'} onTurn={onSignChange} cardInk={ink} />
+        </span>
       )}
       <label
         className={cn(
