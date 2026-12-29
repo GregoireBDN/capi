@@ -6,6 +6,8 @@ import {
   askModule,
   askText,
   isAskPhrase,
+  ownAskLink,
+  ownAskText,
   PAGE_PHRASES,
 } from './ask-phrases'
 import type { AskContext, AskPhraseId } from './ask-phrases'
@@ -71,6 +73,27 @@ describe('ask phrases (#1059)', () => {
       'https://chatgpt.com/?q=Qui%20me%20doit%20quoi%20dans%20Capi%C2%A0%3F',
     )
     expect(askLinks('gemini', text)).toEqual([])
+  })
+
+  it('opens the user’s own question in the assistant they connected', () => {
+    expect(ownAskText('Est-ce que je mange trop cher\u00a0?')).toBe(
+      'Est-ce que je mange trop cher\u00a0? Regarde dans Capi.',
+    )
+    expect(ownAskText(' compare mes années ')).toBe(
+      'compare mes années. Regarde dans Capi.',
+    )
+    expect(ownAskText('que penses-tu de mon budget Capi')).toBe(
+      'que penses-tu de mon budget Capi',
+    )
+    expect(ownAskLink('pourquoi ?', ['chatgpt', 'claude'])).toMatchObject({
+      label: 'Claude',
+      href: 'https://claude.ai/new?q=pourquoi%20%3F%20Regarde%20dans%20Capi.',
+    })
+    expect(ownAskLink('pourquoi ?', ['gemini', 'chatgpt'])?.label).toBe(
+      'ChatGPT',
+    )
+    expect(ownAskLink('pourquoi ?', [])).toBeNull()
+    expect(ownAskLink('pourquoi ?', ['gemini'])).toBeNull()
   })
 
   it('gives each shortcut a label and its module', () => {

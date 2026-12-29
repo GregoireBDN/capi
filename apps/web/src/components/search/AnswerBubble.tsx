@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
-import { ChevronRightIcon } from 'lucide-react'
+import { ArrowUpRightIcon, ChevronRightIcon } from 'lucide-react'
 import { Meter, cn } from '@capi/ui'
+import { ownAskLink } from '@capi/shared/ask-phrases'
 import { choicesOf } from '@capi/shared/conversation'
 import { formatBudgetAmount, formatCents } from '@capi/shared/money'
 import type {
@@ -8,7 +9,7 @@ import type {
   AssistantReplyDto,
   AssistantRowDto,
 } from '#/api/types.gen'
-import { AssistantLogo } from '#/components/access'
+import { AssistantLogo, useConnectedOnceRead } from '#/components/access'
 import { AskPills } from './AskPills'
 import type { SearchEntry } from './entries'
 import { formatShortDay, operationMark } from './entries'
@@ -62,7 +63,7 @@ export function AnswerBubble({
   const { shape, link, rows, gauge, amountCents } = reply
   const figure = shape === 'figure'
   return (
-    <Said wide={figure || rows.length > 0}>
+    <Said wide={figure || rows.length > 0 || shape === 'claude'}>
       <Title
         reply={reply}
         mark={reply.thing ? keys.entryOf(reply.thing)?.mark : undefined}
@@ -105,24 +106,80 @@ export function AnswerBubble({
           {reply.note}
         </p>
       )}
-      {shape === 'choices' && (
-        <AskPills
-          askings={choicesOf(turn, reply.choices)}
-          onAsk={keys.onAsk}
-          className="mt-[12px] flex-wrap"
-        />
-      )}
-      {!figure && link && (
-        <button
-          type="button"
+      <AnswerKeys turn={turn} reply={reply} keys={keys} />
+    </Said>
+  )
+}
+
+/** What the bubble offers to do, by what kind of answer it is. */
+function AnswerKeys({
+  turn,
+  reply: { shape, choices, link },
+  keys,
+}: {
+  turn: CapiTurn
+  reply: AssistantReplyDto
+  keys: BubbleKeys
+}) {
+  if (shape === 'choices')
+    return (
+      <AskPills
+        askings={choicesOf(turn, choices)}
+        onAsk={keys.onAsk}
+        className="mt-[12px] flex-wrap"
+      />
+    )
+  // A figure's name is its key already.
+  if (!link || shape === 'figure') return null
+  const open = () => keys.onOpenLink(link)
+  if (shape === 'claude')
+    return <HandOver question={turn.question} onConnect={open} />
+  return (
+    <button type="button" className={KEY} onClick={open}>
+      {link.label}
+      <ChevronRightIcon aria-hidden className="size-[18px]" />
+    </button>
+  )
+}
+
+/**
+ * The question in the user's own assistant (#1673): typed there, sent by
+ * them. None connected yet, the key goes where one is.
+ */
+function HandOver({
+  question,
+  onConnect,
+}: {
+  question: string
+  onConnect: () => void
+}) {
+  const connected = useConnectedOnceRead()
+  const link = ownAskLink(question, connected ?? [])
+  return (
+    // Its place is kept while the assistants are read: the key never changes.
+    <div className={cn(!connected && 'invisible')}>
+      <p className="text-muted-foreground mt-[6px] text-[15px]">
+        {link
+          ? 'Votre question y sera déjà écrite.'
+          : 'Branchez-le à Capi une fois, il aura vos chiffres.'}
+      </p>
+      {link ? (
+        <a
+          href={link.href}
+          target="_blank"
+          rel="noreferrer noopener"
           className={KEY}
-          onClick={() => keys.onOpenLink(link)}
         >
-          {link.label}
+          Ouvrir {link.label}
+          <ArrowUpRightIcon aria-hidden className="size-[18px]" />
+        </a>
+      ) : (
+        <button type="button" className={KEY} onClick={onConnect}>
+          Brancher Claude
           <ChevronRightIcon aria-hidden className="size-[18px]" />
         </button>
       )}
-    </Said>
+    </div>
   )
 }
 

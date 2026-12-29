@@ -7,6 +7,7 @@ import {
   type Answers,
   type Asked,
   linkTo,
+  linkToThing,
   reply,
   type Reply,
   ROWS_SHOWN,
@@ -41,11 +42,7 @@ export class WorthAnswers {
         caption: one.balanceDate
           ? `au ${dayWords(one.balanceDate, today)}`
           : 'Pas encore de solde',
-        link: {
-          label: one.name,
-          page: `/accounts/${one.id}`,
-          operations: null,
-        },
+        link: linkToThing(one.name, `/accounts/${one.id}`),
       })
     if (accounts.length === 0)
       return reply('text', 'Pas encore de compte.', { link: linkTo('/import') })
@@ -89,11 +86,7 @@ export class WorthAnswers {
           one.targetCents === null
             ? null
             : { usedCents: one.totalCents, totalCents: one.targetCents },
-        link: {
-          label: one.name,
-          page: `/envelopes/${one.id}`,
-          operations: null,
-        },
+        link: linkToThing(one.name, `/envelopes/${one.id}`),
       })
     if (envelopes.length === 0)
       return reply('text', 'Pas encore d’enveloppe.', {
@@ -149,7 +142,7 @@ const netOf = ({ owedToMeCents, iOweCents }: Person) =>
 function withPerson({ id, name }: Person, netCents: number): Reply {
   const rest: Partial<Reply> = {
     thing: { kind: 'person', id },
-    link: { label: name, page: `/owed/${id}`, operations: null },
+    link: linkToThing(name, `/owed/${id}`),
   }
   if (netCents === 0) return reply('text', `Tout est réglé avec ${name}.`, rest)
   return reply('figure', name, {

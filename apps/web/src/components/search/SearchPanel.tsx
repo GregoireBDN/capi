@@ -12,7 +12,11 @@ import {
   useIsMobile,
 } from '@capi/ui'
 import { ASSISTANT_STARTERS } from '@capi/shared/ask-capi'
-import { operationsOf, pillsAfter } from '@capi/shared/conversation'
+import {
+  operationsOf,
+  periodSearch,
+  pillsAfter,
+} from '@capi/shared/conversation'
 import { SheetScroll } from '#/components/sheets'
 import { setSearchOpen, toggleSearch, useSearchOpen } from '#/lib/search-open'
 import type { BubbleKeys } from './AnswerBubble'
@@ -240,11 +244,11 @@ function usePanelKeys(
     keys: {
       onAsk,
       entryOf: ({ kind, id }) => things.get(`${kind}:${id}`),
-      onOpenLink: ({ page, operations }) =>
+      onOpenLink: ({ page, operations, period }) =>
         go({
           // An address of the web, from `SEARCH_PAGES` or a thing's own.
           to: page,
-          search: operations ? operationsOf(operations) : undefined,
+          search: operations ? operationsOf(operations) : periodSearch(period),
         } as NavigateOptions),
       onOpenRow: (row) => {
         const target =

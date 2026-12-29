@@ -44,7 +44,7 @@ export class AssistantService {
       following?.intent ??
       (heard.confidence === 'lost' ? null : heard.intent)
     if (intent === null || intent === 'follow_up')
-      return { ...unsure(heard), about: null }
+      return { ...(await this.unsure(heard)), about: null }
     const others =
       !chosen && !following && heard.confidence === 'likely'
         ? offered(heard).filter((choice) => choice.intent !== intent)
@@ -75,11 +75,31 @@ export class AssistantService {
       : answered
   }
 
+  /**
+   * Better three choices than a wrong figure, and the user's own Claude for
+   * what is none of them.
+   */
+  private async unsure(heard: Recognised): Promise<Reply> {
+    const known = offered(heard).filter(({ intent }) => intent !== ASK_CLAUDE)
+    const off = await this.switchedOff(intentOf(ASK_CLAUDE).module)
+    const choices = off
+      ? known
+      : [...known, { intent: ASK_CLAUDE, label: CHOICE_LABELS[ASK_CLAUDE]! }]
+    return known.length > 0
+      ? reply('choices', 'Vous parlez de :', { choices })
+      : reply('text', 'Je n’ai pas compris.', {
+          choices,
+          followUps: [...ASSISTANT_STARTERS],
+        })
+  }
+
   private async switchedOff(module?: ModuleId): Promise<ModuleId | null> {
     if (!module) return null
     return (await ownModuleIsOn(this.database.db, module)) ? null : module
   }
 }
+
+const ASK_CLAUDE: IntentId = 'ask_claude'
 
 /** « Et en novembre ? »: the same request, with what the question changes. */
 function continues(question: string, heard: Recognised): boolean {
@@ -128,14 +148,4 @@ function offered({ choices }: Recognised): Reply['choices'] {
     const label = CHOICE_LABELS[intent]
     return label ? [{ intent, label }] : []
   })
-}
-
-/** Better three choices than a wrong figure. */
-function unsure(heard: Recognised): Reply {
-  const choices = offered(heard)
-  return choices.length > 0
-    ? reply('choices', 'Vous parlez de :', { choices })
-    : reply('text', 'Je n’ai pas compris.', {
-        followUps: [...ASSISTANT_STARTERS],
-      })
 }

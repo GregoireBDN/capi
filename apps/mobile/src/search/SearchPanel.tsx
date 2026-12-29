@@ -4,7 +4,12 @@ import { Keyboard, ScrollView, View } from 'react-native'
 import type { LayoutRectangle, ScrollViewInstance } from 'react-native'
 import { ASSISTANT_STARTERS } from '@capi/shared/ask-capi'
 import { monthOf } from '@capi/shared/calendar'
-import { operationsOf, pillsAfter, saidBy } from '@capi/shared/conversation'
+import {
+  operationsOf,
+  periodSearch,
+  pillsAfter,
+  saidBy,
+} from '@capi/shared/conversation'
 import type { TransactionsSearch } from '@capi/shared/transaction-search'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
@@ -141,12 +146,16 @@ function useBubbleKeys(
   return {
     onAsk,
     entryOf: ({ kind, id }) => things.get(`${kind}:${id}`),
-    onOpenLink: ({ page, operations }) =>
+    onOpenLink: ({ page, operations, period }) => {
+      const params = periodSearch(period)
       leaveFor(
         // The app keeps a few of the web's pages at another address.
-        things.get(`page:${page}`)?.href ?? page,
+        params
+          ? { pathname: page, params }
+          : (things.get(`page:${page}`)?.href ?? page),
         operations ? operationsOf(operations) : undefined,
-      ),
+      )
+    },
     onOpenRow: ({ kind, id, name, date }) => {
       const entry = things.get(`${kind}:${id}`)
       if (kind === 'operation' && date)

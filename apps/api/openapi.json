@@ -38119,12 +38119,19 @@
                 "$ref": "#/components/schemas/AssistantOperationsDto"
               }
             ]
+          },
+          "period": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-11",
+            "description": "The month (`YYYY-MM`) or the year (`YYYY`) another page opens on; null: the one it picks."
           }
         },
         "required": [
           "label",
           "page",
-          "operations"
+          "operations",
+          "period"
         ]
       },
       "AssistantChoiceDto": {

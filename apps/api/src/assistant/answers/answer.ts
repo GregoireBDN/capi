@@ -48,6 +48,17 @@ export function pageName(page: string): string {
 }
 
 /** The way to a page of `SEARCH_PAGES`, under its own name. */
-export function linkTo(page: string): Reply['link'] {
-  return { label: pageName(page), page, operations: null }
+export function linkTo(
+  page: string,
+  period: string | null = null,
+): Reply['link'] {
+  return { label: pageName(page), page, operations: null, period }
 }
+
+/** The way to the page of one thing: an account, a person… */
+export function linkToThing(label: string, page: string): Reply['link'] {
+  return { label, page, operations: null, period: null }
+}
+
+export const capital = (words: string) =>
+  words[0].toUpperCase() + words.slice(1)

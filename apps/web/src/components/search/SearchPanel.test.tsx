@@ -19,6 +19,8 @@ const COURSES = '30000000-0000-4000-8000-000000000001'
 const api = vi.hoisted(() => ({
   assistantControllerAsk: vi.fn(),
   transactionsControllerList: vi.fn(),
+  accessTokensControllerList: vi.fn(),
+  oAuthConsentControllerGrants: vi.fn(),
 }))
 vi.mock('#/api/sdk.gen', async (original) => ({
   ...(await original<object>()),
@@ -60,6 +62,7 @@ const answer = (rest: Partial<AssistantReplyDto> = {}): AssistantReplyDto => ({
   link: {
     label: 'Opérations',
     page: '/transactions',
+    period: null,
     operations: {
       month: '2026-12',
       categoryId: COURSES,
@@ -91,7 +94,7 @@ async function openPanel() {
   })
   const router = createRouter({
     routeTree: root.addChildren(
-      ['/dashboard', '/budget', '/transactions'].map((path) =>
+      ['/dashboard', '/budget', '/transactions', '/assistants'].map((path) =>
         createRoute({ getParentRoute: () => root, path }),
       ),
     ),
@@ -201,6 +204,90 @@ describe('the assistant in the search panel (#1670)', () => {
       category: COURSES,
     })
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('opens the bilan of the month the answer is about', async () => {
+    says(
+      answer({
+        thing: null,
+        title: 'Bilan de novembre 2026',
+        link: {
+          label: 'Bilan',
+          page: '/budget',
+          period: '2026-11',
+          operations: null,
+        },
+      }),
+    )
+    const { router, panel, field } = await openPanel()
+    await userEvent.type(field, 'le bilan de novembre{Enter}')
+    await userEvent.click(
+      await panel.findByRole('button', { name: /ouvrir Bilan/ }),
+    )
+    await vi.waitFor(() =>
+      expect(router.state.location.search).toEqual({ month: '2026-11' }),
+    )
+  })
+
+  describe('what it cannot answer goes to an assistant (#1673)', () => {
+    const handOver = () =>
+      answer({
+        shape: 'claude',
+        about: null,
+        thing: null,
+        title: 'Ça, c’est pour une IA comme Claude.',
+        amountCents: null,
+        caption: null,
+        link: {
+          label: 'Assistants',
+          page: '/assistants',
+          period: null,
+          operations: null,
+        },
+      })
+    const connected = (...names: string[]) => {
+      const response = new Response(null, { status: 200 })
+      api.oAuthConsentControllerGrants.mockResolvedValue({ data: [], response })
+      api.accessTokensControllerList.mockResolvedValue({
+        response,
+        data: names.map((name) => ({
+          id: name,
+          name,
+          scope: 'read',
+          createdAt: '2026-10-01T08:00:00.000Z',
+          expiresAt: '2099-01-01T08:00:00.000Z',
+          lastUsedAt: null,
+          expired: false,
+          skillVersion: null,
+        })),
+      })
+    }
+
+    it('opens Claude with the question typed, sent by the user', async () => {
+      connected('Claude sur Mac')
+      says(handOver())
+      const { panel, field } = await openPanel()
+      await userEvent.type(field, 'je mange trop cher ?{Enter}')
+      const key = await panel.findByRole('link', { name: 'Ouvrir Claude' })
+      expect(key.getAttribute('href')).toBe(
+        'https://claude.ai/new?q=je%20mange%20trop%20cher%20%3F%20Regarde%20dans%20Capi.',
+      )
+      expect(key.getAttribute('target')).toBe('_blank')
+    })
+
+    it('goes where one is connected when none is', async () => {
+      connected()
+      says(handOver())
+      const { router, panel, field } = await openPanel()
+      await userEvent.type(field, 'je mange trop cher ?{Enter}')
+      await userEvent.click(
+        await panel.findByRole('button', { name: 'Brancher Claude' }),
+      )
+      await vi.waitFor(() =>
+        expect(router.state.location.pathname).toBe('/assistants'),
+      )
+      expect(panel.queryByRole('link', { name: /Ouvrir/ })).toBeNull()
+    })
   })
 
   it('offers to ask again when no answer came', async () => {

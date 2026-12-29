@@ -159,3 +159,28 @@ export function askLinks(
       return []
   }
 }
+
+/**
+ * A question of the user's own words (#1673), as it opens in an assistant:
+ * told to look in Capi unless they said it.
+ */
+export function ownAskText(question: string): string {
+  const said = question.trim()
+  if (/\bcapi\b/i.test(said)) return said
+  return `${said}${/[.?!…]$/.test(said) ? '' : '.'} Regarde dans Capi.`
+}
+
+/**
+ * Where that question opens: the first connected assistant that takes one
+ * in a link, Claude before the others; null when none is connected.
+ */
+export function ownAskLink(
+  question: string,
+  connected: readonly AssistantId[],
+): AskLink | null {
+  const text = ownAskText(question)
+  const ways = connected.flatMap((id) => askLinks(id, text).slice(0, 1))
+  return (
+    ways.find(({ assistant }) => assistant === 'claude') ?? ways.at(0) ?? null
+  )
+}

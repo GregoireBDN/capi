@@ -1,7 +1,9 @@
-import { ChevronRight } from 'lucide-react-native'
+import { ArrowUpRight, ChevronRight } from 'lucide-react-native'
+import type { LucideIcon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
-import { View } from 'react-native'
+import { Linking, View } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
+import { ownAskLink } from '@capi/shared/ask-phrases'
 import { choicesOf, saidBy } from '@capi/shared/conversation'
 import { formatBudgetAmount, formatCents } from '@capi/shared/money'
 import type {
@@ -10,6 +12,8 @@ import type {
   AssistantRowDto,
 } from '#/api/types.gen'
 import { AssistantLogo } from '#/assistants/AssistantLogo'
+import { useAccesses } from '#/assistants/use-accesses'
+import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { Meter } from '#/ui/Meter'
 import { Press } from '#/ui/Press'
@@ -86,6 +90,9 @@ export function Asked({ turn }: { turn: CapiTurn }) {
   )
 }
 
+/** Shapes whose keys take the bubble's whole width. */
+const WIDE = new Set<AssistantReplyDto['shape']>(['choices', 'claude'])
+
 /** An answer (#1670): a title, a figure, its bar, a few rows; few words. */
 export function AnswerBubble({
   turn,
@@ -100,7 +107,7 @@ export function AnswerBubble({
   const figure = shape === 'figure'
   const thing = reply.thing ? keys.entryOf(reply.thing) : undefined
   return (
-    <Said wide={figure || rows.length > 0 || shape === 'choices'}>
+    <Said wide={figure || rows.length > 0 || WIDE.has(shape)}>
       <Title
         reply={reply}
         mark={thing?.mark}
@@ -147,10 +154,65 @@ export function AnswerBubble({
           ))}
         </PillWrap>
       )}
-      {!figure && link && (
+      {shape === 'claude' && link && (
+        <HandOver
+          question={turn.question}
+          onConnect={() => keys.onOpenLink(link)}
+        />
+      )}
+      {!figure && shape !== 'claude' && link && (
         <LinkKey label={link.label} onPress={() => keys.onOpenLink(link)} />
       )}
     </Said>
+  )
+}
+
+/**
+ * The question in the user's own assistant (#1673): typed there, sent by
+ * them. None connected yet, the key goes where one is.
+ */
+function HandOver({
+  question,
+  onConnect,
+}: {
+  question: string
+  onConnect: () => void
+}) {
+  const { states, reading } = useAccesses()
+  const link = ownAskLink(
+    question,
+    states.flatMap(({ connected, assistant }) =>
+      connected ? [assistant.id] : [],
+    ),
+  )
+  return (
+    // Its place is kept while the assistants are read: the key never changes.
+    <View
+      style={{ opacity: reading ? 0 : 1 }}
+      pointerEvents={reading ? 'none' : 'auto'}
+    >
+      <Quiet
+        size={16}
+        top={6}
+        words={
+          link
+            ? 'Votre question y sera déjà écrite.'
+            : 'Branchez-le à Capi une fois, il aura vos chiffres.'
+        }
+      />
+      {link ? (
+        <LinkKey
+          label={`Ouvrir ${link.label}`}
+          icon={ArrowUpRight}
+          onPress={() => {
+            haptic.open()
+            void Linking.openURL(link.href)
+          }}
+        />
+      ) : (
+        <LinkKey label="Brancher Claude" onPress={onConnect} />
+      )}
+    </View>
   )
 }
 
@@ -281,7 +343,15 @@ function AnswerRow({
 }
 
 /** The page where it is done: the bubble's one key. */
-function LinkKey({ label, onPress }: { label: string; onPress: () => void }) {
+function LinkKey({
+  label,
+  icon: Icon = ChevronRight,
+  onPress,
+}: {
+  label: string
+  icon?: LucideIcon
+  onPress: () => void
+}) {
   const theme = useTheme()
   return (
     <Press
@@ -302,7 +372,7 @@ function LinkKey({ label, onPress }: { label: string; onPress: () => void }) {
       <T size={17} weight={600} color={theme.onPrimary}>
         {label}
       </T>
-      <ChevronRight size={18} color={theme.onPrimary} />
+      <Icon size={18} color={theme.onPrimary} />
     </Press>
   )
 }

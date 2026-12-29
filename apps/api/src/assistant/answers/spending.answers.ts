@@ -1,12 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import {
-  addDays,
-  monthEnd,
-  monthOf,
-  monthStart,
-  shiftMonth,
-} from '#/common/calendar'
-import { dataUntil } from '#/coverage'
+import { monthEnd, monthOf, monthStart, shiftMonth } from '#/common/calendar'
 import { DatabaseService } from '#/database/database.service'
 import { categoryTotals, TransactionsService } from '#/transactions'
 import type { AssistantRowDto } from '../dto/reply.dto'
@@ -14,11 +7,13 @@ import type { QuestionPeriod } from '../reading/period'
 import {
   type Answers,
   type Asked,
+  capital,
   reply,
   type Reply,
   ROWS_SHOWN,
 } from './answer'
-import { dayWords, monthWords, periodWords } from './period-words'
+import { monthWords, periodWords } from './period-words'
+import { unknownAfter } from './unknown-after'
 
 type Kind = 'expense' | 'income'
 
@@ -39,8 +34,6 @@ const thisMonth = (today: string): QuestionPeriod => ({
   to: monthEnd(monthOf(today)),
   unit: 'month',
 })
-
-const capital = (words: string) => words[0].toUpperCase() + words.slice(1)
 
 /** Spending, income and the operations themselves, as Opérations counts. */
 @Injectable()
@@ -87,7 +80,7 @@ export class SpendingAnswers {
         kind === 'expense' ? 0 - summary.expenseCents : summary.incomeCents,
       caption: `${WORDS[kind].caption} ${periodWords(period, today)}`,
       rows: everything ? await this.largest(kind, period) : [],
-      note: await this.unknown(period, asked),
+      note: await unknownAfter(this.database.db, period.to, asked),
       link: this.operations(narrowed, period),
       followUps:
         period.unit === 'month'
@@ -170,6 +163,7 @@ export class SpendingAnswers {
         month: period && month === monthOf(period.to) ? month : null,
         ...narrowed,
       },
+      period: null,
     }
   }
 
@@ -190,16 +184,5 @@ export class SpendingAnswers {
       amountCents: Math.abs(amountCents),
       date: null,
     }))
-  }
-
-  /** Statements come by hand: the figure says how far it knows. */
-  private async unknown(
-    period: QuestionPeriod,
-    { today, now }: Asked,
-  ): Promise<string | null> {
-    const until = await dataUntil(this.database.db, { now })
-    const wanted = period.to < today ? period.to : addDays(today, -1)
-    if (until === null || until >= wanted) return null
-    return `Relevés jusqu’au ${dayWords(until, today)}`
   }
 }

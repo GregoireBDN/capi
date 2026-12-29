@@ -99,6 +99,15 @@ export class AssistantLinkDto {
     description: 'What `/transactions` lists once there.',
   })
   operations!: AssistantOperationsDto | null
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: '2026-11',
+    description:
+      'The month (`YYYY-MM`) or the year (`YYYY`) another page opens on; null: the one it picks.',
+  })
+  period!: string | null
 }
 
 export class AssistantChoiceDto {

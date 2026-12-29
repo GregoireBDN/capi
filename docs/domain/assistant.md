@@ -2,12 +2,12 @@
 
 A field where the user asks Capi something in their own words, and Capi answers with its own figures. **No paid AI, no key**: a request is recognised by comparing it with example phrases, never written by a model. What it cannot do goes to the user's own Claude (the MCP server, [`mcp.md`](mcp.md)).
 
-Being built: a question is understood (#1668), most are answered (`POST /api/assistant/ask`, #1671) in a conversation (#1670); the engine is #1669, the hand-over to Claude #1673.
+Being built: a question is understood (#1668), answered (`POST /api/assistant/ask`, #1671) in a conversation (#1670), or handed over to Claude (#1673). Left: the engine (#1669), graphs (#1674), entries (#1675), files (#1676), the voice (#1677, #1678).
 
 ## In short
 
 - **It recognises, it does not write.** Every answer is built by Capi from the services the pages use, so a figure is right or absent, never made up.
-- **Not sure means asking.** Sure, it answers; likely, it answers and offers what else it may have been; under that (`likelyFrom`), it only offers up to three requests.
+- **Not sure means asking.** Sure, it answers; likely, it answers and offers what else it may have been; under that (`likelyFrom`), it only offers up to three requests, and « Demander à Claude ».
 - **Nothing found is said, never replaced**: « Rien en décembre avec « Zara » », not the month's total.
 - **A question is never stored nor logged**, whole or in part (Privacy rules): it travels in the body of a `POST`, since the request log keeps addresses.
 - **The exam is never taught.** A phrase of `exam/` never goes into `phrases/` (spec); a wrong answer is fixed by adding _other_ ways of saying it.
@@ -27,22 +27,27 @@ Code: `apps/api/src/assistant/`.
 
 `assistant.service.ts` reads the question, checks the module, then asks the `AnswerBook` (`answers/`), one function per request. Each calls the service of the page and says where the figure is (`link`):
 
-| Request                      | Figure of                                                                       |
-| ---------------------------- | ------------------------------------------------------------------------------- |
-| Spending, income, operations | Opérations (`TransactionsService.summary`, `list`, `categoryTotals`)            |
-| Budget                       | Budget, the whole month or one category                                         |
-| End of the month             | Prévision                                                                       |
-| Subscriptions, one of them   | Abonnements (the user's own part of a shared one)                               |
-| Accounts, one of them, worth | The dashboard                                                                   |
-| Envelopes, one of them       | Réserves                                                                        |
-| Who owes what, one person    | Dépenses partagées                                                              |
-| What is left to do           | À faire                                                                         |
-| Everything else              | No figure: the page where it is done (`page.answers.ts`), until #1671 and #1675 |
+| Request                      | Figure of                                                             |
+| ---------------------------- | --------------------------------------------------------------------- |
+| Spending, income, operations | Opérations (`TransactionsService.summary`, `list`, `categoryTotals`)  |
+| Budget                       | Budget, the whole month or one category                               |
+| End of the month             | Prévision                                                             |
+| Subscriptions, one of them   | Abonnements (the user's own part of a shared one)                     |
+| Accounts, one of them, worth | The dashboard                                                         |
+| Envelopes, one of them       | Réserves                                                              |
+| Savings of a month           | Bilan (`answers/review.answers.ts`)                                   |
+| A month, a year              | Its bilan: saved or overspent, spent out of received                  |
+| Investments, one account     | Patrimoine (`answers/holdings.answers.ts`): value, gain or invested   |
+| Crypto, one coin             | Patrimoine; a coin's price is the last known one                      |
+| Statements                   | Relevés: how far each account goes                                    |
+| Who owes what, one person    | Dépenses partagées                                                    |
+| What is left to do           | À faire                                                               |
+| Everything else              | No figure: the page where it is done (`page.answers.ts`), until #1675 |
 
 - **The answer is data, not a sentence**: a title, an amount in cents, what it is (« dépensés en décembre »), a gauge, rows, a link. No text holds an amount, so « Mode discret » hides them all; a row or a title names a thing by its kind and id, and the app gives it the mark and the page its search gives it.
 - **« Et en novembre ? »**: each answer returns what it was about (`about`), the app sends it back with the next question (`previous`). The API keeps nothing between two questions.
 - **A choice** is the same question sent again with its `intent`.
-- **A month still partial** says how far the statements go (« Relevés jusqu'au 19 décembre »).
+- **A month still partial** says how far the statements go (« Relevés jusqu'au 19 décembre »). « Le bilan du mois » is the last ended month; a month or a year with nothing in it says so.
 
 ## The conversation (#1670)
 
@@ -54,6 +59,15 @@ In the search's panel, opened by the dashboard's field « Demander à Capi » ([
 - **On a phone the keyboard goes away once asked**, so the answer is read whole; the newest question comes to the top when its answer is long. On a computer the field keeps the focus.
 - Three dots only after 300 ms; « Pas de réponse. », « Réessayer » when none came. A screen reader hears each answer.
 - Code: `apps/web/src/components/search/` and `apps/mobile/src/search/`, one name on both sides (`Conversation`, `AnswerBubble`, `AskField`, `AskPills`, `use-conversation`).
+
+## The hand-over to Claude (#1673)
+
+For what Capi cannot do: a request of the `claude` kind (advice, a plan, a letter), or « Demander à Claude », the last of the choices when it is not sure. Offered only while « Assistant IA » is on.
+
+- **One key**, « Ouvrir Claude ↗ »: the user's own Claude opens with the question typed and « Regarde dans Capi. » after it (`ownAskText`, `@capi/shared/ask-phrases`). **The user sends it**: Capi sends nothing, before the tap nor after, and puts no figure in it.
+- **Another assistant** opens when it is the one connected and it takes a question in a link (`ownAskLink`): Claude first, then ChatGPT.
+- **None connected**: « Brancher Claude › » goes to Assistants, which has the steps ([`mcp.md`](mcp.md)).
+- **Never the owner's key, nor any AI key, in Capi** (his rule, 2026-12-18).
 
 ## The requests
 

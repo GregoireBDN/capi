@@ -6,6 +6,7 @@ import {
   lastSubject,
   nextTurn,
   operationsOf,
+  periodSearch,
   pillsAfter,
   saidBy,
   talk,
@@ -132,5 +133,11 @@ describe('the conversation (#1670)', () => {
     expect(
       operationsOf({ ...none, month: '2026-11', categoryId: 'c1' }),
     ).toEqual({ month: '2026-11', category: 'c1' })
+  })
+
+  it('opens a review on its month or its year', () => {
+    expect(periodSearch('2026-11')).toEqual({ month: '2026-11' })
+    expect(periodSearch('2026')).toEqual({ year: '2026' })
+    expect(periodSearch(null)).toBeUndefined()
   })
 })

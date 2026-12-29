@@ -159,3 +159,11 @@ export function operationsOf({
     ...(q && { q }),
   }
 }
+
+/** The review's page on what an answer is about: a month, or a year. */
+export function periodSearch(
+  period: string | null,
+): { month: string } | { year: string } | undefined {
+  if (!period) return undefined
+  return period.includes('-') ? { month: period } : { year: period }
+}
