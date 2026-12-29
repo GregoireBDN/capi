@@ -1,4 +1,3 @@
-import { TESTER_NOTICE } from '@capi/shared/privacy'
 import {
   BREACHED_PASSWORD_LABEL,
   isBreachedPassword,
@@ -153,13 +152,6 @@ export function InvitationSignUpCard({
     </Alert>
   )
 
-  /** Told before the account exists (#1523); « non » is in Réglages. */
-  const testerNote = invitation.tester && (
-    <p className="text-muted-foreground px-1 text-sm text-pretty">
-      {TESTER_NOTICE.signUp}
-    </p>
-  )
-
   return (
     <AuthFrame brand={view === 'passkey'}>
       <AuthPanel title={ownEmail ? 'Créer mon compte' : undefined}>
@@ -167,7 +159,6 @@ export function InvitationSignUpCard({
         {view === 'passkey' && (
           <>
             <EmailField form={form} locked={invitation.email} />
-            {testerNote}
             <Button
               type="button"
               size="xl"
@@ -209,12 +200,7 @@ export function InvitationSignUpCard({
           {view === 'password' && (
             <PasswordFields form={form} locked={invitation.email} />
           )}
-          {view === 'password' && (
-            <>
-              {testerNote}
-              {errorAlert}
-            </>
-          )}
+          {view === 'password' && errorAlert}
           <Button
             type="submit"
             size="lg"
@@ -306,7 +292,7 @@ function EmailField({ id, form, locked }: FieldsProps & { id?: string }) {
           inputMode="email"
           autoComplete="username"
           aria-label={id ? undefined : 'Email'}
-          placeholder={id ? undefined : 'Votre email'}
+          placeholder={id ? undefined : 'Email'}
           aria-invalid={!!error}
           {...form.register('email')}
         />

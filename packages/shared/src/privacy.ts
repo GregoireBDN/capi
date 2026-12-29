@@ -65,7 +65,7 @@ export const PRIVACY_WORDS: readonly PrivacyWords[] = [
 ]
 
 /**
- * What a tester is told of the counters (#1523): on the sign-up page, then in
+ * What a tester is told of the counters (#1523) in
  * Réglages › Confidentialité with the switch that says no.
  */
 export const TESTER_NOTICE = {
@@ -73,8 +73,22 @@ export const TESTER_NOTICE = {
   switch: 'Aider à améliorer Capi',
   detail:
     'La personne qui vous a invité voit votre prénom, où vous en êtes, le temps passé et ce qui vous bloque. Jamais vos comptes ni vos montants. Si vous dites non, tout est effacé.',
-  signUp:
-    'Vous testez Capi : la personne qui vous invite verra où vous en êtes, le temps passé et ce qui vous bloque. Jamais vos comptes ni vos montants. Vous pourrez dire non dans Réglages › Confidentialité.',
+} as const
+
+/**
+ * The same, before the account exists: a screen of its own between the
+ * invitation and the account (the owner, 2026-12-29: « c'est en 2 parties »),
+ * on the web and in the app.
+ */
+export const TESTER_SIGN_UP = {
+  title: 'Tu testes Capi',
+  seenBy: (inviter: string | null) =>
+    `${inviter ?? 'La personne qui t’invite'} voit`,
+  seen: ['Ton prénom, où tu en es', 'Le temps passé', 'Ce qui te bloque'],
+  neverSeen: 'Et jamais',
+  never: ['Tes comptes', 'Tes montants'],
+  refuse: 'Tu peux dire non dans Réglages › Confidentialité.',
+  go: 'OK',
 } as const
 
 /** How the person who runs the server opened the database (#743). */

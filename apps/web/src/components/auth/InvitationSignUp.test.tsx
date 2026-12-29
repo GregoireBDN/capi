@@ -79,12 +79,16 @@ describe('a link to share (#1693)', () => {
     await userEvent.click(
       screen.getByRole('button', { name: '2. Créer mon compte' }),
     )
+    // Told before the account exists (#1523), on a screen of its own.
+    expect(
+      screen.getByRole('heading', { name: 'Dominique voit' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByLabelText('Email')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'OK' }))
     // The app takes a password: Face ID alone is not offered to its users.
     expect(
       screen.queryByRole('button', { name: /passkey/ }),
     ).not.toBeInTheDocument()
-    // Told before the account exists (#1523).
-    expect(screen.getByText(/^Vous testez Capi/)).toBeInTheDocument()
 
     await userEvent.type(screen.getByLabelText('Mot de passe'), PASSWORD)
     const create = screen.getByRole('button', { name: 'Créer mon compte' })
@@ -129,6 +133,7 @@ describe('a link to share (#1693)', () => {
     await userEvent.click(
       await screen.findByRole('button', { name: 'Créer mon compte' }),
     )
+    await userEvent.click(screen.getByRole('button', { name: 'OK' }))
     const faceId = screen.getByRole('button', { name: /passkey/ })
     await userEvent.click(faceId)
     expect(mocks.withPasskey).not.toHaveBeenCalled()
@@ -142,10 +147,19 @@ describe('a link to share (#1693)', () => {
 })
 
 describe('an emailed invitation (#546)', () => {
+  it('goes straight to the account when nothing is counted', async () => {
+    answers({ ...SHARED, email: 'ami@example.test', tester: false })
+    open()
+    expect(
+      await screen.findByRole('button', { name: /passkey/ }),
+    ).toBeInTheDocument()
+  })
+
   it('opens on the card, its address locked and not sent again', async () => {
     mocks.passkeys = false
     answers({ ...SHARED, email: 'ami@example.test', installUrl: INSTALL })
     open()
+    await userEvent.click(await screen.findByRole('button', { name: 'OK' }))
     expect(await screen.findByLabelText('Email')).toHaveAttribute('readonly')
     expect(screen.getByText('Dominique')).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Mot de passe'), PASSWORD)

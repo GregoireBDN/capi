@@ -5,6 +5,7 @@ import { invitationSignUpControllerPreview } from '#/api'
 import type { InvitationPreviewDto } from '#/api/types.gen'
 import { AuthFrame, Failure } from '#/auth/AuthFrame'
 import { SignUpForm } from '#/auth/SignUpForm'
+import { TesterStep } from '#/auth/TesterStep'
 import { useAttempt } from '#/auth/use-attempt'
 import { haptic } from '#/lib/haptics'
 import { invitationCode } from '#/lib/invitation'
@@ -30,6 +31,8 @@ export default function SignUp() {
     code: string
     invitation: InvitationPreviewDto
   }>()
+  /** A tester has read what is counted (#1523). */
+  const [told, setTold] = useState(false)
   const { busy, failure, run } = useAttempt()
   const code = invitationCode(link)
 
@@ -58,6 +61,13 @@ export default function SignUp() {
       onPress={() => router.dismissTo('/connexion')}
     />
   )
+  if (found?.invitation.tester && !told)
+    return (
+      <TesterStep
+        invitedBy={found.invitation.invitedBy}
+        onNext={() => setTold(true)}
+      />
+    )
   if (found)
     return (
       <AuthFrame

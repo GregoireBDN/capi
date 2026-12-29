@@ -89,7 +89,6 @@ export {
   DEMO_EMAIL,
   DEMO_FRIEND,
   DEMO_INVITATION,
-  DEMO_SHARED_LINK,
   DEMO_PASSWORD,
 } from './demo-constants'
 export type { DemoDb, DemoOptions, DemoResult } from './demo-context'

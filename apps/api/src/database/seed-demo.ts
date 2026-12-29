@@ -11,7 +11,6 @@ import {
   DEMO_EMAIL,
   DEMO_FRIEND,
   DEMO_INVITATION,
-  DEMO_SHARED_LINK,
   DEMO_PASSWORD,
   generateDemoData,
   hasExistingData,
@@ -20,6 +19,7 @@ import {
   seedDemoSharedBudget,
   wipeAllData,
 } from './demo/demo-data'
+import { DEMO_SHARED_LINK } from './demo/demo-constants'
 import * as schema from './schema'
 
 const USAGE = `Seeds a throwaway database with a test account and synthetic data.

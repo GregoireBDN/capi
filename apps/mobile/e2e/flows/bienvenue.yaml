@@ -20,6 +20,11 @@ appId: ${APP_ID}
 - tapOn: 'Lien de l.invitation'
 - inputText: 'demo-invitation'
 - tapOn: 'Continuer'
+# What is counted of a tester (#1523), before the account.
+- extendedWaitUntil:
+    visible: 'Tu testes Capi'
+    timeout: 30000
+- tapOn: 'OK'
 - extendedWaitUntil:
     visible: 'Créer mon compte'
     timeout: 30000

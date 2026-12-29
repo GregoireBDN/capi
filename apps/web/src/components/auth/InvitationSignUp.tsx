@@ -10,6 +10,7 @@ import { AuthFrame, AuthPanel } from './AuthFrame'
 import { forgetInvitationCode, readInvitationCode } from './invitation-link'
 import { InvitationSignUpCard } from './InvitationSignUpCard'
 import { SharedInvitation } from './SharedInvitation'
+import { TesterStep } from './TesterStep'
 
 type State =
   | { status: 'loading' }
@@ -19,12 +20,12 @@ type State =
 /**
  * The invited friend's page (#546). An emailed invitation opens on the card
  * that makes the account; a link the owner shares (#1693) opens on a page
- * with the friend's first name, then the same card. Without a valid code it
- * says sign-up is by invitation only.
+ * with the friend's first name, then the same card. A tester first reads
+ * what is counted (`TesterStep`). Without a valid code it says sign-up is by invitation only.
  */
 export function InvitationSignUp() {
   const [state, setState] = useState<State>({ status: 'loading' })
-  const [creating, setCreating] = useState(false)
+  const [step, setStep] = useState<'hello' | 'tester' | 'account'>('hello')
 
   useEffect(() => {
     const code = readInvitationCode()
@@ -70,11 +71,18 @@ export function InvitationSignUp() {
     return <InvitationOnly message={state.message} />
 
   const { code, invitation } = state
-  if (invitation.email === null && !creating)
+  if (invitation.email === null && step === 'hello')
     return (
       <SharedInvitation
         invitation={invitation}
-        onCreate={() => setCreating(true)}
+        onCreate={() => setStep('tester')}
+      />
+    )
+  if (invitation.tester && step !== 'account')
+    return (
+      <TesterStep
+        invitedBy={invitation.invitedBy}
+        onNext={() => setStep('account')}
       />
     )
   return <InvitationSignUpCard code={code} invitation={invitation} />
