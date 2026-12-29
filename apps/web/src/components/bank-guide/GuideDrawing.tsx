@@ -6,13 +6,9 @@ import type {
   GuideStep,
 } from '@capi/shared/bank-guides'
 import { cn } from '@capi/ui/lib/utils'
-import {
-  CheckIcon,
-  ChevronDownIcon,
-  FileUpIcon,
-  SearchIcon,
-} from 'lucide-react'
+import { ChevronDownIcon, FileUpIcon, SearchIcon } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
+import { Choices, RING, Tabs } from './drawing-pieces'
 
 /*
  * A bank's screen, drawn (#1594): its colour and its menu words, grey lines
@@ -20,10 +16,6 @@ import type { CSSProperties, ReactNode } from 'react'
  * logo, no image. Sizes are fixed pixels, so
  * every step is as tall as the others and the panel never moves.
  */
-
-/** The ring: Capi's blue, with a rim of paper so it reads on any colour. */
-const RING =
-  'outline-primary relative z-1 shadow-[0_0_0_3px_var(--guide-paper)] outline-[2.5px] outline-offset-[3px] outline-solid'
 
 const LINE: Record<'short' | 'medium' | 'long', string> = {
   short: 'w-1/3',
@@ -121,39 +113,9 @@ function Piece({
         </span>
       )
     case 'choices':
-      return (
-        <span className="flex w-fit flex-col gap-[4px]">
-          {piece.items.map((item, at) => (
-            <span
-              key={item}
-              className={cn(
-                'flex h-[24px] items-center gap-[8px] rounded-[7px] pr-[10px] pl-[4px] text-[12px] font-medium',
-                entry(at) && RING,
-                entry(at) && 'bg-(--guide-paper)',
-              )}
-            >
-              <ChoiceMark as={piece.as} on={at === piece.chosen} />
-              {item}
-            </span>
-          ))}
-        </span>
-      )
+      return <Choices piece={piece} rings={entry} />
     case 'tabs':
-      return (
-        <span className="border-foreground/10 -mx-[12px] mt-auto -mb-[10px] flex h-[40px] shrink-0 items-center justify-between border-t px-[8px]">
-          {piece.items.map((item, at) => (
-            <span
-              key={item}
-              className={cn(
-                'rounded-[6px] px-[4px] py-[4px] text-[10px] font-medium',
-                entry(at) && RING,
-              )}
-            >
-              {item}
-            </span>
-          ))}
-        </span>
-      )
+      return <Tabs piece={piece} rings={entry} />
     case 'chips':
       return (
         <span className="flex flex-wrap gap-[6px]">
@@ -174,27 +136,6 @@ function Piece({
         </span>
       )
   }
-}
-
-/** The mark before a choice: a round one, or a square one to tick. */
-function ChoiceMark({ as, on }: { as: 'radio' | 'check'; on: boolean }) {
-  return (
-    <span
-      className={cn(
-        'grid size-[15px] shrink-0 place-items-center border-[1.5px]',
-        as === 'radio' ? 'rounded-full' : 'rounded-[3px]',
-        on ? 'border-(--guide-accent)' : 'border-foreground/40',
-        on && as === 'check' && 'bg-(--guide-accent) text-(--guide-accent-ink)',
-      )}
-    >
-      {on && as === 'radio' && (
-        <span className="size-[8px] rounded-full bg-(--guide-accent)" />
-      )}
-      {on && as === 'check' && (
-        <CheckIcon aria-hidden className="size-[11px]" strokeWidth={3} />
-      )}
-    </span>
-  )
 }
 
 function Screen({
