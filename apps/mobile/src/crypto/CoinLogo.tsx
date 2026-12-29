@@ -1,6 +1,7 @@
 import { assetColor, textOn } from '@capi/shared/crypto-colors'
 import { View } from 'react-native'
 import { Circle, Path, Svg, SvgXml, Text as SvgText } from 'react-native-svg'
+import { useCovering } from '#/lib/covering'
 import { useTheme } from '#/lib/theme'
 import { COIN_LOGOS } from './coin-logos.gen'
 
@@ -62,6 +63,7 @@ export function CoinLogo({
   const theme = useTheme()
   const ticker = symbol.trim().toUpperCase()
   const fill = color ?? assetColor(ticker) ?? theme.chartOther
+  const covering = useCovering() !== null
   const logo = COIN_LOGOS[ticker] as string | undefined
   const inner = size - 2 * RING
   return (
@@ -78,11 +80,16 @@ export function CoinLogo({
       }}
     >
       {logo ? (
-        <SvgXml xml={logo} width={inner} height={inner} />
+        <SvgXml
+          xml={logo}
+          width={inner}
+          height={inner}
+          opacity={covering ? 0 : 1}
+        />
       ) : (
         <Svg width={inner} height={inner} viewBox="0 0 24 24">
           <Circle cx={12} cy={12} r={12} fill={fill} />
-          <Glyph ticker={ticker} fill={fill} />
+          {!covering && <Glyph ticker={ticker} fill={fill} />}
         </Svg>
       )}
     </View>

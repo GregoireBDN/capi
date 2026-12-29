@@ -1,4 +1,5 @@
 import { WebView } from 'react-native-webview'
+import { useCovering } from '#/lib/covering'
 
 /** The web view writes the accents of a file's name its own way. */
 const same = (a: string, b: string) => {
@@ -30,10 +31,15 @@ export function PdfView({
   still?: boolean
   onError: () => void
 }) {
+  const covering = useCovering() !== null
   return (
     <WebView
       source={source}
-      style={{ flex: 1, backgroundColor: 'transparent' }}
+      style={{
+        flex: 1,
+        backgroundColor: 'transparent',
+        opacity: covering ? 0 : 1,
+      }}
       originWhitelist={['*']}
       onShouldStartLoadWithRequest={({ url }) => same(url, source.uri)}
       scrollEnabled={!still}

@@ -14,6 +14,7 @@ import { RoundKey } from '#/ui/RoundKey'
 import { T } from '#/ui/T'
 import { toast } from '#/ui/Toast'
 import { InHeader } from '#/ui/TurnLine'
+import { FeedbackKey } from './FeedbackKey'
 import { HeadSlot, HeadUnder, usePinned } from './head-slot'
 
 const TILE = 54
@@ -60,6 +61,7 @@ export function PageHeader({
   }
   const keys = (
     <>
+      <FeedbackKey />
       <SearchKey />
       <DiscreetKey />
     </>

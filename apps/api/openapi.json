@@ -3070,6 +3070,227 @@
         ]
       }
     },
+    "/api/feedback": {
+      "post": {
+        "description": "Encrypted, read by the admin only. At least a text or a picture.",
+        "operationId": "FeedbackController_send",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendFeedbackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Nothing said, not a JPEG, or over 400 KiB."
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": "Not a tester."
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Send a picture of a page and a few words (tester)",
+        "tags": [
+          "Feedback"
+        ]
+      }
+    },
+    "/api/admin/feedback": {
+      "get": {
+        "description": "The newest first, without the pictures.",
+        "operationId": "AdminFeedbackController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FeedbackDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": "Not an admin, or no such feedback."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "What the testers sent (admin)",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/admin/feedback/{id}/picture": {
+      "get": {
+        "operationId": "AdminFeedbackController_picture",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackPictureDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": "Not an admin, or no such feedback."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "The picture of a feedback (admin)",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/admin/feedback/{id}/state": {
+      "put": {
+        "description": "A settled one is deleted after 90 days.",
+        "operationId": "AdminFeedbackController_setState",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetFeedbackStateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": "Not an admin, or no such feedback."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Set a feedback aside to do, settle it or reopen it (admin)",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/admin/feedback/{id}": {
+      "delete": {
+        "operationId": "AdminFeedbackController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": "Not an admin, or no such feedback."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Delete a feedback and its picture (admin)",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
     "/api/transparency/database-accesses": {
       "get": {
         "description": "Every sign-in to the database that is not the app's, the deploys' or the nightly backup's, over the last 12 months: when and what kind, nothing else. The same for every user.",
@@ -19765,6 +19986,200 @@
         },
         "required": [
           "refused"
+        ]
+      },
+      "SendFeedbackDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "bug",
+              "lost",
+              "idea"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "picture": {
+            "type": "string",
+            "maxLength": 546198,
+            "description": "A JPEG of the page (at most 400 KiB) in base64 or as a data URL. Its metadata is dropped."
+          },
+          "screen": {
+            "type": "string",
+            "enum": [
+              "home",
+              "operations",
+              "statements",
+              "budget",
+              "subscriptions",
+              "wealth",
+              "envelopes",
+              "owed",
+              "reviews",
+              "forecast",
+              "flow",
+              "salary",
+              "documents",
+              "todo",
+              "assistants",
+              "settings",
+              "welcome",
+              "sign_in"
+            ]
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "app",
+              "web_phone",
+              "web_computer"
+            ]
+          },
+          "appVersion": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Capi’s version on the device."
+          },
+          "device": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "The model, or the browser and its size."
+          }
+        },
+        "required": [
+          "kind",
+          "platform"
+        ]
+      },
+      "FeedbackDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Who sent it."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "bug",
+              "lost",
+              "idea"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "nullable": true
+          },
+          "hasPicture": {
+            "type": "boolean"
+          },
+          "screen": {
+            "type": "string",
+            "enum": [
+              "home",
+              "operations",
+              "statements",
+              "budget",
+              "subscriptions",
+              "wealth",
+              "envelopes",
+              "owed",
+              "reviews",
+              "forecast",
+              "flow",
+              "salary",
+              "documents",
+              "todo",
+              "assistants",
+              "settings",
+              "welcome",
+              "sign_in"
+            ],
+            "nullable": true
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "app",
+              "web_phone",
+              "web_computer"
+            ]
+          },
+          "appVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "device": {
+            "type": "string",
+            "nullable": true
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "new",
+              "todo",
+              "done"
+            ]
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "settledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "text",
+          "hasPicture",
+          "screen",
+          "platform",
+          "appVersion",
+          "device",
+          "state",
+          "sentAt",
+          "settledAt"
+        ]
+      },
+      "FeedbackPictureDto": {
+        "type": "object",
+        "properties": {
+          "picture": {
+            "type": "string",
+            "description": "The picture as a JPEG data URL."
+          }
+        },
+        "required": [
+          "picture"
+        ]
+      },
+      "SetFeedbackStateDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "new",
+              "todo",
+              "done"
+            ]
+          }
+        },
+        "required": [
+          "state"
         ]
       },
       "DatabaseAccessKind": {
