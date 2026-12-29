@@ -10,6 +10,7 @@ import {
   isStatementFile,
 } from '@capi/shared/import-queue'
 import type { DroppedFile, IdentifiedDocument } from '@capi/shared/import-queue'
+import type { PrintedReceipt } from '@capi/shared/receipt-operation'
 import { queryOptions } from '@tanstack/react-query'
 import type { AccountDto, ImportSummaryDto } from '#/api/types.gen'
 import type { PickedFile } from '#/lib/pick-files'
@@ -25,6 +26,8 @@ export interface Seen {
   csv?: CsvRows
   /** A payslip Capi reads: its month and who paid it. */
   payslip?: { month: string; employer: string }
+  /** What a receipt or an invoice prints. */
+  receipt?: PrintedReceipt
 }
 
 /** What the vault keeps at most. */
@@ -61,6 +64,7 @@ async function lookAtPdf(file: PickedFile, payslips: boolean): Promise<Seen> {
         : null
     return {
       dropped: { file, identified },
+      receipt: identified.receipt,
       payslip: read
         ? { month: read.payslip.payMonth, employer: read.payslip.employer }
         : undefined,

@@ -6,6 +6,7 @@ import type {
   FilingPlace,
 } from '@capi/shared/document-filing'
 import type { CsvRows } from '@capi/shared/csv-rows'
+import type { PrintedReceipt } from '@capi/shared/receipt-operation'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import type { AccountDto } from '#/api/types.gen'
 import { moduleOff } from '#/lib/pages'
@@ -24,6 +25,8 @@ export interface Filed {
   document: FilingDocument | null
   /** An export's first operations. */
   csv?: CsvRows
+  /** What a receipt or an invoice prints. */
+  receipt?: PrintedReceipt
   /** Where it may go. */
   places: readonly FilingPlace[]
   choice: FilingChoice
@@ -80,6 +83,7 @@ export function useFiling(): {
       file,
       document,
       csv: data?.csv,
+      receipt: data?.receipt,
       places,
       choice: { ...choice, accountIds: choice.accountIds.map(known) },
       failed: isError,

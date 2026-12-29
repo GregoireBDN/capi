@@ -1,6 +1,7 @@
 import { currentMonth, formatMonth } from '@capi/shared/calendar'
 import { isRead, partLine } from '@capi/shared/document-filing'
 import type { FilingChoice, FilingPart } from '@capi/shared/document-filing'
+import type { PrintedReceipt } from '@capi/shared/receipt-operation'
 import { displayLabel } from '@capi/shared/transaction-labels'
 import { useQuery } from '@tanstack/react-query'
 import { CalendarDays, Landmark, Link2 } from 'lucide-react-native'
@@ -41,6 +42,7 @@ export function PlaceRows(props: PlaceProps) {
     return (
       <Operation
         id={choice.transactionId}
+        receipt={filed.receipt}
         onPick={(transactionId) => onSay({ transactionId })}
       />
     )
@@ -191,9 +193,11 @@ function Month({
 
 function Operation({
   id,
+  receipt,
   onPick,
 }: {
   id: string | null
+  receipt?: PrintedReceipt
   onPick: (id: string) => void
 }) {
   const theme = useTheme()
@@ -206,7 +210,9 @@ function Operation({
       title={item ? displayLabel(item) : 'Quelle opération ?'}
       subtitle={item ? shortDay(item.bookingDate) : undefined}
       amount={item ? <Amount cents={item.amountCents} /> : undefined}
-      onPress={() => askOperation((operation) => onPick(operation.id))}
+      onPress={() =>
+        askOperation({ receipt, onPick: ({ id: picked }) => onPick(picked) })
+      }
     />
   )
 }

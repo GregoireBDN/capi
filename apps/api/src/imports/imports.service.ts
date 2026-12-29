@@ -54,7 +54,7 @@ import {
 import { advanceFeed, rewindFeed } from './connections/connection-feed'
 import type { ConnectionRead } from './connections/connection-imports'
 import { accountForImport } from './importable-account'
-import { identifyStatements } from './identify-statements'
+import { identifyStatements, unknownDocument } from './identify-statements'
 import {
   accountName,
   type Db,
@@ -514,7 +514,7 @@ export class ImportsService {
     const document = this.documents?.find({ pages })
     if (document) return { kind: document.format, statements: [] }
     if (!BANK_READERS.get('cic_pdf')?.accepts({ bytes: buffer, pages })) {
-      return { kind: 'unknown', statements: [] }
+      return unknownDocument(pages)
     }
     return identifyStatements(this.db, pages)
   }

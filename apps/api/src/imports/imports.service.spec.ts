@@ -1483,6 +1483,17 @@ describe.skipIf(!process.env.DATABASE_URL)('ImportsService (database)', () => {
           ),
         ).toEqual(unknown)
         expect(await service.identify(makePdf([[]]))).toEqual(unknown)
+        // An invoice: its total and its day, to find what paid it.
+        const invoice = [
+          'Magasin Inventé',
+          'Facture du 14 octobre 2026',
+          'Total HT 356,67 €',
+          'Total TTC 1 428,00 €',
+        ].map((text, at) => ({ x: 50, y: 50 + at * 20, text }))
+        expect(await service.identify(makePdf([invoice]))).toEqual({
+          ...unknown,
+          receipt: { amountCents: 142_800, day: '2026-10-14' },
+        })
         // Only a password opens it: said, so that nobody files it blind.
         expect(
           await service.identify(

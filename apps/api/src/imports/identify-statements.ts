@@ -1,12 +1,16 @@
 import { BadRequestException } from '@nestjs/common'
 import { isImportedAccount } from '#/accounts'
 import { accountsTable } from '#/database/schema'
+import { parisToday } from '#/common/calendar'
+import { findReceiptDay } from '#/common/printed/printed-days'
+import { receiptTotal, spaces } from '#/common/printed/printed-receipt'
 import { statementNumberHashes } from '#/imports/identify/statement-number'
 import {
   CicPdfFormatError,
   parseCicPdfStatements,
 } from '#/imports/parsers/cic-pdf.parser'
 import type { PdfPage } from '#/imports/pdf/pdf-text'
+import { parseAmountToCents } from '#/imports/profiles/values'
 import { periodOf } from '#/imports/preview/build-preview'
 import type { IdentifiedDocumentDto } from './dto/import.dto'
 import type { Executor } from './import-detail'
@@ -64,6 +68,29 @@ function targetOf(statement: Statement, all: Statement[], accounts: Target[]) {
   return sameKind.length === 1 && free.length === 1
     ? { accountId: free[0].id, matchedBy: 'kind' as const }
     : { accountId: null, matchedBy: null }
+}
+
+/**
+ * A PDF Capi does not know, with the total and the day it prints when it
+ * reads like a receipt or an invoice (#1640): enough to find the operation
+ * that paid it, never to choose one.
+ */
+export function unknownDocument(pages: PdfPage[]): IdentifiedDocumentDto {
+  const lines = pages.flatMap((page) =>
+    page.lines.map(({ text }) => spaces(text)).filter(Boolean),
+  )
+  const total = receiptTotal(lines)
+  const amountCents =
+    total?.currency === 'EUR'
+      ? Math.abs(parseAmountToCents(total.amount, null))
+      : 0
+  if (amountCents === 0) return { kind: 'unknown', statements: [] }
+  const day = findReceiptDay(lines.join('\n'), parisToday())
+  return {
+    kind: 'unknown',
+    receipt: { amountCents, day },
+    statements: [],
+  }
 }
 
 /** One entry per account a CIC statement PDF holds, with where it goes. */

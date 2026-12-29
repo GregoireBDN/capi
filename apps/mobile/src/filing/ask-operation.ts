@@ -1,16 +1,21 @@
+import type { PrintedReceipt } from '@capi/shared/receipt-operation'
 import { router } from 'expo-router'
 import type { TransactionDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 
-type Picked = (operation: TransactionDto) => void
+interface Asked {
+  /** What the document prints: the operations of the same amount first. */
+  receipt?: PrintedReceipt
+  onPick: (operation: TransactionDto) => void
+}
 
-let onPick: Picked | null = null
+let asked: Asked | null = null
 
-/** « Quelle opération ? », a half panel; `picked` gets the choice. */
-export function askOperation(picked: Picked) {
-  onPick = picked
+/** « Quelle opération ? », a half panel; `onPick` gets the choice. */
+export function askOperation(request: Asked) {
+  asked = request
   haptic.open()
   router.push('/justificatif')
 }
 
-export const operationAsked = () => onPick
+export const operationAsked = () => asked

@@ -4,6 +4,7 @@
  * what the phone's picker hands over.
  */
 
+import type { PrintedReceipt } from './receipt-operation'
 import { guessAccountId } from './statements'
 
 /** What the rules read of a file. */
@@ -18,6 +19,8 @@ export interface IdentifiedDocument {
   kind: 'bank_statement' | 'payslip' | 'unknown'
   /** With `unknown`: it opens with a password only. */
   locked?: boolean
+  /** With `unknown`: what a receipt or an invoice prints. */
+  receipt?: PrintedReceipt
   statements: {
     index: number
     accountKind: 'checking' | 'savings'

@@ -28,6 +28,8 @@ interface RowProps {
   onPress?: () => void
   /** Folds out: turns its ⌄. Without it a tapped row has a ›. */
   open?: boolean
+  /** A tap picks it, among others: it opens nothing, so no ›. */
+  picks?: boolean
   /** Its own white card, instead of a line in one. */
   card?: boolean
 }
@@ -36,7 +38,13 @@ interface RowProps {
  * The one list row: a disc, the name, at most one short line, the amount, a
  * mark when it opens something. Rows are apart by space, never by a line.
  */
-export function Row({ onPress, open, card = false, ...body }: RowProps) {
+export function Row({
+  onPress,
+  open,
+  picks = false,
+  card = false,
+  ...body
+}: RowProps) {
   const layout: ViewStyle = {
     minHeight: HEIGHT,
     gap: 13,
@@ -53,7 +61,7 @@ export function Row({ onPress, open, card = false, ...body }: RowProps) {
       style={layout}
     >
       <Body {...body} />
-      <Mark open={open} />
+      {!picks && <Mark open={open} />}
     </Press>
   ) : (
     <View accessible={body.trailing === undefined} style={layout}>
