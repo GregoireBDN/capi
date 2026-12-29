@@ -64,24 +64,29 @@ interface PageHeaderProps {
 }
 
 /**
- * On a phone, once the page has moved: one small line under « Capi » (the
- * owner, 2026-12-27: « le titre de la page en plus petit, en dessous »).
- * `data-folded` is put on the header by `usePinnedHeader`.
+ * Once the page has moved, the header is one small line: on a phone under
+ * « Capi » (the owner, 2026-12-27: « le titre de la page en plus petit, en
+ * dessous »), on a computer too (the owner, 2026-12-29: « ça prend un peu
+ * beaucoup de place quand on scrolle »). `data-folded` is put on the header
+ * by `usePinnedHeader`.
  */
 // Each class whole: Tailwind reads them from this file's text.
 const FOLDED = {
-  bar: 'max-md:group-data-[folded]/head:pb-1.5',
+  bar: 'group-data-[folded]/head:pb-1.5 md:group-data-[folded]/head:pt-2',
+  // From md up the line is as tall as its tile, no more.
+  line: 'md:group-data-[folded]/head:min-h-0',
   // The tile and « ‹ » shrink whole, and keep a finger's room: 44px,
   // over the title beside them and within the folded bar's height. A
   // round « ‹ » alone is small already: it shrinks less.
-  lead: 'max-md:group-data-[folded]/head:relative max-md:group-data-[folded]/head:z-10 max-md:group-data-[folded]/head:[zoom:0.45] max-md:group-data-[folded]/head:[&>a]:relative max-md:group-data-[folded]/head:[&>a]:before:absolute max-md:group-data-[folded]/head:[&>a]:before:-inset-[24px] max-md:group-data-[folded]/head:[&>a.rounded-full]:[zoom:1.7] max-md:group-data-[folded]/head:[&>a.rounded-full]:before:-inset-[11px]',
-  // The title, then what was under it at the end of the same line.
+  lead: 'group-data-[folded]/head:relative group-data-[folded]/head:z-10 group-data-[folded]/head:[zoom:0.45] md:group-data-[folded]/head:[zoom:0.5] group-data-[folded]/head:[&>a]:relative group-data-[folded]/head:[&>a]:before:absolute group-data-[folded]/head:[&>a]:before:-inset-[24px] group-data-[folded]/head:[&>a.rounded-full]:[zoom:1.7] group-data-[folded]/head:[&>a.rounded-full]:before:-inset-[11px]',
+  // The title, then what was under it at the end of the same line. No
+  // `zoom` from md up: the month's picker is a popover placed on it.
   column:
-    'max-md:group-data-[folded]/head:flex max-md:group-data-[folded]/head:items-center max-md:group-data-[folded]/head:justify-between max-md:group-data-[folded]/head:gap-3 max-md:group-data-[folded]/head:[zoom:0.72]',
-  row: 'max-md:group-data-[folded]/head:min-h-0 max-md:group-data-[folded]/head:min-w-0 max-md:group-data-[folded]/head:flex-nowrap',
+    'group-data-[folded]/head:flex group-data-[folded]/head:items-center group-data-[folded]/head:justify-between group-data-[folded]/head:gap-3 max-md:group-data-[folded]/head:[zoom:0.72]',
+  row: 'group-data-[folded]/head:min-h-0 group-data-[folded]/head:min-w-0 group-data-[folded]/head:flex-nowrap',
   title:
-    'max-md:group-data-[folded]/head:truncate max-md:group-data-[folded]/head:leading-snug',
-  keys: 'max-md:group-data-[folded]/head:[zoom:0.55]',
+    'group-data-[folded]/head:truncate group-data-[folded]/head:leading-snug md:group-data-[folded]/head:text-lg',
+  keys: 'max-md:group-data-[folded]/head:[zoom:0.55] md:group-data-[folded]/head:[&_button]:size-[1.5rem] md:group-data-[folded]/head:[&_button_svg]:size-[0.95rem]',
 }
 
 /**
@@ -279,6 +284,7 @@ export function PageHeader({
             className={cn(
               'min-w-[min(100%,14rem)] flex-1',
               'md:min-h-14',
+              FOLDED.line,
               lead ? 'flex items-center gap-2' : 'space-y-1',
             )}
           >

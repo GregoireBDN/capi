@@ -148,6 +148,8 @@ export function MonthTitleLabel({
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
         align="start"
+        // Off the window's edge when the month is at the line's end.
+        collisionPadding={12}
         className="w-[min(15rem,calc(100vw-2rem))]"
         aria-label="Choisir un mois"
       >
