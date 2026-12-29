@@ -1,30 +1,27 @@
-import { ItemRow } from '@capi/ui'
-import type { ComponentType } from 'react'
-import { SettingsIcon } from '#/components/settings'
-import { StateDisc } from '#/components/shared'
-import type { DiscState } from '#/components/shared'
+import { SECURITY_BLOCKS, SECURITY_ROWS } from '@capi/shared/security-list'
+import type { SecurityRowId } from '@capi/shared/security-list'
+import { SettingsButtonRow } from '#/components/settings'
 
-/** One topic: its icon, its name, its state as a disc, a chevron. */
+/** One line of Sécurité (#1644): its icon, its name, one word, a chevron. */
 export function SecurityRow({
-  icon,
-  title,
-  state,
+  row,
+  block = 'entry',
+  value,
   onClick,
 }: {
-  icon: ComponentType
-  title: string
-  state?: DiscState
+  row: SecurityRowId
+  block?: keyof typeof SECURITY_BLOCKS
+  value?: string
   onClick: () => void
 }) {
+  const { label, glyph } = SECURITY_ROWS[row]
   return (
-    <li>
-      <ItemRow
-        onClick={onClick}
-        className="min-h-14 rounded-none px-3"
-        leading={<SettingsIcon icon={icon} tone="primary" />}
-        title={title}
-        trailing={state && <StateDisc state={state} />}
-      />
-    </li>
+    <SettingsButtonRow
+      tile={{ glyph, tone: SECURITY_BLOCKS[block].tone }}
+      title={label}
+      value={value ? { words: value } : undefined}
+      opens
+      onClick={onClick}
+    />
   )
 }

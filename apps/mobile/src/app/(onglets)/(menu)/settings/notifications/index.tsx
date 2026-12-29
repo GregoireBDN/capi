@@ -1,0 +1,120 @@
+import {
+  ALWAYS_ON,
+  DELIVERY,
+  deliveryWords,
+  onCount,
+  SUBJECTS,
+} from '@capi/shared/notification-subjects'
+import type { DeliveryRow } from '@capi/shared/notification-subjects'
+import { FAMILY_WORDS } from '@capi/shared/notifications'
+import type { NotificationFamily } from '@capi/shared/notifications'
+import { useQuery } from '@tanstack/react-query'
+import { router } from 'expo-router'
+import type { Href } from 'expo-router'
+import type { NotificationSettingsDto } from '#/api/types.gen'
+import { useTheme } from '#/lib/theme'
+import { PageHeader } from '#/nav/PageHeader'
+import { Screen } from '#/nav/Screen'
+import { notificationSettingsQuery } from '#/notifications/queries'
+import { ThisPhone } from '#/notifications/ThisPhone'
+import { useDevices } from '#/notifications/use-devices'
+import { useSubjects } from '#/notifications/use-subjects'
+import { SETTING_ICONS } from '#/settings/setting-pages'
+import { SettingsSection } from '#/settings/SettingsRows'
+import { Card } from '#/ui/Card'
+import { LoadError } from '#/ui/LoadError'
+import { SetRow } from '#/ui/SetRow'
+import { SettingTile } from '#/ui/SettingTile'
+
+const PANELS: Record<DeliveryRow, Href> = {
+  quiet: '/horaires?on=quiet',
+  digest: '/horaires?on=digest',
+  channel: '/recevoir',
+  devices: '/appareils-prevenus',
+}
+
+/** « Me prévenir pour »: a line a subject, how many are on; it opens its page. */
+function Subjects({ settings }: { settings: NotificationSettingsDto }) {
+  const theme = useTheme()
+  const { kindsOf } = useSubjects(settings)
+  return (
+    <SettingsSection title="Me prévenir pour">
+      <Card style={{ paddingVertical: 4 }}>
+        {(Object.keys(SUBJECTS) as NotificationFamily[]).map((family) => {
+          if (kindsOf(family).length === 0) return null
+          const { glyph } = SUBJECTS[family]
+          const { label } = FAMILY_WORDS[family]
+          return (
+            <SetRow
+              key={family}
+              tile={<SettingTile glyph={glyph} color={theme.primary} />}
+              title={label}
+              value={
+                family === 'security' ? ALWAYS_ON : onCount(kindsOf(family))
+              }
+              onOpen={() => router.push(`/settings/notifications/${family}`)}
+            />
+          )
+        })}
+      </Card>
+    </SettingsSection>
+  )
+}
+
+/** « Quand et où »: each row says what is set and opens its half panel. */
+function Delivery({ settings }: { settings: NotificationSettingsDto }) {
+  const theme = useTheme()
+  const words = deliveryWords(settings, useDevices()?.length)
+  return (
+    <SettingsSection title="Quand et où">
+      <Card style={{ paddingVertical: 4 }}>
+        {(Object.keys(DELIVERY) as DeliveryRow[]).map((row) => (
+          <SetRow
+            key={row}
+            tile={
+              <SettingTile glyph={DELIVERY[row].glyph} color={theme.chart7} />
+            }
+            title={DELIVERY[row].label}
+            value={words[row]}
+            onOpen={() => router.push(PANELS[row])}
+          />
+        ))}
+      </Card>
+    </SettingsSection>
+  )
+}
+
+/**
+ * Réglages › Notifications (#722; the owner's « Cinq interrupteurs »,
+ * #1645), the web page's own: this phone and its test (#1352), one switch a
+ * subject whose name opens what is in it, then when and where they come.
+ * Security stays on. Every change is saved at once.
+ */
+export default function NotificationsPage() {
+  const settings = useQuery(notificationSettingsQuery)
+  const data = settings.data
+  return (
+    <Screen>
+      <PageHeader
+        title="Notifications"
+        icon={SETTING_ICONS.notifications}
+        back={{ label: 'Réglages', href: '/settings' }}
+      />
+      <ThisPhone />
+      {data ? (
+        <>
+          <Subjects settings={data} />
+          <Delivery settings={data} />
+        </>
+      ) : (
+        settings.isError && (
+          <LoadError
+            error={settings.error}
+            busy={settings.isFetching}
+            onRetry={() => void settings.refetch()}
+          />
+        )
+      )}
+    </Screen>
+  )
+}

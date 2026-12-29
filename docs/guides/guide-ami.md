@@ -2,7 +2,7 @@
 
 Ce guide est à envoyer avec l'invitation (#552). Il suppose un téléphone qui n'a jamais rejoint le réseau privé de l'administrateur. Comptez dix minutes.
 
-Avant d'importer quoi que ce soit, lisez dans l'app **Réglages › Vos données ici** : où sont vos données, qui peut les lire, combien de temps elles restent.
+Avant d'importer quoi que ce soit, lisez dans l'app **Réglages › Confidentialité** : où sont vos données, qui peut les lire, combien de temps elles restent.
 
 ## 1. Installer Tailscale
 
@@ -35,5 +35,5 @@ Dans **Menu › Assistants** : le serveur MCP local ou le connecteur, et le Skil
 ## Partir
 
 - **Réglages › Mes données** : téléchargez tout dans un zip.
-- **Réglages › Compte › Supprimer le compte** : trois étapes (ce qui sera effacé, Face ID ou mot de passe, taper SUPPRIMER). Les sauvegardes en gardent une copie jusqu'à la fin de leur durée de conservation (indiquée dans « Vos données ici »).
+- **Réglages › Compte › Supprimer le compte** : trois étapes (ce qui sera effacé, Face ID ou mot de passe, taper SUPPRIMER). Les sauvegardes en gardent une copie jusqu'à la fin de leur durée de conservation (indiquée dans « Confidentialité »).
 - Une question : écrivez à la personne qui vous a invité.

@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   dayOfMonthLabel,
-  daysLabel,
   FAMILY_WORDS,
   hourLabel,
   isKindShown,
   KIND_WORDS,
-  kindLine,
+  kindValue,
   kindWords,
   repeatLabel,
 } from './notifications'
@@ -16,6 +15,8 @@ const setting = (over: Partial<KindSetting>): KindSetting => ({
   kind: 'note_my_day',
   channel: 'push',
   live: true,
+  enabled: true,
+  locked: false,
   reminder: false,
   remindAtMinute: null,
   remindDays: null,
@@ -29,42 +30,32 @@ describe('notification words (#722)', () => {
   it('says hours and days in a few words', () => {
     expect(hourLabel(21 * 60)).toBe('21 h')
     expect(hourLabel(8 * 60 + 5)).toBe('8 h 05')
-    expect(daysLabel(127)).toBe('tous les jours')
-    expect(daysLabel(1 << 5)).toBe('le samedi')
     expect(repeatLabel(0b0010101)).toBe('Lu Me Ve')
     expect(dayOfMonthLabel(1)).toBe('le 1er du mois')
   })
 
-  it('writes the line under a name: when, then where', () => {
-    const words = KIND_WORDS.note_my_day
-    expect(
-      kindLine(
-        setting({ reminder: true, remindAtMinute: 21 * 60, remindDays: 127 }),
-        words,
-      ),
-    ).toBe('21 h, tous les jours')
-    expect(
-      kindLine(
-        setting({
-          kind: 'close_month',
-          reminder: true,
-          remindAtMinute: 600,
-          remindDays: 127,
-          remindDayOfMonth: 3,
-          channel: 'both',
-        }),
-        KIND_WORDS.close_month,
-      ),
-    ).toBe('Le 3 du mois, 10 h · Téléphone et email')
-    expect(
-      kindLine(
-        setting({ kind: 'budget_almost_reached', thresholdPercent: 80 }),
-        KIND_WORDS.budget_almost_reached,
-      ),
-    ).toBe('Dès 80 %')
-    expect(
-      kindLine(setting({ kind: 'budget_over' }), KIND_WORDS.budget_over),
-    ).toBeUndefined()
+  it('says on the right when a notification comes (#1645)', () => {
+    const value = (over: Partial<KindSetting>) => {
+      const each = setting(over)
+      return kindValue(each, KIND_WORDS[each.kind])
+    }
+    const daily = { reminder: true, remindAtMinute: 21 * 60, remindDays: 127 }
+    expect(value(daily)).toBe('21 h')
+    expect(value({ ...daily, remindDays: 1 << 5 })).toBe('Samedi')
+    expect(value({ ...daily, remindDays: 0b0011111 })).toBe('En semaine')
+    expect(value({ ...daily, remindDays: 0b0010101 })).toBe('3 jours')
+    expect(value({ ...daily, kind: 'close_month', remindDayOfMonth: 3 })).toBe(
+      'Le 3',
+    )
+    expect(value({ kind: 'budget_almost_reached', thresholdPercent: 80 })).toBe(
+      'Dès 80 %',
+    )
+    expect(value({ kind: 'envelope_due', delayDays: 7 })).toBe('7 j avant')
+    expect(value({ kind: 'to_review' })).toBe('Au résumé')
+    expect(value({ kind: 'budget_over' })).toBe('Oui')
+    expect(value({ ...daily, enabled: false })).toBe('Non')
+    expect(value({ ...daily, live: false })).toBe('Bientôt')
+    expect(value({ kind: 'security_new_sign_in', locked: true })).toBe('')
   })
 
   it('knows its kinds and hides those of a module that is off', () => {

@@ -5,27 +5,9 @@ import {
   groupSecret,
   offersRecoveryKey,
   sameRecoveryKey,
-  secondStepWays,
-  securityScore,
   securityState,
   welcomeOffersRecoveryKey,
 } from './security'
-
-describe('securityScore', () => {
-  it('counts three safeguards without a data key', () => {
-    expect(
-      securityScore({ hasKey: false, unlocked: false, recoveryKey: 'none' }),
-    ).toEqual({ done: 3, total: 3 })
-  })
-  it('adds the open data and the kept recovery key', () => {
-    expect(
-      securityScore({ hasKey: true, unlocked: true, recoveryKey: 'none' }),
-    ).toEqual({ done: 4, total: 5 })
-    expect(
-      securityScore({ hasKey: true, unlocked: true, recoveryKey: 'confirmed' }),
-    ).toEqual({ done: 5, total: 5 })
-  })
-})
 
 describe('securityState', () => {
   it('says the one thing to do, the closed data first', () => {
@@ -98,11 +80,6 @@ it('ends the welcome on the recovery key while none is kept (#1568)', () => {
 
 it('groups a secret by four', () => {
   expect(groupSecret('JBSWY3DPEHPK3PXP')).toBe('JBSW Y3DP EHPK 3PXP')
-})
-
-it('counts the ways through the second step', () => {
-  expect(secondStepWays(false, 0)).toBe(1)
-  expect(secondStepWays(true, 2)).toBe(3)
 })
 
 it('tells a phone from a tablet and a computer', () => {

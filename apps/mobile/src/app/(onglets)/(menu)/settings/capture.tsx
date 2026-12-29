@@ -1,3 +1,4 @@
+import { SETTING_ICONS } from '#/settings/setting-pages'
 import {
   CAPTURE_GUIDES,
   CAPTURE_WORDS,
@@ -63,7 +64,7 @@ export default function AutoCapturePage() {
     <Screen onPull={() => Promise.all([keys.refetch(), cards.refetch()])}>
       <PageHeader
         title={CAPTURE_WORDS.title}
-        icon={Zap}
+        icon={SETTING_ICONS.capture}
         back={{ label: 'Réglages', href: '/settings' }}
       />
       {keys.data ? (

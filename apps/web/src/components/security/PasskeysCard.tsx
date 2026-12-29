@@ -217,7 +217,7 @@ export function PasskeysCard({ email }: { email: string }) {
           {passkeyErrorMessage(passkeys.error)}
         </p>
       ) : list.length === 0 ? (
-        <p className="text-muted-foreground text-sm">Aucune passkey.</p>
+        <p className="text-muted-foreground text-sm">Aucun appareil</p>
       ) : (
         <ul className="space-y-1" aria-label="Passkeys">
           {list.map((passkey) => (
@@ -241,7 +241,7 @@ export function PasskeysCard({ email }: { email: string }) {
           onClick={() => void add()}
         >
           <PlusIcon />
-          Ajouter une passkey
+          Ajouter Face ID
         </Button>
       ) : (
         <p className="text-muted-foreground text-sm">

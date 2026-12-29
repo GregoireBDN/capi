@@ -42,6 +42,11 @@ import {
   TestPushResultDto,
 } from './notifications.dto'
 import {
+  NotificationChannelDto,
+  SwitchNotificationFamilyDto,
+} from './notification-subjects.dto'
+import { NotificationSubjectsService } from './notification-subjects.service'
+import {
   pushSubscriptionsTable,
   type PushSubscriptionRow,
 } from './notifications.schema'
@@ -70,6 +75,7 @@ export class NotificationsController {
     private readonly database: DatabaseService,
     private readonly push: WebPushService,
     private readonly settings: NotificationSettingsService,
+    private readonly subjects: NotificationSubjectsService,
   ) {}
 
   @Get('settings')
@@ -93,7 +99,34 @@ export class NotificationsController {
   updateKind(
     @Body() body: UpdateNotificationKindDto,
   ): Promise<NotificationKindSettingDto> {
-    return this.settings.updateKind(body)
+    return this.subjects.changeKind(body)
+  }
+
+  @Put('settings/family')
+  @ApiOperation({
+    summary: 'A whole subject on or off, its choices kept for next time',
+    description: 'Security stays on (400).',
+  })
+  @ApiBody({ type: SwitchNotificationFamilyDto })
+  @ApiOkResponse({ type: NotificationSettingsDto })
+  @ApiBadRequestResponse()
+  switchFamily(
+    @Body() body: SwitchNotificationFamilyDto,
+  ): Promise<NotificationSettingsDto> {
+    return this.subjects.switchFamily(body.family, body.enabled)
+  }
+
+  @Put('settings/channel')
+  @ApiOperation({
+    summary: '« Recevoir par »: one way for all but the security ones',
+  })
+  @ApiBody({ type: NotificationChannelDto })
+  @ApiOkResponse({ type: NotificationSettingsDto })
+  @ApiBadRequestResponse()
+  setChannel(
+    @Body() body: NotificationChannelDto,
+  ): Promise<NotificationSettingsDto> {
+    return this.subjects.setChannel(body.channel)
   }
 
   @Put('settings/preferences')

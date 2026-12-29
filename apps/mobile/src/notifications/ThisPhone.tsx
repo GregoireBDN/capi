@@ -1,6 +1,5 @@
 import { TEST_PUSH_WORDS } from '@capi/shared/notifications'
 import { useQuery } from '@tanstack/react-query'
-import { Bell, BellOff, Send, Smartphone } from 'lucide-react-native'
 import { useState } from 'react'
 import { Linking } from 'react-native'
 import { haptic } from '#/lib/haptics'
@@ -8,16 +7,15 @@ import type { PushHere } from '#/lib/push'
 import { useMe } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
-import { SettingsSection } from '#/settings/SettingsRows'
 import { Card } from '#/ui/Card'
-import { Disc } from '#/ui/Disc'
 import { Row } from '#/ui/Row'
-import { SwitchRow, ValueRow } from '#/ui/SettingRow'
+import { SettingTile } from '#/ui/SettingTile'
 import { T } from '#/ui/T'
+import { TileSwitchRow } from '#/ui/TileSwitchRow'
 import { toast, toastFailed } from '#/ui/Toast'
 import { pushHereQuery, switchPushHere, testPushHere } from './queries'
 
-const CARD = { paddingHorizontal: 14, paddingVertical: 2 } as const
+const CARD = { paddingVertical: 4 } as const
 
 /**
  * This phone's notifications, as it stands: the switch and « Envoyer un
@@ -38,9 +36,10 @@ export function ThisPhoneCard({
   const theme = useTheme()
   if (push.state === 'unsupported')
     return (
-      <Card style={{ paddingVertical: 4 }}>
+      <Card style={CARD}>
         <Row
-          leading={<Disc icon={Smartphone} color={theme.primary} />}
+          slim
+          leading={<SettingTile glyph="bell" color={theme.primary} />}
           title="Notifications"
           amount={
             <T size={16.5} color={theme.muted} numberOfLines={1}>
@@ -52,33 +51,37 @@ export function ThisPhoneCard({
     )
   if (push.state === 'denied')
     return (
-      <Row
-        card
-        leading={<Disc icon={BellOff} color={theme.muted} />}
-        title="Notifications refusées"
-        subtitle="Ouvrir les réglages de l’iPhone"
-        onPress={() => {
-          haptic.open()
-          void Linking.openSettings()
-        }}
-      />
+      <Card style={CARD}>
+        <Row
+          slim
+          leading={<SettingTile glyph="bell-slash" color={theme.destructive} />}
+          title="Notifications refusées"
+          subtitle="Ouvrir les réglages de l’iPhone"
+          onPress={() => {
+            haptic.open()
+            void Linking.openSettings()
+          }}
+        />
+      </Card>
     )
   const id = push.id
   return (
     <Card style={CARD}>
-      <SwitchRow
-        icon={Bell}
+      <TileSwitchRow
+        glyph="bell"
         color={theme.primary}
-        label="Notifications"
+        title="Notifications"
         value={push.state === 'on'}
         disabled={busy}
         onChange={onSwitch}
       />
       {id && (
-        <ValueRow
-          icon={Send}
-          color={theme.primary}
-          label="Envoyer un essai"
+        <Row
+          slim
+          leading={
+            <SettingTile glyph="paper-plane-tilt" color={theme.primary} />
+          }
+          title="Envoyer un essai"
           onPress={() => {
             if (!busy) onTest(id)
           }}
@@ -108,31 +111,29 @@ export function ThisPhone() {
   }
 
   return (
-    <SettingsSection title="Cet iPhone">
-      <ThisPhoneCard
-        push={push}
-        busy={busy}
-        onSwitch={(on) =>
-          void during(async () => {
-            const next = await switchPushHere(userId, on)
-            if (next.state === 'on') haptic.done()
-            if (next.state === 'denied') haptic.refused()
-          })
-        }
-        onTest={(id) =>
-          void during(async () => {
-            const status = await testPushHere(userId, id)
-            const words = TEST_PUSH_WORDS[status]
-            if (status === 'sent') {
-              haptic.done()
-              toast({ text: words })
-            } else {
-              haptic.refused()
-              toastFailed(words)
-            }
-          })
-        }
-      />
-    </SettingsSection>
+    <ThisPhoneCard
+      push={push}
+      busy={busy}
+      onSwitch={(on) =>
+        void during(async () => {
+          const next = await switchPushHere(userId, on)
+          if (next.state === 'on') haptic.done()
+          if (next.state === 'denied') haptic.refused()
+        })
+      }
+      onTest={(id) =>
+        void during(async () => {
+          const status = await testPushHere(userId, id)
+          const words = TEST_PUSH_WORDS[status]
+          if (status === 'sent') {
+            haptic.done()
+            toast({ text: words })
+          } else {
+            haptic.refused()
+            toastFailed(words)
+          }
+        })
+      }
+    />
   )
 }

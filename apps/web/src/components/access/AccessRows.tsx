@@ -1,4 +1,3 @@
-import { cn } from '@capi/ui/lib/utils'
 import {
   ChevronRightIcon,
   EyeIcon,
@@ -7,7 +6,7 @@ import {
   ReceiptIcon,
   SmartphoneIcon,
 } from 'lucide-react'
-import { SETTINGS_TONES } from '#/components/settings'
+import { SettingsIcon } from '#/components/settings'
 import { formatAge } from '@capi/shared/access-labels'
 import type { AccessItem } from '@capi/shared/accesses'
 import { assistantOfHost } from '@capi/shared/assistants'
@@ -56,15 +55,11 @@ export function AccessRow({
         {assistant ? (
           <AssistantLogo id={assistant} size="sm" muted={access.expired} />
         ) : (
-          <span
-            aria-hidden
-            className={cn(
-              'grid size-[40px] shrink-0 place-items-center rounded-full [&_svg]:size-[20px]',
-              SETTINGS_TONES[access.expired ? 'muted' : 'primary'],
-            )}
-          >
-            <Fallback />
-          </span>
+          <SettingsIcon
+            icon={Fallback}
+            tone={access.expired ? 'muted' : 'primary'}
+            className="size-[40px] [&_svg]:size-[20px]"
+          />
         )}
         <span className="block min-w-0 flex-1">
           <span className="block truncate text-[15px] font-semibold">

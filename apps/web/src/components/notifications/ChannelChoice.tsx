@@ -46,7 +46,8 @@ export function ChannelChoice({
   pushLocked,
   onChange,
 }: {
-  value: Channel
+  /** `null`: not all the same way (« Recevoir par », #1645). */
+  value: Channel | null
   /** A security notification always reaches the phone: « Téléphone » alone is off. */
   pushLocked: boolean
   onChange: (channel: Channel) => void
@@ -75,7 +76,7 @@ export function ChannelChoice({
             role="radio"
             aria-checked={on}
             disabled={disabled}
-            tabIndex={on ? 0 : -1}
+            tabIndex={on || (value === null && option === 'push') ? 0 : -1}
             onClick={() => {
               if (!on) onChange(option)
             }}

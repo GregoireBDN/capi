@@ -86,42 +86,51 @@ beforeEach(() => {
 })
 
 describe('SecurityPage', () => {
-  it('says all is well, then one line per topic with its state as a disc', async () => {
+  it('asks nothing when all is well: a name a line, one word (#1644)', async () => {
     await renderPage()
-    expect(
-      await screen.findByRole('region', { name: 'État' }),
-    ).toHaveTextContent('Tout est en ordre')
-    const disc = (row: string, state: string) =>
-      waitFor(() =>
-        expect(
-          within(
-            screen.getByRole('button', {
-              name: (name) => name.startsWith(row),
-            }),
-          ).getByRole('img', { name: state }),
-        ).toBeInTheDocument(),
-      )
-    // Face ID is managed from « Double authentification » only (#1288).
-    expect(screen.queryByRole('button', { name: /^Face ID/ })).toBeNull()
-    await disc('Double authentification', '3 moyens')
-    await disc('Code de secours', 'Gardé')
-    await disc('Appareils', '3 appareils')
+    const row = (name: string) => screen.findByRole('button', { name })
+    expect(await row('Mot de passe')).toBeVisible()
+    expect(await row('Face ID Activé')).toBeVisible()
+    // The codes come from the authenticator app once there is one.
+    expect(await row('Code d’une app Activé')).toBeVisible()
+    expect(await row('Code de secours Gardé')).toBeVisible()
+    expect(await row('Mes appareils 3')).toBeVisible()
     // A script's keys live here, whatever « Assistant IA » says (#1053).
-    await disc('Scripts', 'Ajouter')
+    expect(await row('Outils connectés')).toBeVisible()
+    expect(screen.queryByRole('region', { name: 'À faire' })).toBeNull()
   })
 
-  it('asks to keep the recovery key when it is not kept yet', async () => {
+  it('says « Code par e-mail » without an authenticator app', async () => {
+    api.secondFactorControllerStatus.mockImplementation(() =>
+      ok({ totp: false, passkeys: 0, recoveryCodesLeft: 0 }),
+    )
+    api.passkeysControllerList.mockImplementation(() => ok([]))
+    await renderPage()
+    expect(
+      await screen.findByRole('button', { name: 'Code par e-mail Activé' }),
+    ).toBeVisible()
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Face ID Ajouter' }),
+    )
+    expect(await screen.findByRole('dialog', { name: 'Face ID' })).toBeVisible()
+  })
+
+  it('asks the one question while no code is kept', async () => {
     api.userKeysControllerStatus.mockImplementation(() =>
       ok({ ...KEY, recoveryKey: 'unconfirmed' }),
     )
     await renderPage()
-    const hero = await screen.findByRole('region', { name: 'État' })
-    await waitFor(() =>
-      expect(hero).toHaveTextContent('Code de secours à garder'),
-    )
+    const question = await screen.findByRole('region', { name: 'À faire' })
+    expect(question).toHaveTextContent('Et si tu oublies ton mot de passe ?')
     expect(
-      within(hero).getByRole('button', { name: 'Garder mon code' }),
-    ).toBeInTheDocument()
+      within(question).getByRole('button', {
+        name: 'Créer mon code de secours',
+      }),
+    ).toBeVisible()
+    // Asked once: no line of its own under it.
+    expect(
+      screen.queryByRole('button', { name: /^Code de secours/ }),
+    ).toBeNull()
   })
 
   it('opens data closed on this device with the password, from the top card', async () => {
@@ -134,8 +143,8 @@ describe('SecurityPage', () => {
     })
     const user = userEvent.setup()
     await renderPage()
-    const hero = await screen.findByRole('region', { name: 'État' })
-    await waitFor(() => expect(hero).toHaveTextContent('Données fermées ici'))
+    const hero = await screen.findByRole('region', { name: 'À faire' })
+    expect(hero).toHaveTextContent('Ouvrir tes données sur cet appareil ?')
 
     await user.click(within(hero).getByRole('button', { name: 'Ouvrir' }))
     const sheet = await screen.findByRole('dialog', {
@@ -153,6 +162,6 @@ describe('SecurityPage', () => {
         throwOnError: false,
       }),
     )
-    await waitFor(() => expect(hero).toHaveTextContent('Tout est en ordre'))
+    await waitFor(() => expect(hero).not.toBeInTheDocument())
   })
 })

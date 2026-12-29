@@ -5,11 +5,15 @@ import {
   notificationsControllerDevices,
   notificationsControllerReadSettings,
   notificationsControllerRemoveDevice,
+  notificationsControllerSetChannel,
+  notificationsControllerSwitchFamily,
   notificationsControllerUpdateKind,
   notificationsControllerUpdatePreferences,
 } from '#/api'
 import type {
+  NotificationChannelDto,
   NotificationPreferencesDto,
+  SwitchNotificationFamilyDto,
   UpdateNotificationKindDto,
 } from '#/api/types.gen'
 import { unwrap } from '#/lib/queries'
@@ -58,3 +62,11 @@ export const nativeDevicesQuery = queryOptions({
 
 export const removeNativeDevice = (id: string) =>
   unwrap(nativeDevicesControllerRemove({ path: { id }, throwOnError: false }))
+
+/** A whole subject on or off, its choices kept for next time (#1645). */
+export const switchFamily = (body: SwitchNotificationFamilyDto) =>
+  unwrap(notificationsControllerSwitchFamily({ body, throwOnError: false }))
+
+/** « Recevoir par »: one way for all but the security ones (#1645). */
+export const setChannel = (body: NotificationChannelDto) =>
+  unwrap(notificationsControllerSetChannel({ body, throwOnError: false }))

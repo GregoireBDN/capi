@@ -30,7 +30,7 @@ function WayKey({ way, loading }: { way: WayFacts; loading?: boolean }) {
 }
 
 /**
- * One way of « Double authentification »: its disc, its name, a few words
+ * One way of « Code à la connexion »: its disc, its name, a few words
  * saying what it is, then « Actif » or its key in a word (the owner,
  * 2026-12-25: names and « + » discs alone were not clear). The whole line is
  * the key.
