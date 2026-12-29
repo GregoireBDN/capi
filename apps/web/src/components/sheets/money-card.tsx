@@ -1,4 +1,4 @@
-import { Button, FieldError, IconDisc, PANEL_CLOSE, SheetClose } from '@capi/ui'
+import { Button, FieldError, PANEL_CLOSE, SheetClose } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import {
   ChevronLeftIcon,
@@ -8,13 +8,10 @@ import {
 } from 'lucide-react'
 import { createContext, useContext } from 'react'
 import type { ReactNode } from 'react'
+import { OVERDRAWN } from '@capi/shared/account-values'
 import type { PanelFact } from '@capi/shared/panel-facts'
-
-/** What a panel is about: an icon, or a line's ticker, on its own colour. */
-export interface MoneyBadge {
-  color: string
-  children: ReactNode
-}
+import { CardBadge, WalkBadges } from './money-badge'
+import type { MoneyBadge, MoneyWalk } from './money-badge'
 
 /**
  * The panel's own keys, drawn in the card's corners: ‹ back to the page it
@@ -37,8 +34,10 @@ export const CardCornersContext = createContext<CardCorners>({
  */
 export function MoneyCard({
   badge,
+  walk,
   name,
   gesture,
+  overdrawn = false,
   facts = [],
   id,
   error,
@@ -46,8 +45,12 @@ export function MoneyCard({
   children,
 }: {
   badge: MoneyBadge
+  /** One amount after the other: every badge, `badge` the current one. */
+  walk?: MoneyWalk
   name: string
   gesture?: string
+  /** A balance below zero: the card says so in the gesture's place. */
+  overdrawn?: boolean
   facts?: readonly PanelFact[]
   /** The amount's own id: the error is read with it. */
   id: string
@@ -68,21 +71,25 @@ export function MoneyCard({
         data-slot="sheet-header"
         className="absolute inset-x-0 -top-[70px] h-[140px] touch-none"
       />
-      <IconDisc
-        size="hero"
-        tone="solid"
-        color={badge.color}
-        className="pointer-events-none absolute -top-[38px] left-1/2 -translate-x-1/2 shadow-[0_0_0_7px_var(--popover)]"
-      >
-        {badge.children}
-      </IconDisc>
+      {walk ? <WalkBadges {...walk} /> : <CardBadge badge={badge} />}
       <Corners />
-      <p className="relative line-clamp-2 px-[44px] text-center text-[20px] leading-tight font-semibold break-words">
+      <p
+        className={cn(
+          'relative px-[44px] text-center text-[20px] leading-tight font-semibold break-words',
+          // From one to the next, the panel keeps its height.
+          walk ? 'line-clamp-1' : 'line-clamp-2',
+        )}
+      >
         {name}
       </p>
       {gesture && (
-        <p className="text-muted-foreground relative px-2 pt-0.5 text-center text-[15px] leading-tight font-medium">
-          {gesture}
+        <p
+          className={cn(
+            'relative px-2 pt-0.5 text-center text-[15px] leading-tight font-medium',
+            overdrawn ? 'font-semibold' : 'text-muted-foreground',
+          )}
+        >
+          {overdrawn ? OVERDRAWN : gesture}
         </p>
       )}
       <div className="relative py-2">{children}</div>

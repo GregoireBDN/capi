@@ -88,7 +88,7 @@ export const PANELS: readonly { name: string; height?: number }[] = [
   { name: 'relier' },
   { name: 'remboursement' },
   { name: 'solde' },
-  { name: 'soldes', height: 0.7 },
+  { name: 'soldes' },
   { name: 'source' },
   { name: 'trajet' },
   { name: 'type', height: 0.5 },

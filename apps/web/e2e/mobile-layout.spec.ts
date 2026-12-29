@@ -392,6 +392,16 @@ const SCENARIOS: Array<Scenario> = [
       }).toPass({ timeout: 20_000 })
     },
   },
+  {
+    // One account at a time, the others' badges beside it (#1635).
+    name: 'accounts-balances',
+    path: '/accounts?soldes=1',
+    step: async (page) => {
+      await expect(
+        page.getByRole('textbox', { name: /^Solde de/ }),
+      ).toBeVisible()
+    },
+  },
   { name: 'crypto', path: '/crypto' },
   {
     name: 'crypto-holding-editor',

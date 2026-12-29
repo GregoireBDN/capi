@@ -56,6 +56,26 @@ export function lastValueFacts(
   ]
 }
 
+/**
+ * « Mes soldes »: an account's last balance, named beside the one asked for:
+ * « Solde du 28 nov. ». Always a line, so the card keeps its height from one
+ * account to the next.
+ */
+export function lastBalanceFacts(
+  account: { balanceCents: number | null; balanceDate: string | null },
+  today: string,
+): PanelFact[] {
+  const { balanceCents: cents, balanceDate: day } = account
+  if (cents === null || day === null) {
+    return [{ label: 'Dernier solde', value: 'Aucun' }]
+  }
+  const label =
+    day === today
+      ? 'Déjà saisi aujourd’hui'
+      : `Solde du ${dayAndMonth(day, today)}`
+  return [{ label, value: formatWholeEuros(cents) }]
+}
+
 /** The latest price of one part. */
 export function lastPriceFacts(
   line: { priceEur: string | null; priceDay: string | null },

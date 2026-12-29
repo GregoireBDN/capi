@@ -52,7 +52,7 @@ pnpm --filter @capi/mobile start   # then scan the QR code with the iPhone
 - **Toasts** (#1628): `toast({ text })` once something is done, `toastFailed(text)` when it is not, `tone: 'info'` when there is nothing to do; an `action` is « Annuler » or one short verb. The bubble comes from the top, over the panels too (`FullWindowOverlay` on the iPhone), one at a time; a swipe up sends it away. Its words: [three versions › Toasts](../three-versions.md#toasts-1628).
 - **Haptics**: `haptic` of `lib/haptics.ts`, one feel per meaning, never `expo-haptics` directly: `choice` (something chosen), `open` (a panel opens, a step turns), `key` (a small key, a switch), `done`, `refused`. A tap that changes nothing stays silent.
 - **Touch**: everything tapped is a `Press`, at least 44 × 44 points, with an `accessibilityLabel` when it has no text.
-- **Keyboard**: the phone's own (`decimal-pad` for an amount, read by `typedText` / `typedCents`, never a float). What must stay in reach rides on it with `useKeyboardLift`.
+- **Keyboard**: the phone's own (`decimal-pad` for an amount, read by `typedText` / `typedCents`, never a float). What must stay in reach rides on it with `useKeyboardLift`. A page with fields under the amount scrolls above it (`automaticallyAdjustKeyboardInsets`, in `MoneyPage`).
 - **Icons**: `lucide-react-native`. A category's comes from its stored name through `categoryIcon`, an account's from `ACCOUNT_ICONS`, the same as on the web.
 - **Colours and radii**: `useTheme()`, light and dark; no colour written in a screen. The values are `src/lib/tokens.ts`, generated from [`DESIGN.md`](../../../DESIGN.md) by `node scripts/mobile-tokens.mjs --write` and checked by `pnpm lint`. Inside a `Sheet`, `useTheme()` gives the panel's own colours by itself.
 - **Text**: `T`. It follows the phone's text size up to 1.25 (`LARGEST_TEXT`), 1.1 where the room is counted (`TIGHT_TEXT`: tiles, months); a big figure keeps its size and shrinks to fit.
@@ -87,7 +87,7 @@ Look for one here (or in the gallery) before writing one; a new one gets its exa
 
 ## Gallery
 
-`/galerie` shows every component, in light or dark as the phone is, with a key for the largest text. It exists in development and in a build made with `EXPO_PUBLIC_GALLERY=1`; elsewhere its address leads to the sign-in or the home screen. It needs no server and no sign-in. One part has its own address, for screenshots: `/galerie/<couleurs|montants|lignes|barres|ordre|boutons|choix|champs|verrou|vides|erreurs|ouverture|courbes|calendrier|navigation|panneaux>`, and its panels `/galerie/fiche`, `/galerie/etapes` and `/galerie/montant`. On the phone: `exp://<host>:<port>/--/galerie`.
+`/galerie` shows every component, in light or dark as the phone is, with a key for the largest text. It exists in development and in a build made with `EXPO_PUBLIC_GALLERY=1`; elsewhere its address leads to the sign-in or the home screen. It needs no server and no sign-in. One part has its own address, for screenshots: `/galerie/<couleurs|montants|lignes|barres|ordre|boutons|choix|champs|verrou|vides|erreurs|ouverture|courbes|calendrier|navigation|panneaux>`, and its panels `/galerie/fiche`, `/galerie/etapes`, `/galerie/montant` and `/galerie/soldes`. On the phone: `exp://<host>:<port>/--/galerie`.
 
 ## Versions
 
