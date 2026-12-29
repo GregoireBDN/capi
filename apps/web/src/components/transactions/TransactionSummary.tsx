@@ -30,11 +30,12 @@ export function TransactionSummary({
   return (
     <div
       data-slot="transaction-summary"
-      className="card-surface rounded-card space-y-2 px-4 py-3"
+      className="card-surface rounded-card @container space-y-2 px-4 py-3"
     >
       {figures && (
         <>
-          <div className="flex items-end justify-between gap-3">
+          {/* A figure too wide for half a phone takes its own line. */}
+          <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
             <Figure
               icon={<ArrowDownIcon />}
               label="Entrées"
@@ -45,7 +46,7 @@ export function TransactionSummary({
               icon={<ArrowUpIcon />}
               label="Sorties"
               value={summary && formatWholeEuros(outgoing)}
-              className="items-end"
+              className="ml-auto items-end"
             />
           </div>
           <SplitBar
@@ -87,12 +88,12 @@ function Figure({
   className: string
 }) {
   return (
-    <dl className={`flex min-w-0 flex-col ${className}`}>
+    <dl className={`flex flex-col ${className}`}>
       <dt className="text-muted-foreground flex items-center gap-1 text-xs font-medium [&>svg]:size-3.5">
         {icon}
         {label}
       </dt>
-      <dd className="font-figure text-[34px] whitespace-nowrap">
+      <dd className="font-figure text-[28px] whitespace-nowrap @[280px]:text-[34px]">
         {value ?? ' '}
       </dd>
     </dl>
