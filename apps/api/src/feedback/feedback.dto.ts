@@ -113,7 +113,7 @@ export class FeedbackDto {
   @ApiProperty({ type: Boolean })
   hasPicture!: boolean
 
-  @ApiProperty({ enum: SCREENS, nullable: true })
+  @ApiProperty({ enum: [...SCREENS, null], nullable: true })
   screen!: UsageScreen | null
 
   @ApiProperty({ enum: USAGE_PLATFORMS })

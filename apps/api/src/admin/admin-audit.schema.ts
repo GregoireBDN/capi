@@ -13,6 +13,8 @@ const ADMIN_ACTIONS = [
   'test_email',
   'add_tester',
   'remove_tester',
+  'open_testers_report',
+  'close_testers_report',
 ] as const
 export type AdminAction = (typeof ADMIN_ACTIONS)[number]
 export const adminActionEnum = pgEnum('admin_action', ADMIN_ACTIONS)

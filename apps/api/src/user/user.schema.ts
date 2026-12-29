@@ -6,6 +6,7 @@ import {
   pgEnum,
   pgTable,
   timestamp,
+  uniqueIndex,
   varchar,
 } from 'drizzle-orm/pg-core'
 import {} from 'drizzle-zod'
@@ -30,6 +31,11 @@ export const userRoleEnum = pgEnum('user_role', USER_ROLES)
 export function adminAddress(email: string): string {
   const at = email.lastIndexOf('@')
   return `${email.slice(0, at)}+admin${email.slice(at)}`
+}
+
+/** The owner's own address, from their admin account's. */
+export function ownerAddress(adminEmail: string): string {
+  return adminEmail.replace(/\+admin(?=@[^@]*$)/, '')
 }
 
 /**
@@ -100,6 +106,14 @@ export const usersTable = pgTable(
      * the database. Null again when they change their mind.
      */
     usageRefusedAt: timestamp('usage_refused_at', { withTimezone: true }),
+    /**
+     * Since when the owner's own account may read what the testers sent and
+     * their figures, without a first name, to ask Claude about them (#1701).
+     * Opened and closed on the admin site; one account at most.
+     */
+    readsTestersSince: timestamp('reads_testers_since', {
+      withTimezone: true,
+    }),
   },
   (t) => [
     check(
@@ -110,6 +124,13 @@ export const usersTable = pgTable(
       'users_admin_not_tester',
       sql`${t.role} <> 'admin' or (${t.testerSince} is null and ${t.usageRefusedAt} is null)`,
     ),
+    check(
+      'users_admin_reads_testers_there',
+      sql`${t.role} <> 'admin' or ${t.readsTestersSince} is null`,
+    ),
+    uniqueIndex('users_one_reads_testers')
+      .on(sql`(true)`)
+      .where(sql`${t.readsTestersSince} is not null`),
   ],
 )
 type SelectUser = typeof usersTable.$inferSelect
@@ -145,6 +166,7 @@ export type PublicUser = Omit<
   | 'lastSignInAt'
   | 'secondFactorFailures'
   | 'secondFactorBlockedUntil'
+  | 'readsTestersSince'
   | 'termsAcceptedAt'
   | 'termsVersion'
 > & { termsToAccept: boolean }

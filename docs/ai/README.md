@@ -11,8 +11,8 @@ What a session working on the repository loads (CLAUDE.md) or reads when the tas
 | File                                  | Size     | Budget                                         | Role                                                                                      |
 | ------------------------------------- | -------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | [`CLAUDE.md`](../../CLAUDE.md)        | 24.9 KB  | 25.0 KB (100 %, `scripts/check-claude-md.mjs`) | Product, domain rules, workflow, commands, architecture in short; loaded by every session |
-| [`DESIGN.md`](../../DESIGN.md)        | 38.0 KB  | none                                           | Design tokens and do's and don'ts (#693), read before any screen                          |
-| [`docs/domain/`](../domain/README.md) | 915.2 KB | none                                           | 66 files, one per domain, read only for the feature being changed                         |
+| [`DESIGN.md`](../../DESIGN.md)        | 39.1 KB  | none                                           | Design tokens and do's and don'ts (#693), read before any screen                          |
+| [`docs/domain/`](../domain/README.md) | 923.9 KB | none                                           | 66 files, one per domain, read only for the feature being changed                         |
 
 ## Claude Code skills (repository)
 
@@ -71,7 +71,7 @@ In `.claude/skills/`, loaded by Claude Code sessions on this repository when the
 
 ## MCP server
 
-[`apps/mcp`](../../apps/mcp/README.md): 51 tools, their definitions under 50,000 characters (`TOOL_DEFINITIONS_BUDGET`, checked by `apps/mcp/src/skill.test.ts`). Methods go in the Skill, not in tool descriptions.
+[`apps/mcp`](../../apps/mcp/README.md): 52 tools, their definitions under 50,000 characters (`TOOL_DEFINITIONS_BUDGET`, checked by `apps/mcp/src/skill.test.ts`). Methods go in the Skill, not in tool descriptions.
 
 ## Commands
 

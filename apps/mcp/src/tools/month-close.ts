@@ -220,9 +220,7 @@ export const budgetSuggestionsTool = defineTool({
       .string()
       .regex(MONTH_PATTERN)
       .optional()
-      .describe(
-        'Month the targets are for, YYYY-MM. Default: the current month.',
-      ),
+      .describe('Their month, YYYY-MM. Default: this month.'),
     months: z
       .number()
       .int()

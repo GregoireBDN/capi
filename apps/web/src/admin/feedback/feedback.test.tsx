@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FeedbackDto } from '#/api/types.gen'
+import { ClaudeReadsRow } from './ClaudeReadsRow'
 import { FeedbackPage } from './FeedbackPage'
 import { sentLabel } from './sent'
 
@@ -11,6 +12,8 @@ const api = vi.hoisted(() => ({
   adminFeedbackControllerPicture: vi.fn(),
   adminFeedbackControllerSetState: vi.fn(),
   adminFeedbackControllerRemove: vi.fn(),
+  reportAccessControllerRead: vi.fn(),
+  reportAccessControllerSet: vi.fn(),
 }))
 vi.mock('#/api', () => api)
 
@@ -45,14 +48,14 @@ const LIST = [
   }),
 ]
 
-const show = () =>
+const show = (page = <FeedbackPage />) =>
   render(
     <QueryClientProvider
       client={
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
-      <FeedbackPage />
+      {page}
     </QueryClientProvider>,
   )
 const openFirst = async () => {
@@ -111,6 +114,25 @@ describe('Retours (#1688)', () => {
     expect(api.adminFeedbackControllerRemove).toHaveBeenCalledWith(
       expect.objectContaining({ path: { id: LIST[0]?.id } }),
     )
+  })
+})
+
+describe('« Claude lit les retours » (#1701)', () => {
+  it('opens the report to his own account', async () => {
+    let open = false
+    api.reportAccessControllerRead.mockImplementation(() => ok({ open }))
+    api.reportAccessControllerSet.mockImplementation(({ body }) => {
+      open = body.open
+      return ok(undefined, 204)
+    })
+    show(<ClaudeReadsRow />)
+    const toggle = await screen.findByRole('switch', {
+      name: /Claude lit les retours/,
+    })
+    expect(toggle).not.toBeChecked()
+    await userEvent.click(toggle)
+    await waitFor(() => expect(toggle).toBeChecked())
+    expect(api.reportAccessControllerSet).toHaveBeenCalledTimes(1)
   })
 })
 

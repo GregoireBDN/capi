@@ -138,7 +138,7 @@ export const splitTransactionTool = defineTool({
     id: z
       .string()
       .regex(UUID_PATTERN)
-      .describe('Transaction id (from search_transactions or review_queue).'),
+      .describe('From search_transactions or review_queue.'),
     parts: z
       .array(
         z.object({

@@ -26,6 +26,7 @@ import { DatabaseModule } from '#/database/database.module'
 import { OwnerScopeInterceptor } from '#/database/request-scope/owner-scope.interceptor'
 import { AdminModule, EmailAdminModule } from '#/admin'
 import { UsageModule } from '#/usage'
+import { TestersReportModule } from '#/testers-report'
 import { FeedbackModule } from '#/feedback'
 import { EmailModule } from '#/email'
 import { ForecastModule } from '#/forecast'
@@ -75,6 +76,7 @@ import { ModulesModule } from '#/modules'
     AdminModule,
     UsageModule,
     FeedbackModule,
+    TestersReportModule,
     TransparencyModule,
     NotificationsModule,
     AlertsModule,
