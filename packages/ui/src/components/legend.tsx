@@ -1,6 +1,7 @@
 import { ArrowDownLeftIcon, ArrowUpRightIcon } from 'lucide-react'
 import * as React from 'react'
 
+import { pale } from '../lib/pale'
 import { cn } from '../lib/utils'
 
 /* ============================================================================
@@ -9,10 +10,10 @@ import { cn } from '../lib/utils'
 
 /**
  * What stands before a legend's label: a `dot`, a `square` (a bar's part),
- * an arrow for money coming `in` or going `out`, or `hatch` (what is to
+ * an arrow for money coming `in` or going `out`, or `pale` (what is to
  * come).
  */
-type LegendMarker = 'dot' | 'square' | 'in' | 'out' | 'hatch'
+type LegendMarker = 'dot' | 'square' | 'in' | 'out' | 'pale'
 
 type LegendItem = {
   /** Stable key (defaults to the index). */
@@ -39,9 +40,6 @@ type LegendProps = Omit<React.ComponentProps<'ul'>, 'children'> & {
 /* ============================================================================
  * HELPERS
  * ========================================================================= */
-
-const HATCH =
-  'repeating-linear-gradient(135deg, currentColor 0 1.5px, transparent 1.5px 3.5px)'
 
 function LegendMark({
   color,
@@ -70,11 +68,7 @@ function LegendMark({
         'inline-block size-2 shrink-0',
         marker === 'dot' ? 'rounded-full' : 'rounded-[2px]',
       )}
-      style={
-        marker === 'hatch'
-          ? { color, backgroundImage: HATCH }
-          : { backgroundColor: color }
-      }
+      style={{ backgroundColor: marker === 'pale' ? pale(color) : color }}
     />
   )
 }

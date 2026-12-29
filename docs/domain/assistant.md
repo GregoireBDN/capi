@@ -85,7 +85,7 @@ In the search's panel, opened by the dashboard's field « Demander à Capi » ([
 
 - **Drawn** from three months said, without being asked for a graph, up to 24 (more, the figure alone); a graph asked for one month or none draws the six that end there. The months are in what the answer was about, so « et en restaurants ? » draws them again.
 - **`bars`** for what a month adds (spending, income, savings: `TransactionsService.summary`, month by month, so they add up to the figure over them), **`curve`** for what is there (net worth, an account, investments, crypto: the dashboard's own history, today for the last point).
-- A month whose statements are not all there is hatched (`partial`), one without any has no bar (`null`, « pas de relevé »). A month that takes more than it brings goes under the line.
+- A month whose statements are not all there is pale (`partial`), one without any has no bar (`null`, « pas de relevé »). A month that takes more than it brings goes under the line.
 - **Touched, a month takes the figure's place** (`AnswerFigure`), as on the dashboard. The bars are `TouchBars`, one name in both apps, the curve is the pages' `TouchCurve`; their geometry is `@capi/shared/bars`.
 - No rows nor gauge under a chart: one thing a bubble.
 

@@ -25,12 +25,12 @@ import {
   MOSAIC_RAYS,
   MOSAIC_REACH,
   MOSAIC_RING,
+  MOSAIC_UNDER_WAY,
   mosaicMarks,
 } from '@capi/shared/ask-mosaic'
 import { useCovering } from '#/lib/covering'
 import { recurringQuery } from '#/lib/queries'
 import { BRAND_PATHS } from '#/subscriptions/brand-paths.gen'
-import { Hatch } from '#/ui/Hatch'
 import { T } from '#/ui/T'
 import { useArrival } from './use-arrival'
 
@@ -72,15 +72,13 @@ function Bar({
           height: `${height * 95}%`,
           borderTopLeftRadius: 6,
           borderTopRightRadius: 6,
-          overflow: 'hidden',
           transformOrigin: 'bottom',
-          backgroundColor: underWay ? undefined : color,
+          backgroundColor: color,
+          opacity: underWay ? MOSAIC_UNDER_WAY : 1,
         },
         grow,
       ]}
-    >
-      {underWay && <Hatch color={color} height={160} />}
-    </Animated.View>
+    />
   )
 }
 

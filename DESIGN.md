@@ -428,6 +428,7 @@ components:
 - Do pair a status colour with an **icon or a word**. Don't rely on colour alone (green owed to me, orange I owe, amber over budget all carry an icon).
 - Do write a negative amount, a loss or an overspend **calmly** (#959): ink and its « − », a pale disc, amber when over budget; a month still waiting for its income says « En attendant les revenus » and draws the expected income. Don't use red, a solid red disc or a full red bar for money: red is for errors and destructive actions only.
 - Do head a summary card with **a ring, the total and one coloured line** (`RingFigure`, « C · Anneau », #944), and a total made of parts with **the gauge** (`ArchFigure`). Don't write a rate (« +7,6 % ») beside a section's total on Patrimoine: the gain in euros just over the figure says it. Don't stack « Investi … · … % » lines, an explanatory sentence, stat tiles or « 5/6 » dots under a total.
+- Do draw what is **not over, still to come, held or free** in the same colour gone pale (35 %, #1726). Don't use stripes, hatching or a dashed fill.
 - Do take colours from the **tokens**. Don't add a hex value in a component; change `globals.css`, then regenerate this file.
 - Do keep the **dashboard calm**: what is waiting is counted on the Menu tab (and the sidebar's « À faire ») with the same count badge as every other, and listed on the « À faire » screen. Don't put a task card, an amber chip or a ⚠ on the dashboard (#949).
 - Do show **« Capi » alone** in production. Don't add an environment badge, a beta tag or any decoration there.

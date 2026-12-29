@@ -9,7 +9,7 @@ import { withModule } from '#/lib/modules'
 import { formatCents } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 import { CreateEnvelopeSheet } from './CreateEnvelopeSheet'
-import { EnvelopeAvatar, FreeAvatar, HATCHED } from './EnvelopeAvatar'
+import { EnvelopeAvatar, FreeAvatar } from './EnvelopeAvatar'
 import { freeShare } from '@capi/shared/account-envelopes'
 import { formatBasisPoints } from '@capi/shared/envelopes'
 import { envelopeColor, FREE_COLOR } from './colors'
@@ -143,11 +143,7 @@ function AccountEnvelopesCard({
             </li>
           ))}
           <li className="card-surface flex min-h-16 items-center gap-3 rounded-2xl px-3 py-2.5">
-            <span
-              aria-hidden
-              className="size-9 shrink-0 rounded-full border max-[360px]:hidden"
-              style={{ background: HATCHED }}
-            />
+            <FreeAvatar className="max-[360px]:hidden" />
             <ShareLine
               name="Libre"
               cents={data.freeCents}
