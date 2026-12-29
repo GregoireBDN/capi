@@ -19,6 +19,11 @@ packages:
 # comment giving the reason and the issue; remove the entry once it is no
 # longer needed. Don't lower the settings themselves.
 minimumReleaseAge: 10080
+minimumReleaseAgeExclude:
+  # Published 2026-12-27: fixes two high advisories (GHSA-9qhm-wq3j-j774,
+  # GHSA-q5xr-2c22-5qfr) that block every pull request; pulled in by @expo/cli
+  # (#1622). Remove from 2027-01-04 on, once it is 7 days old.
+  - 'node-forge@1.5.0'
 trustPolicy: no-downgrade
 blockExoticSubdeps: true
 trustPolicyExclude:
