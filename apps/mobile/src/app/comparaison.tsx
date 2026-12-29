@@ -10,7 +10,7 @@ import { Sheet } from '#/ui/Sheet'
 import { T } from '#/ui/T'
 
 /**
- * What a tile of the comparison counts (#1526), a half panel on
+ * What a pile of the comparison counts (#1526), a half panel on
  * `?import=&list=`: the operations to add, those to check, or each month's
  * balance. Read only.
  */

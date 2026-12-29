@@ -104,7 +104,7 @@ describe('an account that changes its source (#1526)', () => {
     expect(within(check).getByText('Fake Shop')).toBeVisible()
     await userEvent.keyboard('{Escape}')
     await userEvent.click(
-      await screen.findByRole('button', { name: 'Solde, 1 écart' }),
+      await screen.findByRole('button', { name: 'Écart de solde, 1' }),
     )
     expect(screen.getByText('Écart de 12,40 €')).toBeVisible()
     expect(screen.getByLabelText('Juste')).toBeVisible()

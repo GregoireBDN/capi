@@ -7,7 +7,6 @@
 
 import { formatMonth, formatShortMonth } from './calendar'
 import { formatCents } from './money'
-import { plural } from './plural'
 import { formatShortDay } from './statements'
 
 /** What the rules read of a month both sides cover. */
@@ -42,14 +41,16 @@ export const inCommonWords = (count: number): string =>
   `${count} ${count > 1 ? 'opérations' : 'opération'} en commun`
 
 /**
- * The card's and the tiles' colours, the same in both themes: Capi's blue for
- * what is common or added, amber (with ink on it) for what is worth a look.
+ * The card's and the piles' colours, the same in both themes: Capi's blue for
+ * what is common or added, amber (with ink on it) for what is worth a look,
+ * navy for the balance.
  * Each is a gradient, from its first colour to its second.
  */
 export const COMPARISON_FILLS = {
   common: { from: '#2f63e1', to: '#1b3a87', ink: '#ffffff' },
   added: { from: '#2f63e1', to: '#142d73', ink: '#ffffff' },
   check: { from: '#ffc654', to: '#f5a313', ink: '#3b2500' },
+  balance: { from: '#2a4596', to: '#14224f', ink: '#ffffff' },
 } as const
 
 /** The months, oldest first, and how tall each one's column is, 0 to 1. */
@@ -71,13 +72,9 @@ export function columnMonth(month: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1)
 }
 
-/** The first letters of the names, each once: the discs of a tile. */
-export function tileLetters(names: readonly string[], most = 3): string[] {
-  const letters = names.flatMap(
-    (name) => name.match(/[\p{L}\p{N}]/u)?.[0].toUpperCase() ?? [],
-  )
-  return [...new Set(letters)].slice(0, most)
-}
+/** Who is in a pile, each once, the first ones: "Pain Dore, Du Parc". */
+export const deckNames = (names: readonly string[], most = 3): string =>
+  [...new Set(names)].slice(0, most).join(', ')
 
 /** The new source's operations the statement will add, in the months compared. */
 export function rowsToAdd<
@@ -90,24 +87,33 @@ export function rowsToAdd<
   )
 }
 
-/** The months whose balance is known, and the balance in a word. */
-export function balanceSummary<TMonth extends ComparedMonth>(
+/** The months whose balance is known. */
+export const monthsWithBalance = <TMonth extends ComparedMonth>(
   months: readonly TMonth[],
-): { months: TMonth[]; agrees: boolean; words: string } {
-  const known = months.filter(({ balanceGapCents }) => balanceGapCents !== null)
-  const off = known.filter(({ balanceGapCents }) => balanceGapCents !== 0)
-  return {
-    months: known,
-    agrees: off.length === 0,
-    words: off.length === 0 ? 'Juste' : plural(off.length, 'écart', 'écarts'),
-  }
-}
+): TMonth[] => months.filter(({ balanceGapCents }) => balanceGapCents !== null)
 
 /** `2026-12` → "Décembre", with the year when it is not `thisYear`. */
 export const comparedMonthName = (month: string, thisYear: string): string =>
   month.startsWith(thisYear)
     ? formatMonth(month).split(' ')[0]
     : formatMonth(month)
+
+/** The balance's pile: the months that are off, or that all agree. */
+export function balanceDeck(
+  months: readonly ComparedMonth[],
+  thisYear: string,
+): { off: number; title: string; line: string; label: string } {
+  const off = months.filter(({ balanceGapCents }) => balanceGapCents)
+  if (off.length === 0)
+    return { off: 0, title: 'Solde', line: 'Juste', label: 'Solde, juste' }
+  const title = off.length > 1 ? 'Écarts de solde' : 'Écart de solde'
+  return {
+    off: off.length,
+    title,
+    line: off.map(({ month }) => comparedMonthName(month, thisYear)).join(', '),
+    label: `${title}, ${off.length}`,
+  }
+}
 
 /** Whether a month's balance agrees, in a few words. */
 export function balanceWords(gapCents: number): string {

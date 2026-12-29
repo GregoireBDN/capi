@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import {
-  balanceSummary,
+  balanceDeck,
   balanceWords,
   comparedMonthName,
   comparisonTotals,
+  deckNames,
   inCommonWords,
   monthColumns,
+  monthsWithBalance,
   onlyInCapiLine,
   rowsToAdd,
-  tileLetters,
 } from './source-comparison'
 
 const month = (both: number, onlyInSource: number, onlyInCapi: number) => ({
@@ -51,12 +52,13 @@ describe('an account beside its new source', () => {
     expect(monthColumns([month(0, 3, 0)])[0].share).toBe(0)
   })
 
-  it('takes the first letters of a tile, each once', () => {
-    expect(
-      tileLetters(['Pain Test', 'pharmacie', 'Épicerie', '4 Vents']),
-    ).toEqual(['P', 'É', '4'])
-    expect(tileLetters(['Alpha', 'Bravo', 'Charlie', 'Delta'])).toHaveLength(3)
-    expect(tileLetters(['***'])).toEqual([])
+  it('names the first ones of a pile, each once', () => {
+    expect(deckNames(['Pain Test', 'Pain Test', 'Épicerie'])).toBe(
+      'Pain Test, Épicerie',
+    )
+    expect(deckNames(['Alpha', 'Bravo', 'Charlie', 'Delta'])).toBe(
+      'Alpha, Bravo, Charlie',
+    )
   })
 
   it('keeps the rows the comparison counts as only at the source', () => {
@@ -85,17 +87,17 @@ describe('an account beside its new source', () => {
       ...month(1, 0, 0),
       balanceGapCents,
     })
-    expect(balanceSummary([gap(0), gap(null)])).toEqual({
-      months: [gap(0)],
-      agrees: true,
-      words: 'Juste',
+    expect(monthsWithBalance([gap(0), gap(null)])).toEqual([gap(0)])
+    expect(balanceDeck([gap(0)], '2026').line).toBe('Juste')
+    expect(balanceDeck([gap(0), gap(-700)], '2026')).toEqual({
+      off: 1,
+      title: 'Écart de solde',
+      line: 'Décembre',
+      label: 'Écart de solde, 1',
     })
-    expect(balanceSummary([gap(0), gap(-700)]).words).toBe('1 écart')
-    expect(balanceSummary([gap(3), gap(-700)])).toMatchObject({
-      agrees: false,
-      words: '2 écarts',
-    })
-    expect(balanceSummary([gap(null)]).months).toEqual([])
+    expect(balanceDeck([gap(3), gap(-700)], '2026').label).toBe(
+      'Écarts de solde, 2',
+    )
   })
 
   it('says the year of a month only when it is another one', () => {

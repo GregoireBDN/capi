@@ -1,8 +1,8 @@
 import { formatForeign } from '@capi/shared/import-preview'
 import {
-  balanceSummary,
   balanceWords,
   comparedMonthName,
+  monthsWithBalance,
   onlyInCapiLine,
   rowsToAdd,
 } from '@capi/shared/source-comparison'
@@ -33,7 +33,7 @@ const ORIGIN_ICONS = {
   captured: Smartphone,
 }
 
-/** What a tile of the comparison opens. */
+/** What a pile of the comparison opens. */
 export const COMPARISON_LISTS = {
   added: 'À ajouter',
   check: 'À vérifier',
@@ -62,6 +62,7 @@ function MonthBalances({
             paddingHorizontal: 18,
             flexDirection: 'row',
             flexWrap: 'wrap',
+            alignContent: 'center',
             alignItems: 'center',
             justifyContent: 'space-between',
           }}
@@ -116,7 +117,7 @@ function OnlyInCapiRow({
   )
 }
 
-/** The lines behind a tile: what is added, what to check, or the balances. */
+/** The lines behind a pile: what is added, what to check, or the balances. */
 export function ComparisonLines({
   detail,
   list,
@@ -132,7 +133,7 @@ export function ComparisonLines({
   if (list === 'balance')
     return (
       <MonthBalances
-        months={balanceSummary(comparison.months).months}
+        months={monthsWithBalance(comparison.months)}
         year={year}
       />
     )

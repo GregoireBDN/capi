@@ -1,9 +1,9 @@
 import { currentDay } from '@capi/shared/calendar'
 import { formatForeign } from '@capi/shared/import-preview'
 import {
-  balanceSummary,
   balanceWords,
   comparedMonthName,
+  monthsWithBalance,
   onlyInCapiLine,
   rowsToAdd,
 } from '@capi/shared/source-comparison'
@@ -40,8 +40,8 @@ import {
   HalfSheetContent,
   SheetScroll,
 } from '#/components/sheets'
+import { BalanceDeck, DifferenceDeck } from './ComparisonDecks'
 import { ComparisonHero } from './ComparisonHero'
-import { BalanceTile, DifferenceTile } from './ComparisonTiles'
 
 /** Capi's blue for all of it; amber only for what is worth a look. */
 const FINE = 'var(--primary)'
@@ -137,7 +137,7 @@ const TITLES: Record<Shown, string> = {
 /**
  * The step before a statement when an account changes its source (#1526):
  * Capi and the new source and what they share on a blue card, then what
- * differs, a tile each; a tap opens its lines in a half panel. It writes
+ * differs, a pile of cards each; a tap opens its lines in a half panel. It writes
  * nothing: « Continuer » leads to the statement, the one place that confirms.
  */
 export function SourceComparison({
@@ -159,37 +159,33 @@ export function SourceComparison({
     setOpen(true)
   }
   const added = rowsToAdd(detail.preview?.rows ?? [], months)
-  const balance = balanceSummary(months)
+  const balances = monthsWithBalance(months)
   return (
     <div className="space-y-4">
       <ComparisonHero detail={detail} months={months} />
       <div className="space-y-2">
-        {added.length + onlyInCapi.length > 0 && (
-          <div className="flex gap-2">
-            {added.length > 0 && (
-              <DifferenceTile
-                fill="added"
-                icon={<PlusIcon strokeWidth={2.6} />}
-                title={TITLES.added}
-                names={added.map((row) => row.merchant ?? row.rawLabel)}
-                onOpen={() => show('added')}
-              />
-            )}
-            {onlyInCapi.length > 0 && (
-              <DifferenceTile
-                fill="check"
-                icon={<SearchCheckIcon />}
-                title={TITLES.check}
-                names={onlyInCapi.map(({ label }) => label)}
-                onOpen={() => show('check')}
-              />
-            )}
-          </div>
+        {added.length > 0 && (
+          <DifferenceDeck
+            fill="added"
+            icon={<PlusIcon strokeWidth={2.6} />}
+            title={TITLES.added}
+            names={added.map((row) => row.merchant ?? row.rawLabel)}
+            onOpen={() => show('added')}
+          />
         )}
-        {balance.months.length > 0 && (
-          <BalanceTile
-            months={balance.months}
-            words={balance.words}
+        {onlyInCapi.length > 0 && (
+          <DifferenceDeck
+            fill="check"
+            icon={<SearchCheckIcon />}
+            title={TITLES.check}
+            names={onlyInCapi.map(({ label }) => label)}
+            onOpen={() => show('check')}
+          />
+        )}
+        {balances.length > 0 && (
+          <BalanceDeck
+            months={balances}
+            thisYear={thisYear()}
             onOpen={() => show('balance')}
           />
         )}
@@ -211,7 +207,7 @@ export function SourceComparison({
               onlyInCapi.map((operation) => (
                 <OnlyInCapiRow key={operation.id} operation={operation} />
               ))}
-            {shown === 'balance' && <MonthBalances months={balance.months} />}
+            {shown === 'balance' && <MonthBalances months={balances} />}
           </SheetScroll>
         </HalfSheetContent>
       </Sheet>
