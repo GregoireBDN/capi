@@ -130,7 +130,7 @@ describe('undone matches (#1019)', () => {
       unmatchedManual: [captured({ id: 'c2', rawLabel: 'Librairiefake' })],
     }
     render(<MissingPayments preview={preview} />)
-    const section = screen.getByRole('region', { name: 'Pas dans le relevé' })
+    const section = screen.getByRole('list')
     expect(section).toHaveTextContent('Librairiefake')
     expect(section).toHaveTextContent('Refusé ?')
   })

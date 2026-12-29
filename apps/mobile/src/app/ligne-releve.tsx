@@ -32,7 +32,7 @@ import { TextField } from '#/ui/TextField'
  * and, when the file has one, its balance, each over what the file holds
  * (in red where the line was blamed, until it is changed). « Vérifier »
  * sends it to the API, which checks the whole file again; nothing is
- * imported before « Valider le relevé ». A line already typed can be left
+ * imported before the preview's main key. A line already typed can be left
  * out again.
  */
 export default function StatementLine() {

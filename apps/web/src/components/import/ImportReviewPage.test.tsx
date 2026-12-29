@@ -108,7 +108,7 @@ describe('an account that changes its source (#1526)', () => {
     )
     expect(screen.getByText('Écart de 12,40 €')).toBeVisible()
     expect(screen.getByLabelText('Juste')).toBeVisible()
-    expect(screen.queryByText('Valider le relevé')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Ajouter les/ })).toBeNull()
     await userEvent.keyboard('{Escape}')
 
     await userEvent.click(
@@ -135,7 +135,7 @@ describe('an account that changes its source (#1526)', () => {
   it('leads to the usual statement once read', async () => {
     show(true)
     expect(
-      await screen.findByRole('button', { name: /Valider le relevé/ }),
+      await screen.findByRole('button', { name: 'Ajouter les 2 opérations' }),
     ).toBeVisible()
     expect(screen.queryByText('À vérifier')).toBeNull()
   })
@@ -144,7 +144,7 @@ describe('an account that changes its source (#1526)', () => {
     api.importsControllerFindOne.mockResolvedValue(ok(pendingDetail))
     show()
     expect(
-      await screen.findByRole('button', { name: /Valider le relevé/ }),
+      await screen.findByRole('button', { name: 'Ajouter les 2 opérations' }),
     ).toBeVisible()
   })
 })

@@ -1,12 +1,14 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
+import { currentDay } from '@capi/shared/calendar'
 import { afterSteps } from '@capi/shared/sync-all'
+import { statementTitle } from '@capi/shared/statement-preview'
 import { Skeleton } from '@capi/ui'
+import { FileSearchIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { ImportDetailDto } from '#/api'
-import { PageHeader } from '#/components/app-shell'
+import { PageHeader, PageTile } from '#/components/app-shell'
 import { LoadError } from '#/components/errors'
-import { AccountLogo } from '#/components/shared'
 import { welcomeBack } from '#/lib/welcome-resume'
 import { ROUTES } from '#/lib/routes'
 import { accountsQuery, importQuery } from './api'
@@ -32,7 +34,7 @@ function anotherLabel({ source }: ImportDetailDto, hasNext: boolean) {
  * `/import/<id>`: one account's statement to confirm, on a page of its own
  * (the owner, 2026-12-25: not among the other accounts of Relevés). Opened
  * once a file or a bank is read, or from « Reprendre »; nothing is written
- * before « Valider le relevé », then the page says what was added. When the
+ * before its main key, then the page says what was added. When the
  * account changes its source, what it holds is compared first (#1526).
  */
 export function ImportReviewPage({
@@ -81,6 +83,8 @@ export function ImportReviewPage({
   }
 
   let main: React.ReactNode
+  /** The statement's own card names its account. */
+  let named = false
   if (detail.isPending) {
     main = <Skeleton className="h-64 w-full" aria-label="Chargement" />
   } else if (detail.isError) {
@@ -112,9 +116,11 @@ export function ImportReviewPage({
       />
     )
   } else {
+    named = true
     main = (
       <ImportPreview
         detail={detail.data}
+        account={account}
         file={file}
         onDetail={(next) => queryClient.setQueryData(query.queryKey, next)}
         onReplaced={(next) => {
@@ -134,10 +140,10 @@ export function ImportReviewPage({
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Relevé à valider"
-        description={detail.data?.accountName}
+        title={statementTitle(detail.data, currentDay().slice(0, 4))}
+        description={named ? undefined : detail.data?.accountName}
         back={{ label: 'Relevés', to: ROUTES.import }}
-        leading={account && <AccountLogo type={account.type} back />}
+        leading={<PageTile icon={<FileSearchIcon />} back />}
       />
       {step && <RunSteps {...step} />}
       {main}

@@ -1,15 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Card, CardContent, FieldError } from '@capi/ui'
-import { CheckIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
-import { ExpectedChargesPanel } from './ExpectedChargesPanel'
 import { toast } from '#/lib/toast'
 import {
   importProfilesControllerInspect,
   importsControllerCommit,
   importsControllerRemove,
 } from '#/api'
-import type { CsvInspectionDto, ImportDetailDto } from '#/api'
+import type { AccountDto, CsvInspectionDto, ImportDetailDto } from '#/api'
 import {
   ApiRequestError,
   categoriesQuery,
@@ -25,6 +23,12 @@ import {
 } from '@capi/shared/import-preview'
 import type { PreviewChoices } from '@capi/shared/import-preview'
 import {
+  addedCount,
+  addWords,
+  answerDecision,
+  statementDecisions,
+} from '@capi/shared/statement-preview'
+import {
   commitErrorMessage,
   genericErrorMessage,
   uploadErrorMessage,
@@ -32,14 +36,11 @@ import {
 import { bankKeys } from '#/components/bank-connections'
 import { envelopeKeys } from '#/components/budget'
 import { plural } from './format'
-import {
-  AlreadyImportedBanner,
-  ContinuityPanel,
-  IgnoredColumnsPanel,
-  PreviewSummary,
-} from './PreviewReport'
+import { DecisionPile } from './DecisionPile'
+import { PreviewNotices } from './PreviewNotices'
 import { PreviewRows } from './PreviewRows'
 import { ProfileMappingForm } from './ProfileMappingForm'
+import { StatementHero } from './StatementHero'
 
 export interface CommitOutcome {
   detail: ImportDetailDto
@@ -49,6 +50,8 @@ export interface CommitOutcome {
 
 interface ImportPreviewProps {
   detail: ImportDetailDto
+  /** The statement's account, once read. */
+  account?: AccountDto
   /**
    * The file previewed, while it is in this page's memory (not for an
    * import resumed from the history): its format can then be changed.
@@ -63,8 +66,14 @@ interface ImportPreviewProps {
   onDetail: (detail: ImportDetailDto) => void
 }
 
+/**
+ * The page of a statement to confirm (the owner's « Carte bleue et piles »,
+ * #1649): the blue card, what must be seen first, the questions as a pile,
+ * then its lines folded by kind, and one key at the bottom.
+ */
 export function ImportPreview({
   detail,
+  account,
   file,
   onDetail: setDetail,
   onCommitted,
@@ -75,6 +84,8 @@ export function ImportPreview({
   const categories = useQuery(categoriesQuery)
   const profiles = useQuery(importProfilesQuery)
   const [choices, setChoices] = useState<PreviewChoices>(EMPTY_CHOICES)
+  /** The questions answered, the last one at the end. */
+  const [answered, setAnswered] = useState<string[]>([])
   const [remap, setRemap] = useState<CsvInspectionDto | null>(null)
   const rows = detail.preview?.rows ?? []
   const profile = profiles.data?.find((p) => p.id === detail.profileId)
@@ -83,6 +94,13 @@ export function ImportPreview({
     detail.source === 'csv_profile' &&
     profile !== undefined
   const { netCents } = previewTotals(rows, choices)
+  const decisions = statementDecisions(detail.preview)
+  const waiting = decisions.filter(({ key }) => !answered.includes(key))
+  const undoAnswer = () => {
+    const last = decisions.find(({ key }) => key === answered.at(-1))
+    setAnswered(answered.slice(0, -1))
+    if (last) setChoices((prev) => answerDecision(prev, last))
+  }
 
   const refreshAfterWrite = () =>
     Promise.all([
@@ -185,12 +203,45 @@ export function ImportPreview({
   }
 
   return (
-    <div className="space-y-6">
-      <PreviewSummary detail={detail} netCents={netCents} />
-      {canRemap && (
-        <div className="space-y-1">
+    <div className="space-y-4">
+      <StatementHero detail={detail} account={account} netCents={netCents} />
+      <PreviewNotices detail={detail} />
+      <DecisionPile
+        waiting={waiting}
+        answered={decisions.length - waiting.length}
+        categories={categories.data ?? []}
+        choices={choices}
+        detail={detail}
+        onAnswer={(decision, answer) => {
+          setChoices((prev) => answerDecision(prev, decision, answer))
+          setAnswered((prev) => [...prev, decision.key])
+        }}
+        onUndo={undoAnswer}
+      />
+      {detail.preview && (
+        <PreviewRows
+          detail={detail}
+          categories={categories.data ?? []}
+          choices={choices}
+          onCategoryChange={(lineNumber, categoryId) =>
+            setChoices((prev) => ({
+              ...prev,
+              categories: { ...prev.categories, [lineNumber]: categoryId },
+            }))
+          }
+          onUnlinkChange={(lineNumber, unlinked) =>
+            setChoices((prev) => ({
+              ...prev,
+              unlinked: { ...prev.unlinked, [lineNumber]: unlinked },
+            }))
+          }
+          onDetail={setDetail}
+        />
+      )}
+      <LeftAside detail={detail} />
+      <div className="flex flex-wrap justify-center gap-x-2">
+        {canRemap && (
           <Button
-            size="sm"
             variant="secondary"
             ghost
             loading={inspect.isPending}
@@ -199,61 +250,35 @@ export function ImportPreview({
           >
             Changer le format
           </Button>
-          {inspect.isError && (
-            <FieldError>{uploadErrorMessage(inspect.error)}</FieldError>
-          )}
-        </div>
+        )}
+        <Button
+          variant="secondary"
+          ghost
+          disabled={busy}
+          loading={discard.isPending}
+          onClick={() => discard.mutate()}
+        >
+          Abandonner ce relevé
+        </Button>
+      </div>
+      {inspect.isError && (
+        <FieldError>{uploadErrorMessage(inspect.error)}</FieldError>
       )}
-      <AlreadyImportedBanner detail={detail} />
-      {detail.preview && (
-        <>
-          <ContinuityPanel report={detail.preview.continuity} />
-          <IgnoredColumnsPanel columns={detail.preview.ignoredColumns} />
-          <ExpectedChargesPanel
-            preview={detail.preview}
-            decisions={choices.expected ?? {}}
-            onDecide={(transactionId, action) =>
-              setChoices((prev) => ({
-                ...prev,
-                expected: { ...prev.expected, [transactionId]: action },
-              }))
-            }
-          />
-          <PreviewRows
-            detail={detail}
-            categories={categories.data ?? []}
-            choices={choices}
-            onConflictChange={(lineNumber, action) =>
-              setChoices((prev) => ({
-                ...prev,
-                conflicts: { ...prev.conflicts, [lineNumber]: action },
-              }))
-            }
-            onCategoryChange={(lineNumber, categoryId) =>
-              setChoices((prev) => ({
-                ...prev,
-                categories: { ...prev.categories, [lineNumber]: categoryId },
-              }))
-            }
-            onUnlinkChange={(lineNumber, unlinked) =>
-              setChoices((prev) => ({
-                ...prev,
-                unlinked: { ...prev.unlinked, [lineNumber]: unlinked },
-              }))
-            }
-            onDetail={setDetail}
-          />
-        </>
-      )}
-
-      <LeftAside detail={detail} />
-      <PreviewBar
-        busy={busy}
-        committing={commit.isPending}
-        discarding={discard.isPending}
-        onCommit={() => commit.mutate()}
-        onDiscard={() => discard.mutate()}
-      />
+      {/* The lines fade away under the key, which stays over the tab bar. */}
+      <div className="sticky bottom-[calc(1rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))] z-10">
+        <span
+          aria-hidden
+          className="via-background pointer-events-none absolute inset-x-0 -top-6 h-[calc(200%+6rem)] bg-linear-to-b from-transparent via-20% to-background"
+        />
+        <Button
+          className="relative min-h-[54px] w-full rounded-full font-semibold"
+          disabled={busy}
+          loading={commit.isPending}
+          onClick={() => commit.mutate()}
+        >
+          {addWords(addedCount(rows, choices))}
+        </Button>
+      </div>
     </div>
   )
 }
@@ -271,45 +296,5 @@ function LeftAside({ detail }: { detail: ImportDetailDto }) {
         'lignes illisibles resteront de côté',
       )}
     </p>
-  )
-}
-
-/** The bar that stays at the bottom: drop the statement, or confirm it. */
-function PreviewBar({
-  busy,
-  committing,
-  discarding,
-  onCommit,
-  onDiscard,
-}: {
-  busy: boolean
-  committing: boolean
-  discarding: boolean
-  onCommit: () => void
-  onDiscard: () => void
-}) {
-  return (
-    <div className="glass-panel short-screen:py-2 rounded-card sticky bottom-[calc(1rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))] z-10 flex items-center gap-2 p-2">
-      <Button
-        variant="secondary"
-        iconOnly
-        className="size-12 shrink-0"
-        aria-label="Abandonner ce relevé"
-        disabled={busy}
-        loading={discarding}
-        onClick={onDiscard}
-      >
-        <Trash2Icon />
-      </Button>
-      <Button
-        className="min-h-12 min-w-0 flex-1 whitespace-nowrap max-[360px]:[&_svg]:hidden"
-        iconStart={<CheckIcon />}
-        disabled={busy}
-        loading={committing}
-        onClick={onCommit}
-      >
-        Valider le relevé
-      </Button>
-    </div>
   )
 }

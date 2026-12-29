@@ -11,6 +11,12 @@ import {
 } from '@capi/shared/import-preview'
 import type { PreviewChoices } from '@capi/shared/import-preview'
 import { plural } from '@capi/shared/plural'
+import {
+  addWords,
+  addedCount,
+  answerDecision,
+  statementDecisions,
+} from '@capi/shared/statement-preview'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { View } from 'react-native'
@@ -18,19 +24,19 @@ import type { ImportDetailDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { categoriesQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
+import { Docked } from '#/nav/head-slot'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
-import { SectionTitle } from '#/ui/SectionTitle'
 import { T } from '#/ui/T'
+import { TextLink } from '#/ui/TextLink'
 import { toast, toastFailed } from '#/ui/Toast'
 import { ChangeFormat } from './ChangeFormat'
-import { MissingChargeRow } from './ExpectedCharges'
-import { ConflictRow } from './PreviewLines'
+import { DecisionPile } from './DecisionPile'
 import type { LineProps } from './PreviewLines'
-import { PreviewNotices, PreviewSummary } from './PreviewNotices'
+import { PreviewNotices } from './PreviewNotices'
 import { PreviewRest } from './PreviewRest'
-import { restFolds } from './rest-folds'
 import { commitImport, refusal, removeImport } from './queries'
+import { StatementHero } from './StatementHero'
 
 export interface Outcome {
   detail: ImportDetailDto
@@ -46,11 +52,10 @@ const withChoice = <TKey extends keyof PreviewChoices>(
 ): PreviewChoices => ({ ...choices, [key]: { ...choices[key], ...entry } })
 
 /**
- * A file's preview (#1471, « À décider en haut »): the figure, then what
- * waits for an answer in one card of one-line rows (a subscription's charge
- * the file lacks, a probable duplicate; each opens its half panel), then
- * « Le reste », every other kind of lines folded into one row
- * (`restFolds`). Nothing is written before « Valider le relevé ».
+ * The page of a statement to confirm (the owner's « Carte bleue et piles »,
+ * #1649), the web's own: the blue card, what must be seen first, the
+ * questions as a pile, then its lines folded by kind (`PreviewRest`), and
+ * one key above the tab bar. Nothing is written before that key.
  */
 export function Preview({
   detail,
@@ -67,23 +72,22 @@ export function Preview({
   const theme = useTheme()
   const categories = useQuery(categoriesQuery).data ?? []
   const [choices, setChoices] = useState<PreviewChoices>(EMPTY_CHOICES)
+  /** The questions answered, the last one at the end. */
+  const [answered, setAnswered] = useState<string[]>([])
   const [busy, setBusy] = useState<'commit' | 'discard' | null>(null)
-  const preview = detail.preview
-  const fromBank = detail.source === 'bank_connection'
-  const rows = preview?.rows ?? []
-  const issues = [...(preview?.issues ?? [])].sort(
-    (a, b) => a.lineNumber - b.lineNumber,
-  )
-  const { conflicts, found, news } = previewSections(rows)
+  const rows = detail.preview?.rows ?? []
   const { netCents } = previewTotals(rows, choices)
-  const nothing =
-    issues.length + conflicts.length + found.length + news.length === 0
+  const decisions = statementDecisions(detail.preview)
+  const waiting = decisions.filter(({ key }) => !answered.includes(key))
+  const undoAnswer = () => {
+    const last = decisions.find(({ key }) => key === answered.at(-1))
+    setAnswered(answered.slice(0, -1))
+    if (last) setChoices((c) => answerDecision(c, last))
+  }
   const line: LineProps = {
     categories,
     choices,
     year,
-    onConflict: (lineNumber, action) =>
-      setChoices((c) => withChoice(c, 'conflicts', { [lineNumber]: action })),
     onCategory: (lineNumber, id) =>
       setChoices((c) => withChoice(c, 'categories', { [lineNumber]: id })),
     onUnlink: (lineNumber, unlinked) =>
@@ -126,85 +130,73 @@ export function Preview({
     }
   }
 
-  const missing = preview?.missingExpected ?? []
-  const toDecide = missing.length + conflicts.length
   return (
     <>
-      <PreviewSummary detail={detail} netCents={netCents} year={year} />
+      <StatementHero detail={detail} netCents={netCents} year={year} />
       <PreviewNotices detail={detail} year={year} />
-      {toDecide > 0 && (
-        <View style={{ gap: 11 }}>
-          <SectionTitle
-            end={
-              <T color={theme.muted} tabular>
-                {toDecide}
-              </T>
-            }
-          >
-            À décider
-          </SectionTitle>
-          <Card style={{ paddingVertical: 4 }}>
-            {missing.map((charge) => (
-              <MissingChargeRow
-                key={charge.id}
-                charge={charge}
-                year={year}
-                value={choices.expected?.[charge.id] ?? 'keep'}
-                onChange={(action) =>
-                  setChoices((c) =>
-                    withChoice(c, 'expected', { [charge.id]: action }),
-                  )
-                }
-              />
-            ))}
-            {conflicts.map((row) => (
-              <ConflictRow
-                key={row.lineNumber}
-                {...line}
-                row={row}
-                fromBank={fromBank}
-              />
-            ))}
-          </Card>
-        </View>
-      )}
-      {nothing && (
+      <DecisionPile
+        waiting={waiting}
+        answered={decisions.length - waiting.length}
+        categories={categories}
+        choices={choices}
+        detail={detail}
+        year={year}
+        onAnswer={(decision, answer) => {
+          setChoices((c) => answerDecision(c, decision, answer))
+          setAnswered((keys) => [...keys, decision.key])
+        }}
+        onUndo={undoAnswer}
+      />
+      {nothingNew(detail) && (
         <Card style={{ padding: 22 }}>
           <T color={theme.muted} style={{ textAlign: 'center' }}>
             Rien de nouveau : tout est déjà enregistré.
           </T>
         </Card>
       )}
-      <PreviewRest
-        title={toDecide > 0 ? 'Le reste' : undefined}
-        first={toDecide > 0 ? null : 'news'}
-        folds={restFolds({ detail, line, theme })}
-      />
-      <View style={{ gap: 10, paddingTop: 6 }}>
-        {!fromBank && issues.length > 0 && (
-          <T size={16} color={theme.muted} style={{ textAlign: 'center' }}>
-            {plural(
-              issues.length,
-              'ligne illisible restera de côté',
-              'lignes illisibles resteront de côté',
-            )}
-          </T>
-        )}
+      <PreviewRest detail={detail} line={line} />
+      <View style={{ gap: 4 }}>
+        <LeftAside detail={detail} />
+        <ChangeFormat detail={detail} disabled={busy !== null} />
+        <TextLink
+          label="Abandonner ce relevé"
+          disabled={busy !== null}
+          onPress={() => void discard()}
+        />
+      </View>
+      <Docked>
         <Button
-          label="Valider le relevé"
+          label={addWords(addedCount(rows, choices))}
           busy={busy === 'commit'}
           disabled={busy !== null}
           onPress={() => void commit()}
         />
-        <Button
-          kind="quiet"
-          label="Abandonner ce relevé"
-          busy={busy === 'discard'}
-          disabled={busy !== null}
-          onPress={() => void discard()}
-        />
-        <ChangeFormat detail={detail} disabled={busy !== null} />
-      </View>
+      </Docked>
     </>
+  )
+}
+
+/** A file whose every line is already in Capi, with nothing to answer. */
+function nothingNew({ preview }: ImportDetailDto): boolean {
+  const { conflicts, found, news } = previewSections(preview?.rows ?? [])
+  const waiting =
+    (preview?.issues.length ?? 0) + (preview?.missingExpected.length ?? 0)
+  return waiting + conflicts.length + found.length + news.length === 0
+}
+
+/** A file's unreadable lines not typed: they stay out, said once. */
+function LeftAside({ detail }: { detail: ImportDetailDto }) {
+  const theme = useTheme()
+  const unreadable = detail.preview?.issues.length ?? 0
+  // A bank's are its « En attente » row: the next update brings them.
+  if (unreadable === 0 || detail.source === 'bank_connection') return null
+  return (
+    <T size={16} color={theme.muted} style={{ textAlign: 'center' }}>
+      {plural(
+        unreadable,
+        'ligne illisible restera de côté',
+        'lignes illisibles resteront de côté',
+      )}
+    </T>
   )
 }

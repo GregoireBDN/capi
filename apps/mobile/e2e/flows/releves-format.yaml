@@ -71,7 +71,7 @@ appId: ${APP_ID}
           timeout: 30000
       - tapOn: 'Enregistrer et lire'
 - extendedWaitUntil:
-    visible: 'Aperçu'
+    visible: 'Relevé d.*'
     timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: releves-format-4-apercu

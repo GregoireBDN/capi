@@ -1,5 +1,6 @@
 import { welcomeBack, welcomeOpens } from '#/lib/welcome'
 import { currentDay } from '@capi/shared/calendar'
+import { statementTitle } from '@capi/shared/statement-preview'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { FileSearch } from 'lucide-react-native'
@@ -39,6 +40,10 @@ function leave(fromHome: boolean, confirmed: boolean) {
   router.dismissTo(fromHome ? '/' : '/import')
 }
 
+/** The statement's blue card names the account itself: not said twice. */
+const nameOnCard = (detail: ImportDetailDto | undefined, elsewhere: boolean) =>
+  !elsewhere && detail?.status === 'pending'
+
 /** A statement to confirm that compares first; null for most of them. */
 function toCompare(detail: ImportDetailDto | undefined) {
   const comparison = detail?.status === 'pending' && detail.preview?.comparison
@@ -47,7 +52,7 @@ function toCompare(detail: ImportDetailDto | undefined) {
 
 /**
  * A file's preview (`/import/<id>`), opened once the file is read or from
- * « Reprendre »: nothing is written before « Valider le relevé », then the
+ * « Reprendre »: nothing is written before its main key, then the
  * page says what was added. One of several read from the banks (#1314,
  * #1478) leads to the next when it ends, then to the summary of a read of
  * everything, whose steps it counts on a bar of segments. When the account
@@ -78,12 +83,13 @@ export default function ImportPreviewPage() {
     )
   const pending = detail.data?.status === 'pending' && detail.data.preview
   const first = compared ? null : toCompare(detail.data)
+  const onCard = nameOnCard(detail.data, first !== null || outcome !== null)
   return (
     // The comparison and the statement are two steps: each starts at its top.
     <Screen key={first ? 'comparison' : 'statement'}>
       <PageHeader
-        title={outcome ? 'Relevés' : 'Aperçu'}
-        subtitle={first?.detail.accountName}
+        title={statementTitle(detail.data, year)}
+        subtitle={onCard ? undefined : detail.data?.accountName}
         icon={FileSearch}
         back={{ label: 'Relevés', href: '/import' }}
       />
