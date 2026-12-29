@@ -877,9 +877,7 @@ describe('MonthEnvelopes', () => {
     await user.click(
       within(dialog).getByRole('button', { name: /^Je dois à Camille/ }),
     )
-    await user.click(
-      within(dialog).getByRole('button', { name: 'Une personne de plus' }),
-    )
+    await user.click(within(dialog).getByRole('radio', { name: '3 personnes' }))
     await user.click(within(dialog).getByRole('button', { name: 'Valider' }))
     expect(dialog).toHaveTextContent(`Je dois à Camille${euros(2_000)}`)
     await user.click(within(dialog).getByRole('button', { name: 'Ajouter' }))

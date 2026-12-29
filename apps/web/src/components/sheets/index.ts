@@ -1,6 +1,7 @@
 // Public surface of components/sheets: what the rest of the app uses.
 // Import it through this file only; its other files are internal (#971).
 export { WithShortcut } from './amount-shortcut'
+export { CardPage } from './card-page'
 export { ChoiceField } from './choice-field'
 export {
   BARE_DATE,
@@ -33,5 +34,6 @@ export type { MoneyBadge, MoneyWalk } from './money-badge'
 export { MoneyCard } from './money-card'
 export { MoneySheet } from './money-sheet'
 export { PanelPages } from './panel-pages'
+export { FIGURE_CARD, PlannedAmount } from './planned-amount'
 export { StepFrame, StepFrameBody } from './step-frame'
 export { useWhileOpen } from './use-while-open'

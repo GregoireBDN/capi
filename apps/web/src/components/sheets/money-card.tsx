@@ -42,6 +42,7 @@ export function MoneyCard({
   id,
   error,
   rows,
+  onPage = false,
   children,
 }: {
   badge: MoneyBadge
@@ -58,19 +59,28 @@ export function MoneyCard({
   error?: string | null
   /** Under the facts: the parts of the amount, each one a tap away. */
   rows?: ReactNode
+  /** On the page itself, not in a panel: nothing to take down. */
+  onPage?: boolean
   /** The figure (`BigAmountField`), and its key (`WithShortcut`). */
   children: ReactNode
 }) {
   const known = facts.filter((fact) => !fact.wrong)
   const limit = error ? undefined : facts.find((fact) => fact.wrong)
   return (
-    <div className="card-surface rounded-card relative mt-[40px] px-3 pt-[50px] pb-[10px]">
+    <div
+      className={cn(
+        'card-surface rounded-card relative mt-[40px] px-3 pt-[50px] pb-[10px]',
+        onPage && '[--badge-ring:var(--background)]',
+      )}
+    >
       {/* The top of the panel, where a finger takes it down (#1165). */}
-      <div
-        aria-hidden
-        data-slot="sheet-header"
-        className="absolute inset-x-0 -top-[70px] h-[140px] touch-none"
-      />
+      {!onPage && (
+        <div
+          aria-hidden
+          data-slot="sheet-header"
+          className="absolute inset-x-0 -top-[70px] h-[140px] touch-none"
+        />
+      )}
       {walk ? <WalkBadges {...walk} /> : <CardBadge badge={badge} />}
       <Corners />
       <p

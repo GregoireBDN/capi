@@ -130,3 +130,57 @@ export function freeCategories<T extends Categorised>(
     income: free.filter((c) => c.kind === 'income'),
   }
 }
+
+/** What a budget month says of its categories, on both apps. */
+interface MonthHeld {
+  items: readonly { categoryId: string; spentCents: number }[]
+  unbudgeted: {
+    categoryCount: number
+    /** The biggest ones only. */
+    top: readonly { categoryId: string | null; spentCents: number }[]
+  }
+  income: {
+    items: readonly { categoryId: string; receivedCents: number | null }[]
+  }
+}
+
+/**
+ * What a plan's category already holds in the month shown, spent or
+ * received, under the amount being set (#1691). null when it is not known, or
+ * when the amount starts later: it is not about that month.
+ */
+export function heldByPlan(
+  month: MonthHeld & { month: string },
+  plan: { kind: PlanKind; categoryId: string | undefined; from: string },
+): number | null {
+  const own = (one: { categoryId: string | null }) =>
+    one.categoryId === plan.categoryId
+  if (!plan.categoryId || plan.from > month.month) return null
+  if (plan.kind === 'income') {
+    const line = month.income.items.find(own)
+    return line ? (line.receivedCents ?? 0) : null
+  }
+  const { categoryCount, top } = month.unbudgeted
+  const spent = (month.items.find(own) ?? top.find(own))?.spentCents
+  return spent ?? (categoryCount > top.length ? null : 0)
+}
+
+/**
+ * What the category usually is: the average spent on it, or, for an income
+ * without a plan, its known credits. null without any.
+ */
+export function usualOf(
+  items:
+    | readonly {
+        categoryId: string
+        suggestedCents: number
+        currentPlannedCents?: number | null
+      }[]
+    | undefined,
+  categoryId: string | undefined,
+): number | null {
+  const own = items?.find((item) => item.categoryId === categoryId)
+  // An income with a plan is « suggested » that very plan.
+  if (!own || (own.currentPlannedCents ?? null) !== null) return null
+  return own.suggestedCents
+}

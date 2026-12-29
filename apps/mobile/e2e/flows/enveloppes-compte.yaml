@@ -33,11 +33,11 @@ appId: ${APP_ID}
 - takeScreenshot: enveloppes-compte-2-cle
 - tapOn: 'Vacances.*régler'
 - extendedWaitUntil:
-    visible: 'Retour à la clé'
+    visible: 'Valider'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: enveloppes-compte-2-cle-part
-- tapOn: 'Retour à la clé'
+- tapOn: 'Valider'
 - extendedWaitUntil:
     visible: 'Enregistrer'
     timeout: 30000

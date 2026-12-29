@@ -17,7 +17,7 @@ import type { Draft } from './draft'
 import type { Entry } from './entry'
 import { PersonDisc } from '#/owed/PersonDisc'
 import { Recap } from './Recap'
-import { WeekCard } from './WeekCard'
+import { WeekCard } from '#/ui/WeekCard'
 
 const TITLE = { paddingLeft: 6, marginBottom: -8 }
 

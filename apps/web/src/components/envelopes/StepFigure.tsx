@@ -1,59 +1,44 @@
-import { MinusIcon, PlusIcon } from 'lucide-react'
-import { RoundKey } from './RoundKey'
+import { StepDisc } from '#/components/amount'
+import type { StepKeys } from '@capi/shared/step-keys'
 
 /**
- * One value set by − / + keys, as the page's big figure (#1275): a share of
- * the key, what an envelope gives up. A short line under it says what is
- * left.
+ * One value set by its two keys only, as a money card's big figure (#1275,
+ * #1691): a share of the key, a margin, what an envelope gives up. The app's
+ * `StepFigure`.
  */
 export function StepFigure({
+  label,
   value,
-  note,
-  color,
-  less,
-  more,
-  onStep,
-}: {
-  /** « 25 % », « −40,00 € ». */
+  ...keys
+}: StepKeys & {
+  /** The group's name for readers. */
+  label: string
+  /** « 25 % », « 40,00 € ». */
   value: string
-  note: string
-  color: string
-  /** What − and + do, for screen readers; `off` greys the key. */
-  less: { label: string; off: boolean }
-  more: { label: string; off: boolean }
-  onStep: (direction: 1 | -1) => void
 }) {
+  // « € » is smaller, as beside an amount typed.
+  const euros = value.endsWith('€')
   return (
-    <div className="space-y-1 px-4 pt-2 pb-6">
-      <div className="flex items-center justify-between gap-2">
-        <RoundKey
-          label={less.label}
-          tone="light"
-          color={color}
-          disabled={less.off}
-          onClick={() => onStep(-1)}
-        >
-          <MinusIcon />
-        </RoundKey>
-        <output
-          aria-live="polite"
-          className="font-figure min-w-0 flex-1 text-center text-[44px] leading-[64px] whitespace-nowrap tabular-nums max-[359px]:text-[34px]"
-        >
-          {value}
-        </output>
-        <RoundKey
-          label={more.label}
-          tone="light"
-          color={color}
-          disabled={more.off}
-          onClick={() => onStep(1)}
-        >
-          <PlusIcon />
-        </RoundKey>
-      </div>
-      <p className="text-muted-foreground text-center text-[16px] tabular-nums">
-        {note}
-      </p>
+    <div
+      role="group"
+      aria-label={label}
+      className="@container flex items-center justify-center gap-[14px]"
+    >
+      <StepDisc by={-1} {...keys} />
+      <output
+        aria-live="polite"
+        className="font-figure flex h-[90px] items-baseline gap-[0.13em] text-center leading-[90px] whitespace-nowrap tabular-nums"
+        // As big as the room between the two keys allows.
+        style={{
+          fontSize: `min(72px, calc((100cqi - 120px) * ${(2.3 / value.length).toFixed(3)}))`,
+        }}
+      >
+        {euros ? value.slice(0, -1).trimEnd() : value}
+        {euros && (
+          <span className="text-muted-foreground text-[0.62em]">€</span>
+        )}
+      </output>
+      <StepDisc by={1} {...keys} />
     </div>
   )
 }

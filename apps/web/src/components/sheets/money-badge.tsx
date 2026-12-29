@@ -19,9 +19,9 @@ export interface MoneyWalk {
   onGo: (index: number) => void
 }
 
-/** On the card's top edge, the panel showing as a ring around it. */
+/** On the card's top edge, the panel (or the page) as a ring around it. */
 const ON_EDGE =
-  'absolute -top-[38px] left-1/2 shadow-[0_0_0_7px_var(--popover)]'
+  'absolute -top-[38px] left-1/2 shadow-[0_0_0_7px_var(--badge-ring,var(--popover))]'
 
 /** What the panel is about, in the middle of the card's top edge. */
 export function CardBadge({ badge }: { badge: MoneyBadge }) {

@@ -1,74 +1,68 @@
-import { Minus, Plus } from 'lucide-react-native'
-import { View } from 'react-native'
-import { haptic } from '#/lib/haptics'
+import type { StepKeys } from '@capi/shared/step-keys'
+import { useWindowDimensions, View } from 'react-native'
+import { Beside, UNIT_SIZE } from '#/amount/MoneyFigure'
 import { useTheme } from '#/lib/theme'
-import { RoundKey } from '#/ui/RoundKey'
+import { StepDisc, useStepRoom } from '#/ui/StepDisc'
 import { T } from '#/ui/T'
 
+const FIGURE = 72
+/** As high as an amount typed (`MoneyFigure`): the panels are alike. */
+const ROW = 98
+/** The panel's and the card's margins, both sides. */
+const AROUND = 64
+/** A character's width in the narrow face, at most, in em. */
+const CHARACTER = 0.425
+
 /**
- * One value set by − / + keys, as the page's big figure (#1275): a share of
- * the key, what an envelope gives up. A short line under it says what is
- * left.
+ * One value set by its two keys only, as a money card's big figure (#1275,
+ * #1691): a share of the key, a margin, what an envelope gives up. The web's
+ * `StepFigure`.
  */
 export function StepFigure({
   value,
-  note,
-  less,
-  more,
-  onStep,
-}: {
-  /** « 25 % », « −40,00 € ». */
+  ...keys
+}: StepKeys & {
+  /** « 25 % », « 40,00 € ». */
   value: string
-  note: string
-  /** What − and + do, for VoiceOver; `off` greys the key. */
-  less: { label: string; off: boolean }
-  more: { label: string; off: boolean }
-  onStep: (direction: 1 | -1) => void
 }) {
   const theme = useTheme()
-  const step = (direction: 1 | -1) => {
-    haptic.key()
-    onStep(direction)
-  }
+  const { width } = useWindowDimensions()
+  const { gap, room } = useStepRoom()
+  // As big as the room between the two keys allows.
+  const size = Math.min(
+    FIGURE,
+    Math.floor((width - AROUND - room) / (value.length * CHARACTER)),
+  )
+  // « € » is smaller, as beside an amount typed.
+  const euros = value.endsWith('€')
   return (
-    <View style={{ gap: 6, paddingTop: 8 }}>
-      <View style={{ gap: 8, flexDirection: 'row', alignItems: 'center' }}>
-        <RoundKey
-          kind="band"
-          label={less.label}
-          icon={Minus}
-          disabled={less.off}
-          onPress={() => step(-1)}
-        />
+    <View
+      style={{
+        gap,
+        height: ROW,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <StepDisc by={-1} {...keys} />
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
         <T
-          size={48}
+          size={size}
           weight="figure"
           tabular
           numberOfLines={1}
-          adjustsFontSizeToFit
           maxFontSizeMultiplier={1}
+          accessibilityLabel={value}
           accessibilityLiveRegion="polite"
-          style={{ flex: 1, minWidth: 0, textAlign: 'center' }}
         >
-          {value}
+          {euros ? value.slice(0, -1).trimEnd() : value}
         </T>
-        <RoundKey
-          kind="band"
-          label={more.label}
-          icon={Plus}
-          disabled={more.off}
-          onPress={() => step(1)}
-        />
+        {euros && (
+          <Beside size={size} scale={UNIT_SIZE} text="€" color={theme.muted} />
+        )}
       </View>
-      <T
-        size={16.5}
-        color={theme.muted}
-        tabular
-        accessibilityLiveRegion="polite"
-        style={{ textAlign: 'center' }}
-      >
-        {note}
-      </T>
+      <StepDisc by={1} {...keys} />
     </View>
   )
 }

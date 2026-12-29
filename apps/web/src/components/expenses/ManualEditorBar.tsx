@@ -117,6 +117,8 @@ function DetourBar({
     <SheetBar
       titleRef={stepRef}
       title={adding && isAddDetour(detour) ? ADD_DETOUR_TITLES[detour] : title}
+      // « Ma part » is on its own card (#1691): the title is for readers.
+      titleControl={detour === 'mine' ? null : undefined}
       onBack={onBack}
       backLabel={detour === 'payer' ? 'Retour' : 'Retour aux options'}
     />
