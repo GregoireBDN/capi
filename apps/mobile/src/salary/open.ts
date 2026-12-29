@@ -18,12 +18,11 @@ interface Handed {
 }
 let handed: Handed | null = null
 
-/** The PDF a new payslip was opened on, once: read as the panel opens. */
-export function handedPdf(): Handed | null {
-  const now = handed
-  handed = null
-  return now
-}
+/**
+ * The PDF the new payslip was opened on; none: asked there. Kept until the
+ * next opening: React may start the panel twice before it shows.
+ */
+export const handedPdf = (): Handed | null => handed
 
 /**
  * A new payslip, for `month` when a month asked for it; with `pdf` (a

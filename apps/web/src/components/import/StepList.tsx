@@ -136,7 +136,7 @@ function Line({
         {iconOf(step)}
       </IconDisc>
       {open ? (
-        <div className="bg-primary/10 min-w-0 flex-1 space-y-3 rounded-[1.5rem] p-4">
+        <div className="bg-primary/10 min-w-0 flex-1 space-y-3 rounded-[1.5rem] p-4 max-[360px]:p-3">
           <div>{words}</div>
           {children}
         </div>

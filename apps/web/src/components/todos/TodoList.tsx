@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
   ChevronRightIcon,
+  FilesIcon,
   FileUpIcon,
   HandshakeIcon,
   InboxIcon,
@@ -97,15 +98,24 @@ const view = (todo: Todo, today: string): TodoView => ({
  */
 export function TodoList({
   todos,
+  documents = null,
   today,
   className,
 }: {
   todos: Todo[]
+  /** The documents left in « La suite » (#1648), first. */
+  documents?: TodoLine | null
   today: string
   className?: string
 }) {
-  if (todos.length === 0) return null
+  if (todos.length === 0 && !documents) return null
   const rows = todos.map((todo) => view(todo, today))
+  if (documents)
+    rows.unshift({
+      ...documents,
+      icon: <FilesIcon />,
+      link: <Link to={ROUTES.importNext} />,
+    })
   return (
     <ul aria-label="À faire" className={cn('space-y-2.5', className)}>
       {rows.map((row) => (

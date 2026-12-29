@@ -4,7 +4,9 @@ import { EmptyState, Skeleton } from '@capi/ui'
 import { PageHeader, PageTile } from '#/components/app-shell'
 import { dashboardTodosQuery } from '#/components/dashboard'
 import { currentDay } from '@capi/shared/calendar'
+import { stepsLeft } from '@capi/shared/next-steps'
 import type { Todo } from '@capi/shared/todos'
+import { useImportRun } from '#/components/import'
 import { TodoList } from './TodoList'
 
 /**
@@ -16,6 +18,7 @@ import { TodoList } from './TodoList'
 export function TodoPage() {
   const query = useQuery(dashboardTodosQuery)
   const todos: Todo[] = query.data ?? []
+  const documents = stepsLeft(useImportRun().list)
   return (
     <div className="@container space-y-4">
       {/* E (#1096): Menu's « À faire » icon on a primary tile, like Budget. */}
@@ -29,14 +32,14 @@ export function TodoPage() {
           aria-busy="true"
           aria-label="Chargement"
         />
-      ) : todos.length === 0 ? (
+      ) : todos.length === 0 && !documents ? (
         <EmptyState
           icon={<CircleCheckIcon />}
           title="Tout est à jour"
           tone="var(--success)"
         />
       ) : (
-        <TodoList todos={todos} today={currentDay()} />
+        <TodoList todos={todos} documents={documents} today={currentDay()} />
       )}
     </div>
   )

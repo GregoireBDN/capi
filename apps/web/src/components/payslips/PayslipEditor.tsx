@@ -270,7 +270,7 @@ export function PayslipEditor({
           </SwitchLine>
         ) : (
           <p className="text-muted-foreground text-sm">
-            Aucun virement de ce montant autour du {formatShortDay(paidOn)}.
+            Aucun virement de ce montant autour du {formatShortDay(paidOn)}
           </p>
         )}
         {offersSalary && (

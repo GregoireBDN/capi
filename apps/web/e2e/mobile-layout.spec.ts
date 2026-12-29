@@ -420,6 +420,32 @@ const SCENARIOS: Array<Scenario> = [
       await page.getByRole('list', { name: 'Mois importés' }).waitFor()
     },
   },
+  {
+    // Several files at once (#1648): a payslip open, a PDF nothing reads.
+    name: 'import-next',
+    path: '/import',
+    step: async (page) => {
+      const kinds = ['payslip', 'unknown']
+      await page.route('**/api/imports/identify', (route) =>
+        route.fulfill({ json: { kind: kinds.shift(), statements: [] } }),
+      )
+      const add = page.getByRole('button', { name: 'Ajouter un fichier' })
+      const input = page.locator('input[type="file"]')
+      await add.or(input).first().waitFor({ state: 'attached' })
+      if (await add.isVisible()) await add.click()
+      await input.setInputFiles(
+        ['fiche.pdf', 'Attestation-de-responsabilite-civile.pdf'].map(
+          (name) => ({
+            name,
+            mimeType: 'application/pdf',
+            buffer: Buffer.from('%PDF-1.4'),
+          }),
+        ),
+      )
+      await page.getByRole('heading', { level: 1, name: 'La suite' }).waitFor()
+      await page.getByRole('button', { name: 'Lire la fiche' }).waitFor()
+    },
+  },
   // The vault, closed (#789): opening it needs a fresh sign-in.
   { name: 'documents', path: '/documents' },
   {

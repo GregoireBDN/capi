@@ -206,7 +206,10 @@ function Statement({
 
   if (importId) {
     return (
-      <Button fullWidth onClick={() => openPreview(importId, file)}>
+      <Button
+        className="w-full sm:w-auto"
+        onClick={() => openPreview(importId, file)}
+      >
         Vérifier
       </Button>
     )
