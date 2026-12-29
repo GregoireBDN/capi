@@ -7,6 +7,7 @@ import {
   VAULT_LEAVE_MS,
   VAULT_LEAVE_SCALE,
   VAULT_OK_MS,
+  VAULT_SHEET,
   VAULT_SHEETS,
   VAULT_SHEETS_FADE_MS,
   VAULT_SHEET_LAG,
@@ -28,6 +29,7 @@ import Animated, {
 } from 'react-native-reanimated'
 import type { SharedValue } from 'react-native-reanimated'
 import { mix, useTheme } from '#/lib/theme'
+import { KIND_LOOK } from './kinds'
 
 /** Where the drawing is: at rest, at the top of its rocking, open. */
 const REST = 0
@@ -36,13 +38,13 @@ const OPEN = 2
 const STOPS = [REST, PEEK, OPEN]
 const OUT = Easing.bezier(0.22, 1, 0.36, 1)
 const IN_OUT = Easing.inOut(Easing.ease)
-const LINES = [18, 36, 54]
 const UNLOCK_MS = 220
 
 type SheetPlaces = (typeof VAULT_SHEETS)[number]
 
 /**
- * One sheet. `lag` is how late it starts rising, as a share of the
+ * One sheet, the block it becomes in small: its kind's disc and a line.
+ * `lag` is how late it starts rising, as a share of the
  * opening; `faded` takes it away under the blocks that replace it.
  */
 function Sheet({
@@ -57,19 +59,16 @@ function Sheet({
   faded: SharedValue<number>
 }) {
   const theme = useTheme()
-  const { rest, peek, out } = sheet
+  const { kind, rest, peek, out } = sheet
+  const { disc, line } = VAULT_SHEET
+  const { icon: Icon, tone } = KIND_LOOK[kind]
   const moved = useAnimatedStyle(() => {
     // Past the rocking, this sheet's own share of the opening.
     const risen = Math.min(1, Math.max(0, (at.value - PEEK - lag) / (1 - lag)))
     const here = at.value <= PEEK ? at.value : PEEK + risen
     return {
       opacity: 1 - faded.value,
-      transform: [
-        { translateY: interpolate(here, STOPS, [rest[1], peek[1], out[1]]) },
-        {
-          rotate: `${interpolate(here, STOPS, [rest[0], peek[0], out[0]])}deg`,
-        },
-      ],
+      transform: [{ translateY: interpolate(here, STOPS, [rest, peek, out]) }],
     }
   })
   return (
@@ -77,32 +76,41 @@ function Sheet({
       style={[
         {
           position: 'absolute',
-          left: 24,
-          right: 24,
-          top: 36,
-          height: 130,
-          borderRadius: 12,
+          left: VAULT_SHEET.left,
+          top: VAULT_SHEET.top,
+          width: VAULT_SHEET.width,
+          height: VAULT_SHEET.height,
+          borderRadius: VAULT_SHEET.radius,
           backgroundColor: '#ffffff',
-          transformOrigin: 'bottom',
-          boxShadow: '0 1px 3px rgba(15, 23, 42, 0.2)',
+          boxShadow:
+            '0 0 0 0.5px rgba(15, 23, 42, 0.08), 0 -2px 8px rgba(15, 23, 42, 0.12)',
         },
         moved,
       ]}
     >
-      {LINES.map((top) => (
-        <View
-          key={top}
-          style={{
-            position: 'absolute',
-            left: 16,
-            right: 40,
-            top,
-            height: 8,
-            borderRadius: 4,
-            backgroundColor: mix(theme.primary, '#ffffff', 0.2),
-          }}
-        />
-      ))}
+      <View
+        style={{
+          position: 'absolute',
+          left: disc.left,
+          top: disc.top,
+          width: disc.size,
+          height: disc.size,
+          borderRadius: disc.size / 2,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: mix(theme[tone], '#ffffff', 0.18),
+        }}
+      >
+        <Icon size={disc.icon} color={theme[tone]} />
+      </View>
+      <View
+        style={{
+          position: 'absolute',
+          ...line,
+          borderRadius: line.height / 2,
+          backgroundColor: mix(theme.primary, '#ffffff', 0.2),
+        }}
+      />
     </Animated.View>
   )
 }
@@ -206,7 +214,7 @@ export function VaultFolder({ phase }: { phase: VaultPhase }) {
       />
       {VAULT_SHEETS.map((sheet, index) => (
         <Sheet
-          key={index}
+          key={sheet.kind}
           at={at}
           sheet={sheet}
           lag={VAULT_SHEET_LAG[index] ?? 0}
@@ -232,10 +240,10 @@ export function VaultFolder({ phase }: { phase: VaultPhase }) {
       >
         {opened ? (
           <Animated.View style={lock}>
-            <LockKeyholeOpen size={44} color="#ffffff" />
+            <LockKeyholeOpen size={44} color={theme.onPrimary} />
           </Animated.View>
         ) : (
-          <LockKeyhole size={44} color="#ffffff" />
+          <LockKeyhole size={44} color={theme.onPrimary} />
         )}
       </Animated.View>
     </Animated.View>

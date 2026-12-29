@@ -6,6 +6,7 @@ import {
   VAULT_LEAVE_DELAY_MS,
   VAULT_LEAVE_MS,
   VAULT_OK_MS,
+  VAULT_SHEET,
   VAULT_SHEETS,
   VAULT_SHEETS_FADE_MS,
   VAULT_SHEET_LAG,
@@ -13,14 +14,13 @@ import {
 import type { VaultPhase } from '@capi/shared/vault-folder'
 import { LockKeyholeIcon, LockKeyholeOpenIcon } from 'lucide-react'
 import type { CSSProperties } from 'react'
+import { KIND_LOOK } from './DocumentDisc'
 
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'
 /** The idle rocking, to the transform in `--vault-peek` (globals.css). */
 const ROCK = `vault-rock ${VAULT_IDLE_MS}ms ease-in-out infinite alternate`
-const LINES = [18, 36, 54]
 
-const sheetAt = ([tilt, lift]: readonly [number, number]) =>
-  `translateY(${lift}px) rotate(${tilt}deg)`
+const sheetAt = (lift: number) => `translateY(${lift}px)`
 const flapAt = (angle: number) => `rotateX(${angle}deg)`
 
 /** A part's place for the phase, rocking towards `peek` at rest. */
@@ -44,6 +44,30 @@ function pose(
     animation: `vault-open ${VAULT_OK_MS - lag}ms ${EASE} ${lag}ms forwards`,
     ['--vault-open' as string]: at.open,
   }
+}
+
+/** A sheet's head, the block it becomes in small: its kind's disc, a line. */
+function SheetHead({ kind }: { kind: (typeof VAULT_SHEETS)[number]['kind'] }) {
+  const { icon: Icon, tone } = KIND_LOOK[kind]
+  const { disc, line } = VAULT_SHEET
+  return (
+    <>
+      <span
+        className="absolute flex items-center justify-center rounded-full"
+        style={{
+          left: disc.left,
+          top: disc.top,
+          width: disc.size,
+          height: disc.size,
+          background: `color-mix(in oklab, ${tone} 18%, white)`,
+          color: tone,
+        }}
+      >
+        <Icon style={{ width: disc.icon, height: disc.icon }} />
+      </span>
+      <span className="bg-primary/20 absolute rounded-full" style={line} />
+    </>
+  )
 }
 
 /**
@@ -75,9 +99,14 @@ export function VaultFolder({ phase }: { phase: VaultPhase }) {
       </div>
       {VAULT_SHEETS.map((sheet, index) => (
         <div
-          key={index}
-          className="absolute inset-x-[24px] top-[36px] h-[130px] origin-bottom rounded-[12px] bg-white shadow-sm"
+          key={sheet.kind}
+          className="absolute bg-white shadow-[0_0_0_0.5px_rgb(15_23_42/0.08),0_-2px_8px_rgb(15_23_42/0.12)]"
           style={{
+            left: VAULT_SHEET.left,
+            top: VAULT_SHEET.top,
+            width: VAULT_SHEET.width,
+            height: VAULT_SHEET.height,
+            borderRadius: VAULT_SHEET.radius,
             ...pose(phase, {
               rest: sheetAt(sheet.rest),
               peek: sheetAt(sheet.peek),
@@ -90,13 +119,7 @@ export function VaultFolder({ phase }: { phase: VaultPhase }) {
             }),
           }}
         >
-          {LINES.map((line) => (
-            <span
-              key={line}
-              className="bg-primary/20 absolute right-[40px] left-[16px] h-[8px] rounded-full"
-              style={{ top: line }}
-            />
-          ))}
+          <SheetHead kind={sheet.kind} />
         </div>
       ))}
       <div

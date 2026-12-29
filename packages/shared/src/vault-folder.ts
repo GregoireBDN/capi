@@ -1,3 +1,5 @@
+import type { DocumentKind } from './documents'
+
 /**
  * The closed vault's folder (the owner's « Dossier », 2026-12-28, chosen
  * over a frosted pane, a padlock and a slider, after the face scan of
@@ -20,7 +22,7 @@ export type VaultPhase = 'closed' | 'ok' | 'leaving'
  * plus stylée… moins sloppy »), as one gesture where each move causes the
  * next: the padlock opens, the flap falls and the sheets rise one behind
  * the other, then each sheet becomes a block of the open vault, growing
- * from the folder's mouth at a sheet's width to its place, while the empty
+ * from its sheet's head, at a sheet's width, to its place, while the empty
  * folder shrinks back and fades where it stands. Nothing overshoots, tilts
  * wide or sinks.
  */
@@ -55,34 +57,63 @@ export const VAULT_ARRIVAL_MS = 1500
 export const VAULT_FOLDER_WIDTH = 230
 export const VAULT_FOLDER_HEIGHT = 190
 export const VAULT_FOLDER_TOP = 56
-/** Where the folders fly from: the folder's mouth, from the drawing's top. */
-export const VAULT_FOLDER_MOUTH = 64
+/**
+ * One sheet, drawn from the folder's left and top: the head of a block of
+ * the open vault (its kind's disc and a line for its name), so a sheet
+ * reads as the block it becomes. It is short enough to stay inside the
+ * closed folder, and never rises past the open flap's edge.
+ */
+export const VAULT_SHEET = {
+  left: 22,
+  top: 32,
+  width: 186,
+  height: 134,
+  radius: 12,
+  disc: { left: 12, top: 11, size: 30, icon: 17 },
+  line: { left: 52, top: 22, width: 84, height: 8 },
+} as const
+
+/** The flap's angle, in degrees: at rest it rocks up to the first. */
+export const VAULT_FLAP = { rest: -14, open: -42 } as const
+/**
+ * The three sheets, back to front, one per kind the empty vault offers (the
+ * owner's « Les trois rangements », 2026-12-29, over a straight pile, a fan
+ * and a single sheet: he found the three tilted sheets « un peu bizarres »
+ * once out). Always straight; how far each is lifted, in pixels, at rest,
+ * peeking (the top of the idle rocking) and out, one head above the next.
+ */
+export const VAULT_SHEETS = [
+  { kind: 'bank_statement', rest: 4, peek: -4, out: -88 },
+  { kind: 'payslip', rest: 11, peek: 6, out: -41 },
+  { kind: 'other', rest: 18, peek: 17, out: 6 },
+] as const satisfies readonly {
+  kind: DocumentKind
+  rest: number
+  peek: number
+  out: number
+}[]
+
+/**
+ * Where the `index`-th block leaves from, under the drawing's top: the
+ * middle of its own sheet's head. The first is the key above the kinds,
+ * which leaves with the first sheet; the blocks past the third leave the
+ * front one.
+ */
+export function flyMouth(index: number): number {
+  const at = Math.min(Math.max(index - 1, 0), VAULT_SHEETS.length - 1)
+  const { top, disc } = VAULT_SHEET
+  return top + (VAULT_SHEETS[at]?.out ?? 0) + disc.top + disc.size / 2
+}
 
 /**
  * A block starts as a sheet: a sheet's width (so a wide row on a computer
- * starts as narrow as the paper it comes from), flattened, barely tilted.
+ * starts as narrow as the paper it comes from), flattened, straight as the sheet is.
  */
-export const VAULT_SHEET_WIDTH = 182
 export const VAULT_FLY_SQUASH = 0.6
-export const flyTilt = (index: number) => (index % 2 ? 3 : -3)
-/** A wide block tilts less: the same slant over its length, not more. */
-export const flyTiltFor = (index: number, width: number) =>
-  flyTilt(index) * flyNarrow(width)
 /** How narrow a block of `width` starts, so it is a sheet's width. */
 export const flyNarrow = (width: number) =>
-  width > 0 ? Math.min(1, VAULT_SHEET_WIDTH / width) : 1
+  width > 0 ? Math.min(1, VAULT_SHEET.width / width) : 1
 
-/** The flap's angle, in degrees: at rest it rocks up to the first. */
-export const VAULT_FLAP = { rest: -14, open: -58 } as const
-/**
- * The three sheets, back to front: tilt in degrees and lift in pixels at
- * rest, peeking (the top of the idle rocking), and flown once it said yes.
- */
-export const VAULT_SHEETS = [
-  { rest: [-7, -6], peek: [-9, -14], out: [-12, -70] },
-  { rest: [5, -12], peek: [7, -20], out: [10, -84] },
-  { rest: [0, -2], peek: [0, -2], out: [0, -98] },
-] as const
 /** One rock of the idle drawing. */
 export const VAULT_IDLE_MS = 2400
 

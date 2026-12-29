@@ -3,8 +3,8 @@ import {
   VAULT_FLY_MS,
   VAULT_FLY_SQUASH,
   flyDelay,
+  flyMouth,
   flyNarrow,
-  flyTilt,
   justArrived,
 } from '@capi/shared/vault-folder'
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
@@ -22,28 +22,34 @@ import Animated, {
 import { placeOf } from '#/ui/place-of'
 
 let saidYesAt: number | null = null
-let folderTop: number | null = null
+let folderAt: FolderPlace | null = null
+
+/**
+ * Where the closed folder's top is: on the screen, and under the top of the
+ * closed vault, whose room the open one takes.
+ */
+type FolderPlace = { onScreen: number; under: number }
 
 /** The vault just said yes: the open vault that follows plays the flight. */
 export function markVaultYes() {
   saidYesAt = Date.now()
 }
 
-/** Where the closed folder's top is on the screen: the flight leaves it. */
-export function noteFolderTop(top: number) {
-  folderTop = top
+/** The closed folder was drawn there: the flight leaves it. */
+export function noteFolderPlace(place: FolderPlace) {
+  folderAt = place
 }
 
-export const lastFolderTop = () => folderTop
+export const lastFolderPlace = () => folderAt
 
 /** Whether the open vault shown now follows a yes. */
 export const vaultJustOpened = () => justArrived(saidYesAt, Date.now())
 
 /**
- * The flight out of the folder: where its mouth is on the screen, once
+ * The flight out of the folder: where its top is on the screen, once
  * known. Without it (`null`), `FlyIn` is a plain block.
  */
-export const FlightContext = createContext<{ mouthY: number | null } | null>(
+export const FlightContext = createContext<{ folderY: number | null } | null>(
   null,
 )
 
@@ -51,8 +57,8 @@ const CURVE = Easing.bezier(...VAULT_FLY_CURVE)
 const SHOWN_BY = 0.25
 
 /**
- * A block of the open vault that flies out of the folder's mouth to its
- * place, small and tilted at first, the `index`-th to leave (the owner's
+ * A block of the open vault that flies out of its sheet's head to its
+ * place, small at first, the `index`-th to leave (the owner's
  * « Dossier », 2026-12-28: the sheets become the folders).
  */
 export function FlyIn({
@@ -69,17 +75,17 @@ export function FlyIn({
   const started = useRef(false)
   const from = useSharedValue(0)
   const flown = useSharedValue(0)
-  const mouthY = flight?.mouthY ?? null
+  const folderY = flight?.folderY ?? null
 
   useEffect(() => {
-    if (mouthY === null || centre === null || started.current) return
+    if (folderY === null || centre === null || started.current) return
     started.current = true
-    from.value = mouthY - centre
+    from.value = folderY + flyMouth(index) - centre
     flown.value = withDelay(
       flyDelay(index),
       withTiming(1, { duration: VAULT_FLY_MS, easing: CURVE }),
     )
-  }, [mouthY, centre, index, from, flown])
+  }, [folderY, centre, index, from, flown])
 
   const flying = useAnimatedStyle(() => ({
     opacity: interpolate(
@@ -92,7 +98,6 @@ export function FlyIn({
       { translateY: from.value * (1 - flown.value) },
       { scaleX: narrow.value + (1 - narrow.value) * flown.value },
       { scaleY: VAULT_FLY_SQUASH + (1 - VAULT_FLY_SQUASH) * flown.value },
-      { rotate: `${flyTilt(index) * narrow.value * (1 - flown.value)}deg` },
     ],
   }))
 

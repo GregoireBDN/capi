@@ -11,7 +11,6 @@ import {
 import type { DocumentKind } from '@capi/shared/documents'
 import {
   VAULT_FLY_MS,
-  VAULT_FOLDER_MOUTH,
   VAULT_LEAVE_MS,
   VAULT_HANDOFF_MS,
   VAULT_OK_MS,
@@ -56,9 +55,9 @@ import {
 import {
   FlightContext,
   FlyIn,
-  lastFolderTop,
+  lastFolderPlace,
   markVaultYes,
-  noteFolderTop,
+  noteFolderPlace,
   vaultJustOpened,
 } from './flight'
 import { VaultFolder } from './VaultFolder'
@@ -81,6 +80,7 @@ export function VaultClosed({ status }: { status: VaultStatusDto }) {
   const [phase, setPhase] = useState<VaultPhase>('closed')
   const [busy, setBusy] = useState(false)
   const folder = useRef<ComponentRef<typeof View>>(null)
+  const room = useRef<ComponentRef<typeof View>>(null)
   const askPassword = () => router.push('/coffre')
   const open = async () => {
     if (phase !== 'closed' || busy) return
@@ -116,7 +116,7 @@ export function VaultClosed({ status }: { status: VaultStatusDto }) {
   return (
     // The folder in the middle of the room left, its key at the bottom,
     // just above the tab bar, under the thumb (the owner, 2026-12-28).
-    <View style={{ flex: 1, gap: 32 }}>
+    <View ref={room} style={{ flex: 1, gap: 32 }}>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         {/* The folder opens the vault too; its key says so. */}
         <Press
@@ -128,9 +128,16 @@ export function VaultClosed({ status }: { status: VaultStatusDto }) {
           <View
             ref={folder}
             onLayout={() =>
-              void placeOf(folder.current).then(
-                (place) => place && noteFolderTop(place.y),
-              )
+              void Promise.all([
+                placeOf(room.current),
+                placeOf(folder.current),
+              ]).then(([around, place]) => {
+                if (around && place)
+                  noteFolderPlace({
+                    onScreen: place.y,
+                    under: place.y - around.y,
+                  })
+              })
             }
           >
             <VaultFolder phase={phase} />
@@ -272,11 +279,13 @@ export function VaultOpen({ status }: { status: VaultStatusDto }) {
   // it to their places (the owner's « Dossier », 2026-12-28).
   const still = useReducedMotion()
   const [leaving, setLeaving] = useState(() => vaultJustOpened() && !still)
-  // Where the folder was, under this block's top.
-  const [ghostTop, setGhostTop] = useState<number | null>(null)
+  // Where the folder was, under this block's top: known at once, or the
+  // folder would be missing from the first image.
+  const [ghostTop, setGhostTop] = useState(
+    () => lastFolderPlace()?.under ?? null,
+  )
   const block = useRef<ComponentRef<typeof View>>(null)
-  const folderTop = lastFolderTop()
-  const mouthY = folderTop === null ? null : folderTop + VAULT_FOLDER_MOUTH
+  const folderTop = lastFolderPlace()?.onScreen ?? null
   useEffect(() => {
     if (!leaving) return
     const done = setTimeout(
@@ -291,7 +300,7 @@ export function VaultOpen({ status }: { status: VaultStatusDto }) {
   const year = shownYear(docs, chosen)
   const sections = yearSections(docs, year, accounts)
   return (
-    <FlightContext.Provider value={leaving ? { mouthY } : null}>
+    <FlightContext.Provider value={leaving ? { folderY: folderTop } : null}>
       <View
         ref={block}
         onLayout={() =>
