@@ -2,6 +2,7 @@ import { ChevronDownIcon } from 'lucide-react'
 import { useId } from 'react'
 import type { ReactNode } from 'react'
 import { FieldError } from '@capi/ui'
+import { cn } from '@capi/ui/lib/utils'
 
 /**
  * What can be chosen in a money panel (#1631, the owner: « mettre le label et
@@ -13,6 +14,7 @@ export function ChoiceField({
   label,
   icon,
   value,
+  hint,
   error,
   onOpen,
 }: {
@@ -20,6 +22,8 @@ export function ChoiceField({
   /** On a round disc, 40px. */
   icon: ReactNode
   value: string
+  /** Nothing is chosen yet: `value` says what to choose, muted. */
+  hint?: boolean
   error?: string
   onOpen: () => void
 }) {
@@ -44,7 +48,10 @@ export function ChoiceField({
         {icon}
         <span
           id={`${id}-value`}
-          className="line-clamp-2 min-w-0 flex-1 leading-tight"
+          className={cn(
+            'line-clamp-2 min-w-0 flex-1 leading-tight',
+            hint && 'text-muted-foreground font-medium',
+          )}
         >
           {value}
         </span>

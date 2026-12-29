@@ -30,7 +30,7 @@ A new difference is the owner's choice, asked by decision card, then written her
 The owner's « La pastille » (2026-12-29), the one model of every panel that takes an amount, the same in the three versions:
 
 - **One white card says what it is**: the thing's icon as a big round badge in its full colour on the card's top edge (an account's type, a line's ticker, an envelope), its name, the gesture in two or three words when the key is not already the verb (« Nouvelle valeur »), the amount as the big figure with its « € », then what is known, a line each: a few words on the left, the figure on the right (« Valeur du PEA · 14 285 € », « Gagné · 485 € » in green, « Perdu » in grey, never red).
-- **What can be chosen is never in the card**: under it, a label then a real field with its icon and a ⌄ (« Versé jusqu’au », « Ligne »). It opens its page in the same panel, a calendar or a list, and the choice goes back. The panel keeps its height.
+- **What can be chosen is never in the card**: under it, a label then a real field with its icon and a ⌄ (« Versé jusqu’au », « Versé par »); while nothing is chosen, the field says in muted words what to choose (« Action ou fonds »), never « Non précisée ». It opens its page in the same panel, a calendar or a list, and the choice goes back. The panel keeps its height.
 - **Then the usual key**, and « Supprimer » or « Retirer » under it. No title above the card; ‹ in its corner when it was opened from a list, ✕ there on a computer.
 - **Everyday words**, no sentence: nobody should have to know what a linked transfer or a value's day is.
 

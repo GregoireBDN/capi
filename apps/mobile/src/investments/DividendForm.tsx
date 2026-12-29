@@ -2,7 +2,7 @@ import { centsToInput, parseAmountToCents } from '@capi/shared/amounts'
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import { dividendFacts } from '@capi/shared/panel-facts'
 import { dividendErrors, shortName, tickerOf } from '@capi/shared/positions'
-import { Minus } from 'lucide-react-native'
+import { Building2 } from 'lucide-react-native'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { accountBadge } from '#/amount/account-badge'
@@ -134,14 +134,15 @@ export function DividendForm({
       list={
         offered.length > 0
           ? {
-              label: 'Ligne',
+              label: 'Versé par',
               value: isin,
+              none: { value: NO_LINE, hint: 'Action ou fonds' },
               onChange: setIsin,
               choices: [
                 {
                   value: NO_LINE,
-                  label: 'Non précisée',
-                  icon: Minus,
+                  label: 'Sans préciser',
+                  icon: Building2,
                   color: theme.muted,
                 },
                 ...offered,

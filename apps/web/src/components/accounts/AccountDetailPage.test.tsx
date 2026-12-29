@@ -622,13 +622,13 @@ describe('AccountDetailPage', () => {
     await user.type(within(dialog).getByLabelText('Montant net'), '12,34')
     // The line is a field of its own, its list in the panel's place (#1631).
     await user.click(
-      within(dialog).getByRole('button', { name: 'Ligne Non précisée' }),
+      within(dialog).getByRole('button', { name: 'Versé par Action ou fonds' }),
     )
     await user.click(
       within(dialog).getByRole('radio', { name: /ETF Émergents/ }),
     )
     expect(
-      within(dialog).getByRole('button', { name: /^Ligne ETF Émergents/ }),
+      within(dialog).getByRole('button', { name: /^Versé par ETF Émergents/ }),
     ).toBeInTheDocument()
     await user.click(
       within(dialog).getByRole('button', { name: 'Enregistrer' }),

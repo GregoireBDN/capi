@@ -13,6 +13,8 @@ export interface ListEntry {
   label: string
   choices: readonly ChoiceLine<string>[]
   value: string
+  /** The choice that names none, and what the field asks for then. */
+  none?: { value: string; hint: string }
   onChange: (value: string) => void
 }
 

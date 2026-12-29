@@ -20,6 +20,7 @@ export function ChoiceField({
   letters,
   color,
   value,
+  hint,
   onOpen,
 }: {
   label: string
@@ -29,6 +30,8 @@ export function ChoiceField({
   /** The disc's colour; the primary without one. */
   color?: string | null
   value: string
+  /** Nothing is chosen yet: `value` says what to choose, muted. */
+  hint?: boolean
   onOpen: () => void
 }) {
   const theme = useTheme()
@@ -71,7 +74,13 @@ export function ChoiceField({
           color={color === undefined ? theme.primary : color}
           size={40}
         />
-        <T size={18} weight={600} numberOfLines={2} style={{ flex: 1 }}>
+        <T
+          size={18}
+          weight={hint ? 500 : 600}
+          color={hint ? theme.muted : undefined}
+          numberOfLines={2}
+          style={{ flex: 1 }}
+        >
           {value}
         </T>
         <ChevronDown size={21} color={theme.primary} strokeWidth={2.2} />

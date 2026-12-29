@@ -173,13 +173,15 @@ function FormPage({
 
 function ListField({ list, onOpen }: { list: ListEntry; onOpen: () => void }) {
   const chosen = list.choices.find(({ value }) => value === list.value)
+  const none = list.none?.value === list.value ? list.none : undefined
   return (
     <ChoiceField
       label={list.label}
       icon={chosen?.icon}
       letters={chosen?.letters}
       color={chosen?.color}
-      value={chosen?.label ?? 'Choisir'}
+      value={none?.hint ?? chosen?.label ?? 'Choisir'}
+      hint={none !== undefined}
       onOpen={onOpen}
     />
   )

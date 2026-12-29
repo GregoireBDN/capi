@@ -42,6 +42,8 @@ interface ListEntry {
   label: string
   choices: readonly Choice[]
   value: string
+  /** The choice that names none, and what the field asks for then. */
+  none?: { id: string; hint: string }
   onChange: (value: string) => void
 }
 
@@ -159,11 +161,13 @@ export function AmountDateSheet({
 
 function ListField({ list, onOpen }: { list: ListEntry; onOpen: () => void }) {
   const chosen = list.choices.find(({ id }) => id === list.value)
+  const none = list.none?.id === list.value ? list.none : undefined
   return (
     <ChoiceField
       label={list.label}
       icon={chosen?.icon}
-      value={chosen?.label ?? 'Choisir'}
+      value={none?.hint ?? chosen?.label ?? 'Choisir'}
+      hint={none !== undefined}
       onOpen={onOpen}
     />
   )

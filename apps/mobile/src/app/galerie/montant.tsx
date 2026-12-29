@@ -1,7 +1,7 @@
 import { parseAmountToCents } from '@capi/shared/amounts'
 import { currentDay } from '@capi/shared/calendar'
 import { router } from 'expo-router'
-import { ChartCandlestick, ChartLine, Minus } from 'lucide-react-native'
+import { ChartCandlestick, ChartLine, Building2 } from 'lucide-react-native'
 import { useState } from 'react'
 import { MoneyForm } from '#/amount/MoneyForm'
 import { haptic } from '#/lib/haptics'
@@ -32,14 +32,15 @@ export default function MoneyPanel() {
         amount={{ label: 'Montant', value: amount, onChange: setAmount }}
         day={{ label: 'Versé jusqu’au', value: day, onChange: setDay }}
         list={{
-          label: 'Ligne',
+          label: 'Versé par',
           value: line,
+          none: { value: 'none', hint: 'Action ou fonds' },
           onChange: setLine,
           choices: [
             {
               value: 'none',
-              label: 'Non précisée',
-              icon: Minus,
+              label: 'Sans préciser',
+              icon: Building2,
               color: theme.muted,
             },
             {

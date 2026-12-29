@@ -1,6 +1,6 @@
 import { Button, ConfirmDialog, IconDisc } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CoinsIcon, MinusIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { Building2Icon, CoinsIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from '#/lib/toast'
 import type { AccountType, DividendDto, DividendsDto } from '#/api/types.gen'
@@ -266,8 +266,9 @@ export function DividendSheet({
         list={
           options.length > 0
             ? {
-                label: 'Ligne',
+                label: 'Versé par',
                 value: isin,
+                none: { id: NO_LINE, hint: 'Action ou fonds' },
                 onChange: setIsin,
                 choices: lineChoices(options),
               }
@@ -310,15 +311,15 @@ interface DividendLine {
   color: string
 }
 
-/** « Non précisée », then a row per line with its ticker. */
+/** « Sans préciser », then a row per line with its ticker. */
 function lineChoices(lines: readonly DividendLine[]) {
   return [
     {
       id: NO_LINE,
-      label: 'Non précisée',
+      label: 'Sans préciser',
       icon: (
         <IconDisc size="lg">
-          <MinusIcon />
+          <Building2Icon />
         </IconDisc>
       ),
     },
