@@ -181,9 +181,7 @@ export const budgetHistoryTool = defineTool({
       .string()
       .regex(MONTH_PATTERN)
       .optional()
-      .describe(
-        'Last month of the window, YYYY-MM. Default: the current month.',
-      ),
+      .describe('Last month shown, YYYY-MM. Default: this month.'),
     months: z
       .number()
       .int()

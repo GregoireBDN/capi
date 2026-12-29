@@ -39,16 +39,27 @@ export function SettingsNav({
   return (
     <aside
       className={cn(
-        // The page header's own room above its title (`PageHeader`).
-        'sticky top-0 -mt-5 max-h-dvh w-[258px] shrink-0 overflow-y-auto pt-5 pb-6',
+        // The page header's own room above its title (`PageHeader`), and it
+        // folds with it (`--fold`, 0 to 1): its title in the same line, the
+        // list under the line, scrolling by itself in a low window: never
+        // taller than the page's area less its end, or the page's end would
+        // push it over that line.
+        'sticky top-0 z-10 -mt-5 flex max-h-[calc(100dvh-var(--app-header)-var(--env-strip)-2.5rem)] w-[258px] shrink-0 flex-col pt-5',
         className,
       )}
     >
-      <div className="mb-4 flex min-h-14 items-center gap-2">
-        <PageTile icon={<SettingsIcon />} />
-        <p className="text-2xl font-semibold tracking-tight">Réglages</p>
+      <div className="flex min-h-14 shrink-0 translate-y-[calc(var(--fold,0)*-1.875rem)] items-center gap-2">
+        <div className="origin-left scale-[calc(1-0.5*var(--fold,0))]">
+          <PageTile icon={<SettingsIcon />} />
+        </div>
+        <p className="origin-left translate-x-[calc(var(--fold,0)*-1.6rem)] scale-[calc(1-0.25*var(--fold,0))] text-2xl font-semibold tracking-tight">
+          Réglages
+        </p>
       </div>
-      <nav aria-label="Réglages" className="space-y-4">
+      <nav
+        aria-label="Réglages"
+        className="mt-[calc(1rem-var(--fold,0)*2.95rem)] min-h-0 space-y-4 overflow-y-auto pb-6"
+      >
         <ul>
           <NavLink
             to={ROUTES.settingsAccount}

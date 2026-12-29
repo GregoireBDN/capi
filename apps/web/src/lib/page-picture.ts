@@ -88,13 +88,31 @@ function coverPicture(picture: HTMLImageElement): void {
   picture.style.background = 'rgb(128 128 128 / 0.35)'
 }
 
+/** Money in or out by its colour, as in `globals.css` (Mode discret). */
+const TELLING = '.text-chart-delta-good, .text-chart-delta-bad'
+
+/** Hidden amounts take the text's colour: here never one that tells a side. */
+function coverColour(text: Text): void {
+  const telling = text.parentElement?.closest<HTMLElement>(TELLING)
+  if (!telling) return
+  // The copy writes its colour on each element, down to the text.
+  let element = text.parentElement
+  while (element && element !== telling) {
+    element.style.color = 'inherit'
+    element = element.parentElement
+  }
+  telling.style.color = 'inherit'
+}
+
 /** Covers, in the copy, all that is not Capi's own. */
 export function coverCopy(copy: Node, names: CoveredNames): void {
   const texts = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT)
   while (texts.nextNode()) {
     const text = texts.currentNode as Text
     const covered = coveredText(text.data, names)
-    if (covered !== text.data) text.data = covered
+    if (covered === text.data) continue
+    text.data = covered
+    coverColour(text)
   }
   if (!(copy instanceof Element)) return
   for (const field of copy.querySelectorAll('input, textarea'))

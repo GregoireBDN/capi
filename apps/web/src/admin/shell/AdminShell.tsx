@@ -6,6 +6,7 @@ import {
   PageActionsSlotProvider,
 } from '#/components/app-shell'
 import { useAppEnvironment } from '#/lib/app-environment'
+import { useNewFeedbackCount } from '../feedback/queries'
 import { ADMIN_PATHS, ADMIN_TABS, ADMIN_PAGES } from '../paths'
 import { AdminBrand } from './AdminMark'
 import { AdminLink } from './AdminLink'
@@ -39,6 +40,7 @@ function PhoneHeader() {
 
 function Tabs() {
   const isOn = useIsOn()
+  const fresh = useNewFeedbackCount()
   if (ADMIN_TABS.length < 2) return null
   return (
     <TabBar aria-label="Navigation" className="md:hidden">
@@ -49,6 +51,8 @@ function Tabs() {
           icon={<Icon aria-hidden />}
           label={label}
           active={isOn(to)}
+          count={to === ADMIN_PATHS.feedback ? fresh : 0}
+          countLabel="nouveaux retours"
         >
           <AdminLink to={to} />
         </TabBarLink>

@@ -19,6 +19,16 @@ describe('coverCopy (#1686)', () => {
     expect(copy.textContent).toBe(`Budget${HIDDEN_AMOUNT.repeat(3)}`)
   })
 
+  it('does not tell money in by its colour', () => {
+    const copy = copyOf(
+      '<p class="text-chart-delta-good" style="color: green"><b style="color: green">+42,50 €</b></p><i class="text-chart-delta-good" style="color: green">Reçu</i>',
+    )
+    const colours = ['p', 'b', 'i'].map(
+      (tag) => copy.querySelector<HTMLElement>(tag)?.style.color,
+    )
+    expect(colours).toEqual(['inherit', 'inherit', 'green'])
+  })
+
   it('empties what was typed', () => {
     const copy = copyOf('<input value="secret"><textarea>secret</textarea>')
     expect(copy.innerHTML).not.toContain('secret')

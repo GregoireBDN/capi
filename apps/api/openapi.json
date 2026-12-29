@@ -3328,6 +3328,116 @@
         ]
       }
     },
+    "/api/admin/testers-report": {
+      "get": {
+        "operationId": "ReportAccessController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportAccessDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": "Not an admin, or an admin without an account of their own."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Whether the owner's Claude reads the testers' report (admin)",
+        "tags": [
+          "Admin"
+        ]
+      },
+      "put": {
+        "operationId": "ReportAccessController_set",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportAccessDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": "Not an admin, or an admin without an account of their own."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Open or close the testers' report to the owner's account (admin)",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/testers-report": {
+      "get": {
+        "description": "Without a first name, an id or a picture; counts only for the figures. 404 unless the admin opened it to this account.",
+        "operationId": "TestersReportController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestersReportDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Not open to this account."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "What the testers sent and how they get on",
+        "tags": [
+          "Testers report"
+        ]
+      }
+    },
     "/api/transparency/database-accesses": {
       "get": {
         "description": "Every sign-in to the database that is not the app's, the deploys' or the nightly backup's, over the last 12 months: when and what kind, nothing else. The same for every user.",
@@ -20461,7 +20571,8 @@
               "assistants",
               "settings",
               "welcome",
-              "sign_in"
+              "sign_in",
+              null
             ],
             "nullable": true
           },
@@ -20540,6 +20651,262 @@
         },
         "required": [
           "state"
+        ]
+      },
+      "ReportAccessDto": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "boolean",
+            "description": "The owner's own account may read the testers' report."
+          }
+        },
+        "required": [
+          "open"
+        ]
+      },
+      "ReportReadingDto": {
+        "type": "object",
+        "properties": {
+          "did": {
+            "type": "string",
+            "example": "ont ouvert Capi cette semaine"
+          },
+          "people": {
+            "type": "integer"
+          },
+          "base": {
+            "type": "integer",
+            "description": "The people it can be said of."
+          },
+          "goal": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "did",
+          "people",
+          "base",
+          "goal"
+        ]
+      },
+      "ReportMinutesDto": {
+        "type": "object",
+        "properties": {
+          "people": {
+            "type": "integer"
+          },
+          "mean": {
+            "type": "integer"
+          },
+          "least": {
+            "type": "integer"
+          },
+          "most": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "people",
+          "mean",
+          "least",
+          "most"
+        ]
+      },
+      "ReportCauseDto": {
+        "type": "object",
+        "properties": {
+          "cause": {
+            "type": "string",
+            "example": "Format inconnu"
+          },
+          "page": {
+            "type": "string",
+            "example": "Relevés"
+          },
+          "times": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cause",
+          "page",
+          "times"
+        ]
+      },
+      "ReportBlockDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Relevé refusé"
+          },
+          "people": {
+            "type": "integer"
+          },
+          "times": {
+            "type": "integer"
+          },
+          "causes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportCauseDto"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "people",
+          "times",
+          "causes"
+        ]
+      },
+      "ReportPeopleDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Budget"
+          },
+          "people": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "people"
+        ]
+      },
+      "ReportFeedbackDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "Ça bugue",
+              "Pas clair",
+              "Une idée"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "nullable": true
+          },
+          "hasPicture": {
+            "type": "boolean",
+            "description": "A picture came with it, seen on the admin site only."
+          },
+          "page": {
+            "type": "string",
+            "nullable": true,
+            "example": "Budget"
+          },
+          "place": {
+            "type": "string",
+            "example": "App"
+          },
+          "device": {
+            "type": "string",
+            "nullable": true
+          },
+          "appVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "new",
+              "todo",
+              "done"
+            ]
+          },
+          "sentOn": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-29"
+          }
+        },
+        "required": [
+          "kind",
+          "text",
+          "hasPicture",
+          "page",
+          "place",
+          "device",
+          "appVersion",
+          "state",
+          "sentOn"
+        ]
+      },
+      "TestersReportDto": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-29",
+            "description": "Today in Europe/Paris."
+          },
+          "testers": {
+            "type": "integer",
+            "description": "The testers, invited ones too."
+          },
+          "counted": {
+            "type": "integer",
+            "description": "With an account and counted: the « sur » of what follows."
+          },
+          "readings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportReadingDto"
+            }
+          },
+          "minutes": {
+            "description": "The minutes a person this week, of those who came.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportMinutesDto"
+              }
+            ]
+          },
+          "blocks": {
+            "description": "What stopped them in two weeks, the most people first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportBlockDto"
+            }
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportPeopleDto"
+            }
+          },
+          "gestures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportPeopleDto"
+            }
+          },
+          "feedback": {
+            "description": "What they sent, the newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportFeedbackDto"
+            }
+          }
+        },
+        "required": [
+          "today",
+          "testers",
+          "counted",
+          "readings",
+          "minutes",
+          "blocks",
+          "pages",
+          "gestures",
+          "feedback"
         ]
       },
       "DatabaseAccessKind": {

@@ -5,15 +5,15 @@ import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { DEFAULT_CATEGORIES } from '#/database/default-categories/default-categories'
 
-const MIGRATION = resolve(__dirname, '../../drizzle/0140_family_colors.sql')
+const MIGRATION = resolve(__dirname, '../../drizzle/0141_family_colors.sql')
 const ROLLBACK = Symbol('rollback')
 
 /**
- * Migration 0140 (#1722), run again on synthetic rows inside a transaction
+ * Migration 0141 (#1722), run again on synthetic rows inside a transaction
  * that is rolled back.
  */
 describe.skipIf(!process.env.DATABASE_URL)(
-  'migration 0140: one hue for each family (database)',
+  'migration 0141: one hue for each family (database)',
   () => {
     let client: postgres.Sql
     beforeAll(() => {

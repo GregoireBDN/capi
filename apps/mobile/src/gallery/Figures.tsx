@@ -1,4 +1,5 @@
 import { View } from 'react-native'
+import { HIDDEN_AMOUNT } from '@capi/shared/discreet'
 import { formatWholeEuros } from '@capi/shared/money'
 import { useTheme } from '#/lib/theme'
 import type { Tone } from '#/lib/theme'
@@ -123,6 +124,38 @@ export function Amounts() {
           </View>
         </Card>
       </Shown>
+      <HiddenAmounts />
     </>
+  )
+}
+
+/** « Mode discret »: grand, in a row, on blue, and never green. */
+function HiddenAmounts() {
+  const theme = useTheme()
+  return (
+    <Shown title="Montants cachés">
+      <BigFigure label="Patrimoine" value={HIDDEN_AMOUNT} />
+      <Card style={{ padding: 18, gap: 12 }}>
+        <View style={line}>
+          <T>Reçu</T>
+          <T color={theme.good}>{HIDDEN_AMOUNT}</T>
+        </View>
+        <View style={line}>
+          <T>Virement</T>
+          <T color={theme.muted}>{HIDDEN_AMOUNT}</T>
+        </View>
+      </Card>
+      <View
+        style={{
+          padding: 16,
+          borderRadius: 27,
+          backgroundColor: theme.primary,
+        }}
+      >
+        <T weight={600} color={theme.onPrimary}>
+          {HIDDEN_AMOUNT}
+        </T>
+      </View>
+    </Shown>
   )
 }

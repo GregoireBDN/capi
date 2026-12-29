@@ -152,7 +152,7 @@ export const addInvestmentSnapshotsTool = defineTool({
     account: z
       .string()
       .max(100)
-      .describe('Investment account name (list_investment_accounts).'),
+      .describe('Its name (list_investment_accounts).'),
     snapshots: z
       .array(
         z.object({
@@ -315,7 +315,7 @@ export const syncCryptoHoldingsTool = defineTool({
     account: z
       .string()
       .max(100)
-      .describe('Investment account name (list_investment_accounts).'),
+      .describe('Its name (list_investment_accounts).'),
     location: z
       .string()
       .max(LOCATION_MAX)

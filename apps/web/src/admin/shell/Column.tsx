@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 import { SIDEBAR_ROW } from '#/components/app-shell'
 import { Avatar } from '../charts/bead'
 import { STUCK_INK } from '../charts/paint'
+import { useNewFeedbackCount } from '../feedback/queries'
 import { useFigures } from '../figures'
 import { wordOf } from '../pages/tester-line'
 import { ADMIN_PAGES, ADMIN_PATHS, ADMIN_TABS } from '../paths'
@@ -40,22 +41,26 @@ function PageRow({ page, end }: { page: AdminPage; end?: ReactNode }) {
  */
 export function Column() {
   const figures = useFigures().data
+  const fresh = useNewFeedbackCount()
   const stuck =
     figures?.testers.filter((t) => needOf(t, figures.today) === 'help') ?? []
-  const ends: Partial<Record<string, ReactNode>> = !figures
-    ? {}
-    : {
-        [ADMIN_PATHS.testers]: (
-          <span className="text-muted-foreground ml-auto text-xs tabular-nums">
-            {figures.testers.length}
-          </span>
-        ),
-        [ADMIN_PATHS.blocks]: figures.blocks.length > 0 && (
-          <span className={cn(COUNT_PILL, 'ml-auto')}>
-            {figures.blocks.length}
-          </span>
-        ),
-      }
+  const ends: Partial<Record<string, ReactNode>> = {
+    [ADMIN_PATHS.feedback]: fresh > 0 && (
+      <span className={cn(COUNT_PILL, 'ml-auto')}>{fresh}</span>
+    ),
+    ...(figures && {
+      [ADMIN_PATHS.testers]: (
+        <span className="text-muted-foreground ml-auto text-xs tabular-nums">
+          {figures.testers.length}
+        </span>
+      ),
+      [ADMIN_PATHS.blocks]: figures.blocks.length > 0 && (
+        <span className={cn(COUNT_PILL, 'ml-auto')}>
+          {figures.blocks.length}
+        </span>
+      ),
+    }),
+  }
   return (
     <aside className="flex w-[min(16rem,34vw)] shrink-0 flex-col p-2 pt-0 max-md:hidden">
       <AdminLink

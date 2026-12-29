@@ -98,12 +98,12 @@ export const searchTransactionsTool = defineTool({
       .string()
       .regex(DATE_PATTERN)
       .optional()
-      .describe('First booking date, YYYY-MM-DD.'),
+      .describe('Booked from, YYYY-MM-DD.'),
     to: z
       .string()
       .regex(DATE_PATTERN)
       .optional()
-      .describe('Last booking date, YYYY-MM-DD.'),
+      .describe('Booked until, YYYY-MM-DD.'),
     category: z
       .string()
       .max(100)
@@ -114,29 +114,14 @@ export const searchTransactionsTool = defineTool({
       .max(100)
       .optional()
       .describe('Account name (accounts_overview).'),
-    text: z
-      .string()
-      .max(200)
-      .optional()
-      .describe('Case-insensitive search in the label and merchant.'),
+    text: z.string().max(200).optional().describe('In the label and merchant.'),
     kind: z.enum(['expense', 'income', 'transfer']).optional(),
     sort: z
       .enum(['date_desc', 'date_asc', 'amount_asc', 'amount_desc'])
       .optional()
       .describe('Default date_desc. amount_asc = biggest expenses first.'),
-    limit: z
-      .number()
-      .int()
-      .min(1)
-      .max(100)
-      .optional()
-      .describe('Rows per page, default 30.'),
-    page: z
-      .number()
-      .int()
-      .min(1)
-      .optional()
-      .describe('Page number, default 1.'),
+    limit: z.number().int().min(1).max(100).optional().describe('Default 30.'),
+    page: z.number().int().min(1).optional().describe('Default 1.'),
   },
   async run({ api }, args) {
     if (args.month && (args.from || args.to)) {
