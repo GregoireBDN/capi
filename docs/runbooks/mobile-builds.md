@@ -29,11 +29,12 @@ On Expo's Mac, after the install, the `eas-build-post-install` script of `apps/m
 
 ## Once, by the owner
 
-1. **At Apple**: register the identifier `cloud.gbodin.capi` (Identifiers › App IDs, with Push Notifications) and create the app in App Store Connect (iOS, French, that identifier). Same for `cloud.gbodin.capi.staging` if staging's app is wanted.
+1. **At Apple**: register the identifier `cloud.gbodin.capi` (Identifiers › App IDs, with Push Notifications and Associated Domains) and create the app in App Store Connect (iOS, French, that identifier). Same for `cloud.gbodin.capi.staging` if staging's app is wanted.
 2. **In his terminal**, in `apps/mobile`, with the profile's variables: `eas credentials --platform ios`, profile `production`. He signs in to Apple there (password and code typed in the terminal, nowhere else); Expo creates the distribution certificate and the provisioning profile, and, under « App Store Connect: Manage your API Key », the key that uploads to TestFlight.
 3. **On GitHub**: the variables of the table above.
 4. **In TestFlight** (App Store Connect › the app › TestFlight › Tests internes): a group with his own Apple account, automatic distribution on. Internal testers need no Apple review. On the iPhone: the TestFlight app, signed in with that account.
 5. **Notifications** (#1352), once, before the first build that carries them: the app now asks for the push entitlement, which the provisioning profile must hold. At Apple (Identifiers › `cloud.gbodin.capi`), tick Push Notifications again if `eas credentials` unticked it; then in his terminal `eas credentials --platform ios`, profile `production`, « Build Credentials » › remove the provisioning profile and let Expo make a new one. A build whose profile lacks it fails at Expo with « Provisioning profile doesn't include the aps-environment entitlement ». The server's side (Apple's key, four variables) is in [`notifications.md`](../domain/notifications.md#the-installed-app-1501).
+6. **The invitation's link** (#1666), once, before the first build that carries it: the app now asks for the site's links (`com.apple.developer.associated-domains`), which the provisioning profile must hold too. At Apple (Identifiers › `cloud.gbodin.capi`), tick **Associated Domains** and save; then the profile is made again as in step 5. A build whose profile lacks it fails at Expo with « Provisioning profile doesn't include the com.apple.developer.associated-domains entitlement ». After the public go-live (#579), from any network: `curl -i https://capi.gbodin.cloud/.well-known/apple-app-site-association` answers 200 and JSON, without a redirect, and `https://app-site-association.cdn-apple.com/a/v1/capi.gbodin.cloud` the same within a day.
 
 ## When a build fails
 

@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
+import { router } from 'expo-router'
 import { useRef, useState } from 'react'
 import { Platform } from 'react-native'
 import { Failure } from '#/auth/AuthFrame'
 import { askGoogleLink, linkGoogle } from '#/auth/google'
 import { googleLinkFailure } from '#/auth/google-answer'
 import type { GoogleStep } from '#/auth/google-answer'
+import { GOOGLE_SIGNS_IN } from '#/auth/google-offer'
 import { Identity } from '#/auth/Identity'
 import { useFresh } from '#/auth/use-fresh'
 import { PanelPage } from '#/budget/PanelPage'
@@ -23,6 +25,11 @@ import { toast } from '#/ui/Toast'
 
 const NOT_FOUND = 404
 
+/** Unlinked, and no way to link again from the app: nothing left to show. */
+const unlinked = () => {
+  if (!GOOGLE_SIGNS_IN) router.back()
+}
+
 /**
  * Sécurité › « Google », a half panel (#1520), the web's own: Capi and
  * Google joined or not (`GoogleLink`), then « Lier mon compte Google » or
@@ -31,6 +38,7 @@ const NOT_FOUND = 404
  * who is there, then this app's session links, with the secret it kept. The
  * API wants a sign-in of the last five minutes for both; when it is older
  * the panel asks who is there, then goes on without a second trip to Google.
+ * While the app does not offer Google (`GOOGLE_SIGNS_IN`), it only unlinks.
  */
 export default function GooglePanel() {
   const identities = useQuery(identitiesQuery)
@@ -45,7 +53,7 @@ export default function GooglePanel() {
     const status = refusal(error)?.status ?? null
     // Unlinked from another device meanwhile: the panel says so by itself.
     if (doing === 'unlink' && status === NOT_FOUND)
-      return void identitiesChanged()
+      return void identitiesChanged().then(unlinked)
     setFailure(
       doing === 'link'
         ? googleLinkFailure(status)
@@ -77,6 +85,7 @@ export default function GooglePanel() {
       await unlinkGoogle()
       haptic.done()
       toast({ text: 'Google délié' })
+      unlinked()
     })
   }
   return (
@@ -102,6 +111,7 @@ export default function GooglePanel() {
                 />
               ) : (
                 // The browser build has no way back from Google's page.
+                GOOGLE_SIGNS_IN &&
                 Platform.OS !== 'web' && (
                   <Button
                     label="Lier mon compte Google"

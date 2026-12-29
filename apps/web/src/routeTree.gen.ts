@@ -21,6 +21,7 @@ import { Route as NePlusRecevoirRouteImport } from './routes/ne-plus-recevoir'
 import { Route as OpenRouteImport } from './routes/open'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
+import { Route as DotwellKnownAppleAppSiteAssociationRouteImport } from './routes/[.]well-known.apple-app-site-association'
 import { Route as AppSettingsRouteImport } from './routes/_app/_settings'
 import { Route as AppAssistantsRouteImport } from './routes/_app/assistants'
 import { Route as AppBienvenueRouteImport } from './routes/_app/bienvenue'
@@ -138,6 +139,12 @@ const VerifyEmailRoute = VerifyEmailRouteImport.update({
   path: '/verify-email',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DotwellKnownAppleAppSiteAssociationRoute =
+  DotwellKnownAppleAppSiteAssociationRouteImport.update({
+    id: '/.well-known/apple-app-site-association',
+    path: '/.well-known/apple-app-site-association',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/_settings',
   getParentRoute: () => AppRoute,
@@ -452,6 +459,7 @@ export interface FileRoutesByFullPath {
   '/open': typeof OpenRoute
   '/reset-password': typeof ResetPasswordRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/assistants': typeof AppAssistantsRoute
   '/bienvenue': typeof AppBienvenueRoute
   '/budget': typeof AppBudgetRoute
@@ -521,6 +529,7 @@ export interface FileRoutesByTo {
   '/open': typeof OpenRoute
   '/reset-password': typeof ResetPasswordRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/assistants': typeof AppAssistantsRoute
   '/bienvenue': typeof AppBienvenueRoute
   '/budget': typeof AppBudgetRoute
@@ -592,6 +601,7 @@ export interface FileRoutesById {
   '/open': typeof OpenRoute
   '/reset-password': typeof ResetPasswordRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/_app/_settings': typeof AppSettingsRouteWithChildren
   '/_app/assistants': typeof AppAssistantsRoute
   '/_app/bienvenue': typeof AppBienvenueRoute
@@ -664,6 +674,7 @@ export interface FileRouteTypes {
     | '/open'
     | '/reset-password'
     | '/verify-email'
+    | '/.well-known/apple-app-site-association'
     | '/assistants'
     | '/bienvenue'
     | '/budget'
@@ -733,6 +744,7 @@ export interface FileRouteTypes {
     | '/open'
     | '/reset-password'
     | '/verify-email'
+    | '/.well-known/apple-app-site-association'
     | '/assistants'
     | '/bienvenue'
     | '/budget'
@@ -803,6 +815,7 @@ export interface FileRouteTypes {
     | '/open'
     | '/reset-password'
     | '/verify-email'
+    | '/.well-known/apple-app-site-association'
     | '/_app/_settings'
     | '/_app/assistants'
     | '/_app/bienvenue'
@@ -875,6 +888,7 @@ export interface RootRouteChildren {
   OpenRoute: typeof OpenRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
+  DotwellKnownAppleAppSiteAssociationRoute: typeof DotwellKnownAppleAppSiteAssociationRoute
   ApiSplatRoute: typeof ApiSplatRoute
   ImportBankRoute: typeof ImportBankRoute
   OauthAuthorizeRoute: typeof OauthAuthorizeRoute
@@ -964,6 +978,13 @@ declare module '@tanstack/react-router' {
       path: '/verify-email'
       fullPath: '/verify-email'
       preLoaderRoute: typeof VerifyEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/apple-app-site-association': {
+      id: '/.well-known/apple-app-site-association'
+      path: '/.well-known/apple-app-site-association'
+      fullPath: '/.well-known/apple-app-site-association'
+      preLoaderRoute: typeof DotwellKnownAppleAppSiteAssociationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/_settings': {
@@ -1508,6 +1529,8 @@ const rootRouteChildren: RootRouteChildren = {
   OpenRoute: OpenRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   VerifyEmailRoute: VerifyEmailRoute,
+  DotwellKnownAppleAppSiteAssociationRoute:
+    DotwellKnownAppleAppSiteAssociationRoute,
   ApiSplatRoute: ApiSplatRoute,
   ImportBankRoute: ImportBankRoute,
   OauthAuthorizeRoute: OauthAuthorizeRoute,

@@ -1,28 +1,26 @@
-# Installer Capi (guide pour un ami invité)
+# Installer Capi (guide pour un testeur invité)
 
-Ce guide est à envoyer avec l'invitation (#552). Il suppose un téléphone qui n'a jamais rejoint le réseau privé de l'administrateur. Comptez dix minutes.
+> À envoyer **après la mise en ligne publique** (#579), jamais avant : d'ici là, Capi ne répond que sur le réseau privé de l'administrateur.
+
+Ce guide accompagne les deux invitations que vous recevez par email : celle de **TestFlight**, qui installe l'app, puis celle de **Capi**, qui crée votre compte. Comptez cinq minutes, sur votre iPhone.
 
 Avant d'importer quoi que ce soit, lisez dans l'app **Réglages › Confidentialité** : où sont vos données, qui peut les lire, combien de temps elles restent.
 
-## 1. Installer Tailscale
+## 1. Installer l'app
 
-Capi n'est pas sur Internet : on l'atteint par un réseau privé, Tailscale.
-
-1. Installez **Tailscale** depuis l'App Store ou le Play Store.
-2. Créez un compte (Google, Apple ou Microsoft suffit).
-3. Ouvrez le lien de partage que l'administrateur vous a envoyé et **acceptez le partage**. Vous ne voyez que Capi, rien d'autre de son réseau.
-4. Laissez Tailscale **activé** : sans lui, Capi ne répond pas.
+1. Installez **TestFlight** depuis l'App Store : c'est l'app d'Apple pour essayer une app avant sa sortie.
+2. Ouvrez l'email de TestFlight sur l'iPhone, touchez **« View in TestFlight »** ou **« Voir dans TestFlight »**, puis **Installer**.
 
 ## 2. Créer votre compte
 
-1. Ouvrez le **lien d'invitation** reçu par email, dans Safari (iPhone) ou Chrome (Android). Il ne sert qu'une fois.
-2. Votre email est déjà rempli. Touchez **« Créer avec Face ID »** (une passkey : rien à retenir). Sans Face ID ou empreinte, choisissez « Avec un mot de passe ».
+1. Une fois l'app installée, ouvrez l'email **« … vous invite sur Capi »** et touchez **« Créer mon compte »** : Capi s'ouvre. Le lien sert une seule fois, pendant 7 jours.
+2. Votre email est déjà rempli. Choisissez un **mot de passe** de 12 caractères ou plus.
 
-## 3. Installer l'app
+**Le site s'ouvre à la place de l'app ?** N'y créez pas votre compte avec Face ID : l'app demande un mot de passe. Dans l'email, gardez le doigt sur le lien, copiez-le, puis dans Capi : **« J'ai une invitation »**, et collez-le.
 
-1. Capi propose de s'installer : acceptez.
-2. Sinon, sur iPhone : bouton **Partager** › **Sur l'écran d'accueil**. Sur Android : menu **⋮** › **Installer l'application**.
-3. Ouvrez Capi depuis son icône, plus depuis le navigateur.
+## 3. Sans iPhone
+
+Ouvrez le lien d'invitation dans le navigateur : le site fait la même chose que l'app. Sur Android, menu **⋮** › **Installer l'application**.
 
 ## 4. Importer un premier relevé
 

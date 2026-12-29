@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { Link2 } from 'lucide-react-native'
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { invitationSignUpControllerPreview } from '#/api'
 import type { InvitationPreviewDto } from '#/api/types.gen'
 import { AuthFrame, Failure } from '#/auth/AuthFrame'
@@ -18,8 +18,9 @@ import { TextField } from '#/ui/TextField'
 import { TextLink } from '#/ui/TextLink'
 
 /**
- * Signing up with an invitation: its link is pasted here. Until the installed
- * app can own Capi's links, a tap on it in the email opens the browser.
+ * Signing up with an invitation. A tap on its link in the email opens this
+ * page with the code, read at once (#1666, `lib/invitation.ts`); where the
+ * iPhone opens the browser instead, the link is pasted here.
  */
 export default function SignUp() {
   const theme = useTheme()
@@ -32,15 +33,24 @@ export default function SignUp() {
   const { busy, failure, run } = useAttempt()
   const code = invitationCode(link)
 
-  const look = () =>
+  const look = (code: string) =>
     void run(async () => {
-      if (!code) return
       const { data } = await invitationSignUpControllerPreview<true>({
         body: { code },
       })
       haptic.open()
       setFound({ code, invitation: data })
     }, 'Lien expiré : demande une nouvelle invitation')
+
+  // Also when the link is tapped while this page is already open.
+  const arrive = useEffectEvent((from: string) => {
+    setLink(from)
+    const tapped = invitationCode(from)
+    if (tapped) look(tapped)
+  })
+  useEffect(() => {
+    if (given) arrive(given)
+  }, [given])
 
   const back = (
     <TextLink
@@ -86,10 +96,15 @@ export default function SignUp() {
         onChange={setLink}
         autoCapitalize="none"
         autoComplete="off"
-        autoFocus
+        autoFocus={!given}
       />
       <Failure>{failure}</Failure>
-      <Button label="Continuer" busy={busy} disabled={!code} onPress={look} />
+      <Button
+        label="Continuer"
+        busy={busy}
+        disabled={!code}
+        onPress={() => code && look(code)}
+      />
     </AuthFrame>
   )
 }

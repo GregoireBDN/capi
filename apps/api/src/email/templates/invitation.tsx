@@ -9,8 +9,8 @@ interface InvitationEmailProps {
 /**
  * The invitation (#546, look #678). Nothing tracks it: no pixel, no
  * redirect; the link goes straight to the sign-up page, its code in the
- * fragment. The steps say how a friend reaches Capi: through Tailscale
- * (#550), then the link.
+ * fragment, and opens in the iPhone app when it is installed (#1666). The
+ * steps put the app first: TestFlight sends its own invitation.
  */
 export function InvitationEmail({
   signUpUrl,
@@ -28,11 +28,8 @@ export function InvitationEmail({
       <EmailText>Bonjour {name},</EmailText>
       <EmailSteps
         steps={[
-          'Installez Tailscale sur le téléphone',
-          invitedBy
-            ? `Acceptez le partage de ${invitedBy}`
-            : 'Acceptez le partage reçu',
-          'Créez votre compte avec Face ID',
+          'Installez Capi avec TestFlight',
+          'Créez votre compte ci-dessous',
         ]}
       />
       <EmailButton href={signUpUrl} note="Valable 7 jours, une seule fois.">
