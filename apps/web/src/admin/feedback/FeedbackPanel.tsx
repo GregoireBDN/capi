@@ -1,14 +1,13 @@
 import { Button, ConfirmDialog, IconDisc, Skeleton, cn } from '@capi/ui'
 import { FEEDBACK_KINDS } from '@capi/shared/feedback'
-import {
-  CheckIcon,
-  ListTodoIcon,
-  RotateCcwIcon,
-  Trash2Icon,
-} from 'lucide-react'
+import { CheckIcon, ListTodoIcon, RotateCcwIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { FeedbackDto } from '#/api/types.gen'
-import { FORM_SHEET_KEY, FORM_SHEET_WHITE_KEY } from '#/components/sheets'
+import {
+  DeleteKey,
+  FORM_SHEET_KEY,
+  FORM_SHEET_WHITE_KEY,
+} from '#/components/sheets'
 import { Avatar } from '../charts/bead'
 import { useFigures } from '../figures'
 import { Panel } from '../pages/parts'
@@ -170,12 +169,7 @@ function Settle({
         confirmLabel="Supprimer"
         variant="danger"
         loading={remove.isPending}
-        trigger={
-          <Button variant="danger" className={FORM_SHEET_KEY} disabled={busy}>
-            <Trash2Icon aria-hidden />
-            Supprimer
-          </Button>
-        }
+        trigger={<DeleteKey disabled={busy} />}
       />
     </div>
   )
