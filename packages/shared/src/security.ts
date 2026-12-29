@@ -35,7 +35,78 @@ export function securityState(dataKey: {
 export const SECURITY_WORDS = {
   ok: 'Tout est en ordre',
   locked: 'Données fermées ici',
-  key: 'Clé de secours à ranger',
+  key: 'Code de secours à garder',
+} as const
+
+/**
+ * Whether the recovery key is offered by itself now (#745, #1568): the data
+ * is open here, the key was never typed back, it was not offered or put off
+ * in this visit already, and the welcome is neither on screen nor waiting
+ * to come back. So a new account sees it on the first screen after the
+ * welcome, never over it.
+ */
+export function offersRecoveryKey(now: {
+  dataKey: { unlocked: boolean; recoveryKey: string } | undefined
+  /** Offered or put off since the app or the tab was opened. */
+  offered: boolean
+  /** The welcome is shown, or was left for a statement and comes back. */
+  welcome: boolean
+}): boolean {
+  if (!now.dataKey?.unlocked || now.dataKey.recoveryKey === 'confirmed') {
+    return false
+  }
+  return !now.offered && !now.welcome
+}
+
+/**
+ * Whether the welcome ends on its recovery key screen (#1568, the owner,
+ * 2026-12-28: the key is part of the welcome, in its design, explained,
+ * never in the way): the data is open here and no key was typed back.
+ */
+export const welcomeOffersRecoveryKey = (
+  dataKey: { unlocked: boolean; recoveryKey: string } | undefined,
+): boolean => offersRecoveryKey({ dataKey, offered: false, welcome: false })
+
+/**
+ * Why a recovery key, for someone who never heard of one (the owner,
+ * 2026-12-28: « chiffrés », « la clé les rouvre » are not clear to people
+ * who are not into cryptography, and a list of lines with icons « trop
+ * bizarrement expliqué »; his choice of three mockups, « Le code
+ * flouté »): the thing itself, a code not made yet so drawn blurred
+ * (`groups` are a drawing, never a key), and one sentence of everyday
+ * words. It is called a code. The words say what is true (his question:
+ * « ça a un sens, sachant que tu peux faire mot de passe oublié ? »): the
+ * email link gives the account and the amounts back, never the texts the
+ * password protects; the code does. No « libellé » either (his word:
+ * « un utilisateur lambda » does not know what one is): « le nom de tes
+ * dépenses ».
+ */
+export const RECOVERY_KEY_PREVIEW = {
+  label: 'Ton code de secours',
+  groups: ['7KQ2', 'M9XD', 'WAZE', 'P4LT', 'VEGA', 'H3NM', '1K9X', 'TXT3'],
+  about: 'Avec ce code, tu retrouves tout.',
+} as const
+
+/** The words of each screen of the welcome's key: title, note, its keys. */
+export const RECOVERY_KEY_WORDS = {
+  create: {
+    title: 'Et si tu oublies ton mot de passe ?',
+    note: 'Par e-mail, tu retrouves tes montants, pas le nom de tes dépenses.',
+    action: 'Créer mon code',
+    other: 'Plus tard',
+  },
+  keep: {
+    title: 'Voici ton code de secours',
+    note: 'Garde-le hors de Capi : sur papier, par exemple.',
+    action: 'Je l’ai noté',
+    other: 'Garder ailleurs',
+  },
+  check: {
+    title: 'Retape-le pour vérifier',
+    note: 'Tu peux aussi le coller.',
+    action: 'Vérifier',
+    other: 'Le revoir',
+  },
 } as const
 
 /** Same reading as the API: case, spaces and dashes ignored, O as 0, I/L as 1. */

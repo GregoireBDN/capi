@@ -249,6 +249,17 @@ html[data-discreet]:not([data-discreet-ready]) [data-app-shell] {
   --muted: var(--w-muted);
   --ring: var(--w-ring);
 }
+/* The name on the blue is in the screen's own type colour (the owner,
+   2026-12-28: black on the blue in light mode, « en foncé »), never the
+   theme's ink: drawn as a mask, one colour. */
+.welcome-blue [data-slot='wordmark'] {
+  aspect-ratio: 1558 / 958;
+  background: currentColor;
+  mask: url('/brand/capi-nom.svg') center / contain no-repeat;
+}
+.welcome-blue [data-slot='wordmark'] > img {
+  visibility: hidden;
+}
 /* A search field straight on the blue is a white one. */
 .welcome-blue .welcome-card [data-slot='search-field'] > input {
   background: var(--card);

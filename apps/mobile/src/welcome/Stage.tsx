@@ -240,7 +240,10 @@ export function Screen({
               </T>
             </Press>
           </View>
-          <View style={{ flex: 1, gap: 16, paddingTop: 28 }}>{children}</View>
+          <View style={{ flex: 1, gap: 16, paddingTop: 28 }}>
+            <View style={{ flexGrow: 0.7, marginBottom: -16 }} />
+            {children}
+          </View>
           <View
             accessible
             accessibilityLabel={`Étape ${step} sur 4`}
@@ -271,6 +274,20 @@ export function Screen({
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+    </View>
+  )
+}
+
+/**
+ * The keys at the foot of a screen. The room left is shared between the
+ * top of the screen and the gap over these keys (the owner, 2026-12-28:
+ * « tout est stack vers le haut », centre it more), so a short screen sits
+ * near the middle and a full one is as before.
+ */
+export function Foot({ children }: { children: ReactNode }) {
+  return (
+    <View style={{ flexGrow: 1, justifyContent: 'flex-end', gap: 8 }}>
+      {children}
     </View>
   )
 }

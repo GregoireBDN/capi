@@ -14,5 +14,6 @@ export const Route = createFileRoute('/_app/bienvenue')({
 function WelcomePage() {
   const { user: guardUser } = Route.useRouteContext()
   const { user } = useAuth()
-  return <WelcomeFlow name={(user ?? guardUser).name} />
+  const shown = user ?? guardUser
+  return <WelcomeFlow name={shown.name} email={shown.email} />
 }
