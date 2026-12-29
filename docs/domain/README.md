@@ -32,6 +32,7 @@ Each feature's details, moved out of [`CLAUDE.md`](../../CLAUDE.md) by #422 so t
 | [`privacy.md`](privacy.md)                           | No real data, what is never logged, no analytics, CSV exports; GDPR documents in [`../gdpr/`](../gdpr/README.md)       |
 | [`usage.md`](usage.md)                               | The testers' counters (#1523): who is counted, what is kept and never kept, how the apps count, refusing               |
 | [`admin-site.md`](admin-site.md)                     | The admin's own site (#1682): its address, its build, the testers' figures and how they are read, choosing the testers |
+| [`feedback.md`](feedback.md)                         | What testers send (#1685): a picture of a page and a few words, encrypted, read and settled by the admin               |
 | [`auth-and-sessions.md`](auth-and-sessions.md)       | Sessions and cookies, passkeys, personal access tokens, remote MCP OAuth, SSR session renewal                          |
 | [`emails.md`](emails.md)                             | Sending emails: one path, plain text, inline logo, retries, health, the test email, privacy                            |
 | [`notifications.md`](notifications.md)               | Web Push and email notifications: one way out, quiet hours, digest, reminders, devices                                 |

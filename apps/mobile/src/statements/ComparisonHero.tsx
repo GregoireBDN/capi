@@ -6,12 +6,13 @@ import {
   monthColumns,
 } from '@capi/shared/source-comparison'
 import { FileUp, Link } from 'lucide-react-native'
-import { Image, useWindowDimensions, View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 import type { ComparedMonthDto, ImportDetailDto } from '#/api/types.gen'
 import { BANK_LOGOS } from '#/lib/bank-logos'
 import { mix, useTheme } from '#/lib/theme'
 import { colors } from '#/lib/tokens'
 import { StuckDiscs } from '#/ui/StuckDiscs'
+import { Image } from '#/ui/covered'
 import { T, TIGHT_TEXT } from '#/ui/T'
 
 /** A month's column: its foot holds its two lines, then its share. */

@@ -34,6 +34,7 @@
     "date-fns": "^4.1.0",
     "input-otp": "^1.4.2",
     "lucide-react": "^0.545.0",
+    "modern-screenshot": "4.7.0",
     "nitro": "npm:nitro-nightly@3.0.1-20260707-232134-a13bd4ee",
     "pdfjs-dist": "6.5.438",
     "radix-ui": "^1.4.3",

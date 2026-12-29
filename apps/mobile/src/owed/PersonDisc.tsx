@@ -1,10 +1,11 @@
 import { contactTone, initialsOf } from '@capi/shared/people'
 import { useQuery } from '@tanstack/react-query'
 import { Link2 } from 'lucide-react-native'
-import { Image, View } from 'react-native'
+import { View } from 'react-native'
 import { useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import type { Tone } from '#/lib/theme'
+import { Image } from '#/ui/covered'
 import { T } from '#/ui/T'
 import { contactPhotoQuery, everyContactQuery } from './queries'
 

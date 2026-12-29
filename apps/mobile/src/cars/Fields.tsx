@@ -1,6 +1,7 @@
-import { TextInput, View } from 'react-native'
+import { View } from 'react-native'
 import type { TextInputProps } from 'react-native'
 import { useTheme } from '#/lib/theme'
+import { TextInput } from '#/ui/covered'
 import { face, LARGEST_TEXT, T } from '#/ui/T'
 
 /**

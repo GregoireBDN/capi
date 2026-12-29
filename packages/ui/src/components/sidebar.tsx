@@ -50,7 +50,6 @@ import {
   type SidebarMenuSubItemProps,
   type SidebarMenuSubButtonProps,
   SidebarContext,
-  sidebarMenuButtonVariants,
   useSidebar,
 } from './sidebar-context'
 import {
@@ -560,7 +559,6 @@ export {
   SidebarRail,
   SidebarSeparator,
   SidebarTrigger,
-  sidebarMenuButtonVariants,
   useSidebar,
   type SidebarCollapsible,
   type SidebarContentProps,

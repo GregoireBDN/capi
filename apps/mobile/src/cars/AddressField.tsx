@@ -1,11 +1,12 @@
 import { addressLines, PLACE_PACE_MS, PLACE_TEXT_MIN } from '@capi/shared/fuel'
 import type { LucideIcon } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, TextInput, View } from 'react-native'
+import { ActivityIndicator, View } from 'react-native'
 import type { PlaceDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { Press } from '#/ui/Press'
+import { TextInput } from '#/ui/covered'
 import { face, LARGEST_TEXT, T } from '#/ui/T'
 import { searchPlaces } from './queries'
 

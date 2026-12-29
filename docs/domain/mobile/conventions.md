@@ -42,6 +42,7 @@ pnpm --filter @capi/mobile start   # then scan the QR code with the iPhone
 - **A long list** is a `ScreenList` (same file): the page's rows are a `FlatList`'s, so only those on screen are drawn, and `onEnd` reads the next page.
 - **Modules**: `useModules()` answers from `/api/modules`, read again each time the app or the Menu comes back. A module switched off loses its rows in the Menu, its dashboard cards and its accounts in « Soldes »; its address says « Module coupé ». It hides only, never a figure ([modules](../modules.md)).
 - **Mode discret**: the eye turns on the mode of `@capi/shared/discreet`; every formatter then answers `HIDDEN_AMOUNT`, which `T` draws as a grey pill. The navigators draw their screens anew (`Redraw`), so none keeps an amount written before; a new navigator needs it too. A new formatter goes through `maskAmount`, and an amount is always shown by a `T`.
+- **A tester's picture** (#1687, [`feedback.md`](../feedback.md)): the screen covers itself while it is taken, so a text is a `T`, a field and an image those of `ui/covered.tsx`, never React Native's (`covered.test.ts`).
 - **Theme** (Menu › Réglages): drawn at once, then saved on the account like on the web. The theme and the discreet mode are also kept on the phone (`lib/device.ts`, `expo-secure-store`), to be right from the first screen.
 - **Server**: a strip across the top names any server but production, « Staging » or « Aperçu 1234 » in green, « Local » in violet (`lib/server.ts`, from the address it talks to).
 

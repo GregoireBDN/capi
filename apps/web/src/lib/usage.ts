@@ -26,7 +26,7 @@ const STORE_PREFIX = 'capi:usage:'
 const PHONE_SIDE_PX = 768
 
 /** A phone by its screen and its finger, never a narrowed window. */
-function platform(): UsagePlatform {
+export function usagePlatform(): UsagePlatform {
   const side = Math.min(window.screen.width, window.screen.height)
   const touch = window.matchMedia('(pointer: coarse)').matches
   return touch && side < PHONE_SIDE_PX ? 'web_phone' : 'web_computer'
@@ -79,7 +79,7 @@ function startUsage(userId: string): () => void {
     last = { userId, counting: new UsageRecorder(storeOf(userId)) }
   const { counting } = last
   recorder = counting
-  device = platform()
+  device = usagePlatform()
   leaving = false
   if (document.visibilityState === 'visible') counting.resume()
 
