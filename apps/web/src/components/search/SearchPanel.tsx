@@ -42,6 +42,7 @@ import { SearchResults, useGroups } from './SearchResults'
 import type { Row } from './SearchResults'
 import { useConversation } from './use-conversation'
 import type { CapiAsking, CapiTurn } from './use-conversation'
+import { useDictation } from './use-dictation'
 import { useOperations } from './use-operations'
 
 /** One height whatever is found: only the list moves (the owner, #1279). */
@@ -116,6 +117,8 @@ function SearchBody({
   restartRef: RefObject<(() => boolean) | null>
 }) {
   const [typed, setTyped] = useState('')
+  /** Said aloud: a question, never the name of a page to find. */
+  const [spoken, setSpoken] = useState(false)
   const [active, setActive] = useState(0)
   const listId = useId()
   const list = useRef<HTMLDivElement>(null)
@@ -125,14 +128,24 @@ function SearchBody({
   const groups = useGroups(typed, entries, operations.rows)
   const { turns, ask, restart, asking } = useConversation()
   const { openRow, keys } = usePanelKeys(entries, send)
+  const { dictation, leave } = useDictation({
+    typed: () => field.current?.value ?? '',
+    onWords: (words) => {
+      setTyped(words)
+      setSpoken(true)
+    },
+    onEnd: () => field.current?.focus(),
+  })
 
   const talking = turns.length > 0
-  const finding = !talking && typed.trim() !== ''
+  const finding = !talking && !spoken && typed.trim() !== ''
   const rows = finding ? groups.flatMap((group) => group.rows) : []
   const current = Math.min(active, rows.length - 1)
 
   function change(value: string) {
+    leave()
     setTyped(value)
+    setSpoken(false)
     setActive(0)
   }
 
@@ -223,6 +236,7 @@ function SearchBody({
           ref={field}
           onAsk={askTyped}
           onRestart={talking ? startOver : undefined}
+          dictation={dictation}
           value={typed}
           onChange={(event) => change(event.target.value)}
           onKeyDown={onKeyDown}

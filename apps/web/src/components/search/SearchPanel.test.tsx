@@ -254,6 +254,31 @@ describe('the assistant in the search panel (#1670)', () => {
     expect(sent()[1]).toEqual({ question: 'mes sous', intent: 'budget' })
   })
 
+  it('asks what was said aloud, never opens a page of that name', async () => {
+    let hears = (_: string): void => undefined
+    class Speech {
+      static available = async () => 'available'
+      static install = async () => true
+      onresult: ((event: unknown) => void) | null = null
+      abort = vi.fn()
+      start() {
+        hears = (transcript) => this.onresult?.({ results: [[{ transcript }]] })
+      }
+    }
+    vi.stubGlobal('SpeechRecognition', Speech)
+    says(answer())
+    const { router, panel, field } = await openPanel()
+    await userEvent.click(await panel.findByRole('button', { name: 'Parler' }))
+    await panel.findByRole('button', { name: 'Arrêter d’écouter' })
+    act(() => hears('budget'))
+    expect(panel.queryByRole('option')).toBeNull()
+    await userEvent.type(field, '{Enter}')
+    await panel.findByText(/415,66/)
+    expect(sent()).toEqual([{ question: 'budget' }])
+    expect(router.state.location.pathname).toBe('/dashboard')
+    vi.unstubAllGlobals()
+  })
+
   it('says how many times, and opens a shop on all its operations', async () => {
     says(
       answer({

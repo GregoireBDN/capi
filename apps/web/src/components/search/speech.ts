@@ -1,0 +1,82 @@
+/**
+ * The browser's own dictation, **on the computer only**: the sound never
+ * leaves it. A browser that would send it to a server (Safari, or Chrome
+ * without `processLocally`) is as good as one without it.
+ *
+ * The part of the Web Speech API used here, that TypeScript does not know.
+ */
+export type SpeechReady =
+  | 'available'
+  | 'downloadable'
+  | 'downloading'
+  | 'unavailable'
+
+export interface Listening {
+  lang: string
+  interimResults: boolean
+  processLocally: boolean
+  onresult: ((event: { results: HeardWords }) => void) | null
+  onerror: ((event: { error: string }) => void) | null
+  onend: (() => void) | null
+  start: () => void
+  stop: () => void
+  abort: () => void
+}
+
+/** Every stretch heard so far, each with its likeliest words first. */
+type HeardWords = ArrayLike<ArrayLike<{ transcript: string }>>
+
+interface OnThisComputer {
+  langs: string[]
+  processLocally: true
+}
+
+export interface Speech {
+  new (): Listening
+  available: (what: OnThisComputer) => Promise<SpeechReady>
+  install: (what: OnThisComputer) => Promise<boolean>
+}
+
+const FRENCH = 'fr-FR'
+const WHAT: OnThisComputer = { langs: [FRENCH], processLocally: true }
+
+/** Null when the browser only knows how to send the sound away. */
+function browserSpeech(): Speech | null {
+  const speech = (window as { SpeechRecognition?: Partial<Speech> })
+    .SpeechRecognition
+  return speech?.available && speech.install ? (speech as Speech) : null
+}
+
+/** Whether French can be understood here, once its voice is downloaded. */
+export async function speechReady(): Promise<SpeechReady> {
+  try {
+    return (await browserSpeech()?.available(WHAT)) ?? 'unavailable'
+  } catch {
+    return 'unavailable'
+  }
+}
+
+/** Downloads the French voice (about 60 MB, once); false when it failed. */
+export async function installSpeech(): Promise<boolean> {
+  try {
+    return (await browserSpeech()?.install(WHAT)) ?? false
+  } catch {
+    return false
+  }
+}
+
+/** One question to hear: it ends by itself at the first silence. */
+export function newListening(): Listening | null {
+  const Speech = browserSpeech()
+  if (!Speech) return null
+  const listening = new Speech()
+  listening.lang = FRENCH
+  listening.interimResults = true
+  listening.processLocally = true
+  return listening
+}
+
+export const heardWords = (results: HeardWords): string =>
+  Array.from(results, (stretch) => stretch[0].transcript.trim())
+    .filter(Boolean)
+    .join(' ')

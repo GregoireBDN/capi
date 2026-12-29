@@ -3,9 +3,17 @@ import { ArrowUpIcon, MessageCirclePlusIcon, SearchIcon } from 'lucide-react'
 import { cn } from '@capi/ui'
 import { ASSISTANT_QUESTION_MAX } from '@capi/shared/ask-capi'
 import { NEW_CONVERSATION } from '@capi/shared/conversation'
+import { MicKey } from './MicKey'
+import type { Dictation } from './use-dictation'
 
 /** What the field says before a word, here and on the dashboard. */
 export const ASK_CAPI = 'Demander à Capi'
+
+const SAYS: Record<Dictation['state'], string> = {
+  ready: ASK_CAPI,
+  getting: 'La voix s’installe…',
+  listening: 'Je vous écoute…',
+}
 
 /** The white pill, the panel's field and the dashboard's way to it. */
 export const ASK_PILL =
@@ -14,18 +22,22 @@ export const ASK_PILL =
 /**
  * The one field of the panel (#1670): what is typed searches as it goes,
  * the arrow asks. The words are never kept. Once a conversation has begun,
- * the disc before it starts another (the owner, 2026-12-29).
+ * the disc before it starts another; on a computer that understands French
+ * by itself, a microphone writes what is said (the owner, 2026-12-29).
  */
 export function AskField({
   ref,
   onAsk,
   onRestart,
+  dictation = null,
   ...props
 }: ComponentProps<'input'> & {
   ref: RefObject<HTMLInputElement | null>
   onAsk: () => void
   /** Left out when there is no conversation to leave. */
   onRestart?: () => void
+  /** Null where the sound would leave the device: no microphone. */
+  dictation?: Dictation | null
 }) {
   return (
     <div className="flex items-center gap-[10px]">
@@ -51,7 +63,7 @@ export function AskField({
         <input
           ref={ref}
           type="text"
-          placeholder={ASK_CAPI}
+          placeholder={SAYS[dictation?.state ?? 'ready']}
           maxLength={ASSISTANT_QUESTION_MAX}
           autoComplete="off"
           autoCorrect="off"
@@ -60,6 +72,7 @@ export function AskField({
           className="placeholder:text-muted-foreground h-full min-w-0 flex-1 bg-transparent text-[17px] outline-none"
           {...props}
         />
+        {dictation && <MicKey {...dictation} />}
         <button
           type="button"
           aria-label="Demander"
