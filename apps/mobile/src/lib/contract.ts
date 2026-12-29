@@ -9,7 +9,7 @@ import { useSyncExternalStore } from 'react'
  * Raised in the pull request where the app starts to need something an
  * older API change brought: rule in `docs/domain/mobile/builds.md`.
  */
-export const APP_CONTRACT = 1
+export const APP_CONTRACT = 2
 
 export const CONTRACT_HEADER = 'x-capi-app-contract'
 

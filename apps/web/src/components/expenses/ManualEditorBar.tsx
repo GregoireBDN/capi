@@ -223,7 +223,7 @@ export function ManualEditorBar<TDetour extends string>({
         canShare: view.canShare,
         onPayer: () => setDetour('payer'),
         kindSwitch,
-        title: sheetTitle(kind, { editing: view.pending !== undefined, bank }),
+        title: sheetTitle(kind, { editing, bank }),
       })}
       step={shownStep}
       shownSteps={shownSteps}
@@ -246,7 +246,7 @@ export function ManualEditorBar<TDetour extends string>({
       }
       action={{
         saves,
-        editing: view.pending !== undefined,
+        editing,
         loading: saves && view.save.loading,
         disabled: saves ? view.save.disabled : nextDisabled,
         waiting,

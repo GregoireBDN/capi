@@ -1,5 +1,4 @@
 import { currentDay } from '@capi/shared/calendar'
-import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { dayNumber, longDay, shortMonth, weekday } from '#/lib/days'
 import { useTheme } from '#/lib/theme'
@@ -8,21 +7,14 @@ import { T } from '#/ui/T'
 
 /**
  * The home screen's top: today on a calendar leaf, the page's name, the day
- * of the week. `beside` goes with the eye.
+ * of the week.
  */
-export function HomeHeader({
-  title = 'Tableau de bord',
-  beside,
-}: {
-  title?: string
-  beside?: ReactNode
-}) {
+export function HomeHeader() {
   const theme = useTheme()
   const day = currentDay()
   return (
     <PageHeader
-      title={title}
-      beside={beside}
+      title="Tableau de bord"
       subtitle={weekday(day)}
       picture={
         <View

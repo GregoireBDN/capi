@@ -13,7 +13,6 @@ const SESSION = 'capi.session'
 const DRAFT = 'capi.draft'
 const WORTH_YEARS = 'capi.worth-years'
 const FORECAST_THRESHOLD = 'capi.forecast-threshold'
-const OFFLINE_USER = 'capi.offline-user'
 const SYNCED_AT = 'capi.sync-all.at'
 const PUSH_PHONE = 'capi.push-phone'
 
@@ -71,14 +70,6 @@ export const setLocksWithFaceId = (locks: boolean) =>
  */
 export const keptDraft = () => read(DRAFT) || null
 export const keepDraft = (text: string | null) => keep(DRAFT, text ?? '')
-
-/**
- * Whose figures the phone keeps to open without a network (#1353): their id
- * alone, read before the first screen. Null when it keeps none.
- */
-export const keptOfflineUser = () => read(OFFLINE_USER) || null
-export const keepOfflineUser = (userId: string | null) =>
-  keep(OFFLINE_USER, userId ?? '')
 
 /**
  * When « Importer » last read everything from this phone (#1478), in

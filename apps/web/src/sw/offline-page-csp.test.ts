@@ -11,17 +11,18 @@ const OFFLINE_HTML = path.resolve(
 )
 
 describe('offline page headers', () => {
-  it('allows its own inline script by hash and the app’s bundles, nothing else', () => {
+  it('allows its own inline style and script by hash, and nothing else', () => {
     const headers = offlinePageHeaders(OFFLINE_HTML)
     const policy = headers['content-security-policy'] ?? ''
 
     expect(policy).toMatch(/^default-src 'none'; /)
-    expect(policy).toMatch(/script-src 'self' 'sha256-[A-Za-z0-9+/]+=*';/)
+    expect(policy).toMatch(/script-src 'sha256-[A-Za-z0-9+/]+=*';/)
+    expect(policy).toMatch(/style-src 'sha256-[A-Za-z0-9+/]+=*';/)
     expect(policy).toContain("frame-ancestors 'none'")
-    // Script sinks through the app's own policy only (#846).
+    // No script sink, and no policy to pass one through (#846).
     expect(policy).toContain("require-trusted-types-for 'script'")
-    expect(policy).toContain('trusted-types capi')
-    expect(policy).not.toMatch(/script-src[^;]*unsafe/)
+    expect(policy).toContain("trusted-types 'none'")
+    expect(policy).not.toContain('unsafe')
     expect(headers['x-frame-options']).toBe('DENY')
     expect(headers['cross-origin-opener-policy']).toBe('same-origin')
     expect(headers['cross-origin-resource-policy']).toBe('same-origin')
@@ -35,14 +36,17 @@ describe('offline page headers', () => {
     expect(html).not.toMatch(/\sstyle=/i)
   })
 
-  it('hashes each inline script', () => {
-    expect(inlineHashes('<script>1</script><script>2</script>')).toHaveLength(2)
-    expect(inlineHashes('<p></p>')).toEqual([])
+  it('hashes each element, and denies when there is none', () => {
+    const html = '<style>a{}</style><script>1</script><script>2</script>'
+
+    expect(inlineHashes(html, 'script')).toHaveLength(2)
+    expect(inlineHashes(html, 'style')).toHaveLength(1)
+    expect(inlineHashes('<p></p>', 'script')).toEqual(["'none'"])
     // Unclosed element: nothing to hash.
-    expect(inlineHashes('<script>1')).toEqual([])
+    expect(inlineHashes('<script>1', 'script')).toEqual(["'none'"])
     // Same hash as Node for the exact element text.
-    expect(inlineHashes('<script>a()</script>')).toEqual([
-      `'sha256-${createHash('sha256').update('a()', 'utf8').digest('base64')}'`,
+    expect(inlineHashes('<style>a{}</style>', 'style')).toEqual([
+      `'sha256-${createHash('sha256').update('a{}', 'utf8').digest('base64')}'`,
     ])
   })
 })

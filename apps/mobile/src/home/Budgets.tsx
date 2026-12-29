@@ -83,15 +83,11 @@ export function BudgetsSection({
   )
 }
 
-/** One budget by what is left of it; a tap notes an expense in it. */
-export function BudgetRow({
+function BudgetRow({
   line,
   onPress,
 }: {
-  line: Pick<
-    EnvelopeDto,
-    'name' | 'icon' | 'color' | 'remainingCents' | 'targetCents' | 'aheadOfPace'
-  >
+  line: EnvelopeDto
   onPress: () => void
 }) {
   const theme = useTheme()
