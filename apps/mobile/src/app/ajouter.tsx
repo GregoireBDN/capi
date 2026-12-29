@@ -238,7 +238,10 @@ export default function Add() {
             chosen={entry.payer ? [entry.payer] : []}
             onPick={(payer) => {
               change({ payer })
-              setDetour('mine')
+              // Of what bill? Its amount comes first, then « Ma part ».
+              if (entry.cents > 0) return setDetour('mine')
+              back()
+              input.current?.focus()
             }}
           />
         </Detour>

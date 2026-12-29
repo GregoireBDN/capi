@@ -17,8 +17,8 @@ import {
   TRANSACTION_KINDS,
 } from '@capi/shared/transaction-labels'
 import type { TransactionKind } from '@capi/shared/transaction-labels'
-import { typedText } from '#/add/draft'
-import { WeekCard } from '#/add/WeekCard'
+import { typedText } from '#/lib/typed-text'
+import { WeekCard } from '#/ui/WeekCard'
 import type { AccountDto, CategoryDto, TransactionDto } from '#/api/types.gen'
 import { ACCOUNT_ICONS, categoryIcon } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'

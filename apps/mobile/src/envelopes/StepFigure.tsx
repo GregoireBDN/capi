@@ -1,27 +1,18 @@
-import type { StepKey } from '@capi/shared/step-keys'
+import type { StepKeys } from '@capi/shared/step-keys'
 import { useWindowDimensions, View } from 'react-native'
 import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
-import { StepDisc, useStepSize } from '#/ui/StepDisc'
+import { StepDisc, useStepRoom } from '#/ui/StepDisc'
 import { T } from '#/ui/T'
 
 const FIGURE = 64
 /** Its height at that size: the card never moves. */
 const ROW = 77
 const PADDING = 12
-const GAP = 6
 /** The panel's margins, both sides. */
 const MARGINS = 40
 /** A character's width in the narrow face, at most, in em. */
 const CHARACTER = 0.425
-
-/** As big as the room between the two keys allows. */
-function useFigureSize(value: string): number {
-  const { width } = useWindowDimensions()
-  const keys = 2 * (useStepSize() + GAP)
-  const room = width - MARGINS - 2 * PADDING - keys
-  return Math.min(FIGURE, Math.floor(room / (value.length * CHARACTER)))
-}
 
 /**
  * One value set by its two keys only, as a white card's big figure (#1275,
@@ -31,55 +22,45 @@ function useFigureSize(value: string): number {
 export function StepFigure({
   value,
   note,
-  less,
-  more,
-  onStep,
-}: {
+  ...keys
+}: StepKeys & {
   /** « 25 % », « 40,00 € ». */
   value: string
   note: string
-  less: StepKey
-  more: StepKey
-  onStep: (direction: 1 | -1) => void
 }) {
   const theme = useTheme()
-  const size = useFigureSize(value)
+  const { width } = useWindowDimensions()
+  const { gap, room } = useStepRoom()
+  // As big as the room between the two keys allows.
+  const place = width - MARGINS - 2 * PADDING - room
+  const size = Math.floor(place / (value.length * CHARACTER))
   return (
     <Card
       style={{ paddingHorizontal: PADDING, paddingTop: 10, paddingBottom: 14 }}
     >
       <View
         style={{
-          gap: GAP,
+          gap,
           flexDirection: 'row',
           alignItems: 'center',
+          justifyContent: 'center',
           minHeight: ROW,
         }}
       >
-        <StepDisc
-          text={less.text}
-          label={less.label}
-          disabled={less.off}
-          onPress={() => onStep(-1)}
-        />
+        <StepDisc by={-1} {...keys} />
         <T
-          size={size}
+          size={Math.min(FIGURE, size)}
           weight="figure"
           tabular
           numberOfLines={1}
           adjustsFontSizeToFit
           maxFontSizeMultiplier={1}
           accessibilityLiveRegion="polite"
-          style={{ flex: 1, minWidth: 0, textAlign: 'center' }}
+          style={{ flexShrink: 1 }}
         >
           {value}
         </T>
-        <StepDisc
-          text={more.text}
-          label={more.label}
-          disabled={more.off}
-          onPress={() => onStep(1)}
-        />
+        <StepDisc by={1} {...keys} />
       </View>
       <T
         size={16.5}

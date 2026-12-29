@@ -1,5 +1,5 @@
 import { TextInput, View } from 'react-native'
-import { typedText } from '#/add/draft'
+import { typedText } from '#/lib/typed-text'
 import { useTheme } from '#/lib/theme'
 import { radii } from '#/lib/tokens'
 import { face, LARGEST_TEXT, T } from '#/ui/T'

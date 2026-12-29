@@ -11,12 +11,15 @@ export function AmountCard({
   note,
   error,
   children,
+  below,
 }: {
   /** The amount's own: the error is read with it. */
   id: string
   note?: string
   error?: string | null
   children: ReactNode
+  /** What else sets the amount, under its word: who shares a bill. */
+  below?: ReactNode
 }) {
   return (
     <div className="card-surface rounded-card px-3 pt-3 pb-4">
@@ -30,6 +33,7 @@ export function AmountCard({
           <p className="text-muted-foreground text-center text-sm">{note}</p>
         )
       )}
+      {below}
     </div>
   )
 }

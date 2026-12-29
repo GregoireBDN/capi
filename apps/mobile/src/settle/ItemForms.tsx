@@ -20,7 +20,7 @@ import {
 } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
-import { WeekCard } from '#/add/WeekCard'
+import { WeekCard } from '#/ui/WeekCard'
 import type { ReceivableDto } from '#/api/types.gen'
 import { shortDay } from '#/lib/days'
 import { haptic } from '#/lib/haptics'

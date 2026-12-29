@@ -1,74 +1,66 @@
+import type { StepKeys } from '@capi/shared/step-keys'
+import { Minus, Plus } from 'lucide-react-native'
 import { useWindowDimensions } from 'react-native'
 import { haptic } from '#/lib/haptics'
-import { useTheme } from '#/lib/theme'
+import { mix, useTheme } from '#/lib/theme'
 import { Press } from './Press'
-import { T } from './T'
 
-const SIZE = 62
+const SIZE = 46
+const GAP = 14
 /** On a phone 320 points wide. */
-const NARROW_SIZE = 54
 const NARROW = 350
+const NARROW_GAP = 8
 
-/** The keys' size, for what sits between them. */
-export function useStepSize() {
-  return useWindowDimensions().width < NARROW ? NARROW_SIZE : SIZE
+/** What parts the keys from the figure, and the room the two take. */
+export function useStepRoom() {
+  const gap = useWindowDimensions().width < NARROW ? NARROW_GAP : GAP
+  return { gap, room: 2 * (SIZE + gap) }
 }
 
 /**
- * A big round key on each side of a figure (#1691, the owner's « De chaque
- * côté »): it says what it does, « −10 € », « +5 % ». Pale blue on a white
- * card, white on the page. The web's `StepDisc`.
+ * « − » or « + » against a big figure (#1691): a solid blue disc, like the
+ * sign of a balance (`SignSwitch`), grey when it can go no further. The web's
+ * `StepDisc`.
  */
 export function StepDisc({
-  text,
-  label,
-  disabled = false,
-  onPage = false,
-  onPress,
-}: {
-  /** What a tap does, on the key: « −10 € ». */
-  text: string
-  /** The same for VoiceOver: « Moins 10 € ». */
-  label: string
-  disabled?: boolean
-  onPage?: boolean
-  onPress: () => void
+  by,
+  less,
+  more,
+  onStep,
+}: StepKeys & {
+  /** Which of the two it is. */
+  by: 1 | -1
 }) {
   const theme = useTheme()
-  const size = useStepSize()
+  const { label, off } = by === 1 ? more : less
+  const Icon = by === 1 ? Plus : Minus
   return (
     <Press
-      sink={0.92}
+      sink={0.9}
       accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
+      accessibilityState={{ disabled: off }}
+      disabled={off}
       onPress={() => {
         haptic.key()
-        onPress()
+        onStep(by)
       }}
       style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
+        width: SIZE,
+        height: SIZE,
+        borderRadius: SIZE / 2,
         alignItems: 'center',
         justifyContent: 'center',
-        opacity: disabled ? 0.4 : 1,
-        backgroundColor: onPage ? theme.card : theme.band,
-        boxShadow: onPage ? theme.shadow : undefined,
+        backgroundColor: off
+          ? mix(theme.foreground, theme.card, 0.08)
+          : theme.primary,
+        boxShadow: off ? undefined : `0px 6px 12px -5px ${theme.primary}99`,
       }}
     >
-      <T
-        // « +7,35 € », the last step of what is left.
-        size={(text.length > 6 ? 14 : 17) * (size / SIZE)}
-        weight={600}
-        tabular
-        color={theme.primary}
-        numberOfLines={1}
-        maxFontSizeMultiplier={1}
-        style={{ letterSpacing: -0.3 }}
-      >
-        {text}
-      </T>
+      <Icon
+        size={24}
+        strokeWidth={2.8}
+        color={off ? theme.muted : theme.onPrimary}
+      />
     </Press>
   )
 }

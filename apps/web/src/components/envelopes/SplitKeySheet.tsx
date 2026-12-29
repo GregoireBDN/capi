@@ -94,8 +94,8 @@ export function SplitKeySheet({
                 label={shown.name}
                 value={formatBasisPoints(share)}
                 note={`Libre ${formatBasisPoints(free)}`}
-                less={{ ...STEP.less, off: share === 0 }}
-                more={{ ...STEP.more, off: free === 0 }}
+                less={{ label: STEP.less, off: share === 0 }}
+                more={{ label: STEP.more, off: free === 0 }}
                 onStep={(direction) =>
                   setKey(changeKey(key, shown.id, direction * KEY_STEP_BP))
                 }

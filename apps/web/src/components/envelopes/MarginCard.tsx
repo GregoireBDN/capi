@@ -80,8 +80,8 @@ export function MarginCard({
       label="Marge"
       value={`${bp / 100}\u00a0%`}
       note={`Marge · + ${formatWholeEuros(cents)}`}
-      less={{ ...STEP.less, off: bp <= 0 }}
-      more={{ ...STEP.more, off: bp >= MARGIN_MAX_BP }}
+      less={{ label: STEP.less, off: bp <= 0 }}
+      more={{ label: STEP.more, off: bp >= MARGIN_MAX_BP }}
       onStep={step}
     />
   )

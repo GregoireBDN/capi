@@ -35,7 +35,7 @@ import { Shown } from './Frame'
 
 const nothing = () => undefined
 
-/** Beside a big figure (#1691): a step on each side, a balance's sign. */
+/** Beside a big figure (#1691): − and + for a step, one key as a balance's sign. */
 function PlusAndMinus() {
   const [budget, setBudget] = useState('350')
   const [balance, setBalance] = useState('245,30')

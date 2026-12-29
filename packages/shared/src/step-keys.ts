@@ -1,29 +1,30 @@
 import { formatBudgetAmount } from './money'
 
 /**
- * The two keys on each side of a big figure (#1691, the owner's « De chaque
- * côté »): each says what a tap does. The web and the phone say the same.
+ * The − and + keys against a big figure (#1691): what a tap does is said to
+ * readers, « Moins 10 € ». The web and the phone say the same.
  */
 
 /** One key; `off` greys it. */
 export interface StepKey {
-  /** « −10 € ». */
-  text: string
   /** « Moins 10 € », for readers. */
   label: string
   off: boolean
 }
 
+export interface StepKeys {
+  less: StepKey
+  more: StepKey
+  onStep: (by: 1 | -1) => void
+}
+
 /** Of the budgets, the incomes, the margin: never a private amount. */
 export const stepEuros = (cents: number) => `${cents / 100}\u00a0€`
 
-/** « −10 € » on the key, « Moins 10 € » for readers, then what it is for. */
+/** « Moins 5 % de marge », « Plus 5 % de marge ». */
 export function stepWords(size: string, what = '') {
   const of = what && ` ${what}`
-  return {
-    less: { text: `−${size}`, label: `Moins ${size}${of}` },
-    more: { text: `+${size}`, label: `Plus ${size}${of}` },
-  }
+  return { less: `Moins ${size}${of}`, more: `Plus ${size}${of}` }
 }
 
 /** The keys of an amount taken from an envelope: the last step is what is left. */
@@ -40,7 +41,7 @@ export function cutWords(
       `à ${name}`,
     )
   return {
-    less: { ...words(steps.less).less, off: steps.less === 0 },
-    more: { ...words(steps.more).more, off: steps.more === 0 },
+    less: { label: words(steps.less).less, off: steps.less === 0 },
+    more: { label: words(steps.more).more, off: steps.more === 0 },
   }
 }

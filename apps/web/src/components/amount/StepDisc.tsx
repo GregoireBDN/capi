@@ -1,44 +1,40 @@
 import { cn } from '@capi/ui/lib/utils'
+import { MinusIcon, PlusIcon } from 'lucide-react'
+import type { StepKeys } from '@capi/shared/step-keys'
+
+/** The room the two keys and their gaps take beside a figure, in px. */
+export const STEP_ROOM = 2 * (46 + 14)
 
 /**
- * A big round key on each side of a figure (#1691, the owner's « De chaque
- * côté »): it says what it does, « −10 € », « +5 % ». Pale blue on a white
- * card, white on the page. The app's `StepDisc`.
+ * « − » or « + » against a big figure (#1691): a solid blue disc, like the
+ * sign of a balance (`SignSwitch`), grey when it can go no further. The app's
+ * `StepDisc`.
  */
 export function StepDisc({
-  text,
-  label,
-  disabled,
-  onPage = false,
-  onClick,
-}: {
-  /** What a tap does, on the key: « −10 € ». */
-  text: string
-  /** The same for readers: « Moins 10 € ». */
-  label: string
-  disabled?: boolean
-  onPage?: boolean
-  onClick: () => void
+  by,
+  less,
+  more,
+  onStep,
+}: StepKeys & {
+  /** Which of the two it is. */
+  by: 1 | -1
 }) {
+  const { label, off } = by === 1 ? more : less
+  const Icon = by === 1 ? PlusIcon : MinusIcon
   return (
     <button
       type="button"
       aria-label={label}
-      disabled={disabled}
-      onClick={onClick}
+      disabled={off}
+      onClick={() => onStep(by)}
       className={cn(
-        'text-primary focus-visible:ring-ring/50 grid size-[62px] shrink-0 touch-manipulation place-items-center rounded-full font-semibold tracking-[-0.02em] whitespace-nowrap tabular-nums outline-none select-none',
-        'transition-[scale,opacity] duration-150 ease-out focus-visible:ring-[3px] active:scale-94 disabled:opacity-40 motion-reduce:transition-none max-[359px]:size-[54px]',
-        // « +7,35 € », the last step of what is left.
-        text.length > 6
-          ? 'text-[14px] max-[359px]:text-[12.5px]'
-          : 'text-[17px] max-[359px]:text-[15px]',
-        onPage
-          ? 'card-surface'
-          : 'bg-[color-mix(in_srgb,var(--primary)_12%,var(--card))]',
+        'bg-primary text-primary-foreground grid size-[46px] shrink-0 cursor-pointer touch-manipulation place-items-center rounded-full outline-none select-none',
+        'shadow-[0_6px_12px_-5px_color-mix(in_srgb,var(--primary)_60%,transparent)] transition-[scale,background-color,color] duration-150 ease-out active:scale-92 motion-reduce:transition-none',
+        'focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:ring-offset-2',
+        'disabled:text-muted-foreground disabled:cursor-default disabled:bg-[color-mix(in_srgb,var(--foreground)_8%,var(--card))] disabled:shadow-none',
       )}
     >
-      {text}
+      <Icon aria-hidden className="size-[24px] stroke-[2.8]" />
     </button>
   )
 }

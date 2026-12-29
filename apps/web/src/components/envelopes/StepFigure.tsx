@@ -1,5 +1,5 @@
 import { StepDisc } from '#/components/amount'
-import type { StepKey } from '@capi/shared/step-keys'
+import type { StepKeys } from '@capi/shared/step-keys'
 
 /**
  * One value set by its two keys only, as a white card's big figure (#1275,
@@ -10,18 +10,13 @@ export function StepFigure({
   label,
   value,
   note,
-  less,
-  more,
-  onStep,
-}: {
+  ...keys
+}: StepKeys & {
   /** The group's name for readers. */
   label: string
   /** « 25 % », « 40,00 € ». */
   value: string
   note: string
-  less: StepKey
-  more: StepKey
-  onStep: (direction: 1 | -1) => void
 }) {
   return (
     <div
@@ -29,31 +24,19 @@ export function StepFigure({
       aria-label={label}
       className="card-surface rounded-card w-full px-3 pt-3 pb-4"
     >
-      <div className="flex items-center gap-1">
-        <StepDisc
-          text={less.text}
-          label={less.label}
-          disabled={less.off}
-          onClick={() => onStep(-1)}
-        />
+      <div className="@container flex items-center justify-center gap-[14px]">
+        <StepDisc by={-1} {...keys} />
         <output
           aria-live="polite"
-          className="font-figure @container min-w-0 flex-1 text-center leading-[68px] whitespace-nowrap tabular-nums"
+          className="font-figure text-center leading-[68px] whitespace-nowrap tabular-nums"
+          // As big as the room between the two keys allows.
+          style={{
+            fontSize: `min(64px, calc((100cqi - 120px) * ${(2.3 / value.length).toFixed(3)}))`,
+          }}
         >
-          <span
-            style={{
-              fontSize: `min(64px, ${(188 / value.length).toFixed(1)}cqi)`,
-            }}
-          >
-            {value}
-          </span>
+          {value}
         </output>
-        <StepDisc
-          text={more.text}
-          label={more.label}
-          disabled={more.off}
-          onClick={() => onStep(1)}
-        />
+        <StepDisc by={1} {...keys} />
       </div>
       <p className="text-muted-foreground text-center text-[16px] tabular-nums">
         {note}
