@@ -466,7 +466,7 @@ describe('the browser’s back in the welcome (#1589)', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
       expect(
         await screen.findByRole('heading', {
-          name: 'Et si tu oublies ton mot de passe ?',
+          name: /Et si tu oublies ton mot de passe/,
         }),
       ).toBeInTheDocument()
       expect(

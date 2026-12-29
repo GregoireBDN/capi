@@ -1,5 +1,6 @@
 import { parseAmountToCents } from '@capi/shared/amounts'
 import { formatWholeEuros } from '@capi/shared/money'
+import { MODULE_GLYPHS } from '@capi/shared/module-settings'
 import type { ModuleId } from '@capi/shared/modules'
 import { MODULES, modulesOf } from '@capi/shared/modules'
 import {
@@ -36,14 +37,12 @@ import { AmountField } from '#/add/AmountField'
 import { modulesControllerChoose } from '#/api'
 import type { ImportDetailDto } from '#/api/types.gen'
 import { Failure } from '#/auth/AuthFrame'
-import { needPage } from '#/auth/NeedPills'
 import { useAttempt } from '#/auth/use-attempt'
 import { bankConnectionsQuery } from '#/bank/queries'
 import { haptic } from '#/lib/haptics'
 import { ACCOUNT_ICONS, categoryIcon } from '#/lib/icons'
 import { modulesQuery, refreshAll } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
-import { PAGE_ICONS } from '#/nav/page-icons'
 import { BigFigure } from '#/ui/BigFigure'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
@@ -512,7 +511,7 @@ export function NeedsStep({
           {offeredNeeds(suggested).map((id) => (
             <PickRow
               key={id}
-              icon={PAGE_ICONS[needPage(id)]}
+              glyph={MODULE_GLYPHS[id]}
               label={needLabel(id, summary)}
               on={chosen.has(id)}
               onPress={() => flip(id)}

@@ -61,9 +61,11 @@ export const SEARCH_PAGES: readonly SearchPage[] = [
     also: [
       'Mot de passe',
       'Face ID',
+      'Code par e-mail',
       'Double authentification',
       'Code de secours',
       'Appareils',
+      'Outils connectés',
     ],
   },
   { path: '/settings/notifications', name: 'Notifications' },

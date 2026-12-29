@@ -20,6 +20,8 @@ type ItemRowOwnProps = {
   leading?: React.ReactNode
   /** The name, on one line, cut with « … ». */
   title: React.ReactNode
+  /** The name takes two lines before it is cut (a setting, a category). */
+  wrapTitle?: boolean
   /** One short line under the name: a few words or icons, never a sentence. */
   subtitle?: React.ReactNode
   /** The figure on the right, never cut. */
@@ -58,7 +60,7 @@ type ItemRowProps = ItemRowOwnProps &
 
 type Body = Pick<
   ItemRowOwnProps,
-  'title' | 'subtitle' | 'amount' | 'amountNote' | 'meter'
+  'title' | 'wrapTitle' | 'subtitle' | 'amount' | 'amountNote' | 'meter'
 >
 
 const shown = (node: React.ReactNode) =>
@@ -83,6 +85,7 @@ const shown = (node: React.ReactNode) =>
 function ItemRow({
   leading,
   title,
+  wrapTitle,
   subtitle,
   amount,
   amountNote,
@@ -104,7 +107,7 @@ function ItemRow({
     : interactive
       ? 'button'
       : 'div'
-  const body = { title, subtitle, amount, amountNote, meter }
+  const body = { title, wrapTitle, subtitle, amount, amountNote, meter }
   return (
     <Comp
       data-slot="item-row"
@@ -189,14 +192,24 @@ function MeterBody({ title, subtitle, amount, amountNote, meter }: Body) {
 }
 
 /**
- * The name and its short line on the left, cut with … when they don't fit;
+ * The name and its short line on the left, cut with … when they don't fit
+ * (the name on its second line with `wrapTitle`);
  * the amount and its note on the right, never cut.
  */
-function PlainBody({ title, subtitle, amount, amountNote }: Body) {
+function PlainBody({ title, wrapTitle, subtitle, amount, amountNote }: Body) {
   return (
     <>
       <span className="block min-w-0 flex-1">
-        <span className="block truncate font-medium">{title}</span>
+        <span
+          className={cn(
+            'font-medium',
+            wrapTitle
+              ? 'line-clamp-2 leading-snug hyphens-auto'
+              : 'block truncate',
+          )}
+        >
+          {title}
+        </span>
         {shown(subtitle) && (
           <span className="text-muted-foreground block text-xs">
             <Subtitle>{subtitle}</Subtitle>

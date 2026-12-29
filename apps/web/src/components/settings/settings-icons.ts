@@ -1,46 +1,43 @@
-import {
-  BellIcon,
-  BlocksIcon,
-  CarFrontIcon,
-  DatabaseIcon,
-  DownloadIcon,
-  EyeIcon,
-  ListFilterIcon,
-  ShieldCheckIcon,
-  SunMoonIcon,
-  TagsIcon,
-  UserIcon,
-  UsersIcon,
-  UsersRoundIcon,
-  ZapIcon,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { SETTINGS } from '@capi/shared/settings-list'
+import type { SettingId } from '@capi/shared/settings-list'
+import type { ComponentType } from 'react'
+import { glyphIcon } from '#/components/shared'
 import { ROUTES } from '#/lib/routes'
 
+/** Each setting's screen. */
+export const SETTING_ROUTES = {
+  security: ROUTES.settingsSecurity,
+  notifications: ROUTES.settingsNotifications,
+  appearance: ROUTES.settingsAppearance,
+  modules: ROUTES.settingsModules,
+  capture: ROUTES.settingsCapture,
+  install: ROUTES.settingsInstall,
+  categories: ROUTES.categories,
+  rules: ROUTES.rules,
+  contacts: ROUTES.settingsContacts,
+  cars: ROUTES.settingsCars,
+  users: ROUTES.settingsUsers,
+  data: ROUTES.settingsData,
+  privacy: ROUTES.settingsPrivacy,
+} as const satisfies Record<SettingId, string>
+
+type Icon = ComponentType<{ className?: string }>
+
 /**
- * Each settings screen's icon, one source for its row of the Réglages list
- * and the tile before its title (the owner, 2026-12-24: every page has its
- * icon).
+ * Each settings screen's icon, the one of its row, for the tile before its
+ * title and the search (the owner, 2026-12-24: every page has its icon).
  */
-export const SETTINGS_ICONS = {
-  [ROUTES.settingsAccount]: UserIcon,
-  [ROUTES.settingsSecurity]: ShieldCheckIcon,
-  [ROUTES.settingsNotifications]: BellIcon,
-  [ROUTES.settingsAppearance]: SunMoonIcon,
-  [ROUTES.settingsModules]: BlocksIcon,
-  [ROUTES.settingsCapture]: ZapIcon,
-  [ROUTES.categories]: TagsIcon,
-  [ROUTES.rules]: ListFilterIcon,
-  [ROUTES.settingsContacts]: UsersIcon,
-  [ROUTES.settingsCars]: CarFrontIcon,
-  [ROUTES.settingsUsers]: UsersRoundIcon,
-  [ROUTES.settingsInstall]: DownloadIcon,
-  [ROUTES.settingsData]: DatabaseIcon,
-  [ROUTES.settingsPrivacy]: EyeIcon,
-} as const satisfies Record<string, LucideIcon>
+const ICONS: Partial<Record<string, Icon>> = {
+  [ROUTES.settingsAccount]: glyphIcon('user'),
+  ...Object.fromEntries(
+    (Object.keys(SETTINGS) as SettingId[]).map((id) => [
+      SETTING_ROUTES[id],
+      glyphIcon(SETTINGS[id].glyph),
+    ]),
+  ),
+}
 
 /** The icon of the settings screen at `pathname`, if it is one. */
-export function settingsIcon(pathname: string): LucideIcon | undefined {
-  const path = pathname.replace(/\/$/, '')
-  return (SETTINGS_ICONS as Record<string, LucideIcon>)[path]
+export function settingsIcon(pathname: string): Icon | undefined {
+  return ICONS[pathname.replace(/\/$/, '')]
 }

@@ -1,4 +1,5 @@
 import { groupSecret, secondStepLines } from '@capi/shared/security'
+import { SECOND_STEP_TITLE } from '@capi/shared/security-list'
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import {
@@ -198,7 +199,7 @@ function Codes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
 }
 
 /**
- * Sécurité › « Double authentification », a half panel (#566): the ways through the
+ * Sécurité › « Code à la connexion », a half panel (#566): the ways through the
  * second step, one row each: the email (always), the authenticator app,
  * Face ID (the passkeys, #1351) and the recovery codes. Adding or removing
  * the app and new codes need a sign-in of the last five minutes. Adding the
@@ -222,7 +223,7 @@ export default function SecondStepPanel() {
     ? 'Codes de secours'
     : setup
       ? 'Authentificateur'
-      : 'Double authentification'
+      : SECOND_STEP_TITLE
   const back =
     setup && !codes
       ? { label: 'Retour aux moyens', onPress: () => setSetup(null) }
@@ -252,7 +253,7 @@ export default function SecondStepPanel() {
           />
         ) : (
           <Card
-            accessibilityLabel="Double authentification"
+            accessibilityLabel={SECOND_STEP_TITLE}
             style={{ paddingVertical: 4, opacity: fresh.busy ? 0.5 : 1 }}
           >
             <Way

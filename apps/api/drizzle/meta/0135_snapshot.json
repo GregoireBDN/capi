@@ -1,5 +1,5 @@
 {
-  "id": "7d1c763f-eb2f-4cdf-92ec-5f8e0d69a6df",
+  "id": "59300cf3-49df-44a0-b8a5-f8c6dec3f653",
   "prevId": "67e7f939-5d44-4e14-8647-aedb08e81abb",
   "version": "7",
   "dialect": "postgresql",
@@ -13672,6 +13672,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "paused": {
+          "name": "paused",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "channel": {
           "name": "channel",
           "type": "notification_channel",
@@ -13775,6 +13782,10 @@
       },
       "policies": {},
       "checkConstraints": {
+        "notification_settings_paused_is_off": {
+          "name": "notification_settings_paused_is_off",
+          "value": "not (\"notification_settings\".\"paused\" and \"notification_settings\".\"enabled\")"
+        },
         "notification_settings_kind_format": {
           "name": "notification_settings_kind_format",
           "value": "\"notification_settings\".\"kind\" ~ '^[a-z][a-z0-9_]{0,39}$'"
@@ -15699,10 +15710,7 @@
         "standard_csv",
         "csv_profile",
         "cic_pdf",
-        "bank_connection",
-        "bnp_csv",
-        "lcl_csv",
-        "trade_republic_csv"
+        "bank_connection"
       ]
     },
     "public.capture_source": {

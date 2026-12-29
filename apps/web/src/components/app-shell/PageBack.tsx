@@ -13,6 +13,8 @@ export interface PageBackLink {
   to: LinkProps['to']
   params?: LinkProps['params']
   search?: LinkProps['search']
+  /** A computer shows the parent beside the page (Réglages, #1643). */
+  phoneOnly?: boolean
 }
 
 /**

@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { Button } from '@capi/ui'
+import { MODULE_GLYPHS } from '@capi/shared/module-settings'
 import { MODULES, modulesOf } from '@capi/shared/modules'
 import type { ModuleId } from '@capi/shared/modules'
 import { needLabel, offeredNeeds, tickedNeeds } from '@capi/shared/welcome'
@@ -8,7 +9,7 @@ import type { WelcomeSummary } from '@capi/shared/welcome'
 import { useState } from 'react'
 import { toast } from '#/lib/toast'
 import { modulesControllerChoose } from '#/api'
-import { ModulePicture } from '#/components/modules-settings'
+import { SettingsTile } from '#/components/settings'
 import { forgetModules } from '#/lib/module-guard'
 import { useModuleStates } from '#/lib/modules'
 import { PickRow, PickRows, PickTick } from './parts'
@@ -83,10 +84,11 @@ export function ModulesChoice({
               label={needLabel(id, summary)}
               pressed={on}
               leading={
-                <ModulePicture
-                  id={id}
-                  colour={on ? 'var(--primary)' : 'var(--muted-foreground)'}
-                  className="h-[28px] w-[40px] rounded-full max-[359px]:size-[26px]"
+                <SettingsTile
+                  glyph={MODULE_GLYPHS[id]}
+                  tone="blue"
+                  off={!on}
+                  className="size-[30px] [&_svg]:size-[18px] max-[359px]:size-[26px]"
                 />
               }
               trailing={<PickTick on={on} />}

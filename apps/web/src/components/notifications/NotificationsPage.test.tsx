@@ -3,25 +3,24 @@ import { resolve } from 'node:path'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type {
   NotificationKindSettingDto,
   NotificationSettingsDto,
 } from '#/api/types.gen'
 import { delayLabel } from './DelayChoice'
+import type { NotificationFamily } from '@capi/shared/notifications'
 import { NotificationsPage } from './NotificationsPage'
-import {
-  daysLabel,
-  hourLabel,
-  kindLine,
-  repeatLabel,
-} from '@capi/shared/notifications'
-import { KINDS } from './kinds'
+import { NotificationSubjectPage } from './NotificationSubjectPage'
+import { hourLabel, KIND_WORDS, repeatLabel } from '@capi/shared/notifications'
 
 const api = vi.hoisted(() => ({
   notificationsControllerReadSettings: vi.fn(),
   notificationsControllerUpdateKind: vi.fn(),
   notificationsControllerUpdatePreferences: vi.fn(),
+  notificationsControllerSwitchFamily: vi.fn(),
+  notificationsControllerSetChannel: vi.fn(),
   notificationsControllerDevices: vi.fn(),
   notificationsControllerRemoveDevice: vi.fn(),
   nativeDevicesControllerDevices: vi.fn(),
@@ -38,6 +37,12 @@ const push = vi.hoisted(() => ({
 }))
 vi.mock('#/api', () => api)
 vi.mock('#/lib/pwa/push', () => push)
+vi.mock('@tanstack/react-router', async (original) => ({
+  ...(await original<object>()),
+  Link: ({ to, children }: { to: string; children: ReactNode }) => (
+    <a href={to}>{children}</a>
+  ),
+}))
 
 const ok = <T,>(data: T, status = 200) =>
   Promise.resolve({ data, response: new Response(null, { status }) })
@@ -75,6 +80,7 @@ const SETTINGS: NotificationSettingsDto = {
     kind({
       kind: 'note_my_day',
       family: 'reminders',
+      live: true,
       reminder: true,
       remindAtMinute: 21 * 60,
       remindDays: 127,
@@ -123,13 +129,18 @@ const SETTINGS: NotificationSettingsDto = {
   ],
 }
 
-function renderPage() {
+/** The page, or one subject's own. */
+function renderPage(subject?: NotificationFamily) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
   return render(
     <QueryClientProvider client={client}>
-      <NotificationsPage />
+      {subject ? (
+        <NotificationSubjectPage family={subject} />
+      ) : (
+        <NotificationsPage />
+      )}
     </QueryClientProvider>,
   )
 }
@@ -158,17 +169,78 @@ beforeEach(() => {
 })
 
 describe('Réglages › Notifications (#722)', () => {
-  it('lists every notification by family, with its line', async () => {
+  it('shows a line a subject, never the 31 notifications (#1645)', async () => {
     renderPage()
-    const reminders = await screen.findByRole('region', { name: 'Rappels' })
-    expect(within(reminders).getByText('Noter ma journée')).toBeInTheDocument()
+    const subjects = await screen.findByRole('region', {
+      name: 'Me prévenir pour',
+    })
     expect(
-      within(reminders).getByText('21 h, tous les jours · bientôt'),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole('region', { name: 'Budget et soldes' }),
-    ).toBeInTheDocument()
-    expect(screen.getByText('22 h – 8 h')).toBeInTheDocument()
+      within(subjects)
+        .getAllByRole('link')
+        .map((each) => each.textContent.replace(/\s+/g, ' ')),
+    ).toEqual([
+      'Rappels 3 activées',
+      'Budget 1 activée',
+      'Sécurité Toujours activé',
+    ])
+    expect(within(subjects).queryByRole('switch')).toBeNull()
+    expect(screen.queryByText('Noter ma journée')).toBeNull()
+  })
+
+  it('switches a whole subject on its page, as the server answers (#1645)', async () => {
+    const off = structuredClone(SETTINGS)
+    for (const each of off.kinds)
+      if (each.family === 'budget') each.enabled = false
+    api.notificationsControllerSwitchFamily.mockImplementation(() => ok(off))
+    renderPage('budget')
+    const budget = await screen.findByRole('switch', { name: 'Budget' })
+    expect(budget).toBeChecked()
+    await userEvent.click(budget)
+    expect(api.notificationsControllerSwitchFamily).toHaveBeenCalledWith(
+      expect.objectContaining({ body: { family: 'budget', enabled: false } }),
+    )
+    await waitFor(() => expect(budget).not.toBeChecked())
+    expect(screen.getByRole('button', { name: 'Dépassé Non' })).toBeVisible()
+  })
+
+  it('says when and where, each row opening its choice (#1645)', async () => {
+    api.notificationsControllerSetChannel.mockImplementation(() => ok(SETTINGS))
+    api.notificationsControllerUpdatePreferences.mockImplementation(() =>
+      ok({}),
+    )
+    renderPage()
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Recevoir par Téléphone' }),
+    )
+    await userEvent.click(
+      await screen.findByRole('radio', { name: 'Les deux' }),
+    )
+    expect(api.notificationsControllerSetChannel).toHaveBeenCalledWith(
+      expect.objectContaining({ body: { channel: 'both' } }),
+    )
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Ne pas déranger 22 h à 8 h' }),
+    )
+    await userEvent.click(await screen.findByRole('switch', { name: 'Activé' }))
+    expect(api.notificationsControllerUpdatePreferences).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: expect.objectContaining({ quietHoursEnabled: false }),
+      }),
+    )
+  })
+
+  it('lists a subject’s notifications, each saying when it comes', async () => {
+    renderPage('reminders')
+    const row = (name: string) => screen.findByRole('button', { name })
+    expect(await row('Noter ma journée 21 h')).toBeInTheDocument()
+    expect(await row('Relevé à importer Samedi')).toBeInTheDocument()
+    expect(await row('Clôturer le mois Le 3')).toBeInTheDocument()
+    expect(await row('Opérations à revoir Non')).toBeInTheDocument()
+    // One switch on the page: the subject's. Each one's own is in its sheet.
+    expect(screen.getAllByRole('switch')).toHaveLength(1)
+    expect(screen.getByRole('switch', { name: 'Rappels' })).toBeChecked()
+    expect(screen.queryByText('Budget dépassé')).toBeNull()
   })
 
   it('lists the phone of the installed app and takes it off (#1352)', async () => {
@@ -185,6 +257,9 @@ describe('Réglages › Notifications (#722)', () => {
     )
     api.nativeDevicesControllerRemove.mockImplementation(() => ok(undefined))
     renderPage()
+    await userEvent.click(
+      await screen.findByRole('button', { name: /^Appareils/ }),
+    )
     expect(await screen.findByText('App Capi')).toBeInTheDocument()
     await userEvent.click(
       screen.getByRole('button', { name: 'Retirer iPhone' }),
@@ -197,9 +272,12 @@ describe('Réglages › Notifications (#722)', () => {
   })
 
   it('saves a switch at once', async () => {
-    renderPage()
+    renderPage('budget')
     await userEvent.click(
-      await screen.findByRole('switch', { name: 'Budget dépassé' }),
+      await screen.findByRole('button', { name: 'Dépassé Oui' }),
+    )
+    await userEvent.click(
+      await screen.findByRole('switch', { name: 'Activée' }),
     )
     expect(api.notificationsControllerUpdateKind).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -209,24 +287,32 @@ describe('Réglages › Notifications (#722)', () => {
   })
 
   it('keeps security on', async () => {
-    renderPage()
+    renderPage('security')
     expect(
-      await screen.findByRole('switch', { name: 'Nouvelle connexion' }),
+      await screen.findByRole('switch', { name: 'Toujours activé' }),
     ).toBeDisabled()
+    await userEvent.click(
+      screen.getByRole('button', { name: /^Nouvelle connexion/ }),
+    )
+    const sheet = await screen.findByRole('dialog')
+    expect(within(sheet).queryByRole('switch')).toBeNull()
+    expect(within(sheet).getByLabelText('Toujours activée')).toBeVisible()
   })
 
   it('opens a reminder’s sheet: channel, time, days, preview', async () => {
-    renderPage()
+    renderPage('reminders')
     await userEvent.click(
       await screen.findByRole('button', { name: /Noter ma journée/ }),
     )
     const sheet = await screen.findByRole('dialog')
     // Laid out as iOS draws it: the bold title, then the text (#723).
     const preview = within(sheet).getByRole('img', {
-      name: `Aperçu : Noter ma journée. ${KINDS.note_my_day.example}`,
+      name: `Aperçu : Noter ma journée. ${KIND_WORDS.note_my_day.example}`,
     })
     expect(within(preview).getByText('Noter ma journée')).toBeVisible()
-    expect(within(preview).getByText(KINDS.note_my_day.example)).toBeVisible()
+    expect(
+      within(preview).getByText(KIND_WORDS.note_my_day.example),
+    ).toBeVisible()
     await userEvent.click(within(sheet).getByRole('radio', { name: /Email/ }))
     expect(api.notificationsControllerUpdateKind).toHaveBeenLastCalledWith(
       expect.objectContaining({
@@ -268,10 +354,9 @@ describe('Réglages › Notifications (#722)', () => {
   })
 
   it('« Clôturer le mois »: a day of the month instead of days (#724)', async () => {
-    renderPage()
-    expect(await screen.findByText('Le 3 du mois, 10 h')).toBeInTheDocument()
+    renderPage('reminders')
     await userEvent.click(
-      screen.getByRole('button', { name: /Clôturer le mois/ }),
+      await screen.findByRole('button', { name: /Clôturer le mois/ }),
     )
     const sheet = await screen.findByRole('dialog')
     expect(within(sheet).queryByRole('button', { name: 'samedi' })).toBeNull()
@@ -290,10 +375,9 @@ describe('Réglages › Notifications (#722)', () => {
   })
 
   it('« Relevé à importer » and « Opérations à revoir »: their own option (#724)', async () => {
-    renderPage()
-    expect(await screen.findByText('À l’heure du résumé')).toBeInTheDocument()
+    renderPage('reminders')
     await userEvent.click(
-      screen.getByRole('button', { name: /Relevé à importer/ }),
+      await screen.findByRole('button', { name: /Relevé à importer/ }),
     )
     let sheet = await screen.findByRole('dialog')
     // One row with the delay in words, opening the choices (#909).
@@ -324,9 +408,9 @@ describe('Réglages › Notifications (#722)', () => {
   })
 
   it('« Budget presque atteint »: its threshold and categories (#725)', async () => {
-    renderPage()
+    renderPage('budget')
     await userEvent.click(
-      await screen.findByRole('button', { name: /Budget presque atteint/ }),
+      await screen.findByRole('button', { name: /Presque atteint/ }),
     )
     const sheet = await screen.findByRole('dialog')
     // A slider from 50 to 95 % by 5 (#910), saved once let go.
@@ -357,9 +441,9 @@ describe('Réglages › Notifications (#722)', () => {
   })
 
   it('offers the option only where it exists', async () => {
-    renderPage()
+    renderPage('budget')
     await userEvent.click(
-      await screen.findByRole('button', { name: /Budget dépassé/ }),
+      await screen.findByRole('button', { name: /Dépassé/ }),
     )
     const sheet = await screen.findByRole('dialog')
     expect(
@@ -369,31 +453,11 @@ describe('Réglages › Notifications (#722)', () => {
 })
 
 describe('notification labels', () => {
-  it('says hours, days and the channel in a few words', () => {
+  it('says hours and days in a few words', () => {
     expect(hourLabel(21 * 60)).toBe('21 h')
     expect(hourLabel(8 * 60 + 5)).toBe('8 h 05')
-    expect(daysLabel(127)).toBe('tous les jours')
     expect(repeatLabel(0b0011111)).toBe('En semaine')
     expect(repeatLabel(0b0010101)).toBe('Lu Me Ve')
-    expect(daysLabel(1 << 5)).toBe('le samedi')
-    expect(daysLabel(0b11)).toBe('2 jours')
-    expect(
-      kindLine(
-        kind({ kind: 'budget_over', family: 'budget', live: true }),
-        KINDS.budget_over,
-      ),
-    ).toBeUndefined()
-    expect(
-      kindLine(
-        kind({
-          kind: 'security_new_sign_in',
-          family: 'security',
-          live: true,
-          channel: 'both',
-        }),
-        KINDS.security_new_sign_in,
-      ),
-    ).toBe('Téléphone et email')
   })
 
   it('names every kind the API lists', () => {
@@ -406,7 +470,7 @@ describe('notification labels', () => {
       (match) => match[1],
     )
     expect(listed).toHaveLength(31)
-    expect(Object.keys(KINDS).sort()).toEqual(listed.sort())
+    expect(Object.keys(KIND_WORDS).sort()).toEqual(listed.sort())
   })
 })
 

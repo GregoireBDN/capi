@@ -1,11 +1,12 @@
+import { THEME_WORDS } from '@capi/shared/settings-list'
 import { SegmentedControl, SegmentedControlItem } from '@capi/ui'
 import type { ThemeMode } from '#/lib/use-theme'
 import { useThemePreference } from '#/lib/use-theme-preference'
 
 const THEMES: readonly { value: ThemeMode; label: string }[] = [
-  { value: 'light', label: 'Clair' },
-  { value: 'dark', label: 'Sombre' },
-  { value: 'auto', label: 'Système' },
+  { value: 'light', label: THEME_WORDS.light },
+  { value: 'dark', label: THEME_WORDS.dark },
+  { value: 'auto', label: THEME_WORDS.auto },
 ]
 
 /**

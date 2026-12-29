@@ -93,7 +93,7 @@ describe('PasskeysCard', () => {
     api.passkeysControllerList.mockImplementation(() => ok([IPHONE, MAC]))
 
     await user.click(
-      screen.getByRole('button', { name: 'Ajouter une passkey' }),
+      screen.getByRole('button', { name: 'Ajouter Face ID' }),
     )
 
     expect(passkeys.addPasskey).toHaveBeenCalledWith('Mac')
@@ -113,7 +113,7 @@ describe('PasskeysCard', () => {
     await screen.findByText('iPhone')
 
     await user.click(
-      screen.getByRole('button', { name: 'Ajouter une passkey' }),
+      screen.getByRole('button', { name: 'Ajouter Face ID' }),
     )
     const sheet = await screen.findByRole('dialog', {
       name: 'Confirmez votre identité',
@@ -153,7 +153,7 @@ describe('PasskeysCard', () => {
     await screen.findByText('iPhone')
 
     await user.click(
-      screen.getByRole('button', { name: 'Ajouter une passkey' }),
+      screen.getByRole('button', { name: 'Ajouter Face ID' }),
     )
     const sheet = await screen.findByRole('dialog')
     await user.type(within(sheet).getByLabelText('Mot de passe'), 'wrong-pw')
@@ -261,7 +261,7 @@ describe('PasskeysCard', () => {
       screen.getByText('Ce navigateur ne permet pas d’ajouter une passkey.'),
     ).toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: 'Ajouter une passkey' }),
+      screen.queryByRole('button', { name: 'Ajouter Face ID' }),
     ).not.toBeInTheDocument()
   })
 })

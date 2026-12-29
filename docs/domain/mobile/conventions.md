@@ -64,21 +64,21 @@ pnpm --filter @capi/mobile start   # then scan the QR code with the iPhone
 
 Look for one here (or in the gallery) before writing one; a new one gets its example in `src/gallery/`.
 
-| For                    | Component                                                                                                                                                  |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A figure               | `BigFigure` with its `FigurePill`, `Amount`; `ChequePaper` under a figure drawn as a cheque (Salaire, an account's card)                                   |
-| A list                 | `Card`, `Row`, `Disc`, `SectionTitle` (`onOpen`: « Voir › », `end`: its sum or a small key), `SortList` (put in order by hand; `grip="corner"` for a card) |
-| A share                | `Meter`, `MeterBackdrop`, `SplitBar`, `Legend`; `Hatch` for what is only expected                                                                          |
-| A choice               | `ChoiceTiles` (few, short), `ChoiceRows` (longer names), `PillChoice` (a chart's periods)                                                                  |
-| A form                 | `SwitchRow`, `TextRow`, `SettingRow`, `ValueRow` in a card; `TextField`, `CodeBoxes` on their own                                                          |
-| A panel with an amount | `MoneyForm` (a value, a day, a list), made of `MoneyCard`, `MoneyFigure` and `ChoiceField` ([the model](../three-versions.md#money-panels-1631))           |
-| An action              | `Button` (`solid`, `quiet`, `danger`), `RoundKey`, `TextLink`                                                                                              |
-| A chart under a finger | `TouchCurve`, `TouchBars`                                                                                                                                  |
-| Months                 | `MonthBar` (small in a header: `TurnLine`), `MonthPicker`, `YearCalendar`                                                                                  |
-| Nothing or a failure   | `EmptyState`, `LoadError` (a failed query), `ErrorScreen`                                                                                                  |
-| Capi's name            | `Wordmark` (a page's own, where the [opening](opening.md) brings its name), `Name` (the drawing alone)                                                     |
-| Navigation             | `TabBar`, `NavRow`, `CountBadge`                                                                                                                           |
-| A panel                | `Sheet`, `PanelPages`, `KeyboardDock`, `SaveDock` (« Enregistrer », « Supprimer » below), `StepDock`                                                       |
+| For                    | Component                                                                                                                                                                                      |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A figure               | `BigFigure` with its `FigurePill`, `Amount`; `ChequePaper` under a figure drawn as a cheque (Salaire, an account's card)                                                                       |
+| A list                 | `Card`, `Row`, `Disc`, `SectionTitle` (`onOpen`: « Voir › », `end`: its sum or a small key), `SortList` (put in order by hand; `grip="corner"` for a card)                                     |
+| A share                | `Meter`, `MeterBackdrop`, `SplitBar`, `Legend`; `Hatch` for what is only expected                                                                                                              |
+| A choice               | `ChoiceTiles` (few, short), `ChoiceRows` (longer names), `PillChoice` (a chart's periods)                                                                                                      |
+| A form                 | `SwitchRow`, `TileSwitchRow`, `SetRow` (Réglages: a tile, a name, one word), `TextRow`, `SettingRow`, `ValueRow` in a card; `Toggle` (the switch alone); `TextField`, `CodeBoxes` on their own |
+| A panel with an amount | `MoneyForm` (a value, a day, a list), made of `MoneyCard`, `MoneyFigure` and `ChoiceField` ([the model](../three-versions.md#money-panels-1631))                                               |
+| An action              | `Button` (`solid`, `quiet`, `danger`), `RoundKey`, `TextLink`                                                                                                                                  |
+| A chart under a finger | `TouchCurve`, `TouchBars`                                                                                                                                                                      |
+| Months                 | `MonthBar` (small in a header: `TurnLine`), `MonthPicker`, `YearCalendar`                                                                                                                      |
+| Nothing or a failure   | `EmptyState`, `LoadError` (a failed query), `ErrorScreen`                                                                                                                                      |
+| Capi's name            | `Wordmark` (a page's own, where the [opening](opening.md) brings its name), `Name` (the drawing alone)                                                                                         |
+| Navigation             | `TabBar`, `NavRow`, `CountBadge`                                                                                                                                                               |
+| A panel                | `Sheet`, `PanelPages`, `KeyboardDock`, `SaveDock` (« Enregistrer », « Supprimer » below), `StepDock`                                                                                           |
 
 - **A panel's route** takes its options from `panelOptions` (`ui/Sheet.tsx`), so its height never changes with its content. **Adding a panel** is its page in `src/app/` and one line in `PANELS` (`nav/panels.ts`: its name, its height when it is not the tallest), at its alphabetical place, which a test checks: two pull requests then never write on the same line (#1427); `src/app/_layout.tsx` reads the table. A page's `back.href` is any address of the app (expo-router's `Href`). `useUnsaved` asks « Abandonner la saisie ? » when something was typed; call the `letGo` it returns before closing after a save.
 - **A page inside a panel** is a `PanelPages` page, never a second panel on top.

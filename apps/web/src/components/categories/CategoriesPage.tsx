@@ -11,6 +11,7 @@ import {
 } from '@capi/shared/transaction-labels'
 import { categoriesQuery } from '#/lib/queries'
 import { LoadError } from '#/components/errors'
+import { SectionTitle } from '#/components/shared'
 import { CategoryAvatar } from './category-icons'
 import { CategoryEditorSheet } from './CategoryEditorSheet'
 import { DeleteCategoryDialog } from './DeleteCategoryDialog'
@@ -33,6 +34,7 @@ function CategoryList({
             variant="card"
             leading={<CategoryAvatar category={category} />}
             title={category.name}
+            wrapTitle
             onClick={() => onEdit(category)}
           />
         </li>
@@ -42,8 +44,8 @@ function CategoryList({
 }
 
 /**
- * A titled group of categories: its name and count above, on the page,
- * then one card per category (direction E, #1097: titles above cards).
+ * A titled group of categories: its name above, on the page, its count at
+ * the end of the line (#1543), then one card per category (direction E, #1097: titles above cards).
  */
 function CategorySection({
   title,
@@ -58,13 +60,19 @@ function CategorySection({
 }) {
   const id = useId()
   return (
-    <section aria-labelledby={id} className="space-y-2">
-      <div className="space-y-0.5 px-3">
-        <h2 id={id} className="text-muted-foreground text-sm font-medium">
-          {title} <span className="font-normal">({count})</span>
-        </h2>
-        {note && <p className="text-muted-foreground text-xs">{note}</p>}
-      </div>
+    <section aria-labelledby={id}>
+      <SectionTitle
+        id={id}
+        title={title}
+        end={
+          <span className="text-muted-foreground text-xs tabular-nums">
+            {count}
+          </span>
+        }
+      />
+      {note && (
+        <p className="text-muted-foreground px-1 pb-2 text-xs">{note}</p>
+      )}
       {children}
     </section>
   )
@@ -165,10 +173,10 @@ export function CategoriesPage() {
 
       {/* One column on every screen (the owner's rule, #540). */}
       {categories.isSuccess && (
-        <div className="grid items-start gap-6">
+        <div className="grid items-start gap-4">
           {[TRANSACTION_KINDS.slice(0, 1), TRANSACTION_KINDS.slice(1)].map(
             (kinds, column) => (
-              <div key={column} className="min-w-0 space-y-6">
+              <div key={column} className="min-w-0 space-y-4">
                 {kinds.map((kind) => (
                   <KindCard
                     key={kind}

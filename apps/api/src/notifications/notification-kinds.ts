@@ -142,7 +142,7 @@ export const NOTIFICATION_KINDS: Readonly<
     atDigest: true,
     minCount: 1,
   }),
-  investment_values: later('reminders', false, {
+  investment_values: later('investments', false, {
     live: true,
     reminder: {
       defaultAtMinute: 10 * 60,
