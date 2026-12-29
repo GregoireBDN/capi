@@ -1,6 +1,6 @@
 import { bankLogo, logoFillsDisc } from '@capi/shared/bank-logos'
 import {
-  COMPARISON_FILLS,
+  COMPARISON_TINTS,
   comparisonTotals,
   inCommonWords,
   monthColumns,
@@ -9,12 +9,11 @@ import { FileUp, Link } from 'lucide-react-native'
 import { Image, useWindowDimensions, View } from 'react-native'
 import type { ComparedMonthDto, ImportDetailDto } from '#/api/types.gen'
 import { BANK_LOGOS } from '#/lib/bank-logos'
+import { mix, useTheme } from '#/lib/theme'
 import { colors } from '#/lib/tokens'
-import { GradientFill } from '#/ui/GradientFill'
 import { StuckDiscs } from '#/ui/StuckDiscs'
 import { T, TIGHT_TEXT } from '#/ui/T'
 
-const { from, to, ink } = COMPARISON_FILLS.common
 /** A month's column: its foot holds its two lines, then its share. */
 const COLUMN = { foot: 50, grows: 50 }
 /** A phone this narrow gets thinner columns. */
@@ -33,7 +32,12 @@ function SourceMark({ detail }: { detail: ImportDetailDto }) {
     )
   }
   return (
-    <T size={52} weight="figure" color={from} allowFontScaling={false}>
+    <T
+      size={52}
+      weight="figure"
+      color={colors.light.primary}
+      allowFontScaling={false}
+    >
       {detail.fileName.charAt(0).toUpperCase()}
     </T>
   )
@@ -41,6 +45,7 @@ function SourceMark({ detail }: { detail: ImportDetailDto }) {
 
 /** A column per month compared, white on the card, standing on its foot. */
 function MonthColumns({ months }: { months: ComparedMonthDto[] }) {
+  const theme = useTheme()
   const narrow = useWindowDimensions().width < NARROW
   return (
     <View
@@ -61,13 +66,19 @@ function MonthColumns({ months }: { months: ComparedMonthDto[] }) {
             paddingTop: 8,
             borderTopLeftRadius: 14,
             borderTopRightRadius: 14,
-            backgroundColor: '#ffffff2e',
+            backgroundColor: mix(
+              theme.primary,
+              theme.card,
+              (COMPARISON_TINTS.column.least +
+                column.share * COMPARISON_TINTS.column.grows) /
+                100,
+            ),
           }}
         >
-          <T size={22} weight="figure" color={ink} allowFontScaling={false}>
+          <T size={22} weight="figure" allowFontScaling={false}>
             {column.both}
           </T>
-          <T size={12.5} color={ink} allowFontScaling={false}>
+          <T size={12.5} allowFontScaling={false}>
             {column.label}
           </T>
         </View>
@@ -77,9 +88,9 @@ function MonthColumns({ months }: { months: ComparedMonthDto[] }) {
 }
 
 /**
- * The top of the comparison (the owner's « Carte bleue », #1526), the web's
+ * The top of the comparison (the owner's « Carte bleue », #1526, made pale), the web's
  * own: Capi's disc stuck to the new source's, how many operations they share,
- * and a column per month compared. White on Capi's blue in both themes.
+ * and a column per month compared. One hue, Capi's blue.
  */
 export function ComparisonHero({
   detail,
@@ -88,61 +99,57 @@ export function ComparisonHero({
   detail: ImportDetailDto
   months: ComparedMonthDto[]
 }) {
+  const theme = useTheme()
+  const surface = mix(theme.primary, theme.card, COMPARISON_TINTS.card / 100)
   const { both } = comparisonTotals(months)
   return (
     <View
       accessible
       accessibilityLabel={inCommonWords(both)}
-      style={{ borderRadius: 30, boxShadow: `0 20px 30px -20px ${from}` }}
+      style={{
+        borderRadius: 30,
+        overflow: 'hidden',
+        paddingTop: 18,
+        paddingHorizontal: 18,
+        backgroundColor: surface,
+      }}
     >
+      <StuckDiscs
+        other={<SourceMark detail={detail} />}
+        sign={Link}
+        strokeWidth={2.8}
+        wide
+        behind={surface}
+      />
       <View
         style={{
-          borderRadius: 30,
-          overflow: 'hidden',
-          paddingTop: 18,
-          paddingHorizontal: 18,
+          flexDirection: 'row',
+          alignItems: 'flex-end',
+          justifyContent: 'space-between',
+          marginTop: -4,
         }}
       >
-        <GradientFill from={from} to={to} start={0.4} down />
-        <StuckDiscs
-          other={<SourceMark detail={detail} />}
-          sign={Link}
-          strokeWidth={2.8}
-          wide
-          onColor={from}
-        />
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'flex-end',
-            justifyContent: 'space-between',
-            marginTop: -4,
-          }}
-        >
-          <View style={{ flexShrink: 1, paddingBottom: 14 }}>
-            <T
-              size={74}
-              weight="figure"
-              color={ink}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              allowFontScaling={false}
-              style={{ lineHeight: 74 }}
-            >
-              {both}
-            </T>
-            <T
-              size={16}
-              weight={500}
-              color={ink}
-              numberOfLines={1}
-              maxFontSizeMultiplier={TIGHT_TEXT}
-            >
-              en commun
-            </T>
-          </View>
-          <MonthColumns months={months} />
+        <View style={{ flexShrink: 1, paddingBottom: 14 }}>
+          <T
+            size={74}
+            weight="figure"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            allowFontScaling={false}
+            style={{ lineHeight: 74 }}
+          >
+            {both}
+          </T>
+          <T
+            size={16}
+            weight={500}
+            numberOfLines={1}
+            maxFontSizeMultiplier={TIGHT_TEXT}
+          >
+            en commun
+          </T>
         </View>
+        <MonthColumns months={months} />
       </View>
     </View>
   )

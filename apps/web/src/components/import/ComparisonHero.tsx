@@ -1,6 +1,6 @@
 import { bankLogo, logoFillsDisc } from '@capi/shared/bank-logos'
 import {
-  COMPARISON_FILLS,
+  COMPARISON_TINTS,
   comparisonTotals,
   inCommonWords,
   monthColumns,
@@ -9,7 +9,10 @@ import { FileUpIcon, LinkIcon } from 'lucide-react'
 import type { ComparedMonthDto, ImportDetailDto } from '#/api'
 import { StuckDiscs } from '#/components/brand'
 
-const { from, to } = COMPARISON_FILLS.common
+/** Capi's blue, pale on the card's own colour. */
+const tint = (percent: number) =>
+  `color-mix(in oklab, var(--primary) ${percent}%, var(--card))`
+const SURFACE = tint(COMPARISON_TINTS.card)
 /** A month's column: its foot holds its two lines, then its share. */
 const COLUMN = { foot: 46, grows: 48 }
 
@@ -27,19 +30,16 @@ function SourceMark({ detail }: { detail: ImportDetailDto }) {
       />
     )
   return (
-    <span
-      className="font-figure text-[52px] leading-none"
-      style={{ color: from }}
-    >
+    <span className="font-figure text-[52px] leading-none text-[#2f63e1]">
       {detail.fileName.charAt(0).toUpperCase()}
     </span>
   )
 }
 
 /**
- * The top of the comparison (the owner's « Carte bleue », #1526): Capi's disc
+ * The top of the comparison (the owner's « Carte bleue », #1526, made pale): Capi's disc
  * stuck to the new source's, how many operations they share, and a column per
- * month compared. White on Capi's blue in both themes.
+ * month compared. One hue, Capi's blue.
  */
 export function ComparisonHero({
   detail,
@@ -52,19 +52,15 @@ export function ComparisonHero({
   return (
     <section
       aria-label={inCommonWords(both)}
-      className="overflow-hidden rounded-[1.5rem] px-5 pt-4 text-white max-[350px]:px-3.5"
-      style={{
-        background: `linear-gradient(180deg, ${from} 40%, ${to})`,
-        boxShadow: `0 1.2rem 2rem -1.3rem ${from}`,
-      }}
+      className="overflow-hidden rounded-[1.5rem] px-5 pt-4 max-[350px]:px-3.5"
+      style={{ background: SURFACE }}
     >
       <StuckDiscs
         other={<SourceMark detail={detail} />}
         otherClassName="bg-white"
         sign={<LinkIcon strokeWidth={2.8} />}
         wide
-        behind={from}
-        onColor
+        behind={SURFACE}
       />
       <div
         aria-hidden
@@ -82,8 +78,14 @@ export function ComparisonHero({
           {monthColumns(months).map((column) => (
             <li
               key={column.month}
-              className="flex w-[52px] flex-col items-center gap-1 rounded-t-[14px] bg-white/18 pt-2 max-[350px]:w-[40px] sm:w-[84px]"
-              style={{ height: COLUMN.foot + column.share * COLUMN.grows }}
+              className="flex w-[52px] flex-col items-center gap-1 rounded-t-[14px] pt-2 max-[350px]:w-[40px] sm:w-[84px]"
+              style={{
+                height: COLUMN.foot + column.share * COLUMN.grows,
+                background: tint(
+                  COMPARISON_TINTS.column.least +
+                    column.share * COMPARISON_TINTS.column.grows,
+                ),
+              }}
             >
               <span className="font-figure text-[22px] leading-none">
                 {column.both}

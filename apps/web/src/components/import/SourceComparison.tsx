@@ -166,7 +166,6 @@ export function SourceComparison({
       <div className="space-y-2">
         {added.length > 0 && (
           <DifferenceDeck
-            fill="added"
             icon={<PlusIcon strokeWidth={2.6} />}
             title={TITLES.added}
             names={added.map((row) => row.merchant ?? row.rawLabel)}
@@ -175,7 +174,6 @@ export function SourceComparison({
         )}
         {onlyInCapi.length > 0 && (
           <DifferenceDeck
-            fill="check"
             icon={<SearchCheckIcon />}
             title={TITLES.check}
             names={onlyInCapi.map(({ label }) => label)}

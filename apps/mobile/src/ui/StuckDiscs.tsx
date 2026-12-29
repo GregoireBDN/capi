@@ -49,7 +49,7 @@ export function StuckDiscs({
   sign: Sign,
   strokeWidth = 3.5,
   wide = false,
-  onColor,
+  behind,
 }: {
   /** What Capi is linked to: a mark drawn in the second disc. */
   other: ReactNode
@@ -58,12 +58,12 @@ export function StuckDiscs({
   sign: LucideIcon
   strokeWidth?: number
   wide?: boolean
-  /** The coloured card it sits on: rings of it, the sign blue on white. */
-  onColor?: string
+  /** The card it sits on, for its rings: the page without one. */
+  behind?: string
 }) {
   const theme = useTheme()
   const { under, over } = wide ? WIDE_JOINT : JOINT
-  const ring = onColor ?? theme.background
+  const ring = behind ?? theme.background
   const disc = wide ? '#ffffff' : theme.card
   return (
     <View style={{ alignItems: 'center' }}>
@@ -112,14 +112,10 @@ export function StuckDiscs({
           borderColor: ring,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: onColor ? '#ffffff' : theme.primary,
+          backgroundColor: theme.primary,
         }}
       >
-        <Sign
-          size={18}
-          color={onColor ?? theme.onPrimary}
-          strokeWidth={strokeWidth}
-        />
+        <Sign size={18} color={theme.onPrimary} strokeWidth={strokeWidth} />
       </View>
     </View>
   )

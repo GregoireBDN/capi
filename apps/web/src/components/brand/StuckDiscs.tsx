@@ -4,7 +4,7 @@ import { cn } from '@capi/ui/lib/utils'
 const DISC = 'grid size-[104px] place-items-center rounded-full'
 
 const SIGN =
-  'z-20 box-content grid size-[30px] place-items-center rounded-full border-4 border-(--ring-off) [&_svg]:size-[18px]'
+  'key-primary z-20 box-content grid size-[30px] place-items-center rounded-full border-4 border-(--ring-off) [&_svg]:size-[18px]'
 
 /**
  * Capi's disc in front of another one, stuck together, with a blue sign under
@@ -22,7 +22,6 @@ export function StuckDiscs({
   sign,
   wide = false,
   behind = 'var(--panel)',
-  onColor = false,
 }: {
   /** What Capi is linked to: a mark drawn in the second disc. */
   other: ReactNode
@@ -32,8 +31,6 @@ export function StuckDiscs({
   wide?: boolean
   /** The colour of the surface the picture sits on. */
   behind?: string
-  /** On a coloured card: the sign is blue on white. */
-  onColor?: boolean
 }) {
   return (
     <div
@@ -73,13 +70,7 @@ export function StuckDiscs({
           {other}
         </span>
       </div>
-      <span
-        className={cn(
-          SIGN,
-          wide ? '-mt-[36px]' : '-mt-[26px]',
-          onColor ? 'bg-white text-[#2f63e1]' : 'key-primary',
-        )}
-      >
+      <span className={cn(SIGN, wide ? '-mt-[36px]' : '-mt-[26px]')}>
         {sign}
       </span>
     </div>

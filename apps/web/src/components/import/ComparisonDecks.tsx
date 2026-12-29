@@ -1,16 +1,17 @@
 import {
   balanceDeck,
-  COMPARISON_FILLS,
+  COMPARISON_TINTS,
   deckNames,
 } from '@capi/shared/source-comparison'
+import { IconDisc } from '@capi/ui'
 import { CheckIcon, ScaleIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { ComparedMonthDto } from '#/api'
 
 /** The cards seen under the first one: how far in, and how faded. */
 const BEHIND = [
-  { inset: 12, foot: 7, strength: 58 },
-  { inset: 24, foot: 0, strength: 30 },
+  { inset: 12, foot: 7, tint: COMPARISON_TINTS.behind[0] },
+  { inset: 24, foot: 0, tint: COMPARISON_TINTS.behind[1] },
 ]
 
 /**
@@ -19,7 +20,6 @@ const BEHIND = [
  * top, up to two others showing under it. A tap opens the list.
  */
 function Deck({
-  fill,
   figure,
   cards,
   icon,
@@ -28,7 +28,6 @@ function Deck({
   label,
   onOpen,
 }: {
-  fill: 'added' | 'check' | 'balance'
   /** How many, or a ✓ when there is nothing to look at. */
   figure: ReactNode
   /** How many cards the pile stands for: it shows three at most. */
@@ -39,7 +38,6 @@ function Deck({
   label: string
   onOpen: () => void
 }) {
-  const { from, to, ink } = COMPARISON_FILLS[fill]
   return (
     <button
       type="button"
@@ -49,7 +47,7 @@ function Deck({
     >
       {BEHIND.slice(0, Math.max(0, cards - 1))
         .reverse()
-        .map(({ inset, foot, strength }) => (
+        .map(({ inset, foot, tint }) => (
           <span
             key={inset}
             aria-hidden
@@ -57,17 +55,11 @@ function Deck({
             style={{
               insetInline: inset,
               bottom: foot,
-              background: `color-mix(in oklab, ${from} ${strength}%, var(--background))`,
+              background: `color-mix(in oklab, var(--primary) ${tint}%, var(--background))`,
             }}
           />
         ))}
-      <span
-        className="relative flex items-center gap-3 rounded-[1.25rem] px-3 py-2 max-[350px]:gap-2"
-        style={{
-          color: ink,
-          background: `linear-gradient(150deg, ${from}, ${to})`,
-        }}
-      >
+      <span className="card-surface relative flex items-center gap-3 rounded-[1.25rem] px-3 py-2 max-[350px]:gap-2">
         <span className="font-figure grid min-w-[52px] shrink-0 place-items-center text-[48px] leading-none max-[350px]:min-w-[40px]">
           {figure}
         </span>
@@ -75,11 +67,13 @@ function Deck({
           <span className="block leading-tight font-semibold whitespace-nowrap max-[350px]:text-[17px]">
             {title}
           </span>
-          <span className="block truncate text-[0.68rem]">{line}</span>
+          <span className="text-muted-foreground block truncate text-[0.68rem]">
+            {line}
+          </span>
         </span>
-        <span className="grid size-[40px] shrink-0 place-items-center rounded-full bg-white/25 [&_svg]:size-[21px]">
+        <IconDisc color="var(--primary)" tone="tint" size="lg">
           {icon}
-        </span>
+        </IconDisc>
       </span>
     </button>
   )
@@ -87,13 +81,11 @@ function Deck({
 
 /** The operations that differ: how many, and who the first ones are with. */
 export function DifferenceDeck({
-  fill,
   icon,
   title,
   names,
   onOpen,
 }: {
-  fill: 'added' | 'check'
   icon: ReactNode
   title: string
   /** Who each operation is with: as many as the pile counts. */
@@ -102,7 +94,6 @@ export function DifferenceDeck({
 }) {
   return (
     <Deck
-      fill={fill}
       figure={names.length}
       cards={names.length}
       icon={icon}
@@ -127,7 +118,6 @@ export function BalanceDeck({
   const { off, title, line, label } = balanceDeck(months, thisYear)
   return (
     <Deck
-      fill="balance"
       figure={
         off > 0 ? (
           off

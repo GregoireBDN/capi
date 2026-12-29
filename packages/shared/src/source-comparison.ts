@@ -41,16 +41,16 @@ export const inCommonWords = (count: number): string =>
   `${count} ${count > 1 ? 'opérations' : 'opération'} en commun`
 
 /**
- * The card's and the piles' colours, the same in both themes: Capi's blue for
- * what is common or added, amber (with ink on it) for what is worth a look,
- * navy for the balance.
- * Each is a gradient, from its first colour to its second.
+ * How much of Capi's blue is in each surface, in percent, the rest being the
+ * card's or the page's own colour: one hue, pale (the owner, 2026-12-29:
+ * « moins de couleurs différentes »), in both themes.
  */
-export const COMPARISON_FILLS = {
-  common: { from: '#2f63e1', to: '#1b3a87', ink: '#ffffff' },
-  added: { from: '#2f63e1', to: '#142d73', ink: '#ffffff' },
-  check: { from: '#ffc654', to: '#f5a313', ink: '#3b2500' },
-  balance: { from: '#2a4596', to: '#14224f', ink: '#ffffff' },
+export const COMPARISON_TINTS = {
+  card: 13,
+  /** A month's column, from the emptiest month to the fullest. */
+  column: { least: 14, grows: 12 },
+  /** The cards under a pile, the nearest first: on the page's colour. */
+  behind: [24, 13],
 } as const
 
 /** The months, oldest first, and how tall each one's column is, 0 to 1. */

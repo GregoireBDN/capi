@@ -41,7 +41,6 @@ export function SourceComparison({
       <View style={{ gap: 10 }}>
         {added.length > 0 && (
           <DifferenceDeck
-            fill="added"
             icon={Plus}
             title={COMPARISON_LISTS.added}
             names={added.map((row) => row.merchant ?? row.rawLabel)}
@@ -50,7 +49,6 @@ export function SourceComparison({
         )}
         {onlyInCapi.length > 0 && (
           <DifferenceDeck
-            fill="check"
             icon={SearchCheck}
             title={COMPARISON_LISTS.check}
             names={onlyInCapi.map(({ label }) => label)}
