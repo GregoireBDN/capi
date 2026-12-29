@@ -94,15 +94,17 @@ describe('an account that changes its source (#1526)', () => {
       ),
     )
     show()
-    expect(
-      await screen.findByRole('img', {
-        name: 'Que chez Banque test : 6, les deux : 50, que dans Capi : 2',
-      }),
-    ).toBeVisible()
-    expect(screen.getByText('Solde juste')).toBeVisible()
-    expect(screen.getByText('Écart de 12,40 €')).toBeVisible()
-    const typed = screen.getByText('Faux marché').closest('li')
+    expect(await screen.findByText('opérations en commun')).toBeVisible()
+    expect(screen.getByText('50')).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: /À vérifier/ }))
+    const typed = screen.getByText('Faux marché').closest('section')
     expect(within(typed!).getByText(/À la main/)).toBeVisible()
+    expect(within(typed!).getByText('Fake Shop')).toBeVisible()
+    await userEvent.click(
+      screen.getByRole('button', { name: /Solde.*1 écart/ }),
+    )
+    expect(screen.getByText('Écart de 12,40 €')).toBeVisible()
+    expect(screen.getByLabelText('Juste')).toBeVisible()
     expect(screen.queryByText('Valider le relevé')).toBeNull()
 
     await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
@@ -115,9 +117,13 @@ describe('an account that changes its source (#1526)', () => {
     expect(api.importsControllerRemove).not.toHaveBeenCalled()
   })
 
-  it('names the file when a file follows a bank', async () => {
+  it('lists what the statement will add', async () => {
     show()
-    expect(await screen.findByText('Que dans le fichier')).toBeVisible()
+    await userEvent.click(
+      await screen.findByRole('button', { name: /À ajouter/ }),
+    )
+    const added = screen.getByRole('region', { name: 'À ajouter' })
+    expect(within(added).getByText('Fake Bakery')).toBeVisible()
   })
 
   it('leads to the usual statement once read', async () => {
@@ -125,7 +131,7 @@ describe('an account that changes its source (#1526)', () => {
     expect(
       await screen.findByRole('button', { name: /Valider le relevé/ }),
     ).toBeVisible()
-    expect(screen.queryByText('Que dans Capi')).toBeNull()
+    expect(screen.queryByText('À vérifier')).toBeNull()
   })
 
   it('opens on the statement when there is nothing to compare', async () => {

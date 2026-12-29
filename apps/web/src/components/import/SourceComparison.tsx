@@ -1,41 +1,42 @@
+import { bankLogo } from '@capi/shared/bank-logos'
 import { currentDay } from '@capi/shared/calendar'
 import { formatForeign } from '@capi/shared/import-preview'
 import {
+  balanceSummary,
   balanceWords,
   comparedMonthName,
-  comparisonNames,
-  comparisonSpoken,
   comparisonTotals,
+  inCommonWords,
   onlyInCapiLine,
+  rowsToAdd,
 } from '@capi/shared/source-comparison'
-import type { ComparisonCounts } from '@capi/shared/source-comparison'
-import { Amount, Button, Card, IconDisc, ItemRow, SplitBar, cn } from '@capi/ui'
+import { formatShortDay } from '@capi/shared/statements'
+import { Amount, Button, Card, IconDisc, ItemRow } from '@capi/ui'
 import {
   ArrowRightIcon,
   CheckIcon,
   CircleHelpIcon,
+  FileUpIcon,
+  LinkIcon,
   PenLineIcon,
+  PlusIcon,
+  ScaleIcon,
+  SearchCheckIcon,
   SmartphoneIcon,
-  TriangleAlertIcon,
 } from 'lucide-react'
-import { useId } from 'react'
+import type { ReactNode } from 'react'
 import type {
   ComparedMonthDto,
   ImportDetailDto,
+  ImportPreviewRowDto,
   OnlyInCapiDto,
   SourceComparisonDto,
 } from '#/api'
-import { SectionTitle } from '#/components/shared'
+import { FoldSection } from './FoldSection'
 
-type Names = Record<keyof ComparisonCounts, string>
-
-const BOTH = 'var(--chart-3)'
-const SOURCE = 'var(--chart-1)'
-const CAPI = 'var(--chart-4)'
-
-/** The two circles and their shared part, in the drawing's own units. */
-const CIRCLES = { source: 112, capi: 232, middle: 100, radius: 98 }
-const COLUMNS = 'grid grid-cols-[37%_26%_37%] text-center'
+/** Capi's blue for all of it; amber only for what is worth a look. */
+const FINE = 'var(--primary)'
+const LOOK = 'var(--chart-warning)'
 
 const ORIGIN_ICONS = {
   imported: CircleHelpIcon,
@@ -43,107 +44,76 @@ const ORIGIN_ICONS = {
   captured: SmartphoneIcon,
 }
 
-/**
- * What each side holds, as two circles: the bank or the file on the left,
- * Capi on the right, what both hold where they cross.
- */
-function Circles({
-  counts,
-  names,
-}: {
-  counts: ComparisonCounts
-  names: Names
-}) {
-  const crossing = useId()
-  const { source, capi, middle, radius } = CIRCLES
-  const figure = cn(
-    'font-figure leading-none tabular-nums',
-    counts.both > 999 ? 'text-[9cqw]' : 'text-[12cqw]',
-  )
-  return (
-    <div
-      role="img"
-      aria-label={comparisonSpoken(counts, names)}
-      className="@container mx-auto w-[344px] max-w-full"
-    >
-      <div className="relative aspect-[344/200]">
-        <svg viewBox="0 0 344 200" className="absolute inset-0">
-          <clipPath id={crossing}>
-            <circle cx={source} cy={middle} r={radius} />
-          </clipPath>
-          <g fillOpacity={0.22}>
-            <circle cx={source} cy={middle} r={radius} fill={SOURCE} />
-            <circle cx={capi} cy={middle} r={radius} fill={CAPI} />
-          </g>
-          <circle
-            cx={capi}
-            cy={middle}
-            r={radius}
-            fill={BOTH}
-            clipPath={`url(#${crossing})`}
-          />
-        </svg>
-        <div className={cn(COLUMNS, 'absolute inset-0 items-center')}>
-          <span className={figure}>{counts.onlyInSource}</span>
-          <span className={cn(figure, 'text-white')}>{counts.both}</span>
-          <span className={figure}>{counts.onlyInCapi}</span>
-        </div>
-      </div>
-      <div className={cn(COLUMNS, 'mt-3 text-xs leading-tight font-semibold')}>
-        <span>{names.onlyInSource}</span>
-        <span className="text-muted-foreground">{names.both}</span>
-        <span>{names.onlyInCapi}</span>
-      </div>
-    </div>
-  )
-}
+const thisYear = () => currentDay().slice(0, 4)
 
-/** « Solde juste » or « Écart de 12,40 € »; nothing when none is known. */
-function Balance({ gapCents }: { gapCents: number | null }) {
-  const words = balanceWords(gapCents)
-  if (!words) return null
-  const agrees = gapCents === 0
-  const Icon = agrees ? CheckIcon : TriangleAlertIcon
+/** One side's logo, white in both themes, over a halo of Capi's blue. */
+function LogoTile({ children }: { children: ReactNode }) {
   return (
-    <span
-      className={cn(
-        'flex items-center gap-1 text-sm font-semibold whitespace-nowrap max-[360px]:text-xs',
-        agrees
-          ? 'text-success-foreground dark:text-success'
-          : 'text-warning-foreground dark:text-warning',
-      )}
-    >
-      <Icon aria-hidden className="size-4" />
-      {words}
+    <span className="relative z-1 grid size-[80px] shrink-0 place-items-center rounded-[24px] bg-white shadow-[0_14px_30px_-12px_color-mix(in_oklab,var(--primary)_55%,transparent)]">
+      {children}
     </span>
   )
 }
 
-function MonthCard({
-  month,
-  names,
+/** The new source: the bank's logo or its initial, a file's icon. */
+function SourceMark({ detail }: { detail: ImportDetailDto }) {
+  if (detail.source !== 'bank_connection')
+    return <FileUpIcon className="size-[40px] text-chart-7" />
+  const logo = bankLogo(detail.fileName)
+  if (logo)
+    return <img src={`/banks/${logo}.png`} alt="" className="size-[62px]" />
+  return (
+    <span className="font-figure text-[48px] leading-none text-primary">
+      {detail.fileName.charAt(0).toUpperCase()}
+    </span>
+  )
+}
+
+/** The new source linked to Capi, and how many operations they share. */
+function LinkedLogos({
+  detail,
+  both,
 }: {
-  month: ComparedMonthDto
-  names: Names
+  detail: ImportDetailDto
+  both: number
 }) {
   return (
-    <Card className="gap-3 px-4 py-3.5">
-      <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <span className="font-semibold">
-          {comparedMonthName(month.month, currentDay().slice(0, 4))}
+    <div className="flex flex-col items-center">
+      <div aria-hidden className="relative flex items-center">
+        <LogoTile>
+          <SourceMark detail={detail} />
+        </LogoTile>
+        <span className="-mx-3 h-2.5 w-32 bg-[color-mix(in_oklab,var(--primary)_52%,var(--background))] max-[360px]:w-24" />
+        <LogoTile>
+          <img src="/brand/capi-mark.svg" alt="" className="size-[52px]" />
+        </LogoTile>
+        <span className="key-primary ring-background absolute left-1/2 z-2 grid size-11 -translate-x-1/2 place-items-center rounded-full ring-[5px]">
+          <LinkIcon className="size-5" strokeWidth={2.6} />
         </span>
-        <Balance gapCents={month.balanceGapCents} />
       </div>
-      <SplitBar
-        size="lg"
-        label={comparisonSpoken(month, names)}
-        parts={[
-          { key: 'both', value: month.both, color: BOTH },
-          { key: 'source', value: month.onlyInSource, color: SOURCE },
-          { key: 'capi', value: month.onlyInCapi, color: CAPI },
-        ]}
-      />
-    </Card>
+      <p className="mt-4 text-center">
+        <span className="font-figure block text-[56px] leading-none">
+          {both}
+        </span>{' '}
+        <span className="block font-medium">{inCommonWords(both)}</span>
+      </p>
+    </div>
+  )
+}
+
+function AddedRow({ row }: { row: ImportPreviewRowDto }) {
+  return (
+    <ItemRow
+      variant="card"
+      leading={
+        <IconDisc color={FINE} tone="tint" size="lg">
+          <PlusIcon />
+        </IconDisc>
+      }
+      title={row.merchant ?? row.rawLabel}
+      subtitle={formatShortDay(row.bookingDate, thisYear())}
+      amount={<Amount cents={row.amountCents} className="font-semibold" />}
+    />
   )
 }
 
@@ -154,12 +124,12 @@ function OnlyInCapiRow({ operation }: { operation: OnlyInCapiDto }) {
     <ItemRow
       variant="card"
       leading={
-        <IconDisc color={CAPI} tone="tint" size="lg">
+        <IconDisc color={LOOK} tone="tint" size="lg">
           <Icon />
         </IconDisc>
       }
       title={operation.label}
-      subtitle={onlyInCapiLine(operation, currentDay().slice(0, 4))}
+      subtitle={onlyInCapiLine(operation, thisYear())}
       amount={
         operation.foreign ? (
           <span className="font-semibold">
@@ -173,52 +143,91 @@ function OnlyInCapiRow({ operation }: { operation: OnlyInCapiDto }) {
   )
 }
 
+/** Each month's balance: a ✓ when it agrees, else how far it is. */
+function MonthBalances({ months }: { months: ComparedMonthDto[] }) {
+  return (
+    <Card className="gap-0 py-1.5">
+      <ul>
+        {months.map(({ month, balanceGapCents }) => (
+          <li
+            key={month}
+            className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 px-4"
+          >
+            <span className="font-medium">
+              {comparedMonthName(month, thisYear())}
+            </span>
+            {balanceGapCents ? (
+              <span className="text-warning-foreground dark:text-warning rounded-full bg-[color-mix(in_oklab,var(--chart-warning)_22%,transparent)] px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap">
+                {balanceWords(balanceGapCents)}
+              </span>
+            ) : (
+              <IconDisc color={FINE} tone="tint" size="sm">
+                <CheckIcon strokeWidth={3} aria-label={balanceWords(0)} />
+              </IconDisc>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
 /**
  * The step before a statement when an account changes its source (#1526,
- * « Deux ronds »): what both sides hold, each month they both cover with
- * whether its balance agrees, then what only Capi has. It writes nothing:
+ * « Deux logos reliés »): the new source linked to Capi and what they share,
+ * then what differs, each kind folded into one row. It writes nothing:
  * « Continuer » leads to the statement, the one place that confirms.
  */
 export function SourceComparison({
   detail,
-  comparison,
+  comparison: { months, onlyInCapi },
   onContinue,
 }: {
   detail: ImportDetailDto
   comparison: SourceComparisonDto
   onContinue: () => void
 }) {
-  const names = comparisonNames(detail)
-  const { months, onlyInCapi } = comparison
+  const added = rowsToAdd(detail.preview?.rows ?? [], months)
+  const balance = balanceSummary(months)
   return (
-    <div className="space-y-6">
-      <Circles counts={comparisonTotals(months)} names={names} />
-      <ul className="space-y-2">
-        {months.map((month) => (
-          <li key={month.month}>
-            <MonthCard month={month} names={names} />
-          </li>
-        ))}
-      </ul>
-      {onlyInCapi.length > 0 && (
-        <section className="space-y-2">
-          <SectionTitle
-            title={names.onlyInCapi}
-            end={
-              <span className="text-muted-foreground tabular-nums">
-                {onlyInCapi.length}
-              </span>
-            }
-          />
-          <ul className="space-y-2">
-            {onlyInCapi.map((operation) => (
-              <li key={operation.id}>
-                <OnlyInCapiRow operation={operation} />
-              </li>
+    <div className="space-y-5">
+      <LinkedLogos detail={detail} both={comparisonTotals(months).both} />
+      <div className="space-y-2">
+        {added.length > 0 && (
+          <FoldSection
+            icon={<PlusIcon />}
+            color={FINE}
+            title="À ajouter"
+            count={added.length}
+          >
+            {added.map((row) => (
+              <AddedRow key={row.lineNumber} row={row} />
             ))}
-          </ul>
-        </section>
-      )}
+          </FoldSection>
+        )}
+        {onlyInCapi.length > 0 && (
+          <FoldSection
+            icon={<SearchCheckIcon />}
+            color={LOOK}
+            title="À vérifier"
+            count={onlyInCapi.length}
+          >
+            {onlyInCapi.map((operation) => (
+              <OnlyInCapiRow key={operation.id} operation={operation} />
+            ))}
+          </FoldSection>
+        )}
+        {balance.months.length > 0 && (
+          <FoldSection
+            icon={<ScaleIcon />}
+            color={balance.agrees ? FINE : LOOK}
+            title="Solde"
+            count={balance.words}
+          >
+            <MonthBalances months={balance.months} />
+          </FoldSection>
+        )}
+      </div>
       <div
         data-sticky-bottom-bar
         className="glass-panel short-screen:py-2 rounded-card sticky bottom-[calc(1rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))] z-10 p-2"

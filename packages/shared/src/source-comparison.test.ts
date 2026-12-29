@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
+  balanceSummary,
   balanceWords,
   comparedMonthName,
-  comparisonNames,
-  comparisonSpoken,
   comparisonTotals,
+  inCommonWords,
   onlyInCapiLine,
+  rowsToAdd,
 } from './source-comparison'
 
 const month = (both: number, onlyInSource: number, onlyInCapi: number) => ({
@@ -30,14 +31,48 @@ describe('an account beside its new source', () => {
     })
   })
 
-  it('names the new source: the bank, or the file', () => {
-    const bank = { source: 'bank_connection', fileName: 'Banque test' }
-    const file = { source: 'cic_csv', fileName: 'releve.csv' }
-    expect(comparisonNames(bank).onlyInSource).toBe('Que chez Banque test')
-    expect(comparisonNames(file).onlyInSource).toBe('Que dans le fichier')
-    expect(comparisonSpoken(month(3, 2, 1), comparisonNames(bank))).toBe(
-      'Que chez Banque test : 2, les deux : 3, que dans Capi : 1',
-    )
+  it('says what both sides share', () => {
+    expect(inCommonWords(1)).toBe('opération en commun')
+    expect(inCommonWords(122)).toBe('opérations en commun')
+  })
+
+  it('keeps the rows the comparison counts as only at the source', () => {
+    const row = (bookingDate: string, status: string, manualMatch = null) => ({
+      bookingDate,
+      status,
+      manualMatch,
+    })
+    const added = row('2026-12-04', 'new')
+    expect(
+      rowsToAdd(
+        [
+          added,
+          row('2026-12-05', 'duplicate'),
+          { ...added, manualMatch: { id: 'typed' } },
+          // A month Capi knew nothing of is not compared.
+          row('2026-10-04', 'new'),
+        ],
+        [month(3, 1, 0)],
+      ),
+    ).toEqual([added])
+  })
+
+  it('says the balance in a word, over the months that know it', () => {
+    const gap = (balanceGapCents: number | null) => ({
+      ...month(1, 0, 0),
+      balanceGapCents,
+    })
+    expect(balanceSummary([gap(0), gap(null)])).toEqual({
+      months: [gap(0)],
+      agrees: true,
+      words: 'Juste',
+    })
+    expect(balanceSummary([gap(0), gap(-700)]).words).toBe('1 écart')
+    expect(balanceSummary([gap(3), gap(-700)])).toMatchObject({
+      agrees: false,
+      words: '2 écarts',
+    })
+    expect(balanceSummary([gap(null)]).months).toEqual([])
   })
 
   it('says the year of a month only when it is another one', () => {
@@ -45,11 +80,10 @@ describe('an account beside its new source', () => {
     expect(comparedMonthName('2025-12', '2026')).toBe('Décembre 2025')
   })
 
-  it('says whether the balance agrees, nothing when unknown', () => {
-    expect(balanceWords(0)).toBe('Solde juste')
+  it('says whether the balance agrees', () => {
+    expect(balanceWords(0)).toBe('Juste')
     expect(balanceWords(-1240)).toBe('Écart de 12,40\u00a0€')
     expect(balanceWords(1240)).toBe('Écart de 12,40\u00a0€')
-    expect(balanceWords(null)).toBeNull()
   })
 
   it('says where an operation only in Capi comes from', () => {

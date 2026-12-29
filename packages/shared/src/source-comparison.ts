@@ -7,6 +7,7 @@
 
 import { formatMonth } from './calendar'
 import { formatCents } from './money'
+import { plural } from './plural'
 import { formatShortDay } from './statements'
 
 /** What the rules read of a month both sides cover. */
@@ -36,25 +37,33 @@ export const comparisonTotals = (
     { both: 0, onlyInSource: 0, onlyInCapi: 0 },
   )
 
-/** The names of the three counts; the new source by the bank's name. */
-export const comparisonNames = (detail: {
-  source: string
-  fileName: string
-}): Record<keyof ComparisonCounts, string> => ({
-  onlyInSource:
-    detail.source === 'bank_connection'
-      ? `Que chez ${detail.fileName}`
-      : 'Que dans le fichier',
-  both: 'Les deux',
-  onlyInCapi: 'Que dans Capi',
-})
+/** « opérations en commun », under their figure. */
+export const inCommonWords = (count: number): string =>
+  count > 1 ? 'opérations en commun' : 'opération en commun'
 
-/** The three counts read aloud, for a drawing or a bar. */
-export const comparisonSpoken = (
-  counts: ComparisonCounts,
-  names: Record<keyof ComparisonCounts, string>,
-): string =>
-  `${names.onlyInSource} : ${counts.onlyInSource}, les deux : ${counts.both}, que dans Capi : ${counts.onlyInCapi}`
+/** The new source's operations the statement will add, in the months compared. */
+export function rowsToAdd<
+  TRow extends { status: string; manualMatch: unknown; bookingDate: string },
+>(rows: readonly TRow[], months: readonly ComparedMonth[]): TRow[] {
+  const compared = new Set(months.map(({ month }) => month))
+  return rows.filter(
+    ({ status, manualMatch, bookingDate }) =>
+      status === 'new' && !manualMatch && compared.has(bookingDate.slice(0, 7)),
+  )
+}
+
+/** The months whose balance is known, and the balance in a word. */
+export function balanceSummary<TMonth extends ComparedMonth>(
+  months: readonly TMonth[],
+): { months: TMonth[]; agrees: boolean; words: string } {
+  const known = months.filter(({ balanceGapCents }) => balanceGapCents !== null)
+  const off = known.filter(({ balanceGapCents }) => balanceGapCents !== 0)
+  return {
+    months: known,
+    agrees: off.length === 0,
+    words: off.length === 0 ? 'Juste' : plural(off.length, 'écart', 'écarts'),
+  }
+}
 
 /** `2026-12` → "Décembre", with the year when it is not `thisYear`. */
 export const comparedMonthName = (month: string, thisYear: string): string =>
@@ -62,11 +71,10 @@ export const comparedMonthName = (month: string, thisYear: string): string =>
     ? formatMonth(month).split(' ')[0]
     : formatMonth(month)
 
-/** Whether the balance agrees, in a few words; null when none is known. */
-export function balanceWords(gapCents: number | null): string | null {
-  if (gapCents === null) return null
+/** Whether a month's balance agrees, in a few words. */
+export function balanceWords(gapCents: number): string {
   return gapCents === 0
-    ? 'Solde juste'
+    ? 'Juste'
     : `Écart de ${formatCents(Math.abs(gapCents))}`
 }
 

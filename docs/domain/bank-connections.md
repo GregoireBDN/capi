@@ -50,8 +50,9 @@ In code: `BankSyncService` reads and hands over to `ConnectionImports` (`imports
 
 ## An account that changes its source (#1526)
 
-When a bank starts feeding an account that already holds operations, or the first file comes after a bank, the statement to confirm opens on a comparison (`imports/comparison/`, the owner's « Deux ronds »). It is stored with the preview as `preview.comparison`, null on every other import, and **it writes nothing**: « Continuer » leads to the usual preview, the one place that confirms. An abandoned one loses nothing (`last_read_on` does not move).
+When a bank starts feeding an account that already holds operations, or the first file comes after a bank, the statement to confirm opens on a comparison (`imports/comparison/`). It is stored with the preview as `preview.comparison`, null on every other import, and **it writes nothing**: « Continuer » leads to the usual preview, the one place that confirms. An abandoned one loses nothing (`last_read_on` does not move).
 
+- **The screen** (« Deux logos reliés », 2026-12-29; the owner refused two crossing circles and their green, blue and yellow the day before): the bank's logo linked to Capi's, the number of operations in common, then one folded row per kind: « À ajouter », « À vérifier », « Solde ». Capi's blue for all of it, amber only for what is worth a look.
 - **Months**: those both sides cover and where Capi holds something, newest first. For each: on both sides, only at the new source (what the preview will add), only in Capi.
 - **Pairs** are the preview's own decisions (duplicate, probable duplicate, reconciliation), never a rule of their own: what the comparison says is on both sides is what the preview leaves out or merges.
 - **Only in Capi**: typed by hand, captured on the phone, or brought by the other source. Listed to be checked, never changed nor deleted. Left out: expected charges (the preview asks about them) and the entries of the last 5 days, which the bank may still book.

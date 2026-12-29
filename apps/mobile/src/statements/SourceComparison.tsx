@@ -1,53 +1,51 @@
+import { bankLogo } from '@capi/shared/bank-logos'
 import { formatForeign } from '@capi/shared/import-preview'
 import {
+  balanceSummary,
   balanceWords,
   comparedMonthName,
-  comparisonNames,
-  comparisonSpoken,
   comparisonTotals,
+  inCommonWords,
   onlyInCapiLine,
+  rowsToAdd,
 } from '@capi/shared/source-comparison'
-import type { ComparisonCounts } from '@capi/shared/source-comparison'
+import { formatShortDay } from '@capi/shared/statements'
 import {
   Check,
   CircleHelp,
+  FileUp,
+  Link,
   PenLine,
+  Plus,
+  Scale,
+  SearchCheck,
   Smartphone,
-  TriangleAlert,
 } from 'lucide-react-native'
-import { useId } from 'react'
-import { View, useWindowDimensions } from 'react-native'
-import type { ViewStyle } from 'react-native'
-import Svg, { Circle, ClipPath, Defs, G } from 'react-native-svg'
+import type { ReactNode } from 'react'
+import { Image, View } from 'react-native'
+import Svg, { Circle, Path } from 'react-native-svg'
 import type {
   ComparedMonthDto,
   ImportDetailDto,
   OnlyInCapiDto,
   SourceComparisonDto,
 } from '#/api/types.gen'
-import { useTheme } from '#/lib/theme'
+import { BANK_LOGOS } from '#/bank/logos'
+import { mix, useTheme } from '#/lib/theme'
+import { colors } from '#/lib/tokens'
 import { Amount } from '#/ui/Amount'
+import { DOT_AT_FOOT, DOT_RADIUS, MARK_BOX, NAME_C } from '#/ui/brand'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Row } from '#/ui/Row'
-import { SectionTitle } from '#/ui/SectionTitle'
-import { SplitBar } from '#/ui/SplitBar'
 import { T, TIGHT_TEXT } from '#/ui/T'
+import { PreviewRest } from './PreviewRest'
+import type { Fold } from './PreviewRest'
 
-type Names = Record<keyof ComparisonCounts, string>
-
-/** The two circles and their shared part, in the drawing's own units. */
-const CIRCLES = { source: 112, capi: 232, middle: 100, radius: 98 }
-const WIDTH = 344
-/** The page's own, on each side. */
-const MARGIN = 20
-/** The columns of the figures and of their names, in hundredths. */
-const COLUMNS = [
-  ['onlyInSource', '37%'],
-  ['both', '26%'],
-  ['onlyInCapi', '37%'],
-] as const
+const TILE = 88
+const BADGE = 44
+const BRIDGE = 104
 
 const ORIGIN_ICONS = {
   imported: CircleHelp,
@@ -55,132 +53,171 @@ const ORIGIN_ICONS = {
   captured: Smartphone,
 }
 
-const line: ViewStyle = { flexDirection: 'row', alignItems: 'center' }
+/** One side's logo, white in both themes, over a halo of Capi's blue. */
+function LogoTile({ children }: { children: ReactNode }) {
+  const theme = useTheme()
+  return (
+    <View
+      style={{
+        zIndex: 1,
+        width: TILE,
+        height: TILE,
+        borderRadius: 26,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: '#ffffff',
+        boxShadow: `0 14px 30px -12px ${theme.primary}8c`,
+      }}
+    >
+      {children}
+    </View>
+  )
+}
 
-/**
- * What each side holds, as two circles: the bank or the file on the left,
- * Capi on the right, what both hold where they cross.
- */
-function Circles({
-  counts,
-  names,
+/** The new source: the bank's logo or its initial, a file's icon. */
+function SourceMark({ detail }: { detail: ImportDetailDto }) {
+  // On a white tile in both themes: the light theme's own colours.
+  if (detail.source !== 'bank_connection')
+    return <FileUp size={44} color={colors.light.chart7} />
+  const logo = bankLogo(detail.fileName)
+  if (logo)
+    return <Image source={BANK_LOGOS[logo]} style={{ width: 68, height: 68 }} />
+  return (
+    <T
+      size={52}
+      weight="figure"
+      color={colors.light.primary}
+      allowFontScaling={false}
+    >
+      {detail.fileName.charAt(0).toUpperCase()}
+    </T>
+  )
+}
+
+function CapiMark({ size }: { size: number }) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox={`${MARK_BOX.x} ${MARK_BOX.y} ${MARK_BOX.width} ${MARK_BOX.height}`}
+    >
+      <Path d={NAME_C} fill={colors.light.foreground} />
+      <Circle
+        cx={DOT_AT_FOOT.x}
+        cy={DOT_AT_FOOT.y}
+        r={DOT_RADIUS}
+        fill={colors.light.primary}
+      />
+    </Svg>
+  )
+}
+
+/** The new source linked to Capi, and how many operations they share. */
+function LinkedLogos({
+  detail,
+  both,
 }: {
-  counts: ComparisonCounts
-  names: Names
+  detail: ImportDetailDto
+  both: number
 }) {
   const theme = useTheme()
-  const crossing = useId()
-  const { source, capi, middle, radius } = CIRCLES
-  // The figures follow the drawing on a narrow phone.
-  const drawn = Math.min(WIDTH, useWindowDimensions().width - 2 * MARGIN)
+  const words = inCommonWords(both)
   return (
     <View
       accessible
-      accessibilityRole="image"
-      accessibilityLabel={comparisonSpoken(counts, names)}
-      style={{ width: '100%', maxWidth: WIDTH, alignSelf: 'center', gap: 12 }}
+      accessibilityLabel={`${both} ${words}`}
+      style={{ alignItems: 'center', paddingTop: 8, paddingBottom: 6 }}
     >
-      <View style={{ aspectRatio: WIDTH / 200, justifyContent: 'center' }}>
-        <Svg
-          viewBox={`0 0 ${WIDTH} 200`}
-          width="100%"
-          height="100%"
-          style={{ position: 'absolute' }}
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <LogoTile>
+          <SourceMark detail={detail} />
+        </LogoTile>
+        <View
+          style={{
+            width: BRIDGE,
+            height: 10,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: mix(theme.primary, theme.background, 0.52),
+          }}
         >
-          <Defs>
-            <ClipPath id={crossing}>
-              <Circle cx={source} cy={middle} r={radius} />
-            </ClipPath>
-          </Defs>
-          <G fillOpacity={0.22}>
-            <Circle cx={source} cy={middle} r={radius} fill={theme.chart1} />
-            <Circle cx={capi} cy={middle} r={radius} fill={theme.chart4} />
-          </G>
-          <Circle
-            cx={capi}
-            cy={middle}
-            r={radius}
-            fill={theme.chart3}
-            clipPath={`url(#${crossing})`}
-          />
-        </Svg>
-        <View style={line}>
-          {COLUMNS.map(([key, width]) => (
-            <T
-              key={key}
-              size={drawn * (counts.both > 999 ? 0.09 : 0.125)}
-              weight="figure"
-              color={key === 'both' ? '#ffffff' : undefined}
-              allowFontScaling={false}
-              numberOfLines={1}
-              style={{ width, textAlign: 'center' }}
-            >
-              {counts[key]}
-            </T>
-          ))}
-        </View>
-      </View>
-      <View style={[line, { alignItems: 'flex-start' }]}>
-        {COLUMNS.map(([key, width]) => (
-          <T
-            key={key}
-            size={16}
-            weight={600}
-            color={key === 'both' ? theme.muted : undefined}
-            maxFontSizeMultiplier={TIGHT_TEXT}
-            style={{ width, textAlign: 'center' }}
+          <View
+            style={{
+              position: 'absolute',
+              width: BADGE + 10,
+              height: BADGE + 10,
+              borderRadius: BADGE,
+              borderWidth: 5,
+              borderColor: theme.background,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: theme.primary,
+            }}
           >
-            {names[key]}
-          </T>
-        ))}
+            <Link size={20} color={theme.onPrimary} strokeWidth={2.6} />
+          </View>
+        </View>
+        <LogoTile>
+          <CapiMark size={56} />
+        </LogoTile>
       </View>
-    </View>
-  )
-}
-
-/** « Solde juste » or « Écart de 12,40 € »; nothing when none is known. */
-function Balance({ gapCents }: { gapCents: number | null }) {
-  const theme = useTheme()
-  const words = balanceWords(gapCents)
-  if (!words) return null
-  const Icon = gapCents === 0 ? Check : TriangleAlert
-  const color = gapCents === 0 ? theme.good : theme.amber
-  return (
-    <View style={[line, { gap: 5 }]}>
-      <Icon size={18} color={color} />
-      <T size={16.5} weight={600} color={color} numberOfLines={1}>
-        {words}
+      <T
+        size={60}
+        weight="figure"
+        maxFontSizeMultiplier={TIGHT_TEXT}
+        style={{ marginTop: 18 }}
+      >
+        {both}
       </T>
+      <T weight={500}>{words}</T>
     </View>
   )
 }
 
-function MonthCard({
-  month,
-  names,
+/** Each month's balance: a ✓ when it agrees, else how far it is. */
+function MonthBalances({
+  months,
   year,
 }: {
-  month: ComparedMonthDto
-  names: Names
+  months: ComparedMonthDto[]
   year: string
 }) {
   const theme = useTheme()
   return (
-    <Card style={{ gap: 11, paddingHorizontal: 18, paddingVertical: 15 }}>
-      <View
-        style={[line, { justifyContent: 'space-between', flexWrap: 'wrap' }]}
-      >
-        <T weight={600}>{comparedMonthName(month.month, year)}</T>
-        <Balance gapCents={month.balanceGapCents} />
-      </View>
-      <SplitBar
-        label={comparisonSpoken(month, names)}
-        parts={[
-          { key: 'both', value: month.both, color: theme.chart3 },
-          { key: 'source', value: month.onlyInSource, color: theme.chart1 },
-          { key: 'capi', value: month.onlyInCapi, color: theme.chart4 },
-        ]}
-      />
+    <Card style={{ paddingVertical: 6 }}>
+      {months.map(({ month, balanceGapCents }) => (
+        <View
+          key={month}
+          accessible
+          accessibilityLabel={`${comparedMonthName(month, year)}, ${balanceWords(balanceGapCents ?? 0)}`}
+          style={{
+            minHeight: 50,
+            paddingHorizontal: 18,
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          <T weight={500}>{comparedMonthName(month, year)}</T>
+          {balanceGapCents ? (
+            <View
+              style={{
+                borderRadius: 99,
+                paddingHorizontal: 12,
+                paddingVertical: 3,
+                backgroundColor: mix(theme.warning, theme.card, 0.24),
+              }}
+            >
+              <T size={16.5} weight={600} color={theme.amber}>
+                {balanceWords(balanceGapCents)}
+              </T>
+            </View>
+          ) : (
+            <Disc icon={Check} color={theme.primary} size={30} />
+          )}
+        </View>
+      ))}
     </Card>
   )
 }
@@ -196,9 +233,8 @@ function OnlyInCapiRow({
   const theme = useTheme()
   return (
     <Row
-      card
       leading={
-        <Disc icon={ORIGIN_ICONS[operation.origin]} color={theme.chart4} />
+        <Disc icon={ORIGIN_ICONS[operation.origin]} color={theme.warning} />
       }
       title={operation.label}
       subtitle={onlyInCapiLine(operation, year)}
@@ -213,10 +249,70 @@ function OnlyInCapiRow({
   )
 }
 
+/** What differs, each kind one folded row: Capi's blue, amber to look at. */
+function useFolds(
+  detail: ImportDetailDto,
+  { months, onlyInCapi }: SourceComparisonDto,
+  year: string,
+): Fold[] {
+  const theme = useTheme()
+  const added = rowsToAdd(detail.preview?.rows ?? [], months)
+  const balance = balanceSummary(months)
+  return [
+    {
+      key: 'added',
+      icon: Plus,
+      color: theme.primary,
+      title: 'À ajouter',
+      count: added.length,
+      lines: () => (
+        <Card style={{ paddingVertical: 4 }}>
+          {added.map((row) => (
+            <Row
+              key={row.lineNumber}
+              leading={<Disc icon={Plus} color={theme.primary} />}
+              title={row.merchant ?? row.rawLabel}
+              subtitle={formatShortDay(row.bookingDate, year)}
+              amount={<Amount cents={row.amountCents} />}
+            />
+          ))}
+        </Card>
+      ),
+    },
+    {
+      key: 'only-in-capi',
+      icon: SearchCheck,
+      color: theme.warning,
+      title: 'À vérifier',
+      count: onlyInCapi.length,
+      lines: () => (
+        <Card style={{ paddingVertical: 4 }}>
+          {onlyInCapi.map((operation) => (
+            <OnlyInCapiRow
+              key={operation.id}
+              operation={operation}
+              year={year}
+            />
+          ))}
+        </Card>
+      ),
+    },
+    {
+      key: 'balance',
+      icon: Scale,
+      color: balance.agrees ? theme.primary : theme.warning,
+      title: 'Solde',
+      count: balance.months.length,
+      words: balance.words,
+      lines: () => <MonthBalances months={balance.months} year={year} />,
+    },
+  ]
+}
+
 /**
  * The step before a statement when an account changes its source (#1526,
- * « Deux ronds »): what both sides hold, each month they both cover with
- * whether its balance agrees, then what only Capi has. It writes nothing:
+ * « Deux logos reliés »): the new source linked to Capi and what they share,
+ * then what differs, each kind folded into one row. It writes nothing:
  * « Continuer » leads to the statement, the one place that confirms.
  */
 export function SourceComparison({
@@ -230,44 +326,11 @@ export function SourceComparison({
   year: string
   onContinue: () => void
 }) {
-  const theme = useTheme()
-  const names = comparisonNames(detail)
-  const { months, onlyInCapi } = comparison
+  const { both } = comparisonTotals(comparison.months)
   return (
     <>
-      <Circles counts={comparisonTotals(months)} names={names} />
-      <View style={{ gap: 8 }}>
-        {months.map((month) => (
-          <MonthCard
-            key={month.month}
-            month={month}
-            names={names}
-            year={year}
-          />
-        ))}
-      </View>
-      {onlyInCapi.length > 0 && (
-        <View style={{ gap: 11 }}>
-          <SectionTitle
-            end={
-              <T color={theme.muted} tabular>
-                {onlyInCapi.length}
-              </T>
-            }
-          >
-            {names.onlyInCapi}
-          </SectionTitle>
-          <View style={{ gap: 8 }}>
-            {onlyInCapi.map((operation) => (
-              <OnlyInCapiRow
-                key={operation.id}
-                operation={operation}
-                year={year}
-              />
-            ))}
-          </View>
-        </View>
-      )}
+      <LinkedLogos detail={detail} both={both} />
+      <PreviewRest folds={useFolds(detail, comparison, year)} />
       <Button label="Continuer" onPress={onContinue} />
     </>
   )
