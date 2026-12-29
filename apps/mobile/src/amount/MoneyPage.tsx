@@ -14,6 +14,8 @@ export function MoneyPage({
     <ScrollView
       keyboardDismissMode="interactive"
       keyboardShouldPersistTaps="handled"
+      // Typing hides the fields under the card: they can be scrolled to.
+      automaticallyAdjustKeyboardInsets
       contentContainerStyle={{
         padding: 18,
         paddingTop: 24,
