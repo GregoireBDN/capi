@@ -205,6 +205,25 @@ export function partLine(part: FilingPart, several: boolean): string | null {
   return part.month && capital(monthWord(part.month))
 }
 
+/** What Capi says it recognised, on the document. */
+export function recognisedWords(
+  document: FilingDocument | null,
+): string | null {
+  if (document?.kind === 'payslip') return 'Fiche de paie'
+  if (document?.kind === 'statement' && !document.csv) return 'Relevé CIC'
+  return null
+}
+
+/** The accounts of the statement's kind, all of them when none is. */
+export function accountsOf<TAccount extends { type: string }>(
+  accounts: readonly TAccount[],
+  part: FilingPart | null,
+): readonly TAccount[] {
+  const kind = part?.accountKind
+  const same = accounts.filter(({ type }) => !kind || type === kind)
+  return same.length > 0 ? same : accounts
+}
+
 /** What waits to be filed, as a line of « À faire ». */
 export function waitingLine(
   count: number,

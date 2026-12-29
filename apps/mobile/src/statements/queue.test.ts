@@ -1,16 +1,36 @@
+import { stepLine, stepTitle } from '@capi/shared/next-steps'
 import { beforeEach, expect, it, vi } from 'vitest'
-import type { AccountDto } from '#/api/types.gen'
+import type { AccountDto, ImportDetailDto } from '#/api/types.gen'
+import { phone } from '#/lib/phone-files.fake'
 import {
+  chooseStep,
+  endSteps,
+  importDone,
+  importDropped,
+  importLeft,
+  importReplaced,
+  inSteps,
+  openSteps,
   queuedFile,
-  queueHasNext,
-  queueNext,
-  queuePreviewed,
+  queueItems,
   startQueue,
+  stepAccount,
+  stepRead,
+  useSteps,
 } from './queue'
+import type { Queued } from './queue'
 
-/** Files shared while others wait (#1640). Synthetic names. */
+/** « La suite » (#1648) on the phone. Synthetic names. */
 
 vi.mock('./queries', () => ({ identifyFile: vi.fn(), refusal: vi.fn() }))
+vi.mock('expo-document-picker', () => ({}))
+// Read outside a component: the store's value now.
+vi.mock('react', () => ({
+  useSyncExternalStore: (_: unknown, value: () => unknown) => value(),
+}))
+vi.mock('expo-file-system', async () =>
+  (await import('#/lib/phone-files.fake')).phoneFiles(),
+)
 
 const context = {
   accounts: [{ id: 'courant', type: 'checking' }] as AccountDto[],
@@ -18,53 +38,118 @@ const context = {
   picked: null,
   assistant: false,
 }
-const csv = (name: string) => ({
-  uri: `cache/${name}`,
-  name,
-  type: 'text/csv',
-  size: 10,
-})
-const add = (...names: string[]) => startQueue(names.map(csv), context)
-
-/** The files left, in the order they are read. */
-function left(): string[] {
-  const names: string[] = []
-  for (;;) {
-    queuePreviewed('now')
-    const file = queuedFile('now')
-    if (!file) return names
-    names.push(file.name)
-    queueNext()
-  }
+const picked = (name: string) => {
+  phone.files.set(`choix/${name}`, 10)
+  return { uri: `choix/${name}`, name, type: 'text/csv', size: 10 }
 }
+const add = (...names: string[]) => startQueue(names.map(picked), context)
+const steps = () => useSteps()?.steps ?? []
+const names = () => steps().map(({ item }) => item.file.name)
+const detail = (id: string) =>
+  ({
+    id,
+    preview: { rows: [], missingExpected: [{}] },
+  }) as never as ImportDetailDto
+const held = () =>
+  [...phone.files.keys()].filter((uri) => /\.(csv|pdf)$/.test(uri))
 
-beforeEach(() => void left())
-
-it('reads the files added together one after the other', async () => {
-  await add('a.csv', 'b.csv')
-  expect(left()).toEqual(['a.csv', 'b.csv'])
+beforeEach(() => {
+  openSteps('personne')
+  phone.files.clear()
+  phone.texts.clear()
+  openSteps('moi')
 })
 
-it('a file shared comes first, and those not read yet stay', async () => {
-  await add('a.csv', 'b.csv')
-  await add('c.csv')
-  expect(left()).toEqual(['c.csv', 'a.csv', 'b.csv'])
+it('one file alone needs no list, several are a step each', async () => {
+  expect(await add('a.csv')).toBe(false)
+  stepRead(steps()[0].key, detail('a'))
+  expect(inSteps('a')).toBe(false)
+  expect(await add('b.csv')).toBe(true)
+  expect(names()).toEqual(['b.csv', 'a.csv'])
+  expect(inSteps('a')).toBe(true)
+  expect(inSteps('ailleurs')).toBe(false)
 })
 
-it('the one whose preview was open comes back after, still previewed', async () => {
+it('a statement validated ticks its step, its file still there to keep', async () => {
   await add('a.csv', 'b.csv')
-  queuePreviewed('preview-a')
-  await add('c.csv')
-  expect(queuedFile('preview-a')).toBeUndefined()
-  queueNext()
-  expect(queuedFile('preview-a')?.name).toBe('a.csv')
-  expect(queueHasNext('preview-a')).toBe(true)
-  queueNext()
-  expect(left()).toEqual(['b.csv'])
+  const [a] = steps()
+  stepRead(a.key, detail('a'))
+  expect(steps()[0].said).toBe('1 à décider')
+  importDone('a', 3)
+  importDone('a', 0)
+  expect(steps()[0]).toMatchObject({
+    done: true,
+    said: '3 opérations ajoutées',
+  })
+  expect(queuedFile('a')?.name).toBe('a.csv')
 })
 
-it('nothing to read leaves the queue as it was', async () => {
+it('found again as it was left when the iPhone closed Capi', async () => {
+  await add('a.csv', 'b.csv', 'c.csv')
+  stepRead(steps()[0].key, detail('a'))
+  importDone('a', 3)
+  chooseStep(steps()[2].key)
+  const before = useSteps()
+  openSteps('autre')
+  expect(useSteps()).toBeNull()
+  openSteps('moi')
+  expect(useSteps()).toEqual(before)
+  expect(queuedFile('a')?.uri).toMatch(/^cache\/suite\/moi\/.+\/a\.csv$/)
+})
+
+it('a file the iPhone emptied takes its step with it', async () => {
+  await add('a.csv', 'b.csv')
+  const [a] = steps()
+  if (a.item.kind === 'statement') phone.files.delete(a.item.file.uri)
+  openSteps('autre')
+  openSteps('moi')
+  expect(names()).toEqual(['b.csv'])
+})
+
+it('one PDF of two accounts is held once, until both are gone', async () => {
+  const file = picked('releve.pdf')
+  const part = (accountId: string | null): Queued => ({
+    kind: 'statement',
+    file,
+    accountId,
+    month: '2026-10',
+  })
+  await queueItems([part('courant'), part(null)])
+  expect(held()).toHaveLength(1)
+  stepAccount(steps()[1].key, 'livret')
+  const several = { name: (id: string) => id, several: true }
+  expect(steps().map((step) => stepLine(step, several))).toEqual([
+    'courant',
+    'livret',
+  ])
+  expect(stepTitle(steps()[0], '2026-12')).toBe('Relevé d’octobre')
+  stepRead(steps()[0].key, detail('a'))
+  importDropped('a')
+  expect(held()).toHaveLength(1)
+  stepRead(steps()[0].key, detail('b'))
+  importDropped('b')
+  expect(useSteps()).toBeNull()
+  expect(phone.files.size).toBe(0)
+})
+
+it('read again with another format, the new preview takes its place', async () => {
   await add('a.csv')
-  await add()
-  expect(left()).toEqual(['a.csv'])
+  stepRead(steps()[0].key, detail('a'))
+  importReplaced('a', detail('a2'))
+  expect(queuedFile('a')).toBeUndefined()
+  expect(queuedFile('a2')?.name).toBe('a.csv')
+})
+
+it('done, nothing is left on the phone', async () => {
+  await add('a.csv')
+  stepRead(steps()[0].key, detail('a'))
+  importDone('a', 3)
+  importLeft('a')
+  expect(phone.files.size).toBe(0)
+  await add('a.csv', 'b.csv')
+  stepRead(steps()[0].key, detail('a'))
+  importLeft('a')
+  expect(steps()).toHaveLength(2)
+  endSteps()
+  expect(phone.files.size).toBe(0)
 })

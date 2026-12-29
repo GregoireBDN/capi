@@ -22,7 +22,6 @@ Only what is written down:
 - **Web only**: the admin page, the legal pages and the public sign-up links ([ADR 0015](../adr/0015-expo-app.md), decision 4).
 - **App only**: what needs the phone itself, such as the Face ID lock and haptics ([`mobile/session.md`](mobile/session.md)), and a document shared to Capi from another app ([`mobile/filing.md`](mobile/filing.md), #1640): Safari gives a web app no way to receive one.
 - **Not built yet in the app**: a page that says « Bientôt dans l’app » opens the web's; it is a gap to close, not a choice.
-- **Not built yet on the web**: « Documents importés » and « Ranger » for files dropped or picked, and the search of a receipt's operation with its amount and its filters (#1647); until then they are dropped on Relevés or in the vault.
 
 A new difference is the owner's choice, asked by decision card, then written here and in the screen's file.
 

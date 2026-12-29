@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
   ChevronRightIcon,
+  FilesIcon,
   FileUpIcon,
   HandshakeIcon,
   InboxIcon,
@@ -36,6 +37,15 @@ const TONES = {
 interface TodoView extends TodoLine {
   icon: ReactNode
   link: ReactNode
+}
+
+/** Documents left halfway in this tab, and where they are gone on with. */
+export interface WaitingLine {
+  line: TodoLine
+  to:
+    | typeof ROUTES.importDocuments
+    | typeof ROUTES.importFiling
+    | typeof ROUTES.importNext
 }
 
 /** Each task's icon and the page where it is done. */
@@ -97,15 +107,25 @@ const view = (todo: Todo, today: string): TodoView => ({
  */
 export function TodoList({
   todos,
+  documents = [],
   today,
   className,
 }: {
   todos: Todo[]
+  /** The documents to file (#1647), then those of « La suite », first. */
+  documents?: readonly WaitingLine[]
   today: string
   className?: string
 }) {
-  if (todos.length === 0) return null
-  const rows = todos.map((todo) => view(todo, today))
+  if (todos.length === 0 && documents.length === 0) return null
+  const rows = [
+    ...documents.map(({ line, to }) => ({
+      ...line,
+      icon: <FilesIcon />,
+      link: <Link to={to} />,
+    })),
+    ...todos.map((todo) => view(todo, today)),
+  ]
   return (
     <ul aria-label="À faire" className={cn('space-y-2.5', className)}>
       {rows.map((row) => (

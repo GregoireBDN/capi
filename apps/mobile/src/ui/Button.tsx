@@ -31,6 +31,7 @@ export function Button({
   kind = 'solid',
   busy = false,
   disabled = false,
+  grow = false,
 }: {
   label: string
   icon?: LucideIcon
@@ -38,6 +39,8 @@ export function Button({
   kind?: ButtonKind
   busy?: boolean
   disabled?: boolean
+  /** Beside others: they share the row. */
+  grow?: boolean
 }) {
   const theme = useTheme()
   const { ink, fill } = looks(kind, disabled, theme)
@@ -48,6 +51,7 @@ export function Button({
       accessibilityState={{ busy, disabled }}
       onPress={onPress}
       style={{
+        flexGrow: grow ? 1 : undefined,
         minHeight: HEIGHT,
         borderRadius: HEIGHT / 2,
         paddingHorizontal: 14,

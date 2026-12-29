@@ -1,0 +1,58 @@
+import { Directory, File } from 'expo-file-system'
+import { typeOfName } from './pick-files'
+import type { PickedFile } from './pick-files'
+
+/**
+ * Files Capi keeps on the phone for a while, each in a folder of its own
+ * where two of the same name fit, named by the instant it came.
+ */
+
+export const filesOf = (folder: Directory): File[] =>
+  folder.exists ? folder.list().filter((entry) => entry instanceof File) : []
+
+/** What tells a kept file from the others, even once Capi is updated. */
+export const keyOf = ({ uri }: Pick<PickedFile, 'uri'>): string =>
+  uri.split('/').at(-2) ?? uri
+
+const picked = (file: File): PickedFile => ({
+  uri: file.uri,
+  name: file.name,
+  type: typeOfName(file.name),
+  size: file.size,
+})
+
+let moves = 0
+
+export async function moveInto(
+  folder: Directory,
+  { uri, name }: Pick<PickedFile, 'uri' | 'name'>,
+): Promise<PickedFile> {
+  const file = new File(uri)
+  const own = new Directory(folder, `${Date.now()}-${(moves += 1)}`)
+  own.create({ intermediates: true })
+  await file.move(new File(own, name))
+  return picked(file)
+}
+
+/** The files kept in a folder, in the order they came. */
+export function keptIn(folder: Directory): PickedFile[] {
+  const own = folder.exists
+    ? folder.list().filter((entry) => entry instanceof Directory)
+    : []
+  const order = (name: string) => name.split('-').map(Number)
+  own.sort((a, b) => {
+    const [day = 0, nth = 0] = order(a.name)
+    const [otherDay = 0, otherNth = 0] = order(b.name)
+    return day - otherDay || nth - otherNth
+  })
+  return own.flatMap(filesOf).map(picked)
+}
+
+/** Off the phone, with its folder. */
+export function eraseKept({ uri }: Pick<PickedFile, 'uri'>) {
+  const { parentDirectory } = new File(uri)
+  if (parentDirectory.exists) parentDirectory.delete()
+}
+
+/** A folder's name for a user: nobody else who signs in looks in it. */
+export const userFolder = (userId: string) => userId.replace(/[^\w-]/g, '_')

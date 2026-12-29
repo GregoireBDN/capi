@@ -6,6 +6,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { categoryField, chooseCategory } from '#/test/category-picker'
 import { PRIVACY_FACTS } from '#/components/privacy/privacy-facts'
 import { ImportPage } from './ImportPage'
+import { addDocuments, DocumentsPage, FilingPage } from '#/components/filing'
+import { dropDocuments } from '#/components/filing/filing-run'
+import { NextStepsPage } from './NextStepsPage'
 import { ImportReviewPage } from './ImportReviewPage'
 import { resetImportRun } from './import-run'
 import { AI_WORDS, AssistantOff } from '#/test/assistant-off'
@@ -63,9 +66,14 @@ vi.mock('#/components/documents/queries', () => ({
       .documentsControllerFile({ body, throwOnError: false })
       .then((result: { data: unknown }) => result.data),
   documentErrorMessage: () => 'Erreur',
+  afterVaultChanged: () => Promise.resolve(),
+}))
+vi.mock('#/components/documents/PdfViewer', () => ({
+  PdfCover: () => null,
+  PdfViewer: () => null,
 }))
 vi.mock('sonner', () => ({ toast }))
-/** Where the router is: Relevés, or one statement's page (`/import/<id>`). */
+/** Where the router is: Relevés, a page of it, or one statement's page. */
 const nav = vi.hoisted(() => ({
   importId: null as string | null,
   listeners: new Set<() => void>(),
@@ -75,8 +83,15 @@ vi.mock('@tanstack/react-router', () => ({
     () =>
     ({ to, params }: { to: string; params?: { importId?: string } }) => {
       nav.importId =
-        to === '/import/$importId' ? (params?.importId ?? null) : null
+        to === '/import/$importId'
+          ? (params?.importId ?? null)
+          : ({
+              '/import/next': 'next',
+              '/import/documents': 'documents',
+              '/import/filing': 'filing',
+            }[to] ?? null)
       nav.listeners.forEach((listener) => listener())
+      return Promise.resolve()
     },
   Link: ({
     to,
@@ -118,10 +133,20 @@ function Flow({ accountId }: { accountId?: string }) {
     },
     () => nav.importId,
   )
+  if (importId === 'next') return <NextStepsPage />
+  if (importId === 'documents') return <DocumentsPage />
+  if (importId === 'filing') return <FilingPage />
   return importId ? (
     <ImportReviewPage key={importId} importId={importId} />
   ) : (
-    <ImportPage accountId={accountId} />
+    <ImportPage
+      accountId={accountId}
+      onDocuments={(files, picked) => {
+        nav.importId =
+          addDocuments(files, picked) === 'list' ? 'documents' : 'filing'
+        nav.listeners.forEach((listener) => listener())
+      }}
+    />
   )
 }
 
@@ -157,6 +182,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   nav.importId = null
   resetImportRun()
+  dropDocuments()
   auth.user = null
   api.accountsControllerList.mockResolvedValue(ok([account]))
   api.categoriesControllerList.mockResolvedValue(ok(categories))
@@ -352,7 +378,16 @@ describe('ImportPage — drop any PDF (#793)', () => {
   })
   const pdf = (name: string) => csv(name, 'application/pdf')
 
-  it('sends a statement PDF to the account its number names', async () => {
+  const press = async (
+    user: ReturnType<typeof userEvent.setup>,
+    name: string,
+  ) => user.click(await screen.findByRole('button', { name }))
+  const place = async (
+    user: ReturnType<typeof userEvent.setup>,
+    name: string,
+  ) => user.click(await screen.findByRole('radio', { name }))
+
+  it('shows a statement where it goes, then reads it (#1647)', async () => {
     api.importsControllerIdentify.mockResolvedValue(
       ok({ kind: 'bank_statement', statements: [statement()] }),
     )
@@ -362,8 +397,13 @@ describe('ImportPage — drop any PDF (#793)', () => {
       await screen.findByLabelText('Fichier CSV ou PDF'),
       pdf('releve.pdf'),
     )
+    // One alone: no list to go through. Recognised, chosen, nothing read yet.
+    expect(await screen.findByRole('radio', { name: 'Relevé' })).toBeChecked()
+    expect(screen.getByText('Relevé CIC')).toBeVisible()
+    expect(api.importsControllerPreview).not.toHaveBeenCalled()
+    await press(user, 'Terminer')
     await screen.findByRole('region', { name: 'Opérations du relevé' })
-    expect(api.importsControllerPreview).toHaveBeenCalledWith({
+    expect(api.importsControllerPreview).toHaveBeenCalledExactlyOnceWith({
       body: { file: expect.any(File), accountId: account.id, statement: 0 },
       throwOnError: false,
     })
@@ -383,47 +423,74 @@ describe('ImportPage — drop any PDF (#793)', () => {
       pdf('scan-releve.pdf'),
     )
     expect(await screen.findByText('Quel compte ?')).toBeVisible()
-    expect(api.importsControllerPreview).not.toHaveBeenCalled()
-    await user.click(
-      within(screen.getByRole('group', { name: 'Comptes' })).getByRole(
-        'button',
-        { name: /Compte test/ },
-      ),
-    )
+    expect(screen.getByRole('button', { name: 'Terminer' })).toBeDisabled()
+    await place(user, 'Compte test')
+    await press(user, 'Terminer')
     await screen.findByRole('region', { name: 'Opérations du relevé' })
-    expect(api.importsControllerPreview).toHaveBeenCalledWith({
-      body: { file: expect.any(File), accountId: account.id, statement: 0 },
-      throwOnError: false,
-    })
   })
 
-  it('never guesses an unknown PDF, then opens the next file: a payslip', async () => {
-    api.importsControllerIdentify
-      .mockResolvedValueOnce(ok({ kind: 'unknown', statements: [] }))
-      .mockResolvedValueOnce(ok({ kind: 'payslip', statements: [] }))
-    api.payslipsControllerRead.mockReturnValue(new Promise(() => {}))
+  it('a wrong guess is corrected before anything is read (#1647)', async () => {
+    api.importsControllerIdentify.mockResolvedValue(
+      ok({ kind: 'bank_statement', statements: [statement()] }),
+    )
+    api.documentsControllerFile.mockResolvedValue(ok({ id: 'd1' }))
+    const { user } = setup()
+    await user.upload(
+      await screen.findByLabelText('Fichier CSV ou PDF'),
+      pdf('Attestation ZZ.pdf'),
+    )
+    await place(user, 'Autre')
+    await press(user, 'Terminer')
+    expect(await screen.findByLabelText('Fichier CSV ou PDF')).toBeVisible()
+    expect(api.documentsControllerFile).toHaveBeenCalledExactlyOnceWith({
+      body: expect.objectContaining({
+        kind: 'other',
+        title: 'Attestation ZZ',
+      }),
+      throwOnError: false,
+    })
+    expect(api.importsControllerPreview).not.toHaveBeenCalled()
+    expect(toast.success).toHaveBeenCalledWith('Document rangé')
+  })
+
+  it('lists several, never guesses an unknown one, then says what is left', async () => {
+    api.importsControllerIdentify.mockImplementation(
+      ({ body }: { body: { file: File } }) =>
+        Promise.resolve(
+          ok({
+            kind: body.file.name === 'paie.pdf' ? 'payslip' : 'unknown',
+            statements: [],
+          }),
+        ),
+    )
+    api.payslipsControllerRead.mockResolvedValue(fail(400))
+    api.documentsControllerFile.mockResolvedValue(ok({ id: 'd1' }))
     const { user } = setup()
     await user.upload(await screen.findByLabelText('Fichier CSV ou PDF'), [
-      pdf('facture.pdf'),
+      pdf('banque.pdf'),
       pdf('paie.pdf'),
+      pdf('publicite.pdf'),
     ])
-    const strip = await screen.findByRole('list', {
-      name: 'Documents déposés',
-    })
-    expect(within(strip).getAllByRole('listitem')).toHaveLength(3)
+    const list = await screen.findByRole('list', { name: 'Documents' })
+    expect(within(list).getAllByRole('listitem')).toHaveLength(3)
+    await press(user, 'Retirer publicite')
+    await press(user, 'Continuer')
+    expect(await screen.findByText('C’est quoi ?')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Suivant' })).toBeDisabled()
+    // A statement no reader knows: kept, its operations through Claude.
+    await place(user, 'Relevé')
+    await press(user, 'Compte test').catch(() => place(user, 'Compte test'))
+    await press(user, 'Suivant')
+    expect(await screen.findByRole('radio', { name: 'Paie' })).toBeChecked()
+    await press(user, 'Terminer')
+
     expect(await screen.findByText('Illisible pour Capi')).toBeVisible()
-    await user.click(screen.getByRole('button', { name: 'Passer par Claude' }))
+    expect(screen.queryByRole('button', { name: /Garder le PDF/ })).toBeNull()
+    await press(user, 'Passer par Claude')
     expect(await screen.findByText('Joignez ce PDF')).toBeVisible()
     await user.keyboard('{Escape}')
-    expect(api.importsControllerPreview).not.toHaveBeenCalled()
-
-    await user.click(screen.getByRole('button', { name: 'Suivant' }))
-    await waitFor(() =>
-      expect(api.payslipsControllerRead).toHaveBeenCalledWith({
-        body: { file: expect.any(File) },
-        throwOnError: false,
-      }),
-    )
+    await press(user, 'Suivant')
+    await press(user, 'Lire la fiche')
     expect(api.importsControllerPreview).not.toHaveBeenCalled()
   })
 
@@ -431,35 +498,82 @@ describe('ImportPage — drop any PDF (#793)', () => {
     api.importsControllerIdentify.mockResolvedValue(
       ok({ kind: 'unknown', statements: [] }),
     )
+    api.documentsControllerFile.mockResolvedValue(ok({ id: 'd1' }))
     const { user } = setup({ assistant: false })
     await user.upload(
       await screen.findByLabelText('Fichier CSV ou PDF'),
-      pdf('facture.pdf'),
+      pdf('banque.pdf'),
     )
-    expect(await screen.findByText('Illisible pour Capi')).toBeVisible()
-    await user.click(screen.getByRole('button', { name: 'Comment ça marche' }))
+    await place(user, 'Relevé')
+    await press(user, 'Terminer')
+    await press(user, 'Comment ça marche')
     expect(document.body.textContent).not.toMatch(AI_WORDS)
   })
 
-  it('keeps an unknown PDF in the vault on demand', async () => {
-    api.importsControllerIdentify.mockResolvedValue(
-      ok({ kind: 'unknown', statements: [] }),
-    )
-    api.documentsControllerFile.mockResolvedValue(ok({ id: 'd1' }))
+  it('« Annuler l’import » asks, then nothing is left (#1647)', async () => {
     const { user } = setup()
-    await user.upload(
-      await screen.findByLabelText('Fichier CSV ou PDF'),
-      pdf('Facture ZZ.pdf'),
-    )
-    await user.click(
-      await screen.findByRole('button', { name: /Garder le PDF/ }),
-    )
-    await waitFor(() =>
-      expect(api.documentsControllerFile).toHaveBeenCalledWith({
-        body: { kind: 'other', title: 'Facture ZZ', file: expect.any(File) },
-        throwOnError: false,
+    await user.upload(await screen.findByLabelText('Fichier CSV ou PDF'), [
+      pdf('a.pdf'),
+      pdf('b.pdf'),
+    ])
+    await press(user, 'Annuler l’import')
+    expect(
+      await screen.findByText('Les 2 documents seront retirés de Capi.'),
+    ).toBeVisible()
+    await press(user, 'Retirer')
+    expect(await screen.findByLabelText('Fichier CSV ou PDF')).toBeVisible()
+    expect(api.documentsControllerFile).not.toHaveBeenCalled()
+  })
+
+  it('a statement validated is ticked and the next step comes (#1648)', async () => {
+    api.importsControllerIdentify
+      .mockResolvedValueOnce(
+        ok({ kind: 'bank_statement', statements: [statement()] }),
+      )
+      .mockResolvedValueOnce(ok({ kind: 'payslip', statements: [] }))
+    api.payslipsControllerRead.mockResolvedValue(fail(400))
+    api.importsControllerPreview.mockResolvedValue(ok(pendingDetail))
+    api.importsControllerCommit.mockResolvedValue(
+      ok({
+        ...pendingDetail,
+        status: 'committed',
+        preview: null,
+        counts: { ...pendingDetail.counts, inserted: 3 },
       }),
     )
+    const { user } = setup()
+    await user.upload(await screen.findByLabelText('Fichier CSV ou PDF'), [
+      pdf('releve.pdf'),
+      pdf('paie.pdf'),
+    ])
+    await press(user, 'Continuer')
+    await screen.findByText('Relevé CIC')
+    await press(user, 'Suivant')
+    await screen.findByText('Fiche de paie')
+    await press(user, 'Terminer')
+    // Read by itself, never opened by itself among several.
+    await user.click(await screen.findByRole('button', { name: 'Vérifier' }))
+    await screen.findByRole('region', { name: 'Opérations du relevé' })
+    await user.click(
+      screen.getByRole('button', { name: /^(Ajouter l|Valider)/ }),
+    )
+    await user.click(await screen.findByRole('button', { name: 'Suivant' }))
+    // The next one by itself; the one before stays a tap away.
+    expect(await screen.findByText('Fiche de paie')).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Suivant' })).toBeNull()
+    await press(user, 'Précédent')
+    expect(screen.getByText('3 opérations ajoutées')).toBeVisible()
+    expect(screen.getByLabelText('Fait')).toBeVisible()
+    await press(user, 'Suivant')
+
+    // Given up, nothing is left to do.
+    await user.click(screen.getByRole('button', { name: 'Retirer' }))
+    expect(screen.getByRole('list', { name: 'Documents' })).toHaveTextContent(
+      '3 opérations ajoutées',
+    )
+    await user.click(screen.getByRole('button', { name: 'Terminé' }))
+    expect(await screen.findByLabelText('Fichier CSV ou PDF')).toBeVisible()
+    expect(screen.queryByText('La suite')).not.toBeInTheDocument()
   })
 })
 

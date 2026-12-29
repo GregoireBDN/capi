@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ImportDetailDto } from '#/api'
 import {
-  nextOfRun,
+  nextRead,
   resetImportRun,
   startSync,
   statementStep,
@@ -42,7 +42,7 @@ describe('a read of everything, in steps', () => {
 
   it('moves on with the statements', () => {
     startSync([read('a'), read('b')], AFTER)
-    expect(nextOfRun()).toEqual(read('b'))
+    expect(nextRead()).toEqual(read('b'))
     render(<Step />)
     expect(screen.getByRole('status')).toHaveTextContent('2/4')
   })

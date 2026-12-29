@@ -52,6 +52,9 @@ import { Route as AppAccountsAccountIdRouteImport } from './routes/_app/accounts
 import { Route as AppEnvelopesEnvelopeIdRouteImport } from './routes/_app/envelopes.$envelopeId'
 import { Route as AppImportIndexRouteImport } from './routes/_app/import.index'
 import { Route as AppImportImportIdRouteImport } from './routes/_app/import.$importId'
+import { Route as AppImportDocumentsRouteImport } from './routes/_app/import.documents'
+import { Route as AppImportFilingRouteImport } from './routes/_app/import.filing'
+import { Route as AppImportNextRouteImport } from './routes/_app/import.next'
 import { Route as AppImportSummaryRouteImport } from './routes/_app/import.summary'
 import { Route as AppMoneyFlowIndexRouteImport } from './routes/_app/money-flow.index'
 import { Route as AppMoneyFlowBlockRouteImport } from './routes/_app/money-flow.$block'
@@ -292,6 +295,21 @@ const AppImportImportIdRoute = AppImportImportIdRouteImport.update({
   path: '/import/$importId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppImportDocumentsRoute = AppImportDocumentsRouteImport.update({
+  id: '/import/documents',
+  path: '/import/documents',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppImportFilingRoute = AppImportFilingRouteImport.update({
+  id: '/import/filing',
+  path: '/import/filing',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppImportNextRoute = AppImportNextRouteImport.update({
+  id: '/import/next',
+  path: '/import/next',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppImportSummaryRoute = AppImportSummaryRouteImport.update({
   id: '/import/summary',
   path: '/import/summary',
@@ -480,6 +498,9 @@ export interface FileRoutesByFullPath {
   '/accounts/$accountId': typeof AppAccountsAccountIdRoute
   '/envelopes/$envelopeId': typeof AppEnvelopesEnvelopeIdRoute
   '/import/$importId': typeof AppImportImportIdRoute
+  '/import/documents': typeof AppImportDocumentsRoute
+  '/import/filing': typeof AppImportFilingRoute
+  '/import/next': typeof AppImportNextRoute
   '/import/summary': typeof AppImportSummaryRoute
   '/money-flow/$block': typeof AppMoneyFlowBlockRoute
   '/owed/$contactId': typeof AppOwedContactIdRoute
@@ -549,6 +570,9 @@ export interface FileRoutesByTo {
   '/accounts/$accountId': typeof AppAccountsAccountIdRoute
   '/envelopes/$envelopeId': typeof AppEnvelopesEnvelopeIdRoute
   '/import/$importId': typeof AppImportImportIdRoute
+  '/import/documents': typeof AppImportDocumentsRoute
+  '/import/filing': typeof AppImportFilingRoute
+  '/import/next': typeof AppImportNextRoute
   '/import/summary': typeof AppImportSummaryRoute
   '/money-flow/$block': typeof AppMoneyFlowBlockRoute
   '/owed/$contactId': typeof AppOwedContactIdRoute
@@ -621,6 +645,9 @@ export interface FileRoutesById {
   '/_app/accounts/$accountId': typeof AppAccountsAccountIdRoute
   '/_app/envelopes/$envelopeId': typeof AppEnvelopesEnvelopeIdRoute
   '/_app/import/$importId': typeof AppImportImportIdRoute
+  '/_app/import/documents': typeof AppImportDocumentsRoute
+  '/_app/import/filing': typeof AppImportFilingRoute
+  '/_app/import/next': typeof AppImportNextRoute
   '/_app/import/summary': typeof AppImportSummaryRoute
   '/_app/money-flow/$block': typeof AppMoneyFlowBlockRoute
   '/_app/owed/$contactId': typeof AppOwedContactIdRoute
@@ -692,6 +719,9 @@ export interface FileRouteTypes {
     | '/accounts/$accountId'
     | '/envelopes/$envelopeId'
     | '/import/$importId'
+    | '/import/documents'
+    | '/import/filing'
+    | '/import/next'
     | '/import/summary'
     | '/money-flow/$block'
     | '/owed/$contactId'
@@ -761,6 +791,9 @@ export interface FileRouteTypes {
     | '/accounts/$accountId'
     | '/envelopes/$envelopeId'
     | '/import/$importId'
+    | '/import/documents'
+    | '/import/filing'
+    | '/import/next'
     | '/import/summary'
     | '/money-flow/$block'
     | '/owed/$contactId'
@@ -832,6 +865,9 @@ export interface FileRouteTypes {
     | '/_app/accounts/$accountId'
     | '/_app/envelopes/$envelopeId'
     | '/_app/import/$importId'
+    | '/_app/import/documents'
+    | '/_app/import/filing'
+    | '/_app/import/next'
     | '/_app/import/summary'
     | '/_app/money-flow/$block'
     | '/_app/owed/$contactId'
@@ -1183,6 +1219,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppImportImportIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/import/documents': {
+      id: '/_app/import/documents'
+      path: '/import/documents'
+      fullPath: '/import/documents'
+      preLoaderRoute: typeof AppImportDocumentsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/import/filing': {
+      id: '/_app/import/filing'
+      path: '/import/filing'
+      fullPath: '/import/filing'
+      preLoaderRoute: typeof AppImportFilingRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/import/next': {
+      id: '/_app/import/next'
+      path: '/import/next'
+      fullPath: '/import/next'
+      preLoaderRoute: typeof AppImportNextRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/import/summary': {
       id: '/_app/import/summary'
       path: '/import/summary'
@@ -1443,6 +1500,9 @@ interface AppRouteChildren {
   AppAccountsAccountIdRoute: typeof AppAccountsAccountIdRoute
   AppEnvelopesEnvelopeIdRoute: typeof AppEnvelopesEnvelopeIdRoute
   AppImportImportIdRoute: typeof AppImportImportIdRoute
+  AppImportDocumentsRoute: typeof AppImportDocumentsRoute
+  AppImportFilingRoute: typeof AppImportFilingRoute
+  AppImportNextRoute: typeof AppImportNextRoute
   AppImportSummaryRoute: typeof AppImportSummaryRoute
   AppMoneyFlowBlockRoute: typeof AppMoneyFlowBlockRoute
   AppOwedContactIdRoute: typeof AppOwedContactIdRoute
@@ -1480,6 +1540,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppAccountsAccountIdRoute: AppAccountsAccountIdRoute,
   AppEnvelopesEnvelopeIdRoute: AppEnvelopesEnvelopeIdRoute,
   AppImportImportIdRoute: AppImportImportIdRoute,
+  AppImportDocumentsRoute: AppImportDocumentsRoute,
+  AppImportFilingRoute: AppImportFilingRoute,
+  AppImportNextRoute: AppImportNextRoute,
   AppImportSummaryRoute: AppImportSummaryRoute,
   AppMoneyFlowBlockRoute: AppMoneyFlowBlockRoute,
   AppOwedContactIdRoute: AppOwedContactIdRoute,

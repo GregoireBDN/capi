@@ -1,6 +1,5 @@
 import {
   IMPORT_MAX_BYTES,
-  buildQueue,
   isPdfFile,
   isStatementFile,
 } from '@capi/shared/import-queue'
@@ -18,7 +17,6 @@ import { CircleAlertIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import {
   importProfilesControllerInspect,
-  importsControllerIdentify,
   importsControllerPreview,
 } from '#/api'
 import type { AccountDto, CsvInspectionDto, ImportDetailDto } from '#/api'
@@ -28,10 +26,6 @@ import {
   firstAccountId,
   guessAccountId,
 } from '@capi/shared/statements'
-import type {
-  DroppedFile as Dropped,
-  QueueItem as Queued,
-} from '@capi/shared/import-queue'
 import { isUnrecognisedFormat, uploadErrorMessage } from './errors'
 import { BankGuideSheet } from '#/components/bank-guide'
 import { FileDropzone } from './FileDropzone'
@@ -39,9 +33,6 @@ import { GuideLink } from './GuideLink'
 import { useModuleOn } from '#/lib/modules'
 import { ProfileMappingForm } from './ProfileMappingForm'
 import { SavedFormats } from './SavedFormats'
-
-type QueueItem = Queued<File>
-type DroppedFile = Dropped<File>
 
 interface UploadCardProps {
   /** Transactional accounts only. */
@@ -52,8 +43,11 @@ interface UploadCardProps {
   guideOpen?: boolean
   /** With the file, kept to change its format from the preview (#433). */
   onPreview: (detail: ImportDetailDto, file: File) => void
-  /** Several files, or a PDF: one preview each, in order (#793). */
-  onQueue: (queue: QueueItem[]) => void
+  /**
+   * Several files, or a PDF: where each one goes is asked first (#1647);
+   * `picked`: the account chosen for them.
+   */
+  onDocuments: (files: File[], picked: string | null) => void
 }
 
 export function UploadCard({
@@ -61,7 +55,7 @@ export function UploadCard({
   defaultAccountId,
   guideOpen = false,
   onPreview,
-  onQueue,
+  onDocuments,
 }: UploadCardProps) {
   const history = useQuery(importsQuery)
   const assistant = useModuleOn('assistant')
@@ -129,47 +123,13 @@ export function UploadCard({
     onError: (err) => setError(uploadErrorMessage(err, assistant)),
   })
 
-  // #793: what each PDF is and where it goes, then one preview each.
-  const identify = useMutation({
-    mutationFn: async (files: File[]) => {
-      const dropped: DroppedFile[] = []
-      for (const file of files) {
-        if (file.size > IMPORT_MAX_BYTES) {
-          dropped.push({ file, error: 'Plus de 5 Mo.' })
-        } else if (isPdfFile(file)) {
-          try {
-            const identified = await unwrap(
-              importsControllerIdentify({
-                body: { file },
-                throwOnError: false,
-              }),
-            )
-            dropped.push({ file, identified })
-          } catch (err) {
-            dropped.push({ file, error: uploadErrorMessage(err, assistant) })
-          }
-        } else if (isStatementFile(file)) {
-          dropped.push({ file, csv: true })
-        } else {
-          dropped.push({ file, error: 'Ni CSV ni PDF.' })
-        }
-      }
-      return buildQueue(dropped, {
-        accounts,
-        imports: history.data ?? [],
-        picked,
-        fallback: accountId,
-      })
-    },
-    onSuccess: (queue) => onQueue(queue),
-    onError: (err) => setError(uploadErrorMessage(err, assistant)),
-  })
-
   function drop(files: File[]) {
     setError(null)
     const [only] = files
+    // An export alone can only be a statement of the account shown (#1647).
     if (files.length === 1 && !isPdfFile(only)) send(only)
-    else if (files.length > 0) identify.mutate(files)
+    else if (files.length > 0)
+      onDocuments(files, picked ?? defaultAccountId ?? null)
   }
 
   function send(file: File) {
@@ -218,12 +178,12 @@ export function UploadCard({
             multiple
             drive={{ key: 'import', accept: 'releve' }}
             disabled={!accountId}
-            busy={upload.isPending || identify.isPending}
+            busy={upload.isPending}
           >
             <AccountChip
               accounts={accounts}
               value={accountId}
-              disabled={upload.isPending || identify.isPending}
+              disabled={upload.isPending}
               onChange={(id) => {
                 setPicked(id)
                 setError(null)

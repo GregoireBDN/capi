@@ -1,5 +1,5 @@
 import { currentMonth, formatMonth } from '@capi/shared/calendar'
-import { isRead, partLine } from '@capi/shared/document-filing'
+import { accountsOf, isRead, partLine } from '@capi/shared/document-filing'
 import type { FilingChoice, FilingPart } from '@capi/shared/document-filing'
 import type { PrintedReceipt } from '@capi/shared/receipt-operation'
 import { displayLabel } from '@capi/shared/transaction-labels'
@@ -86,13 +86,6 @@ function Accounts({ filed, accounts, onSay }: PlaceProps) {
   )
 }
 
-/** The accounts of the statement's kind, all of them when none is. */
-function accountsOf(accounts: AccountDto[], part: FilingPart | null) {
-  const kind = part?.accountKind
-  const same = accounts.filter(({ type }) => !kind || type === kind)
-  return same.length > 0 ? same : accounts
-}
-
 /** Its account, folded under one line; « Quel compte ? » while unknown. */
 function Account({
   accounts,
@@ -100,7 +93,7 @@ function Account({
   note,
   onPick,
 }: {
-  accounts: AccountDto[]
+  accounts: readonly AccountDto[]
   value: string | null
   note: string | null
   onPick: (id: string) => void
