@@ -47,31 +47,37 @@ export function InvitationEmail({
       <Head>
         <meta name="color-scheme" content="light" />
         <meta name="supported-color-schemes" content="light" />
+        <style>{WIDE_CSS}</style>
       </Head>
       <Preview>{words.lead}</Preview>
       <Body style={page}>
-        <Container style={container}>
-          <Text style={eyebrow}>Invitation</Text>
-          <Text style={title}>{name}</Text>
-          <Text style={lead}>
-            {words.lead}
-            {words.signature ? (
-              <>
-                <br />
-                <span style={signature}>{words.signature}</span>
-              </>
-            ) : null}
-          </Text>
+        <Container style={container} className="invitation">
+          <Section className="invitation-words">
+            <Text style={eyebrow}>Invitation</Text>
+            <Text style={title} className="invitation-name">
+              {name}
+            </Text>
+            <Text style={lead} className="invitation-lead">
+              {words.lead}
+              {words.signature ? (
+                <>
+                  <br />
+                  <span style={signature}>{words.signature}</span>
+                </>
+              ) : null}
+            </Text>
+          </Section>
           <Img
             src={`cid:${PHONE_CID}`}
             alt="Capi sur iPhone : ce qu’il te reste, tes courses, tes vacances et tes abonnements"
             width={PHONE_WIDTH}
             style={phone}
+            className="invitation-phone"
           />
-          <Section style={buttons}>
+          <Section style={buttons} className="invitation-buttons">
             <Buttons signUpUrl={signUpUrl} installUrl={installUrl} />
+            <Text style={note}>Ton lien marche 7&nbsp;jours.</Text>
           </Section>
-          <Text style={note}>Ton lien marche 7&nbsp;jours.</Text>
         </Container>
       </Body>
     </Html>
@@ -119,6 +125,33 @@ function Buttons({
 }
 
 const PHONE_WIDTH = 430
+
+/**
+ * On a computer: the words and the buttons on the left, the phone on the
+ * right, so that the buttons show without scrolling. One column everywhere
+ * else, which is also what a mail app that reads no `@media` keeps. A webmail
+ * answers `@media` with its window's width, not its reading pane's: the `calc`
+ * gives each part the whole width again in a pane under 600px.
+ */
+const WIDE_CSS = `
+@media (min-width: 760px) {
+  .invitation { max-width: 868px !important; padding: 0 24px !important; }
+  .invitation-words, .invitation-phone, .invitation-buttons {
+    float: left !important; max-width: 100% !important;
+    min-width: 46% !important; width: calc((600px - 100%) * 999) !important;
+  }
+  .invitation-phone { float: right !important; }
+  .invitation-buttons { clear: left !important; }
+  .invitation-words { padding-top: 128px !important; }
+  .invitation-words p, .invitation-buttons p {
+    margin-left: 0 !important; margin-right: 0 !important;
+    text-align: left !important;
+  }
+  .invitation-name { font-size: 60px !important; }
+  .invitation-lead { font-size: 20px !important; }
+  .invitation-buttons { padding: 8px 0 0 !important; }
+}
+`
 
 const page: React.CSSProperties = {
   backgroundColor: t.page,
@@ -197,7 +230,7 @@ const note: React.CSSProperties = {
   color: t.mutedFg,
   fontSize: '13.5px',
   lineHeight: 1.5,
-  margin: '18px 18px 0',
+  margin: '18px 0 0',
   textAlign: 'center',
   wordBreak: 'break-word',
 }
