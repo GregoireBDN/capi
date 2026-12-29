@@ -84,7 +84,7 @@ export const TESTER_SIGN_UP = {
   title: 'Tu testes Capi',
   seenBy: (inviter: string | null) =>
     `${inviter ?? 'La personne qui t’invite'} voit`,
-  seen: ['Ton prénom, où tu en es', 'Le temps passé', 'Ce qui te bloque'],
+  seen: ['Ton prénom', 'Où tu en es', 'Le temps passé', 'Ce qui te bloque'],
   neverSeen: 'Et jamais',
   never: ['Tes comptes', 'Tes montants'],
   refuse: 'Tu peux dire non dans Réglages › Confidentialité.',
