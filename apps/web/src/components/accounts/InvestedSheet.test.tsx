@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AccountDto } from '#/api/types.gen'
 import { InvestedSheet } from './InvestedSheet'
-import { pickStripDay } from '#/test/date-field'
+import { pickPanelDay } from '#/test/date-field'
 
 const api = vi.hoisted(() => ({
   accountSnapshotsControllerSetInvestedBase: vi.fn(),
@@ -67,11 +67,8 @@ function renderSheet(props: {
         account={props.account}
         performance={{
           contributionsCents: props.contributionsCents ?? null,
-          contributionsDate: '2026-10-31',
-          contributionsSource: null,
-          investedBase: null,
           linkedTransfersCount: 0,
-          unknownCostCount: 0,
+          valueCents: 1_430_000,
           valueDate: '2026-10-31',
         }}
       />
@@ -111,10 +108,17 @@ describe('InvestedSheet', () => {
     )
 
     // The latest value's day by default, or another.
-    const day = screen.getByRole('group', { name: 'Investi au' })
-    expect(day).toHaveTextContent('Samedi 31 oct.')
-    await pickStripDay(user, day, '2026-01-02')
-    await user.click(save)
+    expect(
+      screen.getByRole('button', { name: 'Versé jusqu’au Samedi 31 oct.' }),
+    ).toBeInTheDocument()
+    // The card says what it leaves (#1634).
+    expect(screen.getByText('Gagné').parentElement).toHaveTextContent(/500/)
+    await pickPanelDay(user, 'Versé jusqu’au', '2026-01-02')
+    // A click on a day goes back to the form, with the amount kept.
+    expect(
+      screen.getByRole('button', { name: /^Versé jusqu’au Vendredi 2 janv/ }),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
 
     await waitFor(() =>
       expect(
@@ -159,10 +163,10 @@ describe('InvestedSheet', () => {
 
     expect(
       screen.getByRole('textbox', { name: 'Versements moins retraits' }),
-    ).toHaveValue('5000')
-    expect(screen.getByRole('group', { name: 'Investi au' })).toHaveTextContent(
-      'Mardi 30 juin',
-    )
+    ).toHaveValue('5\u202f000')
+    expect(
+      screen.getByRole('button', { name: 'Versé jusqu’au Mardi 30 juin' }),
+    ).toBeInTheDocument()
     await user.click(
       screen.getByRole('button', { name: 'Retirer le montant investi' }),
     )

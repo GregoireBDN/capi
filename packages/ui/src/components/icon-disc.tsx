@@ -22,6 +22,8 @@ const SIZES = {
   lg: 'size-[40px] text-[16px] [&_svg]:size-[20px]',
   /** 56px: a screen's single subject (a sign-in method). */
   xl: 'size-[56px] text-[24px] [&_svg]:size-[28px]',
+  /** 80px: what a money panel is about, on its card's top edge (#1631). */
+  hero: 'size-[80px] text-[20px] [&_svg]:size-[34px]',
 } as const
 
 /**
@@ -61,6 +63,7 @@ const TILE_RADIUS = {
   md: 'rounded-[9px]',
   lg: 'rounded-[12px]',
   xl: 'rounded-[16px]',
+  hero: 'rounded-[22px]',
 } as const
 
 /** The first letter of a name, upper case; « ? » for an empty name. */

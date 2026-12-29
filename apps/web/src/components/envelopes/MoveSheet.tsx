@@ -6,7 +6,7 @@ import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import { AmountField } from '#/components/amount'
 import { FREE, moveBetweenError } from '@capi/shared/account-envelopes'
 import { formatCents } from '@capi/shared/money'
-import { ChoiceList } from './ChoiceList'
+import { ChoiceList } from '#/components/shared'
 import { EnvelopeAvatar, FreeAvatar } from './EnvelopeAvatar'
 import { EnvelopeSheet } from './EnvelopeSheet'
 import {

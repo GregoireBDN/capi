@@ -21,7 +21,7 @@ import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
 import { TextField } from '#/ui/TextField'
 import { TextLink } from '#/ui/TextLink'
-import { Named } from './PanelParts'
+import { Named } from '#/ui/PanelParts'
 
 const LABEL_MAX = 100
 

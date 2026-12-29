@@ -4,9 +4,10 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { accountQuery } from '#/accounts/queries'
-import type { DividendDto, DividendsDto } from '#/api/types.gen'
-import { DividendForm, DividendList } from '#/investments/DividendsPanel'
-import type { DividendLine } from '#/investments/DividendsPanel'
+import type { AccountDto, DividendDto, DividendsDto } from '#/api/types.gen'
+import { DividendForm } from '#/investments/DividendForm'
+import type { DividendLine } from '#/investments/DividendForm'
+import { DividendList } from '#/investments/DividendsPanel'
 import { dividendsQuery, positionsQuery } from '#/investments/queries'
 import { LoadError } from '#/ui/LoadError'
 import { PanelPages } from '#/ui/PanelPages'
@@ -31,10 +32,9 @@ export default function Dividends() {
     <Sheet>
       {account.data && dividends.data ? (
         <Pages
-          accountId={params.account}
+          account={account.data}
           data={dividends.data}
           lines={positions.data?.lines ?? []}
-          writable={account.data.archivedAt === null}
           add={params.ajout === '1'}
         />
       ) : (
@@ -51,19 +51,18 @@ export default function Dividends() {
 }
 
 function Pages({
-  accountId,
+  account,
   data,
   lines,
-  writable,
   add,
 }: {
-  accountId: string
+  account: AccountDto
   data: DividendsDto
   lines: readonly DividendLine[]
-  writable: boolean
   /** Opened to add one: the form alone, which closes the panel. */
   add: boolean
 }) {
+  const writable = account.archivedAt === null
   const [editing, setEditing] = useState<DividendDto | undefined>()
   const [step, setStep] = useState(0)
   // Each dividend opened from the list starts the form again.
@@ -71,8 +70,9 @@ function Pages({
   const form = (onDone: () => void, onBack?: () => void) => (
     <DividendForm
       key={opened}
-      accountId={accountId}
+      account={account}
       dividend={editing}
+      dividends={data.dividends}
       lines={lines}
       today={currentDay()}
       onDone={onDone}

@@ -88,18 +88,18 @@ describe('investedSourceText', () => {
           linkedTransfersCount: 3,
         }),
       ),
-    ).toBe('Saisi au 2 janv. 2026 + 3 virements liés')
+    ).toBe('Versé jusqu’au 2 janv. 2026, puis 3 virements')
     expect(
       investedSourceText(
         pea,
         figures({ contributionsSource: 'links', linkedTransfersCount: 1 }),
       ),
-    ).toBe('D’après 1 virement lié')
+    ).toBe('D’après 1 virement')
     expect(investedSourceText(pea, figures())).toBe(
-      'Saisi sur la valeur du 31 oct. 2026',
+      'Versé jusqu’au 31 oct. 2026',
     )
     expect(investedSourceText(pea, figures({ linkedTransfersCount: 2 }))).toBe(
-      'Saisi sur la valeur du 31 oct. 2026 + 2 virements liés',
+      'Versé jusqu’au 31 oct. 2026, puis 2 virements',
     )
   })
 

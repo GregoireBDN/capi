@@ -1,7 +1,6 @@
 import type { AccountType } from '#/api/types.gen'
-import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
+import { ACCOUNT_TYPE_ICONS, ChoiceList } from '#/components/shared'
 import { formatCents } from '@capi/shared/money'
-import { ChoiceList } from './ChoiceList'
 
 export interface AccountChoiceItem {
   accountId: string

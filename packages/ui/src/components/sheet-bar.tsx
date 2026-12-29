@@ -241,6 +241,27 @@ function SheetBar({
   )
 }
 
+/**
+ * Sheet Hidden Bar
+ * In place of `SheetBar` when the panel's first card says what it is about
+ * (a money panel, #1631): its title and description for screen readers only.
+ * The card draws the panel's ‹ and ✕ itself.
+ */
+function SheetHiddenBar({
+  title,
+  description,
+}: Pick<SheetBarProps, 'title' | 'description'>) {
+  useRegisterPanelBar()
+  return (
+    <>
+      <SheetTitle className="sr-only">{title}</SheetTitle>
+      {description && (
+        <SheetDescription className="sr-only">{description}</SheetDescription>
+      )}
+    </>
+  )
+}
+
 /** « − 12,50 € · Restaurants », under the title of a docked editor. */
 function StepSummary({
   steps,
@@ -332,6 +353,7 @@ export {
   SheetBar,
   SheetBarAction,
   SheetDescription,
+  SheetHiddenBar,
   SheetTitle,
   type SheetBarActionProps,
   type SheetBarProps,

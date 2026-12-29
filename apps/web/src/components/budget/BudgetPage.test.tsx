@@ -594,7 +594,7 @@ describe('BudgetPage', () => {
       within(dialog).queryByRole('switch', { name: 'Suivre sur l’accueil' }),
     ).not.toBeInTheDocument()
     const amount = within(dialog).getByLabelText('Prévu par mois')
-    expect(amount).toHaveValue('2100')
+    expect(amount).toHaveValue('2\u202f100')
     await user.clear(amount)
     await user.type(amount, '2080')
     await user.click(

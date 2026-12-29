@@ -1,60 +1,10 @@
-import { LARGE_AMOUNT_CENTS } from '@capi/shared/amounts'
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { Keyboard, View } from 'react-native'
-import { AmountField } from '#/add/AmountField'
+import { Keyboard } from 'react-native'
 import { haptic } from '#/lib/haptics'
 import { saveFailure } from '#/lib/session-fetch'
-import { useTheme } from '#/lib/theme'
-import { T } from '#/ui/T'
 import { toast, toastFailed } from '#/ui/Toast'
 import { afterInvestmentChanged } from './queries'
-
-/** An amount in euros typed big, the first thing of its panel (#1279). */
-export function BigAmount({
-  label,
-  value,
-  onChange,
-  autoFocus = false,
-}: {
-  /** « Montant net », for VoiceOver. */
-  label: string
-  value: string
-  onChange: (value: string) => void
-  autoFocus?: boolean
-}) {
-  const theme = useTheme()
-  return (
-    <View
-      style={{
-        gap: 10,
-        paddingVertical: 8,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <AmountField
-        label={label}
-        value={value}
-        onChange={onChange}
-        size={48}
-        weight="figure"
-        color={theme.foreground}
-        autoFocus={autoFocus}
-        maxCents={LARGE_AMOUNT_CENTS}
-      />
-      <T
-        size={48}
-        weight="figure"
-        color={theme.muted}
-        maxFontSizeMultiplier={1}
-      >
-        €
-      </T>
-    </View>
-  )
-}
 
 /**
  * One save of an investment panel: the keys go busy, the figures are read

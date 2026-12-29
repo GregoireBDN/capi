@@ -40,7 +40,7 @@ import { TextField } from '#/ui/TextField'
 import { TextLink } from '#/ui/TextLink'
 import { toast } from '#/ui/Toast'
 import { KeyFields } from './KeyFields'
-import { AnswerKey, Named, PanelPage, Refused } from './PanelParts'
+import { AnswerKey, Named, PanelPage, Refused } from '#/ui/PanelParts'
 import {
   afterCostChanged,
   changeCryptoSource,

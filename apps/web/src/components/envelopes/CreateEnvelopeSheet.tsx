@@ -49,7 +49,7 @@ import {
 import { accountsQuery, categoriesQuery, isBankAccount } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
 import { AccountChoice } from './AccountChoice'
-import { ChoiceList } from './ChoiceList'
+import { ChoiceList } from '#/components/shared'
 import { EnvelopeAvatar } from './EnvelopeAvatar'
 import { addMonthsTo, ENVELOPE_TEMPLATES } from '@capi/shared/envelopes'
 import type { EnvelopeTemplate } from '@capi/shared/envelopes'

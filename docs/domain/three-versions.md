@@ -25,6 +25,26 @@ Only what is written down:
 
 A new difference is the owner's choice, asked by decision card, then written here and in the screen's file.
 
+## Money panels (#1631)
+
+The owner's « La pastille » (2026-12-29), the one model of every panel that takes an amount, the same in the three versions:
+
+- **One white card says what it is**: the thing's icon as a big round badge in its full colour on the card's top edge (an account's type, a line's ticker, an envelope), its name, the gesture in two or three words when the key is not already the verb (« Nouvelle valeur »), the amount as the big figure with its « € », then what is known, a line each: a few words on the left, the figure on the right (« Valeur du PEA · 14 285 € », « Gagné · 485 € » in green, « Perdu » in grey, never red).
+- **What can be chosen is never in the card**: under it, a label then a real field with its icon and a ⌄ (« Versé jusqu’au », « Ligne »). It opens its page in the same panel, a calendar or a list, and the choice goes back. The panel keeps its height.
+- **Then the usual key**, and « Supprimer » or « Retirer » under it. No title above the card; ‹ in its corner when it was opened from a list, ✕ there on a computer.
+- **Everyday words**, no sentence: nobody should have to know what a linked transfer or a value's day is.
+
+| Piece                     | Web                          | App                     |
+| ------------------------- | ---------------------------- | ----------------------- |
+| The card                  | `MoneyCard` (`sheets/`)      | `MoneyCard` (`amount/`) |
+| The figure                | `BigAmountField` (`amount/`) | `MoneyFigure`           |
+| A field to choose         | `ChoiceField` (`sheets/`)    | `ChoiceField`           |
+| « Un montant, une date »  | `AmountDateSheet`            | `MoneyForm`             |
+| The figure's size, spaces | `@capi/shared/amounts`       | the same                |
+| What the card says        | `@capi/shared/panel-facts`   | the same                |
+
+On it since #1634: a value, a balance, a price, « Liquidités », a dividend, « Montant investi ». Still to move: « Ajouter », « Retirer », « Déplacer » and « Mettre de côté » (#1632), « Chaque mois » (#1633), « Mes soldes » (#1635, one account at a time).
+
 ## Toasts (#1628)
 
 The owner's « Bulle en haut » (2026-12-29), the same in the three versions: a white bubble centred at the top of the screen, as wide as its words, one at a time. The web calls `toast.success` / `toast.error` of `#/lib/toast` (never Sonner itself, lint), the app `toast({ text })` / `toastFailed(text)` (`ui/Toast.tsx`). What it says:

@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
+import { accountQuery } from '#/accounts/queries'
+import type { AccountDto, PositionsDto } from '#/api/types.gen'
 import { CashPanel } from '#/investments/CashPanel'
 import { positionsQuery } from '#/investments/queries'
 import { LoadError } from '#/ui/LoadError'
@@ -12,20 +14,26 @@ import { Sheet } from '#/ui/Sheet'
  */
 export default function Cash() {
   const { account: accountId } = useLocalSearchParams<{ account: string }>()
+  const account = useQuery(accountQuery(accountId))
   const positions = useQuery(positionsQuery(accountId))
   // As it opened: once saved, the lines read again under the panel.
-  const [cash, setCash] = useState<number | null>(null)
-  if (positions.data && cash === null) setCash(positions.data.cashCents)
+  const [kept, setKept] = useState<{
+    account: AccountDto
+    positions: PositionsDto
+  } | null>(null)
+  if (account.data && positions.data && !kept)
+    setKept({ account: account.data, positions: positions.data })
+  const failed = [account, positions].find((query) => query.isError)
   return (
     <Sheet>
-      {cash !== null ? (
-        <CashPanel accountId={accountId} cashCents={cash} />
+      {kept ? (
+        <CashPanel {...kept} />
       ) : (
-        positions.isError && (
+        failed && (
           <LoadError
-            error={positions.error}
-            busy={positions.isFetching}
-            onRetry={() => void positions.refetch()}
+            error={failed.error}
+            busy={failed.isFetching}
+            onRetry={() => void failed.refetch()}
           />
         )
       )}

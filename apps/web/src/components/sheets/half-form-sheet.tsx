@@ -3,6 +3,7 @@ import {
   SheetBar,
   SheetContent,
   SheetDescription,
+  SheetHiddenBar,
   useIsMobile,
 } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
@@ -16,6 +17,7 @@ import {
 } from './form-sheet'
 import type { FormSheetMainKey, FormSheetSecondKey } from './form-sheet'
 import { useHeldHeight } from './held-height'
+import { CardCornersContext } from './money-card'
 
 /** A list or a calendar shown in place of the form, in the same panel. */
 export interface HalfSheetPage {
@@ -89,7 +91,8 @@ export function HalfSheetContent({
  * centred modal elsewhere. « Enregistrer » across the bottom, the `second`
  * keys under it. `onBack` puts a ‹ before the title; `page` takes the form's
  * place (#1265), never a panel over a panel (#1279). In a `PanelPage`, the
- * same form without a panel of its own.
+ * same form without a panel of its own. With `card`, the form starts with a
+ * `MoneyCard` that says what it is about (#1631): no title above it.
  */
 export function HalfFormSheet({
   open,
@@ -97,6 +100,7 @@ export function HalfFormSheet({
   title,
   description,
   about = false,
+  card = false,
   onBack,
   disabled = false,
   loading,
@@ -115,6 +119,8 @@ export function HalfFormSheet({
   description: string
   /** Shows the description under the title: what no field says. */
   about?: boolean
+  /** The form's `MoneyCard` says it: the title is for screen readers only. */
+  card?: boolean
   onBack?: () => void
   disabled?: boolean
   loading: boolean
@@ -135,26 +141,26 @@ export function HalfFormSheet({
     event.preventDefault()
     if (!disabled && !loading) onSubmit()
   }
-  const described = about && !page
+  const back = onBack ?? (inPanel ? onClose : undefined)
   const shown = (
     <>
-      <SheetBar
-        title={page ? page.title : title}
-        description={described ? description : undefined}
-        onBack={
-          page ? page.onBack : (onBack ?? (inPanel ? onClose : undefined))
-        }
+      <FormBar
+        title={title}
+        description={description}
+        about={about}
+        card={card}
+        page={page}
+        onBack={back}
       />
-      {!described && (
-        <SheetDescription className="sr-only">{description}</SheetDescription>
-      )}
       {page ? (
         page.content
       ) : (
         <form noValidate onSubmit={submit} className={FORM_SHEET_FORM}>
-          <FormSheetBody className="pt-1 pb-2">
+          <FormSheetBody className={cn('pt-1 pb-2', card && 'pt-[30px]')}>
             {inPanel && <FocusFirstField />}
-            {children}
+            <CardCornersContext value={{ onBack: back, closable: !isMobile }}>
+              {children}
+            </CardCornersContext>
           </FormSheetBody>
           <FormSheetSave
             disabled={disabled}
@@ -178,6 +184,39 @@ export function HalfFormSheet({
         <PagedForm page={page}>{shown}</PagedForm>
       </HalfSheetContent>
     </Sheet>
+  )
+}
+
+/** The title of the form, or of the page that takes its place. */
+function FormBar({
+  title,
+  description,
+  about,
+  card,
+  page,
+  onBack,
+}: {
+  title: ReactNode
+  description: string
+  about: boolean
+  card: boolean
+  page?: HalfSheetPage
+  onBack?: () => void
+}) {
+  if (card && !page)
+    return <SheetHiddenBar title={title} description={description} />
+  const described = about && !page
+  return (
+    <>
+      <SheetBar
+        title={page ? page.title : title}
+        description={described ? description : undefined}
+        onBack={page ? page.onBack : onBack}
+      />
+      {!described && (
+        <SheetDescription className="sr-only">{description}</SheetDescription>
+      )}
+    </>
   )
 }
 
