@@ -9,7 +9,9 @@ import {
   typedFigure,
 } from '@capi/shared/amounts'
 import type { AmountSign } from '@capi/shared/amounts'
+import type { StepKeys } from '@capi/shared/step-keys'
 import { SIGN_ROOM, SignSwitch } from './SignSwitch'
+import { STEP_ROOM, StepDisc } from './StepDisc'
 
 export interface BigAmountFieldProps {
   id: string
@@ -31,6 +33,8 @@ export interface BigAmountFieldProps {
   exact?: boolean
   /** What the panel does with the amount, in front of it: added, taken. */
   before?: '+' | '−'
+  /** − and + against it, which move it by one step (#1691). */
+  step?: StepKeys
 }
 
 /** The width of « + » or « − » and its gap, in the figure's size. */
@@ -53,11 +57,12 @@ export function BigAmountField({
   maxCents,
   exact = false,
   before,
+  step,
 }: BigAmountFieldProps) {
   const signed = sign !== undefined && onSignChange !== undefined
   const shown = groupedAmount(value)
   const width = figureWidth(shown) + FIGURE_UNIT + (before ? BEFORE : 0)
-  const place = signed ? `(100cqi - ${SIGN_ROOM}px)` : '100cqi'
+  const keys = signed ? SIGN_ROOM : step ? STEP_ROOM : 0
   const caret = useSteadyCaret()
   function type(input: HTMLInputElement) {
     const text = typedFigure(shown, input.value)
@@ -69,21 +74,27 @@ export function BigAmountField({
     onValueChange(read.amount, signed ? read.sign : null)
   }
   return (
-    // All the room there is, alone or between two keys: no width of its own.
-    <div className="@container flex min-w-0 flex-1 items-center justify-center gap-[8px]">
+    // All the room there is: no width of its own.
+    <div
+      className={cn(
+        '@container flex min-w-0 flex-1 items-center justify-center',
+        step ? 'gap-[14px]' : 'gap-[8px]',
+      )}
+    >
+      {step && <StepDisc by={-1} {...step} />}
       {/* The sign of the figure, against it: no « − » is written. */}
       {signed && <SignSwitch sign={sign} onTurn={onSignChange} />}
       <label
         htmlFor={id}
-        // Never wider than its place (`cqi`): between two keys, at 320px.
+        // Never wider than its place (`cqi`), its keys beside it.
         style={{
-          fontSize: `min(${figureSize(shown)}px, calc(${place} * ${(0.94 / width).toFixed(4)}))`,
+          fontSize: `min(${figureSize(shown)}px, calc((100cqi - ${keys}px) * ${(0.94 / width).toFixed(4)}))`,
         }}
         // « € » has more room after it than a digit before: back in the
         // middle by 0.025em, measured on the ink.
         className={cn(
           'font-figure flex h-[90px] -translate-x-[0.025em] cursor-text items-baseline justify-center gap-[0.13em] leading-[90px]',
-          !signed && 'flex-1',
+          !signed && !step && 'flex-1',
         )}
       >
         {before && (
@@ -114,6 +125,7 @@ export function BigAmountField({
           €
         </span>
       </label>
+      {step && <StepDisc by={1} {...step} />}
     </div>
   )
 }

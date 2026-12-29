@@ -319,10 +319,11 @@
 }
 /* A filled field rises out of its fill: the card's colour and a soft
    shadow, so what has been typed in stands out from what has not (the
-   owner, #507). */
+   owner, #507). On a white card that is white on white: the card sets
+   `--field-filled` and `--field-filled-shadow` (#1693). */
 @utility field-filled {
-  background-color: var(--card);
-  box-shadow: var(--glass-shadow-sm);
+  background-color: var(--field-filled, var(--card));
+  box-shadow: var(--field-filled-shadow, var(--glass-shadow-sm));
 }
 @utility field-focus {
   background-color: var(--card);

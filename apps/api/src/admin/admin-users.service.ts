@@ -55,6 +55,7 @@ export class AdminUsersService {
         createdAt: usersTable.createdAt,
         invitationId: invitationsTable.id,
         invitationExpiresAt: invitationsTable.expiresAt,
+        invitationFirstName: invitationsTable.firstName,
       })
       .from(usersTable)
       .leftJoin(
@@ -75,28 +76,64 @@ export class AdminUsersService {
     const accounts = await this.accountCounts(
       users.filter((u) => u.status === 'active').map((u) => u.id),
     )
-    return users.map((user) => ({
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      state:
-        user.status === 'invited'
-          ? 'invited'
-          : user.disabledAt
-            ? 'suspended'
-            : 'active',
-      you: user.id === adminId,
-      lastSignInAt: user.lastSignInAt?.toISOString() ?? null,
-      accounts: accounts.get(user.id) ?? (user.status === 'active' ? 0 : null),
-      testerSince: user.testerSince?.toISOString() ?? null,
-      usageRefused: user.usageRefusedAt !== null,
-      createdAt: user.createdAt.toISOString(),
-      invitationId: user.invitationId,
-      invitationExpiresAt: user.invitationExpiresAt?.toISOString() ?? null,
-      invitationRemovedAt: user.invitationExpiresAt
-        ? invitationRemovedAt(user.invitationExpiresAt).toISOString()
-        : null,
+    const joined = users.map(
+      (user): AdminUserDto => ({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        state:
+          user.status === 'invited'
+            ? 'invited'
+            : user.disabledAt
+              ? 'suspended'
+              : 'active',
+        you: user.id === adminId,
+        lastSignInAt: user.lastSignInAt?.toISOString() ?? null,
+        accounts:
+          accounts.get(user.id) ?? (user.status === 'active' ? 0 : null),
+        testerSince: user.testerSince?.toISOString() ?? null,
+        usageRefused: user.usageRefusedAt !== null,
+        createdAt: user.createdAt.toISOString(),
+        invitationId: user.invitationId,
+        invitationExpiresAt: user.invitationExpiresAt?.toISOString() ?? null,
+        invitationRemovedAt: user.invitationExpiresAt
+          ? invitationRemovedAt(user.invitationExpiresAt).toISOString()
+          : null,
+        invitationShared: user.invitationFirstName !== null,
+      }),
+    )
+    return [...joined, ...(await this.sharedLinks())]
+  }
+
+  /** The links nobody gave an email to yet (#1693): no user, a first name. */
+  private async sharedLinks(): Promise<AdminUserDto[]> {
+    const links = await this.database.db
+      .select()
+      .from(invitationsTable)
+      .where(
+        and(
+          isNull(invitationsTable.userId),
+          isNull(invitationsTable.revokedAt),
+        ),
+      )
+      .orderBy(asc(invitationsTable.createdAt), asc(invitationsTable.id))
+    return links.map((link) => ({
+      id: link.id,
+      name: link.firstName ?? '',
+      email: null,
+      role: 'user',
+      state: 'invited',
+      you: false,
+      lastSignInAt: null,
+      accounts: null,
+      testerSince: link.tester ? link.createdAt.toISOString() : null,
+      usageRefused: false,
+      createdAt: link.createdAt.toISOString(),
+      invitationId: link.id,
+      invitationExpiresAt: link.expiresAt.toISOString(),
+      invitationRemovedAt: invitationRemovedAt(link.expiresAt).toISOString(),
+      invitationShared: true,
     }))
   }
 

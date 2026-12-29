@@ -57,6 +57,8 @@ export const AUTH_ERRORS = {
   /** An invitation sign-up needs a password, a passkey or both. */
   NO_SIGN_IN_FACTOR: 'A password or a passkey is required',
   EMAIL_TAKEN: 'An account already uses this email',
+  /** A shared link's guest gives their address (#1693). */
+  EMAIL_REQUIRED: 'An email is required',
   INVITATION_NOT_FOUND: 'Invitation not found',
   /** Suspended by the admin (#560): told only after the right password. */
   ACCOUNT_SUSPENDED: 'Account suspended',

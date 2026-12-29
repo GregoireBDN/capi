@@ -69,21 +69,33 @@ export const cutsLeft = (
   missingCents: number,
 ) => missingCents - total(cuts)
 
-/** One step more or less taken from an envelope: never more than it holds, nor than what is missing. */
+/**
+ * What one tap takes less or more from an envelope, in cents: never more than
+ * it holds, nor than what is missing; 0 when there is nothing to change.
+ */
+export function cutSteps(
+  cuts: ReadonlyMap<string, number>,
+  of: { id: string; heldCents: number; missingCents: number },
+) {
+  const now = cuts.get(of.id) ?? 0
+  return {
+    less: Math.min(REDUCE_STEP_CENTS, now),
+    more: Math.min(
+      REDUCE_STEP_CENTS,
+      cutsLeft(cuts, of.missingCents),
+      of.heldCents - now,
+    ),
+  }
+}
+
+/** One step more or less taken from an envelope. */
 export function changeCut(
   cuts: ReadonlyMap<string, number>,
   step: { id: string; heldCents: number; up: boolean; missingCents: number },
 ): Map<string, number> {
   const now = cuts.get(step.id) ?? 0
-  const next = step.up
-    ? now +
-      Math.min(
-        REDUCE_STEP_CENTS,
-        cutsLeft(cuts, step.missingCents),
-        step.heldCents - now,
-      )
-    : Math.max(0, now - REDUCE_STEP_CENTS)
-  return new Map(cuts).set(step.id, next)
+  const { less, more } = cutSteps(cuts, step)
+  return new Map(cuts).set(step.id, step.up ? now + more : now - less)
 }
 
 /** Why « Déplacer » cannot be done yet; null when it can. */

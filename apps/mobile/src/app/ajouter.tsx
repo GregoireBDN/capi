@@ -238,21 +238,24 @@ export default function Add() {
             chosen={entry.payer ? [entry.payer] : []}
             onPick={(payer) => {
               change({ payer })
-              setDetour('mine')
+              // Of what bill? Its amount comes first, then « Ma part ».
+              if (entry.cents > 0) return setDetour('mine')
+              back()
+              input.current?.focus()
             }}
           />
         </Detour>
       )}
       {detour === 'mine' && entry.payer && (
-        <Detour title="Ma part" onBack={back} dock={validate}>
-          <MyPart
-            draft={draft}
-            payer={entry.payer.name}
-            billCents={entry.cents}
-            mine={entry.myPart}
-            onChange={change}
-          />
-        </Detour>
+        <MyPart
+          draft={draft}
+          payer={entry.payer.name}
+          billCents={entry.cents}
+          mine={entry.myPart}
+          dock={validate}
+          onChange={change}
+          onBack={back}
+        />
       )}
       {detour === 'share' && (
         <Detour title="Partager" onBack={back} dock={validate}>

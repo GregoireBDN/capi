@@ -17,6 +17,14 @@ import {
 } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
+import { asUsual } from '@capi/shared/amount-shortcut'
+import { parseEurosToCents } from '@capi/shared/amounts'
+import type { AmountSign } from '@capi/shared/amounts'
+import { billSlices } from '@capi/shared/figure-bar'
+import { HowMany } from '#/add/HowMany'
+import { MoneyFigure } from '#/amount/MoneyFigure'
+import { PlannedAmount } from '#/amount/PlannedAmount'
+import { SliceBar } from '#/amount/SliceBar'
 import { LockScreen } from '#/auth/LockScreen'
 import { useTheme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
@@ -31,6 +39,57 @@ import { TextLink } from '#/ui/TextLink'
 import { Shown } from './Frame'
 
 const nothing = () => undefined
+
+/**
+ * Beside a big figure (#1691): − and + for a step, over a bar of what the
+ * month holds of it; one key as a balance's sign; numbers to touch for who
+ * shares a bill, and its slices.
+ */
+function PlusAndMinus() {
+  const theme = useTheme()
+  const [people, setPeople] = useState(3)
+  const [budget, setBudget] = useState('350')
+  const [balance, setBalance] = useState('245,30')
+  const [sign, setSign] = useState<AmountSign>('out')
+  return (
+    <Shown title="Plus et moins">
+      <Card style={{ paddingHorizontal: 12, paddingVertical: 8 }}>
+        <PlannedAmount
+          label="Budget"
+          value={budget}
+          onChange={setBudget}
+          stepCents={1_000}
+          doneCents={24_500}
+          color={theme.primary}
+          shortcut={asUsual(32_000, parseEurosToCents(budget))}
+          error={null}
+          autoFocus={false}
+        />
+      </Card>
+      <Card style={{ paddingHorizontal: 12, paddingVertical: 8 }}>
+        <MoneyFigure
+          label="Solde"
+          value={balance}
+          onChange={setBalance}
+          sign={sign}
+          onTurn={setSign}
+        />
+      </Card>
+      <HowMany value={people} onChange={setPeople} />
+      <SliceBar
+        slices={billSlices({
+          billCents: 6_000,
+          mineCents: Math.round(6_000 / people),
+          people,
+          me: 'Toi',
+          payer: 'Alex',
+        })}
+        color={theme.chart2}
+        label="Ma part"
+      />
+    </Shown>
+  )
+}
 
 export function Buttons() {
   const theme = useTheme()
@@ -88,6 +147,7 @@ export function Buttons() {
           />
         </View>
       </Shown>
+      <PlusAndMinus />
       <Shown title="Réglages">
         <Card style={{ paddingHorizontal: 14, paddingVertical: 6 }}>
           <ValueRow

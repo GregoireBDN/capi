@@ -43,9 +43,11 @@ import {
   CreateInvitationDto,
   InvitationCodeDto,
   InvitationDto,
+  InvitationPasskeyOptionsDto,
   InvitationPreviewDto,
   IssuedInvitationDto,
 } from './dto/invitation.dto'
+import { InvitationSignUpService } from './invitation-sign-up.service'
 import { InvitationsService } from './invitations.service'
 
 const INVITATION_THROTTLE = {
@@ -77,7 +79,7 @@ export class InvitationsController {
   @ApiOperation({
     summary: 'Invite someone (admin)',
     description:
-      'Creates their user, `invited` (no password, no sign-in), and a single-use code valid 7 days; emails the link to the invited person only (never returned: the admin cannot open it).',
+      'A single-use code valid 7 days. With an email: creates their user, `invited` (no password, no sign-in), and emails them the link (never returned: the admin cannot open it). Without: answers the link once, for the admin to share (#1693).',
   })
   @ApiBody({ type: CreateInvitationDto })
   @ApiCreatedResponse({ type: IssuedInvitationDto })
@@ -95,7 +97,8 @@ export class InvitationsController {
   @HttpCode(200)
   @ApiOperation({
     summary: 'Resend an invitation (admin)',
-    description: 'Emails a new code; the previous one stops working.',
+    description:
+      'A new code, emailed or answered as a link to share; the previous one stops working.',
   })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiOkResponse({ type: IssuedInvitationDto })
@@ -134,7 +137,7 @@ export class InvitationsController {
 @WithoutOwnerScope()
 @Controller('auth/invitation')
 export class InvitationSignUpController {
-  constructor(private readonly invitations: InvitationsService) {}
+  constructor(private readonly invitations: InvitationSignUpService) {}
 
   @Post()
   @HttpCode(200)
@@ -154,16 +157,16 @@ export class InvitationSignUpController {
   @HttpCode(200)
   @Throttle(INVITATION_THROTTLE)
   @ApiOperation({ summary: 'Start creating the passkey of an invited user' })
-  @ApiBody({ type: InvitationCodeDto })
+  @ApiBody({ type: InvitationPasskeyOptionsDto })
   @ApiOkResponse({ schema: WEBAUTHN_OPTIONS_SCHEMA })
   @ApiBadRequestResponse({
     description: 'Wrong, used, expired or revoked code.',
   })
   @ApiTooManyRequestsResponse()
   passkeyOptions(
-    @Body() dto: InvitationCodeDto,
+    @Body() dto: InvitationPasskeyOptionsDto,
   ): Promise<PublicKeyCredentialCreationOptionsJSON> {
-    return this.invitations.passkeyOptions(dto.code)
+    return this.invitations.passkeyOptions(dto.code, dto.email)
   }
 
   @Post('accept')
@@ -177,7 +180,7 @@ export class InvitationSignUpController {
   @ApiCreatedResponse({ schema: { example: { success: true } } })
   @ApiBadRequestResponse({
     description:
-      'Wrong, used, expired or revoked code; no password nor passkey; passkey verification failed.',
+      'Wrong, used, expired or revoked code, or an address already used (same answer); no password nor passkey; no email for a shared link; passkey verification failed.',
   })
   @ApiTooManyRequestsResponse()
   async accept(

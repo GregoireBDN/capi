@@ -277,20 +277,21 @@ export async function addPasskey(
 /**
  * Finishes an invited account with a passkey only (#546): creates it on this
  * device for the invited user, then the API checks it, spends the code and
- * signs in (session cookies set) in one go.
+ * signs in (session cookies set) in one go. `refused` is what to say when
+ * the API refuses the code, or the address of a shared link (#1693).
  */
 export async function acceptInvitationWithPasskey(
-  code: string,
-  name: string,
+  guest: { code: string; name: string; email?: string },
+  refused: string,
 ): Promise<PasskeyResult> {
   const options = await settled(
     invitationSignUpControllerPasskeyOptions({
-      body: { code },
+      body: { code: guest.code, email: guest.email },
       throwOnError: false,
     }),
   )
   if (!options.response?.ok || !options.data) {
-    return failure(options, INVITATION_MESSAGE)
+    return failure(options, refused)
   }
 
   let response: Awaited<ReturnType<typeof startRegistration>>
@@ -311,8 +312,7 @@ export async function acceptInvitationWithPasskey(
   const accepted = await settled(
     invitationSignUpControllerAccept({
       body: {
-        code,
-        name,
+        ...guest,
         prf: takePrfOutput(response),
         passkey: response as unknown as Record<string, unknown>,
         passkeyName: defaultPasskeyName(),
@@ -320,7 +320,7 @@ export async function acceptInvitationWithPasskey(
       throwOnError: false,
     }),
   )
-  if (!accepted.response?.ok) return failure(accepted, INVITATION_MESSAGE)
+  if (!accepted.response?.ok) return failure(accepted, refused)
   return { status: 'ok', data: undefined }
 }
 
@@ -361,9 +361,6 @@ export async function protectDataWithPasskey(): Promise<
   if (!saved.response?.ok) return failure(saved, ERROR_MESSAGE)
   return { status: 'ok', data: undefined }
 }
-
-const INVITATION_MESSAGE =
-  'Le compte n’a pas pu être créé. Le lien a peut-être expiré : demandez-en un nouveau.'
 
 /** The owner's passkeys, or null when they could not be loaded. */
 async function listPasskeys(): Promise<PasskeyDto[] | null> {

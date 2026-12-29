@@ -55,10 +55,12 @@ describe('MarginCard', () => {
   it('shows a tap at once and saves once the taps stop', async () => {
     show(envelope(1_000))
     expect(screen.getByRole('status')).toHaveTextContent('10 %')
-    tap('Marge : + 5 %')
-    tap('Marge : + 5 %')
+    tap('Plus 5 % de marge')
+    tap('Plus 5 % de marge')
     expect(screen.getByRole('status')).toHaveTextContent('20 %')
-    expect(screen.getByText('Marge · + 200 €')).toBeInTheDocument()
+    // What it adds, and the target it makes.
+    expect(screen.getByText(/^200.€ de marge$/)).toBeInTheDocument()
+    expect(screen.getByText(/^1.200.€$/)).toBeInTheDocument()
     expect(sent()).toEqual([])
     await act(() => vi.advanceTimersByTimeAsync(600))
     expect(sent()).toHaveLength(1)
@@ -70,20 +72,24 @@ describe('MarginCard', () => {
 
   it('sends no margin at 0 % and stops there', async () => {
     show(envelope(500))
-    tap('Marge : − 5 %')
-    expect(screen.getByRole('button', { name: 'Marge : − 5 %' })).toBeDisabled()
+    tap('Moins 5 % de marge')
+    expect(
+      screen.getByRole('button', { name: 'Moins 5 % de marge' }),
+    ).toBeDisabled()
     await act(() => vi.advanceTimersByTimeAsync(600))
     expect(sent()[0].marginBp).toBeNull()
   })
 
   it('stops at 50 %', () => {
     show(envelope(5_000))
-    expect(screen.getByRole('button', { name: 'Marge : + 5 %' })).toBeDisabled()
+    expect(
+      screen.getByRole('button', { name: 'Plus 5 % de marge' }),
+    ).toBeDisabled()
   })
 
   it('saves what was tapped when the page is left before the wait ends', async () => {
     const { unmount } = show(envelope(null))
-    tap('Marge : + 5 %')
+    tap('Plus 5 % de marge')
     unmount()
     await act(() => vi.advanceTimersByTimeAsync(0))
     expect(sent()).toHaveLength(1)

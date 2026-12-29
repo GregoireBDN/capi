@@ -112,7 +112,10 @@ describe('AuthService email verification tokens', () => {
       userId: 'user-1',
       expiresAt: new Date(Date.now() + 60_000),
     }
-    mockDb.select.mockReturnValue(buildChain([record]))
+    // The token, then the contacts waiting for this address (#580): none.
+    mockDb.select
+      .mockReturnValueOnce(buildChain([record]))
+      .mockReturnValue(buildChain([]))
     mockDb.update.mockReturnValue(
       buildChain([{ email: 'owner@example.test', role: 'user' }]),
     )

@@ -72,7 +72,11 @@ function AuthBrand() {
   )
 }
 
-/** The glass card of a signed-out page, with an optional short title. */
+/**
+ * The glass card of a signed-out page, with an optional short title. Its
+ * fields sit straight on the white: filled, they keep the fill of an empty
+ * one, never white on white (the owner, 2026-12-29).
+ */
 export function AuthPanel({
   title,
   children,
@@ -86,6 +90,7 @@ export function AuthPanel({
     <section
       className={cn(
         'glass-panel rounded-sheet w-full space-y-3 p-4 [@media(max-height:700px)]:p-3',
+        '[--field-filled-shadow:none] [--field-filled:var(--glass-fill)]',
         className,
       )}
     >

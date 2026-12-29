@@ -4,7 +4,7 @@ import type { TextInputInstance } from 'react-native'
 import { TextInput } from '#/ui/covered'
 import { face, T } from '#/ui/T'
 import { useTheme } from '#/lib/theme'
-import { typedText } from './draft'
+import { typedText } from '#/lib/typed-text'
 
 /**
  * An amount typed on the phone's decimal keyboard, as wide as its text (a

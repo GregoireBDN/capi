@@ -68,6 +68,40 @@ export function retakeLastMonth(
   return shortcut('Reprendre le mois dernier', cents, followed)
 }
 
+/**
+ * A budget or an income: what the last full months were, on average. Dimmed
+ * until it is read (undefined), so the card keeps its height; none when there
+ * is no usual amount.
+ */
+export function asUsual(
+  usualCents: number | null | undefined,
+  typed: number | null,
+): AmountShortcut | null {
+  if (usualCents === undefined) return shortcut('Comme d’habitude', 0, false)
+  if (!usualCents || usualCents < 0) return null
+  return shortcut('Comme d’habitude', usualCents, typed === usualCents)
+}
+
+/**
+ * « Réduire »: all that is still missing, from this envelope, or as much as
+ * it holds.
+ */
+export function takeMissing(cut: {
+  heldCents: number
+  /** Taken from this envelope so far. */
+  cutCents: number
+  /** Still to find. */
+  leftCents: number
+}): AmountShortcut {
+  const all = cut.cutCents + cut.leftCents
+  const cents = Math.min(all, cut.heldCents)
+  return shortcut(
+    all > cut.heldCents ? 'Prendre le maximum' : 'Prendre ce qui manque',
+    cents,
+    cut.cutCents === cents,
+  )
+}
+
 /** More is typed than there is to take. */
 export function overLimit(
   typed: number | null,

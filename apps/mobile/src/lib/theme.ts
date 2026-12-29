@@ -129,3 +129,16 @@ export const ink = (color: string, theme: Theme) =>
 /** The pale disc or fill of a colour. */
 export const pale = (color: string, base: string, theme: Theme) =>
   mix(color, base, theme.dark ? 0.24 : 0.16)
+
+const linear = (channel: number) =>
+  channel <= 10 ? channel / 3295 : ((channel / 255 + 0.055) / 1.055) ** 2.4
+
+/** The contrast white needs on it, for a few big words. */
+const WHITE_FROM = 2.8
+
+/** White on a colour that can carry it, dark ink on amber and pink. */
+export function textOn(color: string, theme: Theme): string {
+  const [r, g, b] = channels(color).map(linear)
+  const bright = 0.2126 * r + 0.7152 * g + 0.0722 * b
+  return 1.05 / (bright + 0.05) >= WHITE_FROM ? '#ffffff' : theme.onChart
+}
