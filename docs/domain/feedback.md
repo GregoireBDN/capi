@@ -43,6 +43,12 @@ The same key in every page's header (`nav/FeedbackKey.tsx`), the same panel (`/r
 - « Cacher une partie » is flattened when the page is left. The files are in the app's cache, deleted with the panel.
 - `device` is the system and the screen's size, never the phone's name.
 
+## Reading them (#1688)
+
+« Retours » on the [admin site](admin-site.md) (`apps/web/src/admin/feedback/`): Nouveaux, À faire, Réglés; the new ones are counted on the tab.
+
+- A tap opens one, whole: « À faire », « Réglé » (« Rouvrir » once settled), « Supprimer » (asked first). A tap on the picture saves it.
+
 ## Three versions
 
 Sending: the three (#1686, #1687); the bubble after a screenshot is the app's alone, a browser is not told of one. Reading: the admin site only (#1688).
