@@ -223,7 +223,7 @@ describe('CategoriesPage', () => {
           body: {
             name: 'Vélo',
             kind: 'income',
-            color: '#008300',
+            color: '#15803d',
             icon: 'bike',
           },
         }),

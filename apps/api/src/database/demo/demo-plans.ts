@@ -1,3 +1,4 @@
+import { FAMILY_COLORS } from '@capi/shared/palette'
 import { eq, sql } from 'drizzle-orm'
 import { addMonths } from '#/common/calendar'
 import {
@@ -109,14 +110,14 @@ export async function seedEnvelopes(
   const precautionId = await envelopes.create({
     name: 'Imprévus',
     icon: 'shield',
-    color: '#0284c7',
+    color: FAMILY_COLORS.savings,
     targetCents: 600_000,
     start: [{ accountId: livret.id, amountCents: 350_000 }],
   })
   const summerId = await envelopes.create({
     name: 'Vacances d’été',
     icon: 'plane',
-    color: '#db2777',
+    color: FAMILY_COLORS.moving,
     // Its target is its estimate line by line (#940): 1 630 € + 10 %.
     estimate: {
       lines: [
@@ -137,7 +138,7 @@ export async function seedEnvelopes(
   await envelopes.create({
     name: 'Apport immobilier',
     icon: 'house',
-    color: '#15803d',
+    color: FAMILY_COLORS.income,
     targetCents: 5_000_000,
     dueDate: dayIn(addMonths(monthStart(today), 60), 1),
     start: [{ accountId: livret.id, amountCents: 400_000 }],
