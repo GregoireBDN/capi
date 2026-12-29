@@ -1,6 +1,6 @@
 // Public surface of components/sheets: what the rest of the app uses.
 // Import it through this file only; its other files are internal (#971).
-export { AmountShortcut } from './amount-shortcut'
+export { WithShortcut } from './amount-shortcut'
 export { ChoiceField } from './choice-field'
 export {
   BARE_DATE,

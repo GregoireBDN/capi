@@ -17,6 +17,8 @@ export interface PanelFact {
   tone?: 'good' | 'bad'
   /** What the panel changes: read first, bigger than what was. */
   strong?: boolean
+  /** Why the amount can't be saved, in red (`factsWithin`). */
+  wrong?: boolean
 }
 
 const WEEKDAY = new Intl.DateTimeFormat('fr-FR', {
@@ -98,22 +100,6 @@ export function dividendFacts(
 
 /** What a panel does with an envelope's money. */
 export type EnvelopeMove = 'add' | 'withdraw' | 'move'
-
-const ALL_OF: Record<EnvelopeMove, string> = {
-  add: 'Tout ajouter',
-  withdraw: 'Tout retirer',
-  move: 'Tout déplacer',
-}
-
-/**
- * « Tout ajouter : 6 913,63 € », the key that types all there is: it says how
- * much it will put (the owner, 2026-12-29).
- */
-export function allOf(move: EnvelopeMove, cents: number): string {
-  return cents > 0
-    ? `${ALL_OF[move]}\u00a0: ${formatBudgetAmount(cents)}`
-    : ALL_OF[move]
-}
 
 const AFTER: Record<EnvelopeMove, string> = {
   add: 'Après l’ajout',

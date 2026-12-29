@@ -3,10 +3,10 @@ import { MinusIcon, PlusIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from '#/lib/toast'
 import type { EnvelopeDetailDto } from '#/api/types.gen'
-import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
+import { parseEurosToCents } from '@capi/shared/amounts'
 import { MoneySheet } from '#/components/sheets'
-import { likelySource, moveError, typedMoveError } from '@capi/shared/envelopes'
-import { allOf, envelopeMoveFacts } from '@capi/shared/panel-facts'
+import { likelySource, moveError, nothingToTake } from '@capi/shared/envelopes'
+import { envelopeMoveFacts } from '@capi/shared/panel-facts'
 import { accountsQuery } from '#/lib/queries'
 import { accountChoices } from './AccountChoice'
 import { envelopeBadge } from './EnvelopeAvatar'
@@ -126,14 +126,8 @@ export function AddWithdrawSheet({
         value: amount,
         onChange: setAmount,
         before: words.sign,
-        error: ready
-          ? (typedMoveError(adding, chosen, cents) ?? undefined)
-          : undefined,
-        shortcut: {
-          label: allOf(gesture, available),
-          disabled: available <= 0,
-          onClick: () => setAmount(centsToInput(available)),
-        },
+        error: ready ? (nothingToTake(adding, best) ?? undefined) : undefined,
+        most: { cents: chosen ? available : null, where: chosen?.name },
       }}
       lists={
         options.length > 0

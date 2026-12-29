@@ -4,7 +4,6 @@ import { useNavigate } from '@tanstack/react-router'
 import {
   CheckIcon,
   ChevronRightIcon,
-  HistoryIcon,
   MailOpenIcon,
   PiggyBankIcon,
   WandSparklesIcon,
@@ -12,28 +11,29 @@ import {
 import { useEffect, useId, useState } from 'react'
 import { toast } from '#/lib/toast'
 import type { ReserveDto, ReservesDto } from '#/api/types.gen'
-import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
+import { retakeLastMonth } from '@capi/shared/amount-shortcut'
 import {
-  AmountStepper,
+  centsToInput,
+  LARGE_AMOUNT_CENTS,
+  parseEurosToCents,
+} from '@capi/shared/amounts'
+import { BigAmountField } from '#/components/amount'
+import {
   EnvelopeAvatar,
   envelopeBadge,
-  envelopeColor,
   envelopeErrorMessage,
 } from '#/components/envelopes'
 import { saveTarget } from '#/components/savings'
-import { AmountShortcut, HalfFormSheet, MoneyCard } from '#/components/sheets'
+import { HalfFormSheet, MoneyCard, WithShortcut } from '#/components/sheets'
 import type { MoneyBadge } from '#/components/sheets'
 import { reserveFacts } from '@capi/shared/panel-facts'
-import { lastMonth, monthPart } from '@capi/shared/reserves'
+import { monthPart } from '@capi/shared/reserves'
 import { ROUTES } from '#/lib/routes'
 import {
   afterReservesChanged,
   reservesKey,
   setReserveAllocation,
 } from './queries'
-
-const MONTH_STEP_CENTS = 50_00
-const SHARE_STEP_CENTS = 10_00
 
 /** What the panel opens on: the month's amount, or one reserve's part. */
 export type MonthlyTarget = 'month' | ReserveDto
@@ -45,8 +45,8 @@ const RESERVES: MoneyBadge = {
 
 /**
  * « Chaque mois » (#996, #1075; one half panel since #1274): the amount put
- * aside each month as the big figure between − / + (#1273), then what each
- * reserve gets of it, on the same card (#1633). A row opens that reserve's
+ * aside each month as the big figure (#1633), then what each
+ * reserve gets of it, on the same card. A row opens that reserve's
  * part in the same panel, where a tap on the reserve's card opens it straight
  * away; ‹ goes to the month. Each amount is saved on its own.
  */
@@ -82,7 +82,6 @@ export function MonthlySheet({
 
   const toMonth = () => setReserve(null)
   const monthForm = useMonthForm(followed ? null : month, onClose)
-  const last = lastMonth(plan)
   const shareForm = useShareForm(
     reserve,
     share,
@@ -117,14 +116,12 @@ export function MonthlySheet({
           gesture="Chaque mois"
           facts={reserveFacts(reserve)}
         >
-          <AmountStepper
-            big
+          <BigAmountField
             id={`${id}-share`}
             label={`Ce que ${reserve.name} reçoit chaque mois`}
-            stepCents={SHARE_STEP_CENTS}
-            color={envelopeColor(reserve)}
             value={share}
-            onChange={setShare}
+            onValueChange={(typed) => setShare(typed)}
+            maxCents={LARGE_AMOUNT_CENTS}
           />
         </MoneyCard>
       ) : (
@@ -135,29 +132,24 @@ export function MonthlySheet({
           gesture="Chaque mois"
           rows={<ShareRows reserves={plan.reserves} onOpen={openShare} />}
         >
-          <AmountStepper
-            big
-            id={`${id}-month`}
-            label="Mis de côté chaque mois"
-            stepCents={MONTH_STEP_CENTS}
-            minCents={MONTH_STEP_CENTS}
-            color="var(--primary)"
-            value={month}
-            onChange={(typed) => {
-              setMonth(typed)
-              setFollowed(false)
+          <WithShortcut
+            shortcut={retakeLastMonth(plan, followed)}
+            onPress={(cents) => {
+              setMonth(centsToInput(cents))
+              setFollowed(true)
             }}
-          />
-          {last && (
-            <AmountShortcut
-              label={last.label}
-              icon={HistoryIcon}
-              onClick={() => {
-                setMonth(centsToInput(last.cents))
-                setFollowed(true)
+          >
+            <BigAmountField
+              id={`${id}-month`}
+              label="Mis de côté chaque mois"
+              value={month}
+              onValueChange={(typed) => {
+                setMonth(typed)
+                setFollowed(false)
               }}
+              maxCents={LARGE_AMOUNT_CENTS}
             />
-          )}
+          </WithShortcut>
         </MoneyCard>
       )}
     </HalfFormSheet>

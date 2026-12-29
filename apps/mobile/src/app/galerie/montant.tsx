@@ -33,10 +33,7 @@ export default function MoneyPanel() {
           label: 'Montant',
           value: amount,
           onChange: setAmount,
-          shortcut: {
-            label: 'Tout retirer\u00a0: 14 285 €',
-            onPress: () => setAmount('14285'),
-          },
+          most: { cents: 14_285_00, where: 'PEA' },
         }}
         day={{ label: 'Versé jusqu’au', value: day, onChange: setDay, today }}
         lists={[

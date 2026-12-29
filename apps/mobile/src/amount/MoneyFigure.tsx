@@ -42,7 +42,8 @@ export interface TypedAmount {
   /** What the panel does with it, in front of it: added, taken. */
   before?: '+' | '−'
   autoFocus?: boolean
-  error?: string
+  /** Something is wrong with it: the card says what. */
+  error?: string | boolean
 }
 
 /**

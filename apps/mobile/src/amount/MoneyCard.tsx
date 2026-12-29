@@ -44,13 +44,13 @@ export function MoneyCard({
   name: string
   gesture?: string
   facts?: readonly PanelFact[]
-  /** Takes the facts' place: the card keeps its height. */
+  /** Takes the last fact's place: the card keeps its height. */
   error?: string
   /** Opened from a list: ‹ in the corner turns back to it. */
   onBack?: () => void
   /** Under the facts: the parts of the amount, each one a tap away. */
   rows?: ReactNode
-  /** The figure (`MoneyFigure`), and its shortcut under it. */
+  /** The figure (`MoneyFigure`), and its key (`WithShortcut`). */
   children: ReactNode
 }) {
   const theme = useTheme()
@@ -131,13 +131,11 @@ export function MoneyCard({
         </T>
       )}
       {children}
-      {error ? (
-        <View
-          style={{
-            minHeight: Math.max(facts.length * FACT, 24),
-            justifyContent: 'center',
-          }}
-        >
+      {(error ? facts.slice(0, -1) : facts).map((fact) => (
+        <Fact key={fact.label} {...fact} />
+      ))}
+      {error && (
+        <View style={{ minHeight: FACT, justifyContent: 'center' }}>
           <T
             size={16}
             weight={500}
@@ -148,19 +146,20 @@ export function MoneyCard({
             {error}
           </T>
         </View>
-      ) : (
-        facts.map((fact) => <Fact key={fact.label} {...fact} />)
       )}
       {rows}
     </Card>
   )
 }
 
-function Fact({ label, value, tone, strong }: PanelFact) {
+function Fact({ label, value, tone, strong = false, wrong }: PanelFact) {
   const theme = useTheme()
+  const first = strong || wrong
+  const ink = wrong ? theme.destructive : undefined
   return (
     <View
       accessible
+      accessibilityRole={wrong ? 'alert' : undefined}
       style={{
         minHeight: FACT,
         paddingHorizontal: 6,
@@ -171,8 +170,8 @@ function Fact({ label, value, tone, strong }: PanelFact) {
     >
       <T
         size={17.5}
-        weight={strong ? 600 : undefined}
-        color={strong ? undefined : theme.muted}
+        weight={first ? 600 : undefined}
+        color={first ? ink : theme.muted}
         style={{ flex: 1 }}
       >
         {label}
@@ -180,7 +179,7 @@ function Fact({ label, value, tone, strong }: PanelFact) {
       {tone ? (
         <TonePill tone={tone}>{value}</TonePill>
       ) : (
-        <T size={strong ? 20 : 17.5} weight={600} tabular>
+        <T size={first ? 20 : 17.5} weight={600} color={ink} tabular>
           {value}
         </T>
       )}

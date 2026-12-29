@@ -3,21 +3,21 @@ import { router, useLocalSearchParams } from 'expo-router'
 import {
   Check,
   ChevronRight,
-  History,
   Mail,
   PiggyBank,
   WandSparkles,
 } from 'lucide-react-native'
 import { useState } from 'react'
 import { Keyboard, View } from 'react-native'
+import { retakeLastMonth } from '@capi/shared/amount-shortcut'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import { reserveFacts } from '@capi/shared/panel-facts'
-import { lastMonth, monthPart } from '@capi/shared/reserves'
+import { monthPart } from '@capi/shared/reserves'
 import type { ReserveDto, ReservesDto } from '#/api/types.gen'
-import { AmountShortcut } from '#/amount/AmountShortcut'
 import { MoneyCard } from '#/amount/MoneyCard'
 import { MoneyPage } from '#/amount/MoneyPage'
-import { StepAmount } from '#/amount/StepAmount'
+import { WithShortcut } from '#/amount/WithShortcut'
+import { MoneyFigure } from '#/amount/MoneyFigure'
 import { envelopeBadge } from '#/envelopes/badge'
 import { PanelNote } from '#/envelopes/PanelNote'
 import { haptic } from '#/lib/haptics'
@@ -33,9 +33,6 @@ import { Press } from '#/ui/Press'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
 import { T } from '#/ui/T'
 import { toast } from '#/ui/Toast'
-
-const MONTH_STEP_CENTS = 50_00
-const SHARE_STEP_CENTS = 10_00
 
 /**
  * « Chaque mois » (#996, #1075; one half panel since #1274): the amount put
@@ -135,6 +132,7 @@ function Monthly({ plan, first }: { plan: ReservesDto; first?: string }) {
           <MonthPage
             plan={plan}
             value={month}
+            followed={followed}
             onChange={(text, follows) => {
               setMonth(text)
               setFollowed(follows)
@@ -177,17 +175,18 @@ const GESTURE = 'Chaque mois'
 function MonthPage({
   plan,
   value,
+  followed,
   onChange,
   onOpen,
 }: {
   plan: ReservesDto
   value: string
+  followed: boolean
   /** `follows`: it is last month's, not an amount of the owner's. */
   onChange: (value: string, follows: boolean) => void
   onOpen: (reserve: ReserveDto) => void
 }) {
   const theme = useTheme()
-  const last = lastMonth(plan)
   return (
     <MoneyPage foot={110}>
       <MoneyCard
@@ -196,20 +195,16 @@ function MonthPage({
         gesture={GESTURE}
         rows={<Shares reserves={plan.reserves} onOpen={onOpen} />}
       >
-        <StepAmount
-          label="Mis de côté chaque mois"
-          value={value}
-          stepCents={MONTH_STEP_CENTS}
-          minCents={MONTH_STEP_CENTS}
-          onChange={(text) => onChange(text, false)}
-        />
-        {last && (
-          <AmountShortcut
-            label={last.label}
-            icon={History}
-            onPress={() => onChange(typed(last.cents), true)}
+        <WithShortcut
+          shortcut={retakeLastMonth(plan, followed)}
+          onPress={(cents) => onChange(typed(cents), true)}
+        >
+          <MoneyFigure
+            label="Mis de côté chaque mois"
+            value={value}
+            onChange={(text) => onChange(text, false)}
           />
-        )}
+        </WithShortcut>
       </MoneyCard>
     </MoneyPage>
   )
@@ -237,10 +232,9 @@ function SharePage({
         facts={reserveFacts(reserve)}
         onBack={onBack}
       >
-        <StepAmount
+        <MoneyFigure
           label={`Ce que ${reserve.name} reçoit chaque mois`}
           value={value}
-          stepCents={SHARE_STEP_CENTS}
           onChange={onChange}
         />
       </MoneyCard>

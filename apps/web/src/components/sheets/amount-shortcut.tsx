@@ -1,39 +1,67 @@
 import { Button } from '@capi/ui'
-import { ArrowUpToLineIcon } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { cn } from '@capi/ui/lib/utils'
+import { SHORTCUT_SIZE, shortcutWidth } from '@capi/shared/amount-shortcut'
+import type { AmountShortcut } from '@capi/shared/amount-shortcut'
+import { useRef } from 'react'
+import type { ReactNode } from 'react'
 
-export interface Shortcut {
-  /** « Tout ajouter : 6 913,63 € », « Comme le mois dernier : 900 € ». */
-  label: string
-  icon?: LucideIcon
-  disabled?: boolean
-  onClick: () => void
-}
+/** The figure swells and settles as the key changes it. */
+const POP: Keyframe[] = [
+  { transform: 'scale(1)' },
+  { transform: 'scale(1.08)', offset: 0.4 },
+  { transform: 'scale(1)' },
+]
 
 /**
- * The key under a money panel's figure (#1631): types an amount already known
- * (all there is, last month's), which it says. The pale blue of the − and +
- * keys, an icon and a shadow: it reads as a key.
+ * The big figure (`children`) and, right under it, the one key that fills it
+ * (#1632, the owner's « pastille »): « Prendre le maximum : 900 € ». Filled
+ * once the figure is the one it put.
  */
-export function AmountShortcut({
-  label,
-  icon: Icon = ArrowUpToLineIcon,
-  disabled,
-  onClick,
-}: Shortcut) {
+export function WithShortcut({
+  shortcut,
+  onPress,
+  children,
+}: {
+  /** null, the figure alone. */
+  shortcut: AmountShortcut | null
+  onPress: (cents: number) => void
+  children: ReactNode
+}) {
+  const figure = useRef<HTMLDivElement>(null)
+  function press(cents: number) {
+    onPress(cents)
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    figure.current?.animate(POP, {
+      duration: 320,
+      easing: 'cubic-bezier(.2, 1.6, .4, 1)',
+    })
+  }
   return (
-    <div className="flex justify-center pt-1 pb-3">
-      <Button
-        type="button"
-        variant="secondary"
-        pill
-        disabled={disabled}
-        onClick={onClick}
-        className="text-primary hover:bg-[color-mix(in_srgb,var(--primary)_20%,var(--card))] active:bg-[color-mix(in_srgb,var(--primary)_26%,var(--card))] min-h-[46px] gap-[8px] [--control-fill:color-mix(in_srgb,var(--primary)_14%,var(--card))] [--control-shadow:var(--glass-shadow-md)] px-3 py-1 text-[17px] leading-tight font-semibold whitespace-normal tabular-nums max-[359px]:px-2 max-[359px]:text-[15px] [&_svg]:size-[19px]"
-      >
-        <Icon aria-hidden />
-        {label}
-      </Button>
-    </div>
+    <>
+      <div ref={figure}>{children}</div>
+      {shortcut && (
+        <div className="@container flex justify-center pt-1.5">
+          <Button
+            type="button"
+            pill
+            variant={shortcut.on ? 'primary' : 'secondary'}
+            aria-pressed={shortcut.on}
+            disabled={shortcut.disabled}
+            onClick={() => press(shortcut.cents)}
+            // Always one line: smaller on a narrow phone, never on two.
+            style={{
+              fontSize: `min(${SHORTCUT_SIZE}px, calc((100cqi - 28px) / ${shortcutWidth(shortcut.label)}))`,
+            }}
+            className={cn(
+              'min-h-[46px] px-[clamp(12px,5cqi,18px)] leading-tight font-semibold whitespace-nowrap tabular-nums active:scale-95',
+              !shortcut.on &&
+                'text-primary hover:bg-[color-mix(in_srgb,var(--primary)_20%,var(--card))] active:bg-[color-mix(in_srgb,var(--primary)_26%,var(--card))] [--control-fill:color-mix(in_srgb,var(--primary)_14%,var(--card))] [--control-shadow:var(--glass-shadow-md)]',
+            )}
+          >
+            {shortcut.label}
+          </Button>
+        </div>
+      )}
+    </>
   )
 }

@@ -1,4 +1,4 @@
-import { formatBudgetAmount, formatWholeEuros } from './money'
+import { formatWholeEuros } from './money'
 
 /** What these rules read of a reserve of the plan (`ReserveDto`). */
 export interface ReserveLine {
@@ -111,23 +111,6 @@ export function monthPart(
   return reserve.plannedCents > 0
     ? `+${formatWholeEuros(reserve.plannedCents)}`
     : '—'
-}
-
-/**
- * « Comme le mois dernier : 900 € », under the month's amount: what was moved to
- * savings in the last complete month, which the plan follows until an amount
- * is set. null when it follows it already, or nothing was moved.
- */
-export function lastMonth(plan: {
-  monthlyIsTarget: boolean
-  lastMoved: { movedCents: number } | null
-}): { cents: number; label: string } | null {
-  const cents = plan.lastMoved?.movedCents ?? 0
-  if (!plan.monthlyIsTarget || cents <= 0) return null
-  return {
-    cents,
-    label: `Comme le mois dernier\u00a0: ${formatBudgetAmount(cents)}`,
-  }
 }
 
 /** What a screen reader hears for a reserve's card. */

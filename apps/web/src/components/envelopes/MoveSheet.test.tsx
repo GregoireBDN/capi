@@ -94,7 +94,9 @@ describe('MoveSheet (#428, #1632)', () => {
     expect(getByRole('button', { name: /^De Libre/ })).toHaveTextContent(
       /800,00.€ disponibles/,
     )
-    await user.click(getByRole('button', { name: /^Tout déplacer.: 800.€$/ }))
+    await user.click(
+      getByRole('button', { name: /^Prendre le maximum.: 800.€$/ }),
+    )
     expect(getByLabelText('Montant')).toHaveValue('800')
   })
 })

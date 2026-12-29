@@ -176,11 +176,15 @@ describe('« Chaque mois », one panel (#1274)', () => {
     const user = userEvent.setup()
     await renderPage()
     await user.click(screen.getByRole('button', { name: /^Chaque mois/ }))
-    await user.click(screen.getByRole('button', { name: /^\+ 50/ }))
+    const month = screen.getByLabelText('Mis de côté chaque mois')
+    await user.clear(month)
+    await user.type(month, '650')
 
     const parts = screen.getByRole('list', { name: 'Part de chaque réserve' })
     await user.click(within(parts).getByRole('button', { name: /Voyage/ }))
-    await user.click(screen.getByRole('button', { name: /^\+ 10/ }))
+    const part = screen.getByLabelText('Ce que Voyage reçoit chaque mois')
+    await user.clear(part)
+    await user.type(part, '60')
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
     expect(api.reservesControllerSetAllocation).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -199,7 +203,7 @@ describe('« Chaque mois », one panel (#1274)', () => {
     await renderPage()
     await user.click(screen.getByRole('button', { name: /^Chaque mois/ }))
     await user.click(
-      screen.getByRole('button', { name: /^Comme le mois dernier/ }),
+      screen.getByRole('button', { name: /^Reprendre le mois dernier.: / }),
     )
     expect(saveTarget).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }))

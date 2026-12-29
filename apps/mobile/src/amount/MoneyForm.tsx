@@ -1,3 +1,6 @@
+import { factsWithin, overLimit, takeMost } from '@capi/shared/amount-shortcut'
+import type { AmountLimit } from '@capi/shared/amount-shortcut'
+import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import { chosenDay } from '@capi/shared/panel-facts'
 import type { PanelFact } from '@capi/shared/panel-facts'
 import { CalendarDays, Check } from 'lucide-react-native'
@@ -9,8 +12,6 @@ import { haptic } from '#/lib/haptics'
 import { Button } from '#/ui/Button'
 import { KeyboardDock, SaveDock } from '#/ui/KeyboardDock'
 import { PanelPages } from '#/ui/PanelPages'
-import { AmountShortcut } from './AmountShortcut'
-import type { Shortcut } from './AmountShortcut'
 import { ChoiceField } from './ChoiceField'
 import { DayPage, ListPage } from './ChoicePages'
 import type { ListEntry } from './ChoicePages'
@@ -19,6 +20,7 @@ import type { MoneyBadge } from './MoneyCard'
 import { MoneyFigure } from './MoneyFigure'
 import type { TypedAmount } from './MoneyFigure'
 import { MoneyPage } from './MoneyPage'
+import { WithShortcut } from './WithShortcut'
 
 const DAY = 'Jour'
 
@@ -42,8 +44,15 @@ interface MoneyFormProps {
   /** « Nouvelle valeur », when the key does not say it. */
   gesture?: string
   facts?: readonly PanelFact[]
-  /** With « Tout ajouter : 900 € » under it, when there is one. */
-  amount: TypedAmount & { shortcut?: Shortcut }
+  amount: Omit<TypedAmount, 'error'> & {
+    /** What is wrong, in the last fact's place. */
+    error?: string
+    /**
+     * « Prendre le maximum : 900 € » under the figure; past it, the card says
+     * « Au plus sur Livret A 900 € ».
+     */
+    most?: AmountLimit
+  }
   /** Absent when the day isn't a choice. */
   day?: DayEntry
   lists?: readonly ListEntry[]
@@ -144,6 +153,7 @@ export function MoneyForm({
 /** The card with its amount, then what can be chosen, a field each. */
 function FormPage({
   amount,
+  facts = [],
   day,
   lists = [],
   more,
@@ -155,12 +165,24 @@ function FormPage({
   foot: number
   onOpen: (page: Beside) => void
 }) {
-  const { shortcut, ...figure } = amount
+  const { most, ...figure } = amount
+  const cents = most ? parseEurosToCents(amount.value) : null
   return (
     <MoneyPage foot={foot}>
-      <MoneyCard {...card} error={amount.error}>
-        <MoneyFigure {...figure} />
-        {shortcut && <AmountShortcut {...shortcut} />}
+      <MoneyCard
+        {...card}
+        facts={factsWithin(facts, cents, most)}
+        error={amount.error}
+      >
+        <WithShortcut
+          shortcut={most ? takeMost(most, cents) : null}
+          onPress={(all) => amount.onChange(centsToInput(all))}
+        >
+          <MoneyFigure
+            {...figure}
+            error={amount.error ?? overLimit(cents, most)}
+          />
+        </WithShortcut>
       </MoneyCard>
       {day && (
         <ChoiceField

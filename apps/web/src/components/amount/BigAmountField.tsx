@@ -17,7 +17,8 @@ export interface BigAmountFieldProps {
   value: string
   /** With the sign typed or pasted before the amount, when it takes one. */
   onValueChange: (amount: string, typedSign: AmountSign | null) => void
-  error?: string | null
+  /** Something is wrong with it: the caller says what in `${id}-error`. */
+  error?: string | boolean | null
   /**
    * With `onSignChange`, a « − » / « + » key before the amount: a balance may
    * be below zero. Without, it never is.

@@ -3,7 +3,7 @@ import { PiggyBank } from 'lucide-react-native'
 import { useState } from 'react'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import { currentDay } from '@capi/shared/calendar'
-import { likelySource, moveError, typedMoveError } from '@capi/shared/envelopes'
+import { likelySource, moveError, nothingToTake } from '@capi/shared/envelopes'
 import { formatCents } from '@capi/shared/money'
 import { yearFacts } from '@capi/shared/panel-facts'
 import {
@@ -144,8 +144,9 @@ function SetAside({
         onChange: setTyped,
         before: '+',
         error: free.ready
-          ? (typedMoveError(true, source, cents) ?? undefined)
+          ? (nothingToTake(true, source) ?? undefined)
           : undefined,
+        most: { cents: source ? available : null, where: source?.name },
       }}
       lists={
         free.sources.length > 0

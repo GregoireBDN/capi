@@ -2,11 +2,10 @@ import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams } from 'expo-router'
 import { ArrowLeftRight, Mail } from 'lucide-react-native'
 import { useState } from 'react'
-import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
+import { parseEurosToCents } from '@capi/shared/amounts'
 import { FREE, moveBetweenError } from '@capi/shared/account-envelopes'
-import { tooMuch } from '@capi/shared/envelopes'
 import { formatCents } from '@capi/shared/money'
-import { allOf, envelopeMoveFacts } from '@capi/shared/panel-facts'
+import { envelopeMoveFacts } from '@capi/shared/panel-facts'
 import type { AccountEnvelopesDto, EnvelopeSummaryDto } from '#/api/types.gen'
 import { MoneyForm } from '#/amount/MoneyForm'
 import { envelopeBadge, LIBRE } from '#/envelopes/badge'
@@ -128,12 +127,7 @@ function MoveBetween({
         label: 'Montant',
         value: amount,
         onChange: setAmount,
-        error: tooMuch(cents, available) ?? undefined,
-        shortcut: {
-          label: allOf('move', available),
-          disabled: available <= 0,
-          onPress: () => setAmount(centsToInput(available)),
-        },
+        most: { cents: available },
       }}
       lists={[
         {

@@ -74,8 +74,13 @@ describe('AddWithdrawSheet (#1556, #1632)', () => {
       /200,50.€ disponibles/,
     )
     expect(getByText('Après l’ajout').nextSibling).toHaveTextContent('—')
-    await user.click(getByRole('button', { name: /^Tout ajouter.: 200,50.€$/ }))
+    const most = getByRole('button', {
+      name: /^Prendre le maximum.: 200,50.€$/,
+    })
+    expect(most).toHaveAttribute('aria-pressed', 'false')
+    await user.click(most)
     expect(getByLabelText('Montant')).toHaveValue('200,50')
+    expect(most).toHaveAttribute('aria-pressed', 'true')
     expect(getByText('Déjà de côté').nextSibling).toHaveTextContent(/^123,45/)
     expect(getByText('Après l’ajout').nextSibling).toHaveTextContent(/^323,95/)
     await user.click(getByRole('button', { name: 'Ajouter' }))
@@ -96,7 +101,8 @@ describe('AddWithdrawSheet (#1556, #1632)', () => {
     const user = userEvent.setup()
     renderSheet('withdraw')
     const dialog = await screen.findByRole('dialog', { name: 'Retirer' })
-    const { getByRole, findByRole, getByLabelText, getByText } = within(dialog)
+    const { getByRole, findByRole, getByLabelText, getByText, queryByText } =
+      within(dialog)
     await findByRole('button', { name: /^Compte Livret/ })
     const amount = getByLabelText('Montant')
     await user.type(amount, '23,45')
@@ -105,7 +111,13 @@ describe('AddWithdrawSheet (#1556, #1632)', () => {
     expect(amount).toBeValid()
     await user.type(amount, '200')
     expect(amount).toBeInvalid()
-    expect(amount).toHaveAccessibleDescription(/123,45/)
+    // In the place of what would be left, never under it.
+    expect(amount).toHaveAccessibleDescription(/^Au plus sur Livret.*123,45/)
+    expect(getByText('De côté')).toBeVisible()
+    expect(queryByText('Après le retrait')).toBeNull()
     expect(getByRole('button', { name: 'Retirer' })).toBeDisabled()
+    await user.click(getByRole('button', { name: /^Prendre le maximum/ }))
+    expect(amount).toBeValid()
+    expect(getByRole('button', { name: 'Retirer' })).toBeEnabled()
   })
 })

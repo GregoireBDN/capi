@@ -2,9 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams } from 'expo-router'
 import { Minus, Plus } from 'lucide-react-native'
 import { useState } from 'react'
-import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
-import { likelySource, moveError, typedMoveError } from '@capi/shared/envelopes'
-import { allOf, envelopeMoveFacts } from '@capi/shared/panel-facts'
+import { parseEurosToCents } from '@capi/shared/amounts'
+import { likelySource, moveError, nothingToTake } from '@capi/shared/envelopes'
+import { envelopeMoveFacts } from '@capi/shared/panel-facts'
 import type { EnvelopeDetailDto } from '#/api/types.gen'
 import { MoneyForm } from '#/amount/MoneyForm'
 import { envelopeBadge } from '#/envelopes/badge'
@@ -88,14 +88,8 @@ function Move({
         onChange: setAmount,
         before: adding ? '+' : '−',
         autoFocus: true,
-        error: ready
-          ? (typedMoveError(adding, source, cents) ?? undefined)
-          : undefined,
-        shortcut: {
-          label: allOf(mode, available),
-          disabled: available <= 0,
-          onPress: () => setAmount(centsToInput(available)),
-        },
+        error: ready ? (nothingToTake(adding, source) ?? undefined) : undefined,
+        most: { cents: source ? available : null, where: source?.name },
       }}
       lists={
         sources.length > 0

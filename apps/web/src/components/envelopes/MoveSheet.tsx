@@ -3,11 +3,10 @@ import { ArrowLeftRightIcon, MailIcon, WalletIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { IconDisc } from '@capi/ui'
 import { toast } from '#/lib/toast'
-import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
+import { parseEurosToCents } from '@capi/shared/amounts'
 import { FREE, moveBetweenError } from '@capi/shared/account-envelopes'
-import { tooMuch } from '@capi/shared/envelopes'
 import { formatCents } from '@capi/shared/money'
-import { allOf, envelopeMoveFacts } from '@capi/shared/panel-facts'
+import { envelopeMoveFacts } from '@capi/shared/panel-facts'
 import type { AccountEnvelopesDto, EnvelopeSummaryDto } from '#/api/types.gen'
 import type { Choice } from '#/components/shared'
 import { MoneySheet } from '#/components/sheets'
@@ -154,14 +153,7 @@ export function MoveSheet({
         label: 'Montant',
         value: amount,
         onChange: setAmount,
-        error: split.data
-          ? (tooMuch(cents, available) ?? undefined)
-          : undefined,
-        shortcut: {
-          label: allOf('move', available),
-          disabled: available <= 0,
-          onClick: () => setAmount(centsToInput(available)),
-        },
+        most: { cents: split.data ? available : null },
       }}
       lists={[
         {

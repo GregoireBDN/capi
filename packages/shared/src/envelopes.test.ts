@@ -8,8 +8,8 @@ import {
   monthlyEffort,
   monthsUntil,
   moveError,
+  nothingToTake,
   pagePlanText,
-  typedMoveError,
 } from './envelopes'
 import type { EnvelopeFigures } from './envelopes'
 import { formatCents, formatWholeEuros } from './money'
@@ -109,11 +109,8 @@ describe('envelopes (#428)', () => {
     expect(moveError(true, a, null)).toBe('Indiquez un montant.')
     expect(moveError(true, a, 60_00)).toBe(`Au plus ${formatCents(50_00)}.`)
     expect(moveError(true, a, 50_00)).toBeNull()
-    // While it is typed: an empty amount is not wrong, too much is.
-    expect(typedMoveError(true, a, null)).toBeNull()
-    expect(typedMoveError(true, a, 60_00)).toBe(
-      `Au plus ${formatCents(50_00)}.`,
-    )
-    expect(typedMoveError(true, undefined, null)).toBe(none)
+    // Said as the panel opens, before any amount.
+    expect(nothingToTake(true, a)).toBeNull()
+    expect(nothingToTake(true, undefined)).toBe(none)
   })
 })

@@ -30,23 +30,26 @@ A new difference is the owner's choice, asked by decision card, then written her
 
 The owner's « La pastille » (2026-12-29), the one model of every panel that takes an amount, the same in the three versions:
 
-- **One white card says what it is**: the thing's icon as a big round badge in its full colour on the card's top edge (an account's type, a line's ticker, an envelope), its name, the gesture in two or three words when the key is not already the verb (« Nouvelle valeur »), the amount as the big figure with its « € », a blue « + » or « − » before it when the panel adds or takes, and under it a key that types a known amount, an icon in front, and says how much it will put (« Tout ajouter : 6 913,63 € », « Comme le mois dernier : 900 € »), then what is known, a line each: a few words on the left, the figure on the right (« Valeur du PEA · 14 285 € », « Gagné · 485 € » in green, « Perdu » in grey, never red).
+- **One white card says what it is**: the thing's icon as a big round badge in its full colour on the card's top edge (an account's type, a line's ticker, an envelope), its name, the gesture in two or three words when the key is not already the verb (« Nouvelle valeur »), the amount as the big figure with its « € », a blue « + » or « − » before it when the panel adds or takes, then what is known, a line each: a few words on the left, the figure on the right (« Valeur du PEA · 14 285 € », « Gagné · 485 € » in green, « Perdu » in grey, never red).
 - **What can be chosen is never in the card**: under it, a label then a real field with its icon and a ⌄ (« Versé jusqu’au », « Versé par »); while nothing is chosen, the field says in muted words what to choose (« Action ou fonds »), never « Non précisée ». It opens its page in the same panel, a calendar or a list, and the choice goes back. The panel keeps its height.
-- **Every figure says what it is, beside the thing it counts** (the owner, 2026-12-29: « Tout · 6 913,63 € » and « Nouveau total » were not understood). What an account or an envelope holds is on its own field (« Compte courant », « 6 913,63 € disponibles » under it); a key says its verb and its amount (« Tout ajouter : 6 913,63 € »), never a figure without its verb; the card says what is there now, then what will be, the second one bolder and bigger (« Déjà de côté · 1 080 € », « Après l’ajout · 1 180 € », « — » until an amount is typed).
+- **One key changes the figure**, a pale blue pill centred right under it (the owner, 2026-12-29, after « Tout ajouter », then three keys « −50 € », « −100 € », « Tout 900 € »: « juste un bouton, ça suffit. Faut juste qu’il soit bien positionné et qu’on comprenne bien ce qu’il fasse »). It says what it does and how much, never « Tout » alone (« c’est tout quoi ? »): « Prendre le maximum : 900 € » when money is taken somewhere, « Reprendre le mois dernier : 900 € » for each month's amount. A touch puts the amount, the figure swells, the pill turns solid blue. No − and + around these figures: the amount is typed.
+- **Too much is said in the last line's place**, in red: « Au plus sur Livret A · 900 € » where « Après le retrait » was. The card keeps its height, no line is left empty, and the panel's key waits.
+- **Every figure says what it is, beside the thing it counts** (the owner, 2026-12-29: « Tout · 6 913,63 € » and « Nouveau total » were not understood). What an account or an envelope holds is on its own field (« Compte courant », « 6 913,63 € disponibles » under it); the card says what is there now, then what will be, the second one bolder and bigger (« Déjà de côté · 1 080 € », « Après l’ajout · 1 180 € », « — » until an amount is typed).
 - **Then the usual key**, and « Supprimer » or « Retirer » under it. No title above the card; ‹ in its corner when it was opened from a list, ✕ there on a computer.
-- **An amount that is not there yet is not an error**: the key is pale until the panel can be saved. What is wrong (more than there is) is said at once, in place of what is known.
+- **An amount that is not there yet is not an error**: the key is pale until the panel can be saved. What is wrong (more than there is) is said at once, in place of the last line.
 - **Everyday words**, no sentence: nobody should have to know what a linked transfer, a value's day or « libre » is. An account's money outside its envelopes is « disponibles ».
 
-| Piece                     | Web                          | App                     |
-| ------------------------- | ---------------------------- | ----------------------- |
-| The card                  | `MoneyCard` (`sheets/`)      | `MoneyCard` (`amount/`) |
-| The figure                | `BigAmountField` (`amount/`) | `MoneyFigure`           |
-| A field to choose         | `ChoiceField` (`sheets/`)    | `ChoiceField`           |
-| − and + around it         | `AmountStepper` `big`        | `StepAmount`            |
-| The pale key under it     | `AmountShortcut` (`sheets/`) | `AmountShortcut`        |
-| The whole panel           | `MoneySheet`                 | `MoneyForm`             |
-| The figure's size, spaces | `@capi/shared/amounts`       | the same                |
-| What the card says        | `@capi/shared/panel-facts`   | the same                |
+| Piece                     | Web                            | App                     |
+| ------------------------- | ------------------------------ | ----------------------- |
+| The card                  | `MoneyCard` (`sheets/`)        | `MoneyCard` (`amount/`) |
+| The figure                | `BigAmountField` (`amount/`)   | `MoneyFigure`           |
+| A field to choose         | `ChoiceField` (`sheets/`)      | `ChoiceField`           |
+| − and + around it         | `AmountStepper` `big`          | `StepAmount`            |
+| The pill under it         | `WithShortcut` (`sheets/`)     | `WithShortcut`          |
+| What the pill says        | `@capi/shared/amount-shortcut` | the same                |
+| The whole panel           | `MoneySheet`                   | `MoneyForm`             |
+| The figure's size, spaces | `@capi/shared/amounts`         | the same                |
+| What the card says        | `@capi/shared/panel-facts`     | the same                |
 
 On it since #1634: a value, a balance, a price, « Liquidités », a dividend, « Montant investi »; since #1632 and #1633: « Ajouter », « Retirer », « Déplacer », « Mettre de côté », « Chaque mois » and each reserve's part, whose rows are in the card since each opens its own amount. Still to move: « Mes soldes » (#1635, one account at a time).
 

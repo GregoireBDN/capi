@@ -15,7 +15,7 @@ import {
   useFreeByAccount,
 } from '#/components/envelopes'
 import { MoneySheet } from '#/components/sheets'
-import { likelySource, moveError, typedMoveError } from '@capi/shared/envelopes'
+import { likelySource, moveError, nothingToTake } from '@capi/shared/envelopes'
 import { yearFacts } from '@capi/shared/panel-facts'
 import type { YearAhead } from '@capi/shared/year-ahead'
 import { formatCents } from '@capi/shared/money'
@@ -144,9 +144,8 @@ export function SetAsideSheet({
         value: amount,
         onChange: setTyped,
         before: '+',
-        error: ready
-          ? (typedMoveError(true, account, cents) ?? undefined)
-          : undefined,
+        error: ready ? (nothingToTake(true, account) ?? undefined) : undefined,
+        most: { cents: account ? available : null, where: account?.name },
       }}
       lists={
         accounts.length > 0

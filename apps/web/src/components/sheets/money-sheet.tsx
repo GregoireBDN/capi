@@ -2,15 +2,20 @@ import { CalendarIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
 import { IconDisc } from '@capi/ui'
-import { LARGE_AMOUNT_CENTS } from '@capi/shared/amounts'
+import { factsWithin, overLimit, takeMost } from '@capi/shared/amount-shortcut'
+import type { AmountLimit } from '@capi/shared/amount-shortcut'
+import {
+  centsToInput,
+  LARGE_AMOUNT_CENTS,
+  parseEurosToCents,
+} from '@capi/shared/amounts'
 import { chosenDay } from '@capi/shared/panel-facts'
 import type { PanelFact } from '@capi/shared/panel-facts'
 import { BigAmountField, useSignedText } from '#/components/amount'
 import { DayCalendar } from '#/components/dates'
 import { ChoiceList } from '#/components/shared'
 import type { Choice } from '#/components/shared'
-import { AmountShortcut } from './amount-shortcut'
-import type { Shortcut } from './amount-shortcut'
+import { WithShortcut } from './amount-shortcut'
 import { ChoiceField } from './choice-field'
 import { HalfFormSheet } from './half-form-sheet'
 import type { HalfSheetPage } from './half-form-sheet'
@@ -31,8 +36,11 @@ interface AmountEntry {
   error?: string
   /** What the panel does with it, before the figure: added, taken. */
   before?: '+' | '−'
-  /** « Tout ajouter : 900 € », under the figure. */
-  shortcut?: Shortcut
+  /**
+   * « Prendre le maximum : 900 € » under the figure; past it, the card says
+   * « Au plus sur Livret A 900 € ».
+   */
+  most?: AmountLimit
 }
 
 interface DayEntry {
@@ -64,7 +72,10 @@ function AmountInput({
   onChange,
   error,
   before,
-}: Omit<AmountEntry, 'shortcut'> & { id: string }) {
+}: Omit<AmountEntry, 'most' | 'error'> & {
+  id: string
+  error: string | boolean | undefined
+}) {
   const signed = useSignedText(value, onChange)
   const shared = { id, label, error, before, maxCents: LARGE_AMOUNT_CENTS }
   if (kind === 'signed') return <BigAmountField {...shared} {...signed} />
@@ -98,7 +109,7 @@ export function MoneySheet({
   badge,
   name,
   gesture,
-  facts,
+  facts = [],
   amount,
   day,
   lists = [],
@@ -129,13 +140,15 @@ export function MoneySheet({
     if (!sheet.open) setChoosing(null)
   }, [sheet.open])
   const wrongDay = dayError(day)
-  const { shortcut, ...figure } = amount
+  const { most, ...figure } = amount
+  const cents = most ? parseEurosToCents(amount.value) : null
+  const over = overLimit(cents, most)
   return (
     <HalfFormSheet
       {...sheet}
       card
       disabled={
-        disabled || amount.error !== undefined || wrongDay !== undefined
+        disabled || over || amount.error !== undefined || wrongDay !== undefined
       }
       page={choicePage({ choosing, day, lists }, () => setChoosing(null))}
     >
@@ -143,12 +156,20 @@ export function MoneySheet({
         badge={badge}
         name={name}
         gesture={gesture}
-        facts={facts}
+        facts={factsWithin(facts, cents, most)}
         id={`${id}-amount`}
         error={amount.error}
       >
-        <AmountInput {...figure} id={`${id}-amount`} />
-        {shortcut && <AmountShortcut {...shortcut} />}
+        <WithShortcut
+          shortcut={most ? takeMost(most, cents) : null}
+          onPress={(all) => amount.onChange(centsToInput(all))}
+        >
+          <AmountInput
+            {...figure}
+            id={`${id}-amount`}
+            error={amount.error ?? over}
+          />
+        </WithShortcut>
       </MoneyCard>
       {day && (
         <ChoiceField
