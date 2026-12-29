@@ -2,7 +2,7 @@ import { Button, Input } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArchiveIcon, ArchiveRestoreIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { ContactDto } from '#/api/types.gen'
 import {
   EditorHeader,

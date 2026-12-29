@@ -1,7 +1,7 @@
 import { readBank, readBanks as readAll } from '@capi/shared/bank-connection'
 import type { BankApi, BankReads, Feeds } from '@capi/shared/bank-connection'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { BankConnectionDto, ImportDetailDto } from '#/api'
 import {
   bankErrorMessage,

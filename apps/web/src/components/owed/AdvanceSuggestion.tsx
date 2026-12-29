@@ -1,7 +1,7 @@
 import { Button, Card, CardContent, CategoryIcon } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CheckIcon } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import {
   receivablesControllerLinkAdvance,
   receivablesControllerUnlinkAdvance,
@@ -68,7 +68,7 @@ export function AdvanceSuggestionCard({
       await afterOwedChanged(queryClient)
       let undone = false
       toast.success(
-        `${formatCents(result.linkedCents)} réglés d’avance par ${suggestion.contactName}`,
+        `Réglé d’avance · ${formatCents(result.linkedCents)}, ${suggestion.contactName}`,
         {
           duration: UNDO_TOAST_MS,
           action: {

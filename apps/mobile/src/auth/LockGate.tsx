@@ -26,11 +26,14 @@ const locks = () => holdsSession() && locksWithFaceId()
 export function LockGate({
   children,
   dressed,
+  toasts,
   above,
 }: {
   children: ReactNode
   /** Capi's letters are loaded: the lock's words can be drawn. */
   dressed: boolean
+  /** They name what the user keeps: never shown over the lock. */
+  toasts: ReactNode
   /** Over the lock too: the opening's cover (#1529), `null` once gone. */
   above: ReactNode
 }) {
@@ -91,6 +94,7 @@ export function LockGate({
   return (
     <>
       {children}
+      {!cover && toasts}
       {/* On an iPhone a half panel lies over the app's own views. */}
       {(cover || above) &&
         (Platform.OS === 'ios' ? (

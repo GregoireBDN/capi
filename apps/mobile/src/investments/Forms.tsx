@@ -7,7 +7,7 @@ import { haptic } from '#/lib/haptics'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
 import { T } from '#/ui/T'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 import { afterInvestmentChanged } from './queries'
 
 /** An amount in euros typed big, the first thing of its panel (#1279). */
@@ -83,9 +83,7 @@ export function useSave(onDone: () => void = () => router.back()) {
           run: () =>
             void undo()
               .then(afterInvestmentChanged)
-              .catch((failure: unknown) =>
-                toast({ text: saveFailure(failure) }),
-              ),
+              .catch((failure: unknown) => toastFailed(saveFailure(failure))),
         },
       })
       Keyboard.dismiss()

@@ -17,7 +17,7 @@ export default function AppearancePage() {
     setChosen(theme)
     chooseTheme(theme).catch(() => {
       haptic.refused()
-      toast({ text: 'Thème gardé sur ce téléphone seulement' })
+      toast({ text: 'Thème gardé, sur ce téléphone seulement', tone: 'info' })
     })
   }
   return (

@@ -98,7 +98,6 @@ export function BulkActionsBar({
   return (
     <div
       role="region"
-      data-sticky-bottom-bar
       // A selection mode, like iOS: on a phone it takes the tab bar's place
       // (globals.css), so the list keeps its middle (#709).
       data-replaces-tab-bar

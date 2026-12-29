@@ -432,9 +432,9 @@ export function removedWords(result: {
   restoredManual: number
 }): string {
   if (result.result !== 'undone') return 'Aperçu supprimé'
-  const restored =
-    result.restoredManual > 0
-      ? `, ${plural(result.restoredManual, 'saisie remise', 'saisies remises')}`
-      : ''
-  return `Import annulé : ${plural(result.removedTransactions, 'opération supprimée', 'opérations supprimées')}${restored}`
+  const { removedTransactions: removed, restoredManual: restored } = result
+  if (restored === 0) {
+    return `Import annulé : ${plural(removed, 'opération supprimée', 'opérations supprimées')}`
+  }
+  return `Import annulé : ${plural(removed, 'supprimée')}, ${plural(restored, 'saisie remise', 'saisies remises')}`
 }

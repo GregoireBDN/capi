@@ -9,7 +9,7 @@ import {
 import { CheckIcon, CopyIcon } from 'lucide-react'
 import { cloneElement, useState } from 'react'
 import type { ReactElement, ReactNode } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { ASSISTANTS } from '@capi/shared/assistants'
 import type { AssistantId } from '@capi/shared/assistants'
 import { AssistantLogo } from './AssistantLogo'
@@ -50,7 +50,7 @@ export function AskSheet({
       setCopied(true)
       toast.success(then ?? 'Question copiée')
     } catch {
-      toast.error('Copie impossible. Sélectionnez le texte et copiez-le.')
+      toast.error('Pas copié : sélectionnez le texte')
     }
   }
 

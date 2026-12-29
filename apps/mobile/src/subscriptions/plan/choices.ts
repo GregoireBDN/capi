@@ -19,8 +19,8 @@ export const cadenceOf = (draft: NewSubscription): PlanCadence =>
 export function failureText(failure: unknown, changing: boolean): string {
   if (failure instanceof ApiError) {
     if (failure.status === 409 && !changing)
-      return 'Ce compte suit déjà cet abonnement : changez plutôt son offre.'
-    if (failure.status === 400) return 'Vérifiez la date et les montants.'
+      return 'Abonnement déjà suivi : change son offre'
+    if (failure.status === 400) return 'Vérifiez la date et les montants'
   }
   return saveFailure(failure)
 }

@@ -9,7 +9,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type {
   NotificationKindSettingDto,
   NotificationPreferencesDto,
@@ -41,7 +41,7 @@ import {
   updatePreferences,
 } from './queries'
 
-const SAVE_ERROR = 'Pas enregistré. Réessayez.'
+const SAVE_ERROR = 'Pas enregistré, réessayez'
 
 /**
  * Réglages › Notifications (#722, « A · Liste + feuille »): this device and
@@ -272,14 +272,14 @@ function Devices() {
   const remove = useMutation({
     mutationFn: (device: Device) => device.remove(),
     onSuccess: async (_, device) => {
-      toast.success(`${device.name} retiré`)
+      toast.success(`Appareil retiré · ${device.name}`)
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: notificationKeys.devices }),
         queryClient.invalidateQueries({ queryKey: notificationKeys.phones }),
       ])
       if (device.here) window.location.reload()
     },
-    onError: () => toast.error('Pas retiré. Réessayez.'),
+    onError: () => toast.error('Pas retiré, réessayez'),
   })
 
   if (devices.length === 0) return null

@@ -10,7 +10,7 @@ import {
   XIcon,
 } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { FuelDriver, FuelMonthDto, FuelShareDto } from '#/api/types.gen'
 import { kmText } from '@capi/shared/fuel'
 import { ContactAvatar } from './ContactAvatar'

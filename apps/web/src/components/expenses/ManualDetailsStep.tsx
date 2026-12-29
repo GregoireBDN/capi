@@ -133,7 +133,7 @@ function AccountPicker({
       {choice.transferTo && <TransferTo id={id} {...choice.transferTo} />}
       {choice.none && (
         <p className="text-muted-foreground text-sm">
-          Ajoutez d’abord un compte courant pour saisir une opération.
+          Il faut un compte courant pour saisir une opération.
         </p>
       )}
     </div>

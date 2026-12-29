@@ -205,23 +205,22 @@ export function afterEnvelopesChanged(queryClient: QueryClient) {
 /** French message for a failed envelope request (API messages stay in logs). */
 export function envelopeErrorMessage(error: unknown): string {
   if (!(error instanceof ApiRequestError) || error.status === null) {
-    return 'Connexion impossible. Vérifiez votre réseau et réessayez.'
+    return 'Pas de connexion, réessayez'
   }
-  if (error.status === 401) return 'Votre session a expiré. Reconnectez-vous.'
-  if (error.status === 404) return 'Cette enveloppe n’existe plus.'
+  if (error.status === 401) return 'Session expirée, reconnectez-vous'
+  if (error.status === 404) return 'Cette enveloppe n’existe plus'
   if (error.status === 409) {
-    return 'Impossible : l’argent a déjà été déplacé ou dépensé.'
+    return 'Argent déjà déplacé ou dépensé'
   }
   if (error.status === 400) {
     const message = error.apiMessage ?? ''
     if (/holds|libre|more than/i.test(message)) {
-      return 'Montant trop élevé pour ce qui est disponible.'
+      return 'Plus que le montant disponible'
     }
-    return 'Données invalides. Vérifiez le formulaire.'
+    return 'Vérifiez ce qui est saisi'
   }
-  if (error.status === 429)
-    return 'Trop de requêtes. Réessayez dans un instant.'
-  return 'Une erreur est survenue. Réessayez.'
+  if (error.status === 429) return 'Trop d’essais, réessayez dans un instant'
+  return 'Ça n’a pas marché, réessayez'
 }
 
 /** The envelopes, for a core screen: none while their module is off (#982). */

@@ -12,7 +12,7 @@ import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { T } from '#/ui/T'
 import { TextLink } from '#/ui/TextLink'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 import { openAccept, openLink, openRequest } from './open'
 import { PersonDisc } from './PersonDisc'
 import { declineLink, repaymentRequestQuery, unlinkContact } from './queries'
@@ -30,7 +30,7 @@ function useLinkChange() {
       toast({ text })
     } catch (failure) {
       haptic.refused()
-      toast({ text: saveFailure(failure) })
+      toastFailed(saveFailure(failure))
     } finally {
       setBusy(false)
     }

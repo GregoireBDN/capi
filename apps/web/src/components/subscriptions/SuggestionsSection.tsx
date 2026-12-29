@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CheckCheckIcon, ChevronDownIcon } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { plural } from '@capi/shared/plural'
 import {
@@ -62,7 +62,7 @@ export function SuggestionsSection({
       toast.success(
         item.status === 'confirmed'
           ? confirmedMessage(item)
-          : `${item.name} ignoré`,
+          : `Ignoré · ${item.name}`,
       )
       await afterRecurringChanged(queryClient)
     },

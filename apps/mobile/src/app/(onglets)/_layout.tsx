@@ -4,7 +4,6 @@ import { router, usePathname } from 'expo-router'
 import { Tabs } from 'expo-router/js-tabs'
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useOfflineLeftovers } from '#/launch/offline-leftovers'
 import { AppTabBar } from '#/nav/AppTabBar'
 import { dataKeyQuery, useDataLocked, useMe } from '#/lib/queries'
@@ -12,8 +11,6 @@ import { recoveryKeyOffered, recoveryKeyWasOffered } from '#/lib/recovery-key'
 import { useTheme } from '#/lib/theme'
 import { takeWelcome, useWelcomeInTheWay, welcomeOpens } from '#/lib/welcome'
 import { Redraw } from '#/ui/Redraw'
-import { barRoom } from '#/ui/TabBar'
-import { Toaster } from '#/ui/Toast'
 
 /** The home screen, where the recovery key is offered. */
 const HOME = '/'
@@ -53,7 +50,6 @@ function useFirstStep(userId: string) {
 /** The four places of the tab bar; every other page opens inside « Menu ». */
 export default function TabsLayout() {
   const theme = useTheme()
-  const { bottom } = useSafeAreaInsets()
   const userId = useMe().data?.id ?? ''
   useFirstStep(userId)
   useOfflineLeftovers(userId)
@@ -79,7 +75,6 @@ export default function TabsLayout() {
         <Tabs.Screen name="transactions" />
         <Tabs.Screen name="(menu)" />
       </Tabs>
-      <Toaster above={barRoom(bottom)} />
     </View>
   )
 }

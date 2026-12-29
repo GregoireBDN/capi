@@ -10,13 +10,12 @@ describe('manualExpenseErrorMessage', () => {
         'A share already repaid or let go cannot be removed',
       ),
     )
-    expect(message).toContain('déjà remboursée ou abandonnée')
-    expect(message).toContain('déliez d’abord ses remboursements')
+    expect(message).toBe('Une part est déjà réglée : déliez-la d’abord')
   })
 
   it('keeps the generic message for another conflict', () => {
     expect(
       manualExpenseErrorMessage(new ApiRequestError(409, 'Something else')),
-    ).toBe('Une erreur est survenue. Réessayez.')
+    ).toBe('Ça n’a pas marché, réessayez')
   })
 })

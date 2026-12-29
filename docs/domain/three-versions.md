@@ -25,6 +25,18 @@ Only what is written down:
 
 A new difference is the owner's choice, asked by decision card, then written here and in the screen's file.
 
+## Toasts (#1628)
+
+The owner's « Bulle en haut » (2026-12-29), the same in the three versions: a white bubble centred at the top of the screen, as wide as its words, one at a time. The web calls `toast.success` / `toast.error` of `#/lib/toast` (never Sonner itself, lint), the app `toast({ text })` / `toastFailed(text)` (`ui/Toast.tsx`). What it says:
+
+- **One line, or two by design** (the owner, 2026-12-29), never a sentence that wraps: `toastLines` (`@capi/shared/toast-lines`) measures the words against the screen, the text size and « Annuler »; too long, it cuts the text at its « · », « : » or comma, what happened in bold, what to do or which one in grey under it. Each part holds 30 letters, 20 beside « Annuler » (lint for the written ones).
+- **The event first, then the name**: « Catégorie archivée · Cadeaux », never the name first: a long name is cut at its end, the event never.
+- **A few everyday words, one thought**: no explanation, no name in « », no full stop at the end (lint).
+- **Done**: what is now true, « Budget enregistré », « Catégorie supprimée · Courses ». « Annuler » when it can be undone.
+- **Not done**: what did not happen, then what to do, « Budget pas enregistré, réessayez ». Never « Une erreur est survenue », never a code.
+- **The same event says the same words everywhere**: « Pas de connexion, réessayez », « Session expirée, reconnectez-vous », « Trop d’essais, réessayez dans un instant », « Ça n’a pas marché, réessayez » when nothing better is known. The web says « vous », the app « tu ».
+- What needs a sentence to be understood is not a toast: it stays written in the panel or the page it is about.
+
 ## Method
 
 1. **The ticket** names the three versions in its Scope, each with what changes there or « nothing to change » and why (the `capi-ticket` skill).

@@ -128,7 +128,7 @@ describe('InvestedSheet', () => {
     )
     expect(onOpenChange).toHaveBeenCalledWith(false)
     expect(toast.success).toHaveBeenCalledWith(
-      'Montant investi enregistré',
+      'Montant enregistré',
       expect.anything(),
     )
     // « Annuler » removes it again: there was none.
@@ -172,7 +172,7 @@ describe('InvestedSheet', () => {
       ).toHaveBeenCalled(),
     )
     expect(toast.success).toHaveBeenCalledWith(
-      'Montant investi retiré',
+      'Montant retiré',
       expect.anything(),
     )
   })

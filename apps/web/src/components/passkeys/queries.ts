@@ -29,12 +29,11 @@ export const revokePasskey = (id: string) =>
 /** French message for a failed passkey request (API messages stay in logs). */
 export function passkeyErrorMessage(error: unknown): string {
   if (!(error instanceof ApiRequestError) || error.status === null) {
-    return 'Connexion impossible. Vérifiez votre réseau et réessayez.'
+    return 'Pas de connexion, réessayez'
   }
-  if (error.status === 401) return 'Votre session a expiré. Reconnectez-vous.'
-  if (error.status === 404) return 'Cette passkey n’existe plus.'
-  if (error.status === 400) return 'Nom invalide.'
-  if (error.status === 429)
-    return 'Trop de requêtes. Réessayez dans un instant.'
-  return 'Une erreur est survenue. Réessayez.'
+  if (error.status === 401) return 'Session expirée, reconnectez-vous'
+  if (error.status === 404) return 'Cette passkey n’existe plus'
+  if (error.status === 400) return 'Vérifiez le nom'
+  if (error.status === 429) return 'Trop d’essais, réessayez dans un instant'
+  return 'Ça n’a pas marché, réessayez'
 }

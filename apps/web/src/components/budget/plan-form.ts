@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { parseEurosToCents, targetError } from '@capi/shared/amounts'
-import { planDraftOf, planSince } from '@capi/shared/budget-plan'
+import { planDraftOf, planFrom, planSince } from '@capi/shared/budget-plan'
 import type { Plan, PlanDraft } from '@capi/shared/budget-plan'
 import { currentMonth } from '@capi/shared/calendar'
 import { formatCents } from '@capi/shared/money'
@@ -60,6 +60,7 @@ export function usePlanMutations(
   const income = kind === 'income'
   const name = draft.category?.name ?? ''
   const since = planSince(draft.from)
+  const from = `${name}, ${planFrom(draft.from)}`
   const done = async () => {
     await Promise.all([onDone(), afterBudgetsChanged(queryClient)])
   }
@@ -74,7 +75,7 @@ export function usePlanMutations(
       ),
     onSuccess: async (saved) => {
       toast.success(
-        `${name} : ${formatCents(saved.monthlyTargetCents)} par mois ${since}`,
+        `${formatCents(saved.monthlyTargetCents)} par mois · ${from}`,
       )
       await done()
     },
@@ -85,8 +86,8 @@ export function usePlanMutations(
     onSuccess: async () => {
       toast.success(
         income
-          ? `Revenu prévu ${name} supprimé ${since}`
-          : `Budget ${name} supprimé ${since}`,
+          ? `Revenu prévu supprimé · ${from}`
+          : `Budget supprimé · ${from}`,
       )
       await done()
     },

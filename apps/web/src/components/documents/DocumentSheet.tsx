@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import type { ReactNode } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { AccountDto, DocumentDto, DocumentKind } from '#/api/types.gen'
 import { MonthPickerPanel } from '#/components/month'
 import {

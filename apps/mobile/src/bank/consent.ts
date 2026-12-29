@@ -3,7 +3,7 @@ import { router } from 'expo-router'
 import { openAuthSessionAsync } from 'expo-web-browser'
 import { Platform } from 'react-native'
 import { haptic } from '#/lib/haptics'
-import { toast } from '#/ui/Toast'
+import { toastFailed } from '#/ui/Toast'
 import { bankAnswer } from './answer'
 import { bankChanged, bankError, finishConsent } from './queries'
 
@@ -25,7 +25,7 @@ export async function saveAnswer(
 ): Promise<boolean> {
   if (!answer?.code) {
     haptic.refused()
-    toast({ text: 'Banque non reliée' })
+    toastFailed('Banque non reliée')
     return false
   }
   try {
@@ -39,7 +39,7 @@ export async function saveAnswer(
     return true
   } catch (error) {
     haptic.refused()
-    toast({ text: bankError(error) })
+    toastFailed(bankError(error))
     return false
   }
 }
@@ -62,7 +62,7 @@ export async function goToBank(
     url = (await ask()).url
   } catch (error) {
     haptic.refused()
-    toast({ text: bankError(error) })
+    toastFailed(bankError(error))
     return
   }
   // A browser build leaves for the bank's page and comes back to

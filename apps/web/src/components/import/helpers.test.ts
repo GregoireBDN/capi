@@ -169,7 +169,7 @@ describe('uploadErrorMessage', () => {
     ).toMatch(/n’est pas un export CSV CIC/)
     expect(
       uploadErrorMessage(err(400, 'Not a CIC CSV export: the file is empty')),
-    ).toBe('Le fichier est vide.')
+    ).toBe('Le fichier est vide')
   })
 
   it('maps a wrong account type and an archived account', () => {
@@ -180,7 +180,7 @@ describe('uploadErrorMessage', () => {
           'Bank exports can only be imported into a checking or savings account',
         ),
       ),
-    ).toMatch(/compte courant ou un livret/)
+    ).toMatch(/compte bancaire/)
     expect(
       uploadErrorMessage(err(400, 'Cannot import into an archived account')),
     ).toMatch(/archivé/)
@@ -193,22 +193,20 @@ describe('uploadErrorMessage', () => {
         err(400, 'The file has more than 20000 lines: export a shorter period'),
       ),
     ).toMatch(/20 000 lignes/)
-    expect(uploadErrorMessage(err(null))).toMatch(
-      /Impossible de joindre le serveur/,
-    )
+    expect(uploadErrorMessage(err(null))).toMatch(/Pas de connexion/)
     expect(uploadErrorMessage(new TypeError('Failed to fetch'))).toMatch(
-      /Impossible de joindre le serveur/,
+      /Pas de connexion/,
     )
     expect(uploadErrorMessage(err(502, 'API unreachable'))).toMatch(
-      /Impossible de joindre le serveur/,
+      /Pas de connexion/,
     )
-    expect(uploadErrorMessage(err(500))).toMatch(/erreur/)
+    expect(uploadErrorMessage(err(500))).toMatch(/pas marché/)
   })
 
   it('maps commit conflicts', () => {
     expect(
       commitErrorMessage(err(409, 'This import was already committed')),
-    ).toBe('Cet import a déjà été validé.')
+    ).toBe('Import déjà validé')
     expect(
       commitErrorMessage(
         err(409, 'This preview is outdated: upload the file again'),

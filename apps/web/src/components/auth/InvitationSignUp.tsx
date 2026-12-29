@@ -93,7 +93,7 @@ export function InvitationSignUp() {
       .catch(() =>
         setState({
           status: 'invalid',
-          message: 'Connexion impossible. Vérifiez votre réseau et réessayez.',
+          message: 'Pas de connexion, réessayez',
         }),
       )
   }, [])

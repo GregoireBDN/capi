@@ -1,7 +1,7 @@
 import { Button, Field, FieldError, FieldLabel } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import { AmountField } from '#/components/amount'
 import { FREE, moveBetweenError } from '@capi/shared/account-envelopes'

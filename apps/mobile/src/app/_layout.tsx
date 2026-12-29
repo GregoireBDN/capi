@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
 import { AppState, Platform, useWindowDimensions, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { LockGate } from '#/auth/LockGate'
 import { Opening } from '#/launch/Opening'
 import { useOutdated } from '#/lib/contract'
@@ -16,10 +17,11 @@ import { useTheme } from '#/lib/theme'
 import { NotificationTaps } from '#/nav/NotificationTaps'
 import { Outdated } from '#/nav/Outdated'
 import { PANELS } from '#/nav/panels'
-import { SERVER, ServerStrip } from '#/nav/ServerStrip'
+import { SERVER, ServerStrip, STRIP } from '#/nav/ServerStrip'
 import { MONTHS_HEIGHT } from '#/ui/ask-month'
 import { LoadError } from '#/ui/LoadError'
 import { panelOptions, TALL } from '#/ui/Sheet'
+import { Toaster } from '#/ui/Toast'
 
 restoreDevice()
 
@@ -76,12 +78,14 @@ function Opened() {
   const me = useMe()
   const outdated = useOutdated()
   const { covered } = useOpening()
+  const { top } = useSafeAreaInsets()
   const inGallery = usePathname().startsWith('/galerie') && GALLERY
   // « Réessayer » asks again without forgetting the failure.
   const reading = me.isPending || (me.data === undefined && me.isFetching)
   return (
     <LockGate
       dressed={dressed}
+      toasts={!covered && <Toaster top={STRIP || top} />}
       above={
         covered && (
           <Opening

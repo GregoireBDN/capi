@@ -2,7 +2,7 @@ import { Button } from '@capi/ui'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { LockKeyholeOpenIcon } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { StateDisc } from '#/components/shared'
 import { protectDataWithPasskey } from '#/lib/passkeys'
 import { dataKeyKeys, dataKeyQuery } from './queries'
@@ -24,10 +24,10 @@ export function DataKeyPasskeys() {
     const result = await protectDataWithPasskey()
     setPending(false)
     if (result.status === 'ok') {
-      toast.success('Face ID ouvre aussi vos données')
+      toast.success('Face ID ouvre vos données')
       await queryClient.invalidateQueries({ queryKey: dataKeyKeys.all })
     } else if (result.status === 'unsupported') {
-      toast.error('Ce navigateur ou cette passkey ne le permet pas.')
+      toast.error('Cet appareil ne le permet pas')
     } else if (result.status === 'error') {
       toast.error(result.message)
     }

@@ -3,7 +3,7 @@ import { ConfirmDialog } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { LaptopIcon, SmartphoneIcon, TabletIcon, XIcon } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { SessionDto } from '#/api/types.gen'
 import { ReauthSheet } from '#/components/auth'
 import { ApiRequestError } from '#/lib/queries'
@@ -92,7 +92,7 @@ export function SessionsCard({ email }: { email: string }) {
   const end = useMutation({
     mutationFn: (session: SessionDto) => revokeSession(session.id),
     onSuccess: async (_data, session) => {
-      toast.success(`${deviceName(session)} déconnecté`)
+      toast.success(`Appareil déconnecté · ${deviceName(session)}`)
       setToEnd(null)
       await queryClient.invalidateQueries({ queryKey: sessionKeys.all })
     },

@@ -10,7 +10,7 @@ import type { EnvelopeEstimateDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { saveFailure } from '#/lib/session-fetch'
 import { Card } from '#/ui/Card'
-import { toast } from '#/ui/Toast'
+import { toastFailed } from '#/ui/Toast'
 import { saveEstimate } from './queries'
 import { StepFigure } from './StepFigure'
 
@@ -43,7 +43,7 @@ function useMargin(envelopeId: string, estimate: EnvelopeEstimateDto) {
       haptic.done()
     } catch (problem) {
       haptic.refused()
-      toast({ text: saveFailure(problem) })
+      toastFailed(saveFailure(problem))
     }
     setTapped((current) => (current === bp ? null : current))
   }

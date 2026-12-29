@@ -42,9 +42,8 @@ export type PasskeyResult<T = void> =
   | { status: 'reauth' }
   | { status: 'error'; message: string }
 
-const ERROR_MESSAGE = 'La passkey n’a pas pu être utilisée. Réessayez.'
-const NETWORK_MESSAGE =
-  'Connexion impossible. Vérifiez votre réseau et réessayez.'
+const ERROR_MESSAGE = 'La passkey n’a pas marché, réessayez'
+const NETWORK_MESSAGE = 'Pas de connexion, réessayez'
 
 /** WebAuthn API present (always false during SSR). */
 export function passkeysSupported(): boolean {
@@ -237,7 +236,7 @@ export async function addPasskey(
     passkeysControllerRegistrationOptions({ throwOnError: false }),
   )
   if (!options.response?.ok || !options.data) {
-    return failure(options, 'Impossible d’ajouter une passkey. Réessayez.')
+    return failure(options, 'Passkey pas ajoutée, réessayez')
   }
 
   let response: Awaited<ReturnType<typeof startRegistration>>
@@ -254,8 +253,8 @@ export async function addPasskey(
       status: 'error',
       message:
         code === 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED'
-          ? 'Cet appareil a déjà une passkey pour ce compte.'
-          : 'La passkey n’a pas pu être créée. Réessayez.',
+          ? 'Cet appareil a déjà sa passkey'
+          : 'Passkey pas créée, réessayez',
     }
   }
 
@@ -270,7 +269,7 @@ export async function addPasskey(
     }),
   )
   if (!saved.response?.ok || !saved.data) {
-    return failure(saved, 'La passkey n’a pas pu être enregistrée. Réessayez.')
+    return failure(saved, 'Passkey pas enregistrée, réessayez')
   }
   return { status: 'ok', data: saved.data }
 }
@@ -305,7 +304,7 @@ export async function acceptInvitationWithPasskey(
     if (isCancellation(error)) return { status: 'cancelled' }
     return {
       status: 'error',
-      message: 'La passkey n’a pas pu être créée. Réessayez.',
+      message: 'Passkey pas créée, réessayez',
     }
   }
 

@@ -3,7 +3,7 @@ import { Button, Card, CardContent, FieldError } from '@capi/ui'
 import { CheckIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { ExpectedChargesPanel } from './ExpectedChargesPanel'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import {
   importProfilesControllerInspect,
   importsControllerCommit,
@@ -138,7 +138,7 @@ export function ImportPreview({
       ),
     onSuccess: async () => {
       await refreshAfterWrite()
-      toast.success('Import annulé : aucune opération n’a été enregistrée')
+      toast.success('Import abandonné, rien d’enregistré')
       onClosed()
     },
     onError: (error) => toast.error(genericErrorMessage(error)),
@@ -289,10 +289,7 @@ function PreviewBar({
   onDiscard: () => void
 }) {
   return (
-    <div
-      data-sticky-bottom-bar
-      className="glass-panel short-screen:py-2 rounded-card sticky bottom-[calc(1rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))] z-10 flex items-center gap-2 p-2"
-    >
+    <div className="glass-panel short-screen:py-2 rounded-card sticky bottom-[calc(1rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))] z-10 flex items-center gap-2 p-2">
       <Button
         variant="secondary"
         iconOnly

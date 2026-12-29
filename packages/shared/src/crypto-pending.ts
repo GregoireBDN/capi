@@ -111,10 +111,10 @@ export function savedText(item: PendingItem, body: PendingAnswer) {
   switch (body.answer) {
     case 'transfer':
       return item.type === 'departure'
-        ? 'Départ relié à son arrivée'
-        : 'Arrivée reliée à son envoi'
+        ? 'Mouvements reliés'
+        : 'Mouvements reliés'
     case 'bought':
-      return 'Prix de revient enregistré'
+      return 'Prix enregistré'
     case 'gift':
       return 'Reçus gratuitement : coût 0 €'
     case 'disposed':

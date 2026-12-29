@@ -57,7 +57,7 @@ export function saveFailure(error: unknown): string {
   if (mayPassLater(error)) return 'Capi ne répond pas, réessaie'
   if (error.status === LOCKED)
     return 'Données verrouillées : ouvre-les dans Menu › Réglages'
-  return `Pas enregistré (erreur ${error.status})`
+  return 'Pas enregistré, réessaie'
 }
 
 const TIMEOUT_MS = 10_000

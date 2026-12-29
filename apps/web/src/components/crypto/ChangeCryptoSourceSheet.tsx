@@ -6,7 +6,7 @@ import { ChoiceTiles } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { AccountDto, ChangeCryptoSourceDto } from '#/api/types.gen'
 import { afterAccountsChanged, updateAccount } from '#/components/account-core'
 import { ApiRequestError } from '#/lib/queries'
@@ -110,8 +110,8 @@ function useChangeSource({
     onSuccess: async (changed) => {
       toast.success(
         changed.cryptoSource === 'wallet'
-          ? 'Compte relié au wallet : ses avoirs seront lus avec ses clés'
-          : 'Compte relié à la plateforme : importez un export',
+          ? 'Compte relié au wallet'
+          : 'Compte relié : importez un export',
       )
       onClose()
       await Promise.all([

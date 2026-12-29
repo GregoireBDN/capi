@@ -90,16 +90,14 @@ export function describeBulkChange(
 ): string {
   const n = plural(count, 'opération', 'opérations')
   if (category)
-    return `${n} ${count > 1 ? 'classées' : 'classée'} dans « ${category.name} »`
-  if (changes.kind)
-    return `Type « ${KIND_LABELS[changes.kind]} » appliqué à ${n}`
+    return `${n} ${count > 1 ? 'classées' : 'classée'} dans ${category.name}`
+  if (changes.kind) return `${n} : ${KIND_LABELS[changes.kind].toLowerCase()}`
   if (changes.isOneOff !== undefined) {
-    return changes.isOneOff
-      ? `${n} ${count > 1 ? 'marquées exceptionnelles' : 'marquée exceptionnelle'}`
-      : `${n} ${count > 1 ? 'ne sont plus exceptionnelles' : 'n’est plus exceptionnelle'}`
+    const what = `exceptionnelle${count > 1 ? 's' : ''}`
+    return changes.isOneOff ? `${n} : ${what}` : `${n} : plus ${what}`
   }
   return changes.needsReview
-    ? `${n} ${count > 1 ? 'remises' : 'remise'} à revoir`
+    ? `${n} : à revoir`
     : `${n} ${count > 1 ? 'validées' : 'validée'}`
 }
 

@@ -69,7 +69,7 @@ self.addEventListener('activate', (event) => {
 })
 
 // New versions wait until the page activates them: silently when the page
-// already runs this build, after the "Nouvelle version disponible" toast
+// already runs this build, after the "Nouvelle version" toast
 // otherwise (see `lib/pwa/service-worker-registration.ts`).
 self.addEventListener('message', (event) => {
   const request = readWorkerRequest(event.data)

@@ -2,7 +2,7 @@ import { Button, YearCalendar } from '@capi/ui'
 import type { YearCalendarMark } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CheckIcon } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type {
   PayslipDto,
   PayslipYearDto,

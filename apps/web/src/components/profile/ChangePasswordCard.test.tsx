@@ -155,7 +155,7 @@ describe('ChangePasswordCard', () => {
       }),
     )
     expect(toast.success).toHaveBeenCalledWith(
-      expect.stringContaining('autres sessions'),
+      expect.stringContaining('déconnectés'),
     )
     expect(screen.getByLabelText('Mot de passe actuel')).toHaveValue('')
   })

@@ -225,7 +225,7 @@ describe('saveFailure', () => {
       new ApiError(423),
       'Données verrouillées : ouvre-les dans Menu › Réglages',
     ],
-    [new ApiError(400), 'Pas enregistré (erreur 400)'],
+    [new ApiError(400), 'Pas enregistré, réessaie'],
     [new TypeError('bug'), 'Pas enregistré, réessaie'],
   ])('says %s', (error, text) => expect(saveFailure(error)).toBe(text))
 })

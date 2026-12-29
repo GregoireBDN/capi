@@ -1,7 +1,7 @@
 import { Alert, AlertDescription, CategoryIcon, Checkbox } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { SUGGEST_MONTHS, planSince } from '@capi/shared/budget-plan'
 import { formatBudgetAmount } from '@capi/shared/money'
 import { plural } from '@capi/shared/plural'

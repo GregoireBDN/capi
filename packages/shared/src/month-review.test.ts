@@ -70,9 +70,9 @@ describe('closing a month', () => {
   })
 
   it('says why a close failed without the server’s words', () => {
-    expect(monthCloseFailure(null)).toMatch(/Connexion impossible/)
-    expect(monthCloseFailure(409)).toMatch(/changé d’état/)
-    expect(monthCloseFailure(400)).toMatch(/pas encore/)
-    expect(monthCloseFailure(500)).toBe('Une erreur est survenue. Réessayez.')
+    expect(monthCloseFailure(null)).toMatch(/Pas de connexion/)
+    expect(monthCloseFailure(409)).toMatch(/a changé/)
+    expect(monthCloseFailure(400)).toMatch(/Trop tôt/)
+    expect(monthCloseFailure(500)).toBe('Ça n’a pas marché, réessayez')
   })
 })

@@ -39,7 +39,7 @@ async function addPdf(
   if (typeof reading === 'string') return reading
   const read = reading.payslip
   if (read.payMonth !== payslip.payMonth)
-    return 'Ce PDF est la fiche d’un autre mois.'
+    return 'C’est la fiche d’un autre mois'
   try {
     if (!detailed)
       await updatePayslip(payslip.id, {
@@ -113,9 +113,10 @@ export function PayslipPdf({
         void addPdf(payslip, detailed, isOn('assistant'))
           .then((said) => {
             if (said === null) return
-            if (said === 'PDF gardé') haptic.done()
+            const kept = said === 'PDF gardé'
+            if (kept) haptic.done()
             else haptic.refused()
-            toast({ text: said })
+            toast({ text: said, tone: kept ? 'done' : 'failed' })
           })
           .finally(() => setBusy(false))
       }}

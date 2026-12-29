@@ -19,7 +19,7 @@ import {
   Undo2Icon,
 } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { ReceivableDto } from '#/api/types.gen'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import { AmountField } from '#/components/amount'
@@ -136,10 +136,10 @@ function ReceivableContent({
       await afterOwedChanged(queryClient)
       undoToast(
         owedToMe
-          ? `${formatCents(amountCents)} abandonnés : ils reviennent dans vos dépenses`
+          ? `${formatCents(amountCents)} abandonnés`
           : item.income
-            ? `${who} vous laisse ${formatCents(amountCents)} : ils reviennent dans vos revenus`
-            : `${who} ne veut pas être remboursé de ${formatCents(amountCents)} : ils sortent de vos dépenses`,
+            ? `Dette effacée : ${who} vous laisse ${formatCents(amountCents)}`
+            : `${formatCents(amountCents)} offerts · ${who}`,
         restoreForgiven,
       )
     },
@@ -152,8 +152,8 @@ function ReceivableContent({
       await afterOwedChanged(queryClient)
       undoToast(
         owedToMe
-          ? `${who} vous doit à nouveau ${formatCents(item.forgivenCents)}`
-          : `Vous devez à nouveau ${formatCents(item.forgivenCents)} à ${who}`,
+          ? `Dette remise : ${who} vous doit ${formatCents(item.forgivenCents)}`
+          : `Dette remise : ${formatCents(item.forgivenCents)} à ${who}`,
         () =>
           forgiveReceivable(item.id, {
             amountCents: item.forgivenCents,

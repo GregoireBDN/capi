@@ -1,7 +1,7 @@
 import { BellIcon, BellOffIcon, SendIcon } from 'lucide-react'
 import { TEST_PUSH_WORDS } from '@capi/shared/notifications'
 import { useEffect, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import {
   readPushState,
   sendTestPush,
@@ -47,14 +47,14 @@ export function PushSettings({
         const next = await turnPushOn()
         setPush(next)
         if (next.state === 'denied') {
-          toast.error('Notifications refusées dans les réglages du téléphone')
+          toast.error('Notifications bloquées : autorisez Capi dans Réglages')
         }
       } else {
         await turnPushOff()
         setPush({ state: 'off', endpoint: null })
       }
     } catch {
-      toast.error('Impossible d’activer les notifications')
+      toast.error('Notifications pas activées, réessayez')
     } finally {
       setBusy(false)
       onChange?.()

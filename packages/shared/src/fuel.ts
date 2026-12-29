@@ -209,9 +209,9 @@ export function odometerInput(text: string): string {
 
 /** Why an odometer was refused for being lower than the one before. */
 export function odometerTooLow(previousKm: number | null): string {
-  const before =
-    previousKm === null ? '' : ` (${previousKm.toLocaleString('fr-FR')} km)`
-  return `Plus bas que le relevé d’avant${before}.`
+  return previousKm === null
+    ? 'Compteur trop bas, vérifiez-le'
+    : `Compteur trop bas : ${previousKm.toLocaleString('fr-FR')} km la dernière fois`
 }
 
 /**

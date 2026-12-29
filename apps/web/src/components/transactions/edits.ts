@@ -34,12 +34,12 @@ export function transactionEditErrorMessage(error: unknown): string {
   const message = error instanceof ApiRequestError ? error.apiMessage : null
   if (message) {
     if (message.includes('must still cover')) {
-      return 'Le montant doit rester au moins ce qui est partagé ou lié dessus.'
+      return 'Moins que le montant partagé'
     }
     if (OWED_MESSAGES.test(message)) return owedErrorMessage(error)
     if (/prepaid/i.test(message)) return recurringErrorMessage(error)
     if (/parts|sum exactly/i.test(message)) {
-      return 'La répartition doit faire exactement le montant de l’opération.'
+      return 'La répartition ne fait pas le total'
     }
   }
   if (error instanceof ApiRequestError && error.status === 409) {

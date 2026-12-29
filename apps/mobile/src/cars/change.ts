@@ -1,7 +1,7 @@
 import { haptic } from '#/lib/haptics'
 import { refreshAll } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
-import { toast } from '#/ui/Toast'
+import { toastFailed } from '#/ui/Toast'
 
 /**
  * A change saved at once, where it is tapped (a mode, a car of a fill,
@@ -17,7 +17,7 @@ export function change(run: () => Promise<unknown>, back?: () => void) {
     .catch((failure: unknown) => {
       haptic.refused()
       back?.()
-      toast({ text: saveFailure(failure) })
+      toastFailed(saveFailure(failure))
       return false
     })
 }

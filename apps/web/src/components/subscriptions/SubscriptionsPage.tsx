@@ -2,7 +2,7 @@ import { Skeleton } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarSyncIcon, PlusIcon, ScanSearchIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { AccountDto } from '#/api/types.gen'
 import { accountPageLead, PageHeader, PageTile } from '#/components/app-shell'
 import { plural } from '@capi/shared/plural'
@@ -71,7 +71,7 @@ export function SubscriptionsPage({ accountId }: { accountId?: string } = {}) {
         toast.success(
           result.createdCount > 0
             ? `${plural(result.createdCount, 'nouvelle suggestion', 'nouvelles suggestions')}`
-            : 'Analyse terminée : aucune nouvelle suggestion',
+            : 'Aucune nouvelle suggestion',
         )
       }
       await afterRecurringChanged(queryClient)

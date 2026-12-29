@@ -197,7 +197,7 @@ function readAmounts(
     return { error: 'Saisissez un montant, par exemple 50 ou 12,90.' }
   }
   if (min !== null && max !== null && min > max) {
-    return { error: 'Le minimum dépasse le maximum.' }
+    return { error: 'Le minimum est trop grand.' }
   }
   return boundsOf(min, max, form.amountSign)
 }

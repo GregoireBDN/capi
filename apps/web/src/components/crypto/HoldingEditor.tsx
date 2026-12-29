@@ -26,7 +26,7 @@ import {
   SlidersHorizontalIcon,
 } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { ValuedHoldingDto } from '#/api/types.gen'
 import { parseAmountToCents } from '@capi/shared/amounts'
 import {
@@ -168,7 +168,7 @@ export function HoldingEditor({
     },
     onSuccess: async (saved) => {
       toast.success(
-        holding ? `${saved.symbol} modifié` : `${saved.symbol} ajouté`,
+        `Crypto ${holding ? 'modifiée' : 'ajoutée'} · ${saved.symbol}`,
       )
       onOpenChange(false)
       await afterHoldingsChanged(queryClient)
@@ -179,7 +179,7 @@ export function HoldingEditor({
   const remove = useMutation({
     mutationFn: () => removeHolding(holding!.accountId, holding!.id),
     onSuccess: async () => {
-      toast.success(`${holding!.symbol} supprimé`)
+      toast.success(`Crypto supprimée · ${holding!.symbol}`)
       setConfirmOpen(false)
       onOpenChange(false)
       await afterHoldingsChanged(queryClient)

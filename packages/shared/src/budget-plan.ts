@@ -94,6 +94,10 @@ export function planSince(from: string): string {
     : `à partir de ${month}`
 }
 
+/** « dès janvier 2027 »: the same in a toast, where every word counts. */
+export const planFrom = (from: string): string =>
+  `dès ${formatMonth(from).toLowerCase()}`
+
 /** « déc. », « janv. 27 » in another year: whole at 320px. */
 export function planStartName(
   month: string,

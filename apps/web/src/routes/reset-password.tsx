@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { z } from 'zod'
 import { authControllerResetPassword } from '#/api'
 import {
@@ -104,12 +104,12 @@ function ResetPasswordPage() {
         setLinkExpired(true)
         return
       }
-      toast.error('Une erreur est survenue')
+      toast.error('Ça n’a pas marché, réessayez')
       return
     }
 
     setDone(true)
-    toast.success('Mot de passe mis à jour')
+    toast.success('Mot de passe changé')
     setTimeout(() => navigate({ to: ROUTES.auth }), 2000)
   }
 

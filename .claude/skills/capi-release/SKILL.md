@@ -42,7 +42,7 @@ Never create a tag on another commit than the one shown on the card; if `main` m
 
 - The **Release** run (`.github/workflows/release.yml`): CI, images, then `deploy` waits for his approval. Tell him in one line: « Approuve `production` dans Actions › Release » with the run link. Do not poll in a loop: `send_later`, spaced out.
 - After the deploy: `curl -fsS https://capi.gbodin.cloud/api/health` when the network allows it, else read the run's health-check step. A failed deploy rolled itself back (`deploy.sh`): report the failing step, never re-tag.
-- Then: update the « Roadmap Capi » artifact (released items), the project memory line on the production version, and remind him that the PWA shows « Nouvelle version disponible ».
+- Then: update the « Roadmap Capi » artifact (released items), the project memory line on the production version, and remind him that the PWA shows « Nouvelle version ».
 
 ## Pitfalls
 

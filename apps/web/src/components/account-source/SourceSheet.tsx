@@ -23,7 +23,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { afterAccountsChanged, updateAccount } from '#/components/account-core'
 import {
   bankKeys,

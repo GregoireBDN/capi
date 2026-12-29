@@ -2,7 +2,7 @@ import { Button, EmptyState, Skeleton } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CircleCheckIcon, KeyRoundIcon, SmartphoneNfcIcon } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { CaptureInboxLineDto, TransactionKind } from '#/api/types.gen'
 import { ConnectSheet } from '#/components/access'
 import { accessTokensQuery } from '#/components/access-tokens'
@@ -64,7 +64,7 @@ export function CapturePage() {
       await refreshAfterCapture(queryClient)
       toast.success(`Classé dans ${category.name}`)
     },
-    onError: () => toast.error('Impossible de classer ce paiement.'),
+    onError: () => toast.error('Paiement pas classé, réessayez'),
   })
   const remove = useMutation({
     mutationFn: (line: CaptureInboxLineDto) => deleteCapture(line.id),
@@ -73,7 +73,7 @@ export function CapturePage() {
       await refreshAfterCapture(queryClient)
       toast.success('Paiement supprimé')
     },
-    onError: () => toast.error('Impossible de supprimer ce paiement.'),
+    onError: () => toast.error('Paiement pas supprimé, réessayez'),
   })
   const hasKey = (tokens.data ?? []).some((token) => token.scope === 'capture')
 

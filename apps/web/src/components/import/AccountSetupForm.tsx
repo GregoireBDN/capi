@@ -16,7 +16,7 @@ import {
 } from '@capi/ui'
 import { LandmarkIcon } from 'lucide-react'
 import { useForm } from 'react-hook-form'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { z } from 'zod'
 import { accountsControllerCreate } from '#/api'
 import type { AccountDto } from '#/api'
@@ -64,7 +64,7 @@ export function AccountSetupForm({ onCreated }: AccountSetupFormProps) {
         }),
       ),
     onSuccess: async (account) => {
-      toast.success(`Compte « ${account.name} » créé`)
+      toast.success(`Compte créé · ${account.name}`)
       await queryClient.invalidateQueries({ queryKey: importKeys.accounts })
       onCreated?.(account)
     },

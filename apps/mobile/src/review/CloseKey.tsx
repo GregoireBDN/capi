@@ -10,15 +10,15 @@ import type { MonthCloseDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { ApiError } from '#/lib/session-fetch'
 import { Button } from '#/ui/Button'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 import { dropNote, monthWrites, noteToClose } from './month-note'
 import { closeMonth, reopenMonth } from './queries'
 
 const refused = (error: unknown) => {
   haptic.refused()
-  toast({
-    text: monthCloseFailure(error instanceof ApiError ? error.status : null),
-  })
+  toastFailed(
+    monthCloseFailure(error instanceof ApiError ? error.status : null),
+  )
 }
 
 /**
@@ -41,7 +41,7 @@ export function CloseKey({
     onSuccess: () => {
       dropNote(month)
       haptic.done()
-      toast({ text: 'Mois clôturé.' })
+      toast({ text: 'Mois clôturé' })
     },
     onError: refused,
   })
@@ -49,7 +49,7 @@ export function CloseKey({
     mutationFn: () => reopenMonth(month),
     onSuccess: () => {
       haptic.done()
-      toast({ text: 'Mois rouvert.' })
+      toast({ text: 'Mois rouvert' })
     },
     onError: refused,
   })

@@ -19,12 +19,11 @@ export const cancelInvitation = (id: string) =>
 /** French message for a failed invitation request. */
 export function invitationErrorMessage(error: unknown): string {
   if (!(error instanceof ApiRequestError) || error.status === null) {
-    return 'Connexion impossible. Vérifiez votre réseau et réessayez.'
+    return 'Pas de connexion, réessayez'
   }
-  if (error.status === 409) return 'Un compte utilise déjà cet email.'
-  if (error.status === 404) return 'Cette invitation n’existe plus.'
-  if (error.status === 400) return 'Vérifiez le nom et l’email.'
-  if (error.status === 429)
-    return 'Trop de requêtes. Réessayez dans un instant.'
-  return 'Une erreur est survenue. Réessayez.'
+  if (error.status === 409) return 'Un compte utilise déjà cet email'
+  if (error.status === 404) return 'Cette invitation n’existe plus'
+  if (error.status === 400) return 'Vérifiez le nom et l’email'
+  if (error.status === 429) return 'Trop d’essais, réessayez dans un instant'
+  return 'Ça n’a pas marché, réessayez'
 }

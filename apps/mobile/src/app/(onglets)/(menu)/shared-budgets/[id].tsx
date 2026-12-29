@@ -18,7 +18,7 @@ import { ToCome } from '#/nav/ToCome'
 import { Button } from '#/ui/Button'
 import { LoadError } from '#/ui/LoadError'
 import { T } from '#/ui/T'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 
 const BACK = { label: 'Budget', href: '/budget' } as const
 
@@ -59,7 +59,7 @@ function SharedBudgetPage({ id }: { id: string }) {
       })
       .catch((why: unknown) => {
         haptic.refused()
-        toast({ text: saveFailure(why) })
+        toastFailed(saveFailure(why))
         setLeaving(false)
       })
   }

@@ -24,7 +24,7 @@ import type {
 } from '@capi/shared/crypto-wallet-keys'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import {
   Building2Icon,
   PencilLineIcon,
@@ -124,7 +124,7 @@ export function NewWalletKeys({
   const remove = (index: number) => {
     const removed = keys[index]
     onChange(single ? [EMPTY_WALLET_KEY] : keys.filter((_, i) => i !== index))
-    toast('Clé retirée', {
+    toast.success('Clé retirée', {
       duration: UNDO_TOAST_MS,
       action: {
         label: 'Annuler',

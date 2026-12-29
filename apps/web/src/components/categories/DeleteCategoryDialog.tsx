@@ -12,7 +12,7 @@ import {
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import {
   categoryInUse,
   describeUsage,
@@ -66,8 +66,8 @@ export function DeleteCategoryDialog({
       const moved = targets.find((c) => c.id === target)
       toast.success(
         needsTarget && moved
-          ? `Catégorie ${category!.name} supprimée, contenu déplacé vers ${moved.name}`
-          : `Catégorie ${category!.name} supprimée`,
+          ? `Catégorie supprimée · Rangée dans ${moved.name}`
+          : `Catégorie supprimée · ${category!.name}`,
       )
       onClose()
       await afterCategoriesChanged(queryClient)

@@ -8,10 +8,9 @@ import type { ApiRefusal } from './crypto-sources'
 
 export type { ApiRefusal }
 
-const NETWORK =
-  'Impossible de joindre le serveur. Vérifiez votre connexion puis réessayez.'
-const SESSION = 'Votre session a expiré. Reconnectez-vous puis réessayez.'
-const SERVER = 'Le serveur a rencontré une erreur. Réessayez dans un instant.'
+const NETWORK = 'Pas de connexion, réessayez'
+const SESSION = 'Session expirée, reconnectez-vous'
+const SERVER = 'Ça n’a pas marché, réessayez'
 
 /** Start of the API's 400 for a file no format reads (#431). */
 const UNRECOGNISED = 'Unrecognised CSV format'
@@ -28,14 +27,12 @@ export function isUnrecognisedFormat(refusal: ApiRefusal | null): boolean {
 function unreadablePdf(assistant: boolean) {
   return assistant
     ? {
-        otherFormat:
-          'Capi ne lit que les relevés PDF du CIC. Pour un autre document, passez par Claude.',
-        noText:
-          'Ce PDF ne contient pas de texte (document scanné ?) : passez par Claude.',
+        otherFormat: 'PDF du CIC seulement : passez par Claude',
+        noText: 'Ce PDF est une image : passez par Claude',
       }
     : {
-        otherFormat: 'Capi ne lit que les relevés PDF du CIC.',
-        noText: 'Ce PDF ne contient pas de texte (document scanné ?).',
+        otherFormat: 'Seuls les PDF du CIC sont lus',
+        noText: 'Ce PDF est une image, Capi ne peut pas le lire',
       }
 }
 
@@ -56,63 +53,55 @@ const REFUSED_FILES: readonly {
   },
   {
     starts: 'The file has more than',
-    text: () =>
-      'Le fichier dépasse 20 000 lignes : exportez une période plus courte.',
+    text: () => 'Plus de 20 000 lignes : exportez une période plus courte',
   },
   { starts: 'Unrecognised PDF format', text: (_, pdf) => pdf.otherFormat },
   { has: 'holds no text', text: (_, pdf) => pdf.noText },
-  { has: 'password', text: () => 'Ce PDF est protégé par un mot de passe.' },
+  { has: 'password', text: () => 'Ce PDF a un mot de passe' },
   {
     has: 'does not add up',
-    text: () =>
-      'Ce relevé n’a pas pu être lu sans erreur : rien n’a été importé. Utilisez l’export CSV.',
+    text: () => 'Relevé mal lu : essayez l’export CSV',
   },
   {
     has: 'no statement for this kind',
-    text: () =>
-      'Ce relevé ne contient aucun compte de ce type : vérifiez le compte choisi.',
+    text: () => 'Ce relevé n’a pas ce compte, choisissez-en un autre',
   },
   {
     has: 'several statements',
-    text: () =>
-      'Ce relevé contient plusieurs comptes de ce type : utilisez l’export CSV.',
+    text: () => 'Relevé à plusieurs comptes : essayez l’export CSV',
   },
-  { has: 'The PDF', text: () => 'Ce PDF n’a pas pu être lu.' },
+  { has: 'The PDF', text: () => 'Ce PDF n’a pas pu être lu' },
   {
     has: 'investment movements',
-    text: () =>
-      'Ce fichier contient des mouvements de placement : il ne s’importe pas sur un compte bancaire.',
+    text: () => 'C’est un fichier de placements, pas de compte bancaire',
   },
   {
     starts: 'Missing column',
-    text: () =>
-      'Il manque à ce fichier une colonne du format enregistré pour cette source.',
+    text: () => 'Il manque une colonne',
   },
-  { starts: 'The file is empty', text: () => 'Le fichier est vide.' },
+  { starts: 'The file is empty', text: () => 'Le fichier est vide' },
   {
     has: 'not valid UTF-8',
-    text: () =>
-      'Le fichier n’est pas dans l’encodage attendu par son format enregistré.',
+    text: () => 'Format de fichier pas reconnu',
   },
   {
     starts: 'Not a CIC CSV export',
     text: (message) =>
       message.includes('empty')
-        ? 'Le fichier est vide.'
-        : 'Ce fichier n’est pas un export CSV CIC. Téléchargez les opérations au format CSV depuis votre espace CIC.',
+        ? 'Le fichier est vide'
+        : 'Ce fichier n’est pas un export CSV CIC',
   },
   {
     has: 'checking or savings',
-    text: () =>
-      'Ce compte ne peut pas recevoir d’import : choisissez un compte courant ou un livret.',
+    text: () => 'Choisissez un compte bancaire',
   },
   {
     has: 'archived',
-    text: () => 'Ce compte est archivé : il ne peut plus recevoir d’import.',
+    text: () => 'Ce compte est archivé',
   },
   {
     has: 'accountId',
-    text: () => 'Compte introuvable. Rechargez la page puis réessayez.',
+    text: () => 'Compte introuvable, rechargez la page',
   },
 ]
 
@@ -122,10 +111,7 @@ function refusedFileMessage(message: string, pdf: PdfWords): string {
       (starts !== undefined && message.startsWith(starts)) ||
       (has !== undefined && message.includes(has)),
   )
-  return (
-    found?.text(message, pdf) ??
-    'Le fichier n’a pas pu être lu. Vérifiez qu’il s’agit bien d’un export CSV de votre banque.'
-  )
+  return found?.text(message, pdf) ?? 'Fichier illisible : prenez l’export CSV'
 }
 
 /**
@@ -149,9 +135,9 @@ export function uploadErrorMessage(
     case 401:
       return SESSION
     case 413:
-      return 'Le fichier dépasse la taille maximale de 5 Mo.'
+      return 'Ce fichier dépasse 5 Mo'
     case 415:
-      return 'Le fichier n’a pas pu être envoyé. Réessayez.'
+      return 'Pas envoyé, réessayez'
     case 502:
     case 503:
     case 504:
@@ -196,12 +182,12 @@ export function commitErrorMessage(refusal: ApiRefusal | null): string {
   switch (refusal.status) {
     case 409:
       return refusal.apiMessage?.includes('outdated')
-        ? 'Cet aperçu est périmé : importez à nouveau le fichier.'
-        : 'Cet import a déjà été validé.'
+        ? 'Aperçu périmé : importez à nouveau le fichier'
+        : 'Import déjà validé'
     case 404:
-      return 'Cet aperçu a expiré : importez à nouveau le fichier.'
+      return 'Aperçu périmé : importez à nouveau le fichier'
     case 400:
-      return 'Certains choix ne sont plus valides : importez à nouveau le fichier.'
+      return 'Aperçu périmé : importez à nouveau le fichier'
     case 401:
       return SESSION
     default:
@@ -215,7 +201,7 @@ export function genericErrorMessage(refusal: ApiRefusal | null): string {
     return NETWORK
   }
   if (refusal.status === 401) return SESSION
-  if (refusal.status === 404) return 'Cet import n’existe plus.'
+  if (refusal.status === 404) return 'Cet import n’existe plus'
   return refusal.status >= 502 && refusal.status <= 504 ? NETWORK : SERVER
 }
 
@@ -231,8 +217,8 @@ export function fixLineErrorMessage(refusal: ApiRefusal | null): string {
       return 'Cette ligne ou cet aperçu n’existe plus : importez à nouveau le fichier.'
     case 409:
       return refusal.apiMessage?.includes('outdated')
-        ? 'Cet aperçu est périmé : importez à nouveau le fichier.'
-        : 'Cet import a déjà été validé.'
+        ? 'Aperçu périmé : importez à nouveau le fichier'
+        : 'Import déjà validé'
     case 401:
       return SESSION
     default:

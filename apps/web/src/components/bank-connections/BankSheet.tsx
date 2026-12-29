@@ -9,7 +9,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { RefreshCwIcon, UnlinkIcon } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { AccountDto, BankConnectionDto, ImportDetailDto } from '#/api'
 import {
   FORM_SHEET_KEY,
@@ -187,8 +187,8 @@ function EndKey({
       await queryClient.invalidateQueries({ queryKey: bankKeys.all })
       toast.success(
         consentEnded
-          ? `${connection.bankName} n’est plus reliée`
-          : `Retirez aussi l’accès sur le site de ${connection.bankName}`,
+          ? `Banque déconnectée · ${connection.bankName}`
+          : `Accès retiré ici, retirez-le aussi chez ${connection.bankName}`,
       )
     },
     onError: (error) => toast.error(bankErrorMessage(error)),

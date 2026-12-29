@@ -18,7 +18,7 @@ import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
-import { toast } from '#/ui/Toast'
+import { toastFailed } from '#/ui/Toast'
 import { AnswerKey, PanelPage } from './PanelParts'
 import { afterCostChanged, nameCounterpart } from './queries'
 
@@ -136,7 +136,7 @@ function LinkPage({
       onDone()
     } catch (failure) {
       haptic.refused()
-      toast({ text: saveFailure(failure) })
+      toastFailed(saveFailure(failure))
       setBusy(false)
     }
   }

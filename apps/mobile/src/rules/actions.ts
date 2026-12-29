@@ -2,7 +2,7 @@ import { bodyFromRule } from '@capi/shared/rule-form'
 import { reclassified } from '@capi/shared/rules'
 import type { CategorizationRuleDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 import {
   applyRules,
   createRule,
@@ -14,14 +14,18 @@ import {
   updateRule,
 } from './queries'
 
+/** What was done, then how many operations moved, when some did. */
+const withCount = (done: string, updated: number) =>
+  updated === 0 ? done : `${done} · ${reclassified(updated)}`
+
 /** « Annuler »: the rules as they were, applied again. */
 async function undo(restore: () => Promise<unknown>) {
   try {
     await restore()
     const updated = await applyRules()
-    toast({ text: `Modification annulée · ${reclassified(updated)}` })
+    toast({ text: withCount('Modification annulée', updated) })
   } catch (failure) {
-    toast({ text: ruleFailure(failure) })
+    toastFailed(ruleFailure(failure))
   }
 }
 
@@ -41,7 +45,7 @@ const undoKey = (restore: () => Promise<unknown>) => ({
 async function announce(title: string, restore: () => Promise<unknown>) {
   const updated = await applyRules()
   toast({
-    text: `${title} · ${reclassified(updated)}`,
+    text: withCount(title, updated),
     action: undoKey(restore),
   })
 }
@@ -62,7 +66,7 @@ export async function removeRule(rule: CategorizationRuleDto) {
   await deleteRule(rule.id)
   const updated = await applyRules()
   toast({
-    text: `Règle supprimée · ${reclassified(updated)}`,
+    text: withCount('Règle supprimée', updated),
     action: undoKey(() => createRule(bodyFromRule(rule))),
   })
 }
@@ -74,7 +78,7 @@ export async function prefer(
 ) {
   await preferRule(rule.id, over.id)
   await announce(
-    `« ${rule.labelPattern} » passe avant « ${over.labelPattern} »`,
+    'Ordre modifié',
     // Either priority may have moved: both are put back.
     async () => {
       await updateRule(rule.id, { priority: rule.priority })

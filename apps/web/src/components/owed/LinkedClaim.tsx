@@ -7,7 +7,7 @@ import {
   MessageCircleIcon,
 } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { ReceivableDto, SharedClaimInfoDto } from '#/api/types.gen'
 import { OWE_TONE, OWED_TONE } from './DebtArrows'
 import {
@@ -77,7 +77,7 @@ export function SharedPanel({
     onSuccess: async () => {
       onDone()
       await afterOwedChanged(queryClient)
-      toast.success(`${shared.otherName} verra que vous êtes d’accord`)
+      toast.success(`Accord envoyé à ${shared.otherName}`)
     },
     onError: (error) => toast.error(owedErrorMessage(error)),
   })

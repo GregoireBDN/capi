@@ -2,7 +2,7 @@ import { CategoryIcon, cn } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CheckIcon, HandCoinsIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { ContactOwedDto } from '#/api/types.gen'
 import { afterOwedChanged, owedErrorMessage, updateContact } from './queries'
 
@@ -24,8 +24,8 @@ export function AutomaticCard({ data }: { data: ContactOwedDto }) {
       await afterOwedChanged(queryClient)
       toast.success(
         alwaysPayAhead
-          ? `Virements de ${contact.name} réglés d’avance automatiquement`
-          : `Plus de règlement d’avance automatique avec ${contact.name}`,
+          ? `Règlement d’avance activé · ${contact.name}`
+          : `Règlement d’avance arrêté · ${contact.name}`,
       )
     },
     onError: (error) => toast.error(owedErrorMessage(error)),

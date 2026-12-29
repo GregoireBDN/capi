@@ -112,7 +112,7 @@ describe('ContactsSettings (#359, #440)', () => {
     await user.click(screen.getByRole('button', { name: 'Supprimer' }))
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        'Ce contact a un historique : archivez-le plutôt.',
+        'Ce contact a servi : archivez-le plutôt',
       ),
     )
     expect(api.contactsControllerRemove).toHaveBeenCalledWith(

@@ -14,7 +14,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { MailCheckIcon, MailWarningIcon, UserPlusIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { z } from 'zod'
 import type { IssuedInvitationDto } from '#/api/types.gen'
 import {

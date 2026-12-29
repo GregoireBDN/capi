@@ -24,7 +24,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useId, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { AccountDeletionPreviewDto, AccountDto } from '#/api/types.gen'
 import { ReauthSheet } from '#/components/auth'
 import {
@@ -154,7 +154,7 @@ export function DeleteAccountScreen({
       else toast.error(accountErrorMessage(error))
       return
     }
-    toast.success(`Compte « ${account.name} » supprimé`)
+    toast.success(`Compte supprimé · ${account.name}`)
     await onDeleted()
   }
 

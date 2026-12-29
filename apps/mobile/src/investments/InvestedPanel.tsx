@@ -59,7 +59,7 @@ export function InvestedPanel({
           if (cents === null) return
           void run(
             () => saveInvestedBase(account.id, { amountCents: cents, on }),
-            'Montant investi enregistré',
+            'Montant enregistré',
             undo,
           )
         }}
@@ -72,7 +72,7 @@ export function InvestedPanel({
             ? () =>
                 void run(
                   () => saveInvestedBase(account.id, null),
-                  'Montant investi retiré',
+                  'Montant retiré',
                   undo,
                 )
             : undefined

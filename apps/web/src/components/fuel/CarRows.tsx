@@ -2,7 +2,7 @@ import { Button, cn } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CheckIcon, GaugeIcon, PlusIcon, UserIcon } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { CarDto, FuelShareDto } from '#/api/types.gen'
 import {
   afterFuelChanged,

@@ -3,7 +3,7 @@ import { Button, Card, CardContent, EmptyState, ItemRow } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CoinsIcon, PlusIcon, RefreshCwIcon } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { CryptoPortfolioDto } from '#/api/types.gen'
 import {
   assetCards,

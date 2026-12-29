@@ -15,7 +15,7 @@ import {
   TriangleAlertIcon,
 } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type {
   AcknowledgeableStep,
   MonthCloseDto,
@@ -96,7 +96,7 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
       dropDraft(queryClient, data.month)
       store(data)
       setConfirmOpen(false)
-      toast.success('Mois clôturé.')
+      toast.success('Mois clôturé')
     },
     onError: (error) => toast.error(monthCloseErrorMessage(error)),
   })
@@ -104,7 +104,7 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
     mutationFn: () => reopenMonth(month),
     onSuccess: (data) => {
       store(data)
-      toast.success('Mois rouvert.')
+      toast.success('Mois rouvert')
     },
     onError: (error) => toast.error(monthCloseErrorMessage(error)),
   })
@@ -197,10 +197,7 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
           <SharedBudgetsCardIfOn month={month} />
           <MonthNote review={data} onSaved={store} />
 
-          <div
-            data-sticky-bottom-bar
-            className="glass-panel short-screen:py-2 rounded-card sticky bottom-[calc(1rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))] z-10 flex items-center gap-2 p-2"
-          >
+          <div className="glass-panel short-screen:py-2 rounded-card sticky bottom-[calc(1rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))] z-10 flex items-center gap-2 p-2">
             {data.status === 'closed' ? (
               <Button
                 variant="secondary"

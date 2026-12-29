@@ -24,7 +24,7 @@ it('writes bytes as the API reads them', () => {
 })
 
 it('says why Google was not linked', () => {
-  expect(googleLinkFailure(409)).toContain('déjà lié')
+  expect(googleLinkFailure(409)).toContain('déjà utilisé')
   expect(googleLinkFailure(400)).toContain('expiré')
   expect(googleLinkFailure(403)).toContain('ne se lie pas')
   expect(googleLinkFailure(null)).toBe(googleLinkFailure(500))

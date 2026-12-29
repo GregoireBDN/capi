@@ -9,7 +9,7 @@ import {
 import { Link } from '@tanstack/react-router'
 import { ShieldCheckIcon } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { profileControllerMarkPrivacyNoticeSeen } from '#/api'
 import { useAuth } from '#/lib/auth-context'
 import { ROUTES } from '#/lib/routes'
@@ -33,7 +33,7 @@ export function FirstImportNotice({ onClose }: { onClose: () => void }) {
     })
     setPending(false)
     if (res.error) {
-      toast.error('Non enregistré : il reviendra la prochaine fois.')
+      toast.error('Pas enregistré, il reviendra')
     } else {
       await refresh()
     }

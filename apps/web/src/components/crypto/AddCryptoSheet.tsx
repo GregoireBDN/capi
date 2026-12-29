@@ -2,7 +2,7 @@ import { ChoiceTiles } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type {
   AccountDto,
   CryptoAssetChoiceDto,
@@ -255,7 +255,7 @@ export function AddCryptoSheet({
       return
     }
     if (file.size > MAX_EXPORT_BYTES) {
-      setImportError('Le fichier dépasse la taille maximale de 5 Mo.')
+      setImportError('Ce fichier dépasse 5 Mo')
       return
     }
     upload.mutate(file)
@@ -277,7 +277,7 @@ export function AddCryptoSheet({
     onSuccess: async (result) => {
       toast.success(
         result.counts.inserted === 0
-          ? 'Export importé : rien de nouveau'
+          ? 'Rien de nouveau'
           : `Export importé : ${importPlural(result.counts.inserted)} ${result.counts.inserted > 1 ? 'ajoutées' : 'ajoutée'}`,
       )
       setDetail(undefined)

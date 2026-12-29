@@ -25,7 +25,7 @@ import { useTheme } from '#/lib/theme'
 import { openWeb } from '#/nav/open-web'
 import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 import { AccountEvolution } from './AccountEvolution'
 import { AccountHoldings } from './AccountHoldings'
 import { MoreInformation, Pending } from './AccountMore'
@@ -54,11 +54,11 @@ function refreshedWords(
   if (chains) {
     return syncFailed(result) && result.sync
       ? { ok: false, text: syncFailedToast(result.sync) }
-      : { ok: true, text: 'Wallet synchronisé' }
+      : { ok: true, text: 'Wallet à jour' }
   }
   return result.refreshFailed
-    ? { ok: false, text: 'Cours non actualisés : le service ne répond pas.' }
-    : { ok: true, text: 'Cours actualisés' }
+    ? { ok: false, text: 'Cours pas mis à jour, réessaie plus tard' }
+    : { ok: true, text: 'Cours à jour' }
 }
 
 /**
@@ -77,10 +77,10 @@ function useRefresh(accountId: string, data: AccountHoldingsDto | undefined) {
       const { ok, text } = refreshedWords(result, chains)
       if (ok) haptic.done()
       else haptic.refused()
-      toast({ text })
+      toast({ text, tone: ok ? 'done' : 'failed' })
     } catch (failure) {
       haptic.refused()
-      toast({ text: saveFailure(failure) })
+      toastFailed(saveFailure(failure))
     } finally {
       setBusy(false)
     }
@@ -106,10 +106,10 @@ function askDelete(accountId: string, line: ValuedHoldingDto) {
       await removeHolding(accountId, line.id)
       haptic.done()
       void afterCostChanged()
-      toast({ text: `${line.symbol} supprimé` })
+      toast({ text: `Crypto supprimée · ${line.symbol}` })
     } catch (failure) {
       haptic.refused()
-      toast({ text: saveFailure(failure) })
+      toastFailed(saveFailure(failure))
     }
   }
   // A browser has no such question: that build is for screenshots only.

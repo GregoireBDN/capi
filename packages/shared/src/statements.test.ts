@@ -203,7 +203,7 @@ describe('undoDescription', () => {
         removedTransactions: 3,
         restoredManual: 1,
       }),
-    ).toBe('Import annulé : 3 opérations supprimées, 1 saisie remise')
+    ).toBe('Import annulé : 3 supprimées, 1 saisie remise')
     expect(
       removedWords({
         result: 'discarded',

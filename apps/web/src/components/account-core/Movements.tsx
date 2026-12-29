@@ -6,7 +6,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import { ArrowLeftRightIcon, ArrowRightIcon } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import {
   cryptoMovementsControllerLink,
   investmentsControllerListMovements,
@@ -70,7 +70,7 @@ function MovementRow({
         }),
       ])
     },
-    onError: () => toast.error('Le lien n’a pas pu être enregistré.'),
+    onError: () => toast.error('Lien pas enregistré, réessayez'),
   })
   // The exchange is the known side; the other one is the link.
   const { exchange, linked, direction } = movementLink(movement)

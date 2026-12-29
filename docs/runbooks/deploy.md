@@ -151,7 +151,7 @@ Then follow the **Release** run in GitHub Actions (CI → images → deploy). Ta
 
 If the release adds variables to the production `.env`, add them on the server **before** pushing the tag (see #28's runbook); `deploy.sh` only changes `CAPI_VERSION` and `FINANCES_VERSION`.
 
-After a successful deploy, open the installed PWA on the phone: the service worker picks up the new build and the **"Nouvelle version disponible"** toast appears (on launch or when the app comes back to the foreground, at most hourly); "Recharger" switches to the new version. Check it on a real device as part of #85.
+After a successful deploy, open the installed PWA on the phone: the service worker picks up the new build and the **"Nouvelle version"** toast appears (on launch or when the app comes back to the foreground, at most hourly); "Recharger" switches to the new version. Check it on a real device as part of #85.
 
 ## Rolling back
 

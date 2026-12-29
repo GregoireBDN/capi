@@ -19,14 +19,13 @@ import {
   PasswordInput,
 } from '@capi/ui'
 import { useForm } from 'react-hook-form'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { registerSchema } from './auth.schemas'
 import type { RegisterValues } from './auth.schemas'
 import { useHydrated } from '#/lib/use-hydrated'
 
 /** Single-user instance: the API answers 403 once the owner account exists. */
-const REGISTRATION_CLOSED_MESSAGE =
-  'Les inscriptions sont fermées : un compte existe déjà sur cette instance.'
+const REGISTRATION_CLOSED_MESSAGE = 'Les inscriptions sont fermées'
 
 export function RegisterForm() {
   const navigate = useNavigate()
@@ -62,7 +61,7 @@ export function RegisterForm() {
             ? PROOF_FAILED_MESSAGE
             : res.response?.status === 403
               ? REGISTRATION_CLOSED_MESSAGE
-              : getErrorMessage(res.error),
+              : 'Compte pas créé, réessayez',
       )
       return
     }
@@ -129,16 +128,4 @@ export function RegisterForm() {
       </Button>
     </form>
   )
-}
-
-function getErrorMessage(error: unknown): string {
-  if (
-    error &&
-    typeof error === 'object' &&
-    'message' in error &&
-    typeof error.message === 'string'
-  ) {
-    return (error as { message: string }).message
-  }
-  return 'Une erreur est survenue'
 }

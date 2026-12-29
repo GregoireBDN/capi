@@ -194,7 +194,7 @@ describe('AccountEditor', () => {
         },
       }),
     )
-    expect(toast.success).toHaveBeenCalledWith('Compte « PEA » créé')
+    expect(toast.success).toHaveBeenCalledWith('Compte créé · PEA')
   })
 
   it('creates a meal-voucher card with its balance at the end of yesterday (#298)', async () => {
@@ -337,12 +337,12 @@ describe('AccountEditor', () => {
     const key = screen.getByLabelText('Clé publique')
     await user.click(key)
     await user.paste(XPRV)
-    expect(screen.getByText(/C’est une clé privée/)).toBeInTheDocument()
+    expect(screen.getByText(/Clé privée/)).toBeInTheDocument()
 
     // An EVM address asks for its chains (Ethereum by default).
     await user.clear(key)
     await user.paste(ADDRESS)
-    expect(screen.queryByText(/C’est une clé privée/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Clé privée/)).not.toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: 'Ethereum' })).toBeChecked()
     await user.click(screen.getByRole('checkbox', { name: 'Arbitrum' }))
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
@@ -389,7 +389,7 @@ describe('AccountEditor', () => {
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
 
     // Under the key field (toasts are mocked here).
-    expect(await screen.findByText(/faute de frappe/)).toBeInTheDocument()
+    expect(await screen.findByText(/mal recopiée/)).toBeInTheDocument()
     expect(screen.getByLabelText('Clé publique')).toHaveAttribute(
       'aria-invalid',
       'true',
@@ -409,7 +409,7 @@ describe('AccountEditor', () => {
       }),
     )
     expect(toast.error).toHaveBeenCalledWith(
-      expect.stringMatching(/faute de frappe/),
+      expect.stringMatching(/mal recopiée/),
     )
     expect(navigate).not.toHaveBeenCalled()
   })
@@ -427,9 +427,7 @@ describe('AccountEditor', () => {
 
     // Sync off: a short notice in the owner's terms, details on demand.
     expect(
-      await screen.findByText(
-        /^Synchronisation désactivée sur ce serveur/,
-      ),
+      await screen.findByText(/^Synchronisation désactivée sur ce serveur/),
     ).toBeInTheDocument()
     expect(screen.getByText('En savoir plus')).toBeInTheDocument()
     expect(screen.queryByText(/WALLET_SYNC_ENABLED/)).not.toBeInTheDocument()
@@ -456,7 +454,7 @@ describe('AccountEditor', () => {
     expect(screen.queryByLabelText('Clé publique 2')).not.toBeInTheDocument()
 
     // « Annuler » in the toast puts it back where it was.
-    const [message, options] = toast.mock.calls.at(-1) as [
+    const [message, options] = toast.success.mock.calls.at(-1) as [
       string,
       { action: { label: string; onClick: () => void } },
     ]
@@ -470,7 +468,7 @@ describe('AccountEditor', () => {
     await user.click(screen.getByRole('button', { name: 'Retirer la clé 2' }))
     await user.click(screen.getByRole('button', { name: 'Retirer la clé' }))
     expect(screen.getByLabelText('Clé publique')).toHaveValue('')
-    const [, last] = toast.mock.calls.at(-1) as [
+    const [, last] = toast.success.mock.calls.at(-1) as [
       string,
       { action: { onClick: () => void } },
     ]
@@ -592,7 +590,7 @@ describe('AccountEditor', () => {
 
     await waitFor(() => expect(navigate).toHaveBeenCalled())
     expect(toast.warning).toHaveBeenCalledWith(
-      expect.stringContaining('sa valeur n’a pas pu être enregistrée'),
+      expect.stringContaining('Créé, mais pas sa valeur'),
     )
   })
 
@@ -639,7 +637,7 @@ describe('AccountEditor', () => {
       ),
     )
     expect(toast.success).toHaveBeenLastCalledWith(
-      'Compte « Compte test » archivé',
+      'Compte archivé · Compte test',
     )
   })
 
@@ -748,7 +746,7 @@ describe('AccountEditor', () => {
         ),
       )
       expect(toast.success).toHaveBeenCalledWith(
-        'Compte « Compte test » supprimé',
+        'Compte supprimé · Compte test',
       )
       await waitFor(() =>
         expect(navigate).toHaveBeenCalledWith({ to: '/accounts' }),

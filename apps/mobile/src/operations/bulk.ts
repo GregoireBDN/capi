@@ -8,7 +8,7 @@ import type { TransactionKind } from '@capi/shared/transaction-labels'
 import type { CategoryDto, TransactionDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { saveFailure } from '#/lib/session-fetch'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 import { changeOperations, restoreOperations } from './queries'
 
 /** The four keys of the bar of a selection. */
@@ -39,7 +39,7 @@ export function keyChange(
 
 const refused = (failure: unknown) => {
   haptic.refused()
-  toast({ text: saveFailure(failure) })
+  toastFailed(saveFailure(failure))
 }
 
 /**

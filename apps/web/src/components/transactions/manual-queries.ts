@@ -44,38 +44,37 @@ export function afterTransactionEdited(queryClient: QueryClient) {
 /** French message for a failed manual expense request. */
 export function manualExpenseErrorMessage(error: unknown): string {
   if (!(error instanceof ApiRequestError) || error.status === null) {
-    return 'Connexion impossible. Vérifiez votre réseau et réessayez.'
+    return 'Pas de connexion, réessayez'
   }
-  if (error.status === 401) return 'Votre session a expiré. Reconnectez-vous.'
-  if (error.status === 404) return 'Cette opération n’existe plus.'
+  if (error.status === 401) return 'Session expirée, reconnectez-vous'
+  if (error.status === 404) return 'Cette opération n’existe plus'
   if (error.status === 400) {
     if (error.apiMessage?.includes('No checking account')) {
-      return 'Ajoutez d’abord un compte courant.'
+      return 'Il faut un compte courant'
     }
     if (error.apiMessage?.includes('future')) {
-      return 'La date ne peut pas être dans le futur.'
+      return 'La date est dans le futur'
     }
     if (error.apiMessage?.includes('categoryId does not match')) {
-      return 'Cette catégorie n’existe plus : rechargez la page et choisissez-en une autre.'
+      return 'Cette catégorie n’existe plus'
     }
     if (error.apiMessage?.includes('label or a categoryId')) {
-      return 'Choisissez une catégorie ou indiquez un libellé.'
+      return 'Catégorie ou nom manquant'
     }
     if (error.apiMessage?.includes('capped at 25')) {
-      return 'Plafond des titres-restaurant atteint : 25 € par jour, paiements déjà saisis ce jour-là compris.'
+      return 'Titres-restaurant : 25 € par jour au plus'
     }
     if (error.apiMessage?.includes('split')) {
-      return 'L’opération est répartie : annulez la répartition avant de changer son montant.'
+      return 'Annulez d’abord la répartition'
     }
-    return 'Opération invalide : vérifiez le montant, la catégorie et le compte.'
+    return 'Vérifiez le montant, la catégorie et le compte'
   }
   if (
     error.status === 409 &&
     error.apiMessage?.includes('repaid or let go cannot be removed')
   ) {
-    return 'Une part de cette dépense est déjà remboursée ou abandonnée : déliez d’abord ses remboursements, ou réclamez-la à nouveau, avant de la supprimer.'
+    return 'Une part est déjà réglée : déliez-la d’abord'
   }
-  if (error.status === 429)
-    return 'Trop de requêtes. Réessayez dans un instant.'
-  return 'Une erreur est survenue. Réessayez.'
+  if (error.status === 429) return 'Trop d’essais, réessayez dans un instant'
+  return 'Ça n’a pas marché, réessayez'
 }

@@ -1,7 +1,7 @@
 import { Button } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { ReauthSheet } from '#/components/auth'
 import { ApiRequestError } from '#/lib/queries'
 import { needsReauth } from '#/lib/reauth'
@@ -13,7 +13,7 @@ import {
   unlinkProvider,
 } from './queries'
 
-const ERROR = 'Une erreur est survenue. Réessayez.'
+const ERROR = 'Ça n’a pas marché, réessayez'
 
 /**
  * Réglages › Sécurité › Google (#896): Capi and Google joined or not

@@ -372,7 +372,7 @@ describe('AddCryptoSheet', () => {
         },
       }),
     )
-    expect(toast.success).toHaveBeenCalledWith('Wallet « Ledger » ajouté')
+    expect(toast.success).toHaveBeenCalledWith('Compte ajouté · Ledger')
   })
 
   it('adds a line typed by hand, creating its account', async () => {
@@ -433,7 +433,7 @@ describe('AddCryptoSheet', () => {
         body: { priceEur: '2950' },
       }),
     )
-    expect(toast.success).toHaveBeenCalledWith('ETH ajouté à « Kraken »')
+    expect(toast.success).toHaveBeenCalledWith('Crypto ajoutée · ETH, Kraken')
   })
 
   it('adds a line to a manual account already followed', async () => {

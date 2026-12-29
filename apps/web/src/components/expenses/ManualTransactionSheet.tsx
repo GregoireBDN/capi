@@ -1,7 +1,7 @@
 import { FieldError } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { expenseAmountError } from '@capi/shared/amounts'
 import { useShareContacts } from '#/components/owed'
 import { displayLabel } from '@capi/shared/transaction-labels'
@@ -191,7 +191,7 @@ export function ManualTransactionSheet({
     editing,
     categorySlug: chosenCategory?.slug,
   })
-  const { chosenAccount, transferAdd, toAccount } = places
+  const { chosenAccount, transferAdd } = places
   const amountError = expenseAmountError(amount)
   const dateError = dateErrorOf(date, today)
   const canShare = useShareable(editing, kind, direction)
@@ -213,7 +213,7 @@ export function ManualTransactionSheet({
 
   const create = useCreateManual({
     adding,
-    names: { from: chosenAccount?.name, to: toAccount?.name, sharedNames },
+    names: { sharedNames },
     owed: paidByOther || sharing,
     // The receipt on the operation just added (#889); refused, the
     // operation stays and the toast says so.
@@ -288,7 +288,7 @@ export function ManualTransactionSheet({
     const saved =
       Object.keys(edit).length > 0 ? await actions.onSave(edit) : true
     if (receiptFile && Object.keys(edit).length === 0) {
-      toast.success('Justificatif rangé dans le coffre')
+      toast.success('Justificatif rangé')
     }
     setSaving(false)
     if (saved) onOpenChange(false)

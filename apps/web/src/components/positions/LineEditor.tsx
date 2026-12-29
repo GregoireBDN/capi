@@ -2,7 +2,7 @@ import { ConfirmDialog } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { PositionLineDto } from '#/api/types.gen'
 import { decimalToInput } from '#/components/crypto'
 import { HalfFormSheet } from '#/components/sheets'
@@ -45,25 +45,25 @@ function useLineWrites(
     mutationFn: (values: LineFormValues & { said: string }) =>
       upsertLine(accountId, normalizeIsin(values.isin), lineBody(values)),
     onSuccess: async (_saved, { said }) => {
-      toast.success(`${said} ${line ? 'mise à jour' : 'ajoutée'}`)
+      toast.success(`Ligne ${line ? 'mise à jour' : 'ajoutée'} · ${said}`)
       onDone()
       await afterPositionsChanged(queryClient)
     },
     onError: (error) =>
       toast.error(
         error instanceof ApiRequestError && error.status === 400
-          ? 'Ligne refusée : vérifiez l’ISIN et la quantité.'
-          : 'Impossible d’enregistrer la ligne.',
+          ? 'Vérifiez l’ISIN et la quantité'
+          : 'Ligne pas enregistrée, réessayez',
       ),
   })
   const remove = useMutation({
     mutationFn: () => removeLine(accountId, line!.isin),
     onSuccess: async () => {
-      toast.success(`${shortName(line!.name)} retirée des lignes`)
+      toast.success(`Ligne retirée · ${shortName(line!.name)}`)
       onDone()
       await afterPositionsChanged(queryClient)
     },
-    onError: () => toast.error('Impossible de retirer la ligne.'),
+    onError: () => toast.error('Ligne pas retirée, réessayez'),
   })
   return { save, remove }
 }

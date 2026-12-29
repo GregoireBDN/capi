@@ -10,7 +10,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CircleAlertIcon, PencilIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { CryptoAssetChoiceDto, CryptoImportDto } from '#/api/types.gen'
 import { accountKeys } from '#/components/account-core'
 import { useDriveReturn } from '#/components/drive'
@@ -383,7 +383,7 @@ export function ExchangeImportSheet({
       return
     }
     if (file.size > MAX_EXPORT_BYTES) {
-      setError('Le fichier dépasse la taille maximale de 5 Mo.')
+      setError('Ce fichier dépasse 5 Mo')
       return
     }
     upload.mutate(file)

@@ -106,19 +106,20 @@ export const addedText = (added: number): string =>
 
 /** What Capi refused, in words: the user types it again. */
 export const refusedWords = (refused: readonly Leftover[]) => ({
-  title: `${plural(refused.length, 'opération')} à ajouter à la main`,
+  title: `${plural(refused.length, 'opération')} à ressaisir`,
   about: refused
     .map(({ fields }) =>
       [
-        fields.label,
+        formatShortDay(fields.bookingDate),
         formatCents(
           fields.direction === 'in' ? fields.amountCents : -fields.amountCents,
         ),
-        formatShortDay(fields.bookingDate),
+        // Last: a long one is cut, never the day nor the amount.
+        fields.label,
       ]
         .filter(Boolean)
         .join(' · '),
     )
     .join('\n'),
-  action: 'C’est noté',
+  action: 'OK',
 })

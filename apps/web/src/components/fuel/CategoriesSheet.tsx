@@ -7,7 +7,7 @@ import {
   useIsMobile,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { FuelShareDto } from '#/api/types.gen'
 import {
   afterFuelChanged,

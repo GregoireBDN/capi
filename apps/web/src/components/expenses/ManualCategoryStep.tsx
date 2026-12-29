@@ -1,7 +1,7 @@
 import { OptionGroup, OptionRow } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { SplitIcon } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { CategoryDto, TransactionKind } from '#/api/types.gen'
 import {
   categoryErrorMessage,

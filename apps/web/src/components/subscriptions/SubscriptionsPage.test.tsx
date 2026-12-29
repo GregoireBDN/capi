@@ -398,7 +398,7 @@ describe('SubscriptionsPage', () => {
       ),
     )
     expect(toast.success).toHaveBeenCalledWith(
-      expect.stringContaining('Hébergeur Exemple gardé'),
+      expect.stringContaining('· Hébergeur Exemple'),
       expect.objectContaining({ action: expect.anything() }),
     )
 
@@ -683,7 +683,7 @@ describe('SubscriptionsPage', () => {
         ),
       )
       expect(text(toast.success.mock.lastCall?.[0] as string)).toBe(
-        'Streamflix résilié · fin le 12 nov.',
+        'Résilié au 12 nov. · Streamflix',
       )
       undoLatestToast()
       expect(api.recurringControllerUpdate).toHaveBeenLastCalledWith(
@@ -963,9 +963,7 @@ describe('SubscriptionsPage', () => {
     ).toBeInTheDocument()
     // Once, and quietly.
     expect(api.recurringControllerDetect).toHaveBeenCalledTimes(1)
-    expect(toast.success).not.toHaveBeenCalledWith(
-      'Analyse terminée : aucune nouvelle suggestion',
-    )
+    expect(toast.success).not.toHaveBeenCalledWith('Aucune nouvelle suggestion')
     expect(
       screen.getByRole('link', { name: 'Importer un relevé' }),
     ).toHaveAttribute('href', expect.stringMatching(/^\/import/))

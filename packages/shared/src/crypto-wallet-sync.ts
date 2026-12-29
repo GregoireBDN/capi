@@ -121,34 +121,17 @@ export function nextAttemptText(
     : null
 }
 
-/** Whether some chains were read by the attempt that failed on others. */
-function partialSync(sync: WalletSyncStatus): boolean {
-  return (
-    sync.failedAt !== null &&
-    sync.syncedAt !== null &&
-    new Date(sync.syncedAt).getTime() === new Date(sync.failedAt).getTime()
-  )
-}
-
 /** The toast after "Synchroniser" when chains could not be read. */
 export function syncFailedToast(
   sync: WalletSyncStatus,
   now: Date = new Date(),
 ): string {
   const chains = sync.failedChains.map((f) => CRYPTO_CHAIN_LABELS[f.chain])
-  const what =
-    chains.length > 0
-      ? `Lecture impossible pour ${chains.join(', ')}`
-      : 'Synchronisation impossible pour le moment'
+  const what = chains.length > 0 ? chains.join(', ') : 'Wallet'
   const retryAt = pendingRetry(sync.retryAt, now)
-  const when = retryAt
-    ? ` (nouvel essai possible ${retryTimeText(retryAt, now)})`
-    : ''
-  const kept =
-    chains.length > 0 && partialSync(sync)
-      ? 'leurs derniers avoirs connus sont conservés, les autres chaînes sont à jour.'
-      : 'les derniers avoirs connus sont conservés.'
-  return `${what}${when} : ${kept}`
+  return retryAt
+    ? `${what} : pas de réponse, réessayez ${retryTimeText(retryAt, now)}`
+    : `${what} : pas de réponse, réessayez plus tard`
 }
 
 /** Whether the latest sync attempt failed (the holdings shown are older). */

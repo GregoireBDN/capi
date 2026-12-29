@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { AccountEnvelopesDto } from '#/api/types.gen'
 import { changeCut, cutsLeft } from '@capi/shared/account-envelopes'
 import { formatCents } from '@capi/shared/money'

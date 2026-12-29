@@ -23,7 +23,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CoinsIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { CryptoChain, WalletTokenDto } from '#/api/types.gen'
 import { ApiRequestError } from '#/lib/queries'
 import { holdingErrorMessage } from './errors'
@@ -105,7 +105,7 @@ function AddWalletTokenSheet({
           : { contract: body.contract, chain: body.chain },
       ),
     onSuccess: async (token) => {
-      toast.success(`${token.symbol} sera lu à la prochaine actualisation`)
+      toast.success(`Crypto ajoutée · ${token.symbol}`)
       onOpenChange(false)
       await queryClient.invalidateQueries({
         queryKey: cryptoKeys.walletTokens(accountId),
@@ -258,7 +258,7 @@ export function WalletTokenList({
     mutationFn: (token: WalletTokenDto) =>
       removeWalletToken(accountId, token.id),
     onSuccess: async (_, token) => {
-      toast.success(`${token.symbol} n’est plus lu`)
+      toast.success(`Crypto retirée · ${token.symbol}`)
       await queryClient.invalidateQueries({
         queryKey: cryptoKeys.walletTokens(accountId),
       })

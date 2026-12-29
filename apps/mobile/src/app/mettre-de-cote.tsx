@@ -32,7 +32,7 @@ import { KeyboardDock } from '#/ui/KeyboardDock'
 import { LoadError } from '#/ui/LoadError'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
 import { T } from '#/ui/T'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 
 /**
  * « Mettre de côté » (#1250), a half panel from « L'année qui vient »: the
@@ -134,7 +134,7 @@ function SetAside({
           label: 'Annuler',
           run: () =>
             void back().catch((problem: unknown) =>
-              toast({ text: saveFailure(problem) }),
+              toastFailed(saveFailure(problem)),
             ),
         },
       })

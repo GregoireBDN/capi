@@ -15,7 +15,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckIcon, Link2Icon, MailIcon, UserIcon, XIcon } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { ContactDto, IncomingLinkDto } from '#/api/types.gen'
 import {
   editorSide,
@@ -59,7 +59,7 @@ export function AskLinkSheet({
     onSuccess: async () => {
       onOpenChange(false)
       await afterOwedChanged(queryClient)
-      toast.success(`Demande envoyée : ${contact.name} l’acceptera dans Capi`)
+      toast.success(`Demande envoyée à ${contact.name}`)
     },
     onError: (error) => toast.error(owedErrorMessage(error)),
   })

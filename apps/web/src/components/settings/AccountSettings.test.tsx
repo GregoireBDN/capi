@@ -229,9 +229,7 @@ describe('AccountSettings', () => {
     await user.tab()
 
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
-        'Impossible d’enregistrer le nom',
-      ),
+      expect(toast.error).toHaveBeenCalledWith('Nom pas enregistré, réessayez'),
     )
     expect(name).toHaveValue('Owner Test')
   })
