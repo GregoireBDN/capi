@@ -35,6 +35,7 @@ vi.mock('./entries', async (original) => ({
       id: '/budget',
       name: 'Budget',
       mark: null,
+      color: 'var(--chart-1)',
       target: { to: '/budget' },
     },
     {
@@ -42,6 +43,7 @@ vi.mock('./entries', async (original) => ({
       id: COURSES,
       name: 'Courses',
       mark: <svg data-testid="courses-mark" />,
+      color: 'var(--chart-2)',
       target: { to: '/transactions', search: { category: COURSES } },
     },
   ],
@@ -360,6 +362,44 @@ describe('the assistant in the search panel (#1670)', () => {
     )
     await userEvent.keyboard('{Escape}')
     expect(panel.queryByText(/^415,66/)).toBeTruthy()
+  })
+
+  it.each([
+    ['of the category it is about', undefined, 'var(--chart-2)'],
+    ['blue, about nothing in particular', null, 'var(--chart-1)'],
+  ])('draws the chart in one colour: %s (#1724)', async (_, thing, color) => {
+    says(
+      answer({
+        ...(thing === null && { thing }),
+        chart: {
+          shape: 'curve',
+          months: [
+            { month: '2026-11', amountCents: 30_000, partial: false },
+            { month: '2026-12', amountCents: 11_566, partial: true },
+          ],
+        },
+        rows: [
+          {
+            kind: 'shop',
+            id: 'Démo',
+            name: 'Démo',
+            amountCents: 1,
+            date: null,
+          },
+        ],
+      }),
+    )
+    const { panel, field } = await openPanel()
+    await userEvent.type(field, 'mes courses en graphe{Enter}')
+    const curve = await panel.findByRole('slider')
+    expect(curve.querySelector('svg')?.getAttribute('style')).toContain(
+      `color: ${color}`,
+    )
+    // A shop has no colour of its own: the answer's.
+    const mark = panel
+      .getByRole('button', { name: /^Démo/ })
+      .querySelector('[data-slot=icon-disc]')
+    expect(mark?.getAttribute('style')).toContain(color)
   })
 
   it('opens the bilan of the month the answer is about', async () => {

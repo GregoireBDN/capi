@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { View } from 'react-native'
-import { barTone, chartMonths, saidFigure } from '@capi/shared/conversation'
+import { chartMonths, saidFigure } from '@capi/shared/conversation'
 import type { ChartMonth } from '@capi/shared/conversation'
 import { formatWholeEuros } from '@capi/shared/money'
 import type { AssistantReplyDto } from '#/api/types.gen'
@@ -19,8 +19,8 @@ export function AnswerFigure({
   color,
 }: {
   reply: AssistantReplyDto
-  /** The category's, else what the bars count has its own. */
-  color?: string
+  /** The answer's. */
+  color: string
 }) {
   const theme = useTheme()
   const [at, setAt] = useState<number | null>(null)
@@ -60,6 +60,7 @@ export function AnswerFigure({
               }))}
               active={at}
               onActive={setAt}
+              color={color}
             />
           ) : (
             <TouchBars
@@ -68,7 +69,7 @@ export function AnswerFigure({
               onActive={setAt}
               columns={months.map((month) =>
                 column(month, {
-                  usual: color ?? theme[barTone(reply.about?.intent)],
+                  usual: color,
                   below: theme.over,
                 }),
               )}

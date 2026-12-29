@@ -20,7 +20,7 @@ export function NoSubscription({
     return (
       <EmptyState
         icon={<RepeatIcon />}
-        tone="var(--chart-7)"
+        tone="var(--chart-5)"
         title="Rien sur ce compte"
         actions={
           <Button asChild size="lg">
@@ -33,7 +33,7 @@ export function NoSubscription({
   return (
     <EmptyState
       icon={searching ? <Spinner /> : <RepeatIcon />}
-      tone="var(--chart-7)"
+      tone="var(--chart-5)"
       title={searching ? 'Recherche en cours…' : 'Pas encore d’abonnement'}
       actions={
         searching ? undefined : (

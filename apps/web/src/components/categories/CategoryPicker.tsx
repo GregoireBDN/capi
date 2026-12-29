@@ -51,19 +51,19 @@ export const KIND_TILES: Record<
     value: 'expense',
     label: 'Dépense',
     icon: <ArrowUpRightIcon />,
-    color: '#d97706',
+    color: 'var(--chart-expense)',
   },
   income: {
     value: 'income',
     label: 'Revenu',
     icon: <ArrowDownLeftIcon />,
-    color: '#16a34a',
+    color: 'var(--chart-income)',
   },
   transfer: {
     value: 'transfer',
     label: 'Virement',
     icon: <ArrowLeftRightIcon />,
-    color: '#0284c7',
+    color: 'var(--chart-savings)',
   },
 }
 

@@ -60,7 +60,7 @@ export function OtherCarPage({ share, month, onBack }: FormProps) {
           value: car.id,
           label: car.name,
           icon: Car,
-          color: car.driver === 'me' ? theme.primary : theme.amber,
+          color: car.driver === 'me' ? theme.chart1 : theme.chart7,
         }))}
         value={carId}
         onChange={setCarId}

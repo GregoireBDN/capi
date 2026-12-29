@@ -52,6 +52,7 @@ import { AccountChoice } from './AccountChoice'
 import { ChoiceList } from '#/components/shared'
 import { EnvelopeAvatar } from './EnvelopeAvatar'
 import { addMonthsTo, ENVELOPE_TEMPLATES } from '@capi/shared/envelopes'
+import { DEFAULT_CATEGORY_COLOR } from '@capi/shared/palette'
 import type { EnvelopeTemplate } from '@capi/shared/envelopes'
 import {
   accountEnvelopesQuery,
@@ -143,12 +144,11 @@ export function CreateEnvelopeSheet({
     banks.map((a, i) => [a.id, Math.max(0, splits[i]?.data?.freeCents ?? 0)]),
   )
 
-  const color = template?.color ?? '#1baf7a'
+  const color = template?.color ?? DEFAULT_CATEGORY_COLOR
   const targetCents = noTarget ? null : parseEurosToCents(target)
   const dueDate = dueDateOf(when, date, today)
-  // « Déjà de côté ? » (#430, the owner: one amount like « Ajouter »): on
-  // the account it was started from, else the one with the most « libre »;
-  // one chip per account changes it. More accounts later with « Ajouter ».
+  // « Déjà de côté ? » (#430): one amount, on the account it was started from,
+  // else the one with the most « libre »; one chip per account changes it.
   const bestStart = [...banks]
     .sort(
       (a, b) =>

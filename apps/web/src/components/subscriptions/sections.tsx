@@ -21,13 +21,13 @@ const ARCHIVE = 'var(--muted-foreground)'
 export const SECTIONS = {
   renew: {
     title: 'À renouveler',
-    color: 'var(--chart-2)',
+    color: 'var(--chart-4)',
     icon: <RefreshCwIcon />,
   },
   news: { title: 'Nouveaux', color: 'var(--primary)', icon: <InboxIcon /> },
   unfollowed: {
     title: 'Pas suivis',
-    color: 'var(--chart-5)',
+    color: SECTION_COLORS.subscription,
     icon: <SearchIcon />,
   },
   subscription: {
@@ -47,7 +47,7 @@ export const SECTIONS = {
   },
   incomes: {
     title: 'Revenus',
-    color: 'var(--chart-6)',
+    color: SECTION_COLORS.incomes,
     icon: <ArrowDownToLineIcon />,
   },
   ended: { title: 'Résiliés', color: ARCHIVE, icon: <BanIcon /> },

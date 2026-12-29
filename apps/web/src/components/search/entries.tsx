@@ -12,6 +12,7 @@ import { searchPages } from '@capi/shared/search-pages'
 import { ALL_MONTHS } from '@capi/shared/transaction-search'
 import { monthlyWords, owedWords } from '@capi/shared/search-everything'
 import type { SearchItem } from '@capi/shared/search-everything'
+import { ANSWER_TONE } from '@capi/shared/tones'
 import { displayLabel } from '@capi/shared/transaction-labels'
 import type {
   AccountDto,
@@ -21,9 +22,13 @@ import type {
   RecurringItemDto,
   TransactionDto,
 } from '#/api/types.gen'
-import { EnvelopeAvatar, envelopesQuery } from '#/components/envelopes'
-import { ContactAvatar, contactsQuery } from '#/components/owed'
-import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
+import {
+  EnvelopeAvatar,
+  envelopeColor,
+  envelopesQuery,
+} from '#/components/envelopes'
+import { ContactAvatar, contactColor, contactsQuery } from '#/components/owed'
+import { ACCOUNT_TYPE_ICONS, TONE_COLORS } from '#/components/shared'
 import {
   SECTIONS,
   SubscriptionMark,
@@ -37,11 +42,14 @@ import { pageIcon } from './page-icons'
 /** Where a result leads: a link of the app, its params and its search. */
 type Target = NavigateOptions
 
+/** What Capi's answers about everything are in. */
+const PLAIN = TONE_COLORS[ANSWER_TONE]
+
 /** One row of the search: what is matched, what is drawn, where it leads. */
 export interface SearchEntry extends SearchItem {
   mark: ReactNode
-  /** Its own colour, a category's: an answer's bar takes it. */
-  color?: string
+  /** Its own: an answer about it has its chart and its bar in it. */
+  color: string
   /** A few words or a figure at the row's end. */
   detail?: string
   target: Target
@@ -53,10 +61,11 @@ function pageEntries(isOn: (id: ModuleId) => boolean): SearchEntry[] {
     return {
       ...page,
       mark: (
-        <IconDisc size="lg" color="var(--chart-1)" tone="tint">
+        <IconDisc size="lg" color={PLAIN} tone="tint">
           <Icon />
         </IconDisc>
       ),
+      color: PLAIN,
       // The shared list's addresses are the web's (`pages.test.ts`).
       target: { to: page.id } as NavigateOptions,
     }
@@ -81,6 +90,7 @@ function accountEntries(
             <Icon />
           </IconDisc>
         ),
+        color,
         detail:
           account.balanceCents === null
             ? undefined
@@ -99,20 +109,20 @@ function subscriptionEntries(
 ): SearchEntry[] {
   return items
     .filter((item) => item.status === 'confirmed' && item.direction === 'debit')
-    .map((item) => ({
-      kind: 'subscription',
-      id: item.id,
-      name: item.name,
-      mark: (
-        <SubscriptionMark
-          name={item.name}
-          icon={item.icon}
-          color={SECTIONS[item.isSubscription ? 'subscription' : 'fixed'].color}
-        />
-      ),
-      detail: monthlyWords(item.monthlyEquivalentCents, formatCents),
-      target: linkOptions({ to: ROUTES.subscriptions }),
-    }))
+    .map((item) => {
+      const { color } = SECTIONS[item.isSubscription ? 'subscription' : 'fixed']
+      return {
+        kind: 'subscription',
+        id: item.id,
+        name: item.name,
+        mark: (
+          <SubscriptionMark name={item.name} icon={item.icon} color={color} />
+        ),
+        color,
+        detail: monthlyWords(item.monthlyEquivalentCents, formatCents),
+        target: linkOptions({ to: ROUTES.subscriptions }),
+      }
+    })
 }
 
 function personEntries(contacts: readonly ContactDto[]): SearchEntry[] {
@@ -121,6 +131,7 @@ function personEntries(contacts: readonly ContactDto[]): SearchEntry[] {
     id: contact.id,
     name: contact.name,
     mark: <ContactAvatar name={contact.name} />,
+    color: contactColor(contact.name),
     detail: owedWords(contact.owedToMeCents, contact.iOweCents, formatCents),
     target: linkOptions({
       to: ROUTES.owedContact,
@@ -139,6 +150,7 @@ function envelopeEntries(
       id: envelope.id,
       name: envelope.name,
       mark: <EnvelopeAvatar envelope={envelope} />,
+      color: envelopeColor(envelope),
       target: linkOptions({
         to: ROUTES.envelope,
         params: { envelopeId: envelope.id },
@@ -154,7 +166,7 @@ function categoryEntries(categories: readonly CategoryDto[]): SearchEntry[] {
       id: category.id,
       name: category.name,
       mark: <CategoryIcon icon={category.icon} color={category.color} />,
-      color: category.color ?? undefined,
+      color: category.color ?? 'var(--chart-other)',
       // Its operations, every month.
       target: linkOptions({
         to: ROUTES.transactions,
@@ -198,8 +210,8 @@ export interface OperationEntry {
   target: Target
 }
 
-export const operationMark = (): ReactNode => (
-  <IconDisc size="lg">
+export const operationMark = (color?: string): ReactNode => (
+  <IconDisc size="lg" color={color} tone="tint">
     <ArrowRightLeftIcon />
   </IconDisc>
 )
@@ -215,12 +227,13 @@ export const operationTarget = (date: string, name: string): Target =>
 export type NamedThing = Pick<SearchEntry, 'mark' | 'color' | 'target'>
 
 /** A shop has no page: the operations that say its name. */
-export const shopThing = (name: string): NamedThing => ({
+export const shopThing = (name: string, color = PLAIN): NamedThing => ({
   mark: (
-    <IconDisc size="lg">
+    <IconDisc size="lg" color={color} tone="tint">
       <StoreIcon />
     </IconDisc>
   ),
+  color,
   target: linkOptions({
     to: ROUTES.transactions,
     search: { month: ALL_MONTHS, q: name },

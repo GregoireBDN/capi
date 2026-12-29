@@ -3,7 +3,7 @@
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
   "api": {
-    "domains": 50,
+    "domains": 51,
     "mutualPairs": [],
     "kernelPairs": [
       "accounts ↔ database",
@@ -41,26 +41,26 @@
     ],
     "fan": {
       "accounts": { "in": 19, "out": 5 },
-      "admin": { "in": 1, "out": 7 },
+      "admin": { "in": 2, "out": 7 },
       "assistant": { "in": 0, "out": 16 },
       "assistant-journal": { "in": 0, "out": 3 },
-      "auth": { "in": 41, "out": 8 },
+      "auth": { "in": 42, "out": 8 },
       "bank-connections": { "in": 3, "out": 6 },
       "budgets": { "in": 6, "out": 8 },
       "capture": { "in": 0, "out": 6 },
       "categories": { "in": 18, "out": 4 },
-      "common": { "in": 42, "out": 1 },
+      "common": { "in": 43, "out": 1 },
       "config": { "in": 9, "out": 1 },
       "coverage": { "in": 16, "out": 3 },
       "crypto": { "in": 5, "out": 7 },
       "dashboard": { "in": 4, "out": 14 },
       "data-export": { "in": 0, "out": 4 },
-      "database": { "in": 42, "out": 25 },
+      "database": { "in": 43, "out": 25 },
       "documents": { "in": 5, "out": 5 },
       "drive": { "in": 0, "out": 4 },
       "email": { "in": 4, "out": 1 },
       "envelopes": { "in": 9, "out": 7 },
-      "feedback": { "in": 0, "out": 3 },
+      "feedback": { "in": 1, "out": 3 },
       "forecast": { "in": 4, "out": 8 },
       "fuel": { "in": 1, "out": 7 },
       "fuzz": { "in": 0, "out": 3 },
@@ -83,6 +83,7 @@
       "savings": { "in": 8, "out": 8 },
       "shared-budgets": { "in": 4, "out": 7 },
       "spending": { "in": 1, "out": 9 },
+      "testers-report": { "in": 0, "out": 5 },
       "transaction-edit": { "in": 0, "out": 8 },
       "transactions": { "in": 16, "out": 8 },
       "transparency": { "in": 1, "out": 2 },
@@ -238,7 +239,7 @@
       "invitations": { "in": 1, "out": 0 },
       "legal": { "in": 0, "out": 1 },
       "modules-settings": { "in": 0, "out": 1 },
-      "money-flow": { "in": 1, "out": 5 },
+      "money-flow": { "in": 1, "out": 4 },
       "month": { "in": 10, "out": 2 },
       "month-close": { "in": 0, "out": 11 },
       "net-worth": { "in": 0, "out": 7 },
@@ -555,7 +556,7 @@
         ],
         "apps/web/src/components/drive/DrivePicker.tsx useDrivePicker": [141],
         "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx CreateEnvelopeSheet": [
-          475
+          474
         ],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
           461

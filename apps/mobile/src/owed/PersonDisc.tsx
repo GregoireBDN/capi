@@ -4,7 +4,7 @@ import { Link2 } from 'lucide-react-native'
 import { View } from 'react-native'
 import { useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
-import type { Tone } from '#/lib/theme'
+import type { Theme, Tone } from '#/lib/theme'
 import { Image } from '#/ui/covered'
 import { T } from '#/ui/T'
 import { contactPhotoQuery, everyContactQuery } from './queries'
@@ -22,8 +22,11 @@ const TONES: readonly Tone[] = [
 ]
 
 /** A contact's colour, always theirs, never a meaning (#359). */
+export const personColor = (name: string, theme: Theme): string =>
+  theme[TONES[contactTone(name)]]
+
 export function usePersonColor(name: string): string {
-  return useTheme()[TONES[contactTone(name)]]
+  return personColor(name, useTheme())
 }
 
 /**
