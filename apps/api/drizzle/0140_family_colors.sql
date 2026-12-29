@@ -41,7 +41,7 @@ DO $$
         ('other_income', '#4d7c0f', '#15803d'),
         ('internal_transfer', '#64748b', '#8a8f9c'),
         ('savings_transfer', '#0284c7', '#2a78d6'),
-        ('investment_transfer', '#0369a1', '#2a78d6')
+        ('investment_transfer', '#0369a1', '#6250d6')
       ) AS f("slug", "former", "color")
       WHERE c."user_id" = uid AND c."slug" = f."slug" AND lower(c."color") = f."former";
     END LOOP;

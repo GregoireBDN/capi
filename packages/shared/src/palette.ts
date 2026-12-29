@@ -18,6 +18,8 @@ export const FAMILY_COLORS = {
   income: '#15803d',
   /** Money put aside: the user's own still. */
   savings: '#2a78d6',
+  /** Money invested, the violet of « Investissements » on Patrimoine. */
+  invested: '#6250d6',
   /** In no family. */
   other: '#8a8f9c',
 } as const

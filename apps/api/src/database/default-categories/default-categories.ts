@@ -255,7 +255,7 @@ export const DEFAULT_CATEGORIES = [
     slug: 'investment_transfer',
     name: 'Investissement',
     kind: 'transfer',
-    color: FAMILY_COLORS.savings,
+    color: FAMILY_COLORS.invested,
     icon: 'trending-up',
   },
 ] as const satisfies readonly DefaultCategory[]
